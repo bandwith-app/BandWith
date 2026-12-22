@@ -23,7 +23,8 @@ import { madeOnWaiting, newFeeSave, sendFeeSave, splitFeePatch, type FeeSave, ty
 import { addedAgain } from './editPageSave';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
-import { lineupDiff, type QueuedEventExtras } from '@/lib/offline/eventExtras';
+import { lineupDiff, otherFees, type QueuedEventExtras } from '@/lib/offline/eventExtras';
+import { newQueuedRemoval } from '@/lib/offline/queuedRemoval';
 
 /**
  * `offline`: kept on this device, sent later. With signal too, when the server gave no answer
@@ -171,7 +172,7 @@ export async function saveLineupEdit(
   ctx: LineupEditContext,
   wanted: LineupRow[],
   eventPatch: Record<string, unknown> | null,
-): Promise<EditSaveResult & { added: string[]; removed: string[]; invitesFailed?: boolean }> {
+): Promise<EditSaveResult & { added: string[]; removed: string[]; invitesFailed?: boolean; otherFee?: string[] }> {
   const none = { added: [] as string[], removed: [] as string[] };
   const onlyNew = !!ctx.fees;
   const waiting = onlyNew ? await waitingFees(ctx.eventId) : null;
@@ -186,6 +187,10 @@ export async function saveLineupEdit(
       ...(onlyNew ? { lineupOnlyNew: true, lineupSheet: { title: ctx.title, symbol: ctx.fees?.symbol, names: ctx.fees?.lineup } } : {}),
       ...(ids.length > 0
         ? { invite: { bandId: ctx.bandId, eventType: ctx.eventType, actorId: ctx.actorId, actorName: ctx.actorName, ids, memberFees: feesOf(), feeTbd: !!ctx.feeTbd } }
+        : {}),
+      // And the notice to whoever it takes off.
+      ...(!ctx.loadedIds || ctx.loadedIds.some((id) => id !== ctx.actorId && !wanted.some((r) => r.user_id === id))
+        ? { removal: newQueuedRemoval({ bandId: ctx.bandId, eventType: ctx.eventType, actorId: ctx.actorId, actorName: ctx.actorName }) }
         : {}),
     };
   };
@@ -270,7 +275,9 @@ export async function saveLineupEdit(
   } catch (err) {
     console.error('Notify error:', err);
   }
-  return { error: patchError, ...(patchError ? saved : {}), added, removed, ...(invitesFailed ? { invitesFailed } : {}) };
+  // Added by another admin meanwhile, with their fee: it stays, and the sheet says so.
+  const otherFee = onlyNew && loaded ? await otherFees(ctx.eventId, wanted.filter((r) => statusOf.has(r.user_id) && !loaded.has(r.user_id))) : [];
+  return { error: patchError, ...(patchError ? saved : {}), added, removed, ...(invitesFailed ? { invitesFailed } : {}), ...(otherFee.length > 0 ? { otherFee } : {}) };
 }
 
 /** The to-dos: renamed, removed and new ones (syncEventTasks). */

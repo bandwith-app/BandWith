@@ -4,6 +4,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { showAppToast } from '@/lib/appToast';
+import { userMessage } from '@/lib/userError';
 import { retryUnsavedParts, useUnsavedParts, useUnsavedRetry, type UnsavedPart } from '@/lib/unsavedEventParts';
 
 /**
@@ -65,7 +66,11 @@ export const UnsavedPartsCard: React.FC<{
   };
   const retry = async () => {
     const onlyInvites = parts.every((p) => p.key === 'invites');
-    if (await retryUnsavedParts(eventId)) showAppToast(onlyInvites ? t('Invites sent') : t('Saved'), 'success');
+    try {
+      if (await retryUnsavedParts(eventId)) showAppToast(onlyInvites ? t('Invites sent') : t('Saved'), 'success');
+    } catch (err) {
+      showAppToast(userMessage(err, t('Not saved')), 'error');
+    }
   };
 
   return (

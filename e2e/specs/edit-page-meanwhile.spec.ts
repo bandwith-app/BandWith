@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, eventDetail, eventOption, SEED } from '../support/flows';
 import { sectionEdit } from '../support/event';
+import { setWriteFaults } from '../support/b2';
 
 /**
  * The full Edit page saves what was changed in it, over what it opened with
@@ -195,6 +196,63 @@ test('edited with no signal, cancelled meanwhile: it stays cancelled when the ed
   await app.page.context().setOffline(false);
   await expect(app.page.getByText(/ was cancelled meanwhile, so your changes weren’t saved\./).first()).toBeVisible({ timeout: 20_000 });
   expect(await now(app)).toMatchObject({ status: 'cancelled', lineup: { [MARTA]: 'confirmed:250' } });
+});
+
+const samsBox = (app: App) => app.page.getByRole('checkbox', { name: /^Sam\b/ }).filter({ visible: true }).last();
+/** Sam ticked or unticked in the form's lineup. */
+async function tickSam(app: App, on: boolean) {
+  if (!(await samsBox(app).count())) await app.page.getByRole('button', { name: new RegExp(app.t('Band & compensation'), 'i') }).filter({ visible: true }).last().click();
+  await samsBox(app).click();
+  await expect(samsBox(app)).toBeChecked({ checked: on });
+}
+/** How many times Sam was told they are off the gig. */
+const samToldOff = (app: App) =>
+  app.page.evaluate(
+    ({ sam }) => (globalThis as unknown as LiveDb).__bwDemoDb().notifications.filter((n) => n.user_id === sam && (n.data as Row | null)?.kind === 'lineup_removed').length,
+    { sam: SAM },
+  );
+
+test('taken off, the gig refused, ticked again and saved: they are back on the lineup', async ({ app }) => {
+  await gigAt1500(app);
+  await openEditPage(app);
+  await tickSam(app, false);
+  await setWriteFaults(app, { events: 'refuse' });
+  const button = app.page.getByText(app.t('Save changes'), { exact: true }).filter({ visible: true }).last();
+  await button.click();
+  await expect.poll(async () => (await now(app)).lineup[SAM]).toBeUndefined();
+  await expect(app.page.locator('[data-bw-toast-live] .bw-toast').first()).toBeVisible();
+  await expect(button).toBeVisible();
+  await setWriteFaults(app, {});
+  await tickSam(app, true);
+  await save(app);
+  await expect.poll(async () => (await now(app)).lineup[SAM]).toMatch(/^pending:/);
+  const { fee, lineup } = await now(app);
+  // The total is the one on the page: Sam's fee taken off, then put back.
+  expect(fee).toBe(1250 + Number(lineup[SAM].split(':')[1]));
+});
+
+test('taken off with no signal: told once, when the edit is sent', async ({ app }) => {
+  await gigAt1500(app);
+  await openEditPage(app);
+  await tickSam(app, false);
+  await app.page.context().setOffline(true);
+  await save(app);
+  expect(await samToldOff(app)).toBe(0);
+  await app.page.context().setOffline(false);
+  await expect.poll(async () => (await now(app)).lineup[SAM], { timeout: 20_000 }).toBeUndefined();
+  await expect.poll(() => samToldOff(app)).toBe(1);
+});
+
+test('added here and by another admin with another fee: theirs stays, and it is said', async ({ app }) => {
+  await gigAt1500(app, true);
+  await openEditPage(app);
+  await tickSam(app, true);
+  await app.page.getByLabel(/^Fee for Sam\b/).filter({ visible: true }).last().fill('280');
+  await meanwhile(app, { add: SAM });
+  await save(app);
+  await expect(app.page.getByText(/Someone else added Sam.* meanwhile with another fee: theirs stays\./)).toBeVisible();
+  await app.check('Edit page: added by another admin with another fee');
+  expect((await now(app)).lineup[SAM]).toBe('confirmed:300');
 });
 
 for (const confirmed of [false, true]) {

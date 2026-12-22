@@ -14,6 +14,9 @@
  * Kept for this app session (the page reads it; nothing to sync).
  */
 import { useSyncExternalStore } from 'react';
+import { t } from '@/lib/i18n';
+import { isCancelledNow } from '@/lib/services/cancelledMeanwhile';
+import { UserError } from '@/lib/userError';
 
 export type UnsavedPartKey = 'lineup' | 'invites' | 'tasks' | 'setlist' | 'stage';
 
@@ -90,12 +93,19 @@ export function unsavedParts(eventId: string | null | undefined): UnsavedPart[] 
 /**
  * Tries every part again, in order (lineup first: its invites follow it).
  * What saves leaves the list; true when nothing is left. A call while one is
- * running gets that one.
+ * running gets that one. Cancelled meanwhile: nothing is written on it and
+ * nobody is invited to it; it throws, in words, and the parts stay.
  */
 export function retryUnsavedParts(eventId: string): Promise<boolean> {
   const current = running.get(eventId);
   if (current) return current;
   const run = (async () => {
+    try {
+      if (await isCancelledNow(eventId)) throw new UserError(t('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.'));
+    } catch (err) {
+      if (err instanceof UserError) throw err;
+      return false;
+    }
     for (const part of unsavedParts(eventId)) {
       // Dropped or replaced meanwhile (saved by hand): not this one any more.
       if (!unsavedParts(eventId).includes(part)) continue;

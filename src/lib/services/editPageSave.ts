@@ -9,7 +9,7 @@
  * the lineup as a difference (lineupDiff).
  */
 import { supabase } from '@/lib/supabase';
-import { lineupDiff, takeOutRemoved, type QueuedEventExtras, type TotalChange } from '@/lib/offline/eventExtras';
+import { lineupDiff, lineupTotal, otherFees, takeOutRemoved, type PageMoney, type QueuedEventExtras, type TotalChange } from '@/lib/offline/eventExtras';
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
 import { newFeeSave, sameFee, type FeeSave, type MemberFeeEdit, type WaitingFees } from './eventFees';
 
@@ -33,12 +33,11 @@ export interface PageMember {
   name?: string;
 }
 
-export interface PageMoneyChange {
-  /** The gig's columns that change (fee, payment_status). */
-  fees: Record<string, unknown>;
-  save: FeeSave;
-  /** The gig's fee in `fees` is the one on screen: worked out again from the server's as it is sent (settleTotal). */
-  total?: TotalChange;
+/**
+ * `fees`: the gig's columns that change (fee, payment_status). With `total`, the gig's fee in them is
+ * the one on screen: worked out again from the server's as it is sent (settleTotal).
+ */
+export interface PageMoneyChange extends PageMoney {
   /** What the gig's fee has moved by once this is saved (moneySavedHere). */
   counted?: CountedOnCopy;
 }
@@ -75,6 +74,8 @@ export function pageMoneyChange(input: {
     .filter((m) => m.id in opened.memberFees && !sameFee(amount(m.fee), amount(opened.memberFees[m.id])))
     .map((m) => ({ user_id: m.id, expected: amount(opened.memberFees[m.id]), fee: amount(m.fee), name: m.name }));
   const total = input.copy ? totalChange(input.copy, input.members, members) : undefined;
+  // To or from "Fee TBD" there is no total to move.
+  const part = total && !('payment_status' in fees) ? lineupTotal(total) : null;
   // Nothing changed on the copy: the total on it is not one to write.
   if (input.copy && !total) delete fees.fee;
   members.push(...(input.again ?? []));
@@ -90,6 +91,7 @@ export function pageMoneyChange(input: {
       lineup: lineupNames(input.members),
     }),
     ...(total && input.copy ? { total, counted: countedOn(input.copy, input.members) } : {}),
+    ...(part ? { lineupOnly: { total: part, save: newFeeSave({ members: [], title: input.title, symbol: input.symbol }) } } : {}),
   };
 }
 
@@ -108,9 +110,13 @@ function totalChange(copy: { loadedIds: readonly string[]; extra: number; counte
   const extra = now.extra - was.extra + again;
   const added = Object.entries(now.added).filter(([id]) => !(id in was.added));
   const off = now.off.filter((id) => !was.off.includes(id));
-  if (!extra && off.length === 0 && added.length === 0 && changed.length === 0) return undefined;
+  // Taken off the total, but not off the lineup (that step failed), and wanted again.
+  const back = was.off.filter((id) => copy.loadedIds.includes(id) && !now.off.includes(id));
+  if (!extra && off.length === 0 && added.length === 0 && changed.length === 0 && back.length === 0) return undefined;
   return {
     extra,
+    ...(again ? { extraOfLineup: again } : {}),
+    ...(back.length > 0 ? { back } : {}),
     lineup: [...added.map(([user_id, fee]) => ({ user_id, fee })), ...changed.map((m) => ({ user_id: m.user_id, fee: m.fee }))],
     base: [...off, ...changed.map((m) => m.user_id)],
   };
@@ -135,6 +141,13 @@ export function moneySavedHere(before: PageMoneySaved | null, change: PageMoneyC
     ...(counted ? { counted } : {}),
   };
 }
+
+/** The fees were refused, and only the lineup's part of the total saved (sendPageMoney's `lineupMoved`). */
+export const lineupMovedHere = (before: PageMoneySaved | null, { counted }: PageMoneyChange): PageMoneySaved => ({
+  members: {},
+  ...before,
+  ...(counted ? { counted: { ...counted, extra: before?.counted?.extra ?? 0 } } : {}),
+});
 
 const lineupNames = (members: PageMember[]) => members.map((m) => ({ user_id: m.id, name: m.name || '' }));
 
@@ -179,6 +192,8 @@ export interface PageLineupResult {
   kept: string[];
   /** Taken off by another admin while the page was open: not put back. */
   gone: string[];
+  /** Added by another admin too, with another fee than the one typed here: theirs stays. */
+  otherFee: string[];
   error: Error | null;
 }
 
@@ -188,12 +203,14 @@ export function pageLineupSave(eventId: string, members: PageMember[], loadedIds
   const ids = new Set(wanted.map((r) => r.user_id));
   const removed = new Set<string>();
   const takenOff = new Set<string>();
+  const leaving = new Set<string>();
   const takeOut = async (): Promise<void> => {
-    const { before, removed: gone } = await takeOutRemoved(eventId, [...ids], loadedIds);
-    const statusOf = new Map(before.map((r) => [r.user_id, r.status]));
+    const { removed: gone } = await takeOutRemoved(eventId, [...ids], loadedIds, (found, before) => {
+      for (const r of before) if (found.includes(r.user_id) && r.user_id !== editorId && r.status !== 'declined') leaving.add(r.user_id);
+    });
     for (const id of gone) {
       takenOff.add(id);
-      if (id !== editorId && statusOf.get(id) !== 'declined') removed.add(id);
+      if (leaving.has(id)) removed.add(id);
     }
   };
   return {
@@ -203,6 +220,10 @@ export function pageLineupSave(eventId: string, members: PageMember[], loadedIds
     takeOut,
     /** Who has left so far and is to be told. */
     toldOff: () => [...removed],
+    /** The same, with who was being taken off when the answer was lost: told by the queue, which looks first. */
+    leaving: () => [...leaving],
+    /** Everyone who has left so far, who had declined too. */
+    takenOff: () => [...takenOff],
     /** After the event row: who was not taken off yet, then who is new. Everyone else keeps their answer, role and fee. */
     write: async (): Promise<PageLineupResult> => {
       const fail = (error: unknown): PageLineupResult => ({
@@ -211,6 +232,7 @@ export function pageLineupSave(eventId: string, members: PageMember[], loadedIds
         takenOff: [...takenOff],
         kept: [],
         gone: [],
+        otherFee: [],
         error: error instanceof Error ? error : new Error(String((error as { message?: unknown } | null)?.message ?? error)),
       });
       try {
@@ -228,6 +250,7 @@ export function pageLineupSave(eventId: string, members: PageMember[], loadedIds
           takenOff: [...takenOff],
           kept: existing.map((r) => r.user_id).filter((id) => !ids.has(id) && !loadedIds.includes(id)),
           gone: [...ids].filter((id) => loadedIds.includes(id) && !here.has(id)),
+          otherFee: await otherFees(eventId, wanted.filter((r) => here.has(r.user_id) && !loadedIds.includes(r.user_id))),
           error: null,
         };
       } catch (err) {

@@ -182,6 +182,13 @@ export function useOverviewEdit(opts: {
           onSaved?.();
           return null;
         }
+        if (res.otherFee) {
+          haptic.confirm();
+          const names = res.otherFee.map((id) => fees?.lineup?.find((x) => x.user_id === id)?.name || t('Unknown musician')).join(', ');
+          onToast?.(t('Saved. Someone else added {names} meanwhile with another fee: theirs stays.', { names }), 'info');
+          onSaved?.();
+          return null;
+        }
         done(res.offline, res.online);
         return null;
       } catch (err) {

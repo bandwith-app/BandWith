@@ -135,9 +135,8 @@ globalThis.ResizeObserver = class {
 import { CreateEventModal } from '@/app/components/dashboard/CreateEventModal';
 import { readEditLineup } from '../editLineup';
 import { updateEvent } from '@/lib/services/events';
-import { settleTotal } from '@/lib/offline/eventExtras';
-import { sendFeeSave } from '../eventFees';
-import { moneySavedHere, pageLineupSave, pageMoneyChange, queuedPageLineup, type PageMoneySaved } from '../editPageSave';
+import { sendPageMoney } from '@/lib/offline/eventExtras';
+import { lineupMovedHere, moneySavedHere, pageLineupSave, pageMoneyChange, queuedPageLineup, type PageMoneySaved } from '../editPageSave';
 
 const row = (user_id: string, fee: number, role: string): Row => ({ event_id: 'evt-3', user_id, fee, role, status: 'confirmed' });
 const SERVER = [row('me', 300, 'Vocals'), row('u2', 400, 'Bass')];
@@ -202,12 +201,12 @@ async function send(sent: any, offline: boolean, before: PageMoneySaved | null =
     copy: { loadedIds, extra: sent._lineupChanges.extra, counted: before?.counted },
   });
   if (offline) {
-    const { fees, save, total } = change ?? {};
+    const { fees, save, total, lineupOnly } = change ?? {};
     await q.enqueueMutation(
       'update_event',
       { eventId: 'evt-3', updates: { title: 'New title' }, extras: queuedPageLineup(sent.members, loadedIds, { title: gig.title, symbol: '$', editorId: 'me' }) },
       undefined,
-      change ? { first: { type: 'update_event', payload: { eventId: 'evt-3', updates: { ...fees }, feeSave: save, total } } } : {},
+      change ? { first: { type: 'update_event', payload: { eventId: 'evt-3', updates: { ...fees }, feeSave: save, total, lineupOnly } } } : {},
     );
     h.down = false;
     await q.processSyncQueue(undefined, { force: true });
@@ -216,8 +215,9 @@ async function send(sent: any, offline: boolean, before: PageMoneySaved | null =
   h.down = false;
   let saved = before;
   if (change) {
-    if (change.total) Object.assign(change, await settleTotal('evt-3', change.fees, change.save, change.total));
-    if ((await sendFeeSave('evt-3', change.save, change.fees)).kind === 'saved') saved = moneySavedHere(before, change, pageFee);
+    const out = await sendPageMoney('evt-3', change);
+    if (out.kind === 'saved') saved = moneySavedHere(before, change, pageFee);
+    if (out.lineupMoved) saved = lineupMovedHere(before, change);
   }
   const lineup = pageLineupSave('evt-3', sent.members, loadedIds, 'me');
   await lineup.takeOut();
@@ -303,6 +303,59 @@ describe('#118: an edit on the copy of the lineup sends only what changed', () =
       expect(h.fee).toBe(1300);
     });
   }
+
+  for (const offline of [true, false]) {
+    const how = offline ? 'no signal' : 'online';
+    // Review 4: the fees refused, the lineup saved, and the total left behind.
+    it(`${how}: a fee someone else changed is refused, and the total still follows who was added and taken off`, async () => {
+      const onCreate = await openOnCopy();
+      openLineup();
+      fireEvent.change(screen.getByLabelText('Fee for Bo Bass'), { target: { value: '450' } });
+      addCy();
+      await send(await formSave(onCreate), offline);
+      expect(server()).toEqual({ me: 300, u2: 400, u3: 150 });
+      expect(h.fee).toBe(1350);
+      if (offline) await q.processSyncQueue(undefined, { force: true });
+      expect(h.fee).toBe(1350);
+    });
+  }
+
+  it('online: the same with the gig refused after it, and Save again: the total moves once', async () => {
+    const onCreate = await openOnCopy();
+    openLineup();
+    fireEvent.change(screen.getByLabelText('Fee for Bo Bass'), { target: { value: '450' } });
+    addCy();
+    const sent = await formSave(onCreate);
+    h.rowFails = true;
+    const saved = await send(sent, false);
+    h.rowFails = false;
+    await send(sent, false, saved);
+    expect(server()).toEqual({ me: 300, u2: 400, u3: 150 });
+    expect(h.fee).toBe(1350);
+  });
+
+  it('no signal: the refused fees and their total with the answer lost: sent again, it moves once', async () => {
+    const onCreate = await openOnCopy();
+    openLineup();
+    fireEvent.change(screen.getByLabelText('Fee for Bo Bass'), { target: { value: '450' } });
+    addCy();
+    h.lostAnswers = 1;
+    await send(await formSave(onCreate), true);
+    await q.processSyncQueue(undefined, { force: true });
+    expect(server()).toEqual({ me: 300, u2: 400, u3: 150 });
+    expect(h.fee).toBe(1350);
+  });
+
+  it('someone added here and by another admin with another fee: theirs stays, and the one typed is in "Not saved"', async () => {
+    const onCreate = await openOnCopy();
+    openLineup();
+    addCy();
+    h.lineup.push(row('u3', 100, 'Keys'));
+    await send(await formSave(onCreate), true);
+    const { readRefusedLiveOps } = await import('@/lib/liveOutbox');
+    expect(server().u3).toBe(100);
+    expect(readRefusedLiveOps('me')).toMatchObject([{ kind: 'eventChange', eventId: 'evt-3', fields: ['Cy Keys: $150'], reason: 'changed' }]);
+  });
 
   it('one person for another at the same fee: the total stays, also when the gig is refused and saved again', async () => {
     h.lineup[1].fee = 250;

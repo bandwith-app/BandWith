@@ -6,7 +6,7 @@ import {
   LEGACY_MUTATION_QUEUE_KEY,
 } from './storage';
 import { isOfflineError, isServerUnreachable } from './networkErrors';
-import { extrasOf, mergeExtras, remainingExtras, replayEventExtras, SETLIST_WAITING, takeOutRemoved, settleTotal, type QueuedEventExtras, type TotalChange } from './eventExtras';
+import { extrasOf, mergeExtras, remainingExtras, lineupDiff, replayEventExtras, sendPageMoney, SETLIST_WAITING, takeOutRemoved, type PageMoney, type QueuedEventExtras } from './eventExtras';
 import * as eventsService from '@/lib/services/events';
 import { afterGivenUp, FEE_COLUMNS, sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
 import { refusedEventChange, refusedReason } from './droppedEventChange';
@@ -790,14 +790,28 @@ const resolveEventId = (eventId: any): { id: any; orphaned: boolean } => {
 };
 
 /** Stores the total worked out for a queued edit, so a later try (or start) never moves it twice. */
-const keepTotal = (mutation: OfflineMutation, owner: string | null) =>
+const keepPayload = (mutation: OfflineMutation, owner: string | null, keys: readonly string[]) =>
   withQueueLock(async () => {
     const key = getOfflineQueueKey(owner);
     const stored = await readQueue(key);
     if (!stored) return;
-    const next = stored.map((m) => (m.id === mutation.id ? { ...m, payload: { ...m.payload, total: mutation.payload.total } } : m));
+    const next = stored.map((m) => (m.id === mutation.id ? { ...m, payload: { ...m.payload, ...Object.fromEntries(keys.filter((k) => mutation.payload[k] !== undefined).map((k) => [k, mutation.payload[k]])) } } : m));
     if (!(await setOfflineItem(key, next))) throw new Error(OFFLINE_SAVE_FAILED);
   });
+
+/** Who this change is about to take off its lineup is written on it first: told once it is saved, also after a restart. */
+const noteTakenOff = async (mutation: OfflineMutation, eventId: string, extras: QueuedEventExtras | null, owner: string | null): Promise<void> => {
+  const { lineup, lineupBase, removal } = extras ?? {};
+  if (!extras || !lineup || !removal) return;
+  const { data, error } = await supabase.from('event_members').select('user_id, status').eq('event_id', eventId);
+  if (error) throw error;
+  const rows = (data || []) as { user_id: string; status?: string | null }[];
+  const declined = new Set(rows.filter((r) => r.status === 'declined').map((r) => r.user_id));
+  const leaving = lineupDiff(rows, lineup, lineupBase).removed.filter((id) => id !== removal.actorId && !declined.has(id) && !removal.ids.includes(id));
+  if (leaving.length === 0) return;
+  extras.removal = { ...removal, ids: [...removal.ids, ...leaving] };
+  await keepPayload(mutation, owner, ['extras']);
+};
 
 const executeMutation = async (mutation: OfflineMutation, owner: string | null = null): Promise<ExecOutcome> => {
   if (isRepertoireMutation(mutation.type)) {
@@ -1001,24 +1015,25 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
     const feeSave = mutation.payload?.feeSave as FeeSave | undefined;
     if (feeSave) {
       const { fees, rest } = splitFeePatch(cleanUpdates);
-      let send = { fees, save: feeSave };
       // Made on this phone's copy of the lineup (#118): the total moves by what was changed, from the
       // server's rows (this entry goes before the lineup's, so before anyone is taken off).
-      const total = mutation.payload.total as TotalChange | undefined;
-      if (total) {
-        try {
-          send = await settleTotal(target.id, fees, feeSave, total);
-          await keepTotal(mutation, owner);
-        } catch (error) {
-          return { ok: false, error };
-        }
+      const { total, lineupOnly } = mutation.payload as PageMoney;
+      let out: Awaited<ReturnType<typeof sendPageMoney>>;
+      try {
+        out = await sendPageMoney(target.id, { fees, save: feeSave, total, lineupOnly }, () => keepPayload(mutation, owner, ['total', 'lineupOnly']));
+      } catch (error) {
+        return { ok: false, error };
       }
-      const out = await sendFeeSave(target.id, send.save, send.fees);
       if (out.kind === 'stale') {
         return { ok: false, refused: true, error: Object.assign(new Error(t('Changed elsewhere. Reload to see the latest.')), { code: FEE_CHANGED }) };
       }
       if (out.kind !== 'saved') return { ok: false, error: out.error, noAnswer: out.kind === 'noAnswer' };
       for (const k of Object.keys(cleanUpdates)) if (!(k in rest)) delete cleanUpdates[k];
+    }
+    try {
+      await noteTakenOff(mutation, target.id, extras, owner);
+    } catch (error) {
+      return { ok: false, error };
     }
     if (mutation.payload?.extrasOnly) {
       // The event row is saved already: only the extras that failed last time.
@@ -1348,10 +1363,14 @@ export const processSyncQueue = async (
         const changed = code === EVENT_CANCELLED ? 'cancelled' as const : code === FEE_CHANGED && !mutation.payload?.feeSave?.afterGivenUp ? 'fee' as const : null;
         // Cancelled before the retry of its lineup: only the lineup is refused, the setlist and the
         // to-dos left with it stay to send.
-        const left = mutation.payload?.extrasOnly && changed === 'cancelled' ? extrasOf(mutation.payload) : undefined;
-        const part = (ofLineup: boolean) => Object.fromEntries(Object.entries(left ?? {}).filter(([k]) => (k.startsWith('lineup') || k === 'invite') === ofLineup)) as QueuedEventExtras;
-        const rest = left?.lineup && Object.keys(part(false)).length > 0 ? part(false) : null;
-        const gone: OfflineMutation = rest ? { ...mutation, id: `${mutation.id}_lineup`, payload: { ...mutation.payload, extras: part(true) } } : mutation;
+        const all = changed === 'cancelled' ? extrasOf(mutation.payload) : null;
+        const left = mutation.payload?.extrasOnly ? all : undefined;
+        // Who had left already is told all the same: the date is theirs again.
+        const untold = all?.removal?.ids.length ? { removal: all.removal } : {};
+        const part = (ofLineup: boolean) => Object.fromEntries(Object.entries(left ?? {}).filter(([k]) => k !== 'removal' && (k.startsWith('lineup') || k === 'invite') === ofLineup)) as QueuedEventExtras;
+        const kept: QueuedEventExtras = { ...(left?.lineup ? part(false) : {}), ...untold };
+        const rest = Object.keys(kept).length > 0 ? kept : null;
+        const gone: OfflineMutation = rest ? { ...mutation, id: `${mutation.id}_lineup`, payload: { ...mutation.payload, ...(left ? { extras: part(true) } : {}) } } : mutation;
         const dropped: DroppedMutation = { mutation: gone, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed } : {}), ...(repertoire ? { kept: true } : {}) };
         if (typedFees(mutation)) {
           if (!fileFees(dropped)) {
@@ -1364,8 +1383,8 @@ export const processSyncQueue = async (
           dropped.kept = true;
         }
         if (rest) {
-          const { editedAs: _as, ...payload } = mutation.payload;
-          updated.set(mutation.id, { ...mutation, payload: { ...payload, extras: rest }, retryCount: 0, nextRetryAt: Date.now() + retryDelayMs(1) });
+          const { eventId } = mutation.payload;
+          updated.set(mutation.id, { ...mutation, payload: { eventId, updates: {}, extrasOnly: true, extras: rest }, retryCount: 0, nextRetryAt: Date.now() + retryDelayMs(1) });
           if (target) extrasPending.add(target);
         } else {
           processed.add(mutation.id);

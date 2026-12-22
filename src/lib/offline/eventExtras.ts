@@ -17,9 +17,12 @@ import { sessionUserId } from '@/lib/sessionUser';
 import { syncEventTasks, type EventTaskDraft } from '@/lib/services/eventTasks';
 import { getEventMemberMoney, saveEventLineup, type LineupRow } from '@/lib/services/eventMemberMoney';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
-import type { FeeSave } from '@/lib/services/eventFees';
+import { sameFee, sendFeeSave, type FeeSave, type FeeSaveOutcome } from '@/lib/services/eventFees';
 import { persistComposerStage, type ComposerStagePayload } from '@/lib/services/composerStage';
 import { sendQueuedInvite, type QueuedInvite } from './queuedInvite';
+import { sendQueuedRemoval, type QueuedRemoval } from './queuedRemoval';
+import { t } from '@/lib/i18n';
+import { showAppToast } from '@/lib/appToast';
 
 export interface QueuedSetlist {
   bandId: string;
@@ -57,6 +60,8 @@ export interface QueuedEventExtras {
   stage?: { bandId: string; payload: ComposerStagePayload; gig: { title: string; date?: string; venue?: string; stageUnits?: StageUnits } };
   /** The lineup's invites, sent once it is saved. */
   invite?: QueuedInvite;
+  /** The notice to who it takes off, sent once it is saved. */
+  removal?: QueuedRemoval;
 }
 
 /** The extras in a queued payload, or null when there are none. */
@@ -95,17 +100,20 @@ export const lineupDiff = (
  * a new invitation, then the removal notice. Only who is no longer `wanted` (with `base`, only who
  * was taken off that list: lineupDiff). Returns the lineup as it was and who left. Throws when it
  * can't be read or changed: the lineup step after the update tries again, as before.
+ * `found`: told who is about to leave, before they do.
  */
 export const takeOutRemoved = async (
   eventId: string,
   wanted: readonly string[],
   base?: readonly string[] | null,
+  found?: (removed: string[], before: { user_id: string; status?: string | null }[]) => void,
 ): Promise<{ before: { user_id: string; status?: string | null }[]; removed: string[] }> => {
   const { data, error } = await supabase.from('event_members').select('user_id, status').eq('event_id', eventId);
   if (error) throw error;
   const before = (data || []) as { user_id: string; status?: string | null }[];
   const { removed } = lineupDiff(before, wanted.map((user_id) => ({ user_id }) as LineupRow), base);
   if (removed.length > 0) {
+    found?.(removed, before);
     const { error: delErr } = await supabase.from('event_members').delete().eq('event_id', eventId).in('user_id', removed);
     if (delErr) throw delErr;
   }
@@ -128,6 +136,26 @@ export interface QueuedFeeChange {
 export interface TotalChange extends QueuedFeeChange {
   lineup: LineupRow[];
   base: string[];
+  /** Still on the lineup, and their fee taken off the total already by an earlier save of the page: it goes back. */
+  back?: string[];
+  /** What of `extra` comes from who was added (lineupTotal). */
+  extraOfLineup?: number;
+}
+
+/**
+ * What of the total goes with the lineup (who is added or taken off), sent on its own when someone
+ * else changed one of the fees typed over: the lineup is saved all the same, and the total with it.
+ */
+export function lineupTotal(total: TotalChange): TotalChange | null {
+  const base = new Set(total.base);
+  const kept = new Set(total.lineup.map((r) => r.user_id));
+  const part: TotalChange = {
+    extra: total.extraOfLineup ?? 0,
+    lineup: total.lineup.filter((r) => !base.has(r.user_id)),
+    base: total.base.filter((id) => !kept.has(id)),
+    ...(total.back?.length ? { back: total.back } : {}),
+  };
+  return part.extra || part.lineup.length > 0 || part.base.length > 0 || part.back ? part : null;
 }
 
 /**
@@ -139,7 +167,7 @@ export interface TotalChange extends QueuedFeeChange {
  */
 export const feeAfterChange = async (
   eventId: string,
-  { lineup, base }: { lineup: readonly LineupRow[]; base: readonly string[] },
+  { lineup, base, back }: { lineup: readonly LineupRow[]; base: readonly string[]; back?: readonly string[] },
   change: QueuedFeeChange,
 ): Promise<number | undefined> => {
   const price = await getEventPrivate([eventId]);
@@ -166,6 +194,7 @@ export const feeAfterChange = async (
       delta += (Number(r.fee) || 0) - (feeOf.get(r.user_id) ?? 0);
     }
     for (const id of base) if (!staying.has(id)) delta -= feeOf.get(id) ?? 0;
+    for (const id of back ?? []) delta += feeOf.get(id) ?? 0;
   }
   const next = Math.max(0, Math.round((current + delta) * 100) / 100);
   // Kept also when it stays the same: a second try, with someone off already, must not move it.
@@ -185,6 +214,49 @@ export async function settleTotal(
   const { fee: _shown, ...rest } = fees;
   const { expectedFee: _opened, ...others } = save;
   return fee === undefined ? { fees: rest, save: others } : { fees: { ...rest, fee }, save: { ...others, expectedFee: total.from } };
+}
+
+/** The fees of the Edit page, as they are sent: its own, and with a copy the total's change. */
+export interface PageMoney {
+  fees: Record<string, unknown>;
+  save: FeeSave;
+  total?: TotalChange;
+  /** With a copy: the lineup's part of the total, a save of its own (lineupTotal). */
+  lineupOnly?: { save: FeeSave; total: TotalChange };
+}
+
+/**
+ * Sends them. Refused because someone else changed one: on a copy, the total still moves by who is
+ * added or taken off (`lineupMoved`). `keep`: the totals were worked out, before they are written.
+ */
+export async function sendPageMoney(eventId: string, money: PageMoney, keep: () => Promise<void> = async () => {}): Promise<FeeSaveOutcome & { lineupMoved?: boolean }> {
+  if (money.total) {
+    // Worked out before anyone is taken off: their fee on the server is what comes off.
+    Object.assign(money, await settleTotal(eventId, money.fees, money.save, money.total));
+    await keep();
+  }
+  const out = await sendFeeSave(eventId, money.save, money.fees);
+  const part = money.lineupOnly;
+  if (out.kind !== 'stale' || !part) return out;
+  // Twice at most: the total may change between reading and writing it.
+  for (let i = 0; i < 2; i++) {
+    const settled = await settleTotal(eventId, {}, part.save, part.total);
+    await keep();
+    const moved = await sendFeeSave(eventId, settled.save, settled.fees);
+    if (moved.kind === 'saved') return { kind: 'stale', lineupMoved: true };
+    if (moved.kind !== 'stale') return moved;
+  }
+  return out;
+}
+
+/** Who, of those added here with a fee, another admin had added meanwhile with another one: theirs stays, and it is said. */
+export async function otherFees(eventId: string, added: readonly LineupRow[]): Promise<string[]> {
+  const typed = added.filter((r) => Number(r.fee) > 0);
+  if (typed.length === 0) return [];
+  const { data, error } = await getEventMemberMoney([eventId]);
+  if (error) return [];
+  const feeOf = new Map(data.map((m) => [m.user_id, Number(m.fee) || 0]));
+  return typed.filter((r) => feeOf.has(r.user_id) && !sameFee(feeOf.get(r.user_id), Number(r.fee))).map((r) => r.user_id);
 }
 
 /**
@@ -268,7 +340,7 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
   if (linkErr) throw linkErr;
 };
 
-const saveLineup = async (eventId: string, lineup: LineupRow[], base?: string[], onlyNew?: boolean): Promise<void> => {
+const saveLineup = async (eventId: string, { lineup = [], lineupBase: base, lineupOnlyNew: onlyNew, lineupSheet: sheet }: QueuedEventExtras, owner?: string | null): Promise<void> => {
   const { data: existing, error: readErr } = await supabase
     .from('event_members')
     .select('user_id, status, role')
@@ -289,6 +361,29 @@ const saveLineup = async (eventId: string, lineup: LineupRow[], base?: string[],
   }
   const { error } = await saveEventLineup(eventId, rows);
   if (error) throw error;
+  if (!onlyNew || !base) return;
+  // Added by another admin meanwhile, with their fee: the one typed here goes to "Not saved".
+  const theirs = await otherFees(eventId, diff.rows.filter((r) => roleOf.has(r.user_id) && !base.includes(r.user_id)));
+  const me = theirs.length > 0 ? owner ?? (await sessionUserId()) : null;
+  if (!me) return;
+  const typed = lineup.filter((r) => theirs.includes(r.user_id));
+  const nameOf = (id: string) => sheet?.names?.find((n) => n.user_id === id)?.name || t('Unknown musician');
+  const title = sheet?.title || t('A gig or rehearsal');
+  const kept = keepRefused(me, {
+    kind: 'eventChange',
+    action: 'update',
+    eventId,
+    title,
+    fields: typed.map((r) => t('{field}: {value}', {
+      field: nameOf(r.user_id),
+      value: `${sheet?.symbol ?? ''}${Number(r.fee) || 0}`,
+    })),
+    // Once, however often this lineup is sent.
+    feeRequest: `lineup:${eventId}:${typed.map((r) => `${r.user_id}=${r.fee}`).join(',')}`,
+  }, 'refused', 'changed');
+  showAppToast(kept
+    ? t('Someone else changed the fees of {title} meanwhile, so yours weren’t saved. They’re kept in {place}.', { title, place: `${t('Settings & account')} › ${t('Offline & live')}` })
+    : t('Saved. Someone else added {names} meanwhile with another fee: theirs stays.', { names: theirs.map(nameOf).join(', ') }), 'error');
 };
 
 /**
@@ -325,7 +420,7 @@ export async function replayEventExtras(eventId: string, extras: QueuedEventExtr
       if (firstError === undefined) firstError = err;
     }
   };
-  if (extras.lineup) await step('lineup', () => saveLineup(eventId, extras.lineup!, extras.lineupBase, extras.lineupOnlyNew));
+  if (extras.lineup) await step('lineup', () => saveLineup(eventId, extras, owner));
   if (extras.setlist) await step('setlist', () => saveSetlist(eventId, extras.setlist!, owner));
   if (extras.tasks && (extras.tasks.drafts.length > 0 || extras.tasks.originalIds.length > 0)) {
     await step('tasks', async () => {
@@ -355,6 +450,10 @@ export async function replayEventExtras(eventId: string, extras: QueuedEventExtr
     if (failed.includes('lineup')) failed.push('invite');
     else await step('invite', () => sendQueuedInvite(eventId, extras.invite!));
   }
+  if (extras.removal) {
+    if (failed.includes('lineup')) failed.push('removal');
+    else await step('removal', () => sendQueuedRemoval(eventId, extras.removal!));
+  }
   return Object.defineProperty(failed, 'error', { value: firstError, enumerable: false }) as ExtrasFailures;
 }
 
@@ -372,6 +471,7 @@ export const remainingExtras = (extras: QueuedEventExtras, failed: readonly stri
   if ((failed.includes('setlist') || failed.includes(SETLIST_WAITING)) && extras.setlist) left.setlist = extras.setlist;
   if (failed.includes('tasks') && extras.tasks) left.tasks = extras.tasks;
   if (failed.includes('invite') && extras.invite) left.invite = extras.invite;
+  if (failed.includes('removal') && extras.removal) left.removal = extras.removal;
   if (extras.stage && (failed.includes('stage') || failed.includes('rider'))) {
     left.stage = {
       ...extras.stage,
@@ -390,7 +490,7 @@ export const mergeExtras = (
   update: QueuedEventExtras | null,
 ): QueuedEventExtras | undefined => {
   if (!create && !update) return undefined;
-  const { lineup: _lineup, lineupBase: _base, lineupOnlyNew: _new, lineupSheet: _sheet, invite: later, ...rest } = update || {};
+  const { lineup: _lineup, lineupBase: _base, lineupOnlyNew: _new, lineupSheet: _sheet, invite: later, removal: _untold, ...rest } = update || {};
   // A create's invite (no ids) is everyone on the lineup, the edited one too.
   // Two edits: the people each added.
   const first = create?.invite;

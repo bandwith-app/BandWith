@@ -10,10 +10,13 @@ import { clearUnsavedPartsForTests, keepUnsavedParts, retryUnsavedParts } from '
 import { showAppToast } from '@/lib/appToast';
 
 vi.mock('@/lib/appToast', () => ({ showAppToast: vi.fn() }));
+const gig = vi.hoisted(() => ({ cancelled: false }));
+vi.mock('@/lib/services/cancelledMeanwhile', () => ({ isCancelledNow: vi.fn(async () => gig.cancelled) }));
 
 afterEach(() => {
   cleanup();
   clearUnsavedPartsForTests();
+  gig.cancelled = false;
 });
 
 const tryAgain = () => act(async () => screen.getByRole('button', { name: 'Try again' }).click());
@@ -63,6 +66,22 @@ describe('UnsavedPartsCard', () => {
     // The reopened page reads what the first press saved.
     expect(onRetried).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('ed-unsaved-parts')).toBeNull();
+  });
+
+  // Review 4: Try again wrote the lineup of a gig another admin had cancelled, and invited people to it.
+  it('a gig cancelled meanwhile: nothing is sent, it is said, and the parts stay', async () => {
+    const retry = vi.fn(async () => true);
+    act(() => keepUnsavedParts('e1', [{ key: 'lineup', count: 1, retry }, { key: 'invites', count: 2, retry }]));
+    render(<UnsavedPartsCard eventId="e1" />);
+    gig.cancelled = true;
+    await tryAgain();
+    expect(retry).not.toHaveBeenCalled();
+    expect(showAppToast).toHaveBeenLastCalledWith('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.', 'error');
+    expect(screen.getByTestId('ed-unsaved-parts').querySelectorAll('[data-part]').length).toBe(2);
+    // Put back on: it goes.
+    gig.cancelled = false;
+    await tryAgain();
+    expect(retry).toHaveBeenCalledTimes(2);
   });
 
   // Review M3: the lineup saved, its invites refused.

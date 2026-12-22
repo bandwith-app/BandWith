@@ -290,7 +290,7 @@ describe('saveLineupEdit', () => {
     expect(enqueueMutation).toHaveBeenCalledWith('update_event', {
       eventId: 'e1',
       updates: { fee: 100, _isPendingSync: true },
-      extras: { lineup: wanted },
+      extras: { lineup: wanted, removal: { bandId: ctx.bandId, eventType: ctx.eventType, actorId: ctx.actorId, actorName: ctx.actorName, ids: [], noticeId: expect.any(String) } },
     });
     expect(notifyEventMembersCreated).not.toHaveBeenCalled();
   });

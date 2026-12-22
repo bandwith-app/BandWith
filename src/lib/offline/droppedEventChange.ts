@@ -80,7 +80,7 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
     }
     if (names.length) say(t('lineup'), names.map((x) => x.name).join(', '));
   }
-  const others = Object.keys(p.extras ?? {}).filter((k) => !(names.length && k.startsWith('lineup')) && k !== 'lineupSheet');
+  const others = Object.keys(p.extras ?? {}).filter((k) => !(names.length && k.startsWith('lineup')) && !['lineupSheet', 'invite', 'removal'].includes(k));
   if (others.length) fields.push(t('lineup, setlist or to-dos'));
   const action = m.type === 'create_event' ? 'create' : m.type === 'delete_event' ? 'delete' : 'update';
   return { kind: 'eventChange', action, ...(eventId ? { eventId } : {}), title, fields, ...(p.feeSave || sheet ? { feeRequest: p.feeSave?.requestId ?? m.id } : {}) };

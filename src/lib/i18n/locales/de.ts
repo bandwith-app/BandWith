@@ -7290,6 +7290,7 @@ const dict: Dictionary = {
   "Cancel gig": "Gig absagen",
   "Tells {n} people. Keeps money and notes": "Informiert {n} Personen. Behält Geld und Notizen",
   "Tells 1 person. Keeps money and notes": "Informiert 1 Person. Behält Geld und Notizen",
+  "Saved. Someone else added {names} meanwhile with another fee: theirs stays.": "Gespeichert. Jemand anderes hat {names} inzwischen mit einer anderen Gage hinzugefügt: Diese bleibt.",
   "Saved. {name} was added meanwhile and stays on the lineup.": "Gespeichert. {name} wurde inzwischen hinzugefügt und bleibt in der Besetzung.",
   "Saved. {names} were added meanwhile and stay on the lineup.": "Gespeichert. {names} wurden inzwischen hinzugefügt und bleiben in der Besetzung.",
   "Already cancelled.": "Schon abgesagt.",

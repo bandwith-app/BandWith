@@ -940,6 +940,8 @@ export const notifyEventMembersRemoved = async (
   actorId: string,
   actorName: string,
   removedUserIds: string[],
+  /** Sent from the queue: one notice per person for this id, however often it is sent. */
+  once?: string,
 ): Promise<{ error: Error | null }> => {
   try {
     const userIds = [...new Set(removedUserIds)].filter((id) => id && id !== actorId);
@@ -970,6 +972,7 @@ export const notifyEventMembersRemoved = async (
           ? '{name} took you off the lineup of “{title}” ({when}). You no longer need to keep the date free.'
           : '{name} took you off the lineup of “{title}”. You no longer need to keep the date free.';
       return {
+        ...(once ? { id: inviteRowId(eventId, userId, `off:${once}`) } : {}),
         user_id: userId,
         type: 'event_update' as NotificationType,
         title: translate(lang, 'Lineup changed: {title}', { title: eventTitle }).slice(0, 255),
@@ -986,7 +989,15 @@ export const notifyEventMembersRemoved = async (
         read: false,
       };
     });
-    const { error } = await supabase.from('notifications').insert(rows);
+    let { error } = await supabase.from('notifications').insert(rows);
+    // Some went out with an earlier try: the rest one by one, as for the invites.
+    if (once && (error as { code?: string } | null)?.code === '23505') {
+      error = null;
+      for (const row of rows) {
+        const { error: rowError } = await supabase.from('notifications').insert([row]);
+        if (rowError && (rowError as { code?: string }).code !== '23505') error = rowError;
+      }
+    }
     if (error) throw error;
     return { error: null };
   } catch (error: any) {

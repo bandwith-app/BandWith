@@ -141,9 +141,9 @@ import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/off
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { isAnswerSending, enqueueMutation, eventChangeWaiting, getPendingMutations, OFFLINE_SAVE_FAILED, rereadSyncQueue, waitingFees, type QueuedRsvp } from "@/lib/offline/syncQueue";
 import { requestSync } from "@/lib/offline/syncNow";
-import { madeOnWaiting, sendFeeSave } from "@/lib/services/eventFees";
+import { madeOnWaiting } from "@/lib/services/eventFees";
 import { editedAs, isCancelledNow } from "@/lib/services/cancelledMeanwhile";
-import { addedAgain, moneySavedHere, pageLineupSave, pageMoneyChange, queuedPageLineup, type PageMoneyChange, type PageMoneySaved } from "@/lib/services/editPageSave";
+import { addedAgain, lineupMovedHere, moneySavedHere, pageLineupSave, pageMoneyChange, queuedPageLineup, type PageMoneyChange, type PageMoneySaved } from "@/lib/services/editPageSave";
 import { openedMembership, pageAnswerAfterDropped, pageAnswerFromServer, pendingRsvps, queueOwnInviteAnswer, newAnswerRequestId, rollBackUnsentAnswers, sendOrQueueRsvp, unhideServerAnswered, unhideUnsentDeclines, waitingSince, withServerAnswers, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
 import { answersLeftCount, subscribeToSyncQueue } from "@/lib/offline/syncQueue";
 import { answeredDate, eventStartTime, inviteWhen, isResidencyInvite, movedSinceNotice, seriesSeen, type InviteWhen } from "@/lib/inviteWhen";
@@ -153,7 +153,8 @@ import { extendedSeriesEnd, withSeriesEnd } from "@/lib/seriesEnds";
 import { isSkippedOccurrence, mergeRecurrenceRule, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
 import { occurrenceStart } from "@/lib/eventOverviewEdit";
 import { newOfflineId, newUuid } from "@/lib/uuid";
-import { settleTotal, type QueuedEventExtras } from "@/lib/offline/eventExtras";
+import { sendPageMoney, type QueuedEventExtras } from "@/lib/offline/eventExtras";
+import { newQueuedRemoval } from "@/lib/offline/queuedRemoval";
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
 import { quoteSavedNotice } from '../lib/quoteSavedNotice';
@@ -599,7 +600,7 @@ export default function AuthenticatedApp() {
   const putGigBackRef = React.useRef<(eventId: string) => Promise<void>>(async () => {});
   const [editingEventData, setEditingEventData] = useState<EventData | null>(null);
   /** The fees the open Edit page (`of`) has saved so far: a later step failed, and its next save starts from them. */
-  const pageMoneyRef = React.useRef<{ of: EventData | null; saved: PageMoneySaved } | null>(null);
+  const pageMoneyRef = React.useRef<{ of: EventData | null; saved: PageMoneySaved | null; off: string[] } | null>(null);
   const [showPersonalGigModal, setShowPersonalGigModal] = useState(false);
   const [editingPersonalGig, setEditingPersonalGig] = useState<{
     id: string;
@@ -4876,6 +4877,8 @@ export default function AuthenticatedApp() {
     // Declared outside `try` so the `catch` below can still queue the event
     // offline (it used to be block-scoped → ReferenceError on timeout and the
     // event was silently lost).
+    // Edit: tells who was taken off by a save that then failed.
+    let tellTakenOff = () => {};
     let saveEventOffline: ((isEdit: boolean, editingId?: string, online?: boolean) => Promise<void>) | null = null;
 
     try {
@@ -4983,17 +4986,26 @@ export default function AuthenticatedApp() {
       let money: PageMoneyChange | null = null;
       let staleMoney: PageMoneyChange | null = null;
       let behind = false;
-      const loadedMemberIds: string[] = Array.isArray(data._loadedMemberIds) ? data._loadedMemberIds : [];
+      const pageBefore = pageMoneyRef.current?.of === editingEventData ? pageMoneyRef.current : null;
+      const keepPage = (kept: { saved?: PageMoneySaved; off?: string[] }) => {
+        const now = pageMoneyRef.current?.of === editingEventData ? pageMoneyRef.current : { saved: null, off: [] };
+        pageMoneyRef.current = { ...now, ...kept, of: editingEventData };
+      };
+      // Taken off by an earlier save of this page whose later step failed: chosen again, they are new.
+      const loadedMemberIds: string[] = (Array.isArray(data._loadedMemberIds) ? data._loadedMemberIds : []).filter((id: string) => !pageBefore?.off.includes(id));
+      // Its lineup step, once it has begun: who it took off is told, also when the rest waits for signal.
+      let pageLineup: ReturnType<typeof pageLineupSave> | null = null;
       if (data._editing && data._editingEventId) {
         behind = !moveOnly && (await eventChangeWaiting(data._editingEventId, ['row', 'lineup', 'tasks', 'fees']));
         const feesWaiting = behind ? await waitingFees(data._editingEventId) : null;
         const plan = lineupToSave(true);
         const members = 'skip' in plan ? [] : plan.members;
-        const saved = pageMoneyRef.current?.of === editingEventData ? pageMoneyRef.current.saved : null;
+        const saved = pageBefore?.saved ?? null;
         const memberFees: Record<string, string | number> = { ...(data._loadedMemberFees ?? editingEventData?.memberFeeMap ?? {}), ...saved?.members };
+        for (const id of pageBefore?.off ?? []) delete memberFees[id];
         // On this phone's copy of the lineup (#118) the total moves by what was changed; "Fee TBD"
-        // switched on is 0, not a difference.
-        const copy: LineupChanges | null = !isRehearsalWizard && !data.feeTbd && data._lineupChanges ? data._lineupChanges : null;
+        // switched on is 0, not a difference, and switched off again after that was saved the page's own total.
+        const copy: LineupChanges | null = !isRehearsalWizard && !data.feeTbd && !saved?.feeTbd && data._lineupChanges ? data._lineupChanges : null;
         // Still to be agreed, as it opened: the form shows no fees, so none was changed.
         const stillTbd = !isRehearsalWizard && data.feeTbd && data._wasFeeTbd;
         money = stillTbd ? null : pageMoneyChange({
@@ -5004,7 +5016,7 @@ export default function AuthenticatedApp() {
           members: isRehearsalWizard ? members.map((m) => (m.id in memberFees ? { ...m, fee: memberFees[m.id] } : m)) : members,
           title: title || '',
           symbol: getActiveSymbol(),
-          again: addedAgain(feesWaiting, data._loadedMemberIds, members),
+          again: addedAgain(feesWaiting, Array.isArray(data._loadedMemberIds) ? loadedMemberIds : null, members),
           ...(copy ? { copy: { loadedIds: loadedMemberIds, extra: copy.extra, counted: saved?.counted } } : {}),
         });
         if (money && feesWaiting && !madeOnWaiting(money.save, feesWaiting)) {
@@ -5252,7 +5264,7 @@ export default function AuthenticatedApp() {
         }
         // The invites go with the sync, once the lineup is saved (#742 R4).
         const listed: string[] = queuedMembers.map((m: any) => m.id);
-        const loaded: string[] | null = Array.isArray(data._loadedMemberIds) ? data._loadedMemberIds : null;
+        const loaded: string[] | null = Array.isArray(data._loadedMemberIds) ? loadedMemberIds : null;
         const added = isEdit && loaded ? listed.filter((id) => id !== user?.id && !loaded.includes(id)) : [];
         const invited = isEdit ? added.length > 0 : newEventInvites(!!isRehearsalWizard, listed, user?.id ?? '', realBand.member_count || 1).send;
         if (user?.id && invited) {
@@ -5265,6 +5277,16 @@ export default function AuthenticatedApp() {
             memberFees: Object.fromEntries(queuedMembers.filter((m: any) => m.fee).map((m: any) => [m.id, m.fee])),
             feeTbd: !!data.feeTbd,
           };
+        }
+        // And the notice to whoever it takes off, or an online try had taken off already.
+        if (extras.lineup && user?.id && loadedMemberIds.some((id) => id !== user.id && !listed.includes(id))) {
+          extras.removal = newQueuedRemoval({
+            bandId: realBand.id,
+            eventType,
+            actorId: user.id,
+            actorName: personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone"),
+            ids: pageLineup?.leaving() ?? [],
+          });
         }
         const composerStage = isEdit ? null : composerStageOf(data);
         if (composerStage) {
@@ -5301,7 +5323,7 @@ export default function AuthenticatedApp() {
           // are refused (and kept in "Not saved"), as online.
           const fees = money && {
             type: 'update_event' as const,
-            payload: { eventId: editingId, updates: { ...money.fees, _isPendingSync: true }, feeSave: money.save, ...(money.total ? { total: money.total } : {}), ...(edited ? { editedAs: edited } : {}) },
+            payload: { eventId: editingId, updates: { ...money.fees, _isPendingSync: true }, feeSave: money.save, ...(money.total ? { total: money.total } : {}), ...(money.lineupOnly ? { lineupOnly: money.lineupOnly } : {}), ...(edited ? { editedAs: edited } : {}) },
           };
           await enqueueMutation('update_event', {
             eventId: editingId,
@@ -5383,12 +5405,7 @@ export default function AuthenticatedApp() {
       // stay, everything else is saved and the message says so (as for the setlist).
       if (money) {
         const change = money;
-        const send = async () => {
-          // Worked out before anyone is taken off: their fee on the server is what comes off.
-          if (change.total) Object.assign(change, await settleTotal(data._editingEventId, change.fees, change.save, change.total));
-          return sendFeeSave(data._editingEventId, change.save, change.fees);
-        };
-        const out = await withFastTimeout(send(), 4500)
+        const out = await withFastTimeout(sendPageMoney(data._editingEventId, change), 4500)
           .catch((error) => ({ kind: 'noAnswer' as const, error }));
         if (out.kind === 'noAnswer') {
           await saveEventOffline(true, data._editingEventId);
@@ -5401,10 +5418,12 @@ export default function AuthenticatedApp() {
         }
         if (out.kind === 'saved') {
           // If a later step fails the page stays open: its next save starts from these fees.
-          const before = pageMoneyRef.current?.of === editingEventData ? pageMoneyRef.current.saved : null;
-          pageMoneyRef.current = { of: editingEventData, saved: moneySavedHere(before, money, parseFloat(price) || 0) };
+          keepPage({ saved: moneySavedHere(pageBefore?.saved ?? null, money, parseFloat(price) || 0) });
         }
-        if (out.kind === 'stale') staleMoney = money;
+        if (out.kind === 'stale') {
+          staleMoney = money;
+          if (out.lineupMoved) keepPage({ saved: lineupMovedHere(pageBefore?.saved ?? null, money) });
+        }
         money = null;
       }
 
@@ -5430,11 +5449,13 @@ export default function AuthenticatedApp() {
         // date asked them again, 258, then they got the removal notice).
         const lineupPlan = lineupToSave(true);
         const lineup = 'skip' in lineupPlan ? null : pageLineupSave(data._editingEventId, lineupPlan.members, loadedMemberIds, user?.id);
+        pageLineup = lineup;
         if (lineup && !movedHere) {
           await withFastTimeout(lineup.takeOut(), 4500).catch((err) => console.warn('Lineup removal before the update not saved:', err));
+          keepPage({ off: [...(pageBefore?.off ?? []), ...lineup.takenOff()] });
         }
         // Taken off before an update that then failed: off they stay, so they hear it now.
-        const tellTakenOff = () => {
+        tellTakenOff = () => {
           const takenOff = lineup?.toldOff() ?? [];
           if (takenOff.length === 0 || !user?.id) return;
           const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
@@ -5508,6 +5529,7 @@ export default function AuthenticatedApp() {
           else unsavedOnEdit.push(tasksPart(taskTitles(), (only) => persistTasks(editId, only)));
           unsavedOnEdit.forEach((part) => putUnsavedPart(editId, part));
           const keptIds = lineupSaved?.kept ?? [];
+          const otherFee = (lineupSaved?.otherFee ?? []).map((id) => (data.members || []).find((m: any) => m.id === id)?.name || t('Unknown musician')).join(', ');
           if (unsavedOnEdit.length > 0 || !invited) {
             openUnsaved(editId, closedToast(t('Event updated, but not everything was saved or sent.'), 'error'));
           } else if (setlistConflict && isRehearsalWizard && setlistConflictSongs) {
@@ -5518,6 +5540,8 @@ export default function AuthenticatedApp() {
             setSaveToast(closedToast(t('Event updated. Someone else changed the setlist meanwhile, so your setlist changes were not saved.'), 'error'));
           } else if (setlistFailed) {
             setSaveToast(closedToast(t('Event updated, but the setlist was not saved.'), 'error'));
+          } else if (otherFee) {
+            setSaveToast(closedToast(t('Saved. Someone else added {names} meanwhile with another fee: theirs stays.', { names: otherFee }), 'info'));
           } else if (keptIds.length > 0) {
             // #118: someone added by another admin while this form was open stays on.
             // Review L5: names who was added meanwhile (and stays).
@@ -5537,7 +5561,7 @@ export default function AuthenticatedApp() {
             setSaveToast(closedToast(t('Event updated!'), 'success'));
           }
         } else if (isOfflineError(error)) {
-          tellTakenOff();
+          // Who was taken off is told by the queue.
           await saveEventOffline(true, data._editingEventId);
           closeWizard();
           return true;
@@ -5665,6 +5689,7 @@ export default function AuthenticatedApp() {
     } catch (err: any) {
       // The device would not store it offline (A2): the wizard stays open.
       if (err?.message === OFFLINE_SAVE_FAILED) {
+        tellTakenOff();
         setSaveToast({ message: t('Could not save the event. Please try again.'), type: 'error' });
         return false;
       }
@@ -5675,10 +5700,12 @@ export default function AuthenticatedApp() {
           return true;
         } catch (offlineErr: any) {
           console.error('Offline save failed:', offlineErr);
+          tellTakenOff();
           setSaveToast({ message: t('Could not save the event. Please try again.'), type: 'error' });
           return false;
         }
       }
+      tellTakenOff();
       setSaveToast({ message: userMessage(err, t('Not saved')), type: 'error' });
       return false;
     }

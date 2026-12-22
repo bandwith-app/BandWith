@@ -130,6 +130,17 @@ describe('gap b: an offline fee edit refused because someone else changed the fe
   });
 });
 
+describe('a refused lineup names only what was refused', () => {
+  it('its invite and its notice are not a setlist or to-dos (review 4)', () => {
+    const op = refusedEventChange(dropped('update_event', { eventId: 'e1', updates: {}, extras: {
+      lineup: [{ user_id: 'cy', fee: 150 }], lineupBase: [], lineupOnlyNew: true,
+      lineupSheet: { title: 'Friday at The Loft', symbol: '$', names: [{ user_id: 'cy', name: 'Cy' }] },
+      invite: { bandId: 'b1' }, removal: { bandId: 'b1', ids: [] },
+    } }), t, () => 'Friday at The Loft');
+    expect(op.fields).toEqual(['Cy: $150', 'lineup: Cy']);
+  });
+});
+
 describe('only gig and rehearsal changes go to "Not saved"', () => {
   it('an invite answer in the same queue is not an event change', async () => {
     const { isEventMutation } = await import('../droppedEventChange');
