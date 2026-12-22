@@ -184,6 +184,8 @@ const kinds: Record<string, () => Promise<unknown>> = {
 const outages: Record<string, Row> = {
   'no signal': { message: 'TypeError: Failed to fetch', code: '', details: '', hint: '' },
   'no signal, as an iPhone says it': { message: 'TypeError: The network connection was lost.', code: '', details: '', hint: '' },
+  // The phone's own words, in its language (WebKit passes them on).
+  'no signal, as an iPhone in Italian says it': { message: 'TypeError: La connessione di rete è stata persa.', code: '', details: '', hint: '' },
   'the server can’t reach its database': { message: 'Could not query the database for the schema cache. Retrying.', code: 'PGRST002' },
 };
 
@@ -230,6 +232,23 @@ describe.each(Object.keys(outages))('%s', (outage) => {
   }, 30_000);
 });
 
+it('no answer is told by its shape, not by its words; what the server refused, or a fault of the app, is not one', async () => {
+  const { isNoAnswer } = await import('../networkErrors');
+  const { isTransientSyncError } = await import('../syncQueue');
+  const none = ['A server with the specified hostname could not be found.', 'A data connection is not currently allowed.', 'An SSL error has occurred and a secure connection to the server cannot be made.', 'cancelled', 'Es konnte keine Verbindung zum Server hergestellt werden.'];
+  for (const words of none) {
+    const e = { message: `TypeError: ${words}`, code: '', details: '', hint: '' };
+    expect([words, isNoAnswer(e), isTransientSyncError(e)]).toEqual([words, true, true]);
+  }
+  const answered = [
+    { message: 'new row violates row-level security policy', code: '42501' },
+    { message: 'TypeError: said by the server', code: 'P0001' },
+    { message: 'Bad Request', code: '' },
+    new TypeError("Cannot read properties of undefined (reading 'id')"),
+  ];
+  for (const e of answered) expect([e.message, isNoAnswer(e), isTransientSyncError(e)]).toEqual([e.message, false, false]);
+});
+
 // What the person lost: about 43 minutes on a venue's Wi-Fi with no internet, or five quick "Try again".
 it('five tries on a Wi-Fi with no internet: the to-dos still wait, and are saved after', async () => {
   s.error = outages['no signal'];
@@ -241,7 +260,7 @@ it('five tries on a Wi-Fi with no internet: the to-dos still wait, and are saved
   expect(s.t.rehearsal_tasks.map((x) => x.title)).toEqual(['Rent the PA']);
 });
 
-it.each([0, 1, 2].flatMap((cut) => ['no signal', 'no signal, as an iPhone says it'].map((said) => [cut, said] as const)))('to-dos saved online, the signal gone at request %i (%s) with the phone still saying online: they wait in the queue', async (cut, said) => {
+it.each([0, 1, 2].flatMap((cut) => ['no signal', 'no signal, as an iPhone says it', 'no signal, as an iPhone in Italian says it'].map((said) => [cut, said] as const)))('to-dos saved online, the signal gone at request %i (%s) with the phone still saying online: they wait in the queue', async (cut, said) => {
   s.error = outages[said];
   await start('a gig deleted');
   await q.clearOfflineQueue('u1');

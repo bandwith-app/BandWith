@@ -37,10 +37,19 @@ export const isOfflineError = (err: any): boolean => {
 
 /**
  * The other ways a request ends with no answer, as Safari and the app on iPhone say them. Only for what
- * waits by itself (the queue): the screens word these their own way.
+ * waits by itself (the queue): the screens word these their own way. The iPhone says them in its own
+ * language ("La connessione di rete è stata persa."), so by their shape too: supabase-js gives a request
+ * that never got an answer as "TypeError: …" with an empty code (PostgrestBuilder). A service may have put
+ * its own words before it ("Failed to add event members: TypeError: …").
  */
-export const isNoAnswer = (err: any): boolean =>
-  /network connection was lost|could not connect to the server|request timed out|network error|^aborterror/i.test(String(causeOf(err)?.message ?? ''));
+export const isNoAnswer = (err: any): boolean => {
+  const e = causeOf(err);
+  const said = String(e?.message ?? '');
+  return (
+    (e?.code === '' && /(^|: )typeerror: /i.test(said)) ||
+    /network connection was lost|could not connect to the server|request timed out|network error|^aborterror/i.test(said)
+  );
+};
 
 /**
  * The server did answer: this change took too long (57014), or met another one (40xxx: deadlock,
