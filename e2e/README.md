@@ -89,6 +89,7 @@ traces and screenshots of failed tests to `e2e/.results/`.
 | `duo-book` | 951×669, fold x 455–495 | WebKit | `@smoke` + `@duo-book` |
 | `duo-laptop` | 669×951, fold y 455–495 | WebKit | `@smoke` + `@laptop` |
 | `duo-open` | 669×951 | WebKit | `@smoke` |
+| `desktop` | 1440×900 | Chromium | `@desktop` |
 
 The iPhone Duo postures are emulated through the same contract the native shell uses
 (`window.__bwApplyRegions`, the `bwregions` event and the `--bw-*` CSS variables), so the

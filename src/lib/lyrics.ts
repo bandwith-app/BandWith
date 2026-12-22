@@ -324,4 +324,11 @@ const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);
 };
+/** The reader opens, changes song or closes, for code outside React. */
+export const onLyricsChange = (l: () => void): (() => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
 export const useLyricsDoc = () => useSyncExternalStore(subscribe, () => current, () => current);

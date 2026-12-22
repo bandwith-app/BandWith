@@ -11,6 +11,7 @@ import {
   Loader2,
   Search,
   RefreshCw,
+  Pause,
   Play,
   ListMusic,
   Check,
@@ -23,8 +24,10 @@ import {
   Clock,
   AlertCircle,
   Pencil,
+  Volume2,
 } from '@/app/components/icons';
-import { startPractice } from '@/lib/practiceSession';
+import { resumePractice, startPractice, usePracticeSession } from '@/lib/practiceSession';
+import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 import { haptic } from '@/lib/haptics';
 import {
   countPendingSuggestions,
@@ -69,7 +72,7 @@ import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayo
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { adoptSuggestionFiles, hasUnadoptedFiles, isStorageFullError, isStoredSongFile, openSongResource, songFilesFit, storageFullError, sweepAdoptedFiles } from '@/lib/services/songFiles';
 import { formatHoursMinutes } from '@/lib/songGenres';
-import { playTrack } from '@/lib/audioPlayer';
+import { playTrack, togglePlay, usePlayerStatus } from '@/lib/audioPlayer';
 import { t, useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
 import { useSystemBack } from '@/lib/backStack';
@@ -1278,8 +1281,19 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const practiceSetlist = () => {
     if (!editorSongs.length) return;
     haptic.tap();
-    startPractice(editorSongs, 0, { name: editingSetlistName.trim() || t('Setlist') });
+    startPractice(editorSongs, 0, { name: editingSetlistName.trim() || t('Setlist'), setlistId: editingSetlistId });
   };
+  // This setlist is the one being practiced (owner, 12-22: its button looked as if nothing had started):
+  // the button pauses and resumes it, and its song is marked. Played to its end, it starts over.
+  const practice = usePracticeSession();
+  const running = !!practice && !practice.done && !!editingSetlistId && practice.setlistId === editingSetlistId ? practice : null;
+  const playerStatus = usePlayerStatus();
+  const practicePlays = playerStatus === 'playing' || playerStatus === 'loading';
+  const practicedRow = running
+    ? (editorRows[running.index]?.song.id === running.songs[running.index]?.id
+        ? editorRows[running.index]
+        : editorRows.find((r) => r.song.id === running.songs[running.index]?.id))?.item.uid
+    : undefined;
 
   // ── Render ──
 
@@ -2038,9 +2052,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           const song = songsById.get(item.songId);
                           return (
                             <>
-                              <span className="bw-label-sm text-muted-foreground min-w-5 shrink-0 tabular-nums">{number}</span>
+                              {item.uid === practicedRow ? (
+                                <span className="min-w-5 shrink-0 -mx-1 w-7 h-7 rounded-full bg-accent text-accent-foreground flex items-center justify-center" data-testid="practiced-row">
+                                  {practicePlays ? <Volume2 className="w-4 h-4" aria-hidden /> : <Pause className="w-4 h-4" aria-hidden />}
+                                  <span className="sr-only">{t('Practicing now')}</span>
+                                </span>
+                              ) : (
+                                <span className="bw-label-sm text-muted-foreground min-w-5 shrink-0 tabular-nums">{number}</span>
+                              )}
                               <span className="flex-1 min-w-0 flex flex-col">
-                                <span className="bw-body-md text-foreground truncate">{song?.title || t('Untitled song')}</span>
+                                <span className={cn('bw-body-md text-foreground truncate', item.uid === practicedRow && 'font-semibold')}>{song?.title || t('Untitled song')}</span>
                                 <span className="bw-label-xs text-muted-foreground truncate mt-1">{song?.artist || t('Unknown artist')}</span>
                               </span>
                               <span className="bw-label-sm shrink-0 tabular-nums">{formatClock(song?.duration_seconds)}</span>
@@ -2050,15 +2071,32 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       />
                     </section>}
                   </div>
+                  {/* Its last songs rest above the mini player. */}
+                  <MiniPlayerEndSpacer watch={editMode} />
                 </motion.div>
 
                 {/* Reading: Practice setlist for everyone, Edit apart for admins (case 51). */}
                 {!editMode && (editorSongs.length > 0 || canEditThis || !!editorError) && (
-                  <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+                  <div className="bw-setlist-bar shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                     {/* Not loaded, not deleted, not exported: said while reading too. */}
                     {editorError && <div className="max-w-2xl mx-auto w-full pb-3"><FormError>{editorError}</FormError></div>}
                     <div className="max-w-2xl mx-auto w-full flex items-center gap-3">
-                      {editorSongs.length > 0 && (
+                      {editorSongs.length > 0 && running && (
+                        <PillButton
+                          className="flex-1"
+                          variant={practicePlays ? 'dark' : 'primary'}
+                          icon={practicePlays ? <Pause className="w-[18px] h-[18px]" /> : <Play className="w-[18px] h-[18px]" />}
+                          loading={playerStatus === 'loading'}
+                          onClick={() => {
+                            haptic.tap();
+                            if (practicePlays) togglePlay();
+                            else resumePractice();
+                          }}
+                        >
+                          {practicePlays ? t('Pause') : t('Resume')}
+                        </PillButton>
+                      )}
+                      {editorSongs.length > 0 && !running && (
                         <PillButton className="flex-1" icon={<Play className="w-[18px] h-[18px]" />} onClick={practiceSetlist}>
                           {t('Practice setlist')}
                         </PillButton>
@@ -2081,7 +2119,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     </div>
                   </div>
                 )}
-                {editMode && <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+                {editMode && <div className="bw-setlist-bar shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                   <div className="max-w-2xl mx-auto w-full flex flex-col gap-3">
                     {editorError && <FormError>{editorError}</FormError>}
                     {editorConflict ? (

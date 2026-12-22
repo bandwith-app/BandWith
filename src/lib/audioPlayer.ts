@@ -5,6 +5,7 @@ import { savedAudioUrl } from './regiaAudio';
 import { googleDriveFileId, playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
 import { t } from '@/lib/i18n';
 import { holdKeepAwake } from './keepAwake';
+import { onDeviceAccountLeaves } from './deviceAccount';
 
 /**
  * One in-app audio player for song recordings (stored files and https links,
@@ -301,6 +302,13 @@ export function rewindPlayer(): void {
   set({ status: state.status === 'error' ? 'error' : 'paused', position: 0 });
 }
 
+/** The recording loaded, from its start (Practice a setlist: the same song again, or one left paused in the player). */
+export function restartPlayer(): void {
+  if (!state.track || state.status === 'loading' || state.status === 'error') return;
+  seekTo(0);
+  if (audio?.paused) togglePlay();
+}
+
 const endedListeners = new Set<(trackId: string) => void>();
 /** A recording played to its end (Practice a setlist: the next song starts by itself, case 52). */
 export function onPlayerEnded(l: (trackId: string) => void): () => void {
@@ -328,8 +336,23 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 const getState = () => state;
+/** Every change of the player, for code outside React (practiceSession, mediaControls). */
+export const onPlayerChange = (l: () => void): (() => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+// Its account left the device: the next one never hears it, nor finds it in the system's controls.
+onDeviceAccountLeaves(() => {
+  if (state.track) stopPlayer();
+});
 
 export const usePlayer = (): PlayerState => useSyncExternalStore(subscribe, getState, getState);
+
+/** Only what it is doing: a big page doesn't draw again with every tick of the song. */
+const getStatus = () => state.status;
+export const usePlayerStatus = (): PlayerState['status'] => useSyncExternalStore(subscribe, getStatus, getStatus);
 
 /** The player now, outside React (Practice a setlist: is this song's recording already loaded?). */
 export const playerState = (): PlayerState => state;
