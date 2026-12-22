@@ -335,7 +335,8 @@ for (const lang of ['de', 'fr'] as const) {
 for (const lang of ['en', 'de'] as const) {
   test.describe(`Contracts with the phone's text at 200% (${lang})`, () => {
     test.use({ lang });
-    test('every word is whole, on every screen of a contract', async ({ app }) => {
+    // @smoke: without it only the first phone and the tablet run it.
+    test('@smoke every word is whole, on every screen of a contract', async ({ app }) => {
       test.skip(!['phone-portrait', 'android', 'duo-closed'].includes(test.info().project.name), 'phones');
       await seed(app);
       await app.editDb((db) => {
