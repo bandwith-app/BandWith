@@ -56,8 +56,9 @@ const SPOTS: Record<Exclude<SpotKind, 'readiness'>, Row[]> = {
     {
       name: 'an invitation', says: /can.t make it|not free/i, notice: (i) => ({ type: 'event_invite', data: { event_id: i.jazz } }),
       act: async (app, spot) => {
-        // From the Inbox it is answered on the invitation's own page.
+        // From the Inbox it is answered on the invitation's own page: Going, then Send.
         await spot.getByRole('button', { name: /^(accept|going)/i }).first().click();
+        await app.page.getByRole('button', { name: app.t('Send RSVP'), exact: true }).filter({ visible: true }).click();
         const i = await idsOf(app);
         await expect.poll(async () => (await app.readDb()).event_members.find((m) => m.event_id === i.jazz && m.user_id === i.me)?.status).toBe('confirmed');
       },
@@ -213,8 +214,8 @@ test('@smoke Home, "Are you in?": the answer buttons are lit, and Back is Home',
     db.event_members.find((m) => m.event_id === wedding.id && m.user_id === me)!.status = 'pending';
     db.notifications = [];
   });
-  const card = app.page.locator('[data-turn="rsvp"]').filter({ hasText: SEED.wedding, visible: true }).first();
-  await card.getByRole('button').first().click();
+  // By role: in the Duo's Laptop pose the Home under the Band desk is there too, hidden.
+  await app.page.getByRole('listitem').filter({ hasText: app.t('Are you in?') }).filter({ hasText: SEED.wedding, visible: true }).getByRole('button').first().click();
   await expectSpot(app, app.page.locator('[data-spotlight]').filter({ visible: true }).first(), 'the answer');
   await app.settle();
   await backTo(app, home(app), 'Back: Home');

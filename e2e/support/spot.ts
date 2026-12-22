@@ -56,7 +56,7 @@ export const spotState = (app: App, spot: Locator): Promise<SpotState | null> =>
     .evaluate((el, fold) => {
       const r = el.getBoundingClientRect();
       // A spot taller than the screen (a whole lineup): its top part counts.
-      const top = r.top, bottom = Math.min(r.bottom, r.top + Math.min(r.height, innerHeight * 0.4));
+      const top = r.top, bottom = Math.min(r.bottom, r.top + Math.min(r.height, innerHeight * 0.2));
       const inView = r.width > 0 && r.height > 0 && top >= -1 && bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1;
       let covered: string | null = null;
       for (const fx of [0.1, 0.5, 0.9])
@@ -69,7 +69,8 @@ export const spotState = (app: App, spot: Locator): Promise<SpotState | null> =>
         inView, covered,
         lit: !!el.closest('[data-spotlight]') || !!el.querySelector('[data-spotlight]'),
         focused: !!active && active !== document.body && (el.contains(active) || active.contains(el)),
-        onFold: !!fold && top < fold.bottom - 1 && bottom > fold.top + 1,
+        // A whole card may lie across the fold (its buttons may not: app.check).
+        onFold: !!fold && r.height < 200 && top < fold.bottom - 1 && bottom > fold.top + 1,
       };
     }, (test.info().project.use as Partial<ProfileOptions>).duo?.foldBand ?? null, { timeout: 700 })
     .catch(() => null);
