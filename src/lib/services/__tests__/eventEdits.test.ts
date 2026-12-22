@@ -500,7 +500,9 @@ describe('the lineup sheet of a gig', () => {
     await saveLineupEdit(gig, wanted, null);
     expect(queued()).toEqual({
       eventId: 'e1', updates: {}, extrasOnly: true,
-      extras: { lineup: wanted, lineupBase: ['marta', 'leo'], lineupOnlyNew: true, lineupSheet: { title: 'Wedding', symbol: undefined, names: undefined } },
+      extras: { lineup: wanted, lineupBase: ['marta', 'leo'], lineupOnlyNew: true, lineupSheet: { title: 'Wedding', symbol: undefined, names: undefined },
+        // Who was added is invited once it is sent (#742).
+        invite: expect.objectContaining({ bandId: 'b1', actorId: 'admin', ids: ['sam'], memberFees: { marta: 300, leo: 250, sam: 180 } }) },
       feeSave: { requestId: expect.any(String), title: queued().feeSave.title, members: [LEO] },
     });
     expect(queued().feeSave.title).toBeTruthy();
