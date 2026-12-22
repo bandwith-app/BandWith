@@ -1009,11 +1009,28 @@ ok(h.sam.length === 1 && h.sam[0].payload.rehearsal_request_id === samReq, `R3-1
 await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${SAM_D}']::uuid[]) AS v`, [s.reh]);
 h = await heard();
 ok(h.sam.length === 0, `R3-1: asked twice in a row: nothing more (${told(h)})`);
-// R4-1 · two admins at the same instant wait for each other on the event's row (one connection here: its lock is read).
+// R4-1, R5-1 · two admins at the same instant wait for each other (one connection here: the lock is read), and
+// not on the event's row, which deleting the gig writes while it holds the emails' queue.
 const lockOf = async () => (await q(`SELECT xmax::text AS x FROM events WHERE id = $1`, [s.reh]))[0].x;
+await db.exec(`CREATE TABLE public.ask_lock (held boolean);
+CREATE FUNCTION public.test_ask_lock() RETURNS trigger LANGUAGE plpgsql AS $f$
+BEGIN
+  INSERT INTO public.ask_lock SELECT EXISTS (SELECT 1 FROM pg_locks l,
+    (SELECT hashtextextended('bw_rehearsal_invite:' || NEW.event_id::text, 0) AS k) h
+    WHERE l.locktype = 'advisory' AND l.pid = pg_backend_pid() AND l.objsubid = 1
+      AND ((l.classid::bigint << 32) | l.objid::bigint) = h.k);
+  RETURN NEW;
+END $f$;
+CREATE TRIGGER test_ask_lock BEFORE INSERT ON public.deputy_requests FOR EACH ROW EXECUTE FUNCTION public.test_ask_lock();`);
+await act(`UPDATE deputy_requests SET status = 'cancelled' WHERE event_id = $1 AND deputy_id = '${SAM_D}'`, [s.reh]);
+await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${SAM_D}']::uuid[]) AS v`, [s.reh]);
+const askLocks = (await q(`SELECT held FROM public.ask_lock`)).map((x) => x.held);
+await db.exec(`DROP TRIGGER test_ask_lock ON public.deputy_requests; DROP FUNCTION public.test_ask_lock(); DROP TABLE public.ask_lock;`);
+ok(askLocks.join() === 'true', `R4-1: an ask holds the rehearsal's own lock, so two at once make one request (${askLocks})`);
+// (An ask that adds a request takes the foreign key's share lock, which that write does not wait for.)
 const lockBefore = await lockOf();
 await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${SAM_D}']::uuid[]) AS v`, [s.reh]);
-ok((await lockOf()) !== lockBefore, 'R4-1: asking holds the rehearsal row, so two asks at once make one request');
+ok((await lockOf()) === lockBefore, 'R5-1: and leaves the event row free');
 await reset(); await db.exec(`DELETE FROM sub_email_outbox`);
 
 // R2-7 · the gig's one message says its rehearsals are off too, only when there were some.

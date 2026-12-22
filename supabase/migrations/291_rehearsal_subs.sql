@@ -555,7 +555,8 @@ BEGIN
   END IF;
 
   -- Two admins asking at the same instant: the second waits, and finds the request.
-  PERFORM 1 FROM public.events WHERE id = p_event_id FOR NO KEY UPDATE;
+  -- Not the event's row: deleting the gig writes it while it holds 292's queue.
+  PERFORM pg_advisory_xact_lock(hashtextextended('bw_rehearsal_invite:' || p_event_id::text, 0));
   -- Every row first, then the notices: 292's queue lock is taken last.
   FOR v_dep IN
     SELECT d.id, d.name, d.instrument
