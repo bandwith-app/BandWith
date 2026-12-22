@@ -1,4 +1,4 @@
-import { navigateToNotificationTarget, notificationBandId, notificationTarget } from '@/lib/notificationRouting';
+import { navigateToNotificationTarget, notificationBandId, pushTarget, readOnTap } from '@/lib/notificationRouting';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import {
@@ -182,10 +182,13 @@ export const usePushNotifications = (): UsePushNotificationsReturn => {
     }
 
     // Opened from the banner: it is read (bell and icon badge follow).
-    if (data.notification_id) void markAsRead(String(data.notification_id));
+    const type = String(data.type || '');
+    const noticeId = data.notification_id ? String(data.notification_id) : undefined;
+    const readNow = readOnTap(type, data);
+    if (noticeId && readNow) void markAsRead(noticeId);
 
     // Same routing as tapping the notification in the in-app inbox.
-    navigateToNotificationTarget(notificationTarget(String(data.type || ''), data), notificationBandId({ data }));
+    navigateToNotificationTarget(pushTarget(type, data), notificationBandId({ data }), readNow ? undefined : noticeId);
   };
 
   return {

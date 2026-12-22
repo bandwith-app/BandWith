@@ -1,3 +1,4 @@
+import { accountEpoch, onDeviceAccountChange } from './deviceAccount';
 import { useSyncExternalStore } from 'react';
 import { claimDeputy, type DeputyClaimResult } from '@/lib/services/deputies';
 
@@ -61,6 +62,13 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 
+// The last claim's result is its account's.
+onDeviceAccountChange(() => {
+  if (!result) return;
+  result = null;
+  bump();
+});
+
 /** Bumps whenever a token waits or a claim finishes. */
 let version = 0;
 const snapshot = () => version;
@@ -98,6 +106,7 @@ function armRetry() {
 export async function claimPendingDeputyToken(): Promise<DeputyClaimResult | null> {
   const token = pendingDeputyToken();
   if (!token || claiming) return null;
+  const asked = accountEpoch();
   claiming = true;
   failed = false;
   bump();
@@ -109,6 +118,8 @@ export async function claimPendingDeputyToken(): Promise<DeputyClaimResult | nul
       return null;
     }
     clearPendingDeputyToken();
+    // Claimed for an account that has left meanwhile: not the next person's news.
+    if (asked !== accountEpoch()) return null;
     result = data;
     return data;
   } finally {

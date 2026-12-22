@@ -6,6 +6,7 @@ import { Check } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useOptionalBand } from '@/lib/BandContext';
 import { useT } from '@/lib/i18n';
+import { accountEpoch, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { userMessage } from '@/lib/userError';
 import { normalizeLyrics } from '@/lib/songFormat';
 import { ASSIGNABLE_PARTS, effectiveVocalParts, instrumentVoicePart, parseVocalParts, songVoiceParts, type VocalParts, type VoicePart } from '@/lib/voiceParts';
@@ -23,6 +24,8 @@ import { useMemberNames, voiceLabelClass, voicePartLabel, VoiceAssignmentProvide
 // ── A small shared cache: the reader, Stage and the floor wedge read the same rows ──
 const cache = new Map<string, VocalParts | null>();
 const listeners = new Set<() => void>();
+// Another account on the device reads its own.
+onDeviceAccountChange(() => cache.clear());
 const put = (key: string, v: VocalParts | null) => {
   cache.set(key, v);
   listeners.forEach((l) => l());
@@ -53,13 +56,14 @@ function useStoredParts(
   useCacheTick();
   React.useEffect(() => {
     if (!enabled) return;
+    const asked = accountEpoch();
     if (songId && !cache.has(`s:${songId}`))
       void fetchSongVocalParts([songId]).then((r) => {
-        if (songId in r) put(`s:${songId}`, r[songId]);
+        if (songId in r && asked === accountEpoch()) put(`s:${songId}`, r[songId]);
       });
     if (rowId && !cache.has(`r:${rowId}`))
       void fetchSetlistVocalParts([rowId]).then((r) => {
-        if (rowId in r) put(`r:${rowId}`, r[rowId]);
+        if (rowId in r && asked === accountEpoch()) put(`r:${rowId}`, r[rowId]);
       });
   }, [songId, rowId, enabled]);
   const heldSong = React.useMemo(() => parseVocalParts(held?.song), [held?.song]);

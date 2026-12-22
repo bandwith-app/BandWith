@@ -4,6 +4,7 @@ import { fetchMyHiddenNotes, fetchOpenBandNotes } from '@/lib/services/rehearsal
 import { applyHidden, applyOps, OUTBOX_EVENT, queueNoteOp, readOutbox, flushOutbox, type NoteOp } from '@/lib/rehearsalNotesOutbox';
 import { deleteNote, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
 import type { RehearsalNote } from '@/lib/rehearsalNotes';
+import { accountEpoch, isDeviceAccount, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { openBandNotesFromPacks } from '@/lib/livePackStore';
 
 const api = { save: saveNote, remove: deleteNote, practised: setPractised, ok: setNoteOk, hide: setNoteHidden };
@@ -11,6 +12,8 @@ const api = { save: saveNote, remove: deleteNote, practised: setPractised, ok: s
 /** Kept per band for this visit, so Home, the song page and the next rehearsal share one read. */
 const cache = new Map<string, { at: number; notes: RehearsalNote[] }>();
 const FRESH_MS = 60_000;
+// Another account on the device reads its own.
+onDeviceAccountChange(() => cache.clear());
 
 /**
  * The notes I hid from Home (200), as last read, kept on this device: shown
@@ -89,7 +92,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
         void fetchMyHiddenNotes(userId!)
           .catch(() => null)
           .then((ids) => {
-            if (ids) writeHiddenCopy(userId!, ids, Date.now());
+            if (ids && isDeviceAccount(userId)) writeHiddenCopy(userId!, ids, Date.now());
             if (here()) setSavedHidden(readHiddenCopy(userId));
           });
       } else setSavedHidden(new Set(hiddenHit.ids));
@@ -98,8 +101,9 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
         setLoaded(true);
         return;
       }
+      const asked = accountEpoch();
       const rows = await fetchOpenBandNotes(bandId!).catch(() => null);
-      if (rows) cache.set(bandId!, { at: Date.now(), notes: rows });
+      if (rows && asked === accountEpoch()) cache.set(bandId!, { at: Date.now(), notes: rows });
       if (!here()) return;
       if (rows) {
         setSaved(withOkHere(rows));

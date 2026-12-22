@@ -35,18 +35,24 @@ export function useOverviewEdit(opts: {
   currentUserId?: string;
   onPatched: (patch: Partial<EventData>) => void;
   onSaved?: () => void;
+  /**
+   * A card's event fields were saved online (case 194: booked subs with no
+   * account are told of a new date, time or place). Returns true when it
+   * shows the toast itself ("Saved. 4 people told"), in place of "Event updated!".
+   */
+  onFieldsSaved?: (patch: Record<string, unknown>) => boolean | void;
   onToast?: OverviewToast;
   reloadMembers: () => void;
   reloadTasks: () => void;
 }): OverviewEditApi {
-  const { event, kind, currentUserId, onPatched, onSaved, onToast, reloadMembers, reloadTasks } = opts;
+  const { event, kind, currentUserId, onPatched, onSaved, onFieldsSaved, onToast, reloadMembers, reloadTasks } = opts;
   const t = useT();
   const auth = useOptionalAuth();
 
   const done = useCallback(
-    (offline?: boolean) => {
+    (offline?: boolean, toastShown?: boolean) => {
       haptic.confirm();
-      onToast?.(offline ? t('Saved offline · Will sync when connected') : t('Event updated!'), offline ? 'info' : 'success');
+      if (!toastShown) onToast?.(offline ? t('Saved offline · Will sync when connected') : t('Event updated!'), offline ? 'info' : 'success');
       onSaved?.();
     },
     [onToast, onSaved, t],
@@ -60,13 +66,15 @@ export function useOverviewEdit(opts: {
         const res = await saveEventFields(event.eventId, patch, event.title);
         if (res.error) return userMessage(res.error, t('Could not save the event. Please try again.'));
         onPatched(eventDataPatch(patch, event) as Partial<EventData>);
-        done(res.offline);
+        // Kept offline: nobody is told yet, so nobody is counted.
+        const toastShown = !res.offline && onFieldsSaved?.(patch) === true;
+        done(res.offline, toastShown);
         return null;
       } catch (err) {
         return userMessage(err, t('Could not save the event. Please try again.'));
       }
     },
-    [event, onPatched, done, t],
+    [event, onPatched, onFieldsSaved, done, t],
   );
 
   const saveLineup = useCallback<OverviewEditApi['saveLineup']>(

@@ -104,6 +104,10 @@ export default function App() {
   const { bands, loading: bandsLoading, refreshBands, error: bandsError } = useBand();
   const [showOnboarding, setShowOnboarding] = useState(true);
   const prevAuthRef = useRef(isAuthenticated);
+  // The last account seen here: the signed-in screens belong to it and start again for another
+  // one (kept through a sign-out, which removes them by itself).
+  const screensOf = useRef(user?.id);
+  if (user?.id) screensOf.current = user.id;
   // Signed out (any screen, with or without a reload): the next screen is the
   // welcome screen, not the step the onboarding was on.
   useEffect(() => {
@@ -137,6 +141,15 @@ export default function App() {
     setLock('open');
   }, []);
   const onboardingCompletedRef = useRef(false);
+  // Another account signed in with no sign-out in between (a sign-in link, another tab): the
+  // set-up the first one finished, or was on, says nothing about this one.
+  const signedInAs = useRef(user?.id);
+  const switched = !!signedInAs.current && !!user?.id && signedInAs.current !== user.id;
+  if (switched) onboardingCompletedRef.current = false;
+  useEffect(() => {
+    if (signedInAs.current && user?.id && signedInAs.current !== user.id) resetOnboarding();
+    signedInAs.current = user?.id;
+  }, [user?.id, resetOnboarding]);
 
   // Invite link: web `/?invite=<token>`, native deep link `…://invite?invite=<token>`.
   const [inviteToken, setInviteToken] = useState<string | null>(() =>
@@ -438,7 +451,7 @@ export default function App() {
   // Default: show the main authenticated app
   return (
     <Suspense fallback={<BlackScreen />}>
-      <AuthenticatedApp />
+      <AuthenticatedApp key={screensOf.current} />
       {/* "Enable Face ID?" after a password sign-in that worked (E-17). */}
       <QuickSignInOffer />
       {/* An invite link opened while signed in (onboarding is not shown). */}
