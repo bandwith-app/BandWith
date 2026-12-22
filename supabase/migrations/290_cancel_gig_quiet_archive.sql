@@ -72,8 +72,9 @@ BEGIN
      OR to_regprocedure('public.bw_reask_skips(uuid, text, text, uuid)') IS NULL
      OR to_regprocedure('public.bw_b8_text(text, text, jsonb)') IS NULL
      OR to_regprocedure('public.bw_b8_change_words(jsonb, text)') IS NULL
-     OR to_regprocedure('public.bw_b8_time(time, text)') IS NULL THEN
-    RAISE EXCEPTION '290 needs 182 (bw_event_status_cancelled, bw_calendar_next_occurrence), 250 (bw_series_lang, bw_series_date, gig_series_bulk_marks), 258 (bw_trg_event_reask, bw_reask_skips) and 298 (bw_b8_text, bw_b8_change_words, bw_b8_time)';
+     OR to_regprocedure('public.bw_b8_time(time, text)') IS NULL
+     OR to_regprocedure('public.bw_b8_event_over(public.events)') IS NULL THEN
+    RAISE EXCEPTION '290 needs 182 (bw_event_status_cancelled, bw_calendar_next_occurrence), 250 (bw_series_lang, bw_series_date, gig_series_bulk_marks), 258 (bw_trg_event_reask, bw_reask_skips) and 298 (bw_b8_text, bw_b8_change_words, bw_b8_time, bw_b8_event_over)';
   END IF;
 END;
 $guard$;
