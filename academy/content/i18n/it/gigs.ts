@@ -1491,10 +1491,10 @@ const gigs: AreaText = {
           type: "list",
           title: "Seguire le risposte",
           items: [
-            "Sotto **Sostituti contattati** nel foglio della formazione: ogni sostituto, chi sostituisce e **Chiesto · ancora nessuna risposta**, **Disponibile**, **Confermerà dopo** o **Non posso esserci**.",
+            "Sotto **Sostituti contattati** nel foglio della formazione: ogni sostituto, chi sostituisce e **Chiesto · ancora nessuna risposta**, **Accettato**, **Confermerà dopo** o **Non posso esserci**.",
             "Se il gig cambia dopo la risposta di un sostituto, la riga dice **Cambiata dopo la risposta · invia l'aggiornamento**. Aprila e manda **Invia aggiornamento** (o **Aggiornamento nell'app**).",
             "Dopo un sì puoi mandare un riepilogo (**Invia riepilogo** / **Riepilogo nell'app**).",
-            "**Annulla richiesta** ritira una richiesta.",
+            "**Annulla richiesta** ritira una richiesta (per un sostituto che ha detto sì o confermerà dopo BandWith chiede prima). Se cambi data, orari o luogo, BandWith prepara il messaggio per i sostituti confermati senza account (**Avvisa …**), e il salvataggio dice quante persone sono state avvisate. Prima di eliminare un concerto con sostituti confermati senza account né email, BandWith ti chiede di avvisarli.",
           ],
         },
         { type: "p", text: "**Trova un sostituto** è disponibile solo sui gig della band in arrivo. Se non ci sono ancora sostituti, il foglio dice **Ancora nessun sostituto. Aggiungili in Membri della band, sotto Sostituti.** Vedi [[deputies]]." },

@@ -64,6 +64,12 @@ const en = {
   appTitle: 'Playing often with {band}?',
   appBody: 'Open the app from this link and sign in: your gigs with {band} are already there, and changes reach you as notifications.',
   appCta: 'Get BandWith',
+  stopTitle: 'Emails to this address about gigs as a sub',
+  stopOnBody: 'They are on. Stop them and no band sends this address gig emails through BandWith.',
+  stopOffBody: 'They are off. No gig emails are sent to this address.',
+  stopButton: 'Stop these emails',
+  stopResume: 'Turn back on',
+  stopInvalid: 'This link doesn’t work any more.',
 };
 
 export type DeputyStrings = typeof en;
@@ -129,6 +135,12 @@ const it: DeputyStrings = {
   appTitle: 'Suoni spesso con {band}?',
   appBody: 'Apri l\'app da questo link e accedi: le tue date con {band} sono già lì, e le modifiche ti arrivano come notifiche.',
   appCta: 'Scarica BandWith',
+  stopTitle: 'Email a questo indirizzo sui concerti come sostituto',
+  stopOnBody: 'Sono attive. Se le fermi, nessuna band invia più email sui concerti a questo indirizzo tramite BandWith.',
+  stopOffBody: 'Sono disattivate. A questo indirizzo non arrivano email sui concerti.',
+  stopButton: 'Ferma queste email',
+  stopResume: 'Riattiva',
+  stopInvalid: 'Questo link non funziona più.',
 };
 
 const es: DeputyStrings = {
@@ -192,6 +204,12 @@ const es: DeputyStrings = {
   appTitle: '¿Tocas a menudo con {band}?',
   appBody: 'Abre la app desde este enlace e inicia sesión: tus bolos con {band} ya están ahí y los cambios te llegan como notificaciones.',
   appCta: 'Descargar BandWith',
+  stopTitle: 'Correos a esta dirección sobre conciertos como sustituto',
+  stopOnBody: 'Están activados. Si los detienes, ninguna banda enviará correos sobre conciertos a esta dirección a través de BandWith.',
+  stopOffBody: 'Están desactivados. No se envían correos sobre conciertos a esta dirección.',
+  stopButton: 'Detener estos correos',
+  stopResume: 'Volver a activar',
+  stopInvalid: 'Este enlace ya no funciona.',
 };
 
 const fr: DeputyStrings = {
@@ -255,6 +273,12 @@ const fr: DeputyStrings = {
   appTitle: 'Tu joues souvent avec {band} ?',
   appBody: 'Ouvre l\'app depuis ce lien et connecte-toi : tes dates avec {band} y sont déjà, et les changements arrivent en notifications.',
   appCta: 'Télécharger BandWith',
+  stopTitle: 'E-mails à cette adresse sur les concerts en remplacement',
+  stopOnBody: 'Ils sont activés. Si vous les arrêtez, aucun groupe n’enverra d’e-mails sur les concerts à cette adresse via BandWith.',
+  stopOffBody: 'Ils sont désactivés. Aucun e-mail sur les concerts n’est envoyé à cette adresse.',
+  stopButton: 'Arrêter ces e-mails',
+  stopResume: 'Réactiver',
+  stopInvalid: 'Ce lien ne fonctionne plus.',
 };
 
 const de: DeputyStrings = {
@@ -318,6 +342,12 @@ const de: DeputyStrings = {
   appTitle: 'Spielst du oft mit {band}?',
   appBody: 'Öffne die App über diesen Link und melde dich an: Deine Gigs mit {band} sind schon da, Änderungen kommen als Mitteilung.',
   appCta: 'BandWith holen',
+  stopTitle: 'E-Mails an diese Adresse zu Auftritten als Aushilfe',
+  stopOnBody: 'Sie sind aktiv. Wenn du sie abbestellst, schickt keine Band mehr E-Mails zu Auftritten über BandWith an diese Adresse.',
+  stopOffBody: 'Sie sind abbestellt. An diese Adresse gehen keine E-Mails zu Auftritten.',
+  stopButton: 'Diese E-Mails abbestellen',
+  stopResume: 'Wieder aktivieren',
+  stopInvalid: 'Dieser Link funktioniert nicht mehr.',
 };
 
 const pt: DeputyStrings = {
@@ -381,6 +411,12 @@ const pt: DeputyStrings = {
   appTitle: 'Toca muito com {band}?',
   appBody: 'Abra o app por este link e entre: seus shows com {band} já estão lá, e as mudanças chegam como notificações.',
   appCta: 'Baixar o BandWith',
+  stopTitle: 'E-mails para este endereço sobre shows como substituto',
+  stopOnBody: 'Estão ativados. Se você os parar, nenhuma banda enviará e-mails sobre shows para este endereço pelo BandWith.',
+  stopOffBody: 'Estão desativados. Nenhum e-mail sobre shows é enviado para este endereço.',
+  stopButton: 'Parar estes e-mails',
+  stopResume: 'Reativar',
+  stopInvalid: 'Este link não funciona mais.',
 };
 
 export const DEPUTY_STRINGS: Record<DeputyLang, DeputyStrings> = { en, it, es, fr, de, pt };
