@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 // The first sheet drawn loads its pieces (Academy help, sheet motion): slow on a busy machine.
 vi.setConfig({ testTimeout: 20_000 });
@@ -45,6 +45,7 @@ import { VoiceAssignmentScope, WhoSingsWhatSheet, clearVocalPartsCache } from '.
 import { LyricsText } from '@/app/components/ui/LyricsViewer';
 import { VoiceAssignmentProvider } from '@/app/components/ui/VoiceParts';
 import { lineKey, withSingers } from '@/lib/voiceParts';
+import { runGuarded } from '@/lib/unsavedGuard';
 
 const LYRICS = ['# Chorus', '[C]Hold the rail and sing it', '{v2}Hold the rail and sing it home{/v2}', '{bv}All the way back home{/bv}'].join('\n');
 
@@ -113,6 +114,62 @@ describe('53 Who sings what: a color and a name for each singer', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     const saved = (onSave.mock.calls[0] as unknown[])[0] as { lines?: Record<string, string> };
     expect(saved.lines?.[lineKey('Hold the rail and sing it')]).toBe(SAM);
+  });
+});
+
+describe('53 leaving with singers changed (review 12-21): the reader closes under the sheet when a notification opens a page', () => {
+  const open = (onSave = vi.fn(async (): Promise<unknown> => null)) => {
+    const onClose = vi.fn();
+    render(<WhoSingsWhatSheet songTitle="Ferry Lights" parts={['lead', 'v2', 'bv']} lyrics={LYRICS} song={{ lead: [LEO], v2: [MARTA], bv: [SAM] }} onClose={onClose} onSave={onSave} />);
+    return { onSave, onClose };
+  };
+  const giveSamALine = () => {
+    fireEvent.click(screen.getByRole('button', { name: /^Sam/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Hold the rail and sing it$/ }));
+  };
+  const question = (name: string) => screen.findByRole('dialog', { name });
+
+  it('nothing changed: the page opens at once', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Sam/ }));
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it('a line given: it asks; Keep editing stays, Save saves it and goes', async () => {
+    const { onSave } = open();
+    giveSamALine();
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    fireEvent.click(within(await question('Save your changes?')).getByRole('button', { name: 'Keep editing' }));
+    expect(go).not.toHaveBeenCalled();
+    act(() => runGuarded(go));
+    await act(async () => fireEvent.click(within(await question('Save your changes?')).getByRole('button', { name: 'Save' })));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it('not saved: it says why and stays', async () => {
+    open(vi.fn(async (): Promise<unknown> => new Error('no')));
+    giveSamALine();
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    const q = await question('Save your changes?');
+    await act(async () => fireEvent.click(within(q).getByRole('button', { name: 'Save' })));
+    expect(go).not.toHaveBeenCalled();
+    expect(within(q).getByText(/Couldn’t save who sings what/)).toBeTruthy();
+  });
+
+  it('a voice half added: Save would leave it out, so it only offers to stay or discard', async () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a voice' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Their part' }), { target: { value: 'Harmony above' } });
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    const q = await question('Leave without saving?');
+    fireEvent.click(within(q).getByRole('button', { name: 'Discard' }));
+    expect(go).toHaveBeenCalledTimes(1);
   });
 });
 

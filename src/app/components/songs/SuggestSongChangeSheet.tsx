@@ -5,7 +5,7 @@ import { BookOpen, CheckCircle2, Send, StickyNote } from '@/app/components/icons
 import { useT } from '@/lib/i18n';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { userMessage } from '@/lib/userError';
-import { useUnsavedGuard } from '@/lib/unsavedGuard';
+import { useAskBeforeUnload, useUnsavedGuard } from '@/lib/unsavedGuard';
 import { correctionKind, diffLines } from '@/lib/songSuggestions';
 import {
   closeSuggestChange,
@@ -160,15 +160,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
     leaveTo.current = { proceed, cancel };
     setAsking(true);
   });
-  React.useEffect(() => {
-    if (!dirty) return;
-    const ask = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', ask);
-    return () => window.removeEventListener('beforeunload', ask);
-  }, [dirty]);
+  useAskBeforeUnload(dirty);
   const close = () => {
     if (busy) return;
     if (dirty) setAsking(true);

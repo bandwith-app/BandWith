@@ -18,7 +18,7 @@ import { intlLocale, useT } from '@/lib/i18n';
 import { personName } from '@/lib/personName';
 import { authorName } from '@/lib/formerMember';
 import { userMessage } from '@/lib/userError';
-import { useUnsavedGuard } from '@/lib/unsavedGuard';
+import { useAskBeforeUnload, useUnsavedGuard } from '@/lib/unsavedGuard';
 import { openLyrics } from '@/lib/lyrics';
 import { playTrack } from '@/lib/audioPlayer';
 import { openSongResource } from '@/lib/services/songFiles';
@@ -538,6 +538,15 @@ export const SuggestionDetail: React.FC<{
     leaveTo.current = { proceed, cancel };
     setAskLeave(true);
   });
+  useAskBeforeUnload(hasEdits);
+  // Gone while it asks (withdrawn meanwhile): whoever asked hears "keep".
+  React.useEffect(
+    () => () => {
+      leaveTo.current?.cancel();
+      leaveTo.current = null;
+    },
+    [],
+  );
   const keepEdits = () => {
     setAskLeave(false);
     leaveTo.current?.cancel();

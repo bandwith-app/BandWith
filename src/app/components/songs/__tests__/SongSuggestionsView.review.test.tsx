@@ -106,6 +106,19 @@ describe('Accept with changes: Back asks before my edits go (61)', () => {
     expect(onBack).not.toHaveBeenCalled();
   });
 
+  it('gone while it asks (withdrawn meanwhile): whoever asked hears it, and a reload asks before that', () => {
+    const view = render(<SuggestionDetail s={correction} song={lyricSong} isAdmin isMine={false} onBack={vi.fn()} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Accept with changes' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Text after your changes/ }), { target: { value: 'Every horn louder' } });
+    const reload = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(reload);
+    expect(reload.defaultPrevented).toBe(true);
+    const stay = vi.fn();
+    act(() => runGuarded(vi.fn(), stay));
+    view.unmount();
+    expect(stay).toHaveBeenCalledTimes(1);
+  });
+
   it('nothing edited: Back just goes back', () => {
     const onBack = vi.fn();
     render(<SuggestionDetail s={correction} song={lyricSong} isAdmin isMine={false} onBack={onBack} onDone={vi.fn()} />);

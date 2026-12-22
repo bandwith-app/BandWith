@@ -183,6 +183,10 @@ export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ song
   );
 };
 
+/** Singers and lines in one form, to tell whether they changed. */
+const sameAs = (singers: Singer[], lines?: Record<string, string> | null) =>
+  JSON.stringify([singers.map((x) => [x.id, x.label ?? '', [...x.parts].sort()]), Object.entries(lines ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))]);
+
 /** What to save: null when nobody sings anything here (as before). */
 const clean = (v: VocalParts): VocalParts | null => (Object.keys(v).length ? v : null);
 
@@ -239,9 +243,12 @@ export const WhoSingsWhatSheet: React.FC<{
   const startFrom = (sc: 'song' | 'gig') => stored(sc) ?? fromInstruments ?? null;
   const [singers, setSingers] = React.useState<Singer[]>(() => singersOf(startFrom(scope)));
   const [lines, setLines] = React.useState<Record<string, string>>(() => ({ ...(startFrom(scope)?.lines ?? {}) }));
+  // What the sheet opened on: changed since, every way out asks first (a notification closes the reader under it).
+  const [opened, setOpened] = React.useState(() => sameAs(singersOf(startFrom(scope)), startFrom(scope)?.lines));
   React.useEffect(() => {
     setSingers(singersOf(startFrom(scope)));
     setLines({ ...(startFrom(scope)?.lines ?? {}) });
+    setOpened(sameAs(singersOf(startFrom(scope)), startFrom(scope)?.lines));
     setPicked(null);
   }, [scope]); // eslint-disable-line react-hooks/exhaustive-deps
   const [picked, setPicked] = React.useState<string | null>(null);
@@ -290,7 +297,7 @@ export const WhoSingsWhatSheet: React.FC<{
   const save = async (next: VocalParts | null) => {
     if (!vocalPartsFit(next)) {
       setError(t('Too many singers and lines for one song. Take some lines back and save again.'));
-      return;
+      return false;
     }
     setSaving(true);
     setError(null);
@@ -298,10 +305,19 @@ export const WhoSingsWhatSheet: React.FC<{
     setSaving(false);
     if (e) {
       setError(userMessage(e, t('Couldn’t save who sings what.')));
-      return;
+      return false;
     }
     onClose();
+    return true;
   };
+  const saveShown = () => {
+    // Lines of words no longer in the song are dropped, not kept for good (16 KB room).
+    const live = new Set([...lyricLines, ...sungLines(savedLyrics)].map((l) => l.key));
+    const kept = Object.fromEntries(Object.entries(lines).filter(([k]) => live.has(k)));
+    return save(clean(withSingers(null, singers, kept)));
+  };
+  const addingOne = !!adding?.id || !!adding?.label.trim();
+  const dirty = sameAs(singers, lines) !== opened || addingOne;
   const chip = (on: boolean) => cn('min-h-11 px-4 rounded-full bw-label-md border border-white/30 inline-flex items-center gap-1.5', on && 'bg-white text-black border-white');
   return (
     <BwSheet
@@ -310,6 +326,8 @@ export const WhoSingsWhatSheet: React.FC<{
       overline={songTitle}
       title={t('Who sings what')}
       zIndex={165}
+      // A voice being added isn't in yet: Save would leave it out, so the question only offers to stay or discard.
+      leaveGuard={{ dirty, busy: saving, saveError: error, onSave: unread || addingOne ? undefined : saveShown }}
       headerAction={<AcademyHelpButton article="who-sings-what" size="sm" variant="sheet" />}
       footer={
         <div className="flex flex-col gap-2">
@@ -325,12 +343,7 @@ export const WhoSingsWhatSheet: React.FC<{
           )}
           {error && <FormError>{error}</FormError>}
           <PillButton variant="white" icon={<Check className="w-4 h-4" />} loading={saving} disabled={unread}
-            onClick={() => {
-              // Lines of words no longer in the song are dropped, not kept for good (16 KB room).
-              const live = new Set([...lyricLines, ...sungLines(savedLyrics)].map((l) => l.key));
-              const kept = Object.fromEntries(Object.entries(lines).filter(([k]) => live.has(k)));
-              void save(clean(withSingers(null, singers, kept)));
-            }}>
+            onClick={() => void saveShown()}>
             {t('Save')}
           </PillButton>
           {scope === 'gig' && setlist && (
