@@ -1,3 +1,4 @@
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { useSyncExternalStore } from 'react';
 import type { SongChart } from './ireal';
 import { lyricHeading } from './lyricHeading';
@@ -317,6 +318,8 @@ export const closeLyrics = () => {
   current = null;
   listeners.forEach((l) => l());
 };
+// Its account left: the next one never finds it open.
+onDeviceAccountLeaves(closeLyrics);
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);

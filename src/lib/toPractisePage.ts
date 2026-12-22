@@ -4,6 +4,7 @@
  * (AuthenticatedApp), opened from Home "See all", the Repertoire and the
  * song page.
  */
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { useSyncExternalStore } from 'react';
 
 export type PractiseFilter = 'home' | 'hidden';
@@ -25,6 +26,8 @@ export const closeToPractise = () => {
   state = null;
   emit();
 };
+// Its account left: the next one never finds it open.
+onDeviceAccountLeaves(closeToPractise);
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);

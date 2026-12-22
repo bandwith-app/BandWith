@@ -11,6 +11,7 @@
  *   · a stored file the song no longer uses is removed from storage;
  *   · lists and readers patch the song (SONG_SAVED).
  * Also: openSongAt, the way to the song page or its editor at a step. */
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { saveSongIfChartUnchanged, saveSongLyricsIfUnchanged, updateSong, type Song } from '@/lib/services/songs';
 import { notifySongUpdated } from '@/lib/services/setlistNotify';
 import { isStoredSongFile, removeSongFiles } from '@/lib/services/songFiles';
@@ -88,6 +89,10 @@ export interface SongTarget {
 /** Asked to open a song when no page of it answered: the Repertoire takes it (takeSongTarget). */
 export const OPEN_SONG_AT = 'bw:open-song-at';
 let pendingTarget: SongTarget | null = null;
+// Its account left: the next one never finds it open.
+onDeviceAccountLeaves(() => {
+  pendingTarget = null;
+});
 
 /** The song the Repertoire should open, once (null when none is waiting). */
 export function takeSongTarget(): SongTarget | null {

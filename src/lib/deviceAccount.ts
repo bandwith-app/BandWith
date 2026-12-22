@@ -7,7 +7,7 @@
  */
 let account: string | null | undefined;
 let epoch = 0;
-const listeners = new Set<(next: string | null) => void>();
+const listeners = new Set<(next: string | null, before: string | null | undefined) => void>();
 
 /** The signed-in account; null signed out; undefined not known yet (the app is starting). */
 export const deviceAccount = (): string | null | undefined => account;
@@ -17,10 +17,11 @@ export function setDeviceAccount(userId: string | null | undefined): void {
   if (next === account) return;
   // Known for the first time since the launch: nobody was in before, so nothing asked is somebody else's.
   if (account !== undefined) epoch += 1;
+  const before = account;
   account = next;
   listeners.forEach((l) => {
     try {
-      l(next);
+      l(next, before);
     } catch {
       /* one listener must not stop the others */
     }
@@ -35,12 +36,24 @@ export const isDeviceAccount = (userId: string | null | undefined): boolean =>
   account === undefined || (!!userId && userId === account);
 
 /** `next`: who is signed in now (null: nobody). For what a module keeps in memory or outside the `bw:` cache. */
-export function onDeviceAccountChange(listener: (next: string | null) => void): () => void {
+export function onDeviceAccountChange(listener: (next: string | null, before: string | null | undefined) => void): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
   };
 }
+
+/**
+ * An account has left the device: signed out, its session ended by itself, or
+ * another one came in. The screens go, the page is not reloaded: a page kept
+ * in a module (the song reader, a sheet opened from anywhere) would open again
+ * for the next person. Every such store closes here
+ * (accountPages.test lists them). What came with nobody signed in stays.
+ */
+export const onDeviceAccountLeaves = (close: () => void): (() => void) =>
+  onDeviceAccountChange((_, before) => {
+    if (before) close();
+  });
 
 /** Test helper: back to "not known yet". */
 export const __resetDeviceAccount = () => {
