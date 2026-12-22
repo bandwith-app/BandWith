@@ -449,9 +449,9 @@ const CountInOverlay: React.FC<{
     <div
       ref={rootRef}
       // Over every Live screen and its sheets (options 140, notes 165: the count is seen whatever is
-      // open, and an open sheet turns touches off outside itself), under the urgent alerts (182). Its size doesn't change with the count: the song under it stays still. At GO
+      // open), under the urgent alerts (182). Its size doesn't change with the count: the song under it stays still. At GO
       // the band is playing: it lets every touch through and only fades.
-      className={cn('bw-countin fixed inset-x-0 top-0 z-[170] overflow-hidden text-white select-none', go ? 'pointer-events-none' : 'pointer-events-auto')}
+      className={cn('bw-countin fixed inset-x-0 top-0 z-[170] overflow-hidden text-white select-none', go && 'pointer-events-none')}
       // Song only's column is clear of the clock and the rail already: no insets inside it.
       style={pane ? ({ left: pane.left, right: 'auto', width: pane.width, '--countin-l': '0px', '--countin-r': '0px' } as React.CSSProperties) : undefined}
       role="dialog"

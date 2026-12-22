@@ -84,7 +84,8 @@ export function hideCut(strip: DOMRect) {
     if (r.width > 0 && r.height > 0) {
       // Clear of the strip's foot, whole under it, or beside it (the setlist's column).
       if (r.bottom <= strip.bottom + 1 || r.top >= strip.bottom - 1 || r.right <= strip.left + 1 || r.left >= strip.right - 1) return;
-      const holds = el.matches('ol, ul') || !!el.querySelector(`[${ROOM}], [data-v2-transport], [data-count-stop]`) || rowsBelow(el);
+      // (Much of the screen high: a layer around everything, as the beat light's frame, or a whole column.)
+      const holds = el.matches('ol, ul') || r.height > window.innerHeight * 0.4 || !!el.querySelector(`[${ROOM}], [data-v2-transport], [data-count-stop]`) || rowsBelow(el);
       if (!holds) return void cut.add(el);
     } else if (getComputedStyle(el).display === 'none') return;
     Array.from(el.children).forEach(look);

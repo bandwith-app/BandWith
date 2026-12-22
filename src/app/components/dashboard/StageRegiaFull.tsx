@@ -562,8 +562,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         <button
           type="button"
           onClick={onPlay}
-          // Counting in: this is the leader's Stop (StageCountIn, stopOnScreen).
-          data-count-stop={syncHere ? '' : undefined}
+          // Counting in: this is the leader's Stop (StageCountIn, stopOnScreen). Not while it says "Loading…": it does nothing then.
+          data-count-stop={syncHere && !loading ? '' : undefined}
           aria-busy={loading || undefined}
           aria-label={playHint && cued ? `${playLabel} · ${playHint}` : playLabel}
           className="flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 px-3 rounded-[20px] text-black"

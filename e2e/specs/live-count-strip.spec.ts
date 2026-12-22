@@ -133,6 +133,11 @@ const look = (page: Page) =>
       .map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 24));
     const stops = Array.from(document.querySelectorAll<HTMLElement>('[data-count-stop], .bw-countin-button')).filter((b) => b.tagName === 'BUTTON' && b.getClientRects().length && top(b)).length;
     const panel = Array.from(document.querySelectorAll<HTMLElement>('[data-v2-now-next]')).find((e) => e.getClientRects().length)?.textContent ?? '';
+    // The chord panel clear of the strip (beside it, or whole under it) is really shown.
+    const panelGone = Array.from(document.querySelectorAll<HTMLElement>('[data-v2-now-next]')).some((e) => {
+      const q = e.getBoundingClientRect();
+      return q.width > 0 && (q.top >= box.bottom || q.right <= box.left + 1 || q.left >= box.right - 1) && getComputedStyle(e).visibility === 'hidden';
+    });
     const bar = Array.from(document.querySelectorAll<HTMLElement>('[data-v2-transport] button, .bw-regia-dock button')).filter((b) => b.getClientRects().length);
     return {
       strip: { top: box.top, bottom: box.bottom, left: box.left, right: box.right, h: box.height },
@@ -145,6 +150,7 @@ const look = (page: Page) =>
       lost,
       stops,
       panel,
+      panelGone,
       transportFree: bar.every(top),
     };
   }, FIRST);
@@ -165,6 +171,7 @@ async function expectReadable(page: Page, app: App, where: string) {
   // One button only: the transport's Stop for the leader, Hide for the others.
   expect(s.stops, `${where}: one Stop (or Hide)`).toBe(1);
   // Nothing sounds yet: the chord panel (iPad, Duo) names the first chord, with no beats.
+  expect(s.panelGone, `${where}: the chord panel shows`).toBe(false);
   if (s.panel) {
     expect(s.panel.toLowerCase(), where).toContain(app.t('First chord').toLowerCase());
     expect(s.panel, where).not.toMatch(/\b0\b/);

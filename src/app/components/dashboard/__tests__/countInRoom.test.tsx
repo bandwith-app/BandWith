@@ -91,6 +91,12 @@ describe('rows the strip would show cut in half', () => {
     expect(lay(panel)).toEqual(['now']);
   });
 
+  // Re-review: the click's frame around the screen went dark for the whole count.
+  it('a layer over the whole screen (the beat light’s frame) stays', () => {
+    const h = window.innerHeight;
+    expect(lay(at(0, h, at(0, h, '', 'div', 'ring'), 'div', 'frame'))).toEqual([]);
+  });
+
   it('never the song, the transport or a list', () => {
     expect(lay(at(50, 900, 'Song', 'div', 'song').replace('id="song"', 'id="song" data-count-room') + at(90, 200, '', 'ul', 'list') + at(90, 160, '<button data-count-stop>Stop</button>', 'div', 'bar'))).toEqual([]);
   });
