@@ -577,6 +577,9 @@ await db.exec(readFileSync(MIG, 'utf8'));
   ok(emma5.length === 1 && changesOf(emma5[0]) === '["time"]' && !/Back as/.test(emma5[0]?.title ?? ''), `the end alone, twice (${said(emma5)})`);
 }
 
+// 290 (applied after this one) calls bw_b8_event_past by name: without it every sub notice stops.
+ok((await q(`SELECT to_regprocedure('public.bw_b8_event_past(uuid, date, boolean)') IS NOT NULL AS is_there`))[0]?.is_there === true, '298 keeps bw_b8_event_past for 290');
+
 // Audit 12-21 (5): a gig that is over is only put right in the archive: nobody is told.
 {
   for (const [what, prep] of [['gone', `event_date = current_date - 20`], ['marked as played', `status = 'completed'`]]) {

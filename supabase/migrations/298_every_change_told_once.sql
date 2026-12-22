@@ -638,6 +638,15 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_notify(uuid[], uuid, text, text, text, jsonb, uuid, text, interval) FROM PUBLIC, anon, authenticated;
 
+-- Is this day over where the band is? (A repeating event never is.) 290 calls it
+-- by this name: keep it.
+CREATE OR REPLACE FUNCTION public.bw_b8_event_past(p_band uuid, p_day date, p_recurring boolean)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT p_day IS NOT NULL AND NOT coalesce(p_recurring, false)
+     AND p_day < (now() AT TIME ZONE public.bw_band_time_zone(p_band))::date
+$f$;
+REVOKE ALL ON FUNCTION public.bw_b8_event_past(uuid, date, boolean) FROM PUBLIC, anon, authenticated;
+
 -- Is this event over where the band is? (A repeating one never is.) One that
 -- ends after midnight is on until its end, on the next morning.
 CREATE OR REPLACE FUNCTION public.bw_b8_event_over(e public.events)
