@@ -40,6 +40,8 @@ export interface EventData {
   guests?: number;
   /** events.performance_minutes (247): how long the band plays; unset = start to end. */
   performanceMinutes?: number;
+  /** events.not_needed (307): checks this gig goes without. */
+  notNeeded?: string[];
   eventType?: string;
   loadInTime?: string;
   soundcheckTime?: string;

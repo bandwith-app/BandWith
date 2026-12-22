@@ -220,6 +220,8 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   });
   const [available, setAvailable] = useState(true);
   const [rider, setRider] = useState<EventRider | null>(null);
+  // Changed since the gig got it (300 counts the changes): this gig's own stage.
+  const [edited, setEdited] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -244,6 +246,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       setAvailable(s.data !== null || !!s.error);
       setStage(s.data?.data ?? null);
       setSaved(!!s.data?.saved);
+      setEdited((s.data?.revision ?? 0) > 0);
       known.current = { saved: !!s.data?.saved, revision: s.data?.revision ?? null, base: s.data?.saved ? s.data.data : null };
       setAgreedResetAt(s.data?.agreedResetAt ?? null);
       setRider(r.data);
@@ -324,6 +327,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
         known.current = { saved: true, revision: res.revision, base: stored };
         setStage(stored);
         setSaved(true);
+        setEdited(true);
         if (res.agreedResetAt !== undefined) setAgreedResetAt(res.agreedResetAt);
         setConflict(null);
         // The wizard's stage waiting for Try again is not to be written over it (79).
@@ -566,6 +570,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     lineup,
     stage: shown,
     saved,
+    edited,
     isSuggestion,
     suggestionFrom,
     bandRider,
@@ -596,6 +601,8 @@ export interface EventStageShape {
   lineup: LineupPlayer[];
   stage: StageData | null;
   saved: boolean;
+  /** Changed for this gig, not just copied from the band rider (300's revision). */
+  edited?: boolean;
   isSuggestion: boolean;
   suggestionFrom: 'band' | 'lineup';
   bandRider: GigBandRider | undefined;

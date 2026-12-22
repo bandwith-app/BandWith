@@ -46,6 +46,8 @@ import { RehearsalCreationWizard } from '@/app/components/rehearsal/RehearsalCre
 import { useBand } from '@/lib/BandContext';
 import { TaskAssignees, bandTaskPeople } from '@/app/components/tasks/TaskAssignees';
 import { stageUnitsFor } from '@/lib/stageUnits';
+import { FORM_NEEDS, knownNotNeeded, lastNotNeeded, rememberNotNeeded } from '@/lib/gigNeeds';
+import { notNeededOf, notNeededWords, readinessName, type ReadinessKey } from '@/lib/readiness';
 import { CREATE_WIZARD_LAYOUT, GIG_STEPS, gigStepOfDraft } from '@/lib/createWizardSteps';
 import { getSongs, getSetlists, getSetlist, setlistOrder, type Song, type Setlist } from '@/lib/services/songs';
 import { removeSongsFromSets, setsFromSetlistSongs, setSongCount } from '@/lib/setlistSets';
@@ -1237,6 +1239,51 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     // Dec 20 feedback 97: a draft brings its rider & stage back.
     initial: ds ? { stage: (ds.riderStage as StageData | null | undefined) ?? null, riderWanted: !!ds.riderWanted } : null,
   });
+  // 307: what this gig needs. Starts as the band's last gig had it; from the first tap it is this gig's own.
+  const [needsPicked, setNeedsPicked] = useState<ReadinessKey[] | null>(() => (Array.isArray(ds?.notNeeded) ? notNeededOf(ds.notNeeded) : null));
+  const [needsLast, setNeedsLast] = useState<ReadinessKey[]>(() => knownNotNeeded(selectedBand?.id));
+  const needsBandId = riderAllowed ? selectedBand?.id : undefined;
+  useEffect(() => {
+    if (!needsBandId) return;
+    let live = true;
+    setNeedsLast(knownNotNeeded(needsBandId));
+    void lastNotNeeded(needsBandId)
+      .catch(() => null)
+      .then((keys) => live && keys && setNeedsLast(keys));
+    return () => {
+      live = false;
+    };
+  }, [needsBandId]);
+  // A rider being typed here is needed, whatever the last gig did: only a tap leaves it out.
+  const riderTyped = draftStage.edited || draftStage.riderWanted;
+  const notNeeded = needsPicked ?? (riderTyped ? needsLast.filter((k) => k !== 'rider') : needsLast);
+  // A residency has its own form and saves on its own: nothing is asked here, so nothing is left out.
+  const needsShown = riderAllowed && !residencyPreview;
+  const riderOff = needsShown && notNeeded.includes('rider');
+  const renderNeeds = () =>
+    needsShown && (
+      <div className="flex flex-col gap-2" data-testid="gig-needs">
+        <FieldLabel>{t('What does this gig need?')}</FieldLabel>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('What does this gig need?')}>
+          {FORM_NEEDS.map((k) => {
+            const on = !notNeeded.includes(k);
+            return (
+              <Selector key={k} size="md" selected={on} onClick={() => setNeedsPicked(on ? [...notNeeded, k] : notNeeded.filter((x) => x !== k))}>
+                {readinessName(k, t)}
+              </Selector>
+            );
+          })}
+        </div>
+        <p className="bw-body-sm text-muted-foreground">{t('Turn off what you don’t use. You can add it later.')}</p>
+      </div>
+    );
+  /** Right above Create: what was left out, in one line. */
+  const renderLeftOut = () =>
+    needsShown && notNeeded.length > 0 && (
+      <p className="bw-body-sm text-muted-foreground" data-testid="gig-left-out">
+        {t('Not needed: {items}', { items: notNeededWords(notNeeded, t) })}
+      </p>
+    );
   // The rider & stage as edited here (not the suggestion shown before any edit).
   const editedStage = draftStage.edited ? draftStage.state.stage : null;
 
@@ -1314,7 +1361,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       feeTbd: modalCategory === 'gig' ? feeTbd : false,
       _wasFeeTbd: wasFeeTbd,
       status: modalCategory === 'quote' ? 'tentative' : 'confirmed',
-      ...(riderAllowed && composerLayout.composer && (draftStage.pending || draftStage.riderWanted)
+      ...(needsShown ? { notNeeded } : {}),
+      // Rider & stage turned off: what was typed in it stays in the form, not on the gig.
+      ...(riderOff
+        ? {}
+        : riderAllowed && composerLayout.composer && (draftStage.pending || draftStage.riderWanted)
         ? { _stage: draftStage.pending, _createRider: draftStage.riderWanted }
         : riderAllowed && draftStage.pending
           ? // Phone wizard, solo gig: its own setup over the band rider's copy (208).
@@ -1349,6 +1400,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     }
     doneRef.current = true;
     deleteEventDraft(draftIdRef.current);
+    if (needsShown) rememberNotNeeded(selectedBand?.id, notNeeded);
     // The next gig starts from this lineup.
     if (!isEditing && modalCategory === 'gig' && selectedMembers.length > 0) rememberGigLineup(selectedBand?.id, selectedMembers);
     return true;
@@ -1376,6 +1428,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     // Dec 20 feedback 97, 98: the rider & stage and the residency being typed.
     riderStage: editedStage,
     riderWanted: draftStage.riderWanted,
+    ...(needsPicked ? { notNeeded: needsPicked } : {}),
     residency: residencyValue,
   };
   const typedSnapshot = JSON.stringify({
@@ -1392,6 +1445,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     feeTbd,
     stage: editedStage,
     riderWanted: draftStage.riderWanted,
+    needs: needsPicked,
     residency: residencyValue,
   });
   if (baselineRef.current === null) baselineRef.current = typedSnapshot;
@@ -2556,6 +2610,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       {renderTitleField()}
       {renderClientField()}
       {renderEventTypeGrid()}
+      {renderNeeds()}
     </div>
   );
 
@@ -2657,6 +2712,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       </EditAccordionCard>
 
       {renderSummaryCard()}
+      {renderLeftOut()}
       {renderNextStep()}
     </div>
   );
@@ -3000,6 +3056,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         {typeChips}
         {renderTitleField()}
         {renderClientField()}
+        {renderNeeds()}
       </ComposerCard>
     );
 
@@ -3132,7 +3189,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     const riderSet = draftStage.edited || draftStage.riderWanted;
     const extras: { key: 'setlist' | 'rider' | 'tasks' | 'logistics'; label: string; icon: React.ReactNode; count?: number }[] = [
       { key: 'setlist', label: t('Setlist'), icon: <ListMusic className="w-4 h-4" />, count: totalSongCount },
-      ...(riderAllowed
+      ...(riderAllowed && !riderOff
         ? [{
             key: 'rider' as const,
             label: t('Rider & stage'),
@@ -3295,6 +3352,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               >
                 {previewCard}
                 {checklist}
+                {renderLeftOut()}
                 {renderNextStep()}
                 <div className="flex flex-col gap-3">
                   <span className="bw-label-xs text-muted-foreground">{t('Add now or later')}</span>
@@ -3333,6 +3391,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 </div>
               </div>
               {extraButtons}
+              {renderLeftOut()}
               {renderNextStep()}
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] gap-3 pt-4">
                 <PillButton variant="outline" size="lg" onClick={draftsEnabled ? handleSaveDraft : requestClose}>

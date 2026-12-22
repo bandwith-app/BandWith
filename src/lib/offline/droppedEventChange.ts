@@ -75,7 +75,7 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
   }
   // The fields with no word of their own above, as the choice between two versions names them.
   if (m.type === 'update_event') {
-    for (const key of ['client_name', 'indoor_outdoor', 'estimated_guests', 'performance_minutes', 'dress_code', 'client_phone', 'client_email', 'recurrence_rule']) {
+    for (const key of ['client_name', 'indoor_outdoor', 'estimated_guests', 'performance_minutes', 'not_needed', 'dress_code', 'client_phone', 'client_email', 'recurrence_rule']) {
       if (key in data) say(unitLabel(key === 'recurrence_rule' ? 'repeat' : key, t), unitText(key === 'recurrence_rule' ? 'repeat' : key, data, t));
     }
   }

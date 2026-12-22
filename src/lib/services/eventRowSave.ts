@@ -12,7 +12,7 @@ import { EVENT_PRIVATE_COLUMNS, getEventPrivate } from './eventPrivate';
 
 const COLUMNS =
   'id, status, updated_at, title, event_type, event_date, date, start_time, time, end_time, load_in_time, soundcheck_time, ' +
-  'venue_name, venue_address, venue_city, indoor_outdoor, notes, estimated_guests, performance_minutes, dress_code, is_recurring, recurrence_rule';
+  'venue_name, venue_address, venue_city, indoor_outdoor, notes, estimated_guests, performance_minutes, not_needed, dress_code, is_recurring, recurrence_rule';
 
 export type RowSaveOutcome =
   /** `row`: the event as it is now. */
