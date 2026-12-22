@@ -579,6 +579,41 @@ for (const withRehearsals of [1, 2]) {
   const got = [await st(early), await st(late), await st(series), await st(after)];
   ok(got.join() === 'pending,cancelled,pending,cancelled', `b7 C: only what is on or before the gig's new day is asked again (${got})`);
 }
+{
+  // Round 2, low 1: Undo brings back all of it, also a rehearsal that was after the gig already.
+  await wipe();
+  const G = await gig(30);
+  await ask(G, SUE);
+  const before = await rehearsal(day(10), G);
+  const after = await rehearsal(day(33), G);
+  for (const R of [before, after]) await reply((await invite(R, [SUE]))[SUE].token, 'available');
+  const st = async () => [(await reqRow(before, SUE)).status, (await reqRow(after, SUE)).status].join();
+  await setStatus([G], 'cancelled');
+  await clear();
+  await setStatus([G], 'confirmed');
+  ok((await st()) === 'pending,pending', `round 2 low 1: put back on its own day, the rehearsal after it is asked again too (${await st()})`);
+  // Moved while off, in a save of its own, to a day before the first one.
+  await setStatus([G], 'cancelled');
+  await as(ADMIN);
+  await q(`UPDATE events SET event_date = $2, date = $2 WHERE id = $1`, [G, day(5)]);
+  await root();
+  await setStatus([G], 'confirmed');
+  ok((await st()) === 'cancelled,pending', `round 2 low 1: moved while off: what the move left after the gig stays closed (${await st()})`);
+}
+{
+  // Round 2, low 2: two gigs back in one save, neither answered by Mel: a notice for each.
+  await wipe();
+  const gigs = [await gig(30), await gig(40)];
+  for (const G of gigs) {
+    await ask(G, MEL, 'pending');
+    await reply((await invite(await rehearsal(day(10), G), [MEL]))[MEL].token, 'available');
+  }
+  await setStatus(gigs, 'cancelled');
+  await clear();
+  await setStatus(gigs, 'confirmed');
+  const n = (await told()).map((r) => r.data.event_id);
+  ok(n.length === 2 && gigs.every((G) => n.includes(G)), `round 2 low 2: one notice for each gig (${n.length})`);
+}
 
 // ── A sub on a series deletes their account ─────────────────────────────────
 {

@@ -257,10 +257,12 @@ $$;
 REVOKE ALL ON FUNCTION public.bw_sub_rehearsal_when(uuid) FROM PUBLIC, anon, authenticated;
 
 -- said_no_to: the date and start of their "no"; new_date: asked again since
--- it changed; closed_with_gig: closed because that gig was called off.
+-- it changed; closed_with_gig: closed because that gig was called off, on
+-- the day it had then (closed_gig_day).
 ALTER TABLE public.deputy_requests ADD COLUMN IF NOT EXISTS said_no_to text;
 ALTER TABLE public.deputy_requests ADD COLUMN IF NOT EXISTS new_date boolean NOT NULL DEFAULT false;
 ALTER TABLE public.deputy_requests ADD COLUMN IF NOT EXISTS closed_with_gig uuid;
+ALTER TABLE public.deputy_requests ADD COLUMN IF NOT EXISTS closed_gig_day date;
 
 CREATE OR REPLACE FUNCTION public.bw_trg_sub_rehearsal_marks()
 RETURNS trigger
@@ -270,7 +272,7 @@ SET search_path = public
 AS $$
 BEGIN
   IF NEW.status = 'unavailable' THEN NEW.said_no_to := public.bw_sub_rehearsal_when(NEW.event_id); END IF;
-  IF NEW.status <> 'cancelled' THEN NEW.closed_with_gig := NULL; END IF;
+  IF NEW.status <> 'cancelled' THEN NEW.closed_with_gig := NULL; NEW.closed_gig_day := NULL; END IF;
   RETURN NEW;
 END;
 $$;
@@ -972,7 +974,7 @@ CREATE TRIGGER bw_setlist_songs_rehearsal_subs AFTER INSERT ON public.setlist_so
 -- A gig request withdrawn closes that sub's requests for the gig's coming
 -- rehearsals too. The gig's one message says it: these go quietly (086/270's
 -- and 292's own flags). Not on 292's move to another part (it opens again).
-CREATE OR REPLACE FUNCTION public.bw_close_gig_rehearsals(p_gig_id uuid, p_deputy_id uuid, p_called_off boolean DEFAULT false)
+CREATE OR REPLACE FUNCTION public.bw_close_gig_rehearsals(p_gig_id uuid, p_deputy_id uuid, p_called_off boolean DEFAULT false, p_gig_day date DEFAULT NULL)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -985,7 +987,8 @@ BEGIN
   PERFORM set_config('bw.deputy_deleting', '1', true);
   PERFORM set_config('bw.deputy_moving', '1', true);
   UPDATE public.deputy_requests q SET status = 'cancelled', updated_at = now(),
-         closed_with_gig = CASE WHEN p_called_off THEN p_gig_id END
+         closed_with_gig = CASE WHEN p_called_off THEN p_gig_id END,
+         closed_gig_day = CASE WHEN p_called_off THEN p_gig_day END
     FROM public.events e
    WHERE e.id = q.event_id AND e.for_event_id = p_gig_id AND e.event_type = 'rehearsal'
      AND q.deputy_id = p_deputy_id AND q.status IN ('pending', 'available', 'maybe')
@@ -1001,7 +1004,7 @@ BEGIN
   PERFORM set_config('bw.deputy_moving', coalesce(v_moving, ''), true);
 END;
 $$;
-REVOKE ALL ON FUNCTION public.bw_close_gig_rehearsals(uuid, uuid, boolean) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_close_gig_rehearsals(uuid, uuid, boolean, date) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.bw_trg_gig_request_withdrawn()
 RETURNS trigger
@@ -1250,7 +1253,7 @@ BEGIN
     FOR r IN SELECT DISTINCT q.deputy_id FROM public.deputy_requests q
               WHERE q.event_id = OLD.id AND q.deputy_id IS NOT NULL AND q.status IN ('pending', 'available', 'maybe')
               ORDER BY q.deputy_id LOOP
-      PERFORM public.bw_close_gig_rehearsals(OLD.id, r.deputy_id, true);
+      PERFORM public.bw_close_gig_rehearsals(OLD.id, r.deputy_id, true, coalesce(OLD.event_date, OLD.date));
     END LOOP;
   END IF;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
@@ -1347,8 +1350,10 @@ BEGIN
      AND CASE WHEN x.series IS NOT NULL THEN x.series ->> 'next' IS NOT NULL
               ELSE coalesce(coalesce(e.event_date, e.date) >= public.bw_sub_email_today(e.band_id), true) END
      -- Nobody rehearses after the gig: a date of it (a series: its next one) by
-     -- the gig's day.
-     AND coalesce(coalesce((x.series ->> 'next')::date, e.event_date, e.date) <= coalesce(NEW.event_date, NEW.date), true)
+     -- the gig's day. One that was after it before the cancel comes back too:
+     -- only the gig's move closes it.
+     AND (coalesce(coalesce((x.series ->> 'next')::date, e.event_date, e.date) <= coalesce(NEW.event_date, NEW.date), true)
+          OR coalesce(coalesce((x.series ->> 'next')::date, e.event_date, e.date) > q.closed_gig_day, false))
      AND EXISTS (SELECT 1 FROM public.deputy_requests g WHERE g.event_id = NEW.id AND g.deputy_id = q.deputy_id
                   AND g.status IN ('pending', 'available', 'maybe'))
      AND NOT EXISTS (SELECT 1 FROM public.deputy_requests o WHERE o.event_id = q.event_id AND o.deputy_id = q.deputy_id
@@ -1365,7 +1370,7 @@ BEGIN
       v_missed := v_missed || r;
     END;
   END LOOP;
-  UPDATE public.deputy_requests SET closed_with_gig = NULL WHERE closed_with_gig = NEW.id;
+  UPDATE public.deputy_requests SET closed_with_gig = NULL, closed_gig_day = NULL WHERE closed_with_gig = NEW.id;
   -- 292's "We couldn't email {name}", once per sub, unless the gig's own is
   -- already there from this same change.
   FOR v_miss IN
@@ -1377,7 +1382,8 @@ BEGIN
   LOOP
     CONTINUE WHEN EXISTS (SELECT 1 FROM public.notifications n
                            WHERE n.band_id = v_miss.band_id AND n.data ->> 'kind' = 'sub_not_emailed'
-                             AND n.data ->> 'deputy_id' = v_miss.deputy_id::text AND n.created_at = now());
+                             AND n.data ->> 'deputy_id' = v_miss.deputy_id::text
+                             AND n.data ->> 'event_id' = NEW.id::text AND n.created_at = now());
     INSERT INTO public.sub_email_outbox (request_id, band_id, deputy_id, queued_by, kind, email, reason,
                                          event_id, event_title, event_day, venue, sub_name, sub_role)
     VALUES (v_miss.id, v_miss.band_id, v_miss.deputy_id, auth.uid(), 'rehearsal', left(v_miss.email, 200), 'put_back',
