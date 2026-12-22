@@ -21,7 +21,7 @@ for (const lang of ['en', 'it', 'es', 'fr', 'de', 'pt'] as const)
         expect(tab.x, `${name} in view`).toBeGreaterThanOrEqual(row.x - 1);
         expect(tab.x + tab.width, `${name} in view`).toBeLessThanOrEqual(row.x + row.width + 1);
       };
-      await eventDetail(app).getByRole('button', { name: new RegExp(app.t('Event chat'), 'i') }).first().click();
+      await eventDetail(app).getByRole('button', { name: app.t('EVENT CHAT') }).first().click();
       await expect(app.page.locator('.bw-chat-detail').last()).toBeVisible();
       await app.settle();
       for (const name of ['MONEY', 'OVERVIEW', 'RIDER & STAGE', 'SETLIST']) {
