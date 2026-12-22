@@ -398,7 +398,7 @@ const basics: AreaModule = {
           type: "steps",
           items: [
             "Tap **Join band**. The app shows **You joined** with the band's name and switches to it.",
-            "Or tap **Decline**. The card goes away. No notification is sent: the admin sees the invite as declined in the band's list of invites.",
+            "Or tap **Decline**, then **Decline invite** (**Keep the invite** goes back). The admin who invited you is told. To join later you need a new invite.",
             "Or tap the close button (**Decide later**). The card comes back the next time the app starts.",
           ],
         },
@@ -570,7 +570,7 @@ const basics: AreaModule = {
           title: "What you can tap",
           items: [
             "**Calendar** next to **Next up** opens the calendar.",
-            "A tap anywhere on the **Next up** card, or on **Open**, opens the event; **Directions** opens its place in your maps app.",
+            "A tap anywhere on the **Next up** card, or on **Open**, opens the event; **Directions** opens its place in your maps app. A show that runs past midnight stays there, marked **Until {time}**, until it ends.",
             "On the day of the event the card says **Today** and its big button is **Live**, which opens the event in Live ([[stage-mode]]).",
             "A row in **Coming up** opens that event.",
             "**CONFIRMED GIGS** and **UPCOMING REHEARSALS** open the calendar filtered to that kind. **ACTIVE QUOTES** and **REVENUE** (admins) open the quotes and finance cards.",
@@ -648,7 +648,7 @@ const basics: AreaModule = {
             "On Home with nothing open: Android asks **Tap again to exit**; a second Back closes the app.",
           ],
         },
-        { type: "p", text: "Unsaved changes ask before they are thrown away. A wizard you close keeps what you typed as a draft ([[drafts]])." },
+        { type: "p", text: "Unsaved changes ask before they are thrown away. A gig, rehearsal or quote wizard asks whether to keep what you typed as a draft ([[drafts]])." },
         {
           type: "devices",
           rows: [
@@ -669,7 +669,7 @@ const basics: AreaModule = {
       keywords: ["draft", "unfinished", "resume", "continue editing", "saved wizard"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Close a gig or rehearsal wizard before you finish it and what you typed is saved as a draft. Quotes saved before they are sent are drafts too. They appear on Home under **Drafts**, desaturated, labelled **Gig · Draft**, **Rehearsal · Draft** or **Quote · Draft**. Drafts with a date also show on the calendar." },
+        { type: "p", text: "Close a gig or rehearsal wizard before you finish it and the app asks: **Save draft** keeps what you typed, **Discard** throws it away, **Keep editing** goes back. A new gig also saves itself as a draft while you type. Quotes saved before they are sent are drafts too. They appear on Home under **Drafts**, desaturated, labelled **Gig · Draft**, **Rehearsal · Draft** or **Quote · Draft**. Drafts with a date also show on the calendar." },
         {
           type: "steps",
           items: [
@@ -761,14 +761,16 @@ const basics: AreaModule = {
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
         { type: "p", text: "Your bands, gigs and setlists stay available without a connection: the app shows what it last loaded on this device. A strip under the status bar says **You’re offline · showing cached info**. Once the app has loaded with a connection, it says when instead: **Offline · updated 7:05 PM** (or **yesterday 7:05 PM**, or the date). When the signal comes back, everything updates by itself." },
-        { type: "p", text: "Creating, editing or deleting a gig or rehearsal works offline. The app says **Saved offline • Will sync when connected** and the strip counts the waiting changes: **You’re offline · 2 changes waiting for signal**. A chat message written offline waits in its chat as **Waiting for connection** and is sent by itself when the signal is back." },
+        { type: "p", text: "Creating or editing a gig or rehearsal works offline. The app says **Saved offline · Will sync when connected** and the strip counts the waiting changes: **You’re offline · 2 changes waiting for signal**. A chat message written offline waits in its chat as **Waiting for connection** and is sent by itself when the signal is back." },
+        { type: "p", text: "Songs and setlists work offline too: a new song, a new setlist or a changed one stays on this device as **Waiting to send** and goes by itself when the signal is back. A screen that can’t be refreshed shows the copy kept here and says when it was saved, with **Try again**." },
         { type: "p", text: "When the connection comes back, the changes are sent on their own. The strip shows **Back online · sending 2 changes** with a **Send now** button, then **Back online · up to date**. For Live, see [[live-mode-offline]]." },
         {
           type: "list",
           title: "Needs a connection",
           items: [
             "Saving a quote: offline, nothing is saved and the app tells you to try again when you are back online.",
-            "Answering invites and joining a band.",
+            "Deleting a gig or rehearsal, and adding a file to a song.",
+            "Joining a band or declining its invite.",
             "Signing in for the first time on a device.",
           ],
         },
@@ -1230,7 +1232,7 @@ const basics: AreaModule = {
             "The tabs are docked, with icons and labels: a rail down the left edge in landscape, a tab bar across the bottom in portrait. Nothing rests under them.",
             "Sheets open as centered cards without a grabber. **Create** opens as a popover above its button in portrait, beside the rail in landscape.",
             "The menu, the inbox and other hubs take the whole window until you open something; then they step back to the list column.",
-            "**Band members**, **Contracts & docs** and **Gear & kits** share one layout. In landscape: a rail on the left with the title, the search, the tabs with their counts and one main button at its foot, then the list, then the item you open. In portrait: the tabs run across the top, the list is full width and the item you open slides over from the right, with the list dimmed behind it.",
+            "**Band members**, **Contracts & docs** and **Gear & kits** share one layout. In landscape: a rail on the left with the title, the search, the tabs with their counts and one main button at its foot, then the list, then the item you open. In portrait: the tabs run across the top, the list is full width and the item you open slides over from the right, with the list dimmed behind it. In landscape, the left rail folds away while an item is open.",
             "New gig, new rehearsal and new quote open as one-screen composers: every step in numbered cards with a live preview beside them. Saving works exactly as in the step-by-step wizard.",
             "Event chats in landscape show three columns: the chat list, the thread and the event's details.",
             "With a hardware keyboard, Escape closes the top layer.",
@@ -1402,7 +1404,7 @@ const basics: AreaModule = {
     { q: "I opened the invite but it says it is for another address.", a: "You are signed in with a different account. Tap **Sign out**, then open the invite again and sign in or sign up with the address it was sent to. See [[accept-a-band-invite]]." },
     { q: "How do I switch between my bands?", a: "On Home, tap **Switch band** under the band name and pick the band. Members who are in one band only don't have the button. See [[several-bands]]." },
     { q: "Can I delete my account if I run a band?", a: "Yes. If you are the only admin of a band with other members, hand the band over to one of them first: the app offers it before you delete. See [[delete-your-account]].", roles: ["admin"] },
-    { q: "Does BandWith work without a connection?", a: "Yes. Your bands, gigs and setlists stay available, and gig and rehearsal changes you make offline are sent when the connection comes back. See [[offline-mode]]." },
+    { q: "Does BandWith work without a connection?", a: "Yes. Your bands, gigs and setlists stay available, and gigs, rehearsals, songs and setlists you add or change offline are sent when the connection comes back. See [[offline-mode]]." },
   ],
 
   glossary: [

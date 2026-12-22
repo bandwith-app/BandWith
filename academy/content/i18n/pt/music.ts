@@ -580,7 +580,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "No editor de acordes sozinho, **Salvar acordes** fica sempre visível. Depois de salvar, ele diz “Acordes salvos” e continua aberto; se não der para salvar, o erro aparece logo acima de **Salvar acordes** com **Tentar de novo**. Sair com alterações não salvas pergunta “Salvar as alterações?”, com **Salvar alterações**, **Descartar** e **Continuar editando**. Se outra pessoa salvou a mesma letra enquanto você editava, o editor avisa e mantém as suas alterações: toque em **Carregar a versão mais recente** para ver as dela (as suas se perdem) ou em **Salvar a minha** para salvar as suas por cima.",
+          text: "No editor de acordes sozinho, **Salvar acordes** fica sempre visível. Depois de salvar, ele diz “Acordes salvos” e continua aberto; se não der para salvar, o erro aparece logo acima de **Salvar acordes** com **Tentar de novo**. Sair com alterações não salvas pergunta “Salvar as alterações?”, com **Salvar**, **Descartar** e **Continuar editando**. Se outra pessoa salvou a mesma letra enquanto você editava, o editor avisa e mantém as suas alterações: toque em **Carregar a versão mais recente** para ver as dela (as suas se perdem) ou em **Salvar a minha** para salvar as suas por cima.",
         },
         {
           type: "roles",
@@ -965,7 +965,7 @@ const music: AreaText = {
           items: [
             "No Repertório, toque no botão redondo **Tocar** numa linha de música, ou toque na música e depois em **Tocar** na linha da gravação, em **Arquivos**.",
             "Uma gravação (um arquivo enviado, um link do Google Drive ou qualquer link de áudio) toca no mini player. Use **Pausar**, **Tocar** e **Parar** ali, e **Letra** para abrir o leitor da música. No app, uma gravação do Google Drive primeiro é baixada e depois toca. No navegador, o Google Drive não deixa tocar: abra no Drive ou envie o arquivo para a música. Para ouvir sem internet, toque em **Salvar no dispositivo** em **Arquivos**, ou em **Baixar o áudio** num setlist para todas as músicas dele. Parar volta ao início e o player fica; o X o fecha.",
-            "Um link do YouTube toca em um vídeo pequeno acima da letra no leitor da música, e uma faixa do Spotify no seu próprio player (veja [[read-a-song]]). Um link de compartilhamento do Dropbox ou do Google Drive toca como um arquivo enviado; um link do OneDrive pode não tocar, e o app diz como compartilhá-lo. Em **Arquivos**, **Abrir** em um link do YouTube, Spotify ou de cifras o abre dentro do app no celular ou tablet, e ao fechar você volta à música; no computador, em uma nova aba.",
+            "Um link do YouTube toca em um vídeo pequeno acima da letra no leitor da música, e uma faixa do Spotify no seu próprio player (veja [[read-a-song]]). Um link de compartilhamento do Dropbox toca como um arquivo enviado, e um do Google Drive também nos apps de celular e tablet (não no navegador); um link do OneDrive pode não tocar, e o app diz como compartilhá-lo. Em **Arquivos**, **Abrir** em um link do YouTube, Spotify ou de cifras o abre dentro do app no celular ou tablet, e ao fechar você volta à música; no computador, em uma nova aba.",
             "Para ver a partitura, toque na música e escolha a vista **Arquivo de partitura**: uma foto aparece na página, um PDF mostra o nome com **Abrir a partitura**. **Abrir** na linha da partitura, em **Arquivos**, faz o mesmo. Abre uma partitura enviada ou um link de partitura.",
           ],
         },
@@ -1206,7 +1206,7 @@ const music: AreaText = {
             "No Repertório, toque em **Setlists** e depois em **Nova setlist**. Sem nenhuma setlist ainda, você também pode tocar em **Criar 1ª setlist**.",
             "Digite um **Nome da setlist \\***, por exemplo Noite de jazz 1º set, e toque em **Criar setlist**.",
             "A nova setlist abre, com a escolha de músicas por cima.",
-            "Busque, ou toque num chip de gênero para filtrar, marque as músicas e toque em **Adicionar … músicas**. Para adicionar mais depois, toque em **Adicionar músicas**.",
+            "Busque, ou toque num chip de gênero para filtrar, marque as músicas e toque em **Adicionar … músicas**. Para adicionar mais depois, abra a setlist, toque em **Editar** e depois em **Adicionar músicas**.",
             "Para um segundo set, toque em **Novo set**: o Set 2 é criado e **Adicionar músicas** abre para ele. A partir daí cada set tem o seu próprio **Adicionar músicas ao Set …** embaixo das músicas dele.",
             "Para mover uma música, toque e segure e arraste-a dentro do set dela. Para passá-la a outro set, toque em :move: na linha dela e escolha o set. Toque no X de uma linha para removê-la.",
             "Mude o **Nome da setlist** no alto se quiser.",
@@ -1227,16 +1227,17 @@ const music: AreaText = {
           type: "p",
           text: "Depois que você salva, os membros ativos da banda recebem um único push com o que mudou, por exemplo “Setlist atualizada · Rooftop set” e “Leo M.: 2 músicas movidas, 1 adicionada.” Uma mudança de nome só é mencionada quando nenhuma música mudou.",
         },
+        { type: "p", text: "Para passar tudo, abra a setlist e toque em **Ensaiar a setlist**: as músicas abrem no leitor na ordem da setlist (veja [[read-a-song]]). Qualquer pessoa da banda pode fazer isso." },
         {
           type: "note",
           tone: "tip",
-          text: "Sair do editor com alterações não salvas pergunta “Salvar as alterações da setlist?”, com **Salvar alterações**, **Descartar** e **Continuar editando**.",
+          text: "Sair do editor com alterações não salvas pergunta “Salvar as alterações da setlist?”, com **Salvar**, **Descartar** e **Continuar editando**.",
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Cria, edita, renomeia e exclui setlists." },
-            { role: "member", text: "Abre as setlists só para leitura: a ordem, os sets e a duração, e **Exportar setlist em PDF**. Sem campo de nome, sem Adicionar músicas, sem opções de set, sem Salvar." },
+            { role: "member", text: "Abre as setlists só para leitura: a ordem, os sets e a duração, **Ensaiar a setlist** e, em **Opções**, **Exportar setlist em PDF**. Sem Editar, sem Salvar." },
           ],
         },
         {
@@ -2219,7 +2220,7 @@ const music: AreaText = {
           title: "O que você vê",
           items: [
             "Uma barra no alto conta tudo o que espera neste celular, por exemplo **Você está offline · 2 alterações aguardando sinal** (com uma só, **Você está offline · 1 alteração aguardando sinal**). Sem nada esperando, ela diz quando o app foi atualizado pela última vez, por exemplo “Offline · atualizado 19:05”, ou **Offline · dados em cache** quando não dá para saber. Ela aparece também por cima do Live.",
-            "A barra conta essas mudanças junto com shows e ensaios criados, alterados ou excluídos sem sinal (veja [[offline-mode]]). As mensagens de chat não entram no número: cada mensagem diz **Aguardando conexão** ou **Não enviada** no seu chat.",
+            "A barra conta essas mudanças junto com shows e ensaios criados ou alterados sem sinal (veja [[offline-mode]]). As mensagens de chat não entram no número: cada mensagem diz **Aguardando conexão** ou **Não enviada** no seu chat.",
             "Uma etiqueta conta só a parte do Live e dos ensaios, por exemplo **2 alterações aguardando sinal**: se uma alteração de show também espera, o número da barra é maior. No Live a etiqueta fica na setlist (toque na faixa), abaixo do título; a própria faixa diz “Offline · conteúdo de …” com a hora em que as músicas foram salvas no dispositivo. Na página do show ou do ensaio ela fica abaixo da setlist, na linha do offline.",
             "Depois que o líder arrasta uma música sem sinal, o status diz **Salvo neste celular** e depois **Salvo** quando chega à setlist da banda.",
             "Quando o sinal volta, a barra diz **Online de novo · enviando 2 alterações**, depois **Online de novo · tudo em dia**, e a etiqueta some. Para enviar na hora, toque em **Enviar agora** na barra: ele envia os dois tipos. Se uma alteração de show ou de ensaio espera uma nova tentativa, a barra diz **Online de novo · envio de 1 alteração em breve**. Enquanto o servidor não responde, a etiqueta diz **2 alterações aguardando envio**.",

@@ -584,7 +584,7 @@ const music: AreaModule = {
         {
           type: "note",
           tone: "tip",
-          text: "In the chord editor on its own, **Save chords** is always visible. After saving it says “Chords saved” and stays open; if the save fails, the error shows right above **Save chords** with **Try again**. Leaving with changes not saved asks “Save your changes?” with **Save changes**, **Discard** and **Keep editing**. If someone else saved the same lyrics while you were editing, the editor says so and keeps your changes: tap **Load the latest version** to see theirs (yours are dropped) or **Save mine instead** to save yours over theirs.",
+          text: "In the chord editor on its own, **Save chords** is always visible. After saving it says “Chords saved” and stays open; if the save fails, the error shows right above **Save chords** with **Try again**. Leaving with changes not saved asks “Save your changes?” with **Save**, **Discard** and **Keep editing**. If someone else saved the same lyrics while you were editing, the editor says so and keeps your changes: tap **Load the latest version** to see theirs (yours are dropped) or **Save mine instead** to save yours over theirs.",
         },
         {
           type: "roles",
@@ -964,7 +964,7 @@ const music: AreaModule = {
           items: [
             "In the Repertoire, tap the round **Play** button on a song row, or tap the song and tap **Play** on the recording's row under **Files**.",
             "A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use **Pause**, **Play** and **Stop** there, and **Lyrics** to open the song reader. In the app, a Google Drive recording downloads first, then plays. In a browser, Google Drive doesn't let it play: open it in Drive, or upload the file to the song. To play it with no internet, tap **Save on this device** under **Files**, or **Download audio** on a setlist for all its songs. Stop goes back to the start and the player stays; the X closes it.",
-            "A YouTube link plays in a small video above the lyrics in the song reader, and a Spotify track in its own player (see [[read-a-song]]). A Dropbox or Google Drive share link plays like an uploaded file; a OneDrive link may not play, and the app says how to share it. Under **Files**, **Open** on a YouTube, Spotify or chords link opens it inside the app on a phone or tablet, and closing it brings you back to the song; on a computer, in a new tab.",
+            "A YouTube link plays in a small video above the lyrics in the song reader, and a Spotify track in its own player (see [[read-a-song]]). A Dropbox share link plays like an uploaded file, and so does a Google Drive one in the phone and tablet apps (not in a browser); a OneDrive link may not play, and the app says how to share it. Under **Files**, **Open** on a YouTube, Spotify or chords link opens it inside the app on a phone or tablet, and closing it brings you back to the song; on a computer, in a new tab.",
             "To see the score, tap the song and pick the **Score** view: a photo shows in the page, a PDF shows its name with **Open the score**. **Open** on the score's row under **Files** does the same. It opens an uploaded score or a sheet music link.",
           ],
         },
@@ -1203,7 +1203,7 @@ const music: AreaModule = {
             "In the Repertoire, tap **Setlists**, then **New setlist**. With no setlists yet you can also tap **Create first setlist**.",
             "Type a **Setlist name \\***, for example Jazz night 1st set, and tap **Create setlist**.",
             "The new setlist opens, with the song picker on top.",
-            "Search, or tap a genre chip to filter, tick the songs, then tap **Add … songs**. To add more later, tap **Add songs**.",
+            "Search, or tap a genre chip to filter, tick the songs, then tap **Add … songs**. To add more later, open the setlist, tap **Edit**, then **Add songs**.",
             "For a second set, tap **New set**: Set 2 is made and **Add songs** opens for it. Each set then has its own **Add songs to Set …** under its songs.",
             "To move a song, long-press it and drag it within its set. To move it to another set, tap :move: on its row and pick the set. Tap X on a row to remove it.",
             "Change the **Setlist name** at the top if you want.",
@@ -1224,16 +1224,17 @@ const music: AreaModule = {
           type: "p",
           text: "After you save, the band's active members get one push with what changed, for example “Setlist updated · Rooftop set” and “Leo M.: 2 songs moved, 1 added.” A rename is mentioned only when no song changed.",
         },
+        { type: "p", text: "To run through it, open the setlist and tap **Practice setlist**: the songs open in the reader in the setlist’s order (see [[read-a-song]]). Everyone in the band can do it." },
         {
           type: "note",
           tone: "tip",
-          text: "Leaving the editor with changes not saved asks “Save the setlist changes?” with **Save changes**, **Discard** and **Keep editing**.",
+          text: "Leaving the editor with changes not saved asks “Save the setlist changes?” with **Save**, **Discard** and **Keep editing**.",
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Creates, edits, renames and deletes setlists." },
-            { role: "member", text: "Opens setlists read-only: the order, sets and running time, and **Export setlist as PDF**. No name field, no Add songs, no set options, no Save." },
+            { role: "member", text: "Opens setlists read-only: the order, sets and running time, **Practice setlist**, and **Export setlist as PDF** under **Options**. No Edit, no Save." },
           ],
         },
         {
@@ -2218,7 +2219,7 @@ const music: AreaModule = {
           title: "What you see",
           items: [
             "A bar at the top counts everything that waits on this phone, for example **You’re offline · 2 changes waiting for signal** (with one, **You’re offline · 1 change waiting for signal**). With nothing waiting it says when the app last updated, for example “Offline · updated 7:05 PM”, or **You’re offline · showing cached info** when it can't tell. It shows on top of Live too.",
-            "The bar counts these changes together with gigs and rehearsals created, edited or deleted with no signal (see [[offline-mode]]). Chat messages are not in the count: each message says **Waiting for connection** or **Not sent** in its chat.",
+            "The bar counts these changes together with gigs and rehearsals created or edited with no signal (see [[offline-mode]]). Chat messages are not in the count: each message says **Waiting for connection** or **Not sent** in its chat.",
             "A tag counts only the Live and rehearsal part, for example **2 changes waiting for signal**: with a gig edit also waiting, the bar's number is higher. In Live the tag is in the setlist (tap the strip), under the title; the strip itself says “Offline · content from …” with the time the songs were saved on the device. On the gig's or rehearsal's page it is under the setlist, in the offline row.",
             "After the leader drags a song with no signal, the status says **Saved on this phone**, then **Saved** once it reaches the band's setlist.",
             "When the signal is back, the bar says **Back online · sending 2 changes**, then **Back online · up to date**, and the tag goes away. To send at once, tap **Send now** in the bar: it sends both kinds. If a gig or rehearsal change is waiting for another try, the bar says **Back online · 1 change will be sent shortly**. While the server hasn't answered yet, the tag says **2 changes waiting to send**.",

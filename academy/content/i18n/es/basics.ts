@@ -403,7 +403,7 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Toca **Unirme a la banda**. La app muestra **Te uniste a** con el nombre de la banda y cambia a ella.",
-            "O toca **Rechazar**. La tarjeta desaparece. No se envía ninguna notificación: el admin ve la invitación como rechazada en la lista de invitaciones de la banda.",
+            "O toca **Rechazar** y luego **Rechazar la invitación** (**Mantener la invitación** vuelve atrás). El admin que te invitó recibe un aviso. Para unirte más adelante necesitas una invitación nueva.",
             "O toca el botón de cerrar (**Decidir luego**). La tarjeta vuelve la próxima vez que se abra la app.",
           ],
         },
@@ -573,7 +573,7 @@ const basics: AreaText = {
           title: "Qué puedes tocar",
           items: [
             "**Calendario**, junto a **Siguiente**, abre el calendario.",
-            "Un toque en cualquier parte de la tarjeta **Siguiente**, o en **Abrir**, abre el evento; **Cómo llegar** abre el lugar en tu app de mapas.",
+            "Un toque en cualquier parte de la tarjeta **Siguiente**, o en **Abrir**, abre el evento; **Cómo llegar** abre el lugar en tu app de mapas. Un show que pasa de medianoche sigue ahí, con **Hasta las {time}**, hasta que termina.",
             "El día del evento la tarjeta dice **Hoy** y su botón grande es **Live**, que abre el evento en el Live ([[stage-mode]]).",
             "Una fila de **Próximamente** abre ese evento.",
             "**FECHAS CONFIRMADAS** y **PRÓXIMOS ENSAYOS** abren el calendario filtrado por ese tipo. **PRESUPUESTOS ACTIVOS** e **INGRESOS** (admins) abren las tarjetas de presupuestos y finanzas.",
@@ -651,7 +651,7 @@ const basics: AreaText = {
             "En Inicio sin nada abierto: Android dice **Toca otra vez para salir**; un segundo Atrás cierra la app.",
           ],
         },
-        { type: "p", text: "Si hay cambios sin guardar, la app pregunta antes de descartarlos. Un asistente que cierras guarda lo que escribiste como borrador ([[drafts]])." },
+        { type: "p", text: "Si hay cambios sin guardar, la app pregunta antes de descartarlos. El asistente de un concierto, un ensayo o un presupuesto pregunta si quieres guardar lo que escribiste como borrador ([[drafts]])." },
         {
           type: "devices",
           rows: [
@@ -672,7 +672,7 @@ const basics: AreaText = {
       keywords: ["borrador", "sin terminar", "retomar", "seguir editando", "asistente guardado"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Si cierras el asistente de un concierto o de un ensayo antes de terminarlo, lo que escribiste se guarda como borrador. Los presupuestos guardados antes de enviarlos también son borradores. Aparecen en Inicio en **Borradores**, con colores apagados y la etiqueta **Concierto · Borrador**, **Ensayo · Borrador** o **Presupuesto · Borrador**. Los borradores con fecha también se ven en el calendario." },
+        { type: "p", text: "Si cierras el asistente de un concierto o de un ensayo antes de terminarlo, la app pregunta: **Guardar borrador** conserva lo que escribiste, **Descartar** lo descarta y **Seguir editando** vuelve atrás. Un concierto nuevo también se guarda solo como borrador mientras escribes. Los presupuestos guardados antes de enviarlos también son borradores. Aparecen en Inicio en **Borradores**, con colores apagados y la etiqueta **Concierto · Borrador**, **Ensayo · Borrador** o **Presupuesto · Borrador**. Los borradores con fecha también se ven en el calendario." },
         {
           type: "steps",
           items: [
@@ -764,14 +764,16 @@ const basics: AreaText = {
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
         { type: "p", text: "Tus bandas, conciertos y setlists siguen disponibles sin conexión: la app muestra lo último que cargó en este dispositivo. Una franja bajo la barra de estado dice **Sin conexión · datos guardados**. Cuando la app ya cargó con conexión, dice cuándo: **Sin conexión · actualizado 19:05** (o **ayer 19:05**, o la fecha). Cuando vuelve la señal, todo se actualiza solo." },
-        { type: "p", text: "Crear, editar o eliminar un concierto o un ensayo funciona sin conexión. La app dice **Guardado sin conexión • Se sincronizará al conectarte** y la franja cuenta los cambios pendientes: **Sin conexión · 2 cambios esperando señal**. Un mensaje de chat escrito sin conexión espera en su chat como **Esperando conexión** y se envía solo cuando vuelve la señal." },
+        { type: "p", text: "Crear o editar un concierto o un ensayo funciona sin conexión. La app dice **Guardado sin conexión · Se sincronizará al conectarte** y la franja cuenta los cambios pendientes: **Sin conexión · 2 cambios esperando señal**. Un mensaje de chat escrito sin conexión espera en su chat como **Esperando conexión** y se envía solo cuando vuelve la señal." },
+        { type: "p", text: "Las canciones y las setlists también funcionan sin conexión: una canción nueva, o una setlist nueva o cambiada, se queda en este dispositivo como **Pendiente de envío** y sale sola cuando vuelve la señal. Una pantalla que no se puede actualizar muestra la copia guardada aquí y dice de cuándo es, con **Reintentar**." },
         { type: "p", text: "Cuando vuelve la conexión, los cambios se envían solos. La franja muestra **De nuevo en línea · enviando 2 cambios** con un botón **Enviar ahora** y luego **De nuevo en línea · todo al día**. Para el Live, consulta [[live-mode-offline]]." },
         {
           type: "list",
           title: "Necesita conexión",
           items: [
             "Guardar un presupuesto: sin conexión no se guarda nada y la app te dice que lo intentes de nuevo cuando vuelvas a tener conexión.",
-            "Responder a invitaciones y unirse a una banda.",
+            "Eliminar un concierto o un ensayo, y añadir un archivo a una canción.",
+            "Unirse a una banda o rechazar su invitación.",
             "Entrar por primera vez en un dispositivo.",
           ],
         },
@@ -1225,7 +1227,7 @@ const basics: AreaText = {
             "Las pestañas van ancladas, con iconos y nombres: una barra a lo largo del borde izquierdo en horizontal, una barra abajo en vertical. Nada queda debajo de ellas.",
             "Las hojas se abren como tarjetas centradas sin tirador. **Crear** se abre como un menú emergente sobre su botón en vertical, junto a la barra en horizontal.",
             "El menú, el buzón y otros centros ocupan toda la ventana hasta que abres algo; entonces se retiran a la columna de la lista.",
-            "**Miembros de la banda**, **Contratos y docs** y **Equipo y kits** comparten un mismo diseño. En horizontal: una columna a la izquierda con el título, la búsqueda, las pestañas con su número y un solo botón principal al pie; luego la lista y luego lo que abres. En vertical: las pestañas van arriba, la lista ocupa todo el ancho y lo que abres se desliza por encima desde la derecha, con la lista atenuada detrás.",
+            "**Miembros de la banda**, **Contratos y docs** y **Equipo y kits** comparten un mismo diseño. En horizontal: una columna a la izquierda con el título, la búsqueda, las pestañas con su número y un solo botón principal al pie; luego la lista y luego lo que abres. En vertical: las pestañas van arriba, la lista ocupa todo el ancho y lo que abres se desliza por encima desde la derecha, con la lista atenuada detrás. En horizontal, la columna de la izquierda se pliega mientras hay algo abierto.",
             "Nuevo concierto, nuevo ensayo y nuevo presupuesto se abren como editores en una sola pantalla: todos los pasos en tarjetas numeradas con una vista previa en directo al lado. Se guarda exactamente igual que en el asistente paso a paso.",
             "Los chats de los eventos en horizontal muestran tres columnas: la lista de chats, la conversación y los detalles del evento.",
             "Con un teclado físico, Escape cierra la capa de arriba.",
@@ -1397,7 +1399,7 @@ const basics: AreaText = {
     { q: "He abierto la invitación pero dice que es para otra dirección.", a: "Has entrado con otra cuenta. Toca **Cerrar sesión**, vuelve a abrir la invitación y entra o regístrate con la dirección a la que se envió. Consulta [[accept-a-band-invite]]." },
     { q: "¿Cómo cambio de una banda a otra?", a: "En Inicio, toca **Cambiar banda** bajo el nombre de la banda y elige la banda. Los miembros que están en una sola banda no tienen el botón. Consulta [[several-bands]]." },
     { q: "¿Puedo eliminar mi cuenta si dirijo una banda?", a: "Sí. Si eres el único admin de una banda con otros miembros, primero pasa la banda a uno de ellos: la app te lo ofrece antes de eliminar la cuenta. Consulta [[delete-your-account]].", roles: ["admin"] },
-    { q: "¿BandWith funciona sin conexión?", a: "Sí. Tus bandas, conciertos y setlists siguen disponibles, y los cambios en conciertos y ensayos que hagas sin conexión se envían cuando vuelve la conexión. Consulta [[offline-mode]]." },
+    { q: "¿BandWith funciona sin conexión?", a: "Sí. Tus bandas, conciertos y setlists siguen disponibles, y los conciertos, ensayos, canciones y setlists que añadas o cambies sin conexión se envían cuando vuelve la conexión. Consulta [[offline-mode]]." },
   ],
 
   glossary: [

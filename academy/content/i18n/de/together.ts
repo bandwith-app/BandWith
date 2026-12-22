@@ -49,7 +49,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Ohne Verbindung bleibt die Probe auf deinem Gerät („Offline gespeichert • Wird bei Verbindung synchronisiert“) und wird gesendet, sobald du wieder online bist.",
+          text: "Ohne Verbindung bleibt die Probe auf deinem Gerät („Offline gespeichert · Wird bei Verbindung synchronisiert“) und wird gesendet, sobald du wieder online bist.",
         },
         {
           type: "p",
@@ -141,7 +141,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Schließt du das Fenster mit **Abbrechen**, :x:, Zurück oder nach unten wischen, bleibt die Probe, wie sie war. Hast du etwas geändert, fragt zuerst **Änderungen speichern?**: **Änderungen sichern**, **Verwerfen** oder **Weiter bearbeiten**. Dasselbe fragt es, wenn du einen anderen Teil der Probe öffnest. Fokus-Songs speicherst du mit **Speichern** im Setlist-Fenster.",
+          text: "Schließt du das Fenster mit **Abbrechen**, :x:, Zurück oder nach unten wischen, bleibt die Probe, wie sie war. Hast du etwas geändert, fragt zuerst **Änderungen speichern?**: **Speichern**, **Verwerfen** oder **Weiter bearbeiten**. Dasselbe fragt es, wenn du einen anderen Teil der Probe öffnest. Fokus-Songs speicherst du mit **Speichern** im Setlist-Fenster.",
         },
         {
           type: "list",
@@ -309,7 +309,7 @@ const together: AreaText = {
           items: [
             "Öffne die Probe über die Mitteilung „Neue Probe“ oder im **Kalender**.",
             "Tippe auf der Karte **Kommst du?** auf **DABEI** oder **KANN NICHT**. Die Karte sagt, bis wann du antworten sollst („Antworte bis …, damit der Admin den Raum bestätigen kann.“).",
-            "Um die Antwort später zu ändern, tippe auf der Karte **Deine Antwort** auf **Ändern** und wähle neu.",
+            "Um die Antwort später zu ändern, tippe auf der Karte **Deine Antwort** auf **Ändern** und wähle neu. Sagt die App, dass die Admins noch nichts wissen, ist deine Antwort gespeichert: Tippe auf **Erneut versuchen**, um die Benachrichtigung zu senden.",
             "Hattest du vorher vielleicht geantwortet, steht auf der Karte „Deine Antwort war Vielleicht. Wähle DABEI oder KANN NICHT.“: wähle eins davon.",
           ],
         },
@@ -319,7 +319,7 @@ const together: AreaText = {
           items: [
             "Öffne die Probe und tippe auf **Optionen** (den …-Button oben).",
             "Tippe auf **Aus dieser Probe aussteigen**.",
-            "Tippe bei **Aussteigen?** auf **Bestätigen**. Der Admin wird informiert.",
+            "Tippe bei **Aussteigen?** auf **Bestätigen**. Die Admins der Band werden informiert.",
           ],
         },
         {
@@ -355,7 +355,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Die Admins der Band bekommen die Mitteilung „Neuer Probenvorschlag“ und eine Push-Mitteilung. Im **Kalender** erscheint der Vorschlag als **Dein Probenvorschlag** mit **Admin prüft** und **Offen bis** zu seinem letzten Tag: dem letzten deiner bevorzugten Tage in der kommenden Woche, ohne gewählten Tag nach 7 Tagen. Er bleibt, bis ein Admin daraus eine Umfrage macht oder ihn ablehnt oder dieser Tag vorbei ist: dann verschwindet er aus allen Listen.",
+          text: "Die Admins der Band bekommen die Mitteilung „Neuer Probenvorschlag“ und eine Push-Mitteilung. Im **Kalender** erscheint der Vorschlag als **Dein Probenvorschlag** mit **Admin prüft** und **Offen bis** zu seinem letzten Tag: dem letzten deiner bevorzugten Tage in der kommenden Woche, ohne gewählten Tag nach 7 Tagen. Er bleibt, bis ein Admin daraus eine Umfrage macht oder ihn ablehnt oder dieser Tag vorbei ist: dann verschwindet er aus allen Listen. Konnte die Benachrichtigung nicht raus, sagt die App es: **Erneut senden** schickt sie noch einmal, ohne einen zweiten Vorschlag anzulegen.",
         },
         {
           type: "note",
@@ -427,7 +427,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Jedes Mitglied, das abstimmen soll, bekommt die Mitteilung „Stimm über die Probenzeiten ab“ und eine Push-Mitteilung. Die Umfrage erscheint auf Start unter **Du bist dran** als **Wähle einen Probentermin** und im **Kalender** unter **Probenplanung** als **Umfrage · Aktiv**.",
+          text: "Jedes Mitglied, das abstimmen soll, bekommt die Mitteilung „Stimm über die Probenzeiten ab“ und eine Push-Mitteilung. Die Umfrage erscheint auf Start unter **Du bist dran** als **Wähle einen Probentermin** und im **Kalender** unter **Probenplanung** als **Umfrage · Aktiv**. Konnte die Benachrichtigung nicht raus, sagt die App es: **Erneut senden** schickt sie noch einmal, ohne eine zweite Umfrage anzulegen.",
         },
         {
           type: "p",
@@ -573,7 +573,7 @@ const together: AreaText = {
           title: "Was passiert",
           items: [
             "Eine bestätigte Probe wird an diesem Datum und zu dieser Uhrzeit erstellt, mit Titel, Ort und Notiz der Umfrage.",
-            "Die Raumkosten werden zu den Studiokosten der Probe, die Fokus-Songs zu ihrer Setlist.",
+            "Die Raumkosten werden zu den Studiokosten der Probe, die Fokus-Songs zu ihrer Setlist. Konnten die Songs nicht gespeichert werden, sagt die Seite der Probe, wie viele fehlen, mit **Erneut versuchen**.",
             "Die eingeladenen Mitglieder kommen in die Probe. Wer für den gewählten Termin gestimmt hat, ist schon als dabei markiert und wird nicht noch einmal gefragt; die anderen antworten wie gewohnt ([[answer-a-rehearsal-invite]]). Du bist als dabei markiert.",
             "Die Umfrage wird geschlossen und verschwindet von Start und aus dem Kalender. Alle in der Probe bekommen die Mitteilung „Probe bestätigt!“ und einen Push.",
           ],
@@ -684,7 +684,7 @@ const together: AreaText = {
             "Ein grüner Punkt bei einem Direktchat heißt, dass die Person online ist.",
             "Gib mindestens zwei Buchstaben in **Chats durchsuchen…** ein, um Chats, Personen und Wörter in Nachrichten zu finden: Die Ergebnisse sind nach **CHATS**, **PERSONEN** und **NACHRICHTEN** gruppiert. Tippe auf eine Nachricht, um ihren Chat bei dieser Nachricht zu öffnen, hervorgehoben, auch wenn sie weit zurückliegt. Tippe auf **Suche löschen**, um zurückzugehen.",
             "Wisch einen Chat nach links und tippe auf **Entfernen**, um ihn aus deiner Liste zu nehmen. Alle anderen behalten die Unterhaltung ([[delete-a-chat]]).",
-            "Starte einen neuen Chat mit dem + (**Neuer Chat**) oben ([[start-a-chat]]).",
+            "Starte einen neuen Chat mit dem Stift-Button (**Neuer Chat**) oben ([[start-a-chat]]).",
           ],
         },
         { type: "shot", id: "shot-chat-inbox", caption: "Der Chat-Posteingang mit den Filtern nach Chat-Typ." },
@@ -714,7 +714,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe in **Chat** oben auf das + (**Neuer Chat**).",
+            "Tippe in **Chat** oben auf den Stift-Button (**Neuer Chat**).",
             "Wähle den **Chat-Typ**: **DIREKT**, **BAND** oder **EVENT**. Das Blatt öffnet sich auf **BAND**.",
             "Such und wähle eine Person (**Admins suchen…** oder **Mitglieder suchen…**), eine Band (**Bands suchen…**) oder ein Event (**Events suchen…**).",
             "Tippe unten auf den Button: **… schreiben** oder **Chat … öffnen**.",
@@ -977,10 +977,11 @@ const together: AreaText = {
             ["Ein Termin wird festgelegt", "Die Personen, die in die Probe kommen", "Ja"],
             ["Eine offene Umfrage wird gelöscht", "Wer abgestimmt hat oder abstimmen sollte", "Ja"],
             ["Eine Probe wird erstellt oder du wirst hinzugefügt", "Die eingeladenen Mitglieder", "Ja"],
-            ["Datum, Uhrzeit oder Ort ändern sich", "Die Personen in der Probe", "Ja"],
-            ["Eine Probe wird gelöscht", "Die Personen in der Probe", "Ja"],
+            ["Datum, Uhrzeit oder Ort ändern sich", "Alle, die bei der Probe dabei sind, und die Admins der Band", "Ja"],
+            ["Nur der Name oder die Notizen ändern sich", "Alle, die bei der Probe dabei sind, und die Admins der Band", "Nein, nur im Posteingang"],
+            ["Eine Probe wird gelöscht", "Alle, die bei der Probe dabei sind, und die Admins der Band", "Ja"],
             ["Am Vortag, ab 10:00 in der Zeitzone der Band: „Probe morgen: {title}“ mit Beginn und Ort", "Wer nicht abgesagt hat (ohne Besetzung die ganze Band); bei einer wiederkehrenden Probe für jeden Termin", "Ja"],
-            ["Ein Mitglied steigt aus oder antwortet", "Der Admin, der sie erstellt hat", "Ja beim Aussteigen"],
+            ["Ein Mitglied steigt aus oder antwortet", "Die Admins der Band", "Ja beim Aussteigen"],
             ["Eine neue Chatnachricht", "Alle anderen im Chat", "Ja"],
           ],
         },

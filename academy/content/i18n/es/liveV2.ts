@@ -24,7 +24,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Bajo el título, **Siguiente** y el título de la canción siguiente, o **Última canción**. Las canciones quitadas por esta noche se saltan.",
           "Una barra fina con un tramo por cada sección de la canción. Mientras la banda toca, la sección que suena está encendida.",
           "Toca la franja para abrir la setlist. Mientras la lees sigues al líder.",
-          "El botón redondo de la derecha es **Opciones**.",
+          "A la derecha hay dos botones redondos: **Opciones** y X (**Salir de Live**). En una pantalla muy estrecha solo está **Opciones**, con la salida dentro.",
           "Sin internet, una etiqueta dice **Desconectado**, **Sin conexión · banda por Bluetooth**, o “Sin conexión · contenido de …” con la hora en que las canciones se guardaron en el dispositivo.",
         ],
       },

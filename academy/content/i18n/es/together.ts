@@ -38,7 +38,7 @@ const together: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "**Siguiente** en el segundo paso sigue desactivado hasta que el ensayo tenga un lugar y una fecha, y una línea bajo el lugar lo indica. Elige **Aún sin reservar** si aún no has reservado una sala: la página del ensayo te pide el lugar más tarde." },
-        { type: "note", tone: "tip", text: "Sin conexión, el ensayo se guarda en tu dispositivo («Guardado sin conexión • Se sincronizará al conectarte») y se envía cuando vuelves a tener conexión." },
+        { type: "note", tone: "tip", text: "Sin conexión, el ensayo se guarda en tu dispositivo («Guardado sin conexión · Se sincronizará al conectarte») y se envía cuando vuelves a tener conexión." },
         { type: "p", text: "Cada miembro de la plantilla recibe una notificación «Nuevo ensayo» y una push, y el ensayo aparece en su calendario con una tarjeta **¿Vienes?** (consulta [[answer-a-rehearsal-invite]]). Tú quedas marcado como que vas, salvo que te hayas quitado de la plantilla: sigues gestionando el ensayo." },
         {
           type: "devices",
@@ -118,7 +118,7 @@ const together: AreaText = {
             "Toca **Guardar**. Sigue desactivado hasta que cambies algo.",
           ],
         },
-        { type: "p", text: "Cerrar la hoja con **Cancelar**, :x:, Atrás o deslizando hacia abajo deja el ensayo como estaba. Si cambiaste algo, antes pregunta **¿Guardar los cambios?**: **Guardar cambios**, **Descartar** o **Seguir editando**. Abrir otra parte del ensayo pregunta lo mismo. Las canciones a ensayar se guardan con **Guardar** en la hoja de la setlist." },
+        { type: "p", text: "Cerrar la hoja con **Cancelar**, :x:, Atrás o deslizando hacia abajo deja el ensayo como estaba. Si cambiaste algo, antes pregunta **¿Guardar los cambios?**: **Guardar**, **Descartar** o **Seguir editando**. Abrir otra parte del ensayo pregunta lo mismo. Las canciones a ensayar se guardan con **Guardar** en la hoja de la setlist." },
         {
           type: "list",
           title: "A quién se avisa",
@@ -253,7 +253,7 @@ const together: AreaText = {
           items: [
             "Abre el ensayo desde la notificación «Nuevo ensayo» o desde el **Calendario**.",
             "En la tarjeta **¿Vienes?**, toca **VOY** o **NO PUEDO**. La tarjeta dice hasta cuándo puedes responder («Responde antes del … para que el admin pueda confirmar la sala.»).",
-            "Para cambiarla más tarde, toca **Cambiar** en la tarjeta **Tu respuesta** y vuelve a elegir.",
+            "Para cambiarla más tarde, toca **Cambiar** en la tarjeta **Tu respuesta** y vuelve a elegir. Si la app dice que los admins aún no lo saben, tu respuesta está guardada: toca **Reintentar** para enviar el aviso.",
             "Si antes respondiste quizás, la tarjeta dice «Tu respuesta era Quizás. Elige VOY o NO PUEDO.»: elige una.",
           ],
         },
@@ -263,7 +263,7 @@ const together: AreaText = {
           items: [
             "Abre el ensayo y toca **Opciones** (el botón … de arriba).",
             "Toca **Retirarme de este ensayo**.",
-            "En **¿Te retiras?**, toca **Confirmar**. El admin recibe un aviso.",
+            "En **¿Te retiras?**, toca **Confirmar**. Los admins de la banda reciben un aviso.",
           ],
         },
         { type: "note", tone: "warning", text: "Cuando respondes **NO PUEDO** o te retiras, el ensayo desaparece de tu calendario. Pide a un admin que te vuelva a añadir si quieres ir." },
@@ -293,7 +293,7 @@ const together: AreaText = {
             "Toca **Enviar al admin**.",
           ],
         },
-        { type: "p", text: "Los admins de la banda reciben una notificación y una push de nueva propuesta de ensayo. En el **Calendario**, la propuesta aparece como **Tu propuesta de ensayo** con **Espera admin** y **Abierta hasta el** su último día: el último de tus días preferidos de la semana siguiente, o 7 días si no elegiste ninguno. Sigue ahí hasta que un admin la convierta en encuesta o la rechace, o hasta que pase ese día: entonces sale de todas las listas." },
+        { type: "p", text: "Los admins de la banda reciben una notificación y una push de nueva propuesta de ensayo. En el **Calendario**, la propuesta aparece como **Tu propuesta de ensayo** con **Espera admin** y **Abierta hasta el** su último día: el último de tus días preferidos de la semana siguiente, o 7 días si no elegiste ninguno. Sigue ahí hasta que un admin la convierta en encuesta o la rechace, o hasta que pase ese día: entonces sale de todas las listas. Si el aviso no pudo salir, la app lo dice: **Enviar de nuevo** lo vuelve a enviar, sin crear otra propuesta." },
         { type: "note", tone: "warning", text: "Puedes enviar una propuesta cada 7 días por banda. Cuando la has usado, la pantalla muestra **Límite semanal alcanzado** y la fecha de la **Próxima propuesta disponible**. El servidor también comprueba el límite." },
         {
           type: "list",
@@ -352,7 +352,7 @@ const together: AreaText = {
             "Sobre **Publicar encuesta**, una línea dice cuántos miembros reciben un aviso para votar. Toca **Publicar encuesta**. Si aún no añadiste horarios, se ofrecen los días elegidos: la lista vacía dice cuáles.",
           ],
         },
-        { type: "p", text: "Cada miembro al que se le pide votar recibe una notificación y una push para votar los horarios del ensayo. La encuesta aparece en Inicio, en **Te toca**, como **Elige la fecha del ensayo**, y en el **Calendario**, en **Organización de ensayos**, como **Encuesta · Activa**." },
+        { type: "p", text: "Cada miembro al que se le pide votar recibe una notificación y una push para votar los horarios del ensayo. La encuesta aparece en Inicio, en **Te toca**, como **Elige la fecha del ensayo**, y en el **Calendario**, en **Organización de ensayos**, como **Encuesta · Activa**. Si el aviso no pudo salir, la app lo dice: **Enviar de nuevo** lo vuelve a enviar, sin crear otra encuesta." },
         { type: "p", text: "¿Cambiaste de idea? **Atrás** (arriba o abajo, o el botón Atrás del teléfono) vuelve al formulario del ensayo con el título, el lugar, las notas y el día y horario de la primera fecha que escribiste (al pasar del ensayo a la encuesta también se conservan). **Cerrar** sale de la encuesta. Si cambiaste algo, primero se te pregunta (Atrás también pregunta si se perderían más fechas, el costo de la sala o los miembros excluidos): **¿Descartar esta encuesta?** Toca **Seguir editando** o **Descartar**. Sin cambios, simplemente se cierra. Las encuestas no tienen borradores." },
         {
           type: "list",
@@ -467,7 +467,7 @@ const together: AreaText = {
           title: "Qué pasa",
           items: [
             "Se crea un ensayo confirmado en esa fecha y hora, con el título, el lugar y la nota de la encuesta.",
-            "El coste de la sala pasa a ser el coste de sala del ensayo, y las canciones a trabajar pasan a ser su setlist.",
+            "El coste de la sala pasa a ser el coste de sala del ensayo, y las canciones a trabajar pasan a ser su setlist. Si las canciones no se pudieron guardar, la página del ensayo dice cuántas faltan, con **Reintentar**.",
             "Los miembros invitados entran en el ensayo. Quien votó por la fecha elegida ya queda marcado como que va y no se le vuelve a preguntar; los demás responden como siempre ([[answer-a-rehearsal-invite]]). Tú quedas marcado como que vas.",
             "La encuesta se cierra y sale de Inicio y del Calendario. Todas las personas del ensayo reciben una notificación de ensayo confirmado y una push.",
           ],
@@ -553,7 +553,7 @@ const together: AreaText = {
             "Un punto verde en un chat directo indica que esa persona está en línea.",
             "Escribe al menos dos letras en **Buscar chats…** para encontrar chats, personas y palabras de los mensajes: los resultados se agrupan en **CHATS**, **PERSONAS** y **MENSAJES**. Toca un mensaje para abrir su chat en ese mensaje, resaltado, aunque esté muy atrás. Toca **Borrar búsqueda** para volver.",
             "Desliza un chat hacia la izquierda y toca **Quitar** para sacarlo de tu lista. Los demás conservan la conversación ([[delete-a-chat]]).",
-            "Empieza un chat nuevo con el + (**Nuevo chat**) de arriba ([[start-a-chat]]).",
+            "Empieza un chat nuevo con el botón del lápiz (**Nuevo chat**) de arriba ([[start-a-chat]]).",
           ],
         },
         { type: "shot", id: "shot-chat-inbox", caption: "La bandeja de chats con los filtros por tipo." },
@@ -579,7 +579,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "En **Chat**, toca el + (**Nuevo chat**) de arriba.",
+            "En **Chat**, toca el botón del lápiz (**Nuevo chat**) de arriba.",
             "Elige el **Tipo de chat**: **DIRECTOS**, **BANDA** o **EVENTO**. La hoja se abre en **BANDA**.",
             "Busca y elige una persona (**Buscar admins…** o **Buscar miembros…**), una banda (**Buscar bandas…**) o un evento (**Buscar eventos…**).",
             "Toca el botón de abajo: **Escribir a …** o **Abrir el chat de …**.",
@@ -795,10 +795,11 @@ const together: AreaText = {
             ["Se fija una fecha", "Las personas que entran en el ensayo", "Sí"],
             ["Se elimina una encuesta abierta", "Quien votó o tenía que votar", "Sí"],
             ["Se crea un ensayo o te añaden a uno", "Los miembros invitados", "Sí"],
-            ["Cambia la fecha, la hora o el lugar", "Las personas del ensayo", "Sí"],
-            ["Se elimina un ensayo", "Las personas del ensayo", "Sí"],
+            ["Cambia la fecha, la hora o el lugar", "Las personas del ensayo y los admins de la banda", "Sí"],
+            ["Solo cambian el nombre o las notas", "Las personas del ensayo y los admins de la banda", "No, solo en la bandeja"],
+            ["Se elimina un ensayo", "Las personas del ensayo y los admins de la banda", "Sí"],
             ["El día antes, desde las 10:00 en la zona horaria de la banda: «Ensayo mañana: {title}» con la hora de inicio y el lugar", "Quien no dijo que no (sin plantilla, toda la banda); en un ensayo que se repite, para cada fecha", "Sí"],
-            ["Un miembro se retira o responde", "El admin que lo creó", "Sí al retirarse"],
+            ["Un miembro se retira o responde", "Los admins de la banda", "Sí al retirarse"],
             ["Un mensaje de chat nuevo", "Todos los demás del chat", "Sí"],
           ],
         },

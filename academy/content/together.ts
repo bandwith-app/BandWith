@@ -56,7 +56,7 @@ const together: AreaModule = {
         {
           type: 'note',
           tone: 'tip',
-          text: 'Without a connection the rehearsal is kept on your device ("Saved offline • Will sync when connected") and sent when you are back online.',
+          text: 'Without a connection the rehearsal is kept on your device ("Saved offline · Will sync when connected") and sent when you are back online.',
         },
         {
           type: 'p',
@@ -148,7 +148,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'Closing the sheet with **Cancel**, :x:, Back or a swipe down keeps the rehearsal as it was. If you changed something, **Save your changes?** asks first: **Save changes**, **Discard** or **Keep editing**. Opening another part of the rehearsal asks the same. Focus songs are saved with **Save** in the setlist sheet.',
+          text: 'Closing the sheet with **Cancel**, :x:, Back or a swipe down keeps the rehearsal as it was. If you changed something, **Save your changes?** asks first: **Save**, **Discard** or **Keep editing**. Opening another part of the rehearsal asks the same. Focus songs are saved with **Save** in the setlist sheet.',
         },
         {
           type: 'list',
@@ -316,7 +316,7 @@ const together: AreaModule = {
           items: [
             'Open the rehearsal from the "New Rehearsal" notification or from the **Calendar**.',
             'On the **Are you coming?** card, tap **GOING** or **CAN\'T**. The card says by when to answer ("Answer by … so the admin can confirm the room.").',
-            'To change it later, tap **Change** on the **Your RSVP** card and pick again.',
+            'To change it later, tap **Change** on the **Your RSVP** card and pick again. If the app says the admins weren’t told yet, your answer is saved: tap **Try again** to send the notice.',
             'If you answered maybe before, the card says "Your answer was Maybe. Choose GOING or CAN\'T.": pick one.',
           ],
         },
@@ -326,7 +326,7 @@ const together: AreaModule = {
           items: [
             'Open the rehearsal and tap **Options** (the … button at the top).',
             'Tap **Drop out of this rehearsal**.',
-            'At **Drop out?**, tap **Confirm drop**. The admin is notified.',
+            'At **Drop out?**, tap **Confirm drop**. The band’s admins are notified.',
           ],
         },
         {
@@ -362,7 +362,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'The band admins get a "New Rehearsal Proposal" notification and push. In the **Calendar**, the proposal shows as **Your rehearsal proposal** with **Pending admin** and **Open until** its last day: the last of your preferred days in the coming week, or 7 days without one. It stays until an admin turns it into a poll or declines it, or that day passes: then it leaves every list.',
+          text: 'The band admins get a "New Rehearsal Proposal" notification and push. In the **Calendar**, the proposal shows as **Your rehearsal proposal** with **Pending admin** and **Open until** its last day: the last of your preferred days in the coming week, or 7 days without one. It stays until an admin turns it into a poll or declines it, or that day passes: then it leaves every list. If the notice couldn’t go out, the app says so: tap **Send it again**. It never makes a second proposal.',
         },
         {
           type: 'note',
@@ -434,7 +434,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'Every member asked to vote gets a "Vote on Rehearsal Times" notification and push. The poll appears on Home under **Your turn** as **Pick a rehearsal date**, and in the **Calendar** under **Rehearsal scheduling** as **Poll · Active**.',
+          text: 'Every member asked to vote gets a "Vote on Rehearsal Times" notification and push. The poll appears on Home under **Your turn** as **Pick a rehearsal date**, and in the **Calendar** under **Rehearsal scheduling** as **Poll · Active**. If the notice couldn’t go out, the app says so: tap **Send it again**. It never makes a second poll.',
         },
         {
           type: 'p',
@@ -580,7 +580,7 @@ const together: AreaModule = {
           title: 'What happens',
           items: [
             'A confirmed rehearsal is created on that date and time, with the poll title, place and note.',
-            'The room cost becomes the rehearsal\'s studio cost, and the focus songs become its setlist.',
+            'The room cost becomes the rehearsal\'s studio cost, and the focus songs become its setlist. If the songs couldn’t be saved, the rehearsal’s page says how many are missing, with **Try again**.',
             'The invited members are put on the rehearsal. Who voted for the date you picked is already marked as going and is not asked again; the others answer as usual ([[answer-a-rehearsal-invite]]). You are marked as going.',
             'The poll is closed and leaves Home and the Calendar. Everyone on the rehearsal gets a "Rehearsal Confirmed!" notification and a push.',
           ],
@@ -691,7 +691,7 @@ const together: AreaModule = {
             'A green dot on a direct chat means that person is online.',
             'Type at least two letters in **Search chats…** to find chats, people and words in messages: results are grouped as **CHATS**, **PEOPLE** and **MESSAGES**. Tap a message to open its chat at that message, highlighted, even if it is far back. Tap **Clear search** to go back.',
             'Swipe a chat to the left and tap **Remove** to take it off your list. Everyone else keeps the conversation ([[delete-a-chat]]).',
-            'Start a new chat with the + (**New chat**) at the top ([[start-a-chat]]).',
+            'Start a new chat with the pencil button (**New chat**) at the top ([[start-a-chat]]).',
           ],
         },
         { type: 'shot', id: 'shot-chat-inbox', caption: 'The chat inbox with the type filters.' },
@@ -721,7 +721,7 @@ const together: AreaModule = {
         {
           type: 'steps',
           items: [
-            'In **Chat**, tap the + (**New chat**) at the top.',
+            'In **Chat**, tap the pencil button (**New chat**) at the top.',
             'Pick the **Chat type**: **DIRECT**, **BAND** or **EVENT**. The sheet opens on **BAND**.',
             'Search and select a person (**Search admins…** or **Search members…**), a band (**Search bands…**) or an event (**Search events…**).',
             'Tap the button at the bottom: **Message {name}** or **Open {name} chat**.',
@@ -984,10 +984,11 @@ const together: AreaModule = {
             ['A date is locked in', 'The people put on the rehearsal', 'Yes'],
             ['An open poll is deleted', 'Who voted or was asked to vote', 'Yes'],
             ['A rehearsal is created, or you are added to one', 'The invited members', 'Yes'],
-            ['Date, time or place changes', 'The people on the rehearsal', 'Yes'],
-            ['A rehearsal is deleted', 'The people on the rehearsal', 'Yes'],
+            ['Date, time or place changes', 'The people on the rehearsal, and the band’s admins', 'Yes'],
+            ['Only the name or the notes change', 'The people on the rehearsal, and the band’s admins', 'No, inbox only'],
+            ['A rehearsal is deleted', 'The people on the rehearsal, and the band’s admins', 'Yes'],
             ['The day before, from 10 AM in the band’s time zone: "Rehearsal tomorrow: {title}" with the start time and place', 'Who did not say no (with no roster, the whole band); a repeating rehearsal, for each date', 'Yes'],
-            ['A member drops out or answers', 'The admin who created it', 'Yes for dropping out'],
+            ['A member drops out or answers', 'The band’s admins', 'Yes for dropping out'],
             ['A new chat message', 'Everyone else in the chat', 'Yes'],
           ],
         },

@@ -580,7 +580,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Dans l’éditeur d’accords seul, **Enregistrer les accords** est toujours visible. Après l’enregistrement, il indique « Accords enregistrés » et reste ouvert ; si l’enregistrement échoue, l’erreur s’affiche juste au-dessus d’**Enregistrer les accords** avec **Réessayer**. Si tu quittes sans enregistrer, l’app demande « Enregistrer les modifications ? » avec **Enregistrer les modifications**, **Abandonner** et **Continuer à modifier**. Si quelqu’un d’autre a enregistré les mêmes paroles pendant que tu les modifiais, l’éditeur le dit et garde tes modifications : touche **Charger la dernière version** pour voir les siennes (les tiennes sont perdues) ou **Enregistrer la mienne** pour enregistrer les tiennes par-dessus.",
+          text: "Dans l’éditeur d’accords seul, **Enregistrer les accords** est toujours visible. Après l’enregistrement, il indique « Accords enregistrés » et reste ouvert ; si l’enregistrement échoue, l’erreur s’affiche juste au-dessus d’**Enregistrer les accords** avec **Réessayer**. Si tu quittes sans enregistrer, l’app demande « Enregistrer les modifications ? » avec **Enregistrer**, **Abandonner** et **Continuer à modifier**. Si quelqu’un d’autre a enregistré les mêmes paroles pendant que tu les modifiais, l’éditeur le dit et garde tes modifications : touche **Charger la dernière version** pour voir les siennes (les tiennes sont perdues) ou **Enregistrer la mienne** pour enregistrer les tiennes par-dessus.",
         },
         {
           type: "roles",
@@ -965,7 +965,7 @@ const music: AreaText = {
           items: [
             "Dans le Répertoire, touche le bouton rond **Lecture** sur la ligne d’un morceau, ou touche le morceau puis **Lecture** sur la ligne de l’enregistrement, sous **Fichiers**.",
             "Un enregistrement (un fichier envoyé, un lien Google Drive ou n’importe quel lien audio) se lit dans le mini-lecteur. Utilise-y **Pause**, **Lecture** et **Arrêter**, et **Paroles** pour ouvrir le lecteur de morceau. Dans l’app, un enregistrement Google Drive se télécharge d’abord, puis se lit. Dans un navigateur, Google Drive ne le laisse pas se lire : ouvre-le dans Drive, ou ajoute le fichier au morceau. Pour l’écouter sans internet, touche **Garder sur l’appareil** sous **Fichiers**, ou **Télécharger l’audio** sur une setlist pour tous ses morceaux. Arrêter revient au début et le lecteur reste ; la croix le ferme.",
-            "Un lien YouTube se lit dans une petite vidéo au-dessus des paroles dans le lecteur du morceau, et un titre Spotify dans son propre lecteur (voir [[read-a-song]]). Un lien de partage Dropbox ou Google Drive joue comme un fichier envoyé ; un lien OneDrive peut ne pas jouer, et l’app dit comment le partager. Sous **Fichiers**, **Ouvrir** sur un lien YouTube, Spotify ou d’accords l’ouvre dans l’app sur un téléphone ou une tablette, et le fermer te ramène au morceau ; sur un ordinateur, dans un nouvel onglet.",
+            "Un lien YouTube se lit dans une petite vidéo au-dessus des paroles dans le lecteur du morceau, et un titre Spotify dans son propre lecteur (voir [[read-a-song]]). Un lien de partage Dropbox joue comme un fichier envoyé, et un lien Google Drive aussi dans les apps pour téléphone et tablette (pas dans un navigateur) ; un lien OneDrive peut ne pas jouer, et l’app dit comment le partager. Sous **Fichiers**, **Ouvrir** sur un lien YouTube, Spotify ou d’accords l’ouvre dans l’app sur un téléphone ou une tablette, et le fermer te ramène au morceau ; sur un ordinateur, dans un nouvel onglet.",
             "Pour voir la partition, touche le morceau et choisis l’affichage **Fichier de partition** : une photo s’affiche dans la page, un PDF montre son nom avec **Ouvrir la partition**. **Ouvrir** sur la ligne de la partition, sous **Fichiers**, fait pareil. Elle ouvre une partition envoyée ou un lien de partition.",
           ],
         },
@@ -1206,7 +1206,7 @@ const music: AreaText = {
             "Dans le Répertoire, touche **Setlists**, puis **Nouvelle setlist**. Sans aucune setlist, tu peux aussi toucher **Créer une setlist**.",
             "Saisis un **Nom de la setlist \\***, par exemple Soirée jazz 1er set, et touche **Créer la setlist**.",
             "La nouvelle setlist s’ouvre, avec le choix des morceaux par-dessus.",
-            "Cherche, ou touche une puce de genre pour filtrer, coche les morceaux, puis touche **Ajouter … morceaux**. Pour en ajouter plus tard, touche **Ajouter morceaux**.",
+            "Cherche, ou touche une puce de genre pour filtrer, coche les morceaux, puis touche **Ajouter … morceaux**. Pour en ajouter plus tard, ouvre la setlist, touche **Modifier**, puis **Ajouter morceaux**.",
             "Pour un deuxième set, touche **Nouveau set** : le Set 2 est créé et **Ajouter morceaux** s’ouvre pour lui. Chaque set a ensuite son propre **Ajouter des morceaux au Set …** sous ses morceaux.",
             "Pour déplacer un morceau, appuie longuement dessus et fais-le glisser dans son set. Pour le passer dans un autre set, touche :move: sur sa ligne et choisis le set. Touche le X d’une ligne pour la retirer.",
             "Change le **Nom de la setlist** en haut si tu veux.",
@@ -1227,16 +1227,17 @@ const music: AreaText = {
           type: "p",
           text: "Après l’enregistrement, les membres actifs du groupe reçoivent un seul push avec ce qui a changé, par exemple « Setlist mise à jour · Rooftop set » et « Leo M. : 2 morceaux déplacés, 1 ajouté. » Un changement de nom n’est signalé que si aucun morceau n’a changé.",
         },
+        { type: "p", text: "Pour la travailler d’un bout à l’autre, ouvre la setlist et touche **Répéter la setlist** : les morceaux s’ouvrent dans le lecteur, dans l’ordre de la setlist (voir [[read-a-song]]). Tout le groupe peut le faire." },
         {
           type: "note",
           tone: "tip",
-          text: "Si tu quittes l’éditeur sans enregistrer, l’app demande « Enregistrer les modifications de la setlist ? » avec **Enregistrer les modifications**, **Abandonner** et **Continuer à modifier**.",
+          text: "Si tu quittes l’éditeur sans enregistrer, l’app demande « Enregistrer les modifications de la setlist ? » avec **Enregistrer**, **Abandonner** et **Continuer à modifier**.",
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Crée, modifie, renomme et supprime les setlists." },
-            { role: "member", text: "Ouvre les setlists en lecture seule : l’ordre, les sets et la durée, et **Exporter la setlist en PDF**. Pas de champ de nom, pas d’Ajouter morceaux, pas d’options de set, pas d’enregistrement." },
+            { role: "member", text: "Ouvre les setlists en lecture seule : l’ordre, les sets et la durée, **Répéter la setlist** et, sous **Options**, **Exporter la setlist en PDF**. Pas de modification, pas d’enregistrement." },
           ],
         },
         {
@@ -2219,7 +2220,7 @@ const music: AreaText = {
           title: "Ce que tu vois",
           items: [
             "Une barre en haut compte tout ce qui attend sur ce téléphone, par exemple **Hors ligne · 2 modifications en attente de réseau** (avec une seule, **Hors ligne · 1 modification en attente de réseau**). Sans rien en attente, elle indique quand l’app s’est mise à jour pour la dernière fois, par exemple « Hors ligne · mis à jour 19:05 », ou **Hors ligne · données en cache** quand elle ne peut pas le dire. Elle s’affiche aussi par-dessus le Live.",
-            "La barre compte ces modifications avec les concerts et les répétitions créés, modifiés ou supprimés sans réseau (voir [[offline-mode]]). Les messages de chat ne sont pas dans le compte : chaque message indique **En attente de connexion** ou **Non envoyé** dans son chat.",
+            "La barre compte ces modifications avec les concerts et les répétitions créés ou modifiés sans réseau (voir [[offline-mode]]). Les messages de chat ne sont pas dans le compte : chaque message indique **En attente de connexion** ou **Non envoyé** dans son chat.",
             "Une étiquette ne compte que la partie scène, live et répétitions, par exemple **2 modifications en attente de réseau** : si une modification de concert attend aussi, le nombre de la barre est plus élevé. Dans le Live, l’étiquette est dans la setlist (touche le bandeau), sous le titre ; le bandeau lui-même indique « Hors ligne · contenu de … » avec l’heure à laquelle les morceaux ont été enregistrés sur l’appareil. Sur la page du concert ou de la répétition, elle est sous la setlist, dans la ligne hors ligne.",
             "Après que le leader a fait glisser un morceau sans réseau, le statut indique **Enregistré sur ce téléphone**, puis **Enregistré** une fois arrivé dans la setlist du groupe.",
             "Au retour du réseau, la barre indique **De retour en ligne · envoi de 2 modifications**, puis **De retour en ligne · tout est à jour**, et l’étiquette disparaît. Pour envoyer tout de suite, touche **Envoyer maintenant** dans la barre : il envoie les deux types. Si une modification de concert ou de répétition attend un nouvel essai, la barre indique **De retour en ligne · envoi de 1 modification sous peu**. Tant que le serveur n’a pas répondu, l’étiquette indique **2 modifications en attente d’envoi**.",

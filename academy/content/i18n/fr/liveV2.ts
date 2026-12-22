@@ -24,7 +24,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Sous le titre, **Suivant** et le titre du morceau suivant, ou **Dernier morceau**. Les morceaux retirés pour ce soir sont sautés.",
           "Une barre fine avec un segment par section du morceau. Pendant que le groupe joue, la section en cours est allumée.",
           "Touche le bandeau pour ouvrir la setlist. Tu continues à suivre le leader pendant que tu la lis.",
-          "Le bouton rond à droite est **Options**.",
+          "À droite, il y a deux boutons ronds : **Options** et X (**Quitter Live**). Sur un écran très étroit, il n’y a qu’**Options**, avec la sortie dedans.",
           "Sans internet, une étiquette indique **Hors ligne**, **Hors ligne · groupe via Bluetooth**, ou « Hors ligne · contenu de … » avec l’heure à laquelle les morceaux ont été enregistrés sur l’appareil.",
         ],
       },

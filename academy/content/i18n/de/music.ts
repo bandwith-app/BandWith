@@ -580,7 +580,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Im eigenständigen Akkord-Editor ist **Akkorde speichern** immer sichtbar. Nach dem Speichern zeigt er „Akkorde gespeichert“ und bleibt offen; klappt das Speichern nicht, steht der Fehler direkt über **Akkorde speichern**, mit **Erneut versuchen**. Verlässt du den Editor mit ungespeicherten Änderungen, fragt er „Änderungen speichern?“ mit **Änderungen sichern**, **Verwerfen** und **Weiter bearbeiten**. Hat jemand anderes denselben Songtext gespeichert, während du ihn bearbeitet hast, sagt der Editor das und behält deine Änderungen: Tippe auf **Neueste Version laden**, um die anderen Änderungen zu sehen (deine gehen verloren), oder auf **Meine speichern**, um deine darüber zu speichern.",
+          text: "Im eigenständigen Akkord-Editor ist **Akkorde speichern** immer sichtbar. Nach dem Speichern zeigt er „Akkorde gespeichert“ und bleibt offen; klappt das Speichern nicht, steht der Fehler direkt über **Akkorde speichern**, mit **Erneut versuchen**. Verlässt du den Editor mit ungespeicherten Änderungen, fragt er „Änderungen speichern?“ mit **Speichern**, **Verwerfen** und **Weiter bearbeiten**. Hat jemand anderes denselben Songtext gespeichert, während du ihn bearbeitet hast, sagt der Editor das und behält deine Änderungen: Tippe auf **Neueste Version laden**, um die anderen Änderungen zu sehen (deine gehen verloren), oder auf **Meine speichern**, um deine darüber zu speichern.",
         },
         {
           type: "roles",
@@ -965,7 +965,7 @@ const music: AreaText = {
           items: [
             "Tippe im Repertoire in einer Songzeile auf den runden Button **Abspielen** oder tippe auf den Song und dann unter **Dateien** in der Zeile der Aufnahme auf **Abspielen**.",
             "Eine Aufnahme (eine hochgeladene Datei, ein Google-Drive-Link oder ein beliebiger Audio-Link) läuft im Mini-Player. Nutze dort **Pause**, **Abspielen** und **Stopp** und **Songtext**, um den Song-Reader zu öffnen. In der App wird eine Aufnahme aus Google Drive erst geladen und dann abgespielt. Im Browser lässt Google Drive sie nicht abspielen: Öffne sie in Drive oder lade die Datei zum Song hoch. Um sie ohne Internet zu hören, tippe unter **Dateien** auf **Auf dem Gerät speichern** oder bei einer Setlist auf **Audio laden** für alle ihre Songs. Stopp geht zurück zum Anfang, der Player bleibt; das X schließt ihn.",
-            "Ein YouTube-Link spielt in einem kleinen Video über dem Text im Song-Leser, ein Spotify-Track in seinem eigenen Player (siehe [[read-a-song]]). Ein Dropbox- oder Google-Drive-Freigabelink spielt wie eine hochgeladene Datei; ein OneDrive-Link spielt womöglich nicht, und die App sagt, wie man ihn freigibt. Unter **Dateien** öffnet **Öffnen** bei einem YouTube-, Spotify- oder Akkord-Link ihn auf einem Telefon oder Tablet in der App, und schließt du die Seite, bist du wieder beim Song; auf einem Computer in einem neuen Tab.",
+            "Ein YouTube-Link spielt in einem kleinen Video über dem Text im Song-Leser, ein Spotify-Track in seinem eigenen Player (siehe [[read-a-song]]). Ein Dropbox-Freigabelink spielt wie eine hochgeladene Datei, ein Google-Drive-Link ebenso in den Apps für Telefon und Tablet (nicht im Browser); ein OneDrive-Link spielt womöglich nicht, und die App sagt, wie man ihn freigibt. Unter **Dateien** öffnet **Öffnen** bei einem YouTube-, Spotify- oder Akkord-Link ihn auf einem Telefon oder Tablet in der App, und schließt du die Seite, bist du wieder beim Song; auf einem Computer in einem neuen Tab.",
             "Um das Notenblatt zu sehen, tippe auf den Song und wähle die Ansicht **Notenblatt**: Ein Foto erscheint in der Seite, ein PDF zeigt seinen Namen mit **Notenblatt öffnen**. **Öffnen** in der Zeile des Notenblatts unter **Dateien** macht dasselbe. Es öffnet ein hochgeladenes Notenblatt oder einen Noten-Link.",
           ],
         },
@@ -1206,7 +1206,7 @@ const music: AreaText = {
             "Tippe im Repertoire auf **Setlists** und dann auf **Neue Setlist**. Gibt es noch keine Setlists, kannst du auch auf **Erste Setlist erstellen** tippen.",
             "Gib einen **Name der Setlist \\*** ein, zum Beispiel Jazzabend 1. Set, und tippe auf **Setlist erstellen**.",
             "Die neue Setlist öffnet sich, mit der Songauswahl darüber.",
-            "Such oder tippe auf einen Genre-Chip zum Filtern, hake die Songs an und tippe dann auf **… Songs hinzufügen**. Für weitere Songs später tippe auf **Songs hinzufügen**.",
+            "Such oder tippe auf einen Genre-Chip zum Filtern, hake die Songs an und tippe dann auf **… Songs hinzufügen**. Für weitere Songs später öffne die Setlist, tippe auf **Ändern** und dann auf **Songs hinzufügen**.",
             "Für ein zweites Set tippst du auf **Neues Set**: Set 2 entsteht, und **Songs hinzufügen** öffnet sich dafür. Danach hat jedes Set unter seinen Songs sein eigenes **Songs zu Set … hinzufügen**.",
             "Um einen Song zu verschieben, drück lange darauf und zieh ihn innerhalb seines Sets. Um ihn in ein anderes Set zu verschieben, tippe in seiner Zeile auf :move: und wähle das Set. Tippe in einer Zeile auf X, um sie zu entfernen.",
             "Ändere oben den **Name der Setlist**, wenn du willst.",
@@ -1227,16 +1227,17 @@ const music: AreaText = {
           type: "p",
           text: "Nach dem Speichern bekommen die aktiven Mitglieder der Band eine Push-Mitteilung mit den Änderungen, zum Beispiel „Setlist aktualisiert · Rooftop set“ und „Leo M.: 2 Songs verschoben, 1 hinzugefügt.“ Eine Umbenennung wird nur erwähnt, wenn sich kein Song geändert hat.",
         },
+        { type: "p", text: "Um sie durchzuspielen, öffne die Setlist und tippe auf **Setlist üben**: Die Songs öffnen sich im Leser in der Reihenfolge der Setlist (siehe [[read-a-song]]). Das kann jeder in der Band." },
         {
           type: "note",
           tone: "tip",
-          text: "Verlässt du den Editor mit ungespeicherten Änderungen, fragt er „Änderungen an der Setlist speichern?“ mit **Änderungen sichern**, **Verwerfen** und **Weiter bearbeiten**.",
+          text: "Verlässt du den Editor mit ungespeicherten Änderungen, fragt er „Änderungen an der Setlist speichern?“ mit **Speichern**, **Verwerfen** und **Weiter bearbeiten**.",
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Erstellt, bearbeitet, benennt um und löscht Setlists." },
-            { role: "member", text: "Öffnet Setlists nur zum Lesen: Reihenfolge, Sets und Spielzeit sowie **Setlist als PDF exportieren**. Kein Namensfeld, kein Songs hinzufügen, keine Set-Optionen, kein Speichern." },
+            { role: "member", text: "Öffnet Setlists nur zum Lesen: Reihenfolge, Sets und Spielzeit, **Setlist üben** und unter **Optionen** **Setlist als PDF exportieren**. Kein Bearbeiten, kein Speichern." },
           ],
         },
         {
@@ -2197,7 +2198,7 @@ const music: AreaText = {
           title: "Was du siehst",
           items: [
             "Eine Leiste oben zählt alles, was auf diesem Handy wartet, zum Beispiel **Offline · wartet auf Empfang: 2 Änderungen** (bei einer einzigen **Offline · wartet auf Empfang: 1 Änderung**). Wartet nichts, sagt sie, wann die App zuletzt aktualisiert wurde, zum Beispiel „Offline · aktualisiert 7:05 PM“, oder **Offline · gespeicherte Daten**, wenn sie es nicht weiß. Sie erscheint auch über Live.",
-            "Die Leiste zählt diese Änderungen zusammen mit Gigs und Proben, die ohne Empfang erstellt, geändert oder gelöscht wurden (siehe [[offline-mode]]). Chat-Nachrichten zählen nicht mit: Jede Nachricht zeigt in ihrem Chat **Warte auf Verbindung** oder **Nicht gesendet**.",
+            "Die Leiste zählt diese Änderungen zusammen mit Gigs und Proben, die ohne Empfang erstellt oder geändert wurden (siehe [[offline-mode]]). Chat-Nachrichten zählen nicht mit: Jede Nachricht zeigt in ihrem Chat **Warte auf Verbindung** oder **Nicht gesendet**.",
             "Ein Hinweis zählt nur den Teil aus Live und Proben, zum Beispiel **2 Änderungen warten auf Empfang**: Wartet auch eine Gig-Änderung, ist die Zahl der Leiste höher. In Live steht der Hinweis in der Setlist (tippe auf die Leiste), unter dem Titel; die Leiste selbst zeigt „Offline · Inhalte von …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden. Auf der Seite des Gigs oder der Probe steht er unter der Setlist, in der Offline-Zeile.",
             "Zieht der Leader ohne Empfang einen Song, zeigt der Status **Auf diesem Handy gespeichert** und dann **Gespeichert**, sobald es die Setlist der Band erreicht.",
             "Ist der Empfang zurück, zeigt die Leiste **Wieder online · wird gesendet: 2 Änderungen**, dann **Wieder online · alles aktuell**, und der Hinweis verschwindet. Um sofort zu senden, tippe in der Leiste auf **Jetzt senden**: Das sendet beide Arten. Wartet eine Gig- oder Proben-Änderung auf einen neuen Versuch, zeigt die Leiste **Wieder online · wird gleich gesendet: 1 Änderung**. Solange der Server noch nicht geantwortet hat, zeigt der Hinweis **2 Änderungen warten auf das Senden**.",

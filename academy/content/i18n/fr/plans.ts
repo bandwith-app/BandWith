@@ -237,7 +237,7 @@ export const plansTexts: AreaText['articles'] = [
   {
     id: "founding-band",
     title: "Les groupes fondateurs",
-    summary: "Les groupes qui ont joué ou répété pendant la bêta ont Pro pendant un temps et gardent un prix plus bas.",
+    summary: "Les groupes qui ont créé une répétition ou un concert avant le début des formules ont Pro pendant un temps et gardent un prix plus bas.",
     roles: ["admin"],
     kind: "reference",
     keywords: ["fondateur", "groupe fondateur", "bêta", "premiers groupes", "réduction", "prix fondateur"],
@@ -245,7 +245,7 @@ export const plansTexts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Un groupe qui a créé au moins une répétition ou un concert pendant la bêta est un groupe fondateur. Au début des formules, il est en Pro gratuitement pendant quelques mois, et ses admins voient la carte **Groupe fondateur** dans **Formule**, avec la date de fin.",
+        text: "Un groupe qui a créé au moins une répétition ou un concert avant le début des formules est un groupe fondateur. Dès ce jour, il est en Pro gratuitement pendant quelques mois, et ses admins voient la carte **Groupe fondateur** dans **Formule**, avec la date de fin.",
       },
       {
         type: "list",

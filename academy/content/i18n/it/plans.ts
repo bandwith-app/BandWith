@@ -237,15 +237,15 @@ export const plansTexts: AreaText['articles'] = [
   {
     id: "founding-band",
     title: "Le band fondatrici",
-    summary: "Le band che hanno suonato o provato durante la beta hanno Pro per un periodo e mantengono un prezzo più basso.",
+    summary: "Le band che hanno messo in calendario una prova o un gig prima dell’inizio dei piani hanno Pro per un periodo e mantengono un prezzo più basso.",
     roles: ["admin"],
     kind: "reference",
-    keywords: ["fondatrice", "fondatori", "beta", "primi iscritti", "sconto", "prezzo fondatori"],
+    keywords: ["fondatrice", "fondatori", "primi iscritti", "sconto", "prezzo fondatori"],
     related: ["plans-overview", "choose-a-plan"],
     body: [
       {
         type: "p",
-        text: "Una band che ha creato almeno una prova o un gig durante la beta è una band fondatrice. Quando i piani partono è su Pro gratis per qualche mese, e i suoi admin vedono il riquadro **Band fondatrice** in **Piano** con la data di fine.",
+        text: "Una band che ha creato almeno una prova o un gig prima dell’inizio dei piani è una band fondatrice. Dall’inizio dei piani è su Pro gratis per qualche mese, e i suoi admin vedono il riquadro **Band fondatrice** in **Piano** con la data di fine.",
       },
       {
         type: "list",

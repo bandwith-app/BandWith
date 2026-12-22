@@ -404,7 +404,7 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Toque em **Entrar na banda**. O app mostra **Você entrou em …** com o nome da banda e passa para ela.",
-            "Ou toque em **Recusar**. O cartão some. Nenhuma notificação é enviada: o admin vê o convite como recusado na lista de convites da banda.",
+            "Ou toque em **Recusar** e depois em **Recusar o convite** (**Manter o convite** volta). O admin que convidou você é avisado. Para entrar mais tarde, você precisa de um novo convite.",
             "Ou toque no botão de fechar (**Decidir depois**). O cartão volta na próxima vez que o app abrir.",
           ],
         },
@@ -576,7 +576,7 @@ const basics: AreaText = {
           title: "O que dá para tocar",
           items: [
             "**Calendário**, ao lado de **A seguir**, abre o calendário.",
-            "Um toque em qualquer ponto do cartão **A seguir**, ou em **Abrir**, abre o evento; **Rotas** abre o local no seu app de mapas.",
+            "Um toque em qualquer ponto do cartão **A seguir**, ou em **Abrir**, abre o evento; **Rotas** abre o local no seu app de mapas. Um show que passa da meia-noite continua ali, com **Até {time}**, até terminar.",
             "No dia do evento o cartão diz **Hoje** e o botão grande dele é **Live**, que abre o evento no Live ([[stage-mode]]).",
             "Uma linha em **Em breve** abre esse evento.",
             "**SHOWS CONFIRMADOS** e **PRÓXIMOS ENSAIOS** abrem o calendário filtrado por esse tipo. **ORÇAMENTOS ATIVOS** e **RECEITA** (admins) abrem os cartões de orçamentos e de finanças.",
@@ -654,7 +654,7 @@ const basics: AreaText = {
             "Na tela Início sem nada aberto: o Android pede **Toque de novo para sair**; um segundo Voltar fecha o app.",
           ],
         },
-        { type: "p", text: "Alterações não salvas pedem confirmação antes de serem descartadas. Um assistente fechado guarda o que você digitou como rascunho ([[drafts]])." },
+        { type: "p", text: "Alterações não salvas pedem confirmação antes de serem descartadas. O assistente de show, ensaio ou orçamento pergunta se você quer guardar o que digitou como rascunho ([[drafts]])." },
         {
           type: "devices",
           rows: [
@@ -675,7 +675,7 @@ const basics: AreaText = {
       keywords: ["rascunho", "inacabado", "retomar", "continuar editando", "assistente salvo"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Se você fechar o assistente de um show ou ensaio antes de terminar, o que você digitou fica salvo como rascunho. Orçamentos salvos antes de serem enviados também são rascunhos. Eles aparecem na tela Início em **Rascunhos**, em cores apagadas, com a etiqueta **Show · Rascunho**, **Ensaio · Rascunho** ou **Orçamento · Rascunho**. Rascunhos com data também aparecem no calendário." },
+        { type: "p", text: "Se você fechar o assistente de um show ou ensaio antes de terminar, o app pergunta: **Salvar rascunho** guarda o que você digitou, **Descartar** joga fora, **Continuar editando** volta. Um show novo também se salva sozinho como rascunho enquanto você digita. Orçamentos salvos antes de serem enviados também são rascunhos. Eles aparecem na tela Início em **Rascunhos**, em cores apagadas, com a etiqueta **Show · Rascunho**, **Ensaio · Rascunho** ou **Orçamento · Rascunho**. Rascunhos com data também aparecem no calendário." },
         {
           type: "steps",
           items: [
@@ -767,14 +767,16 @@ const basics: AreaText = {
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
         { type: "p", text: "Suas bandas, shows e setlists continuam disponíveis sem conexão: o app mostra o que carregou por último neste dispositivo. Uma faixa abaixo da barra de status diz **Offline · dados em cache**. Depois que o app carregou com conexão, ela diz quando: **Offline · atualizado 19:05** (ou **ontem 19:05**, ou a data). Quando o sinal volta, tudo se atualiza sozinho." },
-        { type: "p", text: "Criar, editar ou excluir um show ou ensaio funciona offline. O app diz **Salvo offline • Sincroniza quando conectar** e a faixa conta as alterações em espera: **Você está offline · 2 alterações aguardando sinal**. Uma mensagem de chat escrita offline espera na conversa como **Aguardando conexão** e é enviada sozinha quando o sinal volta." },
+        { type: "p", text: "Criar ou editar um show ou ensaio funciona offline. O app diz **Salvo offline · Sincroniza quando conectar** e a faixa conta as alterações em espera: **Você está offline · 2 alterações aguardando sinal**. Uma mensagem de chat escrita offline espera na conversa como **Aguardando conexão** e é enviada sozinha quando o sinal volta." },
+        { type: "p", text: "Músicas e setlists também funcionam offline: uma música nova, ou uma setlist nova ou alterada, fica neste dispositivo como **Aguardando envio** e vai sozinha quando o sinal volta. Uma tela que não pode ser atualizada mostra a cópia guardada aqui e diz de quando ela é, com **Tentar de novo**." },
         { type: "p", text: "Quando a conexão volta, as alterações são enviadas sozinhas. A faixa mostra **Online de novo · enviando 2 alterações** com um botão **Enviar agora** e depois **Online de novo · tudo em dia**. Para o Live, veja [[live-mode-offline]]." },
         {
           type: "list",
           title: "Precisa de conexão",
           items: [
             "Salvar um orçamento: offline, nada é salvo e o app pede para você tentar de novo quando estiver online.",
-            "Responder a convites e entrar numa banda.",
+            "Excluir um show ou ensaio, e adicionar um arquivo a uma música.",
+            "Entrar numa banda ou recusar o convite dela.",
             "Entrar pela primeira vez num dispositivo.",
           ],
         },
@@ -1236,7 +1238,7 @@ const basics: AreaText = {
             "As abas ficam fixas, com ícones e nomes: uma barra ao longo da borda esquerda em paisagem, uma barra embaixo em retrato. Nada fica por baixo delas.",
             "Os painéis abrem como cartões centralizados, sem alça. **Criar** abre como um balão acima do botão em retrato, ao lado da barra em paisagem.",
             "O menu, os avisos e outras centrais ocupam a janela inteira até você abrir alguma coisa; aí eles recuam para a coluna da lista.",
-            "**Membros da banda**, **Contratos e docs** e **Equipamento e kits** têm o mesmo layout. Em paisagem: uma coluna à esquerda com o título, a busca, as abas com as suas contagens e um único botão principal no pé, depois a lista, depois o item que você abre. Em retrato: as abas ficam no topo, a lista ocupa toda a largura e o item que você abre desliza por cima a partir da direita, com a lista escurecida atrás.",
+            "**Membros da banda**, **Contratos e docs** e **Equipamento e kits** têm o mesmo layout. Em paisagem: uma coluna à esquerda com o título, a busca, as abas com as suas contagens e um único botão principal no pé, depois a lista, depois o item que você abre. Em retrato: as abas ficam no topo, a lista ocupa toda a largura e o item que você abre desliza por cima a partir da direita, com a lista escurecida atrás. Em paisagem, a coluna da esquerda se recolhe enquanto um item está aberto.",
             "Novo show, novo ensaio e novo orçamento abrem numa tela só: todas as etapas em cartões numerados, com uma prévia ao vivo ao lado. Salvar funciona exatamente como no assistente passo a passo.",
             "As conversas dos eventos em paisagem mostram três colunas: a lista de conversas, a conversa e os detalhes do evento.",
             "Com um teclado físico, Esc fecha a camada de cima.",
@@ -1408,7 +1410,7 @@ const basics: AreaText = {
     { q: "Abri o convite, mas ele diz que é para outro endereço.", a: "Você está conectado com outra conta. Toque em **Sair**, abra o convite de novo e entre ou se cadastre com o endereço para o qual ele foi enviado. Veja [[accept-a-band-invite]]." },
     { q: "Como eu troco de banda?", a: "Na tela Início, toque em **Trocar banda** abaixo do nome da banda e escolha a banda. Membros que estão em uma banda só não têm o botão. Veja [[several-bands]]." },
     { q: "Posso excluir minha conta se administro uma banda?", a: "Sim. Se você for o único admin de uma banda com outros membros, passe a banda para um deles antes: o app oferece isso antes de você excluir. Veja [[delete-your-account]].", roles: ["admin"] },
-    { q: "O BandWith funciona sem conexão?", a: "Sim. Suas bandas, shows e setlists continuam disponíveis, e as alterações em shows e ensaios que você fizer offline são enviadas quando a conexão voltar. Veja [[offline-mode]]." },
+    { q: "O BandWith funciona sem conexão?", a: "Sim. Suas bandas, shows e setlists continuam disponíveis, e os shows, ensaios, músicas e setlists que você adicionar ou mudar offline são enviados quando a conexão voltar. Veja [[offline-mode]]." },
   ],
 
   glossary: [

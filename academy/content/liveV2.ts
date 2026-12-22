@@ -29,7 +29,7 @@ export const liveV2Articles: Article[] = [
           "Under the title, **Next** and the title of the next song, or **Last song**. Songs struck off for tonight are skipped.",
           "A thin bar with one piece per section of the song. While the band plays, the section being played is lit.",
           "Tap the strip to open the setlist. Following the leader goes on while you read it.",
-          "The round button at the right is **Options**.",
+          "At the right are two round buttons: **Options** and X (**Exit Live**). On a very narrow screen only **Options** shows, with the way out inside it.",
           "With no internet, a tag says **Offline**, **Offline · band via Bluetooth**, or “Offline · content from …” with the time the songs were saved on the device.",
         ],
       },

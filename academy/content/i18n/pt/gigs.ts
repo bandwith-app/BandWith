@@ -56,7 +56,7 @@ const gigs: AreaText = {
             { role: "deputy", text: "O substituto não está no calendário da banda. Os shows dele ficam em **Shows como substituto**. Veja [[deputies-on-a-gig]]." },
           ],
         },
-        { type: "p", text: "Quando não há nada agendado, a lista mostra **Nada agendado**. Os admins veem ali os botões **Show**, **Ensaio** e **Orçamento**. Os membros veem **Propor ensaio**. Com um filtro ativo, **Ver todos os eventos** o remove." },
+        { type: "p", text: "Quando não há nada agendado, a lista mostra **Nada agendado**. Os admins veem ali os botões **Show**, **Ensaio** e **Orçamento**. Os membros veem **Propor ensaio**. Com um filtro ativo, **Ver todos os eventos** o remove. Se os eventos não puderem ser carregados, a tela diz **Não foi possível carregar sua agenda** com **Tentar de novo**, para nunca parecer simplesmente vazia." },
       ],
     },
     {
@@ -259,7 +259,7 @@ const gigs: AreaText = {
             "Se você está na formação, fica confirmado. Todos os outros músicos ficam pendentes e recebem um convite só com o próprio cachê. Veja [[gig-notifications]].",
             "Você recebe um aviso dizendo que o show está esperando a confirmação dos outros.",
             "Se não der para salvar, o assistente continua aberto com o que você digitou, e o show também fica guardado nos seus rascunhos.",
-            "Sem conexão, o show é salvo no dispositivo: **Salvo offline • Sincroniza quando conectar**.",
+            "Sem conexão, o show é salvo no dispositivo: **Salvo offline · Sincroniza quando conectar**.",
           ],
         },
         { type: "note", tone: "tip", text: "Fechar o assistente depois de digitar alguma coisa pergunta **Salvar este show como rascunho?**. Veja [[gig-drafts]]." },
@@ -329,7 +329,7 @@ const gigs: AreaText = {
           title: "Horários",
           items: [
             "**Início** e **Fim** delimitam o show. Um horário de término anterior ao de início indica que o show passa da meia-noite: das 21:00 às 02:00 é um único show que termina na manhã seguinte.",
-            "Na página dele, um show continua entre os próximos até o dia acabar ou, se passar da meia-noite, até o show terminar de fato. A lista do Calendário e o arquivo de eventos passados seguem a data: ali o show passa para os passados quando o dia acaba.",
+            "Um show continua entre os próximos até o dia dele acabar ou, se passar da meia-noite, até terminar de fato: na tela Início, na lista do Calendário e na página dele. O arquivo de eventos passados segue a data.",
             "**Montagem (opcional)** e **Passagem (opcional)** são horários de chegada. Eles aparecem no show como **MONTAGEM** e **PASSAGEM**, no cartão da tela Início do membro e no Live. Nada é inventado: um horário que ninguém definiu aparece como **A def.**.",
           ],
         },
@@ -425,6 +425,7 @@ const gigs: AreaText = {
           items: [
             "Os rascunhos ficam no dispositivo (funcionam offline) e são sincronizados com os seus outros dispositivos.",
             "Um rascunho sem data fica só em **Rascunhos**, na tela Início.",
+            "Um show novo também se salva sozinho como rascunho enquanto você digita: se o app fechar ou a página recarregar, ele está em **Rascunhos**.",
             "Se não der para salvar, o show é guardado como rascunho automaticamente. Depois que o show é criado, o rascunho é removido.",
             "Reabrir um rascunho e escolher **Excluir rascunho** no painel de saída também o remove de Rascunhos.",
           ],
@@ -446,7 +447,7 @@ const gigs: AreaText = {
           items: [
             "Abra o show. Os admins mudam tudo direto na página dele: **Opções** (o botão … no alto), o lápis ao lado do local, os quadros de horário e **EDITAR** ao lado de uma seção.",
             "Abre um painel só com essa parte, por exemplo **Título, data e horários**, **Local e endereço** ou **Formação**.",
-            "Faça as mudanças e toque em **Salvar**. O botão fica desativado até algo mudar. **Cancelar**, :x:, Voltar ou deslizar para baixo fecham o painel e deixam o show como estava. Se você mudou algo, antes aparece **Salvar as alterações?**: **Salvar alterações**, **Descartar** ou **Continuar editando**. Abrir outra parte do show pergunta o mesmo.",
+            "Faça as mudanças e toque em **Salvar**. O botão fica desativado até algo mudar. **Cancelar**, :x:, Voltar ou deslizar para baixo fecham o painel e deixam o show como estava. Se você mudou algo, antes aparece **Salvar as alterações?**: **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do show pergunta o mesmo.",
             "A setlist tem um editor próprio: toque em **EDITAR** ao lado de **SETLIST**. Ele tem o próprio **Salvar** (veja [[edit-a-gig-setlist]]).",
           ],
         },
@@ -456,7 +457,7 @@ const gigs: AreaText = {
           items: [
             "**Título, data e horários** (**Opções** › **Editar título, data e horários**, ou um quadro de horário): título, tipo de evento, data, horário de início e fim, montagem e passagem de som.",
             "**Local e endereço** (o lápis ao lado do local, ou o local quando aparece como **A def.**): nome do local, endereço, cidade e **Ambiente**.",
-            "**Formação** (**EDITAR** ao lado de **FORMAÇÃO**, ou **ADICIONAR MÚSICO**): uma **Formação padrão** ou quem toca, e os cachês. O lápis no cartão do cachê (**Editar cachê**): os cachês, **Cachê a definir** e o extra da banda.",
+            "**Formação** (**EDITAR** ao lado de **FORMAÇÃO**, ou **ADICIONAR MÚSICO**): uma **Formação padrão** ou quem toca, e os cachês. O lápis no cartão do cachê (**Editar cachê**): os cachês, **Cachê a definir** e o extra da banda. Adicionar ou tirar um músico mantém o cachê do show e muda só a parte da banda; para mudar o que o cliente paga, use **Editar cachê**.",
             "**TAREFAS** e **CLIENTE E NOTAS**: **EDITAR** para adicionar, renomear ou excluir tarefas (ou **Carregar uma lista de tarefas**), e para mudar o cliente, os convidados, a duração, o traje, o telefone e o email do cliente e as **Notas para a banda**.",
           ],
         },
@@ -677,7 +678,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "shot", id: "gig-setlist-preview", caption: "A secção SETLIST de um concerto: uma pré-visualização só de leitura das primeiras músicas, com EDITAR para os admins." },
-        { type: "p", text: "Ao salvar, a formação recebe uma única notificação dizendo o que mudou, como “2 músicas mudaram de lugar, 1 adicionada”. Sair do show com alterações não salvas pergunta **Salvar as alterações da setlist?**." },
+        { type: "p", text: "Ao salvar, a formação recebe uma única notificação dizendo o que mudou, como “2 músicas mudaram de lugar, 1 adicionada”. Sair do show com alterações não salvas pergunta **Salvar as alterações da setlist?**. Se outra pessoa mudou a setlist enquanto você editava, nada é salvo por cima da dela: o app avisa e as suas mudanças continuam na tela." },
         {
           type: "list",
           title: "O que a seção mostra",
@@ -1153,6 +1154,7 @@ const gigs: AreaText = {
             "A resposta fica na página do local, com o nome, a função e o dia.",
             "O local pode tocar em **Alterar resposta** até o dia seguinte ao show. Depois disso, as respostas ficam fechadas.",
             "Quando você compartilha uma nova versão do rider, a página pergunta de novo e avisa ao local que o rider mudou desde a resposta dele.",
+            "Se a banda atualizar o rider enquanto o local responde, a página mostra a nova versão e pede para enviar a resposta de novo. O que já estava escrito continua.",
           ],
         },
         {
@@ -1269,6 +1271,7 @@ const gigs: AreaText = {
             "O painel lista as despesas do show com o total, cada uma com o tipo e o valor; a quilometragem mostra a distância e o valor, como 120 mi × 0.76.",
             "O cartão do cachê mostra as despesas, e o **Caixa da banda** diminui no total delas, até o centavo.",
             "Se os custos forem maiores do que o que sobra, a linha diz **Caixa da banda · prejuízo**.",
+            "Para mudar uma, toque nela: **Editar despesa** abre.",
             "Para remover uma, toque no × ao lado dela e confirme **Excluir esta despesa?**.",
           ],
         },
@@ -1601,13 +1604,13 @@ const gigs: AreaText = {
           type: "list",
           title: "No show pessoal",
           items: [
-            "Cabeçalho rosa com **PESSOAL** e **SÓ VOCÊ**, e blocos **CHEGADA**, **INÍCIO** e **FIM**.",
+            "Cabeçalho rosa com **PESSOAL** e **SÓ VOCÊ**, e blocos **INÍCIO** e **FIM**. Se ainda não houver local, **Adicione um local** abre o formulário.",
             "Se um show ou ensaio da banda cair na mesma data, aparece **CONFLITO DE AGENDA**. Toque em **AVISE O ADMIN DE {band}** para alertar os admins dessa banda; o botão passa a dizer **ADMIN AVISADO**.",
             "**GANHOS**: **Meu cachê** e um botão **Pago**. O cachê fica no show: no arquivo de eventos passados, ele conta em **Recebido em {year}** quando **Pago** está ligado; senão, em **Ainda a receber**.",
             "**Opções** (…): **Editar**, **Adicionar ao calendário** e **Excluir este show** (depois **Sim, excluir**).",
           ],
         },
-        { type: "p", text: "Os shows pessoais não têm formação, setlist, rider nem chat. Para tocá-lo com colegas, o formulário oferece **Crie uma banda grátis**." },
+        { type: "p", text: "Os shows pessoais não têm formação, setlist, rider nem chat. Para tocá-lo com colegas, o formulário oferece **Crie uma banda grátis**. Se você fechar o formulário com algo digitado, aparece **Salvar como rascunho?**: o rascunho fica neste dispositivo e, na próxima vez, o formulário abre com ele." },
       ],
     },
     {
@@ -1637,7 +1640,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "p", text: "Um show salvo em outra moeda que não a da banda nunca entra nesses números: uma linha abaixo mostra o que entrou e o que ainda falta receber em cada outra moeda." },
-        { type: "p", text: "No Calendário e neste arquivo, um show vira passado quando o dia acaba. Um show que termina depois da meia-noite continua aberto entre os próximos, na página dele, até terminar de fato." },
+        { type: "p", text: "Um show vira passado quando o dia dele acaba. Este arquivo segue a data: um show que termina depois da meia-noite continua entre os próximos na tela Início, na lista do Calendário e na página dele até terminar de fato." },
       ],
     },
     {
@@ -1652,7 +1655,7 @@ const gigs: AreaText = {
         {
           type: "list",
           items: [
-            "O cartão **A seguir** mostra o próximo show ou ensaio: a data e os horários, o local e a montagem. Em um show, os admins veem também quem confirmou e **Pronto {done}/{total}**; os membros veem **Seu cachê {amount}** e **Chamada {time}**.",
+            "O cartão **A seguir** mostra o próximo show ou ensaio: a data e os horários, o local e a montagem. Em um show, os admins veem também quem confirmou e **Pronto {done}/{total}**; os membros veem **Seu cachê {amount}** e **Chamada {time}**. Um show que passa da meia-noite continua aqui, com **Até {time}**, até terminar.",
             "No dia do show o botão grande do cartão é **Live**, que abre o show direto no Live. Nos outros dias, **Abrir** abre o show, assim como um toque em qualquer outro ponto do cartão.",
             "**Sua vez** lista **Pagamentos pendentes** para os admins ou **Você tem {amount} a receber** para os membros. Veja [[fee-and-payouts-on-a-gig]].",
             "**Rascunhos** (admins): seus shows, ensaios e orçamentos inacabados. **Só você vê.**",
@@ -1704,7 +1707,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Os cachês nas notificações são sempre os de quem recebe. Os rascunhos nunca avisam ninguém." },
-        { type: "p", text: "Para escolher quais notificações chegam até você, veja [[notifications-inbox]]." },
+        { type: "p", text: "Para escolher quais notificações chegam até você, veja [[notifications-inbox]]. Se você abrir uma de um show do qual um admin tirou você, aparece **Você não está mais neste show**." },
       ],
     },
     {
@@ -1729,9 +1732,10 @@ const gigs: AreaText = {
           type: "list",
           title: "Offline",
           items: [
-            "Criar ou editar um show offline o salva no dispositivo com **Salvo offline • Sincroniza quando conectar**. O cartão dele mostra **Sinc.** até chegar ao servidor, junto com a setlist, as tarefas, a formação e o rider.",
+            "Criar ou editar um show offline o salva no dispositivo com **Salvo offline · Sincroniza quando conectar**. O cartão dele mostra **Sinc.** até chegar ao servidor, junto com a setlist, as tarefas, a formação e o rider.",
             "Os rascunhos de shows ficam no dispositivo e funcionam offline.",
             "A setlist de um show que você já abriu fica guardada no celular, então o Live funciona num local sem sinal.",
+            "Se nesse meio-tempo outra pessoa mudou os cachês ou a setlist do show, a sua mudança offline não é salva por cima da dela. Você a encontra em **Ajustes e conta** › **Offline e ao vivo**.",
             "Excluir um show precisa de conexão.",
           ],
         },
@@ -1764,7 +1768,7 @@ const gigs: AreaText = {
     { q: "Por que não consigo criar um show?", a: "Só os admins da banda criam shows. Como membro, você pode registrar um show pessoal ou propor um ensaio em **Criar**.", roles: ["member"] },
     { q: "Os membros veem quanto a banda recebe?", a: "Não. Os membros veem só o próprio cachê. O cachê da banda, o cliente, o sinal e os cachês dos outros músicos nunca chegam ao app deles.", roles: ["admin", "member"] },
     { q: "Por que um show sumiu do meu calendário?", a: "Você recusou ou desistiu, um admin tirou você da formação ou o show foi excluído. Um show que voltou a ser orçamento também sai do calendário dos membros.", roles: ["member"] },
-    { q: "Meu show termina às 2h. Ele vai aparecer como passado à meia-noite?", a: "Na página do show, não: um show com horário de término anterior ao de início passa da meia-noite e continua ali entre os próximos até terminar. A lista do Calendário e o arquivo seguem a data." },
+    { q: "Meu show termina às 2h. Ele vai aparecer como passado à meia-noite?", a: "Não. Um show com horário de término anterior ao de início passa da meia-noite e continua entre os próximos na tela Início, na lista do Calendário e na página dele até terminar. Só o arquivo de eventos passados segue a data." },
     { q: "Como confirmo a data antes de acertar o cachê?", a: "Ative **Cachê a definir** no assistente. O show fica confirmado e os convites dizem que o cachê está a combinar. Defina os cachês depois com o lápis no cartão do cachê (**Editar cachê**).", roles: ["admin"] },
     { q: "Dá para duplicar um show?", a: "Por enquanto, não. Crie um novo show e carregue a mesma setlist em **Começar de um setlist salvo** e as mesmas tarefas em **Carregar uma lista de tarefas**.", roles: ["admin"] },
     { q: "Como eu cancelo um show?", a: "Exclua: abra o show, toque em **Opções**, em **Excluir este show** e depois em **Sim, excluir**. A formação, os outros admins da banda e os substitutos que você chamou recebem o cancelamento. Se ele estiver voltando para negociação, use **Voltar a orçamento** (também em **Opções**).", roles: ["admin"] },

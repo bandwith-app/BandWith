@@ -73,7 +73,7 @@ const business: AreaText = {
           type: "table",
           head: ["Ligne", "Où la régler sur le devis"],
           rows: [
-            ["Base du line-up", "Étape 1, **Formule line-up**. Avec des forfaits, tu choisis **Solo**, **Duo**, **Trio**, **Groupe complet** ou l’une de tes formules. Avec un tarif par musicien, touche **Modifier** pour ajouter ou retirer des musiciens et saisir chaque **Cachet de {name}**."],
+            ["Base du line-up", "Étape 1, **Formule line-up**. Avec des forfaits, tu choisis **Solo**, **Duo**, **Trio**, **Groupe complet** ou l’une de tes formules. Avec un tarif par musicien, touche **Modifier** pour ajouter ou retirer des musiciens et saisir chaque **Cachet de {name}**. Un prix que tu as saisi toi-même reste quand tu changes le line-up : une ligne dit combien donne le nouveau, et **Recalculer** prend ce prix."],
             ["Cachet de base manuel", "Tiroir de vérification **Facturation, remises, TVA et acompte**, champ **Cachet de base manuel** : remplace la base calculée du line-up."],
             ["Sets en plus et options", "Pastilles de l’étape 1 issues de ton catalogue. Les éléments par personne suivent la taille du line-up ; les éléments au km suivent la distance du trajet."],
             ["Lignes personnalisées", "Étape 1, **Demande personnalisée** sous **Sets en plus et options** : saisis le **Nom de la demande**, le **Prix** et la **Quantité** et touche **Ajouter** ; touche la nouvelle pastille pour la changer ou **Retirer**. Ou dans le tiroir **Production et trajet**, **Sets choisis et lignes personnalisées** : touche **Ajouter une ligne**. La nouvelle ligne est vide, sans nom et avec un prix de 0 : saisis le **Nom de la ligne**, la **Quantité** et le **Prix**. **Retirer la ligne** la supprime."],
@@ -332,7 +332,7 @@ const business: AreaText = {
           items: [
             "Vérifie que le devis a un **E-mail du client** (sinon, modifie le devis).",
             "Ouvre l’écran de partage et choisis la **Langue du client**.",
-            "Sous **Envoyer au client**, touche **E-mail** (« À {email}, avec le PDF »).",
+            "Sur l’écran d’envoi (**Envoyer à {name}**), touche **E-mail** (« À {email}, avec le PDF »).",
           ],
         },
         {
@@ -441,7 +441,7 @@ const business: AreaText = {
             "Sous **Le client a répondu par téléphone ou en personne ?**, touche **Accepté** ou **Refusé**.",
           ],
         },
-        { type: "p", text: "**Accepté** confirme aussi l’événement du devis dans le calendrier comme concert. Chaque étape donne son résultat : « Devis accepté. Le concert est confirmé. » seulement quand c’est le cas ; si le concert n’a pas pu être confirmé (la date a été annulée entre-temps, par exemple), le devis affiche **Concert : Pas encore confirmé** avec **Réessayer**. La page du client affiche alors le devis comme accepté et ne propose plus d’accepter ou de refuser. Tu ne reçois pas de notification, puisque c’est toi ; les autres admins reçoivent **Devis accepté** et, une fois le concert confirmé, son line-up reçoit **Concert confirmé** et les autres membres **Date confirmée** avec le jour, l’heure et le lieu (jamais le prix ni le client) : une notification chacun. Tu as touché le mauvais ? Le message propose **Annuler**, et le devis aussi tant qu’il affiche cette réponse. Un devis qui a sa réponse ne se modifie pas : « Pour le modifier, annule ou fais-en une copie. » **Faire une copie** ouvre un nouveau devis avec les mêmes informations." },
+        { type: "p", text: "**Accepté** confirme aussi l’événement du devis dans le calendrier comme concert. Chaque étape donne son résultat : « Devis accepté. Le concert est confirmé. » seulement quand c’est le cas ; si le concert n’a pas pu être confirmé (la date a été annulée entre-temps, par exemple), le devis affiche **Concert : Pas encore confirmé** avec **Réessayer**. La page du client affiche alors le devis comme accepté et ne propose plus d’accepter ou de refuser. Tu ne reçois pas de notification, puisque c’est toi ; les autres admins reçoivent **Devis accepté** et, une fois le concert confirmé, son line-up reçoit **Concert confirmé** et les autres membres **Date confirmée** avec le jour, l’heure et le lieu (jamais le prix ni le client) : une notification chacun. Tu as touché le mauvais ? Le message propose **Annuler**, et le devis aussi, pendant 10 minutes. Un devis qui a sa réponse ne se modifie pas : « Pour le modifier, annule ou fais-en une copie. » **Faire une copie** ouvre un nouveau devis avec les mêmes informations." },
         { type: "p", text: "Ces boutons apparaissent sur les devis **Envoyé**, **Vu** ou **En discussion**. Sur un **Brouillon**, utilise d’abord **Marquer comme envoyé** si tu l’as envoyé en dehors de l’app ; cela change seulement l’état, rien n’est envoyé, et **Annuler** dans le message qui suit le remet en brouillon." },
       ],
     },
@@ -621,12 +621,12 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Dupliquer",
-          items: ["Ouvre le devis et touche **Dupliquer** en bas. La copie est un nouveau **Brouillon** avec son propre numéro (« Devis dupliqué sous {number} »), nommé « {name} (copie) ». Elle n’a pas encore de lien client.", "La copie s’ouvre tout de suite dans l’éditeur, sans date : choisis-en une dans **Date et salle** et touche **Enregistrer** (le groupe est invité à la garder libre). Elle est valable à partir d’aujourd’hui, pour la durée de validité du devis."],
+          items: ["Ouvre le devis et touche **Dupliquer** en bas (sur un devis accepté ou refusé, **Faire une copie**). La copie est un nouveau **Brouillon** avec son propre numéro (« Devis dupliqué sous {number} »), nommé « {name} (copie) ». Elle n’a pas encore de lien client.", "La copie s’ouvre tout de suite dans l’éditeur, sans date : choisis-en une dans **Date et salle** et touche **Enregistrer** (le groupe est invité à la garder libre). Elle est valable à partir d’aujourd’hui, pour la durée de validité du devis."],
         },
         {
           type: "steps",
           title: "Supprimer",
-          items: ["Ouvre le devis, touche **Supprimer ce devis** et confirme « Supprimer {label} ? Action irréversible. »"],
+          items: ["Ouvre le devis et touche **Supprimer ce devis**. La question dit ce qui part avec lui : touche **Supprimer le devis** pour confirmer."],
         },
         { type: "note", tone: "warning", text: "La suppression d’un devis est irréversible. Son lien client cesse de fonctionner et sa date provisoire quitte aussi le calendrier. Un concert déjà confirmé à partir de ce devis reste." },
       ],
@@ -825,7 +825,7 @@ const business: AreaText = {
     {
       id: "contract-statuses",
       title: "Les états des contrats et des fiches techniques",
-      summary: "Brouillon, Envoyé, Signé et Expiré.",
+      summary: "Brouillon, Envoyé, Vu, Signé et Expiré.",
       roles: ["admin"],
       kind: "reference",
       keywords: ["état du contrat", "contrat expiré", "en attente", "signé"],
@@ -837,6 +837,7 @@ const business: AreaText = {
           rows: [
             ["**Brouillon**", "Créé, pas encore envoyé."],
             ["**Envoyé**", "Partagé avec le client."],
+            ["**Vu**", "Le client a ouvert le lien du contrat. Seulement pour les contrats : une fiche technique reste sur **Envoyé**."],
             ["**Signé**", "Tu as touché **Marquer comme signé**. Définitif : il peut être consulté, téléchargé ou supprimé, pas modifié."],
             ["**Expiré**", "Affiché quand la date **Valable jusqu’au** est passée, ou quand la date de l’événement est passée alors qu’il n’était pas signé. Rien ne change dans le document ; c’est seulement son affichage."],
           ],
@@ -892,7 +893,7 @@ const business: AreaText = {
             "Touche **Ajouter une recette** ou **Ajouter une dépense**.",
           ],
         },
-        { type: "p", text: "Les totaux et l’**Activité récente** se mettent à jour aussitôt. Chaque recette ajoutée envoie une notification « Paiement reçu » aux admins du groupe. Les musiciens de ce concert voient « Le client a payé » le concert, avec **Ouvrir le concert** : leur propre paiement reste réglé par l’admin." },
+        { type: "p", text: "Les totaux et l’**Activité récente** se mettent à jour aussitôt. Chaque recette ajoutée envoie une notification « Paiement reçu » aux admins du groupe. Les musiciens de ce concert voient « Le client a payé » le concert, avec **Ouvrir le concert** : leur propre paiement reste réglé par l’admin. Une erreur dans une opération ? Touche-la sous **Activité récente** pour ouvrir **Modifier l’opération** et la corriger. **Supprimer** y demande confirmation." },
       ],
     },
     {
@@ -916,7 +917,7 @@ const business: AreaText = {
           ],
         },
         { type: "shot", id: "payouts-fee-sheet", caption: "La feuille Cachet & paiements : le cachet du groupe, les paiements à faire et Payer pour chaque musicien encore à payer." },
-        { type: "p", text: "Les statistiques ont la même liste avec **Tout marquer comme envoyé** par concert, voir [[analytics]]. Un musicien que tu as payé quitte la liste aussitôt ; sur l’accueil, **1 cachet non confirmé** reste dans À vous jusqu’à sa confirmation." },
+        { type: "p", text: "Les statistiques ont la même liste avec **Tout marquer comme envoyé** par concert, voir [[analytics]]. Un musicien que tu as payé quitte la liste aussitôt ; sur l’accueil, **1 cachet non confirmé** reste dans À vous jusqu’à sa confirmation. Là, **Tout marquer comme envoyé** montre d’abord qui reçoit quoi et demande comment et quand : **Confirmer et les prévenir** l’enregistre, et le message qui suit a **Annuler**." },
         {
           type: "roles",
           rows: [
@@ -1005,7 +1006,7 @@ const business: AreaText = {
           items: [
             "**CONCERTS JOUÉS · {year}** : le total de tes cachets pour les concerts déjà joués cette année-là.",
             "**PAYÉ**, **DÛ** et **À VENIR** : ce que tu as reçu, ce que le groupe te doit encore et les concerts qui restent à jouer. **NON CONFIRMÉ** s’affiche aussi tant qu’un paiement attend ta confirmation.",
-            "Chaque concert avec sa date et ton cachet. Un paiement noté par l’admin dit qui l’a envoyé, comment et quand, par exemple Envoyé par Mike · Zelle · 14 nov., avec la note écrite par l’admin et un bouton **Reçu** : touche-le quand l’argent est arrivé, et la ligne passe à Payé. Rien reçu ? Touche **Je ne l’ai pas reçu** : les admins du groupe reçoivent une notification.",
+            "Chaque concert avec sa date et ton cachet. Un paiement noté par l’admin dit qui l’a envoyé, comment et quand, par exemple Envoyé par Mike · Zelle · 14 nov., avec la note écrite par l’admin et un bouton **Reçu** : touche-le quand l’argent est arrivé, et la ligne passe à Payé. Rien reçu ? Touche **Je ne l’ai pas reçu** : les admins du groupe reçoivent une notification. **Reçu** touché par erreur ? Le message qui suit a **Annuler**.",
             "**COMMENT ON ME PAIE** : le moyen et l’identifiant que les admins voient quand ils te paient. Touche **Ajouter** (ou **Changer**) pour le définir.",
             "Les deux pastilles du haut passent de cette année à l’année dernière.",
           ],
@@ -1303,6 +1304,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Une tâche encore dans le champ au moment de l’enregistrement est enregistrée aussi. Pour modifier une liste, touche **⋯** > **Modifier** puis **Enregistrer les modifications**. **⋯** > **Dupliquer** la copie." },
+        { type: "p", text: "Fermer une liste sans enregistrer demande d’abord : **Enregistrer cette liste ?** pour une nouvelle, **Enregistrer les modifications ?** pour une liste que tu modifies." },
         { type: "note", tone: "warning", text: "**Supprimer** retire la liste pour tout le groupe. « Les événements déjà créés gardent leurs tâches. »" },
       ],
     },
