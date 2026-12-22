@@ -315,6 +315,26 @@ const watchTokenChanges = () => {
 };
 
 /** How long ago this device's token was last confirmed to the server. */
+let toldIcon: { token: string; n: number } | null = null;
+let tellIcon: ReturnType<typeof setTimeout> | undefined;
+/**
+ * iPhone: tells the server the number now on this phone's icon, so it can be lowered when
+ * something is read elsewhere (309). Once it rests; `again`: said even if it is the last one said.
+ */
+export function tellIconNumber(n: number, again = false): void {
+  if (Capacitor.getPlatform() !== 'ios') return;
+  if (again) toldIcon = null;
+  clearTimeout(tellIcon);
+  tellIcon = setTimeout(() => {
+    const token = savedToken;
+    if (!token || !pushUserId || (toldIcon?.token === token && toldIcon.n === n)) return;
+    void supabase.rpc('bw_my_icon_number', { p_token: token, p_n: n }).then(({ error }) => {
+      // Not said (no signal, a server from before): with the next number.
+      if (!error) toldIcon = { token, n };
+    });
+  }, 1500);
+}
+
 export const pushTokenAge = (): number => (savedToken ? Date.now() - savedAt : Infinity);
 
 // Types
@@ -919,6 +939,8 @@ export const setupNativePushListeners = (
       title: received.title || (received.data?.bw_title as string | undefined) || undefined,
       body: received.body || (received.data?.bw_body as string | undefined) || undefined,
     };
+    // The icon's number went down (309): iOS set it already, there is nothing to show or download.
+    if (notification.data?.kind === 'icon_number') return;
     // Silent live pack refresh (170): download the changed setlist, show nothing.
     if (notification.data?.type === 'live_pack_refresh') {
       window.dispatchEvent(new CustomEvent(LIVE_PACK_REFRESH_EVENT, { detail: { eventId: String(notification.data?.event_id || '') } }));

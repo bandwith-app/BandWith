@@ -109,7 +109,7 @@ describe('opened is not answered', () => {
     // One rule on the server (309), checked on the same rows as the app's (iconNumber.test.ts).
     const at = sendPush.indexOf('const badgeByUser');
     const code = sendPush.slice(at, sendPush.indexOf('const collapseId', at));
-    expect(code).toContain("rpc('bw_icon_number_send', { p_users: tokenUserIds })");
+    expect(code).toContain("rpc('bw_icon_numbers', { p_users: tokenUserIds })");
     // A push with nothing unread behind it raises nothing.
     expect(code).toContain('badgeByUser.set(String(row.user_id), row.n)');
     expect(code).not.toMatch(/Math\.max/);

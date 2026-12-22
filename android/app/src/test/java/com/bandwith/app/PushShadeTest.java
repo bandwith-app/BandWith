@@ -6,25 +6,46 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public class PushShadeTest {
+    private static final long BEFORE = 1000;
+    private static final long AFTER = 3000;
+
+    private static PushShade push(String number) {
+        return new PushShade("n1,n2", "m1", "c1", number, "2000");
+    }
+
     @Test
-    public void whatWasReadElsewhereGoes() {
-        assertTrue(PushShade.goes("n2", null, "n1,n2", ""));
-        assertTrue(PushShade.goes("n9", "c1", "", "c1"));
+    public void whatIsNamedGoes() {
+        assertTrue(push("3").goes("n2", null, null, BEFORE));
+        assertTrue(push("3").goes(null, "m1", "c9", BEFORE));
+        assertTrue(push("3").goes(null, "m9", "c1", BEFORE));
     }
 
     @Test
     public void theRestStays() {
-        assertFalse(PushShade.goes("n3", "c2", "n1,n2", "c1"));
-        assertFalse(PushShade.goes("n", null, "n1,n2", null));
-        // Drawn by an older version: it says nothing about itself.
-        assertFalse(PushShade.goes(null, null, "", ""));
-        assertFalse(PushShade.goes("", "", "", ""));
+        assertFalse(push("3").goes("n3", "m3", "c3", BEFORE));
+        assertFalse(push("3").goes("n", null, null, BEFORE));
+        assertFalse(push("3").goes(null, null, null, BEFORE));
+        assertFalse(new PushShade("", "", "", "1", "2000").goes("", "", "", BEFORE));
     }
 
     @Test
     public void nothingUnreadEmptiesTheShade() {
-        assertTrue(PushShade.all("0"));
-        assertFalse(PushShade.all("2"));
-        assertFalse(PushShade.all(null));
+        assertTrue(push("0").goes("n3", null, null, BEFORE));
+        assertTrue(push("0").goes(null, null, null, BEFORE));
+    }
+
+    @Test
+    public void whatArrivedAfterItWasCountedStays() {
+        assertFalse(push("0").goes("n3", null, null, AFTER));
+        assertFalse(push("3").goes(null, "m9", "c1", AFTER));
+        // Named: that very one was withdrawn.
+        assertTrue(push("3").goes("n1", null, null, AFTER));
+    }
+
+    @Test
+    public void withoutATimeOnlyWhatIsNamedGoes() {
+        assertFalse(new PushShade("n1", "", "", "0", null).goes("n3", null, null, BEFORE));
+        assertFalse(new PushShade("n1", "", "", "0", "soon").goes("n3", null, null, BEFORE));
+        assertTrue(new PushShade("n1", null, null, "0", null).goes("n1", null, null, BEFORE));
     }
 }
