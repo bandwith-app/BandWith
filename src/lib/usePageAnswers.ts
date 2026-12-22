@@ -45,8 +45,9 @@ export function usePageAnswers({ openId, userId, isOpen, read }: {
     turns.current[eventId] = turn;
     const next = await latest.current.read(eventId, me, answers.current[eventId]);
     if (turns.current[eventId] !== turn || latest.current.userId !== me || !latest.current.isOpen(eventId)) return;
-    // On its way to the server: the answer given stands until it is saved or refused.
-    if (sending.current === eventId) return;
+    // On its way to the server: the answer given stands until it is saved or refused
+    // (closed and opened again meanwhile, the page has none to keep).
+    if (sending.current === eventId && answers.current[eventId]) return;
     put(eventId, next);
   }, [put]);
 
@@ -69,9 +70,8 @@ export function usePageAnswers({ openId, userId, isOpen, read }: {
 
   useEffect(() => {
     for (const id of Object.keys(answers.current)) {
-      if (latest.current.isOpen(id)) continue;
-      delete answers.current[id];
-      delete turns.current[id];
+      // Not its turns: a read of the page closed must stay older than those of the page opened again.
+      if (!latest.current.isOpen(id)) delete answers.current[id];
     }
     if (openId && userId) void reload(openId);
   }, [openId, userId, reload]);

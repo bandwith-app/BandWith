@@ -71,6 +71,28 @@ describe('usePageAnswers', () => {
     expect(p.status(), 'still on its way').toBe('confirmed');
   });
 
+  it('closed and opened again while its answer is being sent: it still gets one', async () => {
+    const p = pages(['A']);
+    await p.asked[0].reply(answer('A', 'pending'));
+    p.hook.result.current.sending.current = 'A';
+    p.show([]);
+    p.show(['A']);
+    await p.asked[1].reply(answer('A', 'pending'));
+    expect(p.status()).toBe('pending');
+    act(() => p.hook.result.current.change('A', () => answer('A', 'confirmed')));
+    expect(p.status(), 'saved').toBe('confirmed');
+  });
+
+  it('a read of the page closed never lands on the page opened again', async () => {
+    const p = pages(['A']);
+    p.show([]);
+    p.show(['A']);
+    await p.asked[0].reply(answer('A', 'pending'));
+    expect(p.status(), 'the old read').toBeUndefined();
+    await p.asked[1].reply(answer('A', 'confirmed'));
+    expect(p.status()).toBe('confirmed');
+  });
+
   it('an answer saved for a gig beneath stays its own', async () => {
     const p = pages(['A']);
     await p.asked[0].reply(answer('A', 'pending'));

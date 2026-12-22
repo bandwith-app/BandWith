@@ -153,7 +153,7 @@ import { madeOnWaiting } from "@/lib/services/eventFees";
 import { editedAs, isCancelledNow } from "@/lib/services/cancelledMeanwhile";
 import { addedAgain, lineupMovedHere, moneySavedHere, pageLineupSave, pageMoneyChange, queuedPageLineup, type PageMoneyChange, type PageMoneySaved } from "@/lib/services/editPageSave";
 import { usePageAnswers, type PageAnswer } from '@/lib/usePageAnswers';
-import { openedMembership, pageAnswerAfterDropped, pageAnswerFromServer, pendingRsvps, queueOwnInviteAnswer, newAnswerRequestId, rollBackUnsentAnswers, sendOrQueueRsvp, unhideServerAnswered, unhideUnsentDeclines, waitingSince, withServerAnswers, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
+import { lineupAnswerChanged, openedMembership, pageAnswerAfterDropped, pageAnswerFromServer, pendingRsvps, queueOwnInviteAnswer, newAnswerRequestId, rollBackUnsentAnswers, sendOrQueueRsvp, unhideServerAnswered, unhideUnsentDeclines, waitingSince, withServerAnswers, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
 import { answersLeftCount, subscribeToSyncQueue } from "@/lib/offline/syncQueue";
 import { answeredDate, eventStartTime, inviteWhen, isResidencyInvite, movedSinceNotice, seriesSeen, type InviteWhen } from "@/lib/inviteWhen";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
@@ -1121,6 +1121,17 @@ export default function AuthenticatedApp() {
   const [eventMembersMap, setEventMembersMap] = useState<Record<string, { name: string; userId: string; fee?: number; status?: string; paidAt?: string | null; memberId?: string; respondedAt?: string | null }[]>>({});
   const eventMembersMapRef = useRef(eventMembersMap);
   eventMembersMapRef.current = eventMembersMap;
+  // The gig pages open whose answer changed in the lineup since it was read for them (asked again, taken off).
+  const lineupNewsRef = useRef<Set<string>>(new Set());
+  const lineupBeforeRef = useRef(eventMembersMap);
+  useEffect(() => {
+    const before = lineupBeforeRef.current;
+    lineupBeforeRef.current = eventMembersMap;
+    if (!user?.id) return;
+    for (const id of Object.keys(pageAnswers.known.current)) {
+      if (lineupAnswerChanged(before[id], eventMembersMap[id], user.id)) lineupNewsRef.current.add(id);
+    }
+  }, [eventMembersMap, user?.id, pageAnswers.known]);
   const [membersRefreshKey, setMembersRefreshKey] = useState(0);
   const membersMapCacheKey = getCacheKey(user?.id, 'global', 'event_members_map');
 
@@ -4529,7 +4540,8 @@ export default function AuthenticatedApp() {
     // No signal: the row this page showed or the one this phone has in its lineup, so it can still be answered (final audit #13).
     const pending = fetched.data || fetched.error ? await pendingRsvps().catch(() => [] as QueuedRsvp[]) : [];
     // No membership: null, which hides the answers.
-    const { membership, waiting } = openedMembership(eventId, me, fetched, eventMembersMapRef.current[eventId], pending, known?.membership);
+    const { membership, waiting } = openedMembership(eventId, me, fetched, eventMembersMapRef.current[eventId], pending, known?.membership, lineupNewsRef.current.has(eventId));
+    if (!fetched.error) lineupNewsRef.current.delete(eventId);
     return { membership, waiting: waiting ? waiting.status : null };
   };
   handleEventCardClickRef.current = handleEventCardClick;
@@ -5050,11 +5062,12 @@ export default function AuthenticatedApp() {
       setSaveToast({ message: t("Saved on this phone. Your answer will be sent when you're back online."), type: 'info', duration: 6000 });
       return true;
     }
-    // A newer answer given after it stands (rev3 #4): the lineup is read again, nothing to say.
+    // A newer answer given after it stands (rev3 #4): the page shows that one and stays
+    // (it closes by itself on a no); the lineup is read again, nothing to say.
     if (outcome.kind === 'overtaken') {
-      closeAnswered();
       setMembersRefreshKey((k) => k + 1);
-      return true;
+      if (eventIdToHide) await pageAnswers.reload(eventIdToHide);
+      return false;
     }
     if (outcome.kind !== 'sent') {
       console.error('[handleEventDecline] Failed to update membership:', outcome.error);
@@ -7033,7 +7046,8 @@ export default function AuthenticatedApp() {
             startOnFee={!!feeOnOpen && feeOnOpen === selectedEvent.eventId}
             startOnLivePack={!!livePackOnOpen && livePackOnOpen === selectedEvent.eventId}
             currentUserId={user?.id}
-            onClose={() => closeSelectedEventRef.current()}
+            // This page only: asked twice (a decline kept with no signal), the one beneath stays.
+            onClose={() => { if (layerIn(topOf(nav.now()), 'event')?.key === openEventLayerKey) closeSelectedEventRef.current(); }}
             onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined}
             onOpenEvent={(eventId) => { void navigateToEvent(eventId); }}
             // Show readiness "No contract yet": Contracts & docs (the hub's

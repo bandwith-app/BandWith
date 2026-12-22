@@ -39,6 +39,8 @@ describe('the open page after an answer', () => {
   });
   it('L2: a yes overtaken by a newer answer: the page shows the answer that stands', () => {
     expect(accept()).toMatch(/'overtaken'\) \{[\s\S]*?await pageAnswers\.reload\(eventId\);\s*return true/);
+    // A no overtaken by a yes: not hidden, not closed on the no.
+    expect(between('const handleEventDecline = async', 'const handleEventCreate = async')).toMatch(/'overtaken'\) \{\s*setMembersRefreshKey[^\n]*\n\s*if \(eventIdToHide\) await pageAnswers\.reload\(eventIdToHide\);\s*return false/);
   });
   it('L3: a yes sent is no longer said to be waiting for signal', () => {
     expect(accept()).toMatch(/pageAnswers\.change\(eventId, \(\) => \(\{ membership: updated, waiting: null \}\)\)/);

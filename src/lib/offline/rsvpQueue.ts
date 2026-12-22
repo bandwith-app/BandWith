@@ -418,8 +418,10 @@ export const unhideServerAnswered = (hidden: string[], rows: AnswerRow[], waitin
 /**
  * The user's own row for an event opened (final audit #13): the server's; when it can't be read
  * (no signal), the one in this phone's lineup, so the answers stay possible offline (kept for
- * later) instead of a screen that shows "accepted" and can't answer. With the answer of theirs
- * still waiting for it (`waiting`): that is the one shown, whichever row was found.
+ * later) instead of a screen that shows "accepted" and can't answer. The row its page showed
+ * (`shown`) comes first, unless the lineup has changed since it was read (`lineupNews`: asked
+ * again on a new date, taken off the gig). With the answer of theirs still waiting for it
+ * (`waiting`): that is the one shown, whichever row was found.
  */
 export const openedMembership = (
   eventId: string,
@@ -428,12 +430,12 @@ export const openedMembership = (
   cached: readonly { userId: string; memberId?: string; status?: string; respondedAt?: string | null; fee?: number }[] | undefined,
   pending: readonly QueuedRsvp[],
   shown?: EventMember | null,
+  lineupNews = false,
 ): { membership: EventMember | null; waiting?: QueuedRsvp } => {
   let row = fetched.data;
   if (!row && fetched.error) {
     const mine = cached?.find((m) => m.userId === userId && !!m.memberId);
-    const at = (d?: string | null) => (d ? Date.parse(d) || 0 : 0);
-    if (shown && at(mine?.respondedAt) <= at(shown.responded_at)) row = shown;
+    if (shown && (!lineupNews || mine?.status === shown.status)) row = shown;
     else if (mine) {
       row = {
         id: mine.memberId!, event_id: eventId, user_id: userId, status: (mine.status || 'pending') as EventMember['status'],
@@ -446,6 +448,13 @@ export const openedMembership = (
   const waiting = pending.find((r) => r.membershipId === id || (!r.membershipId && r.eventId === eventId));
   return { membership: waiting ? { ...row, status: waiting.status } : row, waiting };
 };
+
+/** Is the user's answer to this event another one in the newer lineup, or gone from it? (Not when the older one had none.) */
+export const lineupAnswerChanged = (
+  before: readonly { userId: string; status?: string }[] | undefined,
+  now: readonly { userId: string; status?: string }[] | undefined,
+  userId: string,
+): boolean => !!before && before.find((m) => m.userId === userId)?.status !== now?.find((m) => m.userId === userId)?.status;
 
 /** Invite answers waiting on this phone for signal, oldest first. */
 export const pendingRsvps = async (): Promise<QueuedRsvp[]> =>
