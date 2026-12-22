@@ -383,5 +383,222 @@ for (const what of ['date', 'start']) {
   ok(!ghost.error && ghost.rows[0].for_event_id === null, `low 4: a rehearsal for a gig deleted meanwhile is saved without it (${ghost.error?.message})`);
 }
 
+// ── Review of the fixes (b45-AUDIT-FIXES-REVIEW.md) ─────────────────────────
+/** "We couldn't email {name}" to the admin, about one sub. */
+const told = async (deputy = MEL) => q(`SELECT title, body, data FROM notifications WHERE user_id = $1 AND data ->> 'kind' = 'sub_not_emailed' AND data ->> 'deputy_id' = $2`, [ADMIN, deputy]);
+const setStatus = async (ids, status) => { await as(ADMIN); await q(`UPDATE events SET status = $2 WHERE id = ANY ($1::uuid[])`, [`{${ids.join()}}`, status]); await root(); };
+/** Mel booked for the gig, a yes to each of `n` rehearsals, the gig cancelled: the outbox and notices emptied. */
+const cancelledWith = async (n, melOnGig = 'available') => {
+  await wipe();
+  const G = await gig(30);
+  await ask(G, SUE);
+  await ask(G, MEL, melOnGig);
+  const R = [];
+  for (let i = 0; i < n; i++) {
+    R.push(await rehearsal(day(10 + i), G));
+    await clear();
+    const inv = await invite(R[i], [MEL]);
+    await reply(inv[MEL].token, 'available');
+  }
+  await clear();
+  await setStatus([G], 'cancelled');
+  return { G, R };
+};
+const openFor = async (R, deputy) => (await Promise.all(R.map((r) => reqRow(r, deputy)))).filter((r) => r.status !== 'cancelled').length;
+/** The Ask button: an admin can ask again and gets the link to send. */
+const askable = async (event) => { const x = (await invite(event, [MEL]))[MEL]; return x?.status === 'pending' && x.channel !== undefined; };
+{
+  // M2 (B2): Mel never answered the gig itself, so the put back can't email them.
+  const { G, R } = await cancelledWith(1, 'pending');
+  await setStatus([G], 'confirmed');
+  const row = await reqRow(R[0], MEL);
+  const n = await told();
+  ok(row.status === 'cancelled' && row.closed_with_gig === null, `review M2: not emailed on put back: the request stays closed, so Ask is there (${row.status})`);
+  ok(n.length === 1 && /couldn’t email Mel Mail/.test(n[0].title) && /Fest/.test(n[0].body) && n[0].data.email_kind === 'rehearsal', `review M2: and the admin is told to write (${JSON.stringify(n.map((x) => [x.title, x.body]))})`);
+  ok(await askable(R[0]), 'review M2: the admin can ask them again');
+}
+{
+  // M2 (B1): four rehearsals, the hourly cap refuses some: one notice for the sub.
+  const { G, R } = await cancelledWith(4);
+  await quietly(`INSERT INTO sub_email_outbox (request_id, band_id, kind, email, address_key, stop_token) SELECT gen_random_uuid(), $1, 'changed', 'mel@example.com', public.bw_sub_email_address_key('mel@example.com'), gen_random_uuid() FROM generate_series(1, 2)`, [BAND]);
+  await setStatus([G], 'confirmed');
+  const sent = (await mail('rehearsal')).filter((r) => !r.reason).length;
+  const open = await openFor(R, MEL);
+  ok(sent < 4 && open === sent, `review M2 cap: only the ones emailed stay asked (${open} open, ${sent} emails)`);
+  ok((await told()).length === 1, `review M2 cap: one notice for the sub (${(await told()).length})`);
+}
+{
+  // M2 (P3b): no address: the gig's own notice already goes, no second one.
+  const { G, R } = await cancelledWith(2);
+  await quietly(`UPDATE band_deputies SET email = NULL WHERE id = $1`, [MEL]);
+  await setStatus([G], 'confirmed');
+  const n = await told();
+  ok((await openFor(R, MEL)) === 0, `review M2 no address: the requests stay closed (${await openFor(R, MEL)})`);
+  ok(n.length === 1, `review M2 no address: the admin hears once (${JSON.stringify(n.map((x) => [x.body, x.data.email_kind]))})`);
+  await quietly(`UPDATE band_deputies SET email = 'mel@example.com' WHERE id = $1`, [MEL]);
+}
+{
+  // Low 1: the sub on BandWith reads that it is back on, not a new rehearsal.
+  await wipe();
+  const G = await gig(30);
+  await ask(G, SUE);
+  await ask(G, MEL);
+  const R = await rehearsal(day(10), G);
+  const inv = await invite(R);
+  await reply(inv[SUE].token, 'available');
+  await reply(inv[MEL].token, 'available');
+  await setStatus([G], 'cancelled');
+  await clear();
+  await setStatus([G], 'confirmed');
+  const push = (await toSue()).filter((n) => n.data?.kind === 'rehearsal');
+  ok(push.length === 1 && push[0].title === 'Rehearsal back on' && /it is on again\.$/.test(push[0].body), `review low 1: the push says it is back on (${JSON.stringify(push.map((n) => [n.title, n.body]))})`);
+  const m = (await mail('rehearsal')).filter((r) => !r.reason);
+  ok(m.length === 1 && m[0].payload.back === true, `review low 1: and the email knows (${JSON.stringify(m.map((r) => r.payload.back))})`);
+}
+// Low 2: three nights off in one go, one back at once.
+for (const withRehearsals of [1, 2]) {
+  await wipe();
+  const nights = [];
+  for (let i = 0; i < 3; i++) {
+    const G = await gig(30 + i, `Night ${i + 1}`);
+    await ask(G, MEL);
+    nights.push(G);
+    if (i < withRehearsals) {
+      await clear();
+      await reply((await invite(await rehearsal(day(10 + i), G), [MEL]))[MEL].token, 'available');
+    }
+  }
+  await clear();
+  await setStatus(nights, 'cancelled');
+  await setStatus([nights[0]], 'confirmed');
+  const waiting = (await mail('cancelled')).filter((r) => !r.reason);
+  const said = /rehearsals are off/i.test(waiting[0]?.payload?.many_intro ?? '');
+  ok(waiting.length === 1 && said === (withRehearsals > 1), `review low 2: ${withRehearsals} night(s) with rehearsals, the first back: the email ${withRehearsals > 1 ? 'keeps' : 'drops'} the line (${waiting[0]?.payload?.many_intro})`);
+}
+{
+  // Low 3: "coming" as 298 reads it: a show past midnight, a gig that repeats.
+  for (const [what, patch] of [['running past midnight', `event_date = '${day(-1)}', date = '${day(-1)}', start_time = '23:59', time = '23:59', end_time = '23:58'`],
+    ['repeating, after its first date', `event_date = '${day(-14)}', date = '${day(-14)}', is_recurring = true, recurrence_rule = '{"frequency":"weekly"}'`]]) {
+    await wipe();
+    const G = await gig(30);
+    await ask(G, SUE);
+    const R = await rehearsal(day(10), G);
+    await invite(R, [SUE]);
+    await quietly(`UPDATE events SET ${patch} WHERE id = $1`, [G]);
+    await setStatus([G], 'cancelled');
+    ok((await reqRow(R, SUE)).status === 'cancelled', `review low 3: a gig ${what}: its rehearsals close (${(await reqRow(R, SUE)).status})`);
+  }
+}
+{
+  // Low 4 and 5: the old date's answer leaves nothing behind.
+  await wipe();
+  const G = await gig(30);
+  await ask(G, SUE);
+  const R = await rehearsal(day(10), G);
+  const inv = (await invite(R, [SUE]))[SUE];
+  await root();
+  await tryRpc(`SELECT bw_deputy_request_reply($1, 'unavailable', 'Away on Friday')`, [inv.token]);
+  await as(ADMIN);
+  await q(`UPDATE events SET event_date = $2, date = $2 WHERE id = $1`, [R, day(11)]);
+  await root();
+  await invite(R, [SUE]);
+  ok((await reqRow(R, SUE)).reply_note === null, `review low 5: the old "no" message is not carried to the new ask (${(await reqRow(R, SUE)).reply_note})`);
+  await reply(inv.token, 'available');
+  await setStatus([G], 'cancelled');
+  await setStatus([G], 'confirmed');
+  const v = await view(inv.token);
+  ok((await reqRow(R, SUE)).new_date === false && v.status === 'pending' && v.new_date === undefined, `review low 4: put back is not a "new date" (${JSON.stringify([v.status, v.new_date])})`);
+}
+{
+  // Low 6: several nights cancelled in one UPDATE: every night's requests are
+  // held before the first email takes 292's queue.
+  await wipe();
+  const nights = [];
+  for (let i = 0; i < 2; i++) {
+    const G = await gig(30 + i, `Night ${i + 1}`);
+    await ask(G, MEL);
+    await clear();
+    await reply((await invite(await rehearsal(day(10 + i), G), [MEL]))[MEL].token, 'available');
+    nights.push(G);
+  }
+  await clear();
+  await db.exec(`CREATE TABLE public.zz_probe (held int);
+    CREATE FUNCTION public.zz_probe() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $f$ BEGIN
+      INSERT INTO public.zz_probe SELECT count(*) FROM public.deputy_requests r JOIN public.events e ON e.id = r.event_id
+        WHERE e.event_type = 'rehearsal' AND r.xmax::text = (pg_current_xact_id()::text::bigint % 4294967296)::text;
+      RETURN NEW; END $f$;
+    CREATE TRIGGER zz_probe BEFORE INSERT ON public.sub_email_outbox FOR EACH ROW EXECUTE FUNCTION public.zz_probe();`);
+  await setStatus(nights, 'cancelled');
+  const held = (await one(`SELECT held FROM zz_probe LIMIT 1`))?.held;
+  ok(held === 2, `review low 6: both nights' rehearsal requests are held at the first email (${held})`);
+  await db.exec(`DROP TRIGGER zz_probe ON public.sub_email_outbox; DROP FUNCTION public.zz_probe(); DROP TABLE public.zz_probe;`);
+}
+
+// ── b7's check: draft in between, Ask while the gig is off, an earlier day ──
+{
+  // A: cancelled, then draft, then confirmed: asked again then, once.
+  const { G, R } = await cancelledWith(1);
+  await setStatus([G], 'draft');
+  ok((await reqRow(R[0], MEL)).status === 'cancelled' && (await reqRow(R[0], MEL)).closed_with_gig === G, `b7 A: still waiting while the gig is a draft (${(await reqRow(R[0], MEL)).status})`);
+  await setStatus([G], 'confirmed');
+  ok((await reqRow(R[0], MEL)).status === 'pending', `b7 A: draft to confirmed asks again (${(await reqRow(R[0], MEL)).status})`);
+  ok((await mail('rehearsal')).filter((r) => !r.reason).length === 1, 'b7 A: one email');
+  await clear();
+  await setStatus([G], 'completed');
+  ok((await mail('rehearsal')).length === 0, 'b7 A: once');
+}
+{
+  // B: the gig is off: nobody is asked, and the rehearsal page offers nobody.
+  const { G, R } = await cancelledWith(1);
+  await as(ADMIN);
+  const offered = (await one(`SELECT bw_gig_subs_for_rehearsal($1) AS x`, [G])).x;
+  const no = await tryRpc(`SELECT bw_rehearsal_invite_subs($1, $2::uuid[])`, [R[0], `{${MEL}}`]);
+  await root();
+  ok(!!no.error && (await mail('rehearsal')).length === 0, `b7 B: Ask is refused while the gig is cancelled (${no.error?.message})`);
+  ok(Array.isArray(offered) && offered.length === 0, `b7 B: and nobody is offered (${JSON.stringify(offered)})`);
+}
+{
+  // C: put back on a day before a rehearsal: nobody rehearses after the gig.
+  await wipe();
+  const G = await gig(30);
+  await ask(G, SUE);
+  const early = await rehearsal(day(10), G);
+  const late = await rehearsal(day(20), G);
+  const series = await rehearsal(day(8), G, { frequency: 'weekly', interval: 1 });
+  const after = await rehearsal(day(18), G, { frequency: 'weekly', interval: 1 });
+  for (const R of [early, late, series, after]) {
+    await clear();
+    await reply((await invite(R, [SUE]))[SUE].token, 'available');
+  }
+  await setStatus([G], 'cancelled');
+  await clear();
+  await as(ADMIN);
+  await q(`UPDATE events SET status = 'confirmed', event_date = $2, date = $2 WHERE id = $1`, [G, day(15)]);
+  await root();
+  const st = async (R) => (await reqRow(R, SUE)).status;
+  const got = [await st(early), await st(late), await st(series), await st(after)];
+  ok(got.join() === 'pending,cancelled,pending,cancelled', `b7 C: only what is on or before the gig's new day is asked again (${got})`);
+}
+
+// ── A sub on a series deletes their account ─────────────────────────────────
+{
+  await wipe();
+  const G = await gig(30);
+  await ask(G, SUE);
+  const R = await rehearsal(day(3), G, { frequency: 'weekly', interval: 1 });
+  const inv = (await invite(R, [SUE]))[SUE];
+  await reply(inv.token, 'available');
+  const del = async () => {
+    for (const sql of [`SELECT bw_account_deletion_begin('${SUBU}')`, `SELECT bw_prepare_account_deletion('${SUBU}')`, `DELETE FROM auth.users WHERE id = '${SUBU}'`]) await q(sql);
+  };
+  const done = await del().then(() => null, (e) => e);
+  ok(!done, `account deletion: a sub with a request on a series can be deleted (${done?.message})`);
+  const row = await reqRow(R, SUE);
+  const v = await view(inv.token);
+  ok(row.status === 'available' && v.event_date === day(3) && !!v.repeats, `account deletion: the band keeps their answer, the link reads the series (${JSON.stringify([row.status, v.event_date, v.repeats?.freq])})`);
+  ok((await one(`SELECT user_id FROM band_deputies WHERE id = $1`, [SUE])).user_id === null, 'account deletion: the sub is one without an account now');
+  ok((await q(`SELECT 1 FROM notifications WHERE user_id = $1`, [SUBU])).length === 0, 'account deletion: nothing left addressed to them');
+}
+
 console.log(fails ? `${fails} FAILED` : 'ALL OK');
 process.exit(fails ? 1 : 0);

@@ -100,3 +100,12 @@ describe('audit of #743: a repeating rehearsal, and a new date', () => {
     expect(e.vars.Intro).toMatch(/^Hi Sam, The Hudson Line has a new date for the rehearsal for Rooftop Session/);
   });
 });
+
+describe('review of the #743 fixes: the gig is back on', () => {
+  it('says the rehearsal is back on, not that it is new', () => {
+    const e = subRehearsalEmail({ ...row, payload: { ...row.payload, back: true } }, APP, 'abc')!;
+    expect(e.vars.Subject).toBe('Rehearsal back on');
+    expect(e.vars.Kicker).toBe('Back on');
+    expect(e.vars.Intro).toMatch(/^Hi Sam, The Hudson Line’s rehearsal for Rooftop Session is on again\. Say if you can make it/);
+  });
+});

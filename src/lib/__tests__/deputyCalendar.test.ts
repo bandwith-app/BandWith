@@ -77,3 +77,32 @@ describe('audit of #743, H1: a sub on a repeating rehearsal has every date in th
     expect(ics).not.toContain('RRULE');
   });
 });
+
+// Across the March and November clock changes in New York: the times are wall
+// clock times, so every date keeps 7 PM and a skipped date still matches.
+describe('a sub’s weekly rehearsal across the US clock changes', () => {
+  const entry = (event_date: string, until: string, skip: string) => ({
+    id: 'r1', mine: true, cancelled: false, role: 'Bass', event_title: 'Rehearsal', event_date, start_time: '19:00:00', end_time: '21:00:00',
+    load_in_time: null, soundcheck_time: null, venue_name: 'Blackbox Studios', venue_city: 'Queens', venue_address: null, updated_at: null,
+    recurrence: { frequency: 'weekly', interval: 1, until, skip_dates: [skip] },
+  });
+  for (const [name, first, until, skip] of [
+    ['March', '2027-03-02', '2027-03-30', '2027-03-23'],
+    ['November', '2027-10-26', '2027-11-23', '2027-11-16'],
+  ]) {
+    it(`${name}: same local time, and the skipped date is left out`, () => {
+      const zone = process.env.TZ;
+      process.env.TZ = 'America/New_York';
+      try {
+        const ics = deputyFeedCalendar({ band_name: 'The Hudson Line', gigs: [entry(first, until, skip)] }, { token: 't', lang: 'en', one: false });
+        const d = (s: string) => s.replace(/-/g, '');
+        expect(ics).toContain(`DTSTART:${d(first)}T190000\r\n`);
+        expect(ics).toContain(`DTEND:${d(first)}T210000\r\n`);
+        expect(ics).toContain(`UNTIL=${d(until)}T235959\r\n`);
+        expect(ics).toContain(`EXDATE:${d(skip)}T190000\r\n`);
+      } finally {
+        process.env.TZ = zone;
+      }
+    });
+  }
+});

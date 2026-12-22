@@ -128,16 +128,20 @@ export function subRehearsalEmail(
   }
   // Asked again after a no: the date or start changed.
   const newDate = p.new_date === true;
-  const intro = newDate
+  // Asked again because the gig was put back.
+  const back = p.back === true;
+  const intro = back
+    ? `${hi}${band}’s rehearsal${forGig ? ` for ${forGig}` : ""} is on again. Say if you can make it: the band sees your answer.`
+    : newDate
     ? `${hi}${band} has a new date for the rehearsal${forGig ? ` for ${forGig}` : ""}. Say if you can make this one: the band sees your answer.`
     : `${hi}${band} asked you to rehearse${forGig ? ` for ${forGig}` : ""}. Say if you can make it: the band sees your answer.`;
   return {
     to,
     vars: {
       ...common,
-      Subject: newDate ? "A new date for a rehearsal" : REHEARSAL_SUBJECT,
+      Subject: back ? "Rehearsal back on" : newDate ? "A new date for a rehearsal" : REHEARSAL_SUBJECT,
       Preheader: intro,
-      Kicker: newDate ? "New date" : "New rehearsal",
+      Kicker: back ? "Back on" : newDate ? "New date" : "New rehearsal",
       Headline: forGig ? `Rehearsal for ${forGig}` : "New rehearsal",
       Intro: intro,
       CtaLabel: "Answer the band",

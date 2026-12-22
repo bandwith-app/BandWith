@@ -292,6 +292,15 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     for (const l of early) expect(l).toMatch(/in stage 3, after (the web app|292, 291, 298, 301, 290 and the web app)/);
   });
 
+  // Review of the #743 fixes, low 8: 291 changes the subs' calendar feed too, so
+  // the steps followed on the day name deputy-calendar next to send-email.
+  it('stage 3 and the sub emails list deploy deputy-calendar again with send-email', () => {
+    const line = checklist.split('\n').find((l) => l.includes('**The sub emails (292)**')) ?? '';
+    expect(line).toContain('then `send-email` and `deputy-calendar` again');
+    const web = stage3.slice(stage3.indexOf('**Web**'), stage3.indexOf('**Product site**'));
+    expect(web).toContain('then deploy `send-email` and `deputy-calendar` again');
+  });
+
   // Third review of #736, M-a: the steps themselves name the sitting, and the earlier check doesn't undo it.
   it('stage 3’s web step has the sub emails: the migrations before the deploy, send-email and the checks after', () => {
     const web = stage3.slice(stage3.indexOf('**Web**'), stage3.indexOf('**Product site**'));

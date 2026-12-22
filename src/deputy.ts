@@ -552,7 +552,25 @@ async function loadStop() {
   }
 }
 
+/** Dev and e2e only (/deputy.html?t=demo): a weekly rehearsal, asked again. */
+function demoSeries(): View {
+  const day = (k: number) => new Date(Date.now() + k * 86_400_000).toLocaleDateString('sv-SE');
+  return {
+    status: 'pending', deputy_name: 'Sam Rivera', role: 'Bass', fee: null, currency: 'USD', reply_note: null, responded_at: null,
+    band_name: 'The Hudson Line', event_title: 'Rehearsal', event_type: 'rehearsal', event_date: day(7), start_time: '19:00:00',
+    end_time: '21:00:00', load_in_time: null, soundcheck_time: null, venue_name: 'Blackbox Studios', venue_city: 'Queens',
+    venue_address: null, event_cancelled: false, changes: [], before: {}, closed: false, for_title: 'Rooftop Session', setlist: [],
+    repeats: { freq: 'weekly', every: 1, until: day(63) }, new_date: true,
+  } as View;
+}
+
 async function load() {
+  if (import.meta.env.DEV && token === 'demo') {
+    view = demoSeries();
+    document.title = `${view.event_title} · ${view.band_name}`;
+    render();
+    return;
+  }
   if (!/^[0-9a-f]{64}$/.test(token) || !SUPABASE_URL || !PUBLISHABLE_KEY) {
     render();
     return;

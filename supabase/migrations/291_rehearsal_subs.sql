@@ -492,6 +492,7 @@ BEGIN
       'end', v_ev.end_at,
       'repeats', v_series -> 'repeats',
       'new_date', CASE WHEN v_new_date THEN true END,
+      'back', CASE WHEN v_back THEN true END,
       'rehearsal_request_id', v_req.id
     )));
   RETURN CASE WHEN v_res ->> 'id' IS NOT NULL OR v_res ->> 'reason' = 'duplicate' THEN 'email' ELSE 'link' END;
@@ -659,6 +660,8 @@ BEGIN
   IF v_band IS NULL OR NOT public.bw_is_band_admin(v_band) THEN
     RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501';
   END IF;
+  -- The gig is off: nobody to ask to rehearse for it, and no "Ask".
+  IF EXISTS (SELECT 1 FROM public.events e WHERE e.id = p_gig_id AND e.status = 'cancelled') THEN RETURN '[]'::jsonb; END IF;
   RETURN coalesce((
     SELECT jsonb_agg(jsonb_build_object(
              'deputy_id', x.deputy_id,
@@ -711,7 +714,8 @@ BEGIN
     RAISE EXCEPTION 'Subs are asked to a rehearsal here' USING ERRCODE = '22023';
   END IF;
   v_series := public.bw_sub_series(p_event_id);
-  IF coalesce(v_ev.status, '') IN ('draft', 'cancelled', 'completed')
+  IF EXISTS (SELECT 1 FROM public.events g WHERE g.id = v_ev.for_event_id AND g.status = 'cancelled')
+     OR coalesce(v_ev.status, '') IN ('draft', 'cancelled', 'completed')
      OR (v_series IS NOT NULL AND v_series ->> 'next' IS NULL)
      OR (v_series IS NULL AND coalesce(v_ev.event_date, v_ev.date) < public.bw_sub_email_today(v_ev.band_id)) THEN
     RAISE EXCEPTION 'This rehearsal is off or over' USING ERRCODE = '22023';
@@ -735,7 +739,7 @@ BEGIN
     -- They said no to another date or start: the same link asks about this one.
     v_again := coalesce(v_row.status = 'unavailable' AND v_row.said_no_to <> v_when, false);
     IF v_again THEN
-      UPDATE public.deputy_requests SET status = 'pending', new_date = true, updated_at = now()
+      UPDATE public.deputy_requests SET status = 'pending', new_date = true, reply_note = NULL, updated_at = now()
        WHERE id = v_row.id RETURNING * INTO v_row;
     ELSIF v_new THEN
       v_gig_req := NULL;
@@ -1173,6 +1177,11 @@ BEGIN
      AND NEW.payload -> 'gigs' @> '[{"rehearsals": true}]'::jsonb THEN
     NEW.payload := NEW.payload || jsonb_build_object('many_rehearsals', true, 'many_intro',
                      concat_ws(' ', NEW.payload ->> 'many_intro', public.bw_sub_rehearsal_text('off.many', v_lang)));
+  -- A night put back took its gig out: no gig left with rehearsals, no line.
+  ELSIF coalesce((NEW.payload ->> 'many_rehearsals')::boolean, false)
+     AND NOT NEW.payload -> 'gigs' @> '[{"rehearsals": true}]'::jsonb THEN
+    NEW.payload := (NEW.payload - 'many_rehearsals') || jsonb_build_object('many_intro',
+                     btrim(replace(NEW.payload ->> 'many_intro', public.bw_sub_rehearsal_text('off.many', v_lang), '')));
   END IF;
   RETURN NEW;
 EXCEPTION WHEN others THEN
@@ -1185,6 +1194,31 @@ REVOKE ALL ON FUNCTION public.bw_trg_sub_cancelled_rehearsals() FROM PUBLIC, ano
 DROP TRIGGER IF EXISTS bw_sub_email_cancelled_rehearsals ON public.sub_email_outbox;
 CREATE TRIGGER bw_sub_email_cancelled_rehearsals BEFORE INSERT OR UPDATE OF payload ON public.sub_email_outbox
   FOR EACH ROW WHEN (NEW.kind = 'cancelled') EXECUTE FUNCTION public.bw_trg_sub_cancelled_rehearsals();
+
+-- Is a gig over where the band is? 298's bw_b8_event_over, which is applied
+-- after this file: a repeating one never is, and a show that ends after
+-- midnight is on until its end.
+CREATE OR REPLACE FUNCTION public.bw_sub_gig_over(e public.events)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_now timestamp := now();
+  v_day date := coalesce(e.event_date, e.date);
+BEGIN
+  IF coalesce(e.is_recurring, false) OR v_day IS NULL THEN RETURN false; END IF;
+  IF to_regprocedure('public.bw_band_time_zone(uuid)') IS NOT NULL THEN
+    v_now := now() AT TIME ZONE public.bw_band_time_zone(e.band_id);
+  END IF;
+  RETURN v_day < v_now::date
+     AND NOT (v_day = v_now::date - 1
+              AND coalesce(e.end_time < coalesce(e.start_time, e."time") AND v_now::time < e.end_time, false));
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_sub_gig_over(public.events) FROM PUBLIC, anon, authenticated;
 
 -- A gig called off or deleted: its subs' requests to its coming rehearsals
 -- close, and the gig's one message says so. These names sort before 086's
@@ -1202,7 +1236,7 @@ BEGIN
   -- The whole band going: nobody to tell, and its rows must not be written.
   IF TG_OP = 'DELETE' AND NOT EXISTS (SELECT 1 FROM public.bands b WHERE b.id = OLD.band_id) THEN RETURN OLD; END IF;
   IF coalesce(OLD.status, '') NOT IN ('draft', 'cancelled', 'completed')
-     AND coalesce(coalesce(OLD.event_date, OLD.date) >= public.bw_sub_email_today(OLD.band_id), true)
+     AND NOT public.bw_sub_gig_over(OLD)
      -- A private quote's subs were never shown it (178): no message to say it in.
      AND NOT public.bw_event_deputy_hidden(OLD.id)
      AND EXISTS (SELECT 1 FROM public.events e JOIN public.deputy_requests q ON q.event_id = e.id
@@ -1238,6 +1272,31 @@ CREATE TRIGGER bw_event_000b_gig_rehearsals_delete BEFORE DELETE ON public.event
   FOR EACH ROW WHEN (OLD.event_type <> 'rehearsal')
   EXECUTE FUNCTION public.bw_trg_gig_off_rehearsals();
 
+-- A cancel writes those rows after the event. Ending a residency is one
+-- UPDATE of many nights: every night's rows are held here, before the first
+-- night's message takes 292's queue.
+CREATE OR REPLACE FUNCTION public.bw_trg_gig_off_rehearsals_lock()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.events e JOIN public.deputy_requests q ON q.event_id = e.id
+              WHERE e.for_event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe')) THEN
+    PERFORM 1 FROM public.deputy_requests q
+      WHERE q.event_id = NEW.id OR q.event_id IN (SELECT e.id FROM public.events e WHERE e.for_event_id = NEW.id)
+      ORDER BY q.id FOR UPDATE;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_gig_off_rehearsals_lock() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_event_rehearsal_subs_gig_off_lock ON public.events;
+CREATE TRIGGER bw_event_rehearsal_subs_gig_off_lock BEFORE UPDATE OF status ON public.events
+  FOR EACH ROW WHEN (NEW.event_type <> 'rehearsal' AND NEW.status = 'cancelled' AND OLD.status IS DISTINCT FROM 'cancelled')
+  EXECUTE FUNCTION public.bw_trg_gig_off_rehearsals_lock();
+
 -- "Put the gig back" (one UPDATE): the rows the trigger below writes are held
 -- before 086/290's trigger takes 292's queue for the gig's own "back on".
 CREATE OR REPLACE FUNCTION public.bw_trg_gig_back_rehearsals_lock()
@@ -1257,11 +1316,12 @@ $$;
 REVOKE ALL ON FUNCTION public.bw_trg_gig_back_rehearsals_lock() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS bw_event_rehearsal_subs_gig_back_lock ON public.events;
 CREATE TRIGGER bw_event_rehearsal_subs_gig_back_lock BEFORE UPDATE OF status ON public.events
-  FOR EACH ROW WHEN (NEW.event_type <> 'rehearsal' AND OLD.status = 'cancelled' AND NEW.status IS DISTINCT FROM 'cancelled')
+  FOR EACH ROW WHEN (NEW.event_type <> 'rehearsal' AND NEW.status IS DISTINCT FROM OLD.status AND NEW.status NOT IN ('cancelled', 'draft'))
   EXECUTE FUNCTION public.bw_trg_gig_back_rehearsals_lock();
 
--- What that cancel closed is asked again, once. This name sorts after
--- 086/290's trigger: the gig's "back on" goes first.
+-- What that cancel closed is asked again, once, whenever the gig comes back on
+-- (also through a draft). This name sorts after 086/290's trigger: the gig's
+-- "back on" goes first.
 CREATE OR REPLACE FUNCTION public.bw_trg_gig_back_rehearsals()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -1271,6 +1331,9 @@ AS $$
 DECLARE
   v_ids uuid[];
   r uuid;
+  v_missed uuid[] := '{}'::uuid[];
+  v_miss record;
+  v_row uuid;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.deputy_requests q WHERE q.closed_with_gig = NEW.id) THEN RETURN NEW; END IF;
   -- Only a rehearsal still coming for this gig, for a sub still on the gig and
@@ -1283,14 +1346,44 @@ BEGIN
      AND coalesce(e.status, '') NOT IN ('draft', 'cancelled', 'completed')
      AND CASE WHEN x.series IS NOT NULL THEN x.series ->> 'next' IS NOT NULL
               ELSE coalesce(coalesce(e.event_date, e.date) >= public.bw_sub_email_today(e.band_id), true) END
+     -- Nobody rehearses after the gig: a date of it (a series: its next one) by
+     -- the gig's day.
+     AND coalesce(coalesce((x.series ->> 'next')::date, e.event_date, e.date) <= coalesce(NEW.event_date, NEW.date), true)
      AND EXISTS (SELECT 1 FROM public.deputy_requests g WHERE g.event_id = NEW.id AND g.deputy_id = q.deputy_id
                   AND g.status IN ('pending', 'available', 'maybe'))
      AND NOT EXISTS (SELECT 1 FROM public.deputy_requests o WHERE o.event_id = q.event_id AND o.deputy_id = q.deputy_id
                       AND o.status <> 'cancelled');
-  UPDATE public.deputy_requests SET status = 'pending', updated_at = now() WHERE id = ANY (v_ids);
-  UPDATE public.deputy_requests SET closed_with_gig = NULL WHERE closed_with_gig = NEW.id;
   FOREACH r IN ARRAY coalesce(v_ids, '{}'::uuid[]) LOOP
-    PERFORM public.bw_sub_rehearsal_notify(r, 'rehearsal', NULL, '{"back": true}'::jsonb);
+    BEGIN
+      UPDATE public.deputy_requests SET status = 'pending', new_date = false, updated_at = now() WHERE id = r;
+      -- Neither a push nor an email: this one stays closed, so the rehearsal
+      -- offers "Ask", and the admins are told below.
+      IF public.bw_sub_rehearsal_notify(r, 'rehearsal', NULL, '{"back": true}'::jsonb) NOT IN ('push', 'email') THEN
+        RAISE EXCEPTION 'not told' USING ERRCODE = 'BWNT1';
+      END IF;
+    EXCEPTION WHEN SQLSTATE 'BWNT1' THEN
+      v_missed := v_missed || r;
+    END;
+  END LOOP;
+  UPDATE public.deputy_requests SET closed_with_gig = NULL WHERE closed_with_gig = NEW.id;
+  -- 292's "We couldn't email {name}", once per sub, unless the gig's own is
+  -- already there from this same change.
+  FOR v_miss IN
+    SELECT DISTINCT ON (q.deputy_id) q.id, q.band_id, q.deputy_id, q.role, coalesce(nullif(btrim(d.name), ''), q.deputy_name) AS name,
+           lower(nullif(btrim(d.email), '')) AS email
+      FROM public.deputy_requests q LEFT JOIN public.band_deputies d ON d.id = q.deputy_id
+     WHERE q.id = ANY (v_missed)
+     ORDER BY q.deputy_id, q.id
+  LOOP
+    CONTINUE WHEN EXISTS (SELECT 1 FROM public.notifications n
+                           WHERE n.band_id = v_miss.band_id AND n.data ->> 'kind' = 'sub_not_emailed'
+                             AND n.data ->> 'deputy_id' = v_miss.deputy_id::text AND n.created_at = now());
+    INSERT INTO public.sub_email_outbox (request_id, band_id, deputy_id, queued_by, kind, email, reason,
+                                         event_id, event_title, event_day, venue, sub_name, sub_role)
+    VALUES (v_miss.id, v_miss.band_id, v_miss.deputy_id, auth.uid(), 'rehearsal', left(v_miss.email, 200), 'put_back',
+            NEW.id, NEW.title, coalesce(NEW.event_date, NEW.date), nullif(btrim(coalesce(NEW.venue_name, '')), ''), v_miss.name, v_miss.role)
+    RETURNING id INTO v_row;
+    PERFORM public.bw_sub_email_unsent(v_row);
   END LOOP;
   RETURN NEW;
 EXCEPTION WHEN others THEN
@@ -1302,7 +1395,7 @@ $$;
 REVOKE ALL ON FUNCTION public.bw_trg_gig_back_rehearsals() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS bw_event_rehearsal_subs_gig_back ON public.events;
 CREATE TRIGGER bw_event_rehearsal_subs_gig_back AFTER UPDATE OF status ON public.events
-  FOR EACH ROW WHEN (NEW.event_type <> 'rehearsal' AND OLD.status = 'cancelled' AND NEW.status NOT IN ('cancelled', 'draft', 'completed'))
+  FOR EACH ROW WHEN (NEW.event_type <> 'rehearsal' AND NEW.status IS DISTINCT FROM OLD.status AND NEW.status NOT IN ('cancelled', 'draft'))
   EXECUTE FUNCTION public.bw_trg_gig_back_rehearsals();
 
 -- 6 · The sub's page / app: the gig it is for, its songs ----------------------
@@ -1958,6 +2051,8 @@ BEGIN
     WHEN 'changed' THEN CASE WHEN v_changes ? 'date' OR v_changes ? 'time' THEN 'moved'
                              WHEN v_changes ? 'venue' OR v_changes ? 'address' THEN 'place' ELSE 'changed' END
     ELSE v_kind END;
+  -- Asked again because the gig is back on: not a new invite.
+  IF v_key = 'invite' AND d ->> 'back' = 'true' THEN v_key := 'back'; END IF;
   NEW.title := left(coalesce(public.bw_sub_rehearsal_text(
     CASE WHEN v_key = 'invite' AND d ->> 'new_date' = 'true' THEN 'newdate' ELSE v_key END || '.title', v_lang, v_vars), NEW.title), 255);
   NEW.body := coalesce(public.bw_sub_rehearsal_text(

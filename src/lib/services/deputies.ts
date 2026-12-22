@@ -512,6 +512,10 @@ export interface DeputyGig {
   /** Only after a yes. */
   venue_address: string | null;
   event_cancelled: boolean;
+  /** 291: a repeating rehearsal (event_date is its next date). */
+  repeats?: { freq: 'weekly' | 'monthly'; every: number; until: string | null };
+  /** 291: asked again because the date or start changed since their no. */
+  new_date?: boolean;
   changes: DeputyChangeKey[];
   before: Partial<Record<DeputyChangeKey, string | null>>;
   closed: boolean;
