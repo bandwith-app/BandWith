@@ -196,3 +196,47 @@ describe('saved musician fees that were not typed (third review)', () => {
     expect(text).toContain('$250');
   });
 });
+
+// Block 7 (known low "older rate fees count as typed"): the quote saves whether a
+// musician fee was typed; a reopened quote goes by that, never by a guess.
+describe('the saved "fees typed" flag decides, not the guess', () => {
+  const recalcAfter = async (quote: object, tap: RegExp) => {
+    const customize = await openLineup(quote);
+    fireEvent.click(customize);
+    fireEvent.click(within(screen.getByRole('list')).getByRole('checkbox', { name: tap }));
+    return vi.waitFor(() => {
+      const r = recalcRow();
+      if (!r) throw new Error('no Recalculate row');
+      return r.textContent || '';
+    });
+  };
+  it('typed: fees under a fee set by hand still price the lineup', async () => {
+    const text = await recalcAfter(
+      {
+        ...saved([
+          { id: U.leo, userId: U.leo, name: 'Leo M.', fee: 200 },
+          { id: U.ava, userId: U.ava, name: 'Ava K.', fee: 200 },
+        ], 3800),
+        musicianFeesTyped: true,
+      },
+      /Marta C\./,
+    );
+    // Leo $200 and Ava $200 as typed, Marta at the list's $250.
+    expect(text).toContain('$650');
+  });
+  it('not typed: fees the saved fee followed are the list’s, priced at today’s rate', async () => {
+    const text = await recalcAfter(
+      {
+        ...saved([
+          { id: U.leo, userId: U.leo, name: 'Leo M.', fee: 250 },
+          { id: U.marta, userId: U.marta, name: 'Marta C.', fee: 400 },
+        ], 650),
+        musicianFeesTyped: false,
+      },
+      /Leo M\./,
+    );
+    // Marta alone at the list's $250, not the $400 saved at an older rate.
+    expect(text).toContain('$250');
+    expect(text).not.toContain('$400');
+  });
+});

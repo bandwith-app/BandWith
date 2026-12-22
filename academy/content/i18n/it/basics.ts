@@ -545,7 +545,7 @@ const basics: AreaText = {
           head: ["Riga", "Chi la vede", "Il suo pulsante"],
           rows: [
             ["**Preventivo accettato – crea il gig**", "Gli admin, quando un cliente accetta un preventivo, finché il gig non è creato", "**Crea gig** apre il preventivo"],
-            ["**Data confermata**", "I membri, quando un cliente accetta un preventivo: la band, il giorno, l’orario e il luogo", "**Ho capito** toglie la riga, su tutti i tuoi dispositivi"],
+            ["**Data confermata**", "I membri fuori dalla sua formazione, quando il gig di un preventivo è confermato: la band, il giorno, l’orario e il luogo", "**Ho capito** toglie la riga, su tutti i tuoi dispositivi"],
             ["**Ci sei?**", "Chi è in formazione e non ha ancora risposto", "**Rispondi** apre il gig o la prova"],
             ["**Possibile gig**", "I musicisti a cui è stato chiesto di tenere libera una data e che non hanno risposto", "**Rispondi** apre la scheda con **Sono libero** e **Non posso**"],
             ["**Pagamenti da fare**", "Admin, quando il cliente ha pagato tutto", "**Paga** apre compenso e pagamenti del gig"],

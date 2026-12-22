@@ -39,6 +39,9 @@
   }
   dd { margin: 0; font-size: 17px; line-height: 22px; font-weight: 500; overflow-wrap: anywhere; }
   dd s { color: var(--mute); font-weight: 400; margin-right: 6px; }
+  /* 12-20 #127: the quote's conditions (cancellation, how to pay, hotel): long values wrap. */
+  dl.cond { margin-top: 12px; }
+  dl.cond dd { font-weight: 400; }
   .ink dd s { color: rgba(255,255,255,0.5); }
   .ink dt { color: rgba(255,255,255,0.6); }
   .stack { display: grid; gap: 8px; margin-top: 20px; }
@@ -232,7 +235,7 @@
     main.wide { max-width: none; grid-template-columns: 1fr 1fr; column-gap: calc(env(viewport-segment-left 1 0, 0px) - env(viewport-segment-right 0 0, 0px) + 32px); }
   }
   /* Phones: the label above its value, so an IBAN stays on one line next to Copy. */
-  @media (max-width: 519px) { dl.pay { grid-template-columns: 1fr; gap: 2px 0; } dl.pay dd { margin-bottom: 10px; } dl.pay dt { padding-top: 0; } }
+  @media (max-width: 519px) { dl.cond { grid-template-columns: 1fr; gap: 2px 0; } dl.cond dd { margin-bottom: 10px; } dl.cond dt { padding-top: 0; } dl.pay { grid-template-columns: 1fr; gap: 2px 0; } dl.pay dd { margin-bottom: 10px; } dl.pay dt { padding-top: 0; } }
   @media print {
     body { background: #fff; padding: 0; }
     .card { break-inside: avoid; box-shadow: none; border: 1px solid #ddd; }

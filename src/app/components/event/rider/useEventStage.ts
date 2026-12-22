@@ -440,13 +440,23 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     return true;
   }, [eventId, bandId, eventTitle, eventDate, venueName, units, bandTerms, t]);
 
-  /** Admins: a rider still in draft is marked sent once the link or the PDF has gone out. */
-  const markSent = useCallback(async (which: EventRider | null = rider) => {
-    if (!which || which.sentAt) return;
+  // 12-20 #140: the link or the PDF went out but the rider is still a draft
+  // (marking it failed): said on the page, with "Mark as sent".
+  const [riderNotMarked, setRiderNotMarked] = useState(false);
+  /** Admins: a rider still in draft is marked sent once the link or the PDF has gone out. True when it is marked. */
+  const markSent = useCallback(async (which: EventRider | null = rider): Promise<boolean> => {
+    if (!which || which.sentAt) return true;
     const now = new Date().toISOString();
     const status = which.viewedAt ? 'viewed' : 'sent';
-    const { error: upErr } = await updateContract(which.id, { status, sent_at: now });
-    if (!upErr) setRider({ ...which, sentAt: now, status });
+    const { data, error: upErr } = await updateContract(which.id, { status, sent_at: now });
+    if (upErr || !data) {
+      console.warn('[rider] not marked as sent:', upErr);
+      setRiderNotMarked(true);
+      return false;
+    }
+    setRiderNotMarked(false);
+    setRider({ ...which, sentAt: now, status });
+    return true;
   }, [rider]);
 
   /**
@@ -561,6 +571,8 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     createRider,
     shareRiderLink: () => shareRiderLink(),
     shareRiderPdf,
+    riderNotMarked,
+    markRiderSent: () => markSent(),
     changedAfterAgreed,
     sendNewVersion: rider ? sendNewVersion : undefined,
     conflict,
@@ -590,6 +602,10 @@ export interface EventStageShape {
   createRider: () => Promise<boolean>;
   shareRiderLink: () => Promise<'shared' | 'copied' | 'cancelled' | 'failed'>;
   shareRiderPdf: () => Promise<void>;
+  /** 12-20 #140: the link or the PDF went out but the rider is still a draft (marking it failed). */
+  riderNotMarked: boolean;
+  /** Marks the rider as sent. True when it is. */
+  markRiderSent: () => Promise<boolean>;
   /** Case 259: the stage changed after the venue agreed (server mark, 300) and nobody answered since. */
   changedAfterAgreed?: boolean;
   /** Case 259: the rider's next version, shared with the venue. */
@@ -665,6 +681,8 @@ export function useDraftStage({
     },
     shareRiderLink: async () => 'failed' as const,
     shareRiderPdf: async () => {},
+    riderNotMarked: false,
+    markRiderSent: async () => true,
   };
   /** What to save with the gig: the edited stage, the suggestion when a rider is wanted, or a solo gig's own setup. */
   const pending: StageData | null = stage ?? (riderWanted ? suggestion : soloOverride);

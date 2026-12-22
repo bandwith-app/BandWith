@@ -36,7 +36,8 @@ const business: AreaText = {
         { type: "shot", id: "quote-wizard-review", caption: "Paso 3 de un presupuesto nuevo: el resumen, el desglose y los tres apartados." },
         { type: "p", text: "El **Total estimado** de abajo se actualiza mientras escribes, en todos los pasos. Toca una barra de paso arriba, o **Formación** y **Sala** en la tarjeta de resumen, para volver atrás. No puedes ir al paso 3 hasta que haya un tipo de evento y una fecha." },
         { type: "note", tone: "tip", text: "Los campos numéricos (invitados, sets, minutos por set, distancia, descuento, tipo de impuesto y músicos de cada opción) tienen una pequeña flecha hacia abajo que abre una lista de valores habituales. Puedes seguir escribiendo cualquier número." },
-        { type: "note", tone: "tip", text: "Para guardar un presupuesto sin enviarlo, cierra el asistente con :x: y elige **Guardar borrador**. Consulta [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Para guardar un presupuesto sin enviarlo, toca **Guardar borrador** arriba, en cada paso, o cierra el asistente con :x: y elige **Guardar borrador**. Consulta [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "En **Más detalles**, en el paso 1, puedes añadir la **Empresa** del cliente, **Interior o exterior**, las **Peticiones especiales**, las **Comidas para la banda** (**Incluido**, **Coste aparte** con su precio, o **Las pone el cliente**) y las **Notas internas**, que solo ven los admins. En el paso 2, el **País** es el de tu banda, salvo que elijas el lugar en la búsqueda u otro país." },
         { type: "note", tone: "warning", text: "Para guardar un presupuesto hace falta conexión, porque el número viene de la base de datos. Sin conexión no se guarda nada y la app dice: «Estás sin conexión. Los presupuestos necesitan conexión: no se ha guardado nada, inténtalo de nuevo cuando vuelvas a estar en línea.»" },
         {
           type: "devices",
@@ -77,7 +78,7 @@ const business: AreaText = {
             ["Conceptos personalizados", "Paso 1, **Petición personalizada** bajo **Sets extra y extras**: escribe el **Nombre de la petición**, el **Precio** y la **Cantidad** y toca **Añadir**; toca el nuevo botón para cambiarlo o **Quitar**. O en el apartado **Producción y viaje**, **Sets elegidos y conceptos personalizados**: toca **Añadir concepto**. La línea nueva empieza vacía, sin nombre y con precio 0: escribe el **Nombre del concepto**, la **Cantidad** y el **Precio**. **Quitar concepto** lo elimina."],
             ["Sonido e iluminación", "Apartado **Producción y viaje**, **Producción de sonido e iluminación**: **Incluido en la base** o **Coste aparte**, nivel **PA estándar**, **PA pro** o **PA del cliente**, y el **Coste de producción**."],
             ["Viaje", "El paso 2 calcula la distancia de ida desde tu base al elegir un lugar; la línea de debajo dice **Desde la sede de la banda:** y el lugar, y **Cambiar** abre **Viaje y sonido** en tu lista de precios para moverla. **A def.** borra la distancia. En **Viaje y transporte** elige **Incluido**, **Coste aparte** o **Por el cliente**, y ajusta la distancia o el **Coste del viaje**."],
-            ["Alojamiento", "**Hotel y alojamiento**: **Incluido**, **Coste aparte**, **Hotel del cliente** o **No hace falta**, con **Habitaciones**, **Noches** y el **Coste de alojamiento**."],
+            ["Alojamiento", "**Hotel y alojamiento**: **Incluido**, **Coste aparte**, **Hotel del cliente** o **No hace falta**, con **Habitaciones**, **Noches** y el precio **Por habitación y noche**: el hotel cuesta habitaciones × noches × ese precio (5 habitaciones × 3 noches × 40 $ = 600 $). Con **Incluido** u **Hotel del cliente** el presupuesto lo dice."],
           ],
         },
         { type: "p", text: "La línea «Cachés de músicos» (o «Caché del paquete») bajo la formación muestra el total de la formación. Cuando tu hoja de precios añade un fondo de banda, lo indica, por ejemplo «incl. +10% fondo»." },
@@ -104,7 +105,7 @@ const business: AreaText = {
             "En **Descuento del paquete**, elige **Ninguno**, **% dto.** o **{currency} dto.**, y escribe el **Valor del descuento**.",
             "Cambia el **Tipo de IVA** si este presupuesto necesita otro, o activa **Exento de IVA** («Presupuesto con IVA al 0%»).",
             "Fija el porcentaje del **Anticipo** (**Anticipo de reserva**), o **Ninguno**.",
-            "Elige la **Validez**: el presupuesto es válido durante esos días a partir de hoy, y aparece como «Válido hasta el {date}».",
+            "Elige la **Validez**: el presupuesto es válido durante esos días a partir de hoy, y aparece como «Válido hasta el {date}». La validez de tu banda está en la lista, marcada «· el tuyo», y un presupuesto nuevo empieza con ella.",
             "Deja activado **Mostrar datos bancarios en el PDF** para imprimir tu cuenta bancaria en el PDF. Si dice «Añade tu cuenta bancaria en Marca y pagos», añádela primero: consulta [[branding-and-payment]].",
           ],
         },
@@ -113,7 +114,7 @@ const business: AreaText = {
           title: "Propuesta y condiciones",
           items: [
             "Abre **Propuesta con opciones y condiciones**.",
-            "Activa **Comparativa de opciones** para ofrecer hasta cuatro formaciones o paquetes lado a lado. La app rellena las opciones A, B y C a partir de tus paquetes; cada tarjeta muestra el precio final y cuánto más o menos cuesta que A. Cambia el nombre, los **Músicos**, el **Descuento**, el **Caché bruto** y la **Formación / instrumentos** de cada una, toca la tarjeta punteada **Añadir opción** para otra o quita alguna. Debajo de las tarjetas, **Lo que ve el cliente** muestra la tabla comparativa de la página de resumen del PDF. En la página del cliente las opciones son tarjetas: el cliente elige una y la acepta en el mismo paso. El presupuesto pasa a ser esa opción (totales, formación, IVA), el cliente recibe por email el presupuesto definitivo y tú una notificación. La página de resumen del PDF le recuerda que elija en la página del presupuesto. El **Caché bruto** de una opción no puede estar por debajo de los extras del presupuesto (viaje, producción y conceptos añadidos), que cada opción incluye: la tarjeta indica **Al menos** ese importe, y el presupuesto no se guarda hasta que lo subas.",
+            "Activa **Comparativa de opciones** para ofrecer hasta cuatro formaciones o paquetes lado a lado. La app rellena las opciones A, B y C a partir de tus paquetes; cada tarjeta muestra el precio final y cuánto más o menos cuesta que A. Cambia el nombre, los **Músicos**, el **Descuento**, el **Caché bruto** y la **Formación / instrumentos** de cada una, toca la tarjeta punteada **Añadir opción** para otra o quita alguna. Debajo de las tarjetas, **Lo que ve el cliente** muestra la tabla comparativa de la página de resumen del PDF. En la página del cliente las opciones son tarjetas: el cliente elige una y la acepta en el mismo paso. El presupuesto pasa a ser esa opción (totales, formación, IVA), el cliente recibe por email el presupuesto definitivo y tú una notificación. La página de resumen del PDF le recuerda que elija en la página del presupuesto. El **Caché bruto** de una opción no puede estar por debajo de los extras del presupuesto (viaje, producción y conceptos añadidos), que cada opción incluye: la tarjeta indica **Al menos** ese importe, y el presupuesto no se guarda hasta que lo subas. Las opciones que crea la app siguen al presupuesto: si cambias la formación o el precio, se recalculan. Si solo escribes el nombre de una opción o las palabras de la formación, su precio sigue al presupuesto; una opción cuyo **Caché bruto**, **Músicos** o **Descuento** cambias tú se queda como la escribiste y dice **Escrito por ti**.",
             "Escribe un **Subtítulo del presupuesto (opcional)**, que aparece bajo el título en el PDF.",
             "Marca los **Métodos de pago** que aceptas: **Transferencia**, **Tarjeta**, **Efectivo** o **PayPal**.",
             "Elige la **Política de cancelación**: **Flexible**, **Moderada** o **Estricta**.",
@@ -121,7 +122,8 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Los totales se calculan igual en la pantalla, en el PDF, en la página del cliente y en la base de datos: subtotal, menos el descuento, más el IVA, y luego el anticipo como parte del total." },
-        { type: "note", tone: "tip", text: "Cuando el cliente acepta, su página muestra cómo pagar el anticipo: tus datos bancarios con botones para copiarlos, un concepto como Q-2026-0014 · Anticipo y tu propio enlace de pago de Stripe, si lo has configurado (el PDF también lo imprime). Cuando llega el dinero, toca **Anticipo recibido** en el presupuesto aceptado y elige cómo llegó: el concierto queda confirmado." },
+        { type: "p", text: "La página del cliente y el PDF muestran las **Condiciones de la reserva** que elegiste: la política de cancelación y lo que supone para el reembolso, cómo puede pagar el cliente y el alojamiento (incluido, a cargo del cliente o reservado por el cliente)." },
+        { type: "note", tone: "tip", text: "Cuando el cliente acepta, su página muestra cómo pagar el anticipo: tus datos bancarios con botones para copiarlos, un concepto como Q-2026-0014 · Anticipo y tu propio enlace de pago de Stripe, si lo has configurado (el PDF también lo imprime). Sin datos bancarios ni enlace de pago, la página dice en cambio que le enviarás los datos de pago. Cuando llega el dinero, toca **Marcar anticipo recibido** en el presupuesto aceptado y elige cómo llegó. La hoja indica si el concierto está confirmado; si aún no lo está, **Reintentar** lo confirma. El presupuesto muestra luego el anticipo como recibido, con la fecha; en la hoja, **Cambiar** corrige el importe o lo marca como no recibido." },
       ],
     },
     {
@@ -134,6 +136,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-to-gig", "quote-drafts"],
       body: [
         { type: "p", text: "No hay nada que activar. Cuando guardas un presupuesto nuevo con fecha, también como borrador, a cada miembro de la banda que no es admin se le pide que reserve esa fecha. El paso 3 de un presupuesto nuevo lo dice en **Disponibilidad de la formación**." },
+        { type: "p", text: "Un presupuesto nuevo empieza sin fecha. Hasta que eliges una, a nadie se le pide reservar un día: «La banda recibe el aviso solo cuando eliges una fecha.»" },
         {
           type: "steps",
           title: "Responde a una fecha en reserva (miembros)",
@@ -190,8 +193,9 @@ const business: AreaText = {
             "Tócalo y usa **Compartir** cuando esté listo para enviarlo.",
           ],
         },
-        { type: "p", text: "En una tablet, **Guardar borrador** está en la cabecera del editor." },
-        { type: "note", tone: "privacy", text: "Un borrador de presupuesto no se envía al cliente, y los miembros no pueden abrirlo. Solo reciben la tarjeta que les pide reservar la fecha, con el día, la hora y el lugar. Consulta [[ask-lineup-availability]]." },
+        { type: "p", text: "En el teléfono, **Guardar borrador** está arriba en cada paso; en la tablet, en la cabecera del editor. Los dos guardan el borrador al momento." },
+        { type: "p", text: "Lo que escribes en un presupuesto nuevo también se guarda en este dispositivo, hasta que lo guardes o lo descartes: si la app se cierra, un **Presupuesto** nuevo normal se abre de nuevo como lo dejaste, con **Continúas con tu borrador del** día y **Empezar de nuevo** para empezar uno nuevo desde cero: el borrador anterior no se borra, queda pendiente con los demás. Un presupuesto que empieza desde un día del calendario, un cliente, un título o una lista de tareas nunca se abre con un borrador antiguo ni sobrescribe ninguno: si ya hay un borrador pendiente, el presupuesto nuevo se guarda como otro borrador. Un aviso nombra el borrador pendiente más reciente (el evento; si no, el cliente; si no, **Presupuesto**) y dice **Tienes un borrador sin guardar del** día con **Abrirlo**; si hay más pendientes, están detrás de un solo botón, **Mostrar 2 más** (con tu número) (si has escrito algo, antes te pregunta si guardarlo o descartarlo). El borrador se abre como lo dejaste, sin el día ni la lista de tareas con los que acababas de empezar. Un borrador que empezó con su propia lista de tareas la conserva, y al guardarlo se añade la lista si el presupuesto tiene fecha. **Guardar borrador** y **Descartar** afectan solo al borrador del presupuesto en pantalla, y **Empezar de nuevo** no borra nada. Si dejas un presupuesto con cambios por otra pantalla (una notificación, el menú, el Buzón), antes te hace la misma pregunta." },
+        { type: "note", tone: "privacy", text: "Un borrador de presupuesto no se envía al cliente, y los miembros no pueden abrirlo. Un borrador con fecha les da solo la tarjeta que les pide reservar la fecha, con el día, la hora y el lugar; un borrador sin fecha no avisa a la banda hasta que elijas una. Consulta [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -204,13 +208,13 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
         { type: "p", text: "Ábrela desde tu perfil: toca tu avatar arriba en Inicio y luego **Ajustes de la banda** (se abre en **Marca y pago**; toca **Formación y tarifas** para las tarifas). Desde la pantalla de compartir de un presupuesto, **Marca y pago** también la abre. La hoja se llama **Precios y servicios**, bajo «Ajustes de la banda»." },
-        { type: "p", text: "La franja oscura de arriba, **Presupuesto de ejemplo en vivo**, calcula el precio de un concierto de ejemplo con tus ajustes actuales a medida que los cambias. Toca **Guardar cambios** abajo para conservar los cambios." },
+        { type: "p", text: "La franja oscura de arriba, **Presupuesto de ejemplo en vivo**, calcula el precio de un concierto de ejemplo con tus ajustes actuales a medida que los cambias. Toca **Guardar cambios** abajo para conservar los cambios. Si cierras con cambios sin guardar, antes pregunta **¿Guardar los cambios?**. Si otra persona guarda los precios mientras editas, **Los precios cambiaron en otro lugar.** te lo indica cuando vuelves a la app y conserva tus cambios; **Comparar** muestra qué cambió." },
         {
           type: "table",
           head: ["Pestaña", "Qué se fija"],
           rows: [
             ["**Formación y tarifas**", "**1. Modelo de precio base**: **Tarifa por músico** (un **Caché estándar por músico**, si quieres **Usar el caché de cada miembro** de su perfil en la plantilla, un **Tamaño de formación por defecto** y una **Tarifa de músico externo / sustituto** aparte) o **Paquetes fijos** (tus **Paquetes por formación**, cada uno con su precio; **Añadir paquete**, ocultar o quitar uno). **2. Extra además de los músicos**: **Ninguno**, un importe **Fijo {symbol}** por concierto o un **Porcentaje de los cachés de los músicos**."],
-            ["**Sets y extras**", "El **Catálogo de sets y extras**: extras que aparecen como botones de un toque en el paso 1 del presupuesto. **Añadir extra** con un **Nombre del servicio**, un **Precio**, una **Categoría** y una **Unidad** (**Tarifa fija**, **Por músico**, **Por hora**, por km o por milla). **Presets iniciales rápidos** añade sets de **Boda**, **Club / Show** o **Empresa / AV**. Cada concepto puede estar activo u oculto en el asistente, o eliminarse."],
+            ["**Sets y extras**", "El **Catálogo de sets y extras**: extras que aparecen como botones de un toque en el paso 1 del presupuesto. **Añadir extra** con un **Nombre del servicio**, un **Precio**, una **Categoría** y una **Unidad** (**Tarifa fija**, **Por músico**, **Por hora**, por km o por milla). **Presets iniciales rápidos** añade sets de **Boda**, **Club / Show** o **Empresa / AV**. Cada concepto puede estar activo u oculto en el asistente, o eliminarse. Toca un concepto para cambiar su **Nombre del servicio**, **Descripción**, **Precio**, **Unidad** y **Categoría**, y luego **Guardar**."],
             ["**Viaje y sonido**", "**1. Reglas de viaje y kilometraje**: la **Base de la banda**, la **Política de viaje por defecto**, el **Cálculo del viaje** (**Por vehículo**, **Por músico**, fijo por km o por milla), el **Número de vehículos**, el **Radio local gratuito** y la tarifa por km o por milla, con un ejemplo calculado. **2. Paquetes de sonido e iluminación**: la **Política de producción por defecto** y los precios de los paquetes estándar y pro y de una zona de sonido extra. **3. Rider y escenario**: las **Unidades del escenario** de la banda ([[stage-units]])."],
             ["**Reglas e impuestos**", "**1. País y moneda**, **2. Precios de temporada** (recargo en temporada alta y descuento en temporada baja), **3. Impuestos, anticipo y validez** (IVA por defecto, **Anticipo de reserva**, **Validez por defecto** en días). **Restablecer valores recomendados** pregunta antes de restablecer todas las tarifas y servicios; la moneda, los impuestos, el pago y los datos de la banda no cambian."],
             ["**Marca y pago**", "Logo, firmante y firma, cuenta bancaria, condiciones de pago, contacto y datos legales, y el aviso del PDF. Consulta [[branding-and-payment]]."],
@@ -266,7 +270,7 @@ const business: AreaText = {
           type: "list",
           title: "Dónde está",
           items: [
-            "En la pantalla de compartir del presupuesto (**PDF listo**), bajo la vista previa del PDF. Al cambiarlo, el PDF se rehace en el nuevo idioma.",
+            "En la pantalla de envío del presupuesto (**Enviar a {name}**), encima de las formas de enviarlo. Al cambiarlo, el PDF se rehace en el nuevo idioma.",
             "En el editor de presupuestos de la tablet, bajo el **PDF en vivo**.",
             "En la hoja **Enviar al cliente** de los contratos y los riders.",
           ],
@@ -288,17 +292,19 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre la pantalla de compartir: **Otras formas** en la vista previa del asistente, **Compartir** en el presupuesto o **COMPARTIR** en su evento del calendario.",
-            "Espera a la vista previa en A4. Pasa las páginas con los botones de página o las flechas; toca :refresh: (**Regenerar vista previa del PDF**) después de un cambio.",
+            "Abre la pantalla de envío (**Enviar a {name}**): **Otras formas** en la vista previa del asistente, **Compartir** en el presupuesto o **COMPARTIR** en su evento del calendario. **Recordar al cliente** en un presupuesto enviado abre la misma pantalla como **Recordar a {name}**.",
             "Elige el **Idioma del cliente**.",
-            "En **Enviar al cliente**, elige cómo sale el enlace personal: **WhatsApp**, **SMS**, **Email** o **Copiar mensaje y enlace**. Cada uno envía un mensaje listo con el enlace, el total y tu nombre.",
+            "Elige cómo sale el enlace personal: **Email** (el botón principal, con el PDF), **WhatsApp**, **SMS** o **Copiar mensaje y enlace**. Cada uno envía un mensaje listo con el enlace, el total y tu nombre.",
             "O, en **Solo PDF**, toca **Compartir el PDF** (la hoja de compartir del sistema) para enviar tú el archivo, o **Abrir PDF** para verlo, guardarlo o imprimirlo.",
+            "Para revisar el PDF, baja hasta **Vista previa del PDF**, debajo de las formas de enviarlo. Pasa las páginas con los botones de página o las flechas; toca :refresh: (**Regenerar vista previa del PDF**) después de un cambio.",
             "Toca **Listo**.",
           ],
         },
-        { type: "shot", id: "quote-share", caption: "La pantalla de compartir: vista previa del PDF, idioma del cliente, canales para el enlace y solo PDF." },
+        { type: "shot", id: "quote-share", caption: "La pantalla de envío: idioma del cliente, formas de enviar, solo PDF y luego la vista previa del PDF." },
         { type: "p", text: "«Un enlace personal donde {name} puede aceptar el presupuesto, rechazarlo o hacerte preguntas. Recibes una notificación por cada respuesta.» WhatsApp y los SMS usan el teléfono del cliente que figura en el presupuesto." },
-        { type: "p", text: "Un borrador pasa a **Enviado** en cuanto sale algo de verdad: un mensaje con el enlace por cualquier canal, o el PDF con **Compartir el PDF**. **Abrir PDF** por sí solo no cambia el estado." },
+        { type: "p", text: "Un borrador pasa a **Enviado** en cuanto sale algo de verdad: un mensaje con el enlace por cualquier canal, o el PDF con **Compartir el PDF**. **Abrir PDF** por sí solo no cambia el estado. Si el PDF salió pero el presupuesto no se pudo marcar, la pantalla dice «Compartido, pero no marcado como enviado.» con **Marcar como enviado**." },
+        { type: "note", tone: "warning", text: "Un presupuesto con anticipo y sin forma de pagarlo (sin datos bancarios ni enlace de pago) dice **Este presupuesto no tiene datos de pago** antes de enviarlo: la página del cliente dirá entonces que le enviarás los datos de pago, en vez de prometerlos. Toca **Añadir datos de pago** para añadirlos antes." },
+        { type: "note", tone: "tip", text: "Cuando el plan no tiene sitio para otro cliente este mes, no se envía nada y se abre la hoja del plan. Después de **Prueba Pro gratis durante … días**, la pantalla de envío dice **Pro está activo** con **Enviar ahora**: un toque lo envía por la forma que habías elegido." },
         { type: "note", tone: "tip", text: "Abrir la pantalla de compartir no envía nada. Si no se pudo preparar el enlace del cliente, dice «No se pudo preparar el enlace para el cliente. Revisa la conexión y vuelve a abrir esta pantalla.» y los canales de PDF siguen funcionando." },
         {
           type: "devices",
@@ -336,8 +342,8 @@ const business: AreaText = {
             "Toca **Vista previa y envío**, revisa el PDF y toca **Enviar al cliente**. El presupuesto se guarda, se abre la pantalla de compartir y el email sale solo en cuanto el enlace y el PDF están listos.",
           ],
         },
-        { type: "p", text: "En cuanto sale el email, la pantalla de compartir muestra una gran marca de verificación y «Presupuesto enviado a {name}» con los demás canales bajo **Compártelo también de otra forma**. Si BandWith no puede enviarlo, se abre tu app de correo con el mismo mensaje y el enlace: «Tu app de correo se abrió con el mensaje y el enlace.» En los dos casos, el presupuesto queda marcado como **Enviado**." },
-        { type: "note", tone: "warning", text: "Puedes enviar un email por minuto por presupuesto: «Se acaba de enviar un email. Espera un minuto y vuelve a intentarlo.» Si no hay email del cliente, **Enviar al cliente** guarda el presupuesto y abre la pantalla de compartir, donde los demás canales siguen disponibles." },
+        { type: "p", text: "En cuanto sale el email, la pantalla de envío muestra una gran marca de verificación y «Presupuesto enviado a {name}» con los demás canales bajo **Compártelo también de otra forma**. Si BandWith no puede enviarlo, la pantalla dice **No pudimos enviar el correo** y un borrador sigue siendo borrador: toca **Reintentar**, o **Enviarlo desde mi app de correo** para abrir tu app de correo con el mismo mensaje y el enlace (entonces el presupuesto queda marcado como **Enviado**). Si la respuesta nunca llega (se cortó la conexión), dice en cambio **No pudimos confirmar el correo**: puede que el correo haya salido, así que el presupuesto sigue **Enviado**. Consúltalo con el cliente o toca **Envíalo de nuevo**." },
+        { type: "note", tone: "warning", text: "Puedes enviar un email por minuto por presupuesto. Si acaba de salir uno, la pantalla de envío hace una cuenta atrás («Este sale en 40 s. Mantén esta pantalla abierta.») y envía el email ella sola al terminar. Si cierras la pantalla antes, el envío se anula: no sale ningún email y el presupuesto conserva su estado. Si no hay email del cliente, **Enviar al cliente** guarda el presupuesto y abre la pantalla de compartir, donde los demás canales siguen disponibles." },
       ],
     },
     {
@@ -404,7 +410,7 @@ const business: AreaText = {
           type: "list",
           title: "Otras acciones",
           items: [
-            "**Recordar al cliente**: abre la pantalla de compartir con un mensaje de recordatorio (hasta que el cliente responda).",
+            "**Recordar al cliente**: abre la pantalla de compartir con un mensaje de recordatorio (hasta que el cliente responda). Pasada la fecha de validez, el presupuesto muestra **Caducado** en su lugar, y **Enviar con una nueva fecha** lo abre para elegir una nueva fecha antes de volver a enviarlo.",
             "**Enviar la actualización**: aparece después de editar un presupuesto enviado, porque «La página del cliente ya muestra la versión {n}. Avísale.»",
             "**Ver la página**: abre la página del cliente en modo vista previa.",
             "**Copiar enlace**: copia solo el enlace.",
@@ -434,8 +440,8 @@ const business: AreaText = {
             "En **¿El cliente respondió por teléfono o en persona?**, toca **Aceptado** o **Rechazado**.",
           ],
         },
-        { type: "p", text: "**Aceptado** también confirma como concierto el evento del presupuesto en el calendario: «Presupuesto aceptado. El concierto está confirmado.» Se avisa a la formación. La página del cliente muestra entonces el presupuesto como aceptado y deja de ofrecer aceptar y rechazar. A ti no te llega ninguna notificación, porque lo has hecho tú; los demás admins reciben **Presupuesto aceptado**, y los miembros **Fecha confirmada** con el día, la hora y el lugar (nunca el precio ni el cliente)." },
-        { type: "p", text: "Estos botones aparecen en los presupuestos **Enviado**, **Visto** o **En conversación**. En un **Borrador**, usa antes **Marcar como enviado** si lo enviaste fuera de la app; solo cambia el estado, no envía nada." },
+        { type: "p", text: "**Aceptado** también confirma como concierto el evento del presupuesto en el calendario. Cada paso dice su resultado: «Presupuesto aceptado. El concierto está confirmado.» solo cuando lo está; si el concierto no se pudo confirmar (por ejemplo, la fecha se canceló mientras tanto), el presupuesto muestra **Concierto: Aún sin confirmar** con **Reintentar**. La página del cliente muestra entonces el presupuesto como aceptado y deja de ofrecer aceptar y rechazar. Tú no recibes notificación, porque lo hiciste tú; los otros admins reciben **Presupuesto aceptado** y, cuando el concierto está confirmado, su formación recibe **Concierto confirmado** y los demás miembros **Fecha confirmada** con el día, la hora y el lugar (nunca el precio ni el cliente): un aviso por persona. ¿Tocaste el que no era? El mensaje tiene **Deshacer**, y el presupuesto también mientras muestra esa respuesta. Un presupuesto respondido no se edita: «Para cambiarlo, deshaz o haz una copia.» **Hacer una copia** abre un presupuesto nuevo con los mismos datos." },
+        { type: "p", text: "Estos botones aparecen en los presupuestos **Enviado**, **Visto** o **En conversación**. En un **Borrador**, usa antes **Marcar como enviado** si lo enviaste fuera de la app; solo cambia el estado, no envía nada, y **Deshacer** en el mensaje que aparece lo devuelve a borrador." },
       ],
     },
     {
@@ -452,7 +458,7 @@ const business: AreaText = {
           title: "Desde el presupuesto",
           items: [
             "Cuando el cliente acepta en la página, cada admin recibe una push y, en Inicio, **Te toca** muestra **Presupuesto aceptado – crea el concierto** hasta que se crea el concierto. Tócalo (o **Crear concierto**) para abrir el presupuesto.",
-            "En la tarjeta de aceptado, toca **Crear concierto del presupuesto** (o **Confirmar y abrir el concierto** si el presupuesto ya tiene su evento en el calendario).",
+            "En la tarjeta de aceptado, **Próximos pasos** muestra en qué punto están el anticipo, el concierto y el saldo. Toca **Crear concierto del presupuesto**, o **Crear concierto** en la fila del concierto cuando primero va el anticipo. Un concierto aún sin confirmar muestra **Aún sin confirmar**, y **Confirmar y abrir el concierto** lo confirma y lo abre; si la confirmación falla, se pone en rojo con **Reintentar**; si el concierto no se puede confirmar (por ejemplo, porque está cancelado), la fila ofrece **Abrir el concierto** en su lugar.",
             "Se abre el concierto. Toca **Preparar contrato** en el presupuesto si también quieres un contrato: consulta [[create-a-contract]].",
           ],
         },
@@ -465,7 +471,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "El evento provisional pasa a ser un concierto confirmado. Si el presupuesto no tenía evento (un presupuesto antiguo), se crea un concierto confirmado nuevo con la fecha, el lugar, el cliente y el total, y los músicos del presupuesto pasan a ser su formación con sus cachés. Quien lo crea queda confirmado; a los demás se les pide que respondan." },
-        { type: "note", tone: "tip", text: "El sí del cliente en la página no confirma el concierto por sí solo: decides tú cuándo, con uno de los botones de arriba. En cambio, registrar **Aceptado** en la app lo confirma al momento. En ambos casos los miembros reciben **Fecha confirmada** (solo día, hora y lugar) en cuanto se acepta el presupuesto." },
+        { type: "note", tone: "tip", text: "El sí del cliente en la página no confirma el concierto por sí solo: decides tú cuándo, con uno de los botones de arriba. En cambio, registrar **Aceptado** en la app lo confirma enseguida. En ambos casos los músicos se enteran solo cuando el concierto está confirmado, nunca antes, y una sola vez: su formación recibe **Concierto confirmado**, los demás miembros **Fecha confirmada** (solo día, hora y lugar)." },
         { type: "note", tone: "warning", text: "Los músicos escritos solo por su nombre, sin cuenta de BandWith, no se pueden añadir a un concierto. Si no se pudo guardar la formación, la app dice «Concierto creado, pero no se ha añadido la formación. Añade los músicos en el concierto.»" },
         {
           type: "roles",
@@ -486,7 +492,7 @@ const business: AreaText = {
       related: ["invoice-and-receipt", "quote-to-gig", "client-quote-page", "branding-and-payment", "money-overview", "what-members-see-of-money"],
       body: [
         { type: "steps", title: "Envía el saldo", items: [
-          "Abre el gig creado desde el presupuesto aceptado y toca **SALDO FINAL** en la tarjeta del caché (o **Saldo final** en el presupuesto aceptado).",
+          "Abre el gig creado desde el presupuesto aceptado y toca **SALDO FINAL** en la tarjeta del caché (o, en el presupuesto aceptado, **Pedir el saldo** o **Abrir** en la fila del saldo).",
           "Revisa el importe: el total aceptado, menos el anticipo recibido, menos **Otros pagos recibidos**. Si el caché del gig no coincide con el presupuesto, toca **Usar el caché del concierto** o **Usar el total del presupuesto**.",
           "Elige la fecha límite: **El día del concierto**, **7 días después**, **14 días después** o **Elegir una fecha**.",
           "Elige las formas de pago: **Transferencia**, **Tarjeta · enlace de Stripe** y **Efectivo**, con una nota opcional.",
@@ -586,7 +592,7 @@ const business: AreaText = {
             "Lee el aviso y toca **Volver a presupuesto**, o **Mantener concierto**.",
           ],
         },
-        { type: "p", text: "«Vuelve a presupuesto: el concierto sale de los calendarios de los músicos hasta que lo confirmes otra vez. Sus respuestas se conservan.» El presupuesto vinculado vuelve a donde estaba antes del sí: **Visto** o **Enviado** si el cliente lo tenía, **Borrador** si nunca se compartió." },
+        { type: "p", text: "«Vuelve a presupuesto: el concierto sale de los calendarios de los músicos hasta que lo confirmes otra vez. Sus respuestas se conservan.» Si el sí lo registraste tú, el presupuesto vinculado vuelve a donde estaba antes: **Visto** o **Enviado** si el cliente lo tenía, **Borrador** si nunca se compartió. Si el cliente dijo que sí en su página, su sí se mantiene y la fecha vuelve a quedar en espera. Cuando no se puede volver atrás, la app dice por qué: «No se puede volver atrás: el anticipo ya está pagado», el cliente ya pagó todo, o el concierto ya se tocó." },
         { type: "p", text: "Los ensayos y los conciertos personales no tienen **Volver a presupuesto**: nunca fueron presupuestos, así que no hay nada a lo que volver. Un concierto pasado tampoco lo tiene." },
         { type: "note", tone: "tip", text: "Un miembro que abra mientras tanto un enlace al concierto ve «Aún sin confirmar»: vuelve a su calendario en cuanto lo confirmes de nuevo." },
       ],
@@ -610,10 +616,11 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Puedes editar presupuestos en **Borrador**, **Enviado**, **Visto** o **En conversación**. Si el cliente ya tiene el enlace, su página pasa a la nueva versión: «La página del cliente ya muestra la versión {n}.» Luego se abre sola **Enviar la actualización**: toca **Enviar la actualización a {name} por email** (el email dice que el presupuesto se actualizó) o envíala de otra forma. Si le acaba de llegar un email, te dice cuándo sale este y lo envía solo. **Enviar al cliente** en la edición envía la actualización por email al momento." },
+        { type: "p", text: "Si el cliente elige una opción, acepta o rechaza mientras editas, el presupuesto lo dice, por ejemplo «Maya Chen eligió Premium mientras lo editabas. El total ahora es $6,200.» **Volver a cargar el presupuesto** lo abre como está ahora (tus cambios no se guardan); **Seguir editando** continúa con tu edición, con una nota que avisa de que al guardar se queda tu versión del presupuesto, no la elección del cliente. Si alguien de tu banda marcó el presupuesto como aceptado o rechazado, el aviso lo dice en vez de nombrar al cliente." },
         {
           type: "steps",
           title: "Duplicar",
-          items: ["Abre el presupuesto y toca **Duplicar** abajo. La copia es un **Borrador** nuevo con su propio número: «Presupuesto duplicado como {number}». Aún no tiene enlace para el cliente."],
+          items: ["Abre el presupuesto y toca **Duplicar** abajo. La copia es un **Borrador** nuevo con su propio número («Presupuesto duplicado como {number}»), llamado «{name} (copia)». Aún no tiene enlace para el cliente.", "La copia se abre al momento en el editor, sin fecha: elige una en **Fecha y sala** y toca **Guardar** (la banda recibe la petición de reservarla). Es válida desde hoy, durante la validez del presupuesto."],
         },
         {
           type: "steps",
@@ -632,12 +639,12 @@ const business: AreaText = {
       keywords: ["lista de presupuestos", "embudo", "oportunidades", "presupuestos activos", "todos los presupuestos"],
       related: ["quote-statuses", "create-a-quote", "client-confirmation", "money-on-home"],
       body: [
-        { type: "p", text: "En Inicio, toca **PRESUPUESTOS ACTIVOS** para abrir **Presupuestos**. El número de Inicio cuenta los eventos de presupuesto que aún están por llegar." },
+        { type: "p", text: "En Inicio, toca **PRESUPUESTOS ACTIVOS** para abrir **Presupuestos**. El número de Inicio cuenta los presupuestos abiertos, con la misma regla que el **Potencial en curso**." },
         {
           type: "list",
           items: [
-            "**Potencial en curso**: el valor de todos los presupuestos que no están rechazados ni caducados. Debajo, una columna de puntos por presupuesto (hasta siete): más alta es más grande, más brillante significa más cerca de un sí (los aceptados van en el color de acento). Toca una columna para ver su importe.",
-            "**Todos los presupuestos**: una tarjeta por presupuesto con su título, su etiqueta de estado, el número de conceptos y la fecha. Toca una tarjeta para abrirla.",
+            "**Potencial en curso**: el valor de los presupuestos abiertos (borradores, y presupuestos enviados, vistos o en conversación que no han caducado; un presupuesto cuyo día de concierto ya pasó queda fuera), un total por moneda con su número de presupuestos: dólares y euros nunca se suman. Debajo, una columna de puntos por presupuesto abierto (hasta siete): más alta es más grande, más brillante significa más cerca de un sí. Toca una columna para ver su importe.",
+            "**Todos los presupuestos**: busca por cliente o evento y muestra **Todo**, **Enviado** (al cliente) o **Aceptado**. Una tarjeta por presupuesto con su título, su etiqueta de estado, la fecha del concierto y cuándo se envió. Toca una tarjeta para abrirla. Sin presupuestos, **Crear presupuesto** empieza el primero.",
             "**+** (**Presupuesto**) arriba a la derecha empieza un presupuesto.",
           ],
         },
@@ -723,18 +730,19 @@ const business: AreaText = {
           items: [
             "En **Contratos y docs**, toca **+** (**Crear documento**).",
             "En **Tipo de documento**, deja **Contrato**.",
-            "En **Para un evento de la banda**, toca uno de tus próximos conciertos, o **Ninguno**. Un concierto «Rellena el evento, la fecha y el cliente a partir del concierto.»",
+            "En **Para un evento de la banda**, toca uno de tus próximos conciertos, o **Ninguno**. Un concierto «Rellena el evento, la fecha y el cliente a partir del concierto.» Elegir otro concierto sustituye lo que había rellenado el primero, incluidos el email del cliente y el título; un concierto sin email dice «No está en el concierto, añádelo». Lo que escribiste tú se queda.",
             "Revisa el **Título del documento \\***, el **Nombre del evento**, el **Cliente / sala \\*** y el **Email del cliente**.",
             "Fija la **Fecha del evento** y, si quieres, **Válido hasta**.",
             "Escribe las **Notas y condiciones**, o toca **Usar condiciones tipo** para partir de las cláusulas estándar (actuación, caché y pago, cancelación, lugar, hospitalidad, descansos, grabaciones, fuerza mayor) y editarlas.",
-            "Toca **Crear contrato**.",
+            "Toca **Crear contrato**. «Contrato creado»: el nuevo contrato se abre enseguida, en una pestaña que lo muestra.",
           ],
         },
-        { type: "p", text: "Desde un presupuesto aceptado, **Preparar contrato** abre este formulario ya relleno con el concierto, el cliente, el email y la fecha, con el título «Contrato de actuación · {event}»." },
-        { type: "p", text: "Desde un concierto, la línea **Aún no hay contrato** de la preparación del show abre el mismo formulario rellenado para ese concierto ([[show-readiness]]). Atrás, desde el formulario o desde **Contratos y docs**, vuelve al concierto." },
+        { type: "p", text: "Desde un presupuesto aceptado, **Preparar contrato** abre este formulario ya relleno con el concierto, el cliente, el email y la fecha, con el título «Contrato de actuación · {event}». **Del presupuesto** muestra el **Caché**, el **Anticipo**, **Cuándo y dónde** y la **Cancelación** que aceptó el cliente, y las **Notas y condiciones** parten de ellos: el anticipo del propio presupuesto (el importe ya registrado en el concierto, si lo marcaste como recibido) y su cancelación, nunca los estándar." },
+        { type: "p", text: "Desde un concierto, la línea **Aún no hay contrato** de la preparación del show abre el mismo formulario rellenado para ese concierto ([[show-readiness]]); **Contrato firmado** o **Contrato aún sin firmar** abre el contrato de ese concierto. Atrás, desde el formulario o desde **Contratos y docs**, vuelve al concierto." },
         { type: "shot", id: "contracts-new-for-gig", caption: "Crear contrato abierto desde «Aún no hay contrato» en un concierto: título, evento, cliente, email y fecha ya rellenados." },
         { type: "p", text: "Para cambiar un documento, tócalo y luego toca **Editar**, o **⋯** > **Editar**, y toca **Guardar cambios**. Un contrato firmado ya no se puede editar." },
-        { type: "note", tone: "tip", text: "Las condiciones de pago van en **Notas y condiciones**. El texto tipo dice que el anticipo confirma la reserva y que el resto se paga el día del evento: cámbialo para que coincida con lo que acordaste en el presupuesto." },
+        { type: "note", tone: "tip", text: "Las condiciones de pago van en **Notas y condiciones**. Sin un presupuesto, el texto tipo dice que el anticipo confirma la reserva y que el resto se paga el día del evento: cámbialo para que coincida con lo que acordasteis." },
+        { type: "p", text: "Si cambias un contrato que el cliente ya tiene (Enviado), vuelve a **Borrador**: el contrato dice «Modificado después del envío: el cliente todavía tiene la versión enviada antes.» y su botón pasa a ser **Enviar de nuevo**." },
         { type: "p", text: "El PDF del contrato termina con dos líneas de firma, «Para {band}» y «Para {client}», para firmar en papel o con la herramienta del propio cliente. BandWith guarda la fecha de la firma cuando tocas **Marcar como firmado**; no recoge firmas por sí misma." },
         {
           type: "devices",
@@ -748,7 +756,7 @@ const business: AreaText = {
     {
       id: "send-a-contract",
       title: "Envía, exporta y marca como firmado un contrato",
-      summary: "Comparte el PDF del contrato con el cliente, descárgalo y registra cuándo se firma.",
+      summary: "Envía al cliente un enlace al contrato, descarga el PDF y registra cuándo se firma.",
       roles: ["admin"],
       kind: "task",
       keywords: ["enviar contrato", "exportar pdf", "imprimir contrato", "marcar como firmado", "reenviar"],
@@ -758,13 +766,13 @@ const business: AreaText = {
           type: "steps",
           title: "Envíalo al cliente",
           items: [
-            "Toca el contrato y luego **Enviar** (o **⋯** > **Enviar al cliente**).",
-            "Revisa el **Email del cliente** y elige el **Idioma del cliente**. El **Mensaje** muestra el texto que acompaña al PDF.",
-            "Toca **Compartir PDF**. Se abre la hoja de compartir con el PDF y el mensaje: elige Mail o cualquier app y envíalo.",
-            "El contrato queda marcado como **Enviado** en cuanto lo compartes.",
+            "Toca el contrato y luego **Enviar** (o **⋯** > **Enviar al cliente**). **Enviar a {client}** se abre con las formas de enviarlo: **Email**, **Copiar enlace** y **WhatsApp**. **Vista previa del PDF** muestra lo que recibe el cliente.",
+            "Elige el **Idioma del cliente**: la página del contrato, su PDF y el mensaje están en ese idioma. Solo **Email** necesita el **Email del cliente**.",
+            "**Email**: BandWith envía al cliente un email con el enlace al contrato, igual desde el teléfono, la tableta o el ordenador. Nada que adjuntar: el cliente abre la página del contrato y descarga allí el PDF. Su respuesta llega a tu email, así puede devolverte la copia firmada. «Email enviado a {email}».",
+            "**Copiar enlace** copia el mensaje con el enlace («Enlace copiado»); **WhatsApp** se abre con el mismo mensaje. El contrato queda **Enviado** en cuanto sale: «Marcado como enviado».",
           ],
         },
-        { type: "p", text: "En un ordenador no hay hoja de compartir: el PDF se descarga y se abre tu app de correo con el mensaje. Adjunta el PDF, envía el email y toca **Marcar como enviado** (o **Aún no enviado** para dejarlo así)." },
+        { type: "p", text: "El enlace siempre abre el contrato tal como está ahora; no hace falta cuenta. Cuando el cliente lo abre, el contrato pasa a **Visto**. Si cambias un contrato después de enviarlo, su página dice que la banda lo está actualizando hasta que lo envíes de nuevo. Un email por minuto por contrato: «Se acaba de enviar un email. Espera un minuto y vuelve a intentarlo.» Una banda puede enviar como máximo 30 contratos por email al día («La banda alcanzó el límite de hoy de emails de contratos. Comparte el enlace o inténtalo de nuevo mañana.»), una persona puede enviar como máximo 60 al día entre todas sus bandas («Has alcanzado el límite de hoy de emails de contratos. Comparte el enlace o inténtalo de nuevo mañana.»), y un contrato firmado no se vuelve a enviar. Si envías el contrato a otra dirección, el enlace que recibió la primera deja de funcionar. Cuando BandWith lo ha enviado, un contrato en Borrador pasa solo a **Enviado**, salvo que la banda ya no tenga eventos con clientes disponibles en su plan ese mes: entonces el correo sale igualmente, el contrato sigue en Borrador, se abre la pantalla del plan y **Marcar como enviado** sigue disponible." },
         {
           type: "steps",
           title: "Exporta o imprime",
@@ -773,8 +781,12 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Registra la firma",
-          items: ["Cuando te devuelvan la copia firmada, toca el contrato y luego **Marcar como firmado**. El estado pasa a **Firmado** con la fecha de hoy, y se desactivan la edición y el envío."],
+          items: [
+            "Cuando te devuelvan la copia firmada, toca el contrato y luego **Marcar como firmado**. El estado pasa a **Firmado** con la fecha de hoy, y se desactivan la edición y el envío. «Marcado como firmado»: toca **Deshacer** en el mensaje para revertirlo.",
+            "Toca **Adjuntar la copia firmada** y elige el PDF o una foto. Se guarda con el contrato (**Copia firmada** > **Ver**, o **Reemplazar**), donde solo pueden abrirla los admins de la banda, y desaparece cuando se elimina el contrato.",
+          ],
         },
+        { type: "p", text: "Cuando el concierto se cambia a otro día, su contrato dice «El concierto se movió al {date}.» Toca **Actualizar y enviar de nuevo**: el contrato toma la nueva fecha y vuelve a **Borrador**, y se abre la pantalla de envío; «Fecha actualizada» tiene **Deshacer**. Un contrato firmado pregunta antes («¿Actualizar el contrato firmado?»): hay que firmarlo otra vez, y su **Copia firmada de la versión anterior** se conserva. Un rider pasa a su siguiente versión. Toca **Mantener esta fecha** para dejar el documento como está: el aviso desaparece hasta que el concierto vuelva a moverse. Si la fecha anterior no está en el texto, la app dice «Revisa la fecha en Notas y condiciones»." },
         {
           type: "steps",
           title: "Elimina",
@@ -826,6 +838,7 @@ const business: AreaText = {
             ["**Caducado**", "Aparece cuando ha pasado la fecha **Válido hasta**, o cuando ha pasado la fecha del evento sin que estuviera firmado. No cambia nada en el documento; es solo cómo se muestra."],
           ],
         },
+        { type: "p", text: "**Modificado**: un contrato que cambiaste después de enviarlo. El cliente todavía tiene la versión enviada antes: toca **Enviar de nuevo**. El PDF del cliente nunca muestra el estado, solo la fecha en que se hizo." },
         { type: "p", text: "Tu perfil cuenta los documentos pendientes de firma y los borradores." },
       ],
     },
@@ -843,7 +856,7 @@ const business: AreaText = {
           head: ["En Inicio", "Qué cuenta"],
           rows: [
             ["**INGRESOS** (admins)", "Los cachés de este año de los conciertos confirmados y completados de la banda. Tus conciertos personales no están incluidos: tienen su propia línea debajo de los números. Tócalo para abrir **Flujo de caja**."],
-            ["**PRESUPUESTOS ACTIVOS** (admins)", "Los eventos de presupuesto que están por llegar. Tócalo para abrir Presupuestos."],
+            ["**PRESUPUESTOS ACTIVOS** (admins)", "Los presupuestos todavía abiertos: borradores y los enviados al cliente que no han caducado, con la misma regla que el **Potencial en curso** en Presupuestos. Un presupuesto cuyo día de concierto ya pasó no cuenta. Tócalo para abrir Presupuestos."],
             ["**PAGO POR VENIR** (miembros)", "Tus propios cachés de los próximos conciertos confirmados. Tócalo para abrir **Mi dinero**."],
             ["**TOCADO · {year}** (miembros)", "Tus propios cachés de los conciertos de la banda tocados este año, pagados o no. Tócalo para abrir **Mi dinero**."],
           ],
@@ -1354,7 +1367,7 @@ const business: AreaText = {
     { q: "¿BandWith presenta un 1099 o guarda los formularios W-9?", a: "No. Guarda un sí o un no para «W-9 archivado» y marca quién llega al umbral del 1099-NEC o lo supera, como recordatorio para tus propias cuentas. No es asesoramiento fiscal.", roles: ["admin"] },
     { q: "¿Un miembro puede cambiar su propio caché?", a: "No. Solo los admins cambian los cachés y los pagos.", roles: ["member"] },
     { q: "¿Por qué no puedo volver a convertir un ensayo en presupuesto?", a: "Los ensayos y los conciertos personales nunca fueron presupuestos, así que no tienen Volver a presupuesto.", roles: ["admin"] },
-    { q: "¿Los clientes pueden pagar el anticipo en línea?", a: "Con tu propio enlace de pago de Stripe, que se configura en la hoja de precios, en Marca y pago: la página del cliente y el PDF lo muestran y el dinero te llega directamente. Cuando llegue, toca Anticipo recibido en el presupuesto aceptado.", roles: ["admin"] },
+    { q: "¿Los clientes pueden pagar el anticipo en línea?", a: "Con tu propio enlace de pago de Stripe, que se configura en la hoja de precios, en Marca y pago: la página del cliente y el PDF lo muestran y el dinero te llega directamente. Cuando llegue, toca Marcar anticipo recibido en el presupuesto aceptado.", roles: ["admin"] },
     { q: "Los miembros no ven Contratos. ¿Pasa algo?", a: "No. Los contratos contienen el cliente y el precio del concierto, así que solo los admins pueden abrirlos.", roles: ["admin", "member"] },
   ],
 

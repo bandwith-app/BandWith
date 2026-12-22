@@ -30,6 +30,7 @@ const SCAN = [
   'academy/src',
   'quote.html',
   'rider.html',
+  'contract.html',
   'deputy.html',
   'index.html',
 ];

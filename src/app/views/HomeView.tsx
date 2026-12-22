@@ -48,6 +48,7 @@ import { clockLabel } from '@/lib/clock';
 import { endsAfterMidnightNow, onePerEvent, stillOn } from '@/lib/upcomingList';
 import { collapseResidencyNights } from '@/lib/residency';
 import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
+import type { PipelineTotal } from '@/lib/quotePipeline';
 
 
 interface DashboardData {
@@ -68,6 +69,9 @@ interface DashboardData {
     acceptedQuotes: number;
     totalPipeline: number;
     acceptedRevenue: number;
+    pipeline?: PipelineTotal[];
+    /** 12-20 #155: the accepted quotes, one total per currency. */
+    accepted?: PipelineTotal[];
   } | null;
   memberStats?: {
     totalEarned: number;

@@ -33,7 +33,10 @@ vi.mock('@/app/components/duo/FoldSplit', () => ({ useLaptopPose: () => false })
 vi.mock('@/lib/services/eventPrivate', () => ({ getEventPrivate: vi.fn(async () => ({ data: [], error: null })) }));
 vi.mock('@/lib/services/eventMemberMoney', () => ({ getEventMemberMoney: vi.fn(async () => ({ data: [], error: null })) }));
 vi.mock('@/lib/services/moneyOverview', () => ({ getMoneyOverviewRows: mocks.rows }));
-vi.mock('@/app/components/event/QuoteSections', () => ({ useLinkedQuote: () => ({ quote: { id: 'q-wedding', status: 'ACCEPTED' }, loading: false, error: null }) }));
+vi.mock('@/app/components/event/QuoteSections', () => ({
+  useLinkedQuote: () => ({ quote: { id: 'q-wedding', status: 'ACCEPTED' }, loading: false, error: null }),
+  fetchLinkedQuote: async () => ({ id: 'q-wedding', status: 'ACCEPTED' }),
+}));
 vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({
   // Review M1: like the real sheet, it holds its draft in its own state and shows only while open.
   BalanceRequestSheet: (props: any) => {
