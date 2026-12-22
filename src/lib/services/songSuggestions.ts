@@ -1,3 +1,4 @@
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { useSyncExternalStore } from 'react';
 import { isOfflineError } from '../offline/networkErrors';
 import { queueLiveOp } from '../liveOutbox';
@@ -272,6 +273,11 @@ export const closeSuggestChange = () => {
   suggestTarget = null;
   suggestListeners.forEach((l) => l());
 };
+// Its account left: the next one never finds it open.
+onDeviceAccountLeaves(() => {
+  closeSongSuggestions();
+  closeSuggestChange();
+});
 const subscribeSuggest = (l: () => void) => {
   suggestListeners.add(l);
   return () => suggestListeners.delete(l);

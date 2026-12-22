@@ -11,6 +11,7 @@
  * kept for the toast to say so: an item is never lost silently. If the app is
  * killed within the 10 s the delete never ran and the item is still there.
  */
+import { accountEpoch, onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { useSyncExternalStore } from 'react';
 
 export const UNDO_MS = 10_000;
@@ -68,12 +69,14 @@ async function commit(key: string): Promise<void> {
   entries.delete(key);
   emit();
   let error: Error | null;
+  const asked = accountEpoch();
   try {
     ({ error } = await entry.run());
   } catch (e) {
     error = e instanceof Error ? e : new Error(String(e));
   }
-  if (!error) return;
+  // Its account left meanwhile: what failed is not the next one's to read.
+  if (!error || asked !== accountEpoch()) return;
   try {
     entry.restore();
   } catch {
@@ -107,6 +110,23 @@ export function undoDelete(key: string): boolean {
 export function flushDeletes(): Promise<void> {
   return Promise.all([...entries.keys()].map((k) => commit(k))).then(() => undefined);
 }
+
+/**
+ * The account left with deletes still waiting (its session ended by itself; the
+ * sign-out button runs them first): never run as somebody else. The items are
+ * still there, and nothing keeps them hidden.
+ */
+onDeviceAccountLeaves(() => {
+  const waiting = [...entries.values()];
+  resetDeferredDeletes();
+  waiting.forEach((e) => {
+    try {
+      e.restore();
+    } catch {
+      // Its screen has gone.
+    }
+  });
+});
 
 export function pendingDeletes(): PendingDelete[] {
   return snapshot.pending;
@@ -152,7 +172,7 @@ export function installDeleteFlush(): () => void {
   };
 }
 
-/** Tests only: forgets everything without running it. */
+/** Forgets everything without running it. */
 export function resetDeferredDeletes(): void {
   entries.forEach((e) => clearTimeout(e.timer));
   entries.clear();

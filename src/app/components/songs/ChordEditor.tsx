@@ -1,3 +1,4 @@
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -75,6 +76,8 @@ export const closeChordEditor = () => {
   openId = null;
   listeners.forEach((l) => l());
 };
+// Its account left: the next one never finds it open.
+onDeviceAccountLeaves(closeChordEditor);
 const useOpenId = () =>
   React.useSyncExternalStore(
     (l) => {

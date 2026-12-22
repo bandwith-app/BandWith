@@ -79,3 +79,28 @@ describe('useEvents after a failed read', () => {
     expect(result.current.staleSince).toBeNull();
   });
 });
+
+describe('a musician with no band (audit Dec 22, M2)', () => {
+  const NONE: string[] = [];
+  const mine = { id: 'solo', band_id: null, title: 'Wedding, solo' };
+  const FALLBACK = 'bw:me:global:events_fallback_{}';
+
+  it('the last personal gig deleted: gone from the list and from the saved copy', async () => {
+    store.set(FALLBACK, [mine]);
+    getEvents.mockResolvedValue({ data: [], error: null });
+    const { result } = renderHook(() => useEvents(NONE, undefined, true));
+    await waitFor(() => expect(store.get(FALLBACK)).toEqual([]));
+    await waitFor(() => expect(result.current.events).toEqual([]));
+  });
+
+  it('bands still loading: the saved gigs stay until the band list is known', async () => {
+    store.set(FALLBACK, [mine]);
+    getEvents.mockResolvedValue({ data: [], error: null });
+    const { result, rerender } = renderHook(({ known }) => useEvents(NONE, undefined, known), { initialProps: { known: false } });
+    await waitFor(() => expect(getEvents).toHaveBeenCalled());
+    await waitFor(() => expect(result.current.events.map((e) => e.id)).toEqual(['solo']));
+    expect(store.get(FALLBACK)).toEqual([mine]);
+    rerender({ known: true });
+    await waitFor(() => expect(result.current.events).toEqual([]));
+  });
+});

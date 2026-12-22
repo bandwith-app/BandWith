@@ -361,6 +361,7 @@ export default function AuthenticatedApp() {
     selectedBand: realBand,
     bands: realBands,
     loading: bandsLoading,
+    error: bandsError,
     selectBand,
     refreshBands,
     isAdmin,
@@ -856,7 +857,7 @@ export default function AuthenticatedApp() {
     return (realBands || []).map(b => b.id).filter(Boolean) as string[];
   }, [realBands]);
   
-  const { events: masterEventsList, loading: eventsLoading, error: eventsError, staleSince: eventsStaleSince, refetch: refetchEvents } = useEvents(allMyBandIds);
+  const { events: masterEventsList, loading: eventsLoading, error: eventsError, staleSince: eventsStaleSince, refetch: refetchEvents } = useEvents(allMyBandIds, undefined, !bandsLoading && !bandsError && allMyBandIds.length === 0);
   // Dec 20 feedback 87/303: a failed read says so (Calendar, Home), never "Nothing scheduled".
   const eventsLoadProps = { loadFailed: !!eventsError, staleSince: eventsStaleSince, onRetryLoad: () => void refetchEvents() };
   // Back online: the dashboard reads the server again instead of the copy
