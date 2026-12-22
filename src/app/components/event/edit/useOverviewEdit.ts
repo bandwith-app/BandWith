@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import type { EventData } from '@/app/components/dashboard/EventCard';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
@@ -7,6 +7,7 @@ import { personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
 import { dropUnsavedPart, tasksSavedByHand } from '@/lib/unsavedEventParts';
 import { eventDataPatch, type EditKind } from '@/lib/eventOverviewEdit';
+import { notNeededOf, type ReadinessKey } from '@/lib/readiness';
 import { saveEventFees, saveEventFields, saveLineupEdit, saveTasksEdit, isStaleFeeError } from '@/lib/services/eventEdits';
 import { hasRowChange, openedRow } from '@/lib/eventRowChange';
 import { settleFirst } from '@/lib/changedMeanwhile';
@@ -47,6 +48,12 @@ export interface OverviewEditApi {
     leaving?: LineupLeaving,
   ) => Promise<string | null>;
   saveTasks: (drafts: EventTaskDraft[], originalIds: string[]) => Promise<string | null>;
+  /**
+   * One check this gig goes without (needed: false), or asked for again (307): shown at once, put back
+   * when it can't be saved. The row says what happened, so no "Event updated!" on top. True when saved
+   * (or kept for later).
+   */
+  saveNeeded: (key: ReadinessKey, needed: boolean) => Promise<boolean>;
   /** One later date of a series to a new date, that date only (Claude #297 round 3). */
   moveDateOnly?: (values: { date: string; patch: Record<string, unknown>; opened: EventData; clientId?: string }) => Promise<string | null>;
 }
@@ -128,6 +135,47 @@ export function useOverviewEdit(opts: {
       }
     },
     [event, openedAs, onPatched, onFieldsSaved, done, t],
+  );
+
+  // Checks tapped one right after the other: sent in order, each over what the one before left.
+  const needs = useRef<{ list: string[]; waiting: number; last: Promise<unknown> }>({ list: [], waiting: 0, last: Promise.resolve() });
+  const saveNeeded = useCallback<OverviewEditApi['saveNeeded']>(
+    (key, needed) => {
+      const q = needs.current;
+      if (!event.eventId) return Promise.resolve(false);
+      const eventId = event.eventId;
+      if (!q.waiting) q.list = notNeededOf(event.notNeeded);
+      const change = (list: string[], asked: boolean) => (asked ? list.filter((k) => k !== key) : [...list.filter((k) => k !== key), key]);
+      const show = (list: string[]) => {
+        q.list = list;
+        onPatched({ notNeeded: list });
+      };
+      const before = q.list;
+      const next = change(before, needed);
+      show(next);
+      q.waiting += 1;
+      const save = async () => {
+        try {
+          const res = await saveEventFields(eventId, { updates: { not_needed: next }, opened: { not_needed: before } }, event.title);
+          if (res.error) throw res.error;
+          q.waiting -= 1;
+          // As it is on the server now (another admin's too), once nothing of mine is on its way.
+          if (!q.waiting && res.row && 'not_needed' in res.row) show(notNeededOf(res.row.not_needed));
+          done(res.offline, res.online, !res.offline);
+          return true;
+        } catch (err) {
+          q.waiting -= 1;
+          // Only this one goes back.
+          show(change(q.list, !needed));
+          onToast?.(userMessage(err, t('Could not save the event. Please try again.')), 'error');
+          return false;
+        }
+      };
+      const run = q.last.then(save);
+      q.last = run;
+      return run;
+    },
+    [event, onPatched, onToast, done, t],
   );
 
   const saveFees = useCallback<OverviewEditApi['saveFees']>(
@@ -250,5 +298,5 @@ export function useOverviewEdit(opts: {
     [event, done, t],
   );
 
-  return { saveFields, saveFees, saveLineup, saveTasks, moveDateOnly };
+  return { saveFields, saveNeeded, saveFees, saveLineup, saveTasks, moveDateOnly };
 }

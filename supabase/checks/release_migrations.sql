@@ -84,6 +84,7 @@
 -- and its new bw_quote_snapshot_choosable),
 -- 246 (quote list 12-15, point 2: a quote accepted tells the members too and leaves a card
 -- on Home; a line of its trigger function and of its RPC, and the reminders table),
+-- 307 (owner, Dec 22: what a gig doesn't need; no function: its column, check and grant),
 -- 247 (ux-gigs 12-15: a gig's estimated guests and performance duration; no function: its two
 -- columns),
 -- 248 (owner L2 12-15: members mark busy days; the table, and a line of its final
@@ -677,7 +678,8 @@ source(m, pr) AS (VALUES
   ('290', '#768'),
   ('302', '#762'),
   ('305', '#770'),
-  ('306', '#770')
+  ('306', '#770'),
+  ('307', '#778')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1279,6 +1281,13 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.send_push_notification(uuid, text, text, jsonb)'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.send_push_notification(uuid, text, text, jsonb)'), 'EXECUTE'), false),
           'bw_guard_rehearsal_task_update: a task is moved into an event only by who runs it; its trigger on rehearsal_tasks; send_push_notification, if there, not callable by anon or signed-in users'),
+  -- 307 (owner, Dec 22): what a gig doesn't need; no function, its column, its check and its SELECT.
+  ('307', EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'not_needed')
+          AND EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conname = 'events_not_needed_check' AND c.conrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.events') AND a.attname = 'not_needed'
+                      AND has_column_privilege('authenticated', a.attrelid, a.attnum, 'SELECT')
+                      AND NOT has_column_privilege('anon', a.attrelid, a.attnum, 'SELECT')),
+          'column events.not_needed, its check, readable by signed-in users only'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

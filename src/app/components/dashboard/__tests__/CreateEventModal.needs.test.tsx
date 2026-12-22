@@ -1,0 +1,192 @@
+/**
+ * 307 (owner, Dec 22): "What does this gig need?" in New gig. It starts as the
+ * band's last gig had it, what is shown is what is saved, and nothing typed is
+ * dropped without a tap.
+ */
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, cleanup, screen, fireEvent, within, waitFor, act } from '@testing-library/react';
+
+const last = vi.hoisted(() => ({ keys: null as string[] | null }));
+vi.mock('@/lib/gigNeeds', async (orig) => ({ ...(await orig<typeof import('@/lib/gigNeeds')>()), lastNotNeeded: vi.fn(async () => last.keys) }));
+// Band, pricing, songs and tasks are mocks.
+
+const band = vi.hoisted(() => ({ isAdmin: true }));
+vi.mock('@/lib/BandContext', () => ({
+  useBand: () => ({ selectedBand: { id: 'band-1', name: 'Testcento' }, bands: [], isAdmin: band.isAdmin }),
+}));
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+vi.mock('@/lib/supabase', () => {
+  const result = Promise.resolve({ data: null, error: null });
+  const chain: any = new Proxy(function () {}, {
+    get: (_t, prop) => (prop === 'then' ? result.then.bind(result) : chain),
+    apply: () => chain,
+  });
+  return { supabase: chain };
+});
+vi.mock('@/lib/services/songs', async (orig) => ({
+  setlistOrder: (await orig<typeof import('@/lib/services/songs')>()).setlistOrder,
+  getSongs: vi.fn(async () => ({ data: [], error: null })),
+  getSetlists: vi.fn(async () => ({ data: [], error: null })),
+  getSetlist: vi.fn(async () => ({ data: null, error: null })),
+  getSetlistSongIds: vi.fn(async () => ({ data: {}, error: null })),
+}));
+vi.mock('@/lib/services/eventTasks', () => ({ listEventTasks: vi.fn(async () => ({ data: [], error: null })) }));
+vi.mock('@/lib/services/pricing', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/pricing')>()),
+  getBandPricing: vi.fn(() => new Promise(() => {})),
+}));
+
+// The shared setup mocks ResizeObserver with an arrow function, which
+// vitest 4 cannot call with `new`.
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+const drafts = vi.hoisted(() => ({ save: vi.fn(), del: vi.fn() }));
+// A created residency remembers its lineup: each test starts with none.
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+vi.mock('@/lib/wizardDrafts', async (orig) => ({
+  ...(await orig<typeof import('@/lib/wizardDrafts')>()),
+  saveEventDraft: drafts.save,
+  deleteEventDraft: drafts.del,
+}));
+
+const residencyValue = { venue: 'Blue Lantern', venueAddress: null, venueCity: null, weekdays: [5], startTime: '21:00', endTime: '', from: '2026-12-19', untilMode: 'count', until: '', count: '6', selected: ['u-me'], fees: {}, nightFee: '600' };
+vi.mock('@/app/components/residency/ResidencyForm', () => ({
+  ResidencyForm: ({ initial, onChange }: { initial?: { venue: string } | null; onChange?: (v: unknown) => void }) => (
+    <>
+      <span>Residency venue: {initial?.venue ?? 'none'}</span>
+      <button type="button" onClick={() => onChange?.(residencyValue)}>
+        Type the residency
+      </button>
+    </>
+  ),
+}));
+const layout = vi.hoisted(() => ({ composer: false }));
+vi.mock('@/app/components/composer/Composer', async (orig) => ({
+  ...(await orig<typeof import('@/app/components/composer/Composer')>()),
+  useComposerLayout: () => ({ composer: layout.composer, landscape: false }),
+}));
+vi.mock('@/app/components/event/rider/RiderStage', () => ({
+  RiderStageContent: ({ state }: { state: { stage: unknown; save: (s: unknown) => Promise<boolean> } }) => (
+    <>
+      <span>Stage: {JSON.stringify(state.stage)}</span>
+      <button type="button" onClick={() => void state.save({ dayOfShowContact: 'Dana Stage' })}>
+        Set the day of show contact
+      </button>
+    </>
+  ),
+}));
+
+import { knownNotNeeded } from '@/lib/gigNeeds';
+import { CreateEventModal } from '../CreateEventModal';
+import { runGuarded } from '@/lib/unsavedGuard';
+import { CREATE_WIZARD_LAYOUT } from '@/lib/createWizardSteps';
+
+const members = [
+  { id: 'm1', user_id: 'u-me', name: 'Ada Admin', role: 'admin', fee: '0', initials: 'AA', instrument: 'Vocals' },
+  { id: 'm2', user_id: 'u-leo', name: 'Leo Drums', role: 'member', fee: '200', initials: 'LD', instrument: 'Drums' },
+];
+const open = (extra: Record<string, unknown> = {}) => {
+  const onClose = vi.fn();
+  render(<CreateEventModal onClose={onClose} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" {...extra} />);
+  return onClose;
+};
+// The client field is on the first step, What (Dec 20 feedback 96).
+const client = () => screen.getAllByPlaceholderText('e.g. Sarah Miller or Brooklyn Bowl')[0];
+const saveDraft = () =>
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Save this gig as a draft?' })).getByRole('button', { name: 'Save draft' }));
+const lastSaved = () => drafts.save.mock.calls[drafts.save.mock.calls.length - 1][0] as { state: Record<string, any> };
+
+afterEach(() => {
+  drafts.save.mockReset();
+  drafts.del.mockReset();
+  layout.composer = false;
+  band.isAdmin = true;
+});
+
+
+afterEach(() => void (last.keys = null));
+const needs = () => within(screen.getAllByTestId('gig-needs')[0]);
+const chip = (name: string) => needs().getByRole('button', { name });
+const isOn = (name: string) => chip(name).getAttribute('aria-pressed') === 'true';
+const details = { title: 'Friday at Harbor Bar', clientName: 'Harbor Bar', date: '2099-12-01', startTime: '20:00', endTime: '23:00', venue: 'Harbor Bar' };
+const draftOf = (state: Record<string, unknown> = {}) => ({
+  id: 'd1', userId: 'u-me', bandId: 'band-1', title: 'x', savedAt: '2099-01-01T00:00:00Z',
+  state: { step: 3, wizard: CREATE_WIZARD_LAYOUT, eventType: 'club', details, titleManuallyEdited: true, selectedMembers: [], memberFees: {}, ...state },
+});
+const create = async (extra: Record<string, unknown>) => {
+  const onCreate = vi.fn(async (_data: Record<string, unknown>) => true);
+  open({ onCreate, ...extra });
+  await act(async () => void (await Promise.resolve()));
+  const left = screen.queryAllByTestId('gig-left-out').map((e) => e.textContent)[0] ?? null;
+  fireEvent.click(screen.getAllByRole('button', { name: /^Create/ }).slice(-1)[0]);
+  await waitFor(() => expect(onCreate).toHaveBeenCalled());
+  return { data: onCreate.mock.calls[0][0], left };
+};
+
+describe('What does this gig need?', () => {
+  it('a band that never chose: both on, nothing said above Create', async () => {
+    open();
+    expect([isOn('Rider & stage'), isOn('Contract')]).toEqual([true, true]);
+    expect(screen.queryByTestId('gig-left-out')).toBeNull();
+    fireEvent.click(chip('Contract'));
+    expect(isOn('Contract')).toBe(false);
+  });
+
+  it('starts as the last gig had it, and shows it before Create; what is shown is what is saved', async () => {
+    last.keys = ['rider', 'contract'];
+    const { data, left } = await create({ draft: draftOf() });
+    expect(left).toBe('Not needed: Rider & stage, Contract');
+    expect(data.notNeeded).toEqual(['rider', 'contract']);
+    // The next gig starts from it, also with no signal.
+    expect(knownNotNeeded('band-1')).toEqual(['rider', 'contract']);
+  });
+
+  it('everything needed is a choice too: the next gig asks for both again', async () => {
+    last.keys = ['contract'];
+    const { data, left } = await create({ draft: draftOf({ notNeeded: [] }) });
+    expect(left).toBeNull();
+    expect(data.notNeeded).toEqual([]);
+    expect(knownNotNeeded('band-1')).toEqual([]);
+  });
+
+  it('the draft keeps it once tapped, and a reload brings it back', async () => {
+    open();
+    fireEvent.click(chip('Contract'));
+    await waitFor(() => expect(drafts.save).toHaveBeenCalled(), { timeout: 3000 });
+    expect(lastSaved().state.notNeeded).toEqual(['contract']);
+    cleanup();
+    open({ draft: { ...draftOf({ notNeeded: lastSaved().state.notNeeded, step: 0 }) } });
+    expect([isOn('Rider & stage'), isOn('Contract')]).toEqual([true, false]);
+  });
+
+  it('a rider typed in the draft is never dropped by the last gig’s choice, only by a tap', async () => {
+    layout.composer = true;
+    last.keys = ['rider'];
+    const { data } = await create({ draft: draftOf({ riderStage: { dayOfShowContact: 'Dana Stage' } }) });
+    expect(data.notNeeded).toEqual([]);
+    expect(data._stage).toBeTruthy();
+    cleanup();
+    const off = await create({ draft: draftOf({ riderStage: { dayOfShowContact: 'Dana Stage' }, notNeeded: ['rider'] }) });
+    expect(off.data.notNeeded).toEqual(['rider']);
+    expect(off.data).not.toHaveProperty('_stage');
+  });
+
+  it('members and rehearsals are not asked', () => {
+    band.isAdmin = false;
+    open();
+    expect(screen.queryByTestId('gig-needs')).toBeNull();
+    cleanup();
+    band.isAdmin = true;
+    open({ initialType: 'rehearsal' });
+    expect(screen.queryByTestId('gig-needs')).toBeNull();
+  });
+});

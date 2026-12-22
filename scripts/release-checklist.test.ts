@@ -417,6 +417,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     for (const fn of ['bw_trg_quote_accepted_notify', 'bw_my_quote_reminders']) expect(markers.some((k) => k.m === '246' && k.fn === fn)).toBe(true);
     // 247 (ux-gigs 12-15): no function, its two columns on events.
     expect(checkSql).toMatch(/\('247', EXISTS \(SELECT 1 FROM col WHERE t = 'events' AND c = 'estimated_guests'\)/);
+    // 307 (owner, Dec 22): no function, its column on events with its check.
+    expect(checkSql).toMatch(/\('307', EXISTS \(SELECT 1 FROM col WHERE t = 'events' AND c = 'not_needed'\)/);
+    expect(checkSql).toMatch(/conname = 'events_not_needed_check'/);
     // 248 (owner L2): the busy days table, and a line of its final free slots.
     expect(checkSql).toMatch(/\('248', EXISTS \(SELECT 1 FROM col WHERE t = 'member_busy_days'/);
     expect(markers.some((k) => k.m === '248' && k.fn === 'bw_band_free_slots')).toBe(true);
@@ -630,7 +633,7 @@ const releaseOrder = () => sourceParts.flat();
 describe('every proof takes a marker from the final body (Codex, review #278)', () => {
   it('each migration with a function is proven by at least one body marker, not by its objects alone', () => {
     // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below). 262: no function, 090's trigger re-created (its WHEN, read with pg_get_triggerdef).
-    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210', '215', '221', '247', '262']);
+    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210', '215', '221', '247', '262', '307']);
     for (const n of releaseOrder().filter((x) => !objectsOnly.has(x))) {
       expect(markers.filter((k) => k.m === n).length, `${n} has a body marker`).toBeGreaterThan(0);
     }

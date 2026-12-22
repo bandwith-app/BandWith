@@ -371,6 +371,7 @@ const eventToEventItem = (event: Event): EventItem => {
     // 247: the wizard's Estimated guests and Performance duration.
     guests: event.estimated_guests ?? undefined,
     performanceMinutes: event.performance_minutes ?? undefined,
+    notNeeded: event.not_needed ?? undefined,
     _isPendingSync: event._isPendingSync,
   };
 };

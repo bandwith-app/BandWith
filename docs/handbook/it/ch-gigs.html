@@ -114,6 +114,7 @@
   <ol class="steps">
     <li><b class="ui">One night</b> o <b class="ui">Residency</b> (una residenza prenota lo stesso locale ogni settimana in un colpo solo: <a data-ref="gig-residency">residenza</a>).</li>
     <li><b class="ui">Event title</b> (se vuoto l'app ne compone uno: "Wedding - Emma Parker" da tipo e cliente, "Gig at Blue Lantern" dal luogo, oppure "Club Gig"), <b class="ui">Client / promoter</b> ed <b class="ui">Event type</b> (all'inizio <b class="ui">Club</b>). Tutti e tre sono facoltativi. Poi <b class="ui">Next</b>.</li>
+    <li>In <b class="ui">What does this gig need?</b>, si spegne <b class="ui">Rider &amp; stage</b> o <b class="ui">Contract</b> se per questo gig non servono. Quello che si spegne è scritto sopra <b class="ui">Create gig</b>, e il gig dopo parte allo stesso modo.</li>
   </ol>
   <p class="steps-title">Passo 2 · When and where</p>
   <ol class="steps">
@@ -193,6 +194,7 @@
   <ol class="steps">
     <li><b class="ui">Create</b> → <b class="ui">New gig</b>.</li>
     <li><b class="ui">1 Event</b>: tipo, titolo, cliente.</li>
+    <li>In <b class="ui">What does this gig need?</b>, si spegne <b class="ui">Rider &amp; stage</b> o <b class="ui">Contract</b> se per questo gig non servono. Quello che si spegne è scritto sopra <b class="ui">Create gig</b>, e il gig dopo parte allo stesso modo.</li>
     <li><b class="ui">2 Date &amp; time</b>: un giorno del mese, <b class="ui">Start time</b> ed <b class="ui">End time</b>; sotto il mese, il numero di membri liberi.</li>
     <li><b class="ui">3 Venue</b>: ricerca del locale.</li>
     <li><b class="ui">4 Lineup</b>: formazione predefinita o spunta dei musicisti, con verifica dei compensi.</li>
@@ -338,6 +340,8 @@
 
   <h3 id="art-show-readiness" data-roles="admin,member">Preparazione dello spettacolo</h3>
   <p>I gig di band in arrivo mostrano <b class="ui">SHOW READINESS · {done}/{total}</b>, una riga per controllo, formulata per ciò che è fatto o ancora da fare. Ogni voce ancora aperta porta l'etichetta <b class="ui">To do</b>; le voci seguono l'ordine di urgenza: orario, locale, formazione, scaletta, contratto, acconto, rider, testi, attività. La Home riporta lo stesso conteggio sotto il prossimo gig, con la voce aperta più urgente.</p>
+  <p>Un gig può fare a meno di qualcosa. Su <b class="ui">No rider yet</b>, <b class="ui">No contract yet</b>, <b class="ui">No setlist yet</b> o sulla riga dei testi ancora aperta, gli admin toccano <b class="ui">Skip</b>: la riga resta lì con <b class="ui">Not needed for this gig</b> e <b class="ui">Undo</b>, e il conteggio non la considera più. Quando si riapre il gig è sotto <b class="ui">Not needed for this gig · {count}</b>, dove <b class="ui">Bring back</b> la fa tornare tra le cose da fare. Anche la Home e il pulsante principale del gig smettono di nominarla.</p>
+  <p>Si può saltare solo quello che non c’è ancora. Un rider o un contratto che esiste resta sempre nella lista, e così l’orario, il locale, la formazione, le attività e l’acconto.</p>
   <table class="grid">
     <thead><tr><th>Fatto</th><th>Ancora da fare</th><th>Completato quando</th></tr></thead>
     <tbody>

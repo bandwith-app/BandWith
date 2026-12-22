@@ -7649,6 +7649,18 @@ const dict: Dictionary = {
   "Couldn’t open this entry": "Dieser Eintrag konnte nicht geöffnet werden",
   "This file is no longer there.": "Diese Datei gibt es nicht mehr.",
   "What this notification was about is no longer there.": "Worum es in dieser Benachrichtigung ging, gibt es nicht mehr.",
+  "Skip": "Weglassen",
+  "Bring back": "Zurückholen",
+  "Lyrics & charts": "Texte & Charts",
+  "What does this gig need?": "Was braucht dieser Gig?",
+  "Turn off what you don’t use. You can add it later.": "Schalte ab, was du nicht nutzt. Du kannst es später hinzufügen.",
+  "Not needed: {items}": "Nicht nötig: {items}",
+  "Rider & stage · not needed": "Rider & Bühne · nicht nötig",
+  "{count} not needed": "{count} nicht nötig",
+  "Not needed for this gig": "Für diesen Gig nicht nötig",
+  "Not needed for this gig · {count}": "Für diesen Gig nicht nötig · {count}",
+  "We won’t ask for it or count it.": "Wir fragen nicht danach und zählen es nicht mit.",
+  "Skip: {item}. Not needed for this gig": "Weglassen: {item}. Für diesen Gig nicht nötig",
 };
 
 export default dict;

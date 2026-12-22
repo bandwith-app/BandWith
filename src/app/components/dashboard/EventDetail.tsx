@@ -137,9 +137,9 @@ import { RehearsalSubsSection } from '@/app/components/rehearsal/RehearsalSubsSe
 import { bandTaskPeople } from '@/app/components/tasks/TaskAssignees';
 import { isGigOver, isLiveDay, wallClockIn } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
-import { computeReadiness, hasLyricsOrChart, riderReadinessInput } from '@/lib/readiness';
+import { computeReadiness, hasLyricsOrChart, notNeededOf, riderReadinessInput } from '@/lib/readiness';
 import { eventContractState } from '@/lib/services/contracts';
-import { ReadinessSection } from '@/app/components/event/ReadinessSection';
+import { READINESS_ROW_ACTION, ReadinessSection } from '@/app/components/event/ReadinessSection';
 import { eventPrimary } from '@/lib/eventPrimary';
 import type { ReadinessKey } from '@/lib/readiness';
 import { GigKitSection } from '@/app/components/event/GigKitSection';
@@ -1161,6 +1161,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     times: riderTimes,
   });
   const showRiderStage = hasRiderStage && riderStage.available;
+  // 307: what the admins said this gig goes without. The section folds only while there is
+  // nothing of this gig's in it: no rider, and the stage still as it came from the band's.
+  const notNeeded = notNeededOf(event.notNeeded);
+  const riderFolded = showRiderStage && !riderStage.loading && notNeeded.includes('rider') && !riderStage.rider && !riderStage.edited;
   // Show readiness: the gig's contract (contracts are admin-only).
   const [gigContract, setGigContract] = useState<{ signed: boolean } | null | undefined>(undefined);
   useEffect(() => {
@@ -2124,7 +2128,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // iPad gig workspace (Figma "iPad · 03"): Overview · Setlist · Rider & stage
   // · Money (admins). Tablets only; phones and the Duo keep one scroll.
   const gigTabs = wide && !rail && hasRiderStage && !isQuote;
-  const tab = gigTabs ? (gigTab === 'money' && !isAdmin ? 'overview' : gigTab) : null;
+  const tab = gigTabs ? ((gigTab === 'money' && !isAdmin) || (gigTab === 'rider' && riderFolded) ? 'overview' : gigTab) : null;
   const inOverview = !tab || tab === 'overview';
   const spanAll = tab === 'overview' ? '[column-span:all]' : '';
   // A full-width row under the two columns: the gap of the last card above it is lost at the
@@ -2152,6 +2156,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     tasks: eventTasks,
     // The deposit is the band's money: admins only.
     deposit: isAdmin ? { amount: depositAmount, paid: !!event.depositPaid } : undefined,
+    notNeeded,
   });
   // Readiness rows that open their place (lineup, setlist, rider, contract).
   const readinessOpen: Partial<Record<ReadinessKey, () => void>> = {
@@ -2464,7 +2469,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           { key: 'overview', label: t('OVERVIEW') },
           // The band's money: admins only (members see their own fee in the overview).
           ...(isAdmin ? [{ key: 'money' as const, label: t('MONEY') }] : []),
-          ...(showRiderStage ? [{ key: 'rider' as const, label: t('RIDER & STAGE') }] : []),
+          ...(showRiderStage && !riderFolded ? [{ key: 'rider' as const, label: t('RIDER & STAGE') }] : []),
           { key: 'setlist', label: t('SETLIST') },
         ]
       : [];
@@ -2867,7 +2872,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   tabs={[
                     ['overview', t('OVERVIEW')],
                     ['setlist', t('SETLIST')],
-                    ['rider', t('RIDER & STAGE')],
+                    ...(riderFolded ? [] : ([['rider', t('RIDER & STAGE')]] as [typeof gigTab, string][])),
                     ...(isAdmin ? ([['money', t('MONEY')]] as [typeof gigTab, string][]) : []),
                   ]}
                 />
@@ -2982,7 +2987,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {/* Every open row takes you to its fix, as the bottom button does: "No venue yet"
                   and "No start time yet" open their editor, an empty setlist the setlist (owner, Dec 15). */}
               {inOverview && showReadiness && readinessLoaded && (
-                <ReadinessSection readiness={readiness} onOpen={primaryOpen} />
+                <ReadinessSection
+                  readiness={readiness}
+                  onOpen={primaryOpen}
+                  onNeeded={canEditOverview ? editApi.saveNeeded : undefined}
+                />
               )}
               {/* Tablets (gig workspace tabs): offline readiness sits in the overview too. */}
               {tab === 'overview' && offlineReady}
@@ -2990,7 +2999,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {tab === 'overview' && stageManagerRow}
 
               {/* ─── GEAR KIT (094; self-contained) ─── */}
-              {(tab ? tab === 'rider' : true) && !isPersonalGig && !isRehearsal && !isQuote && !!event.band_id && !!event.eventId && (
+              {(tab ? tab === (riderFolded ? 'overview' : 'rider') : true) && !isPersonalGig && !isRehearsal && !isQuote && !!event.band_id && !!event.eventId && (
                 <GigKitSection eventId={event.eventId} bandId={event.band_id} canEdit={isAdmin && !isPast} />
               )}
 
@@ -3204,7 +3213,23 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
 
               {/* ─── RIDER & STAGE (band gig; its own tab on tablets) ─── */}
-              {!tab && showRiderStage && (
+              {riderFolded && isAdmin && inOverview && (
+                <div className="bg-card rounded-[16px] px-4 min-h-14 flex items-center gap-3" data-testid="rider-folded">
+                  <span className="flex-1 min-w-0 bw-body-md text-muted-foreground [overflow-wrap:anywhere]">{t('Rider & stage · not needed')}</span>
+                  <button
+                    type="button"
+                    className={READINESS_ROW_ACTION}
+                    aria-label={`${t('Add')}: ${t('Rider & stage')}`}
+                    onClick={() => {
+                      void editApi.saveNeeded('rider', true);
+                      setRiderOpen(true);
+                    }}
+                  >
+                    {t('Add')}
+                  </button>
+                </div>
+              )}
+              {!tab && showRiderStage && !riderFolded && (
                 <section
                   ref={(el) => {
                     jumpRefs.current.rider = el;

@@ -17,6 +17,8 @@ export interface ReadinessGig {
   setlist_id?: string | null;
   deposit_amount?: number | string | null;
   deposit_paid?: boolean | null;
+  /** Checks this gig goes without (307). */
+  not_needed?: string[] | null;
 }
 
 /**
@@ -115,6 +117,7 @@ export function useGigReadiness(
       contract: docs.contract,
       tasks,
       deposit: isAdmin ? { amount: Number(gig.deposit_amount) || 0, paid: !!gig.deposit_paid } : undefined,
+      notNeeded: gig.not_needed,
     });
   }, [gig, lineup, tasksLoading, songs, setlistId, tasks, isAdmin, docs, someoneDeclined, covered]);
 }

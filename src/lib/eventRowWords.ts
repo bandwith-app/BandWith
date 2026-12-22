@@ -5,6 +5,7 @@ import { intlLocale } from '@/lib/i18n';
 import { readSeriesEnd } from '@/lib/seriesEnds';
 import { recurrenceOf, type EditableEvent } from '@/lib/eventOverviewEdit';
 import type { EventRow, RowClash } from '@/lib/eventRowChange';
+import { notNeededWords } from '@/lib/readiness';
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -25,6 +26,7 @@ const LABELS: Record<string, string> = {
   client_phone: 'Client phone',
   client_email: 'Client email',
   fee: 'Fee',
+  not_needed: 'Not needed',
   venue_city: 'City',
 };
 const TYPES: Record<string, string> = {
@@ -79,6 +81,8 @@ export function unitText(unit: string, row: EventRow, t: T): string {
         return TYPES[plain(row[unit]).toLowerCase()] ? t(TYPES[plain(row[unit]).toLowerCase()]) : plain(row[unit]);
       case 'performance_minutes':
         return plain(row[unit]) ? `${plain(row[unit])} min` : '';
+      case 'not_needed':
+        return notNeededWords(row[unit], t);
       default:
         return plain(row[unit]);
     }
