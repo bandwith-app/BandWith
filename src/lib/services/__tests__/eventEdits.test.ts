@@ -5,6 +5,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const existing: { data: unknown; error: unknown } = { data: [], error: null };
+const status = { now: 'confirmed' };
 const calls: Array<[string, ...unknown[]]> = [];
 const rpc = vi.fn(async (..._a: unknown[]): Promise<{ data: unknown; error: unknown }> => ({ data: 1, error: null }));
 
@@ -13,6 +14,7 @@ vi.mock('@/lib/supabase', () => {
     select: (...a: unknown[]) => { calls.push(['select', ...a]); return chain; },
     eq: (...a: unknown[]) => { calls.push(['eq', ...a]); return chain; },
     in: (...a: unknown[]) => { calls.push(['in', ...a]); return chain; },
+    maybeSingle: async () => ({ data: { id: 'e1', status: status.now }, error: null }),
     delete: () => { calls.push(['delete']); return chain; },
     then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => Promise.resolve(existing).then(res, rej),
   };
@@ -50,6 +52,7 @@ vi.mock('@/lib/offline/syncQueue', () => ({
   enqueueMutation: (...a: unknown[]) => enqueueMutation(...a),
   waitingFees: async () => waiting.fees,
   eventChangeWaiting: async () => false,
+  isOfflineEventId: () => false,
   rereadSyncQueue: () => rereadSyncQueue(),
 }));
 vi.mock('@/lib/offline/syncNow', () => ({ requestSync: () => requestSync() }));
@@ -74,6 +77,7 @@ beforeEach(() => {
   calls.length = 0;
   existing.data = [];
   existing.error = null;
+  status.now = 'confirmed';
   [updateEvent, saveEventLineup, notifyEventMembersCreated, notifyEventMembersRemoved, syncEventTasks, enqueueMutation].forEach((m) => m.mockClear());
   rpc.mockReset();
   requestSync.mockClear();
@@ -102,6 +106,24 @@ describe('saveEventFields', () => {
 });
 
 describe('saveLineupEdit', () => {
+  const wanted = [{ user_id: 'admin', fee: 300, status: 'confirmed' as const }, { user_id: 'leo', role: 'Sax', fee: 250, status: 'pending' as const }];
+  it('cancelled by another admin meanwhile: nobody is added or invited, and it says so', async () => {
+    status.now = 'cancelled';
+    const res = await saveLineupEdit({ ...ctx, editedAs: 'gig' }, wanted, null);
+    expect(res.error?.message).toBe('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.');
+    expect(saveEventLineup).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(notifyEventMembersCreated).not.toHaveBeenCalled();
+    // Open as cancelled already: its lineup is edited as before.
+    expect((await saveLineupEdit({ ...ctx, editedAs: null }, wanted, null)).error).toBeNull();
+  });
+
+  it('kept with no signal, it is checked when it is sent', async () => {
+    setOnline(false);
+    await saveLineupEdit({ ...ctx, editedAs: 'gig' }, wanted, null);
+    expect(enqueueMutation.mock.calls[0][1]).toMatchObject({ eventId: 'e1', editedAs: 'gig', extrasOnly: true });
+  });
+
   // Urgent 12-20 #73 (review LOW 2): a gig with no start time is not announced at 20:00.
   it('a gig with no start time invites with no time', async () => {
     existing.data = [{ user_id: 'admin', status: 'confirmed', role: 'Guitar' }];

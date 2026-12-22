@@ -5554,6 +5554,8 @@ const dict: Dictionary = {
   "Bank": "Banco",
   // Deposit received of an accepted quote (168)
   "The gig is cancelled: there is no deposit to record.": "O show foi cancelado: não há sinal a registrar.",
+  "The gig is cancelled. If you gave the deposit back, mark it as not received: it leaves your money received.": "O show foi cancelado. Se você devolveu o sinal, marque-o como não recebido: ele sai do dinheiro recebido.",
+  "The gig is cancelled, and its balance is marked as paid. If you gave the money back, open Balance on the quote and tap Undo first.": "O show foi cancelado e o saldo está marcado como pago. Se você devolveu o dinheiro, abra primeiro Saldo no orçamento e toque em Desfazer.",
   "Deposit marked as not received.": "Sinal marcado como não recebido.",
   "Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.": "Sinal registrado. O show foi criado, mas sem a formação: adicione os músicos no show.",
   "Deposit recorded. The gig is confirmed, but its lineup was not added: add the musicians in the gig.": "Sinal registrado. O show está confirmado, mas sem a formação: adicione os músicos no show.",
@@ -7021,7 +7023,7 @@ const dict: Dictionary = {
   "Leave without saving?": "Sair sem salvar?",
   "Save as a draft?": "Salvar como rascunho?",
   "This device couldn’t keep the draft: it may be out of space. Keep this open, or copy your text.": "Este dispositivo não conseguiu guardar o rascunho: talvez esteja sem espaço. Deixe esta tela aberta ou copie o texto.",
-  "This device couldn’t keep your taps: it may be out of space. Keep this open, tap the other lines and save.": "Este dispositivo não conseguiu guardar seus toques: talvez esteja sem espaço. Deixe esta tela aberta, toque as outras linhas e salve.",
+  "This device couldn’t keep your taps: it may be out of space. Keep this open, tap the other lines and save.": "Este dispositivo não conseguiu guardar seus toques: talvez esteja sem espaço. Deixe esta tela aberta, toque nas outras linhas e salve.",
   "You have unsaved changes. If you leave now, they are lost.": "Você tem alterações não salvas. Se sair agora, elas se perdem.",
   "Keep what you typed as a draft and finish it later, or discard it.": "Guarde o que você escreveu como rascunho e termine depois, ou descarte.",
   "Not saved. You can’t change this anymore: ask a band admin.": "Não salvo. Você não pode mais alterar isto: peça a um admin da banda.",

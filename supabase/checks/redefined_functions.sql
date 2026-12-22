@@ -31,7 +31,7 @@
 -- 187 → 245, 175 → 252, 250 → 259, 257 → 259, 258 → 259, 250 → 260, 221 → 261, 245 → 261, 248 → 261, 254 → 261,
 -- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263,
 -- 253 → 264, 254 → 264, 255 → 264, 261 → 264, 262 → 264,
--- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271, 210 → 300, 246 → 294, 268 → 294, 178 → 292, 270 → 292.
+-- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271, 210 → 300, 246 → 294, 268 → 294, 178 → 292, 270 → 292, 183 → 302.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -122,6 +122,9 @@ FROM (VALUES
   -- 271 re-creates 185's lineup save: a band member stored once (185 → 271, hard: its guard
   -- raises without 185); 185's checks stay, so the marker is 271's own.
   ('bw_quote_save_musicians', '271', '185', 'WHERE e.ord < x.ord'),
+  -- 302 re-creates 183's deposit received: on a cancelled gig a deposit can come off (183 → 302, hard:
+  -- its guard raises without 183); 183's lines stay, so the marker is 302's own.
+  ('bw_quote_deposit_received', '302', '168, 183', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   -- 300 re-creates 210's venue answer: the same answer again counts after the stage changed
   -- (210 → 300, hard: its guard raises without 210).
   ('bw_rider_answer', '300', '210', 'WHERE s.event_id = v_c.event_id AND s.agreed_reset_at > v_last.created_at) THEN'),

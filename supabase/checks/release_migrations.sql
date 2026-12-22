@@ -147,6 +147,8 @@
 -- server-only columns' trigger function),
 -- 282 (12-20 #118(b): the fee and lineup sheets save the gig's and the musicians' fees only over the ones they loaded, and a
 -- save sent twice writes once: its table event_fee_saves; two lines of its new bw_save_event_fees),
+-- 302 (follow-up of 12-20 #118: a deposit given back after the gig was cancelled can be marked as not
+-- received; a line of 183's deposit function it re-creates),
 -- 292 (block 5 H2, lineup spots: a sub's yes keeps its fee, a line of 178's request open it
 -- re-creates; the move, the leaver's trigger and the sub email gate with its cron job are its own),
 -- 172 (live before this release), 173 and 170
@@ -385,6 +387,7 @@ marker(m, f, txt) AS (VALUES
   ('270', 'bw_trg_deputy_request_cancelled', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),
   ('270', 'bw_trg_deputy_removed_text', 'WHEN ''pt'' THEN ''Seus pedidos para '' || v_n || '' datas foram retirados.'''),
   ('271', 'bw_quote_save_musicians', 'WHERE e.ord < x.ord'),
+  ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('280', 'bw_checkout_offer', 'AND NOT public.bw_founding_grant_open(bp.grant_reason, p_band_id, now())'),
   ('280', 'bw_billing_apply', 'AND NOT public.bw_founding_grant_open(bp.grant_reason, v_band, now()) THEN'),
   ('280', 'bw_billing_attach_waiting', 'WHERE pf.band_id = p_band_id AND public.bw_founding_window_open(p_band_id, now())'),
@@ -559,7 +562,8 @@ source(m, pr) AS (VALUES
   ('295', '#754'),
   ('297', '#754'),
   ('282', '#754'),
-  ('292', '#736')
+  ('292', '#736'),
+  ('302', '#0')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1078,6 +1082,11 @@ FROM (VALUES
           AND coalesce(NOT has_table_privilege('authenticated', to_regclass('public.event_fee_saves'), 'SELECT, INSERT, UPDATE, DELETE'), false)
           AND coalesce(NOT has_table_privilege('anon', to_regclass('public.event_fee_saves'), 'SELECT, INSERT, UPDATE, DELETE'), false),
           'bw_save_event_fees: the gig''s and the musicians'' fees in one save, only over the ones the sheet loaded, once per request id (event_fee_saves, no access for clients); signed-in users only'),
+  -- 302 (follow-up of 12-20 #118): a deposit given back comes off a cancelled gig; same grants as 183.
+  ('302', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_deposit_received' AND strpos(src, '12-20 #118 (302)') > 0)
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_deposit_received(uuid,text,numeric,boolean)'), 'EXECUTE'), false)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_quote_deposit_received(uuid,text,numeric,boolean)'), 'EXECUTE'), false),
+          'bw_quote_deposit_received: on a cancelled gig a deposit can be marked as not received, none recorded; signed-in users only'),
   -- 292 (block 5 H2): who leaves the band frees their gigs to come and the admins are told; a sub's
   -- yes keeps its fee; a move is one step; a sub with no account is emailed (the proof is the objects
   -- and 178's request open with its line, markers above).

@@ -71,7 +71,7 @@ import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
-import { changedMeanwhile, isEventMutation, refusedEventChange, refusedReason } from "@/lib/offline/droppedEventChange";
+import { changedMeanwhile, eventChangeText, isEventMutation, refusedEventChange, refusedReason } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
@@ -4816,11 +4816,11 @@ export default function AuthenticatedApp() {
       // (282): someone else's newer fee stays. An earlier change of this event still in the queue
       // goes first: this one waits behind it.
       let money: PageMoneyChange | null = null;
-      let feesStale = false;
+      let staleMoney: PageMoneyChange | null = null;
       let behind = false;
       const loadedMemberIds: string[] = Array.isArray(data._loadedMemberIds) ? data._loadedMemberIds : [];
       if (data._editing && data._editingEventId) {
-        behind = !moveOnly && (await eventChangeWaiting(data._editingEventId, ['row', 'lineup', 'tasks']));
+        behind = !moveOnly && (await eventChangeWaiting(data._editingEventId, ['row', 'lineup', 'tasks', 'fees']));
         const feesWaiting = behind ? await waitingFees(data._editingEventId) : null;
         const plan = lineupToSave(true);
         const members = 'skip' in plan ? [] : plan.members;
@@ -5073,6 +5073,22 @@ export default function AuthenticatedApp() {
       const feesStaleText = () => isRehearsalWizard
         ? t('Someone else changed the cost of this rehearsal meanwhile, so yours wasn’t saved.')
         : t('Someone else changed the fees of this gig meanwhile, so yours weren’t saved.');
+      /** `said`, and the fees someone else changed meanwhile when they were: no other message hides them. */
+      const withStale = (said: { message: string; type: 'success' | 'error' | 'info' }, fees: string) =>
+        staleMoney ? { message: `${said.message}${/[.!?]$/.test(said.message) ? '' : '.'} ${fees}`, type: 'error' as const, duration: 10000 } : said;
+      /** The page closes: the fees typed go to "Not saved", as from the queue. No room there: they are said. */
+      const closedToast = (message: string, type: 'success' | 'error' | 'info') => {
+        if (!staleMoney) return { message, type };
+        const refused = refusedEventChange(
+          { mutation: { id: staleMoney.save.requestId, type: 'update_event', timestamp: Date.now(), retryCount: 0, payload: { eventId: data._editingEventId, updates: staleMoney.fees, feeSave: staleMoney.save } }, error: '', reason: 'refused', changed: 'fee' },
+          t,
+          (id) => eventTitleRef.current(id),
+        );
+        const kept = !!user?.id && keepRefused(user.id, refused, 'refused', 'changed');
+        return withStale({ message, type }, kept
+          ? t('Someone else changed the fees of {title} meanwhile, so yours weren’t saved. They’re kept in {place}.', { title: refused.title, place: `${t('Settings & account')} › ${t('Offline & live')}` })
+          : `${feesStaleText()} ${eventChangeText(refused, t)}`);
+      };
 
       // `online`: kept behind an earlier change of the event, with signal: sent right away.
       saveEventOffline = async (isEdit: boolean, editingId?: string, online = false) => {
@@ -5118,9 +5134,7 @@ export default function AuthenticatedApp() {
             });
           }
         }
-        setSaveToast(feesStale
-          ? { message: feesStaleText(), type: 'error' }
-          : { message: online ? t('Saved here · Sent as soon as the server answers') : t('Saved offline · Will sync when connected'), type: 'info' });
+        setSaveToast(closedToast(online ? t('Saved here · Sent as soon as the server answers') : t('Saved offline · Will sync when connected'), 'info'));
         if (online) requestSync();
         setMembersRefreshKey(k => k + 1);
         refetchEvents().catch(() => {});
@@ -5185,7 +5199,7 @@ export default function AuthenticatedApp() {
             memberFeeMap: { ...prev.memberFeeMap, ...Object.fromEntries(save.members.map((m) => [m.user_id, String(m.fee)])) },
           });
         }
-        feesStale = out.kind === 'stale';
+        if (out.kind === 'stale') staleMoney = money;
         money = null;
       }
 
@@ -5253,19 +5267,19 @@ export default function AuthenticatedApp() {
           if (setlistChange.current) void notifySetlistSaved({ setlistId: setlistChange.current.id, eventId: data._editingEventId, change: setlistChange.current.change });
           if (lineupSaved?.error) {
             console.error('Member persist issue:', lineupSaved.error);
-            setSaveToast({ message: t('Event updated, but there was a problem saving members.'), type: 'error' });
+            setSaveToast(closedToast(t('Event updated, but there was a problem saving members.'), 'error'));
           } else if (setlistConflict && isRehearsalWizard && setlistConflictSongs) {
             // The Edit rehearsal page starts from no songs: the setlist has songs it never showed (233).
             // Any other conflict (another setlist linked meanwhile) says so (233 review, item 5).
-            setSaveToast({ message: t('Event updated. The setlist already has songs, so your setlist changes were not saved.'), type: 'error' });
+            setSaveToast(closedToast(t('Event updated. The setlist already has songs, so your setlist changes were not saved.'), 'error'));
           } else if (setlistConflict) {
-            setSaveToast({ message: t('Event updated. Someone else changed the setlist meanwhile, so your setlist changes were not saved.'), type: 'error' });
+            setSaveToast(closedToast(t('Event updated. Someone else changed the setlist meanwhile, so your setlist changes were not saved.'), 'error'));
           } else if (setlistFailed) {
-            setSaveToast({ message: t('Event updated, but the setlist was not saved.'), type: 'error' });
+            setSaveToast(closedToast(t('Event updated, but the setlist was not saved.'), 'error'));
           } else if (!tasksSaved) {
-            setSaveToast({ message: t('Event updated, but the tasks were not saved.'), type: 'error' });
+            setSaveToast(closedToast(t('Event updated, but the tasks were not saved.'), 'error'));
           } else {
-            setSaveToast(feesStale ? { message: `${t('Event updated!')} ${feesStaleText()}`, type: 'error' } : { message: t('Event updated!'), type: 'success' });
+            setSaveToast(closedToast(t('Event updated!'), 'success'));
           }
         } else if (isOfflineError(error)) {
           tellTakenOff();
@@ -5274,7 +5288,8 @@ export default function AuthenticatedApp() {
           return true;
         } else {
           tellTakenOff();
-          setSaveToast({ message: userMessage(error, t('Not saved')), type: 'error' });
+          // The page stays open, with the fees as typed.
+          setSaveToast(withStale({ message: userMessage(error, t('Not saved')), type: 'error' }, feesStaleText()));
           return false;
         }
       } else {
@@ -5932,6 +5947,7 @@ export default function AuthenticatedApp() {
               isAdmin={isAdmin}
               isAdminOfBand={isAdminOfBand}
               bands={formattedBands}
+              bandFilter={selectedBandPill}
               userFeeMap={userFeeMap}
               userPaidMap={userPaidMap}
             />

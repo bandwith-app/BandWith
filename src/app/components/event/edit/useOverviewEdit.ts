@@ -7,6 +7,7 @@ import { personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
 import { eventDataPatch, type EditKind } from '@/lib/eventOverviewEdit';
 import { saveEventFees, saveEventFields, saveLineupEdit, saveTasksEdit, isStaleFeeError } from '@/lib/services/eventEdits';
+import { editedAs } from '@/lib/services/cancelledMeanwhile';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { moveRehearsalDateOnly } from '@/lib/services/rehearsalSkip';
 import type { LineupRow } from '@/lib/services/eventMemberMoney';
@@ -158,6 +159,7 @@ export function useOverviewEdit(opts: {
             feeTbd,
             loadedIds,
             fees,
+            editedAs: editedAs(event),
           },
           wanted,
           eventPatch,

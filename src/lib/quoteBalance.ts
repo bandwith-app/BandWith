@@ -121,12 +121,13 @@ export function planBalance(f: BalanceFacts): BalancePlan {
   if (!f.quoteAccepted) {
     add('not_accepted', 'block');
     mode = 'blocked';
+  } else if (f.paidAt || String(f.gig?.paymentStatus ?? '').toLowerCase() === 'paid') {
+    // Before the cancelled gig: money given back is taken off with Undo.
+    add('paid', 'info');
+    mode = 'paid';
   } else if (status === 'cancelled') {
     add('gig_cancelled', 'block');
     mode = 'blocked';
-  } else if (f.paidAt || String(f.gig?.paymentStatus ?? '').toLowerCase() === 'paid') {
-    add('paid', 'info');
-    mode = 'paid';
   } else if (due <= 0) {
     add('nothing_due', 'info');
     mode = 'settle';

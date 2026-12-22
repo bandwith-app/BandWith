@@ -168,6 +168,33 @@ describe('Received is the money that came in this year, as Analytics counts it',
     expect(img(/^Still to collect: /).getAttribute('aria-label')).toBe('Still to collect: $2.3K');
   });
 
+  const two = [{ id: 'b1', name: 'Velvet Static', currency: 'USD' }, { id: 'b2', name: 'Harbor Lights', currency: 'USD' }];
+  it('with the calendar on one band, only that band’s money (review 2)', async () => {
+    reads.overview = parseOverviewRows({ gigs: [paidIn({ id: 'fest', payment_status: 'paid', paid_on: '2026-11-11' })] });
+    const view = (bandFilter: string, allEvents: EventData[]) => <PastEventsView onClose={() => {}} allEvents={allEvents} onEventClick={() => {}} isAdmin bands={two} bandFilter={bandFilter} />;
+    const { rerender } = render(view('all', events));
+    await waitFor(() => expect(img(/^Received in 2026: /).getAttribute('aria-label')).toBe('Received in 2026: $3K'));
+    rerender(view('b1', events));
+    await waitFor(() => expect(img(/^Received in 2026: /).getAttribute('aria-label')).toBe('Received in 2026: $1.5K'));
+    rerender(view('personal', []));
+    await waitFor(() => expect(img(/^Received in 2026: /).getAttribute('aria-label')).toBe('Received in 2026: $0'));
+  });
+
+  it('a payment recorded from the list, still open under the gig, is in it at once (review 2)', async () => {
+    reads.overview = parseOverviewRows({ gigs: [] });
+    const view = (allEvents: EventData[]) => <PastEventsView onClose={() => {}} allEvents={allEvents} onEventClick={() => {}} isAdmin bands={[two[0]]} />;
+    const { rerender } = render(view(events));
+    await waitFor(() => expect(img(/^Received in 2026: /).getAttribute('aria-label')).toBe('Received in 2026: $0'));
+    reads.overview = parseOverviewRows({ gigs: [paidIn({ id: 'montauk', fee: 2200, payment_status: 'paid', paid_on: '2026-11-16' })] });
+    rerender(view(events.map((e) => (e.eventId === 'montauk' ? { ...e, paymentStatus: 'paid' } : e)) as EventData[]));
+    await waitFor(() => expect(img(/^Received in 2026: /).getAttribute('aria-label')).toBe('Received in 2026: $2.2K'));
+    // The same payments again (a reload of the list): not read again.
+    const asked = reads.asked.length;
+    rerender(view(events.map((e) => (e.eventId === 'montauk' ? { ...e, paymentStatus: 'paid' } : { ...e })) as EventData[]));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(reads.asked).toHaveLength(asked);
+  });
+
   it('a member never asks for the band’s payments', () => {
     render(<PastEventsView onClose={() => {}} allEvents={events} onEventClick={() => {}} isAdmin={false} isAdminOfBand={() => false} bands={[{ id: 'b1', name: 'Velvet Static', currency: 'USD' }]} />);
     expect(reads.asked).toEqual([]);

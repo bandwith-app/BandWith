@@ -112,6 +112,27 @@ describe('a later save of the same gig goes behind the one still waiting', () =>
     expect(mocks.updateEvent).not.toHaveBeenCalled();
   });
 
+  it('the musicians’ fees alone, waiting: the Edit page’s save goes behind them (review 2)', async () => {
+    await older({ updates: { _isPendingSync: true }, feeSave: { requestId: '11111111-1111-4111-8111-111111111112', members: [{ user_id: 'leo', expected: 200, fee: 250 }] } });
+    expect(await q.eventChangeWaiting('e1', ['row', 'lineup', 'tasks', 'fees'])).toBe(true);
+    expect(await q.eventChangeWaiting('e1', ['row', 'lineup', 'tasks'])).toBe(false);
+  });
+
+  it('a gig made offline and sent while its form was open: the save finds the real gig (review 2)', async () => {
+    const { createEvent } = await import('@/lib/services/events');
+    vi.mocked(createEvent).mockResolvedValue({ data: { id: 'real-1' }, error: null } as never);
+    await q.enqueueMutation('create_event', { eventData: { id: 'offline_ev_1', title: 'New gig' }, memberIds: [] }, 'offline_ev_1');
+    await q.processSyncQueue();
+    expect(await queued()).toEqual([]);
+    expect(await edits.saveEventFields('offline_ev_1', { title: 'Newer' }, 'New gig')).toMatchObject({ error: null, offline: true });
+    expect(await edits.saveEventFees('offline_ev_1', { fee: 1200 }, 'New gig', { expectedFee: 1000, members: [] })).toMatchObject({ error: null, offline: true });
+    expect((await q.waitingFees('offline_ev_1'))?.gig).toBe(1200);
+    await q.processSyncQueue();
+    expect(mocks.updateEvent.mock.calls.map((c) => c[0])).toEqual(['real-1']);
+    expect(mocks.rpc.filter((r) => r.name === 'bw_save_event_fees').map((r) => r.args.p_event_id ?? r.args.p_event)).toEqual(['real-1']);
+    expect(await queued()).toEqual([]);
+  });
+
   it('the to-dos behind earlier to-dos', async () => {
     await older({ updates: {}, extrasOnly: true, extras: { tasks: { drafts: [{ title: 'Pack the van' }], originalIds: [], eventDate: null } } });
     expect(await edits.saveTasksEdit('e1', [], null, ['t1'], 'x')).toMatchObject({ offline: true, online: true });

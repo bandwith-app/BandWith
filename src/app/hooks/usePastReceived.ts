@@ -5,6 +5,11 @@ import { getMoneyOverviewRows } from '@/lib/services/moneyOverview';
 import { receivedInYear } from '@/lib/moneyOverview';
 import { useOptionalAuth } from '@/lib/AuthContext';
 
+/** The payments as the gigs show them: another one means the money received is read again. */
+export const paymentsKey = (
+  gigs: { eventId?: string; paymentStatus?: string; depositPaid?: boolean; depositAmount?: number; price?: string; cancelled?: boolean }[],
+): string => gigs.map((g) => [g.eventId, g.paymentStatus, g.depositPaid, g.depositAmount, g.price, g.cancelled].join(':')).sort().join(',');
+
 /**
  * What Past events needs to count "Received" by the same rules as the money
  * overview and My money (block 7 review L2):
@@ -26,6 +31,7 @@ export function usePastReceived(
   sentGigs: string[],
   managedBands: { id: string; currency?: string | null }[] = [],
   year = '',
+  payments = '',
 ): { depositReceived: Record<string, number>; ownConfirmed: Record<string, boolean>; clientReceived: Record<string, Record<string, number>> } {
   const [clientReceived, setClientReceived] = useState<Record<string, Record<string, number>>>({});
   const bandsKey = managedBands.map((b) => `${b.id}:${b.currency ?? ''}`).sort().join(',');
@@ -105,7 +111,8 @@ export function usePastReceived(
     return () => {
       alive = false;
     };
-  }, [bandsKey, year]);
+    // `payments`: one recorded (or taken back) while the list stays open under the gig.
+  }, [bandsKey, year, payments]);
 
   return { depositReceived, ownConfirmed, clientReceived };
 }

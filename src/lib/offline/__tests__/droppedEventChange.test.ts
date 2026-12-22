@@ -105,6 +105,17 @@ describe('gap b: an offline fee edit refused because someone else changed the fe
     expect([refusedReason(off), refusedReason(one)]).toEqual(['cancelled', 'changed']);
   });
 
+  it('review 2: one gig renamed and its fee, refused together, is one gig; two gigs with the same title are two', () => {
+    const off = (payload: Record<string, unknown>) => ({ ...refused(payload), changed: 'cancelled' as const });
+    const fees = off({ updates: { fee: 1050 }, feeSave: { requestId: 'r1', title: 'Friday late set', members: [] } });
+    const row = off({ updates: { title: 'Friday late set' } });
+    const title = (id: string) => (id === 'e1' || id === 'e2' ? 'Friday at The Loft' : undefined);
+    expect(changedMeanwhile('cancelled', [fees, row], t, title)).toBe('Friday at The Loft');
+    const other = { ...dropped('update_event', { eventId: 'e2', updates: { notes: 'x' } }), changed: 'cancelled' as const };
+    const mine = off({ updates: { notes: 'y' } });
+    expect(changedMeanwhile('cancelled', [mine, other], t, title)).toBeNull();
+  });
+
   it('Settings and the gig’s tag both say why', () => {
     const op = refusedEventChange(refused({ updates: { fee: 1050 }, feeSave: { requestId: 'r', expectedFee: 1000, members: [] } }), t, () => 'Friday at The Loft');
     expect(keepRefused('u1', op, 'refused', 'changed')).toBe(true);

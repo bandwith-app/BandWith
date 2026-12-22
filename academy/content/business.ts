@@ -1108,7 +1108,7 @@ const business: AreaModule = {
           items: [
             '**Money in and out** is a chart of the last six months: client payments in, musicians and expenses out.',
             'Each amount sits on the day it was recorded, not on the gig’s date. A December gig paid in January counts in January.',
-            'A deposit you kept from a gig cancelled later stays in, on the day it came in.',
+            'A deposit you kept from a gig cancelled later stays in, on the day it came in. If you gave it back, open the quote, tap **Change** next to **Deposit**, then **Mark as not received**: it comes out.',
             'Under the chart: the year’s money in and money out.',
             'Payments recorded before payment days were kept sit on the gig’s date, and the card says so.',
             'Tap a month to open it in the calendar.',

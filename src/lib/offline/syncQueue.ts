@@ -342,7 +342,7 @@ const carriesFees = (m: OfflineMutation): boolean =>
  * it, so it goes behind them (not behind a to-do or a setlist, which may wait much longer).
  */
 export const waitingFees = async (eventId: string): Promise<WaitingFees | null> => {
-  const queued = (await getPendingMutations()).filter((m) => carriesFees(m) && withRealEventId(m).payload?.eventId === eventId);
+  const queued = (await getPendingMutations()).filter((m) => carriesFees(m) && withRealEventId(m).payload?.eventId === realEventId(eventId));
   if (queued.length === 0) return null;
   const out: WaitingFees = { members: new Map() };
   for (const { payload } of queued) {
@@ -356,24 +356,33 @@ export const waitingFees = async (eventId: string): Promise<WaitingFees | null> 
   return out;
 };
 
-/** What a save writes: the event's own fields, its lineup, its to-dos. */
-export type EventPart = 'row' | 'lineup' | 'tasks';
+/** What a save writes: the event's own fields, its lineup, its to-dos, the fees. */
+export type EventPart = 'row' | 'lineup' | 'tasks' | 'fees';
 const touches: Record<EventPart, (payload: any) => boolean> = {
   row: (p) => Object.keys(p?.updates ?? {}).some((k) => !k.startsWith('_')) || !!p?.personalGigInput,
   lineup: (p) => !!p?.extras?.lineup,
   tasks: (p) => !!p?.extras?.tasks,
+  // The musicians' fees alone leave the event's own fields as they are.
+  fees: (p) => !!p?.feeSave,
 };
+
+/**
+ * The id of an event made offline, still held by a form that was open while it was sent: the
+ * server never knew it, only the queue can turn it into the real one.
+ */
+export const isOfflineEventId = (id: unknown): boolean => isTempId(id);
+const realEventId = (id: string): string => tempIdMap.get(id) ?? id;
 
 /**
  * Does an earlier change of the same `parts` of this event still wait in this account's queue (or
  * its creation, for one made offline)? A later save goes behind it: sent now, the older one would
  * land on top of it afterwards. Not behind a setlist alone, which may wait much longer (#292).
+ * Always true for an id made offline: only the queue knows the real one.
  */
 export const eventChangeWaiting = async (eventId: string, parts: readonly EventPart[]): Promise<boolean> =>
+  isTempId(eventId) ||
   (await getPendingMutations()).some((m) =>
-    m.type === 'create_event'
-      ? tempIdsOf(m).includes(eventId)
-      : m.type === 'update_event' && withRealEventId(m).payload?.eventId === eventId && parts.some((part) => touches[part](m.payload)));
+    m.type === 'update_event' && withRealEventId(m).payload?.eventId === eventId && parts.some((part) => touches[part](m.payload)));
 
 /** The code of a queued fee refused because someone else changed the fees meanwhile. */
 const FEE_CHANGED = 'BW_FEE_CHANGED';

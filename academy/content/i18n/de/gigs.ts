@@ -1623,7 +1623,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**{year} erhalten** ist, was Kunden im Lauf des Jahres gezahlt haben, am Tag der Erfassung: Auch Anzahlungen für noch nicht gespielte Gigs zählen und eine Anzahlung, die du von einem abgesagten Gig behalten hast. Es ist dieselbe Zahl wie **Einnahmen {year}** in den Statistiken. **Noch offen** ist der Rest, unbezahlte Gigs früherer Jahre eingeschlossen. **Vom Kunden bezahlt** und **Vom Kunden nicht bezahlt** zeigen, ob der Kunde die Band bezahlt hat." },
+            { role: "admin", text: "**{year} erhalten** ist, was Kunden im Lauf des Jahres gezahlt haben, am Tag der Erfassung: Auch Anzahlungen für noch nicht gespielte Gigs zählen und eine Anzahlung, die du von einem abgesagten Gig behalten hast. Für eine einzelne Band ist es dieselbe Zahl wie **Einnahmen {year}** in den Statistiken. **Noch offen** ist der Rest, unbezahlte Gigs früherer Jahre eingeschlossen. **Vom Kunden bezahlt** und **Vom Kunden nicht bezahlt** zeigen, ob der Kunde die Band bezahlt hat." },
             { role: "member", text: "**{year} erhalten** addiert deine eigenen Gagen aus Band-Gigs, sobald die Zahlung da ist und du sie mit **Erhalten** in Mein Geld bestätigt hast; eine gesendete, noch nicht bestätigte Zahlung bleibt offen. **Noch offen** ist der Rest, frühere Jahre eingeschlossen. **An dich bezahlt** und **Noch nicht bezahlt** zeigen, ob deine eigene Gage gesendet wurde. Angebote erscheinen nie." },
           ],
         },

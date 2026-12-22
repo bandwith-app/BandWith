@@ -105,6 +105,38 @@ test.describe('Final balance as admin', () => {
     expect(db.quote_activity.some((a) => a.quote_id === QUOTE_ID && a.kind === 'deposit_received' && a.body === 'cash')).toBe(true);
   });
 
+  test('a deposit given back after the gig was cancelled comes off, from the quote @smoke', async ({ app }) => {
+    await app.editDb((db) => {
+      db.events.find((x) => x.title === SEED.wedding)!.status = 'cancelled';
+    });
+    // What a notification about a quote does (AuthenticatedApp's push-navigate).
+    await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), QUOTE_ID);
+    await app.page.getByRole('button', { name: app.t('Change'), exact: true }).filter({ visible: true }).first().click();
+    const deposit = sheetTitled(app, app.t('Deposit received'));
+    await expect(deposit.getByText(app.t('The gig is cancelled. If you gave the deposit back, mark it as not received: it leaves your money received.'))).toBeVisible();
+    await checkWholeScreen(app, 'deposit of a cancelled gig');
+    await deposit.getByRole('button', { name: app.t('Mark as not received') }).click();
+    await expect(deposit.getByText(app.t('Deposit marked as not received.'))).toBeVisible();
+    expect(await gig(app)).toMatchObject({ status: 'cancelled', deposit_paid: false, payment_status: 'pending' });
+  });
+
+  test('money given back after a paid gig was cancelled comes off, from the quote', async ({ app }) => {
+    await openBalance(app);
+    await balanceSheet(app).getByRole('button', { name: app.t('Mark as paid') }).click();
+    await expect(balanceSheet(app).getByText(app.t('Balance received')).first()).toBeVisible();
+    await app.editDb((db) => {
+      db.events.find((x) => x.title === SEED.wedding)!.status = 'cancelled';
+    });
+    await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), QUOTE_ID);
+    await app.page.getByRole('button', { name: app.t('Open'), exact: true }).filter({ visible: true }).last().click();
+    const sheet = balanceSheet(app);
+    await expect(sheet.getByText(app.t('Balance received')).first()).toBeVisible();
+    await checkWholeScreen(app, 'balance of a paid gig cancelled later');
+    await sheet.getByRole('button', { name: app.t('Undo') }).click();
+    await expect(sheet.getByText(app.t('The gig is cancelled: there is no balance to ask.'))).toBeVisible();
+    expect(await gig(app)).toMatchObject({ status: 'cancelled', payment_status: 'partial', deposit_paid: true });
+  });
+
   test('no bank details or Stripe link: only cash, with a way to set them up', async ({ app }) => {
     await app.editDb((db) => {
       const b = db.bands[0];

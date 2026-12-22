@@ -2332,7 +2332,7 @@ const dict: Dictionary = {
   "Put the gig back": "Recuperar el concierto",
   "Gig back on. The lineup is told.": "El concierto vuelve a estar en pie. Se avisa a la formación.",
   "Could not put the gig back.": "No se pudo recuperar el concierto.",
-  "This gig changed meanwhile. Open it again.": "Este bolo cambió mientras tanto. Ábrelo de nuevo.",
+  "This gig changed meanwhile. Open it again.": "Este concierto cambió mientras tanto. Ábrelo de nuevo.",
   "This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.": "Mientras tanto se canceló este evento, así que tus cambios no se guardaron. Siguen aquí.",
   "This event was cancelled meanwhile, so your changes weren’t saved.": "Mientras tanto se canceló este evento, así que tus cambios no se guardaron.",
   "{title} was cancelled meanwhile, so your changes weren’t saved. They’re kept in {place}.": "Mientras tanto se canceló {title}, así que tus cambios no se guardaron. Están en {place}.",
@@ -5554,6 +5554,8 @@ const dict: Dictionary = {
   "Bank": "Banco",
   // Deposit received of an accepted quote (168)
   "The gig is cancelled: there is no deposit to record.": "El concierto está cancelado: no hay anticipo que registrar.",
+  "The gig is cancelled. If you gave the deposit back, mark it as not received: it leaves your money received.": "El concierto está cancelado. Si devolviste el anticipo, márcalo como no recibido: sale del dinero cobrado.",
+  "The gig is cancelled, and its balance is marked as paid. If you gave the money back, open Balance on the quote and tap Undo first.": "El concierto está cancelado y el saldo consta como pagado. Si devolviste el dinero, abre primero Saldo en el presupuesto y toca Deshacer.",
   "Deposit marked as not received.": "Anticipo marcado como no recibido.",
   "Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.": "Anticipo registrado. El concierto se ha creado, pero sin la formación: añade los músicos en el concierto.",
   "Deposit recorded. The gig is confirmed, but its lineup was not added: add the musicians in the gig.": "Anticipo registrado. El concierto está confirmado, pero sin la formación: añade los músicos en el concierto.",

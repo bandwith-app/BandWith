@@ -23,7 +23,7 @@ const rpc = vi.fn(async (name: string, args: any) => {
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: any[]) => (rpc as any)(...a) } }));
 const updateEvent = vi.fn(async (..._a: unknown[]) => ({ data: {}, error: null }));
 vi.mock('@/lib/services/events', () => ({ updateEvent: (...a: unknown[]) => updateEvent(...a) }));
-vi.mock('@/lib/offline/syncQueue', () => ({ enqueueMutation: vi.fn(), eventChangeWaiting: async () => false, waitingFees: async () => null }));
+vi.mock('@/lib/offline/syncQueue', () => ({ enqueueMutation: vi.fn(), eventChangeWaiting: async () => false, isOfflineEventId: () => false, waitingFees: async () => null }));
 vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ bands: [], selectedBand: { id: 'b1', members: [] }, isAdmin: true }) }));
 vi.mock('@/lib/services/pricing', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/pricing')>()),

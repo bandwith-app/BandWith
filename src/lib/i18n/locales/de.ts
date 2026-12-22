@@ -5554,6 +5554,8 @@ const dict: Dictionary = {
   "Bank": "Bank",
   // Deposit received of an accepted quote (168)
   "The gig is cancelled: there is no deposit to record.": "Der Gig ist abgesagt: Es gibt keine Anzahlung zu erfassen.",
+  "The gig is cancelled. If you gave the deposit back, mark it as not received: it leaves your money received.": "Der Gig ist abgesagt. Wenn du die Anzahlung zurückgegeben hast, markiere sie als nicht erhalten: Dann zählt sie nicht mehr als erhalten.",
+  "The gig is cancelled, and its balance is marked as paid. If you gave the money back, open Balance on the quote and tap Undo first.": "Der Gig ist abgesagt und der Restbetrag als bezahlt markiert. Wenn du das Geld zurückgegeben hast, öffne zuerst Restbetrag im Angebot und tippe auf Rückgängig.",
   "Deposit marked as not received.": "Anzahlung als nicht erhalten markiert.",
   "Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.": "Anzahlung erfasst. Der Gig wurde erstellt, aber ohne Besetzung: Füge die Musiker im Gig hinzu.",
   "Deposit recorded. The gig is confirmed, but its lineup was not added: add the musicians in the gig.": "Anzahlung erfasst. Der Gig ist bestätigt, aber ohne Besetzung: Füge die Musiker im Gig hinzu.",

@@ -3343,7 +3343,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         data = { event_id: null, received: false, confirmed: false, needs_gig: received };
         break;
       }
-      if (String(g.status || '').toLowerCase() === 'cancelled') {
+      if (received && String(g.status || '').toLowerCase() === 'cancelled') {
         error = { message: 'The gig is cancelled', code: '22023' };
         break;
       }

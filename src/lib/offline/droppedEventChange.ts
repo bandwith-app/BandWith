@@ -92,8 +92,11 @@ export const refusedReason = (d: DroppedMutation): 'changed' | 'cancelled' | und
 
 /** The gig these changes are of, when all of them were refused for the same `why`: its fees changed by someone else (282), or it was cancelled. The toast says so. */
 export function changedMeanwhile(why: 'fee' | 'cancelled', dropped: DroppedMutation[], t: T, titleOf: (eventId: string) => string | undefined): string | null {
-  const titles = new Set(dropped.map((d) => (d.changed === why ? refusedEventChange(d, t, titleOf).title : null)));
-  return titles.size === 1 ? [...titles][0] : null;
+  if (dropped.length === 0 || dropped.some((d) => d.changed !== why)) return null;
+  // By gig, not by title: one save may carry the new title and its fees the old one, and two gigs may share one.
+  const ops = dropped.map((d) => refusedEventChange(d, t, titleOf));
+  const id = ops[0].eventId;
+  return ops.every((op) => op.eventId === id && (id || op.title === ops[0].title)) ? (id && titleOf(id)) || ops[0].title : null;
 }
 
 /** "Friday at The Loft · start time: 9 PM" (the line to read and copy). */

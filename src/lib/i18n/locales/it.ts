@@ -2329,7 +2329,7 @@ const dict: Dictionary = {
   "Someone else changed the fees of this gig meanwhile, so yours weren’t saved.": "Nel frattempo qualcun altro ha cambiato i compensi di questo gig, quindi i tuoi non sono stati salvati.",
   "Someone else changed the cost of this rehearsal meanwhile, so yours wasn’t saved.": "Nel frattempo qualcun altro ha cambiato il costo di questa prova, quindi il tuo non è stato salvato.",
   "Already back on.": "Già di nuovo in programma.",
-  "Put the gig back": "Rimetti il gig",
+  "Put the gig back": "Rimetti in programma",
   "Gig back on. The lineup is told.": "Il gig è di nuovo in programma. La formazione è avvisata.",
   "Could not put the gig back.": "Impossibile rimettere il gig.",
   "This gig changed meanwhile. Open it again.": "Nel frattempo questa data è cambiata. Riaprila.",
@@ -5554,6 +5554,8 @@ const dict: Dictionary = {
   "Bank": "Banca",
   // Deposit received of an accepted quote (168)
   "The gig is cancelled: there is no deposit to record.": "Il concerto è annullato: non c’è un acconto da registrare.",
+  "The gig is cancelled. If you gave the deposit back, mark it as not received: it leaves your money received.": "Il concerto è annullato. Se hai restituito l’acconto, segnalo come non ricevuto: esce dai soldi incassati.",
+  "The gig is cancelled, and its balance is marked as paid. If you gave the money back, open Balance on the quote and tap Undo first.": "Il concerto è annullato e il saldo risulta pagato. Se hai restituito i soldi, apri prima Saldo sul preventivo e tocca Annulla.",
   "Deposit marked as not received.": "Acconto segnato come non ricevuto.",
   "Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.": "Acconto registrato. Il concerto è stato creato, ma la formazione non è stata aggiunta: aggiungi i musicisti nel concerto.",
   "Deposit recorded. The gig is confirmed, but its lineup was not added: add the musicians in the gig.": "Acconto registrato. Il concerto è confermato, ma la formazione non è stata aggiunta: aggiungi i musicisti nel concerto.",

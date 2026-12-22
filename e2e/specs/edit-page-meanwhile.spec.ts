@@ -50,18 +50,23 @@ async function save(app: App) {
   await expect(app.page.getByText(app.t('Save changes'), { exact: true }).filter({ visible: true })).toHaveCount(0);
 }
 
+const feesKept = /Someone else changed the fees of .* meanwhile, so yours weren’t saved\. They’re kept in /;
+/** The changes kept in "Not saved" on this device. */
+const notSaved = (app: App) => app.page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('bw:live_refused:')).map(([, v]) => v).join(''));
+
 /** Another admin, meanwhile: the demo's own data, without a reload. */
-const meanwhile = (app: App, change: { add?: string; off?: string; gigFee?: number; martaFee?: number; status?: string }) =>
+const meanwhile = (app: App, change: { add?: string; off?: string; gigFee?: number; martaFee?: number; status?: string; song?: boolean }) =>
   app.page.evaluate(
-    ({ gig, marta, c }) => {
+    ({ gig, marta, setlist, c }) => {
       const db = (globalThis as unknown as LiveDb).__bwDemoDb();
       if (c.add) db.event_members.push({ ...db.event_members.find((m) => m.event_id === gig)!, id: '10000997-0000-4000-8000-000000000997', user_id: c.add, status: 'confirmed', fee: 300 });
       if (c.off) db.event_members.splice(db.event_members.findIndex((m) => m.event_id === gig && m.user_id === c.off), 1);
+      if (c.song) db.setlist_songs.push({ ...db.setlist_songs.find((s) => s.setlist_id === setlist && s.song_id)!, id: '10000995-0000-4000-8000-000000000995', song_id: db.songs[1].id, position: 3 });
       if (c.status) db.events.find((e) => e.id === gig)!.status = c.status;
       if (c.gigFee !== undefined) db.events.find((e) => e.id === gig)!.fee = c.gigFee;
       if (c.martaFee !== undefined) db.event_members.find((m) => m.event_id === gig && m.user_id === marta)!.fee = c.martaFee;
     },
-    { gig: TECH, marta: MARTA, c: change },
+    { gig: TECH, marta: MARTA, setlist: SETLIST, c: change },
   );
 
 /** The gig as the database has it now, and who was told they are off it. */
@@ -127,8 +132,26 @@ test('a fee typed over one another admin just changed is refused, and says so', 
   await typeMartasFee(app, '280');
   await meanwhile(app, { martaFee: 320 });
   await save(app);
-  await expect(app.page.getByText(app.t('Someone else changed the fees of this gig meanwhile, so yours weren’t saved.'))).toBeVisible();
+  await expect(app.page.getByText(feesKept)).toBeVisible();
   expect((await now(app)).lineup[MARTA]).toBe('confirmed:320');
+  // What was typed is kept, to be typed again: in "Not saved".
+  expect(await notSaved(app)).toContain('Marta C.: $280');
+});
+
+test('the fees and the setlist, both changed elsewhere meanwhile: both are said, and the fee typed is kept', async ({ app }) => {
+  await gigAt1500(app);
+  await app.editDb((db) => {
+    db.setlist_songs.push({ id: '10000996-0000-4000-8000-000000000996', setlist_id: SETLIST, song_id: db.songs[0].id, position: 2, set_number: 1, notes: null, created_at: db.songs[0].created_at });
+  });
+  await openEditPage(app);
+  await typeMartasFee(app, '280');
+  await meanwhile(app, { martaFee: 320, song: true });
+  await save(app);
+  await expect(app.page.getByText(feesKept)).toBeVisible();
+  await expect(app.page.getByText(/Someone else changed the setlist meanwhile/)).toBeVisible();
+  await app.check('Edit page: fees and setlist changed elsewhere');
+  expect((await now(app)).lineup[MARTA]).toBe('confirmed:320');
+  expect(await notSaved(app)).toContain('Marta C.: $280');
 });
 
 test('offline: who was added meanwhile stays, and the fee typed is saved once back online', async ({ app }) => {
