@@ -32,7 +32,7 @@ stateDiagram-v2
 | `start` | Nothing open yet: the first event seeds the demo data and opens the app. |
 | `invited` | "Your RSVP · Are you in?" with ACCEPT and DECLINE, and no Maybe. *(EventDetail.tsx showRsvpCard)* |
 | `maybePrompt` | "Your answer was Maybe. Choose GOING or CAN'T." with GOING and CAN'T, neither chosen, no Maybe. *(EventDetail.tsx showGigMaybeRsvp; RsvpChoiceCard.tsx)* |
-| `going` | The gig closes with "You're confirmed!", stays on the calendar, and the answer is saved as confirmed. *(AuthenticatedApp.tsx handleEventAccept)* |
+| `going` | The gig stays open with "You're in" and "Your RSVP · Going", and the answer is saved as confirmed. *(AuthenticatedApp.tsx handleEventAccept)* |
 | `goingOpen` | No ACCEPT / GOING any more: EVENT CHAT, and Drop out in Options. *(EventDetail.tsx member view (accepted gig))* |
 | `dropPrompt` | "Drop out?" with Confirm drop and Cancel. |
 | `out` | The gig closes with "You dropped out of this event.", leaves the member's calendar, and the answer is saved as declined. *(AuthenticatedApp.tsx handleEventDecline; eventVisibility.ts canSeeEvent)* |

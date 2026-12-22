@@ -10,13 +10,17 @@
 // it is: its limits, its "answered" rule and its claim.
 // Failing first: with /dev/null as the migration every case FAILs.
 //
-//   cd <dir with @electric-sql/pglite> && node every_change_told_once.pglite.mjs <repo> [298-file]
+// Then 290 (#731), which goes after 298 and re-creates two of its triggers' functions:
+// every case holds with 290's bodies live (a third argument, /dev/null: 298 alone).
+//
+//   cd <dir with @electric-sql/pglite> && node every_change_told_once.pglite.mjs <repo> [298-file] [290-file]
 //   node every_change_told_once.pglite.mjs <repo> /dev/null    # before: FAILs expected
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/298_every_change_told_once.sql`;
+const M290 = process.argv[4] ?? (process.argv[3] === '/dev/null' ? '/dev/null' : `${REPO}/supabase/migrations/290_cancel_gig_quiet_archive.sql`);
 const db = new PGlite();
 process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
 let fails = 0;
@@ -187,6 +191,8 @@ const changesOf = (n) => JSON.stringify(n?.data?.changes ?? null);
 await db.exec(readFileSync(`${REPO}/supabase/tests/fixtures/before_292.sql`, 'utf8'));
 await db.exec(readFileSync(`${REPO}/supabase/migrations/292_lineup_spots.sql`, 'utf8'));
 await db.exec(readFileSync(MIG, 'utf8'));
+await db.exec(readFileSync(M290, 'utf8'));
+const with290 = M290 !== '/dev/null';
 
 // First thing in a session (nothing planned yet): a cancel reaches Sam.
 {
@@ -840,6 +846,34 @@ await db.exec(readFileSync(MIG, 'utf8'));
   await status(ev7, 'confirmed');
   ok((await queue(req7)).length === 0, `joined meanwhile: no "cancelled" for a gig that is on (${kinds(await queue(req7))})`);
   await db.exec(`ALTER TABLE band_deputies DISABLE TRIGGER USER; UPDATE band_deputies SET user_id = NULL WHERE id = '${SAM_D}'; ALTER TABLE band_deputies ENABLE TRIGGER USER;`);
+
+  // 290: the band hears it once too, admins who don't play included; not who put it back.
+  if (with290) {
+    const evB = await gig();
+    await status(evB, 'cancelled');
+    await status(evB, 'confirmed');
+    for (const [name, u, n] of [['Leo (going)', LEO, 1], ['Marta (not answered)', MARTA, 1], ['Emma (admin)', EMMA, 1], ['Jonah (put it back)', JONAH, 0]]) {
+      const heard = (await notices(u, evB, 'event_update')).filter((x) => x.data?.back_on === true);
+      ok(heard.length === n, `back on: ${name} hears it ${n ? 'once' : 'not'} (${heard.length})`);
+    }
+
+    // Deleted at 1 AM, a show until 2 AM is still on: 298's day alone called it past.
+    const h = new Date().getUTCHours();
+    const ahead = h <= 13 ? 1 - h : 25 - h;
+    await db.query('UPDATE bands SET time_zone = $2 WHERE id = $1', [BAND, ahead === 0 ? 'UTC' : `Etc/GMT${ahead > 0 ? '-' : '+'}${Math.abs(ahead)}`]);
+    const late = await gig();
+    await db.query(`UPDATE events SET start_time = '22:00', end_time = '02:00',
+      event_date = (now() AT TIME ZONE public.bw_band_time_zone(band_id))::date - 1 WHERE id = $1`, [late]);
+    const lateSam = await req(late, SAM_D);
+    const lateNina = await req(late, NINA_D);
+    await db.query('DELETE FROM sub_email_outbox WHERE request_id = $1', [lateSam]);
+    await db.query('DELETE FROM notifications WHERE reference_id IN ($1, $2)', [late, lateNina]);
+    await as(JONAH, 'DELETE FROM events WHERE id = $1', [late]);
+    // By push only: 292's gate sends no email about a date that is gone.
+    ok((await queue(lateSam)).length === 0, `a show until 2 AM deleted at 1 AM: no email about yesterday (${kinds(await queue(lateSam))})`);
+    ok((await notices(NINA_U, lateNina)).length === 1 && (await notices(LEO, late, 'event_cancelled')).length === 1, '… Nina (sub, account) and Leo hear it once');
+    await db.query('UPDATE bands SET time_zone = NULL WHERE id = $1', [BAND]);
+  }
 
   // A gig already played, put back: nobody is told.
   const ev8 = await gig();

@@ -7,6 +7,7 @@ import { PillButton, PillField } from '@/app/components/bw/Form';
 import {
   deleteDeputy,
   emailedRequests,
+  oldOffEmails,
   deputiesUnavailable,
   deputyWithdrawnText,
   getDeputy,
@@ -186,6 +187,8 @@ export const DeputiesSection: React.FC<{
     if (!editing || editing === 'new') return;
     setSaving(true);
     setError(null);
+    const asks = hasGigs && !editing.user_id && editing.email ? liveGigs.gigs.map((g) => g.requestId) : [];
+    const oldOff = await oldOffEmails(asks);
     const { error: e } = await deleteDeputy(editing.id);
     if (e) {
       setSaving(false);
@@ -198,9 +201,9 @@ export const DeputiesSection: React.FC<{
     // One with an email who answered gets ours (292) unless the server holds it
     // back (M3): then, as with only a phone, the admin writes to them.
     let unsent = hasGigs && phoneOnly ? liveGigs.gigs : [];
-    if (hasGigs && !editing.user_id && editing.email) {
+    if (hasGigs && asks.length > 0) {
       // Asked gigs too (security review of #736, M3).
-      const told = await emailedRequests(liveGigs.gigs.map((g) => g.requestId));
+      const told = await emailedRequests(asks, oldOff);
       unsent = liveGigs.gigs.filter((g) => !told.has(g.requestId));
     }
     setSaving(false);

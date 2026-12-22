@@ -100,7 +100,15 @@ export async function retryPollSongs(eventId: string): Promise<Error | null> {
 }
 
 /** What the lock-in saved, as the message after it. */
-export function lockedInMessage(unsaved: { songs: number; link: boolean } | undefined): { text: string; type: 'success' | 'error' } {
+export function lockedInMessage(unsaved: { songs: number; link: boolean; tasks?: number } | undefined): { text: string; type: 'success' | 'error' } {
+  if (unsaved?.tasks) {
+    return {
+      text: unsaved.songs > 0
+        ? t('Rehearsal confirmed, but its songs and tasks weren’t saved. Open it to try again.')
+        : t('Rehearsal confirmed, but its tasks weren’t saved. Open it to try again.'),
+      type: 'error',
+    };
+  }
   if (unsaved && unsaved.songs > 0) {
     return {
       text: unsaved.songs === 1

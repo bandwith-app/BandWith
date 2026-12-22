@@ -20,6 +20,7 @@ vi.mock('@/lib/services/deputies', () => ({
   // No gigs to come: the plain "Delete sub?" (193).
   listDeputyLiveGigs: async () => ({ data: [], error: null }),
   emailedRequests: async () => new Set<string>(),
+  oldOffEmails: async () => new Map(),
   deputiesUnavailable: () => false,
 }));
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));

@@ -1134,8 +1134,8 @@ const basics: AreaModule = {
           title: "Create the gig (about 4 minutes)",
           items: [
             "Tap **+** in the middle of the tab bar, then **New gig** ([[create-a-gig]]).",
-            "On **When & where**, set the date, times and **Venue name**.",
-            "On **Who’s playing**, tap the musicians who play under **Customize** and type each one's **Fee**, or open **Fees** and tick **Fee to be discussed (TBD)** ([[gig-lineup-and-fees]]).",
+            "On **When and where**, set the date, times and **Venue name**.",
+            "On **Who and fees**, tap the musicians who play under **Customize** and type each one's **Fee**, or open **Fees** and tick **Fee to be discussed (TBD)** ([[gig-lineup-and-fees]]).",
             "Add songs under **Setlist & songs** ([[build-a-setlist]]), then tap **Create gig**.",
           ],
         },
@@ -1301,7 +1301,7 @@ const basics: AreaModule = {
           head: ["Screen", "Display (upper half)", "Deck (lower half)"],
           rows: [
             ["Home: Band desk", "The next gig as a poster (the next rehearsal if no gig is confirmed)", "Your turn, as on Home (votes, payouts, RSVPs), create buttons, View Analytics (admins), tabs"],
-            ["Calendar: Planner", "The month with a dot per kind of event and the month's counts", "The selected day's agenda, **+ Gig** / **+ Rehearsal**"],
+            ["Calendar: Planner", "The month with a dot per kind of event and the month's counts", "The selected day's agenda, **+ Gig** / **+ Rehearsal** (members: **Personal gig** / **Propose rehearsal**), **I can't make this day**, **Who's free**"],
             ["Rehearsal poll: Find a date", "Members × candidate days, the best day lit, how many voted", "Your own day pads, then Lock (admin) or Done (member)"],
             ["Live: Floor wedge", "Song counter, title, key, BPM, next song, elapsed time on black", "Big PREV / NEXT pads and the set's progress"],
             ["Quote: Quote desk", "The quote as the client reads it", "Lines with quantity steppers, discount, VAT and Send"],

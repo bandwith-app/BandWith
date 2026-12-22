@@ -28,16 +28,17 @@ const together: AreaText = {
           title: "No celular",
           items: [
             "Toque em **Criar** (o botão + na barra de baixo) e escolha **Novo ensaio**. Você também pode abrir o **Calendário**, tocar num dia vazio e escolher **Ensaio**.",
-            "Deixe **Modo de agendamento** em **Agendar já**.",
+            "O assistente pergunta na mesma ordem de um show novo: **O quê**, **Quando e onde**, **Quem e cachês** e depois **Revisar e criar**.",
+            "Em **O quê**, deixe **Modo de agendamento** em **Agendar já**.",
             "Se quiser, digite um **Título do ensaio (opcional)**. Sem título, o ensaio recebe o nome do tipo de sessão, por exemplo “Ensaio · Banda completa”.",
-            "Escolha um **Tipo de sessão**: **Banda completa**, **Vozes**, **Ritmo**, **Acústico** ou **Outro**. Vozes, Ritmo e Acústico já selecionam os membros com o instrumento correspondente; Outro abre o elenco completo.",
-            "Confira o **Elenco**. Toque num membro para adicioná-lo ou removê-lo, ou toque em **Selecionar todos**. Toque em **Próximo**.",
-            "Em **Buscar local ou estúdio…**, digite o lugar ou toque num dos lugares onde a banda ensaiou ultimamente. Toque em **Ainda não reservado** se você ainda não reservou uma sala.",
+            "Escolha um **Tipo de sessão**: **Banda completa**, **Vozes**, **Ritmo**, **Acústico** ou **Outro**. Vozes, Ritmo e Acústico já selecionam os membros com o instrumento correspondente; Outro abre o elenco completo. Toque em **Próximo**.",
+            "Em **Quando e onde**, em **Buscar local ou estúdio…**, digite o lugar ou toque num dos lugares onde a banda ensaiou ultimamente. Toque em **Ainda não reservado** se você ainda não reservou uma sala.",
             "Defina a **Data do ensaio**, o **Início** e o **Fim**.",
-            "Escolha uma **Recorrência**: **Uma vez**, **Semanal**, **Quinzenal** ou **Mensal**.",
+            "Escolha uma **Recorrência**: **Uma vez**, **Semanal**, **Quinzenal** ou **Mensal**. Toque em **Próximo**.",
+            "Em **Quem e cachês**, confira o **Elenco**. Toque num membro para adicioná-lo ou removê-lo, ou toque em **Selecionar todos**. Se ninguém se encaixa na sessão (ninguém canta para Vozes, por exemplo), ninguém é escolhido e o elenco diz isso: escolha as pessoas uma a uma.",
             "Em **Custo do local**, escolha **Grátis** ou **Pago**. Para uma sala paga, informe o **Custo total do estúdio**: o cartão mostra o valor **Por pessoa**. Toque em **Próximo**.",
-            "Em **REVISAR E CONFIRMAR**, confira o resumo. Toque em **Sessão e elenco** ou **Data e estúdio** para voltar e mudar alguma coisa.",
-            "Se quiser, adicione músicas e tarefas de preparação (veja [[rehearsal-songs-and-prep-tasks]]).",
+            "Em **Revisar e criar**, se quiser, adicione músicas e tarefas de preparação (veja [[rehearsal-songs-and-prep-tasks]]).",
+            "Por último vem o resumo. Toque em **Elenco** ou **Data e estúdio** para voltar e mudar alguma coisa.",
             "Acima do botão, uma linha diz quantos membros recebem uma notificação. Toque em **Criar ensaio**.",
           ],
         },
@@ -90,7 +91,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "As músicas e as tarefas são adicionadas na última etapa do assistente (**REVISAR E CONFIRMAR**) ou depois, em [[edit-a-rehearsal]]. As músicas viram a setlist do ensaio, que os membros veem como **MÚSICAS EM FOCO** na página do ensaio.",
+          text: "As músicas e as tarefas são adicionadas na última etapa do assistente (**Revisar e criar**) ou depois, em [[edit-a-rehearsal]]. As músicas viram a setlist do ensaio, que os membros veem como **MÚSICAS EM FOCO** na página do ensaio.",
         },
         {
           type: "steps",
@@ -431,7 +432,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Mudou de ideia? **Voltar** (em cima ou embaixo, ou o botão Voltar do celular) retorna ao formulário do ensaio com o título, o local, as notas e o dia e horários da primeira data que você digitou (ao passar do ensaio para a enquete, eles também ficam). **Fechar** sai da enquete. Se você mudou algo, o app pergunta antes (Voltar também pergunta se outras datas, o custo da sala ou membros excluídos seriam perdidos): **Descartar esta enquete?** Toque em **Continuar editando** ou **Descartar**. Sem mudanças, ela simplesmente fecha. Enquetes não têm rascunhos.",
+          text: "Começou em **Novo ensaio**? A enquete mantém o que você definiu lá: o título, o local, as notas, o dia e os horários (como primeira data), as pessoas escolhidas, as músicas e o custo da sala. **Já definido** no alto lista tudo isso. Mudou de ideia? **Voltar** (em cima ou embaixo, ou o botão Voltar do celular) retorna ao formulário do ensaio com tudo isso, e com as tarefas, a recorrência e o tipo de sessão que você tinha definido. **Fechar** sai da enquete. Se você mudou algo, o app pergunta antes (Voltar também pergunta se seriam perdidas outras datas além da primeira): **Descartar esta enquete?** Toque em **Continuar editando** ou **Descartar**. Sem mudanças, ela simplesmente fecha. Enquetes não têm rascunhos.",
         },
         {
           type: "list",
@@ -505,7 +506,7 @@ const together: AreaText = {
           type: "steps",
           title: "Pelo cartão da enquete",
           items: [
-            "Na tela Início, em **Sua vez**, toque em **Escolha a data do ensaio** (ou no botão **Votar**); ou encontre o cartão **Enquete · Ativa** no **Calendário**. Um selo indica **Vote já**, **Votou** ou **Nenhuma dá**.",
+            "Na tela Início, em **Sua vez**, toque em **Escolha a data do ensaio** (ou no botão **Votar**); ou encontre o cartão **Enquete · Ativa** no **Calendário** e toque em **Vote já**: a votação abre. Depois que você respondeu, um selo indica **Votou** ou **Nenhuma dá**.",
             "Toque em cada data em que você pode. Toque de novo para retirar o voto. Você pode escolher várias datas.",
             "Toque em **Detalhes** para ver cada data com “{count}/{total} disponíveis”, a **Favorita** e quem votou. Depois que você vota, os detalhes fecham sozinhos (“Fecha em …s”); toque em **Manter aberto** para impedir isso.",
             "Se você votou e afinal nenhuma data dá, toque em **Nenhuma dá** nos detalhes.",
@@ -522,7 +523,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "**Nenhuma dá** apaga os seus votos e avisa o admin que nenhuma data serve para você: os admins veem “Nenhuma data funciona para …”. Se depois você votar numa data, essa resposta é substituída.",
+          text: "**Nenhuma dá** apaga os seus votos e avisa o admin que nenhuma data serve para você: os admins veem “Nenhuma data funciona para …”. Se depois você votar numa data, essa resposta é substituída. Se não for possível enviar, seus votos ficam como estavam: “Não enviado. Seus votos continuam aqui.” com **Tentar de novo**.",
         },
         {
           type: "list",
@@ -600,6 +601,7 @@ const together: AreaText = {
             "Abra **Detalhes · Fixar** da enquete ou abra-a pela notificação.",
             "Toque em **Excluir enquete**.",
             "Em **Excluir a enquete de ensaio?**, toque de novo em **Excluir enquete** ou em **Cancelar**.",
+            "Se não for possível excluí-la (sem conexão), nada se perde: “Não excluída. Os votos estão seguros.” As datas e os votos ficam; tente de novo.",
           ],
         },
         {

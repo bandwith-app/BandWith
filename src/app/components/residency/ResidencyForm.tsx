@@ -56,6 +56,8 @@ export interface ResidencyFormProps {
   initial?: ResidencyFormValue | null;
   /** What is typed, as it changes; null while nothing differs from a new form (Dec 20 feedback 98). */
   onChange?: (value: ResidencyFormValue | null) => void;
+  /** The nights are being created; false only if they were not (created, the form closes). */
+  onSaving?: (saving: boolean) => void;
 }
 
 /** Everything typed in the residency form, kept by the gig wizard and in its draft (Dec 20 feedback 98). */
@@ -111,6 +113,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
   onPreview,
   initial,
   onChange,
+  onSaving,
 }) => {
   const t = useT();
   const sym = currencySymbol(currency || 'USD');
@@ -196,6 +199,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
       return;
     }
     setSaving(true);
+    onSaving?.(true);
     const amount = (v: string | undefined) => {
       const n = Number(String(v ?? '').replace(',', '.'));
       return Number.isFinite(n) && n > 0 ? n : null;
@@ -223,6 +227,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
     const { data, error: err } = await createResidency(bandId, series, lineup, requestId(JSON.stringify([bandId, series, lineup])));
     setSaving(false);
     if (err || !data) {
+      onSaving?.(false);
       setError(
         isOfflineError(err)
           ? t("Creating a residency needs an internet connection. Everything you typed is kept: try again once you're back online.")

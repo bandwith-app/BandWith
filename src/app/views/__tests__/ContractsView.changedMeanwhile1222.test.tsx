@@ -76,6 +76,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 vi.setConfig({ testTimeout: 30000 });
 
+import { isRefusal } from '@/lib/saveAction';
 import { ContractsView } from '../ContractsView';
 import { ContractChangedError, markContractSent, saveContractEdits, updateContract, type Contract } from '@/lib/services/contracts';
 
@@ -183,6 +184,8 @@ describe('M4 writes from an older copy (services)', () => {
     const { error } = await saveContractEdits('c-1', edits('Three sets.'), prev);
     expect(error).not.toBeInstanceOf(ContractChangedError);
     expect(error?.message).toMatch(/only band admins/);
+    // For good (219): the form shows what is saved, read-only.
+    expect(isRefusal(error)).toBe(true);
   });
 });
 

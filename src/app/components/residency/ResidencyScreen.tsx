@@ -5,9 +5,10 @@
  * and for admins the money per month (mark a night or a whole month paid).
  * Members see their own nights, their own fee and the logistics only.
  */
+import { isCancelledStatus } from '@/lib/eventStatus';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Repeat } from '@/app/components/icons';
+import { Repeat, ArrowRight } from '@/app/components/icons';
 import { BackButton, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
 import { Segmented } from '@/app/components/composer/Composer';
@@ -31,6 +32,7 @@ import {
 } from '@/lib/residency';
 import {
   cancelNight,
+  restoreNight,
   endResidency,
   extendResidency,
   loadResidency,
@@ -42,10 +44,12 @@ import {
   type ResidencyChanges,
   type ResidencyNightRow,
 } from '@/lib/services/residency';
-import { emailedRequests, listDeputyRequests } from '@/lib/services/deputies';
-import { TellSubsSheet, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
+import { listDeputyRequests, listDeputyRequestsOf } from '@/lib/services/deputies';
+import { subsNotToldBackOn, subsOfNightsOff } from '@/app/components/band/TellAfterDelete';
+import { TellSubsSheet, subsNotEmailed, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
 import type { DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
 import { todayLocal } from '@/lib/dates';
+import { amountField } from '@/lib/amount';
 import { useSystemBack } from '@/lib/backStack';
 import { useRequestId } from '@/lib/useRequestId';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
@@ -59,11 +63,15 @@ export interface ResidencyScreenProps {
   front?: boolean;
   isAdmin: boolean;
   currentUserId?: string | null;
-  /** Names for the lineup (user id → name). */
+  /**
+   * Names for the lineup (user id → name): the selected band's, a fallback
+   * only. The residency's own band's names come with it (Dec 20 feedback #100).
+   */
   names: Record<string, string>;
   onClose: () => void;
   onOpenNight?: (eventId: string) => void;
-  onNotify?: (message: string) => void;
+  /** A message for the app's toast, with an action (Undo) when there is one. */
+  onNotify?: (message: string, action?: { label: string; onClick: () => void | Promise<void> }) => void;
   /** A night changed here (cancelled): the app reloads the events its calendar and search read. */
   onChanged?: () => void;
   /** Overrides today (tests). */
@@ -84,7 +92,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
   const [busy, setBusy] = useState(false);
   const [showPast, setShowPast] = useState(false);
   // Security review of #736, M3: the subs of a night just called off whom our email did not reach.
-  const [tell, setTell] = useState<{ ctx: DeputyRequestContext; subs: SubToTell[] } | null>(null);
+  const [tell, setTell] = useState<{ ctx: DeputyRequestContext; subs: SubToTell[]; reason?: 'back_on' } | null>(null);
 
   // System Back closes an open sheet first, then the page.
   useSystemBack(true, () => {
@@ -99,24 +107,27 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
   const reload = useCallback(async () => {
     const mine = ++loadSeq.current;
     const r = await loadResidency(seriesId, { admin: isAdmin, userId: currentUserId });
-    if (mine !== loadSeq.current) return;
+    if (mine !== loadSeq.current) return null;
     if (r.error || !r.data) setLoadError(residencyErrorText(r.error?.message));
     else {
       setLoadError(null);
       setData(r.data);
     }
+    return r.error ? null : r.data;
   }, [seriesId, isAdmin, currentUserId]);
   useEffect(() => {
     void reload();
   }, [reload]);
 
   const s = data?.series;
+  // Dec 20 feedback #100: the band that plays it, whatever band is selected.
+  const bandNames = useMemo(() => ({ ...names, ...(data?.names ?? {}) }), [names, data?.names]);
   const sym = currencySymbol(s?.currency || 'USD');
   const money = (n: number) => `${sym}${n.toLocaleString(intlLocale(), { maximumFractionDigits: 2 })}`;
   const nights = useMemo(() => data?.nights ?? [], [data]);
   const upcoming = nights.filter((n) => n.date >= today);
   const past = nights.filter((n) => n.date < today);
-  const live = (n: ResidencyNightRow) => !['cancelled', 'canceled'].includes(String(n.status || '').toLowerCase());
+  const live = (n: ResidencyNightRow) => !isCancelledStatus(n.status);
   const lastNight = [...nights].filter(live).map((n) => n.date).sort().pop() ?? s?.end_date ?? null;
   // Where an extension starts, as 250 bw_extend_gig_series: after every night, cancelled ones included.
   const extendAfter = [...nights.map((n) => n.date), s?.end_date, s?.start_date].filter((d): d is string => !!d).sort().pop() ?? null;
@@ -130,6 +141,38 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
     const { error } = await markNightsPaid(ids, paid, today);
     setBusy(false);
     if (error) onNotify?.(t('Something went wrong. Please try again.'));
+    await reload();
+  };
+
+  const shortDay = (d: string) => dateName(day(d), { month: 'short', day: 'numeric' });
+  const nightCtx = (n: ResidencyNightRow): DeputyRequestContext => ({
+    bandId: data!.series.band_id, bandName: bandName || '', eventId: n.id, eventTitle: n.title || data!.series.title,
+    dateLabel: dateName(day(n.date), { weekday: 'short', month: 'short', day: 'numeric' }),
+    timeLabel: timeText(n.start_time, n.end_time) || undefined, venue: n.venue_name ?? undefined,
+  });
+  const subsUnread = () => onNotify?.(t('Couldn’t check the booked subs: tell them about the change yourself.'));
+  // Dec 20 feedback #99: a night cancelled by mistake comes back; its lineup is told (290).
+  const putBack = async (n: ResidencyNightRow, quiet = false) => {
+    if (busy) return;
+    setBusy(true);
+    let notTold: Awaited<ReturnType<typeof subsNotToldBackOn>>;
+    let error: Error | null;
+    try {
+      notTold = await subsNotToldBackOn(nightCtx(n));
+      ({ error } = await restoreNight(n.id));
+    } finally {
+      setBusy(false);
+    }
+    if (error) {
+      onNotify?.(t('Something went wrong. Please try again.'));
+      return;
+    }
+    // A booked sub our email doesn't reach would go on believing it is off.
+    const subs = await notTold();
+    if (!subs) subsUnread();
+    else if (subs.length > 0) setTell({ subs, ctx: nightCtx(n), reason: 'back_on' });
+    else if (!quiet) onNotify?.(t('{date} is back on. The lineup is told.', { date: shortDay(n.date) }));
+    onChanged?.();
     await reload();
   };
 
@@ -232,8 +275,8 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
                 const mine = n.lineup.find((l) => l.user_id === currentUserId);
                 const sameTime = (n.start_time ?? null) === (s.start_time ?? null) && (n.end_time ?? null) === (s.end_time ?? null);
                 return (
-                  <li key={n.id} className={cn('flex items-center gap-3 py-3', st.cancelled && 'opacity-60')} data-testid="residency-night">
-                    <button type="button" className="flex-1 min-w-0 flex flex-col items-start gap-1 text-left" onClick={() => onOpenNight?.(n.id)} disabled={st.cancelled}>
+                  <li key={n.id} className="flex items-center gap-3 py-3" data-testid="residency-night">
+                    <button type="button" className={cn('flex-1 min-w-0 flex flex-col items-start gap-1 text-left', st.cancelled && 'opacity-60')} onClick={() => onOpenNight?.(n.id)} disabled={st.cancelled}>
                       <span className="bw-label-md flex flex-wrap gap-x-1.5">
                         <span className="whitespace-nowrap">{dateName(day(n.date), { weekday: 'short', month: 'short', day: 'numeric' })}</span>
                         {/* Kept whole: it moves to its own line rather than break mid-range (sim gate 12-18, closed Duo). */}
@@ -277,6 +320,11 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
                         {t('Cancel', { context: 'night' })}
                       </Selector>
                     )}
+                    {isAdmin && st.cancelled && s.status !== 'ended' && n.date >= today && (
+                      <Selector size="sm" selected={false} onClick={() => void putBack(n)} ariaLabel={t('Put it back')}>
+                        {t('Put it back')}
+                      </Selector>
+                    )}
                   </li>
                 );
               })}
@@ -290,7 +338,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
       {sheet === 'edit' && (
         <EditUpcomingSheet
           data={data}
-          names={names}
+          names={bandNames}
           today={today}
           onClose={() => setSheet(null)}
           onDone={async (msg) => {
@@ -304,14 +352,28 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
         <EndSheet
           seriesId={s.id}
           nights={nights.filter(live)}
+          currentUserId={currentUserId}
           today={today}
+          inBand={data?.names}
           onClose={() => setSheet(null)}
           onConfirm={async (last, planKey) => {
+            // Read before the nights are off; the server says which stay on, so what is off is read after.
+            const ahead = nights.filter((n) => live(n) && n.date > last);
+            const requests = await listDeputyRequestsOf(ahead.map((n) => n.id));
+            const booked = requests.error ? null : await subsToTell(s.band_id, requests.data, 'called_off');
             const r = await endResidency(s.id, last, planKey);
             if (r.error) return residencyErrorText(r.error.message);
             setSheet(null);
-            onNotify?.(t('{n} nights cancelled. The band was told.', { n: r.data?.cancelled ?? 0 }));
-            await reload();
+            onChanged?.();
+            const after = await reload();
+            const off = after && ahead.filter((n) => after.nights.some((x) => x.id === n.id && !live(x)));
+            const label = (n: ResidencyNightRow) => ({ title: n.title || s.title, dateLabel: nightCtx(n).dateLabel });
+            const subs = off && (await subsOfNightsOff(booked, new Map(off.map((n) => [n.id, label(n)]))));
+            if (!subs) subsUnread();
+            else if (subs.length > 0) {
+              const days = off.map((n) => n.date).sort();
+              setTell({ subs, ctx: { ...nightCtx(off[0]), eventTitle: s.title, dateLabel: [...new Set([days[0], days[days.length - 1]])].map(shortDay).join(' – ') } });
+            } else onNotify?.(t('{n} nights cancelled. The band was told.', { n: r.data?.cancelled ?? 0 }));
             return null;
           }}
         />
@@ -360,20 +422,17 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
                 setBusy(false);
                 if (error) return onNotify?.(t('Something went wrong. Please try again.'));
                 setSheet(null);
-                if (!subs || subs.error) onNotify?.(t('Couldn’t check the booked subs: tell them about the change yourself.'));
-                else {
-                  const byEmail = subs.byEmail ?? [];
-                  const told = byEmail.length > 0 ? await emailedRequests(byEmail.map((s) => s.request.id)) : new Set<string>();
-                  const list = [...subs.data, ...byEmail.filter((s) => !told.has(s.request.id))];
-                  if (list.length > 0) {
-                    setTell({
-                      subs: list,
-                      ctx: {
-                        bandId, bandName: bandName || '', eventId: night.id, eventTitle: night.title || data!.series.title,
-                        dateLabel: dateName(day(night.date), { weekday: 'short', month: 'short', day: 'numeric' }),
-                      },
-                    });
-                  }
+                // The booked subs we don't email are listed at once, with nothing over them
+                // (case 194): the row offers Put it back. Else said, with Undo (Dec 20 feedback #99).
+                const off = subs && !subs.error ? await subsNotEmailed(subs) : null;
+                if (!off) subsUnread();
+                else if (off.length > 0) {
+                  setTell({ subs: off, ctx: nightCtx(night) });
+                } else {
+                  onNotify?.(t('{date} cancelled', { date: shortDay(night.date) }), {
+                    label: t('Undo'),
+                    onClick: () => putBack(night, true),
+                  });
                 }
                 // Calendar search listed the night until a reload (final simulator pass 12-18).
                 onChanged?.();
@@ -385,7 +444,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
           </div>
         </BwSheet>
       )}
-      {tell && <TellSubsSheet open onClose={() => setTell(null)} ctx={tell.ctx} subs={tell.subs} reason="called_off" notEmailed />}
+      {tell && <TellSubsSheet open onClose={() => setTell(null)} ctx={tell.ctx} subs={tell.subs} reason={tell.reason ?? 'called_off'} notEmailed />}
     </Shell>
   );
 };
@@ -443,27 +502,66 @@ const EditUpcomingSheet: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const sym = currencySymbol(s.currency || 'USD');
-  const people = [...new Set([...data.members.map((m) => m.user_id), ...Object.keys(names)])];
-  const nameOf = (uid: string) => names[uid] || t('Member');
+  // Dec 20 feedback #100: the residency's band's people (data.names), not the selected band's.
+  const people = [...new Set([...data.members.map((m) => m.user_id), ...Object.keys(data.names ?? names)])];
+  const nameOf = (uid: string) => data.names?.[uid] || names[uid] || t('Member');
+  // Dec 20 feedback #102: amounts are typed text ("150,50" is $150.50 in every
+  // browser; a number input dropped the comma: $15,050).
+  const amountOf = (text: string): number | null | 'invalid' => {
+    const a = amountField(text);
+    return a.invalid ? 'invalid' : a.empty ? null : a.value;
+  };
+  const moneyText = (n: number | null | undefined) =>
+    `${sym}${Number(n || 0).toLocaleString(intlLocale(), { minimumFractionDigits: Number.isInteger(Number(n || 0)) ? 0 : 2, maximumFractionDigits: 2 })}`;
 
-  const changes = (): ResidencyChanges => {
+  const changes = (): ResidencyChanges | 'invalid' => {
     const c: ResidencyChanges = {};
     if (start !== (s.start_time || '').slice(0, 5) || end !== (s.end_time || '').slice(0, 5)) {
       c.start_time = start || null;
       c.end_time = end || null;
     }
-    const nf = nightFee.trim() ? Number(nightFee) : 0;
-    if (nf !== Number(data.fees?.night_fee || 0)) c.night_fee = nf;
+    const nf = amountOf(nightFee);
+    if (nf === 'invalid') return 'invalid';
+    if ((nf ?? 0) !== Number(data.fees?.night_fee || 0)) c.night_fee = nf ?? 0;
+    const fees: Record<string, number | null> = {};
+    for (const [u, f] of Object.entries(lineup)) {
+      const a = amountOf(f);
+      if (a === 'invalid') return 'invalid';
+      fees[u] = a;
+    }
     const before = data.members.map((m) => `${m.user_id}:${Number(feeOf(m.user_id) || 0)}`).sort().join();
-    const after = Object.entries(lineup).map(([u, f]) => `${u}:${Number(f || 0)}`).sort().join();
+    const after = Object.entries(fees).map(([u, f]) => `${u}:${Number(f || 0)}`).sort().join();
     if (before !== after) {
-      c.lineup = Object.entries(lineup).map(([u, f]) => ({ user_id: u, role: data.members.find((m) => m.user_id === u)?.role ?? null, fee: f.trim() ? Number(f) : null }));
+      c.lineup = Object.entries(fees).map(([u, f]) => ({ user_id: u, role: data.members.find((m) => m.user_id === u)?.role ?? null, fee: f }));
     }
     return c;
   };
 
+  // Dec 20 feedback #102: what changes, old → new, before confirming.
+  const diff = (c: ResidencyChanges): { key: string; label: string; from: string; to: string }[] => {
+    const rows: { key: string; label: string; from: string; to: string }[] = [];
+    if ('start_time' in c || 'end_time' in c) {
+      const tt = (a?: string | null, b?: string | null) => [a ? clockLabel(a.slice(0, 5)) : null, b ? clockLabel(b.slice(0, 5)) : null].filter(Boolean).join(' – ') || t('Not set');
+      rows.push({ key: 'time', label: t('Time'), from: tt(s.start_time, s.end_time), to: tt(c.start_time, c.end_time) });
+    }
+    if (c.night_fee !== undefined) rows.push({ key: 'fee', label: t('Fee'), from: moneyText(data.fees?.night_fee), to: moneyText(c.night_fee) });
+    for (const l of c.lineup ?? []) {
+      const was = data.members.some((m) => m.user_id === l.user_id);
+      const old = feeOf(l.user_id);
+      if (!was) rows.push({ key: `in-${l.user_id}`, label: nameOf(l.user_id), from: t('Not playing'), to: moneyText(l.fee) });
+      else if (Number(old || 0) !== Number(l.fee || 0)) rows.push({ key: `fee-${l.user_id}`, label: nameOf(l.user_id), from: moneyText(old), to: moneyText(l.fee) });
+    }
+    for (const m of data.members) {
+      if (c.lineup && !c.lineup.some((l) => l.user_id === m.user_id)) {
+        rows.push({ key: `out-${m.user_id}`, label: nameOf(m.user_id), from: moneyText(feeOf(m.user_id)), to: t('Not playing') });
+      }
+    }
+    return rows;
+  };
+
   const review = async () => {
     const c = changes();
+    if (c === 'invalid') return setError(t('Type an amount, like 150 or 150.50.'));
     if (Object.keys(c).length === 0) return onClose();
     setBusy(true);
     setError(null);
@@ -510,6 +608,21 @@ const EditUpcomingSheet: React.FC<{
                 : t('{n} nights you edited on their own keep their own values.', { n: count.kept })}
             </p>
           )}
+          <ul className="flex flex-col divide-y divide-border" data-testid="residency-edit-diff">
+            {diff(count.asked).map((r) => (
+              <li key={r.key} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2">
+                <span className="bw-label-md min-w-0">
+                  {r.label}
+                  <span className="bw-body-sm text-muted-foreground"> · {count.changed === 1 ? t('1 night') : t('{n} nights', { n: count.changed })}</span>
+                </span>
+                <span className="bw-body-md whitespace-nowrap">
+                  <span className="text-muted-foreground">{r.from}</span>{' '}
+                  <ArrowRight data-testid="old-new-arrow" className="inline-block w-3.5 h-3.5 align-[-2px] text-muted-foreground" aria-hidden />{' '}
+                  <span className="text-foreground">{r.to}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
           <p className="bw-body-sm text-muted-foreground">{t('Each musician concerned gets one notice, not one per night.')}</p>
           {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
           {/* Round 3: every night kept (paid, edited on its own) still saves the new values for the nights added later. */}
@@ -532,7 +645,7 @@ const EditUpcomingSheet: React.FC<{
               <TimePicker id="residency-edit-end" value={end} onChange={setEnd} allowEmpty emptyLabel={t('Not set')} />
             </label>
           </div>
-          <PillField label={t('The venue pays per night')} type="number" inputMode="decimal" value={nightFee} onChange={(e) => setNightFee(e.target.value)} icon={<span className="bw-body-lg text-muted-foreground w-5 text-center">{sym}</span>} />
+          <PillField label={t('The venue pays per night')} type="text" inputMode="decimal" value={nightFee} onChange={(e) => setNightFee(e.target.value)} icon={<span className="bw-body-lg text-muted-foreground w-5 text-center">{sym}</span>} />
           <div className="flex flex-col gap-2">
             <span className="bw-label-sm text-muted-foreground">{t("Who's playing")}</span>
             {people.map((uid) => {
@@ -546,7 +659,7 @@ const EditUpcomingSheet: React.FC<{
                     <label className="ml-auto flex items-center gap-1 h-10 px-3 rounded-full bg-field border border-border">
                       <span className="bw-body-md text-muted-foreground">{sym}</span>
                       <input
-                        type="number"
+                        type="text"
                         inputMode="decimal"
                         aria-label={t('Fee per night for {name}', { name: nameOf(uid) })}
                         value={lineup[uid]}
@@ -573,17 +686,21 @@ const EditUpcomingSheet: React.FC<{
 const EndSheet: React.FC<{
   seriesId: string;
   nights: ResidencyNightRow[];
+  currentUserId?: string | null;
   today: string;
+  /** The residency band's people now (user id → name). */
+  inBand?: Record<string, string>;
   onClose: () => void;
   onConfirm: (last: string, planKey: string) => Promise<string | null>;
-}> = ({ seriesId, nights, today, onClose, onConfirm }) => {
+}> = ({ seriesId, nights, currentUserId, today, inBand, onClose, onConfirm }) => {
   const t = useT();
   const all = nights.map((n) => n.date).sort();
   // Codex delta 12-17 H2: only nights ahead can be cancelled, so the last night
   // played is the latest one up to today, or one ahead (263 enforces it too).
   const played = all.filter((d) => d <= today);
   const dates = [...played.slice(-1), ...all.filter((d) => d > today)];
-  const [last, setLast] = useState<string>(dates[0] ?? today);
+  // Dec 20 feedback #101: no night is picked for the admin; they pick the last one.
+  const [last, setLast] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Codex re-review 12-17 (#701 rev 2): the server counts what it will do (a
@@ -595,6 +712,7 @@ const EndSheet: React.FC<{
   useEffect(() => {
     let current = true;
     setPlan(null);
+    if (!last) return;
     void previewEndResidency(seriesId, last).then((r) => {
       if (!current) return;
       if (r.error || !r.data) setError(residencyErrorText(r.error?.message));
@@ -605,6 +723,16 @@ const EndSheet: React.FC<{
     };
   }, [seriesId, last, round]);
   const after = plan?.cancelled ?? 0;
+  // Who is told: the lineups of the nights cancelled (not the nights the server keeps),
+  // but who said no, who left the band and the admin ending it (263).
+  const keptDays = new Set((plan?.kept_dates ?? []).map((d) => d.slice(0, 10)));
+  const told = new Set(
+    nights
+      .filter((n) => last && n.date > last && !keptDays.has(n.date))
+      .flatMap((n) => n.lineup)
+      .filter((l) => String(l.status ?? '').toLowerCase() !== 'declined' && l.user_id !== currentUserId && (!inBand || l.user_id in inBand))
+      .map((l) => l.user_id),
+  ).size;
   // Round 5: a kept night sharing its date with another comes with its time ('YYYY-MM-DD HH:MM').
   const kept = (plan?.kept_dates ?? [])
     // 'YYYY-MM-DD[ HH:MM[–HH:MM]][ · Venue[ · Title]]' (263 bw_series_labels): each part only when another night shares the rest.
@@ -622,8 +750,11 @@ const EndSheet: React.FC<{
     <BwSheet open onClose={onClose} title={t('End the residency early')} tone="light">
       <div className="flex flex-col gap-4">
         <label className="flex flex-col gap-2 bw-label-sm text-muted-foreground">
-          {t('Last night played')}
-          <select value={last} onChange={(e) => { setError(null); setLast(e.target.value); }} className="h-12 px-4 rounded-full bg-field border border-border bw-body-md text-foreground">
+          {t('Last night')}
+          <select value={last} onChange={(e) => { setError(null); setLast(e.target.value); }} className={cn('h-12 px-4 rounded-full bg-field border border-border bw-body-md', last ? 'text-foreground' : 'text-muted-foreground')}>
+            <option value="" disabled>
+              {t('Pick a date')}
+            </option>
             {dates.map((d) => (
               <option key={d} value={d}>
                 {dateName(day(d), { weekday: 'short', month: 'short', day: 'numeric' })}
@@ -633,12 +764,13 @@ const EndSheet: React.FC<{
         </label>
         {plan && (
           <p className="bw-body-md" aria-live="polite" data-testid="residency-end-summary">
-            {after === 1 ? t('The 1 night after it is cancelled; the nights up to it are kept. The band is told once.') : t('The {n} nights after it are cancelled; the nights up to it are kept. The band is told once.', { n: after })}
+            {after === 1 ? t('1 night will be cancelled.') : t('{n} nights will be cancelled.', { n: after })}{' '}
+            {after === 0 ? '' : told === 0 ? t('Nobody else is told.') : told === 1 ? t('1 person will be told.') : t('{n} people will be told.', { n: told })}
             {kept && ` ${t('These nights stay on: {dates}.', { dates: kept })}`}
           </p>
         )}
         {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
-        <PillButton variant="danger" loading={busy || (!plan && !error)} disabled={!plan || after === 0} onClick={async () => {
+        <PillButton loading={busy || (!!last && !plan && !error)} disabled={!plan || after === 0} onClick={async () => {
             if (!plan) return;
             setBusy(true);
             const err = await onConfirm(last, plan.plan_key);
@@ -646,7 +778,7 @@ const EndSheet: React.FC<{
             setError(err);
             if (err) setRound((n) => n + 1);
           }}>
-          {!plan ? t('End early') : after === 1 ? t('Cancel 1 night') : t('Cancel {n} nights', { n: after })}
+          {t('End residency')}
         </PillButton>
       </div>
     </BwSheet>

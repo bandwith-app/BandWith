@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { currencySymbol as symbolFor } from '@/lib/currency';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import {
   X,
   Plus,
@@ -45,6 +45,7 @@ import type { EventData } from '@/app/components/dashboard/EventCard';
 import { RehearsalCreationWizard } from '@/app/components/rehearsal/RehearsalCreationWizard';
 import { useBand } from '@/lib/BandContext';
 import { stageUnitsFor } from '@/lib/stageUnits';
+import { CREATE_WIZARD_LAYOUT, GIG_STEPS, gigStepOfDraft } from '@/lib/createWizardSteps';
 import { getSongs, getSetlists, getSetlist, setlistOrder, type Song, type Setlist } from '@/lib/services/songs';
 import { removeSongsFromSets, setsFromSetlistSongs, setSongCount } from '@/lib/setlistSets';
 import { setStartNumbers, withSetSongs } from '@/lib/setlistOrder';
@@ -63,6 +64,7 @@ import { deleteEventDraft, newDraftId, saveEventDraft, type EventDraft } from '@
 import { addressWithoutCity } from '@/lib/eventAddress';
 import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
+import { useMoveAfterSave, type WaitingMove } from '@/app/hooks/useMoveAfterSave';
 import { haptic } from '@/lib/haptics';
 import { LeaveWizardSheet } from '@/app/components/bw/LeaveWizardSheet';
 import { useLaptopPose, useLeadingCompanion } from '@/app/components/duo';
@@ -78,6 +80,9 @@ import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { lineupPresetMembers, selectedLineupPreset } from '@/lib/lineupPresets';
 import { lineupCleared } from '@/lib/eventLineup';
+import { lineupChanges, readEditLineup, type EditLineup } from '@/lib/services/editLineup';
+import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
+import { lastSyncedAt } from '@/lib/lastSynced';
 import { defaultGigLineup, lastGigLineup, rememberGigLineup } from '@/lib/gigDefaultLineup';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { toTemperature } from '@/lib/units';
@@ -120,12 +125,8 @@ const EVENT_TYPE_OPTIONS: { value: EventType; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
-// Phone wizard (owner, Dec 15): two short steps, the key facts first.
-// When & where, then who's playing; the rest is optional and folded.
-const STEPS = [
-  { id: 'where', title: 'When & where' },
-  { id: 'lineup', title: 'Who’s playing' },
-];
+// Phone wizard (Dec 20 feedback 96): src/lib/createWizardSteps.ts.
+const STEPS = GIG_STEPS;
 
 export const DURATION_15M_OPTIONS = [
   15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 270, 300, 360,
@@ -188,6 +189,9 @@ interface CreateEventModalProps {
     paymentStatus?: string;
     members?: string[];
     memberUserIds?: string[];
+    /** false: every read of the lineup failed, so it may be missing people (#118). */
+    lineupKnown?: boolean;
+    lineupFromCopy?: boolean;
     memberFeeMap?: Record<string, string>;
   } | null;
   /** Reopen an unfinished "New gig" saved as a draft (lib/wizardDrafts). */
@@ -463,7 +467,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     if (type !== 'rehearsal' && (!editingEvent.price || editingEvent.price === '0')) w.push('fee');
     const hasMembers =
       (editingEvent.memberUserIds?.length ?? 0) > 0 || (editingEvent.members?.length ?? 0) > 0;
-    if (!hasMembers) w.push('members');
+    // A lineup that could not be read is not a missing one (#118).
+    if (!hasMembers && editingEvent.lineupKnown !== false) w.push('members');
     return w;
   }, [editingEvent]);
 
@@ -473,9 +478,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // Dec 20 feedback 98: what is typed in the residency form (null: nothing),
   // kept across "One night" / Back, asked about on leaving and in the draft.
   const [residencyValue, setResidencyValue] = useState<ResidencyFormValue | null>(() => (ds?.residency as ResidencyFormValue | undefined) ?? null);
-  const [step, setStep] = useState<number>(() =>
-    typeof ds?.step === 'number' ? Math.max(0, Math.min(ds.step, STEPS.length - 1)) : 0,
-  );
+  const [step, setStep] = useState<number>(() => gigStepOfDraft(ds));
   const [songPickerOpen, setSongPickerOpen] = useState(false);
   const [songPickerTargetSet, setSongPickerTargetSet] = useState<string | null>(null);
   /** "Start from a saved setlist" (SavedSetlistSheet). */
@@ -489,7 +492,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // Lineup bar expansion in Step 1 (Figma: open by default)
   // Folded: the lineup starts right (the band's usual one); Customize opens it.
   const [isRosterExpanded, setIsRosterExpanded] = useState(false);
-  const [isReviewDetailsExpanded, setIsReviewDetailsExpanded] = useState(false);
   const [isReviewFeesExpanded, setIsReviewFeesExpanded] = useState(false);
 
   // Accordion state for Edit mode
@@ -500,7 +502,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       team_pay: false,
       setlist_tasks: false,
     };
-    if (editingWarnings.some(w => ['fee', 'members'].includes(w))) {
+    if (editingEvent?.lineupKnown === false || editingWarnings.some(w => ['fee', 'members'].includes(w))) {
       initial.team_pay = true;
     } else if (editingWarnings.some(w => ['venue', 'date', 'time'].includes(w))) {
       initial.date_venue = true;
@@ -688,7 +690,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     outdoor: t('outdoor'),
   };
   const rawWord = (v: string) => rawWordLabels[v] ?? v;
-  const settingCap = (v: string) => (v === 'indoor' ? t('Indoor') : v === 'outdoor' ? t('Outdoor') : capitalize(v));
+  const settingCap = (v: string | null) =>
+    v === 'indoor' ? t('Indoor') : v === 'outdoor' ? t('Outdoor') : v ? capitalize(v) : t('Indoor or outdoor?');
   const musiciansText = (n: number) =>
     n === 1 ? t('{count} musician', { count: n }) : t('{count} musicians', { count: n });
   const setsText = (n: number) => (n === 1 ? t('{count} set', { count: n }) : t('{count} sets', { count: n }));
@@ -697,7 +700,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const guestsText = (n: number) => (n === 1 ? t('{count} guest', { count: n }) : t('{count} guests', { count: n }));
   const stepsShown = STEPS.map((st, i) => ({
     ...st,
-    title: [t('When & where'), t('Who’s playing')][i] ?? st.title,
+    title: [t('What'), t('When and where'), t('Who and fees'), t('Check and create')][i] ?? st.title,
   }));
   const skyLabel = (sky: string) =>
     (({
@@ -712,8 +715,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       cloudy: t('cloudy'),
     }) as Record<string, string>)[sky] ?? sky;
   const [performanceType, setPerformanceType] = useState<PerformanceType>(() => ds?.performanceType ?? 'full_band');
-  const [setting, setSettingState] = useState<SettingType>(
-    () => ds?.setting ?? (editingEvent?.indoorOutdoor === 'outdoor' ? 'outdoor' : 'indoor')
+  // No choice made: none (Dec 20 feedback 92), never "indoor" by itself.
+  const [setting, setSettingState] = useState<SettingType | null>(() =>
+    ds?.setting !== undefined
+      ? ds.setting
+      : editingEvent?.indoorOutdoor === 'outdoor' || editingEvent?.indoorOutdoor === 'indoor'
+        ? editingEvent.indoorOutdoor
+        : null,
   );
   // Editing: an untouched choice keeps the saved value (also "hybrid" or none,
   // which this form cannot show) instead of resetting it to indoor.
@@ -977,13 +985,60 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // "Fee TBD": confirm the date before the money is agreed (events.payment_status = 'tbd').
   const wasFeeTbd = editingEvent?.paymentStatus === 'tbd';
   const [feeTbd, setFeeTbd] = useState<boolean>(() => wasFeeTbd || !!ds?.feeTbd);
-  const [extraBandFee, setExtraBandFee] = useState<string>(() => {
-    if (!editingEvent) return ds?.extraBandFee ?? '';
-    const total = parseFloat(String(editingEvent.price || '').replace(/[^0-9.]/g, '')) || 0;
-    const members = Object.values(editingEvent.memberFeeMap || {}).reduce((acc, f) => acc + (parseFloat(f) || 0), 0);
-    const extra = Math.round((total - members) * 100) / 100;
+  const savedPrice = parseFloat(String(editingEvent?.price ?? '').replace(/[^0-9.]/g, '')) || 0;
+  const extraBeyond = (feeMap: Record<string, string> | undefined) => {
+    const members = Object.values(feeMap || {}).reduce((acc, f) => acc + (parseFloat(f) || 0), 0);
+    const extra = Math.round((savedPrice - members) * 100) / 100;
     return extra > 0 ? String(extra) : '';
-  });
+  };
+  const [extraBandFee, setExtraBandFee] = useState<string>(() =>
+    editingEvent ? extraBeyond(editingEvent.memberFeeMap) : ds?.extraBandFee ?? '',
+  );
+
+  // #118: the lineup or its fees could not be read as the form opened. It stays
+  // closed, and the save writes nothing on it, until "Try again" reads it.
+  const [reread, setReread] = useState<EditLineup | null>(null);
+  const [rereading, setRereading] = useState(false);
+  const lineupUnread = isEditing && editingEvent?.lineupKnown === false && !reread;
+  const opened = reread ?? editingEvent;
+  const openedMemberIds = opened?.memberUserIds;
+  // The read failed and this phone had a copy: the part works on it, and only
+  // the admin's changes against it are sent.
+  const fromCopy = isEditing && !!opened?.lineupFromCopy;
+  const uidOf = (id: string) => MEMBERS.find(m => m.id === id || m.user_id === id)?.user_id || id;
+  // The fees as the form holds them ("Fee TBD" switched on here means 0 for everyone).
+  const lineupNow = () =>
+    selectedMembers.map(id => ({
+      id: uidOf(id),
+      role: MEMBERS.find(m => m.id === id || m.user_id === id)?.role || 'Member',
+      fee: feeTbd ? (wasFeeTbd ? opened?.memberFeeMap?.[uidOf(id)] || '0' : '0') : memberFees[id] || '0',
+    }));
+  const extraChange = () => (parseFloat(extraBandFee) || 0) - (parseFloat(extraBeyond(opened?.memberFeeMap)) || 0);
+  const retryLineup = async () => {
+    if (!editingEvent?.eventId) return;
+    setRereading(true);
+    const next = await readEditLineup(editingEvent.eventId);
+    setRereading(false);
+    if (!next.lineupKnown) return;
+    const idOf = (uid: string) => MEMBERS.find(m => m.user_id === uid)?.id || uid;
+    // What the admin had changed on the copy stays, on top of what was just read.
+    const mine = fromCopy ? lineupChanges(opened!, lineupNow(), extraChange()) : null;
+    const fees: Record<string, string> = { ...next.memberFeeMap };
+    let ids = next.memberUserIds;
+    mine?.rows.forEach(r => {
+      if (!mine.base.includes(r.user_id) && !ids.includes(r.user_id)) ids = [...ids, r.user_id];
+      fees[r.user_id] = String(r.fee);
+    });
+    const off = new Set(mine?.base.filter(id => !mine.rows.some(r => r.user_id === id)));
+    ids = ids.filter(id => !off.has(id));
+    setSelectedMembers(ids.map(idOf));
+    setMemberFees(Object.fromEntries(ids.map(uid => [idOf(uid), fees[uid] || '0'])));
+    if (!mine?.extra) setExtraBandFee(extraBeyond(next.memberFeeMap));
+    // What was just read is not a change of the user's.
+    if (!mine || (mine.base.length === 0 && mine.rows.length === 0 && !mine.extra)) rebaseEdit();
+    setReread(next);
+  };
+  const couldNotLoadLineup = t('Couldn’t load the lineup. Saving leaves it as it is.');
 
   const activeAccentColor = useMemo(
     () => getEventAccentColor(eventType, modalCategory),
@@ -1032,7 +1087,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   const maxAccessibleStep = useMemo(() => {
     if (isEditing) return STEPS.length - 1;
-    if (!details.date) return 0;
+    // What, and when and where, until there is a date.
+    if (!details.date) return 1;
     return STEPS.length - 1;
   }, [isEditing, eventType, details.date]);
 
@@ -1064,7 +1120,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // Next without a date: say a date is needed, instead of a dead button.
   const [dateNudge, setDateNudge] = useState(false);
   const handleNext = () => {
-    if (step === 0 && !details.date) {
+    if (step === 1 && !details.date) {
       setDateNudge(true);
       return;
     }
@@ -1124,6 +1180,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   };
 
   const [isSaving, setIsSaving] = useState(false);
+  // Opened again while it was still fading out after a save: ready to save.
+  const present = useIsPresent();
+  useEffect(() => (present ? undefined : () => setIsSaving(false)), [present]);
 
   // Rider & stage in the iPad composer (Figma iPad · 04 "New gig"): admins of
   // a band gig. Saved with the gig (AuthenticatedApp → persistComposerStage).
@@ -1160,7 +1219,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     }
     const fallbackTitle = getEffectiveTitle();
 
-    const membersWithUserIds = selectedMembers.map(id => {
+    const membersWithUserIds = (lineupUnread ? [] : selectedMembers).map(id => {
       const member = MEMBERS.find(m => m.id === id || m.user_id === id);
       return {
         id: member?.user_id || id,
@@ -1180,10 +1239,12 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         time: details.startTime,
         // Final total audit #2: the money left alone keeps the saved fee (a
         // residency night's venue fee is not the musicians' total).
-        pay: feeTbd
+        pay: lineupUnread
+          ? String(savedPrice)
+          : feeTbd
           ? '0'
           : isEditing && !moneyTouchedRef.current && !wasFeeTbd
-            ? String(parseFloat(String(editingEvent?.price ?? '').replace(/[^0-9.]/g, '')) || 0)
+            ? String(savedPrice)
             : // Urgent 12-20 #71: an edit brought to $0 saves 0, not the old fee.
               String(isEditing ? grandTotalFee : grandTotalFee || details.pay || '0'),
       },
@@ -1191,13 +1252,19 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       _originalEventType: editingEvent?.eventType || eventType || 'club',
       // The lineup this edit started from: offline, only the change from it
       // is replayed (Codex review 12-13 A3).
-      ...(isEditing && editingEvent?.memberUserIds ? { _loadedMemberIds: [...editingEvent.memberUserIds] } : {}),
+      // Always, also when the lineup could not be read (re-review M1): without it
+      // the save removes everyone not in the form.
+      ...(isEditing && openedMemberIds ? { _loadedMemberIds: [...openedMemberIds] } : {}),
+      // Unread: no lineup is sent at all, and nobody is "kept meanwhile" (L5).
+      ...(lineupUnread ? { _lineupKnown: false } : {}),
+      // On a copy: only what was changed against it is written.
+      ...(fromCopy ? { _lineupChanges: lineupChanges(opened!, lineupNow(), feeTbd ? 0 : extraChange(), currentUserId) } : {}),
       performanceType,
       setting: isEditing && !settingTouchedRef.current ? (editingEvent?.indoorOutdoor ?? null) : setting,
       members: membersWithUserIds,
       audienceIds: membersWithUserIds.map(m => m.id),
       // Everyone taken off on purpose (an empty lineup alone means "unchanged").
-      _lineupCleared: lineupCleared(isEditing, initialLineupCount, membersWithUserIds.length),
+      _lineupCleared: !lineupUnread && lineupCleared(isEditing, reread?.memberUserIds.length ?? initialLineupCount, membersWithUserIds.length),
       setlist,
       // Every song removed from a saved setlist: empty it (no songs alone means "unchanged").
       // A setlist that never loaded is never "emptied": no songs leaves it as it is.
@@ -1231,8 +1298,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       console.error('[gig] save failed:', err);
       saved = false;
     }
-    setIsSaving(false);
+    // Saved, it stays "saving" until the app closes it: a move that waits for the
+    // save must not get the draft question in between, and leave with it.
     if (saved === false) {
+      setIsSaving(false);
       // Not saved: the form stays open, and a new gig is also kept in Drafts.
       if (draftsEnabled) persistDraft();
       return false;
@@ -1248,6 +1317,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // What the user typed (fees filled in automatically don't count).
   const draftState = {
     step,
+    wizard: CREATE_WIZARD_LAYOUT,
     eventType,
     performanceType,
     setting,
@@ -1327,7 +1397,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   /** Created, saved as a draft or discarded: nothing more is kept. */
   const doneRef = useRef(false);
   // Navigation that asked (runGuarded): where to go after Save draft or Discard.
-  const navLeaveRef = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
+  const navLeaveRef = useRef<WaitingMove | null>(null);
 
   requestCloseRef.current = () => {
     if (draftsEnabled && isDirty) setLeaveOpen(true);
@@ -1399,9 +1469,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // The tab bar, a notification, another row: the same question first.
   useUnsavedGuard(keepDraft, (proceed, cancel) => {
     navLeaveRef.current?.cancel();
-    navLeaveRef.current = { proceed, cancel };
-    setLeaveOpen(true);
+    navLeaveRef.current = { proceed, cancel, afterSave: isSaving };
+    if (!isSaving) setLeaveOpen(true);
   });
+  useMoveAfterSave(isSaving, navLeaveRef, () => setLeaveOpen(true));
   const keepEditing = () => {
     setLeaveOpen(false);
     const nav = navLeaveRef.current;
@@ -1504,7 +1575,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       accentFg={activeAccentFg}
     />
   );
-  useLeadingCompanion(gigPreview, !isEditing && step === 0 && eventType !== 'rehearsal' && !composerOn);
+  useLeadingCompanion(gigPreview, !isEditing && step <= 1 && eventType !== 'rehearsal' && !composerOn);
 
   // Members never see quotes (the effect above closes the wizard). This sits
   // after every hook above so the hook order never changes with the role.
@@ -2172,6 +2243,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         onPreview={setResidencyPreview}
         initial={residencyValue}
         onChange={setResidencyValue}
+        onSaving={setIsSaving}
         onCreated={(c, lineup) => {
           // Like a one-night gig: the next one starts from this lineup (member ids).
           rememberGigLineup(
@@ -2247,7 +2319,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // ── STEP 01: WHEN & WHERE ───────────────────────────────────
   const renderStep1 = () => (
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
-      {residencyEntry}
       {renderDateField()}
       {renderTimeFields()}
       {renderVenueField(t('Search venue or location...'))}
@@ -2408,20 +2479,49 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       </p>
     );
 
-  // ── STEP 02: WHO'S PLAYING, THEN WHAT'S OPTIONAL ────────────
-  const detailsSummary = [t('Optional'), eventType ? eventTypeLabels[eventType]?.label ?? rawWord(eventType) : null, details.clientName.trim() || null]
-    .filter(Boolean)
-    .join(' · ');
+  // ── STEPS 3 AND 4: WHO AND FEES, THEN CHECK AND CREATE ───────
   const feesSummary = feeTbd
     ? t('Fee to be discussed (TBD)')
     : [t('Optional'), grandTotalFee > 0 ? `${currencySymbol}${grandTotalFee.toLocaleString(intlLocale())}` : null].filter(Boolean).join(' · ');
 
-  const renderStep2 = () => (
+  // Step 1, what (96): the name, the client and the kind of gig.
+  const renderWhatStep = () => (
+    <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
+      {/* One night or a residency (#660): what it is, first. */}
+      {residencyEntry}
+      {renderTitleField()}
+      {renderClientField()}
+      {renderEventTypeGrid()}
+    </div>
+  );
+
+  // Step 3, who and fees (96).
+  const renderWhoStep = () => (
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
       {renderPresets()}
       {renderRosterCard()}
+      {isAdmin && (
+        <EditAccordionCard
+          isOpen={isReviewFeesExpanded}
+          onToggle={() => setIsReviewFeesExpanded(!isReviewFeesExpanded)}
+          title={t('Fees')}
+          summary={feesSummary}
+        >
+          {renderExtraFee()}
+        </EditAccordionCard>
+      )}
+    </div>
+  );
 
-      {/* Summary card (event colour) */}
+  // Step 4, check and create (96): the optional extras, then the gig as it
+  // will be saved, last, right above Create.
+  const editDateButton = (
+      <PillButton variant={laptopPose ? 'outline' : 'dark'} size="sm" fullWidth={!laptopPose} className={laptopPose ? 'self-start' : undefined} icon={<Edit3 className="w-3.5 h-3.5" />} onClick={() => setStep(1)}>
+        {t('Edit date & venue')}
+      </PillButton>
+  );
+  // Laptop pose: the card already stands on the Display, only its button lies here.
+  const renderSummaryCard = () => laptopPose ? <div className="flex">{editDateButton}</div> : (
       <div
         className="rounded-[24px] p-5 flex flex-col gap-3"
         style={{ backgroundColor: activeAccentColor, color: activeAccentFg }}
@@ -2429,7 +2529,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         <div className="flex items-center gap-2 flex-wrap">
           <Tag variant="solid">{modalCategory === 'quote' ? t('Quote') : t('Gig')}</Tag>
           {eventType !== modalCategory && <span className="bw-label-xs">{eventType ? rawWord(eventType) : t('Event')}</span>}
-          <span className="bw-label-xs opacity-85">{rawWord(setting)}</span>
+          {setting && <span className="bw-label-xs opacity-85">{rawWord(setting)}</span>}
         </div>
         <h3 className="bw-display-lg [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
 
@@ -2453,39 +2553,12 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           <span className="bw-body-md">{lineupSummary}</span>
         </div>
 
-        <div className="pt-1">
-          <PillButton variant="dark" size="sm" icon={<Edit3 className="w-3.5 h-3.5" />} onClick={() => setStep(0)}>
-            {t('Edit date & venue')}
-          </PillButton>
-        </div>
+        <div className="pt-1">{editDateButton}</div>
       </div>
+  );
 
-      {renderNextStep()}
-
-      {/* Optional, folded: name, client & type */}
-      <EditAccordionCard
-        isOpen={isReviewDetailsExpanded}
-        onToggle={() => setIsReviewDetailsExpanded(!isReviewDetailsExpanded)}
-        title={t('Name, client & type')}
-        summary={detailsSummary}
-      >
-        {renderTitleField()}
-        {renderClientField()}
-        {renderEventTypeGrid()}
-      </EditAccordionCard>
-
-      {/* Optional, folded: fees (admins) */}
-      {isAdmin && (
-        <EditAccordionCard
-          isOpen={isReviewFeesExpanded}
-          onToggle={() => setIsReviewFeesExpanded(!isReviewFeesExpanded)}
-          title={t('Fees')}
-          summary={feesSummary}
-        >
-          {renderExtraFee()}
-        </EditAccordionCard>
-      )}
-
+  const renderStep2 = () => (
+    <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
       {/* Accordion 1: Setlist & songs */}
       <EditAccordionCard
         isOpen={isReviewSetlistExpanded}
@@ -2517,6 +2590,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       >
         {renderTasksEditor()}
       </EditAccordionCard>
+
+      {renderSummaryCard()}
+      {renderNextStep()}
     </div>
   );
 
@@ -2560,13 +2636,21 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         onToggle={() => toggleEditSection('team_pay')}
         stepNumber="03"
         title={t('Band & compensation')}
-        summary={t('{count} of {musicians} · Total {amount}', {
+        summary={lineupUnread ? t('Not loaded') : t('{count} of {musicians} · Total {amount}', {
           count: selectedMembers.length,
           musicians: musiciansText(MEMBERS.length),
           amount: `${currencySymbol}${grandTotalFee}`,
         })}
-        hasWarning={warnField('members') || warnField('fee')}
+        hasWarning={lineupUnread || warnField('members') || warnField('fee')}
       >
+        {lineupUnread ? (
+          <>
+            <LoadFailed compact message={couldNotLoadLineup} onRetry={retryLineup} retrying={rereading} />
+            {renderDurationField(t('Duration'))}
+          </>
+        ) : (
+        <>
+        {fromCopy && <StaleCopyNote savedAt={lastSyncedAt()} onRetry={retryLineup} />}
         {renderPresets()}
         {renderRosterRows()}
         {renderExtraFee()}
@@ -2578,6 +2662,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             {grandTotalFee}
           </span>
         </div>
+        </>
+        )}
       </EditAccordionCard>
 
       {/* Section 4: Setlist, tasks & notes */}
@@ -2672,10 +2758,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const canProceed = (() => {
     switch (step) {
       case 0:
+        return eventType !== null;
+      case 1:
         // Tapping Next without a date explains it (dateNudge).
         return true;
-      case 1:
-        return eventType !== null;
       default:
         return true;
     }
@@ -3094,7 +3180,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           <span className="bw-label-xs">{t('Gig')}</span>
           <span className="bw-label-xs rounded-full px-2 py-0.5 bg-black/10">{feeTbd ? t('TBD') : t('Confirmed')}</span>
         </div>
-        <h3 className="bw-display-lg [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
+        <h3 className="bw-display-lg text-[clamp(26px,11cqw,44px)] [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
         <p className="bw-label-xs [overflow-wrap:anywhere]">
           {venueSet ? details.venue : t('Venue TBD')}
           {addressLine ? <><br />{addressLine}</> : null}
@@ -3292,13 +3378,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
         {/* Scrollable body */}
         <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">
-          {step === 0 && renderStep1()}
-          {step === 1 && renderStep2()}
+          {step === 0 && renderWhatStep()}
+          {step === 1 && renderStep1()}
+          {step === 2 && renderWhoStep()}
+          {step === 3 && renderStep2()}
         </PeekingScrollContainer>
 
         {/* CTA bar */}
         <div className="shrink-0 px-4 pt-3 bg-background" style={ctaPadBottom}>
-          {step === 0 && dateNudge && !details.date && (
+          {step === 1 && dateNudge && !details.date && (
             <p role="alert" data-testid="gig-date-needed" className="bw-body-sm text-foreground mb-3 flex items-center gap-2">
               <Calendar className="w-4 h-4 shrink-0 text-warning" aria-hidden />
               {t('Pick the gig’s date to go on. You can change it later.')}

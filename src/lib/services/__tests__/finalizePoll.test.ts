@@ -23,6 +23,8 @@ const query = (table: string) => {
           if (table === 'band_members') return res({ data: bandRows, error: null });
           if (table === 'rehearsal_poll_votes' && op === 'select' && filters.includes('eq:option_id:o1')) return res({ data: winVotes, error: null });
           if (table === 'rehearsal_poll_votes' && op === 'select') return res({ data: adminVotes, error: null });
+          // A delete reads back what it deleted (no row is a refusal).
+          if (table === 'rehearsal_polls' && op === 'delete') return res({ data: [{ id: 'p1' }], error: null });
           return res({ data: [], error: null });
         };
       }

@@ -106,7 +106,10 @@ export function useAskBeforeUnload(dirty: boolean): void {
  * While `dirty`, navigation through `runGuarded` calls `ask(proceed, cancel)`
  * instead of leaving; the screen shows its "Unsaved changes" sheet and calls
  * `proceed` after Save or Discard, `cancel` after Keep editing.
- * A form already closed that is still fading out never asks (111).
+ *
+ * A form fading out (saved or discarded, still mounted by its AnimatePresence)
+ * asks nothing: its question would leave with it, and the move with the
+ * question (a new gig saved in part never opened, #760; 111).
  */
 export function useUnsavedGuard(dirty: boolean, ask: (proceed: () => void, cancel: () => void) => void): void {
   const askRef = useRef(ask);

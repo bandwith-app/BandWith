@@ -69,6 +69,10 @@ describe('date on hold (178)', () => {
     expect(isQuoteStageEvent({ status: 'confirmed', event_type: 'gig' })).toBe(false);
   });
 
+  it('a cancelled gig as the app lists it (DRAFT + cancelled, from a quote) is not a quote stage', () => {
+    expect(isQuoteStageEvent({ status: 'DRAFT', quoteId: 'q1', cancelled: true } as never)).toBe(false);
+  });
+
   it('routes the hold notices: answer on Home, nothing to open once free', () => {
     expect(isDateHoldType('date_hold_changed')).toBe(true);
     expect(isDateHoldType('event_invite')).toBe(false);

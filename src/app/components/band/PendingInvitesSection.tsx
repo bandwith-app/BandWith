@@ -78,6 +78,8 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
   }, [bandId]);
 
   React.useEffect(() => {
+    // A fresh list: an error about the old one goes with it.
+    setError(null);
     void load();
   }, [load, reloadKey]);
 

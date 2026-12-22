@@ -115,6 +115,8 @@ export interface RehearsalState {
 
   // Audience
   audienceIds: string[]; // If empty/all members included by default
+  /** Nobody picked (the last one unticked, or no one fits the session): not everyone (106). */
+  audienceNone?: boolean;
 
   members: RehearsalMember[];
   
@@ -148,4 +150,17 @@ export interface RehearsalCarry {
   start?: string;
   /** HH:MM */
   end?: string;
+  // Dec 20 feedback 104: the rest of what was set comes along too.
+  /** People picked one by one (absent: everyone). */
+  audienceIds?: string[];
+  /** Nobody picked yet (106). */
+  audienceNone?: boolean;
+  /** The songs to work on. */
+  setlist?: RehearsalSong[];
+  tasks?: RehearsalTask[];
+  /** The room: what it costs and how it is split. */
+  cost?: Pick<RehearsalState, 'venueType' | 'showCost' | 'totalCost' | 'splitMethod'>;
+  recurrence?: RecurrenceType;
+  seriesEnd?: SeriesEnd;
+  type?: RehearsalType;
 }
