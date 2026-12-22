@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import { User, Session, AuthError } from '@supabase/supabase-js';
 import { flushDeletes } from './deferredDelete';
+import { accountEpoch, deviceAccount, isDeviceAccount, setDeviceAccount } from './deviceAccount';
 import { hasNativeAppleSignIn, signInWithAppleSheet } from './appleSignIn';
 import { supabase, getSafeUser, getSessionOfflineSafe, signIn, signUp, signOut, resetPassword, signInWithOAuth, updatePasswordWithToken, RECOVERY_FLAG } from './supabase';
 import { callbackProblem, callbackProblemText, callbackUrlError, markLaunchUrlHandled, recoveryRefusedText, wasLaunchUrlHandled } from './authCallback';
@@ -160,7 +161,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         // If profile doesn't exist (PGRST116), create a basic one
         if (error.code === 'PGRST116') {
           const { data: { user } } = await getSafeUser();
-          if (!user) return null;
+          // Another account signed in meanwhile: its session can't see this row, and the one to
+          // create here would be written over its own profile.
+          if (!user || user.id !== userId) return null;
 
           const fallbackProfile: Profile = {
             id: user.id,
@@ -211,7 +214,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const refreshProfile = async () => {
     if (user) {
       const profileData = await fetchProfile(user.id);
-      if (profileData) {
+      if (profileData && isDeviceAccount(user.id)) {
         setProfile(profileData);
       }
     }
@@ -263,17 +266,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const { session } = await getSessionOfflineSafe();
 
         if (session) {
+          setDeviceAccount(session.user.id);
           setSession(session);
           setUser(session.user);
           setStageCacheUser(session.user.id);
           setPlanUser(session.user.id);
           const cachedProfile = await getOfflineItem<Profile>(getCacheKey(session.user.id, 'global', 'user_profile'));
-          if (cachedProfile) {
+          if (cachedProfile && isDeviceAccount(session.user.id)) {
             setProfile(cachedProfile);
             setLoading(false);
           }
           const reading = fetchProfile(session.user.id).then((profileData) => {
-            if (profileData) setProfile(profileData);
+            if (profileData && isDeviceAccount(session.user.id)) setProfile(profileData);
           });
           // A signal that never answers: the app opens without the profile, which comes later.
           await Promise.race([reading, new Promise((r) => setTimeout(r, PROFILE_WAIT_MS))]);
@@ -281,6 +285,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           // No session at start: no Bluetooth key stays (#288), no pushes show (#287).
           clearStageCache();
           void forgetPushAccount().catch(() => {});
+          if (deviceAccount() === undefined) setDeviceAccount(null); // (not over a sign-in that just came)
           // Signed out since the last run (no stored session, even offline): the sign-out
           // clean-up, an admin's private key included (Codex + Claude on #288), and the device
           // shows no account's pushes (Codex review #287 round 6). Both source checks
@@ -324,8 +329,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
       }
 
+      setDeviceAccount(session?.user?.id);
       setSession(session);
       setUser(session?.user ?? null);
+      // Another account with no sign-out in between: the previous one's name and phone go now,
+      // not when (and if) the new profile loads.
+      setProfile((p) => (p && p.id !== session?.user?.id ? null : p));
       // Which app this person opens, for the owner's counts (228): once a session, quiet on failure.
       if (session?.user) {
         const uid = session.user.id;
@@ -348,7 +357,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       if (session?.user) {
         setTimeout(async () => {
           const profileData = await fetchProfile(session.user.id);
-          if (profileData) {
+          if (profileData && isDeviceAccount(session.user.id)) {
             setProfile(profileData);
           }
         }, 0);
@@ -498,10 +507,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     // After the sign-out, read caches go; each account's unsent changes stay
     // for its next sign-in (audit 04 #9). A deleted account drops only its
     // own: other people's notes on a shared tablet stay (Codex review #287).
+    let leftAt = -1;
+    /** Signed in again (anybody) while this sign-out was finishing: nothing of theirs is touched. */
+    const someoneElse = () => leftAt !== accountEpoch();
     const clearOfflineCache = () =>
       clearOfflineCacheOf('bw:', {
         keepPendingWrites: true,
         discardPendingWritesOf: opts?.discardPendingWrites ? user?.id ?? null : null,
+        exceptOf: someoneElse() ? deviceAccount() : null,
       });
     // Before the session ends: this device must stop receiving this account's
     // pushes (offline: on the device now, on the server once online). A
@@ -521,20 +534,28 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         keepDeviceSession = false;
       }
     }
+    const before = accountEpoch();
     const { error } = await signOut({ keepDeviceSession });
     if (!error) {
+      // (Usually told already, by the SIGNED_OUT event. Changed since: whoever is in by now stays.)
+      if (before === accountEpoch()) setDeviceAccount(null);
+      leftAt = deviceAccount() ? -1 : accountEpoch();
       // The band's private recordings downloaded for Stage go too, downloads on their way included
       // (audit 06 #2). Awaited: the app navigates as soon as this returns (#296 B4); 3 s at most.
       await Promise.race([
         import('./regiaAudio').then((m) => m.clearDownloadedAudio()).catch(() => {}),
         new Promise((r) => setTimeout(r, 3000)),
       ]);
-      setUser(null);
-      setProfile(null);
-      clearRecoveryProof();
-      setSession(null);
-      clearStageCache();
-      forgetPlans();
+      if (!someoneElse()) {
+        setUser(null);
+        setProfile(null);
+        clearRecoveryProof();
+        setSession(null);
+        clearStageCache();
+        forgetPlans();
+        // A count asked for before the sign-out may have come back after the 0 above.
+        syncAppBadge(0);
+      }
       // Refused notes stay for this account (#296 round 8): read before the clear, put back after.
       // Awaited, every step (main, three-way sign-out with #287/#292): nothing of it runs after this
       // returns, so what follows (a deleted account's discardAccountWrites) always comes last.

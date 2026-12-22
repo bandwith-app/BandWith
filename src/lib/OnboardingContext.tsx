@@ -9,6 +9,7 @@ import React, {
   ReactNode,
 } from 'react';
 import { useAuth } from './AuthContext';
+import { isDeviceAccount } from './deviceAccount';
 import { t } from './i18n';
 import {
   supabase,
@@ -29,6 +30,7 @@ import { insertSongRows, type SongSource } from './services/songs';
 import { storeOnboardingBandLogo } from './onboardingBandLogo';
 import {
   clearOnboardingResume,
+  loadOnboardingResume,
   saveOnboardingResume,
   type SavedOnboarding,
   type SentInvite,
@@ -298,7 +300,24 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
   children,
 }) => {
   const { user, refreshProfile } = useAuth();
+  const userId = user?.id;
   const [state, setState] = useState<OnboardingState>(initialState);
+  // The steps belong to the account that is on them. Somebody else signed in with no sign-out
+  // in between: they start from nothing, before any effect below can save A's steps as theirs.
+  // (No account yet, then one: that is the sign-up itself, and what was typed stays.)
+  const [owner, setOwner] = useState(userId);
+  if (owner !== userId) {
+    setOwner(userId);
+    if (owner && userId) setState(initialState);
+  }
+  // An answer to something this account asked for, come after it left the device, changes nothing.
+  // (A setter of its own: the step actions below keep the same identity through a sign-up.)
+  const setMine = useCallback<typeof setState>(
+    (next) => {
+      if (!userId || isDeviceAccount(userId)) setState(next);
+    },
+    [userId],
+  );
   // The latest state for the async savers (a step's effect runs after its
   // commit, so this is never behind what the screen shows).
   const stateRef = useRef(state);
@@ -380,20 +399,21 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     if (state.joinedEarly) return true;
     if (joiningRef.current) return joiningRef.current;
     const ref = state.inviteToken ? { token: state.inviteToken } : { invitationId: state.pendingInvitationId! };
-    const run = (async () => {
+    let run: Promise<boolean> | null = null;
+    run = (async () => {
       try {
         await acceptInvitation(ref);
-        setState((prev) => ({ ...prev, joinedEarly: true }));
+        setMine((prev) => (prev.path === 'joiner' ? { ...prev, joinedEarly: true } : prev));
         return true;
       } catch {
         return false;
       } finally {
-        joiningRef.current = null;
+        if (joiningRef.current === run) joiningRef.current = null;
       }
     })();
     joiningRef.current = run;
     return run;
-  }, [user, state.path, state.inviteToken, state.pendingInvitationId, state.joinedEarly]);
+  }, [user, state.path, state.inviteToken, state.pendingInvitationId, state.joinedEarly, setMine]);
 
   // ═══════════════════════════════════════════════════════════════
   // Saving as the steps go (UX review 12-13, #1)
@@ -422,13 +442,25 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     return BAND_TIERS.includes(subTier ?? '');
   }, [user]);
 
+  // What is being saved, and the copy kept on the device, are one account's: the next starts its own.
+  useEffect(() => {
+    if (userId && !loadOnboardingResume(userId)) clearOnboardingResume();
+    return () => {
+      joiningRef.current = null;
+      savingBandRef.current = null;
+      sendingInvitesRef.current = null;
+      savingSongsRef.current = null;
+    };
+  }, [userId]);
+
   const savingBandRef = useRef<Promise<{ ok: true } | { ok: false; error: string }> | null>(null);
   const saveBand = useCallback(
     async (data: { name: string; avatarUrl?: string }): Promise<{ ok: true } | { ok: false; error: string }> => {
       setState((prev) => ({ ...prev, bandData: data }));
       if (!user || stateRef.current.path !== 'creator') return { ok: true };
       if (savingBandRef.current) return savingBandRef.current;
-      const run = (async (): Promise<{ ok: true } | { ok: false; error: string }> => {
+      let run: Promise<{ ok: true } | { ok: false; error: string }> | null = null;
+      run = (async (): Promise<{ ok: true } | { ok: false; error: string }> => {
         const existing = stateRef.current.bandId;
         try {
           if (existing) {
@@ -439,6 +471,8 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
             return { ok: true };
           }
           if (!(await ensureBandTier())) return { ok: true };
+          // Left meanwhile: the band would be made as the next person's.
+          if (!isDeviceAccount(user.id)) return { ok: true };
           const { data: band, error } = await createBand({ name: data.name, logo_url: data.avatarUrl });
           if (error || !band) throw error ?? new Error('Band creation failed');
           // The creator's admin row (handle_new_band adds it on the server; the
@@ -449,20 +483,21 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
           if (memberError) console.error('Member Upsert Error:', memberError);
           // The photo was kept small and inline until the band existed: to Storage now, as its admin.
           await storeOnboardingBandLogo(band.id, data.avatarUrl);
-          setState((prev) => ({ ...prev, bandId: band.id }));
+          if (!isDeviceAccount(user.id)) return { ok: true };
+          setMine((prev) => ({ ...prev, bandId: band.id }));
           stateRef.current = { ...stateRef.current, bandId: band.id };
           return { ok: true };
         } catch (err) {
           console.error('[Onboarding] Saving the band failed:', err);
           return { ok: false, error: t('We couldn’t create the band. Check your connection and try again.') };
         } finally {
-          savingBandRef.current = null;
+          if (savingBandRef.current === run) savingBandRef.current = null;
         }
       })();
       savingBandRef.current = run;
       return run;
     },
-    [user, ensureBandTier],
+    [user, ensureBandTier, setMine],
   );
 
   const discardOnboardingBand = useCallback(async () => {
@@ -474,9 +509,9 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       console.warn('[Onboarding] The band could not be removed:', error);
       return false;
     }
-    setState((prev) => ({ ...prev, bandId: null, sentInvites: {}, savedSongIds: [], failedSongIds: [], failedInvites: [] }));
+    setMine((prev) => ({ ...prev, bandId: null, sentInvites: {}, savedSongIds: [], failedSongIds: [], failedInvites: [] }));
     return true;
-  }, []);
+  }, [setMine]);
 
   /** The profile and the creator's instrument in the band (also done again at the end). */
   const saveCreatorProfile = useCallback(async () => {
@@ -491,6 +526,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       })
       .eq('id', user.id);
     if (profileError) console.warn('[Onboarding] Saving the profile failed (tried again at the end):', profileError);
+    if (!isDeviceAccount(user.id)) return;
     const { error: memberError } = await supabase
       .from('band_members')
       .upsert(
@@ -520,7 +556,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
         });
       } catch (err) {
         const failed = (list: string[]) => (list.includes(invite.email) ? list : [...list, invite.email]);
-        setState((prev) => ({ ...prev, failedInvites: failed(prev.failedInvites) }));
+        setMine((prev) => ({ ...prev, failedInvites: failed(prev.failedInvites) }));
         stateRef.current = { ...stateRef.current, failedInvites: failed(stateRef.current.failedInvites) };
         throw err;
       }
@@ -531,8 +567,9 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
         emailSent: result.emailSent,
         ...(result.detailsSaved === false ? { detailsSaved: false } : {}),
       };
+      if (userId && !isDeviceAccount(userId)) return sent;
       const ok = (list: string[]) => list.filter((e) => e !== invite.email);
-      setState((prev) => ({ ...prev, sentInvites: { ...prev.sentInvites, [invite.email]: sent }, failedInvites: ok(prev.failedInvites) }));
+      setMine((prev) => ({ ...prev, sentInvites: { ...prev.sentInvites, [invite.email]: sent }, failedInvites: ok(prev.failedInvites) }));
       stateRef.current = {
         ...stateRef.current,
         sentInvites: { ...stateRef.current.sentInvites, [invite.email]: sent },
@@ -540,7 +577,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       };
       return sent;
     },
-    [],
+    [setMine, userId],
   );
 
   /** Every queued invite not sent yet (Invite step done; and again at the end). */
@@ -551,6 +588,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       const s = stateRef.current;
       if (!user || !s.bandId) return;
       for (const invite of s.invites) {
+        if (!isDeviceAccount(user.id)) return;
         if (stateRef.current.sentInvites[invite.email]) continue;
         try {
           await sendInvite(s.bandId, invite);
@@ -559,7 +597,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
         }
       }
     })().finally(() => {
-      sendingInvitesRef.current = null;
+      if (sendingInvitesRef.current === run) sendingInvitesRef.current = null;
     });
     sendingInvitesRef.current = run;
     return run;
@@ -570,12 +608,12 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       const s = stateRef.current;
       if (!s.bandId) throw new Error('No band yet');
       const sent = await sendInvite(s.bandId, invite);
-      setState((prev) =>
+      setMine((prev) =>
         prev.invites.some((i) => i.email === invite.email) ? prev : { ...prev, invites: [...prev.invites, invite] },
       );
       return sent;
     },
-    [sendInvite],
+    [sendInvite, setMine],
   );
 
   /** The repertoire step's songs not in the band yet (step done; and again at the end). */
@@ -586,6 +624,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       const s = stateRef.current;
       if (!user || !s.bandId) return;
       for (const song of s.songs) {
+        if (!isDeviceAccount(user.id)) return;
         if (stateRef.current.savedSongIds.includes(song.id)) continue;
         const { error } = await insertSongRows([
           {
@@ -602,16 +641,17 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
             ...(song.lyrics ? { lyrics: song.lyrics } : {}),
           },
         ]);
+        if (!isDeviceAccount(user.id)) return;
         if (error) {
           console.warn('[Onboarding] Saving a song failed (tried again at the end):', error);
           // 222: the last screen counts it as not saved, with Try again.
           const failed = (list: string[]) => (list.includes(song.id) ? list : [...list, song.id]);
-          setState((prev) => ({ ...prev, failedSongIds: failed(prev.failedSongIds) }));
+          setMine((prev) => ({ ...prev, failedSongIds: failed(prev.failedSongIds) }));
           stateRef.current = { ...stateRef.current, failedSongIds: failed(stateRef.current.failedSongIds) };
           continue;
         }
         const ok = (list: string[]) => list.filter((id) => id !== song.id);
-        setState((prev) => ({ ...prev, savedSongIds: [...prev.savedSongIds, song.id], failedSongIds: ok(prev.failedSongIds) }));
+        setMine((prev) => ({ ...prev, savedSongIds: [...prev.savedSongIds, song.id], failedSongIds: ok(prev.failedSongIds) }));
         stateRef.current = {
           ...stateRef.current,
           savedSongIds: [...stateRef.current.savedSongIds, song.id],
@@ -619,11 +659,11 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
         };
       }
     })().finally(() => {
-      savingSongsRef.current = null;
+      if (savingSongsRef.current === run) savingSongsRef.current = null;
     });
     savingSongsRef.current = run;
     return run;
-  }, [user]);
+  }, [user, setMine]);
 
   const retryUnsaved = useCallback(async () => {
     await sendPendingInvites();
@@ -699,8 +739,8 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     }
     await updateOnboardingProgress(user.id, { completed_at: new Date().toISOString(), duration_seconds: duration });
     await refreshProfile();
-    setState((prev) => ({ ...prev, isComplete: true }));
-  }, [user, state.startedAt, state.profileData, refreshProfile]);
+    setMine((prev) => ({ ...prev, isComplete: true }));
+  }, [user, state.startedAt, state.profileData, refreshProfile, setMine]);
 
   const completeOnboarding = useCallback(async () => {
     if (!user) return;
@@ -727,6 +767,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
           .eq('id', user.id);
       }
 
+      if (!isDeviceAccount(user.id)) return;
       await acceptInvitation(
         state.inviteToken
           ? { token: state.inviteToken }
@@ -740,7 +781,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
 
       // Joining switches a solo account to member (trigger 034).
       await refreshProfile();
-      setState((prev) => ({ ...prev, isComplete: true }));
+      setMine((prev) => ({ ...prev, isComplete: true }));
       return;
     }
 
@@ -777,7 +818,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
 
       // The app picks solo or band mode from the profile: read it again now.
       await refreshProfile();
-      setState((prev) => ({
+      setMine((prev) => ({
         ...prev,
         isComplete: true,
       }));
@@ -808,9 +849,10 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
         completed_at: new Date().toISOString(),
         duration_seconds: duration,
       });
+      if (!isDeviceAccount(user.id)) return;
       clearOnboardingResume();
       await refreshProfile();
-      setState((prev) => ({ ...prev, isComplete: true }));
+      setMine((prev) => ({ ...prev, isComplete: true }));
       return;
     }
 
@@ -865,13 +907,15 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       });
 
       await refreshProfile();
-      setState((prev) => ({ ...prev, isComplete: true }));
+      setMine((prev) => ({ ...prev, isComplete: true }));
       return;
     }
 
     // ═══════════════════════════════════════════════════════════════
     // 5) Create band (User is validated)
     // ═══════════════════════════════════════════════════════════════
+    // Left meanwhile: the band would be made as the next person's.
+    if (!isDeviceAccount(user.id)) return;
     // Same path as "Add band" in the app (services/bands.createBand).
     const { data: band, error: bandError } = await createBand({
       name: state.bandData!.name,
@@ -941,7 +985,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     });
 
     await refreshProfile();
-    setState((prev) => ({
+    setMine((prev) => ({
       ...prev,
       isComplete: true,
     }));
@@ -978,7 +1022,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       if (!token) return { ok: false, error: inviteErrorMessage('invalid_code') };
       try {
         const data = await previewInvitation(token);
-        setState((prev) => ({
+        setMine((prev) => ({
           ...prev,
           inviteToken: token,
           inviteData: data,
@@ -992,7 +1036,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
         };
       }
     },
-    []
+    [setMine]
   );
 
   const addInvite = useCallback((invite: MemberInvite) => {
@@ -1077,7 +1121,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
 
     const { data } = await getOnboardingProgress(user.id);
     if (data) {
-      setState((prev) => ({
+      setMine((prev) => ({
         ...prev,
         path: data.path as OnboardingPath,
         currentStep: data.current_step || 0,
@@ -1085,7 +1129,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
         checklistDismissed: data.checklist_dismissed || false,
       }));
     }
-  }, [user]);
+  }, [user, setMine]);
 
   const value: OnboardingContextType = {
     ...state,

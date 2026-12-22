@@ -30,6 +30,7 @@ vi.mock('@/lib/offline/storage', async (importOriginal) => ({
 }));
 
 import { useChats } from '../useData';
+import { setDeviceAccount, __resetDeviceAccount } from '@/lib/deviceAccount';
 import { CHAT_LIST_FALLBACK_POLL_MS } from '@/lib/chatSync';
 
 const chat = (id: string) => ({ id, type: 'direct', participants: [] }) as any;
@@ -89,6 +90,25 @@ describe('useChats', () => {
     const { result } = renderHook(() => useChats());
     await waitFor(() => expect(result.current.chats).toHaveLength(1));
     await waitFor(async () => expect((await listChatOutbox('me')).map((x) => x.clientId)).toEqual(['w1']));
+  });
+
+  // Asked for me, answered once somebody else is in: with their session my chats read as none,
+  // and my "Not sent" messages would have been thrown away.
+  it('an empty answer that comes after another account signed in: my refused messages stay', async () => {
+    const { putChatOutbox, listChatOutbox } = await import('@/lib/chatOutbox');
+    await putChatOutbox('me', { chatId: 'mine', clientId: 'r9', body: 'Not sent', createdAt: '2026-11-22T10:00:00.000Z', refused: '' });
+    setDeviceAccount('me');
+    let answer: (v: unknown) => void = () => {};
+    getChats.mockImplementation(() => new Promise((r) => { answer = r; }));
+    renderHook(() => useChats());
+    try {
+      setDeviceAccount('somebody-else');
+      await act(async () => { answer({ data: [], error: null, allChatIds: [] }); await new Promise((r) => setTimeout(r, 20)); });
+      expect((await listChatOutbox('me')).map((x) => x.clientId)).toEqual(['r9']);
+      expect(store.has('bw:me:global:chats_list')).toBe(false);
+    } finally {
+      __resetDeviceAccount();
+    }
   });
 
   it("a band-filtered list keeps another band's chat (the account's whole list decides)", async () => {
