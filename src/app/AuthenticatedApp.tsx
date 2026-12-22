@@ -13,6 +13,7 @@ import { useHandOver } from '@/app/hooks/useHandOver';
 import { savedOverList } from '@/lib/savedOverList';
 import { NavProvider, emitNavigate, useCloseOnNavigate, useLayerFlag, useLayerValue, useNavStore, useWaitsBehind } from '@/app/nav/useNav';
 import { layerIn, openedSince, placeKey, topOf } from '@/app/nav/navModel';
+import { useNoticeInFront } from '@/app/nav/useNoticeInFront';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -1002,7 +1003,10 @@ export default function AuthenticatedApp() {
     if (user?.id) markFinanceSeen(user.id, ids);
     setFinanceSeenTick((n) => n + 1);
   }, [user?.id]);
-  const layerOpen = useLayerOpen(!!urgentNotification || financePending.length > 0 || analyticsAsk.due);
+  const anyLayer = useLayerOpen(!!urgentNotification || financePending.length > 0 || analyticsAsk.due);
+  // A page just opened from a notification counts as one: nothing comes up by itself over what was tapped.
+  const { inFront: noticeInFront, mark: markNoticeInFront, clear: clearNoticeInFront } = useNoticeInFront(nav);
+  const layerOpen = anyLayer || noticeInFront;
 
   // App icon badge = the exact unread count on the server, refreshed whenever
   // the list changes (read, deleted, new) and when the app comes back.
@@ -2084,11 +2088,15 @@ export default function AuthenticatedApp() {
           stopAsking();
           // Keep editing, or Stay: the gig stays closed, its notification unread, and nothing waits for a Back.
           const stay = () => {
-            if (tap === notificationTapRef.current) unreadGigRef.current = null;
+            if (tap === notificationTapRef.current) {
+              unreadGigRef.current = null;
+              clearNoticeInFront();
+            }
             reopensRef.current = reopensRef.current.filter((r) => r !== waiting);
           };
-          runGuarded(() => askToLeaveLive(() => { if (go()) { done(); if (d.focus) askSpot(d.focus, { scope: String(d.eventId) }); } }, stay), stay, answered);
+          runGuarded(() => askToLeaveLive(() => { if (go()) { done(); markNoticeInFront(); if (d.focus) askSpot(d.focus, { scope: String(d.eventId) }); } }, stay), stay, answered);
         };
+        markNoticeInFront(true);
         // After it: a deleted event is named from this notification.
         await navigateToEvent(d.eventId, typeof d.date === 'string' ? d.date : null, undefined, { again, ask });
       } else if (d.screen === "poll" && d.pollId) {
@@ -2194,6 +2202,8 @@ export default function AuthenticatedApp() {
       if (d.screen === "event" && d.eventId) unreadGigRef.current = done;
       else {
         done();
+        // A poll is a sheet over the page the person was on.
+        if (d.screen !== "poll") markNoticeInFront();
         // Another quote may still be on screen while this one loads; a gig beside the Repertoire has a setlist of its own.
         const scope = d.focus?.kind === "quote" && d.quoteId ? String(d.quoteId) : d.screen === "repertoire" ? "repertoire" : undefined;
         if (d.focus) askSpot(d.focus, scope ? { scope } : {});
@@ -2201,7 +2211,9 @@ export default function AuthenticatedApp() {
     };
     window.addEventListener("push-navigate", handler);
     return () => window.removeEventListener("push-navigate", handler);
-  }, [navigateToEvent, closeLayersFor]);
+  }, [navigateToEvent, closeLayersFor, markNoticeInFront, clearNoticeInFront]);
+  // Its gig could not open: nothing to hold back for.
+  useEffect(() => { if (eventLoadError) clearNoticeInFront(); }, [eventLoadError, clearNoticeInFront]);
   // The item of a notification is gone: one line says so, on the nearest place.
   useEffect(() => onSpotGone((line) => setSaveToast({ message: line, type: 'info' })), []);
 
