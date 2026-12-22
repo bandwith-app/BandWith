@@ -306,7 +306,7 @@ export async function linkedGigDates(eventIds: string[]): Promise<Record<string,
   }
 }
 
-/** Upcoming band events a document can be linked to (gigs, no rehearsals). */
+/** Upcoming band events a document can be linked to (gigs, no rehearsals, none cancelled). */
 export interface LinkableEvent {
   id: string;
   title: string;
@@ -323,18 +323,17 @@ export interface LinkableEvent {
 export async function listLinkableEvents(bandId: string, fromDate = todayLocal()): Promise<LinkableEvent[]> {
   const { data, error } = await supabase
     .from('events')
-    .select('id, title, event_date, venue_name, event_type')
+    .select('id, title, event_date, venue_name, event_type, status')
     .eq('band_id', bandId)
     .gte('event_date', fromDate)
     .order('event_date', { ascending: true })
-    .limit(20);
+    .limit(300);
   if (error) throw error;
   if (!data) return [];
   // Client details from bw_event_private (078); contracts are admin-only.
   const withClient = await attachEventPrivate(data as any[]);
   return (withClient as any[])
-    .filter((e) => e.event_type !== 'rehearsal')
-    .slice(0, 12)
+    .filter((e) => e.event_type !== 'rehearsal' && e.status !== 'cancelled')
     .map((e) => ({
       id: e.id,
       title: e.title || t('Untitled event'),

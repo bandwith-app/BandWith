@@ -47,14 +47,15 @@ import { ContractsView } from '../ContractsView';
 afterEach(cleanup);
 
 describe('Contracts & docs', () => {
-  it('Create contract: the gig chip reads its name, a separator, then its date', async () => {
+  it('Edit: the gig chip reads its name, a separator, then its date', async () => {
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Create document' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for Technical rider' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     const chip = await screen.findByRole('button', { name: /Rooftop Session/ });
     expect(chip.textContent).toBe('Rooftop Session · Nov 16, 2026');
   });
 
-  it('the list keeps its raised parts in its own stacking context, under the pinned Create document', async () => {
+  it('the list keeps its raised parts in its own stacking context, under the pinned New contract', async () => {
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     const list = await screen.findByRole('list', { name: 'Documents (1)' });
     // A z-index inside the list (the rider's chip, the "…" button)…

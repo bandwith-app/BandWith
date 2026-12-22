@@ -193,6 +193,10 @@ export const contractOfGig = <C extends Pick<Contract, 'id' | 'event_id' | 'type
   return own.find((c) => c.status === 'signed') ?? [...own].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0];
 };
 
+/** The gig's newest rider: a second one is a new version of it, not another document. */
+export const riderOfGig = <C extends Pick<Contract, 'event_id' | 'type' | 'created_at'>>(list: C[], eventId: string): C | null =>
+  list.filter((c) => c.event_id === eventId && isRider(c)).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0] ?? null;
+
 // ───────────────────────────── #170 the gig moved ─────────────────────────────
 
 /**

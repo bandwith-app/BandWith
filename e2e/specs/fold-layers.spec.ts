@@ -268,18 +268,20 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     await app.check('Deputy gigs (in the app) after typing');
   });
 
-  test('@laptop Create contract: a field stays on the Deck while typing', async ({ app, duo }) => {
+  test('@laptop New contract: a field stays on the Deck while typing', async ({ app, duo }) => {
     await openEvent(app, SEED.gigToday);
     const row = eventDetail(app).getByRole('button', { name: new RegExp(app.t('No contract yet')) });
     await row.scrollIntoViewIfNeeded();
     await row.click();
     await app.settle();
-    await expect(app.page.getByRole('heading', { name: app.t('Create contract'), exact: true })).toBeVisible();
+    await expect(app.page.getByRole('heading', { name: app.t('Read it, then send it'), exact: true })).toBeVisible();
+    await app.page.getByRole('button', { name: app.t('Edit the text'), exact: true }).click();
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Details')}`) }).filter({ visible: true }).last().click();
     const fields = app.page.locator('.bw-fold-form input:visible, .bw-fold-form textarea:visible');
     await expect(fields.first()).toBeVisible();
     await typeOnDeck(app, fields.first(), duo!.foldBand!);
     await typeOnDeck(app, fields.last(), duo!.foldBand!);
-    await app.check('Create contract after typing');
+    await app.check('New contract after typing');
   });
 
   test('@laptop the gig wizard: a field stays on the Deck while typing', async ({ app, duo }) => {

@@ -348,10 +348,10 @@ test.describe('Show readiness (admin)', () => {
     await row.click();
     await app.settle();
     // The new-contract form, filled in for this gig.
-    await expect(app.page.getByRole('heading', { name: app.t('Create contract'), exact: true })).toBeVisible();
-    const values = () => app.page.locator('input').evaluateAll((xs) => xs.map((x) => (x as HTMLInputElement).value));
-    await expect.poll(values).toContain(`${app.t('Performance agreement')} · ${SEED.gigToday}`);
-    await expect.poll(values).toContain(SEED.clients[0]);
+    await expect(app.page.getByRole('heading', { name: app.t('Read it, then send it'), exact: true })).toBeVisible();
+    const paper = app.page.getByTestId('contract-paper');
+    await expect(paper).toContainText(`${app.t('Performance agreement')} · ${SEED.gigToday}`);
+    await expect(paper).toContainText(SEED.clients[0]);
     await app.check('new contract for the gig');
   });
 
@@ -365,8 +365,9 @@ test.describe('Show readiness (admin)', () => {
     await row.scrollIntoViewIfNeeded();
     await row.click();
     await app.settle();
-    await expect(app.page.getByRole('heading', { name: app.t('Create contract'), exact: true })).toBeVisible();
-    const create = app.page.getByRole('button', { name: app.t('Create contract'), exact: true });
+    await expect(app.page.getByRole('heading', { name: app.t('Read it, then send it'), exact: true })).toBeVisible();
+    // The last button of the action bar.
+    const create = app.page.getByRole('button', { name: app.t('Save for later'), exact: true });
     const layout = await create.evaluate((button) => {
       const pane = button.closest('.bw-pane-detail') as HTMLElement;
       const scroller = [...pane.querySelectorAll('div')].find((d) => getComputedStyle(d).overflowY === 'auto') as HTMLElement;
@@ -375,14 +376,15 @@ test.describe('Show readiness (admin)', () => {
       return {
         pane: pane.getBoundingClientRect().toJSON(),
         button: button.getBoundingClientRect().toJSON(),
+        sendTop: button.parentElement!.firstElementChild!.getBoundingClientRect().top,
         scrollerBottom: scroller.getBoundingClientRect().bottom,
         navOverPane: !!navBox && navBox.height > 0 && navBox.right > pane.getBoundingClientRect().left && navBox.top < innerHeight,
       };
     });
     // The action sits at the bottom of the pane (safe area + 16), not above an empty band.
-    expect(layout.pane.bottom - layout.button.bottom, 'gap under CREATE CONTRACT').toBeLessThan(48);
+    expect(layout.pane.bottom - layout.button.bottom, 'gap under the actions').toBeLessThan(48);
     // The fields scroll down to the action bar.
-    expect(layout.button.top - layout.scrollerBottom, 'gap between the fields and the action').toBeLessThan(24);
+    expect(layout.sendTop - layout.scrollerBottom, 'gap between the document and the action').toBeLessThan(24);
     expect(layout.navOverPane, 'tab bar over the form').toBe(false);
     await app.check('new contract form');
   });
@@ -397,7 +399,7 @@ test.describe('Show readiness (admin)', () => {
       await row.scrollIntoViewIfNeeded();
       await row.click();
       await app.settle();
-      const form = app.page.getByRole('heading', { name: app.t('Create contract'), exact: true });
+      const form = app.page.getByRole('heading', { name: app.t('Read it, then send it'), exact: true });
       await expect(form).toBeVisible();
       await app.check('new contract from the gig');
       const hub = app.page.getByRole('heading', { name: app.t('Contracts & docs'), exact: true });
@@ -446,7 +448,7 @@ test.describe('Show readiness (admin)', () => {
     await row.scrollIntoViewIfNeeded();
     await row.click();
     await app.settle();
-    await expect(app.page.getByRole('heading', { name: app.t('Create contract'), exact: true })).toBeVisible();
+    await expect(app.page.getByRole('heading', { name: app.t('Read it, then send it'), exact: true })).toBeVisible();
     await app.button('Back', { exact: true }).last().click();
     await app.settle();
     const hub = app.page.getByRole('heading', { name: app.t('Contracts & docs'), exact: true });

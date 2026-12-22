@@ -320,7 +320,7 @@ const RIDER_WIDE = ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200'
 const PAY_LENA = ['click:Pay Lena P.', 'wait:1000', 'fill:[role=dialog] textarea, [role=dialog] input[maxlength="120"]|Sent after the show', 'wait:400'];
 /** The band rider (plan R6): the avatar, Band settings, Travel & sound, OPEN BAND RIDER. */
 const BAND_RIDER = ['click:LM, Open', 'wait:1200', 'click:Band settings', 'wait:1500', 'click:Travel & sound', 'wait:1000', 'click:OPEN BAND RIDER', 'wait:2000'];
-/** Create contract, from "No contract yet" on Rooftop Session. */
+/** The new contract page, from "No contract yet" on Rooftop Session. */
 const GIG_CONTRACT = ['click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', 'clickin:[aria-label="Show readiness"]|No contract yet', 'wait:2000'];
 /** Headless Chrome has no clipboard: Copy link gets one that always works. */
 const NO_CLIPBOARD = "js:(Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.resolve() }, configurable: true }), true)";
@@ -439,13 +439,8 @@ const RECIPES = {
   'calendar-month': ['seed:nopoll', 'click:Calendar', 'wait:1200'],
   'analytics': ['click:Analytics', 'wait:1500'],
   'contracts-list': ['click:Contracts', 'wait:1200'],
-  // Show readiness › No contract yet: Create contract, filled in for the gig.
-  // The fields the gig fills in, down to the date.
-  'contracts-new-for-gig': [...GIG_CONTRACT, 'top:For a band event|16', 'wait:400'],
-  'contracts-new-for-gig@duoBook': [...GIG_CONTRACT, 'top:Document title *|16', 'wait:400'],
-  'contracts-new-for-gig@duoClosed': [...GIG_CONTRACT, 'top:Document title *|16', 'wait:400'],
-  'contracts-new-for-gig@duoLaptop': GIG_CONTRACT,
-  'contracts-new-for-gig@web': GIG_CONTRACT,
+  // Show readiness › No contract yet: the new contract, filled in for the gig. It opens at its top.
+  'contracts-new-for-gig': GIG_CONTRACT,
   // Step 1, What: Emma Parker, Wedding.
   'gig-wizard-step1': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'wait:800', SCROLL_TOP],
   'gig-wizard-step1@duoLaptop': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'wait:800', SCROLL_TOP, 'top:Event title|8', 'wait:400'],

@@ -88,6 +88,7 @@ vi.mock('@/lib/services/contracts', async (orig) => ({
     return { data: { ...h.rows.find((r) => r.id === id), status: 'sent', sent_at: '2026-12-21T15:00:00Z', ...(email ? { client_email: email } : {}) }, error: null };
   }),
 }));
+vi.mock('@/lib/services/contractStart', () => ({ quoteTermsByGig: vi.fn(async () => ({})) }));
 vi.mock('@/lib/services/eventStage', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/eventStage')>()),
   riderShareLink: vi.fn(async () => ({ data: `https://app.bandwith.fun/rider.html?t=${'a'.repeat(64)}`, error: null })),
@@ -172,14 +173,16 @@ const field = (label: string) => screen.getByLabelText(label) as HTMLInputElemen
 describe('Contracts & docs · block 6', () => {
   it('#162 picking another gig replaces the previous client\'s email and the title', async () => {
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Create document' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'New contract' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Blank document' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Details/ }));
     fireEvent.click(await screen.findByRole('button', { name: /Rooftop Session/ }));
     expect(field('Client email').value).toBe('events@aurora.example');
     fireEvent.click(screen.getByRole('button', { name: /Tech Summit Afterparty/ }));
     expect(field('Client email').value).toBe('');
     expect(field('Document title *').value).toBe('Performance agreement · Tech Summit Afterparty');
     expect(field('Client / venue *').value).toBe('Northwind');
-    expect(screen.getByText('Not in the gig, add it')).toBeTruthy();
+    expect(screen.getByText('Only to send it by email.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'None' }));
     expect(field('Event name').value).toBe('');
   });
@@ -196,10 +199,10 @@ describe('Contracts & docs · block 6', () => {
         prefill={{ eventId: null, eventName: 'Hudson Valley Wedding', clientName: 'Emma Parker', clientEmail: 'emma@example.com', eventDate: '2026-11-21', fromQuote }}
       />,
     );
-    const notes = (await screen.findByLabelText('Notes & terms')) as HTMLTextAreaElement;
-    expect(notes.value).toContain('$3,600');
-    expect(notes.value).toContain('$1,080');
-    expect(notes.value).not.toContain('non-refundable');
+    const paper = await screen.findByTestId('contract-paper');
+    expect(paper.textContent).toContain('$3,600');
+    expect(paper.textContent).toContain('$1,080');
+    expect(paper.textContent).not.toContain('non-refundable');
     const card = screen.getByTestId('from-quote');
     expect(within(card).getByText('$3,600')).toBeTruthy();
     expect(within(card).getByText('30% · $1,080')).toBeTruthy();
@@ -237,7 +240,7 @@ describe('Contracts & docs · block 6', () => {
   it('#168 a contract changed after sending says so and offers Send again', async () => {
     h.rows = [{ ...wedding, status: 'draft' }];
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
-    expect(await screen.findByText('Changed')).toBeTruthy();
+    expect(await screen.findByText('Changed since you sent it')).toBeTruthy();
     fireEvent.click(screen.getByText('Wedding agreement'));
     expect(await screen.findByTestId('changed-after-sending')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Send again' })).toBeTruthy();
@@ -247,7 +250,7 @@ describe('Contracts & docs · block 6', () => {
     h.rows = [{ ...wedding, status: 'signed', signed_at: '2026-11-10T10:00:00Z' }, rider];
     render(<ContractsView onBack={() => {}} bandId="b-1" openForEvent="e-9" />);
     // The document's own screen, with what only it shows.
-    expect(await screen.findByText('Document type')).toBeTruthy();
+    expect(await screen.findByTestId('contract-paper')).toBeTruthy();
     expect(screen.getAllByText('Wedding agreement').length).toBeGreaterThan(1);
   });
 
@@ -265,12 +268,12 @@ describe('Contracts & docs · block 6', () => {
   it('#171 a document created with the Riders tab on opens at once in its tab, with a message', async () => {
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     fireEvent.click(await screen.findByRole('button', { name: /^Riders/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create document' }));
-    fireEvent.change(field('Document title *'), { target: { value: 'Gala agreement' } });
-    fireEvent.change(field('Client / venue *'), { target: { value: 'Emma Parker' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create contract' }));
-    await waitFor(() => expect(toasts.some((x) => x.message === 'Contract created')).toBe(true));
-    expect(await screen.findByText('Document type')).toBeTruthy();
+    // From the Riders tab a rider is made, for a gig.
+    fireEvent.click(screen.getByRole('button', { name: 'New rider' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Rooftop Session/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save for later' }));
+    await waitFor(() => expect(toasts.some((x) => x.message === 'Rider created')).toBe(true));
+    expect(await screen.findByTestId('contract-paper')).toBeTruthy();
     expect(screen.getByRole('list', { name: 'Documents (2)' })).toBeTruthy();
   });
 });

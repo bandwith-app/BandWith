@@ -1,0 +1,253 @@
+import AxeBuilder from '@axe-core/playwright';
+import { test, expect, type App } from '../fixtures';
+import { openHubPage } from '../support/hub';
+import { openEvent, eventDetail, SEED } from '../support/flows';
+import { setReadFaults, setWriteFaults, shot } from '../support/b2';
+
+/**
+ * Dec 22: contracts in fewer steps, on every device. A new contract starts from its gig, already filled
+ * in; Send saves it and opens the ways to send. The document says where it stands and has one next action.
+ * Also: 44 px targets, contrast and names (axe), keyboard only, 320 px in German, text at 200 %.
+ */
+
+type Row = Record<string, unknown>;
+const QUOTED = 'Tech Summit Afterparty';
+
+/** An accepted quote on the Afterparty, whose client has an email. */
+const seed = (app: App, over: { empty?: boolean } = {}) =>
+  app.editDb((db) => {
+    const quotes = db.quotes as Row[];
+    const gig = (db.events as Row[]).find((e) => e.title === QUOTED)!;
+    const like = quotes.find((q) => q.converted_to_event_id)!;
+    gig.client_name = 'Northwind Conferences';
+    gig.client_email = 'ops@northwind.example';
+    quotes.unshift({
+      ...like, id: '10000999-0000-4000-8000-000000000999', quote_number: 'Q-2026-0099', status: 'accepted', event_name: QUOTED, client_name: 'Northwind Conferences',
+      client_email: 'ops@northwind.example', event_date: gig.event_date, venue_name: 'Pier 17 Loft', venue_city: 'New York', converted_to_event_id: gig.id, created_at: new Date().toISOString(),
+    });
+    // The signed copy of the wedding hasn't come back yet.
+    const contracts = db.contracts as Row[];
+    for (const c of contracts) if (c.title === 'Wedding performance agreement') c.file_url = null;
+    if (over.empty) db.contracts = [];
+    else db.contracts = contracts.filter((c) => c.event_id !== gig.id);
+  });
+
+const btn = (app: App, name: string) => app.page.getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true }).last();
+const picker = (app: App) => app.page.getByTestId('contract-gig-picker');
+const form = (app: App) => app.page.getByTestId('contract-form');
+const paper = (app: App) => app.page.getByTestId('contract-paper').filter({ visible: true }).last();
+const open = async (app: App) => {
+  await openHubPage(app, 'Contracts & docs');
+  await btn(app, 'New contract').click();
+  await expect(picker(app)).toBeVisible();
+  await app.settle();
+};
+const doc = (app: App, title: string) => app.page.getByRole('heading', { name: title, exact: true }).filter({ visible: true }).first();
+
+/** Every control in the layer is a 44 px target, inside the screen. */
+async function targets(app: App, testId: string) {
+  const bad = await app.page.getByTestId(testId).filter({ visible: true }).last().evaluate((root) =>
+    [...root.querySelectorAll<HTMLElement>('button, a[href], input, textarea, select, [role="button"]')]
+      .filter((el) => el.offsetParent !== null && !(el as HTMLInputElement).hidden)
+      .map((el) => ({ el, r: el.getBoundingClientRect(), a: getComputedStyle(el, '::after') }))
+      .filter(({ r, a }) => {
+        const grow = (x: string, y: string) => (a.content !== 'none' && a.position === 'absolute' ? -(parseFloat(x) || 0) - (parseFloat(y) || 0) : 0);
+        return r.height + grow(a.top, a.bottom) < 43.5 || r.width + grow(a.left, a.right) < 43.5 || r.left < -0.5 || r.right > innerWidth + 0.5;
+      })
+      .map(({ el, r }) => `${el.getAttribute('aria-label') || el.textContent?.trim().slice(0, 40)} ${Math.round(r.width)}x${Math.round(r.height)} @${Math.round(r.left)}`),
+  );
+  expect(bad, `small or cut controls in ${testId}`).toEqual([]);
+}
+
+/** Names, roles, labels and contrast (WCAG 2.1 AA). */
+async function axe(app: App, testId: string) {
+  await app.settle();
+  const { violations } = await new AxeBuilder({ page: app.page }).setLegacyMode(true).include(`[data-testid="${testId}"]`).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} ${n.failureSummary?.split('\n').slice(1, 2).join('')}`).slice(0, 3).join(' | ')}`), `accessibility of ${testId}`).toEqual([]);
+}
+
+/** Text at 200 %, as Android's font size does it: every font size doubled, the layout left to cope. */
+const bigText = (app: App, testId: string) =>
+  app.page.getByTestId(testId).filter({ visible: true }).last().evaluate((root) => {
+    const all = [root as HTMLElement, ...root.querySelectorAll<HTMLElement>('*')].filter((el) => el instanceof HTMLElement);
+    const sizes = all.map((el) => parseFloat(getComputedStyle(el).fontSize));
+    all.forEach((el, i) => el.style.setProperty('font-size', `${sizes[i] * 2}px`, 'important'));
+  });
+
+/** No text cut or running out of its control or the screen. */
+async function nothingCut(app: App, testId: string, where: string) {
+  const bad = await app.page.getByTestId(testId).filter({ visible: true }).last().evaluate((root) =>
+    [...root.querySelectorAll<HTMLElement>('button, p, h1, h2, h3, dt, dd, li, label, span')]
+      .filter((el) => el.offsetParent !== null && !el.closest('.sr-only') && (el.textContent ?? '').trim())
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        const clipped = cs.overflow !== 'visible' && cs.overflow !== 'auto' && cs.webkitLineClamp === 'none' && (el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2);
+        return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1 || clipped || (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 2));
+      })
+      .map((el) => `${el.tagName} "${el.textContent!.trim().slice(0, 50)}"`),
+  );
+  expect(bad, `cut or outside the screen: ${where}`).toEqual([]);
+}
+
+test('@smoke @desktop Contracts: from an accepted quote, three taps from the list to the ways to send', async ({ app }) => {
+  await seed(app);
+  await openHubPage(app, 'Contracts & docs');
+  await app.check('contracts list');
+  await shot(app, 'c1-list');
+  await axe(app, 'contracts-hub');
+  await btn(app, 'New contract').click();
+  await app.settle();
+  await app.check('which gig');
+  await shot(app, 'c2-pick');
+  await targets(app, 'contract-gig-picker');
+  await axe(app, 'contract-gig-picker');
+  await picker(app).getByRole('button', { name: new RegExp(`${QUOTED}.*${app.t('From the quote')}`) }).click();
+  await app.settle();
+  // Nothing is asked, and the money is the quote's.
+  await expect(form(app).getByRole('textbox')).toHaveCount(0);
+  await expect(paper(app)).toContainText('Northwind Conferences');
+  await expect(form(app).getByTestId('from-quote')).toContainText('$');
+  await app.check('the document, filled in');
+  await shot(app, 'c3-read');
+  await targets(app, 'contract-form');
+  await axe(app, 'contract-form');
+  await btn(app, 'Send').click();
+  await expect(app.page.getByTestId('contract-send')).toBeVisible();
+  await app.check('the ways to send');
+  await shot(app, 'c4-send');
+  const made = ((await app.readDb()).contracts as Row[]).filter((c) => String(c.title).includes(QUOTED));
+  expect(made).toHaveLength(1);
+  expect(made[0].status).toBe('draft');
+});
+
+test('@smoke @desktop Contracts: from a gig without a quote, what is missing is said by its field; Save for later keeps it', async ({ app }) => {
+  await seed(app);
+  await app.editDb((db) => {
+    for (const e of db.events as Row[]) if (e.title === SEED.gigToday) { e.client_name = null; e.client_email = null; }
+  });
+  await openEvent(app, SEED.gigToday);
+  const row = eventDetail(app).getByRole('button', { name: new RegExp(app.t('No contract yet')) });
+  await row.scrollIntoViewIfNeeded();
+  await row.click();
+  await expect(form(app)).toBeVisible();
+  await expect(form(app).getByTestId('standard-terms')).toBeVisible();
+  await btn(app, 'Send').click();
+  const client = app.page.getByLabel(app.t('Client / venue *'));
+  await expect(form(app).getByText(app.t('Add the client’s name.'))).toBeVisible();
+  await expect(client).toBeFocused();
+  await app.settle();
+  await shot(app, 'c5-missing');
+  await axe(app, 'contract-form');
+  await client.fill('Aurora Events');
+  // A save that fails: said, and everything typed stays.
+  await setWriteFaults(app, { contracts: 'fail' });
+  await btn(app, 'Save for later').click();
+  await expect(form(app).getByRole('alert').first()).toBeVisible();
+  await expect(client).toHaveValue('Aurora Events');
+  await setWriteFaults(app, {});
+  await btn(app, 'Save for later').click();
+  await expect(form(app)).toBeHidden();
+  await app.check('saved for later');
+  expect(((await app.readDb()).contracts as Row[]).some((c) => c.client_name === 'Aurora Events' && c.status === 'draft')).toBe(true);
+});
+
+test('@smoke @desktop Contracts: where each one stands, and the next thing to do', async ({ app }) => {
+  await seed(app);
+  await openHubPage(app, 'Contracts & docs');
+  await doc(app, 'Year-end gala agreement').click();
+  await app.settle();
+  const next = () => app.page.getByTestId('doc-actions').filter({ visible: true }).last().locator('[data-variant="primary"]');
+  await expect(next()).toHaveText(app.t('Mark as signed'));
+  await app.check('a sent contract');
+  await shot(app, 'c6-sent');
+  await targets(app, 'doc-actions');
+  await axe(app, 'doc-actions');
+  await app.page.keyboard.press('Escape');
+  await app.settle();
+  await doc(app, 'Wedding performance agreement').click();
+  await app.settle();
+  await expect(next()).toHaveText(app.t('Attach the signed copy'));
+  await app.check('a signed contract');
+  await shot(app, 'c7-signed');
+});
+
+test('@smoke @desktop Contracts: no contracts yet, and the gigs that can’t be read', async ({ app }) => {
+  await seed(app, { empty: true });
+  await openHubPage(app, 'Contracts & docs');
+  await expect(app.page.getByText(app.t('No documents yet')).filter({ visible: true }).first()).toBeVisible();
+  await app.check('no documents yet');
+  await shot(app, 'c8-empty');
+  await setReadFaults(app, { events: 'fail' });
+  await btn(app, 'New contract').click();
+  await expect(picker(app).getByText(app.t('Couldn’t load your gigs'))).toBeVisible();
+  await setReadFaults(app, {});
+  await picker(app).getByRole('button', { name: app.t('No gig'), exact: true }).click();
+  await expect(app.page.getByLabel(app.t('Event name'))).toBeVisible();
+  await app.settle();
+  await targets(app, 'contract-form');
+  await app.check('a contract with no gig');
+  await shot(app, 'c9-nogig');
+});
+
+test('@desktop Contracts: keyboard only, from the gigs to the ways to send and back', async ({ app }) => {
+  test.skip(await app.page.evaluate(() => matchMedia('(hover: none)').matches), 'computers only');
+  await seed(app);
+  await openHubPage(app, 'Contracts & docs');
+  const key = (k: string) => app.page.keyboard.press(k);
+  await btn(app, 'New contract').focus();
+  await key('Enter');
+  await expect(picker(app)).toBeVisible();
+  await app.settle();
+  // Tab reaches the gig, Enter picks it.
+  const focused = () => app.page.evaluate(() => (document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent || '').trim());
+  for (let i = 0; i < 30 && !(await focused()).includes(QUOTED); i++) await key('Tab');
+  expect(await focused()).toContain(QUOTED);
+  await key('Enter');
+  await expect(form(app)).toBeVisible();
+  await app.settle();
+  for (let i = 0; i < 30 && (await focused()) !== app.t('Edit the text'); i++) await key('Tab');
+  await key('Enter');
+  await expect(app.page.getByLabel(app.t('Notes & terms'))).toBeFocused();
+  // Escape: nothing typed, so back to the gigs, on the gig it came from.
+  await key('Escape');
+  await expect(form(app)).toBeHidden();
+  await expect(picker(app)).toBeVisible();
+  await expect.poll(focused).toContain(QUOTED);
+  await key('Escape');
+  await expect(picker(app)).toBeHidden();
+  await expect.poll(focused).toBe(app.t('New contract'));
+});
+
+for (const lang of ['de', 'fr'] as const) {
+  test.describe(`Contracts at 320 px (${lang})`, () => {
+    test.use({ lang });
+    test('@desktop nothing is cut, also with the text at 200 %', async ({ app }) => {
+      test.skip(!['phone-portrait', 'desktop'].includes(test.info().project.name), 'one phone and one computer engine are enough');
+      await seed(app);
+      await app.page.setViewportSize({ width: 320, height: 700 });
+      await open(app);
+      await nothingCut(app, 'contract-gig-picker', 'the gigs');
+      await bigText(app, 'contract-gig-picker');
+      await nothingCut(app, 'contract-gig-picker', 'the gigs at 200 %');
+      await shot(app, `c10-pick-200-${lang}`);
+      await picker(app).getByRole('button', { name: new RegExp(QUOTED) }).click();
+      await expect(form(app)).toBeVisible();
+      await app.settle();
+      await nothingCut(app, 'contract-form', 'the document');
+      await shot(app, `c11-read-320-${lang}`);
+      await targets(app, 'contract-form');
+      await bigText(app, 'contract-form');
+      await nothingCut(app, 'contract-form', 'the document at 200 %');
+      await shot(app, `c12-read-200-${lang}`);
+      await btn(app, 'Save for later').click();
+      await expect(form(app)).toBeHidden();
+      await app.page.keyboard.press('Escape');
+      await app.settle();
+      await doc(app, 'Year-end gala agreement').click();
+      await app.settle();
+      await nothingCut(app, 'doc-actions', 'the actions');
+      await shot(app, `c13-doc-320-${lang}`);
+    });
+  });
+}
