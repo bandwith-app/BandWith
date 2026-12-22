@@ -4,7 +4,8 @@ import { startCatchUp, startSafetyNetPoll } from '@/lib/safetyNetPoll';
 import { createChatSync, CHAT_LIST_FALLBACK_POLL_MS } from '@/lib/chatSync';
 import { useAuth } from '@/lib/AuthContext';
 import { useFlag } from '@/lib/appFlags';
-import { withInserted } from '@/lib/inboxDuplicates';
+import { withInserted, withUpdated } from '@/lib/inboxDuplicates';
+import { withSeen } from '@/lib/inboxSeen';
 import * as bandsService from '@/lib/services/bands';
 import * as eventsService from '@/lib/services/events';
 import * as quotesService from '@/lib/services/quotes';
@@ -822,7 +823,9 @@ export const useNotifications = (options?: {
   onNewEventInvite?: (notification: notificationsService.Notification) => void;
   onNewRehearsalPoll?: (notification: notificationsService.Notification) => void;
 }) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const userIdRef = useRef(user?.id);
+  userIdRef.current = user?.id;
   const [notifications, setNotifications] = useState<notificationsService.Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -836,6 +839,9 @@ export const useNotifications = (options?: {
   // Kill switch live_pack (docs/flags.md): flipping it asks the list again
   // (the service leaves the "keep it offline" prompts out while it's off).
   const livePackOn = useFlag('live_pack');
+  // Lists can come back out of order: one asked for before the list shown now is old.
+  const askedRef = useRef(0);
+  const shownRef = useRef(0);
 
   const fetchNotifications = useCallback(async (isBackground = false) => {
     if (!isAuthenticated) { setLoading(false); return; }
@@ -844,8 +850,11 @@ export const useNotifications = (options?: {
     if (!isBackground || !hasLoadedOnce.current) {
       setLoading(true);
     }
+    const turn = ++askedRef.current;
     const { data, error } = await notificationsService.getNotifications(options);
+    if (turn < shownRef.current) return;
     if (data) {
+      shownRef.current = turn;
       setNotifications(data);
       hasLoadedOnce.current = true;
     }
@@ -881,9 +890,10 @@ export const useNotifications = (options?: {
       // On UPDATE - update existing notification (e.g., marked as read)
       (updatedNotification) => {
         console.log('[useNotifications] Realtime UPDATE:', updatedNotification.id);
-        setNotifications(prev => 
-          prev.map(n => n.id === updatedNotification.id ? updatedNotification : n)
-        );
+        // What was opened here stays opened, whatever this update still says.
+        const me = userIdRef.current;
+        const [row] = me ? withSeen(me, [updatedNotification]) : [updatedNotification];
+        setNotifications(prev => withUpdated(prev, row));
       }
     );
 

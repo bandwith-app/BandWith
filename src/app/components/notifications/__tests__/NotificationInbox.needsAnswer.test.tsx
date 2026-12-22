@@ -1,7 +1,7 @@
 /**
  * UX audit 12-15 · B-16: the bell keeps every notification.
- * - Opening an item marks it read; an unanswered gig invite stays unread
- *   (read once answered) and keeps its place under "Needs your answer".
+ * - Opening any item takes it off the number (owner, Dec 22); an unanswered
+ *   invite or poll keeps its place under "Needs your answer" until answered.
  * - "Mark all read" leaves invites and polls that still need an answer.
  * - Opening the RSVP / vote sheet or an item's screen never deletes it.
  */
@@ -48,13 +48,33 @@ describe('inbox: invites wait for an answer (B-16)', () => {
     expect(within(screen.getByRole('list')).queryAllByRole('heading')).toHaveLength(0);
   });
 
-  it('opening an unanswered invite does not mark it read; other items are read when opened', () => {
+  it('opening an item tells the app, an unanswered invite too', () => {
     const onMarkAsRead = vi.fn();
-    const { rerender } = render(<NotificationDetailModal isOpen onClose={() => {}} notification={invite} notifications={[]} onMarkAsRead={onMarkAsRead} />);
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[update, invite]} onMarkAsRead={onMarkAsRead} />);
     expect(onMarkAsRead).not.toHaveBeenCalled();
-    rerender(<NotificationDetailModal isOpen={false} onClose={() => {}} notification={invite} notifications={[]} onMarkAsRead={onMarkAsRead} />);
-    rerender(<NotificationDetailModal isOpen onClose={() => {}} notification={update} notifications={[]} onMarkAsRead={onMarkAsRead} />);
-    expect(onMarkAsRead).toHaveBeenCalledWith('n-update');
+    fireEvent.click(screen.getByText('Gig invitation: Brooklyn Bowl'));
+    expect(onMarkAsRead.mock.calls.map((c) => c[0])).toEqual(['n-invite']);
+    // Opened, never answered: only an answer says so.
+    expect(onMarkAsRead.mock.calls[0][1]).not.toBe(true);
+  });
+
+  it('opened and not answered: out of the number and the Unread filter, still pinned, kept by Clear all', () => {
+    const at = new Date(now).toISOString();
+    const onClearAll = vi.fn();
+    const props = { isOpen: true, onClose: () => {}, notification: null, onClearAll, onMarkAllAsRead: vi.fn() };
+    render(<NotificationDetailModal {...props} notifications={[{ ...invite, read_at: at }, { ...poll, read_at: at }, old]} />);
+    const rows = () => within(screen.getByRole('list')).getAllByRole('listitem').map((li) => li.textContent || '');
+    expect(within(screen.getByRole('list')).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Needs your answer', 'Other notifications']);
+    expect(rows()[0]).toContain('Brooklyn Bowl');
+    expect(rows()[1]).toContain('Vote on rehearsal times');
+    // No red dot, no "Mark all read", nothing under Unread.
+    expect(screen.queryByLabelText('Unread')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mark all read' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all notifications' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(onClearAll).toHaveBeenCalledWith(['n-old']);
+    fireEvent.click(screen.getByRole('button', { name: /^Unread/ }));
+    expect(screen.getByText('All caught up')).toBeTruthy();
   });
 
   it('"Mark all read" shows only when something besides invites and polls is unread', () => {
@@ -75,9 +95,9 @@ describe('the app keeps notifications it opens (B-16)', () => {
     expect(inboxProps).not.toMatch(/removeNotifications\(/);
   });
 
-  it('a push or inbox target marks the row read once its screen is open, never deletes it', () => {
+  it('a push or inbox target counts as opened once its screen is open, never answered, never deleted', () => {
     const handler = appSource.slice(appSource.indexOf('const done = () =>'), appSource.indexOf('const done = () =>') + 200);
-    expect(handler).toContain('markRowsReadRef.current');
+    expect(handler).toContain('markRowsOpenedRef.current');
     expect(handler).not.toContain('removeNotifications');
   });
 
@@ -88,9 +108,11 @@ describe('the app keeps notifications it opens (B-16)', () => {
     expect(markAll).toMatch(/needsYourAnswer\(n\)/);
   });
 
-  it('opening the urgent pop-up is not an answer: the invite stays unread', () => {
+  it('opening the urgent pop-up is not an answer: the invite is opened, no more', () => {
     const open = appSource.slice(appSource.indexOf('const handleOpenUrgentNotification'), appSource.indexOf('// 1. Immediately remove notification badge'));
     expect(open).toMatch(/setRsvpNotification\(notif\)/);
+    expect(open).toContain('markRowsOpenedRef.current([notif.id])');
+    expect(open).not.toContain('markRowsReadRef');
     expect(open).toMatch(/return;/);
   });
 });

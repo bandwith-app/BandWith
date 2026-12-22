@@ -97,8 +97,8 @@ describe('inbox duplicates', () => {
     expect(appSource).toMatch(/return collapseInbox\(inboxNotifications\)/);
     // removeNotifications (Delete, Clear all, open actions, push actions) widens every id to its copies.
     expect(appSource).toMatch(/const removeNotifications = useCallback\(\(ids: string\[\]\) => \{\s*const unique = rowIds\(/);
-    // Marking one item read marks its copies too.
-    expect(appSource).toMatch(/markIdsAsRead\(rowIds\(/);
+    // Opening or answering one item does it for its copies too.
+    expect(appSource).toMatch(/const markRows = useCallback\(\(ids: string\[\], how: Seen\) => \{\s*const unique = rowIds\(/);
     // The hook's live inserts keep re-sent invites as copies.
     expect(dataSource).toMatch(/setNotifications\(prev => withInserted\(prev, notification\)\)/);
   });

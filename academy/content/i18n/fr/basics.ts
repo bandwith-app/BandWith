@@ -698,9 +698,9 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Touche la cloche en haut à droite de l’accueil. Les alertes (**Alertes**, **Activité et nouveautés**) s’ouvrent.",
-            "Passe de **Tout** à **Non lues**. Les éléments non lus ont un point rouge. Ouvrir la cloche ne marque rien comme lu : un élément est lu quand tu l’ouvres.",
-            "Les invitations de concert et les sondages de répétition auxquels tu n’as pas encore répondu restent en haut sous **En attente de ta réponse**, non lus tant que tu n’as pas répondu.",
-            "Touche un élément. Une invitation de concert ouvre d’abord sa page de détail ; la plupart des autres ouvrent directement leur écran (un chat, un événement, un sondage, un devis). L’élément reste dans la cloche, lu.",
+            "Passe de **Tout** à **Non lues**. Les éléments non lus ont un point rouge. Ouvrir la cloche ne marque rien comme lu : quand tu ouvres un élément, il ne compte plus dans le nombre.",
+            "Les invitations de concert et les sondages de répétition auxquels tu n’as pas encore répondu restent en haut sous **En attente de ta réponse** tant que tu n’as pas répondu, même si tu les as déjà ouverts.",
+            "Touche un élément. Une invitation de concert ouvre d’abord sa page de détail ; la plupart des autres ouvrent directement leur écran (un chat, un événement, un sondage, un devis). L’élément reste dans la cloche, mais plus comme non lu.",
             "Fais glisser un élément vers la gauche et touche **Supprimer** pour l’enlever.",
             "Touche **Tout marquer lu** pour tout marquer comme lu, sauf ce qui attend encore ta réponse. Ou touche **Effacer**, puis **Tout effacer** : tout part sauf les invitations à des concerts et les sondages qui attendent encore ta réponse, et la liste dit ce qu’elle a fait, par exemple **Supprimées : 3. 2 attendent encore ta réponse.**",
           ],

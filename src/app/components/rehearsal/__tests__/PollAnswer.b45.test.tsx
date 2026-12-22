@@ -26,6 +26,7 @@ vi.mock('@/lib/services/rehearsalPolls', async (orig) => ({
   setPollVote: vi.fn(async () => ({ error: null })),
 }));
 
+import * as notifications from '@/lib/services/notifications';
 import { APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
 import { deletePoll, markPollUnavailable } from '@/lib/services/rehearsalPolls';
 import { RehearsalPollCard } from '../RehearsalPollCard';
@@ -194,5 +195,21 @@ describe('84: "Vote now" in the Calendar opens the vote sheet', () => {
     render(<RehearsalPollCard poll={p} currentUserId="me" isAdmin={false} onOpenVote={open} />);
     fireEvent.click(screen.getByRole('button', { name: 'Vote now' }));
     expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
+  });
+});
+
+// Owner, Dec 22: opened is not answered. Only a poll with an answer leaves "Needs your answer".
+describe('Done on the vote sheet', () => {
+  const notice = { id: 'n-poll', user_id: 'me', type: 'rehearsal_poll', title: 'Vote on rehearsal times', read: false, created_at: '2026-11-20T10:00:00Z', data: { poll_id: 'p1' } } as notifications.Notification;
+  it.each([[false, 0], [true, 1]])('voted: %s', async (voted, times) => {
+    const read = vi.spyOn(notifications, 'markAsRead').mockResolvedValue({ error: null });
+    svc.poll = { ...poll(), options: poll().options!.map((o, i) => ({ ...o, has_voted: voted && i === 0 })) };
+    const onClose = vi.fn();
+    render(<RehearsalPollVoteSheet notification={notice} currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={onClose} />);
+    await act(async () => {});
+    fireEvent.click(screen.getAllByRole('button', { name: 'Done' })[0]);
+    expect(onClose).toHaveBeenCalled();
+    expect(read).toHaveBeenCalledTimes(times);
+    read.mockRestore();
   });
 });

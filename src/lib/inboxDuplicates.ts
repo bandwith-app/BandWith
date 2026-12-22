@@ -4,6 +4,7 @@
  * deleting, clearing or marking it read reaches every copy: before, the
  * hidden copies stayed and the next open showed one of them again.
  */
+import { foldSeen } from './inboxClear';
 import { inviteKey } from './inviteIds';
 import { isChatNotificationType } from './services/notifications';
 
@@ -14,6 +15,7 @@ export interface InboxRow {
   body?: string | null;
   data?: Record<string, unknown> | null;
   read: boolean;
+  read_at?: string | null;
   /** The copies this row stands for (the service folds re-sent invites too). */
   duplicate_ids?: string[];
 }
@@ -27,7 +29,7 @@ export const inboxKey = (n: InboxRow): string => {
 
 /**
  * What the inbox shows: no chat rows, identical rows once (the newest, as
- * the list comes newest first). The one shown is unread while any copy is.
+ * the list comes newest first). The one shown is new while any copy is.
  */
 export function collapseInbox<T extends InboxRow>(rows: readonly T[]): T[] {
   const kept = new Map<string, T>();
@@ -38,7 +40,7 @@ export function collapseInbox<T extends InboxRow>(rows: readonly T[]): T[] {
     const k = kept.get(key);
     if (k) {
       k.duplicate_ids = [...(k.duplicate_ids ?? []), n.id, ...(n.duplicate_ids ?? [])];
-      if (!n.read) k.read = false;
+      Object.assign(k, foldSeen(k, n));
       continue;
     }
     const own = { ...n };
@@ -90,9 +92,13 @@ export function withInserted<T extends InboxRow>(list: T[], n: T): T[] {
     if (i >= 0) {
       const k = list[i];
       const next = list.slice();
-      next[i] = { ...k, duplicate_ids: [...(k.duplicate_ids ?? []), n.id], read: k.read && n.read };
+      next[i] = { ...k, duplicate_ids: [...(k.duplicate_ids ?? []), n.id], ...foldSeen(k, n) };
       return next;
     }
   }
   return [n, ...list];
 }
+
+/** A row changed on the server (read on another device): it keeps the copies it stands for. */
+export const withUpdated = <T extends InboxRow>(list: T[], n: T): T[] =>
+  list.map((m) => (m.id === n.id ? { ...n, ...(m.duplicate_ids ? { duplicate_ids: m.duplicate_ids } : {}) } : m));

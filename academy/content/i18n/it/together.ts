@@ -994,7 +994,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "Toccando la notifica di un sondaggio si apre il foglio del voto; quella di una prova apre la prova; quella di una chat apre la chat.",
-            "Quando apri l’app con un sondaggio o una proposta non letti, BandWith te li mostra una volta in un piccolo pop-up.",
+            "Quando apri l’app con un sondaggio o una proposta a cui non hai risposto, BandWith te li mostra una volta in un piccolo pop-up.",
             "Non arriva nessuna push per una chat che hai aperta sullo schermo. Aprire una chat segna come lette le sue notifiche.",
             "Per silenziare una chat troppo attiva, aprila, tocca **Opzioni** e **Silenzia questa chat**: i suoi messaggi arrivano comunque nella campanella, ma il telefono non suona, tranne quando qualcuno ti menziona. **Riattiva l’audio di questa chat** lo riattiva.",
             "Se la notifica riguarda un’altra delle tue band, l’app ti chiede prima se vuoi cambiare band.",

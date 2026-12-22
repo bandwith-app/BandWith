@@ -30,7 +30,7 @@ import { useBand } from "@/lib/BandContext";
 import { useScrollDirection } from "@/app/hooks/useScrollDirection";
 import { syncSystemBarsAppearance } from "@/lib/systemBars";
 import { haptic } from "@/lib/haptics";
-import { needsYourAnswer } from "@/lib/inboxClear";
+import { asksAnswer, isNew, needsYourAnswer, seenAs, type Seen } from "@/lib/inboxClear";
 import { adminNamesToTell, answerDoneToast, answerNoticeInput, forgetUntoldFor, resendUntold, sendAnswerNotice, untoldAnswers, type AnswerNoticeOutcome } from "@/lib/answerNotice";
 import { useSaveToast } from "@/app/hooks/useSaveToast";
 import { deleteEventDraft, useEventDrafts, type EventDraft } from "@/lib/wizardDrafts";
@@ -56,7 +56,7 @@ import {
 } from "@/app/hooks/useData";
 import {
   markAsRead as markNotificationAsRead,
-  markIdsAsRead,
+  markSeen,
   notifyEventMembersCreated,
   notifyEventMembersRemoved,
   notifyEventPendingConfirmations,
@@ -87,7 +87,7 @@ import { UserError, userMessage } from "@/lib/userError";
 import { ToastText } from "@/app/components/bw/ToastText";
 import { deleteNotification as deleteNotificationService, createNotification, getUnreadCount } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
-import { syncAppBadge } from "@/lib/services/appBadge";
+import { lowerAppBadge, syncAppBadge } from "@/lib/services/appBadge";
 import { ErrorState } from "@/app/components/ui/ErrorState";
 import { LeadingCompanionSlot } from "@/app/components/duo";
 import { usePosture } from "@/lib/posture";
@@ -944,6 +944,10 @@ export default function AuthenticatedApp() {
   // Typing in a field, or choosing in an open picker: the urgent pop-up waits
   // (never takes the focus mid-word), and Back meanwhile leaves it alone.
   const typing = useTypingFocus();
+  // Set below, once markRows exists. Opened: out of every number, a question
+  // still "Needs your answer". Read: answered, or nothing left to do.
+  const markRowsReadRef = useRef<(ids: string[]) => void>(() => {});
+  const markRowsOpenedRef = useRef<(ids: string[]) => void>(() => {});
   const { notifications: realNotifications, loading: notificationsLoading, refetch: refetchNotifications, setNotifications: setRealNotifications } = useNotifications({
     // The inbox: chat messages are not in it (the Chat tab has them), so 20
     // means 20 inbox items however busy the band chat is.
@@ -961,7 +965,7 @@ export default function AuthenticatedApp() {
       }
       // Case 298: answered on this phone and waiting to be sent: not asked again.
       void invitePrompt(eventId, user.id).then((prompt) => {
-        if (prompt === 'settled') void markNotificationAsRead(notif.id);
+        if (prompt === 'settled') markRowsReadRef.current([notif.id]);
         else if (prompt === 'ask') setUrgentNotification(notif);
       });
     },
@@ -1043,9 +1047,8 @@ export default function AuthenticatedApp() {
           setUrgentNotification(unreadInvite);
           return;
         }
-        void markNotificationAsRead(unreadInvite.id);
         hasPromptedInitialNotifs.current = false;
-        setRealNotifications((prev) => prev.map((n) => (n.id === unreadInvite.id ? { ...n, read: true } : n)));
+        markRowsReadRef.current([unreadInvite.id]);
       });
       return;
     }
@@ -1061,11 +1064,12 @@ export default function AuthenticatedApp() {
   }, [realNotifications, user?.id, rsvpNotification, pollNotification, urgentNotification]);
 
   const handleOpenUrgentNotification = useCallback(async (notif: import('@/lib/services/notifications').Notification) => {
-    // UX audit B-16: opening the sheet is not an answer. An invite stays
-    // unread (and keeps its pop-up on the next launch) until it is answered;
-    // the sheet marks it read then.
+    // UX audit B-16: opening the sheet is not an answer. The invite leaves
+    // the bell's number, and keeps "Needs your answer" (and its pop-up on the
+    // next launch) until it is answered; the sheet marks it read then.
     if (notif.type === 'event_invite' || notif.type === 'rehearsal_poll' || notif.type === 'rehearsal_proposal') {
       setUrgentNotification(null);
+      markRowsOpenedRef.current([notif.id]);
       if (notif.type === 'event_invite') setRsvpNotification(notif);
       else setPollNotification(notif);
       return;
@@ -1949,8 +1953,6 @@ export default function AuthenticatedApp() {
   // Push navigation - deep link to the relevant screen
   const isAdminRef = useRef(isAdmin);
   isAdminRef.current = isAdmin;
-  // Set below, once markRowsRead exists.
-  const markRowsReadRef = useRef<(ids: string[]) => void>(() => {});
   const twoPaneRef = useRef(twoPane);
   twoPaneRef.current = twoPane;
   // A push or inbox target opens in front of what is on screen and closing
@@ -1986,9 +1988,9 @@ export default function AuthenticatedApp() {
       const d = (ev as CustomEvent).detail;
       const tap = ++notificationTapRef.current;
       unreadGigRef.current = null;
-      // UX audit B-16: an inbox row is marked read once its screen is open
+      // UX audit B-16: an inbox row counts as opened once its screen is open
       // (never deleted: Clear and swipe do that); unread when the user cancels.
-      const done = () => { if (d.notificationId) markRowsReadRef.current([d.notificationId]); };
+      const done = () => { if (d.notificationId) markRowsOpenedRef.current([d.notificationId]); };
       /** To practice, Band files, a quote or the song suggestions, in front at the tap: Back opens it again. */
       let reopen: (() => void) | null = null;
       let waiting: (typeof reopensRef.current)[number] | null = null;
@@ -2219,7 +2221,8 @@ export default function AuthenticatedApp() {
         title: n.title,
         message: n.body || "",
         time: timeStr,
-        read: n.read,
+        // Opened: out of the bell's number, answered or not.
+        read: !isNew(n),
         actionType,
         chatId,
       };
@@ -2536,12 +2539,12 @@ export default function AuthenticatedApp() {
 
   const [selectedNotification, setSelectedNotification] = useLayerValue<{
     id: string; type: string; title: string; body?: string;
-    data?: Record<string, unknown>; band_id?: string; created_at: string; read: boolean;
+    data?: Record<string, unknown>; band_id?: string; created_at: string; read: boolean; read_at?: string | null;
   }>(nav, 'notification', { same: (a, b) => a.id === b.id });
 
   const [selectedNotifications, setSelectedNotifications] = useState<Array<{
     id: string; type: string; title: string; body?: string;
-    data?: Record<string, unknown>; band_id?: string; created_at: string; read: boolean;
+    data?: Record<string, unknown>; band_id?: string; created_at: string; read: boolean; read_at?: string | null;
   }>>([]);
 
   // The inbox stays open while empty (after Clear or the last swipe), so it
@@ -2612,16 +2615,27 @@ export default function AuthenticatedApp() {
       refetchNotifications?.();
     });
   }, [refetchNotifications, setRealNotifications]);
-  /** Marks rows read (list, open snapshot, badge), with the copies each one hides. Nothing is deleted. */
-  const markRowsRead = useCallback((ids: string[]) => {
+  /**
+   * Rows opened or done with (list, open inbox, bell, app icon), with the copies each one hides, at
+   * once. Nothing is deleted. Saved after it, and again later if that fails (src/lib/inboxSeen.ts).
+   */
+  const markRows = useCallback((ids: string[], how: Seen) => {
     const unique = rowIds(inboxShownRef.current, ids);
     if (unique.length === 0) return;
     const set = new Set(unique);
-    setRealNotifications((list) => (list || []).map((n) => (set.has(n.id) && !n.read ? { ...n, read: true } : n)));
-    setSelectedNotifications((list) => (list.some((n) => set.has(n.id) && !n.read) ? list.map((n) => (set.has(n.id) ? { ...n, read: true } : n)) : list));
-    markIdsAsRead(unique).then(() => refetchNotifications?.());
-  }, [refetchNotifications, setRealNotifications]);
+    const known = new Map(inboxShownRef.current.flatMap((n) => [n.id, ...(n.duplicate_ids ?? [])].map((id) => [id, n] as const)));
+    const at = new Date().toISOString();
+    const seen = <T extends InboxRow>(n: T): T => (set.has(n.id) ? seenAs(n, how, at) : n);
+    if (isNative && isDeviceAccount(user?.id)) lowerAppBadge(unique.filter((id) => { const n = known.get(id); return !!n && isNew(n); }).length);
+    setRealNotifications((list) => (list || []).map(seen));
+    setSelectedNotifications((list) => (list.some((n) => seen(n) !== n) ? list.map(seen) : list));
+    setSelectedNotification((n) => (n ? seen(n) : n));
+    markSeen(unique.map((id) => { const n = known.get(id); return n ? { id, asks: asksAnswer(n) } : { id }; }), how).then(() => refetchNotifications?.());
+  }, [isNative, user?.id, refetchNotifications, setRealNotifications, setSelectedNotification]);
+  const markRowsRead = useCallback((ids: string[]) => markRows(ids, 'done'), [markRows]);
+  const markRowsOpened = useCallback((ids: string[]) => markRows(ids, 'opened'), [markRows]);
   markRowsReadRef.current = markRowsRead;
+  markRowsOpenedRef.current = markRowsOpened;
 
   const inboxNotificationsRef = useRef(inboxNotifications);
   inboxNotificationsRef.current = inboxNotifications;
@@ -2638,8 +2652,8 @@ export default function AuthenticatedApp() {
     // Read by Home's next-gig effect before this tap's render (homeAutoDetail).
     inboxOpenNowRef.current = true;
     // UX audit B-16: opening the bell marks nothing read. An item is read once
-    // its detail is opened or acted on; unanswered invites and polls stay
-    // unread (and pinned under "Needs your answer") until answered.
+    // its detail is opened or acted on; unanswered invites and polls, once
+    // opened, leave the number and stay under "Needs your answer".
   }, [inboxNotifications]);
   const handleOpenNotifications = useCallback(() => openInbox(!nav.twoPane.current), [openInbox]);
   // A notice's push: always a step of its own, also on two columns (the gig opened over an earlier notice stays beneath).
@@ -4664,10 +4678,7 @@ export default function AuthenticatedApp() {
   /** The gig's unread invites are answered now: read, so no pop-up asks again. */
   const settleInviteNotifications = (eventId: string | undefined) => {
     if (!eventId) return;
-    const open = (realNotifications || []).filter((n) => !n.read && n.type === "event_invite" && n.data?.event_id === eventId);
-    if (!open.length) return;
-    setRealNotifications((prev) => prev.map((n) => (open.some((o) => o.id === n.id) ? { ...n, read: true } : n)));
-    void Promise.all(open.map((n) => markNotificationAsRead(n.id))).catch(() => {});
+    markRowsRead((realNotifications || []).filter((n) => !n.read && n.type === "event_invite" && n.data?.event_id === eventId).map((n) => n.id));
   };
 
   const eventTypeOf = (ev: { status?: string }): QueuedRsvp['eventType'] =>
@@ -6866,8 +6877,8 @@ export default function AuthenticatedApp() {
             calendarEvents={events}
             inviteEvents={inviteEvents}
             bandNames={(realBands?.length ?? 0) > 1 ? bandLookup : undefined}
-            // UX audit B-16: opening the RSVP or vote sheet keeps the item
-            // (unread until answered); opening its screen marks it read.
+            // UX audit B-16: opening the RSVP or vote sheet keeps the item under
+            // "Needs your answer"; opening it takes it off the number.
             // Only Clear and swipe delete.
             // The answer sheets open over the Inbox list, which stays (18).
             onOpenRSVP={(notif, preset) => {
@@ -6880,6 +6891,7 @@ export default function AuthenticatedApp() {
             waitingAnswers={waitingInviteAnswers}
             onOpenPoll={(notif) => {
               closeNotification();
+              markRowsOpened([notif.id]);
               setPollNotification(notif as any);
             }}
             // Its screen opens in front of the Inbox; closing it returns there (18).
@@ -6896,15 +6908,9 @@ export default function AuthenticatedApp() {
               setSelectedNotifications((list) => list.filter((n) => !gone.has(n.id)));
               removeNotifications(ids);
             }}
-            onMarkAsRead={(id) => {
+            onMarkAsRead={(id, answered) => {
               const nid = id || selectedNotification?.id;
-              if (nid) {
-                // The open item is a snapshot: mark it read there too (07 #9).
-                setSelectedNotification((n) => (n && n.id === nid && !n.read ? { ...n, read: true } : n));
-                setSelectedNotifications((list) => (list.some((n) => n.id === nid && !n.read) ? list.map((n) => (n.id === nid ? { ...n, read: true } : n)) : list));
-                // Its hidden copies too, or the bell would still count them.
-                markIdsAsRead(rowIds(inboxShownRef.current, [nid])).then(() => refetchNotifications?.());
-              }
+              if (nid) (answered ? markRowsRead : markRowsOpened)([nid]);
               if (!id) closeInbox();
             }}
             onMarkAllAsRead={() => {
@@ -6913,7 +6919,6 @@ export default function AuthenticatedApp() {
               const ids = inboxShownRef.current
                 .filter((n) => !n.read && !needsYourAnswer(n))
                 .map((n) => n.id);
-              setSelectedNotification((n) => (n && !n.read && ids.includes(n.id) ? { ...n, read: true } : n));
               markRowsRead(ids);
             }}
             onDelete={(id) => {
@@ -6945,7 +6950,7 @@ export default function AuthenticatedApp() {
                     // No reply: kept on this phone and sent again as itself (rev4 #6), the admins hear then.
                     if (answer.kind === 'queued') {
                       showInviteAnswerKept(eventId, status);
-                      if (notificationId) await markNotificationAsRead(notificationId);
+                      if (notificationId) markRowsRead([notificationId]);
                       setSelectedNotification(null);
                       return;
                     }
@@ -6960,8 +6965,7 @@ export default function AuthenticatedApp() {
                     if (changed) {
                       noticeFailed = await tellInboxAnswer({ bandId: notif?.band_id || "", eventId, title: eventTitle, eventType, date: answeredDate(shownHere, notif?.data), memberName, memberUserId: user.id, status, previousStatus: previous, requestId });
                     }
-                    if (notificationId) await markNotificationAsRead(notificationId);
-                    refetchNotifications?.();
+                    if (notificationId) markRowsRead([notificationId]);
                     refetchEvents();
                   }
                 }

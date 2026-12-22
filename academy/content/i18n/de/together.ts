@@ -994,7 +994,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "Eine Mitteilung zu einer Umfrage öffnet das Abstimmungsfenster, eine zu einer Probe öffnet die Probe, eine Chat-Mitteilung öffnet den Chat.",
-            "Öffnest du die App mit einer ungelesenen Umfrage oder einem ungelesenen Vorschlag, zeigt BandWith ihn einmal in einem kleinen Pop-up.",
+            "Öffnest du die App mit einer Umfrage oder einem Vorschlag ohne deine Antwort, zeigt BandWith das einmal in einem kleinen Pop-up.",
             "Für einen Chat, den du gerade offen hast, kommt keine Push-Mitteilung. Öffnest du einen Chat, werden seine Mitteilungen als gelesen markiert.",
             "Um einen sehr aktiven Chat ruhigzustellen, öffne ihn, tippe auf **Optionen** und **Diesen Chat stummschalten**: Seine Nachrichten landen weiter in der Glocke, aber dein Telefon klingelt nicht, außer wenn dich jemand erwähnt. **Stummschaltung aufheben** schaltet den Ton wieder ein.",
             "Gehört die Mitteilung zu einer anderen deiner Bands, fragt die App zuerst, ob du die Band wechseln willst.",

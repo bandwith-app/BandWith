@@ -343,7 +343,9 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   }, [poll]);
 
   const handleDone = () => {
-    if (notification?.id) {
+    // Closed with no answer given: the poll still needs one ("Needs your answer").
+    const waits = isActivePoll && canVote && !votingClosed && !hasUserVotedAny && !declinedAll;
+    if (notification?.id && !waits) {
       markAsRead(notification.id).catch(() => {});
     }
     onClose();
