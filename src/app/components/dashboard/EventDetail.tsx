@@ -97,6 +97,7 @@ import { NoteSheetsHost, RehearsalNotesSection, useNoteSheets, type LiveNotes } 
 import { useRehearsalNotes } from '@/app/components/event/useRehearsalNotes';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { FromLastTimeSection, type EarlierNotes } from './FromLastTime';
+import { GigTabs } from './GigTabs';
 import { fromLastTime } from '@/lib/toPractise';
 import { useBandFlag } from '@/lib/flags';
 import { useLiveV2 } from '@/lib/liveV2';
@@ -163,6 +164,7 @@ import { SetlistPreviewCard, SetlistReadOnly, type PreviewSong } from '@/app/com
 import { UnsavedChangesBar, UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
+import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { OverviewEditSheets } from '@/app/components/event/edit/OverviewEditSheets';
 import { useWaitingFees } from '@/app/hooks/useWaitingFees';
@@ -648,7 +650,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     else action();
   };
   // The tab bar or another event in the list (iPad, Duo open) ask first too.
-  useUnsavedGuard(setlistDraft.dirty, (proceed) => setLeaveAction(() => proceed));
+  const navCancel = useRef<(() => void) | null>(null);
+  useUnsavedGuard(setlistDraft.dirty, (proceed, cancel) => {
+    navCancel.current?.();
+    navCancel.current = cancel;
+    setLeaveAction(() => proceed);
+  });
   const onClose = () => guardUnsaved(onCloseProp);
   // A rehearsal is edited from its own page (its cards); the old Edit page is gone (234).
   const onEdit = onEditProp && eventType !== 'rehearsal' ? () => guardUnsaved(onEditProp) : undefined;
@@ -1671,6 +1678,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   }, [wantFlags, event.eventId, membersKey]);
   const [statementsOpen, setStatementsOpen] = useState(false);
   const [confirmNode, confirm] = useConfirm();
+  // On two columns this page stays beside a chat opened by a notification: its
+  // sheets would cover it (12-21). Typed text was asked about first.
+  useCloseOnNavigate(true, () => {
+    setOptionsOpen(false);
+    setCalendarOpen(false);
+    setShareOpen(false);
+    setStatementsOpen(false);
+    setActiveSheet(null);
+    setIsShareQuoteOpen(false);
+    setIsBalanceOpen(false);
+    setExpenseOpen(false);
+    setEditingExpenseId(null);
+    setEditCard(null);
+    setSwitchTo(null);
+  });
   // The app's messages show above the bar at the bottom: the answers, or the main action (115).
   const answerBarRef = useToastClear();
   const primaryBarRef = useToastClear();
@@ -2522,14 +2544,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           </div>
         )}
         <div
-          className="bw-ed-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain"
+          className="bw-ed-scroll flex-1 min-h-0 flex flex-col overflow-y-auto overscroll-contain"
           onScroll={handleScroll}
           // A scroll by hand (finger, wheel, keys) hands the row back to what is on screen.
         >
           {/* ═══ HERO (event colour, full-bleed) ═══ */}
           <header
             ref={heroRef}
-            className="bw-ed-hero @container w-full"
+            className="bw-ed-hero @container w-full shrink-0"
             style={{ backgroundColor: theme.accentColor, color: theme.accentFg }}
           >
             <div
@@ -2683,7 +2705,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         {activeMembers.length > 0 && !isPersonalGig ? t('{count} MEMBERS', { count: activeMembers.length }) : t('ARCHIVED')}
                       </span>
                     </div>
-                  ) : (
+                  ) : personalNoPlace ? null : (
                     <WeatherWidget
                       eventDate={event.date}
                       location={fullLocationQuery || event.location}
@@ -2698,7 +2720,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           </header>
 
           {/* ═══ CONTENT SHEET ═══ */}
-          <div className="bw-ed-sheet @container relative -mt-8 rounded-t-[32px] bg-background">
+          {/* A short page (a personal gig, 111) still reaches the bottom of the screen. */}
+          <div className="bw-ed-sheet @container relative -mt-8 grow shrink-0 rounded-t-[32px] bg-background">
             <div
               className={cn(
                 'mx-auto w-full px-4 pt-6 flex flex-col gap-6',
@@ -2817,30 +2840,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {/* ─── iPad: gig workspace tabs ─── */}
               {tab && (
-                <div role="tablist" aria-label={t('Gig workspace')} className={cn('self-start flex flex-wrap gap-1 p-1 rounded-full bg-card', spanAll, tab === 'overview' && 'w-fit')}>
-                  {(
-                    [
-                      ['overview', t('OVERVIEW')],
-                      ['setlist', t('SETLIST')],
-                      ['rider', t('RIDER & STAGE')],
-                      ...(isAdmin ? [['money', t('MONEY')]] : []),
-                    ] as [typeof gigTab, string][]
-                  ).map(([k, label]) => (
-                    <button
-                      key={k}
-                      type="button"
-                      role="tab"
-                      aria-selected={tab === k}
-                      onClick={() => setGigTab(k)}
-                      className={cn(
-                        'h-10 px-5 rounded-full bw-label-sm cursor-pointer transition-colors',
-                        tab === k ? 'bg-black text-white dark:bg-white dark:text-black' : 'text-foreground hover:bg-foreground/[0.06]',
-                      )}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <GigTabs
+                  label={t('Gig workspace')}
+                  value={tab}
+                  onChange={setGigTab}
+                  className={cn(spanAll, tab === 'overview' && 'w-fit')}
+                  tabs={[
+                    ['overview', t('OVERVIEW')],
+                    ['setlist', t('SETLIST')],
+                    ['rider', t('RIDER & STAGE')],
+                    ...(isAdmin ? ([['money', t('MONEY')]] as [typeof gigTab, string][]) : []),
+                  ]}
+                />
               )}
 
               {tab === 'setlist' && (
@@ -3101,7 +3112,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
 
               {/* ─── EARNINGS (personal gig) ─── */}
-              {isPersonalGig && !isRehearsal && (
+              {/* Only once a fee was typed: "My fee $0" is a field nobody filled (111). */}
+              {isPersonalGig && !isRehearsal && (Number(event.price) > 0 || event.paymentStatus === 'paid') && (
                 <section className="flex flex-col gap-6">
                   <SectionTitle title={t('EARNINGS')} />
                   <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3">
@@ -3698,8 +3710,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           title={t('Save the setlist changes?')}
           saving={setlistDraft.saving}
           error={setlistDraft.error}
-          onKeepEditing={() => setLeaveAction(null)}
+          onKeepEditing={() => {
+            setLeaveAction(null);
+            navCancel.current?.();
+            navCancel.current = null;
+          }}
           onDiscard={() => {
+            navCancel.current = null;
             const go = leaveAction;
             setLeaveAction(null);
             setlistDraft.discard();
@@ -3708,6 +3725,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           onSave={async () => {
             const go = leaveAction;
             if (await setlistDraft.save()) {
+              navCancel.current = null;
               setLeaveAction(null);
               go?.();
             }

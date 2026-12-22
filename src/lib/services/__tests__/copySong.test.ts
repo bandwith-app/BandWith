@@ -13,6 +13,10 @@ const s = vi.hoisted(() => ({
   rpcs: [] as Call[],
   rpcError: null as null | { message: string; code?: string },
   copyError: null as null | { message: string },
+  byId: {} as Record<string, Record<string, unknown>>,
+  offline: false,
+  /** The server makes the copy, then the answer is lost. */
+  lostAnswer: false,
   songs: [] as Array<{ band_id: string; title: string; artist: string | null; status?: string }>,
 }));
 vi.mock('@/lib/supabase', () => {
@@ -31,6 +35,10 @@ vi.mock('@/lib/supabase', () => {
     const filters: Array<(r: Record<string, unknown>) => boolean> = [];
     const b: Record<string, unknown> = {
       select: () => b,
+      // One song by id (a copy that may be there already, the source's files now).
+      eq: (_k: string, v: unknown) => ({
+        maybeSingle: async () => (s.offline ? { data: null, error: { message: 'Failed to fetch' } } : { data: s.byId[String(v)] ?? null, error: null }),
+      }),
       in: (k: string, v: unknown[]) => (filters.push((r) => v.includes(r[k])), b),
       or: () => (filters.push((r) => r.status !== 'archived'), b),
       ilike: (k: string, v: string) => (filters.push((r) => String(r[k]).toLowerCase() === v.replace(/\\/g, '').toLowerCase()), b),
@@ -44,6 +52,10 @@ vi.mock('@/lib/supabase', () => {
       from: query,
       rpc: async (fn: string, args: Record<string, unknown>) => {
         s.rpcs.push({ fn, args });
+        if (s.lostAnswer) {
+          s.byId[String(args.p_new_id)] = { id: args.p_new_id };
+          return { data: null, error: { message: 'Failed to fetch' } };
+        }
         return s.rpcError ? { data: null, error: s.rpcError } : { data: `copy-of-${String(args.p_song_id)}-in-${String(args.p_band_id)}`, error: null };
       },
     },
@@ -73,6 +85,9 @@ beforeEach(() => {
   s.rpcs = [];
   s.rpcError = null;
   s.copyError = null;
+  s.byId = {};
+  s.offline = false;
+  s.lostAnswer = false;
   s.songs = [];
 });
 
@@ -89,7 +104,7 @@ describe('copySongToBands', () => {
       const to = `sb://song-files/${band}/audio/fixed-id-ferry-lights.mp3`;
       return {
         fn: 'bw_copy_song_to_band',
-        args: { p_song_id: 'song-1', p_band_id: band, p_audio_url: to, p_chart_url: null, p_audio_key_from: audioKey(song.audio_url!), p_audio_key_to: audioKey(to) },
+        args: { p_song_id: 'song-1', p_band_id: band, p_audio_url: to, p_chart_url: null, p_audio_key_from: audioKey(song.audio_url!), p_audio_key_to: audioKey(to), p_new_id: 'fixed-id' },
       };
     };
     expect(s.rpcs).toEqual([call('band-b'), call('band-c')]);
@@ -125,6 +140,43 @@ describe('copySongToBands', () => {
     const res = await copySongToBands(song, ['band-b']);
     expect(res.failed).toEqual(['band-b']);
     expect(s.rpcs).toEqual([]);
+  });
+});
+
+// Audit of #725, M2: the server made the copy, the answer never came, and Try again made a second one.
+describe('copySongToBands: Try again after a lost answer', () => {
+  it('finds the copy already made: no second song, no second file', async () => {
+    const ids = new Map<string, string>();
+    s.lostAnswer = true;
+    expect((await copySongToBands(song, ['band-b'], ids)).failed).toEqual(['band-b']);
+    s.lostAnswer = false;
+    const res = await copySongToBands(song, ['band-b'], ids);
+    expect(res).toMatchObject({ copied: ['band-b'], failed: [] });
+    expect(s.rpcs).toHaveLength(1);
+    expect(s.copies).toHaveLength(1);
+  });
+
+  it('a first try that really failed is made with the same id', async () => {
+    const ids = new Map<string, string>();
+    s.rpcError = { message: 'Failed to fetch' };
+    await copySongToBands(song, ['band-b'], ids);
+    s.rpcError = null;
+    expect((await copySongToBands(song, ['band-b'], ids)).copied).toEqual(['band-b']);
+    expect(s.rpcs.map((r) => r.args.p_new_id)).toEqual(['fixed-id', 'fixed-id']);
+  });
+
+  it('still no signal: says it failed, nothing is sent', async () => {
+    const ids = new Map([['band-b', 'copy-1']]);
+    s.offline = true;
+    expect((await copySongToBands(song, ['band-b'], ids)).failed).toEqual(['band-b']);
+    expect(s.rpcs).toEqual([]);
+    expect(s.copies).toEqual([]);
+  });
+
+  it('copies the recording the song has now, not the one this page loaded', async () => {
+    s.byId['song-1'] = { audio_url: 'sb://song-files/band-a/audio/456-new-take.mp3', chart_url: null };
+    await copySongToBands(song, ['band-b']);
+    expect(s.copies.map((c) => c.from)).toEqual(['band-a/audio/456-new-take.mp3']);
   });
 });
 

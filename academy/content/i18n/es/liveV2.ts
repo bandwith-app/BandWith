@@ -24,7 +24,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Bajo el título, **Siguiente** y el título de la canción siguiente, o **Última canción**. Las canciones quitadas por esta noche se saltan.",
           "Una barra fina con un tramo por cada sección de la canción. Mientras la banda toca, la sección que suena está encendida.",
           "Toca la franja para abrir la setlist. Mientras la lees sigues al líder.",
-          "El botón redondo de la derecha es **Opciones**.",
+          "A la derecha hay dos botones redondos: **Opciones** y X (**Salir de Live**). En una pantalla muy estrecha solo está **Opciones**, con la salida dentro.",
           "Sin internet, una etiqueta dice **Desconectado**, **Sin conexión · banda por Bluetooth**, o “Sin conexión · contenido de …” con la hora en que las canciones se guardaron en el dispositivo.",
         ],
       },
@@ -543,7 +543,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Los tiempos cuentan desde el compás 1 y siguen los cambios de tempo: si la pista tiene cuenta de entrada, fija primero el compás 1 en **Cambios de tempo**. Un cambio de tempo después no los pierde, ni editar la letra: al guardar, la app dice “Guardado. Tiempos conservados”, o nombra las líneas nuevas que hay que marcar otra vez. El paso necesita la letra: sin ella dice “Necesita la letra (Letra y acordes).”",
+        text: "Los tiempos cuentan desde el compás 1 y siguen los cambios de tempo: si la pista tiene cuenta de entrada, fija primero el compás 1 en **Cambios de tempo**. Un cambio de tempo después no los pierde, ni editar la letra: al guardar, la app dice “Guardado. Tiempos conservados”, o nombra las líneas nuevas que hay que marcar otra vez. El paso necesita la letra: sin ella dice “Necesita la letra: añádela en Palabras.”",
       },
       {
         type: "note",

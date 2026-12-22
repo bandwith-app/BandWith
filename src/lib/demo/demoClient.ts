@@ -445,13 +445,15 @@ const demoReadFault = (table: string): 'fail' | 'empty' | 'slow' | null => {
  * { 'rehearsal_polls.delete': 'fail' }. 'fail': a server error;
  * 'refuse': a row-level security refusal (42501, as a real insert answers);
  * 'zero': no error and no row changed (how a real update answers a quiet
- * refusal, Dec 20 feedback 219). Nothing is written.
+ * refusal, Dec 20 feedback 219); 'keep': an update answers the row as it
+ * was (the server kept the detail, 276). Nothing is written.
+ * 'slow': written, and answered, only after 2.5 s (a tap while it saves).
  */
-const demoWriteFault = (table: string, op: string): 'fail' | 'refuse' | 'zero' | null => {
+const demoWriteFault = (table: string, op: string): 'fail' | 'refuse' | 'zero' | 'keep' | 'slow' | null => {
   if (!import.meta.env.DEV || typeof window === 'undefined') return null;
   const w = (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites;
   const f = w?.[`${table}.${op}`] ?? w?.[table];
-  return f === 'fail' || f === 'refuse' || f === 'zero' ? f : null;
+  return f === 'fail' || f === 'refuse' || f === 'zero' || f === 'keep' || f === 'slow' ? f : null;
 };
 
 /** PostgREST answers at most this many rows a request (max-rows), whatever range is asked (case 88). */
@@ -818,7 +820,16 @@ class DemoQuery implements PromiseLike<Result> {
         setTimeout(() => r({ data: null, error: { message: 'TypeError: Failed to fetch', code: '' }, status: 0, statusText: '' }), 40),
       ).then(onFulfilled, onRejected);
     }
-    const writeFault = this.op === 'select' ? null : demoWriteFault(this.name, this.op);
+    let writeFault = this.op === 'select' ? null : demoWriteFault(this.name, this.op);
+    if (writeFault === 'keep') {
+      // The update becomes a read of the same rows: they come back unchanged.
+      if (this.op === 'update') this.op = 'select';
+      writeFault = null;
+    }
+    if (writeFault === 'slow') {
+      const real = () => { try { return this.run(); } catch (e: any) { return { data: null, error: { message: String(e?.message ?? e), code: '500' }, status: 500, statusText: 'Error' } as Result; } };
+      return new Promise<Result>((r) => setTimeout(() => r(real()), 2500)).then(onFulfilled, onRejected);
+    }
     if (writeFault) {
       const out: Result =
         writeFault === 'zero'
@@ -3487,6 +3498,19 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_review_song_suggestion':
       ({ data, error } = reviewSuggestion(args));
       break;
+    // 304: nothing accepted over a text of the song that changed since the admin opened it.
+    case 'bw_review_song_suggestion_seen': {
+      const g = table('song_suggestions').find((r) => r.id === args.p_id);
+      const song = g && g.status === 'pending' && isDemoAdmin(g.band_id) ? table('songs').find((s) => s.id === g.song_id) : undefined;
+      const seen = (args.p_decision === 'accept' && args.p_seen) || {};
+      const now: Row = { lyrics: song?.lyrics ?? null, chord_chart: song?.chord_chart ?? null, notes: song?.notes ?? null };
+      if (song && Object.keys(seen).some((k) => k in now && JSON.stringify(seen[k] || null) !== JSON.stringify(now[k] || null))) {
+        data = { conflict: true, current: now };
+        break;
+      }
+      ({ data, error } = reviewSuggestion(args));
+      break;
+    }
     case 'bw_withdraw_song_suggestion':
       ({ data, error } = withdrawSuggestion(args));
       break;

@@ -92,6 +92,7 @@ describe('homeCovered: layers opened from Home hold the gig back', () => {
     proposeRehearsal: false,
     newChat: false,
     toPractise: false,
+    bandFiles: false,
   };
 
   it('nothing open: Home is not covered', () => {
@@ -124,6 +125,10 @@ describe('homeCovered: layers opened from Home hold the gig back', () => {
     ).toEqual([false, false, true]);
   });
 
+  it('waits behind Band files too: opened from a song by a notification, the gig covered the page', () => {
+    expect(run([{ covered: homeCovered({ ...none, bandFiles: true }) }, {}])).toEqual([false, true]);
+  });
+
   it('the app passes every Home layer to it', () => {
     const src = appSource;
     const call = src.slice(src.indexOf('covered: homeCovered({'), src.indexOf('})', src.indexOf('covered: homeCovered({')));
@@ -136,6 +141,7 @@ describe('homeCovered: layers opened from Home hold the gig back', () => {
       ['proposeRehearsal', 'showProposeRehearsalModal'],
       ['newChat', 'showNewChat'],
       ['toPractise', 'toPractiseOpen'],
+      ['bandFiles', '!!bandFiles'],
     ]) {
       expect(call, key).toMatch(new RegExp(`${key}: ${state}\\b`));
     }

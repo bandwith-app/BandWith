@@ -26,7 +26,7 @@ import {
 import { openSongResource, prepareSongFile, songFileAccept } from '@/lib/services/songFiles';
 import { openSuggestChange } from '@/lib/services/songSuggestions';
 import { useConfirm } from '@/app/components/bw/Sheets';
-import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { useSystemBack } from '@/lib/backStack';
 import { scheduleDelete } from '@/lib/deferredDelete';
 
@@ -598,24 +598,27 @@ const Sheets: React.FC = () => {
   const [anchor, setAnchor] = React.useState<NoteAnchor>({ type: 'song' });
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  /** Closing with changed words (case 62): asked first. */
-  const [asking, setAsking] = React.useState(false);
 
   React.useEffect(() => {
     if (s?.kind !== 'note') return;
     setBody(s.note?.body ?? '');
     setAnchor(s.anchor);
     setError(null);
-    setAsking(false);
   }, [s]);
 
   const changed = s?.kind === 'note' && body.trim() !== (s.note?.body ?? '').trim();
-  const close = () => {
-    if (busy) return;
-    // X, a tap outside, a swipe or Back with changed words: the question first.
-    if (changed) setAsking(true);
-    else setSheet(null);
-  };
+  const saveRef = React.useRef<() => Promise<boolean>>(async () => false);
+  // Changed words (case 62): X, a tap outside, a swipe, Back or a notification tapped ask first.
+  const guard = useLeaveGuard({
+    dirty: changed,
+    busy,
+    title: t('Save your changes?'),
+    body: t('Save to keep your changes, or discard them.'),
+    onSave: body.trim() ? () => saveRef.current() : undefined,
+    saveError: error,
+    onLeave: () => setSheet(null),
+  });
+  const close = () => guard.leave(() => setSheet(null));
 
   if (s?.kind === 'line') {
     const { song, ref, section, onBandNote } = s;
@@ -763,6 +766,7 @@ const Sheets: React.FC = () => {
       return true;
     }
   };
+  saveRef.current = save;
   // Case 62: the note leaves at once with "Note deleted · Undo"; the real
   // delete runs when the Undo time is up (or the app goes to the background).
   const remove = () => {
@@ -867,26 +871,7 @@ const Sheets: React.FC = () => {
         </label>
         {error && <FormError>{error}</FormError>}
       </div>
-      <UnsavedChangesSheet
-        open={asking}
-        title={t('Save your changes?')}
-        body={t('Save to keep your changes, or discard them.')}
-        saving={busy}
-        error={asking ? error : null}
-        onSave={
-          canSave
-            ? () =>
-                void save().then((ok) => {
-                  if (ok) setAsking(false);
-                })
-            : undefined
-        }
-        onDiscard={() => {
-          setAsking(false);
-          setSheet(null);
-        }}
-        onKeepEditing={() => setAsking(false)}
-      />
+      {guard.sheet}
     </BwSheet>
   );
 };

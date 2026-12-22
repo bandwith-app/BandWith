@@ -4,6 +4,7 @@ import {
   HUB_IDS,
   HUB_SECTION,
   backOf,
+  openedSince,
   backPlace,
   columnsOf,
   initialNav,
@@ -272,6 +273,29 @@ describe('navigation model: the cases', () => {
     // Nothing over it: it is already there, no second copy to go back through.
     const alone = run(initialNav('Home'), { type: 'openHub', id: 'repertoire' });
     expect(run(alone, { type: 'openHub', id: 'repertoire', again: true })).toBe(alone);
+  });
+
+  it('another page of the same hub takes its place, or is a step of its own when a notification opens it over a quote', () => {
+    const quotes = run(initialNav('Home'), { type: 'openHub', id: 'card', arg: 'quotes' });
+    expect(run(quotes, { type: 'openHub', id: 'card', arg: 'finance', again: true }).stack).toHaveLength(quotes.stack.length);
+    const money = run(quotes, { type: 'openHub', id: 'card', arg: 'finance', again: true, step: true });
+    expect(topOf(money).hub?.arg).toBe('finance');
+    expect(topOf(run(money, { type: 'back' })).hub?.arg).toBe('quotes');
+    // The list itself, over a quote open in it: a new visit, and Back returns to the first one.
+    const list = run(quotes, { type: 'openHub', id: 'card', arg: 'quotes', step: true });
+    expect(topOf(list).hub?.key).not.toBe(topOf(quotes).hub?.key);
+    expect(topOf(run(list, { type: 'back' })).hub?.key).toBe(topOf(quotes).hub?.key);
+  });
+
+  it('openedSince: a page the user opened meanwhile, not Home showing its next gig nor a page closed', () => {
+    const home = initialNav('Home');
+    expect(openedSince(home, home.seq)).toBe(false);
+    expect(openedSince(run(home, { type: 'openDetail', id: 'event', arg: 'next', own: true }), home.seq)).toBe(false);
+    const chat = run(home, { type: 'openDetail', id: 'chat', arg: 'c' });
+    expect(openedSince(chat, home.seq)).toBe(true);
+    expect(openedSince(chat, chat.seq)).toBe(false);
+    expect(openedSince(run(chat, { type: 'back' }), home.seq)).toBe(false);
+    expect(openedSince(run(home, { type: 'openHub', id: 'members' }), home.seq)).toBe(true);
   });
 
   it('update changes the data of an open layer everywhere it shows', () => {

@@ -717,6 +717,7 @@ export const ChordEditor: React.FC = () => {
   const [leaveOpen, setLeaveOpen] = React.useState(false);
   // Leaving through the tab bar with changes: ask, then go where the user tapped.
   const pendingLeave = React.useRef<(() => void) | null>(null);
+  const pendingCancel = React.useRef<(() => void) | null>(null);
   React.useEffect(() => {
     setLeaveOpen(false);
     pendingLeave.current = null;
@@ -784,7 +785,9 @@ export const ChordEditor: React.FC = () => {
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dirty = !!song && text !== song.lyrics;
-  useUnsavedGuard(!!id && dirty, (proceed) => {
+  useUnsavedGuard(!!id && dirty, (proceed, cancel) => {
+    pendingCancel.current?.();
+    pendingCancel.current = cancel;
     pendingLeave.current = proceed;
     setLeaveOpen(true);
   });
@@ -822,6 +825,8 @@ export const ChordEditor: React.FC = () => {
     if (storedNow !== undefined) {
       setLeaveOpen(false);
       pendingLeave.current = null;
+      pendingCancel.current?.();
+      pendingCancel.current = null;
       setConflict({ stored: storedNow });
       return;
     }
@@ -837,6 +842,7 @@ export const ChordEditor: React.FC = () => {
     setSavedNote(true);
     if (leaving || pendingLeave.current) {
       setLeaveOpen(false);
+      pendingCancel.current = null;
       closeChordEditor();
       const next = pendingLeave.current;
       pendingLeave.current = null;
@@ -961,8 +967,11 @@ export const ChordEditor: React.FC = () => {
         onKeepEditing={() => {
           pendingLeave.current = null;
           setLeaveOpen(false);
+          pendingCancel.current?.();
+          pendingCancel.current = null;
         }}
         onDiscard={() => {
+          pendingCancel.current = null;
           setLeaveOpen(false);
           closeChordEditor();
           const next = pendingLeave.current;

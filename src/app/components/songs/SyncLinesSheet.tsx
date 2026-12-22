@@ -266,7 +266,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     if (saving || saved) return;
     writeDraft(draftKey, dirty ? { v: 1, mode, taps: tap.taps, ...(barsChanged ? { bars } : {}) } : null);
   }, [draftKey, dirty, mode, tap.taps, bars, barsChanged, saving, saved]);
-  const [asking, setAsking] = React.useState<null | { then?: () => void }>(null);
+  const [asking, setAsking] = React.useState<null | { then?: () => void; cancel?: () => void }>(null);
   // "Save and finish later" on a device that can't keep the taps: the question stays, with the reason.
   const [notKept, setNotKept] = React.useState(false);
   const shut = () => {
@@ -280,9 +280,10 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     } else shut();
   };
   // The tab bar, a notification, another page: the same question first.
-  useUnsavedGuard(dirty, (proceed) => {
+  useUnsavedGuard(dirty, (proceed, cancel) => {
     audio.current?.pause();
-    setAsking({ then: proceed });
+    asking?.cancel?.();
+    setAsking({ then: proceed, cancel });
   });
   const save = async (value: LineTiming | null) => {
     audio.current?.pause();
@@ -490,6 +491,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     const then = asking?.then;
     setNotKept(false);
     if (how === 'keep') {
+      asking?.cancel?.();
       setAsking(null);
       return;
     }

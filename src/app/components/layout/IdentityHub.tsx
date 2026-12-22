@@ -72,7 +72,8 @@ import { uuidToNumericId } from '@/lib/numericId';
 import { assetStatusParts, EMPTY_ASSET_STATUS, type AssetId, type AssetStatusCounts, statusPartText } from '@/lib/assetStatus';
 import { instrumentText } from '@/lib/instruments';
 import { UserError, userMessage } from '@/lib/userError';
-import { NotSavedError, useSaveAction } from '@/lib/saveAction';
+import { NotSavedError, RefusedError, useSaveAction } from '@/lib/saveAction';
+import { runGuarded } from '@/lib/unsavedGuard';
 import { ActionError, SaveStatus } from '@/app/components/bw/SaveStatus';
 import { brandingImageError } from '@/lib/brandingImageError';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
@@ -257,7 +258,10 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   const bandFormBase = useRef(serverBandDetails);
   const editingBandRef = useRef(isEditingBandDetails);
   editingBandRef.current = isEditingBandDetails;
-  const savingBandRef = useRef(false);
+  /** The save running: its band, and the form (bandFormTurn) it was sent from. */
+  const savingBandRef = useRef<{ id: string | null; turn: number } | null>(null);
+  // Counts the times the form opened, closed or changed band: a save or a logo on its way belongs to one only.
+  const bandFormTurn = useRef(0);
   /** Which details another admin changed while the form was open. */
   const [bandChangedElsewhere, setBandChangedElsewhere] = useState<Array<'name' | 'description' | 'city' | 'logo'>>([]);
 
@@ -266,7 +270,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     const base = bandFormBase.current;
     bandFormBase.current = server;
     const sameBand = base.id === server.id;
-    if (sameBand && editingBandRef.current && !savingBandRef.current) {
+    const saving = !!server.id && savingBandRef.current?.id === server.id && savingBandRef.current.turn === bandFormTurn.current;
+    if (sameBand && editingBandRef.current && !saving) {
       // Typing while another admin saved (277): the form stays open; a detail
       // I left alone takes their value, one I changed keeps mine.
       const changed = (['name', 'description', 'city', 'logo'] as const).filter((k) => base[k] !== server[k]);
@@ -285,7 +290,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     setEditBandCoords(null);
     setBandChangedElsewhere([]);
     setBandLogoError(null);
-    if (!sameBand || !savingBandRef.current) setIsEditingBandDetails(false);
+    if (!sameBand || !saving) setIsEditingBandDetails(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     savedBandColor,
@@ -304,17 +309,19 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   const handleBandLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const turn = bandFormTurn.current;
+    const here = () => bandFormTurn.current === turn;
     setUploadingBandLogo(true);
     setBandLogoError(null);
     try {
       const bandIdStr = activeBandDetails?.id || String(selectedBand.id || 'default');
       const url = await uploadBandBrandingAsset(bandIdStr, file, 'logo');
-      setEditBandLogoUrl(url);
+      if (here()) setEditBandLogoUrl(url);
     } catch (err) {
       console.error('Band logo upload failed:', err);
-      setBandLogoError(brandingImageError(err, t('The logo was not uploaded')));
+      if (here()) setBandLogoError(brandingImageError(err, t('The logo was not uploaded')));
     } finally {
-      setUploadingBandLogo(false);
+      if (here()) setUploadingBandLogo(false);
       e.target.value = '';
     }
   };
@@ -323,7 +330,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   const writeBandIdentity = async () => {
     const trimmedName = editBandName.trim();
     if (!trimmedName) throw new UserError(t('Give the band a name.'));
-    savingBandRef.current = true;
+    const mine = { id: activeBandDetails?.id ?? null, turn: bandFormTurn.current };
+    savingBandRef.current = mine;
     try {
       if (activeBandDetails?.id) {
         // The quotes' copy of the logo and home base changes only with them: a new name
@@ -402,7 +410,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           };
           const res = await updateBand(activeBandDetails.id, sent as Parameters<typeof updateBand>[1]);
           // A refused update answers no row (PGRST116): not "Saved".
-          if ((res.error as { code?: string } | null)?.code === 'PGRST116') throw new NotSavedError(t('Not saved. You can’t change this anymore: ask a band admin.'));
+          if ((res.error as { code?: string } | null)?.code === 'PGRST116') throw new RefusedError(t('Not saved. You can’t change this anymore: ask a band admin.'));
           if (res.error) throw res.error;
           // The server can keep a detail as it was (276): what came back says what was saved.
           const notSaved = unsavedBandDetails(sent, res.data);
@@ -430,13 +438,15 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
         onBandUpdated?.();
       }
     } finally {
-      savingBandRef.current = false;
+      if (savingBandRef.current === mine) savingBandRef.current = null;
     }
   };
   // The error stays by Save with Try again; "Saved" as the toast once the form closes.
   const bandSave = useSaveAction(writeBandIdentity, {
     fallback: t('Band details not saved'),
     toast: true,
+    // The active band can change under the hub: its details are never the other one's.
+    target: { id: serverBandDetails.id, name: serverBandDetails.name },
     onSaved: () => {
       setEditBandCoords(null);
       setBandChangedElsewhere([]);
@@ -453,8 +463,10 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
       editBandCity.trim() !== serverBandDetails.city.trim() ||
       editBandLogoUrl !== serverBandDetails.logo ||
       editBandColor !== savedBandColor ||
-      !!editBandCoords);
-  const closeBandForm = () => {
+      !!editBandCoords ||
+      // A picture on its way counts: leaving now would lose it.
+      uploadingBandLogo);
+  const showSavedBand = () => {
     setEditBandName(serverBandDetails.name);
     setEditBandDescription(serverBandDetails.description);
     setEditBandCity(serverBandDetails.city);
@@ -463,13 +475,21 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     setEditBandCoords(null);
     setBandChangedElsewhere([]);
     setBandLogoError(null);
+  };
+  // 219: refused for good (no longer an admin): what is saved, never what was typed.
+  useEffect(() => {
+    if (bandSave.refused) showSavedBand();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the refusal comes
+  }, [bandSave.refused]);
+  const closeBandForm = () => {
+    showSavedBand();
     bandSave.reset();
     setIsEditingBandDetails(false);
   };
   const bandGuard = useLeaveGuard({
     dirty: bandFormDirty,
     busy: savingBandDetails,
-    onSave: editBandName.trim() ? () => bandSave.run() : undefined,
+    onSave: editBandName.trim() && !uploadingBandLogo ? () => bandSave.run() : undefined,
     saveError: bandSave.error,
     onLeave: closeBandForm,
   });
@@ -479,14 +499,23 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   });
   const handleSaveBandIdentity = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editBandName.trim()) return;
+    if (!editBandName.trim() || uploadingBandLogo) return;
     void bandSave.run();
   };
   // A new value: an old "not saved" no longer applies to it.
   const { reset: resetBandSave } = bandSave;
+  // Not the saved values put back by a refusal (219): its reason stays, and the fields read-only.
+  const bandRefusedRef = useRef(false);
+  bandRefusedRef.current = bandSave.refused;
   useEffect(() => {
-    resetBandSave();
+    if (!bandRefusedRef.current) resetBandSave();
   }, [editBandName, editBandDescription, editBandCity, editBandLogoUrl, editBandColor, resetBandSave]);
+  // A form just opened starts clean, and a logo picked in the one before it is not this one's.
+  useEffect(() => {
+    bandFormTurn.current += 1;
+    setUploadingBandLogo(false);
+    if (isEditingBandDetails) resetBandSave();
+  }, [isEditingBandDetails, activeBandDetails?.id, resetBandSave]);
 
   const [pushEnabled, setPushEnabled] = useState(() => readLocalPref('push'));
   const [emailEnabled, setEmailEnabled] = useState(() => readLocalPref('email'));
@@ -905,6 +934,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                     className="overflow-hidden"
                   >
                     <div className="p-4 rounded-[16px] bg-foreground/[0.08] flex flex-col gap-4">
+                      {/* Refused for good (219): the saved details, read-only. */}
+                      <fieldset disabled={bandSave.refused} className="contents">
                       {/* Logo row: in a narrow pane (phone, closed Duo) the buttons go under the text instead of cutting it. */}
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                         <div className="w-12 h-12 rounded-full bg-white text-black border-[1.5px] border-border flex items-center justify-center overflow-hidden shrink-0">
@@ -939,6 +970,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                             fullWidth={false}
                             onClick={() => bandLogoInputRef.current?.click()}
                             loading={uploadingBandLogo}
+                            // The save closes the form: a picture picked now would be lost.
+                            disabled={savingBandDetails}
                             icon={<Upload aria-hidden className="w-3.5 h-3.5" />}
                           >
                             {editBandLogoUrl ? t('Change') : t('Upload')}
@@ -1013,6 +1046,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                         onChange={(e) => setEditBandDescription(e.target.value)}
                         placeholder={t('e.g. Live Funk, Soul & Disco Collective')}
                       />
+                      </fieldset>
 
                       {bandChangedElsewhere.length > 0 && (
                         <p role="status" className="bw-body-sm text-muted-foreground">
@@ -1038,18 +1072,18 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                           // Cancel forgets the edit, a picked place included; with changes it asks first.
                           onClick={() => bandGuard.leave(closeBandForm)}
                         >
-                          {t('Cancel')}
+                          {bandSave.refused ? t('Close') : t('Cancel')}
                         </PillButton>
-                        <PillButton
+                        {!bandSave.refused && <PillButton
                           type="submit"
                           size="md"
                           className="flex-1 min-w-0"
                           loading={savingBandDetails}
-                          disabled={!editBandName.trim()}
+                          disabled={!editBandName.trim() || uploadingBandLogo}
                           icon={<Check aria-hidden className="w-4 h-4" />}
                         >
                           {t('Save details')}
-                        </PillButton>
+                        </PillButton>}
                       </div>
                     </div>
                   </motion.form>
@@ -1152,7 +1186,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                         <button
                           key={b.id}
                           type="button"
-                          onClick={() => setSelectedBand(b)}
+                          // Typed details ask first, and a save running is waited for.
+                          onClick={() => !isActive && runGuarded(() => setSelectedBand(b))}
                           aria-current={isActive ? 'true' : undefined}
                           className={cn(
                             'w-full px-4 py-3 rounded-[16px] text-left flex items-center gap-3 transition-colors active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',

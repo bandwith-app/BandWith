@@ -1,6 +1,7 @@
 import { supabase } from '../supabase';
 import { t } from '@/lib/i18n';
 import { UserError, planRefusal, userMessage } from '@/lib/userError';
+import { RefusedError } from '@/lib/saveAction';
 import { parseAmount } from '@/lib/amount';
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -231,7 +232,7 @@ export async function createInventoryItem(bandId: string, input: InventoryInput)
     .select(INVENTORY_COLUMNS)
     .single();
   if (error) return { data: null, error: asError(error, t('Not saved')) };
-  if (!data) return { data: null, error: new UserError(noRowsMessage()) };
+  if (!data) return { data: null, error: new RefusedError(noRowsMessage()) };
   // Whoever adds an item may read its purchase data (admin, or its owner).
   return { data: { ...(data as InventoryItem), ...privateOf(row), private_loaded: true }, error: null };
 }
@@ -246,7 +247,7 @@ export async function updateInventoryItem(id: string, input: InventoryInput, inc
   const { data, error } = await supabase.from('inventory').update(row).eq('id', id).select(INVENTORY_COLUMNS);
   if (error) return { data: null, error: asError(error, t('Not saved')) };
   const updated = Array.isArray(data) ? data[0] : data;
-  if (!updated) return { data: null, error: new UserError(noRowsMessage()) };
+  if (!updated) return { data: null, error: new RefusedError(noRowsMessage()) };
   return {
     data: includePrivate
       ? { ...(updated as InventoryItem), ...privateOf(row), private_loaded: true }
@@ -258,6 +259,6 @@ export async function updateInventoryItem(id: string, input: InventoryInput, inc
 export async function deleteInventoryItem(id: string): Promise<{ error: Error | null }> {
   const { data, error } = await supabase.from('inventory').delete().eq('id', id).select('id');
   if (error) return { error: asError(error, t('Could not delete the item.')) };
-  if (!data || (Array.isArray(data) && data.length === 0)) return { error: new UserError(noRowsMessage()) };
+  if (!data || (Array.isArray(data) && data.length === 0)) return { error: new RefusedError(noRowsMessage()) };
   return { error: null };
 }

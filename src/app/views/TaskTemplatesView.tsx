@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSystemBack } from '@/lib/backStack';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
@@ -76,7 +76,10 @@ const CATEGORIES: Record<TemplateCategory, { label: string; tag: TagStyle }> = {
   other: { label: 'Other', tag: 'subtle' },
 };
 
-export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, onUseTemplate, events = [], userId, onNotify, canEdit = true }) => {
+/** One screen per band: a list still on its way when the band is switched never lands under the other. */
+export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = (props) => <BandTaskTemplates key={props.bandId} {...props} />;
+
+const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, onUseTemplate, events = [], userId, onNotify, canEdit = true }) => {
   const t = useT();
   const categoryLabel: Record<TemplateCategory, string> = {
     wedding: t('Wedding'),
@@ -186,9 +189,22 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
     void persist.run();
   };
 
+  // 219: refused for good (no longer an admin, or the list is gone): the saved list, read-only.
+  const refused = persist.refused;
+  useEffect(() => {
+    const saved = refused && editingId ? templates.find((tpl) => tpl.id === editingId) : undefined;
+    if (!saved) return;
+    setFormName(saved.name);
+    setFormDescription(saved.description);
+    setFormCategory(saved.category);
+    setFormTasks(saved.tasks.map((task) => ({ ...task })));
+    setNewTaskTitle('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the refusal comes
+  }, [refused]);
+
   // Something typed or changed: Back, the header's Back and the system Back ask first (237).
   const formDirty =
-    showCreateModal && (formSnapshot(formName, formDescription, formCategory, formTasks) !== formStart || newTaskTitle.trim() !== '');
+    showCreateModal && !refused && (formSnapshot(formName, formDescription, formCategory, formTasks) !== formStart || newTaskTitle.trim() !== '');
   const canSaveForm = !!formName.trim() && tasksToSave.length > 0;
   const guard = useLeaveGuard({
     dirty: formDirty,
@@ -210,8 +226,10 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
   });
   // A new value: an old "not saved" no longer applies to it.
   const { reset: resetSave } = persist;
+  const refusedRef = useRef(refused);
+  refusedRef.current = refused;
   useEffect(() => {
-    resetSave();
+    if (!refusedRef.current) resetSave();
   }, [formName, formDescription, formCategory, formTasks, newTaskTitle, resetSave]);
 
   const alive = useAlive();
@@ -603,6 +621,7 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
             />
 
             <div className="flex-1 overflow-y-auto px-4 pt-6 pb-8 max-w-xl mx-auto w-full flex flex-col gap-6">
+              <fieldset disabled={refused} className="contents">
               <PillField
                 label={t('List name')}
                 value={formName}
@@ -633,7 +652,7 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
                 {formTasks.length > 0 && (
                   <SortableSongList
                     songs={formTasks.map((task) => ({ ...task, uid: task.id }))}
-                    canReorder
+                    canReorder={!refused}
                     label={t('Tasks')}
                     className="gap-2"
                     rowClassName="p-3 pr-1 rounded-[16px] bg-card"
@@ -708,23 +727,26 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
                   </div>
                 </Card>
               </section>
+              </fieldset>
             </div>
 
             <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
               <div className="max-w-xl mx-auto w-full flex flex-col gap-2">
                 <SaveStatus save={persist} />
-                <PillButton
-                  onClick={handleSaveTemplate}
-                  loading={saving}
-                  disabled={!formName.trim() || tasksToSave.length === 0}
-                  icon={<CheckSquare className="w-[18px] h-[18px]" />}
-                >
-                  {editingId
-                    ? t('Save changes')
-                    : tasksToSave.length === 1
-                      ? t('Create list ({count} task)', { count: 1 })
-                      : t('Create list ({count} tasks)', { count: tasksToSave.length })}
-                </PillButton>
+                {!refused && (
+                  <PillButton
+                    onClick={handleSaveTemplate}
+                    loading={saving}
+                    disabled={!formName.trim() || tasksToSave.length === 0}
+                    icon={<CheckSquare className="w-[18px] h-[18px]" />}
+                  >
+                    {editingId
+                      ? t('Save changes')
+                      : tasksToSave.length === 1
+                        ? t('Create list ({count} task)', { count: 1 })
+                        : t('Create list ({count} tasks)', { count: tasksToSave.length })}
+                  </PillButton>
+                )}
               </div>
             </div>
           </motion.div>

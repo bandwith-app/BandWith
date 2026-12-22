@@ -193,7 +193,7 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
 /* Event chats on a landscape tablet (Figma "iPad · 07 / Chat / Inbox &
    thread · Landscape"): list | thread | event context. The thread gives up
    the right-hand column to the context pane. */
-[data-bw-wide][data-bw-two-pane][data-bw-chat-context]:not([data-bw-chat-over-event]) .bw-chat-detail {
+[data-bw-wide][data-bw-two-pane][data-bw-chat-context]:not([data-bw-chat-over-event]) body:not(:has(.bw-hub-shell)) .bw-chat-detail {
   right: 340px !important;
 }
 [data-bw-wide][data-bw-two-pane] .bw-chat-context-pane {
@@ -202,6 +202,13 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
   width: 340px !important;
   padding-right: 0 !important;
   padding-left: 0 !important;
+}
+
+/* Beside a hub with its own list (Members, Repertoire…) one column is left: it
+   is the thread's (its strip opens the gig). The context pane took it, and the
+   messages were hidden under the hub (12-21). */
+[data-bw-wide][data-bw-two-pane] body:has(.bw-hub-shell) .bw-chat-context-pane {
+  display: none !important;
 }
 
 /* Sign-in, onboarding and lock screens: a readable column on tablets

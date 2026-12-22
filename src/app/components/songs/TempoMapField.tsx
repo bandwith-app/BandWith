@@ -7,6 +7,7 @@
 import React from 'react';
 import { ChevronRight, Play } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
+import { safeDecode } from '@/lib/safeDecode';
 import { useT } from '@/lib/i18n';
 import { useLiveV2 } from '@/lib/liveV2';
 import type { Meter } from '@/lib/meter';
@@ -61,7 +62,7 @@ export const TempoMapField: React.FC<{
   // readiness, Live and line timing; the editor's Save marks the old file when the recording changes.
   const bar1Stale = !!stored && !!audio && stored.firstDownbeatMs != null && !!stored.bar1On && stored.bar1On !== audioKey(audio);
   const bar1 = bar1Stale ? null : (stored?.firstDownbeatMs ?? null);
-  const fileName = decodeURIComponent(audio.split(/[?#]/)[0].split('/').pop() || '');
+  const fileName = safeDecode(audio.split(/[?#]/)[0].split('/').pop() || '');
   const status = pendingAudio
     ? t('Save the song with its new track first.')
     : !stored

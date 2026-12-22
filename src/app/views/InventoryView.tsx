@@ -41,7 +41,7 @@ import { useAlive } from '@/lib/useAlive';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
-import { useSaveAction } from '@/lib/saveAction';
+import { isRefusal, useSaveAction } from '@/lib/saveAction';
 import { userMessage } from '@/lib/userError';
 
 interface InventoryViewProps {
@@ -162,6 +162,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     if (kitEditor !== 'new') partialKitRef.current = null;
   }, [kitEditor]);
   const [kitSaving, setKitSaving] = useState(false);
+  const [kitRefused, setKitRefused] = useState(false);
   const [kitFormError, setKitFormError] = useState<string | null>(null);
   const [usingKitId, setUsingKitId] = useState<string | null>(null);
   const [useBusyId, setUseBusyId] = useState<string | null>(null);
@@ -201,6 +202,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   // Part U · U1.1: the one primary (New kit / Add equipment) is pinned at the bottom.
   // Dec 20 feedback 313: no New kit while the gear itself didn't load.
   const gearCta = showKits ? canEdit && !kitsError && !loadError : !loading && !loadError;
+  // A list that didn't load has no count: "Items 0" read as an empty one (313).
+  const tabCount = {
+    items: loadError && items.length === 0 ? undefined : items.length,
+    kits: kitsError && kits.length === 0 ? undefined : kits.length,
+  };
   // Display labels only; category ids and status values stay English (stored in the DB).
   const categoryLabel: Record<string, string> = {
     All: t('All'),
@@ -282,6 +288,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
 
   const openKitEditor = (kit: GearKit | 'new') => {
     setKitFormError(null);
+    setKitRefused(false);
     setKitEditor(kit);
   };
 
@@ -298,6 +305,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     if (res.data) setKits((prev) => [...prev.filter((k) => k.id !== res.data!.id), res.data!].sort((a, b) => a.name.localeCompare(b.name)));
     if (res.error) {
       setKitFormError(userMessage(res.error, t('Not saved')));
+      setKitRefused(isRefusal(res.error));
       // Review: the kit exists though its items failed; Try again updates it
       // instead of creating a second one (the sheet stays as typed).
       if (res.data && kitEditor === 'new') partialKitRef.current = res.data;
@@ -418,16 +426,29 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const saving = persist.saving;
 
   const formValid = !!form.name.trim() && !!form.category.trim();
-  const dirty = !!editing && JSON.stringify(form) !== JSON.stringify(initialForm);
+  // 219: refused for good (the item is no longer theirs to change): the saved values, read-only.
+  const refused = persist.refused;
+  useEffect(() => {
+    if (refused && !isNew) setForm(initialForm);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the refusal comes
+  }, [refused]);
+  const dirty = !!editing && !refused && JSON.stringify(form) !== JSON.stringify(initialForm);
   // Dec 20 feedback 23, 267: every way out of the item form (X, a tap outside,
   // Back, another row or kit beside it) asks first when something changed.
   const guard = useLeaveGuard({
     dirty,
     // Review: while the form's own Save runs, a way out waits for it (no second write).
     busy: saving,
+    saveError: persist.error,
     onSave: formValid
       ? async () => {
-          saySaved(await writeItem());
+          try {
+            saySaved(await writeItem());
+          } catch (e) {
+            // The question goes with nothing left to save: the reason stays by the form.
+            if (isRefusal(e)) persist.fail(e);
+            throw e;
+          }
         }
       : undefined,
     title: editing && editing !== 'new' ? t('Save {name}?', { name: editing.name }) : undefined,
@@ -586,7 +607,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     const sub = light ? 'text-muted-foreground' : 'text-sheet-foreground/70';
     return (
           <form id={light ? 'gear-form-pane' : 'gear-form'} onSubmit={handleSubmit} className="flex flex-col gap-6">
-
+            <fieldset disabled={refused} className="contents">
             <PillField
               tone={light ? 'default' : 'sheet'}
               label={t('Item name', { context: 'inventory' })}
@@ -737,16 +758,19 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                 className={light ? lightField : sheetField}
               />
             </div>
+            </fieldset>
           </form>
     );
   };
   const itemActions = (light: boolean) => (
           <div className="flex flex-col gap-2">
             <SaveStatus save={persist} />
-            <PillButton type="submit" form={light ? 'gear-form-pane' : 'gear-form'} loading={saving} disabled={!formValid}>
-              {isNew ? t('Save item') : t('Save changes')}
-            </PillButton>
-            {!isNew && (
+            {!refused && (
+              <PillButton type="submit" form={light ? 'gear-form-pane' : 'gear-form'} loading={saving} disabled={!formValid}>
+                {isNew ? t('Save item') : t('Save changes')}
+              </PillButton>
+            )}
+            {!isNew && !refused && (
               <PillButton
                 variant="danger"
                 icon={<Trash2 className="w-[18px] h-[18px]" />}
@@ -1082,6 +1106,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         inventory={items}
         saving={kitSaving}
         error={kitFormError}
+        refused={kitRefused}
         onClose={() => setKitEditor(null)}
         onSave={saveKit}
         onDelete={removeKit}
@@ -1209,8 +1234,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           actions={<AcademyHelpButton article={showKits ? 'gear-kits' : 'gear-inventory'} />}
           search={showKits ? undefined : { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search equipment, mics, cables…') }}
           tabs={[
-            { key: 'items', label: t('Items'), count: items.length },
-            { key: 'kits', label: t('Kits'), count: kits.length },
+            { key: 'items', label: t('Items'), count: tabCount.items },
+            { key: 'kits', label: t('Kits'), count: tabCount.kits },
           ]}
           tab={tab}
           onTab={(k) => {
@@ -1326,7 +1351,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
               )}
             >
               {id === 'items' ? t('Items') : t('Kits')}
-              <span className="opacity-60">{id === 'items' ? items.length : kits.length}</span>
+              {tabCount[id] !== undefined && <span className="opacity-60">{tabCount[id]}</span>}
             </button>
           ))}
         </div>

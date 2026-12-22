@@ -81,7 +81,7 @@ const business: AreaModule = {
           type: 'table',
           head: ['Line', 'Where you set it on the quote'],
           rows: [
-            ['Lineup base', 'Step 1, **Lineup formation package**. With flat packages you pick **Solo**, **Duo**, **Trio**, **Full band** or one of your packages. With per-musician pricing, tap **Customize** to add or remove musicians and type each **Fee for {name}**.'],
+            ['Lineup base', 'Step 1, **Lineup formation package**. With flat packages you pick **Solo**, **Duo**, **Trio**, **Full band** or one of your packages. With per-musician pricing, tap **Customize** to add or remove musicians and type each **Fee for {name}**. A fee you typed yourself stays when you change the lineup: a line says what the new lineup comes to, and **Recalculate** uses that price.'],
             ['Base fee override', 'Review drawer **Billing, discounts, VAT & deposit**, field **Base fee override**: replaces the computed lineup base.'],
             ['Extra sets & add-ons', 'Step 1 chips from your catalog. Per-person items follow the lineup size; per-km items follow the travel distance.'],
             ['Custom line items', 'Step 1, **Custom request** under **Extra sets & add-ons**: type the **Request name**, **Price** and **Quantity** and tap **Add**; tap the new chip to change it or **Remove** it. Or in the drawer **Production & travel**, **Selected sets & custom items**: tap **Add item**. The new line starts empty, with no name and a price of 0: type the **Item name**, the **Quantity** and the **Price**. **Remove item** deletes it.'],
@@ -340,7 +340,7 @@ const business: AreaModule = {
           items: [
             'Make sure the quote has a **Client email** (edit the quote if not).',
             'Open the share screen and pick the **Client language**.',
-            'Under **Send to client**, tap **Email** ("To {email}, with the PDF").',
+            'On the send screen (**Send to {name}**), tap **Email** ("To {email}, with the PDF").',
           ],
         },
         {
@@ -449,7 +449,7 @@ const business: AreaModule = {
             'Under **Client answered by phone or in person?**, tap **Accepted** or **Declined**.',
           ],
         },
-        { type: 'p', text: "**Accepted** also confirms the quote's calendar event as a gig. Each step says its result: \"Quote accepted. The gig is confirmed.\" only when it is; if the gig could not be confirmed (its date was cancelled meanwhile, for example), the quote shows **Gig: Not confirmed yet** with **Try again**. The client page then shows the quote as accepted and stops offering accept and decline. No notification is sent to you, since you did it; the other admins get **Quote accepted**, and once the gig is confirmed its lineup gets **Gig confirmed** and the other members **Date confirmed** with the day, the time and the place (never the price or the client): one notice each. Tapped the wrong one? The message has **Undo**, and so does the quote while it shows that answer. An answered quote can't be edited: \"To change it, undo or make a copy.\" **Make a copy** opens a new quote with the same details." },
+        { type: 'p', text: "**Accepted** also confirms the quote's calendar event as a gig. Each step says its result: \"Quote accepted. The gig is confirmed.\" only when it is; if the gig could not be confirmed (its date was cancelled meanwhile, for example), the quote shows **Gig: Not confirmed yet** with **Try again**. The client page then shows the quote as accepted and stops offering accept and decline. No notification is sent to you, since you did it; the other admins get **Quote accepted**, and once the gig is confirmed its lineup gets **Gig confirmed** and the other members **Date confirmed** with the day, the time and the place (never the price or the client): one notice each. Tapped the wrong one? The message has **Undo**, and so does the quote for 10 minutes, until you leave Quotes. An answered quote can't be edited: \"To change it, undo or make a copy.\" **Make a copy** opens a new quote with the same details." },
         { type: 'p', text: 'These buttons appear on quotes that are **Sent**, **Viewed** or **Discussing**. On a **Draft**, use **Mark as sent** first if you sent it outside the app; it only changes the status, it sends nothing, and **Undo** on the message that follows puts it back to draft.' },
       ],
     },
@@ -629,12 +629,12 @@ const business: AreaModule = {
         {
           type: 'steps',
           title: 'Duplicate',
-          items: ['Open the quote and tap **Duplicate** at the bottom. The copy is a new **Draft** with its own number ("Quote duplicated as {number}"), named "{name} (copy)". It has no client link yet.', 'The copy opens at once in the editor, without a date: pick one in **Date & venue** and **Save** (the band is asked to keep it free). It is valid from today, for the quote\'s validity.'],
+          items: ['Open the quote and tap **Duplicate** at the bottom (on an accepted or declined quote, **Make a copy**). The copy is a new **Draft** with its own number ("Quote duplicated as {number}"), named "{name} (copy)". It has no client link yet.', 'The copy opens at once in the editor, without a date: pick one in **Date & venue** and **Save** (the band is asked to keep it free). It is valid from today, for the quote\'s validity.'],
         },
         {
           type: 'steps',
           title: 'Delete',
-          items: ['Open the quote, tap **Delete this quote** and confirm "Delete {label}? This cannot be undone."'],
+          items: ['Open the quote and tap **Delete this quote**. The question says what goes with it: tap **Delete quote** to confirm.'],
         },
         { type: 'note', tone: 'warning', text: 'Deleting a quote cannot be undone. Its client link stops working and its tentative date leaves the calendar too. A gig already confirmed from it stays.' },
       ],
@@ -833,7 +833,7 @@ const business: AreaModule = {
     {
       id: 'contract-statuses',
       title: 'Contract and rider statuses',
-      summary: 'Draft, Sent, Signed and Expired.',
+      summary: 'Draft, Sent, Viewed, Signed and Expired.',
       roles: ['admin'],
       kind: 'reference',
       keywords: ['contract status', 'expired contract', 'pending', 'signed'],
@@ -845,6 +845,7 @@ const business: AreaModule = {
           rows: [
             ['**Draft**', 'Created, not sent yet.'],
             ['**Sent**', 'Shared with the client.'],
+            ['**Viewed**', 'The client opened the contract’s link. Contracts only: a rider stays on **Sent**.'],
             ['**Signed**', 'You tapped **Mark as signed**. Final: it can be viewed, downloaded or deleted, not edited.'],
             ['**Expired**', 'Shown when the **Valid until** date has passed, or the event date has passed while it was still unsigned. Nothing is changed in the document; it is only how it is shown.'],
           ],
@@ -900,7 +901,7 @@ const business: AreaModule = {
             'Tap **Add income** or **Add expense**.',
           ],
         },
-        { type: 'p', text: 'The totals and **Recent activity** update at once. Every income you add sends a "Payment received" notification to the band admins. Musicians on that gig see "The client paid for" the gig, with **Open gig**: their own payout is still settled by the admin.' },
+        { type: 'p', text: 'The totals and **Recent activity** update at once. Every income you add sends a "Payment received" notification to the band admins. Musicians on that gig see "The client paid for" the gig, with **Open gig**: their own payout is still settled by the admin. Something wrong in an entry? Tap it under **Recent activity** to open **Edit transaction** and correct it. **Delete** there asks first.' },
       ],
     },
     {
@@ -924,7 +925,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'shot', id: 'payouts-fee-sheet', caption: 'The Fee & payouts sheet: the band fee, the payouts due and a Pay button for each musician still owed.' },
-        { type: 'p', text: 'Analytics has the same list with **Mark all as sent** per gig, see [[analytics]]. A musician you paid leaves the list at once; on Home, **1 payout not confirmed** stays under Your turn until they confirm.' },
+        { type: 'p', text: 'Analytics has the same list with **Mark all as sent** per gig, see [[analytics]]. A musician you paid leaves the list at once; on Home, **1 payout not confirmed** stays under Your turn until they confirm. In Analytics, **Mark all as sent** first shows who gets what and asks how and when: **Confirm and tell them** records it, and the message that follows has **Undo**.' },
         {
           type: 'roles',
           rows: [
@@ -1013,7 +1014,7 @@ const business: AreaModule = {
           items: [
             '**GIGS PLAYED · {year}**: the total of your fees for the gigs already played that year.',
             '**PAID**, **OWED** and **COMING UP**: what you received, what the band still owes you and the gigs still to come. **NOT CONFIRMED** shows too while a payment waits for your confirmation.',
-            'Each gig with its date and your fee. A payment the admin recorded says who sent it, how and when, such as Sent by Mike · Zelle · Nov 14, with the note the admin wrote and a **Received** button: tap it when the money has arrived, and the line turns to Paid. Nothing arrived? Tap **I haven’t received this**: the band’s admins get a notification.',
+            'Each gig with its date and your fee. A payment the admin recorded says who sent it, how and when, such as Sent by Mike · Zelle · Nov 14, with the note the admin wrote and a **Received** button: tap it when the money has arrived, and the line turns to Paid. Nothing arrived? Tap **I haven’t received this**: the band’s admins get a notification. Tapped **Received** by mistake? The message that follows has **Undo**.',
             '**HOW I GET PAID**: the method and the handle the admins see when they pay you. Tap **Add** (or **Change**) to set it.',
             'The two chips at the top switch between this year and last year.',
           ],
@@ -1313,6 +1314,7 @@ const business: AreaModule = {
         },
         { type: 'p', text: 'A task still in the field when you save is saved too. To change a list, tap **⋯** > **Edit** (or open it and tap **Edit**): tap a task\'s text to correct it, long-press a task and drag it to change the order (or focus its grip and use the arrow keys), then **Save changes**. **⋯** > **Duplicate** copies it.' },
         { type: 'note', tone: 'warning', text: '**Delete** removes the list for the whole band. "Events already created keep their tasks."' },
+        { type: 'p', text: 'Closing a list with changes not saved asks first: **Save this list?** for a new one, **Save your changes?** for one you are editing.' },
       ],
     },
     {
@@ -1425,7 +1427,7 @@ const business: AreaModule = {
     },
     {
       id: 'quote-share',
-      how: 'Home > tap ACTIVE QUOTES > tap the "40th birthday party" draft > Share quote. Wait for the PDF preview, then scroll so Client language and Send to client are visible.',
+      how: 'Home > tap ACTIVE QUOTES > tap the "40th birthday party" draft > Share quote. Wait for the PDF preview, then scroll so Client language and Email are visible.',
       role: 'admin',
       viewport: 'phone',
     },

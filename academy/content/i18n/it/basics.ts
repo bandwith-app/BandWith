@@ -404,7 +404,7 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Tocca **Entra nella band**. L’app mostra **Sei entrato in** con il nome della band e passa a quella band.",
-            "Oppure tocca **Rifiuta**. La scheda sparisce. Non parte nessuna notifica: l’admin vede l’invito come rifiutato nell’elenco degli inviti della band.",
+            "Oppure tocca **Rifiuta**, poi **Rifiuta l’invito** (**Tieni l’invito** torna indietro). L’admin che ti ha invitato viene avvisato. Per entrare più avanti serve un nuovo invito.",
             "Oppure tocca il pulsante di chiusura (**Decidi dopo**). La scheda ricompare al prossimo avvio dell’app.",
           ],
         },
@@ -576,7 +576,7 @@ const basics: AreaText = {
           title: "Cosa puoi toccare",
           items: [
             "**Calendario** accanto a **A seguire** apre il calendario.",
-            "Un tocco in qualsiasi punto della scheda **A seguire**, o su **Apri**, apre l’evento; **Indicazioni** apre il luogo nella tua app di mappe.",
+            "Un tocco in qualsiasi punto della scheda **A seguire**, o su **Apri**, apre l’evento; **Indicazioni** apre il luogo nella tua app di mappe. Uno show che va oltre la mezzanotte resta lì, con **Fino alle {time}**, finché non finisce.",
             "Il giorno dell’evento la scheda dice **Oggi** e il suo pulsante grande è **Live**, che apre l’evento in Live ([[stage-mode]]).",
             "Una riga in **In arrivo** apre quell’evento.",
             "**GIG CONFERMATI** e **PROSSIME PROVE** aprono il calendario filtrato su quel tipo. **PREVENTIVI ATTIVI** e **INCASSI** (admin) aprono le schede dei preventivi e delle finanze.",
@@ -654,7 +654,7 @@ const basics: AreaText = {
             "Nella Home, senza nulla di aperto: Android chiede **Tocca di nuovo per uscire**; un secondo Indietro chiude l’app.",
           ],
         },
-        { type: "p", text: "Le modifiche non salvate ti chiedono conferma prima di essere scartate. Una procedura guidata che chiudi conserva come bozza quello che hai scritto ([[drafts]])." },
+        { type: "p", text: "Le modifiche non salvate ti chiedono conferma prima di essere scartate. La procedura di un gig, di una prova o di un preventivo chiede se tenere come bozza quello che hai scritto ([[drafts]])." },
         {
           type: "devices",
           rows: [
@@ -675,7 +675,7 @@ const basics: AreaText = {
       keywords: ["bozza", "non finito", "riprendere", "continua a modificare", "procedura salvata"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Se chiudi la procedura di un gig o di una prova prima di finirla, quello che hai scritto viene salvato come bozza. Anche i preventivi salvati prima dell’invio sono bozze. Compaiono nella Home sotto **Bozze**, sbiaditi, con l’etichetta **Gig · Bozza**, **Prova · Bozza** o **Preventivo · Bozza**. Le bozze con una data compaiono anche in calendario." },
+        { type: "p", text: "Se chiudi la procedura di un gig o di una prova prima di finirla, l’app chiede: **Salva bozza** tiene quello che hai scritto, **Scarta** lo butta via, :x: (**Continua a modificare**) torna indietro. In una bozza riaperta, al posto di **Scarta** c’è **Elimina bozza**. Un gig nuovo si salva da solo come bozza anche mentre scrivi. Anche i preventivi salvati prima dell’invio sono bozze. Compaiono nella Home sotto **Bozze**, sbiaditi, con l’etichetta **Gig · Bozza**, **Prova · Bozza** o **Preventivo · Bozza**. Le bozze con una data compaiono anche in calendario." },
         {
           type: "steps",
           items: [
@@ -710,7 +710,7 @@ const basics: AreaText = {
             "Tocca **Segna tutte lette** per segnare tutto come letto, tranne ciò che richiede ancora una tua risposta. Oppure tocca **Cancella** e poi **Svuota**: va via tutto tranne gli inviti ai gig e i sondaggi che aspettano ancora la tua risposta, e l’elenco dice cosa ha fatto, per esempio **Eliminate: 3. 2 aspettano ancora la tua risposta.**",
           ],
         },
-        { type: "p", text: "La pagina di dettaglio di un invito a un gig mostra i **Dettagli evento**: data, **Orari** (carico, soundcheck, inizio), **Locale**, **Il tuo compenso** e un eventuale **Conflitto di calendario** con i tuoi impegni. Tocca **Ci sono** o **Non posso esserci** (si apre il foglio della risposta con quella scelta già fatta, per aggiungere una nota prima di inviare), oppure **Aggiungi al calendario**. I sondaggi sulle prove hanno **Vota le date**." },
+        { type: "p", text: "La pagina di dettaglio di un invito a un gig mostra i **Dettagli evento**: data, **Orari** (carico, soundcheck, inizio), **Locale**, **Il tuo compenso** e un eventuale **Conflitto di calendario** con i tuoi impegni. Tocca **Ci sono** per rispondere con un tocco (se nello stesso giorno hai un altro evento, si apre prima il foglio della risposta), oppure **Non posso esserci** (si apre il foglio della risposta con quella scelta già fatta, per aggiungere una nota prima di inviare), oppure **Aggiungi al calendario**. I sondaggi sulle prove hanno **Vota le date**." },
         { type: "note", tone: "warning", text: "**Cancellare tutte le notifiche?** le toglie dal tuo elenco per sempre. Non si può annullare. Inviti e sondaggi a cui devi ancora rispondere restano." },
         { type: "note", tone: "privacy", text: "Un invito a un gig mostra solo il tuo compenso e chi altro c’è in formazione, mai i loro compensi." },
         { type: "p", text: "Una notifica da un’altra band ti chiede prima se vuoi cambiare band ([[several-bands]])." },
@@ -767,14 +767,16 @@ const basics: AreaText = {
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
         { type: "p", text: "Band, gig e scalette restano disponibili senza connessione: l’app mostra l’ultima versione caricata su questo dispositivo. Una striscia sotto la barra di stato dice **Sei offline · dati in cache**. Quando l’app ha caricato almeno una volta con la connessione, dice invece quando: **Offline · aggiornato 19:05** (oppure **ieri 19:05**, o la data). Quando torna il segnale, tutto si aggiorna da solo." },
-        { type: "p", text: "Creare, modificare o eliminare un gig o una prova funziona anche offline. L’app dice **Salvato offline • Si sincronizza appena connesso** e la striscia conta le modifiche in attesa: **Sei offline · 2 modifiche in attesa di segnale**. Un messaggio di chat scritto offline aspetta nella sua chat come **In attesa di connessione** e parte da solo quando torna il segnale." },
+        { type: "p", text: "Creare o modificare un gig o una prova funziona anche offline. L’app dice **Salvato offline · Si sincronizza appena connesso** e la striscia conta le modifiche in attesa: **Sei offline · 2 modifiche in attesa di segnale**. Un messaggio di chat scritto offline aspetta nella sua chat come **In attesa di connessione** e parte da solo quando torna il segnale." },
+        { type: "p", text: "Anche brani e scalette funzionano offline: un brano nuovo, una scaletta nuova o una scaletta modificata resta su questo dispositivo come **In attesa di invio** e parte da solo quando torna il segnale. In Home, Calendario, Statistiche, Finanze e File della band, una schermata che non si può aggiornare mostra la copia tenuta qui e dice di quando è, con **Riprova**." },
         { type: "p", text: "Quando la connessione torna, le modifiche vengono inviate da sole. La striscia mostra **Di nuovo online · invio di 2 modifiche** con un pulsante **Invia ora**, poi **Di nuovo online · tutto aggiornato**. Per Live, vedi [[live-mode-offline]]." },
         {
           type: "list",
           title: "Serve la connessione per",
           items: [
             "Salvare un preventivo: offline non si salva nulla e l’app ti dice di riprovare quando torni online.",
-            "Rispondere agli inviti ed entrare in una band.",
+            "Eliminare un gig o una prova, e aggiungere un file a un brano.",
+            "Entrare in una band o rifiutare il suo invito.",
             "Accedere per la prima volta su un dispositivo.",
           ],
         },
@@ -1099,7 +1101,7 @@ const basics: AreaText = {
           rows: [
             ["**Admin**", "Tutto: creare e modificare gig, prove e preventivi, fissare compensi e pagamenti, modificare le scalette, importare brani, invitare e rimuovere membri, contratti, prezzi, statistiche, dettagli della band", "-"],
             ["**Membro**", "Vedere il calendario della band e la logistica dei gig, rispondere agli inviti ai gig, votare nei sondaggi, proporre prove, chattare, vedere scalette e repertorio, gestire la propria strumentazione e le proprie note, aggiungere gig personali", "Compensi degli altri, totali dei preventivi, finanze della band, contratti"],
-            ["**Sostituto**", "Rispondere alle richieste delle band che lo chiamano, vedere i gig che suona (data, orari, locale, il proprio compenso), aggiungerli al proprio calendario", "Tutto il resto della band"],
+            ["**Sostituto**", "Rispondere alle richieste delle band che lo chiamano, vedere i gig che suona (data, orari, locale, il proprio compenso) e le prove fatte per quei gig, aggiungere i gig al proprio calendario", "Tutto il resto della band"],
           ],
         },
         { type: "roles", rows: [
@@ -1236,7 +1238,7 @@ const basics: AreaText = {
             "Le schede sono ancorate, con icone ed etichette: una barra lungo il bordo sinistro in orizzontale, una barra in basso in verticale. Niente finisce sotto.",
             "I fogli si aprono come schede centrate, senza maniglia. **Crea** si apre come popover sopra il suo pulsante in verticale, accanto alla barra in orizzontale.",
             "Il menu, le notifiche e le altre sezioni principali occupano tutta la finestra finché non apri qualcosa; poi si spostano nella colonna dell’elenco.",
-            "**Membri della band**, **Contratti & doc** e **Attrezzatura e kit** hanno lo stesso layout. In orizzontale: una colonna a sinistra con il titolo, la ricerca, le schede con i loro conteggi e un solo pulsante principale in fondo, poi l’elenco, poi l’elemento che apri. In verticale: le schede stanno in alto, l’elenco occupa tutta la larghezza e l’elemento che apri scorre sopra da destra, con l’elenco attenuato dietro.",
+            "**Membri della band**, **Contratti & doc** e **Attrezzatura e kit** hanno lo stesso layout. In orizzontale: una colonna a sinistra con il titolo, la ricerca, le schede con i loro conteggi e un solo pulsante principale in fondo, poi l’elenco, poi l’elemento che apri. In verticale: le schede stanno in alto, l’elenco occupa tutta la larghezza e l’elemento che apri scorre sopra da destra, con l’elenco attenuato dietro. In orizzontale, la colonna a sinistra si ripiega mentre un elemento è aperto.",
             "Nuovo gig, nuova prova e nuovo preventivo si aprono come composer a schermata unica: tutti i passaggi in schede numerate con un’anteprima dal vivo accanto. Il salvataggio funziona esattamente come nella procedura passo passo.",
             "In orizzontale, le chat degli eventi mostrano tre colonne: l’elenco delle chat, la conversazione e i dettagli dell’evento.",
             "Con una tastiera fisica, Esc chiude il livello in cima.",
@@ -1408,13 +1410,13 @@ const basics: AreaText = {
     { q: "Ho aperto l’invito ma dice che è per un altro indirizzo.", a: "Hai fatto l’accesso con un altro account. Tocca **Esci**, poi riapri l’invito e accedi o registrati con l’indirizzo a cui è stato inviato. Vedi [[accept-a-band-invite]]." },
     { q: "Come passo da una band all’altra?", a: "Nella Home, tocca **Cambia band** sotto il nome della band e scegli la band. I membri che sono in una sola band non hanno il pulsante. Vedi [[several-bands]]." },
     { q: "Posso eliminare il mio account se gestisco una band?", a: "Sì. Se sei l’unico admin di una band con altri membri, prima passa la band a uno di loro: l’app te lo propone prima dell’eliminazione. Vedi [[delete-your-account]].", roles: ["admin"] },
-    { q: "BandWith funziona senza connessione?", a: "Sì. Band, gig e scalette restano disponibili, e le modifiche a gig e prove che fai offline vengono inviate quando torna la connessione. Vedi [[offline-mode]]." },
+    { q: "BandWith funziona senza connessione?", a: "Sì. Band, gig e scalette restano disponibili, e i gig e le prove che aggiungi o cambi, i brani nuovi e le scalette che aggiungi o cambi offline vengono inviati quando torna la connessione. Vedi [[offline-mode]]." },
   ],
 
   glossary: [
     { term: "Admin", definition: "Chi gestisce una band: crea gig e preventivi, fissa i compensi, modifica le scalette e gestisce i membri. Una band può averne più di uno.", see: "roles-overview" },
     { term: "Membro", definition: "Un musicista della band. Vede il calendario, la logistica e il proprio compenso, risponde agli inviti e vota nei sondaggi.", see: "roles-overview" },
-    { term: "Sostituto", definition: "Un musicista esterno che una band chiama per un singolo gig. Vede solo i gig che gli vengono chiesti e il proprio compenso.", see: "roles-overview" },
+    { term: "Sostituto", definition: "Un musicista esterno che una band chiama per un singolo gig. Vede solo i gig che gli vengono chiesti, il proprio compenso e, una volta ingaggiato, la scaletta e le prove del gig.", see: "roles-overview" },
     { term: "Agenda solista", definition: "Usare BandWith da solo, come calendario personale, senza una band.", see: "solo-and-band-mode" },
     { term: "Codice invito", definition: "Un codice o un link dell’admin di una band che ti permette di entrare in quella band.", see: "join-with-an-invite" },
     { term: "Accesso rapido", definition: "Accedere con Face ID, Touch ID o l’impronta digitale invece della password. Un account per dispositivo.", see: "quick-sign-in" },

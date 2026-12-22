@@ -13,17 +13,17 @@
   </ol>
   <p class="steps-title">What you see</p>
   <ul>
-    <li>Three counters: <b class="ui">Total</b>, <b class="ui">Admins</b> and <b class="ui">Members</b>.</li>
+    <li>A line under the title with the size of the band, such as <b class="ui">5 members · 1 admin</b>. A dual-screen phone folded like a laptop shows three counters instead: <b class="ui">Total</b>, <b class="ui">Admins</b> and <b class="ui">Members</b>.</li>
     <li>One row per person: photo or initials, name (the stage name when one is set), instrument and role (<b class="ui">Admin</b> or <b class="ui">Member</b>).</li>
     <li>Tap a row to open that person's page (<a data-ref="member-detail">a member's page</a>).</li>
     <li>The <b class="ui">⋯</b> button (<b class="ui">Actions for {name}</b>) on each row opens a short menu: <b class="ui">Email</b>; on your own row <b class="ui">Leave band</b>; for admins, on other people's rows, <b class="ui">Make admin</b> or <b class="ui">Make member</b> and <b class="ui">Remove from band</b>.</li>
-    <li>Only admins see the <b class="ui">Invite member</b> button (top right and at the bottom) and, under the list, the <b class="ui">Subs</b> section (<a data-ref="deputies">subs</a>).</li>
+    <li>Admins also see the <b class="ui">Invite member</b> button at the bottom and, under the list, the <b class="ui">Subs</b> section (<a data-ref="deputies">subs</a>).</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Sees everyone, invites people, changes roles, removes members and manages subs.</div>
     <div data-role="member">Sees everyone and their contact details, and can email them. No invite button, no role changes, no subs list.</div>
   </div>
-  <figure class="shot" data-shot="people-band-members" data-device="phone"><figcaption>Band members as an admin: counters, the lineup and the Invite member button.</figcaption></figure>
+  <figure class="shot" data-shot="people-band-members" data-device="phone"><figcaption>Band members as an admin: the size of the band, the lineup and the Invite member button.</figcaption></figure>
   <div class="devnote" data-devices="duoLaptop">The three counters sit on the top half; the list of people is on the bottom half.</div>
   <div class="devnote" data-devices="tablet">In landscape a rail on the left holds the title, the search (<b class="ui">Name, instrument…</b>), the tabs <b class="ui">Everyone</b>, <b class="ui">Band</b>, <b class="ui">Subs</b> and <b class="ui">Admins</b> with their counts (<b class="ui">Everyone</b> and <b class="ui">Subs</b> for admins only) and <b class="ui">Invite member</b> at its foot. The list is beside it and a person’s page opens beside the list. In portrait the tabs run across the top and the person’s page slides over the list from the right. The open person’s row is highlighted with a check.</div>
   <div class="devnote" data-devices="duoBook,duoLand">The list is the left page, with the search, <b class="ui">Invite member</b> beside it and the same tabs. A person’s page opens on the right page.</div>
@@ -31,40 +31,40 @@
   <aside class="note tip">An empty band shows <b class="ui">No members yet</b> and, for admins, <b class="ui">Invite first member</b>.</aside>
 
   <h3 id="art-invite-members" data-roles="admin">Invite someone to the band</h3>
-  <p>Nobody is added to a band without saying yes: the admin sends an invitation and the person accepts it.</p>
+  <p>Nobody is added to a band without saying yes. You send an invitation; the person accepts it.</p>
   <ol class="steps">
-    <li>On <b class="ui">Band members</b>, the admin taps <b class="ui">Invite member</b> (the + at the top right or the button at the bottom).</li>
-    <li>They type at least 3 characters of a name or an email address in the search field.</li>
-    <li>If the person already uses BandWith, they appear under <b class="ui">Found in BandWith</b>: tap <b class="ui">Invite</b> next to them.</li>
-    <li>If nobody is found, type the full email address and tap <b class="ui">Invite {email}</b>.</li>
-    <li>Before sending, pick the role under <b class="ui">Role</b>: <b class="ui">Member</b> (<b class="ui">Can view band content</b>) or <b class="ui">Admin</b> (<b class="ui">Manage members, events &amp; settings</b>). Member is the default.</li>
-    <li>For someone new to BandWith, the sheet then shows the <b class="ui">Invite code</b>: <b class="ui">Share invite</b> sends the link and code through any app, <b class="ui">Copy code</b> copies the code.</li>
+    <li>On <b class="ui">Band members</b>, tap <b class="ui">Invite member</b> at the bottom.</li>
+    <li>First pick their access under <b class="ui">Access</b>: <b class="ui">Member</b> (<b class="ui">Sees gigs, rehearsals and songs, and only their own fee</b>) or <b class="ui">Admin</b> (<b class="ui">Edits everything, sees clients and money</b>). Member is selected by default.</li>
+    <li>Type at least 3 characters of a name or an email address in the search field.</li>
+    <li>If the person is already on BandWith, they appear under <b class="ui">Found in BandWith</b>. Tap <b class="ui">Invite</b> next to them.</li>
+    <li>If nobody is found, type their full email address and tap <b class="ui">Invite {email}</b>.</li>
+    <li>For someone new to BandWith, the sheet then shows the <b class="ui">Invite code</b>. Tap <b class="ui">Share invite</b> to send the link and code through any app, or <b class="ui">Copy code</b>.</li>
   </ol>
   <p class="steps-title">What happens next</p>
   <ul>
-    <li>Existing user: they get a notification and, the next time they open BandWith, a <b class="ui">Band invite</b> card. The admin sees <b class="ui">Invite sent to {name}</b>.</li>
-    <li>New person: BandWith emails the invite when it can. The admin sees <b class="ui">Invite emailed to {name}</b> or, without an email, <b class="ui">Invite created for {name}. Share it so they can join.</b></li>
-    <li>An invite is valid for 7 days. When 2 days or less are left, the invited address gets one reminder email. If it runs out, the admin gets an email.</li>
+    <li>Existing user: they get a notification, a <b class="ui">Band invite</b> card the next time they open BandWith, and the invite by email. You see <b class="ui">Invite sent to {name}, in the app and by email</b>. If the email could not go, the sheet says so and shows the invite code to share: they still see the invite in the app.</li>
+    <li>New person: BandWith emails the invite. You see <b class="ui">Invite emailed to {name}</b>, or <b class="ui">Email not sent to {name}. Share the invite so they can join.</b> with the code to share. The sheet stays open for the next person, and each new sheet starts on <b class="ui">Member</b>.</li>
+    <li>An invite is valid for 7 days. On day 7, if it is still open, BandWith renews it once by itself for 7 more days and sends the invited address one reminder email. If it runs out after that, on day 14, you get an email.</li>
     <li>Inviting the same address again renews the invite for another 7 days.</li>
-    <li>When the person joins, the whole band gets <b class="ui">{name} joined {band}</b>.</li>
+    <li>When they join, everyone in the band gets <b class="ui">{name} joined {band}</b>. If they decline, you get <b class="ui">{name} declined</b>, with <b class="ui">Invite someone else</b> and <b class="ui">Send again</b>.</li>
   </ul>
   <p class="steps-title">See who hasn’t joined yet</p>
   <ul>
-    <li>Admins see open invites on <b class="ui">Band members</b> under <b class="ui">Invited</b>: the email, the role and <b class="ui">Not accepted yet</b>, <b class="ui">Expired</b> or <b class="ui">Declined</b>.</li>
-    <li>Tap the ⋯ next to an invite, then <b class="ui">Send again</b>: the invite gets 7 more days and goes out again. For an expired or declined invite the button is <b class="ui">Invite again</b>.</li>
-    <li><b class="ui">Copy link</b> copies the invite link, so the admin can send it themselves to someone new to BandWith.</li>
+    <li>Admins see open invites on <b class="ui">Band members</b> under <b class="ui">Invited</b>: the person’s name with a partly hidden email when they already use BandWith (the full email for someone new), the role and <b class="ui">Not accepted yet</b>, <b class="ui">Expired</b> or <b class="ui">Declined</b>. An invite whose email never went says <b class="ui">Email not sent</b>.</li>
+    <li>Tap the ⋯ next to an invite, then <b class="ui">Send again</b>: the invite gets 7 more days and goes out again. For an expired or declined invite the button is <b class="ui">Invite again</b>. If the email can’t go, a card says <b class="ui">Email not sent to {name}</b> with <b class="ui">Share the link</b> and <b class="ui">Try again</b>.</li>
+    <li><b class="ui">Copy link</b> copies the invite link, so you can send it yourself to someone new to BandWith.</li>
     <li><b class="ui">Cancel invite</b>, then <b class="ui">Yes, cancel it</b>: the link and the code stop working.</li>
   </ul>
   <aside class="note privacy">Search results show email addresses partly hidden (for example gi•••@…) unless you type the exact address. People already in the band don't appear.</aside>
   <figure class="shot" data-shot="people-invite" data-device="phone"><figcaption>The Invite member sheet with search, results and the role choice.</figcaption></figure>
-  <aside class="note tip">The invite is tied to the email address: to join, the person must sign in with that address.</aside>
+  <aside class="note tip">The invite is tied to the email address. Someone who opens it signed in with another address can only ask to join: every admin of the band gets a <b class="ui">Join request</b> card with that address, and taps <b class="ui">Approve</b> or <b class="ui">Decline</b>. Declined, the invite stays open for the invited address. Not answered yet, the request waits on <b class="ui">Band members</b> under <b class="ui">Asked to join</b>.</aside>
 
   <h3 id="art-accept-an-invite" data-roles="admin,member">Join a band from an invite</h3>
   <p class="steps-title">You already use BandWith</p>
   <ol class="steps">
     <li>When the app opens, a <b class="ui">Band invite</b> card shows who invited you, the band, its size and your role (<b class="ui">as member</b> or <b class="ui">as admin</b>).</li>
     <li><b class="ui">Join band</b> confirms: <b class="ui">You joined {band}</b> appears and the band is added to the band switcher.</li>
-    <li><b class="ui">Decline</b> says no. The X (<b class="ui">Decide later</b>) puts it off: the card comes back next time.</li>
+    <li>Or tap <b class="ui">Decline</b>: the card asks first, then <b class="ui">Decline invite</b> or <b class="ui">Keep the invite</b>; whoever invited you is told. To decide later, tap the X (<b class="ui">Decide later</b>); the card comes back next time.</li>
   </ol>
   <p class="steps-title">You are new to BandWith</p>
   <ol class="steps">
@@ -72,9 +72,10 @@
     <li>Check the band card and tap <b class="ui">Accept &amp; continue</b> (or <b class="ui">Decline invitation</b>).</li>
     <li>Create your account or sign in with the email address the invite was sent to. You are in the band as soon as the account is ready.</li>
   </ol>
+  <p>Signed up without the link? When the app asks what brings you here, tap <b class="ui">Join my band</b>: paste the code under <b class="ui">Invite code or link</b>, or tap <b class="ui">Ask my bandleader</b> to send them a ready message. An invite sent to your email shows up there by itself; <b class="ui">Check again</b> looks for it.</p>
   <p class="steps-title">If it doesn't work</p>
   <ul>
-    <li><b class="ui">This invite was sent to a different email</b>: you are signed in with another address; sign out and use the invited one.</li>
+    <li><b class="ui">This invite was sent to a different email</b> means you are signed in with another address. Ask to join with the address you use: you see <b class="ui">Waiting for an admin to approve</b> until an admin answers, and <b class="ui">Check again</b> looks at once. Or sign out and use the invited address.</li>
     <li><b class="ui">This invite has expired</b> or <b class="ui">isn't valid any more</b>: an admin needs to invite you again.</li>
     <li><b class="ui">That doesn't look like an invite code</b>: paste the full code or the whole link.</li>
   </ul>
@@ -88,7 +89,7 @@
     <div data-role="member">Sees the band's gigs and logistics, answers invitations to play, reads setlists and songs, suggests songs and changes, keeps private song notes, chats, adds and edits their own personal gear, and sees only their own fee.</div>
   </div>
   <aside class="note warning">A band needs at least one admin. The app won't let you remove the last admin or turn them into a member: <b class="ui">A band needs at least one admin. Make someone else admin first.</b> The same rule blocks deleting your account while you are the only admin of a band.</aside>
-  <p>An admin can make anyone in the band admin. When the band’s plan has no room for another admin, <b class="ui">Make admin</b> is greyed out and says how many admins the plan has room for.</p>
+  <p>An admin can make anyone in the band admin.</p>
   <p>For the full list of data each role can read, see <a data-ref="who-sees-what">Who sees what</a>.</p>
 
   <h3 id="art-make-admin" data-roles="admin">Make someone admin, or turn an admin back into a member</h3>
@@ -96,14 +97,15 @@
     <li>On <b class="ui">Band members</b>, the admin taps <b class="ui">⋯</b> on the person's row, or taps the row to open their page.</li>
     <li>Tap <b class="ui">Make admin</b> to give admin rights, or <b class="ui">Make member</b> to take them away.</li>
   </ol>
-  <p>The change is saved at once, with no confirmation. The person sees their new role the next time their band list loads. Their phone then drops the band data it kept for offline use and loads it again for the new role: a new admin sees the client and prices, a former admin no longer keeps them on the phone.</p>
+  <p>The change is saved at once, with no confirmation. The person gets a notification (<b class="ui">You’re an admin now</b> or <b class="ui">You’re a member now</b>, with what they can see) and their band list reloads. Their phone then drops the band data it kept for offline use and loads it again for the new role: a new admin sees the client and prices, a former admin no longer keeps them on the phone.</p>
   <aside class="note warning">The last admin can't be turned into a member: make someone else admin first.</aside>
+  <p>To hand the band over in one step, open the member’s page and tap <b class="ui">Make admin and step down</b>, then confirm: they become the admin and you a member. It works on every plan, Free included, where a band has room for one admin.</p>
   <aside class="note tip">Nobody can change their own role: your own page and the <b class="ui">⋯</b> menu on your own row show no role buttons. To become a member again, ask another admin.</aside>
 
   <h3 id="art-remove-a-member" data-roles="admin">Remove a member from the band</h3>
   <ol class="steps">
     <li>On <b class="ui">Band members</b>, the admin taps <b class="ui">⋯</b> on the person's row and then <b class="ui">Remove from band</b>, or opens their page and taps <b class="ui">Remove from band</b> at the bottom.</li>
-    <li>On the <b class="ui">Remove from band?</b> sheet, tap <b class="ui">Remove</b>; <b class="ui">Cancel</b> keeps them.</li>
+    <li>Read the sheet <b class="ui">Remove from band?</b>: it lists the gigs still to come that lose them (<b class="ui">Gigs that lose …</b>). Tap <b class="ui">Remove</b>, or <b class="ui">Cancel</b> to keep them. After it, each of those gigs has <b class="ui">Find a sub</b>, and the other admins get a notification with the list.</li>
   </ol>
   <p class="steps-title">What happens</p>
   <ul>
@@ -117,15 +119,15 @@
   <h3 id="art-leave-a-band" data-roles="admin,member">Leave a band</h3>
   <div class="roles">
     <div data-role="member">Can leave any band they are in, whenever they want.</div>
-    <div data-role="admin">Can leave while the band has another admin. If they are the only one, the app asks them to make someone else admin first (<a data-ref="make-admin">make someone admin</a>).</div>
+    <div data-role="admin">You can leave while the band has another admin. If you are the only one, the app opens <b class="ui">Hand over the band</b>: pick who becomes the admin, you become a member, then leave (<a data-ref="make-admin">make someone admin</a>). If you are the only person in the band, <b class="ui">Leave band</b> becomes <b class="ui">Delete band</b>: type the band’s name to confirm; its gigs, songs and quotes go too. A band with a paid plan is deleted only after its plan ends.</div>
   </div>
   <ol class="steps">
     <li>Open <b class="ui">Band members</b> for that band.</li>
     <li>Tap <b class="ui">⋯</b> on your own row, then <b class="ui">Leave band</b> (or open your own row and use <b class="ui">Leave band</b> at the bottom).</li>
     <li>The <b class="ui">Leave {band}?</b> sheet warns that you lose access to the band's events, chats and repertoire. <b class="ui">Leave band</b> confirms, <b class="ui">Cancel</b> backs out.</li>
   </ol>
-  <p>The others get <b class="ui">{name} left {band}</b>. The app moves you to your other band or, if you have none, to the start screen. You can join again only with a new invite.</p>
-  <aside class="note warning">Deleting your account (Settings, <b class="ui">Delete account</b>) also takes you out of every band. If you are the only admin of a band, make someone else admin first.</aside>
+  <p>The others get <b class="ui">{name} left {band}</b>. The app moves you to your other band or, if you have none, to the start screen. You can join again only with a new invite. Your spots on gigs still to come are marked as declined, and the admins are told which gigs need someone.</p>
+  <aside class="note warning">Deleting your account (Settings, <b class="ui">Delete account</b>) also takes you out of every band. If you are the only admin of a band, hand it over first: the app offers it.</aside>
 
   <h2>Member page, fees and band details</h2>
 
@@ -156,7 +158,7 @@
     <li>Tap <b class="ui">Save</b>. The default fee is used for new gigs.</li>
   </ol>
   <p>A member who opens their own row sees <b class="ui">Your default fee in this band: {fee}</b>, when they have one.</p>
-  <p>Your own primary instrument is set on your profile: avatar, <b class="ui">Edit</b> on the profile card, the <b class="ui">Primary instrument / role</b> field. It shows on your Account Hub card.</p>
+  <p>Your own primary instrument is on your profile: tap your avatar, then <b class="ui">Edit</b> on your profile card, and pick it under <b class="ui">Instruments / roles</b>. It shows on your Account Hub card.</p>
   <p>The instrument next to each name on <b class="ui">Band members</b> is the one stored for that person in this band; the subs' <b class="ui">Who covers what</b> card groups the band by these instruments. A small icon shows each instrument (guitar, bass, drums, vocals, keys, sax, trumpet, violin, cello, percussion, and a note for anything else) on member rows, member pages, the sub lists and <b class="ui">Find a sub</b>.</p>
   <aside class="note privacy">Default fees follow the money rule: admins see everyone's, a member sees only their own.</aside>
 
@@ -166,10 +168,10 @@
     <li>In the current band card, they tap <b class="ui">Edit</b>.</li>
     <li>Under <b class="ui">Band logo</b>, tap <b class="ui">Upload</b> (or <b class="ui">Change</b>) and pick an image; the bin (<b class="ui">Remove logo</b>) takes it off.</li>
     <li>Change <b class="ui">Band name</b>, <b class="ui">Home base city</b> (pick one of the <b class="ui">Suggested places</b> so travel fees can use its location) and <b class="ui">Band bio / tagline (optional)</b>.</li>
-    <li>Tap <b class="ui">Save details</b>; <b class="ui">Cancel</b> or <b class="ui">Close</b> leave without saving.</li>
+    <li>Tap <b class="ui">Save details</b>. If you tap <b class="ui">Cancel</b> or <b class="ui">Close</b> with changes not saved, <b class="ui">Save your changes?</b> asks first.</li>
   </ol>
-  <p>The logo shows on the band card, in the band switcher and on quote PDFs. The home base city becomes the starting point for travel fees in the pricing sheet.</p>
-  <p><b class="ui">Band settings</b>, under the band card, opens the band's branding and pricing (bank account, musician rates, quote services): see <a data-ref="pricing-sheet">the pricing sheet</a>.</p>
+  <p>The logo shows on the band card, in the band switcher and on quote PDFs. The home base city also becomes the starting point for travel fees in your pricing. If another admin changes the same details while you edit, the form tells you.</p>
+  <p><b class="ui">Band settings</b>, under the band card, opens the band's branding and pricing (bank account, musician rates, quote services): see <a data-ref="pricing-sheet">the pricing sheet</a>. It shows the band’s name, tagline and logo with <b class="ui">Edit band details</b>, which brings you back here: this card is the one place to change them.</p>
   <aside class="note privacy">Members see the band's name, logo, city and bio, never its bank, tax or pricing details.</aside>
 
   <h2>Subs</h2>
@@ -187,9 +189,9 @@
   <div class="roles">
     <div data-role="admin">Adds, edits and deletes subs; sees their phone, email, usual fee and notes; sends, follows and cancels requests; unlinks a sub's account.</div>
     <div data-role="member">Doesn't see the subs list or the requests. A member who opens a sub link of their own band is told <b class="ui">You're already in {band}</b>.</div>
-    <div data-role="deputy">Sees only their own requests: band name, gig title, date, load-in, soundcheck and show times, venue and city, the role and the fee offered. The street address appears only after they say yes.</div>
+    <div data-role="deputy">Sees only their own requests: band name, gig title, date, load-in, soundcheck and show times, venue and city, the role and the fee offered. The street address appears only after they say yes. Once booked: that gig’s setlist and the rehearsals made for the gig.</div>
   </div>
-  <aside class="note privacy">A sub never sees the client, the gig price, the other musicians' fees, the setlist, the chat or anything else in the band.</aside>
+  <aside class="note privacy">A sub never sees the client, the gig price, the other musicians' fees, the chat or anything else in the band. The exceptions: once booked, they see the setlist of that gig and the rehearsals made for it.</aside>
   <aside class="note tip">A sub who says yes is not added to the gig's lineup: the admins follow them under <b class="ui">Subs asked</b> in the lineup sheet.</aside>
 
   <h3 id="art-add-a-deputy" data-roles="admin">Add, edit or delete a sub</h3>
@@ -203,7 +205,7 @@
   <ol class="steps">
     <li>Tap the sub in the list.</li>
     <li>Change the fields and tap <b class="ui">Save</b>.</li>
-    <li>To delete: <b class="ui">Delete sub</b>, then <b class="ui">Delete</b> on the <b class="ui">Delete sub?</b> sheet.</li>
+    <li>To delete, tap <b class="ui">Delete sub</b>. The sheet lists the gigs they are booked or asked for and who tells them: the app for a sub on BandWith, our email for one with only an email who answered; for one with only a phone, BandWith gets the message ready. Tap <b class="ui">Delete and tell …</b> (or <b class="ui">Keep</b>). If that email can’t be sent, BandWith says so and gets the message ready.</li>
   </ol>
   <p><b class="ui">Who covers what</b> lists each instrument the band plays, the members who play it and its subs. The line above says <b class="ui">Every instrument in the band has a sub.</b> or how many have none. Instruments with the same players and the same subs share one row (for example <i>keys · vocals</i>), so each player appears once; the count of instruments without a sub still counts each instrument.</p>
   <p>A sub with a BandWith account shows the <b class="ui">On BandWith</b> tag, and their sheet says they answer in the app.</p>
@@ -212,26 +214,29 @@
   <div class="devnote" data-devices="tablet,duoLand">On a wide screen the subs are shown in two columns.</div>
 
   <h3 id="art-ask-a-deputy" data-roles="admin">Ask a sub to cover a gig</h3>
-  <p>You can ask a sub when a member has declined an upcoming band gig. Rehearsals, personal gigs and past gigs don't offer it.</p>
+  <p>You can ask a sub when a member has declined an upcoming band gig. Rehearsals, personal gigs and past gigs don't offer it. Subs booked for a gig are asked to its rehearsals from the rehearsal form instead (<b class="ui">Subs</b>). Later, an admin can ask those not asked yet from the rehearsal’s page (<b class="ui">Subs for this rehearsal</b>).</p>
   <figure class="shot" data-shot="people-find-deputy" data-device="phone"><figcaption>Find a sub, replacing a member who declined: each sub with Ask in the app, WhatsApp, SMS and Email.</figcaption></figure>
   <ol class="steps">
     <li>The admin opens the gig and, in the <b class="ui">LINEUP</b> section, taps the list of names (not <b class="ui">EDIT</b>) to open the <b class="ui">Lineup</b> sheet.</li>
-    <li>Next to the member who declined, tap <b class="ui">Find a sub</b>. The sheet shows <b class="ui">Replacing {name}</b> and the band's subs, those who play the same instrument first.</li>
+    <li>Next to the member who declined, tap <b class="ui">Find a sub</b>. The sheet shows <b class="ui">Replacing {name}</b> and the band's subs, those who play the same instrument first. Type the <b class="ui">Fee offered</b>, or leave it empty to offer each sub their usual fee.</li>
     <li>For a sub on BandWith, tap <b class="ui">Ask in the app</b>: the sub gets a notification.</li>
     <li>Otherwise tap <b class="ui">WhatsApp</b>, <b class="ui">SMS</b> or <b class="ui">Email</b>: the messaging app opens with the gig details and the reply link filled in, and the message is sent from the phone.</li>
-    <li>Back in BandWith, the answer appears under the sub's name: <b class="ui">Asked · no answer yet</b>, <b class="ui">Available</b>, <b class="ui">Will confirm later</b> or <b class="ui">Can't make it</b>, with their note if any.</li>
+    <li>Back in BandWith, the answer appears under the sub's name: <b class="ui">Asked · no answer yet</b>, <b class="ui">Accepted</b>, <b class="ui">Will confirm later</b> or <b class="ui">Can't make it</b>, with their note.</li>
   </ol>
   <p class="steps-title">After the answer</p>
   <ul>
-    <li>After a yes, the buttons send the recap instead (<b class="ui">Send recap</b>, <b class="ui">Recap in the app</b>), with the full address and the calendar link.</li>
-    <li>If the date, times or venue change after the answer, the sub is flagged with <b class="ui">The gig changed after their answer: send them the update.</b> and the buttons send the update (<b class="ui">Send update</b>, <b class="ui">Update in the app</b>).</li>
-    <li><b class="ui">Copy link</b> copies the reply link. <b class="ui">Cancel request</b> withdraws the request; a linked sub gets a notification.</li>
+    <li>The first sub to say yes is booked. The others asked for the same spot read <b class="ui">Already covered, thanks.</b> and show <b class="ui">Covered by another sub</b> here.</li>
+    <li>After a yes, the buttons send the recap instead (<b class="ui">Send recap</b>, <b class="ui">Recap in the app</b>) with the full address and the calendar link.</li>
+    <li>If you change the date, times or venue after they answered, the sub is flagged <b class="ui">The gig changed after their answer: send them the update.</b> The buttons send the update (<b class="ui">Send update</b>, <b class="ui">Update in the app</b>).</li>
+    <li>BandWith also tells subs by itself. A sub on BandWith gets a push when the date, times or venue change, also before answering. A sub without an account gets an email, at the address saved for them, when the date, times or venue change, when the gig is canceled, and the day before the gig if they said yes. After a yes or <b class="ui">not sure yet</b>, their link also shows the band’s notes.</li>
+    <li><b class="ui">Copy link</b> copies the reply link. <b class="ui">Cancel request</b> withdraws it: a linked sub gets a notification, and a sub with only an email who answered gets our email. For a sub who said yes or will confirm later, BandWith asks first (<b class="ui">Cancel …’s booking?</b>); for one with only a phone, the message is then ready to send. Their agreed fee stays as it was until you cancel. If that email can’t be sent, BandWith says so and gets the message ready.</li>
     <li>The lineup sheet lists every open request under <b class="ui">Subs asked</b>.</li>
+    <li>Asked a sub for the wrong spot? Open <b class="ui">Find a sub</b> on the right one and tap <b class="ui">Ask for this spot instead</b>: the request moves in one step. If they already said yes, cancel that request first.</li>
   </ul>
   <p class="steps-title">What the request says</p>
   <ul>
     <li>Band name, gig title, date and time, venue and city, the role and the fee.</li>
-    <li>The fee is the replaced member's fee on this gig or, when none is set, the sub's usual fee.</li>
+    <li>The fee is the <b class="ui">Fee offered</b> you typed, or the sub’s usual fee when you left it empty. The replaced member’s fee is never sent.</li>
     <li>The street address goes only into the recap and the update, after a yes.</li>
   </ul>
   <aside class="note tip"><b class="ui">Already sent a moment ago.</b> means a double tap: the same in-app request goes out at most once every 2 minutes.</aside>
@@ -243,11 +248,12 @@
   <p>The link in a request opens a small web page in the sub's browser, with no app or account needed. It shows in the sub's language when available.</p>
   <p class="steps-title">What the sub sees</p>
   <ul>
-    <li><b class="ui">{band} is looking for a sub for this gig.</b> with the date, load-in, soundcheck and show times, venue, city, role and fee offered.</li>
+    <li><b class="ui">{band} is looking for a sub for this gig.</b> with the date, load-in, soundcheck and show times, venue, city, role and fee offered, and <b class="ui">The first sub to say yes gets the gig.</b></li>
     <li>Three answers, <b class="ui">Yes, I'm available</b>, <b class="ui">Not sure yet, I'll confirm later</b>, <b class="ui">No, I can't</b>, and the <b class="ui">Message to the band (optional)</b> field.</li>
-    <li>After a yes: the address, <b class="ui">Open in Maps</b> and <b class="ui">Add to your calendar</b> (<b class="ui">Apple Calendar · Outlook</b>, <b class="ui">Google Calendar</b> or <b class="ui">Subscribe · updates by itself</b>).</li>
+    <li>After a yes: <b class="ui">You’re booked.</b>, the setlist of that gig, the address, <b class="ui">Open in Maps</b> and <b class="ui">Add to your calendar</b> (<b class="ui">Apple Calendar · Outlook</b>, <b class="ui">Google Calendar</b> or <b class="ui">Subscribe · updates by itself</b>).</li>
     <li><b class="ui">Change your answer</b> stays available until the gig.</li>
     <li>If the band changes the gig after the answer: <b class="ui">Something changed</b> with the old and new values, and the buttons <b class="ui">Still OK</b> or <b class="ui">I can't anymore</b>.</li>
+    <li>After a yes or a <b class="ui">not sure yet</b>: the band’s notes for the gig, under <b class="ui">Notes from the band</b>.</li>
     <li><b class="ui">Get BandWith</b> opens the app and links the account (<a data-ref="deputy-gigs">Sub gigs</a>).</li>
   </ul>
   <p class="steps-title">When the link stops working</p>
@@ -257,7 +263,8 @@
     <li><b class="ui">This gig is over.</b>: from the day after the gig.</li>
     <li><b class="ui">This link doesn't work.</b>: the band unlinked the sub or the link is wrong; ask the band to send the request again.</li>
   </ul>
-  <aside class="note privacy">The link is the key: anyone who has it can answer. If it reached the wrong person, an admin can unlink the sub, which replaces every link (<a data-ref="unlink-a-deputy">unlink a sub</a>).</aside>
+  <p>A sub without an account also gets emails from BandWith, at the address the band saved for them: when the date, times or venue change (two minutes after the change, so several edits arrive as one email), when the gig is canceled, and the day before the gig if they said yes. Each email opens this page. At the bottom, <b class="ui">Stop these emails</b> turns them all off; the page it opens also has <b class="ui">Turn back on</b>.</p>
+  <aside class="note privacy">The link is the key: anyone who has it can answer. If it reached the wrong person, an admin can unlink the sub, which replaces every link (<a data-ref="unlink-a-deputy">unlink a sub</a>). For a sub with no BandWith account, the admin opens the sub and taps <b class="ui">Revoke sent links</b>.</aside>
 
   <h3 id="art-deputy-in-the-app" data-roles="deputy">Answer sub requests in the app</h3>
   <p>The sub links their BandWith account to a band's sub list, starting from the reply link.</p>
@@ -286,7 +293,7 @@
   </ul>
   <p class="steps-title">Each request</p>
   <ul>
-    <li>The gig title and band, with a status: <b class="ui">Waiting for your answer</b>, <b class="ui">You said yes</b>, <b class="ui">You'll confirm later</b>, <b class="ui">You said you can't</b>, <b class="ui">Request withdrawn</b>, <b class="ui">Gig cancelled</b> or <b class="ui">Gig over</b>.</li>
+    <li>The gig title and band, with a status: <b class="ui">Waiting for your answer</b>, <b class="ui">You're booked</b>, <b class="ui">You'll confirm later</b>, <b class="ui">You said you can't</b>, <b class="ui">Already covered</b>, <b class="ui">Request withdrawn</b>, <b class="ui">Gig cancelled</b> or <b class="ui">Gig over</b>.</li>
     <li>Date, load-in, soundcheck, show, venue, city, role and <b class="ui">Fee offered</b>. The address appears after a yes.</li>
     <li>To answer: <b class="ui">Yes</b>, <b class="ui">Not sure yet</b> or <b class="ui">No, I can't</b>, with an optional message; later, <b class="ui">Change your answer</b>.</li>
     <li>If the gig changed: <b class="ui">Something changed</b>, then <b class="ui">Still OK</b> or <b class="ui">I can't anymore</b>.</li>
@@ -294,6 +301,7 @@
   </ul>
   <p>Open requests come first, closed ones are under <b class="ui">Past and closed</b>. Requests show from 30 days ago on. The line at the top lists the <b class="ui">Bands that call you as a sub</b>.</p>
   <p><b class="ui">Subscribe to my gigs</b> adds a calendar feed of your confirmed gigs with that band: it follows every change and marks canceled gigs, so your calendar stays right without opening BandWith.</p>
+  <p>A sub booked for a gig also finds here, or by email, the rehearsals made for it: the invite, a new date, time or place and a cancellation. The songs are on their page. They answer <b class="ui">I’ll be there</b> or <b class="ui">Can’t make it</b>.</p>
   <figure class="shot" data-shot="people-deputy-gigs" data-device="phone"><figcaption>Sub gigs: a request from another band waiting for an answer.</figcaption></figure>
   <div class="devnote" data-devices="duoBook,duoLand">As the Home screen, the BandWith brand page sits on the first screen and the gigs on the second, as at sign-in.</div>
   <div class="devnote" data-devices="duoLaptop">As the Home screen in Laptop pose, the header stays on the upper half and the requests on the lower half. While you type a message the box stays in sight, above the keyboard or just above the fold.</div>
@@ -323,13 +331,33 @@
       <tr><td>A sub links their account</td><td>All active admins</td><td><b class="ui">{deputy} is on BandWith</b></td></tr>
       <tr><td>A new request, or <b class="ui">Ask in the app</b> again</td><td>Linked sub</td><td><b class="ui">{band}: can you play?</b></td></tr>
       <tr><td><b class="ui">Recap in the app</b> after a yes</td><td>Linked sub</td><td><b class="ui">You're confirmed: {gig}</b></td></tr>
-      <tr><td>Date, times or venue change after they answered</td><td>Linked sub</td><td><b class="ui">{gig} has changed</b>, with what changed and <b class="ui">Still OK?</b></td></tr>
+      <tr><td>Date, times or venue change</td><td>Linked sub, also one who has not answered yet</td><td><b class="ui">{gig} has changed</b>, with what changed and <b class="ui">Still OK?</b>. A second change within two minutes replaces the first notice with both changes.</td></tr>
+      <tr><td>Date, times or venue change</td><td>Sub without an account, with an email saved</td><td>An email <b class="ui">{gig} has changed</b>, sent two minutes after the change, so several edits arrive as one email</td></tr>
+      <tr><td>Only the title or the notes change</td><td>Sub who said yes or <b class="ui">not sure yet</b></td><td>A linked sub gets a quiet line in the inbox, no push. A sub without an account reads the notes on the reply link, under <b class="ui">Notes from the band</b></td></tr>
       <tr><td>The gig is canceled</td><td>Linked sub</td><td><b class="ui">{gig} is cancelled</b></td></tr>
+      <tr><td>The gig is canceled</td><td>Sub without an account, with an email saved</td><td>An email <b class="ui">{gig} is cancelled</b></td></tr>
+      <tr><td>The day before the gig, from 10 AM</td><td>Sub who said yes</td><td><b class="ui">Tomorrow: {gig}</b> with load-in, start time and place. A push, or an email without an account</td></tr>
       <tr><td>The admin cancels the request</td><td>Linked sub</td><td><b class="ui">{band} no longer needs you</b></td></tr>
+      <tr><td>A request they answered is withdrawn, or they are taken off the gig</td><td>Sub without an account, with an email saved</td><td>An email that says the band no longer needs them</td></tr>
+      <tr><td>Our email to a sub can’t be sent</td><td>All active admins</td><td><b class="ui">We couldn’t email {name}</b>, with the message ready for you to send</td></tr>
     </tbody>
   </table>
-  <p>Admin notifications open the gig; sub notifications open <b class="ui">Sub gigs</b> at that request. A sub without the app gets nothing automatically: send the update from <b class="ui">Find a sub</b>.</p>
+  <p>Admin notifications open the gig; sub notifications open <b class="ui">Sub gigs</b> at that request. Emails to a sub without an account open their reply page. For anything else, send it yourself from <b class="ui">Find a sub</b>.</p>
   <aside class="note tip">Bursts are merged: the same request, recap or change notice reaches a sub at most once every 2 minutes.</aside>
+
+  <h3 id="art-band-files" data-roles="admin,member">Band files</h3>
+  <p>One shared list for the band's documents: load-in sheets, stage plots, the W-9, press photos. Open your account hub and tap <b class="ui">Band files</b> under the band's assets. Tap a file to open it; it downloads only then, never just because the list is open.</p>
+  <ul>
+    <li>Admins tap <b class="ui">Add files</b> and pick one or more: a PDF, a picture, a recording, a text file or a Word document, up to 25 MB each.</li>
+    <li>When files are added, the rest of the band gets one line in the inbox, such as <b class="ui">2 new band files</b> with the file names. Files added within 30 minutes join the same unread line. No push. Tapping it opens <b class="ui">Band files</b> for that band.</li>
+    <li>Admins can rename a file (the pencil) or <b class="ui">Delete</b> it. Deleting takes it away for the whole band and can't be undone.</li>
+    <li>Offline, the page shows the last list seen on this device; files open and upload again when you're back online.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Adds, renames and deletes the band's files, and opens them.</div>
+    <div data-role="member">Opens and downloads the band's files. Can't add, rename or delete.</div>
+    <div data-role="deputy">No access: subs see only their gig.</div>
+  </div>
 
   <h2>Gear and kits</h2>
 
@@ -345,7 +373,7 @@
     <li>Two tabs: <b class="ui">Items</b> and <b class="ui">Kits</b> (<a data-ref="gear-kits">kits</a>).</li>
     <li>A search field (<b class="ui">Search equipment, mics, cables…</b>) and category chips with counts: <b class="ui">All</b>, <b class="ui">Instruments</b>, <b class="ui">Cables</b>, <b class="ui">Microphones</b>, <b class="ui">Speakers</b>, <b class="ui">Stands</b>, <b class="ui">Lighting</b>, <b class="ui">Cases</b>, the band's own categories, then <b class="ui">Other</b>.</li>
     <li>Each item: name, status dot, and a line with <b class="ui">Personal · {name}</b> for someone's own gear, the category, <b class="ui">qty {count}</b> and the location.</li>
-    <li>Items you may change have an edit and a delete button. Items you can't change show a lock instead, and a note under the list says who can change them.</li>
+    <li>Items you may change have a <b class="ui">⋯</b> menu with <b class="ui">Edit</b> and <b class="ui">Delete item</b>. Items you can’t change show a lock: tap one to read it (<b class="ui">Where</b>, <b class="ui">Notes</b>, quantity, status, who it belongs to). A note under the list says who can change them.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Adds, edits and deletes any item, the band's and the members' personal gear, and manages kits.</div>
@@ -358,7 +386,7 @@
 
   <h3 id="art-add-gear" data-roles="admin,member">Add, edit or delete an item of gear</h3>
   <ol class="steps">
-    <li>On <b class="ui">Gear &amp; inventory</b>, tap <b class="ui">Add equipment</b> (admins) or <b class="ui">Add my gear</b> (members), or the + at the top right.</li>
+    <li>On <b class="ui">Gear &amp; inventory</b>, tap <b class="ui">Add equipment</b> (admins) or <b class="ui">Add my gear</b> (members).</li>
     <li>Type the <b class="ui">Item name</b>, for example <b class="ui">Shure SM58</b>.</li>
     <li>Admins only: under <b class="ui">Belongs to</b>, pick <b class="ui">The band</b> or <b class="ui">Me (personal)</b>. Items a member adds are always theirs.</li>
     <li>Pick a <b class="ui">Category</b> and a <b class="ui">Status</b>, set the <b class="ui">Quantity</b> and fill in <b class="ui">Location / who has it</b>.</li>
@@ -366,6 +394,7 @@
     <li>Optional: <b class="ui">Serial number</b>, <b class="ui">Purchase date</b>, <b class="ui">Purchase price</b> and <b class="ui">Notes</b>.</li>
     <li>Tap <b class="ui">Save item</b>.</li>
   </ol>
+  <p>With a category chip picked, the sheet starts on that category. If a chip or the search would hide the new item, the list goes back to <b class="ui">All</b> and shows it selected, with <b class="ui">{name} added</b>.</p>
   <p class="steps-title">Edit or delete</p>
   <ol class="steps">
     <li>Tap the item (<b class="ui">Edit {name}</b>), change it and tap <b class="ui">Save changes</b>.</li>
@@ -373,7 +402,7 @@
   </ol>
   <div class="roles">
     <div data-role="admin">Can edit every item, change who it belongs to, and delete anything.</div>
-    <div data-role="member">Can edit and delete only items marked as theirs. The sheet says <b class="ui">Personal gear: the band sees it, only you and the admins can change it.</b> Other items show a lock instead of the buttons.</div>
+    <div data-role="member">Can edit and delete only items marked as theirs. The sheet says <b class="ui">Personal gear: the band sees it, only you and the admins can change it.</b> Other items show a lock and open to read only.</div>
   </div>
   <aside class="note warning">The item leaves the list at once, with <b class="ui">Undo</b> at the bottom for 10 seconds. Deleting an item also takes it out of every kit. An item in a kit for an upcoming gig asks first instead, naming the gigs, and that delete can't be undone.</aside>
   <aside class="note privacy">Everyone in the band sees every item, its status and where it is. <b class="ui">Serial number</b>, <b class="ui">Purchase date</b> and <b class="ui">Purchase price</b> are shown only to admins and, for personal gear, to its owner.</aside>
@@ -399,12 +428,13 @@
     <li>Type the <b class="ui">Kit name</b> (up to 80 characters) and, if you like, <b class="ui">Notes</b>, such as how it packs.</li>
     <li>Under <b class="ui">Items from your inventory</b>, tick the items, searching when the list is long.</li>
     <li>Tap <b class="ui">Create kit</b>.</li>
+    <li>No gear yet? <b class="ui">New kit</b> says so, with <b class="ui">Add items</b>, which opens <b class="ui">Add equipment</b>.</li>
   </ol>
   <p class="steps-title">Edit or delete</p>
   <ol class="steps">
     <li>Open the kit and tap <b class="ui">Edit</b>.</li>
     <li>Change the name, notes or items and tap <b class="ui">Save changes</b>.</li>
-    <li>To delete it: <b class="ui">Delete kit</b>, then a second tap (<b class="ui">Tap again to delete the kit</b>). The items stay in the inventory.</li>
+    <li>To delete, tap <b class="ui">Delete kit</b>. When upcoming gigs use the kit, <b class="ui">Delete {name}?</b> lists them with their dates first: tap <b class="ui">Delete</b>, or <b class="ui">Keep</b> to leave it. The kit then leaves the list, with <b class="ui">Undo</b> for 10 seconds. The items stay in the inventory.</li>
   </ol>
   <p class="steps-title">The kit page</p>
   <ul>
@@ -425,6 +455,7 @@
     <li>Open the gig and, in the <b class="ui">GEAR KIT</b> section, tap <b class="ui">PICK A KIT</b> (or <b class="ui">CHANGE</b> if one is set).</li>
     <li>In <b class="ui">Kit for this gig</b>, tap <b class="ui">Add kit</b> next to each kit you need; <b class="ui">Kit added</b> takes one off.</li>
     <li>Tap <b class="ui">Done</b>.</li>
+    <li>No kit in the band yet? The gig’s <b class="ui">GEAR KIT</b> says <b class="ui">No kit yet</b>: tap <b class="ui">Make a gear kit</b>, tick the items and tap <b class="ui">Create kit</b>. The new kit goes on this gig. With no gear in the band yet, it says to add gear in <b class="ui">Gear &amp; inventory</b> first.</li>
   </ol>
   <p class="steps-title">From the kit</p>
   <ol class="steps">
@@ -469,7 +500,7 @@
       <tr><td>Gig details</td><td>Only for gigs they were asked to play: band name, title, date, load-in, soundcheck and show times, venue and city. The street address only after a yes</td></tr>
       <tr><td>Own fee</td><td>The fee offered in each request</td></tr>
       <tr><td>Other fees, quotes, finances, pricing</td><td>No</td></tr>
-      <tr><td>Lineup, setlists, repertoire, contracts, chat, gear</td><td>No</td></tr>
+      <tr><td>Lineup, other setlists, repertoire, contracts, chat, gear</td><td>No. Once booked: that gig’s setlist and the rehearsals made for the gig</td></tr>
       <tr><td>Member contact details</td><td>No</td></tr>
       <tr><td>Sub info</td><td>Their own requests and the name the band saved for them</td></tr>
     </tbody>
@@ -482,8 +513,8 @@
     <dt>The person I invited says the invite doesn't work.</dt>
     <dd>They must sign in with the exact email address the invite was sent to. If it expired, invite them again.</dd>
     <dt>Does a sub need the app?</dt>
-    <dd>No. The request link opens a web page where they answer in one tap. With the app they get notifications and see all their requests in <b class="ui">Sub gigs</b>.</dd>
+    <dd>No. The request link opens a web page where they answer in one tap. With the app they get notifications and see all their requests in <b class="ui">Sub gigs</b>. Without it, BandWith emails them when the date, times or venue change or the gig is canceled, and the day before if they said yes.</dd>
     <dt>The wrong person opened a sub link. What do I do?</dt>
-    <dd>Open the sub on <b class="ui">Band members</b>, tap <b class="ui">Unlink account</b> and confirm. All old links stop working; send the next request by message.</dd>
+    <dd>Open the sub on <b class="ui">Band members</b>, tap <b class="ui">Unlink account</b> and confirm (for a sub with no account, <b class="ui">Revoke sent links</b>). All old links stop working; send the next request by message.</dd>
   </dl>
 </section>

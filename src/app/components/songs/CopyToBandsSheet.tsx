@@ -8,7 +8,7 @@ import { useOptionalBand } from '@/lib/BandContext';
 import { useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
 import { showAppToast } from '@/lib/appToast';
-import { bandsWithSong, copySongToBands, type CopySource } from '@/lib/services/copySong';
+import { bandsWithSong, copySongToBands, type CopyIds, type CopySource } from '@/lib/services/copySong';
 
 /**
  * Song options › "Copy to my bands" (Dec 20 feedback, case 55): the other
@@ -27,6 +27,8 @@ export const CopyToBandsSheet: React.FC<{ open: boolean; song: CopySource; onClo
   const [error, setError] = React.useState<string | null>(null);
   const [checkFailed, setCheckFailed] = React.useState(false);
   const [checkTry, setCheckTry] = React.useState(0);
+  /** The copies' ids, one per band: Try again asks for the same copy, never a second one. */
+  const copyIds = React.useRef<CopyIds>(new Map());
 
   const ids = targets.map((b) => b.id).join(',');
   React.useEffect(() => {
@@ -49,6 +51,7 @@ export const CopyToBandsSheet: React.FC<{ open: boolean; song: CopySource; onClo
     setChecked(new Set());
     setCopied(new Set());
     setError(null);
+    copyIds.current = new Map();
   }, [open]);
 
   const toggle = (id: string) =>
@@ -64,7 +67,7 @@ export const CopyToBandsSheet: React.FC<{ open: boolean; song: CopySource; onClo
     if (busy || !list.length) return;
     setBusy(true);
     setError(null);
-    const res = await copySongToBands(song, list);
+    const res = await copySongToBands(song, list, copyIds.current);
     setBusy(false);
     setCopied((prev) => new Set([...prev, ...res.copied]));
     setChecked(new Set(res.failed));

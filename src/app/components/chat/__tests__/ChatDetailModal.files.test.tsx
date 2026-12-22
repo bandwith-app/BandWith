@@ -204,7 +204,7 @@ describe('ChatDetailModal: files and links', () => {
     pick(sized('Rider.pdf', 1200, 'application/pdf'));
     await settle();
     const alert = screen.getByRole('alert');
-    expect(alert.textContent).toContain('Couldn’t send Rider.pdf. Try again.');
+    expect(alert.textContent).toBe('Couldn’t send Rider.pdf.Try again');
     expect(alert.textContent).not.toMatch(/row-level/);
     expect(svc.sendMessage).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Open Rider.pdf' })).toBeNull();
@@ -235,7 +235,7 @@ describe('ChatDetailModal: files and links', () => {
     // The message may have been saved: its file stays.
     expect(store.remove).not.toHaveBeenCalled();
     const alert = screen.getByRole('alert');
-    expect(alert.textContent).toContain('Couldn’t send Rider.pdf. Try again.');
+    expect(alert.textContent).toBe('Couldn’t send Rider.pdf.Try again');
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     await settle();
     expect(store.upload).toHaveBeenCalledTimes(1);

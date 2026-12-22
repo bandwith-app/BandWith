@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
-import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, act, fireEvent, waitFor } from '@testing-library/react';
 
 // Review of #736, M3: after a gig is deleted, the booked subs our email did
 // not reach are listed; the others are not. Made-up band (New York area).
@@ -19,10 +19,11 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   oldOffEmails: (...a: unknown[]) => oldOff(...a),
 }));
 
-const gig = vi.fn();
-vi.mock('@/lib/services/events', async (orig) => ({ ...(await orig<typeof import('@/lib/services/events')>()), getEvent: (...a: unknown[]) => gig(...a) }));
+const savedGig = vi.fn();
+vi.mock('@/lib/services/events', async (orig) => ({ ...(await orig<typeof import('@/lib/services/events')>()), getEvent: (...a: unknown[]) => savedGig(...a) }));
 
-import { TellAfterDeleteHost, armTellAfterDelete, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeBackOnById, readSubsBeforeCancel, subsOfNightsOff } from '../TellAfterDelete';
+import { TellAfterDeleteHost, armTellAfterDelete, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeBackOnById, readSubsBeforeCancel, subsOfNightsOff, tellSubsNow } from '../TellAfterDelete';
+import { NavProvider, emitNavigate, useNavStore, type Nav } from '@/app/nav/useNav';
 import { subsToTell, type SubToTell } from '../TellSubsSheet';
 
 const ctx = { bandId: 'b1', bandName: 'The Hudson Line', eventId: 'e1', eventTitle: 'Rooftop Session', dateLabel: 'Sat, Jan 23' };
@@ -154,13 +155,13 @@ describe('putting the gig back', () => {
   it('from a message, with only the gig’s id: listed too; the gig not read, said', async () => {
     booked();
     const turnOn = mails({ cancelled: { at: '1', emailed: false } }, { cancelled: { at: '1', emailed: false }, changed: { at: '2', emailed: false } });
-    gig.mockResolvedValue({ data: { id: 'e1', band_id: 'b1', title: 'Rooftop Session', event_date: '2027-01-23', start_time: '20:00:00', venue_name: 'The Loft' }, error: null });
+    savedGig.mockResolvedValue({ data: { id: 'e1', band_id: 'b1', title: 'Rooftop Session', event_date: '2027-01-23', start_time: '20:00:00', venue_name: 'The Loft' }, error: null });
     render(<TellAfterDeleteHost />);
     const tell = await readSubsBeforeBackOnById('e1', () => 'The Hudson Line');
     turnOn();
     await act(async () => { expect(await tell()).toBe('asked'); });
     expect(await screen.findByText(LINE)).toBeTruthy();
-    gig.mockResolvedValue({ data: null, error: new Error('no') });
+    savedGig.mockResolvedValue({ data: null, error: new Error('no') });
     expect(await (await readSubsBeforeBackOnById('e1', () => undefined))()).toBe('unread');
   });
 
@@ -204,5 +205,152 @@ describe('ending a residency early', () => {
     expect(emailed).toHaveBeenCalledWith(['r1', 'r2', 'r3'], new Map());
     expect(subs!.map((s) => [s.deputy.name, s.gigs!.map((g) => g.dateLabel)])).toEqual([['Sam Okafor', ['n1', 'n3']]]);
     expect(await subsOfNightsOff({ data: [], error: { message: 'x' } }, off)).toBeNull();
+  });
+});
+
+// Review of train 2: the sheet lay over what a notification opened, which was read and could not be seen.
+describe('a notification tapped over the sheet', () => {
+  let nav: Nav;
+  const App = ({ front = false }: { front?: boolean }) => {
+    nav = useNavStore();
+    return <NavProvider value={nav}><TellAfterDeleteHost front={front} /></NavProvider>;
+  };
+  const SAM = 'We didn’t email Sam Okafor. Tell them the gig is off.';
+  const NINA = 'We didn’t email Nina Alvarez. Tell them the gig is off.';
+  const sheet = (words = SAM) => screen.queryByText(words);
+  const told = (id: string, name: string) => act(async () => tellSubsNow({ ctx, subs: [sub(id, name)] }));
+  const start = async (before?: () => void) => {
+    const view = render(<App />);
+    if (before) act(before);
+    await told('r1', 'Sam Okafor');
+    expect(sheet()).toBeTruthy();
+    return view;
+  };
+  /** What a notification does: closes what is in front, then opens its page (`open`; a gig: only once it is loaded). */
+  const tap = (open?: () => void) => act(() => { emitNavigate('Home'); if (open) nav.inFront(open); });
+  const back = () => act(() => void nav.back());
+  const gig = (id: string) => () => nav.openDetail('event', id);
+
+  it('its gig is in front, also while it loads; Back brings the message to send back', async () => {
+    await start();
+    tap();
+    expect(sheet()).toBeNull();
+    act(gig('a'));
+    expect(sheet()).toBeNull();
+    back();
+    expect(sheet()).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(sheet()).toBeNull());
+  });
+
+  it('the gig asked for is the one on screen: nothing over it, also with its data read again; it is back once the user leaves it', async () => {
+    await start(gig('a'));
+    tap(gig('a'));
+    act(() => nav.update('event', 'a, read again'));
+    expect(sheet()).toBeNull();
+    act(() => nav.openHub('members'));
+    expect(sheet()).toBeNull();
+    back();
+    expect(sheet()).toBeTruthy();
+  });
+
+  it('two notifications in a row: not over the first gig while the second loads, nor on Back to it', async () => {
+    await start();
+    tap(gig('a'));
+    tap();
+    expect(sheet()).toBeNull();
+    act(() => nav.inFront(() => nav.openDetail('chat', 'b', 'detail')));
+    expect(sheet()).toBeNull();
+    back();
+    expect(nav.top.detail?.id).toBe('event');
+    expect(sheet()).toBeNull();
+    back();
+    expect(sheet()).toBeTruthy();
+  });
+
+  it('a second one for the gig it waits behind does not bring it back over it', async () => {
+    await start();
+    tap(gig('a'));
+    tap(gig('a'));
+    expect(sheet()).toBeNull();
+  });
+
+  it('left through the menu instead, the message is there in the new section', async () => {
+    await start();
+    tap(gig('a'));
+    act(() => nav.go('Events', { force: true }));
+    expect(sheet()).toBeTruthy();
+  });
+
+  it('through the menu to where the sheet was, or to Settings: there too', async () => {
+    await start();
+    tap(gig('a'));
+    act(() => nav.go('Home', { force: true }));
+    expect(sheet()).toBeTruthy();
+    act(() => nav.go('Settings', { force: true }));
+    expect(sheet()).toBeTruthy();
+  });
+
+  it.each([
+    ['read before', () => readSubsBeforeBackOn(ctx)],
+    ['the gig can’t be read', () => { savedGig.mockResolvedValue({ data: null }); return readSubsBeforeBackOnById('e1', () => undefined); }],
+  ])('put back on meanwhile (%s): "it is off" does not come back', async (_, on) => {
+    requests.mockResolvedValue({ data: [], error: null });
+    list.mockResolvedValue({ data: [], error: null });
+    await start();
+    tap(gig('a'));
+    await act(async () => void (await (await on())()));
+    back();
+    expect(sheet()).toBeNull();
+    cleanup();
+  });
+
+  it('one night of a residency ended early put back: the others are still to be told', async () => {
+    requests.mockResolvedValue({ data: [], error: null });
+    list.mockResolvedValue({ data: [], error: null });
+    render(<App />);
+    const nights = ['n1', 'n2', 'n3'].map((eventId) => ({ title: 'Blue Lantern', dateLabel: eventId, eventId }));
+    await act(async () => tellSubsNow({ ctx: { ...ctx, eventId: 'n1' }, subs: [{ ...sub('r1', 'Sam Okafor'), gigs: nights }] }));
+    expect(sheet('We didn’t email Sam Okafor. Tell them 3 nights are off.')).toBeTruthy();
+    await act(async () => void (await (await readSubsBeforeBackOn({ ...ctx, eventId: 'n1' }))()));
+    expect(sheet('We didn’t email Sam Okafor. Tell them 2 nights are off.')).toBeTruthy();
+  });
+
+  it('another tab is in front too', async () => {
+    await start();
+    tap(() => nav.openTab('Events'));
+    expect(sheet()).toBeNull();
+    back();
+    expect(sheet()).toBeTruthy();
+  });
+
+  it('Band files, a poll or an error on the same page: back once it is closed', async () => {
+    const view = await start();
+    tap();
+    view.rerender(<App front />);
+    expect(sheet()).toBeNull();
+    view.rerender(<App />);
+    expect(sheet()).toBeTruthy();
+    // Try again on a gig that did not load: the gig comes in front of the sheet just back.
+    act(gig('a'));
+    expect(sheet()).toBeNull();
+    back();
+    expect(sheet()).toBeTruthy();
+  });
+
+  it('a second message does not replace the first, nor wait for Back', async () => {
+    await start();
+    tap(gig('a'));
+    await told('r2', 'Nina Alvarez');
+    expect(sheet()).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(sheet(NINA)).toBeTruthy());
+    expect(sheet()).toBeNull();
+  });
+
+  it('a page the user opens under no notification changes nothing (a gig just called off)', async () => {
+    await start(gig('a'));
+    act(() => nav.update('event', 'called off'));
+    expect(sheet()).toBeTruthy();
   });
 });

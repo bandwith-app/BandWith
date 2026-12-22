@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({
   inserts: [] as unknown[],
+  upserts: [] as unknown[],
   missing: false,
 }));
 
@@ -16,6 +17,7 @@ vi.mock('@/lib/supabase', () => {
     let row: unknown;
     const q: any = {
       insert: (r: unknown) => ((row = r), h.inserts.push(r), q),
+      upsert: (r: unknown, opts: unknown) => ((row = r), h.inserts.push(r), h.upserts.push(opts), q),
       select: () => q,
       single: () => q,
       then: (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) => {
@@ -36,6 +38,7 @@ import * as songs from '../songs';
 
 beforeEach(() => {
   h.inserts.length = 0;
+  h.upserts.length = 0;
   h.missing = false;
 });
 
@@ -58,6 +61,15 @@ describe('songs.source', () => {
   it('a file import is marked "import"', async () => {
     await songs.bulkCreateSongs('b1', [{ title: 'Valerie', status: 'ready', priority: 'medium' } as never]);
     expect((h.inserts[0] as Array<Record<string, unknown>>)[0]).toMatchObject({ title: 'Valerie', source: 'import', band_id: 'b1' });
+  });
+
+  it('an import sent again leaves the songs already in as they are (audit of #725, M3)', async () => {
+    const row = { id: 'song-1', title: 'Valerie', status: 'ready', priority: 'medium' } as never;
+    await songs.bulkCreateSongs('b1', [row]);
+    expect(h.upserts).toEqual([]);
+    await songs.bulkCreateSongs('b1', [row], true);
+    expect(h.upserts).toEqual([{ onConflict: 'id', ignoreDuplicates: true }]);
+    expect((h.inserts[1] as Array<Record<string, unknown>>)[0]).toMatchObject({ id: 'song-1', source: 'import', band_id: 'b1' });
   });
 
   it('the bulk catalogue load is gone', () => {

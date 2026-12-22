@@ -24,7 +24,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Abaixo do título, **Próximo** e o título da próxima música, ou **Última música**. As músicas tiradas por hoje são puladas.",
           "Uma barra fina com um trecho para cada seção da música. Enquanto a banda toca, a seção que está tocando fica acesa.",
           "Toque na faixa para abrir a setlist. Você continua seguindo o líder enquanto lê.",
-          "O botão redondo à direita é **Opções**.",
+          "À direita há dois botões redondos: **Opções** e X (**Sair do Live**). Numa tela muito estreita aparece só **Opções**, com a saída dentro.",
           "Sem internet, uma etiqueta diz **Offline**, **Offline · banda via Bluetooth**, ou “Offline · conteúdo de …” com a hora em que as músicas foram salvas no aparelho.",
         ],
       },
@@ -543,7 +543,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "A sincronização conta a partir do compasso 1 e segue as mudanças de andamento: se a faixa tem contagem, defina antes o compasso 1 em **Mudanças de andamento**. Uma mudança de andamento depois não a perde, nem editar a letra: ao salvar, o app diz “Salvo. Tempos mantidos”, ou indica as linhas novas para marcar de novo. O passo precisa da letra: sem ela, diz “Precisa da letra (Letra e acordes).”",
+        text: "A sincronização conta a partir do compasso 1 e segue as mudanças de andamento: se a faixa tem contagem, defina antes o compasso 1 em **Mudanças de andamento**. Uma mudança de andamento depois não a perde, nem editar a letra: ao salvar, o app diz “Salvo. Tempos mantidos”, ou indica as linhas novas para marcar de novo. O passo precisa da letra: sem ela, diz “Precisa da letra: adicione-a em Palavras.”",
       },
       {
         type: "note",

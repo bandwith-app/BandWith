@@ -41,12 +41,13 @@ import { asSongChart } from '@/lib/ireal';
 import { cn } from '@/app/components/ui/utils';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
+import { newLocalId } from '@/lib/sessionUser';
 import { CHART_OFFLINE_MISSING, openBandChart } from '@/lib/bandChartOpen';
 import { openChordEditor, SONG_SAVED } from '@/app/components/songs/ChordEditor';
 import {
   getSong, getSongs, createSong, deleteSong, updateSong,
   getSetlists, getSetlist, createSetlist, deleteSetlist,
-  replaceSetlistSongs, bulkCreateSongs, deleteSongs,
+  replaceSetlistSongs, bulkCreateSongs, deleteSongs, songsThere,
   getSongUsage, getUpcomingGigsForSetlists,
 } from '@/lib/services/songs';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
@@ -63,6 +64,7 @@ import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet, ListRow } fr
 import { ToPractiseRow } from '@/app/components/songs/ToPractiseRow';
 import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 import { OptionsButton, OptionsSheet } from '@/app/components/bw/Sheets';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayout';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { adoptSuggestionFiles, hasUnadoptedFiles, isStorageFullError, isStoredSongFile, openSongResource, songFilesFit, storageFullError, sweepAdoptedFiles } from '@/lib/services/songFiles';
@@ -79,7 +81,7 @@ import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { madeWithMark } from '@/lib/planText';
 import { SongPage, type SongOpenAt } from '@/app/components/songs/SongPage';
-import { OPEN_SONG_AT, takeSongTarget } from '@/lib/songEdit';
+import { OPEN_SONG_AT, REPERTOIRE_LIST, takeSongTarget } from '@/lib/songEdit';
 import { AddSongSheet } from '@/app/components/songs/QuickAddSong';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
@@ -185,6 +187,13 @@ const SongStatusDot: React.FC<{ status?: string | null; label: string }> = ({ st
   </span>
 );
 
+/**
+ * Songs of an imported list sent with no answer, by band, title and artist → the id made for each: the
+ * same file picked again after Cancel asks for the same songs, never a second copy (audit of #725, M3).
+ */
+const importTried = new Map<string, string>();
+const triedKey = (bandId: string, s: { title: string; artist?: string | null }) => JSON.stringify([bandId, s.title, s.artist ?? '']);
+
 export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand }) => {
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, loading: bandsLoading } = useBand();
@@ -262,11 +271,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [notesSong, setNotesSong] = useState<Song | null>(null);
   /** Feedback line above the lists (import results, failed actions). */
   // `action`: one button in the notice (the import's Undo).
-  const [notice, setNotice] = useState<{ text: string; error?: boolean; action?: { label: string; run: () => void } } | null>(null);
+  const [notice, setNotice] = useState<{ text: string; error?: boolean; /** Said by a failed load: gone with the next good one. */ load?: boolean; action?: { label: string; run: () => void } } | null>(null);
   const [addSetlistError, setAddSetlistError] = useState<string | null>(null);
   const [addingSetlist, setAddingSetlist] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
   /** The setlist couldn't be read: saving would wipe its songs, so it is blocked. */
+  /** What couldn't be read for this band, with no copy to show instead: said in the list's place (60). */
+  const [notRead, setNotRead] = useState<{ bandId: string; songs: boolean; setlists: boolean } | null>(null);
+  /** The band each list on screen belongs to (read from the server, or the copy kept here). */
+  const listOf = useRef<{ songs?: string; setlists?: string }>({});
   const [editorLoadFailed, setEditorLoadFailed] = useState(false);
   /** The setlist as loaded (name, songs, sets), to tell unsaved edits apart. */
   const [editorBaseline, setEditorBaseline] = useState<string | null>(null);
@@ -374,20 +387,33 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   bandIdRef.current = selectedBand?.id;
   const fetchData = async () => {
     const bandId = selectedBand?.id;
-    // Asked by a sheet that finished after the band was changed: the new band's list is read already.
+    // A late call for a band left behind (a song saved after a switch): not this screen's lists.
     if (!bandId || bandIdRef.current !== bandId) return;
-    setLoading(true);
+    // Lists already on screen stay there while they are read again.
+    const has = (what: 'songs' | 'setlists') => listOf.current[what] === bandId;
+    if (!has('songs') || !has('setlists')) setLoading(true);
+    // Another band's lists never stay on screen while, or after, this one's fail to load.
+    if ([listOf.current.songs, listOf.current.setlists].some((of) => of && of !== bandId)) {
+      listOf.current = {};
+      setSongs([]);
+      setSetlists([]);
+      // Or the emptied lists would be kept as that band's offline copy.
+      setSongsFor(null);
+      setFresh(null);
+    }
 
     const asked = Promise.all([getSongs(bandId), getSetlists(bandId, { withRows: true })]);
     // The copy kept on this device first: no signal, or a weak one, and the
     // repertoire is there all the same (partner, 12-11).
     let answered = false;
     void asked.then(([a, b]) => (answered = !!a.data && !!b.data), () => undefined);
-    const kept = songsFor === bandId ? null : await readRepertoire(user?.id, bandId);
+    const kept = has('songs') && has('setlists') ? null : await readRepertoire(user?.id, bandId);
     const here = () => alive.current && bandIdRef.current === bandId;
     if (kept && !answered && here()) {
-      setSongs(kept.songs);
-      setSetlists(kept.setlists);
+      // Only where there is nothing yet: a list read since is newer than the copy.
+      if (!has('songs')) setSongs(kept.songs);
+      if (!has('setlists')) setSetlists(kept.setlists);
+      listOf.current = { songs: bandId, setlists: bandId };
       setLoading(false);
     }
     const [songsRes, setlistsRes] = await asked;
@@ -396,14 +422,20 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (songsRes.data) {
       setSongs(songsRes.data);
       setSongsFor(bandId);
+      listOf.current.songs = bandId;
     }
-    if (setlistsRes.data) setSetlists(setlistsRes.data);
+    if (setlistsRes.data) {
+      setSetlists(setlistsRes.data);
+      listOf.current.setlists = bandId;
+    }
     if (songsRes.data && setlistsRes.data) setFresh({ bandId, at: Date.now() });
-    const failure = songsRes.error || setlistsRes.error;
-    // Offline with the kept copy on screen: the app already says it is offline.
-    if (failure && !((kept || songsFor === bandId) && isOfflineError(failure))) {
-      setNotice({ text: errorText(failure, t('Could not load your songs and setlists')), error: true });
-    }
+    const missing = { songs: !songsRes.data && listOf.current.songs !== bandId, setlists: !setlistsRes.data && listOf.current.setlists !== bandId };
+    setNotRead(missing.songs || missing.setlists ? { bandId, ...missing } : null);
+    // A list still on screen is an older one: said above it. Offline, the app already says so.
+    const older = (missing.songs ? null : songsRes.error) || (missing.setlists ? null : setlistsRes.error);
+    if (older && !isOfflineError(older)) {
+      setNotice({ text: errorText(older, t('Could not load your songs and setlists')), error: true, load: true });
+    } else if (songsRes.data && setlistsRes.data) setNotice((n) => (n?.load ? null : n));
     setLoading(false);
   };
 
@@ -583,7 +615,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   // Song list from CSV/TXT (Excel, Numbers, Sheets, Notes) → a preview first
   // (partner 12-02: a .txt made ~120 songs named "a", "b"… straight away).
-  const [importPreview, setImportPreview] = useState<{ fileName: string; list: AnalyzedSongList } | null>(null);
+  const [importPreview, setImportPreview] = useState<{ fileName: string; bandId: string; list: AnalyzedSongList; ids: string[] } | null>(null);
   /** The import of the ticked songs failed: said in the preview, which stays (case 65). */
   const [importError, setImportError] = useState<string | null>(null);
   // Imported songs come in as Learning, to be checked; "Ready to play" is the band saying they already play them.
@@ -615,7 +647,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       setNotice(null);
       setImportAsReady(false);
       setImportError(null);
-      setImportPreview({ fileName: file.name, list });
+      const bandId = selectedBand.id;
+      const ids = list.songs.map((s) => {
+        const tried = importTried.get(triedKey(bandId, s));
+        if (tried && !songs.some((x) => x.id === tried)) return tried;
+        // That song is here, renamed since: this one is another song (and Undo must not touch that one).
+        importTried.delete(triedKey(bandId, s));
+        return newLocalId();
+      });
+      setImportPreview({ fileName: file.name, bandId, list, ids });
     } catch (err) {
       setImportStatus(errorText(err, t('Could not read that file')), true);
     } finally {
@@ -625,12 +665,20 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   /** "Add n songs" in the preview: only the ticked ones, then Undo in the notice. */
   const confirmImport = async (ids: string[]) => {
-    if (!importPreview || !selectedBand?.id) return;
-    const picked = ids.map((id) => importPreview.list.songs[Number(id)]).filter(Boolean);
+    if (!importPreview) return;
+    // The band the file was picked for, whatever band is open now.
+    const { bandId } = importPreview;
+    const picked = ids.map(Number).filter((i) => importPreview.list.songs[i]);
+    const pickedIds = picked.map((i) => importPreview.ids[i]);
+    // Sent before with no answer, from this file (here, or in a preview closed since): they may be in already.
+    const keys = importPreview.list.songs.map((s) => triedKey(bandId, s));
+    const triedIds = keys.map((k) => importTried.get(k)).filter((x): x is string => !!x);
+    picked.forEach((i) => importTried.set(keys[i], importPreview.ids[i]));
     setBulkBusy(true);
     const { data, error } = await bulkCreateSongs(
-      selectedBand.id,
-      picked.map((p) => ({
+      bandId,
+      picked.map((i) => importPreview.list.songs[i]).map((p, n) => ({
+        id: pickedIds[n],
         title: p.title,
         artist: p.artist,
         key: p.key,
@@ -641,6 +689,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         status: importAsReady ? ('ready' as const) : ('learning' as const),
         priority: 'medium' as const,
       })) as Parameters<typeof bulkCreateSongs>[1],
+      triedIds.length > 0,
     );
     setBulkBusy(false);
     if (error) {
@@ -650,8 +699,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
     setImportError(null);
     setImportPreview(null);
-    const created = (data ?? []).map((s) => s.id).filter(Boolean);
-    const count = picked.length;
+    // After a retry, what is really in: the first try may have gone in, with what was ticked then. All of it is counted and undone.
+    const sentIds = [...new Set([...triedIds, ...pickedIds])];
+    const created = triedIds.length ? (await songsThere(sentIds)) ?? pickedIds : pickedIds;
+    keys.forEach((k) => importTried.delete(k));
+    const count = created.length;
     setNotice({
       text: count === 1 ? t('Imported {count} song.', { count }) : t('Imported {count} songs.', { count }),
       action: created.length
@@ -713,6 +765,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
 
   // Part U · U1.1: the one add action, pinned at the bottom once there is a list (empty: the card's button).
+  const songsNotRead = notRead?.bandId === selectedBand?.id && !!notRead?.songs;
+  const setlistsNotRead = notRead?.bandId === selectedBand?.id && !!notRead?.setlists;
+  const listNotRead = viewMode === 'songs' ? songsNotRead : setlistsNotRead;
   const repCta = !loading && (viewMode === 'songs' ? shownSongs.length > 0 : canEditSetlists && shownSetlists.length > 0);
   const filteredSongs = shownSongs.filter(song =>
     (song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -938,7 +993,21 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const guardEditor = (after: () => void) => (editorDirty ? setEditorLeaveAction(() => after) : after());
   const requestCloseSetlistEditor = () => guardEditor(closeSetlistEditor);
   // The tab bar or the hub closing (iPad, Duo open) ask first too.
-  useUnsavedGuard(editorDirty, (proceed) => setEditorLeaveAction(() => () => { closeSetlistEditor(); proceed(); }));
+  const navCancel = useRef<(() => void) | null>(null);
+  useUnsavedGuard(editorDirty, (proceed, cancel) => {
+    navCancel.current?.();
+    navCancel.current = cancel;
+    setEditorLeaveAction(() => () => { closeSetlistEditor(); proceed(); });
+  });
+  // Asked for by a notification while a song or a setlist is open here (its changes were asked about first).
+  useEffect(() => {
+    const showList = () => {
+      setOpenSongId(null);
+      if (editingSetlistId) closeSetlistEditor();
+    };
+    window.addEventListener(REPERTOIRE_LIST, showList);
+    return () => window.removeEventListener(REPERTOIRE_LIST, showList);
+  });
   // Android Back and Escape leave the editor for the library, not the library itself.
   useSystemBack(!!editingSetlistId, requestCloseSetlistEditor);
   // A song row's menu is the top layer: Back and Escape close just the menu.
@@ -1217,7 +1286,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const formatClock = (seconds?: number) => (seconds ? formatDuration(seconds) : '—');
 
   const laptop = useLaptopPose();
-  const repertoireCard = !loading && (songs.length > 0 || setlists.length > 0) ? (
+  const repertoireCard = !loading && !songsNotRead && !setlistsNotRead && (songs.length > 0 || setlists.length > 0) ? (
     <motion.section
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
@@ -1265,7 +1334,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   ) : null;
 
   const repertoireLine =
-    !loading && (songs.length > 0 || setlists.length > 0)
+    // Totals only when both lists were read ("0 setlists" beside a list that failed).
+    !loading && !songsNotRead && !setlistsNotRead && (songs.length > 0 || setlists.length > 0)
       ? [
           stats.totalSongs === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: stats.totalSongs }),
           stats.totalSetlists === 1 ? t('1 setlist') : t('{count} setlists', { count: stats.totalSetlists }),
@@ -1341,10 +1411,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           <>
             {/* View toggle (Figma Selector MD) */}
             <div className="flex gap-2">
-              <Selector size="md" selected={viewMode === 'songs'} onClick={() => setViewMode('songs')} count={shownSongs.length}>
+              <Selector size="md" selected={viewMode === 'songs'} onClick={() => setViewMode('songs')} count={songsNotRead ? undefined : shownSongs.length}>
                 {t('Songs')}
               </Selector>
-              <Selector size="md" selected={viewMode === 'setlists'} onClick={() => setViewMode('setlists')} count={shownSetlists.length}>
+              <Selector size="md" selected={viewMode === 'setlists'} onClick={() => setViewMode('setlists')} count={setlistsNotRead ? undefined : shownSetlists.length}>
                 {t('Setlists')}
               </Selector>
             </div>
@@ -1375,7 +1445,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             {viewMode === 'songs' && <ToPractiseRow bandId={selectedBand?.id} userId={user?.id} />}
 
             {/* List */}
-            {viewMode === 'songs' ? (
+            {/* What waits on this phone (317) still shows under it. */}
+            {listNotRead && <LoadFailed message={t('Could not load your songs and setlists')} onRetry={fetchData} />}
+            {listNotRead && (viewMode === 'songs' ? filteredSongs : filteredSetlists).length === 0 ? null : viewMode === 'songs' ? (
               filteredSongs.length === 0 ? (
                 <Card className="items-center text-center py-10 gap-4">
                   <Music2 className="w-10 h-10 text-muted-foreground" />
@@ -1610,7 +1682,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       />
       <SongChecklistSheet
         open={!!importPreview}
-        onClose={() => !bulkBusy && setImportPreview(null)}
+        onClose={() => {
+          if (bulkBusy) return;
+          setImportPreview(null);
+          // A failed import may have gone in: the list shows it (the same file picked again keeps its ids, importTried).
+          if (importError) void fetchData();
+        }}
         title={t('Import song list')}
         overline={importPreview?.fileName}
         rows={(importPreview?.list.songs ?? []).map((p, i) => ({ id: String(i), title: p.title, detail: [p.artist, p.key].filter(Boolean).join(' · ') || null }))}
@@ -1794,8 +1871,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         title={t('Save the setlist changes?')}
         saving={setlistEditorSaving}
         error={editorError}
-        onKeepEditing={() => setEditorLeaveAction(null)}
+        onKeepEditing={() => {
+          setEditorLeaveAction(null);
+          navCancel.current?.();
+          navCancel.current = null;
+        }}
         onDiscard={() => {
+          navCancel.current = null;
           const go = editorLeaveAction;
           setEditorLeaveAction(null);
           closeSetlistEditor();
@@ -2066,8 +2148,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   if (hubShell) {
     const repTabs: HubTab[] = [
-      { key: 'songs', label: t('Songs'), icon: <Music2 className="w-5 h-5" />, count: shownSongs.length },
-      { key: 'setlists', label: t('Setlists'), icon: <ListMusic className="w-5 h-5" />, count: shownSetlists.length },
+      { key: 'songs', label: t('Songs'), icon: <Music2 className="w-5 h-5" />, count: songsNotRead ? undefined : shownSongs.length },
+      { key: 'setlists', label: t('Setlists'), icon: <ListMusic className="w-5 h-5" />, count: setlistsNotRead ? undefined : shownSetlists.length },
     ];
     const filters: { key: SongFilter; label: string; count?: number }[] = [
       { key: 'all', label: t('All') },

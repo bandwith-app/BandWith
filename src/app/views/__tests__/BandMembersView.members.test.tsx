@@ -11,9 +11,10 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 
 const band = { id: 'b1', name: 'Velvet Static' };
+const now = { band };
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({
-    selectedBand: band,
+    selectedBand: now.band,
     bands: [band],
     loading: false,
     error: null,
@@ -68,7 +69,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { BandMembersView } from '../BandMembersView';
-import { NotSavedError } from '@/lib/saveAction';
+import { NotSavedError, RefusedError } from '@/lib/saveAction';
 import { AlreadyInBandError } from '@/lib/services/invitations';
 import { handleBackFromStack } from '@/lib/backStack';
 
@@ -138,7 +139,7 @@ describe('member page: instrument and fee ask before leaving (213)', () => {
 
 describe('member writes refused or failed (211, 219)', () => {
   it('0 rows on the fee: "Not saved: you’re not an admin anymore.", never Saved', async () => {
-    updateMemberBandDetails.mockResolvedValue({ error: new NotSavedError(NOT_ADMIN) });
+    updateMemberBandDetails.mockResolvedValue({ error: new RefusedError(NOT_ADMIN) });
     render(<BandMembersView onClose={() => {}} />);
     const page = await openMarta();
     fireEvent.change(within(page).getByLabelText('Default fee'), { target: { value: '275' } });
@@ -146,6 +147,38 @@ describe('member writes refused or failed (211, 219)', () => {
     const alert = await within(page).findByRole('alert');
     expect(alert.textContent).toContain(NOT_ADMIN);
     expect(within(page).queryByText('Saved')).toBeNull();
+    // P-41: the saved fee, read-only, and no Save that can never work.
+    const fee = within(page).getByLabelText('Default fee') as HTMLInputElement;
+    expect(fee.value).toBe('250');
+    expect(fee.readOnly).toBe(true);
+    expect(within(page).queryByRole('button', { name: 'Save' })).toBeNull();
+  });
+
+  it('refused from the leave question: the question goes, the reason and the saved fee stay', async () => {
+    updateMemberBandDetails.mockResolvedValue({ error: new RefusedError(NOT_ADMIN) });
+    render(<BandMembersView onClose={() => {}} />);
+    const page = await openMarta();
+    fireEvent.change(within(page).getByLabelText('Default fee'), { target: { value: '275' } });
+    act(() => {
+      handleBackFromStack();
+    });
+    const ask = await screen.findByRole('dialog', { name: 'Save your changes?' });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull());
+    expect((await within(page).findByRole('alert')).textContent).toContain(NOT_ADMIN);
+    expect((within(page).getByLabelText('Default fee') as HTMLInputElement).value).toBe('250');
+  });
+
+  it('a failure a retry can fix keeps what was typed', async () => {
+    updateMemberBandDetails.mockResolvedValue({ error: offline() });
+    render(<BandMembersView onClose={() => {}} />);
+    const page = await openMarta();
+    fireEvent.change(within(page).getByLabelText('Default fee'), { target: { value: '275' } });
+    fireEvent.click(within(page).getByRole('button', { name: 'Save' }));
+    await within(page).findByRole('alert');
+    const fee = within(page).getByLabelText('Default fee') as HTMLInputElement;
+    expect(fee.value).toBe('275');
+    expect(fee.readOnly).toBe(false);
   });
 
   it('0 rows on Make admin: said in the page, and the button does not flip', async () => {
@@ -157,6 +190,9 @@ describe('member writes refused or failed (211, 219)', () => {
     expect(alert.textContent).toContain(NOT_ADMIN);
     expect(within(page).getByRole('button', { name: 'Make admin' })).toBeTruthy();
     expect(within(page).queryByRole('button', { name: 'Make member' })).toBeNull();
+    // Ask an admin: back to the list, where the admins are.
+    fireEvent.click(within(alert).getByRole('button', { name: 'Ask an admin' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Marta Diaz' })).toBeNull());
   });
 
   it('Make admin failing: in the open page, stays, Try again works', async () => {
@@ -208,8 +244,39 @@ describe('inviting someone already in the band (207)', () => {
     const sheet = screen.getByRole('dialog', { name: 'Invite member' });
     const alert = await within(sheet).findByRole('alert');
     expect(alert.textContent).toContain('Marta Diaz is already in this band');
+    // Not "Not on BandWith yet" and an Invite button under it as well.
+    expect(screen.queryByText(/Not on BandWith yet/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Invite marta/i })).toBeNull();
     expect(alert.textContent).not.toMatch(/Edge Function|non-2xx/);
-    fireEvent.click(within(alert).getByRole('button', { name: 'See Marta' }));
+    // Someone else typed: the message about Marta goes and they can be invited.
+    const search = screen.getByPlaceholderText('Name or email address…');
+    fireEvent.change(search, { target: { value: 'dana@example.com' } });
+    expect(await screen.findByRole('button', { name: 'Invite dana@example.com' })).toBeTruthy();
+    expect(screen.queryByText(/already in this band/)).toBeNull();
+    fireEvent.change(search, { target: { value: 'marta@example.com' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite marta@example.com' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'See Marta' }));
     await waitFor(() => expect(screen.getByRole('dialog', { name: 'Marta Diaz' })).toBeTruthy());
   });
+});
+
+// Audit Dec 22 (M3)
+it('the band switched while its members were on their way: they never land under the other, nobody "just joined"', async () => {
+  let late: (v: unknown) => void = () => {};
+  const other = [{ ...MEMBERS[0], id: 'm8', band_id: 'b2' }, { ...MEMBERS[1], id: 'm9', user_id: 'u9', band_id: 'b2', profile: { id: 'u9', full_name: 'Dana Whitfield', email: 'dana@example.com' } }];
+  const { rerender } = render(<BandMembersView onClose={() => {}} />);
+  await screen.findAllByText(/Marta/);
+  getBandMembers.mockImplementationOnce(() => new Promise((r) => (late = r)));
+  now.band = { id: 'b3', name: 'Third band' };
+  rerender(<BandMembersView onClose={() => {}} />);
+  expect(screen.queryAllByText(/Marta/)).toHaveLength(0);
+  getBandMembers.mockResolvedValue({ data: other, error: null });
+  now.band = { id: 'b2', name: 'Brooklyn Brass' };
+  rerender(<BandMembersView onClose={() => {}} />);
+  await screen.findAllByText(/Dana/);
+  await act(async () => late({ data: MEMBERS, error: null }));
+  expect(screen.queryAllByText(/Marta/)).toHaveLength(0);
+  expect(screen.getAllByText(/Dana/).length).toBeGreaterThan(0);
+  expect(screen.queryByText(/just joined/i)).toBeNull();
+  now.band = band;
 });

@@ -2,6 +2,7 @@
  * A saved setlist (setlist_songs rows) as the gig wizard edits it: one entry
  * per set, songs in their saved order.
  */
+import { newRowKey } from '@/lib/uuid';
 
 export interface WizardSetSong {
   uid: string;
@@ -23,9 +24,6 @@ export interface SavedSetlistSong {
   song?: { title?: string | null; artist?: string | null } | null;
 }
 
-let seq = 0;
-const uid = (prefix: string) => `${prefix}-${Date.now()}-${(seq += 1)}-${Math.random().toString(36).slice(2, 7)}`;
-
 /** Groups the rows by set (1, 2, …) and keeps each set's saved order. */
 export function setsFromSetlistSongs(rows: SavedSetlistSong[], setTitle: (n: number) => string): WizardSet[] {
   const bySet = new Map<number, SavedSetlistSong[]>();
@@ -38,12 +36,12 @@ export function setsFromSetlistSongs(rows: SavedSetlistSong[], setTitle: (n: num
   return [...bySet.entries()]
     .sort(([a], [b]) => a - b)
     .map(([n, songs]) => ({
-      uid: uid(`set-${n}`),
+      uid: newRowKey(`set-${n}`),
       title: setTitle(n),
       songs: [...songs]
         .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
         .map((s) => ({
-          uid: uid('song'),
+          uid: newRowKey('song'),
           title: s.song?.title || 'Untitled',
           artist: s.song?.artist || '',
           songId: s.song_id,

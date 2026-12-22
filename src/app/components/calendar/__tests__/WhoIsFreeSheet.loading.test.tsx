@@ -6,9 +6,9 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 
-let mode: 'fail' | 'pending' = 'pending';
+let mode: 'fail' | 'pending' | 'read' = 'pending';
 vi.mock('@/lib/services/busyDays', () => ({
-  listBusyDays: vi.fn(() => (mode === 'fail' ? Promise.reject(new Error('offline')) : new Promise(() => {}))),
+  listBusyDays: vi.fn(() => (mode === 'read' ? Promise.resolve([]) : mode === 'fail' ? Promise.reject(new Error('offline')) : new Promise(() => {}))),
 }));
 
 import { WhoIsFreeSheet } from '../WhoIsFreeSheet';
@@ -38,5 +38,16 @@ describe("Who's free: loading", () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.getByRole('alert')).toBeTruthy();
+  });
+
+  it('another band picked: no table until its own busy days are read', async () => {
+    mode = 'read';
+    const { rerender } = render(ui);
+    await screen.findByRole('table');
+    mode = 'pending';
+    const others = [{ userId: 'z', name: 'Dana Whitfield', email: 'dana@example.com' }, members[1]];
+    rerender(<WhoIsFreeSheet open onClose={() => {}} bandId="b2" members={others} events={[]} startDay="2026-12-17" today="2026-12-15" currentUserId="me" />);
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.getByText('Loading…')).toBeTruthy();
   });
 });

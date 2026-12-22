@@ -1,4 +1,4 @@
-import { navigateToNotificationTarget, notificationBandId, pushTarget, readOnTap } from '@/lib/notificationRouting';
+import { navigateToNotificationTarget, notificationBandId, pushTarget } from '@/lib/notificationRouting';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import {
@@ -13,7 +13,6 @@ import {
 } from '@/lib/services/pushNotifications';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { App } from '@capacitor/app';
-import { markAsRead } from '@/lib/services/notifications';
 import { t } from '@/lib/i18n';
 
 interface UsePushNotificationsReturn {
@@ -181,14 +180,12 @@ export const usePushNotifications = (): UsePushNotificationsReturn => {
       return;
     }
 
-    // Opened from the banner: it is read (bell and icon badge follow).
+    // Read once its screen is open, not at the tap: a question may come first (Live, unsaved text).
     const type = String(data.type || '');
     const noticeId = data.notification_id ? String(data.notification_id) : undefined;
-    const readNow = readOnTap(type, data);
-    if (noticeId && readNow) void markAsRead(noticeId);
 
     // Same routing as tapping the notification in the in-app inbox.
-    navigateToNotificationTarget(pushTarget(type, data), notificationBandId({ data }), readNow ? undefined : noticeId);
+    navigateToNotificationTarget(pushTarget(type, data), notificationBandId({ data }), noticeId);
   };
 
   return {

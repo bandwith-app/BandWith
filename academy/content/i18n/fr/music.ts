@@ -59,7 +59,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Voit **Ajouter le morceau** en bas de la liste Morceaux et **Nouvelle setlist** en bas de la liste Setlists. **Options** (•••), en haut, contient **Importer une liste de morceaux**. Peut modifier, changer le statut et supprimer tous les morceaux." },
             { role: "member", text: "Lit tous les morceaux et toutes les setlists. Le bouton en bas de la liste Morceaux est **Suggérer un morceau** ; il n’y a pas de bouton sur la liste Setlists." },
-            { role: "deputy", text: "Un remplaçant n’est pas membre du groupe et n’a pas de Répertoire. Il ne voit que les concerts qu’on lui a demandé de jouer (voir [[deputy-gigs]])." },
+            { role: "deputy", text: "Un remplaçant n’est pas membre du groupe et n’a pas de Répertoire. Il ne voit que les concerts qu’on lui a demandé de jouer et, une fois engagé, leurs répétitions (voir [[deputy-gigs]])." },
           ],
         },
         {
@@ -244,7 +244,7 @@ const music: AreaText = {
             ["**Approuver · à l’étude**", "Approuve un morceau suggéré et le passe À l’étude.", "Admins, sur un morceau Suggéré"],
             ["**Remettre à l’étude**", "Repasse un morceau Prêt À l’étude.", "Admins, sur un morceau Prêt"],
             ["**Ouvrir dans Ultimate Guitar**", "Lance une recherche du morceau sur Ultimate Guitar : dans l’app sur un téléphone ou une tablette, dans un nouvel onglet sur un ordinateur.", "Tout le monde"],
-            ["**Copier dans mes groupes**", "Liste les autres groupes où tu es admin ; un groupe qui a déjà le morceau affiche **A déjà ce morceau** et ne peut pas être choisi. Coche les groupes et touche **Copier dans 2 groupes**. Paroles, accords, structure, fichiers et notes du groupe sont copiés ; tes propres notes restent avec toi, sur le morceau d’origine. Si un groupe échoue, la fiche le nomme avec **Réessayer**, et les groupes déjà faits affichent **Copié**.", "Admins qui sont aussi admin d’un autre groupe"],
+            ["**Copier dans mes groupes**", "Liste les autres groupes où tu es admin ; un groupe qui a déjà le morceau affiche **A déjà ce morceau** et ne peut pas être choisi. Coche les groupes et touche **Copier dans 2 groupes**. Paroles, accords, structure, fichiers, notes du groupe et qui chante quoi (pour les chanteurs qui sont aussi dans ce groupe) sont copiés ; tes propres notes restent avec toi, sur le morceau d’origine. Si un groupe échoue, la fiche le nomme avec **Réessayer**, et les groupes déjà faits affichent **Copié**. **Réessayer** ne crée jamais de deuxième copie.", "Admins qui sont aussi admin d’un autre groupe"],
             ["**Supprimer**", "Supprime le morceau ; **Annuler** le fait revenir pendant 10 secondes.", "Admins"],
           ],
         },
@@ -580,7 +580,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Dans l’éditeur d’accords seul, **Enregistrer les accords** est toujours visible. Après l’enregistrement, il indique « Accords enregistrés » et reste ouvert ; si l’enregistrement échoue, l’erreur s’affiche juste au-dessus d’**Enregistrer les accords** avec **Réessayer**. Si tu quittes sans enregistrer, l’app demande « Enregistrer les modifications ? » avec **Enregistrer les modifications**, **Abandonner** et **Continuer à modifier**. Si quelqu’un d’autre a enregistré les mêmes paroles pendant que tu les modifiais, l’éditeur le dit et garde tes modifications : touche **Charger la dernière version** pour voir les siennes (les tiennes sont perdues) ou **Enregistrer la mienne** pour enregistrer les tiennes par-dessus.",
+          text: "Dans l’éditeur d’accords seul, **Enregistrer les accords** est toujours visible. Après l’enregistrement, il indique « Accords enregistrés » et reste ouvert ; si l’enregistrement échoue, l’erreur s’affiche juste au-dessus d’**Enregistrer les accords** avec **Réessayer**. Si tu quittes sans enregistrer, l’app demande « Enregistrer les modifications ? » avec **Enregistrer**, **Abandonner** et **Continuer à modifier**. Si quelqu’un d’autre a enregistré les mêmes paroles pendant que tu les modifiais, l’éditeur le dit et garde tes modifications : touche **Charger la dernière version** pour voir les siennes (les tiennes sont perdues) ou **Enregistrer la mienne** pour enregistrer les tiennes par-dessus.",
         },
         {
           type: "roles",
@@ -904,7 +904,7 @@ const music: AreaText = {
           items: [
             "Dans le Répertoire, sur **Morceaux**, touche **Options** (•••) en haut, puis **Importer une liste de morceaux**. Avec une bibliothèque vide, tu peux aussi toucher **Importer (CSV/TXT)**.",
             "Choisis un fichier .csv, .tsv ou .txt, de 2 Mo maximum.",
-            "Un aperçu liste les morceaux trouvés, tous cochés. Au-dessus : combien de lignes ont été écartées (lettres seules, titres comme « Set 1 » ; les lignes vides ne sont pas comptées) et combien de morceaux sont déjà dans ta bibliothèque. Décoche ceux que tu ne veux pas, puis touche **Ajouter** (il indique combien de morceaux sont cochés). **Annuler** n’ajoute rien. Si l’ajout échoue, l’aperçu reste avec tes coches, indique que l’import n’a pas abouti et propose **Réessayer**.",
+            "Un aperçu liste les morceaux trouvés, tous cochés. Au-dessus : combien de lignes ont été écartées (lettres seules, titres comme « Set 1 » ; les lignes vides ne sont pas comptées) et combien de morceaux sont déjà dans ta bibliothèque. Décoche ceux que tu ne veux pas, puis touche **Ajouter** (il indique combien de morceaux sont cochés). **Annuler** n’ajoute rien. Si l’ajout échoue, l’aperçu reste avec tes coches, indique que l’import n’a pas abouti et propose **Réessayer**. **Réessayer** n’ajoute jamais deux fois les mêmes morceaux.",
             "Tu as changé d’avis ? Touche **Annuler** sur la ligne qui confirme l’import : les morceaux que tu viens d’ajouter sont retirés.",
           ],
         },
@@ -965,7 +965,7 @@ const music: AreaText = {
           items: [
             "Dans le Répertoire, touche le bouton rond **Lecture** sur la ligne d’un morceau, ou touche le morceau puis **Lecture** sur la ligne de l’enregistrement, sous **Fichiers**.",
             "Un enregistrement (un fichier envoyé, un lien Google Drive ou n’importe quel lien audio) se lit dans le mini-lecteur. Utilise-y **Pause**, **Lecture** et **Arrêter**, et **Paroles** pour ouvrir le lecteur de morceau. Dans l’app, un enregistrement Google Drive se télécharge d’abord, puis se lit. Dans un navigateur, Google Drive ne le laisse pas se lire : ouvre-le dans Drive, ou ajoute le fichier au morceau. Pour l’écouter sans internet, touche **Garder sur l’appareil** sous **Fichiers**, ou **Télécharger l’audio** sur une setlist pour tous ses morceaux. Arrêter revient au début et le lecteur reste ; la croix le ferme.",
-            "Un lien YouTube se lit dans une petite vidéo au-dessus des paroles dans le lecteur du morceau, et un titre Spotify dans son propre lecteur (voir [[read-a-song]]). Un lien de partage Dropbox ou Google Drive joue comme un fichier envoyé ; un lien OneDrive peut ne pas jouer, et l’app dit comment le partager. Sous **Fichiers**, **Ouvrir** sur un lien YouTube, Spotify ou d’accords l’ouvre dans l’app sur un téléphone ou une tablette, et le fermer te ramène au morceau ; sur un ordinateur, dans un nouvel onglet.",
+            "Un lien YouTube se lit dans une petite vidéo au-dessus des paroles dans le lecteur du morceau, et un titre Spotify dans son propre lecteur (voir [[read-a-song]]). Un lien de partage Dropbox joue comme un fichier envoyé, et un lien Google Drive aussi dans les apps pour téléphone et tablette (pas dans un navigateur) ; un lien OneDrive peut ne pas jouer, et l’app dit comment le partager. Sous **Fichiers**, **Ouvrir** sur un lien YouTube, Spotify ou d’accords l’ouvre dans l’app sur un téléphone ou une tablette, et le fermer te ramène au morceau ; sur un ordinateur, dans un nouvel onglet.",
             "Pour voir la partition, touche le morceau et choisis l’affichage **Fichier de partition** : une photo s’affiche dans la page, un PDF montre son nom avec **Ouvrir la partition**. **Ouvrir** sur la ligne de la partition, sous **Fichiers**, fait pareil. Elle ouvre une partition envoyée ou un lien de partition.",
           ],
         },
@@ -1094,7 +1094,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Fermer la feuille avec quelque chose d’écrit demande **Envoyer ta suggestion ?** : **Envoyer 2 modifications** (ou **Envoyer la suggestion**), **Garder en brouillon** ou **Abandonner**. Un brouillon reste sur cet appareil et revient la prochaine fois que tu suggères une modification de ce morceau.",
+          text: "Fermer la feuille avec quelque chose d’écrit demande **Envoyer ta suggestion ?** : **Envoyer 2 modifications** (ou **Envoyer la suggestion**), **Garder en brouillon** ou **Abandonner**. Un brouillon reste sur cet appareil et revient la prochaine fois que tu suggères une modification de ce morceau. Si le morceau a changé entre-temps, la feuille le dit et montre le brouillon, avec **Utiliser mon brouillon** ou **Supprimer le brouillon**.",
         },
         {
           type: "p",
@@ -1173,7 +1173,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "Le membre reçoit un push avec le résultat et ton motif.",
-            "Si le morceau a changé depuis la suggestion, l’écran prévient que tu compares avec sa version actuelle.",
+            "Si le morceau a changé depuis la suggestion, l’écran prévient que tu compares avec sa version actuelle. Si quelqu’un a enregistré le morceau après que tu as ouvert la suggestion, accepter un changement des paroles ou des accords n’accepte rien : **Le morceau a changé entre-temps** montre les deux versions. Touche **Garder le morceau tel quel** (la suggestion reste en attente) ou **Utiliser la suggestion** (**Utiliser ta version** si tu acceptais avec des modifications).",
             "Une note pour le groupe est ajoutée aux notes du morceau. Une nouvelle tonalité, un nouveau tempo ou une nouvelle durée affiche ses valeurs, avec **Appliquer dans Infos du morceau** et **Refuser** : **Appliquer dans Infos du morceau** ouvre **Infos du morceau** avec les nouvelles valeurs, et enregistrer là l’accepte. Rien n’est ajouté aux notes.",
             "Une suggestion qui contient une grille d’accords remplace aussi la grille du morceau.",
             "Les suggestions examinées restent sous **Examinées**. Une longue liste affiche d’abord les plus récentes : touche **Charger les suggestions plus anciennes** en bas pour voir les autres.",
@@ -1206,7 +1206,7 @@ const music: AreaText = {
             "Dans le Répertoire, touche **Setlists**, puis **Nouvelle setlist**. Sans aucune setlist, tu peux aussi toucher **Créer une setlist**.",
             "Saisis un **Nom de la setlist \\***, par exemple Soirée jazz 1er set, et touche **Créer la setlist**.",
             "La nouvelle setlist s’ouvre, avec le choix des morceaux par-dessus.",
-            "Cherche, ou touche une puce de genre pour filtrer, coche les morceaux, puis touche **Ajouter … morceaux**. Pour en ajouter plus tard, touche **Ajouter morceaux**.",
+            "Cherche, ou touche une puce de genre pour filtrer, coche les morceaux, puis touche **Ajouter … morceaux**. Pour en ajouter plus tard, ouvre la setlist, touche **Modifier**, puis **Ajouter morceaux**.",
             "Pour un deuxième set, touche **Nouveau set** : le Set 2 est créé et **Ajouter morceaux** s’ouvre pour lui. Chaque set a ensuite son propre **Ajouter des morceaux au Set …** sous ses morceaux.",
             "Pour déplacer un morceau, appuie longuement dessus et fais-le glisser dans son set. Pour le passer dans un autre set, touche :move: sur sa ligne et choisis le set. Touche le X d’une ligne pour la retirer.",
             "Change le **Nom de la setlist** en haut si tu veux.",
@@ -1227,16 +1227,17 @@ const music: AreaText = {
           type: "p",
           text: "Après l’enregistrement, les membres actifs du groupe reçoivent un seul push avec ce qui a changé, par exemple « Setlist mise à jour · Rooftop set » et « Leo M. : 2 morceaux déplacés, 1 ajouté. » Un changement de nom n’est signalé que si aucun morceau n’a changé.",
         },
+        { type: "p", text: "Pour la travailler d’un bout à l’autre, ouvre la setlist et touche **Répéter la setlist** : les morceaux s’ouvrent dans le lecteur, dans l’ordre de la setlist (voir [[read-a-song]]). Tout le groupe peut le faire." },
         {
           type: "note",
           tone: "tip",
-          text: "Si tu quittes l’éditeur sans enregistrer, l’app demande « Enregistrer les modifications de la setlist ? » avec **Enregistrer les modifications**, **Abandonner** et **Continuer à modifier**.",
+          text: "Si tu quittes l’éditeur sans enregistrer, l’app demande « Enregistrer les modifications de la setlist ? » avec **Enregistrer**, **Abandonner** et **Continuer à modifier**.",
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Crée, modifie, renomme et supprime les setlists." },
-            { role: "member", text: "Ouvre les setlists en lecture seule : l’ordre, les sets et la durée, et **Exporter la setlist en PDF**. Pas de champ de nom, pas d’Ajouter morceaux, pas d’options de set, pas d’enregistrement." },
+            { role: "member", text: "Ouvre les setlists en lecture seule : l’ordre, les sets et la durée, **Répéter la setlist** et, sous **Options**, **Exporter la setlist en PDF**. Pas de modification, pas d’enregistrement." },
           ],
         },
         {
@@ -1459,7 +1460,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "Un remplaçant n’est pas membre du groupe : pas de Répertoire, pas de setlists et pas du Live. Ses dates de remplaçant affichent la date, les horaires, la salle, le rôle et le cachet proposé." },
+            { role: "deputy", text: "Un remplaçant n’est pas membre du groupe : pas de Répertoire et pas du Live. Ses dates de remplaçant affichent la date, les horaires, la salle, le rôle et le cachet proposé et, une fois engagé, la setlist du concert et les morceaux de ses répétitions." },
           ],
         },
       ],
@@ -1590,7 +1591,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Mène : lance chaque morceau avec **Play**, change le morceau en cours du groupe, réordonne la setlist en maintenant et en faisant glisser un morceau, retire des morceaux pour ce soir et lance le clic du groupe. Voir [[lead-stage-mode]]." },
             { role: "member", text: "Suit le leader, regarde un autre morceau un instant, ou reste en solo. Voir [[follow-in-stage-mode]]." },
-            { role: "deputy", text: "Pas du Live : les remplaçants n’ont pas les setlists du groupe." },
+            { role: "deputy", text: "Pas du Live pour les remplaçants : une fois engagés, ils lisent seulement la setlist de ce concert et les morceaux de ses répétitions." },
           ],
         },
         { type: "shot", id: "music-stage", caption: "La setlist dans le Live le jour du concert : déroulé, setlist et Précédent / Suivant." },
@@ -2116,7 +2117,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Reçoit la même question la première fois, et voit aussi qui dans le groupe est prêt : voir [[offline-members-ready]]." },
             { role: "member", text: "Dit oui une fois ; ensuite, les setlists arrivent toutes seules." },
-            { role: "deputy", text: "Les remplaçants n’ont pas les setlists du groupe : rien n’est gardé pour eux." },
+            { role: "deputy", text: "Rien n’est gardé pour les remplaçants : une fois confirmés, ils lisent la setlist du concert en ligne." },
           ],
         },
         {
@@ -2219,7 +2220,7 @@ const music: AreaText = {
           title: "Ce que tu vois",
           items: [
             "Une barre en haut compte tout ce qui attend sur ce téléphone, par exemple **Hors ligne · 2 modifications en attente de réseau** (avec une seule, **Hors ligne · 1 modification en attente de réseau**). Sans rien en attente, elle indique quand l’app s’est mise à jour pour la dernière fois, par exemple « Hors ligne · mis à jour 19:05 », ou **Hors ligne · données en cache** quand elle ne peut pas le dire. Elle s’affiche aussi par-dessus le Live.",
-            "La barre compte ces modifications avec les concerts et les répétitions créés, modifiés ou supprimés sans réseau (voir [[offline-mode]]). Les messages de chat ne sont pas dans le compte : chaque message indique **En attente de connexion** ou **Non envoyé** dans son chat.",
+            "La barre compte ces modifications avec les concerts et les répétitions créés ou modifiés sans réseau (voir [[offline-mode]]). Les messages de chat ne sont pas dans le compte : chaque message indique **En attente de connexion** ou **Non envoyé** dans son chat.",
             "Une étiquette ne compte que la partie scène, live et répétitions, par exemple **2 modifications en attente de réseau** : si une modification de concert attend aussi, le nombre de la barre est plus élevé. Dans le Live, l’étiquette est dans la setlist (touche le bandeau), sous le titre ; le bandeau lui-même indique « Hors ligne · contenu de … » avec l’heure à laquelle les morceaux ont été enregistrés sur l’appareil. Sur la page du concert ou de la répétition, elle est sous la setlist, dans la ligne hors ligne.",
             "Après que le leader a fait glisser un morceau sans réseau, le statut indique **Enregistré sur ce téléphone**, puis **Enregistré** une fois arrivé dans la setlist du groupe.",
             "Au retour du réseau, la barre indique **De retour en ligne · envoi de 2 modifications**, puis **De retour en ligne · tout est à jour**, et l’étiquette disparaît. Pour envoyer tout de suite, touche **Envoyer maintenant** dans la barre : il envoie les deux types. Si une modification de concert ou de répétition attend un nouvel essai, la barre indique **De retour en ligne · envoi de 1 modification sous peu**. Tant que le serveur n’a pas répondu, l’étiquette indique **2 modifications en attente d’envoi**.",

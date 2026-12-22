@@ -249,6 +249,8 @@ const subscribe = (l: () => void) => {
 
 export const currentRehearsalTell = (): RehearsalTell | null => queue[0] ?? null;
 export const useRehearsalTell = (): RehearsalTell | null => useSyncExternalStore(subscribe, currentRehearsalTell, () => null);
+/** How many wait for their turn, the one shown included. */
+export const useRehearsalTellCount = (): number => useSyncExternalStore(subscribe, () => queue.length, () => 0);
 
 /**
  * True while no notice is to be drawn: a "Tell …" sheet opened by a skip, a

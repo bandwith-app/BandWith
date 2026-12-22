@@ -3,7 +3,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, waitFor, act } from '@testing-library/react';
 
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' }, profile: null }) }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -26,6 +26,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { AddSongSheet } from '../QuickAddSong';
+import { runGuarded } from '@/lib/unsavedGuard';
 
 beforeEach(() => {
   qa.quickAddSong.mockClear();
@@ -125,4 +126,31 @@ describe('AddSongSheet', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+});
+
+// Audit Dec 22 (M1): a notification tapped over the sheet closed it with everything typed.
+describe('AddSongSheet, and another page opened over it', () => {
+  it('asks first when something is typed; Discard closes it and goes', () => {
+    const close = vi.fn();
+    render(<AddSongSheet open onClose={close} bandId="b1" isAdmin onSaved={() => {}} />);
+    wholeForm();
+    fireEvent.change(title(), { target: { value: 'Hudson River Blues' } });
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    expect(screen.getByText('Discard this song?')).toBeTruthy();
+    expect(go).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it('saved: opening the new song right away asks nothing', async () => {
+    const go = vi.fn();
+    render(<AddSongSheet open onClose={() => {}} bandId="b1" isAdmin onSaved={() => runGuarded(go)} />);
+    wholeForm();
+    fireEvent.change(title(), { target: { value: 'Hudson River Blues' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('Discard this song?')).toBeNull();
+  }, 20000);
 });

@@ -855,6 +855,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
   // "Who's free" (L3): the band the free counts are for, with 2+ members.
   const bandCtx = useOptionalBand();
   const [whoOpen, setWhoOpen] = useState(false);
+  const [whoStart, setWhoStart] = useState(todayStr);
+  const openWho = (day: string) => {
+    setWhoStart(day);
+    setWhoOpen(true);
+  };
   // Dec 20 feedback 110: with "All bands" the sheet is still there, on a band
   // with 2+ members (one I run first), and chips switch band inside it.
   const [whoPicked, setWhoPicked] = useState<string | null>(null);
@@ -1660,23 +1665,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
           {whoBand && whoMembers.length >= 2 && (
             <div>
-              <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => setWhoOpen(true)} data-testid="open-who-is-free">
+              <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => openWho(selectedEmptyDate || todayStr)} data-testid="open-who-is-free">
                 {t("Who's free")}
               </PillButton>
-              <WhoIsFreeSheet
-                open={whoOpen}
-                onClose={() => setWhoOpen(false)}
-                bandId={whoBand.id}
-                bandName={whoBand.name}
-                members={whoMembers}
-                events={whoEvents}
-                startDay={selectedEmptyDate || todayStr}
-                today={todayStr}
-                currentUserId={currentUserId}
-                bandChoices={countBandId ? undefined : whoChoices}
-                onPickBand={setWhoPicked}
-                onCreate={onCreateEvent && adminOfBand(whoBand.id) ? (type, date, bandId) => onCreateEvent(type, date, bandId) : undefined}
-              />
             </div>
           )}
 
@@ -1947,18 +1938,20 @@ export const EventsView: React.FC<EventsViewProps> = ({
           onAddGig={canCreate && onCreateEvent ? (date) => onCreateEvent('gig', date) : undefined}
           onAddRehearsal={canCreate && onCreateEvent ? (date) => onCreateEvent('rehearsal', date) : undefined}
           unloaded={loadFailed && allEvents.length === 0 ? <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} /> : undefined}
+          notice={loadFailed && allEvents.length > 0 ? <StaleCopyNote savedAt={staleSince} onRetry={onRetryLoad} className="bg-muted" /> : undefined}
           // The day panel's actions, in this pose too (Dec 20 feedback 82, 83, 110).
           onAddPersonalGig={canCreate && onCreateEvent ? undefined : onAddPersonalGig}
           onProposeRehearsal={canCreate && onCreateEvent ? undefined : onProposeRehearsal}
           isBusy={(date) => myBusyDays.has(date)}
           onToggleBusy={currentUserId ? (date) => void onToggleBusy(date) : undefined}
-          onWhoIsFree={whoBand && whoMembers.length >= 2 ? () => setWhoOpen(true) : undefined}
           filters={
             <>
               {bandPills}
               {typePills('sm')}
             </>
           }
+          // The page's "Who's free" sits under the Planner in this pose (109).
+          onWhoIsFree={whoBand && whoMembers.length >= 2 ? openWho : undefined}
           footer={
             pastEvents.length > 0 && onOpenPastEvents ? (
               // The page's archive link sits under the Planner in this pose.
@@ -1975,6 +1968,23 @@ export const EventsView: React.FC<EventsViewProps> = ({
               </button>
             ) : undefined
           }
+        />
+      )}
+
+      {whoBand && whoMembers.length >= 2 && (
+        <WhoIsFreeSheet
+          open={whoOpen}
+          onClose={() => setWhoOpen(false)}
+          bandId={whoBand.id}
+          bandName={whoBand.name}
+          members={whoMembers}
+          events={whoEvents}
+          startDay={whoStart}
+          today={todayStr}
+          currentUserId={currentUserId}
+          bandChoices={countBandId ? undefined : whoChoices}
+          onPickBand={setWhoPicked}
+          onCreate={onCreateEvent && adminOfBand(whoBand.id) ? (type, date, bandId) => onCreateEvent(type, date, bandId) : undefined}
         />
       )}
 

@@ -20,6 +20,7 @@ import { PillButton, PillField, Selector } from '@/app/components/bw';
 import { ActionError, SaveStatus } from '@/app/components/bw/SaveStatus';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { cn } from '@/app/components/ui/utils';
+import { safeDecode } from '@/lib/safeDecode';
 import { intlLocale, useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
 import { showAppToast } from '@/lib/appToast';
@@ -960,7 +961,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
 
 /** A stored file's name: its last path part, without the upload's id. */
 export const fileNameOf = (ref: string): string => {
-  const last = decodeURIComponent(ref.split('?')[0].split('/').pop() || '');
+  const last = safeDecode(ref.split('?')[0].split('/').pop() || '');
   return last.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i, '') || last;
 };
 

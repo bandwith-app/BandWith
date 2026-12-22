@@ -84,10 +84,14 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
   // Where a touch on a suggestion started: a tap picks it, a scroll doesn't.
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
+  // The field was left (98): places found after that wait for it, never opening over what the user went on to.
+  const leftRef = useRef(false);
+
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent | TouchEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        leftRef.current = true;
         setIsOpen(false);
       }
     };
@@ -103,6 +107,7 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const query = e.target.value;
     onChange(query);
+    leftRef.current = false;
     setHighlightedIndex(-1);
 
     if (debounceTimerRef.current) {
@@ -129,7 +134,7 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
       try {
         const results = await searchVenues(query, controller.signal, { sessionToken });
         setSuggestions(results);
-        setIsOpen(results.length > 0);
+        setIsOpen(results.length > 0 && !leftRef.current);
       } catch (err: any) {
         if (err.name !== 'AbortError') {
           console.warn('[VenueAutocomplete] Error fetching suggestions:', err);
@@ -244,7 +249,11 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
           value={value}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
+          onBlur={() => {
+            leftRef.current = true;
+          }}
           onFocus={() => {
+            leftRef.current = false;
             if (suggestions.length > 0) setIsOpen(true);
           }}
           placeholder={placeholder ?? t('Venue name')}

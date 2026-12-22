@@ -127,7 +127,7 @@ describe('gear item save (270, 316)', () => {
     expect(toast).toHaveBeenCalledWith('Saved', 'success');
   });
 
-  it('refused: words by the button with Ask an admin, no server text, no "Saved", the text stays', async () => {
+  it('refused: words by the button with Ask an admin, no server text, no "Saved"; the saved values show, read-only (219)', async () => {
     svc.update.mockResolvedValueOnce({ data: null, error: RLS });
     const where = await openPa();
     fireEvent.change(where, { target: { value: 'Room 2' } });
@@ -137,7 +137,10 @@ describe('gear item save (270, 316)', () => {
     expect(document.body.textContent).not.toMatch(/row-level|violates/);
     expect(toast).not.toHaveBeenCalled();
     expect(sheetOpen()).toBe(true);
-    expect((screen.getByLabelText(/Location/) as HTMLInputElement).value).toBe('Room 2');
+    const location = screen.getByLabelText(/Location/) as HTMLInputElement;
+    expect(location.value).not.toBe('Room 2');
+    expect(location.matches(':disabled')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
     // Hub review of 316: a permission refusal offers Ask an admin; retrying it never helps.
     expect(within(alert).getByRole('button', { name: 'Ask an admin' })).toBeTruthy();
     expect(within(alert).queryByRole('button', { name: 'Try again' })).toBeNull();
@@ -258,6 +261,8 @@ describe('kits when the gear did not load (313)', () => {
     expect(failed.textContent).toContain('Couldn’t load your gear');
     expect(screen.queryByText('Club kit')).toBeNull();
     expect(screen.queryByRole('button', { name: 'New kit' })).toBeNull();
+    // No "Items 0" either: nobody knows how many there are.
+    expect(screen.getByRole('tab', { name: /Items/ }).textContent).toBe('Items');
     svc.list.mockResolvedValue({ data: [pa], error: null });
     fireEvent.click(within(failed).getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Club kit')).toBeTruthy();

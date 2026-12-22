@@ -76,6 +76,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 vi.setConfig({ testTimeout: 30000 });
 
+import { isRefusal } from '@/lib/saveAction';
 import { ContractsView } from '../ContractsView';
 import { ContractChangedError, markContractSent, saveContractEdits, updateContract, type Contract } from '@/lib/services/contracts';
 
@@ -183,6 +184,8 @@ describe('M4 writes from an older copy (services)', () => {
     const { error } = await saveContractEdits('c-1', edits('Three sets.'), prev);
     expect(error).not.toBeInstanceOf(ContractChangedError);
     expect(error?.message).toMatch(/only band admins/);
+    // For good (219): the form shows what is saved, read-only.
+    expect(isRefusal(error)).toBe(true);
   });
 });
 
@@ -319,6 +322,99 @@ describe('M5 a draft from before the document changed', () => {
     await show();
     await openEdit();
     expect(field('Notes & terms').value).toBe('Two sets of 45 minutes. Parking for 2 vans.');
+  });
+
+  it('a second draft put aside keeps the first one behind it: both come back', async () => {
+    await keepDraft();
+    elsewhere('c-1', { content: 'Two sets, May 29.' });
+    await show();
+    await openEdit();
+    // The first draft is on offer, untouched, when the document changes again under a new text.
+    type('Notes & terms', 'Three sets, load-in at 3 PM.');
+    elsewhere('c-1', { content: 'Two sets, June 5.' });
+    save();
+    fireEvent.click(await screen.findByRole('button', { name: 'Load the latest version' }));
+    expect(field('Notes & terms').value).toBe('Two sets, June 5.');
+    cleanup();
+    await show();
+    await openEdit();
+    const offer = () => within(screen.getByTestId('contract-draft-offered'));
+    fireEvent.click(offer().getByRole('button', { name: 'Open it' }));
+    expect(field('Notes & terms').value).toBe('Three sets, load-in at 3 PM.');
+    fireEvent.click(offer().getByRole('button', { name: 'Open it' }));
+    expect(field('Notes & terms').value).toBe('Two sets of 45 minutes. Parking for 2 vans.');
+    // The one typed in between is on offer again, not gone.
+    fireEvent.click(offer().getByRole('button', { name: 'Open it' }));
+    expect(field('Notes & terms').value).toBe('Three sets, load-in at 3 PM.');
+  });
+
+  it('a second draft gone stale: the first one stays behind it, and Discard drops only the one shown', async () => {
+    await keepDraft();
+    elsewhere('c-1', { content: 'Two sets, May 29.' });
+    await show();
+    await openEdit();
+    type('Notes & terms', 'Three sets, load-in at 3 PM.');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    await formGone();
+    cleanup();
+    elsewhere('c-1', { content: 'Two sets, June 5.' });
+    await show();
+    await openEdit();
+    const offer = () => within(screen.getByTestId('contract-draft-offered'));
+    fireEvent.click(offer().getByRole('button', { name: 'Discard' }));
+    fireEvent.click(offer().getByRole('button', { name: 'Open it' }));
+    expect(field('Notes & terms').value).toBe('Two sets of 45 minutes. Parking for 2 vans.');
+    expect(screen.queryByTestId('contract-draft-offered')).toBeNull();
+  });
+
+  it('storage full with an older draft waiting already: both are kept', async () => {
+    await keepDraft();
+    elsewhere('c-1', { content: 'Two sets, May 29.' });
+    await show();
+    await openEdit();
+    type('Notes & terms', 'Three sets, load-in at 3 PM.');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    await formGone();
+    cleanup();
+    elsewhere('c-1', { content: 'Two sets, June 5.' });
+    await show();
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    try {
+      await openEdit();
+    } finally {
+      full.mockRestore();
+    }
+    const offer = () => within(screen.getByTestId('contract-draft-offered'));
+    fireEvent.click(offer().getByRole('button', { name: 'Open it' }));
+    expect(field('Notes & terms').value).toBe('Three sets, load-in at 3 PM.');
+    fireEvent.click(offer().getByRole('button', { name: 'Open it' }));
+    expect(field('Notes & terms').value).toBe('Two sets of 45 minutes. Parking for 2 vans.');
+  });
+
+  it('a device with room for one copy: loading the latest version keeps what was typed on it, not just in memory', async () => {
+    await show();
+    await openEdit();
+    type('Notes & terms', 'Three sets, load-in at 3 PM.');
+    elsewhere('c-1', { content: 'Two sets, June 5.' });
+    save();
+    const real = localStorage.setItem.bind(localStorage);
+    const held = () => Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!).filter((k) => k.startsWith('bw:form-draft:'));
+    const kept = () => held().map((k) => localStorage.getItem(k)).join('');
+    const load = await screen.findByRole('button', { name: 'Load the latest version' });
+    act(() => { window.dispatchEvent(new Event('pagehide')); });
+    expect(kept()).toContain('Three sets, load-in at 3 PM.');
+    const oneCopy = vi.spyOn(localStorage, 'setItem').mockImplementation((k: string, v: string) => {
+      if (held().some((h) => h !== k)) throw new DOMException('full', 'QuotaExceededError');
+      real(k, v);
+    });
+    try {
+      fireEvent.click(load);
+    } finally {
+      oneCopy.mockRestore();
+    }
+    expect(kept()).toContain('Three sets, load-in at 3 PM.');
   });
 
   it('storage full when the form opens: typing and saving the new version still keeps the older draft', async () => {

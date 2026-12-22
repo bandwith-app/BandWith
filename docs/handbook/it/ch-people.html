@@ -1,5 +1,5 @@
 <section class="chapter" id="ch-people">
-  <h1>Membri, sostituti (deputy) e attrezzatura</h1>
+  <h1>Membri, sostituti e attrezzatura</h1>
   <p class="lead">Quest'area riguarda chi fa parte della band, chi sostituisce un membro quando non può suonare, l'attrezzatura da portare ai gig e le regole su chi può vedere quali dati.</p>
 
   <h2>La band e i suoi membri</h2>
@@ -13,17 +13,17 @@
   </ol>
   <p class="steps-title">Cosa contiene</p>
   <ul>
-    <li>Tre contatori: <b class="ui">Total</b>, <b class="ui">Admins</b> e <b class="ui">Members</b>.</li>
+    <li>Sotto il titolo, una riga con le dimensioni della band, come <b class="ui">5 members · 1 admin</b>. Un telefono a doppio schermo piegato come un portatile mostra invece tre contatori: <b class="ui">Total</b>, <b class="ui">Admins</b> e <b class="ui">Members</b>.</li>
     <li>Una riga per persona: foto o iniziali, nome (il nome d'arte, se impostato), strumento e ruolo (<b class="ui">Admin</b> o <b class="ui">Member</b>).</li>
     <li>Toccando una riga si apre la pagina della persona (<a data-ref="member-detail">la pagina del membro</a>).</li>
     <li>Il pulsante <b class="ui">⋯</b> (<b class="ui">Actions for {name}</b>) su ogni riga apre un breve menu: <b class="ui">Email</b>; sulla propria riga <b class="ui">Leave band</b>; per gli admin, sulle righe degli altri, <b class="ui">Make admin</b> o <b class="ui">Make member</b> e <b class="ui">Remove from band</b>.</li>
-    <li>Solo gli admin vedono il pulsante <b class="ui">Invite member</b> (in alto a destra e in fondo) e, sotto l'elenco, la sezione <b class="ui">Subs</b> (<a data-ref="deputies">i deputy</a>).</li>
+    <li>Gli admin vedono anche il pulsante <b class="ui">Invite member</b> in fondo e, sotto l'elenco, la sezione <b class="ui">Subs</b> (<a data-ref="deputies">i sostituti</a>).</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Vede tutti, invita persone, cambia i ruoli, rimuove membri e gestisce i deputy.</div>
-    <div data-role="member">Vede tutti con i relativi contatti e può scrivere loro un'email. Non ha il pulsante di invito, non può cambiare ruoli e non vede l'elenco dei deputy.</div>
+    <div data-role="admin">Vede tutti, invita persone, cambia i ruoli, rimuove membri e gestisce i sostituti.</div>
+    <div data-role="member">Vede tutti con i relativi contatti e può scrivere loro un'email. Non ha il pulsante di invito, non può cambiare ruoli e non vede l'elenco dei sostituti.</div>
   </div>
-  <figure class="shot" data-shot="people-band-members" data-device="phone"><figcaption>Band members visto da un admin: contatori, formazione e pulsante Invite member.</figcaption></figure>
+  <figure class="shot" data-shot="people-band-members" data-device="phone"><figcaption>Band members visto da un admin: dimensioni della band, formazione e pulsante Invite member.</figcaption></figure>
   <div class="devnote" data-devices="duoLaptop">I tre contatori stanno nella metà superiore, l'elenco delle persone in quella inferiore.</div>
   <div class="devnote" data-devices="tablet">In orizzontale una colonna a sinistra contiene il titolo, la ricerca (<b class="ui">Name, instrument…</b>), le schede <b class="ui">Everyone</b>, <b class="ui">Band</b>, <b class="ui">Subs</b> e <b class="ui">Admins</b> con i loro conteggi (<b class="ui">Everyone</b> e <b class="ui">Subs</b> solo per gli admin) e <b class="ui">Invite member</b> in fondo. L'elenco sta accanto e la pagina di una persona si apre accanto all'elenco. In verticale le schede stanno in alto e la pagina della persona scorre sopra l'elenco da destra. La riga della persona aperta è evidenziata con un segno di spunta.</div>
   <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca, <b class="ui">Invite member</b> accanto e le stesse schede. La pagina di una persona si apre sulla pagina destra.</div>
@@ -31,40 +31,40 @@
   <aside class="note tip">Una band vuota mostra <b class="ui">No members yet</b> e, agli admin, <b class="ui">Invite first member</b>.</aside>
 
   <h3 id="art-invite-members" data-roles="admin">Invitare qualcuno nella band</h3>
-  <p>Nessuno viene aggiunto a una band senza il proprio consenso: l'admin invia un invito e la persona lo accetta.</p>
+  <p>Nessuno viene aggiunto a una band senza il proprio consenso. L'admin invia un invito e la persona lo accetta.</p>
   <ol class="steps">
-    <li>In <b class="ui">Band members</b> l'admin tocca <b class="ui">Invite member</b> (il + in alto a destra o il pulsante in fondo).</li>
-    <li>Digita almeno 3 caratteri di un nome o di un indirizzo email nel campo di ricerca.</li>
-    <li>Se la persona usa già BandWith, compare sotto <b class="ui">Found in BandWith</b>: si tocca <b class="ui">Invite</b> accanto al nome.</li>
-    <li>Se non si trova nessuno, si digita l'indirizzo email completo e si tocca <b class="ui">Invite {email}</b>.</li>
-    <li>Prima dell'invio si sceglie il ruolo in <b class="ui">Role</b>: <b class="ui">Member</b> (<b class="ui">Can view band content</b>) o <b class="ui">Admin</b> (<b class="ui">Manage members, events &amp; settings</b>). Il valore predefinito è Member.</li>
-    <li>Per chi è nuovo su BandWith il pannello mostra poi l'<b class="ui">Invite code</b>: <b class="ui">Share invite</b> invia link e codice con qualsiasi app, <b class="ui">Copy code</b> copia il codice.</li>
+    <li>In <b class="ui">Band members</b> toccare <b class="ui">Invite member</b> in fondo.</li>
+    <li>Scegliere prima il tipo di accesso in <b class="ui">Access</b>: <b class="ui">Member</b> (<b class="ui">Sees gigs, rehearsals and songs, and only their own fee</b>) o <b class="ui">Admin</b> (<b class="ui">Edits everything, sees clients and money</b>). Il valore predefinito è Member.</li>
+    <li>Digitare almeno 3 caratteri di un nome o di un indirizzo email nel campo di ricerca.</li>
+    <li>Se la persona è già su BandWith, compare sotto <b class="ui">Found in BandWith</b>. Toccare <b class="ui">Invite</b> accanto al nome.</li>
+    <li>Se non si trova nessuno, digitare l'indirizzo email completo e toccare <b class="ui">Invite {email}</b>.</li>
+    <li>Per chi è nuovo su BandWith il pannello mostra poi l'<b class="ui">Invite code</b>. Toccare <b class="ui">Share invite</b> per inviare link e codice con qualsiasi app, oppure <b class="ui">Copy code</b>.</li>
   </ol>
   <p class="steps-title">Cosa succede dopo</p>
   <ul>
-    <li>Utente esistente: riceve una notifica e, alla successiva apertura di BandWith, una scheda <b class="ui">Band invite</b>. L'admin vede <b class="ui">Invite sent to {name}</b>.</li>
-    <li>Persona nuova: BandWith invia l'invito via email quando possibile. L'admin vede <b class="ui">Invite emailed to {name}</b> oppure, senza email, <b class="ui">Invite created for {name}. Share it so they can join.</b></li>
-    <li>L'invito vale 7 giorni. Quando mancano 2 giorni o meno, l'indirizzo invitato riceve un'unica email di promemoria. Se scade, l'admin riceve un'email.</li>
+    <li>Utente esistente: riceve una notifica, una scheda <b class="ui">Band invite</b> alla successiva apertura di BandWith e l'invito via email. Compare <b class="ui">Invite sent to {name}, in the app and by email</b>. Se l'email non è partita, il pannello lo dice e mostra il codice d'invito da condividere: la persona vede comunque l'invito nell'app.</li>
+    <li>Persona nuova: BandWith invia l'invito via email. Compare <b class="ui">Invite emailed to {name}</b>, oppure <b class="ui">Email not sent to {name}. Share the invite so they can join.</b> con il codice da condividere. Il pannello resta aperto per la persona successiva e ogni nuovo pannello parte da <b class="ui">Member</b>.</li>
+    <li>L'invito vale 7 giorni. Il settimo giorno, se è ancora aperto, BandWith lo rinnova una volta da solo per altri 7 giorni e invia all'indirizzo invitato un'unica email di promemoria. Se scade anche dopo il rinnovo, il quattordicesimo giorno, l'admin riceve un'email.</li>
     <li>Invitare di nuovo lo stesso indirizzo rinnova l'invito per altri 7 giorni.</li>
-    <li>Quando la persona entra, tutta la band riceve <b class="ui">{name} joined {band}</b>.</li>
+    <li>Quando la persona entra, tutta la band riceve <b class="ui">{name} joined {band}</b>. Se rifiuta, l'admin riceve <b class="ui">{name} declined</b>, con <b class="ui">Invite someone else</b> e <b class="ui">Send again</b>.</li>
   </ul>
   <p class="steps-title">Chi non è ancora entrato</p>
   <ul>
-    <li>Gli admin vedono gli inviti aperti in <b class="ui">Band members</b>, sotto <b class="ui">Invited</b>: l'email, il ruolo e <b class="ui">Not accepted yet</b>, <b class="ui">Expired</b> o <b class="ui">Declined</b>.</li>
-    <li>Con ⋯ accanto a un invito, poi <b class="ui">Send again</b>, l'invito vale altri 7 giorni e riparte. Per un invito scaduto o rifiutato il pulsante è <b class="ui">Invite again</b>.</li>
-    <li><b class="ui">Copy link</b> copia il link d'invito, così l'admin può mandarlo di persona a chi è nuovo su BandWith.</li>
+    <li>Gli admin vedono gli inviti aperti in <b class="ui">Band members</b>, sotto <b class="ui">Invited</b>: il nome della persona con l'email parzialmente nascosta se usa già BandWith (l'email intera per chi è nuovo), il ruolo e <b class="ui">Not accepted yet</b>, <b class="ui">Expired</b> o <b class="ui">Declined</b>. Un invito la cui email non è mai partita indica <b class="ui">Email not sent</b>.</li>
+    <li>Toccare ⋯ accanto a un invito, poi <b class="ui">Send again</b>: l'invito vale altri 7 giorni e riparte. Per un invito scaduto o rifiutato il pulsante è <b class="ui">Invite again</b>. Se l'email non può partire, una scheda indica <b class="ui">Email not sent to {name}</b> con <b class="ui">Share the link</b> e <b class="ui">Try again</b>.</li>
+    <li><b class="ui">Copy link</b> copia il link d'invito, per mandarlo di persona a chi è nuovo su BandWith.</li>
     <li><b class="ui">Cancel invite</b>, poi <b class="ui">Yes, cancel it</b>: il link e il codice smettono di funzionare.</li>
   </ul>
   <aside class="note privacy">Nei risultati di ricerca le email sono parzialmente nascoste (per esempio gi•••@…), a meno che non si digiti l'indirizzo esatto. Chi è già nella band non compare.</aside>
   <figure class="shot" data-shot="people-invite" data-device="phone"><figcaption>Il pannello Invite member con ricerca, risultati e scelta del ruolo.</figcaption></figure>
-  <aside class="note tip">L'invito è legato all'indirizzo email: per entrare, la persona deve accedere con quell'indirizzo.</aside>
+  <aside class="note tip">L'invito è legato all'indirizzo email. Chi lo apre dopo aver effettuato l'accesso con un altro indirizzo può solo chiedere di entrare: ogni admin della band riceve una scheda <b class="ui">Join request</b> con quell'indirizzo e tocca <b class="ui">Approve</b> o <b class="ui">Decline</b>. Se la richiesta è rifiutata, l'invito resta aperto per l'indirizzo invitato. Finché non c'è risposta, la richiesta attende in <b class="ui">Band members</b> sotto <b class="ui">Asked to join</b>.</aside>
 
   <h3 id="art-accept-an-invite" data-roles="admin,member">Entrare in una band da un invito</h3>
   <p class="steps-title">Chi usa già BandWith</p>
   <ol class="steps">
     <li>All'apertura dell'app compare la scheda <b class="ui">Band invite</b> con chi ha invitato, la band, il numero di membri e il ruolo (<b class="ui">as member</b> o <b class="ui">as admin</b>).</li>
     <li><b class="ui">Join band</b> conferma: compare <b class="ui">You joined {band}</b> e la band si aggiunge al selettore delle band.</li>
-    <li><b class="ui">Decline</b> rifiuta. La X (<b class="ui">Decide later</b>) rimanda la decisione: la scheda ricompare alla prossima apertura.</li>
+    <li>Oppure toccare <b class="ui">Decline</b>: la scheda chiede prima conferma, poi <b class="ui">Decline invite</b> o <b class="ui">Keep the invite</b>; chi ha invitato viene avvisato. Per decidere più tardi, toccare la X (<b class="ui">Decide later</b>): la scheda ricompare la volta successiva.</li>
   </ol>
   <p class="steps-title">Chi è nuovo su BandWith</p>
   <ol class="steps">
@@ -72,9 +72,10 @@
     <li>Controlla la scheda della band e tocca <b class="ui">Accept &amp; continue</b> (o <b class="ui">Decline invitation</b>).</li>
     <li>Crea l'account o accede con l'indirizzo email a cui è stato inviato l'invito. È nella band appena l'account è pronto.</li>
   </ol>
+  <p>Registrazione fatta senza il link? Quando l'app chiede che cosa porta lì, toccare <b class="ui">Join my band</b>: incollare il codice in <b class="ui">Invite code or link</b>, oppure toccare <b class="ui">Ask my bandleader</b> per inviare un messaggio già pronto. Un invito spedito alla propria email compare lì da solo; <b class="ui">Check again</b> lo cerca.</p>
   <p class="steps-title">Se non funziona</p>
   <ul>
-    <li><b class="ui">This invite was sent to a different email</b>: l'accesso è stato fatto con un altro indirizzo; occorre uscire e usare quello invitato.</li>
+    <li><b class="ui">This invite was sent to a different email</b> significa che l'accesso è stato fatto con un altro indirizzo. Chiedere di entrare con l'indirizzo in uso: compare <b class="ui">Waiting for an admin to approve</b> finché un admin non risponde, e <b class="ui">Check again</b> controlla subito. Oppure uscire e usare l'indirizzo invitato.</li>
     <li><b class="ui">This invite has expired</b> o <b class="ui">isn't valid any more</b>: serve un nuovo invito da un admin.</li>
     <li><b class="ui">That doesn't look like an invite code</b>: va incollato il codice completo o l'intero link.</li>
   </ul>
@@ -84,11 +85,11 @@
   <h3 id="art-member-roles" data-roles="admin,member">Ruoli admin e member</h3>
   <p>Ogni persona di una band è <b class="ui">Admin</b> oppure <b class="ui">Member</b>. Una band può avere più admin; chi crea la band ne è il primo admin.</p>
   <div class="roles">
-    <div data-role="admin">Crea e modifica gig, prove e preventivi; imposta i compensi e segna i pagamenti; modifica setlist, brani, contratti, liste di cose da fare e kit di attrezzatura; invita e rimuove persone; cambia i ruoli; gestisce i deputy; modifica i dati e il listino della band; vede finanze e statistiche della band.</div>
+    <div data-role="admin">Crea e modifica gig, prove e preventivi; imposta i compensi e segna i pagamenti; modifica setlist, brani, contratti, liste di cose da fare e kit di attrezzatura; invita e rimuove persone; cambia i ruoli; gestisce i sostituti; modifica i dati e il listino della band; vede finanze e statistiche della band.</div>
     <div data-role="member">Vede i gig della band e la logistica, risponde agli inviti a suonare, legge setlist e brani, propone brani e modifiche, tiene note private sui brani, usa la chat, aggiunge e modifica la propria attrezzatura personale e vede solo il proprio compenso.</div>
   </div>
   <aside class="note warning">Una band deve avere almeno un admin. L'app non permette di rimuovere l'ultimo admin né di trasformarlo in member: <b class="ui">A band needs at least one admin. Make someone else admin first.</b> La stessa regola impedisce di eliminare il proprio account finché si è l'unico admin di una band.</aside>
-  <p>Un admin può rendere admin chiunque sia nella band. Quando il piano della band non ha posto per un altro admin, <b class="ui">Make admin</b> è in grigio e dice quanti admin prevede il piano.</p>
+  <p>Un admin può rendere admin chiunque sia nella band.</p>
   <p>L'elenco completo dei dati leggibili da ciascun ruolo è in <a data-ref="who-sees-what">Chi vede cosa</a>.</p>
 
   <h3 id="art-make-admin" data-roles="admin">Nominare un admin o riportarlo a member</h3>
@@ -96,14 +97,15 @@
     <li>In <b class="ui">Band members</b> l'admin tocca <b class="ui">⋯</b> sulla riga della persona, oppure tocca la riga per aprirne la pagina.</li>
     <li>Tocca <b class="ui">Make admin</b> per dare i diritti di admin, o <b class="ui">Make member</b> per toglierli.</li>
   </ol>
-  <p>La modifica viene salvata subito, senza conferma. La persona vede il nuovo ruolo al successivo caricamento dell'elenco delle sue band. Il suo telefono scarta allora i dati della band conservati per l'uso offline e li ricarica per il nuovo ruolo: un nuovo admin vede cliente e prezzi, un ex admin non li conserva più sul telefono.</p>
+  <p>La modifica viene salvata subito, senza conferma. La persona riceve una notifica (<b class="ui">You’re an admin now</b> o <b class="ui">You’re a member now</b>, con ciò che può vedere) e il suo elenco delle band si ricarica. Il suo telefono scarta allora i dati della band conservati per l'uso offline e li ricarica per il nuovo ruolo: un nuovo admin vede cliente e prezzi, un ex admin non li conserva più sul telefono.</p>
   <aside class="note warning">L'ultimo admin non può essere trasformato in member: prima bisogna nominare admin qualcun altro.</aside>
+  <p>Per passare la band in un solo passaggio, aprire la pagina del membro, toccare <b class="ui">Make admin and step down</b> e confermare: quella persona diventa admin e chi conferma diventa member. Funziona con ogni piano, Free compreso, dove una band ha posto per un solo admin.</p>
   <aside class="note tip">Nessuno può cambiare il proprio ruolo: la propria pagina e il menu <b class="ui">⋯</b> della propria riga non mostrano pulsanti di ruolo. Per tornare member serve un altro admin.</aside>
 
   <h3 id="art-remove-a-member" data-roles="admin">Rimuovere un membro dalla band</h3>
   <ol class="steps">
     <li>In <b class="ui">Band members</b> l'admin tocca <b class="ui">⋯</b> sulla riga della persona e poi <b class="ui">Remove from band</b>, oppure apre la sua pagina e tocca <b class="ui">Remove from band</b> in fondo.</li>
-    <li>Nel pannello <b class="ui">Remove from band?</b> tocca <b class="ui">Remove</b>; <b class="ui">Cancel</b> annulla.</li>
+    <li>Leggere il pannello <b class="ui">Remove from band?</b>: elenca i gig ancora da fare che restano senza quella persona (<b class="ui">Gigs that lose …</b>). Toccare <b class="ui">Remove</b>, oppure <b class="ui">Cancel</b> per tenerla. Dopo, ognuno di quei gig ha <b class="ui">Find a sub</b> e gli altri admin ricevono una notifica con l'elenco.</li>
   </ol>
   <p class="steps-title">Cosa succede</p>
   <ul>
@@ -117,15 +119,15 @@
   <h3 id="art-leave-a-band" data-roles="admin,member">Lasciare una band</h3>
   <div class="roles">
     <div data-role="member">Può lasciare qualsiasi band di cui fa parte, in qualsiasi momento.</div>
-    <div data-role="admin">Può uscire se la band ha un altro admin. Se è l'unico, l'app chiede di nominare prima un altro admin (<a data-ref="make-admin">nominare un admin</a>).</div>
+    <div data-role="admin">Può uscire se la band ha un altro admin. Se è l'unico, l'app apre <b class="ui">Hand over the band</b>: scegliere chi diventa admin, passare a member e poi uscire (<a data-ref="make-admin">nominare un admin</a>). Se è l'unica persona della band, <b class="ui">Leave band</b> diventa <b class="ui">Delete band</b>: scrivere il nome della band per confermare; spariscono anche i suoi gig, brani e preventivi. Una band con un piano a pagamento si elimina solo alla fine del piano.</div>
   </div>
   <ol class="steps">
     <li>Si apre <b class="ui">Band members</b> per quella band.</li>
     <li>Si tocca <b class="ui">⋯</b> sulla propria riga e poi <b class="ui">Leave band</b> (oppure si apre la propria riga e si usa <b class="ui">Leave band</b> in fondo).</li>
     <li>Il pannello <b class="ui">Leave {band}?</b> avverte che si perde l'accesso a eventi, chat e repertorio della band. <b class="ui">Leave band</b> conferma, <b class="ui">Cancel</b> annulla.</li>
   </ol>
-  <p>Gli altri ricevono <b class="ui">{name} left {band}</b>. L'app passa all'altra band dell'utente o, se non ne ha, alla schermata iniziale. Per rientrare serve un nuovo invito.</p>
-  <aside class="note warning">Anche l'eliminazione dell'account (Settings, <b class="ui">Delete account</b>) fa uscire da tutte le band. Chi è l'unico admin di una band deve prima nominare admin qualcun altro.</aside>
+  <p>Gli altri ricevono <b class="ui">{name} left {band}</b>. L'app passa all'altra band dell'utente o, se non ne ha, alla schermata iniziale. Per rientrare serve un nuovo invito. I propri posti nei gig ancora da fare risultano rifiutati e gli admin vengono avvisati di quali gig hanno bisogno di qualcuno.</p>
+  <aside class="note warning">Anche l'eliminazione dell'account (Settings, <b class="ui">Delete account</b>) fa uscire da tutte le band. Chi è l'unico admin di una band deve prima passarla a qualcun altro: lo propone l'app.</aside>
 
   <h2>Pagina del membro, compensi e dati della band</h2>
 
@@ -156,8 +158,8 @@
     <li>Si tocca <b class="ui">Save</b>. Il compenso predefinito vale per i nuovi gig.</li>
   </ol>
   <p>Un member che apre la propria riga vede <b class="ui">Your default fee in this band: {fee}</b>, se ne ha uno.</p>
-  <p>Lo strumento principale personale si imposta nel profilo: avatar, <b class="ui">Edit</b> sulla scheda del profilo, campo <b class="ui">Primary instrument / role</b>. Compare sulla scheda dell'Account Hub.</p>
-  <p>Lo strumento accanto a ogni nome in <b class="ui">Band members</b> è quello salvato per la persona in questa band; la scheda <b class="ui">Who covers what</b> dei deputy raggruppa la band in base a questi strumenti. Una piccola icona mostra ogni strumento (chitarra, basso, batteria, voce, tastiere, sax, tromba, violino, violoncello, percussioni e una nota per tutto il resto) nelle righe dei membri, nella pagina di ogni membro, negli elenchi dei deputy e in <b class="ui">Find a sub</b>.</p>
+  <p>Lo strumento principale personale si trova nel profilo: toccare l'avatar, poi <b class="ui">Edit</b> sulla scheda del profilo, e sceglierlo in <b class="ui">Instruments / roles</b>. Compare sulla scheda dell'Account Hub.</p>
+  <p>Lo strumento accanto a ogni nome in <b class="ui">Band members</b> è quello salvato per la persona in questa band; la scheda <b class="ui">Who covers what</b> dei sostituti raggruppa la band in base a questi strumenti. Una piccola icona mostra ogni strumento (chitarra, basso, batteria, voce, tastiere, sax, tromba, violino, violoncello, percussioni e una nota per tutto il resto) nelle righe dei membri, nella pagina di ogni membro, negli elenchi dei sostituti e in <b class="ui">Find a sub</b>.</p>
   <aside class="note privacy">I compensi predefiniti seguono la regola sul denaro: gli admin li vedono tutti, un member solo il proprio.</aside>
 
   <h3 id="art-band-details" data-roles="admin">Nome, logo, città e bio della band</h3>
@@ -166,33 +168,33 @@
     <li>Nella scheda della band corrente tocca <b class="ui">Edit</b>.</li>
     <li>In <b class="ui">Band logo</b> tocca <b class="ui">Upload</b> (o <b class="ui">Change</b>) e sceglie un'immagine; il cestino (<b class="ui">Remove logo</b>) la toglie.</li>
     <li>Modifica <b class="ui">Band name</b>, <b class="ui">Home base city</b> (scegliendo uno dei <b class="ui">Suggested places</b>, così le spese di trasferta possono usarne la posizione) e <b class="ui">Band bio / tagline (optional)</b>.</li>
-    <li>Tocca <b class="ui">Save details</b>; <b class="ui">Cancel</b> o <b class="ui">Close</b> escono senza salvare.</li>
+    <li>Toccare <b class="ui">Save details</b>. Toccando <b class="ui">Cancel</b> o <b class="ui">Close</b> con modifiche non salvate, prima compare <b class="ui">Save your changes?</b>.</li>
   </ol>
-  <p>Il logo compare sulla scheda della band, nel selettore delle band e nei PDF dei preventivi. La città di riferimento diventa il punto di partenza per le spese di trasferta del listino.</p>
-  <p><b class="ui">Band settings</b>, sotto la scheda della band, apre branding e listino della band (conto bancario, tariffe dei musicisti, servizi dei preventivi): vedi <a data-ref="pricing-sheet">il listino</a>.</p>
+  <p>Il logo compare sulla scheda della band, nel selettore delle band e nei PDF dei preventivi. La città di riferimento diventa anche il punto di partenza per le spese di trasferta del listino. Se un altro admin cambia gli stessi dati durante la modifica, il modulo lo segnala.</p>
+  <p><b class="ui">Band settings</b>, sotto la scheda della band, apre branding e listino della band (conto bancario, tariffe dei musicisti, servizi dei preventivi): vedi <a data-ref="pricing-sheet">il listino</a>. Mostra nome, motto e logo della band con <b class="ui">Edit band details</b>, che riporta qui: questa scheda è l'unico posto in cui modificarli.</p>
   <aside class="note privacy">I member vedono nome, logo, città e bio della band, mai i dati bancari, fiscali o del listino.</aside>
 
-  <h2>I sostituti (deputy)</h2>
+  <h2>I sostituti</h2>
 
-  <h3 id="art-deputies" data-roles="admin,deputy">Deputy: i musicisti sostituti</h3>
-  <p>Un deputy è un musicista esterno alla band che suona quando un membro non può. La band tiene un elenco di deputy con strumento, contatti e compenso abituale. I deputy non hanno bisogno di un account BandWith.</p>
+  <h3 id="art-deputies" data-roles="admin,deputy">Sostituti: i musicisti da chiamare</h3>
+  <p>Un sostituto è un musicista esterno alla band che suona quando un membro non può. La band tiene un elenco di sostituti con strumento, contatti e compenso abituale. I sostituti non hanno bisogno di un account BandWith.</p>
   <p class="steps-title">Come funziona</p>
   <ul>
-    <li>Un admin aggiunge i deputy in <b class="ui">Band members</b>, sezione <b class="ui">Subs</b> (<a data-ref="add-a-deputy">aggiungere un deputy</a>).</li>
-    <li>Quando un membro rifiuta un gig, l'admin tocca <b class="ui">Find a sub</b> nella formazione del gig e invia una richiesta via WhatsApp, SMS o email (<a data-ref="ask-a-deputy">chiedere a un deputy</a>).</li>
-    <li>Il messaggio contiene un link privato a una pagina di risposta, dove il deputy risponde con un tocco, senza account (<a data-ref="deputy-reply-page">la pagina di risposta</a>).</li>
+    <li>Un admin aggiunge i sostituti in <b class="ui">Band members</b>, sezione <b class="ui">Subs</b> (<a data-ref="add-a-deputy">aggiungere un sostituto</a>).</li>
+    <li>Quando un membro rifiuta un gig, l'admin tocca <b class="ui">Find a sub</b> nella formazione del gig e invia una richiesta via WhatsApp, SMS o email (<a data-ref="ask-a-deputy">chiedere a un sostituto</a>).</li>
+    <li>Il messaggio contiene un link privato a una pagina di risposta, dove il sostituto risponde con un tocco, senza account (<a data-ref="deputy-reply-page">la pagina di risposta</a>).</li>
     <li>Gli admin ricevono una notifica con la risposta.</li>
-    <li>Se il deputy apre BandWith da quel link e accede, il suo account viene collegato alla voce della band. Da quel momento la band può usare <b class="ui">Ask in the app</b> e il deputy risponde in <b class="ui">Sub gigs</b> (<a data-ref="deputy-gigs">Deputy gigs</a>).</li>
+    <li>Se il sostituto apre BandWith da quel link e accede, il suo account viene collegato alla voce della band. Da quel momento la band può usare <b class="ui">Ask in the app</b> e il sostituto risponde in <b class="ui">Sub gigs</b> (<a data-ref="deputy-gigs">Sub gigs</a>).</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Aggiunge, modifica ed elimina deputy; ne vede telefono, email, compenso abituale e note; invia, segue e annulla le richieste; scollega l'account di un deputy.</div>
-    <div data-role="member">Non vede né l'elenco dei deputy né le richieste. Un member che apre un link deputy della propria band riceve il messaggio <b class="ui">You're already in {band}</b>.</div>
-    <div data-role="deputy">Vede solo le proprie richieste: nome della band, titolo del gig, data, orari di carico, soundcheck e spettacolo, locale e città, ruolo e compenso offerto. L'indirizzo stradale compare solo dopo che ha accettato.</div>
+    <div data-role="admin">Aggiunge, modifica ed elimina sostituti; ne vede telefono, email, compenso abituale e note; invia, segue e annulla le richieste; scollega l'account di un sostituto.</div>
+    <div data-role="member">Non vede né l'elenco dei sostituti né le richieste. Un member che apre un link per sostituti della propria band riceve il messaggio <b class="ui">You're already in {band}</b>.</div>
+    <div data-role="deputy">Vede solo le proprie richieste: nome della band, titolo del gig, data, orari di load-in, soundcheck e spettacolo, locale e città, ruolo e compenso offerto. L'indirizzo stradale compare solo dopo che ha accettato. Una volta confermato: la setlist di quel gig e le prove fatte per il gig.</div>
   </div>
-  <aside class="note privacy">Un deputy non vede mai il cliente, il prezzo del gig, i compensi degli altri musicisti, la setlist, la chat o qualsiasi altro dato della band.</aside>
-  <aside class="note tip">Un deputy che accetta non viene aggiunto alla formazione del gig: gli admin lo seguono in <b class="ui">Subs asked</b> nel pannello della formazione.</aside>
+  <aside class="note privacy">Un sostituto non vede mai il cliente, il prezzo del gig, i compensi degli altri musicisti, la chat o qualsiasi altro dato della band. Le eccezioni: una volta confermato, vede la setlist di quel gig e le prove fatte per il gig.</aside>
+  <aside class="note tip">Un sostituto che accetta non viene aggiunto alla formazione del gig: gli admin lo seguono in <b class="ui">Subs asked</b> nel pannello della formazione.</aside>
 
-  <h3 id="art-add-a-deputy" data-roles="admin">Aggiungere, modificare o eliminare un deputy</h3>
+  <h3 id="art-add-a-deputy" data-roles="admin">Aggiungere, modificare o eliminare un sostituto</h3>
   <ol class="steps">
     <li>In <b class="ui">Band members</b> l'admin scorre fino a <b class="ui">Subs</b>.</li>
     <li>Tocca <b class="ui">Add sub</b> (il + accanto al titolo). In <b class="ui">Who covers what</b>, il + accanto a uno strumento con <b class="ui">No sub yet</b> apre il modulo con quello strumento già compilato.</li>
@@ -201,68 +203,73 @@
   </ol>
   <p class="steps-title">Modifica o eliminazione</p>
   <ol class="steps">
-    <li>Si tocca il deputy nell'elenco.</li>
+    <li>Si tocca il sostituto nell'elenco.</li>
     <li>Si modificano i campi e si tocca <b class="ui">Save</b>.</li>
-    <li>Per eliminarlo: <b class="ui">Delete sub</b>, poi <b class="ui">Delete</b> nel pannello <b class="ui">Delete sub?</b>.</li>
+    <li>Per eliminarlo, toccare <b class="ui">Delete sub</b>. Il pannello elenca i gig per cui è confermato o contattato e chi li avvisa: l'app per un sostituto su BandWith, la nostra email per chi ha solo un'email e ha risposto; per chi ha solo il telefono, BandWith prepara il messaggio. Toccare <b class="ui">Delete and tell …</b> (o <b class="ui">Keep</b>). Se quell'email non si può inviare, BandWith lo dice e prepara il messaggio.</li>
   </ol>
-  <p><b class="ui">Who covers what</b> elenca ogni strumento suonato nella band, i membri che lo suonano e i relativi deputy. La riga in alto dice <b class="ui">Every instrument in the band has a sub.</b> oppure quanti strumenti ne sono privi. Gli strumenti con gli stessi musicisti e gli stessi deputy stanno su una sola riga (per esempio <i>keys · vocals</i>), così ogni musicista compare una volta; il conteggio degli strumenti senza deputy conta comunque ogni strumento.</p>
-  <p>Un deputy con account BandWith ha il tag <b class="ui">On BandWith</b> e la sua scheda indica che risponde nell'app.</p>
-  <aside class="note warning">Eliminare un deputy lo toglie dall'elenco della band. Le richieste passate conservano il suo nome e la sua risposta. Può essere aggiunto di nuovo in seguito.</aside>
+  <p><b class="ui">Who covers what</b> elenca ogni strumento suonato nella band, i membri che lo suonano e i relativi sostituti. La riga in alto dice <b class="ui">Every instrument in the band has a sub.</b> oppure quanti strumenti ne sono privi. Gli strumenti con gli stessi musicisti e gli stessi sostituti stanno su una sola riga (per esempio <i>keys · vocals</i>), così ogni musicista compare una volta; il conteggio degli strumenti senza sostituti conta comunque ogni strumento.</p>
+  <p>Un sostituto con account BandWith ha il tag <b class="ui">On BandWith</b> e la sua scheda indica che risponde nell'app.</p>
+  <aside class="note warning">Eliminare un sostituto lo toglie dall'elenco della band. Le richieste passate conservano il suo nome e la sua risposta. Può essere aggiunto di nuovo in seguito.</aside>
   <aside class="note privacy">Solo gli admin vedono questo elenco (<b class="ui">Only admins see this list.</b>).</aside>
-  <div class="devnote" data-devices="tablet,duoLand">Con schermo largo i deputy sono disposti su due colonne.</div>
+  <div class="devnote" data-devices="tablet,duoLand">Con schermo largo i sostituti sono disposti su due colonne.</div>
 
-  <h3 id="art-ask-a-deputy" data-roles="admin">Chiedere a un deputy di coprire un gig</h3>
-  <p>Si può chiedere un deputy quando un membro ha rifiutato un gig della band non ancora passato. Prove, gig personali e gig passati non offrono questa funzione.</p>
-  <figure class="shot" data-shot="people-find-deputy" data-device="phone"><figcaption>Find a deputy per sostituire un membro che ha rifiutato: per ogni deputy, Ask in the app, WhatsApp, SMS ed Email.</figcaption></figure>
+  <h3 id="art-ask-a-deputy" data-roles="admin">Chiedere a un sostituto di coprire un gig</h3>
+  <p>Si può chiedere un sostituto quando un membro ha rifiutato un gig della band non ancora passato. Prove, gig personali e gig passati non offrono questa funzione. I sostituti confermati per un gig vengono invece invitati alle sue prove dal modulo della prova (<b class="ui">Subs</b>). Più tardi un admin può invitare quelli non ancora invitati dalla pagina della prova (<b class="ui">Subs for this rehearsal</b>).</p>
+  <figure class="shot" data-shot="people-find-deputy" data-device="phone"><figcaption>Find a sub per sostituire un membro che ha rifiutato: per ogni sostituto, Ask in the app, WhatsApp, SMS ed Email.</figcaption></figure>
   <ol class="steps">
     <li>L'admin apre il gig e, nella sezione <b class="ui">LINEUP</b>, tocca l'elenco dei nomi (non <b class="ui">EDIT</b>) per aprire il pannello <b class="ui">Lineup</b>.</li>
-    <li>Accanto al membro che ha rifiutato tocca <b class="ui">Find a sub</b>. Il pannello mostra <b class="ui">Replacing {name}</b> e i deputy della band, con in testa quelli che suonano lo stesso strumento.</li>
-    <li>Per un deputy presente su BandWith tocca <b class="ui">Ask in the app</b>: il deputy riceve una notifica.</li>
+    <li>Accanto al membro che ha rifiutato toccare <b class="ui">Find a sub</b>. Il pannello mostra <b class="ui">Replacing {name}</b> e i sostituti della band, con in testa quelli che suonano lo stesso strumento. Scrivere il <b class="ui">Fee offered</b>, oppure lasciarlo vuoto per offrire a ogni sostituto il suo compenso abituale.</li>
+    <li>Per un sostituto presente su BandWith tocca <b class="ui">Ask in the app</b>: il sostituto riceve una notifica.</li>
     <li>Altrimenti tocca <b class="ui">WhatsApp</b>, <b class="ui">SMS</b> o <b class="ui">Email</b>: si apre l'app di messaggistica con i dettagli del gig e il link di risposta già inseriti, e il messaggio si invia dal telefono.</li>
-    <li>Tornando in BandWith, la risposta compare sotto il nome del deputy: <b class="ui">Asked · no answer yet</b>, <b class="ui">Available</b>, <b class="ui">Will confirm later</b> o <b class="ui">Can't make it</b>, con l'eventuale nota.</li>
+    <li>Tornando in BandWith, la risposta compare sotto il nome del sostituto: <b class="ui">Asked · no answer yet</b>, <b class="ui">Accepted</b>, <b class="ui">Will confirm later</b> o <b class="ui">Can't make it</b>, con la sua nota.</li>
   </ol>
   <p class="steps-title">Dopo la risposta</p>
   <ul>
-    <li>Dopo un sì, i pulsanti inviano il riepilogo (<b class="ui">Send recap</b>, <b class="ui">Recap in the app</b>) con l'indirizzo completo e il link al calendario.</li>
-    <li>Se data, orari o locale cambiano dopo la risposta, il deputy viene segnalato con <b class="ui">The gig changed after their answer: send them the update.</b> e i pulsanti inviano l'aggiornamento (<b class="ui">Send update</b>, <b class="ui">Update in the app</b>).</li>
-    <li><b class="ui">Copy link</b> copia il link di risposta. <b class="ui">Cancel request</b> ritira la richiesta; un deputy collegato riceve una notifica.</li>
+    <li>Il primo sostituto che dice sì è confermato. Gli altri contattati per lo stesso posto leggono <b class="ui">Already covered, thanks.</b> e qui risultano <b class="ui">Covered by another sub</b>.</li>
+    <li>Dopo un sì, i pulsanti inviano invece il riepilogo (<b class="ui">Send recap</b>, <b class="ui">Recap in the app</b>) con l'indirizzo completo e il link al calendario.</li>
+    <li>Se data, orari o locale cambiano dopo la risposta, il sostituto viene segnalato con <b class="ui">The gig changed after their answer: send them the update.</b> I pulsanti inviano l'aggiornamento (<b class="ui">Send update</b>, <b class="ui">Update in the app</b>).</li>
+    <li>BandWith avvisa i sostituti anche da solo. Un sostituto su BandWith riceve una push quando cambiano data, orari o locale, anche prima di rispondere. Un sostituto senza account riceve un'email, all'indirizzo salvato per lui, quando cambiano data, orari o locale, quando il gig viene annullato e il giorno prima del gig se ha detto sì. Dopo un sì o un <b class="ui">not sure yet</b>, il suo link mostra anche le note della band.</li>
+    <li><b class="ui">Copy link</b> copia il link di risposta. <b class="ui">Cancel request</b> ritira la richiesta: un sostituto collegato riceve una notifica e uno con la sola email che ha risposto riceve la nostra email. Per un sostituto che ha detto sì o che confermerà più tardi, BandWith chiede prima conferma (<b class="ui">Cancel …’s booking?</b>); per chi ha solo il telefono, il messaggio è poi pronto da inviare. Il compenso concordato resta invariato fino all'annullamento. Se quell'email non si può inviare, BandWith lo dice e prepara il messaggio.</li>
     <li>Il pannello della formazione elenca tutte le richieste aperte in <b class="ui">Subs asked</b>.</li>
+    <li>Richiesta inviata per il posto sbagliato? Aprire <b class="ui">Find a sub</b> su quello giusto e toccare <b class="ui">Ask for this spot instead</b>: la richiesta si sposta in un solo passaggio. Se il sostituto ha già detto sì, annullare prima quella richiesta.</li>
   </ul>
   <p class="steps-title">Contenuto della richiesta</p>
   <ul>
     <li>Nome della band, titolo del gig, data e ora, locale e città, ruolo e compenso.</li>
-    <li>Il compenso è quello del membro sostituito su questo gig o, se non impostato, il compenso abituale del deputy.</li>
+    <li>Il compenso è il <b class="ui">Fee offered</b> inserito, oppure il compenso abituale del sostituto se il campo è rimasto vuoto. Il compenso del membro sostituito non viene mai inviato.</li>
     <li>L'indirizzo stradale è incluso solo nel riepilogo e nell'aggiornamento, dopo un sì.</li>
   </ul>
   <aside class="note tip"><b class="ui">Already sent a moment ago.</b> indica un doppio tocco: la stessa richiesta in-app parte al massimo una volta ogni 2 minuti.</aside>
-  <aside class="note tip">Se la band non ha ancora deputy, il pannello propone <b class="ui">Add subs</b>, che porta all'elenco.</aside>
+  <aside class="note tip">Se la band non ha ancora sostituti, il pannello propone <b class="ui">Add subs</b>, che porta all'elenco.</aside>
 
-  <h2>L'esperienza del deputy</h2>
+  <h2>L'esperienza del sostituto</h2>
 
-  <h3 id="art-deputy-reply-page" data-roles="deputy,admin">La pagina di risposta del deputy</h3>
-  <p>Il link della richiesta apre una piccola pagina web nel browser del deputy, senza app né account. È mostrata nella lingua del deputy, se disponibile.</p>
-  <p class="steps-title">Cosa vede il deputy</p>
+  <h3 id="art-deputy-reply-page" data-roles="deputy,admin">La pagina di risposta del sostituto</h3>
+  <p>Il link della richiesta apre una piccola pagina web nel browser del sostituto, senza app né account. È mostrata nella lingua del sostituto, se disponibile.</p>
+  <p class="steps-title">Cosa vede il sostituto</p>
   <ul>
-    <li><b class="ui">{band} is looking for a sub for this gig.</b> con data, orari di carico, soundcheck e spettacolo, locale, città, ruolo e compenso offerto.</li>
+    <li><b class="ui">{band} is looking for a sub for this gig.</b> con data, orari di load-in, soundcheck e spettacolo, locale, città, ruolo e compenso offerto, e <b class="ui">The first sub to say yes gets the gig.</b></li>
     <li>Tre risposte, <b class="ui">Yes, I'm available</b>, <b class="ui">Not sure yet, I'll confirm later</b>, <b class="ui">No, I can't</b>, e il campo <b class="ui">Message to the band (optional)</b>.</li>
-    <li>Dopo un sì: l'indirizzo, <b class="ui">Open in Maps</b> e <b class="ui">Add to your calendar</b> (<b class="ui">Apple Calendar · Outlook</b>, <b class="ui">Google Calendar</b> o <b class="ui">Subscribe · updates by itself</b>).</li>
+    <li>Dopo un sì: <b class="ui">You’re booked.</b>, la setlist di quel gig, l'indirizzo, <b class="ui">Open in Maps</b> e <b class="ui">Add to your calendar</b> (<b class="ui">Apple Calendar · Outlook</b>, <b class="ui">Google Calendar</b> o <b class="ui">Subscribe · updates by itself</b>).</li>
     <li><b class="ui">Change your answer</b> resta disponibile fino al gig.</li>
     <li>Se la band modifica il gig dopo la risposta: <b class="ui">Something changed</b> con i valori vecchi e nuovi, e i pulsanti <b class="ui">Still OK</b> o <b class="ui">I can't anymore</b>.</li>
-    <li><b class="ui">Get BandWith</b> apre l'app e collega l'account (<a data-ref="deputy-gigs">Deputy gigs</a>).</li>
+    <li>Dopo un sì o un <b class="ui">not sure yet</b>: le note della band per il gig, sotto <b class="ui">Notes from the band</b>.</li>
+    <li><b class="ui">Get BandWith</b> apre l'app e collega l'account (<a data-ref="deputy-gigs">Sub gigs</a>).</li>
   </ul>
   <p class="steps-title">Quando il link smette di funzionare</p>
   <ul>
     <li><b class="ui">This request is closed.</b>: la band ha ritirato la richiesta.</li>
     <li><b class="ui">The gig was cancelled.</b></li>
     <li><b class="ui">This gig is over.</b>: dal giorno dopo il gig.</li>
-    <li><b class="ui">This link doesn't work.</b>: la band ha scollegato il deputy o il link è errato; occorre chiedere alla band di inviare di nuovo la richiesta.</li>
+    <li><b class="ui">This link doesn't work.</b>: la band ha scollegato il sostituto o il link è errato; occorre chiedere alla band di inviare di nuovo la richiesta.</li>
   </ul>
-  <aside class="note privacy">Il link è la chiave: chiunque lo possieda può rispondere. Se è arrivato alla persona sbagliata, un admin può scollegare il deputy, operazione che sostituisce tutti i link (<a data-ref="unlink-a-deputy">scollegare un deputy</a>).</aside>
+  <p>Un sostituto senza account riceve anche email da BandWith, all'indirizzo salvato dalla band: quando cambiano data, orari o locale (due minuti dopo la modifica, così più modifiche arrivano in una sola email), quando il gig viene annullato e il giorno prima del gig se ha detto sì. Ogni email apre questa pagina. In fondo, <b class="ui">Stop these emails</b> le disattiva tutte; la pagina che si apre ha anche <b class="ui">Turn back on</b>.</p>
+  <aside class="note privacy">Il link è la chiave: chiunque lo possieda può rispondere. Se è arrivato alla persona sbagliata, un admin può scollegare il sostituto, operazione che sostituisce tutti i link (<a data-ref="unlink-a-deputy">scollegare un sostituto</a>). Per un sostituto senza account BandWith, l'admin apre il sostituto e tocca <b class="ui">Revoke sent links</b>.</aside>
 
   <h3 id="art-deputy-in-the-app" data-roles="deputy">Rispondere alle richieste nell'app</h3>
-  <p>Il deputy collega il proprio account BandWith all'elenco deputy di una band partendo dal link di risposta.</p>
+  <p>Il sostituto collega il proprio account BandWith all'elenco sostituti di una band partendo dal link di risposta.</p>
   <ol class="steps">
-    <li>Il deputy apre il link ricevuto dalla band e tocca <b class="ui">Get BandWith</b>.</li>
+    <li>Il sostituto apre il link ricevuto dalla band e tocca <b class="ui">Get BandWith</b>.</li>
     <li>Nell'app crea un account o accede. La schermata di benvenuto dice <b class="ui">{band} calls you as a sub.</b></li>
     <li>Dopo <b class="ui">Linking your account to the band…</b> compare <b class="ui">You're on {band}'s sub list</b>.</li>
     <li>Tocca <b class="ui">OK</b>: le richieste di quella band sono elencate in <b class="ui">Sub gigs</b>.</li>
@@ -270,66 +277,87 @@
   <p class="steps-title">Altri messaggi</p>
   <ul>
     <li><b class="ui">This link belongs to another account</b>: la band l'ha collegato a qualcun altro; serve una nuova richiesta.</li>
-    <li><b class="ui">You're already in {band}</b>: la persona è membro di quella band e non può esserne deputy.</li>
+    <li><b class="ui">You're already in {band}</b>: la persona è membro di quella band e non può esserne sostituto.</li>
     <li><b class="ui">Couldn't link your account to the band. Check your connection.</b>: si tocca <b class="ui">Try again</b>; l'app riprova anche da sola al ritorno della connessione.</li>
   </ul>
-  <p>Da quel momento gli admin della band possono fare richieste nell'app e il deputy riceve notifiche. Gli admin vengono avvisati con <b class="ui">{deputy} is on BandWith</b>.</p>
-  <aside class="note tip">Il collegamento resta in attesa anche se il deputy deve prima registrarsi o se l'app si riavvia.</aside>
+  <p>Da quel momento gli admin della band possono fare richieste nell'app e il sostituto riceve notifiche. Gli admin vengono avvisati con <b class="ui">{deputy} is on BandWith</b>.</p>
+  <aside class="note tip">Il collegamento resta in attesa anche se il sostituto deve prima registrarsi o se l'app si riavvia.</aside>
 
-  <h3 id="art-deputy-gigs" data-roles="deputy">Deputy gigs</h3>
-  <p>Raccoglie tutte le richieste ricevute come deputy dalle varie band, con le risposte date, l'indirizzo dopo un sì e i link per il calendario.</p>
+  <h3 id="art-deputy-gigs" data-roles="deputy">Sub gigs</h3>
+  <p>Raccoglie tutte le richieste ricevute come sostituto dalle varie band, con le risposte date, l'indirizzo dopo un sì e i link per il calendario.</p>
   <p class="steps-title">Dove si trova</p>
   <ul>
     <li>Senza una band propria, <b class="ui">Sub gigs</b> è la schermata Home. Il riquadro <b class="ui">Playing in a band too?</b> offre <b class="ui">Set up your band</b> e <b class="ui">Sign out</b>.</li>
     <li>Con una band: avatar, poi <b class="ui">Sub gigs</b> (<b class="ui">Requests from {count} bands</b>) in cima all'Account Hub.</li>
-    <li>Toccando una notifica deputy si apre direttamente sulla richiesta.</li>
+    <li>Toccando una notifica per sostituti si apre direttamente sulla richiesta.</li>
   </ul>
   <p class="steps-title">Ogni richiesta</p>
   <ul>
-    <li>Titolo del gig e band, con uno stato: <b class="ui">Waiting for your answer</b>, <b class="ui">You said yes</b>, <b class="ui">You'll confirm later</b>, <b class="ui">You said you can't</b>, <b class="ui">Request withdrawn</b>, <b class="ui">Gig cancelled</b> o <b class="ui">Gig over</b>.</li>
-    <li>Data, carico, soundcheck, spettacolo, locale, città, ruolo e <b class="ui">Fee offered</b>. L'indirizzo compare dopo un sì.</li>
+    <li>Titolo del gig e band, con uno stato: <b class="ui">Waiting for your answer</b>, <b class="ui">You're booked</b>, <b class="ui">You'll confirm later</b>, <b class="ui">You said you can't</b>, <b class="ui">Already covered</b>, <b class="ui">Request withdrawn</b>, <b class="ui">Gig cancelled</b> o <b class="ui">Gig over</b>.</li>
+    <li>Data, load-in, soundcheck, spettacolo, locale, città, ruolo e <b class="ui">Fee offered</b>. L'indirizzo compare dopo un sì.</li>
     <li>Per rispondere: <b class="ui">Yes</b>, <b class="ui">Not sure yet</b> o <b class="ui">No, I can't</b>, con un messaggio facoltativo; in seguito <b class="ui">Change your answer</b>.</li>
     <li>Se il gig è cambiato: <b class="ui">Something changed</b>, poi <b class="ui">Still OK</b> o <b class="ui">I can't anymore</b>.</li>
     <li>Dopo un sì: <b class="ui">Open in Maps</b>, <b class="ui">Add to calendar</b>, <b class="ui">Google Calendar</b> e <b class="ui">Subscribe to my gigs</b>.</li>
   </ul>
   <p>Le richieste aperte stanno in testa, quelle chiuse in <b class="ui">Past and closed</b>. Vengono mostrate le richieste a partire da 30 giorni prima. La riga in alto elenca le <b class="ui">Bands that call you as a sub</b>.</p>
   <p><b class="ui">Subscribe to my gigs</b> aggiunge un feed calendario dei gig confermati con quella band: segue ogni modifica e segnala i gig annullati, così il calendario resta aggiornato senza aprire BandWith.</p>
-  <figure class="shot" data-shot="people-deputy-gigs" data-device="phone"><figcaption>Deputy gigs: una richiesta di un'altra band in attesa di risposta.</figcaption></figure>
+  <p>Un sostituto confermato per un gig trova qui, o via email, anche le prove fatte per quel gig: l'invito, una nuova data, ora o luogo e l'annullamento. I brani sono nella sua pagina. Risponde <b class="ui">I’ll be there</b> o <b class="ui">Can’t make it</b>.</p>
+  <figure class="shot" data-shot="people-deputy-gigs" data-device="phone"><figcaption>Sub gigs: una richiesta di un'altra band in attesa di risposta.</figcaption></figure>
   <div class="devnote" data-devices="duoBook,duoLand">Quando è la schermata Home, la pagina del marchio BandWith occupa il primo schermo e i gig il secondo, come nell'accesso.</div>
   <div class="devnote" data-devices="duoLaptop">Come schermata Home in postura Laptop, l'intestazione resta sulla metà superiore e le richieste sulla metà inferiore. Mentre si scrive un messaggio la casella resta in vista, sopra la tastiera o appena sopra la piega.</div>
 
-  <h3 id="art-unlink-a-deputy" data-roles="admin">Scollegare l'account BandWith di un deputy</h3>
-  <p>Serve quando il link è stato aperto dalla persona sbagliata o il deputy ha cambiato account.</p>
+  <h3 id="art-unlink-a-deputy" data-roles="admin">Scollegare l'account BandWith di un sostituto</h3>
+  <p>Serve quando il link è stato aperto dalla persona sbagliata o il sostituto ha cambiato account.</p>
   <ol class="steps">
-    <li>In <b class="ui">Band members</b>, sezione <b class="ui">Subs</b>, l'admin tocca il deputy con il tag <b class="ui">On BandWith</b>.</li>
+    <li>In <b class="ui">Band members</b>, sezione <b class="ui">Subs</b>, l'admin tocca il sostituto con il tag <b class="ui">On BandWith</b>.</li>
     <li>Nel riquadro <b class="ui">On BandWith</b> tocca <b class="ui">Unlink account</b>.</li>
     <li>Nel pannello <b class="ui">Unlink BandWith account?</b> tocca <b class="ui">Unlink</b>.</li>
   </ol>
   <p class="steps-title">Cosa succede</p>
   <ul>
     <li>Quell'account smette di ricevere richieste nell'app e non vede più i gig di questa band in <b class="ui">Sub gigs</b>.</li>
-    <li>Tutti i link già inviati al deputy vengono sostituiti: le vecchie pagine di risposta, i feed calendario e i link all'app smettono di funzionare.</li>
+    <li>Tutti i link già inviati al sostituto vengono sostituiti: le vecchie pagine di risposta, i feed calendario e i link all'app smettono di funzionare.</li>
     <li>Le risposte già date restano invariate.</li>
     <li>La richiesta successiva va inviata via messaggio; aprendo il nuovo link dall'app si collega di nuovo l'account giusto.</li>
   </ul>
   <aside class="note warning">L'operazione non si può annullare: i vecchi link non funzioneranno più.</aside>
 
-  <h3 id="art-deputy-notifications" data-roles="admin,deputy">Notifiche dei deputy</h3>
+  <h3 id="art-deputy-notifications" data-roles="admin,deputy">Notifiche dei sostituti</h3>
   <table class="grid">
     <thead><tr><th>Quando</th><th>Chi</th><th>Notifica</th></tr></thead>
     <tbody>
-      <tr><td>Il deputy risponde o cambia risposta</td><td>Tutti gli admin attivi</td><td><b class="ui">{deputy} is available</b>, <b class="ui">will confirm later</b> o <b class="ui">can't make it</b>, con il gig e la nota</td></tr>
-      <tr><td>Il deputy conferma dopo una modifica</td><td>Tutti gli admin attivi</td><td><b class="ui">{deputy} is OK with the changes</b></td></tr>
-      <tr><td>Un deputy collega il proprio account</td><td>Tutti gli admin attivi</td><td><b class="ui">{deputy} is on BandWith</b></td></tr>
-      <tr><td>Nuova richiesta, o di nuovo <b class="ui">Ask in the app</b></td><td>Deputy collegato</td><td><b class="ui">{band}: can you play?</b></td></tr>
-      <tr><td><b class="ui">Recap in the app</b> dopo un sì</td><td>Deputy collegato</td><td><b class="ui">You're confirmed: {gig}</b></td></tr>
-      <tr><td>Data, orari o locale cambiano dopo la risposta</td><td>Deputy collegato</td><td><b class="ui">{gig} has changed</b>, con le modifiche e <b class="ui">Still OK?</b></td></tr>
-      <tr><td>Il gig viene annullato</td><td>Deputy collegato</td><td><b class="ui">{gig} is cancelled</b></td></tr>
-      <tr><td>L'admin annulla la richiesta</td><td>Deputy collegato</td><td><b class="ui">{band} no longer needs you</b></td></tr>
+      <tr><td>Il sostituto risponde o cambia risposta</td><td>Tutti gli admin attivi</td><td><b class="ui">{deputy} is available</b>, <b class="ui">will confirm later</b> o <b class="ui">can't make it</b>, con il gig e la nota</td></tr>
+      <tr><td>Il sostituto conferma dopo una modifica</td><td>Tutti gli admin attivi</td><td><b class="ui">{deputy} is OK with the changes</b></td></tr>
+      <tr><td>Un sostituto collega il proprio account</td><td>Tutti gli admin attivi</td><td><b class="ui">{deputy} is on BandWith</b></td></tr>
+      <tr><td>Nuova richiesta, o di nuovo <b class="ui">Ask in the app</b></td><td>Sostituto collegato</td><td><b class="ui">{band}: can you play?</b></td></tr>
+      <tr><td><b class="ui">Recap in the app</b> dopo un sì</td><td>Sostituto collegato</td><td><b class="ui">You're confirmed: {gig}</b></td></tr>
+      <tr><td>Cambiano data, orari o locale</td><td>Sostituto collegato, anche se non ha ancora risposto</td><td><b class="ui">{gig} has changed</b>, con le modifiche e <b class="ui">Still OK?</b>. Una seconda modifica entro due minuti sostituisce il primo avviso con entrambe.</td></tr>
+      <tr><td>Cambiano data, orari o locale</td><td>Sostituto senza account, con un'email salvata</td><td>Un'email <b class="ui">{gig} has changed</b>, inviata due minuti dopo la modifica, così più modifiche arrivano in una sola email</td></tr>
+      <tr><td>Cambiano solo il titolo o le note</td><td>Sostituto che ha detto sì o <b class="ui">not sure yet</b></td><td>Un sostituto collegato riceve una riga silenziosa nella posta in arrivo, senza push. Un sostituto senza account legge le note sul link di risposta, sotto <b class="ui">Notes from the band</b></td></tr>
+      <tr><td>Il gig viene annullato</td><td>Sostituto collegato</td><td><b class="ui">{gig} is cancelled</b></td></tr>
+      <tr><td>Il gig viene annullato</td><td>Sostituto senza account, con un'email salvata</td><td>Un'email <b class="ui">{gig} is cancelled</b></td></tr>
+      <tr><td>Il giorno prima del gig, dalle 10 del mattino</td><td>Sostituto che ha detto sì</td><td><b class="ui">Tomorrow: {gig}</b> con load-in, orario di inizio e luogo. Una push, oppure un'email se senza account</td></tr>
+      <tr><td>L'admin annulla la richiesta</td><td>Sostituto collegato</td><td><b class="ui">{band} no longer needs you</b></td></tr>
+      <tr><td>Una richiesta a cui aveva risposto viene ritirata, o il sostituto viene tolto dal gig</td><td>Sostituto senza account, con un'email salvata</td><td>Un'email che dice che la band non ha più bisogno di lui</td></tr>
+      <tr><td>La nostra email a un sostituto non si può inviare</td><td>Tutti gli admin attivi</td><td><b class="ui">We couldn’t email {name}</b>, con il messaggio pronto da inviare</td></tr>
     </tbody>
   </table>
-  <p>Le notifiche degli admin aprono il gig; quelle del deputy aprono <b class="ui">Sub gigs</b> sulla richiesta. Un deputy senza app non riceve nulla in automatico: l'aggiornamento va inviato da <b class="ui">Find a sub</b>.</p>
-  <aside class="note tip">Le raffiche vengono unite: la stessa richiesta, lo stesso riepilogo o lo stesso avviso di modifica raggiunge un deputy al massimo una volta ogni 2 minuti.</aside>
+  <p>Le notifiche degli admin aprono il gig; quelle del sostituto aprono <b class="ui">Sub gigs</b> sulla richiesta. Le email a un sostituto senza account aprono la sua pagina di risposta. Per tutto il resto, inviare il messaggio da <b class="ui">Find a sub</b>.</p>
+  <aside class="note tip">Le raffiche vengono unite: la stessa richiesta, lo stesso riepilogo o lo stesso avviso di modifica raggiunge un sostituto al massimo una volta ogni 2 minuti.</aside>
+
+  <h3 id="art-band-files" data-roles="admin,member">File della band</h3>
+  <p>Un unico elenco condiviso per i documenti della band: schede di load-in, piani palco, il W-9, foto per la stampa. Aprire l'Account Hub e toccare <b class="ui">Band files</b> tra le risorse della band. Toccare un file per aprirlo: viene scaricato solo in quel momento, mai per il solo fatto che l'elenco è aperto.</p>
+  <ul>
+    <li>Gli admin toccano <b class="ui">Add files</b> e scelgono uno o più file: un PDF, un'immagine, una registrazione, un file di testo o un documento Word, fino a 25 MB ciascuno.</li>
+    <li>Quando vengono aggiunti dei file, il resto della band riceve una riga nella posta in arrivo, come <b class="ui">2 new band files</b> con i nomi dei file. I file aggiunti entro 30 minuti si uniscono alla stessa riga non letta. Nessuna push. Toccandola si apre <b class="ui">Band files</b> per quella band.</li>
+    <li>Gli admin possono rinominare un file (la matita) o eliminarlo con <b class="ui">Delete</b>. L'eliminazione lo toglie a tutta la band e non si può annullare.</li>
+    <li>Offline la pagina mostra l'ultimo elenco visto su questo dispositivo; apertura e caricamento dei file tornano disponibili quando si è di nuovo online.</li>
+  </ul>
+  <div class="roles">
+    <div data-role="admin">Aggiunge, rinomina ed elimina i file della band, e li apre.</div>
+    <div data-role="member">Apre e scarica i file della band. Non può aggiungere, rinominare né eliminare.</div>
+    <div data-role="deputy">Nessun accesso: i sostituti vedono solo il proprio gig.</div>
+  </div>
 
   <h2>Attrezzatura e kit</h2>
 
@@ -345,7 +373,7 @@
     <li>Due schede: <b class="ui">Items</b> e <b class="ui">Kits</b> (<a data-ref="gear-kits">i kit</a>).</li>
     <li>Un campo di ricerca (<b class="ui">Search equipment, mics, cables…</b>) e filtri per categoria con il conteggio: <b class="ui">All</b>, <b class="ui">Instruments</b>, <b class="ui">Cables</b>, <b class="ui">Microphones</b>, <b class="ui">Speakers</b>, <b class="ui">Stands</b>, <b class="ui">Lighting</b>, <b class="ui">Cases</b>, le categorie create dalla band, poi <b class="ui">Other</b>.</li>
     <li>Ogni oggetto: nome, pallino di stato e una riga con <b class="ui">Personal · {name}</b> per l'attrezzatura personale di qualcuno, la categoria, <b class="ui">qty {count}</b> e la posizione.</li>
-    <li>Gli oggetti modificabili dall'utente hanno un pulsante di modifica e uno di eliminazione. Quelli che non può modificare mostrano invece un lucchetto, e una nota sotto l'elenco spiega chi può modificarli.</li>
+    <li>Gli oggetti modificabili hanno un menu <b class="ui">⋯</b> con <b class="ui">Edit</b> e <b class="ui">Delete item</b>. Quelli non modificabili mostrano un lucchetto: toccarne uno per leggerlo (<b class="ui">Where</b>, <b class="ui">Notes</b>, quantità, stato, a chi appartiene). Una nota sotto l'elenco spiega chi può modificarli.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Aggiunge, modifica ed elimina qualsiasi oggetto, sia della band sia personale dei membri, e gestisce i kit.</div>
@@ -358,7 +386,7 @@
 
   <h3 id="art-add-gear" data-roles="admin,member">Aggiungere, modificare o eliminare un oggetto</h3>
   <ol class="steps">
-    <li>In <b class="ui">Gear &amp; inventory</b> si tocca <b class="ui">Add equipment</b> (admin) o <b class="ui">Add my gear</b> (member), oppure il + in alto a destra.</li>
+    <li>In <b class="ui">Gear &amp; inventory</b> si tocca <b class="ui">Add equipment</b> (admin) o <b class="ui">Add my gear</b> (member).</li>
     <li>Si digita l'<b class="ui">Item name</b>, per esempio <b class="ui">Shure SM58</b>.</li>
     <li>Solo admin: in <b class="ui">Belongs to</b> si sceglie <b class="ui">The band</b> o <b class="ui">Me (personal)</b>. Gli oggetti aggiunti da un member sono sempre suoi.</li>
     <li>Si scelgono <b class="ui">Category</b> e <b class="ui">Status</b>, si imposta <b class="ui">Quantity</b> e si compila <b class="ui">Location / who has it</b>.</li>
@@ -366,6 +394,7 @@
     <li>Facoltativi: <b class="ui">Serial number</b>, <b class="ui">Purchase date</b>, <b class="ui">Purchase price</b> e <b class="ui">Notes</b>.</li>
     <li>Si tocca <b class="ui">Save item</b>.</li>
   </ol>
+  <p>Con un filtro di categoria selezionato, il pannello parte da quella categoria. Se un filtro o la ricerca nasconderebbero il nuovo oggetto, l'elenco torna su <b class="ui">All</b> e lo mostra selezionato, con <b class="ui">{name} added</b>.</p>
   <p class="steps-title">Modifica o eliminazione</p>
   <ol class="steps">
     <li>Si tocca l'oggetto (<b class="ui">Edit {name}</b>), lo si modifica e si tocca <b class="ui">Save changes</b>.</li>
@@ -373,7 +402,7 @@
   </ol>
   <div class="roles">
     <div data-role="admin">Può modificare ogni oggetto, cambiarne il proprietario ed eliminare qualsiasi cosa.</div>
-    <div data-role="member">Può modificare ed eliminare solo gli oggetti segnati come suoi. Il pannello indica <b class="ui">Personal gear: the band sees it, only you and the admins can change it.</b> Gli altri oggetti mostrano un lucchetto al posto dei pulsanti.</div>
+    <div data-role="member">Può modificare ed eliminare solo gli oggetti segnati come suoi. Il pannello indica <b class="ui">Personal gear: the band sees it, only you and the admins can change it.</b> Gli altri oggetti mostrano un lucchetto e si aprono in sola lettura.</div>
   </div>
   <aside class="note warning">L'oggetto esce subito dall'elenco, con <b class="ui">Undo</b> in basso per 10 secondi. Eliminare un oggetto lo toglie anche da tutti i kit. Un oggetto in un kit per un gig in programma chiede invece prima conferma, con i nomi dei gig, e quell'eliminazione è irreversibile.</aside>
   <aside class="note privacy">Tutti i membri della band vedono ogni oggetto, il suo stato e dove si trova. <b class="ui">Serial number</b>, <b class="ui">Purchase date</b> e <b class="ui">Purchase price</b> sono visibili solo agli admin e, per l'attrezzatura personale, al proprietario.</aside>
@@ -399,12 +428,13 @@
     <li>Digita il <b class="ui">Kit name</b> (fino a 80 caratteri) ed eventualmente <b class="ui">Notes</b>, per esempio come si imballa.</li>
     <li>In <b class="ui">Items from your inventory</b> spunta gli oggetti, usando la ricerca se l'elenco è lungo.</li>
     <li>Tocca <b class="ui">Create kit</b>.</li>
+    <li>Ancora nessun oggetto? <b class="ui">New kit</b> lo dice, con <b class="ui">Add items</b>, che apre <b class="ui">Add equipment</b>.</li>
   </ol>
   <p class="steps-title">Modifica o eliminazione</p>
   <ol class="steps">
     <li>Si apre il kit e si tocca <b class="ui">Edit</b>.</li>
     <li>Si modificano nome, note o oggetti e si tocca <b class="ui">Save changes</b>.</li>
-    <li>Per eliminarlo: <b class="ui">Delete kit</b>, poi un secondo tocco (<b class="ui">Tap again to delete the kit</b>). Gli oggetti restano nell'inventario.</li>
+    <li>Per eliminarlo, toccare <b class="ui">Delete kit</b>. Se gig in programma usano il kit, prima <b class="ui">Delete {name}?</b> li elenca con le date: toccare <b class="ui">Delete</b>, oppure <b class="ui">Keep</b> per tenerlo. Il kit esce poi dall'elenco, con <b class="ui">Undo</b> per 10 secondi. Gli oggetti restano nell'inventario.</li>
   </ol>
   <p class="steps-title">La pagina del kit</p>
   <ul>
@@ -425,6 +455,7 @@
     <li>Si apre il gig e, nella sezione <b class="ui">GEAR KIT</b>, si tocca <b class="ui">PICK A KIT</b> (o <b class="ui">CHANGE</b> se ce n'è già uno).</li>
     <li>In <b class="ui">Kit for this gig</b> si tocca <b class="ui">Add kit</b> accanto a ogni kit necessario; <b class="ui">Kit added</b> lo toglie.</li>
     <li>Si tocca <b class="ui">Done</b>.</li>
+    <li>Ancora nessun kit nella band? La sezione <b class="ui">GEAR KIT</b> del gig dice <b class="ui">No kit yet</b>: toccare <b class="ui">Make a gear kit</b>, spuntare gli oggetti e toccare <b class="ui">Create kit</b>. Il nuovo kit va su questo gig. Se la band non ha ancora attrezzatura, indica di aggiungerla prima in <b class="ui">Gear &amp; inventory</b>.</li>
   </ol>
   <p class="steps-title">Dal kit</p>
   <ol class="steps">
@@ -449,7 +480,7 @@
       <tr><td>Dettagli del gig (data, orari, locale, indirizzo, dress code, note, rider e piano palco)</td><td>Tutto, più cliente, prezzo del gig, acconto, stato del pagamento, note interne e contratto</td><td>La logistica dei gig in cui suona e che non ha rifiutato. Mai cliente, prezzo, acconto, note interne o contratto</td></tr>
       <tr><td>Formazione del gig e risposte</td><td>Tutti, con compensi e pagamenti</td><td>Chi suona e le risposte, senza compensi</td></tr>
       <tr><td>Proprio compenso</td><td>Sì</td><td>Sì: compenso per gig, pagato o no, compenso predefinito e il proprio <b class="ui">Paid · {year}</b></td></tr>
-      <tr><td>Compensi altrui</td><td>Sì, per ogni membro e deputy</td><td>No</td></tr>
+      <tr><td>Compensi altrui</td><td>Sì, per ogni membro e sostituto</td><td>No</td></tr>
       <tr><td>Preventivi e relativi totali</td><td>Sì: crea, invia e vede tutto</td><td>No. Un preventivo chiede loro solo di tenere libera la data, mostrando il giorno, l'orario e il luogo</td></tr>
       <tr><td>Finanze, pagamenti e statistiche della band</td><td>Sì</td><td>No. Solo i propri guadagni</td></tr>
       <tr><td>Listino, dati bancari e fiscali</td><td>Sì</td><td>No</td></tr>
@@ -459,31 +490,31 @@
       <tr><td>Chat</td><td>Chat della band, chat dei gig, chat dirette con chiunque nella band</td><td>Chat della band, chat dei gig in cui suona, chat dirette solo con gli admin</td></tr>
       <tr><td>Attrezzatura e kit</td><td>Vede e modifica tutto</td><td>Vede ogni oggetto, stato e posizione; numero di serie, data e prezzo d'acquisto solo per la propria attrezzatura personale; modifica solo quella</td></tr>
       <tr><td>Contatti dei membri</td><td>Email e telefono di tutti nella band</td><td>Email e telefono di tutti nella band</td></tr>
-      <tr><td>Elenco deputy e richieste</td><td>Sì: contatti, compensi abituali, note, risposte</td><td>No</td></tr>
+      <tr><td>Elenco sostituti e richieste</td><td>Sì: contatti, compensi abituali, note, risposte</td><td>No</td></tr>
       <tr><td>Gig personali e note private sui brani</td><td>Solo i propri</td><td>Solo i propri</td></tr>
     </tbody>
   </table>
   <table class="grid">
-    <thead><tr><th>Dato</th><th>Deputy</th></tr></thead>
+    <thead><tr><th>Dato</th><th>Sostituto</th></tr></thead>
     <tbody>
-      <tr><td>Dettagli del gig</td><td>Solo per i gig per cui è stato contattato: nome della band, titolo, data, orari di carico, soundcheck e spettacolo, locale e città. L'indirizzo stradale solo dopo un sì</td></tr>
+      <tr><td>Dettagli del gig</td><td>Solo per i gig per cui è stato contattato: nome della band, titolo, data, orari di load-in, soundcheck e spettacolo, locale e città. L'indirizzo stradale solo dopo un sì</td></tr>
       <tr><td>Proprio compenso</td><td>Il compenso offerto in ogni richiesta</td></tr>
       <tr><td>Altri compensi, preventivi, finanze, listino</td><td>No</td></tr>
-      <tr><td>Formazione, setlist, repertorio, contratti, chat, attrezzatura</td><td>No</td></tr>
+      <tr><td>Formazione, altre setlist, repertorio, contratti, chat, attrezzatura</td><td>No. Una volta confermato: la setlist di quel gig e le prove fatte per il gig</td></tr>
       <tr><td>Contatti dei membri</td><td>No</td></tr>
-      <tr><td>Dati sui deputy</td><td>Le proprie richieste e il nome con cui la band lo ha salvato</td></tr>
+      <tr><td>Dati sui sostituti</td><td>Le proprie richieste e il nome con cui la band lo ha salvato</td></tr>
     </tbody>
   </table>
-  <aside class="note privacy">Member e deputy vedono solo il proprio compenso e la logistica, mai i compensi altrui, i totali dei preventivi o le finanze della band.</aside>
+  <aside class="note privacy">Member e sostituti vedono solo il proprio compenso e la logistica, mai i compensi altrui, i totali dei preventivi o le finanze della band.</aside>
   <aside class="note tip">I gig personali di un member (esterni a qualsiasi band) sono privati: le band non ne vedono mai titolo, locale o orario.</aside>
 
   <h2>Domande frequenti</h2>
   <dl class="faq">
     <dt>La persona invitata dice che l'invito non funziona.</dt>
     <dd>Deve accedere con lo stesso indirizzo email a cui è stato inviato l'invito; se è scaduto, va invitata di nuovo.</dd>
-    <dt>Un deputy ha bisogno dell'app?</dt>
-    <dd>No: il link della richiesta apre una pagina web dove risponde con un tocco. Con l'app riceve le notifiche e vede tutte le richieste in <b class="ui">Sub gigs</b>.</dd>
-    <dt>Il link di un deputy è stato aperto dalla persona sbagliata: cosa fare?</dt>
-    <dd>L'admin apre il deputy in <b class="ui">Band members</b>, tocca <b class="ui">Unlink account</b> e conferma. Tutti i vecchi link smettono di funzionare; la richiesta successiva va inviata via messaggio.</dd>
+    <dt>Un sostituto ha bisogno dell'app?</dt>
+    <dd>No: il link della richiesta apre una pagina web dove risponde con un tocco. Con l'app riceve le notifiche e vede tutte le richieste in <b class="ui">Sub gigs</b>. Senza, BandWith gli manda un'email quando cambiano data, orari o locale o il gig viene annullato, e il giorno prima se ha detto sì.</dd>
+    <dt>Il link di un sostituto è stato aperto dalla persona sbagliata: cosa fare?</dt>
+    <dd>L'admin apre il sostituto in <b class="ui">Band members</b>, tocca <b class="ui">Unlink account</b> e conferma (per un sostituto senza account, <b class="ui">Revoke sent links</b>). Tutti i vecchi link smettono di funzionare; la richiesta successiva va inviata via messaggio.</dd>
   </dl>
 </section>

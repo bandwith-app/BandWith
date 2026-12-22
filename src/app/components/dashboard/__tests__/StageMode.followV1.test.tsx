@@ -114,7 +114,7 @@ describe('Live, audit 12-15 C-7 / C-8 / C-10 / C-11', () => {
     fireEvent.click(stays[stays.length - 1]);
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(screen.getAllByRole('button', { name: 'Exit Live' })[0]);
-    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop and leave' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

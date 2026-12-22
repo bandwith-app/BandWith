@@ -50,7 +50,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Senza connessione la prova resta sul tuo dispositivo (“Salvato offline • Si sincronizza appena connesso”) e viene inviata quando torni online.",
+          text: "Senza connessione la prova resta sul tuo dispositivo (“Salvato offline · Si sincronizza appena connesso”) e viene inviata quando torni online.",
         },
         {
           type: "p",
@@ -69,7 +69,7 @@ const together: AreaText = {
             },
           ],
         },
-        { type: "shot", id: "shot-rehearsal-wizard", caption: "La procedura della prova, passo 1: tipo di sessione e organico." },
+        { type: "shot", id: "shot-rehearsal-wizard", caption: "Il passo 1 della procedura della prova: il tipo di sessione." },
         {
           type: "roles",
           rows: [
@@ -142,7 +142,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Chiudere il foglio con **Annulla**, :x:, Indietro o uno swipe verso il basso lascia la prova com’era. Se hai cambiato qualcosa, prima chiede **Salvare le modifiche?**: **Salva modifiche**, **Scarta** o **Continua a modificare**. Aprire un’altra parte della prova chiede lo stesso. I brani da provare si salvano con **Salva** nel foglio della scaletta.",
+          text: "Chiudere il foglio con **Annulla**, :x:, Indietro o uno swipe verso il basso lascia la prova com’era. Se hai cambiato qualcosa, prima chiede **Salvare le modifiche?** (per la formazione, **Salvare la formazione?**): **Salva**, **Scarta** o **Continua a modificare**. Aprire un’altra parte della prova chiede lo stesso. I brani da provare si salvano con **Salva** nel foglio della scaletta.",
         },
         {
           type: "list",
@@ -202,7 +202,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Nella procedura, dopo aver scritto qualcosa, tocca **Annulla** o il pulsante di chiusura.",
-            "In **Salvare questa prova come bozza?**, tocca **Salva bozza**. **Scarta** la butta via, **Continua a modificare** torna indietro.",
+            "In **Salvare questa prova come bozza?**, tocca **Salva bozza**. **Scarta** la butta via, :x: (**Continua a modificare**) torna indietro.",
             "Per completarla, apri la bozza da Bozze nella schermata Home, oppure dal suo giorno nel calendario.",
             "Per buttare via una bozza che hai riaperto, chiudi la procedura e tocca **Elimina bozza**.",
           ],
@@ -310,7 +310,7 @@ const together: AreaText = {
           items: [
             "Apri la prova dalla notifica “Nuova prova” o dal **Calendario**.",
             "Nella scheda **Ci sarai?**, tocca **CI SONO** o **NON POSSO**. La scheda dice entro quando rispondere (“Rispondi entro … così l’admin può confermare la sala.”).",
-            "Per cambiarla più tardi, tocca **Cambia** sulla scheda **La tua risposta** e scegli di nuovo.",
+            "Per cambiarla più tardi, tocca **Cambia** sulla scheda **La tua risposta** e scegli di nuovo. Se l’app dice che gli admin non sono ancora stati avvisati, la tua risposta è salvata: tocca **Riprova** per mandare l’avviso.",
             "Se prima avevi risposto forse, la scheda dice “La tua risposta era Forse. Scegli CI SONO o NON POSSO.”: scegline una.",
           ],
         },
@@ -320,7 +320,7 @@ const together: AreaText = {
           items: [
             "Apri la prova e tocca **Opzioni** (il pulsante … in alto).",
             "Tocca **Ritirati da questa prova**.",
-            "In **Ti ritiri?**, tocca **Conferma**. L’admin viene avvisato.",
+            "In **Ti ritiri?**, tocca **Conferma**. Gli admin della band vengono avvisati.",
           ],
         },
         {
@@ -356,7 +356,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Gli admin della band ricevono una notifica e una push “Nuova proposta di prova”. Nel **Calendario** la proposta compare come **La tua proposta di prova** con **Attesa admin** e **Aperta fino a** il suo ultimo giorno: l’ultimo dei tuoi giorni preferiti nella settimana successiva, oppure 7 giorni se non ne hai scelti. Resta lì finché un admin non la trasforma in un sondaggio o la rifiuta, o finché quel giorno non passa: poi esce da tutti gli elenchi.",
+          text: "Gli admin della band ricevono una notifica e una push “Nuova proposta di prova”. Nel **Calendario** la proposta compare come **La tua proposta di prova** con **Attesa admin** e **Aperta fino a** il suo ultimo giorno: l’ultimo dei tuoi giorni preferiti nella settimana successiva, oppure 7 giorni se non ne hai scelti. Resta lì finché un admin non la trasforma in un sondaggio o la rifiuta, o finché quel giorno non passa: poi esce da tutti gli elenchi. Se l’avviso non è partito, l’app lo dice: **Invia di nuovo** lo rimanda, senza creare una seconda proposta.",
         },
         {
           type: "note",
@@ -443,6 +443,7 @@ const together: AreaText = {
             "Lo stesso giorno e orario di inizio aggiunti due volte: “Questo orario è già stato aggiunto.”",
           ],
         },
+        { type: "p", text: "Se l’avviso non è partito, l’app lo dice: **Invia di nuovo** lo rimanda, senza creare un secondo sondaggio." },
         {
           type: "devices",
           rows: [
@@ -574,7 +575,7 @@ const together: AreaText = {
           title: "Cosa succede",
           items: [
             "Viene creata una prova confermata in quella data e a quell’ora, con titolo, luogo e nota del sondaggio.",
-            "Il costo della sala diventa il costo sala della prova, e i brani su cui lavorare diventano la sua scaletta.",
+            "Il costo della sala diventa il costo sala della prova, e i brani su cui lavorare diventano la sua scaletta. Se i brani non si sono salvati, la pagina della prova dice quanti ne mancano, con **Riprova**.",
             "I membri invitati vengono messi nella prova. Chi ha votato per la data scelta risulta già presente e non riceve di nuovo la domanda; gli altri rispondono come al solito ([[answer-a-rehearsal-invite]]). Tu risulti presente. Se il sondaggio era per un gig, la prova è per quel gig e i suoi sostituti prenotati vengono invitati.",
             "Il sondaggio viene chiuso ed esce dalla Home e dal Calendario. Tutti quelli nella prova ricevono una notifica “Prova confermata!” e una push.",
           ],
@@ -647,7 +648,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Pubblica sondaggi, trasforma le proposte in sondaggi, conferma le date, rifiuta ed elimina. Lo può fare qualsiasi admin della band, non solo chi ha pubblicato." },
             { role: "member", text: "Propone (una a settimana), vota, risponde **Nessuna va** e vede chi ha votato cosa." },
-            { role: "deputy", text: "Non partecipa ai sondaggi della band." },
+            { role: "deputy", text: "Non partecipa al voto della band. Quando un sondaggio è per un gig, le date vengono chieste anche ai sostituti prenotati per quel gig." },
           ],
         },
         {
@@ -686,7 +687,7 @@ const together: AreaText = {
             "Un pallino verde su una chat diretta significa che quella persona è online.",
             "Scrivi almeno due lettere in **Cerca chat…** per trovare chat, persone e parole nei messaggi: i risultati sono raggruppati in **CHAT**, **PERSONE** e **MESSAGGI**. Tocca un messaggio per aprire la sua chat a quel messaggio, evidenziato, anche se è molto indietro. Tocca **Cancella ricerca** per tornare indietro.",
             "Scorri una chat verso sinistra e tocca **Rimuovi** per toglierla dal tuo elenco. Gli altri tengono la conversazione ([[delete-a-chat]]).",
-            "Inizia una nuova chat con il + (**Nuova chat**) in alto ([[start-a-chat]]).",
+            "Inizia una nuova chat con il pulsante a matita (**Nuova chat**) in alto ([[start-a-chat]]).",
           ],
         },
         { type: "shot", id: "shot-chat-inbox", caption: "L’elenco delle chat con i filtri per tipo." },
@@ -716,7 +717,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "In **Chat**, tocca il + (**Nuova chat**) in alto.",
+            "In **Chat**, tocca il pulsante a matita (**Nuova chat**) in alto.",
             "Scegli il **Tipo di chat**: **DIRETTE**, **BAND** o **EVENTO**. Il foglio si apre su **BAND**.",
             "Cerca e seleziona una persona (**Cerca admin…** o **Cerca membri…**), una band (**Cerca band…**) o un evento (**Cerca eventi…**).",
             "Tocca il pulsante in basso: **Scrivi a …** o **Apri la chat …**.",
@@ -979,10 +980,11 @@ const together: AreaText = {
             ["Viene confermata una data", "Chi viene messo nella prova", "Sì"],
             ["Viene eliminato un sondaggio aperto", "Chi ha votato o era chiamato a votare", "Sì"],
             ["Viene creata una prova, o vieni aggiunto a una", "I membri invitati", "Sì"],
-            ["Cambiano data, ora o luogo", "Chi partecipa alla prova", "Sì"],
-            ["Una prova viene eliminata", "Chi partecipa alla prova", "Sì"],
+            ["Cambiano data, ora o luogo", "Chi è nella prova, e gli admin della band", "Sì"],
+            ["Cambiano solo il nome o le note", "Chi è nella prova, e gli admin della band", "No, solo nella posta in arrivo"],
+            ["Una prova viene eliminata", "Chi è nella prova, e gli admin della band", "Sì"],
             ["Il giorno prima, dalle 10:00 nel fuso orario della band: “Prova domani: {title}” con orario di inizio e luogo", "Chi non ha detto no (senza organico, tutta la band); per una prova che si ripete, per ogni data", "Sì"],
-            ["Un membro si ritira o risponde", "L’admin che l’ha creata", "Sì, per il ritiro"],
+            ["Un membro si ritira o risponde", "Gli admin della band", "Sì, per il ritiro"],
             ["Un nuovo messaggio in chat", "Tutti gli altri nella chat", "Sì"],
           ],
         },

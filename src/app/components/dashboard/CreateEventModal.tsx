@@ -90,6 +90,7 @@ import { toTemperature } from '@/lib/units';
 import { durationLabel, longerThanWindow, performanceMinutes, windowMinutes } from '@/lib/gigDuration';
 import { getRecentVenues, type RecentVenue } from '@/lib/recentVenues';
 import { asksLineupAgain } from '@/lib/dateReask';
+import { newRowKey } from '@/lib/uuid';
 
 export interface BandMember {
   id: string;
@@ -955,7 +956,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   }, [editingSetlistId]);
   const [tasks, setTasks] = useState<any[]>(() =>
     Array.isArray(ds?.tasks) ? ds!.tasks : (initialTasks || []).map((t, i) => ({
-      uid: `t-init-${i}-${Math.random().toString(36).slice(2)}`,
+      uid: newRowKey('t-init'),
       title: t.title,
       completed: false,
       templateId: t.templateId,
@@ -1622,7 +1623,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const newWizardSet = () => ({ uid: `set-${Date.now()}`, title: '', songs: [] as any[] });
   const pickedAsSongs = (picked: PickedSong[]) =>
     picked.map(p => ({
-      uid: `song-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      uid: newRowKey('song'),
       title: p.title,
       artist: p.artist,
       songId: p.id,
@@ -2412,7 +2413,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 selected={false}
                 onClick={() => {
                   const loaded = tpl.tasks.map((tk: any) => ({
-                    uid: `t-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+                    uid: newRowKey('t'),
                     title: tk.title,
                     completed: false,
                     templateId: tpl.id,
