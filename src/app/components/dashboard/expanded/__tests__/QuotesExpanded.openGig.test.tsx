@@ -200,4 +200,52 @@ describe('A gig from a notification over an open quote', () => {
     await screen.findByTestId('detail');
     expect(pageInFrontRef.current).toBe(QUOTE);
   });
+
+  // The read is on its way; meanwhile the user starts a new quote.
+  const readWithNewQuote = async () => {
+    let answer: (v: unknown) => void = () => {};
+    mocks.getQuote.mockReturnValue(new Promise((r) => { answer = r; }));
+    const { view } = slow();
+    const { rerender } = render(view(1, []));
+    await waitFor(() => expect(mocks.getQuote).toHaveBeenCalledWith(QUOTE));
+    rerender(view(1, [], null));
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'New quote' })[0]);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await screen.findByTestId('editor');
+    return { rerender, view, land: () => act(async () => answer({ data: row, error: null })) };
+  };
+
+  it('a quote read on its own never covers the new quote started during the read: the app asks', async () => {
+    const { land } = await readWithNewQuote();
+    await land();
+    await screen.findByText('Open another quote?');
+    expect(screen.queryByTestId('detail')).toBeNull();
+    expect(screen.getByTestId('editor')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(screen.queryByText('Open another quote?')).toBeNull(), { timeout: 5000 });
+    expect(screen.queryByTestId('detail')).toBeNull();
+    expect(screen.getByTestId('editor')).toBeTruthy();
+  });
+
+  it('discarded there, the new quote gives way to the one asked for', async () => {
+    const { land } = await readWithNewQuote();
+    await land();
+    await screen.findByText('Open another quote?');
+    fireEvent.click(screen.getByRole('button', { name: /^Discard/ }));
+    await screen.findByTestId('detail');
+    await waitFor(() => expect(screen.queryByTestId('editor')).toBeNull(), { timeout: 5000 });
+  });
+
+  it('with a gig opened over that new quote, the question waits for Back', async () => {
+    const { rerender, view, land } = await readWithNewQuote();
+    rerender(view(2, [], null));
+    await land();
+    expect(screen.queryByText('Open another quote?')).toBeNull();
+    expect(screen.queryByTestId('detail')).toBeNull();
+    rerender(view(1, [], null));
+    await screen.findByText('Open another quote?');
+    expect(screen.getByTestId('editor')).toBeTruthy();
+  });
 });

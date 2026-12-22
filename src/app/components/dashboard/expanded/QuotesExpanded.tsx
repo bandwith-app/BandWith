@@ -322,6 +322,9 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const discardAfterSaveRef = useRef<string | null>(null);
   const editorOpenRef = useRef(false);
   editorOpenRef.current = isCreating;
+  // The quote in the editor (null: a new one), for a read that ends after the editor opened.
+  const editingIdRef = useRef<string | null>(null);
+  editingIdRef.current = editingQuote?.id ?? null;
   // Picked again in the list while it waits beneath a gig: in front of it (a new page for useBeneath).
   // `over`: asked for before it could open (its notification, the list still loading).
   const [pick, setPick] = useState<{ n: number; over?: number }>({ n: 0 });
@@ -376,7 +379,9 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         const q = dbQuoteToAppQuote(data);
         setQuotes((prev) => (prev.some((x) => x.id === q.id) ? prev : [q, ...prev]));
         setPick((p) => ({ n: p.n + 1, over }));
-        setSelectedQuote(q);
+        // An editor opened during the read: what is typed there is never covered, the app asks.
+        if (!editorOpenRef.current) setSelectedQuote(q);
+        else if (editingIdRef.current !== q.id) setFocusWhileEditing(q);
         return;
       }
       setMissingFocus({ id, state: !error || code === 'PGRST116' ? 'deleted' : 'error' });
@@ -1421,7 +1426,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
 
           {/* 12-20 #293: a notification about a quote while one is in the editor. */}
           <UnsavedChangesSheet
-            open={!!focusWhileEditing}
+            // Not over a gig opened since: it waits with the editor, for Back.
+            open={!!focusWhileEditing && !beneath}
             title={t('Open another quote?')}
             body={
               editingQuote?.quoteNumber
