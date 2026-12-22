@@ -163,9 +163,9 @@ describe('chat outbox', () => {
     window.addEventListener(APP_TOAST_EVENT, on);
     showAppToast('Message not saved on this phone: hi', 'error');
     window.removeEventListener(APP_TOAST_EVENT, on);
-    expect(seen).toEqual([{ message: 'Message not saved on this phone: hi', type: 'error' }]);
+    expect(seen).toEqual([{ id: expect.any(String), message: 'Message not saved on this phone: hi', type: 'error' }]);
     expect(authenticatedApp).toMatch(/window\.addEventListener\(APP_TOAST_EVENT, onToast\)/);
-    expect(authenticatedApp).toMatch(/setSaveToast\(\{ message: d\.message, type: d\.type/);
+    expect(authenticatedApp).toMatch(/setSaveToast\(\{ [^\n]*message: d\.message, type: d\.type/);
   });
 
   // Codex #291 r7 B5: sign-out keeps the waiting chat outbox (per account,

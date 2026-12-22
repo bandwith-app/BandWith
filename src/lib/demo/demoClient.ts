@@ -20,6 +20,7 @@ import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
 import { demoStageRpc, demoStageVersion } from './demoStage';
 import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
+import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
 
 // v5: song suggestions (108) refer to seed songs added with them.
 // v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
@@ -1205,6 +1206,10 @@ function demoQuoteReminders(): Row[] {
     if (String(q.status).toLowerCase() !== 'accepted' || (date && date < today)) return null;
     if (kind === 'date_confirmed' && !date) return null;
     if (kind === 'create_gig' && ['confirmed', 'completed'].includes(String(g?.status || '').toLowerCase())) return null;
+    // 294 (12-20 #142): "Date confirmed" only once the gig is confirmed.
+    if (kind === 'date_confirmed' && !['confirmed', 'completed'].includes(String(g?.status || '').toLowerCase())) return null;
+    // 294: its lineup hears "Gig confirmed" from the gig itself: no card on top.
+    if (kind === 'date_confirmed' && g && table('event_members').some((m) => m.event_id === g.id && m.user_id === demoUid() && !['declined', 'dropped_out', 'removed'].includes(String(m.status || '').toLowerCase()))) return null;
     const admin = kind === 'create_gig';
     return {
       kind, quote_id: q.id, band_id: q.band_id, band_name: table('bands').find((b) => b.id === q.band_id)?.name ?? '',
@@ -1702,6 +1707,12 @@ const rpcOnline = (fn: string, args: Row = {}) => {
   });
   if (residency.handled) {
     const res = { data: residency.data ?? null, error: residency.error ?? null, count: null, status: residency.error ? 400 : 200, statusText: residency.error ? 'Bad Request' : 'OK' };
+    return chainable(Promise.resolve(res));
+  }
+  // 294: Accepted / Declined with its Undo, and "Revert to quote" (12-20 #142 #144 #161).
+  const answer = demoQuoteAnswersRpc(fn, args, { table, uuid, persist, uid: demoUid(), isAdmin: (b) => isDemoAdmin(b) });
+  if (answer.handled) {
+    const res = { data: answer.data ?? null, error: answer.error ?? null, count: null, status: answer.error ? 400 : 200, statusText: answer.error ? 'Bad Request' : 'OK' };
     return chainable(Promise.resolve(res));
   }
   // The gig's stage, saved over the revision the screen loaded (300).
@@ -2425,6 +2436,23 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = list.length;
       break;
     }
+    // The fees of the fee and lineup sheets, only over the ones loaded (282).
+    case 'bw_save_event_fees': {
+      const ev = table('events').find((r) => r.id === args.p_event_id);
+      const save = (args.p_save ?? {}) as Row;
+      const rows = ((save.members ?? []) as Row[])
+        .map((m) => ({ m, row: table('event_members').find((x) => x.event_id === args.p_event_id && x.user_id === m.user_id) }))
+        .filter((x): x is { m: Row; row: Row } => !!x.row);
+      if (!ev || ('expected_fee' in save && Number(ev.fee ?? 0) !== Number(save.expected_fee ?? 0)) || rows.some(({ m, row }) => Number(row.fee ?? 0) !== Number(m.expected ?? 0))) {
+        data = 0;
+        break;
+      }
+      for (const k of ['fee', 'payment_status', 'internal_notes']) if (k in save) ev[k] = save[k];
+      rows.forEach(({ m, row }) => (row.fee = m.fee ?? 0));
+      persist();
+      data = 1;
+      break;
+    }
     case 'bw_mark_event_paid': {
       const now = new Date().toISOString();
       data = table('event_members')
@@ -2719,6 +2747,24 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         persist();
       }
       data = r.view_token;
+      break;
+    }
+    // 12-20 review M1 (297): a contract's client link, as the server makes it (admins, not riders).
+    case 'bw_contract_share_link': {
+      const c = table('contracts').find((x) => x.id === args.p_contract_id);
+      if (!c || !isDemoAdmin(c.band_id)) {
+        error = { message: 'Not allowed', code: '42501' };
+        break;
+      }
+      if (c.type === 'rider') {
+        error = { message: 'A rider has its own web link', code: '22023' };
+        break;
+      }
+      if (!c.view_token) {
+        c.view_token = (uuid() + uuid()).replace(/-/g, '').slice(0, 64);
+        persist();
+      }
+      data = c.view_token;
       break;
     }
     case 'bw_mark_chat_read': {

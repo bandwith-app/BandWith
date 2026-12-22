@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { dbQuoteToAppQuote } from '@/lib/services/quotes';
+import { dbQuoteToAppQuote, nameOldCustomLines } from '@/lib/services/quotes';
 import type { Quote as AppQuote } from '@/app/data/quotes';
 import { totalsForQuote, formatQuoteMoney } from '@/lib/services/quoteMath';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
@@ -13,6 +13,22 @@ import { userMessage } from '@/lib/userError';
 import { builtinText } from '@/lib/i18n/builtins';
 import { useBand } from '@/lib/BandContext';
 import { useQuoteTaxLabel } from '@/app/components/quotes/useQuoteTaxLabel';
+
+/**
+ * The read behind useLinkedQuote, as a promise (177): the quote, null when
+ * there is none, or the read's error thrown (a failed read is not "no quote").
+ */
+export async function fetchLinkedQuote(eventId: string | undefined, quoteId: string | undefined): Promise<AppQuote | null> {
+  const base = supabase.from('quotes').select('*, musicians:quote_musicians(*)');
+  const query = quoteId
+    ? base.eq('id', quoteId).limit(1)
+    : base.eq('converted_to_event_id', eventId as string).order('created_at', { ascending: false }).limit(1);
+  const { data, error } = await query;
+  if (error) throw error;
+  // Review 12-20 (2) M1: old lines get their service's name (never fails the read).
+  const [row] = data?.[0] ? await nameOldCustomLines([data[0] as any]) : [];
+  return row ? dbQuoteToAppQuote(row as any) : null;
+}
 
 /**
  * The quote saved with an event: by events.quote_id when set, otherwise the
@@ -28,20 +44,19 @@ export function useLinkedQuote(eventId: string | undefined, quoteId: string | un
     let cancelled = false;
     setLoading(true);
     setError(null);
-    const base = supabase.from('quotes').select('*, musicians:quote_musicians(*)');
-    const query = quoteId
-      ? base.eq('id', quoteId).limit(1)
-      : base.eq('converted_to_event_id', eventId as string).order('created_at', { ascending: false }).limit(1);
-    query.then(({ data, error: qErr }) => {
-      if (cancelled) return;
-      setLoading(false);
-      if (qErr) {
+    fetchLinkedQuote(eventId, quoteId).then(
+      (q) => {
+        if (cancelled) return;
+        setLoading(false);
+        setQuote(q);
+      },
+      (e: unknown) => {
+        if (cancelled) return;
+        setLoading(false);
         // In words, never the server's own text (316).
-        setError(userMessage(qErr, t('Couldn’t load the quote')));
-        return;
-      }
-      setQuote(data?.[0] ? dbQuoteToAppQuote(data[0] as any) : null);
-    });
+        setError(userMessage(e, t('Couldn’t load the quote')));
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -58,7 +73,7 @@ interface QuoteMath {
   vat: number;
   vatRate: number;
   hasMath: boolean;
-  itemRows: { id: string; label: string; amount: number }[];
+  itemRows: { id: string; label: string; detail?: string; amount: number }[];
 }
 
 /** Same math and line-item rules as QuoteDetailModal / the PDF. */
@@ -82,7 +97,9 @@ const quoteMath = (quote: AppQuote | null, fallbackTotal: number, t: ReturnType<
           ...(quote.selectedMoments || []).map((m) => ({ id: `m-${m.id}`, label: builtinText(m.name), amount: m.price || 0 })),
           ...(quote.customItems || []).map((c) => ({
             id: `c-${c.id}`,
-            label: builtinText(c.description || c.name) || t('Custom item'),
+            label: builtinText(c.name || c.description) || t('Custom item'),
+            // The description under the name, only when it says more than the name (12-20 review L6).
+            detail: c.name && c.description && c.description !== c.name ? builtinText(c.description) : undefined,
             amount: (c.amount ?? c.price ?? 0) * (c.quantity || 1),
           })),
         ];
@@ -163,7 +180,21 @@ export const QuoteLineItems: React.FC<{ quote: AppQuote | null; fallbackTotal: n
       <SectionTitle title={t('LINE ITEMS')} />
       <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3">
         {m.itemRows.map((row) => (
-          <KeyValueRow key={row.id} label={row.label} value={m.money(row.amount)} muted />
+          <KeyValueRow
+            key={row.id}
+            label={
+              row.detail ? (
+                <span className="flex flex-col gap-0.5">
+                  <span>{row.label}</span>
+                  <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{row.detail}</span>
+                </span>
+              ) : (
+                row.label
+              )
+            }
+            value={m.money(row.amount)}
+            muted
+          />
         ))}
         {m.itemRows.length > 0 && <hr className="border-0 h-px bg-border" />}
         <KeyValueRow label={t('Subtotal')} value={m.money(m.subtotal)} muted />

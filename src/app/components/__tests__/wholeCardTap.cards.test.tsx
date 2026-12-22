@@ -15,6 +15,7 @@ vi.mock('@/lib/usePlan', () => ({ usePlan: () => plan.ent }));
 vi.mock('@/lib/supabase', () => ({ supabase: { from: vi.fn(), rpc: vi.fn() } }));
 vi.mock('@/app/components/event/QuoteSections', () => ({
   useLinkedQuote: () => ({ quote: { id: 'q1' } }),
+  fetchLinkedQuote: async () => ({ id: 'q1' }),
 }));
 vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({
   BalanceRequestSheet: () => <div role="dialog" aria-label="Balance" />,
@@ -91,10 +92,11 @@ const owing = (over: Partial<OwingClient>): OwingClient => ({
 });
 
 describe('Clients who owe', () => {
-  it('a tap on the row opens the balance sheet', () => {
+  it('a tap on the row opens the balance sheet', async () => {
     render(<ClientsOweCard owing={[owing({})]} bandId="b1" bandName="Velvet Static" onChanged={vi.fn()} />);
     fireEvent.click(screen.getByText('Emma Parker'));
-    expect(screen.getByRole('dialog', { name: 'Balance' })).toBeTruthy();
+    // 177: the sheet opens at once (loading), then the balance takes its place.
+    expect(await screen.findByRole('dialog', { name: 'Balance' })).toBeTruthy();
   });
 
   it('with no quote to send it from, the row opens nothing', () => {

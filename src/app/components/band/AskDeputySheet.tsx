@@ -458,7 +458,7 @@ export const AskDeputySheet: React.FC<{
           />
         )}
         {error && (
-          <p role="alert" className="bw-body-sm text-sheet-destructive">
+          <p role="alert" className="bw-body-sm text-destructive">
             {error}
           </p>
         )}
@@ -470,7 +470,7 @@ export const AskDeputySheet: React.FC<{
         )}
         {deputies && deputies.length > 0 && answers === 'failed' && (
           <div role="alert" className="flex flex-col gap-2 items-start">
-            <p className="bw-body-sm text-sheet-destructive">{t('Couldn’t load the subs’ answers, so nothing can be sent yet.')}</p>
+            <p className="bw-body-sm text-destructive">{t('Couldn’t load the subs’ answers, so nothing can be sent yet.')}</p>
             <PillButton size="sm" variant="white" fullWidth={false} onClick={() => void loadRequests()}>
               {t('Try again')}
             </PillButton>
@@ -495,7 +495,7 @@ export const AskDeputySheet: React.FC<{
         ) : unavailable ? (
           <p className="bw-body-sm text-sheet-foreground/80 py-4">{t('The subs list will be available as soon as the server is updated.')}</p>
         ) : failed ? (
-          <p role="alert" className="bw-body-sm text-sheet-destructive py-4">{t('Could not load the subs. Try again.')}</p>
+          <p role="alert" className="bw-body-sm text-destructive py-4">{t('Could not load the subs. Try again.')}</p>
         ) : ranked.length === 0 ? (
           <div className="flex flex-col gap-3 py-4">
             <p className="bw-body-sm text-sheet-foreground/80">{t('No subs yet. Add them in Band members, under Subs.')}</p>
@@ -568,7 +568,7 @@ export const AskDeputySheet: React.FC<{
                       )}
                       {otherSpot && req.status !== 'available' && moveFailed === d.id && (
                         <div role="alert" className="flex flex-col gap-2 items-start mt-1">
-                          <span className="bw-body-sm text-sheet-destructive">{t('Not moved. {name} keeps the first spot.', { name: d.name })}</span>
+                          <span className="bw-body-sm text-destructive">{t('Not moved. {name} keeps the first spot.', { name: d.name })}</span>
                           <PillButton size="sm" variant="white" fullWidth={false} disabled={!!busy} onClick={() => void moveHere(d)}>
                             {t('Try again')}
                           </PillButton>

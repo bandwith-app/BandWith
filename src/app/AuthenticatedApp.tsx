@@ -3,10 +3,10 @@ import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack'
 import { TellAfterDeleteHost, fireTellAfterDelete } from '@/app/components/band/TellAfterDelete';
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
-import { runGuarded } from '@/lib/unsavedGuard';
+import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { NavProvider, emitNavigate, useLayerFlag, useLayerValue, useNavStore } from '@/app/nav/useNav';
 import { layerIn, topOf } from '@/app/nav/navModel';
-import { APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
+import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useAfterClose } from '@/app/hooks/useAfterClose';
@@ -72,7 +72,7 @@ import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
-import { isEventMutation, refusedEventChange } from "@/lib/offline/droppedEventChange";
+import { feesChangedOf, isEventMutation, refusedEventChange } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
@@ -150,6 +150,9 @@ import { newOfflineId, newUuid } from "@/lib/uuid";
 import { takeOutRemoved, type QueuedEventExtras } from "@/lib/offline/eventExtras";
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
+import { quoteSavedNotice } from '../lib/quoteSavedNotice';
+import { quoteAfterLineupNotSaved } from '../lib/quoteLineupNotSaved';
+import { newQuoteEditorProps } from './components/quotes/newQuoteHost';
 import { onAppResume } from '@/lib/appResume';
 import { bandMoneyStats, dashboardRevenueFallback, memberPayStats } from '@/lib/homeMoney';
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
@@ -199,7 +202,16 @@ import { CURRENT as WHATS_NEW, itemsFor as whatsNewItems, markCardsSeen, shouldS
 import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
 import { Quote } from "@/app/data/quotes";
-import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent, type GigConfirmUndo } from "@/lib/services/quotes";
+import { clearLineupOwed, markHoldIfEventMissing, markLineupOwed, setQuoteHoldOwner } from "@/lib/quoteHoldFailed";
+import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, nameOldCustomLines, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent, revertEventToQuote, type GigConfirmUndo } from "@/lib/services/quotes";
+import { revertRefusalText, revertDoneText } from '@/lib/quoteAnswer';
+import {
+  holdNewQuoteDate,
+  retryQuoteHold,
+  savedQuoteMessage,
+  sweepHolds,
+  type QuoteHoldMiss,
+} from '@/lib/quoteSaveSteps';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
@@ -264,6 +276,7 @@ import { useLayerOpen } from "@/app/hooks/useLayerOpen";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
 import { parseLocalDate } from "@/lib/dates";
+import { homeQuoteStats } from '@/lib/quotePipeline';
 
 const mapEventStatus = (event: Event): EventStatus => {
   // event_type is the primary classifier
@@ -476,7 +489,7 @@ export default function AuthenticatedApp() {
 
   // Data hooks
   const { data: dashboardData, loading: dashboardLoading, refetch: refetchDashboard } = useDashboardData(realBand?.id || null, !isAdmin ? user?.id : null);
-  const { data: financeData, loading: financeLoading, refetch: refetchFinance } = useExpandedFinanceData(realBand?.id || null);
+  const { data: financeData, loading: financeLoading, error: financeError, savedAt: financeSavedAt, refetch: refetchFinance } = useExpandedFinanceData(realBand?.id || null);
   const { events: confirmedEvents, loading: confirmedEventsLoading } = useExpandedEventsData(realBand?.id || null, ["confirmed"]);
   const { events: pendingEvents, loading: pendingEventsLoading } = useExpandedEventsData(realBand?.id || null, ["draft", "pending", "quoted"]);
   const { quotes: realQuotes, stats: quotesStats, loading: quotesLoading, refetch: refetchExpandedQuotes } = useExpandedQuotesData(realBand?.id || null);
@@ -626,8 +639,14 @@ export default function AuthenticatedApp() {
   useEffect(() => {
     const onRefused = (e: globalThis.Event) => {
       const d = (e as CustomEvent<{ userId?: string; kind?: string; full?: boolean }>).detail;
-      if (d?.kind !== 'gigSetlist' || d.userId !== user?.id) return;
+      if (d?.userId !== user?.id) return;
       const place = `${t('Settings & account')} › ${t('Offline & live')}`;
+      // Fees or a lineup the server refused, with no room to keep them there: they wait on this device.
+      if (d?.kind === 'eventChange' && d.full) {
+        setSaveToast({ message: t('Too many unsaved changes: review them in {place}. Your gig change waits on this device until there’s room.', { place }), type: 'error' });
+        return;
+      }
+      if (d?.kind !== 'gigSetlist') return;
       // No room in the refused list: the setlist waits on this device (still queued).
       setSaveToast({
         message: d.full
@@ -663,10 +682,18 @@ export default function AuthenticatedApp() {
     // (`Event` here is the app's calendar type: the DOM one comes via EventListener.)
     const onToast: EventListener = (e) => {
       const d = (e as CustomEvent<AppToast>).detail;
-      if (d?.message) setSaveToast({ message: d.message, type: d.type, action: d.action, duration: d.type === 'error' ? 8000 : undefined });
+      if (d?.message) setSaveToast({ ...(d.id ? { id: d.id } : {}), message: d.message, type: d.type, duration: d.type === 'error' ? 8000 : undefined, ...(d.action ? { action: d.action } : {}) });
+    };
+    const onDismiss: EventListener = (e) => {
+      const id = (e as CustomEvent<{ id?: string }>).detail?.id;
+      setSaveToast((cur) => (cur && id && cur.id === id ? null : cur));
     };
     window.addEventListener(APP_TOAST_EVENT, onToast);
-    return () => window.removeEventListener(APP_TOAST_EVENT, onToast);
+    window.addEventListener(APP_TOAST_DISMISS_EVENT, onDismiss);
+    return () => {
+      window.removeEventListener(APP_TOAST_EVENT, onToast);
+      window.removeEventListener(APP_TOAST_DISMISS_EVENT, onDismiss);
+    };
   }, []);
   useSignOutFailedNotice(); // after the listener above: a sign-out whose wipe threw left this account signed in
 
@@ -748,15 +775,19 @@ export default function AuthenticatedApp() {
     // Offline & live, and the gig's tag), named by gig and fields, not thrown away (audit 12-15 C-17).
     // Only gig and rehearsal changes go there (other queued kinds, like an invite answer, say their own words).
     const me = user?.id;
-    const eventChanges = dropped.filter((d) => isEventMutation(d.mutation.type));
+    const eventChanges = dropped.filter((d) => isEventMutation(d.mutation.type) && !d.kept);
     const kept = me
       ? eventChanges.filter((d) =>
-          keepRefused(me, refusedEventChange(d, t, (id) => eventTitleRef.current(id)), 'refused'),
-        ).length + dropped.filter((d) => d.kept).length // 317: songs and setlists, kept by the queue
+          keepRefused(me, refusedEventChange(d, t, (id) => eventTitleRef.current(id)), 'refused', d.changed ? 'changed' : undefined),
+        ).length + dropped.filter((d) => d.kept).length // 317, 282: songs, setlists and fees, kept by the queue
       : 0;
     const place = `${t('Settings & account')} › ${t('Offline & live')}`;
+    // The fees someone else changed meanwhile (282): why, and for which gig.
+    const feesOf = kept === dropped.length ? feesChangedOf(dropped, t, (id) => eventTitleRef.current(id)) : null;
     setSaveToast({
-      message: kept > 0 && kept === dropped.length
+      message: feesOf
+        ? t('Someone else changed the fees of {title} meanwhile, so yours weren’t saved. They’re kept in {place}.', { title: feesOf, place })
+        : kept > 0 && kept === dropped.length
         ? dropped.length > 1
           ? t("Couldn't save {count} offline changes. They're kept in {place}.", { count: dropped.length, place })
           : t("Couldn't save {count} offline change. It's kept in {place}.", { count: dropped.length, place })
@@ -1743,6 +1774,23 @@ export default function AuthenticatedApp() {
   // ═══ Several bands: act in the band an item belongs to ═══
   // Viewing works from any band; changing something of another band asks to
   // switch to it first, so an edit never lands in the wrong band.
+  // The gigs on hold that no quote came for (a reply was lost, the app was closed): taken off the
+  // calendar at launch, on reconnect and back in the app (a phone keeps it open for days).
+  useEffect(() => {
+    if (!user?.id) return;
+    setQuoteHoldOwner(user.id);
+    const takeBack = () => {
+      void sweepHolds().then((gone) => { if (gone) refetchEvents().catch(() => {}); });
+    };
+    takeBack();
+    const back = () => { if (document.visibilityState === 'visible') takeBack(); };
+    window.addEventListener('online', takeBack);
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      window.removeEventListener('online', takeBack);
+      document.removeEventListener('visibilitychange', back);
+    };
+  }, [user?.id, refetchEvents]);
   const realBandRef = useRef(realBand);
   realBandRef.current = realBand;
   const realBandsRef = useRef(realBands);
@@ -1810,7 +1858,8 @@ export default function AuthenticatedApp() {
       const done = () => { if (d.notificationId) markRowsReadRef.current([d.notificationId]); };
       // A form or a setlist with changes asks first (Keep editing: nothing
       // opens, and the band stays the one of that form: review M3).
-      await new Promise<void>((resolve) => runGuarded(resolve));
+      const answered = new Set<Guard>();
+      await new Promise<void>((resolve) => runGuarded(resolve, undefined, answered));
       // Another band's notification: band screens (quotes, finance, members)
       // show the active band, so they need the switch; events and chats can
       // also just be viewed from here.
@@ -1858,9 +1907,11 @@ export default function AuthenticatedApp() {
         } else setActiveTab("Home");
       } else if (d.screen === "notice" && d.noticeId) {
         // "We couldn't email Sam" (292): the notice holds the message ready to send.
+        const stopListening = askAgainIfTyped(answered);
         const { data: row, error } = await supabase.from("notifications").select("*").eq("id", String(d.noticeId)).maybeSingle();
-        // Again after the read: a form may have been started meanwhile.
-        if (row || error) await new Promise<void>((resolve) => runGuarded(resolve));
+        stopListening();
+        // Again after the read: a form may have been started meanwhile (not the one just answered, still fading out, unless it is typed in again).
+        if (row || error) await new Promise<void>((resolve) => runGuarded(resolve, undefined, answered));
         if (row) {
           // On the Inbox, as a page of its own: a sheet closes and a page drawn over the app
           // (a lyrics correction) leaves with its section, so nothing covers the notice.
@@ -2067,6 +2118,12 @@ export default function AuthenticatedApp() {
   const [showContracts, setShowContracts] = useLayerFlag(nav, 'contracts');
   // "Prepare contract" on an accepted quote opens Contracts with this filled in.
   const [contractPrefill, setContractPrefill] = useState<ContractPrefill | null>(null);
+  // 12-20 #169: opened from a gig that has its contract: that one opens. Left any way (Back, the
+  // menu), the next time starts from the list.
+  const [contractForEvent, setContractForEvent] = useState<string | null>(null);
+  useEffect(() => {
+    if (!showContracts) setContractForEvent(null);
+  }, [showContracts]);
   // The calendar's search stays under a gig opened from it, and under
   // Contracts & docs opened from that gig: Back closes those first.
   const calendarCovered = !!selectedEvent || showContracts;
@@ -3494,8 +3551,10 @@ export default function AuthenticatedApp() {
         return;
       }
       if (rows?.[0]) {
+        // Review 12-20 (2) M1: old lines are named here, so the editor saves the service's name.
+        const [named] = await nameOldCustomLines([rows[0] as any]);
         const next = {
-          quote: dbQuoteToAppQuote(rows[0] as any) as unknown as AppQuote,
+          quote: dbQuoteToAppQuote(named as any) as unknown as AppQuote,
           eventId: selectedEvent.eventId,
           bandId: String(selectedEvent.band_id),
         };
@@ -3552,25 +3611,29 @@ export default function AuthenticatedApp() {
     q: NewQuoteInput,
     opts: NewQuoteOptions,
     ctx: { close: () => void; templateTasks?: { title: string; templateId?: string; dueOffset?: number }[]; openShare?: (quote: NewQuoteInput, autoSend: boolean) => void },
-  ) => {
-    if (quoteSaveRunningRef.current) return;
+  ): Promise<boolean> => {
+    // False: nothing was saved (the wizard stays open with the quote as typed).
+    if (quoteSaveRunningRef.current) return false;
+    let saved = false;
+    /** The gig made for it is settled once the quote's own save is over (quoteSaveSteps). */
+    let settleHold: ((saved: boolean) => Promise<void>) | null = null;
     const templateTasks = ctx.templateTasks;
     // The share sheet / PDF opens only after the quote is saved, so it
     // carries the number assigned by the database.
     const wantsShare = !!opts?.share;
     if (!realBand?.id) {
       setSaveToast({ message: t('Select a band before creating a quote.'), type: 'error' });
-      return;
+      return false;
     }
     quoteSaveRunningRef.current = true;
     try {
     if (realBand?.id) {
-      // One id for this save: a create that only timed out on the
-      // client and its queued retry are the same row, never two.
-      const clientEventId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : undefined;
-      const createdEventId = q.eventId || (await (async () => {
+      // 12-20 #160: the date on hold and its lineup are steps of their own; what did not go through is said.
+      // (An object: TypeScript keeps a `let` set in the closure below narrowed to null.)
+      const hold: { miss: QuoteHoldMiss; retry: { event: Record<string, unknown>; lineup: LineupRow[] } | null } = { miss: null, retry: null };
+      // 121: a quote with no day picked holds no date (no tentative event, no hold card).
+      const createdEventId = q.eventId || (!q.eventDate ? null : await (async () => {
         const evD: Record<string, any> = {
-          ...(clientEventId ? { id: clientEventId } : {}),
           band_id: realBand.id,
           title: q.eventName || q.clientName || t('Quote Event'),
           event_type: q.eventType || 'other',
@@ -3578,8 +3641,8 @@ export default function AuthenticatedApp() {
           event_date: q.eventDate || todayLocal(),
           start_time: q.eventTimeStart || null,
           end_time: q.eventTimeEnd || null,
-          venue_name: q.venueName || 'TBD',
-          venue: q.venueName || 'TBD',
+          venue_name: q.venueName || null,
+          venue: q.venueName || null,
           venue_city: q.venueCity || null,
           venue_address: q.venueAddress || null,
           indoor_outdoor: q.indoorOutdoor || null,
@@ -3616,38 +3679,18 @@ export default function AuthenticatedApp() {
           return await saveQuoteEventOffline();
         }
 
-        const creating = createEvent(evD);
-        try {
-          const { data: ev, error: evErr } = await Promise.race([
-            creating,
-            new Promise<never>((_, reject) => setTimeout(() => reject(new Error('offline_timeout')), 4500)),
-          ]);
-          if (evErr && isOfflineError(evErr)) {
-            return await saveQuoteEventOffline();
-          }
-          if (ev?.id && memberRows.length > 0) {
-            await saveEventLineup(ev.id, memberRows as LineupRow[]);
-          }
-          return ev?.id || null;
-        } catch (err) {
-          if (isOfflineError(err)) {
-            // Timed out: if the event still lands, take it back (no quote holds it).
-            void creating
-              .then(({ data: late }) => (late?.id ? supabase.from('events').delete().eq('id', late.id) : null))
-              .catch(() => {});
-            return await saveQuoteEventOffline();
-          }
-          return null;
-        }
+        hold.retry = { event: evD, lineup: memberRows as LineupRow[] };
+        const held = await holdNewQuoteDate(evD, memberRows as LineupRow[]);
+        if (held.offline) return await saveQuoteEventOffline();
+        settleHold = held.settle;
+        hold.miss = held.miss;
+        return held.eventId;
       })());
 
       const stillOnline = isOnline && (typeof navigator === 'undefined' || navigator.onLine);
       if (createdEventId === QUOTE_NEEDS_CONNECTION || !stillOnline) {
         // Nothing saved: the wizard stays open with the quote as typed.
-        // An event saved just before the connection dropped goes too.
-        if (createdEventId && createdEventId !== QUOTE_NEEDS_CONNECTION && !q.eventId) {
-          void Promise.resolve(supabase.from('events').delete().eq('id', createdEventId)).catch(() => {});
-        }
+        // An event saved just before the connection dropped goes too (below: now, or once it is back).
         setSaveToast({ message: t('You’re offline. Quotes need a connection: nothing was saved, try again when you’re back online.'), type: 'error' });
       } else {
         const { data: savedQuote, error: quoteErr } = await createQuoteDB(
@@ -3655,18 +3698,51 @@ export default function AuthenticatedApp() {
           appMusiciansToDb(q.musicians)
         );
         if (quoteErr || !savedQuote) {
-          // Don't leave a tentative event without its quote.
-          if (createdEventId && !q.eventId) {
-            await supabase.from('events').delete().eq('id', createdEventId);
-          }
-          // The wizard stays open with the quote as typed.
+          // (Its tentative event doesn't stay without it: below.) The wizard stays open with the quote as typed.
           console.warn('[quotes] quote not saved:', quoteErr);
           setSaveToast({ message: t('Quote not saved. Check your connection and try again.'), type: 'error' });
         } else {
+          // Review (3) M3: a dated quote saved without its gig on hold (the event was not made):
+          // its next save holds the date, even after Quotes was closed and opened.
+          markHoldIfEventMissing(savedQuote.id, { createdEventId, quoteEventId: q.eventId, eventDate: q.eventDate });
+          if (hold.miss === 'lineup') markLineupOwed(savedQuote.id);
+          saved = true;
           ctx.close();
-          // Dec 20 feedback 113: the saved quote opens from its toast.
-          const savedQuoteId = String(savedQuote.id);
-          setSaveToast(createdToast(t, 'quote', () => runGuarded(() => { closeLayersFor("card"); setQuoteFocus(savedQuoteId); setExpandedCard("quotes"); }), { number: savedQuote.quote_number }));
+          // 12-20 #160: "saved" names what is still missing, with Try again (that step only).
+          const said = savedQuoteMessage(savedQuote.quote_number, hold.miss, t);
+          const retry = hold.retry;
+          const first = hold.miss;
+          if (first && retry) {
+            const tryAgain = async (miss: Exclude<QuoteHoldMiss, null>, eventId: string | null) => {
+              const r = await retryQuoteHold(savedQuote.id, miss, { ...retry, eventId });
+              // The date is held only now: the to-do list it was started from goes on it too.
+              if (miss === 'date' && r.eventId && templateTasks?.length) {
+                const { error: taskErr } = await syncEventTasks(
+                  r.eventId,
+                  templateTasks.map((x) => ({ title: x.title, dueOffset: x.dueOffset })),
+                  q.eventDate || todayLocal(),
+                  [],
+                );
+                if (taskErr) showAppToast(t('Quote saved, but the to-do list was not added. Add it from the quote’s event.'), 'error');
+              }
+              if (r.miss) {
+                const again = savedQuoteMessage(savedQuote.quote_number, r.miss, t);
+                const next = r.miss;
+                showAppToast(again.message, 'error', { label: t('Try again'), onClick: () => tryAgain(next, r.eventId) });
+              } else showAppToast(t('Date held. Quote {number} is complete.', { number: savedQuote.quote_number }), 'success');
+              setMembersRefreshKey(prev => prev + 1);
+              refetchEvents().catch(() => {});
+              refetchExpandedQuotes();
+            };
+            showAppToast(said.message, 'error', { label: t('Try again'), onClick: () => tryAgain(first, createdEventId || null) });
+          } else if (!templateTasks?.length || createdEventId) {
+            // Dec 20 feedback 113: the saved quote opens from its toast.
+            const savedQuoteId = String(savedQuote.id);
+            setSaveToast(createdToast(t, 'quote', () => runGuarded(() => { closeLayersFor("card"); setQuoteFocus(savedQuoteId); setExpandedCard("quotes"); }), { number: savedQuote.quote_number }));
+          } else {
+            // Review M3: a to-do list with no date to hold it is said, not dropped in silence.
+            setSaveToast(quoteSavedNotice(savedQuote.quote_number, { tasks: templateTasks?.length ?? 0, hasEvent: !!createdEventId }));
+          }
           // Started from a to-do list: the quote's event gets its tasks.
           if (templateTasks?.length && createdEventId) {
             const { error: taskErr } = await syncEventTasks(
@@ -3696,19 +3772,23 @@ export default function AuthenticatedApp() {
     }
     } finally {
       quoteSaveRunningRef.current = false;
+      // Not saved, or an error on the way: a gig made for the quote doesn't stay without it.
+      void (settleHold as ((saved: boolean) => Promise<void>) | null)?.(saved);
     }
+    return saved;
   };
 
   /** Saves the quote edited from its event, and keeps the event in step. */
   const handleLinkedQuoteSave = async (q: Partial<AppQuote>, opts?: { share?: boolean; send?: boolean }) => {
     const editing = editingLinkedQuote;
-    if (!editing || quoteSaveRunningRef.current) return;
+    // False: nothing was saved (the editor's leave question stays, with Try again).
+    if (!editing || quoteSaveRunningRef.current) return false;
     // 12-20 #293: the fields of the quote the editor was opened on, never under another quote's id.
     // Review #7: said, and the editor closes (as when the quote could not be reloaded).
     if (q.id && q.id !== editing.quote.id) {
       setEditingLinkedQuote(null);
       setSaveToast({ message: t('This editor was showing another quote, so nothing was saved. Open the quote and make your change again.'), type: 'error' });
-      return;
+      return false;
     }
     quoteSaveRunningRef.current = true;
     try {
@@ -3728,28 +3808,34 @@ export default function AuthenticatedApp() {
             // Not reloaded (r9): the wizard would keep the old lineup, so it closes.
             setEditingLinkedQuote(null);
             setSaveToast({ message: t('Someone else changed this quote’s lineup meanwhile, so nothing was saved, and the quote could not be reloaded. Close it and open it again.'), type: 'error' });
-            return;
+            return false;
           }
           setEditingLinkedQuote({ ...editing, quote: dbQuoteToAppQuote(fresh.data as any) });
           setLinkedQuoteWizardKey((k) => k + 1);
           setSaveToast({ message: t('Someone else changed this quote’s lineup meanwhile, so nothing was saved. The quote now shows the lineup as it is: make your change again.'), type: 'error' });
-          return;
+          return false;
         }
         // The wizard stays open with what was typed.
         setSaveToast({ message: userMessage(error, t('Quote not saved')), type: 'error' });
-        return;
+        return false;
       }
       // The lineup is saved with the quote and the gig on hold, in one go (185).
       let roster = editing.quote.musicians;
       let gigConfirmed = false;
       if (lineupEdit) {
-        if (lineupError || !lineup) {
+        const notSaved = quoteAfterLineupNotSaved<AppQuote>(editing.quote, dbQuoteToAppQuote(data as any) as AppQuote, { lineup, error: lineupError });
+        if (notSaved || !lineup) {
           // A database before round 6's 185: the quote was saved alone; saving again saves the lineup.
           setSaveToast({ message: t('Quote saved, but the lineup was not. Open the quote to add it again.'), type: 'error' });
-          return;
+          // Review (2nd) M2: the quote IS saved but the typed lineup is not: false keeps the leave
+          // question open ("Not saved"), so the lineup is never lost. The baseline moves to the
+          // saved quote first, so the next Save retries only the lineup. The device draft stays.
+          if (notSaved) setEditingLinkedQuote({ ...editing, quote: notSaved });
+          return false;
         }
         roster = dbQuoteToAppQuote({ ...(data as any), musicians: lineup.musicians }).musicians;
         gigConfirmed = lineup.confirmed;
+        if (lineup.synced) clearLineupOwed(editing.quote.id);
       }
       // The event shows the quote's date, time, place, client and fee, as
       // saved (round 6: the row the database returns, with its own totals
@@ -3996,7 +4082,7 @@ export default function AuthenticatedApp() {
 
     try {
       // Codex delta 12-17 (H8): an accepted quote confirms at its accepted total and currency.
-      const { eventType: nextEventType, changed, undo } = await confirmQuoteEventAsGig({ eventId: ev.eventId });
+      const { eventType: nextEventType, changed, undo, lineupError } = await confirmQuoteEventAsGig({ eventId: ev.eventId });
 
       // Optimistically update the open detail modal so it transforms into a gig
       setSelectedEvent(prev => {
@@ -4016,8 +4102,8 @@ export default function AuthenticatedApp() {
       setSaveToast(
         changed
           ? {
-              message: t('Quote confirmed as Gig!'),
-              type: 'success',
+              message: lineupError ? t('The gig is confirmed, but its lineup was not added. Add the musicians in the gig.') : t('Quote confirmed as Gig!'),
+              type: lineupError ? 'error' : 'success',
               duration: 8000,
               action: {
                 label: t('UNDO'),
@@ -4036,6 +4122,8 @@ export default function AuthenticatedApp() {
       if (refetchEvents) await refetchEvents();
       setMembersRefreshKey(prev => prev + 1);
       if (refetchDashboard) await refetchDashboard();
+      // Home's quote figures read the quotes list (12-20 #155): it follows the new status too.
+      refetchExpandedQuotes?.();
     } catch (err: any) {
       console.error('Failed to confirm quote:', err);
       setSaveToast({
@@ -4057,9 +4145,17 @@ export default function AuthenticatedApp() {
       // still the gig this confirm made, and a quote the client accepted on
       // their page keeps its acceptance; one the band marked accepted goes
       // back to Viewed / Sent / Draft.
-      if (!(await unconfirmQuoteEvent({ eventId: ev.eventId }, undo))) {
+      // 12-20 #144 #161: Event Detail's "Revert to quote" (no record) goes through 294's step,
+      // which brings back a yes the band recorded itself and says why when it can't.
+      const reverted = undo ? { undone: await unconfirmQuoteEvent({ eventId: ev.eventId }, undo) } : await revertEventToQuote({ eventId: ev.eventId });
+      if (!reverted.undone) {
         // Codex r8 #4: the toast's Undo was refused (the date or its quotes changed since that confirm).
-        if (undo) setSaveToast({ message: t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.'), type: 'error' });
+        setSaveToast({
+          message: undo
+            ? t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.')
+            : revertRefusalText('reason' in reverted ? reverted.reason : undefined, t),
+          type: 'error',
+        });
         if (refetchEvents) await refetchEvents();
         return;
       }
@@ -4074,7 +4170,7 @@ export default function AuthenticatedApp() {
         };
       });
 
-      setSaveToast({ message: t('Back to a quote: confirm it as a gig again when the client says yes'), type: 'info' });
+      setSaveToast({ message: revertDoneText('quoteKept' in reverted ? reverted.quoteKept : false, t), type: 'info' });
 
       // If user was on Gigs filter, switch back to Quotes
       if (eventFilter === 'GIGS') {
@@ -4085,6 +4181,7 @@ export default function AuthenticatedApp() {
       if (refetchEvents) await refetchEvents();
       setMembersRefreshKey(prev => prev + 1);
       if (refetchDashboard) await refetchDashboard();
+      refetchExpandedQuotes?.();
     } catch (err: any) {
       console.error('Failed to revert quote:', err);
       setSaveToast({ message: t('Could not turn it back into a quote. Check your connection and try again.'), type: 'error' });
@@ -5225,7 +5322,6 @@ export default function AuthenticatedApp() {
       const d = getNormDate(e.event_date);
       return (s === 'tentative' || s === 'quoted' || s === 'quote') && (!d || d >= todayStr);
     });
-    const quotesPipeline = upcomingQuoteEvents.reduce((sum, e) => sum + (Number(e.fee) || 0), 0);
 
     // Upcoming confirmed gigs or rehearsals (strictly excluding quotes/drafts/tentative/cancelled)
     const liveUpcomingEvents: any[] = [];
@@ -5322,13 +5418,16 @@ export default function AuthenticatedApp() {
         upcomingEvents: uniqueLiveUpcomingEvents.length,
         revenueChange: dashboardData?.eventStats?.revenueChange || 0,
       },
-      quoteStats: isAdmin ? {
-        totalQuotes: upcomingQuoteEvents.length,
-        pendingQuotes: upcomingQuoteEvents.length,
-        acceptedQuotes: dashboardData?.quoteStats?.acceptedQuotes || 0,
-        totalPipeline: quotesPipeline || (dashboardData?.quoteStats?.totalPipeline || 0),
-        acceptedRevenue: dashboardData?.quoteStats?.acceptedRevenue || 0,
-      } : {
+      // 12-20 #155: the Quotes list's own rule (lib/quotePipeline): the open and accepted
+      // quotes' values in the band's currency only (never euros added to dollars), the other
+      // currencies listed apart; the server's stats, then the calendar's holds, before they load.
+      quoteStats: isAdmin ? homeQuoteStats({
+        currency: homeCurrency,
+        quotes: realQuotes,
+        quotesLoading,
+        stats: dashboardData?.quoteStats,
+        quoteEvents: upcomingQuoteEvents,
+      }) : {
         totalQuotes: 0,
         pendingQuotes: 0,
         acceptedQuotes: 0,
@@ -5339,7 +5438,7 @@ export default function AuthenticatedApp() {
       upcomingEvents: (masterEventsList && masterEventsList.length > 0) ? uniqueLiveUpcomingEvents : fallbackUpcomingEvents,
       recentQuotes: isAdmin ? (dashboardData?.recentQuotes || []) : [],
     };
-  }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, homeCurrency, isAdmin, user?.id, eventMembersMap]);
+  }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, homeCurrency, isAdmin, user?.id, eventMembersMap, realQuotes, quotesLoading]);
 
   const scrollerMask =
     isCreateEventOpen || activeTab === 'Chat' || !!selectedChat || !!expandedCard || isIdentityOpen || isBandSwitcherOpen
@@ -5567,9 +5666,9 @@ export default function AuthenticatedApp() {
         />
 
         <AnimatePresence>
-          {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} financialStats={financeData.financialStats} transactions={financeData.recentTransactions} loading={financeLoading} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
+          {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} financialStats={financeData.financialStats} transactions={financeData.recentTransactions} loading={financeLoading} error={financeError} savedAt={financeSavedAt} onRefetch={refetchFinance} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
           {expandedCard === "pending" && <PendingExpanded key="pending-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} eventFilter={eventFilter} setEventFilter={setEventFilter} events={pendingEvents} loading={pendingEventsLoading} />}
-          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key="quotes-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare) => saveNewQuote(q, opts, { close, openShare })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setShowContracts(true); }} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} />}
+          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key="quotes-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
           {expandedCard === "confirmed" && <ConfirmedExpanded key="confirmed-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} events={myConfirmedEvents} loading={confirmedEventsLoading} />}
           {expandedCard === "rehearsal" && currentRehearsal ? (
             <RehearsalExpanded key="rehearsal-expanded" upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} rehearsalIndex={rehearsalIndex} setRehearsalIndex={setRehearsalIndex} rehearsalViewMode={rehearsalViewMode} setRehearsalViewMode={setRehearsalViewMode} onGoLive={() => { const id = currentRehearsal.eventId; setExpandedCard(null); if (id) handleGoLive(id); }} onClose={() => setExpandedCard(null)} onDecline={handleRehearsalDecline} />
@@ -5683,6 +5782,7 @@ export default function AuthenticatedApp() {
               key="analytics"
               onClose={() => { setShowAnalytics(false); setCalendarFocusMonth(null); }}
               dashboardData={computedDashboardData as any}
+              dashboardLoad={{ failed: !!eventsError, stale: (masterEventsList?.length ?? 0) > 0, retry: () => void refetchEvents() }}
               isAdmin={isAdmin}
               // Two pages (Duo open): the month opens in the calendar beside it.
               onSelectMonth={twoPane ? (yyyyMm) => runGuarded(() => { setCalendarFocusMonth(yyyyMm); setActiveTab("Events"); }) : undefined}
@@ -5709,7 +5809,7 @@ export default function AuthenticatedApp() {
               }}
             />
           )}
-          {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} stageUnits={stageUnitsFor(realBand)} />}
+          {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} openForEvent={contractForEvent} stageUnits={stageUnitsFor(realBand)} />}
           {showTaskTemplates && realBand && <TaskTemplatesView key="task-templates" onBack={() => setShowTaskTemplates(false)} bandId={realBand.id} userId={user?.id} canEdit={isAdminOfBand(realBand.id)} events={isAdminOfBand(realBand.id) ? templateTargetEvents : []} onNotify={(message) => setSaveToast({ message, type: 'success' })} onUseTemplate={(template, kind) => {
             setShowTaskTemplates(false);
             setCreateEventInitialTasks((template.tasks || []).map((t) => ({ title: t.title, templateId: template.id, dueOffset: t.dueOffset })));
@@ -5962,14 +6062,17 @@ export default function AuthenticatedApp() {
               setSaveToast({ message: t('Draft deleted'), type: 'success' });
             }}
           />
-          <AnimatePresence key="nested-presence-2">{isCreateEventOpen && createEventType === "quote" && !editingEventData && <QuoteCreationWizard bandMembers={memoizedBandMembers} initialData={createEventInitialDate ? { eventDate: createEventInitialDate } : undefined} onClose={() => { setIsCreateEventOpen(false); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); }} onCreate={(q, opts) => saveNewQuote(q, opts, {
-            close: () => {
-              setIsCreateEventOpen(false);
-              setCreateEventInitialDate(null);
-              setCreateEventInitialTasks(undefined);
-            },
-            templateTasks: createEventInitialTasks,
-          })} />}</AnimatePresence>
+          <AnimatePresence key="nested-presence-2">{isCreateEventOpen && createEventType === "quote" && !editingEventData && <QuoteCreationWizard
+            bandMembers={memoizedBandMembers}
+            {...newQuoteEditorProps({
+              date: createEventInitialDate,
+              tasks: createEventInitialTasks,
+              setOpen: setIsCreateEventOpen,
+              setDate: setCreateEventInitialDate,
+              setTasks: setCreateEventInitialTasks,
+              save: saveNewQuote,
+            })}
+          />}</AnimatePresence>
 
           <AnimatePresence key="nested-presence-edit-quote">
             {editingLinkedQuote && (
@@ -5986,6 +6089,8 @@ export default function AuthenticatedApp() {
                   void navigateToEvent(back);
                 }}
                 onCreate={handleLinkedQuoteSave}
+                // Case 145 (review M5): reloaded on the quote as saved now: the baseline moves with it.
+                onReloaded={(fresh) => setEditingLinkedQuote((cur) => (cur && cur.quote.id === fresh.id ? { ...cur, quote: fresh as AppQuote } : cur))}
               />
             )}
           </AnimatePresence>
@@ -6215,6 +6320,7 @@ export default function AuthenticatedApp() {
             currentUserId={user?.id}
             onClose={() => closeSelectedEventRef.current()}
             onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined}
+            onOpenEvent={(eventId) => { void navigateToEvent(eventId); }}
             // Show readiness "No contract yet": Contracts & docs (the hub's
             // DOCUMENTS), with the new contract filled in for this gig.
             onOpenContract={(newForThisGig) => {
@@ -6231,6 +6337,7 @@ export default function AuthenticatedApp() {
                   clientEmail: ev.clientEmail || '',
                   eventDate: ev.date || '',
                 } : null);
+                setContractForEvent(newForThisGig ? null : ev.eventId ?? null);
                 setShowContracts(true);
               });
             }}

@@ -44,6 +44,16 @@ import {
   sentNothing,
   staleBalanceVersion,
 } from "../_shared/quote-email-claim.ts";
+import {
+  contractEmailDate,
+  contractEmailIdempotencyKey,
+  contractEmailVars,
+  contractDoneResult,
+  contractGateRefusal,
+  contractPageUrl,
+  type ContractGate,
+  pickContractEmailLang,
+} from "../_shared/contract-email.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 // Set EMAIL_FROM (e.g. "BandWith <noreply@your-domain>") once a sender domain
@@ -578,11 +588,37 @@ function quoteDepositLabel(snap: Record<string, unknown>, lang: ReturnType<typeo
   return quoteEmailMoney(amount, currency, QUOTE_EMAIL_STRINGS[lang].locale);
 }
 
+/**
+ * Review 2, L-c: every failure before the email slot is taken sent nothing,
+ * and says so with a code the app reads (QUOTE_EMAIL_NOT_SENT), so the send
+ * it recorded first is taken back: 403 not_admin, 404 no_link, 410 link_off,
+ * anything else (a 400, an unexpected error: 500) not_sent. After the slot
+ * is taken, an error may have gone out: it is thrown as before (no code).
+ */
 async function sendQuoteClientEmail(
   admin: SupabaseClient,
   caller: Caller,
   type: "quote_link" | "quote_reply",
   data: { quoteId?: unknown; kind?: unknown; linkId?: unknown },
+) {
+  const progress = { claimed: false };
+  try {
+    return await sendQuoteClientEmailInner(admin, caller, type, data, progress);
+  } catch (e) {
+    if (progress.claimed) throw e;
+    const status = e instanceof HttpError ? e.status : 500;
+    const code = status === 403 ? "not_admin" : status === 404 ? "no_link" : status === 410 ? "link_off" : "not_sent";
+    if (!(e instanceof HttpError)) console.error("Quote email, before sending:", e);
+    return jsonResponse({ success: false, code, error: e instanceof HttpError ? e.message : "Could not send email" }, status);
+  }
+}
+
+async function sendQuoteClientEmailInner(
+  admin: SupabaseClient,
+  caller: Caller,
+  type: "quote_link" | "quote_reply",
+  data: { quoteId?: unknown; kind?: unknown; linkId?: unknown },
+  progress: { claimed: boolean },
 ) {
   if (caller.kind !== "user") throw new HttpError(403, "Quote emails are sent from the app");
   const quoteId = typeof data?.quoteId === "string" && UUID_RE.test(data.quoteId) ? data.quoteId : null;
@@ -676,6 +712,7 @@ async function sendQuoteClientEmail(
   );
   // Another tap took it a moment ago: its email is going; this one may follow after the minute.
   if (!slot) return jsonResponse({ success: false, code: "too_soon", retry_after: quoteEmailRetryAfter(QUOTE_EMAIL_INTERVAL_MS), error: "An email was just sent" }, 429);
+  progress.claimed = true;
   console.log(`Sending ${type} (${kind}) email`);
   try {
     const result = await resend("/emails", {
@@ -692,7 +729,125 @@ async function sendQuoteClientEmail(
     // Round 6 (Claude r9): and said with a code, so the app can take back
     // a send it recorded before the email (the balance page).
     if (sentNothing(e)) {
-      await slot.release();
+      // Review 3, L2: the slot not given back (the database refused): the
+      // answer carries no code, so the app says "could not confirm" and keeps
+      // the send recorded (the stamp would read as a delivered email anyway).
+      const released = await slot.release();
+      console.warn("Resend refused the email:", e instanceof Error ? e.message : String(e), released ? "" : "(slot not released)");
+      if (!released) return jsonResponse({ success: false, error: "The email service refused the email" }, 502);
+      return jsonResponse({ success: false, code: "email_refused", error: "The email service refused the email" }, 502);
+    }
+    throw e;
+  }
+}
+
+/**
+ * 12-20 review M1 (case #167): the band emails the client its contract. A
+ * link to the contract's page (/contract.html, migration 297), never an
+ * attachment: the page makes the PDF, so no private PDF sits on the server.
+ * From the app only, by an admin of the contract's band; the recipient is
+ * the contract's client email (the app saves the address first).
+ *
+ * Review 2, H1: everything that limits it is decided in the database, in one
+ * transaction, by bw_contract_email_begin (migration 297): admin of the
+ * band, not a rider, not a signed contract, the plan's client allowance on a
+ * first send, one a minute per contract, 30 a band a day and 60 a person a day. It also gives
+ * the link: a new token when the address changed (the first address's link
+ * stops working). A refused send gives all of it back; an accepted one marks
+ * a Draft contract Sent (bw_contract_email_done), so the app only reloads.
+ */
+async function sendContractEmail(admin: SupabaseClient, caller: Caller, data: { contractId?: unknown; lang?: unknown }) {
+  if (caller.kind !== "user") throw new HttpError(403, "Contract emails are sent from the app");
+  const contractId = typeof data?.contractId === "string" && UUID_RE.test(data.contractId) ? data.contractId : null;
+  if (!contractId) throw new HttpError(400, "Missing contract");
+  const { data: c, error } = await admin
+    .from("contracts")
+    .select("id, band_id, type, title, client_name, event_name, event_date")
+    .eq("id", contractId)
+    .maybeSingle();
+  if (error) throw error;
+  // The same answer for a contract that doesn't exist as for one of another band: no oracle.
+  if (!c) throw new HttpError(403, "Only band admins can do this");
+  await requireBandAdmin(admin, caller.id, c.band_id);
+  // Before the gate counts anything: no email service, no send.
+  if (!RESEND_API_KEY) {
+    return jsonResponse({ success: false, code: "email_not_configured", error: "Email sending is not configured" }, 503);
+  }
+  const { data: gateRaw, error: gateError } = await admin.rpc("bw_contract_email_begin", { p_contract_id: c.id, p_user_id: caller.id });
+  if (gateError) {
+    if ((gateError as { code?: string }).code === "42501") throw new HttpError(403, "Only band admins can do this");
+    throw gateError;
+  }
+  const refusal = contractGateRefusal(gateRaw);
+  if (refusal) {
+    const { status, ...body } = refusal;
+    return jsonResponse({ success: false, ...body }, status);
+  }
+  const gate = gateRaw as Required<Pick<ContractGate, "token" | "to" | "at">> & ContractGate;
+  const give = () =>
+    admin.rpc("bw_contract_email_release", {
+      p_contract_id: c.id,
+      p_at: gate.at,
+      p_prev_at: gate.prev_emailed_at ?? null,
+      p_prev_token: gate.prev_token ?? null,
+      p_prev_token_email: gate.prev_token_email ?? null,
+      p_token: gate.token,
+      p_user_id: caller.id,
+    });
+
+  // Anything that fails before Resend is asked gives the slot back too (nothing went out).
+  let subject: string;
+  let html: string;
+  try {
+    const { data: band } = await admin.from("bands").select("name").eq("id", c.band_id).maybeSingle();
+    const lang = pickContractEmailLang(data?.lang);
+    const vars = {
+      ...contractEmailVars({
+        lang,
+        band: clean(band?.name, "BandWith"),
+        title: clean(c.title, ""),
+        event: clean(c.event_name, ""),
+        date: contractEmailDate(c.event_date, lang),
+        clientName: clean(c.client_name, ""),
+        to: gate.to,
+        url: contractPageUrl(appUrl(), gate.token, lang),
+      }),
+      // The footer's Privacy and Terms links are absolute: relative ones break in mail clients.
+      AppURL: appUrl(),
+    };
+    ({ subject, html } = renderEmail("contract-link", vars));
+  } catch (e) {
+    await give();
+    throw e;
+  }
+  try {
+    console.log("Sending contract email");
+    const result = await resend("/emails", {
+      // The client's reply (the signed copy) reaches the admin who sent it.
+      from: FROM_EMAIL, ...replyTo({ configured: REPLY_TO, person: caller.email }),
+      to: [gate.to],
+      subject,
+      html,
+    }, contractEmailIdempotencyKey(c.id, gate.at));
+    // Accepted: a Draft contract is Sent now. If this fails the email has gone out; the app offers "Mark as sent".
+    let marked = true;
+    let doneCode: string | undefined;
+    try {
+      const { data: doneRaw, error: doneError } = await admin.rpc("bw_contract_email_done", { p_contract_id: c.id });
+      if (doneError) throw doneError;
+      // Review 3, H1: the plan is checked again before the mark (parallel first sends); a refusal marks nothing.
+      // Review 4, L1: its reason goes to the app (code plan_limit), which shows the plan prompt.
+      const done = contractDoneResult(doneRaw);
+      marked = done.marked;
+      doneCode = done.code;
+    } catch (e) {
+      marked = false;
+      console.warn("Contract email sent, not marked as sent:", e instanceof Error ? e.message : String(e));
+    }
+    return jsonResponse({ success: true, id: result.id, marked, ...(doneCode ? { code: doneCode } : {}) });
+  } catch (e) {
+    if (sentNothing(e)) {
+      await give();
       console.warn("Resend refused the email:", e instanceof Error ? e.message : String(e));
       return jsonResponse({ success: false, code: "email_refused", error: "The email service refused the email" }, 502);
     }
@@ -854,8 +1009,12 @@ async function sendQuoteBalanceEmail(
     // Round 6 (Claude r9): and said with a code, so the app can take back
     // a send it recorded before the email (the balance page).
     if (sentNothing(e)) {
-      await slot.release();
-      console.warn("Resend refused the email:", e instanceof Error ? e.message : String(e));
+      // Review 3, L2: the slot not given back (the database refused): the
+      // answer carries no code, so the app says "could not confirm" and keeps
+      // the send recorded (the stamp would read as a delivered email anyway).
+      const released = await slot.release();
+      console.warn("Resend refused the email:", e instanceof Error ? e.message : String(e), released ? "" : "(slot not released)");
+      if (!released) return jsonResponse({ success: false, error: "The email service refused the email" }, 502);
       return jsonResponse({ success: false, code: "email_refused", error: "The email service refused the email" }, 502);
     }
     throw e;
@@ -940,6 +1099,9 @@ serve(async (req) => {
     }
     if ((type as string) === "quote_final") {
       return await sendQuoteFinalEmail(admin, caller, requestData as never);
+    }
+    if ((type as string) === "contract") {
+      return await sendContractEmail(admin, caller, requestData as never);
     }
     if ((type as string) === "sub_withdrawn") {
       if (!dispatchSecret) throw new HttpError(403, "Sub emails are sent by the server only");

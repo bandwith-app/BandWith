@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, isWide, openCreate } from '../support/flows';
+import { escapeRe, isWide, openCreate, pickQuoteDate } from '../support/flows';
 
 /**
  * Urgent quote fixes (12-20): editing a saved quote never writes one quote's
@@ -332,6 +332,12 @@ test.describe('129: a fee typed by hand stays when the lineup changes', () => {
       } else await step(1).click();
       await app.settle();
     };
+    // Phone: step 3 opens once step 2 has a date (12-20 #121).
+    if (!wide) {
+      await step(2).click();
+      await app.settle();
+    }
+    await pickQuoteDate(app);
     await openFee();
     await fee().fill('3000');
     await closeFee();

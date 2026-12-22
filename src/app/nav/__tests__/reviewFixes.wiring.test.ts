@@ -79,8 +79,8 @@ describe('25: the last gig tapped wins', () => {
 describe('M3: a push asks about unsaved edits before switching band', () => {
   it('the guard comes first', () => {
     const handler = block(app, 'const handler = async (ev: globalThis.Event) => {', 'if (d.screen === "chat" && d.chatId)');
-    expect(handler.indexOf('runGuarded(resolve)')).toBeGreaterThan(-1);
-    expect(handler.indexOf('runGuarded(resolve)')).toBeLessThan(handler.indexOf('askBandForRef.current('));
+    expect(handler.indexOf('runGuarded(resolve, undefined, answered)')).toBeGreaterThan(-1);
+    expect(handler.indexOf('runGuarded(resolve, undefined, answered)')).toBeLessThan(handler.indexOf('askBandForRef.current('));
   });
 });
 
@@ -185,7 +185,7 @@ describe('b2-forms review 12-21', () => {
     expect(app).toMatch(/const handleNotificationClick = \(ids: number\[\], actionType: string\) =>\s*runGuarded\(\(\) => \{ void handleNotificationClickNow\(ids, actionType\); \}\);/);
     // The push path (the Inbox's rows, system notifications) waits for the same answer first.
     const push = block(app, 'const handler = async (ev: globalThis.Event) => {', 'closeLayersFor(');
-    expect(push).toMatch(/await new Promise<void>\(\(resolve\) => runGuarded\(resolve\)\);/);
+    expect(push).toMatch(/await new Promise<void>\(\(resolve\) => runGuarded\(resolve, undefined, answered\)\);/);
   });
 });
 

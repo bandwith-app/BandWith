@@ -34,7 +34,10 @@ vi.mock('@/app/components/duo/FoldSplit', () => ({ useLaptopPose: () => false })
 vi.mock('@/lib/services/eventPrivate', () => ({ getEventPrivate: vi.fn(async () => ({ data: gigs.map((g) => ({ event_id: g.id, private: { fee: g.fee } })), error: null })) }));
 vi.mock('@/lib/services/eventMemberMoney', () => ({ getEventMemberMoney: vi.fn(async () => ({ data: [], error: null })) }));
 vi.mock('@/lib/services/moneyOverview', () => ({ getMoneyOverviewRows: mocks.rows }));
-vi.mock('@/app/components/event/QuoteSections', () => ({ useLinkedQuote: () => ({ quote: { id: 'q-wedding', status: 'ACCEPTED' }, loading: false, error: null }) }));
+vi.mock('@/app/components/event/QuoteSections', () => ({
+  useLinkedQuote: () => ({ quote: { id: 'q-wedding', status: 'ACCEPTED' }, loading: false, error: null }),
+  fetchLinkedQuote: async () => ({ id: 'q-wedding', status: 'ACCEPTED' }),
+}));
 vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({
   BalanceRequestSheet: (props: any) => {
     mocks.sheet(props);

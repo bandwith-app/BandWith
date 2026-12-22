@@ -90,7 +90,10 @@ describe('quote options follow the quote’s tax and deposit (Codex delta 12-17 
 describe('an option with no price is not saved (Codex delta 12-17 B1)', () => {
   it('Save stops and names the option', async () => {
     const onCreate = await saveEdited([option('opt-1', 2000), option('opt-2', 0)]);
-    expect(await screen.findByText('Option B has no price. Enter its fee to save.')).toBeTruthy();
+    // Block 7: the question stays open and says why (Try again), the form says it too.
+    const sheet = screen.getByText('Save your changes?').closest('[role="dialog"]') as HTMLElement;
+    expect(await within(sheet).findByText('Option B has no price. Enter its fee to save.')).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: 'Try again' })).toBeTruthy();
     await new Promise((r) => setTimeout(r, 50));
     expect(onCreate).not.toHaveBeenCalled();
   }, 20_000);

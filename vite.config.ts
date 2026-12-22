@@ -97,6 +97,8 @@ export default defineConfig(({ mode }) => ({
         rider: path.resolve(__dirname, 'rider.html'),
         // Fifth page: /quote.html (the client confirms a quote, migration 099).
         quote: path.resolve(__dirname, 'quote.html'),
+        // Sixth page: /contract.html (the client's read-only contract link, migration 297).
+        contract: path.resolve(__dirname, 'contract.html'),
       },
     },
   },

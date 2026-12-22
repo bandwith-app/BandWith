@@ -108,10 +108,15 @@ export const PayoutSheet: React.FC<{
   const [copied, setCopied] = useState<'recipient' | 'amount' | 'note' | 'failed' | null>(null);
 
   const prefMethod = pay?.pref?.method ?? null;
+  // The method the sheet opened with. Confirming remembers the chosen method for next
+  // time before the save: after a failed save, a method-only change still counts as a
+  // change (review L7: it compared with that stored value and read as clean).
+  const openedMethod = useRef<PayoutMethod | null>(null);
   useEffect(() => {
     if (!open) return;
     // The musician's own method first; else the one used last.
-    setMethod(initial ? initial.method : prefMethod ?? lastMethod());
+    openedMethod.current = initial ? initial.method : prefMethod ?? lastMethod();
+    setMethod(openedMethod.current);
     setPaidOn(initial?.paidOn || today);
     setNote(initial?.note || '');
     setAllMethods(false);
@@ -122,7 +127,11 @@ export const PayoutSheet: React.FC<{
 
   // The preference can arrive after the sheet opened.
   useEffect(() => {
-    if (open && !initial && prefMethod) setMethod(prefMethod);
+    if (open && !initial && prefMethod) {
+      // Arrived late: it is what the sheet starts from, as if it had opened with it.
+      openedMethod.current = prefMethod;
+      setMethod(prefMethod);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, prefMethod]);
 
@@ -160,9 +169,13 @@ export const PayoutSheet: React.FC<{
     onConfirm({ method: bulk ? null : method, paidOn, note: cleanPayoutNote(note) });
   };
 
-  // Dec 20 feedback 23: a note typed (or a date changed), a tap outside asks
-  // first. No Save there: saving here marks the money as paid or sent.
-  const dirty = open && !saving && (note.trim() !== (initial?.note || '').trim() || paidOn !== (initial?.paidOn || today));
+  // What the sheet opened with (the effect above): anything else is a change to keep or lose, and a
+  // tap outside asks first (Dec 20 feedback 23). No Save there: saving here marks the money as paid or sent.
+  const dirty =
+    open &&
+    (method !== openedMethod.current ||
+      paidOn !== (initial?.paidOn || today) ||
+      note.trim() !== (initial?.note || '').trim());
 
   // D-5: with receipts on, marking it only sends it; "Paid" comes with the musician's "Received".
   const markLabel = awaitsReceipt ? t('Mark as sent') : t('Mark as paid');
@@ -173,7 +186,8 @@ export const PayoutSheet: React.FC<{
       onClose={onClose}
       // Above the Fee & payouts sheet (110) it opens from.
       zIndex={130}
-      leaveGuard={{ dirty }}
+      // 12-20 #118: while the payout saves, the X, a tap outside and Back wait (busy); edits ask first.
+      leaveGuard={{ dirty, busy: !!saving }}
       overline={t('Admin only')}
       title={editing ? t('Payout details') : title ?? markLabel}
       footer={

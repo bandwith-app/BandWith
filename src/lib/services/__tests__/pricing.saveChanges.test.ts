@@ -21,6 +21,7 @@ vi.mock('@/lib/supabase', () => ({
 }));
 vi.mock('@/lib/currency', async (orig) => ({ ...(await orig<typeof import('@/lib/currency')>()), setActiveCurrency: vi.fn() }));
 
+import { onBandPricingSaved } from '../pricingEvents';
 import { changedPricingKeys, clearBandPricingIfUnchanged, getBandPricing, isCachedPricing, isFallbackPricing, isNeverSavedPricing, saveBandPricingChanges, PricesNotReadError } from '../pricing';
 
 const KEY = 'bandwith_pricing_settings_b1';
@@ -158,6 +159,21 @@ describe('clearBandPricingIfUnchanged (review 6: undo on a first setup)', () => 
     server(Object.fromEntries(Object.entries(written).reverse()));
     expect(await clearBandPricingIfUnchanged('b1', written)).toBe(true);
     expect(update).toHaveBeenCalledWith({ pricing_settings: null });
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('review 4 M3: clearing notifies the band’s readers (their cached price list is dropped)', async () => {
+    neverSaved();
+    const written = await saveBandPricingChanges('b1', { band_logo_url: 'https://cdn.example.com/new.png' });
+    server(written as unknown as Record<string, unknown>);
+    const seen: string[] = [];
+    const off = onBandPricingSaved((id) => seen.push(id));
+    try {
+      expect(await clearBandPricingIfUnchanged('b1', written)).toBe(true);
+    } finally {
+      off();
+    }
+    expect(seen).toEqual(['b1']);
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
