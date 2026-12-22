@@ -601,7 +601,7 @@ const gigs: AreaText = {
       related: ["show-readiness", "gig-setlist", "rider-and-stage", "fee-and-payouts-on-a-gig", "what-members-see-on-a-gig", "stage-mode", "event-and-rehearsal-chats", "share-a-gig"],
       body: [
         { type: "p", text: "Touche un concert n’importe où (calendrier, accueil, recherche, notification) pour ouvrir son espace de travail. Le haut prend la couleur du concert ; le contenu est sur une feuille en dessous." },
-        { type: "shot", id: "gig-workspace-admin", caption: "Un concert vu par l’admin : en-tête, heures de rendez-vous, préparation et cachet." },
+        { type: "shot", id: "gig-workspace-admin", caption: "Un concert vu par l’admin : en-tête, ta réponse, heures de rendez-vous et préparation du show." },
         {
           type: "list",
           title: "L’en-tête",

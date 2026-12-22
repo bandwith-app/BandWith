@@ -1037,7 +1037,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'note', tone: 'privacy', text: 'The sheet says **Only you and the band’s admins see this.** Other musicians’ fees, the gig price and the band fund never appear here.' },
-        { type: 'shot', id: 'my-money', caption: 'My money for the year: paid, not confirmed, due, coming up and every gig with your fee.' },
+        { type: 'shot', id: 'my-money', caption: 'My money for the year: paid, owed, coming up and every gig with your fee.' },
       ],
     },
 

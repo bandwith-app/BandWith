@@ -192,6 +192,12 @@ const SEEDS = {
     db.event_hold_answers = [['Marta', 'free'], ['Sam', 'free'], ['Lena', 'busy']]
       .map(([name, answer]) => ({ event_id: ev.id, user_id: who(name), answer, answered_at: at }));
   }`),
+  // The calendar without the open rehearsal poll.
+  nopoll: dbSeed(`(db) => { for (const t of ['rehearsal_polls', 'rehearsal_poll_options', 'rehearsal_poll_votes', 'rehearsal_poll_sub_answers', 'rehearsal_poll_unavailable']) db[t] = []; }`),
+  // Someone on BandWith who isn't in the band yet, for Invite member's search.
+  invitee: dbSeed(`(db, me) => {
+    db.profiles.push({ ...db.profiles.find((p) => p.id !== me), id: '10000001-0000-4000-8000-000000000901', email: 'marcus@example.com', full_name: 'Marcus T.', instrument: 'Trumpet', bio: null });
+  }`),
   // The new Live (band flag live_v2, on for every band since the live-ready release): this device's own switch.
   v2: `(localStorage.setItem('bw-live-v2', 'on'), true)`,
   // Live-ready songs: "Ferry Lights" (chord rows, its track with bar 1 and a tempo map, lines tapped along)
@@ -298,7 +304,7 @@ const GIG_TO = (text, gap = 140) => `js:(() => { const h = [...document.querySel
   p.scrollTop += el.getBoundingClientRect().top - p.getBoundingClientRect().top - ${gap}; return true; })()`;
 /** A day six days from now in a date picker (run twice: the first run may only turn the month). */
 const NEXT_WEEK_DAY = `js:(() => { const d = new Date(Date.now() + 6 * 864e5);
-  const label = d.toLocaleDateString('en-US', { weekday: 'long' }) + ', ' + d.getDate() + ' ' + d.toLocaleDateString('en-US', { month: 'long' }) + ' ' + d.getFullYear();
+  const label = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
   const day = [...document.querySelectorAll('[aria-label]')].find((e) => e.getAttribute('aria-label').startsWith(label) && e.getBoundingClientRect().width > 0);
   if (day) { if (day.getAttribute('aria-pressed') !== 'true' && !day.dataset.picked) { day.click(); day.dataset.picked = '1'; } return label; }
   [...document.querySelectorAll('[aria-label="Next month"]')].find((e) => e.getBoundingClientRect().width > 0)?.click(); return 'next month'; })()`;
@@ -360,8 +366,8 @@ const RECIPES = {
   'gig-expense-mileage@wide': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', 'click:Add expense', 'wait:1000', MILES_120, 'wait:600'],
   'gig-workspace-member': ['member', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', GIG_TO('Your fee', 380)],
   // The song's page (U2.4) is the reader: Harbor Lights on Lyrics & chords.
-  'music-reader': ['click:Repertoire', 'wait:800', SONG('Harbor Lights'), 'wait:1500'],
-  'music-reader@wide': ['click:Repertoire', 'wait:800', SONG('Harbor Lights'), 'wait:1500', LIST_TOP],
+  // The reader is Practice, full screen: the song's page has other tabs.
+  'music-reader': ['click:Repertoire', 'wait:800', SONG('Harbor Lights'), 'wait:1500', 'clickin:[data-testid=song-page]|Practice', 'wait:1500'],
   // Weekly rehearsal (tomorrow) with focus songs, in Live mode on the current song.
   // Tomorrow's Weekly rehearsal from Upcoming (a tap on tomorrow's day cell misses it on the last day of a month).
   'music-rehearsal-live': ['seed:v2', 'seed:focus', 'click:Calendar', 'wait:800', 'click:Weekly rehearsal', 'wait:1500', 'click:Open Live', 'wait:1500'],
@@ -374,7 +380,7 @@ const RECIPES = {
   'people-band-members': ['click:Members', 'wait:1000'],
   // Jazz Club Night: Lena P. declined, so the availability sheet offers Find a sub.
   'people-find-deputy': ['click:Calendar', 'wait:800', 'click:Jazz Club Night', 'wait:1500', 'click:Open availability details', 'wait:1200', 'click:Find a sub', 'wait:1500'],
-  'people-invite': ['click:Members', 'wait:1000', 'click:Invite member', 'wait:800',
+  'people-invite': ['seed:invitee', 'click:Members', 'wait:1000', 'click:Invite member', 'wait:800',
     "js:(() => { const i = document.querySelector('[role=dialog] input'), set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'mar'), i.dispatchEvent(new Event('input', { bubbles: true })), i.focus() })()", 'wait:1200'],
   // ── Live release: voice parts, the count-in, Follow the tempo, offline, date on hold ──
   // A member who sings the backing vocals, My part on (the default; the first-time hint closed).
@@ -425,7 +431,8 @@ const RECIPES = {
   'basics-settings-privacy@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|92'],
   'basics-settings-privacy@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Settings & account', 'wait:1200', 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|92'],
   'basics-tablet-home': ['click:Calendar', 'wait:1000', 'click:Rooftop Session', 'wait:1500'],
-  'calendar-month': ['click:Calendar', 'wait:1200'],
+  // With no open poll above it, the month and the first cards (or the day's agenda) fit the screen.
+  'calendar-month': ['seed:nopoll', 'click:Calendar', 'wait:1200'],
   'analytics': ['click:Analytics', 'wait:1500'],
   'contracts-list': ['click:Contracts', 'wait:1200'],
   // Show readiness › No contract yet: Create contract, filled in for the gig.
@@ -438,6 +445,8 @@ const RECIPES = {
   'gig-wizard-step1@wide': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'click:Full band', 'wait:800', SCROLL_TOP],
   // The iPad composer: Club, a day next week (the month turns when it has to), Full band.
   'ipad-gig-composer': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'click:Club', NEXT_WEEK_DAY, 'wait:600', NEXT_WEEK_DAY, 'wait:600', 'click:Full band', 'wait:800', SCROLL_TOP],
+  // The open foldable has the four steps beside the live preview: the day, then who plays and the fees.
+  'ipad-gig-composer@duoBook': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'click:Club', 'click:Next', 'wait:1000', NEXT_WEEK_DAY, 'wait:600', NEXT_WEEK_DAY, 'wait:600', 'click:Next', 'wait:1000', 'click:Full band', 'wait:800', SCROLL_TOP],
   'music-repertoire': ['click:Repertoire', 'wait:1200'],
   // Rooftop set's two sets as blocks, each with its own Add songs (12-11, simpler sets).
   'music-setlist-editor': ['click:Repertoire', 'wait:800', 'click:Setlists', 'wait:800', 'click:Rooftop set', 'wait:1500', 'click:Edit', 'wait:1000', 'scroll:Add songs to Set 1', 'wait:800'],
@@ -810,7 +819,11 @@ async function capture({ send, newTab }, device, shotId, steps) {
     else await step(await on(send), s);
   }
   await on(send);
-  if (steps.at(-1) !== 'now') await sleep(800);
+  if (steps.at(-1) !== 'now') {
+    // The forecast comes from the network: not a picture of its placeholder (at most ten seconds).
+    for (let i = 0; i < 40 && await evaluate(send, `!!document.querySelector('[aria-label="Loading forecast"]')`); i++) await sleep(250);
+    await sleep(800);
+  }
   const { data } = await send('Page.captureScreenshot', { format: 'png' });
   if (lead) await lead.close();
   mkdirSync(OUT, { recursive: true });

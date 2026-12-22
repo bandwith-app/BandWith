@@ -610,7 +610,7 @@ const gigs: AreaModule = {
       related: ['show-readiness', 'gig-setlist', 'rider-and-stage', 'fee-and-payouts-on-a-gig', 'what-members-see-on-a-gig', 'stage-mode', 'event-and-rehearsal-chats', 'share-a-gig'],
       body: [
         { type: 'p', text: 'Tap a gig anywhere (calendar, Home, search, a notification) to open its workspace. The top is in the gig color; the content sits on a sheet below.' },
-        { type: 'shot', id: 'gig-workspace-admin', caption: 'A gig as the admin sees it: header, call times, readiness and fee.' },
+        { type: 'shot', id: 'gig-workspace-admin', caption: 'A gig as the admin sees it: header, your answer, call times and show readiness.' },
         {
           type: 'list',
           title: 'The header',
@@ -1865,7 +1865,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'gig-workspace-admin',
-      how: 'Open the web demo. Tap **Calendar**, then the **Hudson Valley Wedding** card under **Upcoming**. Capture the header, the time tiles, **SHOW READINESS** and the fee card.',
+      how: 'Open the web demo. Tap **Calendar**, then the **Hudson Valley Wedding** card under **Upcoming**. Capture the header, **Your answer**, the time tiles and **SHOW READINESS**.',
       role: 'admin',
       viewport: 'phone',
     },

@@ -1024,7 +1024,7 @@ const business: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "El panel dice **Solo lo veis tú y los admins de la banda.** Los cachés de los demás músicos, el precio del concierto y el fondo de la banda nunca aparecen aquí." },
-        { type: "shot", id: "my-money", caption: "Mi dinero del año: pagado, sin confirmar, pendiente, próximamente y cada concierto con tu caché." },
+        { type: "shot", id: "my-money", caption: "Mi dinero del año: pagado, pendiente, próximamente y cada concierto con tu caché." },
       ],
     },
     {

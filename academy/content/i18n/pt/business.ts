@@ -1029,7 +1029,7 @@ const business: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "O painel diz **Só você e os admins da banda veem isto.** Os cachês dos outros músicos, o preço do show e o caixa da banda nunca aparecem aqui." },
-        { type: "shot", id: "my-money", caption: "Meu dinheiro do ano: pago, não confirmado, a pagar, em breve e cada show com o seu cachê." },
+        { type: "shot", id: "my-money", caption: "Meu dinheiro do ano: pago, a receber, em breve e cada show com o seu cachê." },
       ],
     },
 

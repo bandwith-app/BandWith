@@ -601,7 +601,7 @@ const gigs: AreaText = {
       related: ["show-readiness", "gig-setlist", "rider-and-stage", "fee-and-payouts-on-a-gig", "what-members-see-on-a-gig", "stage-mode", "event-and-rehearsal-chats", "share-a-gig"],
       body: [
         { type: "p", text: "Tippe irgendwo auf einen Gig (Kalender, Start, Suche, eine Mitteilung), um seinen Arbeitsbereich zu öffnen. Oben ist alles in der Farbe des Gigs; der Inhalt liegt auf einem Blatt darunter." },
-        { type: "shot", id: "gig-workspace-admin", caption: "Ein Gig aus Sicht des Admins: Kopfbereich, Treffzeiten, Bereitschaft und Gage." },
+        { type: "shot", id: "gig-workspace-admin", caption: "Ein Gig aus Sicht des Admins: Kopfbereich, deine Antwort, Treffzeiten und Show-Bereitschaft." },
         {
           type: "list",
           title: "Der Kopfbereich",

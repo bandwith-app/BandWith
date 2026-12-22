@@ -601,7 +601,7 @@ const gigs: AreaText = {
       related: ["show-readiness", "gig-setlist", "rider-and-stage", "fee-and-payouts-on-a-gig", "what-members-see-on-a-gig", "stage-mode", "event-and-rehearsal-chats", "share-a-gig"],
       body: [
         { type: "p", text: "Tocca un gig ovunque (calendario, Home, ricerca, una notifica) per aprire il suo spazio di lavoro. La parte alta ha il colore del gig; il contenuto sta in un foglio sotto." },
-        { type: "shot", id: "gig-workspace-admin", caption: "Un gig come lo vede l’admin: intestazione, orari di ritrovo, preparazione e compenso." },
+        { type: "shot", id: "gig-workspace-admin", caption: "Un gig come lo vede l’admin: intestazione, la tua risposta, orari di ritrovo e Pronti per lo show." },
         {
           type: "list",
           title: "L’intestazione",

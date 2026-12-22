@@ -1029,7 +1029,7 @@ const business: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Le panneau indique **Seuls vous et les admins du groupe voyez ceci.** Les cachets des autres musiciens, le prix du concert et la caisse du groupe n’apparaissent jamais ici." },
-        { type: "shot", id: "my-money", caption: "Mon argent pour l’année : payé, non confirmé, à payer, à venir et chaque concert avec ton cachet." },
+        { type: "shot", id: "my-money", caption: "Mon argent pour l’année : payé, dû, à venir et chaque concert avec ton cachet." },
       ],
     },
 

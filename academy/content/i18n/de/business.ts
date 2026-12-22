@@ -1028,7 +1028,7 @@ const business: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Auf dem Blatt steht **Das sehen nur du und die Admins der Band.** Die Gagen anderer Musiker, der Preis des Gigs und die Bandkasse erscheinen hier nie." },
-        { type: "shot", id: "my-money", caption: "Mein Geld für das Jahr: bezahlt, nicht bestätigt, offen, demnächst und jeder Gig mit deiner Gage." },
+        { type: "shot", id: "my-money", caption: "Mein Geld für das Jahr: bezahlt, offen, demnächst und jeder Gig mit deiner Gage." },
       ],
     },
 

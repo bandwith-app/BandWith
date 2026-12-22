@@ -596,7 +596,7 @@ const gigs: AreaText = {
       related: ["show-readiness", "gig-setlist", "rider-and-stage", "fee-and-payouts-on-a-gig", "what-members-see-on-a-gig", "stage-mode", "event-and-rehearsal-chats", "share-a-gig"],
       body: [
         { type: "p", text: "Toca un concierto en cualquier sitio (calendario, Inicio, búsqueda, una notificación) para abrir su espacio de trabajo. La parte de arriba va en el color del concierto; el contenido está en una hoja debajo." },
-        { type: "shot", id: "gig-workspace-admin", caption: "Un concierto tal como lo ve el admin: cabecera, horas de llegada, preparación y caché." },
+        { type: "shot", id: "gig-workspace-admin", caption: "Un concierto tal como lo ve el admin: cabecera, tu respuesta, horas de llegada y preparación del show." },
         {
           type: "list",
           title: "La cabecera",

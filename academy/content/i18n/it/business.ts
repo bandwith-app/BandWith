@@ -1029,7 +1029,7 @@ const business: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Il pannello dice **Lo vedete solo tu e gli admin della band.** I compensi degli altri musicisti, il prezzo del gig e la cassa della band qui non compaiono mai." },
-        { type: "shot", id: "my-money", caption: "I miei compensi per l’anno: pagato, non confermato, da pagare, in arrivo e ogni gig con il tuo compenso." },
+        { type: "shot", id: "my-money", caption: "I miei compensi per l’anno: pagato, da ricevere, in arrivo e ogni gig con il tuo compenso." },
       ],
     },
 
