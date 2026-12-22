@@ -249,7 +249,7 @@ export const KitEditorSheet: React.FC<{
                   })}
                   {offers.map((g, i) => (
                     <li key={i}>
-                      <button type="button" disabled={adding} onClick={() => void addNew(g)} className="w-full min-h-14 flex items-center gap-3 py-3 text-left disabled:opacity-60">
+                      <button type="button" data-keep-keyboard="" disabled={adding} onClick={() => void addNew(g)} className="w-full min-h-14 flex items-center gap-3 py-3 text-left disabled:opacity-60">
                         <span className="w-8 h-8 rounded-[8px] bg-white text-black flex items-center justify-center shrink-0">
                           {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                         </span>

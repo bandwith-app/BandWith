@@ -370,6 +370,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
             />
             {read && (
               <PillButton
+                data-keep-keyboard="" // the next one is typed right after (iPhone closes it at any tap outside the field)
                 size="sm"
                 variant={light ? 'outline' : 'ghost'}
                 fullWidth={false}
@@ -389,7 +390,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
           <GearStatusField light={light} value={form.status} onChange={(s) => set('status', s)} />
         </DetailsRow>
         {waiting.length > 0 && (
-          <ul className={box} aria-label={saving ? t('Adding…') : t('Not added yet')}>
+          <ul data-keep-keyboard="" className={box} aria-label={saving ? t('Adding…') : t('Not added yet')}>
             {waiting.flatMap((s) =>
               s.inputs.map((x, i) => (
                 <li key={s.ids[i]} className="flex items-center gap-3 py-1.5 min-h-14">
@@ -411,7 +412,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
                 <li key={a.id} className="flex items-center gap-3 py-1.5 min-h-14">
                   <Check className="w-4 h-4 shrink-0" aria-hidden />
                   {row(a)}
-                  <PillButton size="sm" variant={light ? 'outline' : 'ghost'} fullWidth={false} className="min-h-11" aria-label={t('Undo {name}', { name: a.name })} onClick={() => void undo(a)}>
+                  <PillButton size="sm" variant={light ? 'outline' : 'ghost'} fullWidth={false} className="min-h-11" data-keep-keyboard="" aria-label={t('Undo {name}', { name: a.name })} onClick={() => void undo(a)}>
                     {t('Undo')}
                   </PillButton>
                 </li>
@@ -429,7 +430,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
       {!filledIn && (saving || (added.length > 0 && waiting.length === 0)) ? (
         <PillButton onClick={onDone} loading={saving}>{t('Done')}</PillButton>
       ) : (
-        <PillButton onClick={() => void add()} disabled={!ready && (saving || waiting.length === 0)}>
+        <PillButton data-keep-keyboard="" onClick={() => void add()} disabled={!ready && (saving || waiting.length === 0)}>
           {count > 1 ? t('Add {count} items', { count }) : t('Add')}
         </PillButton>
       )}

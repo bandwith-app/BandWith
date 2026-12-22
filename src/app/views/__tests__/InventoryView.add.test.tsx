@@ -37,6 +37,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { InventoryView } from '../InventoryView';
+import { installKeyboardDismissOnTouch } from '@/lib/keyboardDismiss';
 
 const snare = { id: 'inv-2', band_id: 'band-1', name: 'Snare', category: 'Instruments', quantity: 1, status: 'available', location: 'Van', owner_id: null, created_at: '2026-11-01T10:00:00Z' };
 const asRow = ({ ownerId, ...i }: Input) => ({ ...i, band_id: 'band-1', owner_id: ownerId ?? null, created_at: '2026-12-01T10:00:00Z', private_loaded: true });
@@ -209,6 +210,32 @@ describe('add gear', { timeout: 30_000 }, () => {
     expect(rows[1]).not.toHaveTextContent('Already in your gear');
     fireEvent.click(within(rows[1]).getByRole('button', { name: 'Keep “SM58 x4” as typed' }));
     expect(within(sheet).getByRole('heading', { name: '2 items from your list' })).toHaveFocus();
+  });
+
+  it('iPhone: Keep as typed, Add and Undo leave the keyboard open for the next one', async () => {
+    const hide = vi.fn();
+    const off = installKeyboardDismissOnTouch({ hide, platform: 'ios' });
+    const tap = async (el: HTMLElement) => {
+      fireEvent.touchStart(el);
+      fireEvent.touchEnd(el);
+      fireEvent.click(el);
+      await new Promise((r) => setTimeout(r, 20));
+    };
+    try {
+      const { sheet, field } = await openAdd();
+      field.focus();
+      type(field, 'Rack x2');
+      await tap(within(sheet).getByRole('button', { name: 'Keep as typed' }));
+      await tap(within(sheet).getByRole('button', { name: 'Add' }));
+      await tap(await within(sheet).findByRole('button', { name: 'Undo Rack x2' }));
+      expect(field).toHaveFocus();
+      expect(hide).not.toHaveBeenCalled();
+      // Elsewhere it closes, as everywhere.
+      await tap(within(sheet).getByRole('heading', { name: 'Add gear' }));
+      expect(hide).toHaveBeenCalledOnce();
+    } finally {
+      off();
+    }
   });
 
   it('refused: the reason is the true one, with Ask an admin', async () => {
