@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useReload } from '../useReload';
 import { stageSavedByHand } from '@/lib/unsavedEventParts';
 import { getLocale, useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
@@ -231,47 +232,60 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   const [settled, setSettled] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  const { key: reloadKey, reload, ended } = useReload();
   const band = useBandRiderOf(bandId, isAdmin && !disabled);
+  /** The event read at least once: a later read that fails leaves what is on the page. */
+  const readFor = useRef<string | null>(null);
 
   useEffect(() => {
     if (!eventId || !bandId || disabled) {
       setStage(null);
       setRider(null);
+      readFor.current = null;
+      ended(false);
       return;
     }
     let cancelled = false;
+    let read = false;
     setLoading(true);
     (async () => {
       const [s, r] = await Promise.all([getEventStage(eventId), getEventRider(eventId)]);
       if (cancelled) return;
-      if (s.error) {
-        console.warn('[rider] load:', s.error);
-        setError(t('Could not load the rider & stage.'));
-      } else setError(null);
-      setAvailable(s.data !== null || !!s.error);
-      setStage(s.data?.data ?? null);
-      setSaved(!!s.data?.saved);
-      setTouched({ at: s.data?.updatedAt ?? null, changed: (s.data?.revision ?? 0) > 0 });
-      setStageRead(!s.error);
-      setRiderRead(!r.error);
-      known.current = { saved: !!s.data?.saved, revision: s.data?.revision ?? null, base: s.data?.saved ? s.data.data : null };
-      setAgreedResetAt(s.data?.agreedResetAt ?? null);
-      setRider(r.data);
+      const again = readFor.current === eventId;
+      readFor.current = eventId;
+      if (s.error) console.warn('[rider] load:', s.error);
+      if (!s.error || !again) {
+        setError(s.error ? t('Could not load the rider & stage.') : null);
+        setAvailable(s.data !== null || !!s.error);
+        setStage(s.data?.data ?? null);
+        setSaved(!!s.data?.saved);
+        setTouched({ at: s.data?.updatedAt ?? null, changed: (s.data?.revision ?? 0) > 0 });
+        setStageRead(!s.error);
+        known.current = { saved: !!s.data?.saved, revision: s.data?.revision ?? null, base: s.data?.saved ? s.data.data : null };
+        setAgreedResetAt(s.data?.agreedResetAt ?? null);
+      }
+      if (!r.error || !again) {
+        setRiderRead(!r.error);
+        setRider(r.data);
+      }
       setSettled(true);
       setLoading(false);
-    })().catch((e) => {
-      if (cancelled) return;
-      console.warn('[rider] load:', e);
-      setError(t('Could not load the rider & stage.'));
-      setSettled(true);
-      setLoading(false);
-    });
+      read = !s.error && !r.error;
+    })()
+      .catch((e) => {
+        if (cancelled) return;
+        console.warn('[rider] load:', e);
+        if (readFor.current !== eventId) setError(t('Could not load the rider & stage.'));
+        setSettled(true);
+        setLoading(false);
+      })
+      .then(() => {
+        if (!cancelled) ended(read);
+      });
     return () => {
       cancelled = true;
     };
-  }, [eventId, bandId, disabled, reloadKey, t]);
+  }, [eventId, bandId, disabled, reloadKey, t, ended]);
 
   // Nothing saved yet: admins start from the band rider when the band has
   // one (plan R6), else from the lineup. Shown as a suggestion until saved.
@@ -637,7 +651,8 @@ export interface EventStageShape {
   rider: EventRider | null;
   /** `from`: the stage the editor opened with; `expected`: the revision it was stored at. */
   save: (next: StageData, from?: StageData | null, expected?: number | null) => Promise<boolean>;
-  reload: () => void;
+  /** Ends when it is read again. */
+  reload: () => void | Promise<unknown>;
   createRider: () => Promise<boolean>;
   shareRiderLink: () => Promise<'shared' | 'copied' | 'cancelled' | 'failed'>;
   shareRiderPdf: () => Promise<void>;
@@ -713,7 +728,7 @@ export function useDraftStage({
       setStage(next);
       return true;
     },
-    reload: () => {},
+    reload: () => Promise.resolve(),
     createRider: async () => {
       setRiderWanted((w) => !w);
       return true;

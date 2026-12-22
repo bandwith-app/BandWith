@@ -605,6 +605,8 @@ export default function AuthenticatedApp() {
     isOpen: (id) => nav.now().stack.some((p) => (layerIn(p, 'event')?.arg as EventData | undefined)?.eventId === id),
     read: (eventId, me, known) => readPageAnswer(eventId, me, known),
   });
+  /** The gigs whose answer could not be read the last time: their page shows what was known. */
+  const answerUnreadRef = useRef(new Set<string>());
   const selectedEventMembership = pageAnswers.answer?.membership ?? null;
   /** The open event's answer given with no signal, still waiting on this phone (C-14). */
   const rsvpWaiting = pageAnswers.answer?.waiting ?? null;
@@ -4620,6 +4622,8 @@ export default function AuthenticatedApp() {
     // Taken as this read begins: what the lineup says after it is newer than it.
     const lineupNews = lineupNewsRef.current.delete(eventId);
     const fetched = await getUserEventMembership(eventId, me);
+    if (fetched.error) answerUnreadRef.current.add(eventId);
+    else answerUnreadRef.current.delete(eventId);
     if (fetched.error && lineupNews) lineupNewsRef.current.add(eventId);
     // An answer given with no signal still waiting: it is the answer shown,
     // with a line saying it goes out on reconnect (C-14).
@@ -7175,7 +7179,12 @@ export default function AuthenticatedApp() {
             canRespond={!!selectedEventMembership}
             allEvents={events}
             onNotifyConflict={handleNotifyConflict}
-            onEventUpdated={() => Promise.all([refetchEvents(), refetchDashboard?.().catch(() => {})])}
+            onEventUpdated={() => Promise.all([refetchEvents(), refetchDashboard?.().catch(() => {})]).then(([read]) => read)}
+            onReadAnswer={async () => {
+              const id = selectedEvent.eventId;
+              if (id) await pageAnswers.reload(id);
+              return !id || !answerUnreadRef.current.has(id);
+            }}
             onToast={(message, type) => setSaveToast({ message, type })}
             onEdit={() => inItemBand(selectedEvent.band_id, "edit this event", handleEventEdit)}
             onAddRehearsal={((gigId?: string) => gigId ? () => inItemBand(selectedEvent.band_id, "add a rehearsal", () => void handleAddRehearsalForGig(gigId)) : undefined)(selectedEvent.eventId)}

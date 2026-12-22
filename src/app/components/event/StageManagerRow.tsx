@@ -4,6 +4,7 @@ import { cn } from '@/app/components/ui/utils';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
+import { spot } from '@/lib/spotlight';
 import type { StageManagerChoice } from '@/lib/stageManager';
 
 /**
@@ -46,7 +47,7 @@ export const StageManagerRow: React.FC<{
   if (!canAssign) {
     if (!mine) return null;
     return (
-      <div className={cn('bg-card rounded-[16px] p-4 flex items-start gap-3', className)} role="group" aria-label={t('Stage manager')}>
+      <div className={cn('bg-card rounded-[16px] p-4 flex items-start gap-3', className)} role="group" aria-label={t('Stage manager')} {...spot('stage')}>
         <Volume2 className="w-5 h-5 shrink-0 text-success mt-0.5" aria-hidden />
         <span className="flex flex-col gap-0.5 flex-1 min-w-0">
           <span className="bw-body-md">{t('You are the stage manager for this event')}</span>
@@ -75,7 +76,7 @@ export const StageManagerRow: React.FC<{
   const options: { userId: string | null; label: string }[] = [{ userId: null, label: t('Admins only') }, ...choices.map((c) => ({ userId: c.userId, label: c.name }))];
 
   return (
-    <div className={cn('bg-card rounded-[16px] p-4 flex flex-col gap-3', className)} role="group" aria-label={t('Stage manager')}>
+    <div className={cn('bg-card rounded-[16px] p-4 flex flex-col gap-3', className)} role="group" aria-label={t('Stage manager')} {...spot('stage')}>
       <div className="flex items-center gap-2">
         <button
           type="button"

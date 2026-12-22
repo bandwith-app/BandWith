@@ -3,6 +3,7 @@ import type { PayoutMethod } from '@/lib/payouts';
 import { cn } from '@/app/components/ui/utils';
 import { Tag } from '@/app/components/bw/Screen';
 import { useT } from '@/lib/i18n';
+import { spot } from '@/lib/spotlight';
 
 /* Figma kit pieces shared by the event detail screens (Figma 22:674 · 22:895 · 23:862 · 23:993 · 23:1104). */
 
@@ -110,7 +111,12 @@ export const memberRoleLabel = (role: string, t: ReturnType<typeof useT>): strin
   return leader ? t('{instrument} · Band leader', { instrument: shown }) : shown;
 };
 
-export const MemberRow: React.FC<{ member: ResolvedMember; availability?: boolean }> = ({ member, availability }) => {
+export const MemberRow: React.FC<{
+  member: ResolvedMember;
+  availability?: boolean;
+  /** A notification about this person lights this row. */
+  spotted?: boolean;
+}> = ({ member, availability, spotted }) => {
   const t = useT();
   const shownLabel: Record<string, string> = {
     CONFIRMED: t('CONFIRMED'),
@@ -130,7 +136,7 @@ export const MemberRow: React.FC<{ member: ResolvedMember; availability?: boolea
   const declined = member.status === 'declined' && !member.leftBand;
   const faded = member.status === 'declined';
   return (
-    <span className="flex items-center gap-3 flex-1 min-w-0 w-full">
+    <span className="flex items-center gap-3 flex-1 min-w-0 w-full" {...(spotted && member.userId ? { ...spot('lineup', member.userId), 'data-spot-around': '' } : {})}>
       <span
         className={cn(
           'w-11 h-11 rounded-full bg-white text-black border-[1.5px] border-black/15 flex items-center justify-center bw-h3 shrink-0',

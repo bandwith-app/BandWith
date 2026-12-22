@@ -279,12 +279,13 @@ export const useEvents = (
     return () => { isMounted = false; };
   }, [cacheKey, fallbackCacheKey, mergePendingEvents]);
 
-  const fetchEvents = useCallback(async (isBackground = false) => {
+  /** Whether the events were read from the server. */
+  const fetchEvents = useCallback(async (isBackground = false): Promise<boolean> => {
     const resolvedUser = user || (await getSafeUser()).data?.user;
     const hasBands = Array.isArray(bandId) ? bandId.length > 0 : !!bandId;
     if (!hasBands && !resolvedUser) {
       setLoading(false);
-      return;
+      return false;
     }
     
     // Skip visual loading indicator if we already have cached/loaded data
@@ -302,14 +303,14 @@ export const useEvents = (
         hasLoadedOnce.current = true;
       }
       setLoading(false);
-      return;
+      return false;
     }
 
     const { data, error: fetchError } = await eventsService.getEvents(bandId || [], {
       ...options,
       userId: resolvedUser?.id,
     });
-    if (askedForRef.current !== askedFor) return;
+    if (askedForRef.current !== askedFor) return false;
 
     if (!fetchError && data) {
       // Guard against overwriting cached band events when bandId is temporarily [] while bands load or offline
@@ -321,7 +322,7 @@ export const useEvents = (
           setEvents(mergedFallback);
           hasLoadedOnce.current = true;
           setLoading(false);
-          return;
+          return false;
         }
       }
 
@@ -352,6 +353,7 @@ export const useEvents = (
       }
     }
     setLoading(false);
+    return !fetchError && !!data;
   }, [bandId, user, optionsKey, cacheKey, fallbackCacheKey, mergePendingEvents, noBands, askedFor]);
 
   useEffect(() => {

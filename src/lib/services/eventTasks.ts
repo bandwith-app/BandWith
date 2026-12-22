@@ -280,17 +280,23 @@ export function useEventTasks(eventId: string | null | undefined) {
   const [tasks, setTasks] = useState<EventTask[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The event the list on screen was read for: until then an empty list says nothing. */
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
 
-  const reload = useCallback(async () => {
+  /** Whether it was read. */
+  const reload = useCallback(async (): Promise<boolean> => {
     if (!eventId) {
       setTasks([]);
-      return;
+      return false;
     }
     setLoading(true);
     const res = await listEventTasks(eventId);
-    setTasks(res.data);
+    // Not read: the list on screen stays.
+    if (!res.error) setTasks(res.data);
+    setLoadedFor(eventId);
     setError(res.error ? res.error.message : null);
     setLoading(false);
+    return !res.error;
   }, [eventId]);
 
   useEffect(() => {
@@ -303,6 +309,7 @@ export function useEventTasks(eventId: string | null | undefined) {
     listEventTasks(eventId).then((res) => {
       if (cancelled) return;
       setTasks(res.data);
+      setLoadedFor(eventId);
       setError(res.error ? res.error.message : null);
       setLoading(false);
     });
@@ -330,5 +337,5 @@ export function useEventTasks(eventId: string | null | undefined) {
     }
   }, [tasks, eventId]);
 
-  return { tasks, loading, error, toggle, reload };
+  return { tasks, loading, loaded: !!eventId && loadedFor === eventId, error, toggle, reload };
 }

@@ -4,6 +4,7 @@ import { cn } from '@/app/components/ui/utils';
 import { taskPeopleNames } from '@/app/components/tasks/TaskAssignees';
 import { orderTasks, type EventTask } from '@/lib/services/eventTasks';
 import { parseLocalDate } from '@/lib/dates';
+import { spot } from '@/lib/spotlight';
 import { intlLocale, useT } from '@/lib/i18n';
 
 /**
@@ -33,26 +34,29 @@ export const EventTaskList: React.FC<{
             : null,
         ].filter(Boolean);
         return (
-          <button
-            key={task.id}
-            type="button"
-            role="checkbox"
-            aria-checked={task.is_completed}
-            onClick={() => onToggle(task.id)}
-            className={cn('flex items-center gap-3 py-3 text-left cursor-pointer', i > 0 && 'border-t border-border')}
-          >
-            <DotCheckbox checked={task.is_completed} activeColor={activeColor} inactiveColor="var(--border)" />
-            <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-              <span className={cn('bw-body-md [overflow-wrap:anywhere]', task.is_completed && 'text-muted-foreground line-through')}>
-                {task.title}
-              </span>
-              {meta.length > 0 && (
-                <span className={cn('bw-label-xs [overflow-wrap:anywhere]', task.required && !task.is_completed ? 'text-foreground' : 'text-muted-foreground')}>
-                  {meta.join(' · ')}
+          <div key={task.id} className={cn('flex flex-col', i > 0 && 'border-t border-border')}>
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={task.is_completed}
+              {...spot('todo', task.id)}
+              onClick={() => onToggle(task.id)}
+              // Wider than its words by 8 px a side: the light of a notification runs around them.
+              className="-mx-2 px-2 flex items-center gap-3 py-3 text-left cursor-pointer"
+            >
+              <DotCheckbox checked={task.is_completed} activeColor={activeColor} inactiveColor="var(--border)" />
+              <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                <span className={cn('bw-body-md [overflow-wrap:anywhere]', task.is_completed && 'text-muted-foreground line-through')}>
+                  {task.title}
                 </span>
-              )}
-            </span>
-          </button>
+                {meta.length > 0 && (
+                  <span className={cn('bw-label-xs [overflow-wrap:anywhere]', task.required && !task.is_completed ? 'text-foreground' : 'text-muted-foreground')}>
+                    {meta.join(' · ')}
+                  </span>
+                )}
+              </span>
+            </button>
+          </div>
         );
       })}
     </div>
