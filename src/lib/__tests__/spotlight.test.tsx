@@ -323,6 +323,19 @@ describe('spotlight', () => {
     expect(said).toEqual(['This file is no longer there.']);
   });
 
+  it('the cards of a new version over the page: the light waits for them too', async () => {
+    const page = (cards: boolean) => (<><Todos ids={['b']} />{cards && <div data-whats-new=""><button type="button">Close</button></div>}</>);
+    const view = render(page(true));
+    act(() => askSpot({ kind: 'todo', id: 'b' }, { scope: 'gig-1' }));
+    await wait(5000);
+    expect(lit()).toEqual([]);
+    document.querySelector('[data-whats-new] button')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    view.rerender(page(false));
+    await wait(300);
+    expect(lit()).toEqual(['b']);
+    expect(document.activeElement?.textContent).toBe('b');
+  });
+
   it('a row drawn inside a button: focus goes to the button', async () => {
     render(<button type="button" id="open"><span {...spot('lineup', 'u1')}>Marta C.</span></button>);
     act(() => askSpot({ kind: 'lineup', id: 'u1' }));
