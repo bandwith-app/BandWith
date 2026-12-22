@@ -35,6 +35,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { TaskTemplatesView } from '../TaskTemplatesView';
+import { listTemplates } from '@/lib/services/taskTemplates';
 import { handleBackFromStack } from '@/lib/backStack';
 
 afterEach(cleanup);
@@ -147,4 +148,18 @@ describe('a list this person may no longer change (219)', () => {
     expect(name().value).toBe('Festival');
     expect(name().matches(':disabled')).toBe(false);
   });
+});
+
+// Audit Dec 22 (M3)
+it('the band switched while its lists were on their way: they never land under the other', async () => {
+  const list = (id: string, name: string) => ({ data: [{ id, band_id: id, name, description: '', category: 'other', tasks: [], is_default: false, created_at: '' }], error: null });
+  let late: (v: unknown) => void = () => {};
+  vi.mocked(listTemplates)
+    .mockImplementationOnce(() => new Promise((r) => (late = r)) as never)
+    .mockResolvedValueOnce(list('tt-9', 'Rooftop set') as never);
+  const { rerender } = render(<TaskTemplatesView onBack={() => {}} bandId="band-1" />);
+  rerender(<TaskTemplatesView onBack={() => {}} bandId="band-2" />);
+  await screen.findByText('Rooftop set');
+  await act(async () => late(list('tt-1', 'Club gig')));
+  expect(screen.queryByText('Club gig')).toBeNull();
 });

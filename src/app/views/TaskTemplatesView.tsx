@@ -76,7 +76,10 @@ const CATEGORIES: Record<TemplateCategory, { label: string; tag: TagStyle }> = {
   other: { label: 'Other', tag: 'subtle' },
 };
 
-export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, onUseTemplate, events = [], userId, onNotify, canEdit = true }) => {
+/** One screen per band: a list still on its way when the band is switched never lands under the other. */
+export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = (props) => <BandTaskTemplates key={props.bandId} {...props} />;
+
+const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, onUseTemplate, events = [], userId, onNotify, canEdit = true }) => {
   const t = useT();
   const categoryLabel: Record<TemplateCategory, string> = {
     wedding: t('Wedding'),

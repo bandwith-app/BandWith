@@ -50,4 +50,9 @@ describe('an edit returns to what was edited', () => {
   it('"Add a rehearsal" on a gig fills only that form: closed any way, the next New rehearsal starts empty', () => {
     expect(app).toMatch(/if \(!isCreateEventOpen\) setCreateRehearsalForGig\(null\);\s*\}, \[isCreateEventOpen\]\)/);
   });
+
+  it('Contracts left any way: the quote it was opened from does not wait for the next opening', () => {
+    const left = block(app, 'const [contractForEvent, setContractForEvent]', 'const calendarCovered');
+    expect(left).toMatch(/if \(showContracts\) return;\s*setContractForEvent\(null\);[\s\S]*setContractPrefill\(null\);\s*\}, \[showContracts\]\)/);
+  });
 });

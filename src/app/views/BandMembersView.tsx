@@ -211,7 +211,18 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const alive = useAlive();
   // Dec 20 feedback 212: a read that failed is not an empty band.
   const [loadFailed, setLoadFailed] = useState(false);
+  const bandNow = useRef(selectedBand?.id);
+  bandNow.current = selectedBand?.id;
+  const bandShown = useRef(selectedBand?.id);
   useEffect(() => {
+    // Another band: the first one's people go at once, and its own are not "just joined".
+    if (bandShown.current !== selectedBand?.id) {
+      bandShown.current = selectedBand?.id;
+      setDetailId(null);
+      setMembers([]);
+      knownIds.current = null;
+      setJustJoined(new Set());
+    }
     if (selectedBand?.id) {
       fetchMembers();
     }
@@ -252,7 +263,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     if (!selectedBand?.id) return;
     if (!quiet) setLoading(true);
     const { data, error } = await getBandMembers(selectedBand.id);
-    if (!alive.current) return;
+    // Closed, or another band on screen by now: not its people.
+    if (!alive.current || bandNow.current !== selectedBand.id) return;
     if (data) {
       setMembers(data);
       setLoadedBand(selectedBand.id);

@@ -9,7 +9,7 @@ import { getActiveSymbol as sym } from '@/lib/currency';
 import { pollShareLabel } from './PollDetails';
 import { cn } from '@/app/components/ui/utils';
 import { HeaderAction, IconButton, NavBackButton, PillButton, PillField, Selector, Card, FormError } from '@/app/components/bw';
-import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { SuggestionAccept } from '@/app/components/bw/SuggestInput';
 import { useSystemBack } from '@/lib/backStack';
 import { RailCover } from '@/lib/railActions';
@@ -247,8 +247,13 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   // form as the baseline.
   const [baseline, setBaseline] = useState<string | null>(null);
   const isDirty = baseline !== null && typedSnapshot !== baseline;
-  const [leaveTo, setLeaveTo] = useState<null | (() => void)>(null);
-  const leave = (to: () => void) => (isDirty && !submitting ? setLeaveTo(() => to) : to());
+  // Every way out asks: X, Back, and a notification or a link tapped meanwhile.
+  const { leave, sheet: leaveSheet } = useLeaveGuard({
+    dirty: isOpen && isDirty && !submitting,
+    title: t('Discard this poll?'),
+    body: t('Nothing is sent to the band until you publish. If you leave now, the dates and details you added are lost.'),
+    onLeave: onClose,
+  });
   const requestClose = () => leave(onClose);
   // "Schedule directly" keeps what was typed (owner L1, Dec 15): the title,
   // place, notes and the first date's day and times. Only what can't come
@@ -585,6 +590,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     if (publishErr && !initialProposal?.id && published?.id) publishRequestId.current = published.id;
     if (publishErr) {
       const code = (publishErr as { code?: string }).code;
+      // The poll is saved: leaving loses nothing of what was typed so far.
+      if (code === 'poll_notify_failed') setBaseline(typedSnapshot);
       setPublishError(
         code === 'poll_notify_failed'
           ? { message: (publishErr as { subs?: boolean }).subs ? publishErr.message : t('Poll saved. The band wasn’t told.'), unsent: true, retry: true }
@@ -1228,20 +1235,6 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     const day = parsedDate.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
     return `${day} · ${clockRange(slot.start_time, slot.end_time)}`;
   };
-
-  const leaveSheet = (
-    <UnsavedChangesSheet
-      open={!!leaveTo}
-      title={t('Discard this poll?')}
-      body={t('Nothing is sent to the band until you publish. If you leave now, the dates and details you added are lost.')}
-      onKeepEditing={() => setLeaveTo(null)}
-      onDiscard={() => {
-        const to = leaveTo;
-        setLeaveTo(null);
-        to?.();
-      }}
-    />
-  );
 
   if (composerOn) return (
     <>

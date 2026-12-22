@@ -52,6 +52,7 @@ vi.mock('@/lib/services/rehearsalPolls', async (orig) => ({
 }));
 
 import { RehearsalPollModal } from '../RehearsalPollModal';
+import { runGuarded } from '@/lib/unsavedGuard';
 
 describe('a new poll published, its notices failed, published again', () => {
   it('Try again sends the id of the poll it already made, as a new poll (no proposal id)', async () => {
@@ -67,6 +68,11 @@ describe('a new poll published, its notices failed, published again', () => {
     await act(async () => { fireEvent.click(btn()); });
     // Dec 20 feedback 272: said by the Publish button, with Send it again.
     expect(screen.getAllByText('Poll saved. The band wasn’t told.').length).toBeGreaterThan(0);
+    // It is saved: going elsewhere asks nothing.
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Discard this poll?')).toBeNull();
     await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Send it again' })[0]); });
     expect(publish).toHaveBeenCalledTimes(2);
     const [first, second] = publish.mock.calls.map((c) => c[0] as { clientId?: string; pollId?: string });

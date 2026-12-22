@@ -44,6 +44,7 @@ vi.mock('@/lib/services/rehearsalPolls', async (orig) => ({
 }));
 
 import { RehearsalPollModal } from '../RehearsalPollModal';
+import { runGuarded } from '@/lib/unsavedGuard';
 
 describe('Poll builder with nothing typed', () => {
   it('Back returns to the rehearsal wizard without asking to discard', async () => {
@@ -88,5 +89,34 @@ describe('Poll builder with nothing typed', () => {
     expect(screen.getByDisplayValue('Bring the charts')).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
     expect(back).toHaveBeenCalledWith(expect.objectContaining({ title: 'Horn sectional', location: 'Brooklyn Rehearsal Lab', notes: 'Bring the charts', start: '19:00', end: '21:30' }));
+  });
+});
+
+// Audit Dec 22 (M1): a notification tapped over the poll closed it with everything typed.
+describe('Poll builder with something typed, and another page opened over it', () => {
+  it('asks first; Keep editing stays, Discard closes it and goes', async () => {
+    const close = vi.fn();
+    render(<RehearsalPollModal isOpen onClose={close} bandId="b1" adminId="a1" />);
+    await act(async () => {});
+    fireEvent.change(screen.getByPlaceholderText('Upcoming Rehearsal Availability'), { target: { value: 'Horn run-through' } });
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    expect(screen.getByText('Discard this poll?')).toBeTruthy();
+    expect(go).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(close).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue('Horn run-through')).toBeTruthy();
+    act(() => runGuarded(go));
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it('nothing typed: it goes at once', async () => {
+    render(<RehearsalPollModal isOpen onClose={() => {}} bandId="b1" adminId="a1" />);
+    await act(async () => {});
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    expect(go).toHaveBeenCalledTimes(1);
   });
 });
