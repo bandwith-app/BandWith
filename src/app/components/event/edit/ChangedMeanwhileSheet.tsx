@@ -68,41 +68,44 @@ export const ChangedMeanwhileSheet: React.FC = () => {
           {t('This was changed elsewhere while you were editing. Pick the one to keep.')}
         </p>
         {q?.clashes.map((clash) => (
-          <div key={clash.unit} role="radiogroup" aria-label={clashLabel(clash, t)} className="flex flex-col gap-2 min-w-0">
+          <div key={clash.unit} role="radiogroup" aria-label={clashLabel(clash, t)} className="@container flex flex-col gap-2 min-w-0">
             <span className="bw-label-sm">{clashLabel(clash, t)}</span>
-            {(['mine', 'theirs'] as const).map((side) => {
-              const on = picked[clash.unit] === side;
-              const pick = (to: 'mine' | 'theirs') => setPicked((p) => ({ ...p, [clash.unit]: to }));
-              return (
-                <button
-                  key={side}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  // One stop for Tab; the arrows move between the two and pick.
-                  tabIndex={on || (!picked[clash.unit] && side === 'mine') ? 0 : -1}
-                  onKeyDown={(e) => {
-                    if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-                    e.preventDefault();
-                    const other = side === 'mine' ? 'theirs' : 'mine';
-                    pick(other);
-                    e.currentTarget.parentElement?.querySelector<HTMLElement>(`[data-side="${other}"]`)?.focus();
-                  }}
-                  data-side={side}
-                  onClick={() => pick(side)}
-                  className={cn(
-                    'flex items-start gap-3 min-h-14 w-full rounded-[16px] border p-4 text-left min-w-0',
-                    on ? 'border-foreground bg-foreground/[0.06]' : 'border-border',
-                  )}
-                >
-                  <span className="flex-1 min-w-0">
-                    <span className="bw-label-xs text-muted-foreground block">{side === 'mine' ? t('Yours') : t('Theirs')}</span>
-                    <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{unitText(clash.unit, clash[side], t)}</span>
-                  </span>
-                  <Check aria-hidden className={cn('w-5 h-5 shrink-0 mt-1', !on && 'invisible')} />
-                </button>
-              );
-            })}
+            {/* Side by side where there is room: on a phone held sideways the second one would be under the edge. */}
+            <div className="grid gap-2 @lg:grid-cols-2">
+              {(['mine', 'theirs'] as const).map((side) => {
+                const on = picked[clash.unit] === side;
+                const pick = (to: 'mine' | 'theirs') => setPicked((p) => ({ ...p, [clash.unit]: to }));
+                return (
+                  <button
+                    key={side}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    // One stop for Tab; the arrows move between the two and pick.
+                    tabIndex={on || (!picked[clash.unit] && side === 'mine') ? 0 : -1}
+                    onKeyDown={(e) => {
+                      if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+                      e.preventDefault();
+                      const other = side === 'mine' ? 'theirs' : 'mine';
+                      pick(other);
+                      e.currentTarget.parentElement?.querySelector<HTMLElement>(`[data-side="${other}"]`)?.focus();
+                    }}
+                    data-side={side}
+                    onClick={() => pick(side)}
+                    className={cn(
+                      'flex items-start gap-3 min-h-14 w-full rounded-[16px] border p-4 text-left min-w-0',
+                      on ? 'border-foreground bg-foreground/[0.06]' : 'border-border',
+                    )}
+                  >
+                    <span className="flex-1 min-w-0">
+                      <span className="bw-label-xs text-muted-foreground block">{side === 'mine' ? t('Yours') : t('Theirs')}</span>
+                      <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{unitText(clash.unit, clash[side], t)}</span>
+                    </span>
+                    <Check aria-hidden className={cn('w-5 h-5 shrink-0 mt-1', !on && 'invisible')} />
+                  </button>
+                );
+              })}
+            </div>
           </div>
         ))}
       </div>

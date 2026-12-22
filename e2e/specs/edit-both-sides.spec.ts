@@ -80,7 +80,7 @@ test('Edit page: the notes changed here, the day and the name there: all of it s
 });
 
 for (const side of ['Yours', 'Theirs'] as const) {
-  test(`Edit page: the notes changed on both sides are asked: ${side}`, async ({ app }) => {
+  test(`${side === 'Yours' ? '@smoke ' : ''}Edit page: the notes changed on both sides are asked: ${side}`, async ({ app }) => {
     await openEditPage(app);
     await typeNotes(app, 'Bring the small PA');
     await theySave(app, TECH, { notes: 'Load in from Kent Ave' });
@@ -114,7 +114,7 @@ test('Edit page, no signal: the notes go in when it is back, over the new day se
   expect((await eventNow(app, TECH)).event_date).toBe('2026-12-13');
 });
 
-test('Edit page, no signal: the same field there too: "Not saved" has both, and Use mine sends it', async ({ app }) => {
+test('@smoke Edit page, no signal: the same field there too: "Not saved" has both, and Use mine sends it', async ({ app }) => {
   await openEditPage(app);
   await typeNotes(app, 'Bring the small PA');
   await app.page.context().setOffline(true);
