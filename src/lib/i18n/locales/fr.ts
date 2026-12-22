@@ -5793,6 +5793,7 @@ const dict: Dictionary = {
   "GO": "TOP",
   "Get ready": "Prêts",
   "Half time": "Demi-temps",
+  "Hide": "Masquer",
   "Hide on this phone": "Masquer sur ce téléphone",
   "How the band counts": "Comment le groupe compte",
   "Off: only in headphones or in-ear monitors, never out loud.": "Désactivé : uniquement au casque ou dans les in-ears, jamais à voix haute.",

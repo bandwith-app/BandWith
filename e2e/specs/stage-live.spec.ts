@@ -870,8 +870,8 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
           lastLine = sung;
           changedAt = performance.now();
         }
-        // The follow scroll is smooth: judge where it rests. The count-in covers the whole screen by design.
-        if (performance.now() - changedAt < 800 || document.querySelector('.bw-countin')) continue;
+        // The follow scroll is smooth: judge where it rests. Under the count-in's strip too: the first line stays whole.
+        if (performance.now() - changedAt < 800) continue;
         let box: HTMLElement | null = sung.parentElement;
         while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
         if (!box) continue;

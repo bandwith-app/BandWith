@@ -242,21 +242,26 @@ describe('Stage mode count-in (plan §6)', () => {
     }
   });
 
-  it('every phone shows the countdown full screen on the shared clock; a member can hide it, the leader stops it', () => {
+  it('every phone shows the count as a strip on top, on the shared clock; a member can hide it, the leader stops it', () => {
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout', 'clearTimeout'] });
     const now = performance.timeOrigin + performance.now();
     const state = startCountIn({ from: 'leader', songId: 'r1', bpm: 120, meter: meterOf('4/4'), now });
     const member = live({ isLeader: false }, state);
     stage(member.controls);
     const dialog = screen.getByRole('dialog', { name: 'Count-in · Harbor Lights' });
-    // Over the app's pop-ups (urgent alerts 182–183, poll and RSVP sheets 184–185), under the Duo rail (190).
-    expect(dialog.className).toContain('z-[186]');
-    // Sized to the pane it sits on (a Duo pane), never to the whole screen.
-    const ring = dialog.querySelector('svg')!.parentElement as HTMLElement;
-    expect(ring.style.getPropertyValue('--bw-countin-ring')).toMatch(/^min\(\d+cqmin, \d+px\)$/);
+    // A strip on the top edge, not a black screen over the song (owner 12-22, as Practice's).
+    expect(dialog.className).not.toContain('inset-0');
+    expect(dialog.className).toContain('top-0');
+    // Not modal: the song and the transport under it stay in use.
+    expect(dialog.getAttribute('aria-modal')).toBe('false');
+    // Over every Live screen (Song only 130), under the urgent alerts (182–183).
+    const z = Number(/z-\[(\d+)\]/.exec(dialog.className)?.[1]);
+    expect(z).toBeGreaterThan(165);
+    expect(z).toBeLessThan(182);
     act(() => void vi.advanceTimersByTime(COUNTIN_LEAD_MS + 20));
     expect(screen.getByTestId('countin-number').textContent).toBe('4');
-    // Each beat pulses the whole screen (readable from the back of the stage), then fades.
+    // Each beat pulses the strip, then fades; the song under it stays still.
+    expect(dialog).toContainElement(screen.getByTestId('countin-flash'));
     const flash = () => Number(screen.getByTestId('countin-flash').style.opacity);
     expect(flash()).toBeGreaterThan(0.12);
     act(() => void vi.advanceTimersByTime(400));
@@ -266,9 +271,8 @@ describe('Stage mode count-in (plan §6)', () => {
     act(() => void vi.advanceTimersByTime(1000));
     expect(screen.getByTestId('countin-number').textContent).toBe('GO');
     expect(dialog.getAttribute('data-stage')).toBe('go');
-    // The band is playing: the stage is visible and usable under GO.
+    // The band is playing: the strip lets every touch through and only fades.
     expect(dialog.className).toContain('pointer-events-none');
-    expect(dialog.className).not.toContain('bg-black');
     expect(screen.queryByRole('button', { name: 'Hide on this phone' })).toBeNull();
     act(() => void vi.advanceTimersByTime(800));
     expect(screen.queryByRole('dialog', { name: /Count-in/ })).toBeNull();
@@ -282,11 +286,91 @@ describe('Stage mode count-in (plan §6)', () => {
     const mine = { ...again, from: 'me' };
     const leader = live({}, mine);
     stage(leader.controls);
-    // On the countdown and in place of Count in, by the click.
+    // No transport on screen (jsdom draws nothing): the strip has a Stop too.
     expect(screen.getAllByRole('button', { name: 'Stop the count-in' })).toHaveLength(2);
     fireEvent.click(within(screen.getByRole('dialog', { name: /Count-in/ })).getByRole('button', { name: 'Stop the count-in' }));
     const stopped = leader.countIn.set.mock.calls[0][0] as CountInState;
     expect(stopped).toMatchObject({ on: false, songId: 'r1' });
     expect(stopped.seq).toBeGreaterThan(mine.seq);
+  });
+
+  it('the leader has one Stop: the strip has its own only while the transport’s is out of sight', async () => {
+    const size = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 50, 50));
+    const at = document.elementFromPoint;
+    let over: Element | null = null;
+    document.elementFromPoint = () => over ?? document.querySelector('[data-count-stop]');
+    try {
+      const mine = startCountIn({ from: 'me', songId: 'r1', bpm: 60, meter: meterOf('4/4'), now: performance.timeOrigin + performance.now() });
+      const view = stage(live({}, mine).controls);
+      const inStrip = () => within(screen.getByRole('dialog', { name: /Count-in/ })).queryByRole('button', { name: 'Stop the count-in' });
+      expect(document.querySelector('[data-count-stop]')).not.toBeNull();
+      expect(inStrip()).toBeNull();
+      // A sheet over the transport: the strip has it back.
+      over = document.body;
+      act(() => void document.dispatchEvent(new Event('scroll')));
+      await vi.waitFor(() => expect(inStrip()).not.toBeNull());
+      view?.unmount?.();
+    } finally {
+      size.mockRestore();
+      document.elementFromPoint = at;
+    }
+  });
+
+  // Owner 12-22: "it must be a strip in rehearsals and gigs too, not only in Practice".
+  describe('the song stays readable from the first count', () => {
+    const fake = () => vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout', 'clearTimeout'] });
+    const counting = (over: Partial<Parameters<typeof startCountIn>[0]> = {}) =>
+      startCountIn({ from: 'leader', songId: 'r1', bpm: 120, meter: meterOf('4/4'), now: performance.timeOrigin + performance.now(), ...over });
+    const lit = () => document.querySelector('[data-count-first], [data-follow-now][data-line]');
+    const tab = (name: string) => screen.getByRole('tab', { name });
+
+    for (const kind of ['gig', 'rehearsal'] as const) {
+      it(`${kind}: a member on the Setlist tab gets the song, its first line already lit`, () => {
+        fake();
+        const member = live({ isLeader: false }, counting());
+        stage(member.controls, { kind });
+        expect(screen.getByRole('dialog', { name: 'Count-in · Harbor Lights' })).toBeInTheDocument();
+        expect(screen.getByText('Down by the Hudson')).toBeInTheDocument();
+        expect(lit()).toHaveTextContent('Down by the Hudson');
+        // Back to the setlist by hand during the count: it stays there.
+        fireEvent.click(tab('Setlist'));
+        act(() => void vi.advanceTimersByTime(100));
+        expect(tab('Setlist').getAttribute('aria-selected')).toBe('true');
+      });
+    }
+
+    it('the line is no longer marked once the count is over, stopped or hidden', () => {
+      fake();
+      const member = live({ isLeader: false }, counting());
+      stage(member.controls);
+      expect(document.querySelector('[data-count-first]')).not.toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Hide on this phone' }));
+      expect(document.querySelector('[data-count-first]')).toBeNull();
+    });
+
+    it('whoever is on their own stays where they are: the setlist, or another song, never lit', () => {
+      fake();
+      const own = live({ isLeader: false, following: false, followMode: 'own', stayHere: vi.fn() }, counting());
+      stage(own.controls);
+      expect(tab('Setlist').getAttribute('aria-selected')).toBe('true');
+      cleanup();
+      const other = live({ isLeader: false, following: false, followMode: 'own', index: 1 }, counting());
+      stage(other.controls);
+      fireEvent.click(screen.getAllByRole('tab')[1]);
+      expect(screen.getByText('Uh oh')).toBeInTheDocument();
+      expect(lit()).toBeNull();
+      // The strip still says which song the band counts in.
+      expect(screen.getByRole('dialog', { name: 'Count-in · Harbor Lights' })).toHaveTextContent('Harbor Lights');
+    });
+
+    it('a song with no lyrics or chart: nothing to read, so the count is big; with words it is not', () => {
+      fake();
+      const list: StageSong[] = [{ id: 'r1', songId: 's1', title: 'Harbor Lights', bpm: 120 }, songs[1]];
+      render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={list} bandId="band-1" live={live({ isLeader: false }, counting()).controls} onClose={() => {}} />);
+      expect(screen.getByRole('dialog', { name: /Count-in/ }).hasAttribute('data-roomy')).toBe(true);
+      cleanup();
+      stage(live({ isLeader: false }, counting()).controls);
+      expect(screen.getByRole('dialog', { name: /Count-in/ }).hasAttribute('data-roomy')).toBe(false);
+    });
   });
 });

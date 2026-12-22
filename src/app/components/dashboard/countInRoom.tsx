@@ -1,0 +1,201 @@
+import React, { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+
+/**
+ * The count-in strip (StageCountIn) lies over the top of whichever Live screen
+ * is up: Stage mode, Song only, the stage manager's full screen, the floor
+ * wedge. The song under it makes room here: it starts below the strip, with
+ * the first line (or bar) already lit, and stays where it is when the strip
+ * goes at GO (owner 12-22: the count must not cover the song).
+ */
+export interface CountInStrip {
+  /** The song counted in (null: whatever is on screen). */
+  songId: string | null;
+  /** The strip's bottom edge, px from the screen's top. */
+  bottom: number;
+}
+
+let strip: CountInStrip | null = null;
+/** It went before GO (Stop, Hide): the room goes with it. */
+let cut = false;
+const listeners = new Set<() => void>();
+
+/** The strip says where it is; null when it leaves (`cut`: before GO). */
+export function setCountInStrip(next: CountInStrip | null, wasCut = false) {
+  if (next && strip && next.songId === strip.songId && next.bottom === strip.bottom) return;
+  if (!next && !strip) return;
+  strip = next;
+  cut = !next && wasCut;
+  listeners.forEach((l) => l());
+}
+
+/** The song's screen has just gone back to its top (another view, another song): put its first line clear of the strip again. */
+export function countInAgain() {
+  if (!strip) return;
+  strip = { ...strip };
+  listeners.forEach((l) => l());
+}
+
+const subscribe = (cb: () => void) => {
+  listeners.add(cb);
+  return () => void listeners.delete(cb);
+};
+export const useCountInStrip = () => useSyncExternalStore(subscribe, () => strip, () => null);
+
+/** How much of a scrolling box's top the strip covers now. */
+export const countInCover = (boxTop: number): number => (strip ? Math.max(0, strip.bottom - boxTop) : 0);
+
+/** Air between the strip and the song. */
+const GAP = 12;
+
+/** What scrolls the song: on a phone sideways the whole column, not the song's own box. Nothing scrolls yet: the nearest that could. */
+const column = (el: Element): HTMLElement | null => {
+  let could: HTMLElement | null = null;
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if (o !== 'auto' && o !== 'scroll') continue;
+    if (p.scrollHeight > p.clientHeight + 1) return p;
+    could ??= p;
+  }
+  return could;
+};
+
+/** The song's own block, which makes the room: never hidden by hideCut. */
+const ROOM = 'data-count-room';
+const CUT = 'data-count-cut';
+const SCREENS = '[data-bw-stage], .bw-song-only, [data-regia-full], .bw-fold-split';
+
+/**
+ * Above the song sit rows of its screen (a rehearsal's timer and notes, the
+ * chord panel, the view tabs). The ones the strip would show cut in half are
+ * hidden while it is up, their place kept, so the song doesn't move at GO.
+ */
+export function hideCut(strip: DOMRect) {
+  const cut = new Set<Element>();
+  /** A box with whole rows under the strip's foot (the panel above the song on an iPad): only its cut rows go. */
+  const rowsBelow = (el: Element): boolean =>
+    !el.matches('button, a, p, h1, h2, h3, h4, svg, [role="img"], [data-v2-now-next]') &&
+    Array.from(el.children).some((c) => {
+      const r = c.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.bottom > strip.bottom + 1 && (r.top >= strip.bottom - 1 || rowsBelow(c));
+    });
+  const look = (el: Element) => {
+    if (el.matches(`[${ROOM}], [data-v2-transport], [data-count-stop]`)) return;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      // Clear of the strip's foot, whole under it, or beside it (the setlist's column).
+      if (r.bottom <= strip.bottom + 1 || r.top >= strip.bottom - 1 || r.right <= strip.left + 1 || r.left >= strip.right - 1) return;
+      // (Much of the screen high: a layer around everything, as the beat light's frame, or a whole column.)
+      const holds = el.matches('ol, ul') || r.height > window.innerHeight * 0.4 || !!el.querySelector(`[${ROOM}], [data-v2-transport], [data-count-stop]`) || rowsBelow(el);
+      if (!holds) return void cut.add(el);
+    } else if (getComputedStyle(el).display === 'none') return;
+    Array.from(el.children).forEach(look);
+  };
+  document.querySelectorAll(SCREENS).forEach((screen) => Array.from(screen.children).forEach(look));
+  document.querySelectorAll(`[${CUT}]`).forEach((el) => !cut.has(el) && el.removeAttribute(CUT));
+  cut.forEach((el) => el.setAttribute(CUT, ''));
+}
+export const showCut = () => document.querySelectorAll(`[${CUT}]`).forEach((el) => el.removeAttribute(CUT));
+
+/** The transport's own Stop is on screen, nothing over it: the strip needs none. */
+export const stopOnScreen = (): boolean =>
+  Array.from(document.querySelectorAll('[data-count-stop]')).some((b) => {
+    const r = b.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    const at = document.elementFromPoint?.(r.left + r.width / 2, r.top + r.height / 2);
+    return !!at && b.contains(at);
+  });
+
+const LIT = '[data-follow-now][data-line], [data-follow-now][data-cell], [data-follow-now][data-structure-section]';
+
+export interface CountInRoom {
+  /** The song on screen (setlist row id). */
+  songId: string | null | undefined;
+  /** The band's playhead runs on it: the room stays until it stops, so nothing jumps at GO. */
+  running: boolean;
+  /** Light the first line (off: this device hides the moving highlight). */
+  light: boolean;
+  /** The first line and bar played ("section:line", "section:bar"), when known: an arrangement can start elsewhere. */
+  firstLine?: string | null;
+  firstCell?: string | null;
+}
+
+export function useCountInRoom(ref: React.RefObject<HTMLElement | null>, { songId, running, light, firstLine, firstCell }: CountInRoom) {
+  const now = useCountInStrip();
+  const mine = !!now && (now.songId == null || now.songId === (songId ?? null));
+  const pad = useRef(0);
+  const padSong = useRef<string | null | undefined>(undefined);
+  const ran = useRef(false);
+  /** The first line (or bar, or section) to play. */
+  const first = (root: HTMLElement): Element | null =>
+    (firstLine && root.querySelector(`[data-line="${firstLine}"]`)) ||
+    (firstCell && root.querySelector(`[data-cell="${firstCell}"]`)) ||
+    Array.from(root.querySelectorAll('[data-line]')).find((l) => !l.hasAttribute('data-chord-row') && l.textContent?.trim()) ||
+    root.querySelector('[data-cell], [data-structure-section]');
+
+  // The room: before paint, in the same frame as the strip.
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    root.setAttribute(ROOM, '');
+    const box = column(root);
+    const set = (next: number) => {
+      const by = next - pad.current;
+      if (!by) return;
+      // Scrolled into the song: what is being read stays put.
+      const at = box?.scrollTop ?? 0;
+      pad.current = next;
+      root.style.paddingTop = next ? `${next}px` : '';
+      if (box && at > 0) box.scrollTop = Math.max(0, at + by);
+    };
+    if (padSong.current !== songId && !now) set(0);
+    padSong.current = songId;
+    if (now) {
+      const top = root.getBoundingClientRect().top + (box?.scrollTop ?? 0);
+      set(Math.max(0, Math.ceil(now.bottom + GAP - top)));
+    } else if (cut || (ran.current && !running)) set(0);
+    // With no playhead here (another song than the band's, follow off) the room stays until the
+    // song changes: taking it away at GO would move what is being read.
+    ran.current = running;
+  }, [ref, now, running, songId]);
+
+  // The first line, lit from the first count. Follow lights it itself when it is on and the song
+  // opens on a sung line (FollowArea); otherwise (an intro, follow off) it is lit here.
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root || !mine || !light) return;
+    if (root.querySelector(LIT)) return;
+    const el = first(root);
+    el?.setAttribute('data-count-first', '');
+    return () => el?.removeAttribute('data-count-first');
+  });
+
+  // Played again from further down the song: back to its start, clear of the strip (with the light off too).
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root || !mine || !now) return;
+    const el = root.querySelector(`${LIT}, [data-count-first]`) ?? first(root);
+    // A score: its first page.
+    if (!el) return void column(root)?.scrollTo?.({ top: 0 });
+    const box = column(el);
+    if (!box) return;
+    const r = el.getBoundingClientRect();
+    const top = Math.max(box.getBoundingClientRect().top, now.bottom);
+    const bottom = Math.min(box.getBoundingClientRect().bottom, window.innerHeight);
+    if (r.top >= top && r.bottom <= bottom) return;
+    // A third of the way down what can be read, as the follow scroll puts it.
+    const room = Math.max(0, bottom - top - r.height);
+    box.scrollTop = Math.max(0, box.scrollTop + r.top - top - Math.max(GAP, room / 3));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `first` reads this render's first line
+  }, [ref, mine, now, songId]);
+}
+
+/** The same, around a song that isn't in a FollowArea (the floor wedge). */
+export const CountInRoomArea: React.FC<CountInRoom & { accent: string; children: React.ReactNode }> = ({ accent, children, ...room }) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useCountInRoom(ref, room);
+  return (
+    <div ref={ref} style={{ ['--bw-follow' as string]: accent }}>
+      {children}
+    </div>
+  );
+};

@@ -26,7 +26,7 @@ import {
  * phone apps without it (Bluetooth).
  */
 
-/** The count-in as the demo shows it: one bar of four, counting down, then Go. */
+/** The count-in as the demo shows it: a strip on top, one bar of four, counting down, then Go; the song stays readable under it. */
 export const COUNT_STEPS = ['4', '3', '2', '1', 'Go'];
 const countHtml = (step: number) => `<div class="sdp__count" data-sd-count aria-hidden="true"><b${step === COUNT_STEPS.length - 1 ? ' class="is-go"' : ''}>${COUNT_STEPS[step]}</b></div>`;
 
@@ -91,7 +91,7 @@ function leaderHtml(s: StageState, ui: Ui) {
     `<button type="button" class="sds__opt${ui.view === 'opts' ? ' is-on' : ''}" data-k="opts" data-act="opts" aria-expanded="${ui.view === 'opts'}" aria-label="Options">${ico('sliders')}</button></div>` +
     sectionBar(s.playing ? ui.line : -1) +
     `<p class="sds__tag"><span class="sdp__st" data-tone="${st.tone}">${st.label}</span></p>` +
-    `<div class="sdp__body">${ui.view === 'list' ? listHtml(s) : ui.view === 'opts' ? optionsHtml(s) : songHtml(s.playing ? ui.line : -1)}</div>` +
+    `<div class="sdp__body">${ui.view === 'list' ? listHtml(s) : ui.view === 'opts' ? optionsHtml(s) : songHtml(s.playing ? ui.line : s.count ? 0 : -1)}</div>` +
     `<div class="sdp__bar sdp__bar--v2">` +
     `<button type="button" class="sdp__b" data-k="prev" data-act="prev">Prev</button>` +
     `<button type="button" class="sdp__b sdp__play${busy ? ' is-stop' : ''}" data-k="play" data-act="play" aria-pressed="${busy}">` +
@@ -302,7 +302,8 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
     if (s === before) return;
     // The count-in and the song run on their own clocks: started by Play, ended by Stop or by another song.
     // (Losing or finding the Wi‑Fi doesn't end them: the next render shows them where they now reach.)
-    if (s.count && !before.count) startCount();
+    // On the setlist when it starts: the song opens, like the app, to be read under the count.
+    if (s.count && !before.count) { if (ui.view === 'list') ui.view = 'song'; startCount(); }
     else if (!s.count && before.count) stopCount();
     if (!s.playing && before.playing) stopLines();
     if (act === 'go' || act === 'prev' || act === 'next') {
