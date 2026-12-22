@@ -675,7 +675,7 @@ const basics: AreaText = {
       keywords: ["bozza", "non finito", "riprendere", "continua a modificare", "procedura salvata"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Se chiudi la procedura di un gig o di una prova prima di finirla, l’app chiede: **Salva bozza** tiene quello che hai scritto, **Scarta** lo butta via, **Continua a modificare** torna indietro. Un gig nuovo si salva da solo come bozza anche mentre scrivi. Anche i preventivi salvati prima dell’invio sono bozze. Compaiono nella Home sotto **Bozze**, sbiaditi, con l’etichetta **Gig · Bozza**, **Prova · Bozza** o **Preventivo · Bozza**. Le bozze con una data compaiono anche in calendario." },
+        { type: "p", text: "Se chiudi la procedura di un gig o di una prova prima di finirla, l’app chiede: **Salva bozza** tiene quello che hai scritto, **Scarta** lo butta via, :x: (**Continua a modificare**) torna indietro. In una bozza riaperta, al posto di **Scarta** c’è **Elimina bozza**. Un gig nuovo si salva da solo come bozza anche mentre scrivi. Anche i preventivi salvati prima dell’invio sono bozze. Compaiono nella Home sotto **Bozze**, sbiaditi, con l’etichetta **Gig · Bozza**, **Prova · Bozza** o **Preventivo · Bozza**. Le bozze con una data compaiono anche in calendario." },
         {
           type: "steps",
           items: [
@@ -768,7 +768,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Band, gig e scalette restano disponibili senza connessione: l’app mostra l’ultima versione caricata su questo dispositivo. Una striscia sotto la barra di stato dice **Sei offline · dati in cache**. Quando l’app ha caricato almeno una volta con la connessione, dice invece quando: **Offline · aggiornato 19:05** (oppure **ieri 19:05**, o la data). Quando torna il segnale, tutto si aggiorna da solo." },
         { type: "p", text: "Creare o modificare un gig o una prova funziona anche offline. L’app dice **Salvato offline · Si sincronizza appena connesso** e la striscia conta le modifiche in attesa: **Sei offline · 2 modifiche in attesa di segnale**. Un messaggio di chat scritto offline aspetta nella sua chat come **In attesa di connessione** e parte da solo quando torna il segnale." },
-        { type: "p", text: "Anche brani e scalette funzionano offline: un brano nuovo, una scaletta nuova o modificata resta su questo dispositivo come **In attesa di invio** e parte da solo quando torna il segnale. Una schermata che non si può aggiornare mostra la copia tenuta qui e dice di quando è, con **Riprova**." },
+        { type: "p", text: "Anche brani e scalette funzionano offline: un brano nuovo, una scaletta nuova o una scaletta modificata resta su questo dispositivo come **In attesa di invio** e parte da solo quando torna il segnale. In Home, Calendario, Statistiche, Finanze e File della band, una schermata che non si può aggiornare mostra la copia tenuta qui e dice di quando è, con **Riprova**." },
         { type: "p", text: "Quando la connessione torna, le modifiche vengono inviate da sole. La striscia mostra **Di nuovo online · invio di 2 modifiche** con un pulsante **Invia ora**, poi **Di nuovo online · tutto aggiornato**. Per Live, vedi [[live-mode-offline]]." },
         {
           type: "list",
@@ -1410,7 +1410,7 @@ const basics: AreaText = {
     { q: "Ho aperto l’invito ma dice che è per un altro indirizzo.", a: "Hai fatto l’accesso con un altro account. Tocca **Esci**, poi riapri l’invito e accedi o registrati con l’indirizzo a cui è stato inviato. Vedi [[accept-a-band-invite]]." },
     { q: "Come passo da una band all’altra?", a: "Nella Home, tocca **Cambia band** sotto il nome della band e scegli la band. I membri che sono in una sola band non hanno il pulsante. Vedi [[several-bands]]." },
     { q: "Posso eliminare il mio account se gestisco una band?", a: "Sì. Se sei l’unico admin di una band con altri membri, prima passa la band a uno di loro: l’app te lo propone prima dell’eliminazione. Vedi [[delete-your-account]].", roles: ["admin"] },
-    { q: "BandWith funziona senza connessione?", a: "Sì. Band, gig e scalette restano disponibili, e i gig, le prove, i brani e le scalette che aggiungi o cambi offline vengono inviati quando torna la connessione. Vedi [[offline-mode]]." },
+    { q: "BandWith funziona senza connessione?", a: "Sì. Band, gig e scalette restano disponibili, e i gig e le prove che aggiungi o cambi, i brani nuovi e le scalette che aggiungi o cambi offline vengono inviati quando torna la connessione. Vedi [[offline-mode]]." },
   ],
 
   glossary: [

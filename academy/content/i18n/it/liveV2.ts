@@ -543,7 +543,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "I tempi contano dalla battuta 1 e seguono i cambi di tempo: se la traccia ha un conteggio iniziale, imposta prima la battuta 1 in **Cambi di tempo**. Un cambio di tempo in seguito non li perde, e nemmeno modificare il testo: al salvataggio l’app dice “Salvato. Tempi mantenuti”, o nomina le righe nuove da segnare di nuovo. Il passo ha bisogno del testo: senza dice “Serve il testo (Testo e accordi).”",
+        text: "I tempi contano dalla battuta 1 e seguono i cambi di tempo: se la traccia ha un conteggio iniziale, imposta prima la battuta 1 in **Cambi di tempo**. Un cambio di tempo in seguito non li perde, e nemmeno modificare il testo: al salvataggio l’app dice “Salvato. Tempi mantenuti”, o nomina le righe nuove da segnare di nuovo. Il passo ha bisogno del testo: senza dice “Serve il testo: aggiungilo in Parole.”",
       },
       {
         type: "note",

@@ -536,7 +536,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "note",
         tone: "tip",
-        text: "The timing counts from bar 1 and follows the tempo changes, so set bar 1 under **Tempo changes** first when the track has a count-in. A tempo change later keeps the timing, and so does editing the words: when you save them the app says “Saved. Timing kept”, or names the new lines to tap again. The step needs the lyrics: without them it says “Needs the lyrics (Lyrics & chords).”",
+        text: "The timing counts from bar 1 and follows the tempo changes, so set bar 1 under **Tempo changes** first when the track has a count-in. A tempo change later keeps the timing, and so does editing the words: when you save them the app says “Saved. Timing kept”, or names the new lines to tap again. The step needs the lyrics: without them it says “Needs the lyrics: add them in Words.”",
       },
       {
         type: "note",

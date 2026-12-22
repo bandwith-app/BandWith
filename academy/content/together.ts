@@ -148,7 +148,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'Closing the sheet with **Cancel**, :x:, Back or a swipe down keeps the rehearsal as it was. If you changed something, **Save your changes?** asks first: **Save**, **Discard** or **Keep editing**. Opening another part of the rehearsal asks the same. Focus songs are saved with **Save** in the setlist sheet.',
+          text: 'Closing the sheet with **Cancel**, :x:, Back or a swipe down keeps the rehearsal as it was. If you changed something, **Save your changes?** (for the lineup, **Save the lineup?**) asks first: **Save**, **Discard** or **Keep editing**. Opening another part of the rehearsal asks the same. Focus songs are saved with **Save** in the setlist sheet.',
         },
         {
           type: 'list',
@@ -208,7 +208,7 @@ const together: AreaModule = {
           type: 'steps',
           items: [
             'In the wizard, tap **Cancel** or the close button after you have typed something.',
-            'In **Save this rehearsal as a draft?**, tap **Save draft**. **Discard** throws it away, **Keep editing** goes back.',
+            'In **Save this rehearsal as a draft?**, tap **Save draft**. **Discard** throws it away, the :x: (**Keep editing**) goes back.',
             'To finish it, open the draft from Drafts on the Home screen, or from its day in the calendar.',
             'To throw away a draft you reopened, close the wizard and tap **Delete draft**.',
           ],

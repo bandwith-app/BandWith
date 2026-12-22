@@ -489,7 +489,7 @@ const people: AreaText = {
             "“Questo link non funziona.” La band ha scollegato il sostituto o il link è sbagliato. Chiedi alla band di mandare di nuovo la richiesta.",
           ],
         },
-        { type: "p", text: "Un sostituto senza account riceve anche email da BandWith, all’indirizzo che la band ha salvato per lui: quando cambiano data, orari o locale (due minuti dopo la modifica, così più modifiche arrivano in un’unica email), quando il gig viene annullato e il giorno prima del gig se ha detto sì. Ogni email apre questa pagina. In fondo, **Ferma queste email** le ferma tutte; la pagina che si apre ha anche **Riattiva**." },
+        { type: "p", text: "Un sostituto senza account riceve anche email da BandWith, all’indirizzo che la band ha salvato per lui: quando cambiano data, orari o locale (due minuti dopo la modifica, così più modifiche arrivano in un’unica email), quando il gig viene annullato e il giorno prima del gig se ha detto sì. Ogni email apre questa pagina. In fondo a ogni email, **Ferma queste email** apre una pagina dove si possono fermare tutte; la stessa pagina ha anche **Riattiva**." },
         { type: "note", tone: "privacy", text: "Il link è la chiave: chiunque lo abbia può rispondere. Se è finito alla persona sbagliata, un admin può scollegare il sostituto, e così tutti i link vengono sostituiti ([[unlink-a-deputy]]). Per un sostituto senza account BandWith, l’admin apre il sostituto e tocca **Revoca link inviati**." },
       ],
     },

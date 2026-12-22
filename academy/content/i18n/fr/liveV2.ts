@@ -543,7 +543,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "La synchro compte depuis la mesure 1 et suit les changements de tempo : si la piste a un décompte, règle d’abord la mesure 1 dans **Changements de tempo**. Un changement de tempo ensuite ne la perd pas, ni la modification des paroles : à l’enregistrement, l’app indique « Enregistré. Synchro conservée », ou nomme les nouvelles lignes à retaper. L’étape a besoin des paroles : sans elles, elle indique « Nécessite les paroles (Paroles et accords). »",
+        text: "La synchro compte depuis la mesure 1 et suit les changements de tempo : si la piste a un décompte, règle d’abord la mesure 1 dans **Changements de tempo**. Un changement de tempo ensuite ne la perd pas, ni la modification des paroles : à l’enregistrement, l’app indique « Enregistré. Synchro conservée », ou nomme les nouvelles lignes à retaper. L’étape a besoin des paroles : sans elles, elle indique « Il faut les paroles : ajoute-les dans Paroles. »",
       },
       {
         type: "note",

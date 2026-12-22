@@ -244,7 +244,7 @@ const music: AreaText = {
             ["**Annehmen · üben**", "Nimmt einen vorgeschlagenen Song an und setzt ihn auf Wird geübt.", "Admins, bei einem Song mit Vorschlag"],
             ["**Wieder üben**", "Setzt einen bereiten Song zurück auf Wird geübt.", "Admins, bei einem bereiten Song"],
             ["**In Ultimate Guitar öffnen**", "Öffnet eine Suche nach dem Song auf Ultimate Guitar: in der App auf einem Telefon oder Tablet, in einem neuen Tab auf einem Computer.", "Alle"],
-            ["**In meine Bands kopieren**", "Listet die anderen Bands, in denen du Admin bist; eine Band, die den Song schon hat, zeigt **Hat diesen Song schon** und lässt sich nicht wählen. Hak die Bands an und tippe auf **In 2 Bands kopieren**. Text, Akkorde, Struktur, Dateien und die Notizen der Band werden kopiert; deine eigenen Notizen bleiben bei dir, am ursprünglichen Song. Klappt es bei einer Band nicht, nennt das Fenster sie mit **Erneut versuchen**, und die schon erledigten Bands zeigen **Kopiert**.", "Admins, die auch Admin einer anderen Band sind"],
+            ["**In meine Bands kopieren**", "Listet die anderen Bands, in denen du Admin bist; eine Band, die den Song schon hat, zeigt **Hat diesen Song schon** und lässt sich nicht wählen. Hak die Bands an und tippe auf **In 2 Bands kopieren**. Text, Akkorde, Struktur, Dateien, die Notizen der Band und wer was singt (bei den Sängern, die auch in der anderen Band sind) werden kopiert; deine eigenen Notizen bleiben bei dir, am ursprünglichen Song. Klappt es bei einer Band nicht, nennt das Fenster sie mit **Erneut versuchen**, und die schon erledigten Bands zeigen **Kopiert**. **Erneut versuchen** legt nie eine zweite Kopie an.", "Admins, die auch Admin einer anderen Band sind"],
             ["**Löschen**", "Löscht den Song; **Rückgängig** holt ihn 10 Sekunden lang zurück.", "Admins"],
           ],
         },
@@ -904,7 +904,7 @@ const music: AreaText = {
           items: [
             "Tippe im Repertoire bei **Songs** oben auf **Optionen** (•••) und dann auf **Songliste importieren**. Ist die Bibliothek leer, kannst du auch auf **Liste importieren (CSV/TXT)** tippen.",
             "Wähle eine .csv-, .tsv- oder .txt-Datei bis 2 MB.",
-            "Eine Vorschau zeigt die gefundenen Songs, alle angehakt. Darüber steht, wie viele Zeilen weggelassen wurden (einzelne Buchstaben, Überschriften wie „Set 1“; Leerzeilen werden nicht gezählt) und wie viele Songs schon in deiner Bibliothek sind. Entferne den Haken bei Songs, die du nicht willst, und tippe dann auf **Songs hinzufügen** (mit der Zahl der angehakten Songs). **Abbrechen** fügt nichts hinzu. Schlägt das Hinzufügen fehl, bleibt die Vorschau mit deinen Haken, sagt, dass der Import nicht geklappt hat, und bietet **Erneut versuchen** an.",
+            "Eine Vorschau zeigt die gefundenen Songs, alle angehakt. Darüber steht, wie viele Zeilen weggelassen wurden (einzelne Buchstaben, Überschriften wie „Set 1“; Leerzeilen werden nicht gezählt) und wie viele Songs schon in deiner Bibliothek sind. Entferne den Haken bei Songs, die du nicht willst, und tippe dann auf **Songs hinzufügen** (mit der Zahl der angehakten Songs). **Abbrechen** fügt nichts hinzu. Schlägt das Hinzufügen fehl, bleibt die Vorschau mit deinen Haken, sagt, dass der Import nicht geklappt hat, und bietet **Erneut versuchen** an. **Erneut versuchen** fügt nie dieselben Songs zweimal hinzu.",
             "Doch anders entschieden? Tippe in der Zeile, die den Import bestätigt, auf **Rückgängig**: Die eben hinzugefügten Songs werden entfernt.",
           ],
         },
@@ -1094,7 +1094,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Schließt du das Fenster, wenn schon etwas geschrieben ist, fragt es **Deinen Vorschlag senden?**: **2 Änderungen senden** (oder **Vorschlag senden**), **Als Entwurf behalten** oder **Verwerfen**. Ein Entwurf bleibt auf diesem Gerät und ist wieder da, wenn du das nächste Mal eine Änderung an diesem Song vorschlägst.",
+          text: "Schließt du das Fenster, wenn schon etwas geschrieben ist, fragt es **Deinen Vorschlag senden?**: **2 Änderungen senden** (oder **Vorschlag senden**), **Als Entwurf behalten** oder **Verwerfen**. Ein Entwurf bleibt auf diesem Gerät und ist wieder da, wenn du das nächste Mal eine Änderung an diesem Song vorschlägst. Wurde der Song inzwischen geändert, sagt das Fenster das und zeigt den Entwurf, mit **Meinen Entwurf nutzen** oder **Den Entwurf löschen**.",
         },
         {
           type: "p",
@@ -1173,7 +1173,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "Das Mitglied bekommt eine Push-Mitteilung mit dem Ergebnis und deiner Begründung.",
-            "Hat sich der Song nach dem Vorschlag geändert, warnt der Bildschirm, dass du mit der aktuellen Version vergleichst.",
+            "Hat sich der Song nach dem Vorschlag geändert, warnt der Bildschirm, dass du mit der aktuellen Version vergleichst. Hat jemand den Song gespeichert, nachdem du den Vorschlag geöffnet hast, wird beim Annehmen einer Änderung an Text oder Akkorden nichts übernommen: **Der Song wurde inzwischen geändert** zeigt beide Versionen. Tippe auf **Den Song lassen, wie er ist** (der Vorschlag wartet weiter) oder auf **Den Vorschlag nutzen** (**Deine Version nutzen**, wenn du mit Änderungen annehmen wolltest).",
             "Eine Notiz für die Band wird zu den Notizen des Songs hinzugefügt. Eine neue Tonart, ein neues Tempo oder eine neue Länge zeigt die Werte, mit **In Song-Infos übernehmen** und **Ablehnen**: **In Song-Infos übernehmen** öffnet **Song-Infos** mit den neuen Werten, und Speichern dort nimmt den Vorschlag an. Er kommt nicht in die Notizen.",
             "Ein Vorschlag mit Akkordchart ersetzt auch das Chart des Songs.",
             "Geprüfte Vorschläge bleiben unter **Geprüft**. Eine lange Liste zeigt die neuesten zuerst: Tippe unten auf **Ältere Vorschläge laden**, um die übrigen zu sehen.",

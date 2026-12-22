@@ -486,7 +486,7 @@ const people: AreaText = {
             "«Este enlace no funciona.» La banda ha desvinculado al sustituto o el enlace está mal. Pide a la banda que vuelva a enviar la solicitud.",
           ],
         },
-        { type: "p", text: "Un sustituto sin cuenta también recibe emails de BandWith, en la dirección que la banda guardó para él: cuando cambian la fecha, los horarios o el lugar (dos minutos después del cambio, para que varios cambios lleguen en un solo email), cuando se cancela el concierto y el día antes del concierto si dijo que sí. Cada email abre esta página. Al final, **Detener estos correos** los para todos; la página que se abre también tiene **Volver a activar**." },
+        { type: "p", text: "Un sustituto sin cuenta también recibe emails de BandWith, en la dirección que la banda guardó para él: cuando cambian la fecha, los horarios o el lugar (dos minutos después del cambio, para que varios cambios lleguen en un solo email), cuando se cancela el concierto y el día antes del concierto si dijo que sí. Cada email abre esta página. Al final de cada email, **Detener estos correos** abre una página donde se pueden parar todos; la misma página también tiene **Volver a activar**." },
         { type: "note", tone: "privacy", text: "El enlace es la llave: cualquiera que lo tenga puede responder. Si ha llegado a la persona equivocada, un admin puede desvincular al sustituto, lo que sustituye todos los enlaces ([[unlink-a-deputy]]). Si el sustituto no tiene cuenta de BandWith, el admin abre el sustituto y toca **Revocar enlaces enviados**." },
       ],
     },

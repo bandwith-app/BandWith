@@ -118,7 +118,7 @@ const together: AreaText = {
             "Toca **Guardar**. Sigue desactivado hasta que cambies algo.",
           ],
         },
-        { type: "p", text: "Cerrar la hoja con **Cancelar**, :x:, Atrás o deslizando hacia abajo deja el ensayo como estaba. Si cambiaste algo, antes pregunta **¿Guardar los cambios?**: **Guardar**, **Descartar** o **Seguir editando**. Abrir otra parte del ensayo pregunta lo mismo. Las canciones a ensayar se guardan con **Guardar** en la hoja de la setlist." },
+        { type: "p", text: "Cerrar la hoja con **Cancelar**, :x:, Atrás o deslizando hacia abajo deja el ensayo como estaba. Si cambiaste algo, antes pregunta **¿Guardar los cambios?** (en la formación, **¿Guardar la formación?**): **Guardar**, **Descartar** o **Seguir editando**. Abrir otra parte del ensayo pregunta lo mismo. Las canciones a ensayar se guardan con **Guardar** en la hoja de la setlist." },
         {
           type: "list",
           title: "A quién se avisa",
@@ -166,7 +166,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "En el asistente, toca **Cancelar** o el botón de cerrar después de haber escrito algo.",
-            "En **¿Guardar este ensayo como borrador?**, toca **Guardar borrador**. **Descartar** lo tira; **Seguir editando** vuelve al asistente.",
+            "En **¿Guardar este ensayo como borrador?**, toca **Guardar borrador**. **Descartar** lo tira; :x: (**Seguir editando**) vuelve al asistente.",
             "Para terminarlo, abre el borrador desde Borradores en la pantalla de Inicio, o desde su día en el calendario.",
             "Para tirar un borrador que has vuelto a abrir, cierra el asistente y toca **Eliminar borrador**.",
           ],

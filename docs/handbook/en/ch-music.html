@@ -19,7 +19,7 @@
     <li>Each song row shows the title, the artist and key, the duration and the BPM. A <b class="ui">Suggested</b> or <b class="ui">Learning</b> tag shows when the song is not ready yet.</li>
     <li>The round <b class="ui">Play</b> button at the left of a row plays the song's recording or opens its link. It is grayed out when the song has neither.</li>
     <li>Tap anywhere else on a song row to open the song's page (see <a data-ref="song-menu-actions">The song page: every action</a>).</li>
-    <li>Above the songs, admins see <b class="ui">Suggestions from members</b> when something waits for review; members always see <b class="ui">My suggestions</b> (see <a data-ref="review-song-suggestions">Review members' suggestions</a> and <a data-ref="suggest-a-change-to-a-song">Suggest a change to a song</a>).</li>
+    <li>Above the songs, admins see <b class="ui">Suggestions from members</b> when something waits for review; members always see <b class="ui">My suggestions</b> (see <a data-ref="review-song-suggestions">Review members' suggestions</a> and <a data-ref="suggest-a-change-to-a-song">Suggest a change to a song</a>). A <b class="ui">To practice</b> row shows there too when songs have open rehearsal notes for you or the band: it opens the <b class="ui">To practice</b> page.</li>
   </ul>
   <table class="grid">
     <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
@@ -34,21 +34,34 @@
     <div data-role="member">Reads every song and setlist. The button at the bottom of the Songs list is <b class="ui">Suggest a song</b>; there is no button on the Setlists list.</div>
     <div data-role="deputy">A sub is not a band member and has no Repertoire. Subs see only the gigs they were asked to play (see <a data-ref="deputy-gigs">Sub gigs</a>).</div>
   </div>
-  <div class="devnote" data-devices="tablet">In landscape, a rail on the left holds the title, the numbers line, the search, the <b class="ui">Songs</b> and <b class="ui">Setlists</b> tabs with their counts, the status filters (<b class="ui">All</b>, <b class="ui">Ready</b>, <b class="ui">Learning</b>, <b class="ui">Suggested</b>), the suggestions row, the <b class="ui">Ready</b>, <b class="ui">Learning</b> and <b class="ui">Total duration</b> numbers, and <b class="ui">Add song</b> at its foot. Songs are flat rows with artist · key · BPM and a status dot. The open song or setlist shows beside the list, and its row is marked with a check. In portrait, the tabs run across the top, the songs are a table with <b class="ui">Key</b>, <b class="ui">Tempo</b> and <b class="ui">Status</b> columns, and the open song or setlist slides over the list from the right.</div>
+  <div class="devnote" data-devices="tablet">In landscape, a rail on the left holds the title, the numbers line, the search, the <b class="ui">Songs</b> and <b class="ui">Setlists</b> tabs with their counts, the status filters (<b class="ui">All</b>, <b class="ui">Ready</b>, <b class="ui">Learning</b>, <b class="ui">Suggested</b> when there are suggested songs), the suggestions row, the <b class="ui">Ready</b>, <b class="ui">Learning</b> and <b class="ui">Total duration</b> numbers, and <b class="ui">Add song</b> at its foot. Songs are flat rows with artist · key · BPM and a status dot. The open song or setlist shows beside the list, and its row is marked with a check. In portrait, the tabs run across the top, the songs are a table with <b class="ui">Key</b>, <b class="ui">Tempo</b> and <b class="ui">Status</b> columns, and the open song or setlist slides over the list from the right.</div>
   <div class="devnote" data-devices="duoBook,duoLand">The Repertoire is the left page: the header, the search with <b class="ui">Add song</b> beside it, the tabs, the filters and the list. Song rows show artist · key · BPM on one line. The right page shows the open song or setlist; until you open one it says “Tap a song to play it, open its lyrics or edit it.”</div>
   <div class="devnote" data-devices="duoLaptop">The <b class="ui">Band repertoire</b> card moves to the top half (the Display), and the lists stay on the bottom half.</div>
   <figure class="shot" data-shot="music-repertoire" data-device="phone"><figcaption>The Repertoire on the Songs list.</figcaption></figure>
 
   <h3 id="art-add-a-song" data-roles="admin">Add a song to the repertoire</h3>
-  <p>Add a song in one short sheet; only the title is required. You get it ready later, on its own page.</p>
+  <p>Write a song, bring it in from iReal Pro or start from a file; only the title is required. You get it ready later, on its own page.</p>
   <ol class="steps">
-    <li>In the Repertoire, on <b class="ui">Songs</b>, tap <b class="ui">Add song</b>. With an empty library you can also tap <b class="ui">Add first song</b>.</li>
-    <li>Type the <b class="ui">Song title *</b>. As you type, songs from our list show up under the field: tap one to fill in the artist, the genre and the length. Add the <b class="ui">Original artist</b> if you know it.</li>
-    <li>If you know them, fill in <b class="ui">Key</b>, <b class="ui">BPM</b> and <b class="ui">Duration</b> on the row below. Tap <b class="ui">Tap</b> in time with the song to find the BPM. Type the length as 3:30 or 330.</li>
-    <li>To bring in chords or lyrics now, tap <b class="ui">Add lyrics &amp; chords</b>: iReal Pro, a file or a paste (see <a data-ref="import-chords-and-lyrics">Import chords and lyrics into a song</a>). To add the recording, tap <b class="ui">Add a recording</b>, then <b class="ui">Choose a file</b> or paste a link in <b class="ui">Or paste a link</b>.</li>
-    <li>Pick <b class="ui">Ready</b> or <b class="ui">Learning</b> under <b class="ui">Status</b> and tap <b class="ui">Add song</b>. The song's page opens: get it ready there whenever you like (see <a data-ref="song-menu-actions">The song page: every action</a>).</li>
+    <li>In the Repertoire, on <b class="ui">Songs</b>, tap <b class="ui">Add song</b>. With an empty library you can also tap <b class="ui">Add first song</b>. The sheet asks how to start: <b class="ui">Write it</b>, <b class="ui">From iReal Pro</b> or <b class="ui">From a file</b>.</li>
+    <li>Tap <b class="ui">Write it</b> and type the <b class="ui">Song title </b>*. As you type, songs from our list show up under the field: tap one to fill in the artist, the genre and the length. Add the <b class="ui">Original artist</b> if you know it.</li>
+    <li>If you have the words, type or paste them in <b class="ui">Lyrics</b>. It's optional, and chords in [brackets] stay with their words (see <a data-ref="lyrics-and-chords-format">How lyrics and chords are written</a>).</li>
+    <li>Tap <b class="ui">More options</b> for <b class="ui">Key</b>, <b class="ui">BPM</b> and <b class="ui">Duration</b> (tap <b class="ui">Tap</b> in time with the song to find the BPM; type the length as 3:30 or 330), <b class="ui">Add lyrics &amp; chords</b> (iReal Pro, a file or a paste: see <a data-ref="import-chords-and-lyrics">Import chords and lyrics into a song</a>) and <b class="ui">Add a recording</b> (<b class="ui">Choose a file</b>, or a link in <b class="ui">Or paste a link</b>).</li>
+    <li><b class="ui">Status</b> is <b class="ui">Ready</b> unless you pick <b class="ui">Learning</b>. Tap <b class="ui">Add song</b>. The song's page opens: get it ready there whenever you like (see <a data-ref="song-menu-actions">The song page: every action</a>).</li>
   </ol>
-  <p>Only the title is required. Everything else can wait: the lyrics, the files and what Live needs each have their own place on the song's page.</p>
+  <p class="steps-title">Add songs from iReal Pro</p>
+  <ol class="steps">
+    <li>Tap <b class="ui">From iReal Pro</b> and type the title in <b class="ui">Search the forum</b>.</li>
+    <li>Tap <b class="ui">Search the iReal Pro forum</b>: the forum opens on that search. Tap a song or a playlist, or paste an irealb:// link into <b class="ui">iReal Pro link</b> (see <a data-ref="import-from-ireal-pro">Import a chord chart from iReal Pro</a>).</li>
+    <li>Its whole list shows, and the songs named like your search come ticked. Tick any others you want, then tap <b class="ui">Import 2 songs</b> (the count follows your ticks).</li>
+    <li>They are added all at once, with their chords, key and tempo, and the list says so, for example “Added 2 songs.” A song already in your library is left out and counted: “1 was already in your library.” They come in as <b class="ui">Learning</b>, to check on their page before you play them.</li>
+  </ol>
+  <p class="steps-title">The other ways to start</p>
+  <ul>
+    <li><b class="ui">From a file</b>: pick a file. A recording or a PDF chart is attached and, if no title is typed, names the song. A lyrics or chords file (ChordPro, MusicXML, text) fills in the lyrics &amp; chords. The form then opens with it.</li>
+    <li><b class="ui">More options</b>, under the three choices, opens the whole form at once.</li>
+    <li><b class="ui">Other ways to start</b>, at the top of <b class="ui">Write it</b> and <b class="ui">From iReal Pro</b>, goes back to the three choices.</li>
+  </ul>
+  <p>Only the title is required. Everything else can wait: on the song's page, tap <b class="ui">Editor</b> to add the lyrics, the files and what Live needs (see <a data-ref="edit-or-delete-a-song">Edit, approve or delete a song</a>).</p>
   <aside class="note tip">If a song with the same title and artist is already in the library, the sheet says <b class="ui">“… is already in your library. Save again to add a second copy.”</b> and the button becomes <b class="ui">Add a second copy</b>. Tap it only if you really want two copies.</aside>
   <p class="steps-title">What happens after you save</p>
   <ul>
@@ -64,64 +77,65 @@
   <div class="devnote" data-devices="tablet,duoBook,duoLand">The sheet opens over the Repertoire. Once you save, the new song's page opens beside the list.</div>
 
   <h3 id="art-song-fields" data-roles="admin,member">Every field of a song</h3>
-  <p>Adding a song asks only for the title. Everything else has its own place on the song's page: <b class="ui">Song info</b> (the pencil next to the chips), <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Audio &amp; files</b>, <b class="ui">Get ready for Live</b> and <b class="ui">Band notes</b>. Each sheet has its own <b class="ui">Save</b>.</p>
+  <p>Adding a song asks only for the title. Everything else is in the song's <b class="ui">Editor</b>: tap <b class="ui">Editor</b> at the bottom of its page. <b class="ui">Easy</b> has the title, the artist, the lyrics and chords and the recording; <b class="ui">Expert</b> has every field, in the tabs <b class="ui">Words</b>, <b class="ui">Chords</b>, <b class="ui">Structure</b>, <b class="ui">Voices</b> and <b class="ui">Timing</b>. One <b class="ui">Save</b> saves them all.</p>
   <table class="grid">
     <thead><tr><th>Field</th><th>Where</th><th>What it does</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Song title *</b></td><td><b class="ui">Add song</b>, <b class="ui">Song info</b></td><td>The song's name. Required.</td></tr>
-      <tr><td><b class="ui">Original artist</b></td><td><b class="ui">Add song</b>, <b class="ui">Song info</b></td><td>Shown under the title everywhere and used to spot duplicates.</td></tr>
-      <tr><td><b class="ui">Key</b></td><td><b class="ui">Add song</b>, <b class="ui">Song info</b></td><td>Picked from the list: the 12 major and 12 minor keys, flats and sharps included (Bb, F#m…). Shown in the list, on stage and in the reader's transpose control.</td></tr>
-      <tr><td><b class="ui">BPM</b></td><td><b class="ui">Add song</b>, <b class="ui">Song info</b>, <b class="ui">Get ready for Live</b></td><td>Tempo, up to 3 digits. Live's click uses it. <b class="ui">Tap</b> in time with the song to find it, or take it from the recording (see <a data-ref="transpose-and-tempo">Transpose a song and find its tempo</a>).</td></tr>
-      <tr><td><b class="ui">Duration</b></td><td><b class="ui">Add song</b>, <b class="ui">Song info</b></td><td>Minutes and seconds, typed as 3:30 or 330. Used for setlist totals.</td></tr>
-      <tr><td><b class="ui">Genre</b></td><td><b class="ui">Song info</b></td><td>Tags to pick from the band's genres, or new ones typed in the field under them, like “Funk, Soul”. Genres filter the library when you build a setlist.</td></tr>
-      <tr><td><b class="ui">Status</b></td><td><b class="ui">Add song</b>, <b class="ui">Song info</b></td><td><b class="ui">Ready</b> or <b class="ui">Learning</b>. A member's song starts as <b class="ui">Suggested</b>.</td></tr>
-      <tr><td><b class="ui">Lyrics</b></td><td><b class="ui">Lyrics &amp; chords</b></td><td>The song's words, with chords inline if you want: chords go in square brackets right before the word, like [Am]Hello (see <a data-ref="lyrics-and-chords-format">How lyrics and chords are written</a>). Lyrics over 20,000 characters can't be saved: the sheet says so and keeps your text until you shorten it. If someone else changed the lyrics while you were editing, it asks: <b class="ui">Load the latest version</b> (your changes are dropped) or <b class="ui">Save mine instead</b>.</td></tr>
-      <tr><td><b class="ui">Import chords and lyrics</b></td><td><b class="ui">Add song</b> (<b class="ui">Add lyrics &amp; chords</b>), <b class="ui">Lyrics &amp; chords</b></td><td>Brings in a chord chart and lyrics from the iReal Pro forum, a file or the clipboard. Once a chart is attached, a <b class="ui">Chord chart</b> card shows its key, style, tempo, bars and sections, with <b class="ui">Preview chords</b>, <b class="ui">Replace</b> and an X to remove it.</td></tr>
-      <tr><td><b class="ui">Transpose for the band</b></td><td><b class="ui">Lyrics &amp; chords</b></td><td>Moves the key, the chord chart and the chords in the lyrics for everyone. Shown only when there is something to transpose.</td></tr>
-      <tr><td><b class="ui">Recording</b></td><td><b class="ui">Add song</b> (<b class="ui">Add a recording</b>), <b class="ui">Audio &amp; files</b></td><td>An audio file (MP3, M4A, WAV, max 50 MB) or a link to one.</td></tr>
-      <tr><td><b class="ui">Chart / sheet music</b></td><td><b class="ui">Audio &amp; files</b></td><td>A PDF or photo (max 20 MB), or a link to sheet music online.</td></tr>
-      <tr><td><b class="ui">YouTube video</b></td><td><b class="ui">Audio &amp; files</b></td><td>A link to the song on YouTube. Must start with https://.</td></tr>
-      <tr><td><b class="ui">Spotify</b></td><td><b class="ui">Audio &amp; files</b></td><td>A link to the song's Spotify track, like https://open.spotify.com/track/….</td></tr>
-      <tr><td><b class="ui">Chords link</b></td><td><b class="ui">Audio &amp; files</b></td><td>A link to a chord page (Ultimate Guitar, etc.). It is saved into the song's notes as “Chords: &lt;link&gt;”. Must start with https://.</td></tr>
-      <tr><td><b class="ui">Band notes</b></td><td><b class="ui">Band notes</b></td><td>Notes the whole band reads: arrangement ideas, key changes.</td></tr>
-      <tr><td><b class="ui">Time signature</b></td><td><b class="ui">Get ready for Live</b></td><td>4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8. The click and the count-in use it. With none picked, the chord chart's, else 4/4 (see <a data-ref="song-live-settings">Set a song up for the count-in</a>).</td></tr>
-      <tr><td><b class="ui">Count-in: clicks before you start</b></td><td><b class="ui">Get ready for Live</b></td><td><b class="ui">1 bar</b> or <b class="ui">2 bars</b>, and the beat the band comes in on: <b class="ui">First note on beat 1</b> unless you move it with − and +.</td></tr>
-      <tr><td><b class="ui">Played with a backing track</b></td><td><b class="ui">Get ready for Live</b></td><td>The band follows the recording's order, and the track starts lined up with bar 1 after the count-in.</td></tr>
+      <tr><td><b class="ui">Song title </b>*</td><td><b class="ui">Add song</b>, <b class="ui">Easy</b>, <b class="ui">Expert</b> › <b class="ui">Words</b> (<b class="ui">Title</b>)</td><td>The song's name. Required.</td></tr>
+      <tr><td><b class="ui">Original artist</b></td><td><b class="ui">Add song</b>, <b class="ui">Easy</b>, <b class="ui">Expert</b> › <b class="ui">Words</b> (<b class="ui">Artist</b>)</td><td>Shown under the title everywhere and used to spot duplicates.</td></tr>
+      <tr><td><b class="ui">Key</b></td><td><b class="ui">Add song</b>, <b class="ui">Expert</b> › <b class="ui">Chords</b></td><td>Picked from the list: the 12 major and 12 minor keys, flats and sharps included (Bb, F#m…). Shown in the list, on stage and in the reader's transpose control.</td></tr>
+      <tr><td><b class="ui">BPM</b></td><td><b class="ui">Add song</b>, <b class="ui">Expert</b> › <b class="ui">Timing</b></td><td>Tempo, up to 3 digits. Live's click uses it. <b class="ui">Tap</b> in time with the song to find it, or take it from the recording (see <a data-ref="transpose-and-tempo">Transpose a song and find its tempo</a>).</td></tr>
+      <tr><td><b class="ui">Duration</b></td><td><b class="ui">Add song</b>, <b class="ui">Expert</b> › <b class="ui">Timing</b> (<b class="ui">Length</b>)</td><td>Minutes and seconds, typed as 3:30 or 330. Used for setlist totals.</td></tr>
+      <tr><td><b class="ui">Genre</b></td><td><b class="ui">Expert</b> › <b class="ui">Words</b></td><td>Tags to pick from the band's genres, or new ones typed in the field under them, like “Funk, Soul”. Genres filter the library when you build a setlist.</td></tr>
+      <tr><td><b class="ui">Status</b></td><td><b class="ui">Add song</b>, <b class="ui">Expert</b> › <b class="ui">Words</b></td><td><b class="ui">Ready</b> or <b class="ui">Learning</b>. A member's song starts as <b class="ui">Suggested</b>. <b class="ui">Options</b> on the song's page changes it too.</td></tr>
+      <tr><td><b class="ui">Lyrics</b></td><td><b class="ui">Add song</b>, <b class="ui">Easy</b> (<b class="ui">Lyrics and chords</b>), <b class="ui">Expert</b> › <b class="ui">Words</b></td><td>The song's words, with chords inline if you want: chords go in square brackets right before the word, like [Am]Hello (see <a data-ref="lyrics-and-chords-format">How lyrics and chords are written</a>). Lyrics over 20,000 characters can't be saved: the editor says so and keeps your text until you shorten it.</td></tr>
+      <tr><td><b class="ui">Import chords and lyrics</b></td><td><b class="ui">Add song</b> (<b class="ui">Add lyrics &amp; chords</b>), <b class="ui">Expert</b> › <b class="ui">Structure</b></td><td>Brings in a chord chart and lyrics from the iReal Pro forum, a file or the clipboard. Once a chart is attached, a <b class="ui">Chord chart</b> card shows its key, style, tempo, bars and sections, with <b class="ui">Preview chords</b>, <b class="ui">Replace</b> and an X to remove it.</td></tr>
+      <tr><td><b class="ui">Transpose for the band</b></td><td><b class="ui">Expert</b> › <b class="ui">Chords</b></td><td>Moves the key, the chord chart and the chords in the lyrics for everyone, once you save. Shown only when there is something to transpose.</td></tr>
+      <tr><td><b class="ui">Recording</b></td><td><b class="ui">Add song</b> (<b class="ui">Add a recording</b>), <b class="ui">Easy</b>, <b class="ui">Expert</b> › <b class="ui">Words</b> › <b class="ui">Files</b></td><td>An audio file (MP3, M4A, WAV, max 50 MB) or a link to one. In the editor, with none there yet, a list gives the four ways: <b class="ui">Upload a file</b>, <b class="ui">Dropbox or Drive link</b>, <b class="ui">YouTube</b> and <b class="ui">Spotify</b>.</td></tr>
+      <tr><td><b class="ui">Score</b></td><td><b class="ui">Expert</b> › <b class="ui">Words</b> › <b class="ui">Files</b></td><td>A PDF or photo (max 20 MB), or a link to sheet music online. It is the <b class="ui">Score</b> view on the song's page.</td></tr>
+      <tr><td><b class="ui">YouTube video</b></td><td><b class="ui">Easy</b> (<b class="ui">Add a recording</b>), <b class="ui">Expert</b> › <b class="ui">Words</b> › <b class="ui">Files</b></td><td>A link to the song on YouTube. Must start with https://.</td></tr>
+      <tr><td><b class="ui">Spotify</b></td><td><b class="ui">Easy</b> (<b class="ui">Add a recording</b>), <b class="ui">Expert</b> › <b class="ui">Words</b> › <b class="ui">Files</b></td><td>A link to the song's Spotify track, like https://open.spotify.com/track/….</td></tr>
+      <tr><td><b class="ui">Chords link</b></td><td><b class="ui">Expert</b> › <b class="ui">Chords</b></td><td>A link to a chord page (Ultimate Guitar, etc.). It is saved into the song's notes as “Chords: &lt;link&gt;”. Must start with https://.</td></tr>
+      <tr><td><b class="ui">Band notes</b></td><td><b class="ui">Expert</b> › <b class="ui">Words</b></td><td>Notes the whole band reads: arrangement ideas, key changes. They show as a card above the song on its page.</td></tr>
+      <tr><td><b class="ui">Time signature</b></td><td><b class="ui">Expert</b> › <b class="ui">Timing</b></td><td>4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8. The click and the count-in use it. With none picked, the chord chart's, else 4/4 (see <a data-ref="song-live-settings">Set a song up for the count-in</a>).</td></tr>
+      <tr><td><b class="ui">Count-in: clicks before you start</b></td><td><b class="ui">Expert</b> › <b class="ui">Timing</b></td><td><b class="ui">1 bar</b> or <b class="ui">2 bars</b>, and the beat the band comes in on: <b class="ui">First note on beat 1</b> unless you move it with − and +.</td></tr>
+      <tr><td><b class="ui">Played with a backing track</b></td><td><b class="ui">Expert</b> › <b class="ui">Timing</b></td><td>The band follows the recording's order, and the track starts lined up with bar 1 after the count-in.</td></tr>
     </tbody>
   </table>
   <aside class="note privacy">Uploaded recordings and charts are stored privately for the band: only band members can open them.</aside>
   <aside class="note tip">In <b class="ui">Add song</b>, a file picked before you type a title gives the song its name. Files from iCloud Drive, Google Drive or Dropbox: tap <b class="ui">Choose a file</b>, then <b class="ui">Browse</b>, and pick the app under Locations.</aside>
 
   <h3 id="art-song-menu-actions" data-roles="admin,member">The song page: every action</h3>
-  <p>Tap a song in the Repertoire to open its page: the song's home. It keeps the song in one place: lyrics and chords, audio and files, what Live needs and the notes. Admins change each part with its own pencil. While the page is open the screen stays on, so you can practice without touching it.</p>
+  <p>Tap a song in the Repertoire to open its page: the song's home, made for playing it. It shows the song with the band's notes on top, its files and your own notes. Admins change the song in the <b class="ui">Editor</b>, which opens in the page (see <a data-ref="edit-or-delete-a-song">Edit, approve or delete a song</a>). While the page is open the screen stays on, so you can practice without touching it.</p>
   <p class="steps-title">At the top</p>
   <ul>
     <li><b class="ui">Back</b> returns to the list. The line above the title gives the artist and how many setlists the song is in, for example “In 3 setlists”.</li>
-    <li>Under the title, chips show the key, the BPM, the time signature, the length and the status: <b class="ui">Ready</b> (with a check), <b class="ui">Learning</b> or <b class="ui">Suggested</b>. A chip shows only when the song has that detail. Beside them, admins have the pencil <b class="ui">Edit song info</b> and members have <b class="ui">Suggest a change</b>.</li>
+    <li>Under the title, chips show the key, the BPM, the time signature, the length and the status: <b class="ui">Ready</b> (with a check), <b class="ui">Learning</b> or <b class="ui">Suggested</b>. A chip shows only when the song has that detail. With the new Live, the <b class="ui">Ready for Live</b> row is under them: for an admin, each fix opens the <b class="ui">Editor</b> at that step.</li>
+    <li>Then the views: <b class="ui">Lyrics</b>, <b class="ui">Chords</b>, <b class="ui">Chart</b> and <b class="ui">Score</b>, only the ones the song has. <b class="ui">Chart</b> is the chord chart. <b class="ui">Score</b> is the uploaded PDF or photo, or a sheet music link: a photo shows in the page, a PDF shows its name with <b class="ui">Open the score</b>. On <b class="ui">Chords</b> and <b class="ui">Chart</b>, − and + transpose what you see, on your screen only.</li>
   </ul>
   <table class="grid">
-    <thead><tr><th>Tab</th><th>What it shows</th><th>When</th></tr></thead>
+    <thead><tr><th>Part</th><th>What it shows</th><th>When</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Lyrics &amp; chords</b></td><td>The song's words. The first line of the band notes sits on top as a card: tap it to jump to <b class="ui">Band notes</b>. Switch the view between <b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b> and <b class="ui">Chart</b> (the chord chart, when the song has one); − and + around the key transpose what you see, on your screen only. Admins have <b class="ui">Place chords</b>, which opens the chord editor (see <a data-ref="chord-editor">Edit a song's chords</a>), and the pencil <b class="ui">Edit lyrics &amp; chords</b>. With no words yet, admins get <b class="ui">Add lyrics &amp; chords</b> and members get <b class="ui">Suggest the lyrics</b>.</td><td>Always. It is named <b class="ui">Lyrics</b> when the song has no chords</td></tr>
-      <tr><td><b class="ui">Audio &amp; files</b></td><td><b class="ui">Play the recording</b> plays it in the mini player, and it keeps playing while you read the lyrics; <b class="ui">Pause</b> stops it. With only a link, the button is <b class="ui">Open in Spotify</b> or <b class="ui">Open in YouTube</b> and opens outside the app. Below, one line each for <b class="ui">Recording</b>, <b class="ui">Chart / sheet music</b> (with <b class="ui">Open chart</b>), <b class="ui">YouTube video</b>, <b class="ui">Spotify</b> and <b class="ui">Chords link</b>. Admins tap an empty line, such as <b class="ui">Add a chart</b>, or the pencil <b class="ui">Edit audio &amp; files</b> to fill them in.</td><td>Always. Members see only what the song has</td></tr>
-      <tr><td><b class="ui">Get ready for Live</b></td><td>What Live needs to follow the song, as numbered steps: <b class="ui">Recording</b>, <b class="ui">Tempo</b> and <b class="ui">Time signature &amp; count-in</b>, and with the new Live also <b class="ui">Tempo changes</b>, <b class="ui">Song parts on the recording</b> and <b class="ui">Lyrics timing</b>. Members see each step's status and <b class="ui">Tell the admin</b> (see <a data-ref="song-live-settings">Set a song up for the count-in</a>).</td><td>Always</td></tr>
-      <tr><td><b class="ui">Band notes</b></td><td>What was noted at rehearsals and the band's notes on the song, or “No band notes on this song yet.” Admins change them with the pencil <b class="ui">Edit band notes</b>.</td><td>Always</td></tr>
-      <tr><td><b class="ui">Just for you</b></td><td>Marked <b class="ui">Only you see this</b>. <b class="ui">My key</b> moves the chords on your screen only. Below it, your own notes and files on the song (see <a data-ref="my-notes-and-files">My notes and files on a song</a>).</td><td>Always</td></tr>
+      <tr><td><b class="ui">Band notes</b></td><td>Above the song: the band's note as a card, and what was noted at rehearsals (<b class="ui">From rehearsals</b>). Admins with no note yet get <b class="ui">Add a band note</b>, which opens the <b class="ui">Editor</b> on the notes.</td><td>When there are notes. For admins, always</td></tr>
+      <tr><td>The song</td><td>The view you picked. With no words yet, admins get <b class="ui">Add lyrics &amp; chords</b>, which opens the <b class="ui">Editor</b> on the lyrics, and members get <b class="ui">Suggest the lyrics</b>.</td><td>Always</td></tr>
+      <tr><td><b class="ui">Files</b></td><td>One row per file, with its name, what it is and where it is used, and its button: the recording (“Recording · Practice, Live, rehearsals”) with <b class="ui">Play</b> and <b class="ui">Pause</b>, the score (“Score · Practice, Live, rehearsals”) with <b class="ui">Open</b>, the YouTube video, Spotify and the chords link (“Link · Opens inside the app”, or “Opens in a new tab” on a computer) with <b class="ui">Open</b>. <b class="ui">Save on this device</b> keeps an uploaded recording for playing with no internet. Admins have <b class="ui">Add a file</b>, which opens the <b class="ui">Editor</b> on its files.</td><td>When the song has files. For admins, always</td></tr>
+      <tr><td><b class="ui">Just for you</b></td><td>Marked <b class="ui">Only you see this</b>: your own notes on the song (see <a data-ref="my-notes-and-files">My notes and files on a song</a>).</td><td>Always</td></tr>
     </tbody>
   </table>
   <p class="steps-title">At the bottom</p>
   <ul>
     <li><b class="ui">Practice</b> opens the song full screen in the song reader (see <a data-ref="read-a-song">Read lyrics and chords</a>). If the song has a recording, it starts playing. The line under the label says <b class="ui">Full screen</b>, with the BPM when the song has one.</li>
-    <li><b class="ui">Options</b> (•••) opens the song's status and other actions. Items appear only when they apply to that song. Editing is not in <b class="ui">Options</b>: it sits on each part of the page.</li>
+    <li><b class="ui">Editor</b> opens the song editor in the page, for admins (see <a data-ref="edit-or-delete-a-song">Edit, approve or delete a song</a>). Members have <b class="ui">Suggest a change</b> instead, to send the admin a correction, a new key, tempo or length, or a note (see <a data-ref="suggest-a-change-to-a-song">Suggest a change to a song</a>).</li>
+    <li><b class="ui">Options</b> (•••) opens the song's status and other actions. Items appear only when they apply to that song. Editing is never in <b class="ui">Options</b>: it is in the <b class="ui">Editor</b>.</li>
   </ul>
   <table class="grid">
     <thead><tr><th>Item</th><th>What it does</th><th>Who</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Suggest a change</b></td><td>Sends a correction, a new key, tempo or length, or a note to the admin. The same button is at the bottom of the page where it fits.</td><td>Members</td></tr>
       <tr><td><b class="ui">Mark as ready</b></td><td>Sets the status to Ready.</td><td>Admins, when the song is not Ready</td></tr>
       <tr><td><b class="ui">Approve · learning</b></td><td>Approves a suggested song and sets it to Learning.</td><td>Admins, on a Suggested song</td></tr>
       <tr><td><b class="ui">Back to learning</b></td><td>Moves a Ready song back to Learning.</td><td>Admins, on a Ready song</td></tr>
-      <tr><td><b class="ui">Open in Ultimate Guitar</b></td><td>Opens a search for the song on Ultimate Guitar, outside the app.</td><td>Everyone</td></tr>
+      <tr><td><b class="ui">Open in Ultimate Guitar</b></td><td>Opens a search for the song on Ultimate Guitar: inside the app on a phone or tablet, in a new tab on a computer.</td><td>Everyone</td></tr>
+      <tr><td><b class="ui">Copy to my bands</b></td><td>Lists the other bands where you are an admin; a band that already has the song shows <b class="ui">Already has this song</b> and can't be picked. Tick the bands and tap <b class="ui">Copy to 2 bands</b>. Lyrics, chords, structure, files, the band's notes and who sings what (for the singers who are in that band too) are copied; your own notes stay with you, on the original song. If a band fails, the sheet names it with <b class="ui">Try again</b>, and the bands already done show <b class="ui">Copied</b>. <b class="ui">Try again</b> never makes a second copy.</td><td>Admins who are also an admin of another band</td></tr>
       <tr><td><b class="ui">Delete</b></td><td>Deletes the song; <b class="ui">Undo</b> brings it back for 10 seconds.</td><td>Admins</td></tr>
     </tbody>
   </table>
@@ -133,11 +147,19 @@
   <h3 id="art-edit-or-delete-a-song" data-roles="admin">Edit, approve or delete a song</h3>
   <p class="steps-title">Edit a song</p>
   <ol class="steps">
-    <li>In the Repertoire, tap the song. Each part of its page has its own pencil: <b class="ui">Edit song info</b> beside the chips (title, artist, key, BPM, length, genre, status), and <b class="ui">Edit lyrics &amp; chords</b>, <b class="ui">Edit audio &amp; files</b> and <b class="ui">Edit band notes</b> on their tabs.</li>
-    <li>Change what you need in the sheet and tap <b class="ui">Save</b>. Closing it with changes asks <b class="ui">“Save your changes?”</b>: <b class="ui">Save changes</b>, <b class="ui">Discard</b> or <b class="ui">Keep editing</b>.</li>
-    <li>What Live needs (the tempo, the time signature, the count-in) is set on the <b class="ui">Get ready for Live</b> tab (see <a data-ref="song-live-settings">Set a song up for the count-in</a>).</li>
+    <li>In the Repertoire, tap the song, then tap <b class="ui">Editor</b> at the bottom. The editor opens in the song's page, in place of the song: its header says <b class="ui">Editor</b> with the song's title.</li>
+    <li>Pick <b class="ui">Easy</b> or <b class="ui">Expert</b> at the top; this device remembers your choice. <b class="ui">Easy</b> has the <b class="ui">Title</b>, the <b class="ui">Artist</b>, the <b class="ui">Lyrics and chords</b> (tap a word to give it a chord; <b class="ui">Edit the words</b> to type them, <b class="ui">Place chords</b> to go back) and the <b class="ui">Recording</b>. <b class="ui">Expert</b> has every field, in the tabs <b class="ui">Words</b>, <b class="ui">Chords</b>, <b class="ui">Structure</b>, <b class="ui">Voices</b> and <b class="ui">Timing</b> (see <a data-ref="song-fields">Every field of a song</a>).</li>
+    <li>Change what you need. Easy and Expert are the same draft: switching mode or tab loses nothing, even before you save.</li>
+    <li>Tap <b class="ui">Save</b> at the bottom. It is always there, also while you pick a chord, and saves everything at once. You are back on the song with “Saved”, or “Chords saved” when only the chords moved.</li>
+    <li>To leave without saving, tap <b class="ui">Back to the song</b>. With changes not saved, it asks “Save your changes?”: <b class="ui">Save</b>, <b class="ui">Keep editing</b> or <b class="ui">Discard</b>.</li>
   </ol>
   <p>Only the fields you changed are saved, so a bandmate's change to another field at the same time is kept. The rest of the band gets one push, for example <b class="ui">“Song updated · Paper Boats”</b> with <b class="ui">“Leo M. changed: key, tempo.”</b></p>
+  <p class="steps-title">Good to know</p>
+  <ul>
+    <li>If the save fails (no signal, for example), “Not saved. Nothing is lost.” shows right above <b class="ui">Save</b>, with <b class="ui">Try again</b>. The editor stays open with your changes.</li>
+    <li>If another admin saved the same song while you were editing, their changes are kept. If you both changed the same thing, the editor asks, for example “Marta changed these notes”: it shows <b class="ui">Yours</b> and <b class="ui">Marta’s</b>, then <b class="ui">Keep both</b> (for band notes: hers, then yours), <b class="ui">Use mine</b> or <b class="ui">Use Marta’s</b>. Nothing is lost.</li>
+    <li>What Live needs (the tempo, the time signature, the count-in) is in <b class="ui">Expert</b> › <b class="ui">Timing</b> (see <a data-ref="song-live-settings">Set a song up for the count-in</a>).</li>
+  </ul>
   <p class="steps-title">Change a song's status</p>
   <ol class="steps">
     <li>Tap the song, then tap <b class="ui">Options</b> (•••).</li>
@@ -152,7 +174,7 @@
   <aside class="note warning">Deleting a song removes it from every setlist that has it, and its uploaded recording and chart are deleted for good once the 10 seconds are up. If the delete can't go through (no signal), the song comes back and the app says so. A song an upcoming gig plays asks first instead, naming the setlists and gigs that lose it, and that delete can't be undone.</aside>
   <div class="roles">
     <div data-role="admin">Edits, changes the status of and deletes every band song.</div>
-    <div data-role="member">Cannot edit or delete band songs. Uses <b class="ui">Suggest a change</b> instead (see <a data-ref="suggest-a-change-to-a-song">Suggest a change to a song</a>).</div>
+    <div data-role="member">Cannot edit or delete band songs and has no <b class="ui">Editor</b>. Uses <b class="ui">Suggest a change</b> on the song's page instead (see <a data-ref="suggest-a-change-to-a-song">Suggest a change to a song</a>).</div>
   </div>
 
   <h2>Lyrics, chords and key</h2>
@@ -198,20 +220,30 @@
     <tbody>
       <tr><td><b class="ui">Lyrics</b></td><td>The words only, chords hidden.</td></tr>
       <tr><td><b class="ui">Lyrics &amp; chords</b></td><td>The words with their chords above them, or the iReal chart if the lyrics have no chords.</td></tr>
-      <tr><td><b class="ui">Chord chart</b></td><td>The iReal chart bar by bar, or each section's chord progression in boxes.</td></tr>
+      <tr><td><b class="ui">Chord chart</b></td><td>The chords only: the iReal chart bar by bar, or each section's chord progression in boxes.</td></tr>
     </tbody>
   </table>
   <p class="steps-title">Your view is remembered</p>
   <ul>
-    <li>The first time, the reader opens on the view for your instrument in the band: singers on Lyrics; guitar, keys and bass on Chords; drums, percussion and horns on Structure.</li>
+    <li>The first time, the reader opens on the view for your instrument in the band: singers on Lyrics; guitar, keys and bass on Lyrics &amp; chords; drums, percussion and horns on Chord chart.</li>
     <li>After that it opens on the view you last picked on this device. The same choice applies in Live.</li>
     <li>The text size is kept on this device and shared with Live.</li>
   </ul>
   <p>If the song is playing in the mini player, a play/pause button shows in the reader's header. Admins also see <b class="ui">Edit chords</b> there.</p>
-  <p>Opened with <b class="ui">Practice</b>, the recording's player sits at the bottom of the reader: <b class="ui">Stop</b> goes back to 0:00 and the player stays; the X (<b class="ui">Close the player</b>) closes it. A song with a BPM and no recording counts you in with a strip at the top, at the tempo the song starts at: choose <b class="ui">Count-in off</b>, <b class="ui">1 bar</b> or <b class="ui">2 bars</b>, and <b class="ui">Sound</b> and <b class="ui">Vibration</b> on this device. Practicing a setlist, the header says where you are (for example “2 of 3 · Rooftop set”), with <b class="ui">Previous song</b> and <b class="ui">Next song</b>, and the next song starts by itself. A song with an uploaded chart has a <b class="ui">Score</b> view (<b class="ui">Open the score</b> if your device can't show the PDF in the page). A song with only a YouTube link shows the video small above the lyrics (<b class="ui">Open in YouTube</b> if it won't play); a Spotify track plays in its own player. From <b class="ui">To practice</b> the reader opens at once: with no internet it shows the copy kept on this device, marked <b class="ui">Offline copy</b>.</p>
+  <p class="steps-title">Following the song while you practice</p>
+  <ul>
+    <li>Opened with <b class="ui">Practice</b>, the reader follows the song while its recording plays: the line being sung and the chord being played light up, and the song scrolls to keep them in view, in all three views. The recording's player sits at the bottom of the reader, with pause and play, the position and <b class="ui">Stop</b>. Stop goes back to 0:00 and the player stays; the X (<b class="ui">Close the player</b>) closes it. Move the recording along there and the highlight moves with it. Another song in the player ends it.</li>
+    <li>The next chord gets an outline just before it comes, as in Live.</li>
+    <li>A song with a BPM and no recording: tap <b class="ui">Play at … BPM, after a count-in</b> at the top. A strip at the top counts you in at the tempo the song starts at, with the song readable under it and its first line already lit. In the strip choose <b class="ui">Count-in off</b>, <b class="ui">1 bar</b> or <b class="ui">2 bars</b> (the strip stays while it is off, so you can turn it back on), and <b class="ui">Sound</b> and <b class="ui">Vibration</b> on this device; your choice is kept. Then the song follows its tempo with the beat light around the screen. <b class="ui">Stop</b> ends it.</li>
+    <li><b class="ui">Moving highlight</b> under the title turns it off and on, the same choice as in Live. A song with no BPM can't follow: the switch says so. Nothing is sent to the band.</li>
+    <li>Practicing a setlist: the header says where you are, for example “2 of 3 · Rooftop set”, with <b class="ui">Previous song</b> and <b class="ui">Next song</b>. When a song's recording ends, the next song starts by itself.</li>
+    <li>A song with an uploaded chart (PDF or photo) has a <b class="ui">Score</b> view next to the others. If your device can't show the PDF in the page, tap <b class="ui">Open the score</b>.</li>
+    <li>A song with only a YouTube link shows the video small above the lyrics (<b class="ui">Open in YouTube</b> is under it if it won't play); a Spotify track plays in Spotify's own player and the lyrics don't follow it.</li>
+    <li>From <b class="ui">To practice</b>, the reader opens at once. With no internet it shows the copy kept on this device, marked <b class="ui">Offline copy</b>; if the song isn't kept there, it says so, with <b class="ui">Try again</b>.</li>
+  </ul>
   <div class="devnote" data-devices="duoLaptop">The song fills the top half (the Display) and the reader's controls move to the bottom half (the Deck). The top never folds there.</div>
   <div class="devnote" data-devices="tablet,duoBook,duoLand">The reader opens in the second pane, beside the Repertoire.</div>
-  <figure class="shot" data-shot="music-reader" data-device="phone"><figcaption>The song reader with the Lyrics, Chords and Structure tabs.</figcaption></figure>
+  <figure class="shot" data-shot="music-reader" data-device="phone"><figcaption>The song reader with the Lyrics, Lyrics &amp; chords and Chord chart tabs.</figcaption></figure>
 
   <h3 id="art-chart-symbols" data-roles="admin,member">Symbols in a chord chart</h3>
   <p>Charts imported from iReal Pro or a MusicXML file show the form with the same signs everywhere: the song reader, the chord editor, Live. Under every chart, <b class="ui">What the symbols mean</b> opens this list.</p>
@@ -244,40 +276,40 @@
   <p>Screen readers say each sign's name in the app's language. Words written on a bar that are not a sign stay as written. Charts imported before this update show the signs too; a fermata, slash or two-bar repeat they missed comes back when the chart is imported again.</p>
 
   <h3 id="art-transpose-and-tempo" data-roles="admin,member">Transpose a song and find its tempo</h3>
-  <p>Change the key for the whole band or only on your screen, and set the BPM by tapping along or from the recording.</p>
+  <p>Change the key for the whole band or only on your screen, and set the BPM by tapping or from the recording.</p>
   <table class="grid">
     <thead><tr><th>Where</th><th>What it changes</th><th>Who</th></tr></thead>
     <tbody>
-      <tr><td>The <b class="ui">Lyrics &amp; chords</b> sheet, <b class="ui">Transpose for the band</b></td><td>The song's key, its chord chart and the chords in its lyrics, for everyone, once you save.</td><td>Admins</td></tr>
-      <tr><td>Reader and Live, − key +</td><td>Only what your screen shows. The song stays in its key for the band. Kept per song on this device.</td><td>Everyone</td></tr>
+      <tr><td>The song's <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Chords</b>, <b class="ui">Transpose for the band</b></td><td>The song's key, its chord chart and the chords in its lyrics, for everyone, once you save.</td><td>Admins</td></tr>
+      <tr><td>The song's page (<b class="ui">Chords</b>, <b class="ui">Chart</b>), the reader and Live, − key +</td><td>Only what your screen shows. The song stays in its key for the band. Kept per song on this device.</td><td>Everyone</td></tr>
     </tbody>
   </table>
   <p class="steps-title">Transpose for the whole band</p>
   <ol class="steps">
-    <li>Open the song's page and, on <b class="ui">Lyrics &amp; chords</b>, tap the pencil <b class="ui">Edit lyrics &amp; chords</b>.</li>
+    <li>Open the song's page, tap <b class="ui">Editor</b>, then <b class="ui">Expert</b> and the <b class="ui">Chords</b> tab.</li>
     <li>Under <b class="ui">Transpose for the band</b>, tap <b class="ui">Transpose down a semitone</b> (−) or <b class="ui">Transpose up a semitone</b> (+). The number between them shows how far you moved.</li>
     <li>Tap <b class="ui">Save</b>. The band is notified that the key and chords changed.</li>
   </ol>
   <p class="steps-title">Find the BPM</p>
   <ol class="steps">
-    <li>In <b class="ui">Add song</b>, in <b class="ui">Song info</b> or on the <b class="ui">Tempo</b> step of <b class="ui">Get ready for Live</b>, tap <b class="ui">Tap</b> in time with the song. After two taps the BPM fills in; the count of taps shows next to the button.</li>
-    <li>Or tap <b class="ui">BPM from the recording</b>, when the song has an uploaded recording. The tempo is worked out on your device. On the <b class="ui">Tempo</b> step, tap <b class="ui">Save the tempo</b> to keep it.</li>
+    <li>In <b class="ui">Add song</b>, or in the song's <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Timing</b>, tap <b class="ui">Tap</b> in time with the song. After two taps the BPM fills in; the count of taps shows next to the button.</li>
+    <li>Or tap <b class="ui">BPM from the recording</b>, when the song has an uploaded recording. The tempo is worked out on your device. In the editor, tap <b class="ui">Save</b> to keep it.</li>
     <li>If the result is half or double the real tempo, tap ÷2 or ×2.</li>
   </ol>
-  <aside class="note tip">Picked a recording for a song with no BPM in <b class="ui">Add song</b>? The sheet proposes one, for example <b class="ui">From the recording: about 96 BPM (estimated).</b> Tap <b class="ui">Use it</b> to fill it in, then check it by tapping along.</aside>
+  <aside class="note tip">Picked a recording for a song with no BPM, in <b class="ui">Add song</b> or in the editor's <b class="ui">Easy</b>? The app proposes one, for example <b class="ui">From the recording: about 96 BPM (estimated).</b> Tap <b class="ui">Use it</b> to fill it in, then check it by tapping along.</aside>
   <aside class="note tip">A tempo from the recording is an estimate: the app says <b class="ui">“Estimated from the recording: check it by tapping along.”</b></aside>
 
   <h3 id="art-chord-editor" data-roles="admin">Edit a song's chords</h3>
   <p>In the chord editor you put chords on words by tapping, move them by dragging and copy them between sections.</p>
   <ol class="steps">
-    <li>In the Repertoire, tap the song, then tap <b class="ui">Place chords</b> on its <b class="ui">Lyrics &amp; chords</b> tab. You can also tap <b class="ui">Edit chords</b> in the song reader's header, or <b class="ui">Place chords line by line</b> in the <b class="ui">Lyrics &amp; chords</b> sheet.</li>
+    <li>In the Repertoire, tap the song, tap <b class="ui">Editor</b>, then <b class="ui">Expert</b> and the <b class="ui">Chords</b> tab. In <b class="ui">Easy</b> it works the same under <b class="ui">Lyrics and chords</b> (“Tap a word to add a chord”). You can also tap <b class="ui">Edit chords</b> in the song reader's header: the chord editor opens on its own.</li>
     <li>Tap a word. The bar at the bottom shows <b class="ui">Chord on “…”</b> and the chords the song already uses.</li>
-    <li>Tap a chord to put it on the word, or type a new one in <b class="ui">New chord, e.g. F#m7</b> and tap <b class="ui">Add</b>. <b class="ui">No chord</b> removes it, <b class="ui">Done</b> closes the bar.</li>
+    <li>Tap a chord to put it on the word, or type a new one in <b class="ui">New chord, e.g. F#m7</b> and tap <b class="ui">Add</b>. Tap <b class="ui">No chord</b> to remove it. Tap <b class="ui">Done</b> to close the bar.</li>
     <li>To move a chord, drag it onto another word.</li>
     <li>To mark who sings a line, use <b class="ui">Voice</b> in the same bar (see <a data-ref="mark-voice-parts">Mark who sings which line</a>).</li>
     <li>To reuse a verse's chords, tap <b class="ui">Copy chords from…</b> above a section and pick the section to copy from.</li>
     <li>If the song has an iReal chart, tap <b class="ui">From iReal (…)</b> above a section to lay the matching chart section's chords over its lines.</li>
-    <li>Tap <b class="ui">Undo</b> at the top right to step back. When you are done, tap <b class="ui">Save chords</b>.</li>
+    <li>Tap <b class="ui">Undo</b> to step back (beside <b class="ui">Save</b> in the song's editor, at the top right in the chord editor on its own). When you are done, tap <b class="ui">Save</b>, or <b class="ui">Save chords</b> in the chord editor on its own.</li>
   </ol>
   <p class="steps-title">Checks the editor makes</p>
   <ul>
@@ -285,8 +317,8 @@
     <li><b class="ui">“Not in the iReal chart: …”</b> lists chords in the lyrics that the chart never plays.</li>
     <li><b class="ui">“The chords sound in …, the song is in ….”</b> shows when the chords don't fit the song's key, with a button to transpose them.</li>
   </ul>
-  <p>The chord editor needs lyrics. With none, it says <b class="ui">“This song has no lyrics yet.”</b>: tap <b class="ui">Add the lyrics</b> and the song's <b class="ui">Lyrics &amp; chords</b> sheet opens. After you save, the band gets a push that the chords changed.</p>
-  <aside class="note tip">Leaving with changes not saved asks <b class="ui">“Save your changes?”</b> with <b class="ui">Save changes</b>, <b class="ui">Discard</b> and <b class="ui">Keep editing</b>. If someone else saved the same lyrics while you were editing, the editor says so and keeps your changes: <b class="ui">Load the latest version</b> shows theirs (yours are dropped), <b class="ui">Save mine instead</b> saves yours over theirs.</aside>
+  <p>Chords need lyrics. With none, the song's editor asks you to add the words in <b class="ui">Words</b> first; the chord editor on its own offers <b class="ui">Add the lyrics</b>, which opens the song page's <b class="ui">Editor</b> on the lyrics (or says “Add them on the song’s page, in its Editor, then come back for the chords.”). After you save, the band gets a push that the chords changed.</p>
+  <aside class="note tip">In the chord editor on its own, <b class="ui">Save chords</b> is always visible. After saving it says “Chords saved” and stays open; if the save fails, the error shows right above <b class="ui">Save chords</b> with <b class="ui">Try again</b>. Leaving with changes not saved asks <b class="ui">“Save your changes?”</b> with <b class="ui">Save</b>, <b class="ui">Discard</b> and <b class="ui">Keep editing</b>. If someone else saved the same lyrics while you were editing, the editor says so and keeps your changes: tap <b class="ui">Load the latest version</b> to see theirs (yours are dropped) or <b class="ui">Save mine instead</b> to save yours over theirs.</aside>
   <div class="roles">
     <div data-role="admin">Edits the band's chords for everyone.</div>
     <div data-role="member">Has no chord editor. Suggests a chord correction with <b class="ui">Suggest a change</b> (see <a data-ref="suggest-a-change-to-a-song">Suggest a change to a song</a>).</div>
@@ -308,7 +340,7 @@
   </table>
   <p class="steps-title">Where you see them</p>
   <ul>
-    <li>In the song reader, in Live, in Song only and on the floor wedge of a dual-screen device.</li>
+    <li>In the song reader, in Live and on the floor wedge of a dual-screen device.</li>
     <li>A legend at the top of the song names the parts it uses and who sings each one, for example “Backing · Sam, Alex”. It shows only when the song has parts.</li>
     <li>Without signal too: the parts travel with the setlist on the phone (see <a data-ref="live-mode-offline">Use Live without signal</a>).</li>
     <li>A rehearsal note on a line names the part, for example “Backing · line 3”.</li>
@@ -324,19 +356,19 @@
   <!-- SCREENSHOT PLACEHOLDER: voice-parts-stage@phone (integrated pass) -->
 
   <h3 id="art-mark-voice-parts" data-roles="admin">Mark who sings which line</h3>
-  <p>In the chord editor, tap a line or a few words and pick Lead, 2nd voice, Backing, All or Spoken.</p>
+  <p>In the song's editor or the chord editor, tap a line or a few words and pick Lead, 2nd voice, Backing, All or Spoken.</p>
   <ol class="steps">
-    <li>In the Repertoire, tap the song, then tap <b class="ui">Place chords</b> on its <b class="ui">Lyrics &amp; chords</b> tab.</li>
+    <li>In the Repertoire, tap the song, tap <b class="ui">Editor</b>, then <b class="ui">Expert</b> and the <b class="ui">Voices</b> tab (it works on <b class="ui">Chords</b> too). The chord editor from the song reader's <b class="ui">Edit chords</b> has it as well.</li>
     <li>Tap a word in the line to mark. The bar at the bottom shows <b class="ui">Voice</b> above the chords.</li>
     <li>Leave <b class="ui">Whole line</b> to mark the whole line. To mark only some words, tap <b class="ui">Just these words</b>, then the other words of the same line.</li>
     <li>Tap a part: <b class="ui">Lead</b>, <b class="ui">2nd voice</b>, <b class="ui">Backing</b>, <b class="ui">All</b> or <b class="ui">Spoken</b>. The words take its look at once.</li>
     <li>To remove a part, tap one of its words and pick <b class="ui">Lead</b>.</li>
-    <li>Tap <b class="ui">Save chords</b>.</li>
+    <li>Tap <b class="ui">Save</b> (in the chord editor on its own, <b class="ui">Save chords</b>).</li>
   </ol>
   <p class="steps-title">Let the app suggest them</p>
   <ul>
     <li>In pasted or imported lyrics, a line all in brackets, like “(ooh, yeah)”, looks like backing vocals. A line that starts with “All:” looks like everyone together.</li>
-    <li>The chord editor and the <b class="ui">Lyrics &amp; chords</b> sheet then say, for example, <b class="ui">“2 lines look like backing vocals or all together.”</b></li>
+    <li>The chord editor and the editor's <b class="ui">Words</b> tab then say, for example, <b class="ui">“2 lines look like backing vocals or all together.”</b></li>
     <li><b class="ui">Mark the voice parts</b> marks them. Nothing changes until it is tapped.</li>
   </ul>
   <div class="roles">
@@ -348,7 +380,7 @@
   <h3 id="art-who-sings-what" data-roles="admin">Say who sings what</h3>
   <p>Give each singer a color, their part and the lines they sing, for every gig or only for one setlist.</p>
   <ol class="steps">
-    <li>Open a song that has voice parts: in the song reader, or in Live.</li>
+    <li>Open a song that has voice parts: in the song reader, or in Live. For a song with no voice parts yet, open it on its song page: <b class="ui">Who sings what</b> is under the last line.</li>
     <li>In the legend at the top of the lyrics, tap <b class="ui">Who sings what</b>. Each singer has a row in their own color, for example “Lena P. · Lead” or “Sam O. · Backing”.</li>
     <li>To add a singer, tap <b class="ui">Add a voice</b>, tap a member, type their part in <b class="ui">Their part</b>, for example “Harmony above”, and tap <b class="ui">Add</b>. A song can have as many voices as it needs.</li>
     <li>Tap a name, then tap the parts they sing under it and the lyric lines they sing: each line you tap takes that singer's color. Tap a line again to take it back.</li>
@@ -388,12 +420,12 @@
   <h3 id="art-import-chords-and-lyrics" data-roles="admin,member">Import chords and lyrics into a song</h3>
   <p>Chords and lyrics can come from the iReal Pro forum, a file or the clipboard.</p>
   <ol class="steps">
-    <li>In <b class="ui">Add song</b>, tap <b class="ui">Add lyrics &amp; chords</b>. On a song's page, tap the pencil <b class="ui">Edit lyrics &amp; chords</b>, then <b class="ui">Import chords and lyrics</b>.</li>
+    <li>In <b class="ui">Add song</b>, tap <b class="ui">More options</b>, then <b class="ui">Add lyrics &amp; chords</b>. On a song's page, tap <b class="ui">Editor</b>, then <b class="ui">Expert</b>, the <b class="ui">Structure</b> tab and <b class="ui">Import chords and lyrics</b>.</li>
     <li>Pick a tab: <b class="ui">From the forum</b>, <b class="ui">From file</b> or <b class="ui">Lyrics</b>.</li>
     <li><b class="ui">From file</b>: tap <b class="ui">Choose a file</b> and pick a MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro) or text (.txt) file.</li>
     <li><b class="ui">Lyrics</b>: copy the lyrics elsewhere, then tap <b class="ui">Paste from clipboard</b>, or paste them into the box and tap <b class="ui">Preview</b>.</li>
-    <li>Check the preview and tap <b class="ui">Use these lyrics</b>, or <b class="ui">Back</b>. In <b class="ui">Add song</b> the button then reads <b class="ui">Lyrics &amp; chords added</b>; in the <b class="ui">Lyrics &amp; chords</b> sheet a <b class="ui">Lyrics</b> card shows the first line and how many lines there are, with <b class="ui">Preview lyrics</b> and an X to remove them. Closing the import sheet with lyrics not used yet asks first.</li>
-    <li>Tap <b class="ui">Add song</b>, or <b class="ui">Save</b> in the sheet.</li>
+    <li>Check the preview and tap <b class="ui">Use these lyrics</b>, or <b class="ui">Back</b>. In <b class="ui">Add song</b> the button then reads <b class="ui">Lyrics &amp; chords added</b>; in the editor a <b class="ui">Lyrics</b> card shows the first line and how many lines there are, with <b class="ui">Preview lyrics</b> and an X to remove them. Closing the import sheet with lyrics not used yet asks first.</li>
+    <li>Tap <b class="ui">Add song</b>, or <b class="ui">Save</b> in the editor.</li>
   </ol>
   <ul>
     <li>Lyrics always show in a preview first. If the song already has lyrics, the preview says these replace them.</li>
@@ -404,27 +436,27 @@
   </ul>
   <aside class="note privacy">Only your band sees the lyrics and charts you import. Import only what you have the right to use.</aside>
   <div class="roles">
-    <div data-role="admin">Imports into any song while adding it or from its page.</div>
+    <div data-role="admin">Imports into any song while adding it or from its <b class="ui">Editor</b>.</div>
     <div data-role="member">Has no import. Sends lyrics or chords to the admin with <b class="ui">Suggest a change</b> (see <a data-ref="suggest-a-change-to-a-song">Suggest a change to a song</a>).</div>
   </div>
 
   <h3 id="art-import-from-ireal-pro" data-roles="admin,member">Import a chord chart from iReal Pro</h3>
-  <p>Tap a song or playlist link on the iReal Pro forum to bring its chords, form, key and tempo into a song.</p>
+  <p>Search the iReal Pro forum for your song and bring a song's or a playlist's chords, form, key and tempo into BandWith.</p>
   <p class="steps-title">In the iPhone, iPad and Android apps</p>
   <ol class="steps">
-    <li>In <b class="ui">Add song</b>, tap <b class="ui">Add lyrics &amp; chords</b> (on a song's page, <b class="ui">Import chords and lyrics</b> in the <b class="ui">Lyrics &amp; chords</b> sheet) and stay on <b class="ui">From the forum</b>.</li>
-    <li>Tap <b class="ui">Browse the iReal Pro forum</b>. The forum opens inside the app.</li>
-    <li>Tap a song or a playlist link. Its chords come straight back to the song.</li>
+    <li>In <b class="ui">Add song</b>, tap <b class="ui">More options</b>, then <b class="ui">Add lyrics &amp; chords</b> (on a song's page, <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Structure</b> › <b class="ui">Import chords and lyrics</b>) and stay on <b class="ui">From the forum</b>. To add new songs straight from the forum, tap <b class="ui">From iReal Pro</b> in <b class="ui">Add song</b> instead.</li>
+    <li>Check the title in <b class="ui">Search the forum</b> and tap <b class="ui">Search the iReal Pro forum</b> (with no title, the button reads <b class="ui">Browse the iReal Pro forum</b>). The forum opens inside the app, already on its own search for the song.</li>
+    <li>Tap a song or a playlist link. Its chords come straight back.</li>
     <li>Or paste an irealb:// link into <b class="ui">iReal Pro link</b>.</li>
   </ol>
   <p class="steps-title">On the web</p>
   <ol class="steps">
-    <li>In <b class="ui">Add song</b>, tap <b class="ui">Add lyrics &amp; chords</b> (on a song's page, <b class="ui">Import chords and lyrics</b> in the <b class="ui">Lyrics &amp; chords</b> sheet) and stay on <b class="ui">From the forum</b>.</li>
-    <li>Tap <b class="ui">Open the iReal Pro forum</b>. The forum opens in its own window.</li>
-    <li>Right-click a song or playlist link and choose Copy Link.</li>
-    <li>Back in BandWith, tap <b class="ui">Paste link</b>, paste into <b class="ui">iReal Pro link</b>, or drag the link onto the box (it says <b class="ui">Drop the link here</b>). The forum window closes once the link is in.</li>
+    <li>In <b class="ui">Add song</b>, tap <b class="ui">More options</b>, then <b class="ui">Add lyrics &amp; chords</b> (on a song's page, <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Structure</b> › <b class="ui">Import chords and lyrics</b>) and stay on <b class="ui">From the forum</b>. To add new songs straight from the forum, tap <b class="ui">From iReal Pro</b> in <b class="ui">Add song</b> instead.</li>
+    <li>Check the title in <b class="ui">Search the forum</b> and tap <b class="ui">Search the iReal Pro forum</b> (with no title, the button reads <b class="ui">Open the iReal Pro forum</b>). The forum opens in a window beside the app, already on its own search for the song.</li>
+    <li>Drag a song or playlist link from the forum window onto the box (it says <b class="ui">Drop the link here</b>).</li>
+    <li>Or copy the link and tap <b class="ui">Paste link</b>, or paste it into <b class="ui">iReal Pro link</b>. The forum window closes once the link is in.</li>
   </ol>
-  <p>A playlist link shows its songs (<b class="ui">“… · 12 songs”</b>). Songs matching your title are listed first; type in <b class="ui">Find a song</b> to narrow the list, and tap a song to use it. <b class="ui">Change</b> goes back to the link.</p>
+  <p>A playlist link opens as the whole list (<b class="ui">“… · 12 songs”</b>), never narrowed to your title; type in <b class="ui">Find a song</b> to narrow a long list. In a song's own import, tap the song to use. In <b class="ui">Add song</b> › <b class="ui">From iReal Pro</b>, the songs named like your search come ticked: tick others too, and <b class="ui">Import 2 songs</b> brings the ticked ones in together. <b class="ui">Change</b> goes back to the link.</p>
   <p class="steps-title">What comes in</p>
   <ul>
     <li>The chords and the form (sections, bars, repeats), plus key, style, tempo and time signature. No melody, no lyrics.</li>
@@ -432,7 +464,7 @@
     <li>The chart shows in the song reader's <b class="ui">Lyrics &amp; chords</b> and <b class="ui">Chord chart</b> views, and the chord editor can use it to place chords.</li>
   </ul>
   <aside class="note tip">If your browser blocks the forum window, allow pop-ups for BandWith and try again.</aside>
-  <div class="devnote" data-devices="web">The forum can't open inside the page, so it opens in a separate window and you bring the link back with <b class="ui">Paste link</b>, a paste, or a drag.</div>
+  <div class="devnote" data-devices="web">The forum can't open inside the page, so it opens in a window beside the app, on its search. Bring the link back by dragging it onto the box, with <b class="ui">Paste link</b>, or with a paste.</div>
 
   <h3 id="art-open-a-chart-from-another-app" data-roles="admin,member">Open a MusicXML chart from another app</h3>
   <ol class="steps">
@@ -444,7 +476,8 @@
   <ul>
     <li>For a new song, add the song first: the file waits in <b class="ui">Import chords and lyrics</b> › <b class="ui">From file</b> › <b class="ui">Received file</b>, where <b class="ui">Use it</b> attaches it.</li>
     <li>Tap <b class="ui">Discard the file</b> if you don't want it.</li>
-    <li>A score with lyrics but no chord symbols gives no chord chart; to use its lyrics, open the song's <b class="ui">Lyrics &amp; chords</b> sheet › <b class="ui">Import chords and lyrics</b> › <b class="ui">From file</b>.</li>
+    <li>A score with lyrics but no chord symbols gives no chord chart; to use its lyrics, open the song's <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Structure</b> › <b class="ui">Import chords and lyrics</b> › <b class="ui">From file</b>.</li>
+    <li>If your songs can't load, the sheet says “Couldn’t load your songs” with <b class="ui">Try again</b>. It never tells you the repertoire is empty when it just couldn't read it.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">The chart is attached to the band song at once.</div>
@@ -453,11 +486,11 @@
   <div class="devnote" data-devices="web">Not available: receiving files from other apps works in the iPhone, iPad and Android apps.</div>
 
   <h3 id="art-import-a-song-list" data-roles="admin">Import a song list</h3>
-  <p>Add many songs at once from a CSV or text file, or load the curated repertoire.</p>
+  <p>Add many songs at once from a CSV or text file, or pick songs from our list as you type.</p>
   <ol class="steps">
     <li>In the Repertoire, on <b class="ui">Songs</b>, tap <b class="ui">Options</b> (•••) at the top, then <b class="ui">Import song list</b>. With an empty library you can also tap <b class="ui">Import list (CSV/TXT)</b>.</li>
     <li>Pick a .csv, .tsv or .txt file, up to 2 MB.</li>
-    <li>A preview lists the songs found, all ticked. Above it: how many lines were left out (blank lines, single letters, headings like “Set 1”) and how many songs are already in your library. Untick the ones you don't want, then tap <b class="ui">Add</b> (it shows how many songs are ticked). <b class="ui">Cancel</b> adds nothing.</li>
+    <li>A preview lists the songs found, all ticked. Above it: how many lines were left out (single letters, headings like “Set 1”; blank lines are not counted) and how many songs are already in your library. Untick the ones you don't want, then tap <b class="ui">Add</b> (it shows how many songs are ticked). <b class="ui">Cancel</b> adds nothing. If adding them fails, the preview stays with your ticks, says it couldn't import, and offers <b class="ui">Try again</b>. <b class="ui">Try again</b> never adds the same songs twice.</li>
     <li>Changed your mind? Tap <b class="ui">Undo</b> on the line that confirms the import: it removes the songs you just added.</li>
   </ol>
   <p class="steps-title">What the file can look like</p>
@@ -474,7 +507,7 @@
   </ol>
   <p class="steps-title">Pick from our song list</p>
   <ol class="steps">
-    <li>In <b class="ui">Add song</b>, type a few letters of the title or the artist: songs from our list show up under the field.</li>
+    <li>In <b class="ui">Add song</b>, tap <b class="ui">Write it</b>, then type a few letters of the title or the artist: songs from our list show up under the field.</li>
     <li>Tap one to fill in the title, artist, genre and duration. Nothing goes into the library until you add the song.</li>
   </ol>
   <aside class="note privacy">Importing a song list is admin-only, because it goes straight into the band's library. Members suggest songs one at a time, and an admin reviews each one.</aside>
@@ -485,10 +518,10 @@
 
   <h3 id="art-play-a-song-recording" data-roles="admin,member">Play a recording, open a score or a link</h3>
   <ol class="steps">
-    <li>In the Repertoire, tap the round <b class="ui">Play</b> button on a song row, or tap the song and tap <b class="ui">Play the recording</b> on the <b class="ui">Audio &amp; files</b> tab.</li>
-    <li>A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use <b class="ui">Pause</b>, <b class="ui">Play</b> and <b class="ui">Stop</b> there, and <b class="ui">Lyrics</b> to open the song reader. Stop goes back to the start and the player stays; the X closes it. In the app, a Google Drive recording downloads first, then plays. In a browser, Google Drive doesn't let it play: open it in Drive, or upload the file to the song. While it plays, the screen stays on.</li>
-    <li>A YouTube link plays in a small video above the lyrics in the song reader, and a Spotify track in its own player. A Dropbox or Google Drive share link plays like an uploaded file; a OneDrive link may not play, and the app says how to share it.</li>
-    <li>To see the chart, tap the song, open <b class="ui">Audio &amp; files</b> and tap <b class="ui">Open chart</b> on the <b class="ui">Chart / sheet music</b> line. It opens an uploaded chart or a sheet music link.</li>
+    <li>In the Repertoire, tap the round <b class="ui">Play</b> button on a song row, or tap the song and tap <b class="ui">Play</b> on the recording's row under <b class="ui">Files</b>.</li>
+    <li>A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use <b class="ui">Pause</b>, <b class="ui">Play</b> and <b class="ui">Stop</b> there, and <b class="ui">Lyrics</b> to open the song reader. In the app, a Google Drive recording downloads first, then plays. In a browser, Google Drive doesn't let it play: open it in Drive, or upload the file to the song. To play it with no internet, tap <b class="ui">Save on this device</b> under <b class="ui">Files</b>, or <b class="ui">Download audio</b> on a setlist for all its songs. Stop goes back to the start and the player stays; the X closes it.</li>
+    <li>A YouTube link plays in a small video above the lyrics in the song reader, and a Spotify track in its own player (see <a data-ref="read-a-song">Read lyrics and chords</a>). A Dropbox share link plays like an uploaded file, and so does a Google Drive one in the phone and tablet apps (not in a browser); a OneDrive link may not play, and the app says how to share it. Under <b class="ui">Files</b>, <b class="ui">Open</b> on a YouTube, Spotify or chords link opens it inside the app on a phone or tablet, and closing it brings you back to the song; on a computer, in a new tab.</li>
+    <li>To see the score, tap the song and pick the <b class="ui">Score</b> view: a photo shows in the page, a PDF shows its name with <b class="ui">Open the score</b>. <b class="ui">Open</b> on the score's row under <b class="ui">Files</b> does the same. It opens an uploaded score or a sheet music link.</li>
   </ol>
   <aside class="note tip">If nothing opens, the app says <b class="ui">“Could not open this song. Check its recording or links.”</b> If a link fails in the player, <b class="ui">Open the link</b> opens it elsewhere.</aside>
 
@@ -508,7 +541,8 @@
   </ol>
   <ul>
     <li>Your notes show under their line, highlighted. Notes on the whole song show above the lyrics.</li>
-    <li>Tap a note to change it, or remove it with <b class="ui">Delete note</b>.</li>
+    <li>Tap a note to change it or tap <b class="ui">Delete note</b>: it leaves at once, with <b class="ui">Note deleted</b> and <b class="ui">Undo</b> for 10 seconds. Closing a note with changed words asks “Save your changes?” first.</li>
+    <li>While you pick the line for a new note, Back (or Esc) stops the picking only: the lyrics stay open.</li>
     <li>A note stays on its line even when an admin edits the chords or moves sections. If its line is no longer in the song, it moves to the top so it isn't lost.</li>
     <li>Turn <b class="ui">My notes</b> off to hide them, for example on stage. The switch is kept on this device.</li>
   </ul>
@@ -541,15 +575,16 @@
   <p>A member sends the admin a correction to the lyrics or chords, a new key, tempo or length, or a note for the whole band.</p>
   <figure class="shot" data-shot="music-suggestions" data-device="phone"><figcaption>A lyrics correction with Changes, Before and After, and the review buttons.</figcaption></figure>
   <ol class="steps">
-    <li>In the Repertoire, tap the song, then tap <b class="ui">Suggest a change</b> beside its chips (it is in <b class="ui">Options</b> (•••) too).</li>
-    <li>Choose <b class="ui">Lyrics or chords</b>, <b class="ui">Key, tempo or length</b> or <b class="ui">Note for the band</b>.</li>
+    <li>In the Repertoire, tap the song, then tap <b class="ui">Suggest a change</b> at the bottom of its page. On a narrow screen it is in <b class="ui">Options</b> (•••).</li>
+    <li>Choose <b class="ui">Lyrics or chords</b>, <b class="ui">Key, tempo or length</b> or <b class="ui">Note for the band</b>. You can fill in more than one: each tab you filled shows a count on its button, like <b class="ui">Note for the band · 1</b>.</li>
     <li>For a new key, tempo or length, set <b class="ui">Key</b>, <b class="ui">BPM</b> or <b class="ui">Duration</b>: the line under them says what changes, for example <b class="ui">“BPM: 96 to 104”</b>. The admin sees the new values and taps <b class="ui">Apply in Song info</b> to set them.</li>
     <li>For lyrics or chords, change the text in <b class="ui">Lyrics with chords</b>. Chords go in brackets before the word: [Am]word. The line under the box says what you changed, for example <b class="ui">“Chords changed on 2 lines”</b>.</li>
     <li>Add a <b class="ui">Message for the admin (optional)</b> if it helps.</li>
     <li>For a note, type it in <b class="ui">Note for the whole band</b>.</li>
-    <li>Tap <b class="ui">Send suggestion</b>. The sheet says <b class="ui">Sent to the admin</b> and closes.</li>
+    <li>Tap <b class="ui">Send suggestion</b>. With more than one tab filled, the button reads <b class="ui">Send 2 changes</b> and sends them together; each arrives as its own suggestion. The sheet says <b class="ui">Sent to the admin</b> and closes.</li>
   </ol>
-  <aside class="note tip">The band's song stays the same for everyone until the admin accepts the suggestion.</aside>
+  <aside class="note tip">The band's song stays the same for everyone until the admin accepts your suggestion.</aside>
+  <p>Closing the sheet with something written asks <b class="ui">Send your suggestion?</b>: <b class="ui">Send 2 changes</b> (or <b class="ui">Send suggestion</b>), <b class="ui">Keep as a draft</b> or <b class="ui">Discard</b>. A draft stays on this device and is back the next time you suggest a change to that song. If the song changed since, the sheet says so and shows the draft, with <b class="ui">Use my draft</b> or <b class="ui">Delete the draft</b>.</p>
   <p>You can also start from one of your notes: open it and tap <b class="ui">Suggest to the band</b>. The note is sent with the line it was on.</p>
   <p>The admins get a push named after the kind: <b class="ui">“Lyrics correction · …”</b>, <b class="ui">“Chords correction · …”</b> or <b class="ui">“Note for the band · …”</b>.</p>
 
@@ -576,24 +611,25 @@
   <ol class="steps">
     <li>In the Repertoire, on <b class="ui">Songs</b>, tap <b class="ui">Suggestions from members</b> (it shows <b class="ui">“… to review”</b>). You can also tap the push you received.</li>
     <li>On <b class="ui">Waiting</b>, tap a suggestion. It says who suggested it and when, with their message.</li>
-    <li>Look at <b class="ui">Changes</b> (lines added and removed), <b class="ui">Before</b> and <b class="ui">After</b>. For a new song, a summary lists what it includes.</li>
-    <li>Optionally write a <b class="ui">Reason (…, will see it)</b>.</li>
+    <li>Look at <b class="ui">Changes</b> (lines added and removed), <b class="ui">Before</b> and <b class="ui">After</b>. For a new song, a list shows what it has, to check before you decide: <b class="ui">Lyrics</b>, <b class="ui">Chord chart</b> and <b class="ui">Chart</b> each open with <b class="ui">Open</b>, and <b class="ui">Recording</b> plays with <b class="ui">Play 2:58</b> (its length).</li>
+    <li>Optionally write a <b class="ui">Reason (optional, … will see it)</b>.</li>
     <li>Tap <b class="ui">Accept</b>, <b class="ui">Accept with changes</b> or <b class="ui">Reject</b>.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>Button</th><th>What happens</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">Accept</b></td><td>The change is applied to the band song. A new song moves to Learning.</td></tr>
-      <tr><td><b class="ui">Accept with changes</b></td><td>You edit the text first, then tap <b class="ui">Accept with these changes</b>. For a new song, the <b class="ui">Song info</b> sheet opens: change what you need and tap <b class="ui">Save</b>, and the song is accepted as you edited it.</td></tr>
+      <tr><td><b class="ui">Accept with changes</b></td><td>You edit the text first, then tap <b class="ui">Accept with these changes</b>; going <b class="ui">Back</b> with edits asks <b class="ui">Keep your edits?</b>, with <b class="ui">Keep</b> and <b class="ui">Discard</b>. For a new song, the <b class="ui">Song info</b> sheet opens: change what you need and tap <b class="ui">Save</b>, and the song is accepted as you edited it.</td></tr>
       <tr><td><b class="ui">Reject</b></td><td>Nothing changes. A suggested new song is deleted, with its files.</td></tr>
     </tbody>
   </table>
   <ul>
     <li>The member gets a push with the outcome and your reason.</li>
-    <li>If the song changed after the suggestion, the screen warns that you are comparing with its current version.</li>
+    <li>If the song changed after the suggestion, the screen warns that you are comparing with its current version. If someone saved the song after you opened the suggestion, accepting a change to the lyrics or chords accepts nothing: <b class="ui">The song changed meanwhile</b> shows both versions. Tap <b class="ui">Keep the song as it is now</b> (the suggestion stays waiting) or <b class="ui">Use the suggestion</b> (<b class="ui">Use your version</b> when you were accepting with changes).</li>
     <li>A note for the band is added to the song's notes. A new key, tempo or length shows its values, with <b class="ui">Apply in Song info</b> and <b class="ui">Reject</b>: <b class="ui">Apply in Song info</b> opens <b class="ui">Song info</b> with the new values, and saving there accepts it. It is not added to the notes.</li>
     <li>A suggestion that includes a chord chart also replaces the song's chart.</li>
     <li>Reviewed suggestions stay on <b class="ui">Reviewed</b>. A long list shows the newest first: <b class="ui">Load older suggestions</b> at the bottom brings the rest.</li>
+    <li>While the list loads, it says so. If it can't load, it says “Couldn’t load the suggestions” with <b class="ui">Try again</b>, never that there is nothing to review.</li>
   </ul>
   <div class="devnote" data-devices="tablet,duoBook,duoLand">Suggestions open in the second pane, beside the Repertoire.</div>
 
@@ -604,10 +640,10 @@
   <ol class="steps">
     <li>In the Repertoire, tap <b class="ui">Setlists</b>, then <b class="ui">New setlist</b>. With no setlists yet you can also tap <b class="ui">Create first setlist</b>.</li>
     <li>Type a <b class="ui">Setlist name *</b>, for example Jazz night 1st set, and tap <b class="ui">Create setlist</b>.</li>
-    <li>Tap the new setlist in the list to open it.</li>
-    <li>Tap <b class="ui">Add songs</b>. Search, or tap a genre chip to filter, tick the songs, then tap <b class="ui">Add … songs</b>.</li>
+    <li>The new setlist opens, with the song picker on top.</li>
+    <li>Search, or tap a genre chip to filter, tick the songs, then tap <b class="ui">Add … songs</b>. To add more later, open the setlist, tap <b class="ui">Edit</b>, then <b class="ui">Add songs</b>.</li>
     <li>For a second set, tap <b class="ui">New set</b>: Set 2 is made and <b class="ui">Add songs</b> opens for it. Each set then has its own <b class="ui">Add songs to Set …</b> under its songs.</li>
-    <li>To move a song, long-press it and drag it within its set. Tap X on a row to remove it.</li>
+    <li>To move a song, long-press it and drag it within its set. To move it to another set, tap ⇄ on its row and pick the set. Tap X on a row to remove it.</li>
     <li>Change the <b class="ui">Setlist name</b> at the top if you want.</li>
     <li>Tap <b class="ui">Save setlist</b>.</li>
   </ol>
@@ -618,11 +654,12 @@
     <li>A set's <b class="ui">•••</b> (<b class="ui">Set … options</b>) has <b class="ui">Move set up</b>, <b class="ui">Move set down</b> and <b class="ui">Remove set</b>. Removing a set takes its songs out of the setlist; they stay in the library.</li>
     <li>How many songs have no duration: add one with Edit for an exact total.</li>
   </ul>
-  <p>After you save, the band's active members get one push with what changed, for example <b class="ui">“Setlist updated · Rooftop set”</b> and <b class="ui">“Leo M.: 2 songs moved, 1 added.”</b> A rename is mentioned too.</p>
-  <aside class="note tip">Leaving the editor with changes not saved asks <b class="ui">“Save the setlist changes?”</b> with <b class="ui">Save changes</b>, <b class="ui">Discard</b> and <b class="ui">Keep editing</b>.</aside>
+  <p>After you save, the band's active members get one push with what changed, for example <b class="ui">“Setlist updated · Rooftop set”</b> and <b class="ui">“Leo M.: 2 songs moved, 1 added.”</b> A rename is mentioned only when no song changed.</p>
+  <p>To run through it, open the setlist and tap <b class="ui">Practice setlist</b>: the songs open in the reader in the setlist’s order (see <a data-ref="read-a-song">Read lyrics and chords</a>). Everyone in the band can do it.</p>
+  <aside class="note tip">Leaving the editor with changes not saved asks <b class="ui">“Save the setlist changes?”</b> with <b class="ui">Save</b>, <b class="ui">Discard</b> and <b class="ui">Keep editing</b>.</aside>
   <div class="roles">
     <div data-role="admin">Creates, edits, renames and deletes setlists.</div>
-    <div data-role="member">Opens setlists read-only: the order, sets and running time, and <b class="ui">Export setlist as PDF</b>. No name field, no Add songs, no set options, no Save.</div>
+    <div data-role="member">Opens setlists read-only: the order, sets and running time, <b class="ui">Practice setlist</b>, and <b class="ui">Export setlist as PDF</b> under <b class="ui">Options</b>. No Edit, no Save.</div>
   </div>
   <div class="devnote" data-devices="tablet,duoBook,duoLand">The setlist opens in the second pane, beside the list of setlists.</div>
   <figure class="shot" data-shot="music-setlist-editor" data-device="phone"><figcaption>The setlist editor with two sets, each with its own Add songs.</figcaption></figure>
@@ -660,7 +697,7 @@
   <ol class="steps">
     <li>Open an upcoming gig. The <b class="ui">SETLIST</b> section of the overview previews it: the song count by the title and the first songs (with sets, each set's name, its count and its first songs).</li>
     <li>Tap <b class="ui">EDIT</b> next to <b class="ui">SETLIST</b>. The setlist opens in a sheet.</li>
-    <li>To move a song within its set, long-press it and drag it. With a keyboard, focus its grip and use the up and down arrows.</li>
+    <li>To move a song within its set, long-press it and drag it. With a keyboard, focus its grip and use the up and down arrows. To move it to another set, tap ⇄ on its row and pick the set.</li>
     <li>To remove a song, tap its X (<b class="ui">Remove song</b>).</li>
     <li>To add songs, tap <b class="ui">Add songs</b> under the set (<b class="ui">Add songs to Set …</b> when there are several). Tick the songs, then tap <b class="ui">Add … songs</b>. Songs already in that set show <b class="ui">In set</b>; songs in another set show <b class="ui">In Set …</b> and move here when ticked.</li>
     <li>For another set, tap <b class="ui">New set</b> under the last one. A set's <b class="ui">•••</b> has <b class="ui">Move set up</b>, <b class="ui">Move set down</b> and <b class="ui">Remove set</b>.</li>
@@ -671,18 +708,18 @@
     <li>A gig with no setlist yet gets one when you save, named after the gig.</li>
     <li>Leaving the gig with changes not saved asks <b class="ui">“Save the setlist changes?”</b>.</li>
     <li><b class="ui">+ … more songs</b> under the preview opens the whole setlist read-only; <b class="ui">Edit setlist</b> at the bottom of the sheet switches to editing.</li>
-    <li>The overview never edits the setlist itself: no grips and no X there. Quotes show it read-only; a rehearsal's songs open with <b class="ui">EDIT</b> next to <b class="ui">FOCUS SONGS</b>.</li>
+    <li>The overview never edits the setlist itself: no grips and no X there. A quote's page has no setlist section; a rehearsal's songs open with <b class="ui">EDIT</b> next to <b class="ui">FOCUS SONGS</b>.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Edits the setlist of band gigs with <b class="ui">EDIT</b> next to <b class="ui">SETLIST</b>.</div>
     <div data-role="member">Sees the first songs in the overview and the whole setlist with <b class="ui">+ … more songs</b>, read-only. With no setlist, the sheet says <b class="ui">“The band admin has not attached a setlist yet.”</b></div>
   </div>
-  <div class="devnote" data-devices="tablet">The gig workspace has its own <b class="ui">SETLIST</b> tab next to <b class="ui">OVERVIEW</b>, <b class="ui">RIDER &amp; STAGE</b> and <b class="ui">MONEY</b>.</div>
+  <div class="devnote" data-devices="tablet">The gig workspace has its own <b class="ui">SETLIST</b> tab next to <b class="ui">OVERVIEW</b>, <b class="ui">RIDER &amp; STAGE</b> and <b class="ui">MONEY</b>. For an admin that tab is the editor itself: drag, remove and add songs right there, then <b class="ui">Save</b>.</div>
 
   <h3 id="art-export-a-setlist-pdf" data-roles="admin,member">Export a setlist as PDF</h3>
   <ol class="steps">
     <li>In the Repertoire, tap <b class="ui">Setlists</b> and open a setlist.</li>
-    <li>Tap <b class="ui">Export setlist as PDF</b> (the document button at the top right).</li>
+    <li>Tap <b class="ui">Options</b> (•••) at the top right, then <b class="ui">Export setlist as PDF</b>.</li>
     <li>On a phone, pick where to send it in the share sheet. On the web, the PDF downloads.</li>
   </ol>
   <p>The PDF has the band name, the setlist name and each song with artist, key, BPM, duration and set. The button is grayed out while the setlist is empty.</p>
@@ -708,7 +745,7 @@
       <tr><td>A song added by an admin</td><td>The rest of the band</td><td>Inbox note, no push</td></tr>
       <tr><td>A song suggested or a change suggested</td><td>The band's active admins</td><td>Push</td></tr>
       <tr><td>A suggestion reviewed</td><td>The member who suggested it</td><td>Push, with the reason</td></tr>
-      <tr><td>Setlist reordered in Live</td><td>The band</td><td>Inbox note, no push</td></tr>
+      <tr><td>Setlist reordered in Live</td><td>The gig's lineup, except whoever moved the songs</td><td>One push: <b class="ui">“Setlist updated · &lt;gig&gt;”</b>, as for a save in the overview</td></tr>
     </tbody>
   </table>
   <p>Texts are written in each person's own app language. An open gig reloads its setlist as soon as an admin changes it, so members see the new order without refreshing.</p>
@@ -737,49 +774,59 @@
   <h2>Live</h2>
 
   <h3 id="art-stage-mode" data-roles="admin,member">Live</h3>
-  <p>Live is the black, glanceable live screen with the setlist and each song's lyrics or chords: on gig day with the run of show, at a rehearsal as Live.</p>
+  <p>A black, glanceable screen for playing: the current song's lyrics or chords, the setlist and, on gig day, the run of show. It works at gigs and at rehearsals.</p>
   <p class="steps-title">Open Live</p>
   <ol class="steps">
-    <li>Open an upcoming band gig and tap the <b class="ui">Play</b> button at the top right (<b class="ui">Open Live</b>). On gig day it is highlighted.</li>
+    <li>Open an upcoming band gig and tap the <b class="ui">Play</b> button at the top right (<b class="ui">Open Live</b>). On gig day it is the big button at the bottom of the gig instead.</li>
     <li>Or, on Home on the day of the gig, tap <b class="ui">Live</b> on the <b class="ui">Next up</b> card.</li>
-    <li>To leave, tap X (<b class="ui">Exit Live</b>).</li>
-    <li>On an upcoming band rehearsal the same button is <b class="ui">Open Live</b>. It opens Live (below); to leave, <b class="ui">Exit Live</b>.</li>
+    <li>An upcoming band rehearsal has the same <b class="ui">Open Live</b> button.</li>
+    <li>To leave, tap <b class="ui">Options</b>, then <b class="ui">Exit live</b>.</li>
   </ol>
   <p class="steps-title">What is on the screen</p>
   <ul>
-    <li><b class="ui">Live · &lt;date&gt;</b>, the gig title, venue and city.</li>
-    <li>The run of show: Load in, Soundcheck, Show and End in 24-hour time. The next one is highlighted as <b class="ui">Next · …</b>; past ones fade.</li>
-    <li>The <b class="ui">Setlist</b> with numbers, titles, key and duration. The current song is highlighted. Songs struck off for tonight are crossed out, and the count above the list says how many (<b class="ui">· 2 struck off</b>).</li>
-    <li>A second tab named after your song view (<b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b> or <b class="ui">Chord chart</b>) shows the current song and follows it as it changes.</li>
-    <li><b class="ui">Prev</b> and <b class="ui">Next</b> at the bottom, with the click button between them.</li>
+    <li>Live opens on the current song. A strip at the top shows the song's place in the setlist and its title, for example “04/12 Superstition”, then <b class="ui">Next</b> with the next song's title, or <b class="ui">Last song</b>.</li>
+    <li>The song fills the middle, in the view you picked. It follows the band as the song changes.</li>
+    <li>Three buttons sit at the bottom: <b class="ui">Prev</b>, <b class="ui">Next</b> and, between them, one that changes with your role. The admin who leads sees <b class="ui">Play</b>, <b class="ui">Stop</b>, or <b class="ui">Leading</b> on a song with no BPM. A member sees <b class="ui">Following</b>, <b class="ui">Back now</b> or <b class="ui">Follow</b>.</li>
+    <li>The round button on the strip is <b class="ui">Options</b>. Everything you don't need on every beat is there.</li>
+    <li>Swiping the song sideways also goes to the next or the previous song; arrow keys and Page Up/Down do too, for page-turner pedals.</li>
   </ul>
-  <p class="steps-title">In the song tab</p>
+  <p class="steps-title">The setlist and the run of show</p>
   <ul>
-    <li>Switch between <b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b> and <b class="ui">Chord chart</b>; the choice is shared with the song reader.</li>
-    <li>Change the text size with − and +.</li>
-    <li><b class="ui">Full screen</b> (the four-corners button at the top) shows the song alone (<b class="ui">Song only</b>), from here or from the setlist: one small line with its number and title, then the song; no tabs, times or status. At the bottom there are only <b class="ui">Show everything</b>, <b class="ui">Prev</b>, the click and <b class="ui">Next</b>; arrow keys and Page Up/Down also step, for page-turner pedals.</li>
-    <li><b class="ui">Show everything</b> or Back brings the whole live screen back, on the tab you were on. Leaving Live turns Song only off.</li>
-    <li>Transpose for yourself with − key +. Only your screen changes.</li>
+    <li>Tap the strip to open the setlist. It shows <b class="ui">Live · …</b> with the date, the gig title, venue and city.</li>
+    <li>The run of show: Load in, Soundcheck, Show and End with their times, on the clock of your language (in English, “9 PM”). The next one is highlighted as <b class="ui">Next · …</b>; past ones fade.</li>
+    <li>The <b class="ui">Setlist</b> with numbers, titles, key and duration. The current song is highlighted. Songs struck off for tonight are crossed out and counted beside <b class="ui">Setlist</b>.</li>
+    <li><b class="ui">Prev</b> and <b class="ui">Next</b> are at the bottom, with the click button between them and, for the admin who leads, <b class="ui">Play</b>.</li>
+    <li>To go back to the song, tap the tab named after your song view (<b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b> or <b class="ui">Chord chart</b>), beside <b class="ui">Setlist</b>.</li>
+    <li>Where there is room (a phone on its side, a tablet in landscape, a dual-screen device open like a book), the setlist stays in a column beside the song instead. Tap a song there to go to it.</li>
+  </ul>
+  <p class="steps-title">In Options</p>
+  <ul>
+    <li>The song's view: <b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chord chart</b> or <b class="ui">Big chords</b>. Only the views the song has are offered. The first three are shared with the song reader; <b class="ui">Big chords</b> shows only the chord to play now and the next one, very large, on a song with chords and a BPM.</li>
+    <li><b class="ui">Text size</b>: − and + make the song's text smaller or bigger.</li>
+    <li><b class="ui">Transpose</b>: − and + move the chords a semitone for yourself. Only your screen changes.</li>
+    <li><b class="ui">Moving highlight</b>: while the band plays, the chord to play now and the line being sung light up. It is on to start with; turn it off to hide it on this device (see <a data-ref="follow-the-tempo">Follow the tempo</a>).</li>
+    <li><b class="ui">Click</b> and <b class="ui">Count-in</b>, under <b class="ui">For rehearsals</b> (see <a data-ref="stage-click">Use the click in Live</a> and <a data-ref="count-in">Count the band in</a>).</li>
     <li><b class="ui">My notes</b> shows your private notes over the band's version.</li>
-    <li>The run of show hides to give the song more room.</li>
-    <li>Where there is room (a phone on its side, an iPad, a dual-screen device open over both panes), the setlist stays in a column beside the song. Tap a song there to go to it.</li>
+    <li><b class="ui">Full screen</b> gives Live the whole screen: the phone's status bar goes and, in a browser, the browser's own bars where it allows it. The strip and the buttons stay.</li>
+    <li><b class="ui">Exit live</b> closes Live.</li>
   </ul>
-  <p class="steps-title">At a rehearsal: Live</p>
+  <p class="steps-title">At a rehearsal</p>
   <ul>
-    <li><b class="ui">Live · &lt;date&gt;</b> and the rehearsal's title at the top.</li>
+    <li>The same screen, with the rehearsal's title and date in the setlist.</li>
     <li>The setlist is the rehearsal's focus songs, in their order. With none picked it says <b class="ui">“No songs picked for this rehearsal yet.”</b></li>
     <li>Lyrics, chords, transpose, text size, the click and My notes work as on a gig.</li>
     <li>The admin leads and members follow, over the internet and over Bluetooth, as on a gig. Everyone on the rehearsal can open it.</li>
     <li>No run of show (no load in, soundcheck, show or end times) and no striking songs off for tonight.</li>
   </ul>
-  <figure class="shot" data-shot="music-rehearsal-live" data-device="phone"><figcaption>Live at a rehearsal: the focus songs, the current song's chords and Prev / Next, with no run of show.</figcaption></figure>
-  <figure class="shot" data-shot="music-song-only" data-device="phone"><figcaption>Full screen: the song alone, one small line naming it, and Show everything, Prev, the click and Next.</figcaption></figure>
+  <figure class="shot" data-shot="music-song-only" data-device="phone"><figcaption>Live on a song: the strip at the top, the song with its chords, and Prev, the middle button and Next at the bottom.</figcaption></figure>
+  <figure class="shot" data-shot="music-rehearsal-live" data-device="phone"><figcaption>Live at a rehearsal: the focus songs and the current song's chords, with no run of show.</figcaption></figure>
   <p class="steps-title">The rehearsal timer</p>
   <ul>
     <li>The admin taps <b class="ui">Start rehearsal</b> in Live. The clock runs for the whole band: members see it but don't control it.</li>
     <li><b class="ui">Pause</b> stops the clock (a break doesn't count) and <b class="ui">Resume</b> goes on. <b class="ui">End</b> asks first: <b class="ui">Keep going</b> or <b class="ui">End now</b>.</li>
-    <li>At the end everyone sees the <b class="ui">Rehearsal summary</b>: the time rehearsed without breaks and the songs played. The admin can still <b class="ui">Resume rehearsal</b>.</li>
-    <li>The session is saved: the rehearsal's page shows it under <b class="ui">REHEARSAL SESSION</b>, one per date for a recurring rehearsal. Without internet the admin's clock keeps going and is saved when back online.</li>
+    <li>At the end everyone sees the <b class="ui">Rehearsal summary</b>: the time rehearsed without breaks, and the songs played (each song on screen while the clock ran counts once). The admin can still <b class="ui">Resume rehearsal</b>.</li>
+    <li>The session is saved: closing Live or restarting the app keeps it, and the rehearsal's page shows it under <b class="ui">REHEARSAL SESSION</b>. A recurring rehearsal has one session per date.</li>
+    <li>Without internet the admin's clock keeps going and is saved when back online. On a dual-screen phone folded like a laptop, the floor screen shows the clock and the admin's <b class="ui">Pause</b> / <b class="ui">Resume</b> and <b class="ui">End rehearsal</b> (it asks: <b class="ui">End rehearsal?</b>, <b class="ui">Keep going</b> or <b class="ui">End now</b>). With the lyrics on the display, it says the next song (“Next: {title}”). Once the rehearsal ended, <b class="ui">Summary</b> brings the summary back, and it always comes up over Live.</li>
   </ul>
   <p class="steps-title">Rehearsal notes</p>
   <ul>
@@ -789,81 +836,87 @@
     <li>In Live you can also hold a line of the lyrics and tap <b class="ui">Note for the band</b>: the note opens already on that song, section and line.</li>
     <li>Admins write for the whole band or any member; members for the band or themselves. The whole band reads every note.</li>
     <li>Whoever a note is for taps <b class="ui">Practiced</b> after working on it; an admin taps <b class="ui">OK</b> when the band has it (the author can too, on a note to members).</li>
-    <li>The rehearsal's page lists the notes under <b class="ui">REHEARSAL NOTES</b>, by song. Notes reach the other phones at once; without internet they wait on the phone.</li>
+    <li><b class="ui">Edit</b> opens the note; <b class="ui">Delete</b> removes it for the band with <b class="ui">Note deleted</b> and <b class="ui">Undo</b> for 10 seconds. Closing it with changes asks “Save your changes?” first.</li>
+    <li>The rehearsal's page lists the notes under <b class="ui">REHEARSAL NOTES</b>, by song. Notes reach the other phones in Live at once; without internet they wait on the phone and go when back online. On a dual-screen phone folded like a laptop, the floor screen has a notes pad: <b class="ui">Mark</b>, a preset in one tap, or <b class="ui">Write…</b>.</li>
   </ul>
   <p class="steps-title">To practice, and the next rehearsal</p>
   <ul>
     <li>Home shows <b class="ui">To practice</b>: one line per song with open notes for you or the band, newest rehearsal first. A song opens its page; <b class="ui">See all</b> opens the To practice page (also from the Repertoire and the song page), with <b class="ui">Practiced</b> on the notes for you.</li>
     <li><b class="ui">Hide from Home</b> (the crossed-out eye) moves a song to <b class="ui">Hidden</b> on that page; <b class="ui">Show on Home</b> brings it back. Personal, the same on every device; a new note on the song shows it on Home again.</li>
-    <li>The song's page shows <b class="ui">From rehearsals</b>. A <b class="ui">Tempo</b> or <b class="ui">Key</b> note that names the value (“Tempo: 96”, “Key: Bb”) gets a button: admins <b class="ui">Set on the song</b>, members <b class="ui">Suggest to the band</b>.</li>
+    <li>The song's page shows <b class="ui">From rehearsals</b> above the song, under the band's note. A <b class="ui">Tempo</b> or <b class="ui">Key</b> note that names the value (for example “Tempo: 96” or “Key: Bb”) gets a button: admins <b class="ui">Set on the song: …</b> (it says <b class="ui">Saved: …</b> and the song shows the new value at once), members <b class="ui">Suggest to the band</b>.</li>
     <li>The next rehearsal's page shows <b class="ui">FROM LAST TIME</b>, the open notes on its songs, with <b class="ui">OK</b> for admins. In Live a badge on each song opens them.</li>
     <li>A new rehearsal offers the songs with open notes as focus songs (<b class="ui">From open rehearsal notes</b>); a new rehearsal poll picks them in advance.</li>
     <li>When a rehearsal ends, everyone with songs to practice gets one push listing them, in their language. <b class="ui">Push notifications</b> in Settings turns it off.</li>
   </ul>
   <p class="steps-title">Good to know</p>
   <ul>
-    <li>Live is offered for upcoming band gigs and, as Live, for upcoming band rehearsals; not for quotes, past events or personal gigs.</li>
+    <li>Live is offered for upcoming band gigs and upcoming band rehearsals; not for quotes, past events or personal gigs.</li>
     <li>The screen stays awake while Live is open.</li>
-    <li><b class="ui">Full screen</b> (the four-corners button at the top, in the rail on a dual-screen device) hides the app's bars, the side rail and the phone's status bar, and keeps the screen on. With lyrics or charts in the setlist it shows the song alone (<b class="ui">Song only</b>); with none, the setlist gets the whole screen and <b class="ui">Exit full screen</b> or Back leaves it.</li>
+    <li>A setlist with no lyrics and no chord charts has no song to open on: Live shows the run of show and the setlist, with <b class="ui">Full screen</b> and X (<b class="ui">Exit Live</b>) at the top right. <b class="ui">Exit full screen</b> or Back leaves the full screen.</li>
     <li>With no setlist, it says <b class="ui">“No setlist attached to this gig.”</b></li>
-    <li>In the phone and tablet apps, the setlists of the next 7 days stay on the device, so Live works without signal (see <a data-ref="live-mode-offline">Use Live without signal</a>).</li>
+    <li>In the phone and tablet apps, the setlists of your next 7 days stay on the device, so Live works without signal (see <a data-ref="live-mode-offline">Use Live without signal</a>).</li>
+    <li>On the web nothing is downloaded by itself, but a gig you opened while online is kept: Live opens from that copy with no signal.</li>
     <li>Without internet and no copy on the device, it says <b class="ui">“Offline: the setlist couldn’t be loaded.”</b> with <b class="ui">Try again</b>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Leads the band: moves the band's current song, reorders the setlist by holding and dragging a song, strikes songs off for tonight and starts the band's click (see <a data-ref="lead-stage-mode">Lead the band in Live</a>).</div>
-    <div data-role="member">Follows the leader, or steps through the songs alone (see <a data-ref="follow-in-stage-mode">Follow the leader in Live</a>).</div>
+    <div data-role="admin">Leads: starts each song with <b class="ui">Play</b>, moves the band's current song, reorders the setlist by holding and dragging a song, strikes songs off for tonight and starts the band's click (see <a data-ref="lead-stage-mode">Lead the band in Live</a>).</div>
+    <div data-role="member">Follows the leader, looks at another song for a moment, or stays on their own (see <a data-ref="follow-in-stage-mode">Follow the leader in Live</a>).</div>
     <div data-role="deputy">No Live: subs don't have the band's setlists.</div>
   </div>
   <figure class="shot" data-shot="music-stage" data-device="phone"><figcaption>Live on gig day: run of show, setlist and Prev / Next.</figcaption></figure>
 
   <h3 id="art-lead-stage-mode" data-roles="admin">Lead the band in Live</h3>
-  <p>As admin, move the current song for everyone, change the order live and strike off songs you won't play tonight.</p>
+  <p>As admin, start each song with Play, move the current song for everyone, change the order live and strike off songs you won't play.</p>
   <ol class="steps">
-    <li>Open Live on the gig.</li>
-    <li>Check the status next to the setlist: <b class="ui">Live</b> means the band follows you (<b class="ui">Band follows you</b>).</li>
-    <li>Tap <b class="ui">Next</b> or <b class="ui">Prev</b> to move the band to the next or previous song, or tap any song in the list (<b class="ui">Go to …</b>).</li>
-    <li>To change the order, hold a song until it lifts, drag it to its new place and let go. A quick swipe still scrolls the list, and a tap still makes the song current.</li>
-    <li>To skip a song tonight, tap the round − button at the end of its row (<b class="ui">Strike … off tonight</b>). The title is crossed out and <b class="ui">Prev</b> / <b class="ui">Next</b> jump over it. Tap + (<b class="ui">Bring back …</b>) to put it back.</li>
+    <li>Open Live on the gig. It opens on the first song; your middle button at the bottom says <b class="ui">Play</b>.</li>
+    <li>Tap <b class="ui">Next</b> or <b class="ui">Prev</b>, or swipe the song sideways, to move the band to the next or the previous song. After a swipe, <b class="ui">Undo: back to …</b> shows for 3 seconds.</li>
+    <li>Tap <b class="ui">Play</b> to start the song: every phone counts in, then follows the song from bar 1. The button becomes <b class="ui">Stop</b> (see <a data-ref="count-in">Count the band in</a> and <a data-ref="follow-the-tempo">Follow the tempo</a>).</li>
+    <li>To jump to any song, tap the strip at the top to open the setlist and tap the song (<b class="ui">Go to …</b>).</li>
+    <li>To change the order, hold a song in the setlist until it lifts, drag it to its new place and let go. A quick swipe still scrolls the list, and a tap still makes the song current.</li>
+    <li>To skip a song tonight, tap the round − button at the end of its row in the setlist (<b class="ui">Strike … off tonight</b>). The title is crossed out and <b class="ui">Prev</b> / <b class="ui">Next</b> jump over it. Tap + (<b class="ui">Bring back …</b>) to put it back.</li>
   </ol>
   <table class="grid">
-    <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+    <thead><tr><th>Status in the setlist</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Live</b></td><td>You are leading: over the internet or, with no internet, over Bluetooth (iPhone, iPad and Android apps).</td></tr>
+      <tr><td><b class="ui">Live</b></td><td>You are leading: over the internet or, with no internet, over Bluetooth (phone and tablet apps).</td></tr>
       <tr><td><b class="ui">Offline</b></td><td>No internet and no Bluetooth: nothing reaches the band right now.</td></tr>
       <tr><td><b class="ui">Saving…</b>, <b class="ui">Saved</b>, <b class="ui">Not saved</b></td><td>After a drag: the new order is saved shortly after your last move. <b class="ui">Saved</b> shows for a moment, then the status returns.</td></tr>
     </tbody>
   </table>
   <ul>
-    <li>With no internet, a line under the status says who is linked to you over Bluetooth: <b class="ui">1 phone connected to you</b>, <b class="ui">3 phones connected to you</b>, or <b class="ui">No phones connected yet: ask the band to open Live</b>. While the internet works this line doesn't show.</li>
+    <li>A song with no BPM can't be counted in: the button says <b class="ui">Leading</b> and the band still follows you from song to song.</li>
+    <li>With no internet, a line in Live says who is linked to you over Bluetooth: <b class="ui">1 phone connected to you</b>, <b class="ui">3 phones connected to you</b>, or <b class="ui">No phones connected yet: ask the band to open Live</b>. While the internet works this line doesn't show.</li>
     <li>Members who open Live later catch up on the current song.</li>
-    <li>A new order applies to everyone, also members who stopped following, and is saved to the gig's setlist. The gig behind Live shows it at once.</li>
+    <li>A new order applies to everyone, also members who are on their own, and is saved to the gig's setlist. The gig behind Live shows it at once.</li>
     <li>Closing Live saves a move still waiting for its save.</li>
-    <li>Closing Live also ends a count-in, a click and Follow the tempo you started, on every phone, over the internet and over Bluetooth.</li>
+    <li>Closing Live also ends a count-in, a click and a song you started with <b class="ui">Play</b>, on every phone, over the internet and over Bluetooth.</li>
     <li>If several admins lead at once, the newest move wins.</li>
     <li>Striking a song off is for tonight only: the gig's setlist keeps it. Members following you see it crossed out and skip it too, over the internet or Bluetooth. Your phone remembers the struck songs for that gig if you close Live and open it again.</li>
   </ul>
   <aside class="note tip">Keep the leader's phone unlocked: Live keeps the screen awake, and a locked leader's phone stops the band's sync.</aside>
 
   <h3 id="art-follow-in-stage-mode" data-roles="member">Follow the leader in Live</h3>
-  <p>As a member, let the admin's phone turn your songs, or step through them yourself.</p>
+  <p>As a member, let the admin's phone turn your songs, look at another song for a moment, or stay on your own.</p>
   <ol class="steps">
-    <li>Open Live on the gig. Following is on: the button next to the setlist says <b class="ui">Waiting for leader</b> until the admin's phone is seen, then <b class="ui">Following leader</b>.</li>
-    <li>Your current song, lyrics and chords change when the admin moves on.</li>
-    <li>To look ahead on your own, tap <b class="ui">Prev</b>, <b class="ui">Next</b> or a song. Following stops and the button says <b class="ui">Follow leader</b>.</li>
-    <li>Tap <b class="ui">Follow leader</b> to jump back to the leader's song and follow again.</li>
+    <li>Open Live on the gig. You follow the leader: the middle button at the bottom says <b class="ui">Following</b>.</li>
+    <li>Your current song, lyrics and chords change when the admin moves on. While the band plays, the highlight moves with the music.</li>
+    <li>To look at another song, tap <b class="ui">Prev</b> or <b class="ui">Next</b>, swipe the song sideways, or tap the strip and pick a song. The strip says <b class="ui">Looking</b> and the button says <b class="ui">Back now</b>, with the seconds left under it.</li>
+    <li>After 8 seconds your screen goes back to the leader's song by itself. Every touch starts the 8 seconds again. Tap <b class="ui">Back now</b> to go back at once.</li>
+    <li>To stay on your own, tap <b class="ui">Stay here</b> on the strip while you look, or tap <b class="ui">Following</b> at any time. The strip says <b class="ui">On your own</b> and nothing moves your screen. Tap <b class="ui">Follow</b> to go back to the band.</li>
   </ol>
   <ul>
-    <li>With no internet, a line under the button says how you are linked to the leader: <b class="ui">Connected to the leader's phone</b> means you follow it over Bluetooth, <b class="ui">Not connected: ask the leader to open Live</b> means your phone hasn't found it yet. While the internet works this line doesn't show.</li>
+    <li>Looking at another song changes only your screen. Members cannot move anyone else's song or change the order.</li>
+    <li>In the setlist (tap the strip), the button beside <b class="ui">Setlist</b> says <b class="ui">Waiting for leader</b> until the admin's phone is seen, then <b class="ui">Following leader</b>. On your own it says <b class="ui">Follow leader</b>: tap it to follow again.</li>
+    <li>With no internet, a line in Live says how you are linked to the leader: <b class="ui">Connected to the leader's phone</b> means you follow it over Bluetooth, <b class="ui">Not connected: ask the leader to open Live</b> means your phone hasn't found it yet. While the internet works this line doesn't show.</li>
     <li><b class="ui">Offline</b> means nothing can reach your phone right now.</li>
-    <li>Members cannot move anyone else's song or change the order.</li>
   </ul>
 
   <h3 id="art-stage-click" data-roles="admin,member">Use the click in Live</h3>
   <p>The click is a visual metronome around the screen edge, in time across the band's phones.</p>
   <ol class="steps">
-    <li>In Live, the click button sits between <b class="ui">Prev</b> and <b class="ui">Next</b>. It shows the current song's BPM.</li>
-    <li>Tap it (<b class="ui">Start the click</b>). A glow flashes around the screen edge on every beat, brighter on the first beat of the bar.</li>
-    <li>Tap it again (<b class="ui">Stop the click</b>) to stop.</li>
+    <li>In Live, tap <b class="ui">Options</b>. Under <b class="ui">For rehearsals</b>, tap <b class="ui">Click</b> (<b class="ui">Start the click</b>).</li>
+    <li>A glow flashes around the screen edge on every beat, brighter on the first beat of the bar.</li>
+    <li>Tap <b class="ui">Click</b> again (<b class="ui">Stop the click</b>) to stop. In the setlist (tap the strip), the same button sits between <b class="ui">Prev</b> and <b class="ui">Next</b> and shows the song's BPM.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>Who starts it</th><th>What happens</th></tr></thead>
@@ -876,7 +929,7 @@
   <ul>
     <li>The click is visual only: there is no sound. It doesn't block taps on the screen.</li>
     <li>The beats in a bar come from the song's <b class="ui">Time signature</b>, else from its chord chart, else 4/4. In 6/8 and 12/8 it flashes on the dotted beats. To count the band in, see <a data-ref="count-in">Count the band in</a>.</li>
-    <li>A song without a BPM can't start a click (<b class="ui">No BPM for this song</b>). Add the BPM on the song's <b class="ui">Get ready for Live</b> tab.</li>
+    <li>A song without a BPM can't start a click (<b class="ui">No BPM for this song</b>). Add the BPM in the song's <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Timing</b>.</li>
     <li>Moving to another song hides the click for the song before.</li>
     <li>When the leader closes Live, the band's click stops on every phone, over the internet and over Bluetooth.</li>
     <li>Phones keep in time to about 20–40 ms: right for a count-in and a tempo reference, not for an in-ear click.</li>
@@ -888,31 +941,31 @@
   <h3 id="art-song-live-settings" data-roles="admin">Set a song up for the count-in</h3>
   <p>Give a song its time signature, how long the count-in lasts, the beat the band comes in on, and whether a backing track starts it.</p>
   <ol class="steps">
-    <li>Open the song's page and tap <b class="ui">Get ready for Live</b>. The steps go in order, each one needing the one before. If the song has no BPM yet, set it under <b class="ui">Tempo</b> and tap <b class="ui">Save the tempo</b>.</li>
-    <li>Under <b class="ui">Time signature &amp; count-in</b>, pick the <b class="ui">Time signature</b>: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8.</li>
+    <li>Open the song's page, tap <b class="ui">Editor</b>, then <b class="ui">Expert</b> and the <b class="ui">Timing</b> tab. If the song has no BPM yet, set it under <b class="ui">BPM</b>.</li>
+    <li>Pick the <b class="ui">Time signature</b>: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8.</li>
     <li>Under <b class="ui">Count-in: clicks before you start</b>, pick <b class="ui">1 bar</b> or <b class="ui">2 bars</b>. Two bars suit slow songs: the first bar counts in half time.</li>
-    <li>The line below says where the band comes in. <b class="ui">First note on beat 1</b> is the first beat of the bar. If the song starts earlier, tap − (<b class="ui">One beat earlier</b>): in 4/4, <b class="ui">First note on beat 4</b> is one beat before the bar. + (<b class="ui">One beat later</b>) goes back.</li>
+    <li>The line below says where the band comes in. <b class="ui">First note on beat 1</b> is the first beat of the bar. If the song starts earlier, tap − (<b class="ui">One beat earlier</b>): in 4/4, <b class="ui">First note on beat 4</b> is one beat before the bar. Tap + (<b class="ui">One beat later</b>) to go back.</li>
     <li>If the song is played with a backing track, turn on <b class="ui">Played with a backing track</b>: the band follows the recording's order, and the track starts lined up with bar 1 after the count-in.</li>
-    <li>Tap <b class="ui">Save</b> under the step.</li>
+    <li>Tap <b class="ui">Save</b> at the bottom: the BPM, the time signature and the count-in are saved together.</li>
   </ol>
   <ul>
-    <li>With no time signature picked, the song uses its chord chart's (the step says <b class="ui">From the chord chart.</b>), else 4/4.</li>
+    <li>With no time signature picked, the song uses its chord chart's (the editor says <b class="ui">From the chord chart.</b>), else 4/4.</li>
     <li>The click and the count-in follow the time signature: 6/8, 9/8 and 12/8 are counted in dotted beats, as musicians count them.</li>
-    <li>The <b class="ui">BPM</b> is the beat you count: quarter notes in 4/4, 3/4, 5/8 or 7/8, the dotted beats in 6/8, 9/8 and 12/8. In /8 time the step says which under the time signature. A song that takes 6/8 from its chord chart, with none picked here, keeps its BPM on every eighth note.</li>
+    <li>The <b class="ui">BPM</b> is the beat you count: quarter notes in 4/4, 3/4, 5/8 or 7/8, the dotted beats in 6/8, 9/8 and 12/8. In /8 time the editor says which under the time signature. A song that takes 6/8 from its chord chart, with none picked here, keeps its BPM on every eighth note.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Sets the time signature, the count-in and the backing track for the band.</div>
-    <div data-role="member">Sees the result on stage. Can't change it.</div>
+    <div data-role="member">Sees the result in Live. Can't change it.</div>
   </div>
   <!-- SCREENSHOT PLACEHOLDER: song-live-fields@phone (integrated pass) -->
 
   <h3 id="art-count-in" data-roles="admin,member">Count the band in</h3>
-  <p>The leader taps Count in and every phone shows the same countdown in the song's tempo, then GO where the band comes in.</p>
+  <p>The leader taps Play and every phone shows the same countdown in the song's tempo, then GO where the band comes in.</p>
   <ol class="steps">
     <li>In Live, go to the song.</li>
-    <li>Tap <b class="ui">Count in</b>, next to the click button.</li>
-    <li>After 1.5 seconds every phone in Live shows a full-screen countdown in the song's tempo: a big number on each beat and a ring that fills bar by bar.</li>
-    <li>The band comes in on <b class="ui">GO</b>. The countdown goes away by itself.</li>
+    <li>Tap <b class="ui">Play</b>, the middle button at the bottom. Under it you read the tempo of the count-in, for example “Count-in · 100 BPM”.</li>
+    <li>After 1.5 seconds, every phone in Live shows a full-screen countdown in the song's tempo: a big number on each beat and a ring that fills bar by bar.</li>
+    <li>The band comes in on <b class="ui">GO</b>. On the last beat the screen shows <b class="ui">First chord</b> with the chord to start on. The countdown goes away by itself and every screen follows the song from bar 1.</li>
     <li>To stop it before the end, tap <b class="ui">Stop the count-in</b>. It stops on every phone.</li>
   </ol>
   <table class="grid">
@@ -930,17 +983,17 @@
     <li>With <b class="ui">2 bars</b> set on the song, the first bar counts in half time and the second in time.</li>
     <li>A song that starts before beat 1 (for example <b class="ui">First note on beat 4</b>) gets <b class="ui">GO</b> on its first note, not on 1.</li>
     <li>The band counts down (4 3 2 1, the default) or up (1 2 3 4). The leader picks it under <b class="ui">For the whole band</b> in the count-in options, and every phone in the band counts that way.</li>
-    <li>If <b class="ui">Follow the tempo</b> is on, the song starts moving from bar 1, as the count ends; a running click goes on in time. The count-in never starts the click by itself.</li>
-    <li>Each phone has its own options: in Live, <b class="ui">Count-in</b>, on the same row as <b class="ui">Setlist</b>, opens them. <b class="ui">Vibrate on every beat</b> is stronger on the first beat of the bar. <b class="ui">Sound in headphones</b> is <b class="ui">Off</b> or <b class="ui">Click</b>: the click plays in headphones or in-ear monitors only, unless <b class="ui">Also through the phone’s speaker</b> is on (in a browser it needs that switch to be heard at all).</li>
+    <li>As the count ends, the song starts from bar 1 on every phone and the highlight moves with the band (see <a data-ref="follow-the-tempo">Follow the tempo</a>). If the click is running, it goes on in time. The count-in never starts the click by itself.</li>
+    <li>Each phone has its own options, kept on the device: in Live, tap <b class="ui">Options</b>, then <b class="ui">Count-in</b> under <b class="ui">For rehearsals</b> (in the setlist, <b class="ui">Count-in</b> is on the same row as <b class="ui">Setlist</b>). <b class="ui">Vibrate on every beat</b> is stronger on the first beat of the bar. <b class="ui">Sound in headphones</b> is <b class="ui">Off</b> or <b class="ui">Click</b>: the click plays in headphones or in-ear monitors only, unless <b class="ui">Also through the phone’s speaker</b> is on (in a browser it needs that switch to be heard at all).</li>
     <li>A song set as <b class="ui">Played with a backing track</b> is counted in like any other: <b class="ui">Play</b> is there, and the track starts lined up with the band's bar 1.</li>
     <li>While the stage manager plays the songs' audio, <b class="ui">Play</b> is still there: the stage manager's file starts with the band, after the count.</li>
-    <li>A song without a BPM can't be counted in: the leader's button says <b class="ui">Leading</b>. Add the BPM under <b class="ui">Tempo</b> on the song's <b class="ui">Get ready for Live</b> tab.</li>
+    <li>A song without a BPM can't be counted in: the leader's button says <b class="ui">Leading</b>. Add the BPM in the song's <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Timing</b>.</li>
     <li>A phone that gets the message late joins on the right beat. Phones keep in time to about 20–40 ms. A member can close the countdown on their own screen with <b class="ui">Hide on this phone</b>.</li>
     <li>Moving to another song, or closing Live, ends a count still running, on every phone.</li>
   </ul>
   <p class="steps-title">With no internet</p>
   <ul>
-    <li>In the iPhone, iPad and Android apps the count-in also goes over Bluetooth: every phone linked to the leader's shows the same countdown on the same beat. <b class="ui">Stop the count-in</b> ends it on every phone, and <b class="ui">Count in anyway</b> works the same way.</li>
+    <li>In the iPhone, iPad and Android apps the count-in also goes over Bluetooth: every phone linked to the leader's shows the same countdown on the same beat. <b class="ui">Stop the count-in</b> ends it on every phone.</li>
     <li>Every phone needs Bluetooth on and the gig opened once with internet beforehand (see <a data-ref="stage-bluetooth-sync">Live without internet (Bluetooth)</a>). In a browser the count-in needs the internet.</li>
     <li>A phone that links in the middle of a count joins on the right beat, never from the top. If it links too late, it shows nothing.</li>
     <li>If the leader goes out of reach during the count, the countdown runs on to <b class="ui">GO</b> by itself. A count still on screen after 10 seconds out of reach goes away.</li>
@@ -954,37 +1007,37 @@
   <!-- SCREENSHOT PLACEHOLDER: stage-count-in@phone (integrated pass) -->
 
   <h3 id="art-follow-the-tempo" data-roles="admin,member">Follow the tempo</h3>
-  <p>Turn it on and the chord chart or the lyrics move with the song, in time with the leader's phone.</p>
+  <p>While the band plays, the chord chart or the lyrics move with the song on every phone, in time with the leader's.</p>
+  <p class="steps-title">How it starts</p>
   <ol class="steps">
-    <li>In Live, open the song tab (<b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b> or <b class="ui">Chord chart</b>).</li>
-    <li>Tap <b class="ui">Follow the tempo</b>, beside the view choices. It is off by default and kept on this device.</li>
-    <li>The line above the song says <b class="ui">Starts when the leader starts the song</b>. When the leader starts, the screen moves with the band.</li>
+    <li>The leader taps <b class="ui">Play</b> in Live. The band is counted in and the song starts from bar 1 on every phone (see <a data-ref="count-in">Count the band in</a>).</li>
+    <li>Your screen moves with the band by itself: <b class="ui">Moving highlight</b> is on to start with.</li>
+    <li>To hide it on this device, tap <b class="ui">Options</b> and turn <b class="ui">Moving highlight</b> off. The choice is kept on this device.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>View</th><th>What moves</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Chord chart</b></td><td>The current bar lights up, and the chart scrolls to keep it in view. A song with no bar-by-bar chart lights the current section.</td></tr>
-      <tr><td><b class="ui">Lyrics &amp; chords</b>, <b class="ui">Lyrics</b></td><td>The current line is highlighted and the text scrolls to keep it in view. The lines are spread over the bars of their section, so a line can light up a little early or late.</td></tr>
-      <tr><td><b class="ui">Song only</b></td><td>The same, full screen.</td></tr>
-      <tr><td>Floor wedge</td><td>A big countdown to the next section (“Chorus in 4”).</td></tr>
+      <tr><td><b class="ui">Chord chart</b></td><td>The chord to play now lights up on its beat and its bar keeps a soft highlight; the chart scrolls to keep it in view. A song with no bar-by-bar chart lights the current section.</td></tr>
+      <tr><td><b class="ui">Lyrics &amp; chords</b>, <b class="ui">Lyrics</b></td><td>The line being sung is tinted and the text scrolls to keep it in view. Until an admin syncs the lines, they are spread over the song's length, so a line can light up a little early or late.</td></tr>
+      <tr><td><b class="ui">Big chords</b></td><td>Only the chord to play now and the next one, very large.</td></tr>
+      <tr><td>Wide screens</td><td>Beside or above the song: the chord now and the next one in big type, and where the band is, for example “Verse 1 · Bar 7”.</td></tr>
     </tbody>
   </table>
   <p class="steps-title">Lead it</p>
   <ol class="steps">
-    <li>Turn on <b class="ui">Follow the tempo</b> on your own phone too. The line above the song says <b class="ui">The band follows when you start</b>, with the leader's buttons beside it.</li>
-    <li>Tap <b class="ui">Start</b>: bar 1 starts on every phone at the same moment. <b class="ui">Count in</b> starts it too, on bar 1 as the count ends.</li>
-    <li>If the band plays a part longer or shorter, tap the bar, line or section where you are: everyone jumps there.</li>
-    <li><b class="ui">Hold</b> repeats the current section (a vamp, a solo); <b class="ui">Let go</b> moves on.</li>
+    <li>Tap <b class="ui">Play</b>: after the count-in, bar 1 starts on every phone at the same moment.</li>
+    <li>If the band plays a part longer or shorter, press and hold the bar, line or section where you are, then tap <b class="ui">Sync the band here</b>: everyone jumps there, on the nearest beat. A plain tap moves nobody, so a touch by mistake can't move the band.</li>
+    <li>To repeat the current section (a vamp, a solo), tap <b class="ui">Options</b>, then <b class="ui">Hold</b> under <b class="ui">While the song plays</b>. Tap <b class="ui">Let go</b> to move on.</li>
     <li>At a fermata the song waits and the line says <b class="ui">Waiting for the leader</b>: tap <b class="ui">Go on</b>.</li>
-    <li><b class="ui">Stop</b> ends it. Moving to another song stops it too, and so does closing Live.</li>
+    <li>Tap <b class="ui">Stop</b> to end it. Moving to another song stops it too, and so does closing Live.</li>
   </ol>
   <ul>
-    <li>Only the leader moves the band's place; members turn the view on or off on their own phone.</li>
-    <li>A song needs a BPM, and a chord chart or lyrics, to follow. Without a BPM the switch is off and says “Add a BPM to follow this song”.</li>
-    <li>The line above the song says what comes next (“Next: Bridge in 4 bars”).</li>
+    <li>Only the leader moves the band's place. Members show or hide the highlight on their own phone.</li>
+    <li>A song needs a BPM, and a chord chart or lyrics, to follow. Without a BPM there is no <b class="ui">Play</b>: the leader's button says <b class="ui">Leading</b>.</li>
+    <li>The thin bar on the strip has one piece per section of the song; the section being played is lit. Near the end of the song, a card says <b class="ui">Up next</b> with the next song's key and BPM.</li>
     <li>Repeats, endings, D.C., D.S., segno and coda in the chart are played out in order.</li>
     <li>After you scroll by hand, the song stays where you put it for a few seconds, then follows again.</li>
-    <li>With no internet, the leader's place still reaches phones linked over Bluetooth, in the iPhone, iPad and Android apps.</li>
+    <li>With no internet, the leader's place still reaches phones linked over Bluetooth, in the phone and tablet apps.</li>
   </ul>
   <!-- SCREENSHOT PLACEHOLDER: stage-follow-tempo@phone (integrated pass) -->
 
@@ -993,7 +1046,7 @@
   <p>An admin can let a member be the stage manager for one gig or rehearsal: open the event, tap <b class="ui">Stage manager</b> under the setlist (on a tablet it is on the first tab too), then the member's name: they get a notification on their phone. That member turns the stage manager on in Live like an admin, for that event only, and leaves its full screen with <b class="ui">Back to Live</b>. They play the audio and move everyone's screen; playing a song that isn't in the setlist and saving a new order stay with the admins. <b class="ui">Admins only</b> takes it back, and so does that member leaving the band. Changing it needs internet.</p>
   <p class="steps-title">Get ready before the gig</p>
   <ol class="steps">
-    <li>Each song needs a <b class="ui">Recording</b> (an audio file) on its <b class="ui">Audio &amp; files</b> tab. Songs without one still move the band, but nothing plays.</li>
+    <li>Give each song a <b class="ui">Recording</b> (an audio file) in its <b class="ui">Editor</b>: in <b class="ui">Easy</b>, or <b class="ui">Expert</b> › <b class="ui">Words</b> › <b class="ui">Files</b>. Songs without one still move the band, but nothing plays.</li>
     <li>Plug the device into the mixer (cable tips below) and turn on Do Not Disturb, so notifications don't come out of the PA.</li>
     <li>Days before, with internet, open the gig or the rehearsal: under the setlist, <b class="ui">Audio on this device</b> counts the songs already on this device (for example 3/11). <b class="ui">Download audio</b> gets the rest. In the phone app it starts by itself when the app opens with internet in the 3 days before a confirmed gig or a rehearsal. The files stay on the device and aren’t in the phone’s backup.</li>
     <li>Open the gig while online, open Live and tap <b class="ui">Options</b> › <b class="ui">Stage manager: play audio here</b>. The device downloads the night's audio: a bar shows how far it is, and the ring around each song's ▶ fills up as it comes down.</li>
@@ -1003,10 +1056,10 @@
   <ol class="steps">
     <li>Tap ▶ on a song to play it. Everyone's screen moves to that song and shows <b class="ui">Now playing</b> with the time.</li>
     <li>The stage manager's own screen fills the display: the setlist on the left, the song on the right in the view picked (<b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chord chart</b>, <b class="ui">Big chords</b>; on a phone, <b class="ui">Setlist</b> opens the list). A tap on a song in the list, a swipe on the song or the arrows cue it: only that screen moves, and the band and the audio stay put until <b class="ui">Play in sync</b> sends everyone there. While a song is cued, <b class="ui">Cued · not sent</b> shows over it and the big button says which song everyone jumps to. When a song ends, the next one comes up cued. <b class="ui">Pause</b> pauses; <b class="ui">Stop</b> needs a hold, so a tap by mistake can't cut the music. <b class="ui">Back to admin</b> asks first and keeps the audio playing; the full-screen button on the stage manager bar brings the screen back.</li>
-    <li>With the new Live, <b class="ui">Play in sync</b> works like <b class="ui">Play</b> in Live: the band is counted in, then the audio and every screen start together on bar 1, the chords and the line being sung lit on the beat. The big button then says <b class="ui">Stop</b> and stops the song for the whole band. A song with no BPM can't be counted in: its audio plays on its own.</li>
+    <li><b class="ui">Play in sync</b> works like <b class="ui">Play</b> in Live: the band is counted in, then the audio and every screen start together on bar 1, the chords and the line being sung lit on the beat. The big button then says <b class="ui">Stop</b> and stops the song for the whole band. A song with no BPM can't be counted in: its audio plays on its own.</li>
     <li>A song with no audio, or one that can't play here, says so on the player, and <b class="ui">Play</b> becomes <b class="ui">Play next</b> with the next song that can play. The band plays the song live meanwhile.</li>
     <li>For a song that isn't in the setlist, tap + (<b class="ui">Play a song not in the setlist</b>) and pick it from the repertoire. It goes in the setlist right after the current song, for everyone.</li>
-    <li>To hand over, the other admin taps <b class="ui">Stage manager: play audio here</b> on their device, then <b class="ui">Take over</b>: the first device's audio stops. <b class="ui">Turn off</b> ends it on a device.</li>
+    <li>To hand over, the other admin taps <b class="ui">Stage manager: play audio here</b> on their device, then <b class="ui">Take over</b>: the first device's audio stops. <b class="ui">Turn off</b> ends it on your device. While a song plays, <b class="ui">Turn off</b> must be held (<b class="ui">Hold to turn off</b>), like <b class="ui">Stop</b>. Leaving Live while the audio plays (<b class="ui">Exit Live</b>, Back, or another tab) asks <b class="ui">Stop the band’s audio?</b> first: <b class="ui">Stay in Live</b> keeps it playing, <b class="ui">Stop and exit</b> stops it.</li>
   </ol>
   <figure class="shot" data-shot="stage-manager" data-device="tablet"><figcaption>The stage manager's full screen: the setlist on the left, Paper Boats cued on the right, and <b class="ui">Play in sync</b>.</figcaption></figure>
   <table class="grid">
@@ -1059,28 +1112,28 @@
     <li>The count-in goes over Bluetooth only between phones on the latest version of BandWith: a phone on an older version keeps following the songs and the click, and shows no countdown without internet (see <a data-ref="count-in">Count the band in</a>).</li>
   </ul>
   <aside class="note privacy">Each gig has its own secret key, given only to the band's active members. Only phones with the key find the leader and accept its messages.</aside>
-  <div class="devnote" data-devices="web">No Bluetooth sync and no copy of the setlist on the device: Live on the web needs the internet.</div>
+  <div class="devnote" data-devices="web">No Bluetooth sync, and admins don't see a browser as ready. Nothing is downloaded by itself, but a gig you opened while online is kept: Live opens from that copy with no signal.</div>
 
   <h3 id="art-stage-mode-on-devices" data-roles="admin,member">Live on phones, tablets and dual-screen devices</h3>
-  <p>Live lays out differently on each device and posture.</p>
-  <div class="devnote" data-devices="phone">One column: header, run of show, setlist or song, Prev / Next at the bottom.</div>
-  <div class="devnote" data-devices="phoneLand,duoClosed">On its side (short and wide), the times and steps sit on the left and the setlist or song on the right. With a song open, the left column shows the setlist instead, so you can jump to any song.</div>
-  <div class="devnote" data-devices="tablet,duoBook,duoLand">Live opens beside the list pane. <b class="ui">Full screen</b> shows the song alone on the whole screen (<b class="ui">Song only</b>). A setlist with no lyrics or charts gets the whole screen instead: the times and steps on the first pane and the setlist on the second, split at the panes' edge so nothing sits on the fold; <b class="ui">Exit full screen</b> brings the list back. With a song open, the setlist sits in a column beside it (on the first pane when the device is open over both).</div>
-  <div class="devnote" data-devices="duoClosed"><b class="ui">Open Live</b> is in the rail; on gig day it is the rail's main action. <b class="ui">Full screen</b> hides the rail in Live.</div>
-  <div class="devnote" data-devices="duoLaptop">Floor wedge: stand the device on the stage floor like a monitor. The top half shows the song counter (<b class="ui">Song … of …</b>), title, key, BPM, next song and elapsed time, or the lyrics. The bottom half has big <b class="ui">Prev</b> and <b class="ui">Next</b> pads and the set's progress; songs struck off for tonight are skipped and their progress segments dimmed. Arrow keys, Page Up/Down and Space also step, so Bluetooth page-turner pedals work.</div>
-  <div class="devnote" data-devices="web">Live sync over the internet and the click work. No Bluetooth, and no offline copy of the setlist. Full screen also hides the browser's own bars where the browser allows it.</div>
-  <p>Android Back and Escape leave Live first, not the gig underneath.</p>
+  <p>How Live lays out on each device and posture.</p>
+  <div class="devnote" data-devices="phone,phoneLand,duoClosed">One column: the strip at the top, the song, and <b class="ui">Prev</b>, the middle button and <b class="ui">Next</b> at the bottom. On a narrow screen <b class="ui">Prev</b> and <b class="ui">Next</b> are arrows only. Tap the strip for the setlist and the run of show.</div>
+  <div class="devnote" data-devices="tablet,web,duoBook">On a wide screen in landscape and on a dual-screen device open like a book, Live takes the whole screen. A column beside the song holds the venue, <b class="ui">Setlist</b> with every song (the current one highlighted), the chord to play now and the next one in big type, where the band is and a map of the song's sections. Tap a song in the column to go to it. <b class="ui">Options</b> moves to the end of the bottom row.</div>
+  <div class="devnote" data-devices="tablet">Held upright, a deck above the song holds one dot per song of the setlist, the chord now and the next one in big type, where the band is, the sections by name and the next song's start cue. The lyrics run in two columns when the screen is wide enough.</div>
+  <div class="devnote" data-devices="duoClosed"><b class="ui">Open Live</b> is in the rail; on gig day it is the rail's main action. Live itself hides the rail.</div>
+  <div class="devnote" data-devices="duoLaptop">Floor wedge: stand the device on the stage floor like a monitor. The song is on the upright half. The flat half holds the chord now and the next one, where the band is, the map of the sections, the next song's start cue and the buttons. Arrow keys and Page Up/Down also step, so Bluetooth page-turner pedals work.</div>
+  <div class="devnote" data-devices="web">Live sync over the internet and the click work. No Bluetooth sync, and nothing is downloaded by itself: a gig you opened while online still opens in Live from its copy. <b class="ui">Full screen</b> also hides the browser's own bars where the browser allows it.</div>
+  <p>A setlist with no lyrics and no chord charts keeps a simpler layout on every device: the run of show and the setlist, with <b class="ui">Full screen</b> and <b class="ui">Exit full screen</b>. Android Back and Escape leave Live first, not the gig underneath.</p>
 
   <h2>Without signal</h2>
 
   <h3 id="art-live-mode-offline" data-roles="admin,member">Use Live without signal</h3>
-  <p>Many venues have no signal. In the phone and tablet apps, BandWith keeps the setlists of the next 7 days on the device, so Live open and work with no internet.</p>
+  <p>Many venues have no signal. In the phone and tablet apps, BandWith keeps the setlists of the next 7 days on the device, so Live opens and works with no internet.</p>
   <p class="steps-title">What is kept on the device</p>
   <ul>
     <li>Every gig and rehearsal of the next 7 days that the person takes part in and that has a setlist. Declined gigs are left out.</li>
     <li>For each song: title, artist, key, BPM, the lyrics with chords and voice parts, the chord chart, and who sings what.</li>
     <li>The person's own notes and files on those songs. Nobody else's notes.</li>
-    <li>The chart PDF the band uploaded to each song, so <b class="ui">Open chart</b> works with no signal.</li>
+    <li>The score PDF the band uploaded to each song, so <b class="ui">Open the score</b> works with no signal.</li>
     <li>Never fees, contracts or quotes.</li>
   </ul>
   <p class="steps-title">The first time, say yes once</p>
@@ -1115,7 +1168,7 @@
     <div data-role="member">Says yes once; after that the setlists come down by themselves.</div>
     <div data-role="deputy">Subs don't get the band's setlists, so nothing is kept for them.</div>
   </div>
-  <div class="devnote" data-devices="web">On the web the app needs the internet to open, so it can't be used with no signal: on stage, use the phone or tablet app.</div>
+  <div class="devnote" data-devices="web">On the web the app also opens without signal, on a computer where you have already used it. Nothing is downloaded by itself, but a gig you opened while online is kept, and Live opens from that copy. Your files, Bluetooth sync and the automatic download are only in the phone and tablet apps: use those on stage.</div>
   <!-- SCREENSHOT PLACEHOLDER: live-pack-consent@phone (integrated pass) -->
   <!-- SCREENSHOT PLACEHOLDER: live-offline-ready@phone (integrated pass) -->
 
@@ -1140,11 +1193,11 @@
     <li>Open the gig or rehearsal. Under the setlist, find <b class="ui">Offline: … of … members ready</b>.</li>
     <li>If everyone is ready, it says “Everyone has the setlist on their phone.” Nothing else to do.</li>
     <li>Otherwise, tap the row. It lists who is not ready yet.</li>
-    <li>Tap <b class="ui">Remind</b> next to a name. They get one push asking them to download it, and the button says <b class="ui">Reminded</b>.</li>
+    <li>Tap <b class="ui">Remind</b> next to a name. They get one push asking them to download it, and the row says when, for example <b class="ui">Reminded at 3:10 PM</b>.</li>
   </ol>
   <ul>
     <li>A member is ready when their phone or tablet app holds the latest version of this setlist. After a change to the setlist, phones count again once they have updated.</li>
-    <li>Each member gets at most one reminder every 6 hours for the same gig.</li>
+    <li>Each member gets at most one reminder every 6 hours for the same gig. Reminders work from 7 days before the gig: earlier, the row says from which day, for example <b class="ui">Remind from Jan 8</b>.</li>
     <li>Members who only use the web app can't be ready: the copy for no signal is in the phone and tablet apps.</li>
   </ul>
   <aside class="note privacy">Admins see only whether a phone is ready, never what is on it or anyone's notes.</aside>
@@ -1157,15 +1210,18 @@
     <li>A <b class="ui">Note for the band</b> and suggested changes to a song.</li>
     <li>Rehearsal notes and marks.</li>
     <li>The leader's new setlist order in Live.</li>
+    <li>New songs and setlists made in Repertoire, and setlist edits: each shows <b class="ui">Waiting to send</b> in the list until it reaches the band. Files need a connection: <b class="ui">Add without the file</b> adds the song now and the file later. Without signal the app can’t check whether a song is already in your library, and it says so.</li>
   </ul>
   <p class="steps-title">What you see</p>
   <ul>
-    <li>A bar at the top counts everything that waits on this phone, for example <b class="ui">You’re offline · 2 changes waiting for signal</b> (with one, <b class="ui">You’re offline · 1 change waiting for signal</b>). With nothing waiting it says <b class="ui">You’re offline · showing cached info</b>. It shows on top of Live too.</li>
-    <li>The bar counts these changes together with gigs and rehearsals created, edited or deleted with no signal (see <a data-ref="offline-mode">Using BandWith offline</a>). Chat messages are not in the count: each message says <b class="ui">Waiting for connection</b> or <b class="ui">Not sent</b> in its chat.</li>
-    <li>A tag counts only the Live and rehearsal part, for example <b class="ui">2 changes waiting for signal</b>: with a gig edit also waiting, the bar's number is higher. In Live the tag is under the title, below <b class="ui">Offline · content from …</b>. On the gig's or rehearsal's page it is under the setlist, in the offline row.</li>
+    <li>A bar at the top counts everything that waits on this phone, for example <b class="ui">You’re offline · 2 changes waiting for signal</b> (with one, <b class="ui">You’re offline · 1 change waiting for signal</b>). With nothing waiting it says when the app last updated, for example “Offline · updated 7:05 PM”, or <b class="ui">You’re offline · showing cached info</b> when it can't tell. It shows on top of Live too.</li>
+    <li>The bar counts these changes together with gigs and rehearsals created or edited with no signal (see <a data-ref="offline-mode">Using BandWith offline</a>). Chat messages are not in the count: each message says <b class="ui">Waiting for connection</b> or <b class="ui">Not sent</b> in its chat.</li>
+    <li>A tag counts only the Live and rehearsal part, for example <b class="ui">2 changes waiting for signal</b>: with a gig edit also waiting, the bar's number is higher. In Live the tag is in the setlist (tap the strip), under the title; the strip itself says “Offline · content from …” with the time the songs were saved on the device. On the gig's or rehearsal's page it is under the setlist, in the offline row.</li>
     <li>After the leader drags a song with no signal, the status says <b class="ui">Saved on this phone</b>, then <b class="ui">Saved</b> once it reaches the band's setlist.</li>
     <li>When the signal is back, the bar says <b class="ui">Back online · sending 2 changes</b>, then <b class="ui">Back online · up to date</b>, and the tag goes away. To send at once, tap <b class="ui">Send now</b> in the bar: it sends both kinds. If a gig or rehearsal change is waiting for another try, the bar says <b class="ui">Back online · 1 change will be sent shortly</b>. While the server hasn't answered yet, the tag says <b class="ui">2 changes waiting to send</b>.</li>
-    <li>A note, a suggestion or a new order that the server refuses stays on the phone: the tag says <b class="ui">1 change wasn’t saved</b>. Tap it to see it, with <b class="ui">Copy</b> and <b class="ui">Remove</b>.</li>
+    <li>A note, a suggestion or a new order that the server refuses stays on the phone: the tag says <b class="ui">1 change wasn’t saved</b>. Tap it to see it, with <b class="ui">Copy</b> (it says <b class="ui">Copied</b>), <b class="ui">Try again</b> and <b class="ui">Remove</b> (it says <b class="ui">Removed</b> with <b class="ui">Undo</b>).</li>
+    <li>A new song order made while someone else changed the setlist (also when you tap Exit right after a move) says “Your new song order wasn’t saved. Someone changed the setlist.”: <b class="ui">Use my order</b> saves yours, keeping any song they added after yours; <b class="ui">Keep theirs</b> lets yours go.</li>
+    <li>A new song or setlist the server refuses shows <b class="ui">Not saved</b> in Repertoire: tap it to see what it was, with <b class="ui">Copy</b>, <b class="ui">Try again</b> and <b class="ui">Remove</b>. With a weak signal, a song or setlist with no answer within 4 seconds is kept on the phone, and the Add song sheet can always be closed.</li>
   </ul>
   <p class="steps-title">When it is sent</p>
   <ul>
@@ -1184,7 +1240,7 @@
     <dt>Who sees my notes on a song?</dt>
     <dd>Only you. Not the band, not the admins. To share one, open it and tap <b class="ui">Suggest to the band</b>.</dd>
     <dt>I transposed a song in the reader. Did it change for everyone?</dt>
-    <dd>No. Transposing in the reader or in Live changes only your screen. To change the key for the band, an admin uses <b class="ui">Transpose for the band</b> in the song's <b class="ui">Lyrics &amp; chords</b> sheet.</dd>
+    <dd>No. Transposing in the reader or in Live changes only your screen. To change the key for the band, an admin uses <b class="ui">Transpose for the band</b> in the song's <b class="ui">Editor</b>, under <b class="ui">Expert</b> › <b class="ui">Chords</b>.</dd>
     <dt>Why can't I import a song list?</dt>
     <dd>Importing a list goes straight into the band's library, so it is admin-only. Members suggest songs one at a time.</dd>
     <dt>Does changing a gig's setlist change the saved setlist I loaded it from?</dt>
@@ -1192,22 +1248,22 @@
     <dt>Does the band get a notification for every song I move?</dt>
     <dd>No. Nothing is sent until you save. Then each person gets one push summing up what changed.</dd>
     <dt>Does Live work without internet?</dt>
-    <dd>In the phone and tablet apps, yes. Say yes once to the download and the setlists of the next 7 days stay on the phone; the leader's phone keeps the band on the same song over Bluetooth, with the click and the count-in. On the web Live needs the internet.</dd>
+    <dd>Yes. In the phone and tablet apps, say yes once to the download and the setlists of your next 7 days stay on your phone; the leader's phone keeps the band on the same song over Bluetooth, with the click and the count-in. On the web nothing is downloaded by itself and there is no Bluetooth sync, but a gig you opened while online still opens in Live from its copy.</dd>
     <dt>Does my phone download the setlists without asking?</dt>
     <dd>No. The first time, a sheet asks. Choose <b class="ui">Download and keep it automatic</b> and the next setlists come down by themselves. It can be changed anytime in Settings › <b class="ui">Offline &amp; live</b>.</dd>
     <dt>Do the setlists on my phone include fees or contracts?</dt>
-    <dd>No. Only lyrics, chords, structures, voice parts and your own notes and files. Fees, contracts, quotes and other members' notes never go on the phone.</dd>
+    <dd>No. Only lyrics, chords, structures, voice parts, the band's chart PDFs and your own notes and files. Fees, contracts, quotes and other members' notes never go on the phone.</dd>
     <dt>Why are some lines of the lyrics dimmed?</dt>
     <dd><b class="ui">My part</b> is on: the lines you don't sing are dimmed a little. Tap <b class="ui">Everyone</b> at the top of the song to see them all.</dd>
     <dt>Can I hear the click?</dt>
     <dd>No. The click is visual: a glow around the screen edge on each beat.</dd>
     <dt>Why does my phone stop following the leader?</dt>
-    <dd>Tapping <b class="ui">Prev</b>, <b class="ui">Next</b> or a song yourself stops following. Tap <b class="ui">Follow leader</b> to go back to the leader's song.</dd>
+    <dd>A look at another song (<b class="ui">Prev</b>, <b class="ui">Next</b>, a swipe or the setlist) lasts 8 seconds: then your screen goes back to the leader's song by itself, or tap <b class="ui">Back now</b>. If you tapped <b class="ui">Stay here</b> or <b class="ui">Following</b>, you are on your own until you tap <b class="ui">Follow</b>.</dd>
     <dt>What happens to a suggested song that the admin rejects?</dt>
     <dd>It is deleted with the files you attached, and you get a push with the admin's reason if they gave one.</dd>
     <dt>Why don't I see the iReal Pro forum inside the app on the web?</dt>
     <dd>The forum can't be shown inside a web page, so it opens in its own window. Copy a link there and tap <b class="ui">Paste link</b>, or drag the link onto the box.</dd>
-    <dt>Why is there no Count in button on a song?</dt>
-    <dd>The song is set as <b class="ui">Played with a backing track</b>, or the stage manager is playing it. The leader can still count it in: open the count-in options and tap <b class="ui">Count in anyway</b>. A song with no BPM can't be counted in.</dd>
+    <dt>Why is there no Play button on a song in Live?</dt>
+    <dd>Play is the leader's button: members see <b class="ui">Following</b> instead. For the leader, a song with no BPM can't be counted in, so the button says <b class="ui">Leading</b>: add the BPM in the song's <b class="ui">Editor</b>, under <b class="ui">Expert</b> › <b class="ui">Timing</b>. Songs played with a backing track are counted in like the others.</dd>
   </dl>
 </section>

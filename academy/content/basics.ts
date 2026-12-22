@@ -669,7 +669,7 @@ const basics: AreaModule = {
       keywords: ["draft", "unfinished", "resume", "continue editing", "saved wizard"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Close a gig or rehearsal wizard before you finish it and the app asks: **Save draft** keeps what you typed, **Discard** throws it away, **Keep editing** goes back. A new gig also saves itself as a draft while you type. Quotes saved before they are sent are drafts too. They appear on Home under **Drafts**, desaturated, labelled **Gig · Draft**, **Rehearsal · Draft** or **Quote · Draft**. Drafts with a date also show on the calendar." },
+        { type: "p", text: "Close a gig or rehearsal wizard before you finish it and the app asks: **Save draft** keeps what you typed, **Discard** throws it away, the :x: (**Keep editing**) goes back. On a draft you reopened, **Delete draft** takes the place of **Discard**. A new gig also saves itself as a draft while you type. Quotes saved before they are sent are drafts too. They appear on Home under **Drafts**, desaturated, labelled **Gig · Draft**, **Rehearsal · Draft** or **Quote · Draft**. Drafts with a date also show on the calendar." },
         {
           type: "steps",
           items: [
@@ -762,7 +762,7 @@ const basics: AreaModule = {
       body: [
         { type: "p", text: "Your bands, gigs and setlists stay available without a connection: the app shows what it last loaded on this device. A strip under the status bar says **You’re offline · showing cached info**. Once the app has loaded with a connection, it says when instead: **Offline · updated 7:05 PM** (or **yesterday 7:05 PM**, or the date). When the signal comes back, everything updates by itself." },
         { type: "p", text: "Creating or editing a gig or rehearsal works offline. The app says **Saved offline · Will sync when connected** and the strip counts the waiting changes: **You’re offline · 2 changes waiting for signal**. A chat message written offline waits in its chat as **Waiting for connection** and is sent by itself when the signal is back." },
-        { type: "p", text: "Songs and setlists work offline too: a new song, a new setlist or a changed one stays on this device as **Waiting to send** and goes by itself when the signal is back. A screen that can’t be refreshed shows the copy kept here and says when it was saved, with **Try again**." },
+        { type: "p", text: "Songs and setlists work offline too: a new song, a new setlist or a changed setlist stays on this device as **Waiting to send** and goes by itself when the signal is back. On Home, Calendar, Analytics, Finance and Band files, a screen that can’t be refreshed shows the copy kept here and says when it was saved, with **Try again**." },
         { type: "p", text: "When the connection comes back, the changes are sent on their own. The strip shows **Back online · sending 2 changes** with a **Send now** button, then **Back online · up to date**. For Live, see [[live-mode-offline]]." },
         {
           type: "list",
@@ -1404,7 +1404,7 @@ const basics: AreaModule = {
     { q: "I opened the invite but it says it is for another address.", a: "You are signed in with a different account. Tap **Sign out**, then open the invite again and sign in or sign up with the address it was sent to. See [[accept-a-band-invite]]." },
     { q: "How do I switch between my bands?", a: "On Home, tap **Switch band** under the band name and pick the band. Members who are in one band only don't have the button. See [[several-bands]]." },
     { q: "Can I delete my account if I run a band?", a: "Yes. If you are the only admin of a band with other members, hand the band over to one of them first: the app offers it before you delete. See [[delete-your-account]].", roles: ["admin"] },
-    { q: "Does BandWith work without a connection?", a: "Yes. Your bands, gigs and setlists stay available, and gigs, rehearsals, songs and setlists you add or change offline are sent when the connection comes back. See [[offline-mode]]." },
+    { q: "Does BandWith work without a connection?", a: "Yes. Your bands, gigs and setlists stay available, and gigs and rehearsals you add or change, new songs, and setlists you add or change offline are sent when the connection comes back. See [[offline-mode]]." },
   ],
 
   glossary: [

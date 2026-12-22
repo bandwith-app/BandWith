@@ -141,7 +141,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Chiudere il foglio con **Annulla**, :x:, Indietro o uno swipe verso il basso lascia la prova com’era. Se hai cambiato qualcosa, prima chiede **Salvare le modifiche?**: **Salva**, **Scarta** o **Continua a modificare**. Aprire un’altra parte della prova chiede lo stesso. I brani da provare si salvano con **Salva** nel foglio della scaletta.",
+          text: "Chiudere il foglio con **Annulla**, :x:, Indietro o uno swipe verso il basso lascia la prova com’era. Se hai cambiato qualcosa, prima chiede **Salvare le modifiche?** (per la formazione, **Salvare la formazione?**): **Salva**, **Scarta** o **Continua a modificare**. Aprire un’altra parte della prova chiede lo stesso. I brani da provare si salvano con **Salva** nel foglio della scaletta.",
         },
         {
           type: "list",
@@ -201,7 +201,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Nella procedura, dopo aver scritto qualcosa, tocca **Annulla** o il pulsante di chiusura.",
-            "In **Salvare questa prova come bozza?**, tocca **Salva bozza**. **Scarta** la butta via, **Continua a modificare** torna indietro.",
+            "In **Salvare questa prova come bozza?**, tocca **Salva bozza**. **Scarta** la butta via, :x: (**Continua a modificare**) torna indietro.",
             "Per completarla, apri la bozza da Bozze nella schermata Home, oppure dal suo giorno nel calendario.",
             "Per buttare via una bozza che hai riaperto, chiudi la procedura e tocca **Elimina bozza**.",
           ],

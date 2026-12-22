@@ -489,7 +489,7 @@ const people: AreaText = {
             "« Ce lien ne fonctionne pas. » Le groupe a dissocié le remplaçant ou le lien est erroné. Demande au groupe de renvoyer la demande.",
           ],
         },
-        { type: "p", text: "Un remplaçant sans compte reçoit aussi des emails de BandWith, à l’adresse que le groupe a enregistrée pour lui : quand la date, les horaires ou la salle changent (deux minutes après le changement, pour que plusieurs modifications arrivent dans un seul email), quand le concert est annulé, et la veille du concert s’il a dit oui. Chaque email ouvre cette page. En bas, **Arrêter ces e-mails** les coupe tous ; la page qui s’ouvre a aussi **Réactiver**." },
+        { type: "p", text: "Un remplaçant sans compte reçoit aussi des emails de BandWith, à l’adresse que le groupe a enregistrée pour lui : quand la date, les horaires ou la salle changent (deux minutes après le changement, pour que plusieurs modifications arrivent dans un seul email), quand le concert est annulé, et la veille du concert s’il a dit oui. Chaque email ouvre cette page. En bas de chaque email, **Arrêter ces e-mails** ouvre une page où l’on peut tous les couper ; la même page a aussi **Réactiver**." },
         { type: "note", tone: "privacy", text: "Le lien fait office de clé : quiconque l’a peut répondre. S’il est arrivé chez la mauvaise personne, un admin peut dissocier le remplaçant, ce qui remplace tous les liens ([[unlink-a-deputy]]). Pour un remplaçant sans compte BandWith, l’admin ouvre le remplaçant et touche **Révoquer les liens envoyés**." },
       ],
     },

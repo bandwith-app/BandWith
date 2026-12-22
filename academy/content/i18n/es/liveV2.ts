@@ -543,7 +543,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Los tiempos cuentan desde el compás 1 y siguen los cambios de tempo: si la pista tiene cuenta de entrada, fija primero el compás 1 en **Cambios de tempo**. Un cambio de tempo después no los pierde, ni editar la letra: al guardar, la app dice “Guardado. Tiempos conservados”, o nombra las líneas nuevas que hay que marcar otra vez. El paso necesita la letra: sin ella dice “Necesita la letra (Letra y acordes).”",
+        text: "Los tiempos cuentan desde el compás 1 y siguen los cambios de tempo: si la pista tiene cuenta de entrada, fija primero el compás 1 en **Cambios de tempo**. Un cambio de tempo después no los pierde, ni editar la letra: al guardar, la app dice “Guardado. Tiempos conservados”, o nombra las líneas nuevas que hay que marcar otra vez. El paso necesita la letra: sin ella dice “Necesita la letra: añádela en Palabras.”",
       },
       {
         type: "note",

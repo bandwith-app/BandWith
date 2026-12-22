@@ -489,7 +489,7 @@ const people: AreaText = {
             "„Dieser Link funktioniert nicht.“ Die Band hat die Vertretung getrennt, oder der Link ist falsch. Bitte die Band, die Anfrage noch einmal zu schicken.",
           ],
         },
-        { type: "p", text: "Eine Vertretung ohne Konto bekommt außerdem E-Mails von BandWith, an die Adresse, die die Band für sie gespeichert hat: wenn sich Datum, Zeiten oder Location ändern (zwei Minuten nach der Änderung, damit mehrere Änderungen in einer E-Mail ankommen), wenn der Gig abgesagt wird, und am Tag vor dem Gig, wenn sie zugesagt hat. Jede E-Mail öffnet diese Seite. Ganz unten stellt **Diese E-Mails abbestellen** sie alle ab; auf der Seite, die sich öffnet, gibt es auch **Wieder aktivieren**." },
+        { type: "p", text: "Eine Vertretung ohne Konto bekommt außerdem E-Mails von BandWith, an die Adresse, die die Band für sie gespeichert hat: wenn sich Datum, Zeiten oder Location ändern (zwei Minuten nach der Änderung, damit mehrere Änderungen in einer E-Mail ankommen), wenn der Gig abgesagt wird, und am Tag vor dem Gig, wenn sie zugesagt hat. Jede E-Mail öffnet diese Seite. Ganz unten in jeder E-Mail öffnet **Diese E-Mails abbestellen** eine Seite, auf der man sie alle abstellen kann; dort gibt es auch **Wieder aktivieren**." },
         { type: "note", tone: "privacy", text: "Der Link ist der Schlüssel: Wer ihn hat, kann antworten. Ist er bei der falschen Person gelandet, kann ein Admin die Vertretung trennen; dabei wird jeder Link ersetzt ([[unlink-a-deputy]]). Bei einer Vertretung ohne BandWith-Konto öffnet der Admin die Vertretung und tippt auf **Gesendete Links widerrufen**." },
       ],
     },

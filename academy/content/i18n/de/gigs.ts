@@ -56,7 +56,7 @@ const gigs: AreaText = {
             { role: "deputy", text: "Eine Vertretung steht nicht im Bandkalender. Ihre Gigs liegen unter **Vertretungs-Gigs**. Siehe [[deputies-on-a-gig]]." },
           ],
         },
-        { type: "p", text: "Ist nichts geplant, zeigt die Liste **Nichts geplant**. Admins bekommen dort die Buttons **Gig**, **Probe** und **Angebot**, Mitglieder **Probe vorschlagen**. Ist ein Filter aktiv, setzt **Alle Termine zeigen** ihn zurück. Lassen sich die Termine nicht laden, steht dort **Dein Kalender konnte nicht geladen werden** mit **Erneut versuchen**, damit der Kalender nie einfach leer aussieht." },
+        { type: "p", text: "Ist nichts geplant, zeigt die Liste **Nichts geplant**. Admins bekommen dort die Buttons **Gig**, **Probe** und **Angebot**, Mitglieder **Probe vorschlagen**. Ist ein Filter aktiv, setzt **Alle Termine zeigen** ihn zurück. Lassen sich die Termine nicht laden und sind auf diesem Gerät keine gespeichert, steht dort **Dein Kalender konnte nicht geladen werden** mit **Erneut versuchen**, damit der Kalender nie einfach leer aussieht." },
       ],
     },
     {
@@ -405,7 +405,7 @@ const gigs: AreaText = {
           title: "Einen Entwurf speichern",
           items: [
             "Schließ den Gig-Assistenten mit dem X (**Gig-Assistent schließen**), **Abbrechen** oder Zurück, nachdem du etwas eingegeben hast.",
-            "Tippe bei **Diesen Gig als Entwurf speichern?** auf **Entwurf speichern**. **Verwerfen** wirft deine Eingaben weg, **Weiter bearbeiten** führt zurück.",
+            "Tippe bei **Diesen Gig als Entwurf speichern?** auf **Entwurf speichern**. **Verwerfen** wirft deine Eingaben weg, :x: (**Weiter bearbeiten**) führt zurück.",
           ],
         },
         {
@@ -447,7 +447,7 @@ const gigs: AreaText = {
           items: [
             "Öffne den Gig. Admins ändern ihn direkt auf seiner Seite: **Optionen** (der …-Button oben), der Stift neben der Location, die Zeit-Kacheln und **ÄNDERN** neben einem Bereich.",
             "Ein Fenster öffnet sich nur mit diesem Teil, zum Beispiel **Titel, Datum & Zeiten**, **Location & Adresse** oder **Besetzung**.",
-            "Nimm deine Änderungen vor und tippe auf **Speichern**. Der Button bleibt aus, bis sich etwas geändert hat. **Abbrechen**, :x:, Zurück oder nach unten wischen schließt das Fenster, und der Gig bleibt, wie er war. Hast du etwas geändert, fragt zuerst **Änderungen speichern?**: **Speichern**, **Verwerfen** oder **Weiter bearbeiten**. Dasselbe fragt es, wenn du einen anderen Teil des Gigs öffnest.",
+            "Nimm deine Änderungen vor und tippe auf **Speichern**. Der Button bleibt aus, bis sich etwas geändert hat. **Abbrechen**, :x:, Zurück oder nach unten wischen schließt das Fenster, und der Gig bleibt, wie er war. Hast du etwas geändert, fragt zuerst **Änderungen speichern?** (bei der Besetzung **Besetzung speichern?**): **Speichern**, **Verwerfen** oder **Weiter bearbeiten**. Dasselbe fragt es, wenn du einen anderen Teil des Gigs öffnest.",
             "Die Setlist hat ihren eigenen Editor: Tippe neben **SETLIST** auf **ÄNDERN**. Er hat ein eigenes **Speichern** (siehe [[edit-a-gig-setlist]]).",
           ],
         },
@@ -1386,7 +1386,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Was passiert",
           items: [
-            "Nach einer Zusage erscheint **Du bist dabei!** und die Person, die den Gig erstellt hat, wird informiert.",
+            "Nach einer Zusage erscheint **Du bist dabei!** und die Admins der Band werden informiert.",
             "Eine Absage entfernt den Gig aus deinem Kalender. Hattest du noch nicht zugesagt, bekommen die Admins eine ruhige Mitteilung **Abgelehnt**, dass du nicht kannst, mit deiner Notiz. Hattest du Dabei gewählt, erfahren sie, dass du ausgestiegen bist und Ersatz nötig ist.",
           ],
         },
@@ -1411,7 +1411,7 @@ const gigs: AreaText = {
             "Tippe bei **Aussteigen?** auf **Bestätigen** oder auf **Abbrechen**, um dabei zu bleiben.",
           ],
         },
-        { type: "p", text: "Du siehst **Du hast für dieses Event abgesagt.** Der Gig verschwindet aus deinem Kalender. Alle aktiven Admins der Band und die Person, die den Gig erstellt hat, bekommen eine Mitteilung, dass du ausgestiegen bist und Ersatz nötig ist. Können sie nicht sofort erreicht werden (zum Beispiel ohne Netz), siehst du **Deine Antwort ist gespeichert. Emma weiß es noch nicht.** mit **Erneut versuchen**; die App sendet es auch erneut, sobald du wieder online bist." },
+        { type: "p", text: "Du siehst **Du hast für dieses Event abgesagt.** Der Gig verschwindet aus deinem Kalender. Alle aktiven Admins der Band bekommen eine Mitteilung, dass du ausgestiegen bist und Ersatz nötig ist. Können sie nicht sofort erreicht werden (zum Beispiel ohne Netz), siehst du **Deine Antwort ist gespeichert. Emma weiß es noch nicht.** mit **Erneut versuchen**; die App sendet es auch erneut, sobald du wieder online bist." },
         { type: "note", tone: "warning", text: "Einen Ausstieg kannst du nicht selbst rückgängig machen. Willst du doch spielen, bitte einen Admin, dich wieder in die Besetzung aufzunehmen." },
         { type: "p", text: "**Aus diesem Gig aussteigen** erscheint in **Optionen**, sobald deine eigene Antwort geladen ist. Bei schwacher Verbindung siehst du **Deine Antwort konnte nicht geladen werden. Prüf deine Verbindung.**" },
       ],
@@ -1681,9 +1681,9 @@ const gigs: AreaText = {
             ["Ein Gig wird erstellt", "Jeder Musiker in der Besetzung", "Eine Gig-Einladung mit Datum, Uhrzeit, Location und der eigenen Gage oder „Gage: noch offen“. Push."],
             ["Ein Gig wird erstellt", "Der Admin, der ihn erstellt hat", "Der Gig wartet darauf, dass {count} Mitglieder bestätigen. Posteingang."],
             ["Beim Bearbeiten wird ein Musiker hinzugefügt", "Dieser Musiker", "Eine Gig-Einladung. Push."],
-            ["Ein Musiker sagt zu", "Wer den Gig erstellt hat", "Gig von diesem Musiker bestätigt."],
-            ["Ein Musiker lehnt eine Einladung ab, die er nie angenommen hat", "Alle aktiven Admins der Band und wer den Gig erstellt hat", "**Abgelehnt**: Er kann nicht, mit Datum und seiner Notiz."],
-            ["Ein Musiker, der Dabei gewählt hatte, steigt aus", "Alle aktiven Admins der Band und wer den Gig erstellt hat", "Er ist ausgestiegen; Ersatz wird gebraucht. Push."],
+            ["Ein Musiker sagt zu", "Alle aktiven Admins der Band", "Gig von diesem Musiker bestätigt."],
+            ["Ein Musiker lehnt eine Einladung ab, die er nie angenommen hat", "Alle aktiven Admins der Band", "**Abgelehnt**: Er kann nicht, mit Datum und seiner Notiz."],
+            ["Ein Musiker, der Dabei gewählt hatte, steigt aus", "Alle aktiven Admins der Band", "Er ist ausgestiegen; Ersatz wird gebraucht. Push."],
             ["Das Datum ändert sich", "Wer in der Besetzung zugesagt oder vielleicht gesagt hat (nicht du)", "„Neuer Termin“: Bist du noch dabei? Die Antwort steht wieder auf „keine Antwort“. Push."],
             ["Nur der Beginn verschiebt sich, am selben Tag", "Wer in der Besetzung zugesagt oder vielleicht gesagt hat (nicht du)", "„Neue Uhrzeit: Rooftop Session“, mit „War 20:00 · jetzt 21:00“. Die Frage nennt die alte Uhrzeit: Bist du noch dabei? Die Antwort steht wieder auf „keine Antwort“. Push."],
             ["Datum oder Beginn ändern sich", "Wer abgesagt hat", "Der neue Termin, und der Band Bescheid zu sagen, wenn er jetzt passt. Push."],

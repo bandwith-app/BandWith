@@ -56,7 +56,7 @@ const gigs: AreaText = {
             { role: "deputy", text: "Un sostituto non è nel calendario della band. I suoi gig sono in **Date da sostituto**. Vedi [[deputies-on-a-gig]]." },
           ],
         },
-        { type: "p", text: "Quando non c’è niente in programma, l’elenco mostra **Niente in programma**. Gli admin vi trovano i pulsanti **Gig**, **Prova** e **Preventivo**. I membri trovano **Proponi prova**. Con un filtro attivo, **Mostra tutti gli eventi** lo azzera. Se gli eventi non si caricano, la schermata dice **Impossibile caricare il calendario** con **Riprova**, così non sembra mai semplicemente vuota." },
+        { type: "p", text: "Quando non c’è niente in programma, l’elenco mostra **Niente in programma**. Gli admin vi trovano i pulsanti **Gig**, **Prova** e **Preventivo**. I membri trovano **Proponi prova**. Con un filtro attivo, **Mostra tutti gli eventi** lo azzera. Se gli eventi non si caricano e su questo dispositivo non ce ne sono di salvati, la schermata dice **Impossibile caricare il calendario** con **Riprova**, così non sembra mai semplicemente vuota." },
       ],
     },
     {
@@ -405,7 +405,7 @@ const gigs: AreaText = {
           title: "Salvare una bozza",
           items: [
             "Nella procedura del gig, dopo aver scritto qualcosa, chiudila con la X (**Chiudi creazione gig**), con **Annulla** o con Indietro.",
-            "In **Salvare questo gig come bozza?**, tocca **Salva bozza**. **Scarta** butta via quello che hai scritto, **Continua a modificare** torna indietro.",
+            "In **Salvare questo gig come bozza?**, tocca **Salva bozza**. **Scarta** butta via quello che hai scritto, :x: (**Continua a modificare**) torna indietro.",
           ],
         },
         {
@@ -447,7 +447,7 @@ const gigs: AreaText = {
           items: [
             "Apri il gig. Gli admin lo cambiano direttamente nella sua pagina: **Opzioni** (il pulsante … in alto), la matita accanto al locale, i riquadri degli orari e **MODIFICA** accanto a una sezione.",
             "Si apre un foglio con solo quella parte, per esempio **Titolo, data e orari**, **Locale e indirizzo** o **Formazione**.",
-            "Fai le modifiche e tocca **Salva**. Resta disattivato finché non cambi qualcosa. **Annulla**, :x:, Indietro o uno swipe verso il basso chiudono il foglio e lasciano il gig com’era. Se hai cambiato qualcosa, prima chiede **Salvare le modifiche?**: **Salva**, **Scarta** o **Continua a modificare**. Aprire un’altra parte del gig chiede lo stesso.",
+            "Fai le modifiche e tocca **Salva**. Resta disattivato finché non cambi qualcosa. **Annulla**, :x:, Indietro o uno swipe verso il basso chiudono il foglio e lasciano il gig com’era. Se hai cambiato qualcosa, prima chiede **Salvare le modifiche?** (per la formazione, **Salvare la formazione?**): **Salva**, **Scarta** o **Continua a modificare**. Aprire un’altra parte del gig chiede lo stesso.",
             "La scaletta ha il suo editor: tocca **MODIFICA** accanto a **SCALETTA**. Ha il suo **Salva** (vedi [[edit-a-gig-setlist]]).",
           ],
         },
@@ -1391,7 +1391,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Cosa succede",
           items: [
-            "Accettando compare **Sei confermato!** e chi ha creato il gig viene avvisato.",
+            "Accettando compare **Sei confermato!** e gli admin della band vengono avvisati.",
             "Rifiutando, il gig sparisce dal tuo calendario. Se non lo avevi ancora accettato, gli admin ricevono un avviso tranquillo **Rifiutato**: non puoi esserci, con la tua nota. Se avevi detto Ci sono, vengono avvisati che ti sei ritirato e che serve un sostituto.",
           ],
         },
@@ -1416,7 +1416,7 @@ const gigs: AreaText = {
             "In **Ti ritiri?**, tocca **Conferma**, oppure **Annulla** per restare.",
           ],
         },
-        { type: "p", text: "Vedi **Ti sei ritirato da questo evento.** Il gig sparisce dal tuo calendario. Ogni admin attivo della band, e chi ha creato il gig, riceve una notifica che ti sei ritirato e che serve un sostituto. Se non si riesce ad avvisarli subito (per esempio senza campo), vedi **La tua risposta è salvata. Non abbiamo ancora avvisato Emma.** con **Riprova**; l’app la invia di nuovo anche quando torni online." },
+        { type: "p", text: "Vedi **Ti sei ritirato da questo evento.** Il gig sparisce dal tuo calendario. Ogni admin attivo della band riceve una notifica che ti sei ritirato e che serve un sostituto. Se non si riesce ad avvisarli subito (per esempio senza campo), vedi **La tua risposta è salvata. Non abbiamo ancora avvisato Emma.** con **Riprova**; l’app la invia di nuovo anche quando torni online." },
         { type: "note", tone: "warning", text: "Non puoi annullare da solo un ritiro. Se alla fine puoi suonare, chiedi a un admin di rimetterti in formazione." },
         { type: "p", text: "**Ritirati da questo gig** compare in **Opzioni** quando la tua risposta è stata caricata. Con una connessione debole vedi **Impossibile caricare la tua risposta. Controlla la connessione.**" },
       ],
@@ -1686,9 +1686,9 @@ const gigs: AreaText = {
             ["Viene creato un gig", "Ogni musicista in formazione", "Un invito al gig con data, orario, locale e il suo compenso, oppure “compenso da definire”. Push."],
             ["Viene creato un gig", "L’admin che l’ha creato", "Il gig aspetta la conferma di {count} membri. Solo nell’app."],
             ["Viene aggiunto un musicista durante la modifica", "Quel musicista", "Un invito al gig. Push."],
-            ["Un musicista accetta", "Chi ha creato il gig", "Gig confermato da quel musicista."],
-            ["Un musicista rifiuta un invito che non aveva mai accettato", "Ogni admin attivo della band e chi ha creato il gig", "**Rifiutato**: non può esserci, con la data e la sua nota."],
-            ["Un musicista che aveva detto Ci sono si ritira", "Ogni admin attivo della band e chi ha creato il gig", "Si è ritirato; serve un sostituto. Push."],
+            ["Un musicista accetta", "Ogni admin attivo della band", "Gig confermato da quel musicista."],
+            ["Un musicista rifiuta un invito che non aveva mai accettato", "Ogni admin attivo della band", "**Rifiutato**: non può esserci, con la data e la sua nota."],
+            ["Un musicista che aveva detto Ci sono si ritira", "Ogni admin attivo della band", "Si è ritirato; serve un sostituto. Push."],
             ["Cambia la data", "Chi in formazione aveva detto sì o forse (non tu)", "“Nuova data”: ci sei ancora? La sua risposta torna a «nessuna risposta». Push."],
             ["Cambia solo l’orario di inizio, nello stesso giorno", "Chi in formazione aveva detto sì o forse (non tu)", "“Nuovo orario: Rooftop Session”, con “Era alle 20:00 · ora alle 21:00”. La domanda nomina l’orario precedente: ci sei ancora? La sua risposta torna a «nessuna risposta». Push."],
             ["Cambiano la data o l’orario di inizio", "Chi aveva rifiutato", "La nuova data, e di dirlo alla band se ora gli va bene. Push."],

@@ -449,7 +449,7 @@ const business: AreaModule = {
             'Under **Client answered by phone or in person?**, tap **Accepted** or **Declined**.',
           ],
         },
-        { type: 'p', text: "**Accepted** also confirms the quote's calendar event as a gig. Each step says its result: \"Quote accepted. The gig is confirmed.\" only when it is; if the gig could not be confirmed (its date was cancelled meanwhile, for example), the quote shows **Gig: Not confirmed yet** with **Try again**. The client page then shows the quote as accepted and stops offering accept and decline. No notification is sent to you, since you did it; the other admins get **Quote accepted**, and once the gig is confirmed its lineup gets **Gig confirmed** and the other members **Date confirmed** with the day, the time and the place (never the price or the client): one notice each. Tapped the wrong one? The message has **Undo**, and so does the quote for 10 minutes. An answered quote can't be edited: \"To change it, undo or make a copy.\" **Make a copy** opens a new quote with the same details." },
+        { type: 'p', text: "**Accepted** also confirms the quote's calendar event as a gig. Each step says its result: \"Quote accepted. The gig is confirmed.\" only when it is; if the gig could not be confirmed (its date was cancelled meanwhile, for example), the quote shows **Gig: Not confirmed yet** with **Try again**. The client page then shows the quote as accepted and stops offering accept and decline. No notification is sent to you, since you did it; the other admins get **Quote accepted**, and once the gig is confirmed its lineup gets **Gig confirmed** and the other members **Date confirmed** with the day, the time and the place (never the price or the client): one notice each. Tapped the wrong one? The message has **Undo**, and so does the quote for 10 minutes, until you leave Quotes. An answered quote can't be edited: \"To change it, undo or make a copy.\" **Make a copy** opens a new quote with the same details." },
         { type: 'p', text: 'These buttons appear on quotes that are **Sent**, **Viewed** or **Discussing**. On a **Draft**, use **Mark as sent** first if you sent it outside the app; it only changes the status, it sends nothing, and **Undo** on the message that follows puts it back to draft.' },
       ],
     },
@@ -925,7 +925,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'shot', id: 'payouts-fee-sheet', caption: 'The Fee & payouts sheet: the band fee, the payouts due and a Pay button for each musician still owed.' },
-        { type: 'p', text: 'Analytics has the same list with **Mark all as sent** per gig, see [[analytics]]. A musician you paid leaves the list at once; on Home, **1 payout not confirmed** stays under Your turn until they confirm. There, **Mark all as sent** first shows who gets what and asks how and when: **Confirm and tell them** records it, and the message that follows has **Undo**.' },
+        { type: 'p', text: 'Analytics has the same list with **Mark all as sent** per gig, see [[analytics]]. A musician you paid leaves the list at once; on Home, **1 payout not confirmed** stays under Your turn until they confirm. In Analytics, **Mark all as sent** first shows who gets what and asks how and when: **Confirm and tell them** records it, and the message that follows has **Undo**.' },
         {
           type: 'roles',
           rows: [

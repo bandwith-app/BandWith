@@ -675,7 +675,7 @@ const basics: AreaText = {
       keywords: ["rascunho", "inacabado", "retomar", "continuar editando", "assistente salvo"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Se você fechar o assistente de um show ou ensaio antes de terminar, o app pergunta: **Salvar rascunho** guarda o que você digitou, **Descartar** joga fora, **Continuar editando** volta. Um show novo também se salva sozinho como rascunho enquanto você digita. Orçamentos salvos antes de serem enviados também são rascunhos. Eles aparecem na tela Início em **Rascunhos**, em cores apagadas, com a etiqueta **Show · Rascunho**, **Ensaio · Rascunho** ou **Orçamento · Rascunho**. Rascunhos com data também aparecem no calendário." },
+        { type: "p", text: "Se você fechar o assistente de um show ou ensaio antes de terminar, o app pergunta: **Salvar rascunho** guarda o que você digitou, **Descartar** joga fora, :x: (**Continuar editando**) volta. Num rascunho reaberto, **Excluir rascunho** fica no lugar de **Descartar**. Um show novo também se salva sozinho como rascunho enquanto você digita. Orçamentos salvos antes de serem enviados também são rascunhos. Eles aparecem na tela Início em **Rascunhos**, em cores apagadas, com a etiqueta **Show · Rascunho**, **Ensaio · Rascunho** ou **Orçamento · Rascunho**. Rascunhos com data também aparecem no calendário." },
         {
           type: "steps",
           items: [
@@ -768,7 +768,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Suas bandas, shows e setlists continuam disponíveis sem conexão: o app mostra o que carregou por último neste dispositivo. Uma faixa abaixo da barra de status diz **Offline · dados em cache**. Depois que o app carregou com conexão, ela diz quando: **Offline · atualizado 19:05** (ou **ontem 19:05**, ou a data). Quando o sinal volta, tudo se atualiza sozinho." },
         { type: "p", text: "Criar ou editar um show ou ensaio funciona offline. O app diz **Salvo offline · Sincroniza quando conectar** e a faixa conta as alterações em espera: **Você está offline · 2 alterações aguardando sinal**. Uma mensagem de chat escrita offline espera na conversa como **Aguardando conexão** e é enviada sozinha quando o sinal volta." },
-        { type: "p", text: "Músicas e setlists também funcionam offline: uma música nova, ou uma setlist nova ou alterada, fica neste dispositivo como **Aguardando envio** e vai sozinha quando o sinal volta. Uma tela que não pode ser atualizada mostra a cópia guardada aqui e diz de quando ela é, com **Tentar de novo**." },
+        { type: "p", text: "Músicas e setlists também funcionam offline: uma música nova, ou uma setlist nova ou uma setlist alterada, fica neste dispositivo como **Aguardando envio** e vai sozinha quando o sinal volta. Em Início, Agenda, Estatísticas, Finanças e Arquivos da banda, uma tela que não pode ser atualizada mostra a cópia guardada aqui e diz de quando ela é, com **Tentar de novo**." },
         { type: "p", text: "Quando a conexão volta, as alterações são enviadas sozinhas. A faixa mostra **Online de novo · enviando 2 alterações** com um botão **Enviar agora** e depois **Online de novo · tudo em dia**. Para o Live, veja [[live-mode-offline]]." },
         {
           type: "list",
@@ -1410,7 +1410,7 @@ const basics: AreaText = {
     { q: "Abri o convite, mas ele diz que é para outro endereço.", a: "Você está conectado com outra conta. Toque em **Sair**, abra o convite de novo e entre ou se cadastre com o endereço para o qual ele foi enviado. Veja [[accept-a-band-invite]]." },
     { q: "Como eu troco de banda?", a: "Na tela Início, toque em **Trocar banda** abaixo do nome da banda e escolha a banda. Membros que estão em uma banda só não têm o botão. Veja [[several-bands]]." },
     { q: "Posso excluir minha conta se administro uma banda?", a: "Sim. Se você for o único admin de uma banda com outros membros, passe a banda para um deles antes: o app oferece isso antes de você excluir. Veja [[delete-your-account]].", roles: ["admin"] },
-    { q: "O BandWith funciona sem conexão?", a: "Sim. Suas bandas, shows e setlists continuam disponíveis, e os shows, ensaios, músicas e setlists que você adicionar ou mudar offline são enviados quando a conexão voltar. Veja [[offline-mode]]." },
+    { q: "O BandWith funciona sem conexão?", a: "Sim. Suas bandas, shows e setlists continuam disponíveis, e os shows e ensaios que você adicionar ou mudar, as músicas novas e as setlists que você adicionar ou mudar offline são enviados quando a conexão voltar. Veja [[offline-mode]]." },
   ],
 
   glossary: [

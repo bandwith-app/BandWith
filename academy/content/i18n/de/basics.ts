@@ -675,7 +675,7 @@ const basics: AreaText = {
       keywords: ["Entwurf", "unfertig", "fortsetzen", "weiter bearbeiten", "gespeicherter Assistent"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Schließt du einen Gig- oder Proben-Assistenten, bevor du fertig bist, fragt die App: **Entwurf speichern** behält deine Eingaben, **Verwerfen** verwirft sie, **Weiter bearbeiten** geht zurück. Ein neuer Gig speichert sich auch beim Tippen von selbst als Entwurf. Angebote, die gespeichert, aber noch nicht verschickt sind, sind ebenfalls Entwürfe. Sie erscheinen auf Start unter **Entwürfe**, blasser dargestellt und mit **Gig · Entwurf**, **Probe · Entwurf** oder **Angebot · Entwurf** beschriftet. Entwürfe mit Datum stehen auch im Kalender." },
+        { type: "p", text: "Schließt du einen Gig- oder Proben-Assistenten, bevor du fertig bist, fragt die App: **Entwurf speichern** behält deine Eingaben, **Verwerfen** verwirft sie, :x: (**Weiter bearbeiten**) geht zurück. In einem wieder geöffneten Entwurf steht statt **Verwerfen** dann **Entwurf löschen**. Ein neuer Gig speichert sich auch beim Tippen von selbst als Entwurf. Angebote, die gespeichert, aber noch nicht verschickt sind, sind ebenfalls Entwürfe. Sie erscheinen auf Start unter **Entwürfe**, blasser dargestellt und mit **Gig · Entwurf**, **Probe · Entwurf** oder **Angebot · Entwurf** beschriftet. Entwürfe mit Datum stehen auch im Kalender." },
         {
           type: "steps",
           items: [
@@ -768,7 +768,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Deine Bands, Gigs und Setlists bleiben auch ohne Verbindung verfügbar: Die App zeigt, was sie zuletzt auf diesem Gerät geladen hat. Ein Streifen unter der Statusleiste zeigt **Offline · gespeicherte Daten**. Sobald die App einmal mit Verbindung geladen hat, steht dort stattdessen, wann: **Offline · aktualisiert 19:05** (oder **gestern 19:05**, oder das Datum). Kommt der Empfang zurück, aktualisiert sich alles von selbst." },
         { type: "p", text: "Einen Gig oder eine Probe erstellen oder bearbeiten klappt auch offline. Die App meldet **Offline gespeichert · Wird bei Verbindung synchronisiert** und der Streifen zählt die wartenden Änderungen: **Offline · wartet auf Empfang: 2 Änderungen**. Eine offline geschriebene Chatnachricht wartet in ihrem Chat als **Warte auf Verbindung** und wird von selbst gesendet, sobald der Empfang zurück ist." },
-        { type: "p", text: "Auch Songs und Setlists gehen offline: Ein neuer Song, eine neue oder geänderte Setlist bleibt als **Wartet auf Senden** auf diesem Gerät und geht von selbst raus, sobald das Signal zurück ist. Ein Bildschirm, der sich nicht aktualisieren lässt, zeigt die hier gespeicherte Kopie und sagt, von wann sie ist, mit **Erneut versuchen**." },
+        { type: "p", text: "Auch Songs und Setlists gehen offline: Ein neuer Song, eine neue Setlist oder eine geänderte Setlist bleibt als **Wartet auf Senden** auf diesem Gerät und geht von selbst raus, sobald das Signal zurück ist. Auf Start, Kalender, Statistiken, Finanzen und Band-Dateien zeigt ein Bildschirm, der sich nicht aktualisieren lässt, die hier gespeicherte Kopie und sagt, von wann sie ist, mit **Erneut versuchen**." },
         { type: "p", text: "Kommt die Verbindung zurück, werden die Änderungen von selbst gesendet. Der Streifen zeigt **Wieder online · wird gesendet: 2 Änderungen** mit einem Button **Jetzt senden** und danach **Wieder online · alles aktuell**. Zum Live siehe [[live-mode-offline]]." },
         {
           type: "list",
@@ -1410,7 +1410,7 @@ const basics: AreaText = {
     { q: "Ich habe die Einladung geöffnet, aber sie ist für eine andere Adresse.", a: "Du bist mit einem anderen Konto angemeldet. Tippe auf **Abmelden**, öffne die Einladung erneut und melde dich mit der Adresse an (oder registriere dich), an die sie ging. Siehe [[accept-a-band-invite]]." },
     { q: "Wie wechsle ich zwischen meinen Bands?", a: "Tippe auf Start unter dem Bandnamen auf **Band wechseln** und wähle die Band. Mitglieder, die nur in einer Band sind, haben den Button nicht. Siehe [[several-bands]]." },
     { q: "Kann ich mein Konto löschen, wenn ich eine Band leite?", a: "Ja. Bist du der einzige Admin einer Band mit weiteren Mitgliedern, übergib die Band zuerst an eines davon: Die App bietet es dir vor dem Löschen an. Siehe [[delete-your-account]].", roles: ["admin"] },
-    { q: "Funktioniert BandWith ohne Verbindung?", a: "Ja. Deine Bands, Gigs und Setlists bleiben verfügbar, und Gigs, Proben, Songs und Setlists, die du offline hinzufügst oder änderst, werden gesendet, sobald die Verbindung zurück ist. Siehe [[offline-mode]]." },
+    { q: "Funktioniert BandWith ohne Verbindung?", a: "Ja. Deine Bands, Gigs und Setlists bleiben verfügbar, und Gigs und Proben, die du offline hinzufügst oder änderst, neue Songs sowie Setlists, die du offline hinzufügst oder änderst, werden gesendet, sobald die Verbindung zurück ist. Siehe [[offline-mode]]." },
   ],
 
   glossary: [

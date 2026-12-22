@@ -56,7 +56,7 @@ const gigs: AreaText = {
             { role: "deputy", text: "O substituto não está no calendário da banda. Os shows dele ficam em **Shows como substituto**. Veja [[deputies-on-a-gig]]." },
           ],
         },
-        { type: "p", text: "Quando não há nada agendado, a lista mostra **Nada agendado**. Os admins veem ali os botões **Show**, **Ensaio** e **Orçamento**. Os membros veem **Propor ensaio**. Com um filtro ativo, **Ver todos os eventos** o remove. Se os eventos não puderem ser carregados, a tela diz **Não foi possível carregar sua agenda** com **Tentar de novo**, para nunca parecer simplesmente vazia." },
+        { type: "p", text: "Quando não há nada agendado, a lista mostra **Nada agendado**. Os admins veem ali os botões **Show**, **Ensaio** e **Orçamento**. Os membros veem **Propor ensaio**. Com um filtro ativo, **Ver todos os eventos** o remove. Se os eventos não puderem ser carregados e não houver nenhum salvo neste dispositivo, a tela diz **Não foi possível carregar sua agenda** com **Tentar de novo**, para nunca parecer simplesmente vazia." },
       ],
     },
     {
@@ -405,7 +405,7 @@ const gigs: AreaText = {
           title: "Salvar um rascunho",
           items: [
             "No assistente de show, depois de digitar alguma coisa, feche-o com o X (**Fechar assistente de show**), **Cancelar** ou Voltar.",
-            "Em **Salvar este show como rascunho?**, toque em **Salvar rascunho**. **Descartar** joga fora o que você digitou, **Continuar editando** volta ao assistente.",
+            "Em **Salvar este show como rascunho?**, toque em **Salvar rascunho**. **Descartar** joga fora o que você digitou, :x: (**Continuar editando**) volta ao assistente.",
           ],
         },
         {
@@ -447,7 +447,7 @@ const gigs: AreaText = {
           items: [
             "Abra o show. Os admins mudam tudo direto na página dele: **Opções** (o botão … no alto), o lápis ao lado do local, os quadros de horário e **EDITAR** ao lado de uma seção.",
             "Abre um painel só com essa parte, por exemplo **Título, data e horários**, **Local e endereço** ou **Formação**.",
-            "Faça as mudanças e toque em **Salvar**. O botão fica desativado até algo mudar. **Cancelar**, :x:, Voltar ou deslizar para baixo fecham o painel e deixam o show como estava. Se você mudou algo, antes aparece **Salvar as alterações?**: **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do show pergunta o mesmo.",
+            "Faça as mudanças e toque em **Salvar**. O botão fica desativado até algo mudar. **Cancelar**, :x:, Voltar ou deslizar para baixo fecham o painel e deixam o show como estava. Se você mudou algo, antes aparece **Salvar as alterações?** (na formação, **Salvar a formação?**): **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do show pergunta o mesmo.",
             "A setlist tem um editor próprio: toque em **EDITAR** ao lado de **SETLIST**. Ele tem o próprio **Salvar** (veja [[edit-a-gig-setlist]]).",
           ],
         },
@@ -1391,7 +1391,7 @@ const gigs: AreaText = {
           type: "list",
           title: "O que acontece",
           items: [
-            "Ao aceitar, aparece **Você está confirmado!** e quem criou o show é avisado.",
+            "Ao aceitar, aparece **Você está confirmado!** e os admins da banda são avisados.",
             "Ao recusar, o show sai do seu calendário. Se você ainda não o tinha aceitado, os admins recebem um aviso tranquilo **Recusado** de que você não pode ir, com a sua nota. Se você tinha dito Vou, eles são avisados de que você desistiu e de que é preciso um substituto.",
           ],
         },
@@ -1416,7 +1416,7 @@ const gigs: AreaText = {
             "Em **Desistir?**, toque em **Confirmar**, ou em **Cancelar** para continuar no show.",
           ],
         },
-        { type: "p", text: "Você vê **Você saiu deste evento.** O show sai do seu calendário. Todos os admins ativos da banda e quem criou o show recebem uma notificação de que você desistiu e de que é preciso um substituto. Se não der para avisá-los na hora (sem sinal, por exemplo), você vê **Sua resposta está salva. Emma ainda não recebeu o aviso.** com **Tentar de novo**; o app também envia de novo quando você volta a ficar online." },
+        { type: "p", text: "Você vê **Você saiu deste evento.** O show sai do seu calendário. Todos os admins ativos da banda recebem uma notificação de que você desistiu e de que é preciso um substituto. Se não der para avisá-los na hora (sem sinal, por exemplo), você vê **Sua resposta está salva. Emma ainda não recebeu o aviso.** com **Tentar de novo**; o app também envia de novo quando você volta a ficar online." },
         { type: "note", tone: "warning", text: "Você não consegue desfazer uma desistência sozinho. Para tocar mesmo assim, peça a um admin para incluir você de novo na formação." },
         { type: "p", text: "**Desistir deste show** aparece em **Opções** quando a sua resposta carrega. Com conexão fraca, você vê **Não foi possível carregar sua resposta. Verifique sua conexão.**" },
       ],
@@ -1686,9 +1686,9 @@ const gigs: AreaText = {
             ["Um show é criado", "Cada músico da formação", "Um convite para show com data, horário, local e o próprio cachê, ou “cachê a combinar”. Push."],
             ["Um show é criado", "O admin que o criou", "O show está esperando a confirmação de {count} membros. Avisos."],
             ["Um músico é adicionado durante a edição", "Esse músico", "Um convite para show. Push."],
-            ["Um músico aceita", "Quem criou o show", "Show confirmado por esse músico."],
-            ["Um músico recusa um convite que nunca tinha aceitado", "Todos os admins ativos da banda e quem criou o show", "**Recusado**: ele não pode ir, com a data e a nota dele."],
-            ["Um músico que tinha dito Vou desiste", "Todos os admins ativos da banda e quem criou o show", "Ele desistiu; é preciso um substituto. Push."],
+            ["Um músico aceita", "Todos os admins ativos da banda", "Show confirmado por esse músico."],
+            ["Um músico recusa um convite que nunca tinha aceitado", "Todos os admins ativos da banda", "**Recusado**: ele não pode ir, com a data e a nota dele."],
+            ["Um músico que tinha dito Vou desiste", "Todos os admins ativos da banda", "Ele desistiu; é preciso um substituto. Push."],
             ["A data muda", "Quem na formação disse sim ou talvez (não você)", "“Nova data”: você ainda está disponível? A resposta volta a «sem resposta». Push."],
             ["Só o horário de início muda, no mesmo dia", "Quem na formação disse sim ou talvez (não você)", "“Novo horário: Rooftop Session”, com “Era às 20:00 · agora às 21:00”. A pergunta cita o horário anterior: você ainda está disponível? A resposta volta a «sem resposta». Push."],
             ["A data ou o horário de início mudam", "Quem recusou", "A nova data, e para avisar a banda se agora dá certo. Push."],

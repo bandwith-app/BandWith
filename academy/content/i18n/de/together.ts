@@ -141,7 +141,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Schließt du das Fenster mit **Abbrechen**, :x:, Zurück oder nach unten wischen, bleibt die Probe, wie sie war. Hast du etwas geändert, fragt zuerst **Änderungen speichern?**: **Speichern**, **Verwerfen** oder **Weiter bearbeiten**. Dasselbe fragt es, wenn du einen anderen Teil der Probe öffnest. Fokus-Songs speicherst du mit **Speichern** im Setlist-Fenster.",
+          text: "Schließt du das Fenster mit **Abbrechen**, :x:, Zurück oder nach unten wischen, bleibt die Probe, wie sie war. Hast du etwas geändert, fragt zuerst **Änderungen speichern?** (bei der Besetzung **Besetzung speichern?**): **Speichern**, **Verwerfen** oder **Weiter bearbeiten**. Dasselbe fragt es, wenn du einen anderen Teil der Probe öffnest. Fokus-Songs speicherst du mit **Speichern** im Setlist-Fenster.",
         },
         {
           type: "list",
@@ -201,7 +201,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Tippe im Assistenten auf **Abbrechen** oder den Schließen-Button, nachdem du etwas eingegeben hast.",
-            "Tippe bei **Diese Probe als Entwurf speichern?** auf **Entwurf speichern**. **Verwerfen** wirft sie weg, **Weiter bearbeiten** führt zurück.",
+            "Tippe bei **Diese Probe als Entwurf speichern?** auf **Entwurf speichern**. **Verwerfen** wirft sie weg, :x: (**Weiter bearbeiten**) führt zurück.",
             "Zum Fertigstellen öffne den Entwurf über Entwürfe auf dem Startbildschirm oder über seinen Tag im Kalender.",
             "Um einen wieder geöffneten Entwurf wegzuwerfen, schließ den Assistenten und tippe auf **Entwurf löschen**.",
           ],

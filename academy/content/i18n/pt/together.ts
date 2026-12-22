@@ -141,7 +141,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Fechar o painel com **Cancelar**, :x:, Voltar ou deslizando para baixo deixa o ensaio como estava. Se você mudou algo, antes aparece **Salvar as alterações?**: **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do ensaio pergunta o mesmo. As músicas em foco são salvas com **Salvar** no painel da setlist.",
+          text: "Fechar o painel com **Cancelar**, :x:, Voltar ou deslizando para baixo deixa o ensaio como estava. Se você mudou algo, antes aparece **Salvar as alterações?** (na formação, **Salvar a formação?**): **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do ensaio pergunta o mesmo. As músicas em foco são salvas com **Salvar** no painel da setlist.",
         },
         {
           type: "list",
@@ -201,7 +201,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "No assistente, depois de digitar alguma coisa, toque em **Cancelar** ou no botão de fechar.",
-            "Em **Salvar este ensaio como rascunho?**, toque em **Salvar rascunho**. **Descartar** joga fora, **Continuar editando** volta ao assistente.",
+            "Em **Salvar este ensaio como rascunho?**, toque em **Salvar rascunho**. **Descartar** joga fora, :x: (**Continuar editando**) volta ao assistente.",
             "Para terminar, abra o rascunho em Rascunhos na tela Início ou pelo dia dele no calendário.",
             "Para jogar fora um rascunho que você reabriu, feche o assistente e toque em **Excluir rascunho**.",
           ],

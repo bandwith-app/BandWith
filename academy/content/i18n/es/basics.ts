@@ -672,7 +672,7 @@ const basics: AreaText = {
       keywords: ["borrador", "sin terminar", "retomar", "seguir editando", "asistente guardado"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Si cierras el asistente de un concierto o de un ensayo antes de terminarlo, la app pregunta: **Guardar borrador** conserva lo que escribiste, **Descartar** lo descarta y **Seguir editando** vuelve atrás. Un concierto nuevo también se guarda solo como borrador mientras escribes. Los presupuestos guardados antes de enviarlos también son borradores. Aparecen en Inicio en **Borradores**, con colores apagados y la etiqueta **Concierto · Borrador**, **Ensayo · Borrador** o **Presupuesto · Borrador**. Los borradores con fecha también se ven en el calendario." },
+        { type: "p", text: "Si cierras el asistente de un concierto o de un ensayo antes de terminarlo, la app pregunta: **Guardar borrador** conserva lo que escribiste, **Descartar** lo descarta y :x: (**Seguir editando**) vuelve atrás. En un borrador que has reabierto, **Eliminar borrador** sustituye a **Descartar**. Un concierto nuevo también se guarda solo como borrador mientras escribes. Los presupuestos guardados antes de enviarlos también son borradores. Aparecen en Inicio en **Borradores**, con colores apagados y la etiqueta **Concierto · Borrador**, **Ensayo · Borrador** o **Presupuesto · Borrador**. Los borradores con fecha también se ven en el calendario." },
         {
           type: "steps",
           items: [
@@ -765,7 +765,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Tus bandas, conciertos y setlists siguen disponibles sin conexión: la app muestra lo último que cargó en este dispositivo. Una franja bajo la barra de estado dice **Sin conexión · datos guardados**. Cuando la app ya cargó con conexión, dice cuándo: **Sin conexión · actualizado 19:05** (o **ayer 19:05**, o la fecha). Cuando vuelve la señal, todo se actualiza solo." },
         { type: "p", text: "Crear o editar un concierto o un ensayo funciona sin conexión. La app dice **Guardado sin conexión · Se sincronizará al conectarte** y la franja cuenta los cambios pendientes: **Sin conexión · 2 cambios esperando señal**. Un mensaje de chat escrito sin conexión espera en su chat como **Esperando conexión** y se envía solo cuando vuelve la señal." },
-        { type: "p", text: "Las canciones y las setlists también funcionan sin conexión: una canción nueva, o una setlist nueva o cambiada, se queda en este dispositivo como **Pendiente de envío** y sale sola cuando vuelve la señal. Una pantalla que no se puede actualizar muestra la copia guardada aquí y dice de cuándo es, con **Reintentar**." },
+        { type: "p", text: "Las canciones y las setlists también funcionan sin conexión: una canción nueva, o una setlist nueva o una setlist cambiada, se queda en este dispositivo como **Pendiente de envío** y sale sola cuando vuelve la señal. En Inicio, Calendario, Estadísticas, Finanzas y Archivos de la banda, una pantalla que no se puede actualizar muestra la copia guardada aquí y dice de cuándo es, con **Reintentar**." },
         { type: "p", text: "Cuando vuelve la conexión, los cambios se envían solos. La franja muestra **De nuevo en línea · enviando 2 cambios** con un botón **Enviar ahora** y luego **De nuevo en línea · todo al día**. Para el Live, consulta [[live-mode-offline]]." },
         {
           type: "list",
@@ -1399,7 +1399,7 @@ const basics: AreaText = {
     { q: "He abierto la invitación pero dice que es para otra dirección.", a: "Has entrado con otra cuenta. Toca **Cerrar sesión**, vuelve a abrir la invitación y entra o regístrate con la dirección a la que se envió. Consulta [[accept-a-band-invite]]." },
     { q: "¿Cómo cambio de una banda a otra?", a: "En Inicio, toca **Cambiar banda** bajo el nombre de la banda y elige la banda. Los miembros que están en una sola banda no tienen el botón. Consulta [[several-bands]]." },
     { q: "¿Puedo eliminar mi cuenta si dirijo una banda?", a: "Sí. Si eres el único admin de una banda con otros miembros, primero pasa la banda a uno de ellos: la app te lo ofrece antes de eliminar la cuenta. Consulta [[delete-your-account]].", roles: ["admin"] },
-    { q: "¿BandWith funciona sin conexión?", a: "Sí. Tus bandas, conciertos y setlists siguen disponibles, y los conciertos, ensayos, canciones y setlists que añadas o cambies sin conexión se envían cuando vuelve la conexión. Consulta [[offline-mode]]." },
+    { q: "¿BandWith funciona sin conexión?", a: "Sí. Tus bandas, conciertos y setlists siguen disponibles, y los conciertos y ensayos que añadas o cambies, las canciones nuevas y las setlists que añadas o cambies sin conexión se envían cuando vuelve la conexión. Consulta [[offline-mode]]." },
   ],
 
   glossary: [

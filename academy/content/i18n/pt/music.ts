@@ -244,7 +244,7 @@ const music: AreaText = {
             ["**Aprovar · aprendendo**", "Aprova uma música sugerida e a coloca em Aprendendo.", "Admins, numa música Sugerida"],
             ["**Voltar a aprendendo**", "Leva uma música Pronta de volta para Aprendendo.", "Admins, numa música Pronta"],
             ["**Abrir no Ultimate Guitar**", "Abre uma busca da música no Ultimate Guitar: dentro do app no celular ou tablet, em uma nova aba no computador.", "Todos"],
-            ["**Copiar para minhas bandas**", "Lista as outras bandas em que você é admin; uma banda que já tem a música mostra **Já tem esta música** e não pode ser escolhida. Marque as bandas e toque em **Copiar para 2 bandas**. Letra, acordes, estrutura, arquivos e as notas da banda são copiados; suas próprias notas ficam com você, na música original. Se uma banda falhar, a janela mostra o nome dela com **Tentar de novo**, e as bandas já feitas mostram **Copiado**.", "Admins que também são admin de outra banda"],
+            ["**Copiar para minhas bandas**", "Lista as outras bandas em que você é admin; uma banda que já tem a música mostra **Já tem esta música** e não pode ser escolhida. Marque as bandas e toque em **Copiar para 2 bandas**. Letra, acordes, estrutura, arquivos, as notas da banda e quem canta o quê (para os cantores que também estão naquela banda) são copiados; suas próprias notas ficam com você, na música original. Se uma banda falhar, a janela mostra o nome dela com **Tentar de novo**, e as bandas já feitas mostram **Copiado**. **Tentar de novo** nunca cria uma segunda cópia.", "Admins que também são admin de outra banda"],
             ["**Excluir**", "Exclui a música; **Desfazer** a traz de volta por 10 segundos.", "Admins"],
           ],
         },
@@ -904,7 +904,7 @@ const music: AreaText = {
           items: [
             "No Repertório, em **Músicas**, toque em **Opções** (•••) no alto e depois em **Importar lista de músicas**. Com a biblioteca vazia, você também pode tocar em **Importar lista (CSV/TXT)**.",
             "Escolha um arquivo .csv, .tsv ou .txt de até 2 MB.",
-            "Uma prévia lista as músicas encontradas, todas marcadas. Acima dela: quantas linhas ficaram de fora (letras soltas, títulos como “Set 1”; as linhas em branco não são contadas) e quantas músicas já estão na sua biblioteca. Desmarque as que não quiser e toque em **Adicionar** (mostra quantas músicas estão marcadas). **Cancelar** não adiciona nada. Se a adição falhar, a prévia continua com as suas marcas, diz que não foi possível importar e oferece **Tentar de novo**.",
+            "Uma prévia lista as músicas encontradas, todas marcadas. Acima dela: quantas linhas ficaram de fora (letras soltas, títulos como “Set 1”; as linhas em branco não são contadas) e quantas músicas já estão na sua biblioteca. Desmarque as que não quiser e toque em **Adicionar** (mostra quantas músicas estão marcadas). **Cancelar** não adiciona nada. Se a adição falhar, a prévia continua com as suas marcas, diz que não foi possível importar e oferece **Tentar de novo**. **Tentar de novo** nunca adiciona as mesmas músicas duas vezes.",
             "Mudou de ideia? Toque em **Desfazer** na linha que confirma a importação: ela remove as músicas que você acabou de adicionar.",
           ],
         },
@@ -1094,7 +1094,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Fechar a janela com algo escrito pergunta **Enviar sua sugestão?**: **Enviar 2 alterações** (ou **Enviar sugestão**), **Manter como rascunho** ou **Descartar**. O rascunho fica neste dispositivo e volta na próxima vez que você sugerir uma alteração nessa música.",
+          text: "Fechar a janela com algo escrito pergunta **Enviar sua sugestão?**: **Enviar 2 alterações** (ou **Enviar sugestão**), **Manter como rascunho** ou **Descartar**. O rascunho fica neste dispositivo e volta na próxima vez que você sugerir uma alteração nessa música. Se a música mudou desde então, a janela avisa e mostra o rascunho, com **Usar meu rascunho** ou **Excluir o rascunho**.",
         },
         {
           type: "p",
@@ -1173,7 +1173,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "O membro recebe um push com o resultado e o seu motivo.",
-            "Se a música mudou depois da sugestão, a tela avisa que você está comparando com a versão atual.",
+            "Se a música mudou depois da sugestão, a tela avisa que você está comparando com a versão atual. Se alguém salvou a música depois que você abriu a sugestão, ao aceitar uma mudança na letra ou nos acordes nada é aceito: **A música mudou nesse meio-tempo** mostra as duas versões. Toque em **Manter a música como está** (a sugestão continua esperando) ou em **Usar a sugestão** (**Usar a sua versão** se você estava aceitando com alterações).",
             "Uma nota para a banda é adicionada às notas da música. Um novo tom, andamento ou duração mostra os valores, com **Aplicar em Informações da música** e **Recusar**: **Aplicar em Informações da música** abre **Informações da música** com os novos valores, e salvar ali aceita a sugestão. Nada é adicionado às notas.",
             "Uma sugestão que inclui uma grade de acordes também substitui a grade da música.",
             "As sugestões revisadas ficam em **Revisadas**. Uma lista longa mostra primeiro as mais recentes: toque em **Carregar sugestões anteriores** no fim para ver o resto.",

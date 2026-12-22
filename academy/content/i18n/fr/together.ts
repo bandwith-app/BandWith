@@ -141,7 +141,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Fermer la feuille avec **Annuler**, :x:, Retour ou un glissement vers le bas laisse la répétition telle quelle. Si tu as changé quelque chose, **Enregistrer les modifications ?** demande d’abord : **Enregistrer**, **Abandonner** ou **Continuer à modifier**. Ouvrir une autre partie de la répétition pose la même question. Les morceaux à bosser s’enregistrent avec **Enregistrer** dans la feuille de la setlist.",
+          text: "Fermer la feuille avec **Annuler**, :x:, Retour ou un glissement vers le bas laisse la répétition telle quelle. Si tu as changé quelque chose, **Enregistrer les modifications ?** (pour la formation, **Enregistrer la formation ?**) demande d’abord : **Enregistrer**, **Abandonner** ou **Continuer à modifier**. Ouvrir une autre partie de la répétition pose la même question. Les morceaux à bosser s’enregistrent avec **Enregistrer** dans la feuille de la setlist.",
         },
         {
           type: "list",
@@ -201,7 +201,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Dans l’assistant, touche **Annuler** ou le bouton de fermeture après avoir saisi quelque chose.",
-            "Dans **Enregistrer cette répétition comme brouillon ?**, touche **Enregistrer le brouillon**. **Abandonner** l’efface, **Continuer à modifier** te ramène à l’assistant.",
+            "Dans **Enregistrer cette répétition comme brouillon ?**, touche **Enregistrer le brouillon**. **Abandonner** l’efface, :x: (**Continuer à modifier**) te ramène à l’assistant.",
             "Pour la terminer, ouvre le brouillon depuis Brouillons sur l’accueil, ou depuis son jour dans le calendrier.",
             "Pour jeter un brouillon que tu as rouvert, ferme l’assistant et touche **Supprimer le brouillon**.",
           ],

@@ -495,7 +495,7 @@ const people: AreaModule = {
             '“This link doesn’t work.” The band unlinked the sub or the link is wrong. Ask the band to send the request again.',
           ],
         },
-        { type: 'p', text: 'A sub without an account also gets emails from BandWith, at the address the band saved for them: when the date, times or venue change (two minutes after the change, so several edits arrive as one email), when the gig is canceled, and the day before the gig if they said yes. Each email opens this page. At the bottom, **Stop these emails** turns them all off; the page it opens also has **Turn back on**.' },
+        { type: 'p', text: 'A sub without an account also gets emails from BandWith, at the address the band saved for them: when the date, times or venue change (two minutes after the change, so several edits arrive as one email), when the gig is canceled, and the day before the gig if they said yes. Each email opens this page. At the bottom of each email, **Stop these emails** opens a page where they can all be turned off; the same page also has **Turn back on**.' },
         { type: 'note', tone: 'privacy', text: 'The link is the key: anyone who has it can answer. If it reached the wrong person, an admin can unlink the sub, which replaces every link ([[unlink-a-deputy]]). For a sub with no BandWith account, the admin opens the sub and taps **Revoke sent links**.' },
       ],
     },

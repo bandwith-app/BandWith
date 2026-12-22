@@ -248,7 +248,7 @@ const music: AreaModule = {
             ["**Approve · learning**", "Approves a suggested song and sets it to Learning.", "Admins, on a Suggested song"],
             ["**Back to learning**", "Moves a Ready song back to Learning.", "Admins, on a Ready song"],
             ["**Open in Ultimate Guitar**", "Opens a search for the song on Ultimate Guitar: inside the app on a phone or tablet, in a new tab on a computer.", "Everyone"],
-            ["**Copy to my bands**", "Lists the other bands where you are an admin; a band that already has the song shows **Already has this song** and can't be picked. Tick the bands and tap **Copy to 2 bands**. Lyrics, chords, structure, files and the band's notes are copied; your own notes stay with you, on the original song. If a band fails, the sheet names it with **Try again**, and the bands already done show **Copied**.", "Admins who are also an admin of another band"],
+            ["**Copy to my bands**", "Lists the other bands where you are an admin; a band that already has the song shows **Already has this song** and can't be picked. Tick the bands and tap **Copy to 2 bands**. Lyrics, chords, structure, files, the band's notes and who sings what (for the singers who are in that band too) are copied; your own notes stay with you, on the original song. If a band fails, the sheet names it with **Try again**, and the bands already done show **Copied**. **Try again** never makes a second copy.", "Admins who are also an admin of another band"],
             ["**Delete**", "Deletes the song; **Undo** brings it back for 10 seconds.", "Admins"],
           ],
         },
@@ -903,7 +903,7 @@ const music: AreaModule = {
           items: [
             "In the Repertoire, on **Songs**, tap **Options** (•••) at the top, then **Import song list**. With an empty library you can also tap **Import list (CSV/TXT)**.",
             "Pick a .csv, .tsv or .txt file, up to 2 MB.",
-            "A preview lists the songs found, all ticked. Above it: how many lines were left out (single letters, headings like “Set 1”; blank lines are not counted) and how many songs are already in your library. Untick the ones you don't want, then tap **Add** (it shows how many songs are ticked). **Cancel** adds nothing. If adding them fails, the preview stays with your ticks, says it couldn't import, and offers **Try again**.",
+            "A preview lists the songs found, all ticked. Above it: how many lines were left out (single letters, headings like “Set 1”; blank lines are not counted) and how many songs are already in your library. Untick the ones you don't want, then tap **Add** (it shows how many songs are ticked). **Cancel** adds nothing. If adding them fails, the preview stays with your ticks, says it couldn't import, and offers **Try again**. **Try again** never adds the same songs twice.",
             "Changed your mind? Tap **Undo** on the line that confirms the import: it removes the songs you just added.",
           ],
         },
@@ -1093,7 +1093,7 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "Closing the sheet with something written asks **Send your suggestion?**: **Send 2 changes** (or **Send suggestion**), **Keep as a draft** or **Discard**. A draft stays on this device and is back the next time you suggest a change to that song.",
+          text: "Closing the sheet with something written asks **Send your suggestion?**: **Send 2 changes** (or **Send suggestion**), **Keep as a draft** or **Discard**. A draft stays on this device and is back the next time you suggest a change to that song. If the song changed since, the sheet says so and shows the draft, with **Use my draft** or **Delete the draft**.",
         },
         {
           type: "p",
@@ -1172,7 +1172,7 @@ const music: AreaModule = {
           type: "list",
           items: [
             "The member gets a push with the outcome and your reason.",
-            "If the song changed after the suggestion, the screen warns that you are comparing with its current version.",
+            "If the song changed after the suggestion, the screen warns that you are comparing with its current version. If someone saved the song after you opened the suggestion, accepting a change to the lyrics or chords accepts nothing: **The song changed meanwhile** shows both versions. Tap **Keep the song as it is now** (the suggestion stays waiting) or **Use the suggestion** (**Use your version** when you were accepting with changes).",
             "A note for the band is added to the song's notes. A new key, tempo or length shows its values, with **Apply in Song info** and **Reject**: **Apply in Song info** opens **Song info** with the new values, and saving there accepts it. It is not added to the notes.",
             "A suggestion that includes a chord chart also replaces the song's chart.",
             "Reviewed suggestions stay on **Reviewed**. A long list shows the newest first: tap **Load older suggestions** at the bottom for the rest.",

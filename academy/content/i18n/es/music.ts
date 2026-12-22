@@ -239,7 +239,7 @@ const music: AreaText = {
             ["**Aprobar · aprendiendo**", "Aprueba una canción sugerida y la pone en Aprendiendo.", "Admins, en una canción Sugerida"],
             ["**Volver a aprendiendo**", "Devuelve una canción Lista a Aprendiendo.", "Admins, en una canción Lista"],
             ["**Abrir en Ultimate Guitar**", "Abre una búsqueda de la canción en Ultimate Guitar: dentro de la app en un teléfono o tableta, en una pestaña nueva en un ordenador.", "Todos"],
-            ["**Copiar a mis bandas**", "Muestra las otras bandas en las que eres admin; una banda que ya tiene la canción muestra **Ya tiene esta canción** y no se puede elegir. Marca las bandas y toca **Copiar a 2 bandas**. Se copian la letra, los acordes, la estructura, los archivos y las notas de la banda; tus propias notas se quedan contigo, en la canción original. Si una banda falla, la hoja la nombra con **Reintentar**, y las bandas ya hechas muestran **Copiado**.", "Admins que también son admin de otra banda"],
+            ["**Copiar a mis bandas**", "Muestra las otras bandas en las que eres admin; una banda que ya tiene la canción muestra **Ya tiene esta canción** y no se puede elegir. Marca las bandas y toca **Copiar a 2 bandas**. Se copian la letra, los acordes, la estructura, los archivos, las notas de la banda y quién canta qué (para los cantantes que también están en esa banda); tus propias notas se quedan contigo, en la canción original. Si una banda falla, la hoja la nombra con **Reintentar**, y las bandas ya hechas muestran **Copiado**. **Reintentar** nunca crea una segunda copia.", "Admins que también son admin de otra banda"],
             ["**Eliminar**", "Elimina la canción; **Deshacer** la recupera durante 10 segundos.", "Admins"],
           ],
         },
@@ -889,7 +889,7 @@ const music: AreaText = {
           items: [
             "En el Repertorio, en **Canciones**, toca **Opciones** (•••) arriba y luego **Importar lista de canciones**. Con la biblioteca vacía también puedes tocar **Importar lista (CSV/TXT)**.",
             "Elige un archivo .csv, .tsv o .txt, de hasta 2 MB.",
-            "Una vista previa muestra las canciones encontradas, todas marcadas. Encima indica cuántas líneas se han descartado (letras sueltas, encabezados como «Set 1»; las líneas en blanco no se cuentan) y cuántas canciones ya están en tu biblioteca. Desmarca las que no quieras y toca **Añadir** (muestra cuántas canciones están marcadas). **Cancelar** no añade nada. Si no se pueden añadir, la vista previa se queda con tus marcas, dice que no se pudo importar y ofrece **Reintentar**.",
+            "Una vista previa muestra las canciones encontradas, todas marcadas. Encima indica cuántas líneas se han descartado (letras sueltas, encabezados como «Set 1»; las líneas en blanco no se cuentan) y cuántas canciones ya están en tu biblioteca. Desmarca las que no quieras y toca **Añadir** (muestra cuántas canciones están marcadas). **Cancelar** no añade nada. Si no se pueden añadir, la vista previa se queda con tus marcas, dice que no se pudo importar y ofrece **Reintentar**. **Reintentar** nunca añade dos veces las mismas canciones.",
             "¿Has cambiado de idea? Toca **Deshacer** en la línea que confirma la importación: quita las canciones que acabas de añadir.",
           ],
         },
@@ -1063,7 +1063,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Si cierras la hoja con algo escrito, pregunta **¿Enviar tu sugerencia?**: **Enviar 2 cambios** (o **Enviar sugerencia**), **Guardar como borrador** o **Descartar**. El borrador se queda en este dispositivo y vuelve la próxima vez que sugieras un cambio a esa canción.",
+          text: "Si cierras la hoja con algo escrito, pregunta **¿Enviar tu sugerencia?**: **Enviar 2 cambios** (o **Enviar sugerencia**), **Guardar como borrador** o **Descartar**. El borrador se queda en este dispositivo y vuelve la próxima vez que sugieras un cambio a esa canción. Si la canción ha cambiado desde entonces, la hoja lo dice y muestra el borrador, con **Usar mi borrador** o **Eliminar el borrador**.",
         },
         {
           type: "p",
@@ -1138,7 +1138,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "El miembro recibe una push con el resultado y tu motivo.",
-            "Si la canción ha cambiado después de la sugerencia, la pantalla avisa de que estás comparando con su versión actual.",
+            "Si la canción ha cambiado después de la sugerencia, la pantalla avisa de que estás comparando con su versión actual. Si alguien guardó la canción después de que abrieras la sugerencia, al aceptar un cambio en la letra o los acordes no se acepta nada: **La canción cambió mientras tanto** muestra las dos versiones. Toca **Dejar la canción como está** (la sugerencia sigue en espera) o **Usar la sugerencia** (**Usar tu versión** si estabas aceptando con cambios).",
             "Una nota para la banda se añade a las notas de la canción. Un tono, tempo o duración nuevos muestran sus valores, con **Aplicar en Información de la canción** y **Rechazar**: **Aplicar en Información de la canción** abre **Información de la canción** con los valores nuevos, y al guardar allí se acepta. No se añade a las notas.",
             "Una sugerencia que incluye un cifrado también sustituye el cifrado de la canción.",
             "Las sugerencias revisadas se quedan en **Revisadas**. Una lista larga muestra primero las más recientes: toca **Cargar sugerencias anteriores** al final para ver el resto.",

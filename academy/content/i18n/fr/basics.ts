@@ -675,7 +675,7 @@ const basics: AreaText = {
       keywords: ["brouillon", "inachevé", "reprendre", "continuer la modification", "assistant enregistré"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Si tu fermes un assistant de concert ou de répétition avant la fin, l’app demande : **Enregistrer le brouillon** garde ce que tu as saisi, **Abandonner** l’abandonne, **Continuer à modifier** revient en arrière. Un nouveau concert s’enregistre aussi tout seul en brouillon pendant que tu écris. Les devis enregistrés avant l’envoi sont aussi des brouillons. Ils apparaissent sur l’accueil sous **Brouillons**, désaturés, avec l’étiquette **Concert · Brouillon**, **Répétition · Brouillon** ou **Devis · Brouillon**. Les brouillons datés apparaissent aussi dans le calendrier." },
+        { type: "p", text: "Si tu fermes un assistant de concert ou de répétition avant la fin, l’app demande : **Enregistrer le brouillon** garde ce que tu as saisi, **Abandonner** l’abandonne, :x: (**Continuer à modifier**) revient en arrière. Sur un brouillon rouvert, **Supprimer le brouillon** remplace **Abandonner**. Un nouveau concert s’enregistre aussi tout seul en brouillon pendant que tu écris. Les devis enregistrés avant l’envoi sont aussi des brouillons. Ils apparaissent sur l’accueil sous **Brouillons**, désaturés, avec l’étiquette **Concert · Brouillon**, **Répétition · Brouillon** ou **Devis · Brouillon**. Les brouillons datés apparaissent aussi dans le calendrier." },
         {
           type: "steps",
           items: [
@@ -768,7 +768,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Tes groupes, concerts et setlists restent disponibles sans connexion : l’app montre ce qu’elle a chargé en dernier sur cet appareil. Un bandeau sous la barre d’état indique **Hors ligne · données en cache**. Dès que l’app a chargé avec une connexion, il indique quand : **Hors ligne · mis à jour 19:05** (ou **hier 19:05**, ou la date). Quand le réseau revient, tout se met à jour tout seul." },
         { type: "p", text: "Créer ou modifier un concert ou une répétition fonctionne hors ligne. L’app indique **Enregistré hors ligne · Synchro dès la connexion** et le bandeau compte les modifications en attente : **Hors ligne · 2 modifications en attente de réseau**. Un message de chat écrit hors ligne attend dans sa discussion avec **En attente de connexion** et part tout seul quand le réseau revient." },
-        { type: "p", text: "Les morceaux et les setlists marchent aussi hors ligne : un nouveau morceau, une setlist nouvelle ou modifiée reste sur cet appareil avec **En attente d’envoi** et part tout seul quand le réseau revient. Un écran qui ne peut pas se mettre à jour montre la copie gardée ici et dit de quand elle date, avec **Réessayer**." },
+        { type: "p", text: "Les morceaux et les setlists marchent aussi hors ligne : un nouveau morceau, une nouvelle setlist ou une setlist modifiée reste sur cet appareil avec **En attente d’envoi** et part tout seul quand le réseau revient. Sur Accueil, Calendrier, Statistiques, Finances et Fichiers du groupe, un écran qui ne peut pas se mettre à jour montre la copie gardée ici et dit de quand elle date, avec **Réessayer**." },
         { type: "p", text: "Quand la connexion revient, les modifications partent d’elles-mêmes. Le bandeau affiche **De retour en ligne · envoi de 2 modifications** avec un bouton **Envoyer maintenant**, puis **De retour en ligne · tout est à jour**. Pour le Live, voir [[live-mode-offline]]." },
         {
           type: "list",
@@ -1410,7 +1410,7 @@ const basics: AreaText = {
     { q: "J’ai ouvert l’invitation, mais elle indique qu’elle est pour une autre adresse.", a: "Tu es connecté avec un autre compte. Touche **Se déconnecter**, puis rouvre l’invitation et connecte-toi ou inscris-toi avec l’adresse à laquelle elle a été envoyée. Voir [[accept-a-band-invite]]." },
     { q: "Comment passer d’un groupe à l’autre ?", a: "Sur l’accueil, touche **Changer de groupe** sous le nom du groupe et choisis le groupe. Les membres qui ne sont que dans un groupe n’ont pas le bouton. Voir [[several-bands]]." },
     { q: "Puis-je supprimer mon compte si je dirige un groupe ?", a: "Oui. Si tu es le seul admin d’un groupe qui a d’autres membres, confie d’abord le groupe à l’un d’eux : l’app te le propose avant la suppression. Voir [[delete-your-account]].", roles: ["admin"] },
-    { q: "BandWith fonctionne-t-il sans connexion ?", a: "Oui. Tes groupes, concerts et setlists restent disponibles, et les concerts, répétitions, morceaux et setlists ajoutés ou modifiés hors ligne partent quand la connexion revient. Voir [[offline-mode]]." },
+    { q: "BandWith fonctionne-t-il sans connexion ?", a: "Oui. Tes groupes, concerts et setlists restent disponibles, et les concerts et répétitions ajoutés ou modifiés, les nouveaux morceaux et les setlists ajoutées ou modifiées hors ligne partent quand la connexion revient. Voir [[offline-mode]]." },
   ],
 
   glossary: [

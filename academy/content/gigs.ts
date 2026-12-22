@@ -65,7 +65,7 @@ const gigs: AreaModule = {
             { role: 'deputy', text: 'A sub is not on the band calendar. Their gigs are in **Sub gigs**. See [[deputies-on-a-gig]].' },
           ],
         },
-        { type: 'p', text: 'When nothing is scheduled, the list shows **Nothing scheduled**. Admins get **Gig**, **Rehearsal** and **Quote** buttons there. Members get **Propose rehearsal**. With a filter on, **Show All Events** clears it. If the events can’t be loaded, the screen says **Couldn’t load your calendar** with **Try again**, so it never just looks empty.' },
+        { type: 'p', text: 'When nothing is scheduled, the list shows **Nothing scheduled**. Admins get **Gig**, **Rehearsal** and **Quote** buttons there. Members get **Propose rehearsal**. With a filter on, **Show All Events** clears it. If the events can’t be loaded and none are saved on this device, the screen says **Couldn’t load your calendar** with **Try again**, so it never just looks empty.' },
       ],
     },
     {
@@ -414,7 +414,7 @@ const gigs: AreaModule = {
           title: 'Save a draft',
           items: [
             'In the gig wizard, close it with the X (**Close gig wizard**), **Cancel** or Back after typing something.',
-            'In **Save this gig as a draft?**, tap **Save draft**. **Discard** throws away what you typed, **Keep editing** goes back.',
+            'In **Save this gig as a draft?**, tap **Save draft**. **Discard** throws away what you typed, the :x: (**Keep editing**) goes back.',
           ],
         },
         {
@@ -456,7 +456,7 @@ const gigs: AreaModule = {
           items: [
             'Open the gig. Admins change it right on its page: **Options** (the … button at the top), the pencil next to the venue, the time tiles, and **EDIT** next to a section.',
             'A sheet opens with only that part, for example **Title, date & times**, **Venue & location** or **Lineup**.',
-            'Make your changes and tap **Save**. It stays off until something changed. **Cancel**, :x:, Back or a swipe down closes the sheet and keeps the gig as it was. If you changed something, **Save your changes?** asks first: **Save**, **Discard** or **Keep editing**. Opening another part of the gig asks the same.',
+            'Make your changes and tap **Save**. It stays off until something changed. **Cancel**, :x:, Back or a swipe down closes the sheet and keeps the gig as it was. If you changed something, **Save your changes?** (for the lineup, **Save the lineup?**) asks first: **Save**, **Discard** or **Keep editing**. Opening another part of the gig asks the same.',
             'The setlist has its own editor: tap **EDIT** next to **SETLIST**. It has its own **Save** (see [[edit-a-gig-setlist]]).',
           ],
         },
@@ -1400,7 +1400,7 @@ const gigs: AreaModule = {
           type: 'list',
           title: 'What happens',
           items: [
-            'Accepting shows **You’re confirmed!** and tells the gig’s creator.',
+            'Accepting shows **You’re confirmed!** and tells the band’s admins.',
             'Declining removes the gig from your calendar. If you had not accepted it yet, the admins get a calm **Declined** notice that you can\'t make it, with your note. If you had said Going, they are told you dropped out and a replacement is needed.',
           ],
         },
@@ -1425,7 +1425,7 @@ const gigs: AreaModule = {
             'At **Drop out?**, tap **Confirm drop**, or **Cancel** to stay.',
           ],
         },
-        { type: 'p', text: 'You see **You dropped out of this event.** The gig leaves your calendar. Every active admin of the band, and the gig’s creator, get a notification that you dropped out and a replacement is needed. If they can\'t be told right then (no signal, for example), you see **Your answer is saved. Emma wasn\'t told yet.** with **Try again**; the app also sends it again when you\'re back online.' },
+        { type: 'p', text: 'You see **You dropped out of this event.** The gig leaves your calendar. Every active admin of the band gets a notification that you dropped out and a replacement is needed. If they can\'t be told right then (no signal, for example), you see **Your answer is saved. Emma wasn\'t told yet.** with **Try again**; the app also sends it again when you\'re back online.' },
         { type: 'note', tone: 'warning', text: 'You can’t undo a drop out yourself. To play after all, ask an admin to add you to the lineup again.' },
         { type: 'p', text: '**Drop out of this gig** shows in **Options** once your own answer has loaded. On a weak connection you see **Could not load your answer. Check your connection.**' },
       ],
@@ -1695,9 +1695,9 @@ const gigs: AreaModule = {
             ['A gig is created', 'Each musician on the lineup', 'A gig invitation with date, time, venue and their own fee, or "fee to be discussed". Push.'],
             ['A gig is created', 'The admin who created it', 'The gig is waiting for {count} members to confirm. Inbox.'],
             ['A musician is added while editing', 'That musician', 'A gig invitation. Push.'],
-            ['A musician accepts', 'The gig’s creator', 'Gig confirmed by that musician.'],
-            ['A musician declines an invite they never accepted', 'Every active admin of the band and the creator', '**Declined**: they can\'t make it, with the date and their note.'],
-            ['A musician who had said Going drops out', 'Every active admin of the band and the creator', 'They dropped out; a replacement is needed. Push.'],
+            ['A musician accepts', 'Every active admin of the band', 'Gig confirmed by that musician.'],
+            ['A musician declines an invite they never accepted', 'Every active admin of the band', '**Declined**: they can\'t make it, with the date and their note.'],
+            ['A musician who had said Going drops out', 'Every active admin of the band', 'They dropped out; a replacement is needed. Push.'],
             ['The date changes', 'Everyone on the lineup who said yes or maybe (not you)', '"New date": are you still in? Their answer goes back to not answered. Push.'],
             ['Only the start time moves, on the same day', 'Everyone on the lineup who said yes or maybe (not you)', '"New time: Rooftop Session", with "Was 8 PM · now 9 PM". The question names the old time: are you still in? Their answer goes back to not answered. Push.'],
             ['The date or start time changes', 'Who declined', 'The new date, and to tell the band if it works for them now. Push.'],

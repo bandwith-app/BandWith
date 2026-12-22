@@ -244,7 +244,7 @@ const music: AreaText = {
             ["**Approva · in studio**", "Approva un brano proposto e lo mette In studio.", "Admin, su un brano Proposto"],
             ["**Rimetti in studio**", "Riporta un brano Pronto a In studio.", "Admin, su un brano Pronto"],
             ["**Apri in Ultimate Guitar**", "Apre una ricerca del brano su Ultimate Guitar: nell’app su telefono o tablet, in una nuova scheda su un computer.", "Tutti"],
-            ["**Copia nelle mie band**", "Elenca le altre band in cui sei admin; una band che ha già il brano mostra **Ha già questo brano** e non si può scegliere. Spunta le band e tocca **Copia in 2 band**. Testo, accordi, struttura, file e note della band vengono copiati; le tue note restano tue, sul brano originale. Se una band non riesce, il foglio la nomina con **Riprova**, e le band già fatte mostrano **Copiato**.", "Admin che sono admin anche di un’altra band"],
+            ["**Copia nelle mie band**", "Elenca le altre band in cui sei admin; una band che ha già il brano mostra **Ha già questo brano** e non si può scegliere. Spunta le band e tocca **Copia in 2 band**. Testo, accordi, struttura, file, note della band e chi canta cosa (per i cantanti che sono anche in quella band) vengono copiati; le tue note restano tue, sul brano originale. Se una band non riesce, il foglio la nomina con **Riprova**, e le band già fatte mostrano **Copiato**. **Riprova** non fa mai una seconda copia.", "Admin che sono admin anche di un’altra band"],
             ["**Elimina**", "Elimina il brano; **Annulla** lo riporta per 10 secondi.", "Admin"],
           ],
         },
@@ -904,7 +904,7 @@ const music: AreaText = {
           items: [
             "Nel Repertorio, su **Brani**, tocca **Opzioni** (•••) in alto, poi **Importa lista brani**. Con la libreria vuota puoi anche toccare **Importa lista (CSV/TXT)**.",
             "Scegli un file .csv, .tsv o .txt, fino a 2 MB.",
-            "Un’anteprima elenca i brani trovati, tutti spuntati. Sopra c’è quante righe sono state escluse (lettere singole, intestazioni come “Set 1”; le righe vuote non si contano) e quanti brani sono già nella tua libreria. Togli la spunta a quelli che non vuoi, poi tocca **Aggiungi** (mostra quanti brani sono spuntati). **Annulla** non aggiunge nulla. Se l’aggiunta non va a buon fine, l’anteprima resta con le tue spunte, dice che non è riuscita a importare e offre **Riprova**.",
+            "Un’anteprima elenca i brani trovati, tutti spuntati. Sopra c’è quante righe sono state escluse (lettere singole, intestazioni come “Set 1”; le righe vuote non si contano) e quanti brani sono già nella tua libreria. Togli la spunta a quelli che non vuoi, poi tocca **Aggiungi** (mostra quanti brani sono spuntati). **Annulla** non aggiunge nulla. Se l’aggiunta non va a buon fine, l’anteprima resta con le tue spunte, dice che non è riuscita a importare e offre **Riprova**. **Riprova** non aggiunge mai due volte gli stessi brani.",
             "Ci hai ripensato? Tocca **Annulla** sulla riga che conferma l’importazione: toglie i brani appena aggiunti.",
           ],
         },
@@ -1094,7 +1094,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Se chiudi il foglio con qualcosa di scritto, ti chiede **Inviare il tuo suggerimento?**: **Invia 2 modifiche** (o **Invia suggerimento**), **Tieni come bozza** o **Scarta**. La bozza resta su questo dispositivo e la ritrovi la prossima volta che suggerisci una modifica a quel brano.",
+          text: "Se chiudi il foglio con qualcosa di scritto, ti chiede **Inviare il tuo suggerimento?**: **Invia 2 modifiche** (o **Invia suggerimento**), **Tieni come bozza** o **Scarta**. La bozza resta su questo dispositivo e la ritrovi la prossima volta che suggerisci una modifica a quel brano. Se intanto il brano è cambiato, il foglio lo dice e mostra la bozza, con **Usa la mia bozza** o **Elimina la bozza**.",
         },
         {
           type: "p",
@@ -1173,7 +1173,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "Il membro riceve una push con l’esito e il tuo motivo.",
-            "Se il brano è cambiato dopo il suggerimento, la schermata avvisa che stai confrontando con la sua versione attuale.",
+            "Se il brano è cambiato dopo il suggerimento, la schermata avvisa che stai confrontando con la sua versione attuale. Se qualcuno ha salvato il brano dopo che hai aperto il suggerimento, accettando una modifica al testo o agli accordi non si accetta niente: **Il brano è cambiato nel frattempo** mostra le due versioni. Tocca **Tieni il brano com’è adesso** (il suggerimento resta in attesa) o **Usa il suggerimento** (**Usa la tua versione** se stavi accettando con modifiche).",
             "Una nota per la band viene aggiunta alle note del brano. Una nuova tonalità, un nuovo tempo o una nuova durata mostrano i valori, con **Applica in Info sul brano** e **Rifiuta**: **Applica in Info sul brano** apre **Info sul brano** con i nuovi valori, e salvando lì il suggerimento è accettato. Non viene aggiunto alle note.",
             "Un suggerimento che contiene una griglia accordi sostituisce anche la chart del brano.",
             "I suggerimenti rivisti restano in **Rivisti**. Un elenco lungo mostra prima i più recenti: tocca **Carica suggerimenti precedenti** in fondo per vedere gli altri.",

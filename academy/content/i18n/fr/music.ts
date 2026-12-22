@@ -244,7 +244,7 @@ const music: AreaText = {
             ["**Approuver · à l’étude**", "Approuve un morceau suggéré et le passe À l’étude.", "Admins, sur un morceau Suggéré"],
             ["**Remettre à l’étude**", "Repasse un morceau Prêt À l’étude.", "Admins, sur un morceau Prêt"],
             ["**Ouvrir dans Ultimate Guitar**", "Lance une recherche du morceau sur Ultimate Guitar : dans l’app sur un téléphone ou une tablette, dans un nouvel onglet sur un ordinateur.", "Tout le monde"],
-            ["**Copier dans mes groupes**", "Liste les autres groupes où tu es admin ; un groupe qui a déjà le morceau affiche **A déjà ce morceau** et ne peut pas être choisi. Coche les groupes et touche **Copier dans 2 groupes**. Paroles, accords, structure, fichiers et notes du groupe sont copiés ; tes propres notes restent avec toi, sur le morceau d’origine. Si un groupe échoue, la fiche le nomme avec **Réessayer**, et les groupes déjà faits affichent **Copié**.", "Admins qui sont aussi admin d’un autre groupe"],
+            ["**Copier dans mes groupes**", "Liste les autres groupes où tu es admin ; un groupe qui a déjà le morceau affiche **A déjà ce morceau** et ne peut pas être choisi. Coche les groupes et touche **Copier dans 2 groupes**. Paroles, accords, structure, fichiers, notes du groupe et qui chante quoi (pour les chanteurs qui sont aussi dans ce groupe) sont copiés ; tes propres notes restent avec toi, sur le morceau d’origine. Si un groupe échoue, la fiche le nomme avec **Réessayer**, et les groupes déjà faits affichent **Copié**. **Réessayer** ne crée jamais de deuxième copie.", "Admins qui sont aussi admin d’un autre groupe"],
             ["**Supprimer**", "Supprime le morceau ; **Annuler** le fait revenir pendant 10 secondes.", "Admins"],
           ],
         },
@@ -904,7 +904,7 @@ const music: AreaText = {
           items: [
             "Dans le Répertoire, sur **Morceaux**, touche **Options** (•••) en haut, puis **Importer une liste de morceaux**. Avec une bibliothèque vide, tu peux aussi toucher **Importer (CSV/TXT)**.",
             "Choisis un fichier .csv, .tsv ou .txt, de 2 Mo maximum.",
-            "Un aperçu liste les morceaux trouvés, tous cochés. Au-dessus : combien de lignes ont été écartées (lettres seules, titres comme « Set 1 » ; les lignes vides ne sont pas comptées) et combien de morceaux sont déjà dans ta bibliothèque. Décoche ceux que tu ne veux pas, puis touche **Ajouter** (il indique combien de morceaux sont cochés). **Annuler** n’ajoute rien. Si l’ajout échoue, l’aperçu reste avec tes coches, indique que l’import n’a pas abouti et propose **Réessayer**.",
+            "Un aperçu liste les morceaux trouvés, tous cochés. Au-dessus : combien de lignes ont été écartées (lettres seules, titres comme « Set 1 » ; les lignes vides ne sont pas comptées) et combien de morceaux sont déjà dans ta bibliothèque. Décoche ceux que tu ne veux pas, puis touche **Ajouter** (il indique combien de morceaux sont cochés). **Annuler** n’ajoute rien. Si l’ajout échoue, l’aperçu reste avec tes coches, indique que l’import n’a pas abouti et propose **Réessayer**. **Réessayer** n’ajoute jamais deux fois les mêmes morceaux.",
             "Tu as changé d’avis ? Touche **Annuler** sur la ligne qui confirme l’import : les morceaux que tu viens d’ajouter sont retirés.",
           ],
         },
@@ -1094,7 +1094,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Fermer la feuille avec quelque chose d’écrit demande **Envoyer ta suggestion ?** : **Envoyer 2 modifications** (ou **Envoyer la suggestion**), **Garder en brouillon** ou **Abandonner**. Un brouillon reste sur cet appareil et revient la prochaine fois que tu suggères une modification de ce morceau.",
+          text: "Fermer la feuille avec quelque chose d’écrit demande **Envoyer ta suggestion ?** : **Envoyer 2 modifications** (ou **Envoyer la suggestion**), **Garder en brouillon** ou **Abandonner**. Un brouillon reste sur cet appareil et revient la prochaine fois que tu suggères une modification de ce morceau. Si le morceau a changé entre-temps, la feuille le dit et montre le brouillon, avec **Utiliser mon brouillon** ou **Supprimer le brouillon**.",
         },
         {
           type: "p",
@@ -1173,7 +1173,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "Le membre reçoit un push avec le résultat et ton motif.",
-            "Si le morceau a changé depuis la suggestion, l’écran prévient que tu compares avec sa version actuelle.",
+            "Si le morceau a changé depuis la suggestion, l’écran prévient que tu compares avec sa version actuelle. Si quelqu’un a enregistré le morceau après que tu as ouvert la suggestion, accepter un changement des paroles ou des accords n’accepte rien : **Le morceau a changé entre-temps** montre les deux versions. Touche **Garder le morceau tel quel** (la suggestion reste en attente) ou **Utiliser la suggestion** (**Utiliser ta version** si tu acceptais avec des modifications).",
             "Une note pour le groupe est ajoutée aux notes du morceau. Une nouvelle tonalité, un nouveau tempo ou une nouvelle durée affiche ses valeurs, avec **Appliquer dans Infos du morceau** et **Refuser** : **Appliquer dans Infos du morceau** ouvre **Infos du morceau** avec les nouvelles valeurs, et enregistrer là l’accepte. Rien n’est ajouté aux notes.",
             "Une suggestion qui contient une grille d’accords remplace aussi la grille du morceau.",
             "Les suggestions examinées restent sous **Examinées**. Une longue liste affiche d’abord les plus récentes : touche **Charger les suggestions plus anciennes** en bas pour voir les autres.",
