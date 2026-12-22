@@ -982,6 +982,28 @@ await db.exec(readFileSync(MIG, 'utf8'));
     ok(both && !gigOf(left, ra) && !!gigOf(left, rb), 'two gigs in one email: only the one that moved again leaves it');
   }
   {
+    // "Back on" is being sent and its sender stops; a new time then is over the limit.
+    const e = await gig(); const r = await req(e, SAM_D);
+    await samSaid(e, 'pending');
+    await status(e, 'cancelled'); await send((await queue(r))[0]?.id);
+    await status(e, 'confirmed'); await fly((await queue(r)).at(-1)?.id);
+    await db.query(`DELETE FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed'`);
+    await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e]);
+    await later(r);
+    const goes = await retry(r);
+    const told = await q(`SELECT 1 FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed' AND data ->> 'request_id' = $1`, [r]);
+    ok(goes === 'changed' || told.length === 2, `"back on" lost on the way: they are emailed, or the admins are told (${goes || 'no email'}, ${told.length})`);
+    await db.query(`DELETE FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed'`);
+    // "Back on" failed, then a new time: one email, its subject says it is back on.
+    const e2 = await gig(); const r2 = await req(e2, SAM_D);
+    await db.query(`UPDATE sub_email_outbox SET created_at = created_at - interval '8 days'`);
+    await status(e2, 'cancelled'); await send((await queue(r2))[0]?.id);
+    await status(e2, 'confirmed'); await fail((await queue(r2)).at(-1)?.id);
+    await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e2]);
+    const p2 = (await queue(r2)).at(-1)?.payload;
+    ok(p2?.gigs?.[0]?.headline === 'Back on.' && /back on/i.test(p2?.subject ?? ''), `subject and headline agree (${p2?.subject} / ${p2?.gigs?.[0]?.headline})`);
+  }
+  {
     // A cancel refused (no address): the admins write themselves, once.
     const told = async (r) => q(`SELECT data FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed' AND data ->> 'request_id' = $1`, [r]);
     const [{ email }] = await q('SELECT email FROM band_deputies WHERE id = $1', [SAM_D]);
@@ -1041,6 +1063,10 @@ await db.exec(readFileSync(MIG, 'utf8'));
     await skips(x.ev, [], 'on');
     const last = (await queue(x.samReq)).at(-1);
     ok(last?.attempts === 0 && last?.payload?.gigs?.[0]?.dates?.[d1]?.k === 'back', `"off" may have arrived: "back" is told (${JSON.stringify(last?.payload?.gigs?.[0]?.dates)})`);
+    // … and off again within two minutes: "off" is told, the first may never arrive.
+    await skips(x.ev, [d1]);
+    const again = (await queue(x.samReq)).at(-1);
+    ok(again?.attempts === 0 && again?.payload?.gigs?.[0]?.dates?.[d1]?.k === 'off', `off, on, off while the first is being sent: "off" is told (${JSON.stringify(again?.payload?.gigs?.[0]?.dates)})`);
     // The try before failed: they read nothing, so nothing is told.
     const y = await weekly();
     await skips(y.ev, [d1]);
