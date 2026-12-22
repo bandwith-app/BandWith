@@ -193,6 +193,37 @@ describe('and what it covers waits beneath', () => {
     }
   });
 
+  it('the app never puts a gig over what the user has open, and it does not change the place', () => {
+    const { result } = renderHook(() => {
+      const nav = useNavStore();
+      return { nav, gig: useLayerValue<string>(nav, 'event'), chat: useLayerValue<string>(nav, 'chat') };
+    });
+    const { nav } = result.current;
+    const bare = placeKey(topOf(nav.now()));
+    act(() => nav.inFront(() => result.current.gig[1]('next'), { own: true }));
+    expect(placeKey(topOf(nav.now()))).toBe(bare);
+    act(() => void nav.back());
+    act(() => result.current.chat[1]('c'));
+    const chat = nav.now();
+    act(() => nav.inFront(() => result.current.gig[1]('next'), { own: true }));
+    expect(nav.now()).toBe(chat);
+  });
+
+  it('a tab that only carries a page says so, and a menu item is told from Back', () => {
+    const { result } = renderHook(() => useNavStore());
+    const nav = result.current;
+    act(() => nav.openDetail('event', 'one'));
+    act(() => nav.openTab('Home', { carries: 'bandFiles' }));
+    expect(topOf(nav.now())).toMatchObject({ tab: 'Home', detail: null, carries: 'bandFiles' });
+    const { goes } = nav;
+    const before = goes.current;
+    act(() => void nav.back());
+    expect(goes.current).toBe(before);
+    expect(topOf(nav.now()).detail?.arg).toBe('one');
+    act(() => nav.go('Home', { force: true }));
+    expect(goes.current).toBe(before + 1);
+  });
+
   it('a page waits beneath only what opened after it', () => {
     const { result, rerender } = renderHook(({ page, front }: { page: string | null; front?: number }) => useBeneath(page, front), {
       initialProps: { page: null, front: 1 } as { page: string | null; front?: number },

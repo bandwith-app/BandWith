@@ -42,11 +42,11 @@ const DESTINATIONS: Record<NotificationTarget['screen'] | 'notice' | 'newGig', D
   repertoire: [{ detail: () => ({}), page: (app) => hub(app, 'Repertoire') }],
   songSuggestions: [{ detail: () => ({}), page: (app) => vis(app.page.getByRole('dialog', { name: app.t('Suggestions'), exact: true })).last(), backs: 2 }],
   deputyGigs: [{ detail: () => ({}), page: (app) => vis(app.page.getByRole('dialog', { name: app.t('Sub gigs'), exact: true })).last() }],
-  bandFiles: [{ detail: () => ({}), page: bandFiles, backs: 2 }],
+  bandFiles: [{ detail: () => ({}), page: bandFiles }],
   home: [{ detail: () => ({}), page: home }],
   notice: [{ detail: (i) => ({ noticeId: i.notice }), page: (app) => vis(app.page.locator('.bw-pane-detail')).filter({ hasText: NOTICE }).last(), backs: 2 }],
   // Not a notification: "Add a gig" in the quiet band email, same handler.
-  newGig: [{ detail: () => ({}), page: (app) => vis(app.page.locator('[data-wizard-type="gig"]')).last(), backs: 2 }],
+  newGig: [{ detail: () => ({}), page: (app) => vis(app.page.locator('[data-wizard-type="gig"]')).last() }],
 };
 const ROWS = Object.entries(DESTINATIONS).flatMap(([screen, list]) =>
   list.map((d, n) => ({ ...d, screen, name: n ? `${screen} (${n + 1})` : screen })));
@@ -173,8 +173,8 @@ async function everyNotification(app: App, screen: string, open: Open) {
     // Live: the gig is both the page asked for and where Back returns.
     if (!origin || (screen === 'Live' && row.name === 'event')) continue;
     await app.settle();
-    // Two columns: the page asked for was beside it, and both are on screen.
-    if (await inFront(origin)) continue;
+    // Two columns, a page over that same page: it was beside, and both are on screen.
+    if (screen.includes('same page') && (await inFront(origin))) continue;
     let back = false;
     for (let n = 0; n < (row.backs ?? 1) && !back; n++) {
       await systemBack(app);
@@ -194,6 +194,54 @@ for (const [screen, open] of Object.entries(SCREENS))
       test.setTimeout(300_000);
       await everyNotification(app, screen, open);
     });
+
+/** One notification after another, and the ways to close what they opened (review 12-21). */
+for (const tag of ['', ' @duo-book'])
+  test(`notifications one after the other: nothing stays behind, and closing returns to where the user was${tag}`, async ({ app }) => {
+    test.setTimeout(300_000);
+    await openWithFocusSongs(app, undefined, NOTES);
+    const i = await idsOf(app);
+    const wedding = eventDetail(app).filter({ hasText: SEED.wedding });
+    const [quote] = DESTINATIONS.quotes.slice(1), [suggestions] = DESTINATIONS.songSuggestions;
+    const front = (page: Locator, what: string) => expect.poll(() => inFront(page), { message: what, timeout: 6000 }).toBe(true);
+    const start = async (screen?: string) => {
+      await app.page.reload();
+      await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
+      await app.settle();
+      if (screen) await SCREENS[screen](app, i, {});
+    };
+    const tap = async (detail: Record<string, unknown>, page: Locator, what: string) => { await push(app, detail); await front(page, what); await app.settle(); };
+    const gig = { screen: 'event', eventId: i.wedding };
+
+    await start('a quote');
+    await tap(gig, wedding, 'a gig over a quote');
+    await tap({ screen: 'quotes', quoteId: i.quote }, quote.page(app), 'that quote again');
+
+    await start();
+    await tap({ screen: 'repertoire' }, DESTINATIONS.repertoire[0].page(app), 'the repertoire');
+    await tap(gig, wedding, 'a gig over the repertoire');
+    await tap({ screen: 'songSuggestions' }, suggestions.page(app), 'the suggestions');
+    await tap(gig, wedding, 'that gig again');
+    await systemBack(app);
+    await front(suggestions.page(app), 'Back: the suggestions');
+
+    await start('To practice');
+    await tap(gig, wedding, 'a gig over To practice');
+    await tap({ screen: 'chat', chatId: i.otherChat }, vis(app.page.locator('.bw-chat-detail')).last(), 'a chat over that gig');
+    await systemBack(app);
+    await front(wedding, 'Back: the gig');
+    await systemBack(app);
+    await front(ORIGIN['To practice'](app), 'Back: To practice');
+    await tap({ screen: 'finance' }, DESTINATIONS.finance[0].page(app), 'Money flow over To practice');
+    await app.tab('Home');
+    await app.page.waitForTimeout(1000);
+    await expect(ORIGIN['To practice'](app), 'the menu opens Home, not To practice').toHaveCount(0);
+
+    await start('a gig');
+    await tap({ screen: 'bandFiles' }, bandFiles(app), 'Band files over a gig');
+    await bandFiles(app).getByRole('button', { name: /^(Back|Go back)/ }).first().or(vis(app.page.getByRole('button', { name: app.t('Back'), exact: true }))).first().click();
+    await front(wedding, 'its own arrow: the gig');
+  });
 
 test('Live: every notification asks; Stay keeps Live as it is and leaves it unread, Leave reads it', async ({ app }) => {
   test.setTimeout(120_000);

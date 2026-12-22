@@ -1679,7 +1679,7 @@ export default function AuthenticatedApp() {
    * next date still on, never on a deleted or long-past first date, so
    * "Delete this date" deletes the date on screen (Codex #297 B1).
    */
-  const navigateToEvent = useCallback(async (eventDbId: string, asked?: string | null, inFront: false | 'front' | 'again' = false) => {
+  const navigateToEvent = useCallback(async (eventDbId: string, asked?: string | null, inFront?: { again: boolean; ask: (go: () => void) => void }) => {
     const date = openDateFor(eventDbId, asked, editReturnRef.current);
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -1697,11 +1697,17 @@ export default function AuthenticatedApp() {
     const openAt = (item: EventData) => {
       if (token === eventOpenSeqRef.current) eventPendingUntilRef.current = 0;
       if (!isCurrent()) return;
-      // Home showed a gig on this visit: closing it doesn't bring Home's next one.
-      homeAutoDetailRef.current = true;
       const open = () => handleEventCardClickRef.current((date ? occurrenceOn(item, date) : occurrenceOn(item, null, today)) ?? item);
-      if (inFront) nav.inFront(open, { again: inFront === 'again' });
-      else open();
+      const show = () => {
+        // Asked first (text typed meanwhile): something else may be open by the answer.
+        if (!isCurrent()) return;
+        // Home showed a gig on this visit: closing it doesn't bring Home's next one.
+        homeAutoDetailRef.current = true;
+        if (inFront) nav.inFront(open, { again: inFront.again });
+        else open();
+      };
+      if (inFront) inFront.ask(show);
+      else show();
     };
     // The gig opens in front of the page on screen, which stays beneath it
     // (Home stays Home, 4): closing it returns there (src/app/nav).
@@ -1864,7 +1870,11 @@ export default function AuthenticatedApp() {
   const pageInFrontRef = useRef<(() => void) | null>(null);
   /** A quote (or its editor) is on screen, over the gig beside Quotes: set by QuotesExpanded. */
   const quotePageInFrontRef = useRef(false);
-  const reopenRef = useRef<{ depth: number; place: string; left: boolean; open: () => void } | null>(null);
+  /** The song suggestions are on screen, over the song or gig beside the Repertoire. */
+  const suggestionsInFrontRef = useRef(false);
+  const reopensRef = useRef<Array<{ depth: number; place: string; goes: number; left: boolean; open: () => void }>>([]);
+  /** Stops watching for text typed while the last gig asked for loads. */
+  const stopAskingRef = useRef<() => void>(() => {});
   const closeLayersFor = useCallback((target?: "chat" | "card" | "view" | "sheet") => closeFrontsRef.current(target === "sheet"), []);
   // Set below, with the Inbox: opens it with its list, as the bell does.
   const openInboxRef = useRef<() => void>(() => {});
@@ -1901,8 +1911,9 @@ export default function AuthenticatedApp() {
       }
       reopen = pageInFrontRef.current;
       /** A page drawn over the gig or chat beneath: the same one asked for comes in front of it as a step of its own. */
-      const again = !!reopen || quotePageInFrontRef.current;
+      const again = !!reopen || quotePageInFrontRef.current || suggestionsInFrontRef.current;
       const from = nav.now();
+      const goes = nav.goes.current;
       eventOpenSeqRef.current += 1;
       if (d.screen === "chat" && d.chatId) {
         closeLayersFor("chat");
@@ -1916,8 +1927,16 @@ export default function AuthenticatedApp() {
           window.setTimeout(() => setLivePackOnOpen((cur) => (cur === id ? null : cur)), 5000);
         }
         closeLayersFor("view");
+        // Text typed while it loads asks before the gig comes over it (not the form just answered), and so does Live.
+        stopAskingRef.current();
+        const stopAsking = askAgainIfTyped(answered);
+        stopAskingRef.current = stopAsking;
+        const ask = (go: () => void) => {
+          stopAsking();
+          runGuarded(() => askToLeaveLive(go), undefined, answered);
+        };
         // After it: a deleted event is named from this notification.
-        await navigateToEvent(d.eventId, typeof d.date === 'string' ? d.date : null, again ? 'again' : 'front');
+        await navigateToEvent(d.eventId, typeof d.date === 'string' ? d.date : null, { again, ask });
       } else if (d.screen === "poll" && d.pollId) {
         // A sheet: the page on screen stays beneath it.
         closeLayersFor("sheet");
@@ -1943,7 +1962,7 @@ export default function AuthenticatedApp() {
         const { data: row, error } = await supabase.from("notifications").select("*").eq("id", String(d.noticeId)).maybeSingle();
         stopListening();
         // Tapped or opened something else meanwhile: that stays in front.
-        if (tap !== notificationTapRef.current || nav.now() !== from) return;
+        if (tap !== notificationTapRef.current || goes !== nav.goes.current || nav.now().stack.length !== from.stack.length || placeKey(topOf(nav.now())) !== placeKey(topOf(from))) return;
         if (row || error) {
           // Again after the read: a form may have been started meanwhile (not the one just answered, still fading out, unless it is typed in again), or Live.
           await new Promise<void>((resolve) => runGuarded(resolve, undefined, answered));
@@ -1978,7 +1997,7 @@ export default function AuthenticatedApp() {
         if (isAdminRef.current) {
           closeLayersFor("view");
           // The form opens over a tab: a page or a gig (the Inbox, Options) would cover it.
-          nav.openTab(topOf(nav.now()).tab, { again: !!reopen });
+          nav.openTab(topOf(nav.now()).tab, { again: !!reopen, carries: 'newGig' });
           setEditingEventData(null);
           setCreateEventInitialDate(null);
           setCreateEventType("gig");
@@ -1999,7 +2018,7 @@ export default function AuthenticatedApp() {
         // New band files (b8 12-20 #292): that band's files, no band switch.
         closeLayersFor("view");
         // The page is drawn over a tab: a gig, a chat or a hub on screen would cover it.
-        nav.openTab(topOf(nav.now()).tab, { again: !!reopen });
+        nav.openTab(topOf(nav.now()).tab, { again: !!reopen, carries: 'bandFiles' });
         openBandFiles(d.bandId ? String(d.bandId) : null);
       } else if (d.screen === "home") {
         openHome();
@@ -2011,10 +2030,10 @@ export default function AuthenticatedApp() {
           window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED));
         }
       }
-      if (reopen && d.screen !== "poll") {
-        const place = topOf(from);
-        reopenRef.current = { depth: from.stack.length, place: placeKey(place), left: nav.now().stack.length > from.stack.length, open: reopen };
-      }
+      const left = nav.now().stack.length > from.stack.length;
+      // A gig still loads: the page comes back also when it can't open. Nothing opened over that place: nothing to come back from.
+      if (reopen && d.screen !== "poll" && (left || (d.screen === "event" && d.eventId)))
+        reopensRef.current.push({ depth: from.stack.length, place: placeKey(topOf(from)), goes, left, open: reopen });
       done();
     };
     window.addEventListener("push-navigate", handler);
@@ -3301,7 +3320,6 @@ export default function AuthenticatedApp() {
     setSharingQuote(null);
     // Pages mounted once over the whole app, outside the navigation model (#736 review):
     // left open they would cover what opens now (a sheet opens over them).
-    reopenRef.current = null;
     if (!sheet) {
       closeToPractise();
       closeBandFiles();
@@ -4315,19 +4333,37 @@ export default function AuthenticatedApp() {
     : toPractise
       ? () => openToPractise(toPractise.filter, toPractise.bandId)
       : null;
+  // Closed (its own ←, a form's Cancel, Back): the tab that only carried it goes too,
+  // and the user is where they were. Before the next effect, which may bring it back.
+  useEffect(() => {
+    const { top } = nav;
+    if (!top.carries || top.hub || top.over || (top.detail && !top.detail.own)) return;
+    if (top.carries === 'bandFiles' ? bandFiles : isCreateEventOpen) return;
+    const waiting = reopensRef.current[reopensRef.current.length - 1];
+    if (waiting?.depth === nav.state.stack.length && waiting.goes === nav.goes.current) return;
+    nav.back();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nav's functions are stable
+  }, [nav.state, bandFiles, isCreateEventOpen]);
   // Back at the place a notification left: the page it closed is there again.
   useEffect(() => {
-    const r = reopenRef.current;
-    if (!r) return;
+    const list = reopensRef.current;
     const { stack } = nav.state;
-    if (stack.length > r.depth) r.left = true;
-    else {
-      const here = stack.length === r.depth && placeKey(topOf(nav.state)) === r.place;
-      if (here && !r.left) return;
-      reopenRef.current = null;
-      if (here) r.open();
+    for (let r = list[list.length - 1]; r; r = list[list.length - 1]) {
+      if (stack.length > r.depth && r.goes === nav.goes.current) {
+        r.left = true;
+        return;
+      }
+      const here = stack.length === r.depth && r.goes === nav.goes.current && placeKey(topOf(nav.state)) === r.place;
+      // Still loading: or it could not open, and its message is closed.
+      if (here && !r.left && (eventLoadError || Date.now() < eventPendingUntilRef.current)) return;
+      list.pop();
+      if (here) {
+        r.open();
+        return;
+      }
     }
-  }, [nav.state]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nav's refs are stable
+  }, [nav.state, eventLoadError]);
   // The dashboard is the selected band's: so is the gig beside it. Switching
   // band is a new visit, so that band's next gig shows.
   const autoDetailBandRef = useRef(shownBandId);
@@ -4345,7 +4381,8 @@ export default function AuthenticatedApp() {
       // A hub (members, settings…) covers Home: don't open a gig behind it.
       // The account hub too: its trailing page is the profile, not a gig.
       onHome: activeTab === 'Home' && !hubOpen && !isIdentityOpen,
-      hasSelected: !!selectedEvent,
+      // A chat opened while Home still loaded, too (its push at a cold start): it stays.
+      hasSelected: !!selectedEvent || !!nav.top.detail,
       // The inbox, the band switcher, Create band or a composer covers Home:
       // no gig opens behind it (its Back would take the Duo rail from them).
       covered: homeCovered({
@@ -4370,7 +4407,7 @@ export default function AuthenticatedApp() {
     // Not the user's: Back from Home never stops at it.
     nav.inFront(() => handleEventCardClick(next), { own: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [twoPane, activeTab, hubOpen, eventsLoading, visuallyFilteredEvents, selectedEvent, shownBandId, bandsLoading, isIdentityOpen, isNotificationsOpen, isBandSwitcherOpen, showCreateBand, isCreateEventOpen, showPersonalGigModal, showProposeRehearsalModal, showNewChat, toPractiseOpen, eventLoadError]);
+  }, [twoPane, activeTab, hubOpen, eventsLoading, visuallyFilteredEvents, selectedEvent, shownBandId, bandsLoading, isIdentityOpen, isNotificationsOpen, isBandSwitcherOpen, showCreateBand, isCreateEventOpen, showPersonalGigModal, showProposeRehearsalModal, showNewChat, toPractiseOpen, eventLoadError, nav.top.detail]);
 
   /**
    * The member's own lineup row is still loading (weak signal) or could not
@@ -6711,7 +6748,7 @@ export default function AuthenticatedApp() {
       <LeadingCompanionSlot />
       <MiniPlayer />
       <LyricsViewer />
-      <SongSuggestionsView frontKey={nav.top.detail?.key} />
+      <SongSuggestionsView frontKey={nav.top.detail?.key} pageInFrontRef={suggestionsInFrontRef} />
       <ToPractisePage />
       {/* The band's shared files (audit 12-15 D-20): opened with openBandFiles(). */}
       <BandFilesPage />

@@ -71,7 +71,7 @@ import { useBand } from '@/lib/BandContext';
 import { getActiveSymbol as sym, useCurrency, currencySymbol } from '@/lib/currency';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { useT, intlLocale, localDecimal } from '@/lib/i18n';
-import { useBeneath } from '@/app/nav/useBeneath';
+import { useBeneath, usePageInFront } from '@/app/nav/useBeneath';
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { quoteErrorText } from '@/lib/quoteSaveError';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
@@ -312,13 +312,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const [picks, setPicks] = useState(0);
   const openPage = isCreating ? `editor:${picks}` : selectedQuote ? `${selectedQuote.id}:${picks}` : null;
   const beneath = useBeneath(openPage, frontKey);
-  useEffect(() => {
-    if (!pageInFrontRef) return;
-    pageInFrontRef.current = openPage !== null && !beneath;
-    return () => {
-      pageInFrontRef.current = false;
-    };
-  }, [openPage, beneath, pageInFrontRef]);
+  usePageInFront(pageInFrontRef, openPage !== null && !beneath);
   // Review 12-20 (2) L4: a save is running (the copy under it is not discarded).
   const savingRef = useRef(false);
   const duplicatingRef = useRef(false);
@@ -366,6 +360,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         setMissingFocus(null);
         const q = dbQuoteToAppQuote(data);
         setQuotes((prev) => (prev.some((x) => x.id === q.id) ? prev : [q, ...prev]));
+        setPicks((n) => n + 1);
         setSelectedQuote(q);
         return;
       }
@@ -390,6 +385,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       void checkMissing(focusQuoteId);
       return;
     }
+    // Also when it waits beneath a gig: in front again.
+    setPicks((n) => n + 1);
     if (!isCreating) setSelectedQuote(q);
     else if (!(editingQuote?.id && q.id === editingQuote.id)) setFocusWhileEditing(q);
     onFocusConsumed?.();

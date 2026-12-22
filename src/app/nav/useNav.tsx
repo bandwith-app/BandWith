@@ -34,6 +34,7 @@ import {
   type LayerId,
   type NavAction,
   type NavState,
+  type CarriedPage,
   type Place,
   type Section,
 } from './navModel';
@@ -45,7 +46,7 @@ export interface Nav {
   /** The menu item: everything else closes. Unsaved edits are asked about first (unless `force`). */
   go: (section: Section | TabName, opts?: { force?: boolean }) => void;
   /** A tab in front of the place on screen (a notification): Back returns there. */
-  openTab: (tab: TabName, opts?: { again?: boolean }) => void;
+  openTab: (tab: TabName, opts?: { again?: boolean; carries?: CarriedPage }) => void;
   /** `over`: in front of the place on screen, which stays mounted beneath (a plan over a quote). */
   openHub: (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean }) => void;
   openDetail: (id: DetailId, arg?: unknown, from?: 'list' | 'detail', opts?: { again?: boolean; own?: boolean }) => void;
@@ -61,6 +62,8 @@ export interface Nav {
   backFloor: () => number;
   /** Runs `open` for a notification: the gig, chat or notice it opens never takes the place of the one on screen, so Back returns to it. */
   inFront: (open: () => void, opts?: { again?: boolean; own?: boolean }) => void;
+  /** How many times a menu item opened a fresh section: what waited for a Back before it is gone. */
+  goes: { current: number };
   isInFront: () => false | 'front' | 'again' | 'own';
   /** Two columns on screen: a hub beside its detail is in front already. AuthenticatedApp keeps it. */
   twoPane: MutableRefObject<boolean>;
@@ -115,9 +118,11 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
     return floors.current.get(Math.max(...keys)) ?? 0;
   }, []);
 
+  const goes = useRef(0);
   const go = useCallback(
     (section: Section | TabName, opts?: { force?: boolean }) => {
       const run = () => {
+        goes.current += 1;
         dispatch({ type: 'go', section });
         emitNavigate(section === 'More' ? 'Settings' : section);
       };
@@ -126,7 +131,10 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
     },
     [dispatch],
   );
-  const openTab = useCallback((tab: TabName, opts?: { again?: boolean }) => dispatch({ type: 'openTab', tab, again: opts?.again }), [dispatch]);
+  const openTab = useCallback(
+    (tab: TabName, opts?: { again?: boolean; carries?: CarriedPage }) => dispatch({ type: 'openTab', tab, again: opts?.again, carries: opts?.carries }),
+    [dispatch],
+  );
   const openHub = useCallback(
     (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean }) => dispatch({ type: 'openHub', id, arg, over: opts?.over, again: opts?.again }),
     [dispatch],
@@ -175,6 +183,7 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
       twoPane,
       inFront,
       isInFront,
+      goes,
       backName: prev ? placeName(prev) : null,
       now,
       backFloor,

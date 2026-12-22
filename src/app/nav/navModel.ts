@@ -59,6 +59,8 @@ export interface Layer<I extends LayerId = LayerId> {
   own?: true;
 }
 
+export type CarriedPage = 'bandFiles' | 'newGig';
+
 export interface Place {
   tab: TabName;
   hub: Layer<HubId> | null;
@@ -73,6 +75,8 @@ export interface Place {
   over?: Layer<HubId> | null;
   /** The page that was over this place when another opened over it (the plan over pricing over a gig): kept mounted too. */
   under?: Layer<HubId> | null;
+  /** A tab opened only to carry this page, drawn over it outside the model: it leaves with that page. */
+  carries?: CarriedPage;
 }
 
 export interface NavState {
@@ -181,7 +185,7 @@ export type NavAction =
    * A tab opened by a notification: in front of the place on screen, and Back returns there.
    * `again`: also when that tab is the place (a page drawn over it was in front).
    */
-  | { type: 'openTab'; tab: TabName; again?: boolean }
+  | { type: 'openTab'; tab: TabName; again?: boolean; carries?: CarriedPage }
   /**
    * A page in the list column, in front; Back returns here. Same hub: only its arg changes.
    * `again`: opened from inside a thing that is over that same hub (a song from a gig opened over
@@ -216,7 +220,7 @@ export function navReducer(s: NavState, a: NavAction): NavState {
     }
     case 'openTab':
       if (!a.again && top.tab === a.tab && !top.hub && !top.detail && !top.over) return s;
-      return { ...push(s, emptyPlace(a.tab)), seq: s.seq + 1 };
+      return { ...push(s, a.carries ? { ...emptyPlace(a.tab), carries: a.carries } : emptyPlace(a.tab)), seq: s.seq + 1 };
     case 'openHub': {
       if (top.over?.id === a.id) {
         if (top.over.arg === a.arg) return s;
@@ -244,7 +248,9 @@ export function navReducer(s: NavState, a: NavAction): NavState {
         // From a page over another (a notification over the plan): a page of its own, in front.
         return { ...push(s, { tab: top.tab, hub: null, detail: layer, aside: null }), seq };
       }
-      if (a.own && !top.detail) return { ...replaceTop(s, { ...top, detail: { ...layer, own: true }, aside: null }), seq };
+      // Over something the user has open (a chat from a push at a cold start) it never shows.
+      if (a.own && top.detail) return s;
+      if (a.own) return { ...replaceTop(s, { ...top, detail: { ...layer, own: true }, aside: null }), seq };
       if (a.again && top.detail) return { ...push(s, { ...top, detail: layer }), seq };
       if (a.from === 'detail' && top.detail) {
         return { ...push(s, { ...top, detail: layer, aside: top.detail }), seq };
@@ -292,8 +298,8 @@ export function navReducer(s: NavState, a: NavAction): NavState {
   }
 }
 
-/** Tells a place from another, whatever its data: the tab and the layers open there. */
-export const placeKey = (p: Place): string => [p.tab, p.hub?.key, p.detail?.key, p.aside?.key, p.over?.key].join('|');
+/** Tells a place from another, whatever its data: the tab and the layers the user opened there. */
+export const placeKey = (p: Place): string => [p.tab, p.hub?.key, p.detail?.own ? undefined : p.detail?.key, p.aside?.key, p.over?.key].join('|');
 
 /** Where one Back goes, or null at the very start (Home, nothing open). */
 export function backOf(s: NavState): NavState | null {

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, type MutableRefObject } from 'react';
 
 /**
  * A page a hub opens by itself (a quote, the song suggestions) lies over the gig or chat
@@ -10,4 +10,15 @@ export function useBeneath(page: unknown, frontKey: number | null | undefined): 
   const opened = useRef<{ page: unknown; over: number | null }>({ page: null, over: null });
   if (opened.current.page !== page) opened.current = { page, over: frontKey ?? null };
   return page != null && frontKey != null && frontKey !== opened.current.over;
+}
+
+/** Keeps `ref` true while a page drawn over the gig or chat beside its hub is what the user sees. */
+export function usePageInFront(ref: MutableRefObject<boolean> | undefined, shown: boolean): void {
+  useEffect(() => {
+    if (!ref) return;
+    ref.current = shown;
+    return () => {
+      ref.current = false;
+    };
+  }, [ref, shown]);
 }
