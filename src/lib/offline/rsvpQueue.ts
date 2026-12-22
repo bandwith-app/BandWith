@@ -427,11 +427,14 @@ export const openedMembership = (
   fetched: { data: EventMember | null; error: unknown },
   cached: readonly { userId: string; memberId?: string; status?: string; respondedAt?: string | null; fee?: number }[] | undefined,
   pending: readonly QueuedRsvp[],
+  shown?: EventMember | null,
 ): { membership: EventMember | null; waiting?: QueuedRsvp } => {
   let row = fetched.data;
   if (!row && fetched.error) {
     const mine = cached?.find((m) => m.userId === userId && !!m.memberId);
-    if (mine) {
+    const at = (d?: string | null) => (d ? Date.parse(d) || 0 : 0);
+    if (shown && at(mine?.respondedAt) <= at(shown.responded_at)) row = shown;
+    else if (mine) {
       row = {
         id: mine.memberId!, event_id: eventId, user_id: userId, status: (mine.status || 'pending') as EventMember['status'],
         fee: mine.fee, responded_at: mine.respondedAt ?? undefined, created_at: '',

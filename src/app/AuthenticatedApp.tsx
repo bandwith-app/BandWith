@@ -152,6 +152,7 @@ import { requestSync } from "@/lib/offline/syncNow";
 import { madeOnWaiting } from "@/lib/services/eventFees";
 import { editedAs, isCancelledNow } from "@/lib/services/cancelledMeanwhile";
 import { addedAgain, lineupMovedHere, moneySavedHere, pageLineupSave, pageMoneyChange, queuedPageLineup, type PageMoneyChange, type PageMoneySaved } from "@/lib/services/editPageSave";
+import { usePageAnswers, type PageAnswer } from '@/lib/usePageAnswers';
 import { openedMembership, pageAnswerAfterDropped, pageAnswerFromServer, pendingRsvps, queueOwnInviteAnswer, newAnswerRequestId, rollBackUnsentAnswers, sendOrQueueRsvp, unhideServerAnswered, unhideUnsentDeclines, waitingSince, withServerAnswers, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
 import { answersLeftCount, subscribeToSyncQueue } from "@/lib/offline/syncQueue";
 import { answeredDate, eventStartTime, inviteWhen, isResidencyInvite, movedSinceNotice, seriesSeen, type InviteWhen } from "@/lib/inviteWhen";
@@ -591,9 +592,16 @@ export default function AuthenticatedApp() {
   // Shown when it is the detail, or beside its chat on two panes.
   const selectedEvent =
     nav.top.detail?.id === 'event' || (twoPane && nav.top.detail?.id === "chat") ? openEventLayer : null;
-  const [selectedEventMembership, setSelectedEventMembership] = useState<EventMember | null>(null);
+  // The user's answer to it, and to the gigs waiting beneath it: Back finds it there.
+  const pageAnswers = usePageAnswers({
+    openId: openEventLayer?.eventId ?? null,
+    userId: user?.id ?? null,
+    isOpen: (id) => nav.now().stack.some((p) => (layerIn(p, 'event')?.arg as EventData | undefined)?.eventId === id),
+    read: (eventId, me, known) => readPageAnswer(eventId, me, known),
+  });
+  const selectedEventMembership = pageAnswers.answer?.membership ?? null;
   /** The open event's answer given with no signal, still waiting on this phone (C-14). */
-  const [rsvpWaiting, setRsvpWaiting] = useState<'confirmed' | 'declined' | null>(null);
+  const rsvpWaiting = pageAnswers.answer?.waiting ?? null;
   // A quote from the wizard is being saved (no second save meanwhile).
   const quoteSaveRunningRef = useRef(false);
   /** EDIT QUOTE on a quote event: the quote itself, in the quote wizard. */
@@ -604,8 +612,6 @@ export default function AuthenticatedApp() {
   const [linkedQuoteAsk, setLinkedQuoteAsk] = useState<{ quote: AppQuote; eventId: string; bandId: string } | null>(null);
   // RSVP answers arrive late: they only apply if their event is still open.
   const eventKeyOf = (e: EventData) => e.eventId || e.id?.toString() || null;
-  // An invite answer on its way from the gig page (Dec 20 feedback 271).
-  const rsvpSendingRef = useRef(false);
   // The gig under its chat is still the open one: Back shows it, with the answer as it is by then
   // (re-review of #734, M1).
   const { isCurrent: isOpenEvent, markCurrent: markOpenEvent } = useCurrentKey(
@@ -781,11 +787,10 @@ export default function AuthenticatedApp() {
     setOptimisticallyHiddenEventIds((prev) => unhideUnsentDeclines(prev, dropped));
     // …and the answer before each one dropped shows again, even if the lineup can't be read now (rev3 #7).
     setEventMembersMap((prev) => rollBackUnsentAnswers(prev, dropped, user?.id));
-    // The open gig page too, however many were dropped: no "Going" nobody received.
-    const pageBack = pageAnswerAfterDropped(dropped, openEventLayer?.eventId);
-    if (pageBack) {
-      setSelectedEventMembership((m) => (m ? { ...m, status: pageBack } : m));
-      setRsvpWaiting(null);
+    // The gig pages open too (one may wait beneath another), however many were dropped: no "Going" nobody received.
+    for (const id of Object.keys(pageAnswers.known.current)) {
+      const pageBack = pageAnswerAfterDropped(dropped, id);
+      if (pageBack) pageAnswers.change(id, (a) => ({ membership: a.membership && { ...a.membership, status: pageBack }, waiting: null }));
     }
     // An invite answer the server would not take (removed from the event,
     // event deleted): name the event, the old answer shows again (C-14).
@@ -852,7 +857,7 @@ export default function AuthenticatedApp() {
       sayAnswerDone(failed.map(() => ({ kind: 'failed' as const })), failed.length === 1 ? answerDoneText(failed[0].status, failed[0].previousStatus) : t('Done. The band’s admins were told.'), failed[0].bandId, resend);
     });
     // Only its own answer: another gig's may have gone while this one still waits.
-    if (sent.some((r) => r.eventId === openEventLayer?.eventId)) setRsvpWaiting(null);
+    for (const r of sent) pageAnswers.change(r.eventId, (a) => (a.waiting ? { ...a, waiting: null } : a));
     setMembersRefreshKey((k) => k + 1);
   }, (rows) => {
     // The user's own answers as the server has them after the replay (Codex rev4 of #703 #4 #5):
@@ -862,9 +867,10 @@ export default function AuthenticatedApp() {
     void pendingRsvps().catch(() => [] as QueuedRsvp[]).then((waiting) => {
       const busy = waiting.map((w) => w.eventId);
       setEventMembersMap((prev) => withServerAnswers(prev, rows, me, busy));
-      const open = openEventLayer?.eventId;
-      const onPage = pageAnswerFromServer(rows, open, busy);
-      if (onPage && isOpenEvent(open)) setSelectedEventMembership((m) => (m ? { ...m, status: onPage } : m));
+      for (const id of Object.keys(pageAnswers.known.current)) {
+        const onPage = pageAnswerFromServer(rows, id, busy);
+        if (onPage) pageAnswers.change(id, (a) => (a.membership && a.membership.status !== onPage ? { ...a, membership: { ...a.membership, status: onPage } } : a));
+      }
       setOptimisticallyHiddenEventIds((prev) => unhideServerAnswered(prev, rows, busy));
     });
   });
@@ -1113,6 +1119,8 @@ export default function AuthenticatedApp() {
 
   // paidAt: the payout stamp when known (null = not paid yet; undefined = unknown).
   const [eventMembersMap, setEventMembersMap] = useState<Record<string, { name: string; userId: string; fee?: number; status?: string; paidAt?: string | null; memberId?: string; respondedAt?: string | null }[]>>({});
+  const eventMembersMapRef = useRef(eventMembersMap);
+  eventMembersMapRef.current = eventMembersMap;
   const [membersRefreshKey, setMembersRefreshKey] = useState(0);
   const membersMapCacheKey = getCacheKey(user?.id, 'global', 'event_members_map');
 
@@ -1317,19 +1325,20 @@ export default function AuthenticatedApp() {
 
   // The open detail follows the list: a newer version of its event (saved
   // here or by someone else, delivered by realtime) replaces the snapshot.
-  const openEventSeenRef = useRef<{ key: string | null; seen: string | null }>({ key: null, seen: null });
+  // What each open one has seen, by its layer: one waiting beneath another page takes what changed
+  // meanwhile when Back shows it (its Edit starts from there).
+  const openEventSeenRef = useRef<Map<number, string | null>>(new Map());
   const openEventKey = selectedEvent ? eventKeyOf(selectedEvent) : null;
+  const openEventLayerKey = selectedEvent ? layerIn(nav.top, 'event')?.key ?? null : null;
   useEffect(() => {
     const track = openEventSeenRef.current;
-    if (track.key !== openEventKey) {
-      track.key = openEventKey;
-      track.seen = null;
-    }
+    for (const k of track.keys()) if (!nav.now().stack.some((p) => layerIn(p, 'event')?.key === k)) track.delete(k);
+    if (openEventLayerKey === null) return;
     if (!openEventKey) return;
     const fresh = events.find(e => (e.eventId || e.id?.toString()) === openEventKey);
     if (!fresh) return;
-    const { next, seen } = syncOpenEvent<EventData>(selectedEvent, fresh as Partial<EventData>, track.seen);
-    track.seen = seen;
+    const { next, seen } = syncOpenEvent<EventData>(selectedEvent, fresh as Partial<EventData>, track.get(openEventLayerKey) ?? null);
+    track.set(openEventLayerKey, seen);
     if (next === selectedEvent) return;
     // `next.date` / `next.seriesDate`: one date of a repeating rehearsal stays
     // on that date, and follows the series when it moves.
@@ -1337,7 +1346,7 @@ export default function AuthenticatedApp() {
       prev && eventKeyOf(prev) === openEventKey ? { ...prev, ...(fresh as Partial<EventData>), date: next?.date ?? prev.date, seriesDate: next?.seriesDate ?? prev.seriesDate } : prev,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, openEventKey]);
+  }, [events, openEventKey, openEventLayerKey]);
 
   // ═══ INSTANT CLIENT-SIDE FILTERING (band pill + status + search + optimistic) ═══
   // To-do lists → "Add to an existing one": the band's upcoming gigs,
@@ -1833,10 +1842,7 @@ export default function AuthenticatedApp() {
   // Closing a gig returns where it was opened from: the stack does that
   // (a tab, a chat, a residency, a notification).
   const closeSelectedEventRef = useRef(() => {});
-  closeSelectedEventRef.current = () => {
-    setSelectedEvent(null);
-    setSelectedEventMembership(null);
-  };
+  closeSelectedEventRef.current = () => setSelectedEvent(null);
 
   // "Go live" (Home's next gig): open the gig straight in Stage mode.
   const [stageOnOpen, setStageOnOpen] = useState<string | null>(null);
@@ -3035,7 +3041,6 @@ export default function AuthenticatedApp() {
     const openBand = selectedEvent?.band_id;
     if (openBand && openBand !== shownBandId) {
       setSelectedEvent(null);
-      setSelectedEventMembership(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a band switch
   }, [shownBandId]);
@@ -3764,7 +3769,6 @@ export default function AuthenticatedApp() {
         opened: openedRow(selectedEvent as EditableEvent),
       });
       setSelectedEvent(null);
-      setSelectedEventMembership(null);
       setShowPersonalGigModal(true);
       return;
     }
@@ -3800,7 +3804,6 @@ export default function AuthenticatedApp() {
         if (!editingLinkedQuote) setEditingLinkedQuote(next);
         else if (editingLinkedQuote.quote.id !== next.quote.id) setLinkedQuoteAsk(next);
         setSelectedEvent(null);
-        setSelectedEventMembership(null);
         return;
       }
     }
@@ -3819,7 +3822,6 @@ export default function AuthenticatedApp() {
       ...lineup,
     } as typeof selectedEvent);
     setSelectedEvent(null);
-    setSelectedEventMembership(null);
     setCreateEventType(evType);
     setIsCreateEventOpen(true);
   };
@@ -4190,7 +4192,6 @@ export default function AuthenticatedApp() {
     const closeDeleted = () => {
       if (!isOpenEvent(deletedId)) return;
       setSelectedEvent(null);
-      setSelectedEventMembership(null);
     };
     haptic.delete();
     try {
@@ -4269,7 +4270,6 @@ export default function AuthenticatedApp() {
     if (outcome === 'changed') {
       // The row is something else now (a quote again): the open page is stale.
       setSelectedEvent(null);
-      setSelectedEventMembership(null);
       refetchEvents();
       refetchDashboard?.();
       throw new UserError(t('This gig changed meanwhile. Open it again.'));
@@ -4489,7 +4489,7 @@ export default function AuthenticatedApp() {
     if (selectedEvent && eventKeyOf(selectedEvent) === eventKeyOf(event)) return void openEventCard(event);
     runGuarded(() => void openEventCard(event));
   };
-  const openEventCard = async (event: EventData) => {
+  const openEventCard = (event: EventData) => {
     // A date on hold: its sheet (day, time, place and the answers).
     if (event.holdOf) {
       setHoldSheetEventId(event.holdOf.eventId);
@@ -4514,26 +4514,23 @@ export default function AuthenticatedApp() {
       ? eventsRef.current.find((e) => e.eventId === event.eventId)
       : undefined;
     if (series?.date && series.date !== event.date) event = { ...event, seriesDate: series.date };
+    // Asked for again while it is open: its answer is read again (opened or back in front, it is read by itself).
+    const open = layerIn(topOf(nav.now()), 'event')?.arg as EventData | undefined;
     setSelectedEvent(event);
-    setSelectedEventMembership(null);
-    setRsvpWaiting(null);
-    const key = eventKeyOf(event);
-    markOpenEvent(key);
-    if (user?.id && event.eventId) {
-      const fetched = await getUserEventMembership(event.eventId, user.id);
-      // An answer given with no signal still waiting: it is the answer shown,
-      // with a line saying it goes out on reconnect (C-14).
-      // (An answer from the inbox has no row id yet: it is the event's.)
-      // No signal: the row this phone has in its lineup, so it can still be answered (final audit #13).
-      const pending = fetched.data || fetched.error ? await pendingRsvps().catch(() => [] as QueuedRsvp[]) : [];
-      const { membership, waiting } = openedMembership(event.eventId, user.id, fetched, eventMembersMap[event.eventId], pending);
-      // If membership exists, use it; otherwise null (which hides accept/decline buttons).
-      // Another event opened meanwhile: this answer is not for it.
-      if (isOpenEvent(key)) {
-        setSelectedEventMembership(membership);
-        setRsvpWaiting(waiting ? waiting.status : null);
-      }
-    }
+    markOpenEvent(eventKeyOf(event));
+    if (event.eventId && open?.eventId === event.eventId) void pageAnswers.reload(event.eventId);
+  };
+  /** The user's answer to a gig, for its page. */
+  const readPageAnswer = async (eventId: string, me: string, known: PageAnswer | undefined): Promise<PageAnswer> => {
+    const fetched = await getUserEventMembership(eventId, me);
+    // An answer given with no signal still waiting: it is the answer shown,
+    // with a line saying it goes out on reconnect (C-14).
+    // (An answer from the inbox has no row id yet: it is the event's.)
+    // No signal: the row this page showed or the one this phone has in its lineup, so it can still be answered (final audit #13).
+    const pending = fetched.data || fetched.error ? await pendingRsvps().catch(() => [] as QueuedRsvp[]) : [];
+    // No membership: null, which hides the answers.
+    const { membership, waiting } = openedMembership(eventId, me, fetched, eventMembersMapRef.current[eventId], pending, known?.membership);
+    return { membership, waiting: waiting ? waiting.status : null };
   };
   handleEventCardClickRef.current = handleEventCardClick;
   // The gig opened in Stage mode: later visits open it normally.
@@ -4892,6 +4889,8 @@ export default function AuthenticatedApp() {
   /** The user's own row in the lineup map shows this answer (or the old one back). */
   const showOwnAnswer = (eventId: string | undefined, status: string | undefined) => {
     if (!eventId || !user?.id || !status) return;
+    // Its page too, open beneath the inbox or another gig.
+    pageAnswers.change(eventId, (a) => (a.membership && a.membership.status !== status ? { ...a, membership: { ...a.membership, status: status as EventMember['status'] } } : a));
     setEventMembersMap(prev => {
       const list = prev[eventId] || [];
       return { ...prev, [eventId]: list.map(m => m.userId === user.id ? { ...m, status } : m) };
@@ -4910,15 +4909,13 @@ export default function AuthenticatedApp() {
     const membershipId = selectedEventMembership.id;
     // Dec 20 feedback 271: one answer at a time. A refused answer leaves the user
     // on the gig, with the error and its Accept / Decline to try again.
-    if (rsvpSendingRef.current) return false;
-    rsvpSendingRef.current = true;
-    const before = selectedEventMembership;
+    if (pageAnswers.sending.current) return false;
+    pageAnswers.sending.current = eventId || membershipId;
+    const before = pageAnswers.answer!;
 
     // Case 77 (Dec 20 feedback): the page stays open on the answer, to read the details. It used
     // to close right after ACCEPT / GOING. The answer shows at once on the page.
-    setSelectedEventMembership({ ...before, status: 'confirmed' });
-
-    // Optimistically mark membership confirmed in eventMembersMap so the event stays visible
+    // Optimistically mark membership confirmed (the page, eventMembersMap) so the event stays visible
     showOwnAnswer(eventId, 'confirmed');
     if (eventId) setOptimisticallyHiddenEventIds(prev => prev.filter(id => id !== eventId));
 
@@ -4931,11 +4928,11 @@ export default function AuthenticatedApp() {
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
       // The date opened (a repeating rehearsal's, the one answered on) and its time (H12, M4); the row as read (rev2 #4).
       meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus, seenAt: selectedEventMembership.responded_at ?? null, series: seriesSeen(ev) },
-    }).finally(() => { rsvpSendingRef.current = false; });
+    }).finally(() => { pageAnswers.sending.current = null; });
     if (outcome.kind === 'queued') {
       forgetUntoldFor(owner, ev.eventId); // a newer answer: the older one's untold notice goes (#288)
       // Case 77: the page stays open, so it says the yes is waiting (not only when reopened).
-      if (isOpenEvent(eventId)) setRsvpWaiting('confirmed');
+      pageAnswers.change(eventId, (a) => ({ ...a, waiting: 'confirmed' }));
       setSaveToast({ message: t("Saved on this phone. Your yes will be sent when you're back online."), type: 'info', duration: 6000 });
       return true;
     }
@@ -4943,22 +4940,15 @@ export default function AuthenticatedApp() {
     if (outcome.kind === 'overtaken') {
       setMembersRefreshKey((k) => k + 1);
       // The page too: it was showing this yes.
-      if (eventId) {
-        const stands = await getUserEventMembership(eventId, owner);
-        // The newer answer may still wait on this phone: then it is the one shown.
-        const { membership, waiting } = openedMembership(eventId, owner, stands, eventMembersMap[eventId], await pendingRsvps().catch(() => [] as QueuedRsvp[]));
-        if (membership && isOpenEvent(eventId)) {
-          setSelectedEventMembership(membership);
-          setRsvpWaiting(waiting ? waiting.status : null);
-        }
-      }
+      // The newer answer may still wait on this phone: then it is the one shown.
+      if (eventId) await pageAnswers.reload(eventId);
       return true;
     }
     if (outcome.kind !== 'sent') {
       console.error('[handleEventAccept] Failed to update membership:', outcome.error);
       // Nothing was saved: the old answer is shown again, on the page too.
       showOwnAnswer(eventId, previousStatus);
-      if (isOpenEvent(eventId)) setSelectedEventMembership(before);
+      pageAnswers.change(eventId, () => before);
       setSaveToast({
         message: rsvpMovedText(outcome, ev.title) ?? (outcome.kind === 'refused'
           ? t("Your yes wasn't saved: you may no longer be on this event.")
@@ -4979,11 +4969,8 @@ export default function AuthenticatedApp() {
     // ═══════════════════════════════════════════════════════════════
     // STEP E — Quiet Background Sync (realign DB cache behind scenes)
     // ═══════════════════════════════════════════════════════════════
-    // Only if this event was opened again meanwhile, never on another one.
-    if (isOpenEvent(eventId)) {
-      setSelectedEventMembership(updated);
-      setRsvpWaiting(null); // sent: an earlier yes kept for the signal waits no more
-    }
+    // On its own page only, in front or beneath. Sent: an earlier yes kept for the signal waits no more.
+    pageAnswers.change(eventId, () => ({ membership: updated, waiting: null }));
     setMembersRefreshKey(prev => prev + 1);
     if (refetchEvents) await refetchEvents();
     if (refetchNotifications) await refetchNotifications();
@@ -5025,23 +5012,20 @@ export default function AuthenticatedApp() {
     // Dec 20 feedback 271: one answer at a time; the gig closes (and its card
     // hides) only once the answer is saved or kept on this phone. A refused
     // answer leaves the user on the gig with the error.
-    if (rsvpSendingRef.current) return false;
-    rsvpSendingRef.current = true;
+    if (pageAnswers.sending.current) return false;
+    const eventIdToHide = selectedEvent.eventId || selectedEvent.id?.toString();
+    pageAnswers.sending.current = eventIdToHide || selectedEventMembership.id;
     haptic.delete();
 
-    const eventIdToHide = selectedEvent.eventId || selectedEvent.id?.toString();
     const closeAnswered = () => {
       if (eventIdToHide) setOptimisticallyHiddenEventIds(prev => [...prev, eventIdToHide]);
-      if (!isOpenEvent(eventIdToHide ?? null)) return;
-      // Its chat is in front: closing the gig would take the chat with it. The gig
-      // stays beneath, on the answer given.
-      if (topOf(nav.now()).detail?.id !== 'event') {
-        setSelectedEventMembership((m) => (m ? { ...m, status: 'declined' } : m));
-        return;
+      // Not while its chat is in front: closing the gig would take the chat with it.
+      if (isOpenEvent(eventIdToHide ?? null) && topOf(nav.now()).detail?.id === 'event') {
+        setSelectedEvent(null);
+        markOpenEvent(null);
       }
-      setSelectedEvent(null);
-      setSelectedEventMembership(null);
-      markOpenEvent(null);
+      // Still open beneath its chat or another gig: on the answer given.
+      pageAnswers.change(eventIdToHide, (a) => ({ ...a, membership: a.membership && { ...a.membership, status: 'declined' } }));
     };
 
     // ═══════════════════════════════════════════════════════════════
@@ -5057,11 +5041,11 @@ export default function AuthenticatedApp() {
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
       // The date opened (a repeating rehearsal's, the one answered on) and its time (H12, M4); the row as read (rev2 #4).
       meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus, seenAt: selectedEventMembership.responded_at ?? null, series: seriesSeen(ev) },
-    }).finally(() => { rsvpSendingRef.current = false; });
+    }).finally(() => { pageAnswers.sending.current = null; });
     if (outcome.kind === 'queued') {
       // Kept on this phone, sent on reconnect (C-14); the card stays hidden.
       closeAnswered();
-      if (isOpenEvent(eventIdToHide ?? null)) setRsvpWaiting('declined'); // still there, under its chat
+      pageAnswers.change(eventIdToHide, (a) => ({ ...a, waiting: 'declined' })); // still there, under its chat
       forgetUntoldFor(owner, ev.eventId); // a newer answer: the older one's untold notice goes (#288)
       setSaveToast({ message: t("Saved on this phone. Your answer will be sent when you're back online."), type: 'info', duration: 6000 });
       return true;
@@ -5089,8 +5073,7 @@ export default function AuthenticatedApp() {
     // ═══════════════════════════════════════════════════════════════
     // STEP E — Quiet Background Sync (realign DB cache behind scenes)
     // ═══════════════════════════════════════════════════════════════
-    // Only if this event was opened again meanwhile, never on another one.
-    if (isOpenEvent(eventIdToHide)) setSelectedEventMembership(updated);
+    pageAnswers.change(eventIdToHide, () => ({ membership: updated, waiting: null }));
     setMembersRefreshKey(prev => prev + 1);
     if (refetchEvents) await refetchEvents();
     if (refetchNotifications) await refetchNotifications();

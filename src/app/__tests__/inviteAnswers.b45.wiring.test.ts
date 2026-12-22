@@ -35,12 +35,12 @@ describe('low 3: an answer still being sent', () => {
 describe('the open page after an answer', () => {
   const accept = () => between('const handleEventAccept = async', 'const handleNotifyConflict');
   it('L1: a decline that finishes under the gig\'s chat leaves the chat open', () => {
-    expect(between('const closeAnswered = () =>', 'const membershipId')).toMatch(/topOf\(nav\.now\(\)\)\.detail\?\.id !== 'event'\) \{[\s\S]*?return;\s*\}\s*setSelectedEvent\(null\)/);
+    expect(between('const closeAnswered = () =>', 'const membershipId')).toMatch(/if \(isOpenEvent\([^)]*\) && topOf\(nav\.now\(\)\)\.detail\?\.id === 'event'\) \{\s*setSelectedEvent\(null\)/);
   });
   it('L2: a yes overtaken by a newer answer: the page shows the answer that stands', () => {
-    expect(accept()).toMatch(/'overtaken'\) \{[\s\S]*?getUserEventMembership\(eventId, owner\)[\s\S]*?openedMembership\([\s\S]*?setSelectedEventMembership\(membership\)[\s\S]*?return true/);
+    expect(accept()).toMatch(/'overtaken'\) \{[\s\S]*?await pageAnswers\.reload\(eventId\);\s*return true/);
   });
   it('L3: a yes sent is no longer said to be waiting for signal', () => {
-    expect(accept()).toMatch(/setSelectedEventMembership\(updated\);\s*setRsvpWaiting\(null\)/);
+    expect(accept()).toMatch(/pageAnswers\.change\(eventId, \(\) => \(\{ membership: updated, waiting: null \}\)\)/);
   });
 });

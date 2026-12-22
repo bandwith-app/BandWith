@@ -836,6 +836,17 @@ describe('openedMembership', () => {
     expect(r.openedMembership('ev1', 'u1', { data: null, error: null }, lineup, []).membership).toBeNull();
     expect(r.openedMembership('ev1', 'u1', offline, [], []).membership).toBeNull();
   });
+
+  it('no signal, back on the page: the row it showed, unless the lineup on the phone has a later answer', () => {
+    const shown = { id: 'm1', event_id: 'ev1', user_id: 'u1', status: 'confirmed' as const, created_at: '', responded_at: '2026-11-16T10:00:00Z' };
+    const open = (cached: typeof lineup | []) => r.openedMembership('ev1', 'u1', offline, cached, [], shown).membership;
+    expect(open([])).toBe(shown);
+    expect(open(lineup)).toBe(shown);
+    const later = [{ userId: 'u1', memberId: 'm1', status: 'declined', respondedAt: '2026-11-16T11:00:00+00:00', fee: 120 }] as unknown as typeof lineup;
+    expect(open(later)?.status).toBe('declined');
+    // Read: what was shown never stands in for it.
+    expect(r.openedMembership('ev1', 'u1', { data: null, error: null }, lineup, [], shown).membership).toBeNull();
+  });
 });
 
 /**
