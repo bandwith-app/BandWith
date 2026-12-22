@@ -85,6 +85,8 @@ import { useBandFeatures } from '@/lib/bandFeatures';
 import { madeWithMark } from '@/lib/planText';
 import { SongPage, type SongOpenAt } from '@/app/components/songs/SongPage';
 import { OPEN_SONG_AT, REPERTOIRE_LIST, takeSongTarget } from '@/lib/songEdit';
+import { lightAround, newestRows } from '@/lib/repertoireSpot';
+import { askSpot, clearSpot, spotGone, spotGoneLine, useSpotAsk, useSpotLoaded, type SpotAsk } from '@/lib/spotlight';
 import { AddSongSheet } from '@/app/components/songs/QuickAddSong';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
@@ -197,6 +199,12 @@ const SongStatusDot: React.FC<{ status?: string | null; label: string }> = ({ st
 const importTried = new Map<string, string>();
 const triedKey = (bandId: string, s: { title: string; artist?: string | null }) => JSON.stringify([bandId, s.title, s.artist ?? '']);
 
+/** What a notification can ask for here. */
+const REPERTOIRE_SPOTS = ['song', 'setlist'] as const;
+type OwnAsk = SpotAsk & { id: string };
+/** The last one opened: left and opened again by hand, the Repertoire doesn't open it once more. */
+let openedAsk = 0;
+
 export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand }) => {
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, loading: bandsLoading } = useBand();
@@ -270,11 +278,42 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     window.addEventListener(OPEN_SONG_AT, take);
     return () => window.removeEventListener(OPEN_SONG_AT, take);
   }, []);
+  // The song or setlist a notification is about (askSpot): opened at once, and lit, or said
+  // to be gone, once the lists were read after the tap (`after`: the reads started before it).
+  // (A gig's own setlist, with the gig's scope, is on the gig's page.)
+  const asked = useSpotAsk(REPERTOIRE_SPOTS, 'repertoire');
+  const askedRef = useRef(asked);
+  askedRef.current = asked;
+  // This screen says itself when one is gone; until then it is waited for.
+  useSpotLoaded('song', false, 'repertoire');
+  useSpotLoaded('setlist', false, 'repertoire');
+  const [songSpot, setSongSpot] = useState<{ ask: OwnAsk; bandId?: string; after: number; ready?: true } | null>(null);
+  const [setlistSpot, setSetlistSpot] = useState<{ id: string; rows: string[]; at: number } | null>(null);
+  /** Reads of the lists started, and the last one that ended. */
+  const readNo = useRef(0);
+  const [lastRead, setLastRead] = useState<{ no: number; bandId: string; songs: boolean } | null>(null);
+  /** One that couldn't be read: the screen's own Try again asks for it again. */
+  const retryAsk = useRef<OwnAsk | null>(null);
+  const openAskedRef = useRef<(ask: OwnAsk) => void>(() => {});
+  // Before the effect that reads the band's lists: just opened, its first read is after the tap.
+  useEffect(() => {
+    if (!asked?.id || asked.at <= openedAsk) return;
+    openedAsk = asked.at;
+    openAskedRef.current(asked as OwnAsk);
+    // Open for a while: what the notification says changed isn't in these lists yet.
+    if (readNo.current) void fetchDataRef.current();
+  }, [asked?.at]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Its line; past the time a tap is waited for, said here. */
+  const sayGone = (kind: 'song' | 'setlist') => (askedRef.current ? spotGone(kind) : setNotice({ text: spotGoneLine(kind), gone: true }));
   // A song's band notes (songs.notes), shown read-only.
   const [notesSong, setNotesSong] = useState<Song | null>(null);
   /** Feedback line above the lists (import results, failed actions). */
   // `action`: one button in the notice (the import's Undo).
-  const [notice, setNotice] = useState<{ text: string; error?: boolean; /** Said by a failed load: gone with the next good one. */ load?: boolean; action?: { label: string; run: () => void } } | null>(null);
+  const [notice, setNotice] = useState<{ text: string; error?: boolean; /** Said by a failed load: gone with the next good one. */ load?: boolean; /** What a notification was about is gone: brought into view, the list may be scrolled. */ gone?: true; action?: { label: string; run: () => void } } | null>(null);
+  const noticeRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (notice?.gone) noticeRef.current?.scrollIntoView?.({ block: 'center' });
+  }, [notice]);
   const [addSetlistError, setAddSetlistError] = useState<string | null>(null);
   const [addingSetlist, setAddingSetlist] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
@@ -386,12 +425,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     };
   }, [selectedBand?.id, isAdmin, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const fetchDataRef = useRef<() => Promise<void>>(async () => {});
   const bandIdRef = useRef(selectedBand?.id);
   bandIdRef.current = selectedBand?.id;
   const fetchData = async () => {
     const bandId = selectedBand?.id;
     // A late call for a band left behind (a song saved after a switch): not this screen's lists.
     if (!bandId || bandIdRef.current !== bandId) return;
+    const no = ++readNo.current;
     // Lists already on screen stay there while they are read again.
     const has = (what: 'songs' | 'setlists') => listOf.current[what] === bandId;
     if (!has('songs') || !has('setlists')) setLoading(true);
@@ -439,8 +480,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (older && !isOfflineError(older)) {
       setNotice({ text: errorText(older, t('Could not load your songs and setlists')), error: true, load: true });
     } else if (songsRes.data && setlistsRes.data) setNotice((n) => (n?.load ? null : n));
+    setLastRead({ no, bandId, songs: !!songsRes.data });
     setLoading(false);
   };
+  fetchDataRef.current = fetchData;
 
   // 317: something waiting was sent (it left the queue, not refused): the lists are read again.
   const waitingBefore = useRef<Set<string>>(new Set());
@@ -820,7 +863,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const shownSongsRef = useRef(shownSongs);
   shownSongsRef.current = shownSongs;
   keptRef.current = { userId: user?.id, bandId: selectedBand?.id };
-  const getSetlistOrKept = useCallback(async (setlistId: string): Promise<Awaited<ReturnType<typeof getSetlist>>> => {
+  const getSetlistOrKept = useCallback(async (setlistId: string): Promise<Awaited<ReturnType<typeof getSetlist>> & { /** The copy on this device, maybe older than the server's. */ kept?: true }> => {
     const { userId, bandId } = keptRef.current;
     // 317: a setlist waiting to be sent (new, or saved with no signal): as it waits here.
     const p = pendingRef.current;
@@ -839,12 +882,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const copy = async () => (bandId ? keptSetlist(await readRepertoire(userId, bandId), setlistId) : null);
     if (navigator.onLine === false) {
       const kept = await copy();
-      if (kept) return { data: kept, error: null };
+      if (kept) return { data: kept, error: null, kept: true };
     }
     const answer = await getSetlist(setlistId);
     if (answer.data || !isOfflineError(answer.error)) return answer;
     const kept = await copy();
-    return kept ? { data: kept, error: null } : answer;
+    return kept ? { data: kept, error: null, kept: true } : answer;
   }, []);
 
   /** One opening of the editor: reloading the same setlist goes on in it, closing it (or another one) ends it. */
@@ -854,7 +897,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const namesRef = useRef(new Map<string, string>());
   namesRef.current = new Map(shownSetlists.map((x) => [x.id, x.name]));
   /** Opens a setlist in the editor; true once it has loaded and is still the one open. */
-  const openSetlistEditor = useCallback(async (setlistId: string, opts?: { keepDraftUntilLoaded?: boolean; edit?: boolean; name?: string }): Promise<boolean> => {
+  const openSetlistEditor = useCallback(async (setlistId: string, opts?: { keepDraftUntilLoaded?: boolean; edit?: boolean; name?: string; /** From a notification: what to light, or that it's gone. */ ask?: OwnAsk }): Promise<boolean> => {
     const request = ++editorRequestRef.current;
     // "Load the latest version": the draft stays until the latest version
     // has arrived; if it can't be fetched, nothing the user typed is lost.
@@ -892,13 +935,24 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setEditorBlocks([]);
     setEditorBaseline(null);
 
-    const { data, error } = await getSetlistOrKept(setlistId);
+    const { data, error, kept } = await getSetlistOrKept(setlistId);
     // Opened again (this or another setlist), or closed, meanwhile: drop this answer.
     if (editorRequestRef.current !== request) return false;
     if (data && data.id && data.id !== setlistId) return false;
     if (data) {
       applyLoadedSetlist(setlistId, data);
+      retryAsk.current = null;
+      if (opts?.ask) setSetlistSpot({ id: setlistId, rows: kept ? [] : newestRows(data.songs, opts.ask.added), at: opts.ask.at });
+    } else if (opts?.ask && (error as { code?: string } | null)?.code === 'PGRST116') {
+      // Deleted since: its list, with a line that says so.
+      closeSetlistEditor();
+      sayGone('setlist');
+      return false;
     } else {
+      if (opts?.ask) {
+        retryAsk.current = opts.ask;
+        if (askedRef.current?.at === opts.ask.at) clearSpot();
+      }
       setEditorError(errorText(error, t('Could not load this setlist')));
       setEditorLoadFailed(true);
     }
@@ -1002,6 +1056,91 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     navCancel.current = cancel;
     setEditorLeaveAction(() => () => { closeSetlistEditor(); proceed(); });
   });
+  // A notification's song or setlist: its page, over whatever is open here (its changes were asked about first).
+  openAskedRef.current = (ask) => {
+    retryAsk.current = null;
+    setNotice(null);
+    setSearchQuery('');
+    setSongFilter('all');
+    setSetlistSpot(null);
+    if (ask.kind === 'song') {
+      if (editingSetlistId) closeSetlistEditor();
+      setViewMode('songs');
+      setOpenSongId(ask.id);
+      setSongSpot({ ask, bandId: bandIdRef.current, after: readNo.current });
+      return;
+    }
+    setSongSpot(null);
+    setOpenSongId(null);
+    setViewMode('setlists');
+    void openSetlistEditor(ask.id, { ask });
+  };
+  /** Asked for again (Try again): from the start, as when it was tapped. */
+  const askAgain = ({ kind, id, parts, added }: OwnAsk) => askSpot({ kind, id, parts, added }, { scope: 'repertoire' });
+  /** Nothing to light any more: it isn't waited for either. */
+  const dropSongSpot = () => {
+    if (songSpot && askedRef.current?.at === songSpot.ask.at) clearSpot();
+    setSongSpot(null);
+  };
+  useEffect(() => {
+    if (!songSpot || songSpot.ready) return;
+    const { ask } = songSpot;
+    // Another one was tapped: this effect runs again with it.
+    if (asked && asked.at !== ask.at) return;
+    const listed = songs.some((s) => s.id === ask.id);
+    // Something else was opened meanwhile (here, or from another notification), the band
+    // changed, or it took too long: it never opens or lights up later by itself.
+    if (!asked || openSongId !== ask.id || viewMode !== 'songs' || editingSetlistId || (songSpot.bandId ?? selectedBand?.id) !== selectedBand?.id) {
+      dropSongSpot();
+      if (openSongId === ask.id && !listed) setOpenSongId(null);
+      return;
+    }
+    if (!lastRead || lastRead.no <= songSpot.after || lastRead.bandId !== selectedBand?.id) return;
+    if (listed) {
+      // Not read again: its page, from an older list; nothing there to light as changed.
+      if (lastRead.songs) setSongSpot({ ...songSpot, ready: true });
+      else dropSongSpot();
+      return;
+    }
+    setOpenSongId(null);
+    if (lastRead.songs) {
+      setSongSpot(null);
+      sayGone('song');
+      return;
+    }
+    dropSongSpot();
+    // No list at all: the screen says so, and its Try again opens the song.
+    if (songsNotRead) retryAsk.current = ask;
+    else setNotice({ text: t('Could not load this song.'), gone: true, action: { label: t('Try again'), run: () => askAgain(ask) } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- songsNotRead changes with lastRead
+  }, [songSpot, asked?.at, openSongId, viewMode, editingSetlistId, lastRead, songs, selectedBand?.id, t]);
+  // Its line (and its Try again) leaves once something else is opened, or with the band.
+  useEffect(() => {
+    if (!openSongId && !editingSetlistId) return;
+    retryAsk.current = null;
+    setNotice((n) => (n?.gone ? null : n));
+  }, [openSongId, editingSetlistId]);
+  useEffect(() => {
+    retryAsk.current = null;
+  }, [viewMode]);
+  useEffect(() => {
+    retryAsk.current = null;
+    setNotice((n) => (n?.gone ? null : n));
+  }, [selectedBand?.id]);
+  // Lit once, when its page is there: the songs just added, else its name.
+  const setlistPaneRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!setlistSpot || setlistSpot.id !== editingSetlistId || setlistEditorLoading) return;
+    const pane = setlistPaneRef.current;
+    if (!pane) return;
+    const rows = setlistSpot.rows
+      .map((id) => pane.querySelector(`[data-setlist-row="${id}"]`)?.closest<HTMLElement>('li'))
+      .filter((el): el is HTMLElement => !!el);
+    const title = pane.querySelector<HTMLElement>('h1');
+    // Another notification tapped meanwhile has its own light.
+    if (askedRef.current?.at === setlistSpot.at) lightAround(rows.length ? rows : title ? [title] : []);
+    setSetlistSpot(null);
+  }, [setlistSpot, editingSetlistId, setlistEditorLoading]);
   // Asked for by a notification while a song or a setlist is open here (its changes were asked about first).
   useEffect(() => {
     const showList = () => {
@@ -1416,7 +1555,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           notice.error ? (
             <FormError>{notice.text}</FormError>
           ) : (
-            <div role="status" className="flex items-center gap-3 px-4 py-3 rounded-[16px] bg-card bw-body-sm">
+            <div ref={noticeRef} role="status" className="flex items-center gap-3 px-4 py-3 rounded-[16px] bg-card bw-body-sm">
               <span className="flex-1 min-w-0">{notice.text}</span>
               {notice.action && (
                 <PillButton size="sm" variant="outline" fullWidth={false} onClick={notice.action.run}>
@@ -1465,7 +1604,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
             {/* List */}
             {/* What waits on this phone (317) still shows under it. */}
-            {listNotRead && <LoadFailed message={t('Could not load your songs and setlists')} onRetry={fetchData} />}
+            {listNotRead && <LoadFailed message={t('Could not load your songs and setlists')} onRetry={() => (retryAsk.current?.kind === 'song' ? askAgain(retryAsk.current) : void fetchData())} />}
             {listNotRead && (viewMode === 'songs' ? filteredSongs : filteredSetlists).length === 0 ? null : viewMode === 'songs' ? (
               filteredSongs.length === 0 ? (
                 <Card className="items-center text-center py-10 gap-4">
@@ -1671,6 +1810,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         pane={!!hubShell}
         onClose={() => setOpenSongId(null)}
         openAt={songOpenAt}
+        onSpotDone={(lit) => (lit ? setSongSpot(null) : dropSongSpot())}
+        spot={songSpot ? { id: songSpot.ask.id, fields: songSpot.ask.parts, n: songSpot.ask.at, ready: !!songSpot.ready } : null}
         onPlay={(x) => void handlePlaySong(x)}
         onOpenChart={(x) => void handleOpenChart(x)}
         onSaved={(x) => setSongs((prev) => prev.map((s) => (s.id === x.id ? { ...s, ...x } : s)))}
@@ -1960,6 +2101,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+            ref={setlistPaneRef}
             className="bw-pane-detail fixed inset-0 z-[80] bg-background text-foreground flex flex-col"
             style={{
               overscrollBehaviorX: 'none',
@@ -2065,7 +2207,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               ) : (
                                 <span className="bw-label-sm text-muted-foreground min-w-5 shrink-0 tabular-nums">{number}</span>
                               )}
-                              <span className="flex-1 min-w-0 flex flex-col">
+                              <span data-setlist-row={item.rowId} className="flex-1 min-w-0 flex flex-col">
                                 <span className={cn('bw-body-md text-foreground truncate', item.uid === practicedRow && 'font-semibold')}>{song?.title || t('Untitled song')}</span>
                                 <span className="bw-label-xs text-muted-foreground truncate mt-1">{song?.artist || t('Unknown artist')}</span>
                               </span>
@@ -2107,7 +2249,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         </PillButton>
                       )}
                       {editorLoadFailed && editingSetlistId && (
-                        <PillButton icon={<RefreshCw className="w-[18px] h-[18px]" />} onClick={() => void openSetlistEditor(editingSetlistId, { edit: setlistEditing, name: editingSetlistName })}>
+                        <PillButton icon={<RefreshCw className="w-[18px] h-[18px]" />} onClick={() => (retryAsk.current?.id === editingSetlistId ? askAgain(retryAsk.current) : void openSetlistEditor(editingSetlistId, { edit: setlistEditing, name: editingSetlistName }))}>
                           {t('Try again')}
                         </PillButton>
                       )}

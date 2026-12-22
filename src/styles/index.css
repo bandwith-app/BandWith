@@ -721,6 +721,31 @@
 :root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-song-page > .bw-song-editor > .bw-song-head > .bw-song-head-tabs {
   padding-bottom: 8px;
 }
+/* A suggestion's Accept and Reject stay in view while its words scroll under
+   them, above the tab bar, the mini player and the Deck bar. Typing the
+   reason: they scroll with it, the keys leave no room for both. */
+.bw-answer-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  padding-bottom: max(calc(var(--safe-bottom, 0px) + 16px), var(--bw-nav-clear, 0px), var(--bw-mini-player-clear, 0px));
+}
+/* A field reached with Tab isn't left under it. */
+.bw-suggestion:has(> .bw-answer-bar) {
+  scroll-padding-bottom: calc(max(var(--content-bottom-clearance, 0px), var(--bw-mini-player-clear, 0px)) + 124px);
+}
+:root[data-keyboard="open"] .bw-answer-bar {
+  position: static;
+}
+:root[data-keyboard="open"] .bw-suggestion:has(> .bw-answer-bar) {
+  scroll-padding-bottom: 0;
+}
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-suggestion:has(> .bw-answer-bar) {
+  padding-bottom: 0 !important;
+}
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-suggestion > .bw-answer-bar {
+  padding-bottom: max(var(--content-bottom-clearance), var(--bw-mini-player-clear, 0px));
+}
 /* The pinned Practise bar covers the bottom of the page: a line scrolled into
    view (a long press, a focused field) is brought above it, on short
    landscape screens too (lyrics-copy, phone landscape). */

@@ -52,6 +52,7 @@ import { Capacitor } from '@capacitor/core';
 import { SavedAudioRow } from '@/app/components/songs/SavedAudioRow';
 import { useKeepAwake } from '@/lib/posture';
 import { useLiveV2 } from '@/lib/liveV2';
+import { lightAround, songPartsOf } from '@/lib/repertoireSpot';
 
 /** Ask an open song page to show a step (the chord editor's "Add the lyrics", openSongAt). */
 export { OPEN_SONG_SECTION };
@@ -105,6 +106,10 @@ export interface SongPageProps {
   onSaved?: (song: Song) => void;
   /** Open on a step: the editor there (admins), else the page. */
   openAt?: SongOpenAt;
+  /** A notification about this song: the page (not its editor), with what changed lit once it is `ready` (read again). */
+  spot?: { id: string; fields?: string[]; n: number; ready: boolean } | null;
+  /** Lit, or not (the editor was opened meanwhile): the page opened again is only the page. */
+  onSpotDone?: (lit: boolean) => void;
   onSuggestChange: (song: Song) => void;
   /** Ready / Learning / approve; resolves false when the status wasn't written (the song keeps its own). */
   onSetStatus: (song: Song, status: Song['status'], how?: { quiet?: boolean }) => Promise<boolean | void> | boolean | void;
@@ -173,6 +178,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   onOpenExternal,
   onSaved,
   openAt,
+  spot,
+  onSpotDone,
   extraActions,
 }) => {
   const t = useT();
@@ -228,7 +235,10 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   // The person's own pick between the views, kept for every song (SongViews).
   const [preferred, setPreferred] = useSongViewPreference();
   const [scoreView, setScoreView] = React.useState(false);
-  const textView: SongView | null = textViews.includes(preferred) ? preferred : textViews.includes('chords') && preferred === 'structure' ? 'chords' : textViews[0] ?? null;
+  /** The view that shows what a notification says changed, over the person's own until they pick one. */
+  const [spotView, setSpotView] = React.useState<SongView | null>(null);
+  const ownView: SongView | null = textViews.includes(preferred) ? preferred : textViews.includes('chords') && preferred === 'structure' ? 'chords' : textViews[0] ?? null;
+  const textView = spotView && textViews.includes(spotView) ? spotView : ownView;
   const shownView: PageView | null = scoreView && score ? 'score' : textView ?? (score ? 'score' : null);
   const [semitones, setSemitones] = useSongTranspose(song.id);
   const songKey = current.key || keyLabel(chart?.key) || null;
@@ -238,7 +248,44 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   React.useEffect(() => {
     setEditing(null);
     setScoreView(false);
+    setSpotView(null);
   }, [song.id]);
+
+  // A notification about this song: what changed is on screen, in view and lit.
+  const headRef = React.useRef<HTMLDivElement | null>(null);
+  const partRefs = React.useRef<Partial<Record<'details' | 'notes' | 'words' | 'files', HTMLElement | null>>>({});
+  const spotNow = spot && spot.id === song.id ? spot : null;
+  const spotChords = !!spotNow?.fields?.includes('chords');
+  const spotWords = !!spotNow?.fields?.includes('lyrics');
+  /** A view picked since the tap: that one stays. */
+  const pickedView = React.useRef(false);
+  React.useEffect(() => {
+    // Asked: the page, not the editor left open on it (its changes were asked about first).
+    // Once: an editor opened after it, while the song is read again, stays.
+    if (!spotNow) return;
+    pickedView.current = false;
+    setEditing(null);
+  }, [spotNow?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    if (!spotNow || pickedView.current || (!spotWords && !spotChords)) return;
+    setScoreView(false);
+    // The chords aren't in Lyrics, nor the words in Chart.
+    setSpotView(spotWords ? (ownView === 'structure' ? 'lyrics' : null) : ownView === 'lyrics' ? (textViews.includes('chords') ? 'chords' : 'structure') : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when asked, and once the song was read again
+  }, [spotNow?.n, spotNow?.ready]);
+  React.useEffect(() => {
+    if (!spotNow?.ready) return;
+    if (editing) {
+      onSpotDone?.(false);
+      return;
+    }
+    // Removed, not changed (the note, the last file): nothing there to light but the song.
+    const parts = songPartsOf(spotNow.fields).flatMap((p) => (p === 'title' ? headRef.current?.querySelector<HTMLElement>('h1') : partRefs.current[p]) ?? []);
+    const there = parts.filter((el) => el.childElementCount || el.tagName === 'H1');
+    const title = headRef.current?.querySelector<HTMLElement>('h1');
+    lightAround(there.length ? there : title ? [title] : []);
+    onSpotDone?.(true);
+  }, [spotNow?.n, spotNow?.ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Members land on the page; a step that is about files or notes brings that block into view.
   const blockRefs = React.useRef<Partial<Record<'files' | 'notes', HTMLElement | null>>>({});
@@ -366,6 +413,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const bandNotes = splitChordsLink(current.notes);
   const viewLabel = (v: PageView) => (v === 'lyrics' ? t('Lyrics') : v === 'chords' ? t('Chords') : v === 'structure' ? t('Chart') : t('Score'));
   const pickView = (v: PageView) => {
+    pickedView.current = true;
+    setSpotView(null);
     if (v === 'score') {
       setScoreView(true);
       return;
@@ -463,10 +512,16 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       {/* The head (title, chips, views): in the Duo's Laptop pose it holds the
           Display and stays, and the song scrolls on the Deck under it, so no
           line rests across the fold (index.css). */}
-      <div className="bw-song-head shrink-0">
+      <div ref={headRef} className="bw-song-head shrink-0">
         <ScreenHeader pane={pane} onBack={onClose} backLabel={t('Back')} overline={overline} title={current.title} titleSize="h1" />
         <div className="bw-song-head-tabs px-4 pt-3 flex flex-col gap-3 w-full">
-          <ul className="flex flex-wrap gap-2" aria-label={t('Song details')}>
+          <ul
+            ref={(el) => {
+              partRefs.current.details = el;
+            }}
+            className="flex flex-wrap gap-2"
+            aria-label={t('Song details')}
+          >
             {chips.map((c) => (
               // The key keeps its case: "Bb" and "F#m" in capitals read as "BB" and a major "F#M".
               <li key={c} className={cn('min-h-9 px-3 rounded-full bg-card text-card-foreground bw-label-sm flex items-center', c === songKey && 'normal-case')}>
@@ -517,6 +572,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
         <section
           ref={(el) => {
             blockRefs.current.notes = el;
+            partRefs.current.notes = el;
           }}
           aria-label={t('Band notes')}
           className="flex flex-col gap-2"
@@ -545,7 +601,14 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           />
         </section>
 
-        <div role="tabpanel" aria-label={shownView ? viewLabel(shownView) : t('Lyrics')} className="flex flex-col gap-4">
+        <div
+          ref={(el) => {
+            partRefs.current.words = el;
+          }}
+          role="tabpanel"
+          aria-label={shownView ? viewLabel(shownView) : t('Lyrics')}
+          className="flex flex-col gap-4"
+        >
           {shownView === 'score' && score ? (
             <ScoreView refUrl={score} onOpen={() => onOpenChart(current)} />
           ) : shownView ? (
@@ -573,6 +636,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           <section
             ref={(el) => {
               blockRefs.current.files = el;
+              partRefs.current.files = el;
             }}
             className="flex flex-col gap-3"
           >
