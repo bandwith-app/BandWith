@@ -293,6 +293,7 @@ import { useLayerOpen } from "@/app/hooks/useLayerOpen";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
 import { parseLocalDate } from "@/lib/dates";
+import { throwIfRehearsalOff } from '@/lib/rehearsalRefusal';
 import { dropUnsavedPart, putUnsavedPart, type UnsavedPart, tasksPart, tasksSavedByHand } from '@/lib/unsavedEventParts';
 import { newLocalId } from '@/lib/sessionUser';
 import { inviteFees, sendOrKeepInvites } from '@/lib/eventInvites';
@@ -5852,7 +5853,7 @@ export default function AuthenticatedApp() {
           const inviteSubs = async (): Promise<boolean> => {
             if (subIds.length === 0) return true;
             const { data: asked, error: subErr } = await inviteRehearsalSubs(saved.id, subIds);
-            if (subErr) { console.error('Invite subs error:', subErr); return false; }
+            if (subErr) { console.error('Invite subs error:', subErr); return throwIfRehearsalOff(subErr); }
             void openRehearsalTell({ what: 'invite', bandId: realBand.id, gigId: data.forEventId, whenLabel: rehearsalWhen(date, time), subs: asked.filter((i) => i.channel === 'link') });
             return true;
           };

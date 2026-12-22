@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { PillButton } from '@/app/components/bw/Form';
 import { SectionTitle } from '@/app/components/event/parts';
 import { showAppToast } from '@/lib/appToast';
+import { sameAccount } from '@/lib/deviceAccount';
+import { isRehearsalOff } from '@/lib/rehearsalRefusal';
 import { openRehearsalTell, rehearsalWhen } from '@/lib/rehearsalTell';
 import { inviteRehearsalSubs, listGigSubsForRehearsal, listNewDateSubs, readRehearsalGig, type GigSub } from '@/lib/services/rehearsalSubs';
 import { listDeputyRequests } from '@/lib/services/deputies';
@@ -47,8 +49,16 @@ export const RehearsalSubsSection: React.FC<{ eventId: string; bandId: string; d
 
   const ask = async (sub: GigSub, gigId: string) => {
     setAsking(sub.deputy_id);
+    const same = sameAccount();
     const { data, error } = await inviteRehearsalSubs(eventId, [sub.deputy_id]);
+    // Another account is in: the answer is not theirs to read.
+    if (!same()) return;
     setAsking(null);
+    if (isRehearsalOff(error)) {
+      showAppToast(t('{name} wasn’t asked: the gig or the rehearsal is off, over or still a draft.', { name: sub.name }), 'error');
+      reload();
+      return;
+    }
     if (error) {
       showAppToast(t('Couldn’t ask {name}. Try again.', { name: sub.name }), 'error');
       return;

@@ -17,6 +17,7 @@ import { showAppToast } from '@/lib/appToast';
 import { mergeRecurrenceRule } from '@/lib/recurrenceSkips';
 import { withSeriesEnd, type SeriesEnd } from '@/lib/seriesEnds';
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from './eventTasks';
+import { throwIfRehearsalOff } from '@/lib/rehearsalRefusal';
 import { putUnsavedPart } from '@/lib/unsavedEventParts';
 import { accountEpoch, deviceAccount } from '@/lib/deviceAccount';
 
@@ -1289,7 +1290,7 @@ export const finalizePollIntoRehearsal = async ({
         const { data: booked, error: bookedErr } = await listGigSubsForRehearsal(gigId);
         if (bookedErr) return false;
         const { data: asked, error: askErr } = await inviteRehearsalSubs(newEvent.id, booked.map((s) => s.deputy_id));
-        if (askErr) return false;
+        if (askErr) return throwIfRehearsalOff(askErr);
         void openRehearsalTell({ what: 'invite', bandId, gigId, whenLabel: rehearsalWhen(option.proposed_date, option.start_time), subs: asked.filter((s) => s.channel === 'link') });
         return true;
       };

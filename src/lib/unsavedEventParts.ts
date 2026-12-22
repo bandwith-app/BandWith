@@ -20,6 +20,9 @@ import { t } from '@/lib/i18n';
 import { isCancelledNow } from '@/lib/services/cancelledMeanwhile';
 import { UserError } from '@/lib/userError';
 
+/** Thrown by a part's `retry` when no try can ever save it: the part leaves, and the card says these words. */
+export class PartRefused extends UserError {}
+
 export type UnsavedPartKey = 'lineup' | 'invites' | 'subs' | 'tasks' | 'setlist' | 'stage';
 
 export interface UnsavedPart {
@@ -123,6 +126,7 @@ export function retryUnsavedParts(eventId: string): Promise<boolean> {
       return false;
     }
     let held = false;
+    let refused: PartRefused | null = null;
     for (const part of unsavedParts(eventId)) {
       if (epoch !== accountEpoch()) return false;
       // Dropped or replaced meanwhile (saved by hand): not this one any more.
@@ -132,16 +136,19 @@ export function retryUnsavedParts(eventId: string): Promise<boolean> {
         continue;
       }
       let ok = false;
+      let gone = false;
       try {
         ok = await part.retry();
-      } catch {
+      } catch (err) {
         ok = false;
+        if (err instanceof PartRefused) { refused = err; gone = true; }
       }
-      if (ok) keepUnsavedParts(eventId, unsavedParts(eventId).filter((p) => p !== part));
+      if (ok || gone) keepUnsavedParts(eventId, unsavedParts(eventId).filter((p) => p !== part));
     }
     // Its account left during the last one: nothing is kept any more, which is not "saved".
     if (epoch !== accountEpoch()) return false;
     if (held) throw new UserError(t('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.'));
+    if (refused) throw refused;
     return unsavedParts(eventId).length === 0;
   })().finally(() => {
     if (running.get(eventId) !== run) return;
