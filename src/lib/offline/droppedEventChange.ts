@@ -94,7 +94,10 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
     }
     if (names.length) say(t('lineup'), names.map((x) => x.name).join(', '));
   }
-  const others = Object.keys(p.extras ?? {}).filter((k) => !(names.length && k.startsWith('lineup')) && !['lineupSheet', 'invite', 'removal', 'subs'].includes(k));
+  // The to-dos added or renamed, whole: only the words typed here say what they were.
+  const tasks = (p.extras?.tasks as QueuedEventExtras['tasks'])?.drafts.filter((d) => d.title?.trim() && (!d.id || d.title.trim() !== d.was?.title.trim())) ?? [];
+  if (tasks.length) say(t('to-dos'), tasks.map((d) => d.title.trim()).join(', '));
+  const others = Object.keys(p.extras ?? {}).filter((k) => !(k === 'tasks' && tasks.length) && !(names.length && k.startsWith('lineup')) && !['lineupSheet', 'invite', 'removal', 'subs'].includes(k));
   if (others.length) fields.push(t('lineup, setlist or to-dos'));
   if (p.extras?.subs) fields.push(t('subs not asked'));
   // All the rest was saved: only a notice was not sent.

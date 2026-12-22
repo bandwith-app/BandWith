@@ -3,10 +3,26 @@
  * Kept free of React and queue imports so syncQueue and useNetworkStatus can
  * both depend on it without a circular import.
  */
+
+/**
+ * What the network or the server said, under the words a service gave it for people (`cause`). A
+ * service on the way of the queue that rewords an error must keep it there: the queue took "Could not
+ * save the tasks" for a refusal and gave the to-dos up after five tries with no signal.
+ */
+export const causeOf = (err: any): any => {
+  let e = err;
+  for (let i = 0; i < 5 && e?.code == null && e?.status == null && e?.cause && typeof e.cause === 'object'; i++) e = e.cause;
+  return e;
+};
+
+/** An error with the words of `from` (or `message`), that keeps it as its cause. */
+export const errorFrom = (from: { message?: string }, message = from.message): Error => Object.assign(new Error(message), { cause: from });
+
 export const isOfflineError = (err: any): boolean => {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
   if (!err) return false;
-  const msg = String(err?.message || err?.error_description || err || '').toLowerCase();
+  const saidBy = (e: any) => String(e?.message || e?.error_description || e || '');
+  const msg = `${saidBy(err)}\n${saidBy(causeOf(err))}`.toLowerCase();
   return (
     msg.includes('failed to fetch') ||
     msg.includes('networkerror') ||
@@ -25,4 +41,4 @@ export const isOfflineError = (err: any): boolean => {
  * not a refusal of the request (every other PGRST code is about the request),
  * and it often comes without an HTTP status.
  */
-export const isServerUnreachable = (err: any): boolean => /^PGRST00[0-3]$/.test(String(err?.code ?? ''));
+export const isServerUnreachable = (err: any): boolean => /^PGRST00[0-3]$/.test(String(causeOf(err)?.code ?? ''));

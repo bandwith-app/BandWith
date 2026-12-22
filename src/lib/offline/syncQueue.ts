@@ -5,7 +5,7 @@ import {
   removeOfflineItem,
   LEGACY_MUTATION_QUEUE_KEY,
 } from './storage';
-import { isOfflineError, isServerUnreachable } from './networkErrors';
+import { causeOf, isOfflineError, isServerUnreachable } from './networkErrors';
 import { extrasOf, mergeExtras, remainingExtras, lineupDiff, replayEventExtras, sendPageMoney, SETLIST_WAITING, takeOutRemoved, type PageMoney, type QueuedEventExtras } from './eventExtras';
 import * as eventsService from '@/lib/services/events';
 import { afterGivenUp, FEE_COLUMNS, sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
@@ -768,8 +768,9 @@ const isDuplicateKeyError = (err: any): boolean => errorCode(err) === '23505';
  * load). Anything else (RLS 42501, constraint / type errors, 4xx) counts
  * towards MAX_RETRIES.
  */
-export const isTransientSyncError = (err: any): boolean => {
+export const isTransientSyncError = (error: any): boolean => {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  const err = causeOf(error);
   const code = errorCode(err);
   const msg = errorMessage(err).toLowerCase();
   if (code === 'PGRST301' || msg.includes('jwt') || msg.includes('not authenticated') || msg.includes('authentication is required')) {
@@ -784,7 +785,7 @@ export const isTransientSyncError = (err: any): boolean => {
   if (code && code.startsWith('PGRST')) return false;
   const status = Number(err?.status);
   if (status === 401 || status === 408 || status === 429 || status >= 500) return true;
-  return isOfflineError(err);
+  return isOfflineError(error);
 };
 
 /** Extras still to save for an event whose row is on the server now. */

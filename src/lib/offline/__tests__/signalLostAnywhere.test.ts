@@ -1,0 +1,237 @@
+// @vitest-environment jsdom
+// The last review before the release (12-22): a service on the way of the queue turned "Failed to fetch"
+// into a sentence for people, the queue took it for a refusal, and after five tries the to-dos were gone.
+// Here the signal is lost at each request of each kind of queued change, in turn, with the real services:
+// nothing is ever counted as refused, and once it is back everything ends as if it had never been lost.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { EMPTY_STAGE } from '@/lib/stagePlot';
+
+type Row = Record<string, unknown>;
+const s = vi.hoisted(() => ({
+  t: {} as Record<string, Record<string, unknown>[]>, calls: [] as string[], cut: Infinity, error: {} as Record<string, unknown>,
+}));
+vi.mock('@/lib/supabase', () => {
+  const key: Record<string, string[]> = { event_members: ['event_id', 'user_id'], event_stage: ['event_id'], setlist_songs: ['setlist_id', 'song_id'] };
+  const same = (t: string, a: Row, b: Row) => (key[t] ?? ['id']).every((k) => a[k] !== undefined && a[k] === b[k]);
+  /** The signal is gone from request `cut` on: the request never arrives. */
+  const lost = (name: string) => (s.calls.push(name) > s.cut ? { data: null, error: { ...s.error }, status: 0 } : null);
+  let made = 0;
+  const from = (t: string) => {
+    const st: { op: string; v?: Row | Row[]; f: ((r: Row) => boolean)[]; one?: boolean; keep?: boolean } = { op: 'select', f: [] };
+    const rows = () => (s.t[t] ??= []);
+    const run = async () => {
+      const gone = lost(`${t}.${st.op}`);
+      if (gone) return gone;
+      const hit = () => rows().filter((r) => st.f.every((g) => g(r)));
+      let data: Row[];
+      if (st.op === 'insert' || st.op === 'upsert') {
+        data = ([] as Row[]).concat(st.v as Row | Row[]);
+        const was = (r: Row) => rows().find((x) => same(t, x, r));
+        if (st.op === 'insert' && data.some(was)) return { data: null, error: { code: '23505', message: `duplicate key value violates unique constraint "${t}_pkey"` } };
+        data = data.map((r) => {
+          const old = was(r);
+          if (old && !st.keep) Object.assign(old, r);
+          if (!old) rows().push(t in key ? { ...r } : { id: `made-${made++}`, ...r });
+          return old ?? rows()[rows().length - 1];
+        });
+      } else {
+        data = hit();
+        if (st.op === 'update') data.forEach((r) => Object.assign(r, st.v));
+        if (st.op === 'delete') s.t[t] = rows().filter((r) => !data.includes(r));
+      }
+      return { data: st.one ? (data[0] ?? null) : data, error: null, status: 200 };
+    };
+    const q: unknown = new Proxy({}, {
+      get: (_x, p: string) => {
+        if (p === 'then') return (a: (v: unknown) => unknown, b: (e: unknown) => unknown) => run().then(a, b);
+        if (['insert', 'upsert', 'update'].includes(p)) return (v: Row, o?: { ignoreDuplicates?: boolean }) => { st.op = p; st.v = v; st.keep = o?.ignoreDuplicates; return q; };
+        if (p === 'delete') return () => { st.op = p; return q; };
+        if (p === 'eq') return (c: string, v: unknown) => { st.f.push((r) => r[c] === v); return q; };
+        if (p === 'in') return (c: string, v: unknown[]) => { st.f.push((r) => v.includes(r[c])); return q; };
+        if (p === 'single' || p === 'maybeSingle') return () => { st.one = true; return q; };
+        return () => q;
+      },
+    });
+    return q;
+  };
+  const rpc = async (name: string, a: Row) => {
+    const gone = lost(name);
+    if (gone) return gone;
+    const ok = (data: unknown) => ({ data, error: null, status: 200 });
+    const lineup = () => (s.t.event_members ??= []);
+    if (name === 'bw_save_event_lineup') {
+      for (const r of a.p_rows as Row[]) {
+        const was = lineup().find((x) => x.event_id === a.p_event_id && x.user_id === r.user_id);
+        if (was) Object.assign(was, r);
+        else lineup().push({ ...r, event_id: a.p_event_id });
+      }
+    }
+    if (name === 'bw_event_member_money') return ok(lineup().filter((r) => (a.p_event_ids as string[]).includes(String(r.event_id))));
+    if (name === 'bw_event_private') return ok((s.t.events ?? []).filter((e) => (a.p_event_ids as string[]).includes(String(e.id))).map((e) => ({ event_id: e.id, private: { fee: e.fee ?? 0 } })));
+    if (name === 'bw_save_event_fees') {
+      const { fee, members } = a.p_save as { fee?: number; members: Row[] };
+      if (fee !== undefined) (s.t.events ?? []).forEach((e) => e.id === a.p_event_id && Object.assign(e, { fee }));
+      members.forEach((m) => Object.assign(lineup().find((x) => x.user_id === m.user_id) ?? {}, { fee: m.fee }));
+      return ok(1);
+    }
+    if (name === 'bw_save_setlist_songs') {
+      s.t.setlist_songs = [...(s.t.setlist_songs ?? []).filter((x) => x.setlist_id !== a.p_setlist_id), ...(a.p_songs as Row[]).map((x) => ({ ...x, setlist_id: a.p_setlist_id }))];
+      return ok({ previous: [] });
+    }
+    if (name === 'bw_answer_own_invite') {
+      Object.assign(lineup().find((x) => x.event_id === a.p_event && x.user_id === 'u1') ?? {}, { status: a.p_status });
+      return ok({ result: 'saved' });
+    }
+    return ok([]);
+  };
+  const me = { data: { user: { id: 'u1' } }, error: null };
+  return {
+    isDemoMode: false,
+    getSafeUser: async () => me,
+    supabase: {
+      from, rpc,
+      functions: { invoke: async (name: string) => lost(name) ?? { data: {}, error: null } },
+      auth: {
+        getUser: async () => me,
+        getSession: async () => ({ data: { session: { user: { id: 'u1' } } }, error: null }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+      },
+    },
+  };
+});
+
+const BAND = '22222222-2222-4222-8222-222222222222';
+const GIG = '33333333-3333-4333-8333-333333333333';
+const SET = '44444444-4444-4444-8444-444444444444';
+const NEW = '55555555-5555-4555-8555-555555555555';
+const TASK = '66666666-6666-4666-8666-666666666666';
+const DAY = '2027-01-23';
+const TEMP = 'offline_ev_1';
+let q: typeof import('../syncQueue');
+
+const songs = [{ song_id: 'a', position: 0, set_number: 1 }, { song_id: 'b', position: 1, set_number: 1 }];
+const invite = { bandId: BAND, eventType: 'gig', actorId: 'u1', actorName: 'Sam' };
+const stage = { bandId: BAND, payload: { stage: EMPTY_STAGE, createRider: true }, gig: { title: 'Loft', date: DAY, venue: 'The Loft' } };
+const personal = { userId: 'u1', title: 'Solo', eventDate: DAY, startTime: '20:00', fee: 120 };
+const onServer = () => {
+  s.t.events = [{ id: GIG, band_id: BAND, title: 'Loft', event_date: DAY, start_time: '20:00', fee: 200, status: 'confirmed', setlist_id: SET, created_by: 'u1' }];
+  s.t.event_members = ['u1', 'leo', 'ann'].map((user_id) => ({ id: `row-${user_id}`, event_id: GIG, user_id, fee: 100, status: 'confirmed' }));
+  s.t.setlists = [{ id: SET, band_id: BAND, name: 'Loft setlist' }];
+  s.t.setlist_songs = [{ ...songs[0], setlist_id: SET }];
+  s.t.rehearsal_tasks = [{ id: TASK, event_id: GIG, title: 'Rent PA' }, { id: NEW, event_id: GIG, title: 'Book van' }];
+};
+const create = (more: object, extras?: object) => q.enqueueMutation('create_event', {
+  eventData: { id: TEMP, _tempId: TEMP, band_id: BAND, title: 'Loft', event_date: DAY, start_time: '20:00', created_by: 'u1', ...more },
+  memberIds: [{ id: 'leo', fee: 100 }, { id: 'ann', fee: 90 }], clientId: GIG, ...(extras ? { extras } : {}),
+}, TEMP);
+
+const kinds: Record<string, () => Promise<unknown>> = {
+  'a new gig with everything': () => create({}, {
+    setlist: { bandId: BAND, name: 'Loft setlist', clientId: NEW, songs },
+    tasks: { drafts: [{ title: 'Print setlists', clientId: TASK }], originalIds: [], eventDate: DAY },
+    stage: structuredClone(stage), invite,
+  }),
+  'a rehearsal with its subs': () => create({ event_type: 'rehearsal' }, { subs: { bandId: BAND, gigId: GIG, ids: ['sub'], date: DAY, time: '20:00' }, invite: { ...invite, eventType: 'rehearsal' } }),
+  'an edit of everything': async () => {
+    onServer();
+    await q.enqueueMutation('update_event', {
+      eventId: GIG, updates: { start_time: '21:30' }, opened: { start_time: '20:00' }, editedAs: 'gig',
+      extras: {
+        lineup: [{ user_id: 'u1' }, { user_id: 'leo' }, { user_id: 'mia', fee: 80, status: 'pending' }], lineupBase: ['u1', 'leo', 'ann'], lineupOnlyNew: true,
+        lineupSheet: { title: 'Loft', symbol: '$', names: [] },
+        setlist: { bandId: BAND, setlistId: SET, name: 'Loft setlist', songs, loaded: { id: SET, songs: [{ song_id: 'a', set_number: 1 }] } },
+        tasks: { drafts: [{ id: TASK, title: 'Rent the PA', was: { title: 'Rent PA' } }, { title: 'Print setlists', clientId: '77777777-7777-4777-8777-777777777777' }], originalIds: [TASK, NEW], eventDate: DAY },
+        stage: structuredClone(stage), invite: { ...invite, ids: ['mia'] }, removal: { ...invite, ids: [], noticeId: '88888888-8888-4888-8888-888888888888' },
+      },
+    });
+  },
+  'only the to-dos': async () => {
+    onServer();
+    await q.enqueueMutation('update_event', { eventId: GIG, updates: {}, extras: { tasks: { drafts: [{ id: TASK, title: 'Rent the PA', was: { title: 'Rent PA' } }], originalIds: [TASK, NEW], eventDate: DAY } } });
+  },
+  'the fees': async () => {
+    onServer();
+    await q.enqueueMutation('update_event', { eventId: GIG, updates: { fee: 300 }, feeSave: { requestId: 'r1', expectedFee: 200, members: [{ user_id: 'leo', expected: 100, fee: 150 }] } });
+  },
+  'a solo gig': () => q.enqueueMutation('create_event', { isPersonalGig: true, personalGigInput: personal, clientId: GIG, eventData: { id: TEMP, _tempId: TEMP } }, TEMP),
+  'a solo gig, edited': async () => {
+    s.t.events = [{ id: GIG, title: 'Solo', event_date: DAY, start_time: '20:00', created_by: 'u1' }];
+    s.t.event_members = [{ event_id: GIG, user_id: 'u1', fee: 120, status: 'confirmed' }];
+    await q.enqueueMutation('update_event', { eventId: GIG, updates: {}, isPersonalGig: true, personalGigInput: { ...personal, fee: 150 } });
+  },
+  'a gig deleted': async () => { onServer(); await q.enqueueMutation('delete_event', { eventId: GIG }); },
+  'an answer to an invite': async () => {
+    onServer();
+    await q.enqueueMutation('rsvp', { eventId: GIG, membershipId: 'row-u1', status: 'declined', date: DAY, startTime: '20:00', requestId: 'q1', seenAt: null });
+  },
+  'a new song': () => q.enqueueMutation('create_song', { clientId: NEW, bandId: BAND, row: { id: NEW, band_id: BAND, title: 'Brooklyn Bridge Blues' } }),
+  'a new setlist': () => q.enqueueMutation('create_setlist', { setlistId: SET, bandId: BAND, name: 'Set A', songs }),
+  'a setlist changed': async () => { onServer(); await q.enqueueMutation('save_setlist', { setlistId: SET, bandId: BAND, name: 'Set A', songs }); },
+};
+const outages: Record<string, Row> = {
+  'no signal': { message: 'TypeError: Failed to fetch', code: '', details: '', hint: '' },
+  'the server can’t reach its database': { message: 'Could not query the database for the schema cache. Retrying.', code: 'PGRST002' },
+};
+
+const pass = async (cut = Infinity) => { s.calls = []; s.cut = cut; await q.processSyncQueue(undefined, { force: true }); };
+const start = async (kind: string) => {
+  localStorage.clear();
+  Object.assign(s, { t: {}, calls: [], cut: Infinity });
+  vi.resetModules();
+  q = await import('../syncQueue');
+  q.setOfflineQueueUser('u1');
+  await kinds[kind]();
+};
+const server = () => Object.fromEntries(Object.entries(s.t).filter(([, rows]) => rows.length).sort().map(([t, rows]) => [t, rows.map(({ updated_at: _u, id, ...r }) => JSON.stringify({ ...r, ...(String(id).startsWith('made-') ? {} : { id }) }, Object.keys({ ...r, id }).sort())).sort()]));
+
+beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => {}); vi.spyOn(console, 'warn').mockImplementation(() => {}); });
+
+describe.each(Object.keys(outages))('%s', (outage) => {
+  it.each(Object.keys(kinds))('%s: lost at any request, it waits, then all of it is saved', async (kind) => {
+    s.error = outages[outage];
+    await start(kind);
+    await pass();
+    const steps = [...s.calls];
+    const whole = server();
+    expect(await q.getPendingMutations()).toEqual([]);
+    expect(steps.length).toBeGreaterThan(0);
+
+    const wrong: string[] = [];
+    for (let cut = 0; cut < steps.length; cut++) {
+      const at = `${cut + 1}. ${steps[cut]}`;
+      await start(kind);
+      await pass(cut);
+      const { readRefusedLiveOps } = await import('@/lib/liveOutbox');
+      const counted = (await q.getPendingMutations()).filter((m) => m.retryCount > 0).map((m) => m.lastError);
+      if (counted.length) wrong.push(`${at}: counted as refused (${counted.join()})`);
+      if (readRefusedLiveOps('u1').length) wrong.push(`${at}: given up`);
+      await pass();
+      if ((await q.getPendingMutations()).length) wrong.push(`${at}: still waiting`);
+      if (JSON.stringify(server()) !== JSON.stringify(whole)) wrong.push(`${at}: not all saved`);
+    }
+    expect(wrong).toEqual([]);
+  }, 30_000);
+});
+
+// What the person lost: about 43 minutes on a venue's Wi-Fi with no internet, or five quick "Try again".
+it('five tries on a Wi-Fi with no internet: the to-dos still wait, and are saved after', async () => {
+  s.error = outages['no signal'];
+  await start('only the to-dos');
+  await pass(1);
+  for (let i = 0; i < 7; i++) await pass(0);
+  expect(await q.getPendingMutations()).toHaveLength(1);
+  await pass();
+  expect(s.t.rehearsal_tasks.map((x) => x.title)).toEqual(['Rent the PA']);
+});
+
+it.each([0, 1, 2])('to-dos saved online, the signal gone at request %i with the phone still saying online: they wait in the queue', async (cut) => {
+  s.error = outages['no signal'];
+  await start('a gig deleted');
+  await q.clearOfflineQueue('u1');
+  const { saveTasksEdit } = await import('@/lib/services/eventEdits');
+  Object.assign(s, { calls: [], cut });
+  const drafts = [{ id: TASK, title: 'Rent the PA', was: { title: 'Rent PA' } }, { title: 'Print setlists' }];
+  expect(await saveTasksEdit(GIG, drafts, DAY, [TASK, NEW], 'Loft')).toMatchObject({ offline: true });
+  await pass();
+  expect(s.t.rehearsal_tasks.map((x) => x.title)).toEqual(['Rent the PA', 'Print setlists']);
+});

@@ -8,6 +8,7 @@
  * - bw_rider_share_link: the venue's read-only web link; opening it marks
  *   the rider as seen.
  */
+import { errorFrom } from '@/lib/offline/networkErrors';
 import { supabase } from '@/lib/supabase';
 import { APP_URL } from '@/lib/appUrl';
 import { t } from '@/lib/i18n';
@@ -140,7 +141,7 @@ export async function saveEventStage(
     for (const c of drop) delete row[c];
     ({ data, error } = await upsert(row));
   }
-  if (error) return { error: new Error(error.message) };
+  if (error) return { error: errorFrom(error) };
   if (!data || (Array.isArray(data) && data.length === 0)) {
     if (options.onlyIfNone) {
       const now = await getEventStage(eventId);
