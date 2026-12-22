@@ -16,6 +16,9 @@ vi.mock('@/lib/pollSongsRetry', async (orig) => ({
 
 import { PollSongsNotSaved } from '../PollSongsNotSaved';
 import { keepPollSongs, forgetPollSongs, lockedInMessage } from '@/lib/pollSongsRetry';
+import { setDeviceAccount } from '@/lib/deviceAccount';
+
+setDeviceAccount('me');
 
 beforeEach(() => {
   retry.mockReset();

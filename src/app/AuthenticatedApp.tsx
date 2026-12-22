@@ -37,7 +37,7 @@ import { DraftPreviewSheet } from "@/app/components/drafts/DraftPreviewSheet";
 import { DateHoldSheet } from "@/app/components/dashboard/DateHoldCard";
 import { useMyDateHolds } from "@/app/hooks/useDateHolds";
 import { isDemoMode, supabase } from "@/lib/supabase";
-import { isDeviceAccount } from '@/lib/deviceAccount';
+import { accountEpoch, isDeviceAccount } from '@/lib/deviceAccount';
 import { getPermissions, type UserRole } from "@/lib/permissions";
 import {
   useEvents,
@@ -4910,6 +4910,7 @@ export default function AuthenticatedApp() {
    * user typed, and this resolves false.
    */
   const handleEventCreate = async (data: any): Promise<boolean> => {
+    const epoch = accountEpoch();
     const edited = data._editing && data._editingEventId ? editedAs(editingEventData) : null;
     const isRehearsalWizard = !data.details && data.title;
     const title = isRehearsalWizard ? data.title : data.details?.title;
@@ -5612,7 +5613,7 @@ export default function AuthenticatedApp() {
           }
           if (tasksSaved) tasksSavedByHand(editId, taskTitles());
           else unsavedOnEdit.push(tasksPart(taskTitles(), (only) => persistTasks(editId, only), edited === null));
-          unsavedOnEdit.forEach((part) => putUnsavedPart(editId, part));
+          unsavedOnEdit.forEach((part) => putUnsavedPart(editId, part, epoch));
           const keptIds = lineupSaved?.kept ?? [];
           const otherFee = (lineupSaved?.otherFee ?? []).map((id) => (data.members || []).find((m: any) => m.id === id)?.name || t('Unknown musician')).join(', ');
           if (unsavedOnEdit.length > 0 || !invited) {
@@ -5755,7 +5756,7 @@ export default function AuthenticatedApp() {
                 !(await persistComposerStage(createdId, realBand.id, composerStage, { title: title || 'Gig', date, venue: location, stageUnits: stageUnitsFor(realBand) }, { onlyIfNone: true })),
             });
           }
-          unsavedOnCreate.forEach((part) => putUnsavedPart(createdId, part));
+          unsavedOnCreate.forEach((part) => putUnsavedPart(createdId, part, epoch));
           if (unsavedOnCreate.length > 0 || !invited) {
             openUnsaved(createdId, { message: t('Event created, but not everything was saved or sent.'), type: 'error' });
           } else {

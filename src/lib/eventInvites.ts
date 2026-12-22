@@ -5,6 +5,7 @@
  */
 import { supabase } from '@/lib/supabase';
 import { getEventMemberMoney } from '@/lib/services/eventMemberMoney';
+import { accountEpoch } from '@/lib/deviceAccount';
 import { dropUnsavedPart, putUnsavedPart, unsavedParts } from '@/lib/unsavedEventParts';
 
 /** The event as it is when the invites are sent again. */
@@ -52,10 +53,13 @@ async function sent(send: SendInvites, ids: string[], now?: EventNow): Promise<b
  * Refused: kept for the event, and false.
  */
 export async function sendOrKeepInvites(eventId: string, ids: string[], send: SendInvites, actorId: string, options: InviteOptions = {}): Promise<boolean> {
+  const epoch = accountEpoch();
   if (await sent(send, ids)) {
     invitesSent(eventId, ids);
     return true;
   }
+  // Its account left meanwhile: not kept for the next one.
+  if (epoch !== accountEpoch()) return false;
   const kept = unsavedParts(eventId).find((p) => p.key === 'invites');
   const wholeBand = !!options.wholeBand || (!!kept && !!meta.get(kept)?.wholeBand);
   keepInvites(eventId, [...new Set([...(kept?.ids ?? []), ...ids.filter((id) => id !== actorId)])], send, wholeBand);

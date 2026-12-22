@@ -1,15 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const songs = vi.hoisted(() => ({ create: vi.fn(), remove: vi.fn(async () => ({})) }));
+vi.mock('@/lib/services/songs', async (orig) => ({ ...(await orig<typeof import('../services/songs')>()), createSetlist: songs.create, deleteSetlist: songs.remove }));
+vi.mock('@/lib/services/cancelledMeanwhile', async (orig) => ({ ...(await orig<object>()), isCancelledNow: async () => false }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } } }));
 
 import { closeBandFiles, openBandFiles, useBandFilesPage } from '../bandFilesPage';
 import { peekReceivedChart, setReceivedChart } from '../chartInbox';
 import { deleteFailure, flushDeletes, pendingDeletes, resetDeferredDeletes, scheduleDelete, UNDO_MS } from '../deferredDelete';
-import { __resetDeviceAccount, setDeviceAccount } from '../deviceAccount';
+import { __resetDeviceAccount, accountEpoch, setDeviceAccount } from '../deviceAccount';
 import { currentLyricsDoc, openLyrics } from '../lyrics';
 import { openSongAt, takeSongTarget } from '../songEdit';
 import { openSongSuggestions, openSuggestChange, useSongSuggestionsScreen, useSuggestChangeTarget } from '../services/songSuggestions';
 import { openToPractise, useToPractisePage } from '../toPractisePage';
+import { __resetPracticeSession, startPractice, usePracticeSession } from '../practiceSession';
+import { forgetPollSongs, keepPollSongs, retryPollSongs, usePollSongsWaiting } from '../pollSongsRetry';
+import { clearUnsavedPartsForTests, putUnsavedPart, retryUnsavedParts, unsavedParts, useUnsavedParts } from '../unsavedEventParts';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
 // Audit Dec 22, H1: account A's session ends by itself (expired, or another tab),
@@ -80,6 +86,94 @@ describe('pages kept outside React, when the account leaves', () => {
   });
 });
 
+describe('Practice, when the account leaves', () => {
+  afterEach(() => __resetPracticeSession());
+
+  it('the setlist being practiced is gone with its songs, and the reader too', () => {
+    const { result } = renderHook(() => usePracticeSession());
+    act(() => startPractice([{ id: 's1', title: 'Paper Boats', lyrics: 'A’s words' }, { id: 's2', title: 'Harbor Lights' }], 0, { name: 'Rooftop set' }));
+    expect(result.current?.songs).toHaveLength(2);
+    expect(currentLyricsDoc()?.title).toBe('Paper Boats');
+    act(() => { setDeviceAccount(null); setDeviceAccount('B'); });
+    expect([result.current, currentLyricsDoc()]).toEqual([null, null]);
+  });
+});
+
+// Audit Dec 22, M4: what A's save left behind was B's to see, and to try again.
+describe('what did not save, when the account leaves', () => {
+  const six = { bandId: 'b1', name: 'Extra rehearsal setlist', songIds: ['s1', 's2'] };
+  const part = (retry = vi.fn(async () => true)) => ({ key: 'tasks' as const, count: 1, titles: ['Pay the club'], retry });
+  const toB = () => act(() => { setDeviceAccount(null); setDeviceAccount('B'); });
+  beforeEach(() => songs.create.mockReset());
+  afterEach(() => { setDeviceAccount('A'); forgetPollSongs('e1'); clearUnsavedPartsForTests(); });
+
+  it('the songs of a poll wait for A only, also after the app is opened again', () => {
+    const { result } = renderHook(() => usePollSongsWaiting('e1'));
+    act(() => keepPollSongs('e1', six));
+    expect(result.current).toEqual(six);
+    toB();
+    expect(result.current).toBeNull();
+    expect(localStorage.getItem('bw-poll-songs-v1')).toBeNull();
+    act(() => setDeviceAccount('A'));
+    expect(result.current).toEqual(six);
+  });
+
+  it('a lock-in answered after A left keeps its songs for A, not B', () => {
+    toB();
+    keepPollSongs('e1', six, 'A');
+    const { result } = renderHook(() => usePollSongsWaiting('e1'));
+    expect(result.current).toBeNull();
+    act(() => setDeviceAccount('A'));
+    expect(result.current).toEqual(six);
+  });
+
+  it('Try again on the songs, B signed in meanwhile: the rehearsal is not changed as B', async () => {
+    const { supabase } = await import('@/lib/supabase');
+    keepPollSongs('e1', six);
+    let made: (v: unknown) => void = () => {};
+    songs.create.mockReturnValue(new Promise((r) => { made = r; }));
+    const run = retryPollSongs('e1');
+    toB();
+    made({ data: { id: 'sl1' }, error: null });
+    expect(await run).toBeInstanceOf(Error);
+    expect(supabase.from).not.toHaveBeenCalled();
+    setDeviceAccount('A');
+    expect(renderHook(() => usePollSongsWaiting('e1')).result.current).toEqual(six);
+  });
+
+  it('the parts of a gig not saved go with A: B sees no to-dos and has nothing to try again', async () => {
+    const p = part();
+    const { result } = renderHook(() => useUnsavedParts('e1'));
+    act(() => putUnsavedPart('e1', p));
+    expect(result.current).toHaveLength(1);
+    toB();
+    expect(result.current).toEqual([]);
+    expect(await retryUnsavedParts('e1')).toBe(true);
+    expect(p.retry).not.toHaveBeenCalled();
+  });
+
+  it('a save that ends after A left keeps nothing for B', () => {
+    const epoch = accountEpoch();
+    toB();
+    putUnsavedPart('e1', part(), epoch);
+    expect(unsavedParts('e1')).toEqual([]);
+  });
+
+  it('Try again under way as A leaves: the parts after it are not sent as B', async () => {
+    let done: (v: boolean) => void = () => {};
+    const lineup = { key: 'lineup' as const, retry: () => new Promise<boolean>((r) => { done = r; }) };
+    const tasks = part();
+    putUnsavedPart('e1', lineup);
+    putUnsavedPart('e1', tasks);
+    const run = retryUnsavedParts('e1');
+    await vi.waitFor(() => expect(done.name).not.toBe('done'));
+    toB();
+    done(true);
+    expect(await run).toBe(false);
+    expect(tasks.retry).not.toHaveBeenCalled();
+  });
+});
+
 /** Stores a screen reads that hold nothing of the person: device settings, screen state, or cleared another way. */
 const NOT_PERSONAL: Record<string, string> = {
   'src/app/components/dashboard/StageFollow.tsx': 'device settings, and the frame of an open Live',
@@ -107,9 +201,7 @@ const NOT_PERSONAL: Record<string, string> = {
   'src/lib/signOutWipeState.ts': 'the sign-out itself',
   'src/lib/stageChrome.ts': 'screen state',
   'src/lib/units.ts': 'device setting',
-  // M4 of the same audit: fixed once #743 and #762, which change them, are in.
-  'src/lib/pollSongsRetry.ts': 'to do (M4)',
-  'src/lib/unsavedEventParts.ts': 'to do (M4)',
+  'src/app/components/event/useRehearsalSession.ts': 'reads whose session it is: the account is in its key',
 };
 
 it('a store read by a screen closes with its account, or is listed as holding nothing of the person', () => {

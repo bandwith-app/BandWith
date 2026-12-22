@@ -17,6 +17,7 @@ import { mergeRecurrenceRule } from '@/lib/recurrenceSkips';
 import { withSeriesEnd, type SeriesEnd } from '@/lib/seriesEnds';
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from './eventTasks';
 import { putUnsavedPart } from '@/lib/unsavedEventParts';
+import { accountEpoch, deviceAccount } from '@/lib/deviceAccount';
 
 export interface RehearsalPollOption {
   id: string;
@@ -1080,6 +1081,9 @@ export const finalizePollIntoRehearsal = async ({
   notes?: string;
   adminId: string;
 }): Promise<{ data: any | null; error: Error | null; unsent?: UnsentNotices; unsaved?: { songs: number; link: boolean; tasks?: number; subs?: boolean } }> => {
+  // Whose lock-in it is: what it can't save waits for that account only.
+  const account = deviceAccount();
+  const epoch = accountEpoch();
   try {
     // 1. Fetch winning option
     const { data: option, error: optError } = await supabase
@@ -1238,7 +1242,7 @@ export const finalizePollIntoRehearsal = async ({
       throw eventError || new Error('Failed to create rehearsal event');
     }
 
-    if (songsNotSaved > 0) keepPollSongs(newEvent.id, { bandId, name: setlistName, songIds: focusIds });
+    if (songsNotSaved > 0) keepPollSongs(newEvent.id, { bandId, name: setlistName, songIds: focusIds }, account);
 
     const carriedTasks: EventTaskDraft[] = (carried?.tasks ?? [])
       .filter((x) => x && typeof x.title === 'string' && x.title.trim())
@@ -1252,7 +1256,7 @@ export const finalizePollIntoRehearsal = async ({
       if (taskErr) {
         console.warn('Failed to put the poll\'s tasks on the rehearsal:', taskErr);
         tasksNotSaved = drafts.length;
-        putUnsavedPart(newEvent.id, { key: 'tasks', count: drafts.length, titles: drafts.map((d) => d.title), retry: async () => !(await save()).error });
+        putUnsavedPart(newEvent.id, { key: 'tasks', count: drafts.length, titles: drafts.map((d) => d.title), retry: async () => !(await save()).error }, epoch);
       }
     }
 
@@ -1269,7 +1273,7 @@ export const finalizePollIntoRehearsal = async ({
         return true;
       };
       subsNotAsked = !(await askSubs().catch(() => false));
-      if (subsNotAsked) putUnsavedPart(newEvent.id, { key: 'subs', retry: askSubs });
+      if (subsNotAsked) putUnsavedPart(newEvent.id, { key: 'subs', retry: askSubs }, epoch);
     }
 
     // 6. Link the rehearsal to the (already confirmed) poll. 0 rows back = refused (119).

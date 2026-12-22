@@ -58,6 +58,9 @@ vi.mock('../notifications', () => ({ createBulkNotifications: vi.fn(async () => 
 
 import { finalizePollIntoRehearsal } from '../rehearsalPolls';
 import { pollSongsWaiting, forgetPollSongs } from '@/lib/pollSongsRetry';
+import { setDeviceAccount } from '@/lib/deviceAccount';
+
+setDeviceAccount('me');
 
 const args = { pollId: 'p1', winningOptionId: 'o1', bandId: 'b1', location: 'Blackbox Studios', adminId: 'admin' };
 

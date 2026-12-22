@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { accountEpoch, deviceAccount, onDeviceAccountChange } from '@/lib/deviceAccount';
 import {
   endSession,
   fromRow,
@@ -66,7 +67,23 @@ const newerRev = (theirs: unknown, ours: Rev): boolean => {
   return Number.isFinite(a) && Number.isFinite(b) && a > b;
 };
 
-const storeKey = (eventId: string, date: string) => `bw-rehearsal-session:${eventId}|${date}`;
+/** With the account in it: what one admin has not sent yet is never read, or sent, by the next one on this device. */
+const storeKey = (account: string, eventId: string, date: string) => `bw-rehearsal-session:${account}:${eventId}|${date}`;
+/**
+ * The copy of a version of the app that did not say whose it was: theirs only if they were
+ * already signed in when the app started (nobody else since the update).
+ */
+const takeOldCopy = (key: string, eventId: string, date: string) => {
+  try {
+    const old = `bw-rehearsal-session:${eventId}|${date}`;
+    const raw = localStorage.getItem(old);
+    if (raw === null) return;
+    if (accountEpoch() === 0 && localStorage.getItem(key) === null) localStorage.setItem(key, raw);
+    localStorage.removeItem(old);
+  } catch {
+    /* storage blocked or full: it stays where it is */
+  }
+};
 /** `rev`: the saved revision the device copy is based on (undefined: never read). */
 type Rev = string | null | undefined;
 const readLocal = (key: string): { state: SessionState; dirty: boolean; rev: Rev } | null => {
@@ -102,7 +119,8 @@ const REFRESH_AFTER_MS = 2500;
  * The saved session also feeds the rehearsal's summary line in its detail.
  */
 export function useRehearsalSession({ enabled, bandId, eventId, date, open, isLeader, currentSong, total, connected, send, bridge }: Options) {
-  const key = enabled && bandId && eventId && date ? storeKey(eventId, date) : null;
+  const account = useSyncExternalStore(onDeviceAccountChange, deviceAccount, deviceAccount);
+  const key = enabled && account && bandId && eventId && date ? storeKey(account, eventId, date) : null;
   const [state, setStateRaw] = useState<SessionState | null>(null);
   const [ready, setReady] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
@@ -129,8 +147,8 @@ export function useRehearsalSession({ enabled, bandId, eventId, date, open, isLe
   const flushing = useRef<Promise<void> | null>(null);
   const flushAgain = useRef(false);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const ctxRef = useRef({ bandId, eventId, date, total, send, isLeader, key });
-  ctxRef.current = { bandId, eventId, date, total, send, isLeader, key };
+  const ctxRef = useRef({ bandId, eventId, date, total, send, isLeader, key, account });
+  ctxRef.current = { bandId, eventId, date, total, send, isLeader, key, account };
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const unsavedRef = useRef(unsaved);
   unsavedRef.current = unsaved;
@@ -228,7 +246,8 @@ export function useRehearsalSession({ enabled, bandId, eventId, date, open, isLe
   const saveOnce = useCallback(async (): Promise<'done' | 'again'> => {
     const c = ctxRef.current;
     const row = rowOf(stateRef.current);
-    if (!c.isLeader || !c.key || !row) return 'done';
+    // Another account is in (the page is leaving): it stays unsent on the device, for its own.
+    if (!c.isLeader || !c.key || !row || deviceAccount() !== c.account) return 'done';
     const version = versionRef.current;
     const res = await saveRehearsalSession(row, revRef.current ?? null);
     if (ctxRef.current.key !== c.key) return 'done';
@@ -298,6 +317,7 @@ export function useRehearsalSession({ enabled, bandId, eventId, date, open, isLe
   const load = useCallback(async () => {
     const c = ctxRef.current;
     if (!c.key || !c.eventId || !c.date) return;
+    if (c.isLeader) takeOldCopy(c.key, c.eventId, c.date);
     const local = c.isLeader ? readLocal(c.key) : null;
     if (local && !stateRef.current) {
       setState(local.state);

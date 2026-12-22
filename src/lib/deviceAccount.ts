@@ -58,4 +58,5 @@ export const onDeviceAccountLeaves = (close: () => void): (() => void) =>
 /** Test helper: back to "not known yet". */
 export const __resetDeviceAccount = () => {
   account = undefined;
+  epoch = 0;
 };

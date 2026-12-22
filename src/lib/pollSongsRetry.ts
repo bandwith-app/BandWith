@@ -6,8 +6,10 @@
  * for), says the songs were not saved, and keeps them on this device: the
  * rehearsal's page shows "6 songs not saved yet" with Try again, which saves
  * them as its setlist. Nothing is said to be saved until the server took it.
+ * Kept for the account that locked it in: another one on this device never sees them.
  */
 import { useSyncExternalStore } from 'react';
+import { deviceAccount, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { supabase } from '@/lib/supabase';
 import { createSetlist, deleteSetlist } from '@/lib/services/songs';
 import { t } from '@/lib/i18n';
@@ -19,51 +21,59 @@ export interface PollSongs {
   songIds: string[];
 }
 
-const KEY = 'bw-poll-songs-v1';
+type Account = ReturnType<typeof deviceAccount>;
+const keyOf = (account: string) => `bw-poll-songs-v1:${account}`;
 const listeners = new Set<() => void>();
-let cache: Record<string, PollSongs> | null = null;
+const emit = () => listeners.forEach((l) => l());
+const cache = new Map<string, Record<string, PollSongs>>();
+const NONE: Record<string, PollSongs> = {};
+onDeviceAccountChange(emit);
 
-function readAll(): Record<string, PollSongs> {
-  if (cache) return cache;
+function readAll(account: Account): Record<string, PollSongs> {
+  if (!account) return NONE;
+  const known = cache.get(account);
+  if (known) return known;
+  let all: Record<string, PollSongs> = {};
   try {
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null;
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(keyOf(account)) : null;
     const parsed = raw ? JSON.parse(raw) : {};
-    cache = parsed && typeof parsed === 'object' ? (parsed as Record<string, PollSongs>) : {};
+    if (parsed && typeof parsed === 'object') all = parsed as Record<string, PollSongs>;
   } catch {
-    cache = {};
+    /* unreadable: none */
   }
-  return cache;
+  cache.set(account, all);
+  return all;
 }
 
-function writeAll(next: Record<string, PollSongs>) {
-  cache = next;
+function writeAll(account: string, next: Record<string, PollSongs>) {
+  cache.set(account, next);
   try {
-    if (Object.keys(next).length) localStorage.setItem(KEY, JSON.stringify(next));
-    else localStorage.removeItem(KEY);
+    if (Object.keys(next).length) localStorage.setItem(keyOf(account), JSON.stringify(next));
+    else localStorage.removeItem(keyOf(account));
   } catch {
     /* storage blocked: kept for this session */
   }
-  listeners.forEach((l) => l());
+  emit();
 }
 
-/** Keeps the songs the lock-in could not save, for the rehearsal `eventId`. */
-export function keepPollSongs(eventId: string, songs: PollSongs) {
-  if (!eventId || songs.songIds.length === 0) return;
-  writeAll({ ...readAll(), [eventId]: songs });
+/** Keeps the songs the lock-in could not save, for the rehearsal `eventId`. `account`: who locked it in. */
+export function keepPollSongs(eventId: string, songs: PollSongs, account: Account = deviceAccount()) {
+  if (!account || !eventId || songs.songIds.length === 0) return;
+  writeAll(account, { ...readAll(account), [eventId]: songs });
 }
 
-export function forgetPollSongs(eventId: string) {
-  const all = readAll();
-  if (!(eventId in all)) return;
+export function forgetPollSongs(eventId: string, account: Account = deviceAccount()) {
+  const all = readAll(account);
+  if (!account || !(eventId in all)) return;
   const next = { ...all };
   delete next[eventId];
-  writeAll(next);
+  writeAll(account, next);
 }
 
 /** The songs still waiting for this rehearsal, or null. */
 export function pollSongsWaiting(eventId: string | null | undefined): PollSongs | null {
   if (!eventId) return null;
-  return readAll()[eventId] ?? null;
+  return readAll(deviceAccount())[eventId] ?? null;
 }
 
 const subscribe = (cb: () => void) => {
@@ -82,6 +92,7 @@ export function usePollSongsWaiting(eventId: string | null | undefined): PollSon
  * (the songs stay waiting).
  */
 export async function retryPollSongs(eventId: string): Promise<Error | null> {
+  const account = deviceAccount();
   const waiting = pollSongsWaiting(eventId);
   if (!waiting) return null;
   const { data: setlist, error } = await createSetlist(
@@ -89,13 +100,15 @@ export async function retryPollSongs(eventId: string): Promise<Error | null> {
     waiting.songIds.map((song_id, position) => ({ song_id, position, set_number: 1 })),
   );
   if (error || !setlist?.id) return error ?? new Error('setlist not saved');
+  // Another account came in meanwhile: nothing more is written as that one.
+  if (deviceAccount() !== account) return new Error('the account changed');
   // 0 rows back = refused (row-level security), not saved.
   const { data: linked, error: linkError } = await supabase.from('events').update({ setlist_id: setlist.id }).eq('id', eventId).is('setlist_id', null).select('id');
   if (linkError || !linked || linked.length === 0) {
     await deleteSetlist(setlist.id).catch(() => {});
     return linkError ? new Error(linkError.message) : new Error('rehearsal not updated');
   }
-  forgetPollSongs(eventId);
+  forgetPollSongs(eventId, account);
   return null;
 }
 
