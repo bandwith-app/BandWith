@@ -58,7 +58,7 @@ CREATE TABLE public.band_members (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid REFERENCES public.bands(id) ON DELETE CASCADE, title text, event_type text,
   status text DEFAULT 'confirmed', event_date date, date date, start_time time, time time, end_time time, load_in_time time, soundcheck_time time,
   venue_name text, venue text, venue_city text, venue_address text, setlist_id uuid, is_recurring boolean DEFAULT false, recurrence_rule jsonb,
-  currency text, updated_at timestamptz DEFAULT now());
+  currency text, quote_id uuid, updated_at timestamptz DEFAULT now());
 CREATE TABLE public.event_members (event_id uuid REFERENCES public.events(id) ON DELETE CASCADE, user_id uuid, fee numeric, role text,
   status text DEFAULT 'pending', responded_at timestamptz);
 CREATE TABLE public.songs (id uuid PRIMARY KEY, band_id uuid, title text, artist text, key text, bpm int);
@@ -98,7 +98,12 @@ CREATE FUNCTION public.bw_is_band_member(p_band_id uuid, p_user_id uuid DEFAULT 
 CREATE FUNCTION public.bw_can_manage_event(p_event_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
   SELECT EXISTS (SELECT 1 FROM events e WHERE e.id = p_event_id AND public.bw_is_band_admin(e.band_id)); $f$;
-CREATE FUNCTION public.bw_event_deputy_hidden(p_event_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $f$ SELECT false; $f$;
+CREATE FUNCTION public.bw_event_deputy_hidden(p_event_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $f$
+  SELECT EXISTS (SELECT 1 FROM public.events WHERE id = p_event_id AND quote_id IS NOT NULL); $f$;
+-- 117's deadline and 195's "may read this poll" (the real one in part 2).
+CREATE FUNCTION public.bw_poll_voting_open(p_poll_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $f$ SELECT true; $f$;
+CREATE FUNCTION public.bw_can_see_rehearsal_poll(p_poll_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT EXISTS (SELECT 1 FROM rehearsal_polls p WHERE p.id = p_poll_id AND public.bw_is_band_member(p.band_id)); $f$;
 CREATE FUNCTION public.bw_deputy_event_snapshot(p_event_id uuid) RETURNS jsonb LANGUAGE sql STABLE AS $f$ SELECT '{}'::jsonb; $f$;
 CREATE FUNCTION public.bw_display_name(p_user_id uuid) RETURNS text LANGUAGE sql STABLE AS $f$
   SELECT full_name FROM public.profiles WHERE id = p_user_id; $f$;
@@ -571,6 +576,412 @@ await yes(G3, D3);
 await db.exec(`DELETE FROM test_emails;`);
 const again = await invite(await newRehearsal(id(83), G3, B3), D3);
 ok(again === 'link' && (await emails()).length === 0, `relay: a new band does not reset the caps (${again})`);
+
+// ── Part 2 · the whole stack ────────────────────────────────────────────────
+// The same migration with the real notice code around it, applied in the
+// release order 292, 291, 298, 301, 290: what a sub with an account (Nina) and
+// one without (Sam) actually get, counted (pushes, and emails that leave).
+console.log('\n── with 292, 291, 298, 301, 290 ──');
+{
+const db = new PGlite();
+const [BAND, EMMA, LEO, MARTA, JONAH, NINA_U, NINA_D, SAM_D, OLLIE_U, OLLIE_D, KIM_U, KIM_D, BOB, CARA] =
+  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 22, 23].map(id);
+const fnFrom = (file, name) => {
+  const sql = readFileSync(`${REPO}/supabase/migrations/${file}`, 'utf8');
+  const start = sql.lastIndexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
+  if (start < 0) throw new Error(`${name} not found in ${file}`);
+  const at = sql.slice(start).match(/\bAS\s+(\$[A-Za-z_]*\$)/);
+  const open = start + at.index + at[0].length;
+  return sql.slice(start, sql.indexOf(`${at[1]};`, open) + at[1].length + 1);
+};
+await db.exec(`
+CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+CREATE SCHEMA auth;
+GRANT USAGE ON SCHEMA public, auth TO authenticated, anon;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+  SELECT (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')::uuid $$;
+GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon;
+CREATE TABLE auth.users (id uuid PRIMARY KEY);
+
+CREATE TABLE public.profiles (id uuid PRIMARY KEY, full_name text, preferred_language text, notification_preferences jsonb);
+CREATE TABLE public.bands (id uuid PRIMARY KEY, name text, time_zone text);
+CREATE TABLE public.band_members (band_id uuid, user_id uuid, role text, is_active boolean DEFAULT true);
+CREATE TABLE public.events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid, title text, event_type varchar(50), status varchar(50),
+  event_date date, date date, start_time time, end_time time, "time" time, load_in_time time, soundcheck_time time,
+  venue text, venue_name text, venue_address text, venue_city text, notes text, created_by uuid,
+  quote_id uuid, series_id uuid, is_recurring boolean DEFAULT false, recurrence_rule jsonb, parent_event_id uuid, setlist_id uuid, currency text, updated_at timestamptz DEFAULT now());
+CREATE TABLE public.event_members (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), event_id uuid NOT NULL REFERENCES public.events(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL, status varchar(20) DEFAULT 'pending', responded_at timestamptz, UNIQUE (event_id, user_id));
+CREATE TABLE public.notifications (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, band_id uuid, type text, title varchar(255), body text,
+  data jsonb DEFAULT '{}'::jsonb, read boolean DEFAULT false, priority varchar(20) DEFAULT 'normal',
+  primary_action varchar(50), secondary_action varchar(50), reference_id uuid, reference_type varchar(50),
+  created_at timestamptz DEFAULT now());
+CREATE TABLE public.gig_series_bulk_marks (txid bigint, series_id uuid, PRIMARY KEY (txid, series_id));
+CREATE TABLE public.event_date_holds (event_id uuid PRIMARY KEY, band_id uuid, announced_at timestamptz, released_at timestamptz,
+  release_reason text, confirmed_once_at timestamptz);
+CREATE TABLE public.quotes (id uuid PRIMARY KEY, converted_to_event_id uuid, status text);
+CREATE TABLE public.band_deputies (id uuid PRIMARY KEY, band_id uuid NOT NULL REFERENCES public.bands(id) ON DELETE CASCADE,
+  name text, email text, user_id uuid, instrument text, phone text);
+CREATE TABLE public.deputy_requests (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  token text NOT NULL UNIQUE DEFAULT replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
+  band_id uuid NOT NULL REFERENCES public.bands(id) ON DELETE CASCADE,
+  event_id uuid NOT NULL REFERENCES public.events(id) ON DELETE CASCADE,
+  deputy_id uuid REFERENCES public.band_deputies(id) ON DELETE SET NULL, deputy_name text, replaces_user_id uuid, role text, fee_offered numeric, currency text, answer_snapshot jsonb, status text NOT NULL DEFAULT 'pending',
+  reply_note text, created_by uuid, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now(), closed_reason text, responded_at timestamptz);
+CREATE TABLE public.setlists (id uuid PRIMARY KEY, band_id uuid, name text);
+CREATE TABLE public.songs (id uuid PRIMARY KEY, title text, artist text, key text, bpm int);
+CREATE TABLE public.setlist_songs (setlist_id uuid, song_id uuid, position int, set_number int);
+-- 182's sub view, cut to what 253's extras reader reads: the status, open.
+CREATE FUNCTION public.bw_deputy_request_view(p_token text) RETURNS jsonb LANGUAGE sql STABLE AS $f$
+  SELECT jsonb_build_object('status', status, 'closed', status = 'cancelled') FROM public.deputy_requests WHERE token = p_token $f$;
+
+-- Stand-ins (073, 178's quote / hold helpers, 250).
+CREATE FUNCTION public.bw_is_band_member(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean LANGUAGE sql STABLE AS $f$
+  SELECT EXISTS (SELECT 1 FROM band_members WHERE band_id = p_band_id AND user_id = p_user_id AND coalesce(is_active, true)) $f$;
+CREATE FUNCTION public.bw_event_is_quote(p_status text, p_type text, p_quote uuid) RETURNS boolean LANGUAGE sql IMMUTABLE AS $f$
+  SELECT p_quote IS NOT NULL AND lower(coalesce(p_status, '')) NOT IN ('confirmed', 'completed') $f$;
+CREATE FUNCTION public.bw_date_hold_sync(uuid, boolean) RETURNS void LANGUAGE sql AS $f$ SELECT $f$;
+CREATE FUNCTION public.bw_date_hold_gone(uuid, uuid, date, time, time, text, text) RETURNS void LANGUAGE sql AS $f$ SELECT $f$;
+CREATE FUNCTION public.bw_quote_private_period(uuid, uuid, boolean, boolean DEFAULT false) RETURNS void LANGUAGE sql AS $f$ SELECT $f$;
+CREATE FUNCTION public.bw_quote_chat_prune(uuid) RETURNS void LANGUAGE sql AS $f$ SELECT $f$;
+CREATE FUNCTION public.bw_quote_event_confirmed(uuid) RETURNS void LANGUAGE sql AS $f$ SELECT $f$;
+-- 182's next date, for a weekly rule only (what these cases use).
+
+CREATE SCHEMA vault; CREATE SCHEMA net; CREATE SCHEMA extensions;
+CREATE TABLE vault.decrypted_secrets (name text, decrypted_secret text);
+INSERT INTO vault.decrypted_secrets VALUES ('bw_project_url', 'https://x.supabase.co'), ('bw_push_dispatch_secret', 's');
+CREATE TABLE public.test_pushes (n serial, body jsonb);
+CREATE FUNCTION net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int) RETURNS bigint LANGUAGE sql AS $f$
+  INSERT INTO public.test_pushes(body) VALUES (body) RETURNING 1::bigint $f$;
+CREATE TABLE public.rehearsal_tasks (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), event_id uuid REFERENCES public.events(id) ON DELETE CASCADE,
+  title text NOT NULL, assigned_to uuid, is_completed boolean DEFAULT false);
+CREATE TABLE public.rehearsal_polls (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid, created_by uuid, title text, status text, created_at timestamptz default now());
+CREATE TABLE public.rehearsal_poll_options (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), poll_id uuid REFERENCES public.rehearsal_polls(id) ON DELETE CASCADE, proposed_date date, start_time text, end_time text);
+CREATE TABLE public.rehearsal_poll_votes (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), poll_id uuid REFERENCES public.rehearsal_polls(id) ON DELETE CASCADE, option_id uuid, user_id uuid);
+CREATE TABLE public.band_files (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid, name text, ref text, uploaded_by uuid, created_at timestamptz DEFAULT now());
+CREATE FUNCTION public.bw_can_manage_event(p_event_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean LANGUAGE sql STABLE AS $f$
+  SELECT EXISTS (SELECT 1 FROM events e JOIN band_members m ON m.band_id = e.band_id WHERE e.id = p_event_id AND m.user_id = p_user_id AND m.role = 'admin') $f$;
+CREATE FUNCTION public.bw_display_name(p_user_id uuid) RETURNS text LANGUAGE sql STABLE AS $f$ SELECT full_name FROM public.profiles WHERE id = p_user_id $f$;
+`);
+
+await db.exec(fnFrom('088_deputy_push_i18n.sql', 'bw_i18n_short_date'));
+for (const n of ['bw_calendar_monthly_date','bw_calendar_next_occurrence','bw_calendar_is_occurrence']) await db.exec(fnFrom('182_calendar_link_tokens.sql', n));
+await db.exec(fnFrom('089_server_notifications_i18n.sql', 'bw_deputy_text'));
+await db.exec(fnFrom('088_deputy_push_i18n.sql', 'bw_trg_deputy_notification_text'));
+await db.exec(`CREATE TRIGGER bw_notifications_deputy_text BEFORE INSERT ON public.notifications FOR EACH ROW
+  WHEN (NEW.type IN ('deputy_request', 'deputy_gig_changed', 'deputy_joined', 'deputy_reply')) EXECUTE FUNCTION public.bw_trg_deputy_notification_text();`);
+for (const n of ['bw_setlist_text','bw_setlist_summary','bw_notify_setlist_saved']) await db.exec(fnFrom('107_setlist_saved_summary_push.sql', n));
+await db.exec(fnFrom('178_date_on_hold.sql', 'bw_trg_dispatch_push'));
+await db.exec(`CREATE TRIGGER bw_notifications_dispatch_push AFTER INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.bw_trg_dispatch_push();`);
+await db.exec(fnFrom('216_plans_bandleader_band_tz.sql', 'bw_is_time_zone'));
+await db.exec(fnFrom('216_plans_bandleader_band_tz.sql', 'bw_band_time_zone'));
+await db.exec(fnFrom('250_gig_residency.sql', 'bw_series_lang'));
+await db.exec(fnFrom('250_gig_residency.sql', 'bw_series_date'));
+await db.exec(fnFrom('046_server_notifications_and_push.sql', 'bw_notify'));
+await db.exec(fnFrom('046_server_notifications_and_push.sql', 'bw_active_band_member_ids'));
+await db.exec(fnFrom('175_security_audit_access.sql', 'bw_event_recipient_ids'));
+await db.exec(fnFrom('178_date_on_hold.sql', 'bw_event_quote_private'));
+await db.exec(fnFrom('178_date_on_hold.sql', 'bw_event_deputy_hidden'));
+await db.exec(fnFrom('178_date_on_hold.sql', 'bw_trg_event_changed'));
+await db.exec(`
+CREATE TRIGGER bw_event_changed_notify AFTER UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_changed();
+CREATE TRIGGER bw_event_deleted_notify BEFORE DELETE ON public.events FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_changed();`);
+await db.exec(readFileSync(`${REPO}/supabase/migrations/258_date_change_reask.sql`, 'utf8'));
+// 259's two re-ask functions ("today" where the band is), the live ones since 12-19.
+await db.exec(fnFrom('259_band_today_former_members.sql', 'bw_trg_event_reask'));
+await db.exec(fnFrom('259_band_today_former_members.sql', 'bw_trg_event_reask_moved'));
+await db.exec(fnFrom('086_deputy_in_app.sql', 'bw_deputy_notify'));
+await db.exec(fnFrom('086_deputy_in_app.sql', 'bw_trg_deputy_gig_changed'));
+await db.exec(fnFrom('253_subs_first_yes_booked.sql', 'bw_deputy_request_extras'));
+await db.exec(`
+CREATE TRIGGER bw_event_deputy_notify AFTER UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.bw_trg_deputy_gig_changed();
+CREATE TRIGGER bw_event_deputy_deleted_notify BEFORE DELETE ON public.events FOR EACH ROW EXECUTE FUNCTION public.bw_trg_deputy_gig_changed();
+
+INSERT INTO auth.users VALUES ('${EMMA}'), ('${LEO}'), ('${MARTA}'), ('${JONAH}'), ('${NINA_U}'), ('${OLLIE_U}'), ('${KIM_U}');
+INSERT INTO profiles (id, full_name, preferred_language) VALUES ('${EMMA}', 'Emma Admin', 'en'), ('${LEO}', 'Leo Drums', 'en'), ('${MARTA}', 'Marta Keys', 'it'),
+  ('${JONAH}', 'Jonah Guitar', 'en'), ('${NINA_U}', 'Nina Sub', 'en'), ('${OLLIE_U}', 'Ollie Sub', 'en'), ('${KIM_U}', 'Kim Sub', 'en');
+INSERT INTO bands VALUES ('${BAND}', 'Velvet Static');
+INSERT INTO band_members VALUES ('${BAND}', '${EMMA}', 'admin', true), ('${BAND}', '${JONAH}', 'admin', true),
+  ('${BAND}', '${LEO}', 'member', true), ('${BAND}', '${MARTA}', 'member', true);
+INSERT INTO band_deputies (id, band_id, name, email, user_id) VALUES ('${NINA_D}', '${BAND}', 'Nina', 'nina@example.com', '${NINA_U}'),
+  ('${SAM_D}', '${BAND}', 'Sam', 'sam@example.com', NULL), ('${OLLIE_D}', '${BAND}', 'Ollie', NULL, '${OLLIE_U}'),
+  ('${KIM_D}', '${BAND}', 'Kim', NULL, '${KIM_U}');
+`);
+
+await db.exec(readFileSync(`${REPO}/supabase/tests/fixtures/before_292.sql`, 'utf8'));
+await db.exec(readFileSync(`${REPO}/supabase/migrations/292_lineup_spots.sql`, 'utf8'));
+
+await db.exec(`
+ALTER TABLE public.rehearsal_polls ADD COLUMN invited_user_ids uuid[] NOT NULL DEFAULT '{}'::uuid[];
+ALTER TABLE public.rehearsal_polls ADD COLUMN voting_deadline timestamptz;
+CREATE FUNCTION public.bw_poll_voting_open(p_poll_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $f$
+  SELECT coalesce(now() <= voting_deadline, true) FROM public.rehearsal_polls WHERE id = p_poll_id $f$;
+`);
+await db.exec(fnFrom('195_rehearsal_poll_privacy_publish.sql', 'bw_can_see_rehearsal_poll'));
+// 270's two triggers (292 redefines the function behind the first one).
+await db.exec(fnFrom('270_deleted_sub_frees_spot.sql', 'bw_trg_deputy_request_cancelled'));
+await db.exec(`
+CREATE TRIGGER bw_band_deputy_delete_free_spots BEFORE DELETE ON public.band_deputies
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_deputy_deleted_free_spots();
+CREATE TRIGGER bw_deputy_request_cancelled_notify AFTER UPDATE OF status ON public.deputy_requests
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_deputy_request_cancelled();`);
+const read = (n) => readFileSync(`${REPO}/supabase/migrations/${n}`, 'utf8');
+await db.exec(migSql);
+for (const n of ['298_every_change_told_once.sql', '301_reminders_polls_files_told.sql', '290_cancel_gig_quiet_archive.sql']) await db.exec(read(n));
+await db.exec(`INSERT INTO auth.users VALUES ('${BOB}'),('${CARA}'); INSERT INTO profiles (id, full_name, preferred_language) VALUES ('${BOB}','Bob','en'),('${CARA}','Cara','en');
+INSERT INTO band_members VALUES ('${BAND}','${BOB}','member',true),('${BAND}','${CARA}','member',true);`);
+
+const q = async (sql, params) => (await db.query(sql, params)).rows;
+const as = async (uid, sql, params, gucs = {}) => {
+  try {
+    await db.exec(`BEGIN; SELECT set_config('request.jwt.claims', '${JSON.stringify({ sub: uid, role: 'authenticated' })}', true);`);
+    for (const [k, v] of Object.entries(gucs)) await db.query(`SELECT set_config($1, $2, true)`, [k, v]);
+    const r = await db.query(sql, params);
+    await db.exec('COMMIT');
+    return { rows: r.rows };
+  } catch (e) {
+    await db.exec('ROLLBACK');
+    return { error: e.message, code: e.code, rows: [] };
+  }
+};
+const act = async (sql, p, gucs) => { const r = await as(JONAH, sql, p, gucs); if (r.error) console.log('  (', r.error, ')'); return r; };
+const samSaid = (ev, status) => db.exec(`BEGIN; SELECT set_config('bw.deputy_reply', '1', true);
+  UPDATE deputy_requests SET status = '${status}', responded_at = now(), answered_email = 'sam@example.com' WHERE event_id = '${ev}' AND deputy_id = '${SAM_D}'; COMMIT;`);
+const age = (min) => db.exec(`UPDATE notifications SET created_at = created_at - interval '${min} minutes';
+  UPDATE sub_email_outbox SET created_at = created_at - interval '${min} minutes', send_after = send_after - interval '${min} minutes', dispatched_at = dispatched_at - interval '${min} minutes', claimed_at = claimed_at - interval '${min} minutes', next_try_at = next_try_at - interval '${min} minutes', sent_at = sent_at - interval '${min} minutes';`);
+const week = () => db.exec(`UPDATE sub_email_outbox SET created_at = created_at - interval '8 days', send_after = send_after - interval '8 days', sent_at = sent_at - interval '8 days'`);
+let sent = [];
+const deliver = async () => {
+  for (const d of await q(`SELECT id FROM sub_email_outbox WHERE reason IS NULL AND replaced_at IS NULL AND sent_at IS NULL AND send_after <= now()`)) {
+    const [c] = await q(`SELECT * FROM bw_sub_email_claim($1)`, [d.id]);
+    if (c) { await q(`SELECT bw_sub_email_sent($1)`, [d.id]); sent.push(c); }
+  }
+};
+const reset = async () => { sent = []; await db.exec(`DELETE FROM test_pushes; DELETE FROM notifications; DELETE FROM test_emails;`); };
+/** Two minutes later: what reached each sub since the last reset. */
+const heard = async () => {
+  await age(3); await deliver();
+  const push = async (u) => (await q(`SELECT body FROM test_pushes WHERE body ->> 'user_id' = $1 ORDER BY n`, [u])).map((x) => x.body);
+  const out = { nina: await push(NINA_U), sam: sent };
+  await reset();
+  return out;
+};
+const told = (h) => `Nina ${h.nina.length} push ${JSON.stringify(h.nina.map((b) => b.title))}, Sam ${h.sam.length} email ${JSON.stringify(h.sam.map((m) => m.kind))}`;
+
+const [LIST, LIST2] = [id(30), id(31)];
+await db.exec(`INSERT INTO setlists VALUES ('${LIST}','${BAND}','Set A'),('${LIST2}','${BAND}','Set B');
+INSERT INTO songs (id, title) VALUES ('${id(40)}','Valerie'),('${id(41)}','September'),('${id(42)}','Superstition'),('${id(43)}','Respect'),('${id(44)}','Crazy');`);
+let seq = 100;
+/** A gig with Nina and Sam booked, and its rehearsal with both asked. */
+const story = async ({ recurring = false, ask = true, lineup = true } = {}) => {
+  const gig = id(seq++), reh = id(seq++), list = id(seq++);
+  await db.query(`INSERT INTO setlists VALUES ($1, $2, 'Set')`, [list, BAND]);
+  await db.query(`INSERT INTO events (id, band_id, title, event_type, status, event_date, start_time, end_time, venue_name, venue_city, created_by) VALUES
+   ($1,$2,'Rooftop Session','gig','confirmed','2099-01-22','20:00','23:00','The Roof','Brooklyn','${JONAH}')`, [gig, BAND]);
+  await db.query(`INSERT INTO events (id, band_id, title, event_type, status, event_date, start_time, end_time, venue_name, venue_city, created_by, for_event_id, setlist_id, is_recurring, recurrence_rule) VALUES
+   ($1,$2,'Rehearsal','rehearsal','confirmed','2099-01-06','19:00','21:00','Blackbox','Queens','${JONAH}',$3,$4,$5,$6)`, [reh, BAND, gig, list, recurring, recurring ? { frequency: 'weekly', interval: 1 } : null]);
+  if (lineup) await db.query(`INSERT INTO event_members (event_id, user_id, status) SELECT $1, u, 'confirmed' FROM unnest(ARRAY['${JONAH}','${LEO}','${MARTA}','${BOB}','${CARA}']::uuid[]) u`, [reh]);
+  else await db.query(`INSERT INTO event_members (event_id, user_id, status) VALUES ($1, '${JONAH}', 'confirmed')`, [reh]);
+  await db.query(`INSERT INTO deputy_requests (band_id, event_id, deputy_id, deputy_name, role, fee_offered, replaces_user_id, status, created_by) VALUES
+   ($1,$2,'${NINA_D}','Nina','Keys',300,'${MARTA}','available','${JONAH}'),($1,$2,'${SAM_D}','Sam','Bass',250,'${LEO}','available','${JONAH}')`, [BAND, gig]);
+  await samSaid(gig, 'available'); await week(); await reset();
+  if (ask) {
+    await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${NINA_D}','${SAM_D}']::uuid[]) AS v`, [reh]);
+    await samSaid(reh, 'available'); await db.exec(`UPDATE deputy_requests SET status='available' WHERE event_id='${reh}' AND deputy_id='${NINA_D}'`);
+    await age(3); await deliver(); await week(); await reset();
+  }
+  return { gig, reh, list };
+};
+const addSongs = (list, songs, from = 0) => db.exec(`INSERT INTO setlist_songs (setlist_id, song_id, position, set_number) VALUES ${songs.map((s, i) => `('${list}','${id(s)}',${from + i},1)`).join(',')}`);
+const summary = (list, ev, moved, added) => act(`SELECT bw_notify_setlist_saved($1,$2,$3,$4,0)`, [list, ev, moved, added]);
+const songsPush = (h) => h.nina.filter((b) => b.data?.kind === 'setlist').length;
+let s, h;
+
+// H1 · one "New songs" per sub and rehearsal, whichever path.
+s = await story();
+await act(`INSERT INTO setlist_songs (setlist_id, song_id, position, set_number) VALUES ('${s.list}','${id(40)}',0,1),('${s.list}','${id(41)}',1,1)`);
+await summary(s.list, s.reh, 0, 2);
+h = await heard();
+ok(songsPush(h) === 1, `H1: 2 songs added, 5 in the lineup: one "New songs" push (${told(h)})`);
+s = await story();
+await act(`UPDATE events SET setlist_id = $2 WHERE id = $1`, [s.reh, LIST2]);
+await act(`INSERT INTO setlist_songs (setlist_id, song_id, position, set_number) VALUES ('${LIST2}','${id(42)}',0,1)`);
+await summary(LIST2, s.reh, 0, 1);
+h = await heard();
+ok(songsPush(h) === 1, `H1: another setlist and its songs in one go: one push (${told(h)})`);
+
+// M6 · told from the save itself.
+s = await story({ lineup: false });
+await act(`INSERT INTO setlist_songs (setlist_id, song_id, position, set_number) VALUES ('${s.list}','${id(40)}',0,1)`);
+await summary(s.list, s.reh, 0, 1);
+h = await heard();
+ok(songsPush(h) === 1 && h.sam.length === 0, `M6: only the saver in the lineup: Nina still hears, Sam reads the link (${told(h)})`);
+s = await story();
+await addSongs(s.list, [40, 41]); await age(3); await reset();
+await act(`UPDATE setlist_songs SET position = 1 - position WHERE setlist_id = $1`, [s.list]);
+await summary(s.list, s.reh, 2, 0);
+h = await heard();
+ok(songsPush(h) === 0, `M6: a reorder is not "New songs" (${told(h)})`);
+
+// H2 · "only this date": the one-off takes over the open requests.
+const moveDate = async (s) => {
+  const one = id(seq++);
+  await db.query(`INSERT INTO events (id, band_id, title, event_type, status, event_date, start_time, end_time, venue_name, venue_city, created_by, for_event_id) VALUES
+   ($1,$2,'Rehearsal','rehearsal','confirmed','2099-01-15','18:30','20:30','Pier Sound','Hoboken','${JONAH}',$3)`, [one, BAND, s.gig]);
+  await db.query(`INSERT INTO event_members (event_id, user_id, status) VALUES ($1, '${JONAH}', 'confirmed')`, [one]);
+  await act(`UPDATE events SET recurrence_rule = $2::jsonb WHERE id = $1`, [s.reh, { frequency: 'weekly', interval: 1, skip_dates: ['2099-01-13'] }], { 'bw.skip_moved_to': one });
+  return one;
+};
+const copies = (ev) => q(`SELECT deputy_id, status, role, fee_offered::int AS fee, replaces_user_id, responded_at IS NOT NULL AS answered, answered_email, token FROM deputy_requests WHERE event_id = $1 AND status <> 'cancelled' ORDER BY deputy_name`, [ev]);
+s = await story({ recurring: true });
+let one = await moveDate(s);
+h = await heard();
+let took = await copies(one);
+const before = await copies(s.reh);
+ok(took.length === 2 && took.every((c, i) => c.status === before[i].status && c.role === before[i].role && c.fee === before[i].fee && c.replaces_user_id === before[i].replaces_user_id && c.token !== before[i].token)
+  && took[1]?.answered && took[1]?.answered_email === 'sam@example.com',
+  `H2: the one-off has both requests, same answer, fee, part and spot (${JSON.stringify(took.map((c) => [c.status, c.role, c.fee, c.answered]))})`);
+ok(h.nina.length === 1 && h.sam.length === 1, `H2: the move is one push and one email, none from the copy (${told(h)})`);
+await week();
+await act(`UPDATE events SET start_time = '20:00' WHERE id = $1`, [one]);
+h = await heard();
+ok(h.nina.length === 1 && h.sam.length === 1 && h.nina[0].title === 'Rehearsal moved' && /20:00/.test(h.nina[0].body),
+  `H2/M5: the one-off's new time reaches both, and says it (${told(h)} ${h.nina[0]?.body})`);
+await week();
+await act(`UPDATE events SET status = 'cancelled' WHERE id = $1`, [one]);
+h = await heard();
+ok(h.nina.length === 1 && h.sam.length === 1, `H2: cancelling the one-off reaches both (${told(h)})`);
+await week();
+await act(`UPDATE events SET status = 'confirmed' WHERE id = $1`, [one]);
+h = await heard();
+ok(h.nina.length === 1 && /back on/i.test(h.nina[0].title) && h.sam.length === 1, `Low 1: put back, the push says "back on" (${told(h)})`);
+s = await story({ recurring: true });
+one = await moveDate(s); await heard(); await week();
+await act(`DELETE FROM events WHERE id = $1`, [one]);
+h = await heard();
+ok(h.nina.length === 1 && h.sam.length === 1, `H2: deleting the one-off reaches both (${told(h)})`);
+
+// M2 · asked again.
+s = await story({ ask: false });
+const ask = async () => (await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${SAM_D}']::uuid[]) AS v`, [s.reh])).rows[0]?.v?.[0]?.channel;
+const first = await ask(), second = await ask();
+ok(first === 'email' && second === 'email', `M2: asking again still says Sam was emailed (${first}, ${second})`);
+h = await heard();
+ok(h.sam.length === 1, `M2: and emails once (${told(h)})`);
+
+// M1 · a gig that is a private quote is shown to no sub.
+s = await story({ ask: false });
+await db.exec(`INSERT INTO quotes (id, converted_to_event_id, status) VALUES ('${id(90)}', null, 'sent'); UPDATE events SET quote_id = '${id(90)}', status = 'tentative' WHERE id = '${s.gig}'`);
+await reset(); await db.exec(`DELETE FROM sub_email_outbox`);
+const gigTok = (await q(`SELECT token FROM deputy_requests WHERE event_id = $1 AND deputy_id = '${SAM_D}'`, [s.gig]))[0].token;
+const quotePoll = id(seq++);
+await act(`INSERT INTO rehearsal_polls (id, band_id, created_by, title, status, for_event_id) VALUES ($1,$2,'${JONAH}','When?','polling',$3)`, [quotePoll, BAND, s.gig]);
+const opt = id(seq++);
+await db.query(`INSERT INTO rehearsal_poll_options (id, poll_id, proposed_date, start_time) VALUES ($1,$2,'2099-01-05','19:00')`, [opt, quotePoll]);
+h = await heard();
+const hidden = (await as(null, `SELECT bw_deputy_polls($1) AS v`, [gigTok])).rows[0]?.v;
+const voted = await as(null, `SELECT bw_deputy_poll_answer($1, $2, $3::uuid[]) AS v`, [gigTok, quotePoll, `{${opt}}`]);
+ok(h.nina.length === 0 && h.sam.length === 0 && Array.isArray(hidden) && hidden.length === 0 && !!voted.error,
+  `M1: quote gig: the poll asks no sub, the link lists none, a vote is refused (${told(h)} ${JSON.stringify(hidden)} ${voted.error})`);
+await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${NINA_D}']::uuid[]) AS v`, [s.reh]);
+const nTok = (await q(`SELECT token FROM deputy_requests WHERE event_id = $1 AND deputy_id = '${NINA_D}'`, [s.reh]))[0].token;
+const view = (await as(null, `SELECT bw_deputy_request_rehearsal($1) AS v`, [nTok])).rows[0]?.v;
+h = await heard();
+ok(view && view.for_title == null && view.for_date == null && h.nina.every((b) => !/Rooftop/.test(`${b.title} ${b.body}`)),
+  `M1: nor does the rehearsal name it (${JSON.stringify([view?.for_title, view?.for_date])} ${JSON.stringify(h.nina.map((b) => b.body))})`);
+
+// M3 · the rehearsal follows who covers the gig.
+const open = async (ev, dep) => (await q(`SELECT count(*)::int AS n FROM deputy_requests WHERE event_id = $1 AND deputy_id IS NOT DISTINCT FROM $2 AND status IN ('pending','maybe','available')`, [ev, dep]))[0].n;
+s = await story();
+await act(`UPDATE deputy_requests SET status = 'cancelled' WHERE event_id = $1 AND deputy_id = '${NINA_D}'`, [s.gig]);
+await act(`UPDATE deputy_requests SET status = 'cancelled' WHERE event_id = $1 AND deputy_id = '${SAM_D}'`, [s.gig]);
+h = await heard();
+ok((await open(s.reh, NINA_D)) === 0 && (await open(s.reh, SAM_D)) === 0 && h.nina.length === 1 && h.sam.length === 1,
+  `M3: gig request withdrawn: rehearsal requests closed, one message each (open ${await open(s.reh, NINA_D)}, ${told(h)})`);
+s = await story({ ask: false });
+await act(`INSERT INTO deputy_requests (band_id, event_id, deputy_id, deputy_name, status, created_by) VALUES ($1,$2,'${OLLIE_D}','Ollie','available','${JONAH}')`, [BAND, s.gig]);
+await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${OLLIE_D}']::uuid[]) AS v`, [s.reh]);
+await heard();
+await act(`DELETE FROM band_deputies WHERE id = '${OLLIE_D}'`);
+await age(3);
+const gone = (await q(`SELECT body FROM test_pushes WHERE body ->> 'user_id' = $1`, [OLLIE_U])).map((x) => x.body);
+await reset();
+const left = (await q(`SELECT count(*)::int AS n FROM deputy_requests WHERE event_id = $1 AND deputy_name = 'Ollie' AND status <> 'cancelled'`, [s.reh]))[0].n;
+ok(left === 0 && gone.length === 1 && !/2 gigs/.test(gone[0]?.body ?? ''), `M3: sub deleted: closed, one message about the gig (open ${left}, ${gone.length}: ${gone[0]?.body})`);
+
+// Low 3 · two polls within two minutes: each is told, to both.
+s = await story({ ask: false });
+const poll = async (title) => {
+  const pid = id(seq++);
+  await act(`INSERT INTO rehearsal_polls (id, band_id, created_by, title, status, for_event_id) VALUES ($1,$2,'${JONAH}',$3,'polling',$4)`, [pid, BAND, title, s.gig]);
+  return pid;
+};
+await poll('When?'); const p2 = await poll('When 2?');
+h = await heard();
+ok(h.nina.length === 2 && h.sam.length === 2, `Low 3: two polls: two each (${told(h)})`);
+// Low 4 · a poll cancelled: the account is told, the old line goes, a waiting email is dropped.
+await week();
+const p3 = await poll('When 3?');
+await act(`UPDATE rehearsal_polls SET status = 'cancelled' WHERE id = $1`, [p3]);
+const stale = (await q(`SELECT count(*)::int AS n FROM notifications WHERE user_id = '${NINA_U}' AND data ->> 'poll_id' = $1 AND data ->> 'kind' = 'poll'`, [p3]))[0].n;
+h = await heard();
+ok(stale === 0 && h.nina.some((b) => b.data?.kind === 'poll_gone') && h.sam.length === 0, `Low 4: poll cancelled (${stale} old line, ${told(h)})`);
+// Low 5, 7, 6, 8.
+await db.query(`INSERT INTO rehearsal_poll_options (id, poll_id, proposed_date, start_time) VALUES ($1,$2,'2099-01-05','19:00')`, [id(seq), p2]);
+await db.exec(`UPDATE rehearsal_polls SET invited_user_ids = '{${LEO}}' WHERE id = '${p2}'`);
+ok(!!(await as(MARTA, `SELECT bw_poll_sub_answers($1) AS v`, [p2])).error && !(await as(LEO, `SELECT bw_poll_sub_answers($1) AS v`, [p2])).error,
+  'Low 5: only who may see the poll reads the subs answers');
+await db.exec(`UPDATE rehearsal_polls SET voting_deadline = now() - interval '1 minute' WHERE id = '${p2}'`);
+const tok = (await q(`SELECT token FROM deputy_requests WHERE event_id = $1 AND deputy_id = '${SAM_D}'`, [s.gig]))[0].token;
+const late = await as(null, `SELECT bw_deputy_poll_answer($1, $2, $3::uuid[]) AS v`, [tok, p2, `{${id(seq++)}}`]);
+const listed = (await as(null, `SELECT bw_deputy_polls($1) AS v`, [tok])).rows[0]?.v ?? [];
+ok(!!late.error && !listed.some((p) => p.poll_id === p2), `Low 7: no vote after the deadline (${late.error}, listed ${listed.length})`);
+s = await story();
+await addSongs(s.list, [40, 41]);
+const songsFor = async () => {
+  const t = (await q(`SELECT token FROM deputy_requests WHERE event_id = $1 AND deputy_id = '${NINA_D}'`, [s.reh]))[0].token;
+  return (await as(null, `SELECT bw_deputy_request_rehearsal($1) AS v`, [t])).rows[0]?.v?.songs?.length ?? 0;
+};
+const yesSongs = await songsFor();
+await db.exec(`UPDATE deputy_requests SET status = 'unavailable' WHERE event_id = '${s.reh}' AND deputy_id = '${NINA_D}'`);
+const noSongs = await songsFor();
+await db.exec(`UPDATE deputy_requests SET status = 'available' WHERE event_id = '${s.reh}' AND deputy_id = '${NINA_D}'`);
+await db.exec(`UPDATE events SET status = 'cancelled' WHERE id = '${s.reh}'`);
+const offSongs = await songsFor();
+await db.exec(`UPDATE events SET status = 'confirmed', event_date = '2020-01-01' WHERE id = '${s.reh}'`);
+const pastSongs = await songsFor();
+ok(yesSongs === 2 && noSongs === 0 && offSongs === 0 && pastSongs === 0, `Low 6: songs only while asked and on (${[yesSongs, noSongs, offSongs, pastSongs]})`);
+const anon = (await q(`SELECT has_function_privilege('anon', oid, 'EXECUTE') AS a, proconfig::text AS c FROM pg_proc WHERE proname = 'bw_sub_rehearsal_text'`))[0];
+ok(anon && !anon.a && /search_path/.test(anon.c ?? ''), `Low 8: the texts function is closed and pins search_path (${JSON.stringify(anon)})`);
+
+// M7 · requests are locked before anything else; a deadlock is never swallowed.
+s = await story({ recurring: true });
+await db.exec(`CREATE TABLE public.lock_seen (held boolean);
+CREATE FUNCTION public.test_lock_probe() RETURNS trigger LANGUAGE plpgsql AS $f$
+BEGIN
+  INSERT INTO public.lock_seen SELECT bool_and(r.xmax = pg_current_xact_id()::xid) FROM public.deputy_requests r WHERE r.event_id = '${s.reh}';
+  RETURN NEW;
+END $f$;
+CREATE TRIGGER test_lock_probe BEFORE INSERT ON public.sub_email_outbox FOR EACH ROW EXECUTE FUNCTION public.test_lock_probe();`);
+await act(`UPDATE events SET recurrence_rule = $2::jsonb WHERE id = $1`, [s.reh, { frequency: 'weekly', interval: 1, skip_dates: ['2099-01-13'] }]);
+const seen = await q(`SELECT held FROM public.lock_seen`);
+ok(seen.length > 0 && seen.every((r) => r.held), `M7: a skipped date holds its requests before 292's queue (${JSON.stringify(seen)})`);
+await db.exec(`DROP TRIGGER test_lock_probe ON public.sub_email_outbox;
+CREATE FUNCTION public.test_deadlock() RETURNS trigger LANGUAGE plpgsql AS $f$
+BEGIN RAISE EXCEPTION 'deadlock detected' USING ERRCODE = '40P01'; END $f$;
+CREATE TRIGGER test_deadlock BEFORE INSERT ON public.notifications FOR EACH ROW
+  WHEN (NEW.data ->> 'kind' IN ('setlist', 'poll')) EXECUTE FUNCTION public.test_deadlock();`);
+const d1 = await as(JONAH, `UPDATE events SET setlist_id = $2 WHERE id = $1`, [s.reh, LIST]);
+const d2 = await as(JONAH, `INSERT INTO setlist_songs (setlist_id, song_id, position, set_number) VALUES ($1, '${id(43)}', 9, 1)`, [s.list]);
+const d3 = await as(JONAH, `INSERT INTO rehearsal_polls (band_id, created_by, title, status, for_event_id) VALUES ($1,'${JONAH}','x','polling',$2)`, [BAND, s.gig]);
+ok(d1.code === '40P01' && d2.code === '40P01' && d3.code === '40P01', `M7: 40P01 reaches the app from the change, songs and poll triggers (${[d1.code, d2.code, d3.code]})`);
+await db.close();
+}
 
 if (fails) { console.log(`\n${fails} FAIL`); process.exit(1); }
 console.log('\nall ok');
