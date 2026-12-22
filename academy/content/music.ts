@@ -2390,7 +2390,7 @@ const music: AreaModule = {
     },
     {
       id: "music-setlist-editor",
-      how: "Home › Band tools › Repertoire. Tap Setlists, open Rooftop set and scroll to Add songs to Set 1, so Set 1 ends and Set 2 starts with its own Add songs.",
+      how: "Home › Band tools › Repertoire. Tap Setlists, open Rooftop set, tap Edit and scroll to Add songs to Set 1, so Set 1 ends and Set 2 starts with its own Add songs.",
       role: "admin",
       viewport: "tablet",
     },

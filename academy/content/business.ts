@@ -1426,7 +1426,7 @@ const business: AreaModule = {
     },
     {
       id: 'quote-share',
-      how: 'Home > tap ACTIVE QUOTES > tap the "40th birthday party" draft > Share quote. Wait for the PDF preview, then scroll so Client language and Send to client are visible.',
+      how: 'Home > tap ACTIVE QUOTES > tap the "40th birthday party" draft > Share quote. Wait for the PDF preview, then scroll so Client language and Email are visible.',
       role: 'admin',
       viewport: 'phone',
     },
