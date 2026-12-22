@@ -589,6 +589,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       </div>
     );
   const addTitle = canEdit ? t('Add gear') : t('Add my gear');
+  const formTitle = isNew ? addTitle : (editing as InventoryItem | null)?.name || t('Edit equipment');
   const itemDetail =
     hubShell &&
     createPortal(
@@ -605,10 +606,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             className="bw-pane-detail bw-gear-item-detail fixed inset-0 z-[102] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
             style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
             role="dialog"
-            aria-label={isNew ? addTitle : t('Edit equipment')}
+            aria-label={formTitle}
             data-testid="gear-item-detail"
           >
-            <ScreenHeader pane onBack={requestClose} overline={t('Gear & inventory')} title={isNew ? addTitle : (editing as InventoryItem | null)?.name || t('Edit equipment')} titleSize="h1" />
+            <ScreenHeader pane onBack={requestClose} overline={t('Gear & inventory')} title={formTitle} titleSize="h1" />
             <div className="flex-1 px-4 pt-2 pb-4 w-full">{itemForm(true)}</div>
             <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
               {itemActions(true)}
@@ -949,7 +950,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         open={!hubShell && !!editing && !detailInFront}
         onClose={requestClose}
         overline={t('Gear & inventory')}
-        title={isNew ? addTitle : (editing as InventoryItem | null)?.name || t('Edit equipment')}
+        title={formTitle}
         // Above an open kit (z-100), which it is opened from on the iPad.
         zIndex={105}
         footer={

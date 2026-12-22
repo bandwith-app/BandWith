@@ -46,7 +46,7 @@ const PRODUCT = /\b(behringer|midas|traktor|kontrol|allen)\b/i;
 /** A list's own marks: "- ", "• ", "[ ] ", "1. ", "1) ". */
 const unlisted = (line: string) =>
   line
-    .replace(/^\s*(?:[-*•–—·▪◦]\s+|•)?(?:\[[ xX✓]?\]\s*)?/, '')
+    .replace(/^\s*(?:[-*•–—·\u25aa\u25e6]\s+|•)?(?:\[[ xX\u2713]?\]\s*)?/, '')
     .replace(/^\d{1,3}[.)]\s+/, '')
     .replace(/\s+/g, ' ')
     .trim();

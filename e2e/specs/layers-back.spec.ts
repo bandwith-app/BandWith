@@ -71,7 +71,7 @@ const LAYERS: Layer[] = [
       await hubRow(app, 'Gear & inventory').click();
       await app.settle();
     },
-    marker: (app) => app.page.getByRole('button', { name: app.t('Add equipment'), exact: true }).first(),
+    marker: (app) => app.page.getByRole('button', { name: app.t('Add gear'), exact: true }).first(),
     under: (app) => hubRow(app, 'Gear & inventory'),
     close: (app) =>
       app.page

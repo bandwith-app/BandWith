@@ -420,6 +420,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 307 (owner, Dec 22): no function, its column on events with its check.
     expect(checkSql).toMatch(/\('307', EXISTS \(SELECT 1 FROM col WHERE t = 'events' AND c = 'not_needed'\)/);
     expect(checkSql).toMatch(/conname = 'events_not_needed_check'/);
+    // 310 (owner, Dec 22): the packed gear, its table and the function that writes it.
+    expect(checkSql).toMatch(/\('310', to_regprocedure\('public\.bw_gear_packed\(uuid\)'\) IS NOT NULL/);
+    expect(checkSql).toMatch(/to_regclass\('public\.event_gear_packed'\)/);
     // 248 (owner L2): the busy days table, and a line of its final free slots.
     expect(checkSql).toMatch(/\('248', EXISTS \(SELECT 1 FROM col WHERE t = 'member_busy_days'/);
     expect(markers.some((k) => k.m === '248' && k.fn === 'bw_band_free_slots')).toBe(true);

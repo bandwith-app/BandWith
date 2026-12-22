@@ -81,7 +81,7 @@ test.describe('Duo book', () => {
 
   test('@smoke Gear: the items on the left page; Kits opens the first kit on the right', async ({ app }) => {
     await openHubPage(app, 'Gear & inventory');
-    const page = await checkBook(app, 'Add equipment');
+    const page = await checkBook(app, 'Add gear');
     await shell(app).getByRole('tab', { name: new RegExp(`^${app.t('Kits')}`) }).click();
     await app.settle();
     await checkDetail(app, page);
@@ -96,7 +96,7 @@ test.describe('Duo book · Gear item', () => {
 
   test('@smoke an item opens its edit on the right page, as a kit does', async ({ app }) => {
     await openHubPage(app, 'Gear & inventory');
-    const page = await checkBook(app, 'Add equipment');
+    const page = await checkBook(app, 'Add gear');
     const prefix = app.t('Edit {name}', { name: '' }).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     await shell(app).locator('.bw-hub-list').getByRole('button', { name: new RegExp(`^${prefix}`) }).first().click();
     await app.settle();
