@@ -1,6 +1,5 @@
 import { PollSubAnswers } from './PollSubAnswers';
 import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
-import { lockedInMessage } from '@/lib/pollSongsRetry';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Check,
@@ -15,6 +14,7 @@ import { cn } from '@/app/components/ui/utils';
 import {
   pollAnsweredCount,
   finalizePollIntoRehearsal,
+  sayLockedIn,
   POLL_CLOSED,
   declineProposal,
   deletePoll,
@@ -32,7 +32,7 @@ import { useOptimisticPollVotes } from '@/app/hooks/useOptimisticPollVotes';
 import { StepPad, Card, Tag, PillButton, PillField } from '@/app/components/bw';
 import { personName } from '@/lib/personName';
 import { useT, dateName, intlLocale, shortWeekday } from '@/lib/i18n';
-import { serverErrorText } from '@/lib/deletionRefusal';
+import { userMessage } from '@/lib/userError';
 import { clockRange } from '@/lib/clock';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 
@@ -66,7 +66,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
       onShowToast?.(
         step.kind === 'vote'
           ? t('Failed to register vote. Please try again.')
-          : t("Couldn't clear your votes: {reason}", { reason: (error as Error)?.message || t('please try again.') }),
+          : userMessage(error, t('Couldn’t clear your votes')),
         'error'
       );
       onPollUpdated?.();
@@ -192,7 +192,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
   // Finalize into official rehearsal
   const handleConfirmFinalize = async (optionId: string) => {
     setFinalizingOptionId(optionId);
-    const { error, unsaved } = await finalizePollIntoRehearsal({
+    const { error, unsent, unsaved } = await finalizePollIntoRehearsal({
       pollId: poll.id,
       winningOptionId: optionId,
       bandId: poll.band_id,
@@ -204,15 +204,17 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
     setShowLocationInput(null);
 
     if (error) {
-      onShowToast?.(serverErrorText(error, t('Failed to create rehearsal.')), 'error');
-      // Locked in meanwhile (another admin or device): show the poll as it is now.
-      if ((error as { code?: string }).code === POLL_CLOSED) onPollUpdated?.();
+      // Locked in meanwhile (another admin or device): that message is
+      // written for people; anything else in words, never the server's
+      // own text (Dec 20 feedback 316).
+      const closed = (error as { code?: string }).code === POLL_CLOSED;
+      onShowToast?.(closed ? error.message : userMessage(error, t('Failed to create rehearsal.')), 'error');
+      // Show the poll as it is now.
+      if (closed) onPollUpdated?.();
     } else {
-      // Songs or the poll link refused: said, not a plain "scheduled" (case 119).
-      const said = unsaved && (unsaved.songs > 0 || unsaved.link || unsaved.tasks || unsaved.subs)
-        ? lockedInMessage(unsaved)
-        : { text: t('Rehearsal scheduled and added to the calendar!'), type: 'success' as const };
-      onShowToast?.(said.text, said.type);
+      // Songs or the poll link refused: said, not a plain "scheduled" (case 119);
+      // saved but nobody told: Send it again (Dec 20 feedback 272).
+      sayLockedIn({ unsaved, unsent }, t('Rehearsal scheduled and added to the calendar!'), onShowToast);
       onPollUpdated?.();
     }
   };

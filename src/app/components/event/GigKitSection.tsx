@@ -17,13 +17,17 @@ import { summarizeKit, type KitSummary } from '@/lib/gearKits';
 import { loadGigKits, removeKitFromGig, addKitToGig, createKit, type GigKits } from '@/lib/services/gearKits';
 import { KitEditorSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
 import { useT } from '@/lib/i18n';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { userMessage } from '@/lib/userError';
 
 const SHOWN = 6;
 
 export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit: boolean }> = ({ eventId, bandId, canEdit }) => {
   const t = useT();
   const [data, setData] = useState<GigKits | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  // Dec 20 feedback 263, 316: a failed read keeps the section, in the app's words.
+  const [loadError, setLoadError] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [picking, setPicking] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pickError, setPickError] = useState<string | null>(null);
@@ -36,9 +40,9 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
 
   const load = useCallback(async () => {
     const { data: next, error } = await loadGigKits(eventId, bandId);
-    if (error) setLoadError(error.message);
+    if (error) setLoadError(true);
     else {
-      setLoadError(null);
+      setLoadError(false);
       setData(next);
     }
   }, [eventId, bandId]);
@@ -64,7 +68,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
     const { error } = linked ? await removeKitFromGig(kitId, eventId) : await addKitToGig(kitId, eventId);
     setBusyId(null);
     if (error) {
-      setPickError(error.message);
+      setPickError(userMessage(error, t('Not saved')));
       return;
     }
     setData((prev) =>
@@ -75,7 +79,8 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
   };
 
   // Case 264: a new kit made from this gig goes on this gig.
-  const makeKit = async (value: KitEditorValue) => {
+  /** True when made and on the gig (the kit sheet's leave question waits for it). */
+  const makeKit = async (value: KitEditorValue): Promise<boolean> => {
     setMakeSaving(true);
     setMakeError(null);
     let kitId = madeKitId.current;
@@ -83,8 +88,8 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
       const made = await createKit(bandId, value.name, value.notes, value.itemIds);
       if (made.error || !made.data) {
         setMakeSaving(false);
-        setMakeError(made.error?.message ?? t('Could not save the kit.'));
-        return;
+        setMakeError(userMessage(made.error, t('Could not save the kit.')));
+        return false;
       }
       kitId = made.data.id;
       madeKitId.current = kitId;
@@ -94,34 +99,29 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
     if (linked.error) {
       // The kit exists but isn't on the gig: said in the sheet, which stays open; the list
       // reloads as it closes (then Pick a kit can put it on the gig).
-      setMakeError(linked.error.message);
-      return;
+      setMakeError(userMessage(linked.error, t('Could not add the kit to the gig.')));
+      return false;
     }
     madeKitId.current = null;
     setMaking(false);
     void load();
+    return true;
   };
 
-  const retry = () => {
-    setLoadError(null);
-    setData(null);
-    void load();
-  };
-
-  // Members and past gigs that can't change the kit keep saying nothing (as before).
-  if (loadError && !canEdit) return null;
-  if (loadError)
+  // 12-20 feedback 263: the gear didn't load; the section stays and says so, to members too.
+  if (loadError) {
+    const retry = async () => {
+      setRetrying(true);
+      await load();
+      setRetrying(false);
+    };
     return (
-      <section className="flex flex-col gap-3" aria-label={t('Gear')}>
+      <section className="flex flex-col gap-6" aria-label={t('Gear kit')}>
         <SectionTitle title={t('GEAR KIT')} />
-        <div role="alert" className="bg-card rounded-[16px] p-4 flex items-center gap-3 flex-wrap">
-          <span className="bw-body-sm flex-1 min-w-[12rem]">{t('Couldn’t load the gear kit')}</span>
-          <PillButton size="md" variant="outline" fullWidth={false} onClick={retry}>
-            {t('Try again')}
-          </PillButton>
-        </div>
+        <LoadFailed compact message={t('Couldn’t load the gear')} onRetry={() => void retry()} retrying={retrying} />
       </section>
     );
+  }
   if (!data) return null;
   const noKitYet = canEdit && gigKits.length === 0 && data.kits.length === 0;
   if (noKitYet)

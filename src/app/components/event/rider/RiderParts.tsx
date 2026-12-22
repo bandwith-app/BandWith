@@ -20,8 +20,10 @@ export const shortDate = (iso?: string | null): string =>
  * "Sent Dec 1", "Not sent yet". Whether the venue has seen it is not shown:
  * a rider sent as a PDF can't tell.
  */
-export function riderStatusLine(rider: EventRider | null, t: T): string {
+export function riderStatusLine(rider: EventRider | null, t: T, changed = false): string {
   if (!rider) return t('No rider linked to this gig yet');
+  // 259: the venue's answer was for the stage before this change.
+  if (changed) return t('Changed after the venue agreed');
   if (rider.answer) return riderAnswerLine(rider, t) ?? '';
   if (rider.sentAt) return t('Sent {date}', { context: 'rider', date: shortDate(rider.sentAt) });
   return t('Not sent yet');
@@ -228,7 +230,9 @@ export const RiderStatusCard: React.FC<{
   rider: EventRider | null;
   eventTitle: string;
   action?: React.ReactNode;
-}> = ({ rider, eventTitle, action }) => {
+  /** 259: the stage changed after the venue agreed: their answer no longer holds. */
+  changed?: boolean;
+}> = ({ rider, eventTitle, action, changed }) => {
   const t = useT();
   const tile = (label: string, value: string) => (
     <div className="rounded-[12px] bg-white/[0.08] px-3 py-2.5 flex flex-col gap-1 min-w-0">
@@ -244,7 +248,9 @@ export const RiderStatusCard: React.FC<{
         <span className="bw-label-sm min-w-0 truncate">
           {rider ? t('TECHNICAL RIDER · V{version}', { version: rider.version }) : t('TECHNICAL RIDER')}
         </span>
-        {rider?.answer ? (
+        {changed ? (
+          <Tag className="h-5 px-2 bg-warning text-warning-foreground">{t('NOT CONFIRMED')}</Tag>
+        ) : rider?.answer ? (
           <Tag className={cn('h-5 px-2', rider.answer.answer === 'ok' ? 'bg-[var(--accent)] text-black' : 'bg-warning text-warning-foreground')}>
             {rider.answer.answer === 'ok' ? t('LOOKS GOOD') : t('NEEDS CHANGES')}
           </Tag>
@@ -284,8 +290,10 @@ export const RiderStageCard: React.FC<{
   rider: EventRider | null;
   stage: StageData | null;
   thumb?: boolean;
+  /** 259: the stage changed after the venue agreed. */
+  changed?: boolean;
   onOpen: () => void;
-}> = ({ rider, stage, thumb = false, onOpen }) => {
+}> = ({ rider, stage, thumb = false, changed = false, onOpen }) => {
   const t = useT();
   const plot = stage?.plots[0];
   const inputs = stage?.inputs.length ?? 0;
@@ -312,7 +320,11 @@ export const RiderStageCard: React.FC<{
               .join(' · ') || t('Set up the stage')}
           </span>
           <span className="bw-label-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
-            {rider?.sentAt && <span>{t('SENT {date}', { date: shortDate(rider.sentAt).toUpperCase() })}</span>}
+            {changed ? (
+              <span>{t('NOT CONFIRMED')}</span>
+            ) : (
+              rider?.sentAt && <span>{t('SENT {date}', { date: shortDate(rider.sentAt).toUpperCase() })}</span>
+            )}
             {!rider && <span>{t('No rider linked to this gig yet')}</span>}
           </span>
         </span>
@@ -338,7 +350,7 @@ export const RiderStageCard: React.FC<{
         </span>
         <span className="flex-1 min-w-0 flex flex-col gap-1">
           <span className="bw-label-sm truncate">{title}</span>
-          <span className="bw-body-sm text-muted-foreground line-clamp-2">{riderStatusLine(rider, t)}</span>
+          <span className="bw-body-sm text-muted-foreground line-clamp-2">{riderStatusLine(rider, t, changed)}</span>
         </span>
         <span className="w-11 h-11 rounded-full bg-black text-white flex items-center justify-center shrink-0" aria-hidden>
           <ChevronRight className="w-5 h-5" />

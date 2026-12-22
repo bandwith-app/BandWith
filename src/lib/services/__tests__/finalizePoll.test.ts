@@ -174,3 +174,21 @@ describe('finalizePollIntoRehearsal (nothing made up)', () => {
     expect(created().notes ?? null).toBeNull();
   });
 });
+
+// Dec 20 feedback 272: the notices are written with createBulkNotifications,
+// which returns its error: "Rehearsal scheduled and confirmed!" showed with
+// nobody told. The rehearsal stays; the result carries the unsent notices.
+describe('finalizePollIntoRehearsal (notices not written)', () => {
+  it('the rehearsal stays, the unsent notices come back and Send it again writes them', async () => {
+    bandRows = [{ user_id: 'm1', role: 'member' }];
+    const { createBulkNotifications } = await import('../notifications');
+    vi.mocked(createBulkNotifications).mockResolvedValueOnce({ error: new Error('insert failed') });
+    const res = (await finalizePollIntoRehearsal(args)) as { data: unknown; error: unknown; unsent?: { retry: () => Promise<boolean> } };
+    expect(res.error).toBeNull();
+    expect(res.data).toEqual({ id: 'e1' });
+    expect(res.unsent).toBeTruthy();
+    const before = vi.mocked(createBulkNotifications).mock.calls.length;
+    expect(await res.unsent!.retry()).toBe(true);
+    expect(vi.mocked(createBulkNotifications).mock.calls.length).toBe(before + 1);
+  });
+});

@@ -63,8 +63,10 @@ describe('account deletion refusals', () => {
 
   it('the band members screen: admin or member text, no blank double line', () => {
     expect(viewSource).not.toContain('Another admin of this band is deleting');
-    // 3 refusals (remove, leave, role) and Delete band when alone (Dec 20 feedback 216).
-    expect((viewSource.match(/deletionRefusalMessage\(error\)/g) ?? []).length).toBe(4);
+    // Leave and Delete band when alone say it directly (216); remove and role go
+    // through userMessage, which puts the deletion refusal first (211/219).
+    expect((viewSource.match(/deletionRefusalMessage\(error\)/g) ?? []).length).toBe(2);
+    expect((viewSource.match(/userMessage\(\s*error,/g) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(viewSource).not.toMatch(/\n\s*\n\s*\n\s*const confirmRemoveMember/);
   });
 
@@ -80,13 +82,18 @@ describe('account deletion refusals', () => {
     expect(deletionRefusalMessage(closing)).toBe('This band is being deleted. You can’t join it.');
     expect(deletionRefusalMessage(assignee)).toBe('This person is deleting their account. Choose someone else.');
     expect(serverErrorText(assignee, 'x')).toBe('This person is deleting their account. Choose someone else.');
-    expect(serverErrorText({ message: 'duplicate key' }, 'x')).toBe('duplicate key');
+    // Never the server's own text (Dec 20 feedback 316): the reason in the app's words.
+    expect(serverErrorText({ message: 'duplicate key' }, 'x')).toBe('x. Try again.');
+    expect(serverErrorText({ message: 'new row violates row-level security policy', code: '42501' }, 'Not saved')).toBe(
+      'Not saved. Only band admins can do this.'
+    );
     expect(serverErrorText(null, 'Could not save.')).toBe('Could not save.');
   });
 
   it('every screen that shows a server error for a write these triggers refuse', () => {
     for (const [name, src] of Object.entries(writePaths)) {
-      expect(src, name).toMatch(/serverErrorText\(/);
+      // Dec 20 feedback 316: userMessage also says a deletion refusal in the app's words.
+      expect(src, name).toMatch(/serverErrorText\(|userMessage\(/);
     }
   });
 

@@ -1,0 +1,53 @@
+/**
+ * Dec 20 feedback 87, Duo laptop pose: a calendar that could not be read is
+ * never "Free · Nothing on this day" with 0 gigs and $0 fees.
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { act, render, screen, cleanup } from '@testing-library/react';
+
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
+}));
+
+import { setLocalePref as setLocale } from '@/lib/i18n';
+import { computePosture, updatePosture, SETTLE_MS } from '@/lib/posture';
+import { PlannerMode } from '../modes/PlannerMode';
+
+const tabletop = () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  act(() => {
+    updatePosture(computePosture({ viewport: { w: 669, h: 900 }, division: { x: 0, y: 440, w: 669, h: 20 }, hinge: 'half-open' }));
+  });
+  act(() => {
+    vi.advanceTimersByTime(SETTLE_MS + 10);
+  });
+  vi.useRealTimers();
+};
+
+afterEach(() => {
+  cleanup();
+  act(() => {
+    updatePosture(computePosture({ viewport: { w: 393, h: 852 } }));
+  });
+});
+
+describe('Planner: events not read (87)', () => {
+  it('shows the error in the agenda and no month counts', () => {
+    setLocale('en');
+    tabletop();
+    render(<PlannerMode events={[]} isAdmin selectedDate="2026-11-07" unloaded={<p role="alert">Couldn’t load your calendar</p>} />);
+    expect(screen.getByRole('alert').textContent).toBe('Couldn’t load your calendar');
+    expect(screen.queryByText('Nothing on this day.')).toBeNull();
+    expect(screen.queryByText(/Free weekends/i)).toBeNull();
+    expect(screen.queryByText(/^Gigs$/i)).toBeNull();
+  });
+
+  it('read fine and empty: still "Nothing on this day" with its counts', () => {
+    setLocale('en');
+    tabletop();
+    render(<PlannerMode events={[]} isAdmin selectedDate="2026-11-07" />);
+    expect(screen.getByText('Nothing on this day.')).toBeTruthy();
+    expect(screen.getByText(/Free weekends/i)).toBeTruthy();
+  });
+});

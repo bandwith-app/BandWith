@@ -206,7 +206,7 @@ const music: AreaModule = {
           head: ["Tab", "What it shows", "When"],
           rows: [
             ["**Lyrics & chords**", "The song's words. The first line of the band notes sits on top as a card: tap it to jump to **Band notes**. Switch the view between **Lyrics**, **Lyrics & chords** and **Chart** (the chord chart, when the song has one); − and + around the key transpose what you see, on your screen only. Admins have **Place chords**, which opens the chord editor (see [[chord-editor]]), and the pencil **Edit lyrics & chords**. With no words yet, admins get **Add lyrics & chords** and members get **Suggest the lyrics**.", "Always. It is named **Lyrics** when the song has no chords"],
-            ["**Audio & files**", "**Play the recording** plays it in the mini player, and it keeps playing while you read the lyrics; **Pause** stops it. With only a link, the button is **Open in Spotify** or **Open in YouTube** and opens outside the app. Below, one line each for **Recording**, **Chart / sheet music** (with **Open chart**), **YouTube video**, **Spotify** and **Chords link**. Admins tap an empty line, such as **Add a chart**, or the pencil **Edit audio & files** to fill them in.", "Always. Members see only what the song has"],
+            ["**Audio & files**", "**Play the recording** plays it in the mini player, and it keeps playing while you read the lyrics; **Pause** stops it. With only a link, the button is **Open in Spotify** or **Open in YouTube**: on a phone or tablet it opens inside the app, and closing it brings you back; on a computer, in a new tab. Below, one line each for **Recording**, **Chart / sheet music** (with **Open chart**), **YouTube video**, **Spotify** and **Chords link**; their links open the same way. Admins tap an empty line, such as **Add a chart**, or the pencil **Edit audio & files** to fill them in.", "Always. Members see only what the song has"],
             ["**Get ready for Live**", "What Live needs to follow the song, as numbered steps: **Recording**, **Tempo** and **Time signature & count-in**, and with the new Live also **Tempo changes**, **Song parts on the recording** and **Lyrics timing**. Members see each step's status and **Tell the admin**. See [[song-live-settings]].", "Always"],
             ["**Band notes**", "What was noted at rehearsals and the band's notes on the song, or “No band notes on this song yet.” Admins change them with the pencil **Edit band notes**.", "Always"],
             ["**Just for you**", "Marked **Only you see this**. **My key** moves the chords on your screen only. Below it, your own notes and files on the song (see [[my-notes-and-files]]).", "Always"],
@@ -228,7 +228,7 @@ const music: AreaModule = {
             ["**Mark as ready**", "Sets the status to Ready.", "Admins, when the song is not Ready"],
             ["**Approve · learning**", "Approves a suggested song and sets it to Learning.", "Admins, on a Suggested song"],
             ["**Back to learning**", "Moves a Ready song back to Learning.", "Admins, on a Ready song"],
-            ["**Open in Ultimate Guitar**", "Opens a search for the song on Ultimate Guitar, outside the app.", "Everyone"],
+            ["**Open in Ultimate Guitar**", "Opens a search for the song on Ultimate Guitar: inside the app on a phone or tablet, in a new tab on a computer.", "Everyone"],
             ["**Delete**", "Deletes the song; **Undo** brings it back for 10 seconds.", "Admins"],
           ],
         },
@@ -924,7 +924,7 @@ const music: AreaModule = {
           items: [
             "In the Repertoire, tap the round **Play** button on a song row, or tap the song and tap **Play the recording** on the **Audio & files** tab.",
             "A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use **Pause**, **Play** and **Stop** there, and **Lyrics** to open the song reader. In the app, a Google Drive recording downloads first, then plays. In a browser, Google Drive doesn't let it play: open it in Drive, or upload the file to the song. To play it with no internet, tap **Save on this device** on the **Audio & files** tab, or **Download audio** on a setlist for all its songs.",
-            "A Spotify or YouTube link opens outside the app.",
+            "A Spotify or YouTube link opens inside the app on a phone or tablet, and closing it brings you back to the song; on a computer, in a new tab.",
             "To see the chart, tap the song, open **Audio & files** and tap **Open chart** on the **Chart / sheet music** line. It opens an uploaded chart or a sheet music link.",
           ],
         },

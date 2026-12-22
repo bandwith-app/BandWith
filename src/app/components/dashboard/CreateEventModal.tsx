@@ -26,7 +26,8 @@ import { useDraftStage } from '@/app/components/event/rider/useEventStage';
 import { gigNextStepText } from '@/lib/gigNextStep';
 import { RiderStageContent } from '@/app/components/event/rider/RiderStage';
 import { ResidencyEntry } from '@/app/components/residency/ResidencyEntry';
-import type { ResidencyPreview } from '@/app/components/residency/ResidencyForm';
+import type { ResidencyFormValue, ResidencyPreview } from '@/app/components/residency/ResidencyForm';
+import type { StageData } from '@/lib/stagePlot';
 import type { CreatedResidency } from '@/lib/services/residency';
 import { HeaderAction, IconButton, NavBackButton, Tag } from '@/app/components/bw/Screen';
 import { RailCover, useRailAction } from '@/lib/railActions';
@@ -54,6 +55,7 @@ import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SavedSetlistSheet } from '@/app/components/ui/SavedSetlistSheet';
 import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { supabase } from '@/lib/supabase';
 import { listEventTasks } from '@/lib/services/eventTasks';
 import { getBandPricing, DEFAULT_BAND_PRICING, type BandPricingSettings } from '@/lib/services/pricing';
@@ -61,6 +63,7 @@ import { todayLocal } from '../../../lib/dates';
 import { deleteEventDraft, newDraftId, saveEventDraft, type EventDraft } from '@/lib/wizardDrafts';
 import { addressWithoutCity } from '@/lib/eventAddress';
 import { useSystemBack } from '@/lib/backStack';
+import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { haptic } from '@/lib/haptics';
 import { LeaveWizardSheet } from '@/app/components/bw/LeaveWizardSheet';
 import { useLaptopPose, useLeadingCompanion } from '@/app/components/duo';
@@ -134,6 +137,8 @@ export const formatDurationOption = (m: number): string => {
 
 interface CreateEventModalProps {
   onClose: () => void;
+  /** Closes the form without going anywhere (a navigation move goes on after it). */
+  onDismiss?: () => void;
   /** 250: a residency was created from the wizard (every night at once). */
   onResidencyCreated?: (created: CreatedResidency) => void;
   /**
@@ -420,6 +425,7 @@ function useGigForecast(date?: string, city?: string): GigForecast | null {
 
 export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   onClose,
+  onDismiss,
   onCreate,
   onResidencyCreated,
   initialType,
@@ -464,6 +470,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // Drafts from the three-step wizard (before Dec 15) may say step 2: the last step now.
   // 250: the residency being typed in its form (null when closed), for the live preview.
   const [residencyPreview, setResidencyPreview] = useState<ResidencyPreview | null>(null);
+  // Dec 20 feedback 98: what is typed in the residency form (null: nothing),
+  // kept across "One night" / Back, asked about on leaving and in the draft.
+  const [residencyValue, setResidencyValue] = useState<ResidencyFormValue | null>(() => (ds?.residency as ResidencyFormValue | undefined) ?? null);
   const [step, setStep] = useState<number>(() => gigStepOfDraft(ds));
   const [songPickerOpen, setSongPickerOpen] = useState(false);
   const [songPickerTargetSet, setSongPickerTargetSet] = useState<string | null>(null);
@@ -1127,7 +1136,16 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     [selectedMembers, MEMBERS],
   );
   const riderAllowed = isAdmin && !!selectedBand?.id && !isEditing && modalCategory === 'gig';
-  const draftStage = useDraftStage({ lineup: riderLineup, isAdmin: riderAllowed, units: stageUnitsFor(selectedBand), bandId: selectedBand?.id });
+  const draftStage = useDraftStage({
+    lineup: riderLineup,
+    isAdmin: riderAllowed,
+    units: stageUnitsFor(selectedBand),
+    bandId: selectedBand?.id,
+    // Dec 20 feedback 97: a draft brings its rider & stage back.
+    initial: ds ? { stage: (ds.riderStage as StageData | null | undefined) ?? null, riderWanted: !!ds.riderWanted } : null,
+  });
+  // The rider & stage as edited here (not the suggestion shown before any edit).
+  const editedStage = draftStage.edited ? draftStage.state.stage : null;
 
   const handleCreate = async () => {
     if (isSaving) return;
@@ -1217,11 +1235,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     if (saved === false) {
       // Not saved: the form stays open, and a new gig is also kept in Drafts.
       if (draftsEnabled) persistDraft();
-      return;
+      return false;
     }
+    doneRef.current = true;
     deleteEventDraft(draftIdRef.current);
     // The next gig starts from this lineup.
     if (!isEditing && modalCategory === 'gig' && selectedMembers.length > 0) rememberGigLineup(selectedBand?.id, selectedMembers);
+    return true;
   };
 
   // ── Drafts ──────────────────────────────────────────────────
@@ -1243,6 +1263,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     notes,
     extraBandFee,
     feeTbd,
+    // Dec 20 feedback 97, 98: the rider & stage and the residency being typed.
+    riderStage: editedStage,
+    riderWanted: draftStage.riderWanted,
+    residency: residencyValue,
   };
   const typedSnapshot = JSON.stringify({
     eventType,
@@ -1256,6 +1280,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     notes: notes.trim(),
     extraBandFee,
     feeTbd,
+    stage: editedStage,
+    riderWanted: draftStage.riderWanted,
+    residency: residencyValue,
   });
   if (baselineRef.current === null) baselineRef.current = typedSnapshot;
   // The band's usual lineup arrived on an untouched form: it is the new starting point.
@@ -1280,12 +1307,39 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     } else setEditLeaveOpen(true);
     return true;
   });
+  // Dec 20 feedback 94/302: the tab bar, the menu or a notification asks
+  // first too (runGuarded); while it saves, the move waits.
+  // Review: the same question as Close (with Save); Discard closes the form
+  // without reopening the event, and the move goes on.
+  const editNavGuard = useLeaveGuard({
+    dirty: editDirty,
+    busy: isSaving,
+    onSave: async () => (await handleCreate()) === true,
+    title: t('Save your changes?'),
+    onLeave: onDismiss ?? onClose,
+  });
   const draftsEnabled = !isEditing && modalCategory === 'gig' && !!currentUserId;
   const [leaveOpen, setLeaveOpen] = useState(false);
 
+  // Dec 20 feedback 24: the draft keeps itself while the gig is typed (a
+  // moment after each change, and at once when the page is hidden or
+  // reloaded), so a reload or the phone closing the app finds it on Home.
+  const autosavedRef = useRef(false);
+  /** Created, saved as a draft or discarded: nothing more is kept. */
+  const doneRef = useRef(false);
+  // Navigation that asked (runGuarded): where to go after Save draft or Discard.
+  const navLeaveRef = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
+
   requestCloseRef.current = () => {
     if (draftsEnabled && isDirty) setLeaveOpen(true);
-    else onClose();
+    else {
+      // Typed and then put back as it was: no autosaved draft of a half-way state.
+      if (draftsEnabled && autosavedRef.current && !doneRef.current) {
+        if (draft) persistRef.current();
+        else deleteEventDraft(draftIdRef.current);
+      }
+      onClose();
+    }
   };
 
   // One id for this form: a draft kept after a failed save is replaced, not
@@ -1307,26 +1361,84 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     });
   };
 
+  const persistRef = useRef(persistDraft);
+  persistRef.current = persistDraft;
+  const autosave = () => {
+    if (doneRef.current) return;
+    persistRef.current();
+    autosavedRef.current = true;
+  };
+  const autosaveRef = useRef(autosave);
+  autosaveRef.current = autosave;
+  const keepDraft = draftsEnabled && isDirty;
+  useEffect(() => {
+    if (!keepDraft) return;
+    const timer = setTimeout(() => autosaveRef.current(), 800);
+    return () => clearTimeout(timer);
+  }, [keepDraft, typedSnapshot]);
+  useEffect(() => {
+    if (!keepDraft) return;
+    const flush = () => autosaveRef.current();
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    // The browser asks before a reload or closing the tab (and the draft is kept).
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      flush();
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      document.removeEventListener('visibilitychange', onHide);
+    };
+  }, [keepDraft]);
+  // The tab bar, a notification, another row: the same question first.
+  useUnsavedGuard(keepDraft, (proceed, cancel) => {
+    navLeaveRef.current?.cancel();
+    navLeaveRef.current = { proceed, cancel };
+    setLeaveOpen(true);
+  });
+  const keepEditing = () => {
+    setLeaveOpen(false);
+    const nav = navLeaveRef.current;
+    navLeaveRef.current = null;
+    nav?.cancel();
+  };
+  const leaveForNav = () => {
+    const nav = navLeaveRef.current;
+    navLeaveRef.current = null;
+    nav?.proceed();
+  };
+
   const handleSaveDraft = () => {
     if (!currentUserId) return;
     persistDraft();
+    doneRef.current = true;
     haptic.confirm();
     setLeaveOpen(false);
     onClose();
+    leaveForNav();
   };
 
   const handleDiscardDraft = () => {
     // Reopened from a draft: throwing it away removes it from Drafts too.
     deleteEventDraft(draftIdRef.current);
+    doneRef.current = true;
     setLeaveOpen(false);
     onClose();
+    leaveForNav();
   };
 
   // Android Back: the leave sheet first, then the song picker, then close.
   // Tablet composer: the sheet open over it (setlist, tasks, logistics).
   const [composerSheet, setComposerSheet] = useState<null | 'setlist' | 'rider' | 'tasks' | 'logistics'>(null);
   useSystemBack(!isEditing && eventType !== 'rehearsal', () => {
-    if (leaveOpen) setLeaveOpen(false);
+    if (leaveOpen) keepEditing();
     else if (songPickerOpen) {
       setSongPickerOpen(false);
       setSongPickerTargetSet(null);
@@ -1407,6 +1519,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     return (
       <RehearsalCreationWizard
         onClose={onClose}
+        onDismiss={onDismiss}
         onCreate={onCreate}
         editingEvent={editingEvent}
         onOpenPollBuilder={onOpenPollBuilder}
@@ -2059,6 +2172,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         defaultFees={Object.fromEntries(MEMBERS.filter((m) => !!m.user_id && m.fee).map((m) => [m.user_id as string, String(m.fee)]))}
         isAdmin
         onPreview={setResidencyPreview}
+        initial={residencyValue}
+        onChange={setResidencyValue}
         onCreated={(c, lineup) => {
           // Like a one-night gig: the next one starts from this lineup (member ids).
           rememberGigLineup(
@@ -2066,6 +2181,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             lineup.map((u) => MEMBERS.find((m) => m.user_id === u)?.id).filter((id): id is string => !!id),
           );
           onResidencyCreated?.(c);
+          // Review: created, so its autosaved draft goes (no "Draft" left on Home).
+          doneRef.current = true;
+          deleteEventDraft(draftIdRef.current);
           onClose();
         }}
       />
@@ -2682,6 +2800,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           )}
         </AnimatePresence>
         {savedSetlistSheet}
+        {editNavGuard.sheet}
         <UnsavedChangesSheet
           open={editLeaveOpen}
           title={t('Save your changes?')}
@@ -3256,7 +3375,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           what="gig"
           onSaveDraft={handleSaveDraft}
           onDiscard={handleDiscardDraft}
-          onKeepEditing={() => setLeaveOpen(false)}
+          onKeepEditing={keepEditing}
           discardLabel={draft ? t('Delete draft') : undefined}
         />
       )}

@@ -52,6 +52,27 @@ export interface ResidencyFormProps {
   onCreated: (created: CreatedResidency, lineup: string[]) => void;
   /** What one tap will create, as it is typed: the wizard's live preview shows it (Duo, Laptop pose). */
   onPreview?: (preview: ResidencyPreview) => void;
+  /** What was typed before (the form closed with "One night" or Back, or a gig draft): the form opens with it. */
+  initial?: ResidencyFormValue | null;
+  /** What is typed, as it changes; null while nothing differs from a new form (Dec 20 feedback 98). */
+  onChange?: (value: ResidencyFormValue | null) => void;
+}
+
+/** Everything typed in the residency form, kept by the gig wizard and in its draft (Dec 20 feedback 98). */
+export interface ResidencyFormValue {
+  venue: string;
+  venueAddress: string | null;
+  venueCity: string | null;
+  weekdays: number[];
+  startTime: string;
+  endTime: string;
+  from: string;
+  untilMode: 'date' | 'count';
+  until: string;
+  count: string;
+  selected: string[];
+  fees: Record<string, string>;
+  nightFee: string;
 }
 
 /** The residency as typed so far, for a live preview beside the form. */
@@ -88,25 +109,52 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
   isAdmin = true,
   onCreated,
   onPreview,
+  initial,
+  onChange,
 }) => {
   const t = useT();
   const sym = currencySymbol(currency || 'USD');
-  const [venue, setVenue] = useState('');
-  const [venueAddress, setVenueAddress] = useState<string | null>(null);
-  const [venueCity, setVenueCity] = useState<string | null>(null);
-  const [weekdays, setWeekdays] = useState<number[]>([]);
-  const [startTime, setStartTime] = useState('21:00');
-  const [endTime, setEndTime] = useState('');
-  // Starts today: the first matching weekday from here is the first night.
-  const [from, setFrom] = useState(() => todayLocal());
-  const [untilMode, setUntilMode] = useState<'date' | 'count'>('date');
-  const [until, setUntil] = useState('');
-  const [count, setCount] = useState('');
-  const [selected, setSelected] = useState<string[]>(() =>
-    defaultMemberIds && defaultMemberIds.length ? defaultMemberIds.filter((id) => members.some((m) => m.user_id === id)) : members.map((m) => m.user_id),
-  );
-  const [fees, setFees] = useState<Record<string, string>>(() => ({ ...(defaultFees || {}) }));
-  const [nightFee, setNightFee] = useState('');
+  // A new form, as it opens with nothing typed: what counts as a change.
+  const [fresh] = useState<ResidencyFormValue>(() => ({
+    venue: '',
+    venueAddress: null,
+    venueCity: null,
+    weekdays: [],
+    startTime: '21:00',
+    endTime: '',
+    // Starts today: the first matching weekday from here is the first night.
+    from: todayLocal(),
+    untilMode: 'date',
+    until: '',
+    count: '',
+    selected:
+      defaultMemberIds && defaultMemberIds.length ? defaultMemberIds.filter((id) => members.some((m) => m.user_id === id)) : members.map((m) => m.user_id),
+    fees: { ...(defaultFees || {}) },
+    nightFee: '',
+  }));
+  const start = initial ?? fresh;
+  const [venue, setVenue] = useState(start.venue);
+  const [venueAddress, setVenueAddress] = useState<string | null>(start.venueAddress);
+  const [venueCity, setVenueCity] = useState<string | null>(start.venueCity);
+  const [weekdays, setWeekdays] = useState<number[]>(start.weekdays);
+  const [startTime, setStartTime] = useState(start.startTime);
+  const [endTime, setEndTime] = useState(start.endTime);
+  const [from, setFrom] = useState(start.from);
+  const [untilMode, setUntilMode] = useState<'date' | 'count'>(start.untilMode);
+  const [until, setUntil] = useState(start.until);
+  const [count, setCount] = useState(start.count);
+  const [selected, setSelected] = useState<string[]>(start.selected);
+  const [fees, setFees] = useState<Record<string, string>>(start.fees);
+  const [nightFee, setNightFee] = useState(start.nightFee);
+  // Dec 20 feedback 98: what is typed goes back to the gig wizard as it
+  // changes, so "One night", Back or a reload never empty the form.
+  const value: ResidencyFormValue = { venue, venueAddress, venueCity, weekdays, startTime, endTime, from, untilMode, until, count, selected, fees, nightFee };
+  const valueKey = JSON.stringify(value);
+  const changeRef = useRef(onChange);
+  changeRef.current = onChange;
+  useEffect(() => {
+    changeRef.current?.(valueKey === JSON.stringify(fresh) ? null : (JSON.parse(valueKey) as ResidencyFormValue));
+  }, [valueKey, fresh]);
   const [saving, setSaving] = useState(false);
   const requestId = useRequestId();
   const [error, setError] = useState<string | null>(null);

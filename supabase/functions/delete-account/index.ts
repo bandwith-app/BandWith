@@ -26,6 +26,9 @@
 // for 5 minutes, leased with SKIP LOCKED). Every step can run twice, also at
 // the same time. Each RPC is retried once on a deadlock (40P01): it is one
 // transaction, and the abort rolled it back whole.
+// The same sweep removes the chat files no live message carries any more
+// (299: their account, band, gig or message was deleted); the job
+// bw-chat-files-cleanup calls it every 10 minutes while there are some.
 //
 // The caller can only ever delete themselves: the user id comes from the JWT.
 // The job only finishes deletions already committed by their own user.
@@ -45,6 +48,7 @@ import {
   finishCommitted,
   type ObjectStore,
   prepareOutcome,
+  removeChatFileLeftovers,
   retryOnDeadlock,
 } from "../_shared/account-deletion.ts";
 import { cancelPaddleOnDeletion, paddleApiBase, paddleEnv, paddleSecretName } from "../_shared/billing.ts";
@@ -98,6 +102,12 @@ async function cancelPaddleSubscriptions(admin: ReturnType<typeof adminClient>, 
   }
 }
 
+// Goes on once the answer is sent (299's chat files: everyone's leftovers, so
+// one person's deletion never waits on them). Cut short, the job does the rest.
+function inBackground(work: Promise<unknown>) {
+  (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(work);
+}
+
 // The server job (180's bw-finish-account-deletions): committed deletions
 // nobody finished, a few per run (each one leased for 4 minutes).
 async function sweep(admin: ReturnType<typeof adminClient>) {
@@ -113,7 +123,9 @@ async function sweep(admin: ReturnType<typeof adminClient>) {
     if (result.kind === "done") finished++;
     else console.warn(`delete-account sweep: ${result.what} not ready`, result.detail);
   }
-  return json({ success: true, due: ids.length, finished });
+  // Chat files whose band, account or message is gone (299's job calls this too).
+  const chatFiles = await removeChatFileLeftovers(deletionServer(admin));
+  return json({ success: true, due: ids.length, finished, chat_files: chatFiles.removed });
 }
 
 serve(async (req) => {
@@ -172,6 +184,8 @@ serve(async (req) => {
     const result = await finishCommitted(deletionServer(admin), caller.id);
     if (result.kind === "not_ready") return notReady(result.what, result.detail, true);
 
+    // Their direct chats' files: those messages are gone, nobody can read them.
+    inBackground(removeChatFileLeftovers(deletionServer(admin)));
     return json({ success: true });
   } catch (error) {
     return errorResponse(error);

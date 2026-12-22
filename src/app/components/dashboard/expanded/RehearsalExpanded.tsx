@@ -11,6 +11,7 @@ import {
 import { Card, IconButton, Tag } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { DotText, EventMark, Metric } from '@/app/components/bw';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { cn } from '@/app/components/ui/utils';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
@@ -87,7 +88,8 @@ export const RehearsalExpanded: React.FC<RehearsalExpandedProps> = ({
 
   // Real data of the rehearsal shown: its saved tasks and setlist.
   const { tasks, toggle: toggleTask, error: tasksError } = useEventTasks(currentRehearsal?.eventId);
-  const setlist = useRehearsalSetlist(currentRehearsal?.setlistId);
+  // Dec 20 feedback 232: a setlist that couldn't be read says so, never "No setlist yet".
+  const { songs: setlist, failed: setlistFailed, loading: setlistLoading, retry: retrySetlist } = useRehearsalSetlist(currentRehearsal?.setlistId);
 
   const timeline = useMemo(() => {
     const steps: { time: string; label: string; active?: boolean }[] = [];
@@ -290,7 +292,11 @@ export const RehearsalExpanded: React.FC<RehearsalExpandedProps> = ({
                     <span className="bw-label-md">{t('Songs to play')}</span>
                     <ArrowUpRight className="w-4 h-4 shrink-0" />
                   </span>
-                  <DotText text={songCount} size={24} label={t('{count} songs', { count: songCount })} />
+                  {setlistFailed ? (
+                    <span className="bw-body-sm text-muted-foreground">{t("Couldn't load the setlist")}</span>
+                  ) : (
+                    <DotText text={songCount} size={24} label={t('{count} songs', { count: songCount })} />
+                  )}
                 </button>
                 <button
                   type="button"
@@ -316,10 +322,16 @@ export const RehearsalExpanded: React.FC<RehearsalExpandedProps> = ({
               exit={{ opacity: 0, x: -20 }}
               className="flex flex-col gap-4"
             >
-              <span className="bw-label-sm text-muted-foreground">
-                {songCount === 1 ? t('{count} song', { count: songCount }) : t('{count} songs', { count: songCount })}
-              </span>
-              {songCount === 0 ? (
+              {!setlistFailed && (
+                <span className="bw-label-sm text-muted-foreground">
+                  {songCount === 1 ? t('{count} song', { count: songCount }) : t('{count} songs', { count: songCount })}
+                </span>
+              )}
+              {setlistFailed ? (
+                <LoadFailed message={t("Couldn't load the setlist")} onRetry={retrySetlist} />
+              ) : setlistLoading ? (
+                <span className="bw-label-sm text-muted-foreground">{t('Loading…')}</span>
+              ) : songCount === 0 ? (
                 <Card className="items-center text-center py-8">
                   <h3 className="bw-h3">{t('No setlist yet')}</h3>
                 </Card>

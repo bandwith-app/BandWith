@@ -12,7 +12,7 @@ import { defineLifecycle } from './lifecycle.ts';
  * - An answer saved as "maybe" by an older version asks for GOING / CAN'T:
  *   "Your answer was Maybe. Choose GOING or CAN'T." (RsvpChoiceCard.tsx,
  *   EventDetail.tsx showGigMaybeRsvp for gigs).
- * - Answering closes the event (AuthenticatedApp.tsx handleEventAccept /
+ * - Answering closes the event once the answer is saved (AuthenticatedApp.tsx handleEventAccept /
  *   handleEventDecline): "You're confirmed!" or "You dropped out of this event.".
  * - A member who declined no longer sees the event (src/lib/eventVisibility.ts:
  *   "band events where the user is a member: only those they are on and

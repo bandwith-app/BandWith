@@ -13,6 +13,7 @@ import { t } from '@/lib/i18n';
 import { occursOn } from '@/lib/recurrenceSkips';
 import type { SeriesSeen } from '@/lib/inviteWhen';
 import { keepRefused } from '@/lib/liveOutbox';
+import { newOfflineId } from '@/lib/uuid';
 import {
   isRepertoireMutation,
   isRepertoireTransient,
@@ -385,7 +386,7 @@ export const enqueueMutation = async (
   tempId?: string,
   opts: EnqueueOptions = {},
 ): Promise<string> => {
-  const id = tempId || `offline_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+  const id = tempId || newOfflineId();
   const newMutation: OfflineMutation = {
     id,
     type,

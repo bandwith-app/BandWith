@@ -1,6 +1,6 @@
 import { supabase } from '../supabase';
 import { englishWhen } from '@/lib/noticeText';
-import { keepPollSongs } from '@/lib/pollSongsRetry';
+import { keepPollSongs, lockedInMessage } from '@/lib/pollSongsRetry';
 import { createEvent } from './events';
 import { inviteRehearsalSubs, linkPollToGig, listGigSubsForRehearsal, readPollGig } from './rehearsalSubs';
 import { openRehearsalTell, rehearsalWhen } from '@/lib/rehearsalTell';
@@ -16,6 +16,7 @@ import { mergeRecurrenceRule } from '@/lib/recurrenceSkips';
 import { withSeriesEnd, type SeriesEnd } from '@/lib/seriesEnds';
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from './eventTasks';
 import { putUnsavedPart } from '@/lib/unsavedEventParts';
+import { showAppToast } from '@/lib/appToast';
 
 export interface RehearsalPollOption {
   id: string;
@@ -307,6 +308,59 @@ export const checkMemberProposalEligibility = async (
 };
 
 /**
+ * Notices that could not be written (Dec 20 feedback 272): what was saved
+ * stays saved, the screen says the band (or the admin) wasn't told, and
+ * "Send it again" writes the same notices again.
+ */
+export interface UnsentNotices {
+  /** Writes the notices again: true once they are stored. */
+  retry: () => Promise<boolean>;
+}
+
+/**
+ * Saved, nobody told, and the screen closes (a rehearsal locked in): the
+ * app toast says so, with Send it again (Dec 20 feedback 272).
+ */
+export const offerToTellAgain = (unsent: UnsentNotices, message: string): void => {
+  showAppToast(message, 'error', {
+    label: t('Send it again'),
+    onClick: async () => {
+      if (await unsent.retry().catch(() => false)) showAppToast(t('The band is told.'), 'success');
+      else offerToTellAgain(unsent, message);
+    },
+  });
+};
+
+/**
+ * After a lock-in, one toast that says all of it: what was not saved (119:
+ * the songs, the poll's link), nobody told, with Send it again (272), or both.
+ * `done` only when everything went.
+ */
+export const sayLockedIn = (
+  { unsaved, unsent }: { unsaved?: { songs: number; link: boolean; tasks?: number; subs?: boolean }; unsent?: UnsentNotices | null },
+  done: string,
+  onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void,
+): void => {
+  const missing = !!unsaved && (unsaved.songs > 0 || unsaved.link || !!unsaved.tasks || !!unsaved.subs);
+  const said = lockedInMessage(unsaved);
+  if (unsent) {
+    offerToTellAgain(unsent, missing ? `${said.text} ${t('The band wasn’t told.')}` : t('Rehearsal scheduled. The band wasn’t told.'));
+  } else if (missing) onShowToast?.(said.text, said.type);
+  else onShowToast?.(done, 'success');
+};
+
+const sendNotices = async (
+  payload: Parameters<typeof createBulkNotifications>[0],
+): Promise<UnsentNotices | null> => {
+  const send = async () => {
+    const { error } = await createBulkNotifications(payload, { sendPush: true });
+    if (error) console.warn('Failed to send notifications:', error);
+    return !error;
+  };
+  return (await send()) ? null : { retry: send };
+};
+
+/**
  * 2. Member creates a rehearsal proposal.
  * Inserts with status='proposed', creator_role='member'.
  * Notifies ONLY band admins.
@@ -323,7 +377,7 @@ export const createMemberRehearsalProposal = async ({
   title: string;
   notes?: string;
   preferredDays?: string[];
-}): Promise<{ data: RehearsalPoll | null; error: Error | null }> => {
+}): Promise<{ data: RehearsalPoll | null; error: Error | null; unsent?: UnsentNotices }> => {
   try {
     // Format notes with preferred days metadata if provided
     let combinedNotes = notes?.trim() || '';
@@ -356,47 +410,44 @@ export const createMemberRehearsalProposal = async ({
 
     const creatorName = personName(creatorProfile, 'A band member');
 
-    // Query all active band admins
-    const { data: admins, error: adminError } = await supabase
-      .from('band_members')
-      .select('user_id')
-      .eq('band_id', bandId)
-      .eq('role', 'admin')
-      .eq('is_active', true);
-
-    if (!adminError && admins && admins.length > 0) {
+    // Tells the band's admins. A notice that fails never undoes the
+    // proposal: the form says the admin wasn't told and sends it again,
+    // reading the admins again (Dec 20 feedback 272).
+    const notifyAdmins = async (): Promise<boolean> => {
+      const { data: admins, error: adminError } = await supabase
+        .from('band_members')
+        .select('user_id')
+        .eq('band_id', bandId)
+        .eq('role', 'admin')
+        .eq('is_active', true);
+      if (adminError) {
+        console.warn('Failed to read the band admins:', adminError);
+        return false;
+      }
       // Deduplicate admin IDs (in case of duplicate member rows in DB)
       const rawAdminIds = Array.from(
-        new Set(admins.map((a: { user_id: string }) => a.user_id).filter(Boolean))
+        new Set(((admins ?? []) as { user_id: string }[]).map((a) => a.user_id).filter(Boolean))
       );
-
       // If there are other admins, notify them; if proposer is the only admin, notify them once
       const otherAdmins = rawAdminIds.filter((id) => id !== userId);
       const targetAdminIds = otherAdmins.length > 0 ? otherAdmins : rawAdminIds;
-
-      if (targetAdminIds.length > 0) {
-        try {
-          const notifications = targetAdminIds.map((adminId: string) => ({
-            user_id: adminId,
-            band_id: bandId,
-            type: 'rehearsal_proposal' as const,
-            title: 'New Rehearsal Proposal',
-            body: `${creatorName} proposed: "${newPoll.title}". Set up an availability poll to schedule it!`,
-            data: {
-              poll_id: newPoll.id,
-              band_id: bandId,
-              type: 'rehearsal_proposal',
-              preferred_days: preferredDays,
-            },
-          }));
-
-          await createBulkNotifications(notifications, { sendPush: true });
-        } catch (notifErr) {
-          // Push notifications or in-app notification error should never break proposal creation
-          console.warn('Failed to send admin proposal notifications:', notifErr);
-        }
-      }
-    }
+      if (targetAdminIds.length === 0) return true;
+      const notifications = targetAdminIds.map((adminId: string) => ({
+        user_id: adminId,
+        band_id: bandId,
+        type: 'rehearsal_proposal' as const,
+        title: 'New Rehearsal Proposal',
+        body: `${creatorName} proposed: "${newPoll.title}". Set up an availability poll to schedule it!`,
+        data: {
+          poll_id: newPoll.id,
+          band_id: bandId,
+          type: 'rehearsal_proposal',
+          preferred_days: preferredDays,
+        },
+      }));
+      return !(await sendNotices(notifications));
+    };
+    const unsent: UnsentNotices | null = (await notifyAdmins()) ? null : { retry: notifyAdmins };
 
     return {
       data: {
@@ -405,6 +456,7 @@ export const createMemberRehearsalProposal = async ({
         preferred_days: preferredDays,
       },
       error: null,
+      ...(unsent ? { unsent } : {}),
     };
   } catch (error: any) {
     console.error('Failed to create rehearsal proposal:', error);
@@ -796,7 +848,14 @@ export const createOrPublishAdminPoll = async ({
           },
         }));
 
-        if (notifPayload.length > 0) await createBulkNotifications(notifPayload, { sendPush: true });
+        // An error is returned, not thrown (Dec 20 feedback 272): never "published to band!" when nobody was told.
+        if (notifPayload.length > 0) {
+          const { error: notifyErr } = await createBulkNotifications(notifPayload, { sendPush: true });
+          if (notifyErr) {
+            console.warn('Failed to send poll notifications:', notifyErr);
+            throw notifyFailedError();
+          }
+        }
       }
     } catch (notifErr) {
       // Published, nobody told: say so and keep this device's marker, so
@@ -1015,7 +1074,7 @@ export const finalizePollIntoRehearsal = async ({
   location?: string;
   notes?: string;
   adminId: string;
-}): Promise<{ data: any | null; error: Error | null; unsaved?: { songs: number; link: boolean; tasks?: number; subs?: boolean } }> => {
+}): Promise<{ data: any | null; error: Error | null; unsent?: UnsentNotices; unsaved?: { songs: number; link: boolean; tasks?: number; subs?: boolean } }> => {
   try {
     // 1. Fetch winning option
     const { data: option, error: optError } = await supabase
@@ -1213,7 +1272,9 @@ export const finalizePollIntoRehearsal = async ({
       console.warn('Failed to link the poll to its rehearsal:', updatePollError);
     }
 
-    // 7. Notify band members
+    // 7. Notify band members. A notice that fails never undoes the
+    // rehearsal; the screen says the band wasn't told (Dec 20 feedback 272).
+    let unsent: UnsentNotices | null = null;
     try {
       if (uniqueBandMembers && uniqueBandMembers.length > 0) {
         const notifPayload = uniqueBandMembers.map((m: any) => ({
@@ -1231,13 +1292,13 @@ export const finalizePollIntoRehearsal = async ({
           },
         }));
 
-        await createBulkNotifications(notifPayload, { sendPush: true });
+        unsent = await sendNotices(notifPayload);
       }
     } catch (notifErr) {
       console.warn('Failed to send finalization notifications:', notifErr);
     }
 
-    return { data: newEvent, error: null, unsaved: { songs: songsNotSaved, link: linkFailed, ...(tasksNotSaved > 0 ? { tasks: tasksNotSaved } : {}), ...(subsNotAsked ? { subs: true } : {}) } };
+    return { data: newEvent, error: null, unsaved: { songs: songsNotSaved, link: linkFailed, ...(tasksNotSaved > 0 ? { tasks: tasksNotSaved } : {}), ...(subsNotAsked ? { subs: true } : {}) }, ...(unsent ? { unsent } : {}) };
   } catch (error: any) {
     console.error('Failed to finalize poll into rehearsal:', error);
     return { data: null, error };
