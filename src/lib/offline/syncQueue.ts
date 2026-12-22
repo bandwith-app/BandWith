@@ -383,7 +383,10 @@ const carriesFees = (m: OfflineMutation): boolean =>
  * it, so it goes behind them (not behind a to-do or a setlist, which may wait much longer).
  */
 export const waitingFees = async (eventId: string): Promise<WaitingFees | null> => {
-  const queued = (await getPendingMutations()).filter((m) => carriesFees(m) && withRealEventId(m).payload?.eventId === realEventId(eventId));
+  const pending = await getPendingMutations();
+  // Its old card may still have the offline id of a gig another tab sent: changed since, it is under the real one.
+  const ids = [realEventId(eventId), madeHere.get(eventId)];
+  const queued = pending.filter((m) => carriesFees(m) && ids.includes(withRealEventId(m).payload?.eventId));
   if (queued.length === 0) return null;
   const out: WaitingFees = { members: new Map() };
   for (const { payload } of queued) {

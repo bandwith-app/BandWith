@@ -244,6 +244,13 @@ it('a gig another tab sent, edited on its old card: the edit is saved', async ()
   expect(await a.waitingGigExtras(TEMP)).toMatchObject({ realId: GIG });
 });
 
+it('a fee changed twice on that old card: the second is made on the first', async () => {
+  const a = await sentByOther();
+  await edit(a, { fee: 1200 });
+  expect((await a.waitingFees(TEMP))?.gig).toBe(1200);
+  expect((await a.waitingFees(GIG))?.gig).toBe(1200);
+});
+
 it('a gig another tab gave up, edited on its old card: the edit is in "Not saved", never lost', async () => {
   const a = await tab('a');
   await newGig(a);
