@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
-import { render, screen, act, fireEvent, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, act, fireEvent, waitFor } from '@testing-library/react';
 
 // Review of #736, M3: after a gig is deleted, the booked subs our email did
 // not reach are listed; the others are not. Made-up band (New York area).
@@ -19,8 +19,8 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   oldOffEmails: (...a: unknown[]) => oldOff(...a),
 }));
 
-const gig = vi.fn();
-vi.mock('@/lib/services/events', async (orig) => ({ ...(await orig<typeof import('@/lib/services/events')>()), getEvent: (...a: unknown[]) => gig(...a) }));
+const savedGig = vi.fn();
+vi.mock('@/lib/services/events', async (orig) => ({ ...(await orig<typeof import('@/lib/services/events')>()), getEvent: (...a: unknown[]) => savedGig(...a) }));
 
 import { TellAfterDeleteHost, armTellAfterDelete, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeBackOnById, readSubsBeforeCancel, subsOfNightsOff, tellSubsNow } from '../TellAfterDelete';
 import { NavProvider, emitNavigate, useNavStore, type Nav } from '@/app/nav/useNav';
@@ -155,13 +155,13 @@ describe('putting the gig back', () => {
   it('from a message, with only the gig’s id: listed too; the gig not read, said', async () => {
     booked();
     const turnOn = mails({ cancelled: { at: '1', emailed: false } }, { cancelled: { at: '1', emailed: false }, changed: { at: '2', emailed: false } });
-    gig.mockResolvedValue({ data: { id: 'e1', band_id: 'b1', title: 'Rooftop Session', event_date: '2027-01-23', start_time: '20:00:00', venue_name: 'The Loft' }, error: null });
+    savedGig.mockResolvedValue({ data: { id: 'e1', band_id: 'b1', title: 'Rooftop Session', event_date: '2027-01-23', start_time: '20:00:00', venue_name: 'The Loft' }, error: null });
     render(<TellAfterDeleteHost />);
     const tell = await readSubsBeforeBackOnById('e1', () => 'The Hudson Line');
     turnOn();
     await act(async () => { expect(await tell()).toBe('asked'); });
     expect(await screen.findByText(LINE)).toBeTruthy();
-    gig.mockResolvedValue({ data: null, error: new Error('no') });
+    savedGig.mockResolvedValue({ data: null, error: new Error('no') });
     expect(await (await readSubsBeforeBackOnById('e1', () => undefined))()).toBe('unread');
   });
 
@@ -280,6 +280,40 @@ describe('a notification tapped over the sheet', () => {
     tap(gig('a'));
     act(() => nav.go('Events', { force: true }));
     expect(sheet()).toBeTruthy();
+  });
+
+  it('through the menu to where the sheet was, or to Settings: there too', async () => {
+    await start();
+    tap(gig('a'));
+    act(() => nav.go('Home', { force: true }));
+    expect(sheet()).toBeTruthy();
+    act(() => nav.go('Settings', { force: true }));
+    expect(sheet()).toBeTruthy();
+  });
+
+  it.each([
+    ['read before', () => readSubsBeforeBackOn(ctx)],
+    ['the gig can’t be read', () => { savedGig.mockResolvedValue({ data: null }); return readSubsBeforeBackOnById('e1', () => undefined); }],
+  ])('put back on meanwhile (%s): "it is off" does not come back', async (_, on) => {
+    requests.mockResolvedValue({ data: [], error: null });
+    list.mockResolvedValue({ data: [], error: null });
+    await start();
+    tap(gig('a'));
+    await act(async () => void (await (await on())()));
+    back();
+    expect(sheet()).toBeNull();
+    cleanup();
+  });
+
+  it('one night of a residency ended early put back: the others are still to be told', async () => {
+    requests.mockResolvedValue({ data: [], error: null });
+    list.mockResolvedValue({ data: [], error: null });
+    render(<App />);
+    const nights = ['n1', 'n2', 'n3'].map((eventId) => ({ title: 'Blue Lantern', dateLabel: eventId, eventId }));
+    await act(async () => tellSubsNow({ ctx: { ...ctx, eventId: 'n1' }, subs: [{ ...sub('r1', 'Sam Okafor'), gigs: nights }] }));
+    expect(sheet('We didn’t email Sam Okafor. Tell them 3 nights are off.')).toBeTruthy();
+    await act(async () => void (await (await readSubsBeforeBackOn({ ...ctx, eventId: 'n1' }))()));
+    expect(sheet('We didn’t email Sam Okafor. Tell them 2 nights are off.')).toBeTruthy();
   });
 
   it('another tab is in front too', async () => {

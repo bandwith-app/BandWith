@@ -23,6 +23,19 @@ interface Pending {
 
 let armed: Pending | null = null;
 let show: ((p: Pending) => void) | null = null;
+let isOn: ((eventId: string) => void) | null = null;
+
+/** The gig is on again: an "it is off" message still waiting is not true any more (of a residency ended early: that night's). */
+const withoutOff = (queue: Pending[], eventId: string): Pending[] =>
+  queue.flatMap((p) => {
+    if (p.reason && p.reason !== 'called_off') return [p];
+    const subs = p.subs.flatMap((s) => {
+      if (!s.gigs) return p.eventId === eventId ? [] : [s];
+      const gigs = s.gigs.filter((g) => g.eventId !== eventId);
+      return gigs.length > 0 ? [{ ...s, gigs }] : [];
+    });
+    return subs.length > 0 ? [{ ...p, subs }] : [];
+  });
 
 export const armTellAfterDelete = (pending: Pending): void => {
   armed = pending.subs.length > 0 ? pending : null;
@@ -67,6 +80,7 @@ export async function subsNotToldBackOn(ctx: DeputyRequestContext): Promise<() =
   const ids = subs?.data.map((s) => s.request.id) ?? [];
   const before = await latestSubEmails(ids, ['changed']);
   return async () => {
+    isOn?.(ctx.eventId);
     if (!subs || subs.error || !before) return null;
     const [now, off] = await Promise.all([latestSubEmails(ids, ['changed']), latestSubEmails(ids, ['cancelled'])]);
     if (!now || !off) return null;
@@ -87,7 +101,10 @@ export async function subsNotToldBackOn(ctx: DeputyRequestContext): Promise<() =
  */
 export async function readSubsBeforeBackOnById(eventId: string, bandNameOf: (bandId: string) => string | undefined): Promise<() => Promise<SubsTold>> {
   const { data: gig } = await getEvent(eventId);
-  if (!gig?.band_id) return async () => 'unread';
+  if (!gig?.band_id) return async () => {
+    isOn?.(eventId);
+    return 'unread';
+  };
   const day = gig.event_date || gig.date;
   const time = gig.start_time || gig.time;
   // An old gig with no venue has the word "TBD" for one.
@@ -128,7 +145,7 @@ export async function subsOfNightsOff(
   const off = (s: SubToTell) => nightsOff.has(s.request.event_id);
   const byDeputy = new Map<string, SubToTell>();
   for (const s of await subsNotEmailed({ data: subs.data.filter(off), byEmail: subs.byEmail?.filter(off) })) {
-    const gig = nightsOff.get(s.request.event_id)!;
+    const gig = { ...nightsOff.get(s.request.event_id)!, eventId: s.request.event_id };
     const seen = byDeputy.get(s.deputy.id);
     if (seen) seen.gigs!.push(gig);
     else byDeputy.set(s.deputy.id, { ...s, gigs: [gig] });
@@ -149,8 +166,10 @@ export const TellAfterDeleteHost: React.FC<{ front?: boolean }> = ({ front }) =>
   const { waits } = useWaitsBehind(useNavOptional(), queue.length, front);
   React.useEffect(() => {
     show = (p) => setQueue((q) => [...q, p]);
+    isOn = (eventId) => setQueue((q) => withoutOff(q, eventId));
     return () => {
       show = null;
+      isOn = null;
     };
   }, []);
   const [pending] = queue;

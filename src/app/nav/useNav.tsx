@@ -107,7 +107,7 @@ export function useWaitsBehind(nav: Nav | null, count: number, front = false): {
   const [aside, setAside] = useState<{ place: string; waits: boolean; tap: number } | null>(null);
   const places = nav ? nav.state.stack.map(placeKey) : [];
   const path = places.join(' ');
-  const last = useRef({ path, seq: 0, front, count, tap: 0 });
+  const last = useRef({ path, seq: 0, front, count, tap: 0, goes: 0 });
   useCloseOnNavigate(count > 0, () => {
     if (!nav) return;
     const place = placeKey(topOf(nav.now()));
@@ -117,11 +117,14 @@ export function useWaitsBehind(nav: Nav | null, count: number, front = false): {
   const seq = nav?.state.seq ?? 0;
   useEffect(() => {
     const was = last.current;
-    last.current = { path, seq, front, count, tap: aside?.tap ?? 0 };
+    const goes = nav?.goes.current ?? 0;
+    last.current = { path, seq, front, count, tap: aside?.tap ?? 0, goes };
     if (!aside) return;
     // Nothing left to say, or a new message: this one is about what the user did just now.
     if (count === 0 || count > was.count) { setAside(null); return; }
     const here = places[places.length - 1];
+    // A menu item: the user left, and the sheet is there.
+    if (goes !== was.goes) { setAside({ ...aside, place: here, waits: false }); return; }
     const opened = seq > was.seq && path !== was.path;
     if (!aside.waits) {
       // Back already, and a page still comes (Try again on a gig that did not load): in front too.
@@ -130,7 +133,7 @@ export function useWaitsBehind(nav: Nav | null, count: number, front = false): {
     }
     if (front) return;
     if (!places.includes(aside.place)) {
-      // It opened in place of the page the sheet was on: left like any other. A menu item: the sheet is there.
+      // It opened in place of the page the sheet was on: left like any other.
       setAside(opened ? { ...aside, place: here } : { ...aside, waits: false });
     } else if (aside.tap === was.tap && here === aside.place && !opened && (path !== was.path || was.front)) setAside({ ...aside, waits: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `places` is `path`

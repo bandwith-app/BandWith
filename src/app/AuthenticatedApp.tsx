@@ -2344,7 +2344,7 @@ export default function AuthenticatedApp() {
   const rehearsalTellNext = useRehearsalTell();
   // Forms, sheets and pages outside the navigation that a notification opens in front of a "Tell …" sheet.
   const bandFilesOpen = !!useBandFilesPage();
-  const frontOfTell = isCreateEventOpen || !!votePollId || !!rsvpNotification || !!pollNotification || !!eventLoadError || !!holdSheetEventId || bandFilesOpen;
+  const frontOfTell = isCreateEventOpen || !!votePollId || !!rsvpNotification || !!pollNotification || !!eventLoadError || !!holdInSheet || bandFilesOpen;
   const tellAside = useWaitsBehind(nav, useRehearsalTellCount(), frontOfTell);
   const rehearsalTell = tellAside.waits ? null : rehearsalTellNext;
   // Come back after a notification: the notice on screen is about something else.
