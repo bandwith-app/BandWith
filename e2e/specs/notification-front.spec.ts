@@ -15,7 +15,7 @@ import { openRepertoire, openSong, songPage } from '../support/songs';
  */
 
 interface Ids { rooftop: string; wedding: string; chat: string; otherChat: string; poll: string; quote: string; notice: string }
-interface Destination { detail: (i: Ids) => Record<string, unknown>; page: (app: App) => Locator; /** Backs to where the user was (1: the page; 2: a sheet or form over its own page). */ backs?: 1 | 2; /** Two columns: Home shows its next gig beside this page, one more Back. */ nextGig?: true }
+interface Destination { detail: (i: Ids) => Record<string, unknown>; page: (app: App) => Locator; /** Backs to where the user was (1: the page; 2: a sheet or form over its own page). */ backs?: 1 | 2 }
 
 const NOTICE = 'We couldn’t email Noa B.';
 const vis = (l: Locator) => l.filter({ visible: true });
@@ -33,20 +33,20 @@ const DESTINATIONS: Record<NotificationTarget['screen'] | 'notice' | 'newGig', D
   ],
   poll: [{ detail: (i) => ({ pollId: i.poll }), page: (app) => vis(app.page.getByRole('dialog')).filter({ hasText: SEED.poll }).last() }],
   quotes: [
-    { detail: () => ({}), page: (app) => hub(app, 'Quotes'), nextGig: true },
+    { detail: () => ({}), page: (app) => hub(app, 'Quotes') },
     { detail: (i) => ({ quoteId: i.quote }), page: (app) => vis(app.page.locator('.bw-pane-detail')).filter({ hasText: /40th birthday party/i }).last(), backs: 2 },
   ],
-  finance: [{ detail: () => ({}), page: (app) => hub(app, 'Money flow'), nextGig: true }],
-  invites: [{ detail: () => ({}), page: home, nextGig: true }],
+  finance: [{ detail: () => ({}), page: (app) => hub(app, 'Money flow') }],
+  invites: [{ detail: () => ({}), page: home }],
   bandMembers: [{ detail: () => ({}), page: (app) => vis(app.page.locator('.bw-pane-hub, .bw-hub-shell')).filter({ hasText: SEED.members[0] }).last() }],
   repertoire: [{ detail: () => ({}), page: (app) => hub(app, 'Repertoire') }],
   songSuggestions: [{ detail: () => ({}), page: (app) => vis(app.page.getByRole('dialog', { name: app.t('Suggestions'), exact: true })).last(), backs: 2 }],
   deputyGigs: [{ detail: () => ({}), page: (app) => vis(app.page.getByRole('dialog', { name: app.t('Sub gigs'), exact: true })).last() }],
-  bandFiles: [{ detail: () => ({}), page: bandFiles, backs: 2, nextGig: true }],
-  home: [{ detail: () => ({}), page: home, nextGig: true }],
+  bandFiles: [{ detail: () => ({}), page: bandFiles, backs: 2 }],
+  home: [{ detail: () => ({}), page: home }],
   notice: [{ detail: (i) => ({ noticeId: i.notice }), page: (app) => vis(app.page.locator('.bw-pane-detail')).filter({ hasText: NOTICE }).last(), backs: 2 }],
   // Not a notification: "Add a gig" in the quiet band email, same handler.
-  newGig: [{ detail: () => ({}), page: (app) => vis(app.page.locator('[data-wizard-type="gig"]')).last(), backs: 2, nextGig: true }],
+  newGig: [{ detail: () => ({}), page: (app) => vis(app.page.locator('[data-wizard-type="gig"]')).last(), backs: 2 }],
 };
 const ROWS = Object.entries(DESTINATIONS).flatMap(([screen, list]) =>
   list.map((d, n) => ({ ...d, screen, name: n ? `${screen} (${n + 1})` : screen })));
@@ -154,7 +154,6 @@ async function everyNotification(app: App, screen: string, open: Open) {
   await withNotice(app);
   if (screen === 'To practice') await openWithFocusSongs(app, undefined, NOTES);
   const i = await idsOf(app);
-  const twoColumns = await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'));
   const behind: string[] = [];
   const lost: string[] = [];
   for (const row of ROWS) {
@@ -177,8 +176,7 @@ async function everyNotification(app: App, screen: string, open: Open) {
     // Two columns: the page asked for was beside it, and both are on screen.
     if (await inFront(origin)) continue;
     let back = false;
-    const backs = (row.backs ?? 1) + (row.nextGig && twoColumns ? 1 : 0);
-    for (let n = 0; n < backs && !back; n++) {
+    for (let n = 0; n < (row.backs ?? 1) && !back; n++) {
       await systemBack(app);
       back = await expect.poll(() => inFront(origin), { timeout: 2500 }).toBe(true).then(() => true, () => false);
     }

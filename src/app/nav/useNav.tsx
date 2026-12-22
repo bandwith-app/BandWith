@@ -48,7 +48,7 @@ export interface Nav {
   openTab: (tab: TabName, opts?: { again?: boolean }) => void;
   /** `over`: in front of the place on screen, which stays mounted beneath (a plan over a quote). */
   openHub: (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean }) => void;
-  openDetail: (id: DetailId, arg?: unknown, from?: 'list' | 'detail', opts?: { again?: boolean }) => void;
+  openDetail: (id: DetailId, arg?: unknown, from?: 'list' | 'detail', opts?: { again?: boolean; own?: boolean }) => void;
   close: (id: LayerId) => void;
   /** One step back; false when there is nowhere to go. */
   back: () => boolean;
@@ -60,8 +60,8 @@ export interface Nav {
   /** The back-handler depth of the page in front (see handleBackFromStack's floor). */
   backFloor: () => number;
   /** Runs `open` for a notification: the gig, chat or notice it opens never takes the place of the one on screen, so Back returns to it. */
-  inFront: (open: () => void, opts?: { again?: boolean }) => void;
-  isInFront: () => false | 'front' | 'again';
+  inFront: (open: () => void, opts?: { again?: boolean; own?: boolean }) => void;
+  isInFront: () => false | 'front' | 'again' | 'own';
   /** Two columns on screen: a hub beside its detail is in front already. AuthenticatedApp keeps it. */
   twoPane: MutableRefObject<boolean>;
 }
@@ -132,7 +132,8 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
     [dispatch],
   );
   const openDetail = useCallback(
-    (id: DetailId, arg?: unknown, from?: 'list' | 'detail', opts?: { again?: boolean }) => dispatch({ type: 'openDetail', id, arg, from, again: opts?.again }),
+    (id: DetailId, arg?: unknown, from?: 'list' | 'detail', opts?: { again?: boolean; own?: boolean }) =>
+      dispatch({ type: 'openDetail', id, arg, from, again: opts?.again, own: opts?.own }),
     [dispatch],
   );
   const close = useCallback((id: LayerId) => dispatch({ type: 'close', id }), [dispatch]);
@@ -147,9 +148,9 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
   );
   const now = useCallback(() => latest.current, []);
   const twoPane = useRef(false);
-  const front = useRef<false | 'front' | 'again'>(false);
-  const inFront = useCallback((open: () => void, opts?: { again?: boolean }) => {
-    front.current = opts?.again ? 'again' : 'front';
+  const front = useRef<false | 'front' | 'again' | 'own'>(false);
+  const inFront = useCallback((open: () => void, opts?: { again?: boolean; own?: boolean }) => {
+    front.current = opts?.own ? 'own' : opts?.again ? 'again' : 'front';
     try {
       open();
     } finally {
@@ -263,6 +264,10 @@ export function useLayerValue<T>(
       }
       if (v === null) {
         if (cur !== null) nav.close(id);
+        return;
+      }
+      if (nav.isInFront() === 'own' && !isHubId(id)) {
+        nav.openDetail(id, v, 'list', { own: true });
         return;
       }
       if (nav.isInFront() && !isHubId(id)) {

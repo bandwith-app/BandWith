@@ -4367,7 +4367,8 @@ export default function AuthenticatedApp() {
     if (open && (Date.now() < eventPendingUntilRef.current || eventLoadError)) return;
     homeAutoDetailRef.current = done;
     if (!open || !next) return;
-    handleEventCardClick(next);
+    // Not the user's: Back from Home never stops at it.
+    nav.inFront(() => handleEventCardClick(next), { own: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [twoPane, activeTab, hubOpen, eventsLoading, visuallyFilteredEvents, selectedEvent, shownBandId, bandsLoading, isIdentityOpen, isNotificationsOpen, isBandSwitcherOpen, showCreateBand, isCreateEventOpen, showPersonalGigModal, showProposeRehearsalModal, showNewChat, toPractiseOpen, eventLoadError]);
 

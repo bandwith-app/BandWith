@@ -55,6 +55,8 @@ export interface Layer<I extends LayerId = LayerId> {
   arg?: unknown;
   /** Unique per opening: tells two openings of the same kind apart. */
   key: number;
+  /** Shown by the app itself (Home's next gig), not opened by the user: part of its place, never a step of Back. */
+  own?: true;
 }
 
 export interface Place {
@@ -191,8 +193,9 @@ export type NavAction =
    * detail open (one detail per hub); `from: 'detail'` opens it from inside
    * the detail on screen (a gig's chat), and Back returns to that one.
    * `again`: the same thing, in front of a page drawn over it: a step of its own, so Back returns to that page.
+   * `own`: the app shows it by itself, beside the place on screen: no step of its own.
    */
-  | { type: 'openDetail'; id: DetailId; arg?: unknown; from?: 'list' | 'detail'; again?: boolean }
+  | { type: 'openDetail'; id: DetailId; arg?: unknown; from?: 'list' | 'detail'; again?: boolean; own?: boolean }
   /** Closes the layer on screen with this id: back to where it was opened from. No-op when not on screen. */
   | { type: 'close'; id: LayerId }
   /** One step back (Android Back, Escape, the ← button). */
@@ -241,6 +244,7 @@ export function navReducer(s: NavState, a: NavAction): NavState {
         // From a page over another (a notification over the plan): a page of its own, in front.
         return { ...push(s, { tab: top.tab, hub: null, detail: layer, aside: null }), seq };
       }
+      if (a.own && !top.detail) return { ...replaceTop(s, { ...top, detail: { ...layer, own: true }, aside: null }), seq };
       if (a.again && top.detail) return { ...push(s, { ...top, detail: layer }), seq };
       if (a.from === 'detail' && top.detail) {
         return { ...push(s, { ...top, detail: layer, aside: top.detail }), seq };
@@ -248,6 +252,8 @@ export function navReducer(s: NavState, a: NavAction): NavState {
       if (top.detail) {
         // The same thing again (a reload, a second tap): only its data.
         if (top.detail.id === a.id && top.detail.arg === a.arg) return s;
+        // In place of the one the app showed: this one is the user's, a step over that place.
+        if (top.detail.own) return { ...push(replaceTop(s, { ...top, detail: null, aside: null }), { ...top, detail: layer, aside: null }), seq };
         return { ...replaceTop(s, { ...top, detail: layer, aside: null }), seq };
       }
       return { ...push(s, { ...top, detail: layer, aside: null }), seq };

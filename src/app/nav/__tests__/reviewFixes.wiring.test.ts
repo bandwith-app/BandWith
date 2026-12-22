@@ -121,7 +121,7 @@ describe('review 2', () => {
 
   it('M3: Home’s next gig waits for a gig asked for by id', () => {
     // The visit counts as done only once Home's gig opens: one that can't open leaves Home its own (review 3 L4).
-    const effect = block(app, 'const { done, open } = homeAutoDetail(homeAutoDetailRef.current', 'handleEventCardClick(next);');
+    const effect = block(app, 'const { done, open } = homeAutoDetail(homeAutoDetailRef.current', 'handleEventCardClick(next)');
     expect(effect).toMatch(/if \(open && \(Date\.now\(\) < eventPendingUntilRef\.current \|\| eventLoadError\)\) return;\s*homeAutoDetailRef\.current = done;/);
     // The gig that opened is this visit's; the one that couldn't stops the wait.
     expect(block(app, 'const openAt = (item: EventData) => {', '};')).toContain('homeAutoDetailRef.current = true;');

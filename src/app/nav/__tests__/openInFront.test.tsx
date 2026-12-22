@@ -145,6 +145,54 @@ describe('and what it covers waits beneath', () => {
     expect(topOf(nav.now()).detail?.id).toBe('chat');
   });
 
+  it('a gig the app shows by itself is no step: the first Back returns to the page before', () => {
+    const { result } = renderHook(() => {
+      const nav = useNavStore();
+      return { nav, gig: useLayerValue<string>(nav, 'event'), chat: useLayerValue<string>(nav, 'chat') };
+    });
+    const { nav } = result.current;
+    act(() => result.current.gig[1]('mine'));
+    const before = topOf(nav.now());
+    const homeWithNext = () => {
+      act(() => nav.openTab('Home'));
+      act(() => nav.inFront(() => result.current.gig[1]('next'), { own: true }));
+      expect(result.current.nav.top).toMatchObject({ tab: 'Home', detail: { arg: 'next' } });
+    };
+    homeWithNext();
+    act(() => void nav.back());
+    expect(topOf(nav.now())).toBe(before);
+    // Its own Close too, and its chat is a step over it.
+    homeWithNext();
+    act(() => nav.openDetail('chat', 'c', 'detail'));
+    act(() => void nav.back());
+    expect(result.current.nav.top.detail?.arg).toBe('next');
+    act(() => result.current.gig[1](null));
+    expect(topOf(nav.now())).toBe(before);
+    // Another gig picked in its place is the user's: Back stops at Home first.
+    homeWithNext();
+    act(() => result.current.gig[1]('picked'));
+    act(() => void nav.back());
+    expect(result.current.nav.top).toMatchObject({ tab: 'Home', detail: null });
+    act(() => void nav.back());
+    expect(topOf(nav.now())).toBe(before);
+  });
+
+  it('at the very start: closing Home’s next gig, or one picked in its place, leaves Home', () => {
+    for (const pick of [false, true]) {
+      const { result } = renderHook(() => {
+        const nav = useNavStore();
+        return { nav, gig: useLayerValue<string>(nav, 'event') };
+      });
+      const { nav } = result.current;
+      act(() => nav.inFront(() => result.current.gig[1]('next'), { own: true }));
+      expect(nav.now().stack).toHaveLength(1);
+      if (pick) act(() => result.current.gig[1]('picked'));
+      act(() => void nav.back());
+      expect(result.current.nav.top).toMatchObject({ tab: 'Home', detail: null });
+      expect(nav.now().stack).toHaveLength(1);
+    }
+  });
+
   it('a page waits beneath only what opened after it', () => {
     const { result, rerender } = renderHook(({ page, front }: { page: string | null; front?: number }) => useBeneath(page, front), {
       initialProps: { page: null, front: 1 } as { page: string | null; front?: number },
