@@ -153,6 +153,8 @@ export type RefusedEventChange = {
   eventId?: string;
   title: string;
   fields: string[];
+  /** The queued entry's id: the same one refused twice (the app was closed before the queue was written) is kept once. */
+  entry?: string;
   /** A fee save's own id (282): the same one refused twice (the app was closed in between) is kept once. */
   feeRequest?: string;
   /**
@@ -264,6 +266,7 @@ export function keepRefused(
 ): boolean {
   const list = readRefusedLiveOps(userId);
   if (op.kind === 'eventChange' && op.clash && list.some((o) => o.kind === 'eventChange' && o.clash?.id === op.clash!.id)) return true;
+  if (op.kind === 'eventChange' && op.entry && list.some((o) => o.kind === 'eventChange' && o.entry === op.entry)) return true;
   if (op.kind === 'eventChange' && op.feeRequest && list.some((o) => o.kind === 'eventChange' && o.feeRequest === op.feeRequest)) return true;
   if (list.length >= REFUSED_LIMIT) return false;
   const kept = { ...withoutTries(op as LiveOpTries & typeof op), rid: newRid(), ...(why ? { why } : {}), ...(reason ? { reason } : {}) } as RefusedLiveOp;

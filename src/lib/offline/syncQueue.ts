@@ -9,7 +9,7 @@ import { isOfflineError, isServerUnreachable } from './networkErrors';
 import { extrasOf, mergeExtras, remainingExtras, lineupDiff, replayEventExtras, sendPageMoney, SETLIST_WAITING, takeOutRemoved, type PageMoney, type QueuedEventExtras } from './eventExtras';
 import * as eventsService from '@/lib/services/events';
 import { afterGivenUp, FEE_COLUMNS, sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
-import { clashedEventChange, refusedEventChange, refusedReason } from './droppedEventChange';
+import { clashedEventChange, eventTitleOf, isEventMutation, refusedEventChange, refusedReason } from './droppedEventChange';
 import { sameUnit, settleClash, type EventRow, type RowEdit } from '@/lib/eventRowChange';
 import { saveEventRow } from '@/lib/services/eventRowSave';
 import { EVENT_CANCELLED, isCancelledNow } from '@/lib/services/cancelledMeanwhile';
@@ -71,7 +71,7 @@ export interface DroppedMutation {
   reason: 'max_retries' | 'orphaned' | 'refused';
   /** Refused because someone else changed the gig's fees meanwhile (282), cancelled it while it was being edited, or changed the same of its own fields (`row`: only those were refused). */
   changed?: 'fee' | 'cancelled' | 'row';
-  /** Filed in the not-saved list by the pass itself (a song or setlist, 317). */
+  /** Filed in the not-saved list by the pass itself (a song or setlist, 317; a gig or rehearsal change). */
   kept?: boolean;
   /** `row`: the event's name as the server has it. */
   title?: string;
@@ -1366,16 +1366,25 @@ export const processSyncQueue = async (
     const rowsPending = new Set<string>();
     /** Events whose fees or lineup still wait: the only ones a later fee save waits behind. */
     const feesPending = new Set<string>();
-    /** Fees, or a lineup with the fees typed for who is new: never dropped without being in "Not saved". */
-    const typedFees = (m: OfflineMutation): boolean => feeQueued(m) || (m.type === 'update_event' && !!m.payload?.extras?.lineup && !!m.payload.extras.lineupOnlyNew);
     /** No room there: it waits on this device. Said once, not at every try. */
     const sayFull = (m: OfflineMutation) => {
       if (m.lastError === 'BW_REFUSED_FULL' || typeof window === 'undefined') return;
       window.dispatchEvent(new CustomEvent(LIVE_REFUSED_EVENT, { detail: { userId, kind: 'eventChange', full: true } }));
     };
-    /** Refused or given up with its fees: kept in "Not saved" here, whoever runs the pass (sign-out, Try again). */
-    const fileFees = (d: DroppedMutation): boolean =>
-      keepRefused(userId, refusedEventChange(d, t, () => undefined), 'refused', refusedReason(d));
+    /**
+     * A gig or rehearsal change refused or given up: kept in "Not saved" here, whoever runs the pass
+     * (final audit M1: the sign-out's, "Send now"'s and "Try again"'s were in no list).
+     */
+    const fileChange = (d: DroppedMutation): boolean =>
+      keepRefused(userId, { ...refusedEventChange(d, t, eventTitleOf), entry: d.mutation.id }, 'refused', refusedReason(d));
+    /** What waits for room there: later changes of the event wait behind it. */
+    const waitForRoom = (m: OfflineMutation, target: string | undefined) => {
+      sayFull(m);
+      if (!target) return;
+      extrasPending.add(target);
+      rowsPending.add(target);
+      if (carriesFees(m)) feesPending.add(target);
+    };
     /** The changes given up (fees, the event's own fields). */
     const givenUp: OfflineMutation[] = [];
     const rebase = (m: OfflineMutation, gone: OfflineMutation): OfflineMutation => {
@@ -1538,12 +1547,11 @@ export const processSyncQueue = async (
         const rest = Object.keys(kept).length > 0 ? kept : null;
         const gone: OfflineMutation = rest ? { ...mutation, id: `${mutation.id}_lineup`, payload: left ? { ...mutation.payload, extras: part(true) } : withoutNotice(mutation).payload } : mutation;
         const dropped: DroppedMutation = { mutation: gone, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed } : {}), ...(repertoire ? { kept: true } : {}) };
-        if (typedFees(mutation)) {
-          if (!fileFees(dropped)) {
-            sayFull(mutation);
+        if (isEventMutation(mutation.type)) {
+          if (!fileChange(dropped)) {
+            waitForRoom(mutation, target);
             // No room in "Not saved": it waits, with what was typed (as a song or a setlist does).
             updated.set(mutation.id, { ...mutation, lastError: 'BW_REFUSED_FULL', nextRetryAt: Date.now() + retryDelayMs(1) });
-            if (target) { extrasPending.add(target); feesPending.add(target); }
             continue;
           }
           dropped.kept = true;
@@ -1564,13 +1572,8 @@ export const processSyncQueue = async (
 
       if (errorCode(outcome.error) === REFUSED_FULL && !outcome.extrasLeft) {
         // No room in "Not saved" for what someone else changed too: it waits, with what was typed.
-        sayFull(mutation);
+        waitForRoom(mutation, target);
         updated.set(mutation.id, { ...mutation, lastError: REFUSED_FULL, nextRetryAt: Date.now() + retryDelayMs(1) });
-        if (target) {
-          rowsPending.add(target);
-          extrasPending.add(target);
-          if (carriesFees(mutation)) feesPending.add(target);
-        }
         continue;
       }
 
@@ -1601,11 +1604,10 @@ export const processSyncQueue = async (
         }
         const untold = untoldOf(retried);
         const dropped: DroppedMutation = { mutation: untold.removal ? { ...withoutNotice(retried), id: `${retried.id}_edit` } : retried, error: message, reason: 'max_retries', ...(repertoire ? { kept: true } : {}) };
-        if (typedFees(retried)) {
-          if (!fileFees(dropped)) {
-            sayFull(mutation);
+        if (isEventMutation(retried.type)) {
+          if (!fileChange(dropped)) {
+            waitForRoom(mutation, target);
             updated.set(mutation.id, { ...retried, retryCount: mutation.retryCount || 0, lastError: 'BW_REFUSED_FULL' });
-            if (target) { extrasPending.add(target); feesPending.add(target); }
             continue;
           }
           dropped.kept = true;

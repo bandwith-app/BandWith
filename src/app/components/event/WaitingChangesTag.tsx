@@ -22,7 +22,8 @@ import { refusedText } from '@/app/components/settings/RefusedLiveChanges';
 import { sendMineAgain } from '@/lib/offline/mineAgain';
 import { ClashVersions } from '@/app/components/event/edit/ChangedMeanwhileSheet';
 import { userMessage } from '@/lib/userError';
-import { enqueueMutation, processSyncQueue } from '@/lib/offline/syncQueue';
+import { enqueueMutation } from '@/lib/offline/syncQueue';
+import { syncAll } from '@/lib/offline/syncNow';
 
 /** Opens the "not saved" sheet from elsewhere (317: a "Not saved" row in Repertoire). */
 export const OPEN_NOT_SAVED_EVENT = 'bw:open-not-saved';
@@ -139,7 +140,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
         return;
       }
       removeRefusedLiveOp(userId, rid);
-      await processSyncQueue(undefined, { force: true }).catch(() => undefined);
+      await syncAll().catch(() => undefined);
       setBusy(null);
       return;
     }

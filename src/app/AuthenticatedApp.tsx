@@ -77,7 +77,7 @@ import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
-import { changedMeanwhile, eventChangeText, isEventMutation, refusedEventChange, refusedReason } from "@/lib/offline/droppedEventChange";
+import { changedMeanwhile, eventChangeText, refusedEventChange, setEventTitles } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
@@ -770,6 +770,7 @@ export default function AuthenticatedApp() {
 
   // A gig's title by id, for an offline change the server refused (set once the events are loaded, below).
   const eventTitleRef = useRef<(id: string) => string | undefined>(() => undefined);
+  useEffect(() => setEventTitles((id) => eventTitleRef.current(id)), []);
   const { isOnline, wasOffline, pendingSyncCount, retryLaterCount, triggerSync } = useNetworkStatus((msg) => {
     setSaveToast({ message: msg, type: 'success' });
     refetchEvents();
@@ -810,13 +811,8 @@ export default function AuthenticatedApp() {
     // The server kept rejecting these offline changes: they're kept in the "Not saved" list (Settings ›
     // Offline & live, and the gig's tag), named by gig and fields, not thrown away (audit 12-15 C-17).
     // Only gig and rehearsal changes go there (other queued kinds, like an invite answer, say their own words).
-    const me = user?.id;
-    const eventChanges = dropped.filter((d) => isEventMutation(d.mutation.type) && !d.kept);
-    const kept = me
-      ? eventChanges.filter((d) =>
-          keepRefused(me, refusedEventChange(d, t, (id) => eventTitleRef.current(id)), 'refused', refusedReason(d)),
-        ).length + dropped.filter((d) => d.kept).length // 317, 282: songs, setlists and fees, kept by the queue
-      : 0;
+    // The queue files them itself, whoever sends it (final audit M1).
+    const kept = dropped.filter((d) => d.kept).length;
     const place = `${t('Settings & account')} › ${t('Offline & live')}`;
     // The fees someone else changed meanwhile (282): why, and for which gig.
     const feesOf = kept === dropped.length ? changedMeanwhile('fee', dropped, t, (id) => eventTitleRef.current(id)) : null;
