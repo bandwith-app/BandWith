@@ -183,6 +183,23 @@ describe('useEventMembers: sent, received, locked (221)', () => {
     expect(result.current.members![1].receivedAt).toBeTruthy();
   });
 
+  // 12-20 #188: the server's own English sentence was printed as it came.
+  it.each([
+    ['22008', 'The payout date is out of range', 'Could not save the changes. Try again.'],
+    ['42501', 'Only band admins can mark payouts', 'Could not save the changes. Only band admins can do this.'],
+    [undefined, 'TypeError: Failed to fetch', 'Could not save the changes. Check your connection and try again.'],
+  ])('a refusal is a plain sentence, never the server text (%s)', async (code, message, shown) => {
+    db.payouts.mockResolvedValue(loaded());
+    db.payOne.mockResolvedValue({ data: null, error: Object.assign(new Error(message), { code }) });
+    db.markAll.mockResolvedValue({ data: [], error: Object.assign(new Error(message), { code }) });
+    const { result } = renderHook(() => useEventMembers(opts));
+    await waitFor(() => expect(result.current.members?.length).toBe(2));
+    await act(async () => { await result.current.setPaid('u-2', true, { method: 'cash', paidOn: '2026-11-30', note: null }); });
+    expect(result.current.markError).toBe(shown);
+    await act(async () => { await result.current.markAllPaid({ method: 'cash', paidOn: '2026-11-30', note: null }); });
+    expect(result.current.markError).toBe(shown);
+  });
+
   it('the client has not paid in full: refused, the row goes back, the reason is in words', async () => {
     db.payouts.mockResolvedValue(with221());
     db.payOne.mockResolvedValue({ data: null, error: Object.assign(new Error('The client has not paid this gig in full yet'), { code: 'BW221' }) });

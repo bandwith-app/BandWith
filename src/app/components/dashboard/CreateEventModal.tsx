@@ -58,6 +58,7 @@ import { supabase } from '@/lib/supabase';
 import { listEventTasks } from '@/lib/services/eventTasks';
 import { getBandPricing, DEFAULT_BAND_PRICING, type BandPricingSettings } from '@/lib/services/pricing';
 import { todayLocal } from '../../../lib/dates';
+import { userMessage } from '@/lib/userError';
 import { deleteEventDraft, newDraftId, saveEventDraft, type EventDraft } from '@/lib/wizardDrafts';
 import { addressWithoutCity } from '@/lib/eventAddress';
 import { useSystemBack } from '@/lib/backStack';
@@ -532,8 +533,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       if (!live) return;
       if (setlistsRes.data) setSavedSetlists(setlistsRes.data);
       if (taskTplRes.data) setTaskTemplates(taskTplRes.data);
-      const err = setlistsRes.error || taskTplRes.error;
-      setLibraryError(err ? t("Couldn't load saved templates: {error}", { error: err.message }) : null);
+      setLibraryError(
+        setlistsRes.error
+          ? userMessage(setlistsRes.error, t('Could not load your songs and setlists'))
+          : taskTplRes.error
+            ? userMessage(taskTplRes.error, t('Could not load templates.'))
+            : null,
+      );
     };
     fetchLibrary();
     return () => {
@@ -1554,7 +1560,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const loadSavedSetlist = async (sl: Setlist) => {
     const { data, error } = await getSetlist(sl.id);
     if (error) {
-      setLibraryError(t('Couldn\'t load "{name}": {error}', { name: sl.name, error: error.message }));
+      setLibraryError(userMessage(error, t('Could not load this setlist')));
       return;
     }
     setLibraryError(null);
