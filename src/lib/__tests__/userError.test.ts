@@ -46,7 +46,7 @@ describe('userMessage', () => {
     const fallbacks = new Set(Object.values(sources).flatMap((s) =>
       [...s.matchAll(/userMessage\([^;]*?t\('((?:[^'\\]|\\.)*\. (?:Please t|T)ry again\.)'/g)].map((m) => m[1].replace(/\\'/g, "'"))));
     expect(fallbacks.size).toBeGreaterThan(5);
-    const retry = /try again|riprova|int[eé]ntalo de nuevo|r[eé]essa(ie|yez)|noch (ein)?mal|tente (de novo|novamente)/gi;
+    const retry = /try again|riprova|int[eé]ntalo de nuevo|r[eé]essa(ie|yez)|noch (ein)?mal|erneut|tente (de novo|novamente)/gi;
     const twice: string[] = [];
     for (const locale of ['en', 'it', 'es', 'fr', 'de', 'pt'] as const) {
       await setLocalePref(locale);

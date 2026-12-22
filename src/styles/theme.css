@@ -369,8 +369,11 @@ html.is-native:not(.is-android)[data-keyboard="open"][data-keyboard-covers] {
   --bw-pill-danger: #C41414;
 }
 /* A surface with another background in the dark theme (`bg-white dark:bg-card`). */
-.dark :is(.dark\:bg-card, .dark\:bg-background, .dark\:bg-sheet, .dark\:bg-white\/\[0\.06\]) {
+.dark :is(.dark\:bg-card, .dark\:bg-background, .dark\:bg-sheet) {
   --bw-pill-danger: var(--destructive);
+}
+.dark .dark\:bg-white\/\[0\.06\] {
+  --bw-pill-danger: var(--destructive-strong);
 }
 .dark .dark\:bg-white {
   --bw-pill-danger: #C41414;
