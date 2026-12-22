@@ -496,6 +496,7 @@ marker(m, f, txt) AS (VALUES
   ('297', 'bw_contract_email_begin', 'SELECT count(DISTINCT COALESCE(o.event_id::text, ''contract:'' || o.id::text))::integer INTO v_inflight'),
   ('297', 'bw_contract_email_release', 'WHERE id = p_contract_id AND emailed_at = p_at'),
   ('297', 'bw_contract_email_release', 'WHEN view_token = p_token THEN p_prev_token_email ELSE view_token_email END'),
+  ('297', 'bw_contract_view', 'AND c.view_token = p_token'),
   ('297', 'bw_contract_view', 'AND (c.view_token_email IS NULL OR c.view_token_email = lower('),
   ('297', 'bw_contract_email_release', 'WHEN view_token = p_token AND p_prev_token IS NOT NULL THEN p_prev_token ELSE view_token END'),
   ('297', 'bw_contract_email_done', 'PERFORM public.bw_plan_guard_core(c.band_id, ''client_events_month'', 1);'),

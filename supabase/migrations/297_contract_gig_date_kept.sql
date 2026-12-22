@@ -243,7 +243,8 @@ BEGIN
      WHERE c.id = v_c.id
        -- Review 2 L2: only the first open (or a Sent one going to Viewed) writes; every later open is a read.
        AND (c.viewed_at IS NULL OR c.status = 'sent')
-       -- S5: the address changed while this open waited: it answers what it had read, not the new text.
+       -- S5: the address or the link changed while this open waited: it answers what it had read, not the new text.
+       AND c.view_token = p_token
        AND (c.view_token_email IS NULL OR c.view_token_email = lower(btrim(coalesce(c.client_email, ''))))
     RETURNING * INTO v_u;
     IF v_u.id IS NOT NULL THEN v_c := v_u; END IF;

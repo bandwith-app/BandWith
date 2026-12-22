@@ -491,6 +491,21 @@ const e2 = await begin(S5);
 ok(e2.ok === true && e2.token === c2, 'S5: then emailed, it stays that one');
 await editS5(`client_email = NULL`);
 ok((await opens(c2)) === null, 'S5: an address taken away turns the emailed link off too');
+// The admin's change lands between the page's read and its write (one connection here: a hook in between).
+{
+  const def = (await db.query(`SELECT pg_get_functiondef('public.bw_contract_view(text, boolean)'::regprocedure) AS d`)).rows[0].d;
+  const at = '    UPDATE public.contracts c\n       SET viewed_at';
+  ok(def.split(at).length === 2, 'S5: the hook finds its place');
+  for (const [what, link] of [['the address', ''], ['the address and the link', `, view_token = '${'5e'.repeat(32)}', view_token_email = NULL`]]) {
+    await db.exec(`UPDATE public.contracts SET view_token = '${'5d'.repeat(32)}', view_token_email = 'one@client.example', client_email = 'one@client.example', content = 'Terms one', status = 'sent', viewed_at = NULL WHERE id = '${S5}'`);
+    await db.exec(def.replace(at, `    PERFORM public.s5_between();\n${at}`).replace('CREATE OR REPLACE', `CREATE OR REPLACE FUNCTION public.s5_between() RETURNS void LANGUAGE sql AS $h$
+      UPDATE public.contracts SET client_email = 'two@client.example', content = 'Terms two'${link} WHERE id = '${S5}' $h$;\nCREATE OR REPLACE`));
+    const answer = await view('5d'.repeat(32));
+    const got = answer.rows[0]?.v?.content ?? answer.error;
+    ok(got === 'Terms one' && (await db.query(`SELECT viewed_at FROM public.contracts WHERE id = '${S5}'`)).rows[0].viewed_at === null, `S5: ${what} changed meanwhile: the first client never reads the new text (${got})`);
+  }
+  await db.exec(def);
+}
 // The first send ever, refused by the email service: the link stays, and nobody got it by email.
 await reset(S5);
 await db.exec(`UPDATE public.contracts SET view_token = NULL, view_token_email = NULL, emailed_at = NULL, client_email = 'typo@client.example' WHERE id = '${S5}'`);
