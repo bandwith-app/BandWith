@@ -9,6 +9,8 @@ export interface SubWithdrawnGig {
   title?: string | null;
   date?: string | null;
   venue?: string | null;
+  /** 291: the sub's rehearsals for this gig went with it. */
+  rehearsals?: boolean;
 }
 
 export interface SubWithdrawnRow {
@@ -49,7 +51,7 @@ export function subWithdrawnEmail(row: SubWithdrawnRow | null | undefined, appUr
   // At most 5 listed (GATE section 9, M4), the earliest ones.
   const lines = byDate
     .slice(0, 5)
-    .map((g) => [subWithdrawnDate(g.date), clean(g.title, "Gig"), clean(g.venue, "")].filter(Boolean).join(" · "));
+    .map((g) => [subWithdrawnDate(g.date), clean(g.title, "Gig"), clean(g.venue, ""), several && g.rehearsals ? "rehearsals off too" : ""].filter(Boolean).join(" · "));
   if (byDate.length > 5) lines.push(`and ${byDate.length - 5} more`);
   return {
     to,
@@ -67,6 +69,8 @@ export function subWithdrawnEmail(row: SubWithdrawnRow | null | undefined, appUr
       Venue: clean(first.venue, "") || "To be confirmed",
       // One row per gig (several only): date, title and venue together.
       GigList: several ? lines.join("\n") : "",
+      // Said once, only when there were some; several gigs say it per line.
+      RehearsalsLine: !several && first.rehearsals ? " Its rehearsals are off for you too." : "",
     },
   };
 }

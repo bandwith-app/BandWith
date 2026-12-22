@@ -669,7 +669,7 @@ def sub_withdrawn(variant="lime"):
         "Your request for {{EventName}} is withdrawn. Nothing to do.",
         [
             hero(variant, "No longer needed &middot; {{BandName}}", "Not needed<br>this time.",
-                 "Hi {{DeputyName}}, {{BandName}} no longer needs a sub for {{EventName}}. Your request is withdrawn: there is nothing to do.",
+                 "Hi {{DeputyName}}, {{BandName}} no longer needs a sub for {{EventName}}. Your request is withdrawn: there is nothing to do.{{RehearsalsLine}}",
                  None, None,
                  "<!--if:GigList-->" + details([("Gigs", "{{GigList}}")], variant) + "<!--/if:GigList-->"
                  "<!--ifnot:GigList-->" + details([("Gig", "{{EventName}}"), ("Date", "{{EventDate}}"), ("Where", "{{Venue}}")], variant) + "<!--/ifnot:GigList-->"),
