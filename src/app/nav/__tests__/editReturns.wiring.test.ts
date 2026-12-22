@@ -43,6 +43,6 @@ describe('an edit returns to what was edited', () => {
     expect(back).toMatch(/=> void navigateToEvent\(id, date, undefined, saved\)/);
     expect(back).toMatch(/handOver\(\{ id, date: openDateFor\(id, null, editReturnRef\.current\), saved, token: eventOpenSeqRef\.current \}\)/);
     // Somewhere else by then (a notification tapped over the form): not taken back.
-    expect(back).toMatch(/eventOpenSeqRef\.current\} \$\{nav\.now\(\)\.seq\}/);
+    expect(back).toMatch(/eventOpenSeqRef\.current\} \$\{nav\.now\(\)\.seq\} \$\{topOf\(nav\.now\(\)\)\.tab\}/);
   });
 });

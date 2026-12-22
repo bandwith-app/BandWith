@@ -1779,7 +1779,7 @@ export default function AuthenticatedApp() {
   // A form opened from a gig goes back to it once the form is off the screen (111).
   const handOver = useHandOver<{ id: string; date: string | null; saved?: Event | null; token: number }>(
     ({ id, date, saved }) => void navigateToEvent(id, date, undefined, saved),
-    () => `${eventOpenSeqRef.current} ${nav.now().seq}`,
+    () => `${eventOpenSeqRef.current} ${nav.now().seq} ${topOf(nav.now()).tab}`,
     // The user went elsewhere: this gig is not on its way any more (another one has its own wait).
     ({ token }) => { if (token === eventOpenSeqRef.current) eventPendingUntilRef.current = 0; },
   );
