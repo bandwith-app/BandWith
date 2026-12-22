@@ -203,6 +203,7 @@ describe('Contracts: a navigation that was asked about (164, Dec 21 review)', ()
 });
 
 describe('a document this person may no longer change (219)', () => {
+  const kept = () => Array.from({ length: localStorage.length }, (_, i) => localStorage.getItem(localStorage.key(i)!)).join();
   it('refused: the saved title, read-only, no Save, Ask an admin; Back closes without asking', async () => {
     svc.saveContractEdits.mockResolvedValue({ data: null, error: new RefusedError('This change wasn\'t saved: only band admins can manage contracts and riders.') });
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
@@ -210,6 +211,8 @@ describe('a document this person may no longer change (219)', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     await screen.findByLabelText('Document title *');
     type('Document title *', 'Festival agreement');
+    // The draft is on the device already when Save is refused.
+    await waitFor(() => expect(kept()).toContain('Festival agreement'), { timeout: 4000 });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(await screen.findByRole('button', { name: 'Ask an admin' })).toBeTruthy();
     expect(field('Document title *').value).toBe('Performance agreement');
