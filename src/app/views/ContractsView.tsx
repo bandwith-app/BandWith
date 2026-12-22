@@ -443,6 +443,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     const moved = gigMovedTo(c, gigDates);
     return moved && neverSent(c) && overOf(c)?.date === moved ? null : moved;
   };
+  const otherDateWords = (date: string) => t('The text still has the date of the other gig, {date}. Change it before you send.', { date: formatContractDate(date, intlLocale()) });
   const changesTitle = (over: WrittenOver | null) =>
     over?.client !== undefined && !over.relinked ? t('The gig changed since this text was written.') : t('This contract doesn’t match its gig.');
   /** New, or never gone to the client. A sent one is the client's, as it went. */
@@ -715,8 +716,9 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     // The text was written for the gig before: its date, its place and its money are still in it.
     setWrittenOver(
       relinkOver(
-        writtenOver,
-        { gig: formEventId, date: formEventDate, text: formNotes, fee: quoteTerms?.fee },
+        // Nothing is offered for a sent one, but what its text still says of the other gig is said there too.
+        writtenOver ?? (editingRow.current && overOrText(editingRow.current)),
+        { gig: formEventId, date: formEventDate, text: formNotes, fee: quoteTerms?.fee ?? readTerms?.fee },
         { gig: ev?.id ?? null, date: form.eventDate, client: next.clientName, email: next.clientEmail },
       ),
     );
@@ -799,6 +801,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const otherFee = otherFeeIn(formNotes, writtenOver, formEventId, quoteTerms);
   /** What the gig says now and the text doesn't. */
   const formChanges = unsentForm && formEventId ? gigChanges(writtenOver, liveFacts, formFacts) : [];
+  /** Said on its own when it isn't among the changes (a sent contract, or the gig not read). */
+  const olderDate = formChanges.some((c) => c.what === 'date') ? undefined : olderDateIn(formNotes, writtenOver);
   const apartNow = termsApart && !!quoteTerms && !!formNotes.trim() && formNotes !== quoteTerms.notes;
   const formGets = whatClientGets(t, { text: formNotes, date: formEventDate, venue: liveFacts?.venue ?? '', terms: quoteTerms });
   // The quote read again with the document in front: another fee, or the first one it has.
@@ -818,6 +822,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   /** What changed goes in; words the person wrote stay, unless the quote's terms take the text's place (asked first). */
   const rewriteDraft = () => {
     setConfirmRewrite(false);
+    // Sent meanwhile: the client's, as it went.
+    if (!canRewrite()) return;
     const before = { form: formValue, over: writtenOver, apart: termsApart, filled: gigFilled, terms: quoteTerms };
     const next = updateDraft({ fill: { eventName: formEventName, eventDate: formEventDate, clientName: formClientName, clientEmail: formClientEmail, title: formTitle }, notes: formNotes }, formChanges);
     const terms = quoteTerms && termsAt(quoteTerms, liveFacts);
@@ -878,8 +884,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     if (error) throw error;
     if (!data) throw new Error('Not saved');
     // What it was written over, for the next time it is opened.
-    if (writtenOver && data.event_id) {
-      keepOver(userId, bandId, data.id, { ...writtenOver, gig: data.event_id, ...(quoteTerms && !apartNow ? { fee: quoteTerms.fee, deposit: quoteTerms.deposit } : {}) });
+    if (writtenOver) {
+      keepOver(userId, bandId, data.id, { ...writtenOver, gig: data.event_id ?? null, ...(quoteTerms && !apartNow ? { fee: quoteTerms.fee, deposit: quoteTerms.deposit } : {}) });
     }
     return { data, before, edited: !!editingId };
   };
@@ -1560,9 +1566,11 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     const terms = text.trim() ? gigNow.terms : null;
     const moved = !!terms && (known?.fee ? !sameMoney({ fee: known.fee, deposit: known.deposit ?? '' }, terms) : neverSent(c));
     const money = !terms || !moved ? [] : !saysAmount(text, terms.fee) ? [moneyWords('fee', terms.fee, t)] : !saysDeposit(text, terms.deposit) ? [moneyWords('deposit', terms.deposit, t)] : [];
+    const older = olderDateIn(text, known);
+    if (older && !all.some((x) => x.what === 'date')) money.push(otherDateWords(older));
     const other = otherFeeIn(text, known, c.event_id ?? null, gigNow.terms);
     if (other) money.push(t('The text still has the fee of the other gig, {fee}. Change it before you send.', { fee: other }));
-    return !money.length && !olderDateIn(text, known) && all.every((x) => x.what === 'date') ? [] : [...all.map((x) => changeWords(x, t)), ...money];
+    return !money.length && !older && all.every((x) => x.what === 'date') ? [] : [...all.map((x) => changeWords(x, t)), ...money];
   };
   const changesCard = (c: Contract, light: boolean) => {
     const lines = docChanges(c);
@@ -2286,7 +2294,13 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                       <span className="min-w-0">{t('The text below was written without these terms. Check it before you send.')}</span>
                     </p>
                   )}
-                  {apartNow && !formChanges.length && rewriteButton}
+                  {apartNow && !formChanges.length && canRewrite() && rewriteButton}
+                  {olderDate && (
+                    <p role="status" data-testid="other-date" className="flex items-start gap-2 bw-body-md">
+                      <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
+                      <span className="min-w-0">{otherDateWords(olderDate)}</span>
+                    </p>
+                  )}
                   {otherFee && (
                     <p role="status" data-testid="other-fee" className="flex items-start gap-2 bw-body-md">
                       <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />

@@ -14,7 +14,7 @@ export function readOver(userId: string | undefined, bandId: string, contract: {
   const key = keyOf(userId, bandId, contract.id);
   try {
     const over = unstored.get(key) ?? (JSON.parse(localStorage.getItem(key) ?? 'null') as WrittenOver | null);
-    return over && typeof over === 'object' && over.gig === contract.event_id ? over : null;
+    return over && typeof over === 'object' && (over.gig ?? null) === (contract.event_id ?? null) ? over : null;
   } catch {
     return null;
   }

@@ -45,7 +45,7 @@ globalThis.ResizeObserver = class {
 vi.setConfig({ testTimeout: 20000 });
 
 import { ContractsView } from '../ContractsView';
-import { standardTerms } from '@/lib/services/contracts';
+import { ContractChangedError, standardTerms } from '@/lib/services/contracts';
 import { writeFormDraft } from '@/lib/formDraft';
 
 const gig = (id: string, title: string, over: Record<string, unknown> = {}) => ({ id, title, event_date: '2027-01-16', client_name: 'Emma Parker', client_email: 'emma@example.com', venue_name: null, ...over });
@@ -655,6 +655,40 @@ describe('What the client gets, before Send', () => {
     expect(page.textContent).toContain('the fee of the other gig, $3,600');
     fireEvent.click(within(page).getByRole('button', { name: 'Keep it as it is' }));
     await waitFor(() => expect(screen.queryByTestId('gig-changed')).toBeNull());
+  });
+  it('a sent contract moved to another gig: what its text still says of the first is said, and nothing offers to rewrite it', async () => {
+    const sent = { status: 'sent', sent_at: '2026-11-10T15:00:00Z' };
+    h.rows = [draft(sent)];
+    h.gigs.mockResolvedValue([gig('g-quoted', 'Hudson Valley Wedding'), gig('g-b', 'Rooftop Session', { event_date: '2027-03-05' })]);
+    h.gig.mockImplementation(async (id: string) => live({ event_date: id === 'g-b' ? '2027-03-05' : '2027-01-16' }));
+    h.save.mockImplementation(async (_id: string, x: Record<string, unknown>) => ({ data: draft({ ...sent, event_id: x.eventId, event_date: x.eventDate, content: x.content }), error: null }));
+    show();
+    const form = await edit();
+    await settled();
+    fireEvent.click(await within(form).findByRole('button', { name: /Rooftop Session/ }));
+    expect((await within(form).findByTestId('other-date')).textContent).toContain('Jan 16, 2027');
+    expect(within(form).getByTestId('other-fee').textContent).toContain('$3,600');
+    await settled();
+    expect(within(form).queryByRole('button', { name: 'Update the draft' })).toBeNull();
+    fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
+    const page = await screen.findByTestId('gig-changed', {}, { timeout: 4000 });
+    expect(page.textContent).toContain('the date of the other gig, Jan 16, 2027');
+    expect(page.textContent).toContain('the fee of the other gig, $3,600');
+    expect(within(page).queryByRole('button')).toBeNull();
+  });
+  it('sent by someone else while it was being edited: the latest version isn’t offered a rewrite', async () => {
+    h.rows = [draft({ content: 'Our own words.' })];
+    h.gig.mockResolvedValue(live());
+    h.save.mockResolvedValue({ data: null, error: new ContractChangedError(draft({ content: 'Our own words.', status: 'sent', sent_at: '2026-12-22T15:00:00Z' }) as never) });
+    show();
+    const form = await edit();
+    await within(form).findByRole('button', { name: 'Update the draft' });
+    fireEvent.change(within(form).getByLabelText('Notes & terms'), { target: { value: 'Our own words, and more.' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Load the latest version' }));
+    await settled();
+    expect((within(form).getByLabelText('Notes & terms') as HTMLTextAreaElement).value).toBe('Our own words.');
+    expect(within(form).queryByRole('button', { name: 'Update the draft' })).toBeNull();
   });
   it('kept as it is with its date too: no second notice about the date', async () => {
     h.rows = [draft()];

@@ -7735,6 +7735,7 @@ const dict: Dictionary = {
   "{now} in the gig, {here} here": "{now} en el concierto, {here} aquí",
   "{now} in the gig": "{now} en el concierto",
   "The text still has the fee of the other gig, {fee}. Change it before you send.": "En el texto sigue el caché del otro concierto, {fee}. Cámbialo antes de enviar.",
+  "The text still has the date of the other gig, {date}. Change it before you send.": "En el texto sigue la fecha del otro concierto, {date}. Cámbiala antes de enviar.",
 };
 
 export default dict;
