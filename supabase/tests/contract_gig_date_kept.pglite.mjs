@@ -491,6 +491,13 @@ const e2 = await begin(S5);
 ok(e2.ok === true && e2.token === c2, 'S5: then emailed, it stays that one');
 await editS5(`client_email = NULL`);
 ok((await opens(c2)) === null, 'S5: an address taken away turns the emailed link off too');
+// The first send ever, refused by the email service: the link stays, and nobody got it by email.
+await reset(S5);
+await db.exec(`UPDATE public.contracts SET view_token = NULL, view_token_email = NULL, emailed_at = NULL, client_email = 'typo@client.example' WHERE id = '${S5}'`);
+const e3 = await begin(S5);
+await svc('SELECT public.bw_contract_email_release($1, $2, $3, $4, $5, $6, $7)', [S5, e3.at, e3.prev_emailed_at, e3.prev_token, e3.prev_token_email, e3.token, ADMIN]);
+await editS5(`client_email = 'right@client.example'`);
+ok((await copy()) === e3.token && (await opens(e3.token)) != null, 'S5: a link whose only email was refused counts as copied: it keeps working when the address is corrected');
 await db.exec(`DELETE FROM public.contract_email_daily; DELETE FROM public.contract_email_user_daily; DELETE FROM public.contracts WHERE id = '${S5}'`);
 
 // Review 3 L4 · 60 contract emails a person a day across bands.

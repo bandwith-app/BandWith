@@ -470,7 +470,8 @@ export const contractPageUrl = (token: string, lang?: string | null) =>
 
 /**
  * The contract's client link (admins only, server side): made the first
- * time, then the same, so a link already sent keeps working. Riders keep
+ * time, then the same, so a link already sent keeps working; another one once
+ * the last was emailed to an address the contract no longer has. Riders keep
  * their own (riderShareLink).
  */
 export async function contractShareLink(id: string, lang?: Locale | null): Promise<{ data: string | null; error: Error | null }> {

@@ -106,7 +106,8 @@ const normalize = (row: any): EventTask => ({
   is_completed: !!row.is_completed,
   due_date: row.due_date ? String(row.due_date).slice(0, 10) : null,
   assigned_to: row.assigned_to ?? null,
-  assignee_ids: Array.isArray(row.assignee_ids) ? row.assignee_ids.filter(Boolean) : row.assigned_to ? [row.assigned_to] : [],
+  // Given before 291: only `assigned_to` (291 starts every list empty; whoever empties one empties both).
+  assignee_ids: row.assignee_ids?.some(Boolean) ? row.assignee_ids.filter(Boolean) : row.assigned_to ? [row.assigned_to] : [],
   required: !!row.required,
   notes: row.notes ?? null,
 });
@@ -155,12 +156,19 @@ export async function syncEventTasks(
     .filter((t) => t.title);
   const keptIds = new Set(clean.filter((t) => t.id).map((t) => t.id as string));
   const removed = originalIds.filter((id) => !keptIds.has(id));
+  let gone = false;
 
   if (removed.length > 0) {
-    const { error } = await supabase.from('rehearsal_tasks').delete().in('id', removed);
+    const { data, error } = await supabase.from('rehearsal_tasks').delete().in('id', removed).select('id');
     if (error) return { error: asError(error, t('Could not remove the tasks.')) };
+    if ((data?.length ?? 0) < removed.length) {
+      // Not all removed: still there = refused; not there = someone else did it first.
+      const left = await supabase.from('rehearsal_tasks').select('id').in('id', removed);
+      if (left.error) return { error: asError(left.error, t('Could not remove the tasks.')) };
+      if (left.data && left.data.length > 0) return { error: notAllowed() };
+      gone = true;
+    }
   }
-  let gone = false;
   for (const task of clean.filter((x) => x.id)) {
     const id = task.id as string;
     const patch: Record<string, unknown> = {};

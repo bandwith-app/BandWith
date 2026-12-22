@@ -243,6 +243,8 @@ BEGIN
      WHERE c.id = v_c.id
        -- Review 2 L2: only the first open (or a Sent one going to Viewed) writes; every later open is a read.
        AND (c.viewed_at IS NULL OR c.status = 'sent')
+       -- S5: the address changed while this open waited: it answers what it had read, not the new text.
+       AND (c.view_token_email IS NULL OR c.view_token_email = lower(btrim(coalesce(c.client_email, ''))))
     RETURNING * INTO v_u;
     IF v_u.id IS NOT NULL THEN v_c := v_u; END IF;
   END IF;
@@ -399,7 +401,8 @@ BEGIN
   UPDATE public.contracts
      SET emailed_at = p_prev_at,
          view_token = CASE WHEN view_token = p_token AND p_prev_token IS NOT NULL THEN p_prev_token ELSE view_token END,
-         view_token_email = CASE WHEN view_token = p_token AND p_prev_token IS NOT NULL THEN p_prev_token_email ELSE view_token_email END
+         -- S5: no link before, and the only email refused: the one that stays counts as copied.
+         view_token_email = CASE WHEN view_token = p_token THEN p_prev_token_email ELSE view_token_email END
    WHERE id = p_contract_id AND emailed_at = p_at
   RETURNING band_id INTO v_band;
   IF v_band IS NOT NULL THEN

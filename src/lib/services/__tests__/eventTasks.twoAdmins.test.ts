@@ -136,6 +136,24 @@ describe('M3: two admins on the same to-dos', () => {
     expect(error?.message).toMatch(/can't edit this event's tasks/);
   });
 
+  it('only a removal, by someone out of the band: said, not taken for saved', async () => {
+    db.rows = [];
+    db.events = [];
+    const { error } = await syncEventTasks('ev', [opened[0]], '2099-01-10', ['pa', 'van']);
+    expect(error?.message).toMatch(/can't edit this event's tasks/);
+  });
+
+  it('only a removal, by someone who may no longer change the list: said too', async () => {
+    db.locked = ['van'];
+    const { error } = await syncEventTasks('ev', [opened[0]], '2099-01-10', ['pa', 'van']);
+    expect(error?.message).toMatch(/can't edit this event's tasks/);
+  });
+
+  it('a removal the other admin made first is saved', async () => {
+    db.rows = db.rows.filter((r) => r.id !== 'van');
+    expect((await syncEventTasks('ev', [opened[0]], '2099-01-10', ['pa', 'van'])).error).toBeNull();
+  });
+
   it('the Edit page sends what each to-do was when it opened', () => {
     expect(appSource).toMatch(/was: t\.id && originalTaskIds\.includes\(t\.id\)/);
   });
@@ -170,6 +188,16 @@ describe('A3: a build given out before 291', () => {
     expect(error).toBeNull();
     expect(db.rows[0]).toMatchObject({ title: 'Rent the PA', assigned_to: MARTA });
     expect((await setEventTaskDone('pa', true)).error).toBeNull();
+  });
+
+  it('given to someone before 291, it still has them after it', async () => {
+    await syncEventTasks('ev', [{ id: 'van', title: 'Book van', assigneeIds: [MARTA] }], '2099-01-10', ['van']);
+    db.without = [];
+    db.rows.forEach((r) => Object.assign(r, { assignee_ids: [], required: false }));
+    expect((await listEventTasks('ev')).data.map((x) => x.assignee_ids)).toEqual([[JONAH], [MARTA]]);
+    // Taken from everyone later: nobody.
+    await syncEventTasks('ev', [{ id: 'van', title: 'Book van', assigneeIds: [], was: { title: 'Book van', assigneeIds: [MARTA] } }], null, ['van']);
+    expect((await listEventTasks('ev')).data[1].assignee_ids).toEqual([]);
   });
 
   it('only for that: any other refusal is said, and not tried again', async () => {
