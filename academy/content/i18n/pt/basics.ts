@@ -700,7 +700,7 @@ const basics: AreaText = {
             "Toque no sino no canto superior direito da tela Início. A caixa de avisos (**Avisos**, **Atividade e novidades**) abre.",
             "Alterne entre **Tudo** e **Não lidas**. Os itens não lidos têm um ponto vermelho. Abrir o sino não marca nada como lido: ao abrir um item, ele sai do número.",
             "Os convites para show e as enquetes de ensaio que você ainda não respondeu ficam no topo, em **Aguardando sua resposta**, até você responder, mesmo que você já os tenha aberto.",
-            "Toque num item. Um convite para show abre primeiro a página de detalhes; a maioria dos outros itens abre direto a tela correspondente (uma conversa, um evento, uma enquete, um orçamento). O item continua no sino, mas não mais como não lido.",
+            "Toque num item. Um convite para show abre primeiro a página de detalhes; a maioria dos outros itens abre direto a tela correspondente (uma conversa, um evento, uma enquete, um orçamento). Se for sobre algo específico (uma tarefa, uma música, uma resposta), esse ponto se ilumina por cerca de dois segundos. O item continua no sino, mas não mais como não lido.",
             "Deslize um item para a esquerda e toque em **Excluir** para removê-lo.",
             "Toque em **Marcar todas lidas** para marcar tudo como lido, exceto o que ainda espera a sua resposta. Ou toque em **Limpar** e depois **Limpar tudo**: sai tudo, menos os convites para shows e as enquetes que ainda esperam sua resposta, e a lista diz o que fez, por exemplo **Removidas: 3. 2 ainda esperam sua resposta.**",
           ],
