@@ -44,7 +44,7 @@ import {
   useSongSuggestionsScreen,
   withdrawSongSuggestion,
 } from '@/lib/services/songSuggestions';
-import { keepVoiceParts, stripVoiceMarkers } from '@/lib/voiceParts';
+import { hasVoiceMarkers, keepVoiceParts, stripVoiceMarkers } from '@/lib/voiceParts';
 import { useVoiceSafeText } from './VoiceSafeText';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 
@@ -483,6 +483,15 @@ type View = 'changes' | 'before' | 'after';
 /** The suggestion's song: shown, still loading, its read failed, or really gone (60). */
 type SongStatus = 'ok' | 'loading' | 'failed' | 'gone';
 
+/** My text over the song as it is now: its parts (another admin's too), and mine on the lines it has none for. */
+const partsOfBoth = (now: string | null | undefined, mine: string) => {
+  const my = mine.split('\n');
+  return keepVoiceParts(now, stripVoiceMarkers(mine))
+    .split('\n')
+    .map((line, i) => (hasVoiceMarkers(line) || !hasVoiceMarkers(my[i]) ? line : my[i]))
+    .join('\n');
+};
+
 export const SuggestionDetail: React.FC<{
   s: SongSuggestion;
   song?: SongRow;
@@ -612,7 +621,7 @@ export const SuggestionDetail: React.FC<{
         : kind === 'edit' && text
         ? s.kind === 'note'
           ? { notes: edited }
-          : { lyrics: editFrom?.rebased ? keepVoiceParts(editFrom.lyrics, stripVoiceMarkers(edited)) : edited, ...(s.proposed.chord_chart ? { chord_chart: s.proposed.chord_chart } : {}) }
+          : { lyrics: editFrom?.rebased ? partsOfBoth(editFrom.lyrics, edited) : edited, ...(s.proposed.chord_chart ? { chord_chart: s.proposed.chord_chart } : {}) }
         : kept != null && kept !== s.proposed.lyrics
           ? { lyrics: kept, ...(s.proposed.chord_chart ? { chord_chart: s.proposed.chord_chart } : {}) }
           : undefined;

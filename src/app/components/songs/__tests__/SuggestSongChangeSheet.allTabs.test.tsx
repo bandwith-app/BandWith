@@ -243,4 +243,23 @@ describe('Suggest a change: every tab goes, nothing is lost', () => {
     expect(screen.getByTestId('open').textContent).toBe('open');
     expect(screen.getByRole('alert').textContent).toContain('This device couldn’t keep the draft.');
   });
+
+  it('a key draft of a song with no key is not sent from a sheet that can’t show it (second look S2)', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ v: 2, message: '', details: details({ bpm: '', duration: undefined, base: JSON.stringify(['', null, null]) }) }));
+    render(<SuggestSongChangeSheet />);
+    const { key: _k, bpm: _b, duration_seconds: _d, ...words } = song;
+    act(() => openSuggestChange({ ...words, start: 'note' as const, note: 'Slow the last bar' }));
+    await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Send suggestion' })));
+    expect(m.send).toHaveBeenCalledTimes(1);
+    expect(m.send.mock.calls[0][0].note).toBe('Slow the last bar');
+    expect(JSON.parse(localStorage.getItem(KEY)!).details.key).toBe('E');
+  });
+
+  it('a message kept as a draft stays when only a note is sent (second look S3)', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ v: 2, message: 'The second verse is sung twice', detailsMessage: 'Since the spring' }));
+    render(<SuggestSongChangeSheet />);
+    act(() => openSuggestChange({ ...song, start: 'note' as const, note: 'Slow the last bar' }));
+    await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Send suggestion' })));
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject({ message: 'The second verse is sung twice', detailsMessage: 'Since the spring' });
+  });
 });

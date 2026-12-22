@@ -7,8 +7,9 @@ import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-li
 // were lost. Now the preview stays, with my choices, "Couldn't import" and
 // Try again. Made-up band (New York).
 
+const band = vi.hoisted(() => ({ now: { id: 'band-1', name: 'Hudson Line' } }));
 vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ selectedBand: { id: 'band-1', name: 'Hudson Line' }, isAdmin: true }),
+  useBand: () => ({ selectedBand: band.now, isAdmin: true }),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
@@ -33,6 +34,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { SetlistManagerView } from '../SetlistManagerView';
+import { getSongs } from '@/lib/services/songs';
 
 afterEach(() => {
   cleanup();
@@ -148,5 +150,40 @@ describe('Import song list: a failed import can be tried again', () => {
     await screen.findByText('Imported 3 songs.');
     expect(table.size).toBe(3);
     await undoes(table);
+  });
+
+  it('renamed since, then the same file picked again: a new song, and Undo leaves the renamed one alone (second look S1)', async () => {
+    const table = losesTheFirstAnswer();
+    render(<SetlistManagerView onClose={() => {}} />);
+    await screen.findByText('Empire State of Mind');
+    const preview = await pick('Harlem Nocturne\n');
+    fireEvent.click(within(preview).getByRole('button', { name: 'Add 1 song' }));
+    await within(preview).findByRole('alert');
+    const [first] = [...table];
+    const before = await getSongs('band-1');
+    vi.mocked(getSongs).mockResolvedValue({ ...before, data: [...before.data!, { ...before.data![0], id: first, title: 'Harlem Nocturne (acoustic)' }] } as Awaited<ReturnType<typeof getSongs>>);
+    fireEvent.click(within(preview).getByRole('button', { name: 'Close' }));
+    await screen.findByText('Harlem Nocturne (acoustic)');
+    const second = await pick('Harlem Nocturne\n');
+    fireEvent.click(within(second).getByRole('button', { name: 'Add 1 song' }));
+    await screen.findByText('Imported 1 song.');
+    expect(table.size).toBe(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(svc.deleteSongs).toHaveBeenCalledTimes(1));
+    expect(svc.deleteSongs.mock.calls[0][0]).not.toContain(first);
+    vi.mocked(getSongs).mockResolvedValue(before);
+  });
+
+  it('another band opened with the preview open: the songs go to the band they were picked for (second look S5)', async () => {
+    losesTheFirstAnswer();
+    const view = render(<SetlistManagerView onClose={() => {}} />);
+    await screen.findByText('Empire State of Mind');
+    const preview = await pick('Atlantic Avenue\n');
+    band.now = { id: 'band-2', name: 'Canal Street Quartet' };
+    view.rerender(<SetlistManagerView onClose={() => {}} />);
+    fireEvent.click(within(preview).getByRole('button', { name: 'Add 1 song' }));
+    await waitFor(() => expect(svc.bulkCreateSongs).toHaveBeenCalledTimes(1));
+    expect(svc.bulkCreateSongs.mock.calls[0][0]).toBe('band-1');
+    band.now = { id: 'band-1', name: 'Hudson Line' };
   });
 });

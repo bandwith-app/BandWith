@@ -591,7 +591,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   // Song list from CSV/TXT (Excel, Numbers, Sheets, Notes) → a preview first
   // (partner 12-02: a .txt made ~120 songs named "a", "b"… straight away).
-  const [importPreview, setImportPreview] = useState<{ fileName: string; list: AnalyzedSongList; ids: string[] } | null>(null);
+  const [importPreview, setImportPreview] = useState<{ fileName: string; bandId: string; list: AnalyzedSongList; ids: string[] } | null>(null);
   /** The import of the ticked songs failed: said in the preview, which stays (case 65). */
   const [importError, setImportError] = useState<string | null>(null);
   // Imported songs come in as Learning, to be checked; "Ready to play" is the band saying they already play them.
@@ -623,7 +623,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       setNotice(null);
       setImportAsReady(false);
       setImportError(null);
-      setImportPreview({ fileName: file.name, list, ids: list.songs.map((s) => importTried.get(triedKey(selectedBand.id, s)) ?? newLocalId()) });
+      const bandId = selectedBand.id;
+      const ids = list.songs.map((s) => {
+        const tried = importTried.get(triedKey(bandId, s));
+        if (tried && !songs.some((x) => x.id === tried)) return tried;
+        // That song is here, renamed since: this one is another song (and Undo must not touch that one).
+        importTried.delete(triedKey(bandId, s));
+        return newLocalId();
+      });
+      setImportPreview({ fileName: file.name, bandId, list, ids });
     } catch (err) {
       setImportStatus(errorText(err, t('Could not read that file')), true);
     } finally {
@@ -633,16 +641,18 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   /** "Add n songs" in the preview: only the ticked ones, then Undo in the notice. */
   const confirmImport = async (ids: string[]) => {
-    if (!importPreview || !selectedBand?.id) return;
+    if (!importPreview) return;
+    // The band the file was picked for, whatever band is open now.
+    const { bandId } = importPreview;
     const picked = ids.map(Number).filter((i) => importPreview.list.songs[i]);
     const pickedIds = picked.map((i) => importPreview.ids[i]);
     // Sent before with no answer, from this file (here, or in a preview closed since): they may be in already.
-    const keys = importPreview.list.songs.map((s) => triedKey(selectedBand.id, s));
+    const keys = importPreview.list.songs.map((s) => triedKey(bandId, s));
     const triedIds = keys.map((k) => importTried.get(k)).filter((x): x is string => !!x);
     picked.forEach((i) => importTried.set(keys[i], importPreview.ids[i]));
     setBulkBusy(true);
     const { data, error } = await bulkCreateSongs(
-      selectedBand.id,
+      bandId,
       picked.map((i) => importPreview.list.songs[i]).map((p, n) => ({
         id: pickedIds[n],
         title: p.title,

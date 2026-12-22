@@ -170,7 +170,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
     // that tab shows the draft and asks (`old`).
     const d = readDraft(draftKey(userId, song.id));
     const t1 = d?.text && d.text.base === (song.lyrics || '') ? d.text : null;
-    const d1 = d?.details && d.details.base === detailsBase(song) ? d.details : null;
+    const d1 = d?.details && detailsKnown(song) && d.details.base === detailsBase(song) ? d.details : null;
     const oldText = d?.text && !t1 && d.text.value !== (song.lyrics || '') ? d.text : undefined;
     // Opened where the key, tempo and length aren't at hand: that part waits, unshown, for the song page.
     const oldDetails = d?.details && !d1 && (!detailsKnown(song) || draftDetails(song, d.details)) ? d.details : undefined;
@@ -306,8 +306,13 @@ export const SuggestSongChangeSheet: React.FC = () => {
       } else setNote('');
     }
     setBusy(false);
-    // What was sent leaves the draft; a part still to look at stays.
-    writeDraft(draftKey(userId, song.id), asDraft(old));
+    // What was sent leaves the draft; a part still to look at stays, and so does a message whose tab had nothing to send.
+    writeDraft(draftKey(userId, song.id), {
+      v: 2,
+      ...asDraft(old),
+      message: old.text ? old.message ?? '' : filled.text ? '' : message,
+      ...(!filled.details && detailsMessage.trim() ? { detailsMessage } : {}),
+    });
     // Sent on the way to another page: go there.
     if (leaveTo.current) return finish();
     setAsking(false);
