@@ -58,10 +58,17 @@ vi.mock('@/lib/wizardDrafts', async (orig) => ({
   deleteEventDraft: drafts.del,
 }));
 
+const residency = vi.hoisted(() => ({ create: vi.fn() }));
+vi.mock('@/lib/services/residency', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/residency')>()),
+  createResidency: residency.create,
+}));
+
 import { CreateEventModal } from '@/app/components/dashboard/CreateEventModal';
 import { RehearsalCreationWizard } from '@/app/components/rehearsal/RehearsalCreationWizard';
 import { carryDraft } from '@/lib/rehearsalCarry';
 import { runGuarded } from '@/lib/unsavedGuard';
+import { CREATE_WIZARD_LAYOUT } from '@/lib/createWizardSteps';
 
 afterEach(() => {
   cleanup();
@@ -141,5 +148,53 @@ describe.each(kinds)('a move made while a new $kind is being saved', (k) => {
     expect(go).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /^(Discard|Delete draft)$/ }));
     expect(go).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a move made while a residency is being created', () => {
+  const typed = {
+    venue: 'Blue Lantern', venueAddress: null, venueCity: null, weekdays: [5], startTime: '21:00', endTime: '23:30',
+    from: '2099-12-01', untilMode: 'count', until: '', count: '4', selected: ['me', 'u2'], fees: {}, nightFee: '600',
+  };
+  const open = async () => {
+    let answer: (v: unknown) => void = () => {};
+    residency.create.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+    const Page = () => {
+      const [on, setOn] = React.useState(true);
+      return (
+        <AnimatePresence>
+          {on && (
+            <motion.div key="w" exit={{ opacity: 0, transition: { duration: 5 } }}>
+              <CreateEventModal onClose={() => setOn(false)} onCreate={vi.fn()} bandMembers={members as never} currentUserId="me"
+                draft={{ id: 'd1', userId: 'me', bandId: 'band-1', title: 'x', savedAt: '2026-12-20T00:00:00Z', state: { step: 0, wizard: CREATE_WIZARD_LAYOUT, residency: typed } } as never} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      );
+    };
+    render(<Page />);
+    fireEvent.change((await screen.findAllByPlaceholderText(kinds[0].field))[0], { target: { value: 'Dana' } });
+    fireEvent.click(screen.getAllByRole('radio', { name: 'Residency' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Create 4 nights' }));
+    await waitFor(() => expect(residency.create).toHaveBeenCalledTimes(1));
+    return (v: unknown) => act(async () => answer(v));
+  };
+
+  it('created: no draft question, and the move goes on once', async () => {
+    const answer = await open();
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    expect(screen.queryByRole('dialog', { name: kinds[0].question })).toBeNull();
+    await answer({ data: { series_id: 's1', event_ids: [], nights: 4, first: '2099-12-04', last: '2099-12-25' }, error: null });
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(1));
+  });
+
+  it('refused: the question comes', async () => {
+    const answer = await open();
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    await answer({ data: null, error: { message: 'no' } });
+    expect(await screen.findByRole('dialog', { name: kinds[0].question })).toBeTruthy();
+    expect(go).not.toHaveBeenCalled();
   });
 });
