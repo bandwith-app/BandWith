@@ -224,6 +224,10 @@ describe('the spot a notification lights', () => {
   const ev = { event_id: 'e1' };
   it.each<[string, Record<string, unknown>, unknown]>([
     ['task_assigned', { ...ev, kind: 'task', task_id: 't1' }, { kind: 'todo', id: 't1' }],
+    // The push of a to-do, under a name the apps from before open too; several at once: the whole list (Android sends them as one text).
+    ['event_task_assigned', { ...ev, task_id: 't1', task_ids: ['t1'], count: 1 }, { kind: 'todo', id: 't1' }],
+    ['event_task_assigned', { ...ev, task_id: 't1', task_ids: ['t1', 't2'], count: 2 }, { kind: 'todo' }],
+    ['event_task_assigned', { ...ev, task_id: 't1', task_ids: 't1,t2', count: '2' }, { kind: 'todo' }],
     ['event_invite', { ...ev, requires_rsvp: true }, { kind: 'answer' }],
     ['event_invite', { ...ev, kind: 'date_changed' }, { kind: 'answer' }],
     ['event_confirmed', { ...ev, response: 'accepted', member_name: 'Marta', member_user_id: 'u1' }, { kind: 'lineup', id: 'u1' }],
