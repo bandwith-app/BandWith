@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { act, render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { APP_TOAST_EVENT } from '@/lib/appToast';
 
 /**
  * Band details, the logo (12-06): "Remove logo" then Save left the logo in
@@ -138,6 +139,7 @@ import { runGuarded } from '@/lib/unsavedGuard';
 import type { Band } from '@/app/data/bands';
 
 beforeEach(() => {
+  pickBand.mockClear();
   state.bandId = 'b1';
   state.isAdmin = true;
   state.settings = { stage_units: 'imperial' };
@@ -158,14 +160,16 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const pickBand = vi.fn();
+const OTHER = { id: 2, name: 'Velvet Static', role: 'ADMIN', initials: 'VS', members: 4, genre: '', plan: 'Free' } as Band;
 const hub = (extra: { startEditingBand?: boolean } = {}) => (
     <IdentityHub
       {...extra}
       isOpen
       onClose={() => {}}
-      bands={[]}
+      bands={[{ ...OTHER, id: 1, name: 'Hudson Line' }, OTHER]}
       selectedBand={{ id: 1, name: 'Hudson Line', role: state.isAdmin ? 'ADMIN' : 'MEMBER', initials: 'HL', members: 5, genre: '', plan: 'Free' } as Band}
-      setSelectedBand={() => {}}
+      setSelectedBand={pickBand}
       entityCounts={{ templates: 0, documents: 0, inventory: 0, repertoire: 0 }}
       onEditBand={vi.fn()}
       onEntityDetailClick={vi.fn()}
@@ -472,6 +476,108 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
     expect(name).toHaveValue('Velvet Static');
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByRole('button', { name: /save details/i })).toBeTruthy();
+  });
+
+  describe('one band never reaches the other’s form', () => {
+    const later = <T,>() => {
+      let done!: (v: T) => void;
+      let fail!: (e: unknown) => void;
+      const promise = new Promise<T>((res, rej) => { done = res; fail = rej; });
+      return { promise, done, fail };
+    };
+    const field = () => screen.getByLabelText('Band name') as HTMLInputElement;
+    const toOther = (view: ReturnType<typeof renderHub>) => {
+      state.bandId = 'b2';
+      view.rerender(hub());
+    };
+    const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+
+    it.each([
+      ['a failure', { data: null, error: new Error('Failed to fetch') }],
+      ['a refusal', { data: null, error: { code: 'PGRST116', message: 'no rows' } }],
+    ])('a save that ends in %s after the switch: told with its band’s name, the new form untouched', async (_what, answer) => {
+      const slow = later<typeof answer>();
+      updateBand.mockImplementationOnce(() => slow.promise as never);
+      const toasts: string[] = [];
+      const onToast = (e: Event) => toasts.push(String((e as CustomEvent).detail?.message ?? ''));
+      window.addEventListener(APP_TOAST_EVENT, onToast);
+      const view = renderHub();
+      openEdit();
+      fireEvent.change(field(), { target: { value: 'Hudson Line NYC' } });
+      save();
+      await waitFor(() => expect(updateBand).toHaveBeenCalledTimes(1));
+      toOther(view);
+      openEdit();
+      fireEvent.change(field(), { target: { value: 'Velvet Static Duo' } });
+      await act(async () => { slow.done(answer); });
+      await settle();
+      window.removeEventListener(APP_TOAST_EVENT, onToast);
+      expect(field()).toBeEnabled();
+      expect(field()).toHaveValue('Velvet Static Duo');
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(toasts.join()).toMatch(/^Hudson Line: /);
+    });
+
+    it('a save that works after the switch doesn’t close the new form', async () => {
+      const slow = later<{ data: unknown; error: null }>();
+      updateBand.mockImplementationOnce(() => slow.promise as never);
+      const view = renderHub();
+      openEdit();
+      fireEvent.change(field(), { target: { value: 'Hudson Line NYC' } });
+      save();
+      await waitFor(() => expect(updateBand).toHaveBeenCalledTimes(1));
+      toOther(view);
+      openEdit();
+      fireEvent.change(field(), { target: { value: 'Velvet Static Duo' } });
+      await act(async () => { slow.done({ data: null, error: null }); });
+      // Long enough for a form that closes to be gone.
+      await act(async () => { await new Promise((r) => setTimeout(r, 900)); });
+      expect(field()).toHaveValue('Velvet Static Duo');
+    });
+
+    it('a logo that ends its upload after the switch is not the new band’s', async () => {
+      const slow = later<string>();
+      const { uploadBandBrandingAsset } = await import('@/lib/services/pricing');
+      vi.mocked(uploadBandBrandingAsset).mockImplementationOnce(() => slow.promise);
+      const view = renderHub();
+      openEdit();
+      const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+      fireEvent.change(input, { target: { files: [new File(['x'], 'logo.png', { type: 'image/png' })] } });
+      toOther(view);
+      openEdit();
+      await act(async () => { slow.done('https://cdn.example.com/hudson-new.png'); });
+      await settle();
+      expect(document.querySelector('img[src*="hudson-new"]')).toBeNull();
+      save();
+      await waitFor(() => expect(updateBand).toHaveBeenCalled());
+      expect(JSON.stringify(updateBand.mock.calls)).not.toContain('hudson-new');
+    });
+
+    it('another band tapped in Your bands: asks first when something is typed', async () => {
+      renderHub();
+      openEdit();
+      fireEvent.change(field(), { target: { value: 'Hudson Line NYC' } });
+      fireEvent.click(screen.getByRole('button', { name: /Velvet Static/ }));
+      expect(pickBand).not.toHaveBeenCalled();
+      fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+      await waitFor(() => expect(pickBand).toHaveBeenCalledWith(OTHER));
+    });
+
+    it('opened straight from Band settings: a refusal doesn’t lock the next band', async () => {
+      state.bandAnswer = () => ({ data: null, error: { code: 'PGRST116', message: 'no rows' } });
+      const view = renderHub({ startEditingBand: true });
+      fireEvent.change(field(), { target: { value: 'Hudson Line NYC' } });
+      save();
+      await screen.findByRole('alert');
+      state.isAdmin = false;
+      view.rerender(hub({ startEditingBand: true }));
+      state.isAdmin = true;
+      state.bandId = 'b2';
+      view.rerender(hub({ startEditingBand: true }));
+      await settle();
+      expect(field()).toBeEnabled();
+      expect(field()).toHaveValue('Velvet Static');
+    });
   });
 
   it('277: another admin saves while I type: the form stays, my text stays, their change shows', async () => {
