@@ -7654,7 +7654,7 @@ const dict: Dictionary = {
   "Lyrics & charts": "Letras y acordes",
   "What does this gig need?": "¿Qué necesita este concierto?",
   "Turn off what you don’t use. You can add it later.": "Desactiva lo que no uses. Puedes añadirlo después.",
-  "Not needed: {items}": "No hace falta: {items}",
+  "Not needed: {items}": "Lo que no hace falta: {items}",
   "Rider & stage · not needed": "Rider y escenario · no hace falta",
   "1 not needed": "1 no hace falta",
   "{count} not needed": "{count} no hacen falta",

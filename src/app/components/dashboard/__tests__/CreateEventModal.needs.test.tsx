@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, within, waitFor, act } from '@testing-library/react';
+import type { ReactNode } from 'react';
 
 const last = vi.hoisted(() => ({ keys: null as string[] | null }));
 vi.mock('@/lib/gigNeeds', async (orig) => ({ ...(await orig<typeof import('@/lib/gigNeeds')>()), lastNotNeeded: vi.fn(async () => last.keys) }));
@@ -60,8 +61,13 @@ vi.mock('@/lib/wizardDrafts', async (orig) => ({
 
 const residencyValue = { venue: 'Blue Lantern', venueAddress: null, venueCity: null, weekdays: [5], startTime: '21:00', endTime: '', from: '2026-12-19', untilMode: 'count', until: '', count: '6', selected: ['u-me'], fees: {}, nightFee: '600' };
 vi.mock('@/app/components/residency/ResidencyForm', () => ({
-  ResidencyForm: ({ initial, onChange }: { initial?: { venue: string } | null; onChange?: (v: unknown) => void }) => (
+  ResidencyForm: ({ initial, onChange, needs, notNeeded, onCreated }: { initial?: { venue: string } | null; onChange?: (v: unknown) => void; needs?: ReactNode; notNeeded?: string[] | null; onCreated: (c: unknown, lineup: string[], needsNotSaved?: boolean) => void }) => (
     <>
+      <div data-testid="nights-need">{needs}</div>
+      <span>The nights go without: {(notNeeded ?? []).join(', ')}</span>
+      <button type="button" onClick={() => onCreated({ series_id: 's1', event_ids: ['n1'], nights: 1, first: '', last: '' }, ['u-me'], true)}>
+        Made, not all saved
+      </button>
       <span>Residency venue: {initial?.venue ?? 'none'}</span>
       <button type="button" onClick={() => onChange?.(residencyValue)}>
         Type the residency
@@ -178,6 +184,34 @@ describe('What does this gig need?', () => {
     const off = await create({ draft: draftOf({ riderStage: { dayOfShowContact: 'Dana Stage' }, notNeeded: ['rider'] }) });
     expect(off.data.notNeeded).toEqual(['rider']);
     expect(off.data).not.toHaveProperty('_stage');
+  });
+
+  it('what the residency form was told is for its nights: a rider typed for one night stays', async () => {
+    layout.composer = true;
+    last.keys = ['rider'];
+    const onCreate = vi.fn(async (_data: Record<string, unknown>) => true);
+    open({ onCreate, draft: draftOf({ step: 0, riderStage: { dayOfShowContact: 'Dana Stage' } }) });
+    await act(async () => void (await Promise.resolve()));
+    fireEvent.click(screen.getAllByRole('radio', { name: 'Residency' })[0]);
+    fireEvent.click(within(screen.getByTestId('nights-need')).getByRole('button', { name: 'Contract' }));
+    expect(screen.getByText('The nights go without: rider, contract')).toBeTruthy();
+    fireEvent.click(within(screen.getByTestId('residency-layer')).getByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(screen.queryByTestId('residency-layer')).toBeNull());
+    fireEvent.click(screen.getAllByRole('button', { name: /^Create/ }).slice(-1)[0]);
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
+    expect(onCreate.mock.calls[0][0].notNeeded).toEqual(['contract']);
+    expect(onCreate.mock.calls[0][0]._stage).toBeTruthy();
+  });
+
+  it('the nights are made but some were not saved: it says so, and where to do it', () => {
+    const toasts: string[] = [];
+    const hear = (e: Event) => void toasts.push((e as CustomEvent).detail.message);
+    window.addEventListener('bw:toast', hear);
+    open();
+    fireEvent.click(screen.getAllByRole('radio', { name: 'Residency' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Made, not all saved' }));
+    window.removeEventListener('bw:toast', hear);
+    expect(toasts).toEqual([expect.stringMatching(/^The nights are created, but what they don’t need wasn’t saved/)]);
   });
 
   it('members and rehearsals are not asked', () => {

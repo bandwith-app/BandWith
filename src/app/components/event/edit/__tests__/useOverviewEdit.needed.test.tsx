@@ -9,7 +9,8 @@ const nights = vi.fn();
 const upcoming = vi.fn();
 vi.mock('@/lib/services/nightsNeeds', () => ({ setNightsNeed: (...a: unknown[]) => nights(...a), upcomingNights: (...a: unknown[]) => upcoming(...a) }));
 const appToast = vi.fn();
-vi.mock('@/lib/appToast', () => ({ showAppToast: (...a: unknown[]) => appToast(...a) }));
+const dismiss = vi.fn();
+vi.mock('@/lib/appToast', () => ({ showAppToast: (...a: unknown[]) => appToast(...a), dismissAppToast: (id?: string) => id && dismiss(id) }));
 vi.mock('@/lib/services/rehearsalSkip', () => ({ moveRehearsalDateOnly: vi.fn() }));
 vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => null }));
 vi.mock('@/lib/haptics', () => ({ haptic: { confirm: vi.fn(), tap: vi.fn() } }));
@@ -21,12 +22,14 @@ const setup = (notNeeded?: string[]) =>
   renderHook(() => {
     const [event, setEvent] = useState({ eventId: 'e1', band_id: 'b1', title: 'Friday at Harbor Bar', seriesId: 's1', notNeeded } as any);
     const api = useOverviewEdit({ event, kind: 'gig' as any, openedAs: null, onPatched: (p) => setEvent((e: any) => ({ ...e, ...p })), onToast, reloadMembers: vi.fn(), reloadTasks: vi.fn() });
-    return { api, event };
+    return { api, event, refresh: (notNeeded: string[]) => setEvent((e: any) => ({ ...e, notNeeded })) };
   });
 const edits = () => save.mock.calls.map((c) => c[1]);
 
 beforeEach(() => {
-  appToast.mockReset();
+  let toasts = 0;
+  appToast.mockReset().mockImplementation(() => `t${++toasts}`);
+  dismiss.mockReset();
   upcoming.mockReset().mockResolvedValue(['e1', 'e2', 'e3']);
   nights.mockReset().mockImplementation(async (ids: string[]) => ({ changed: ids, failed: [] }));
   onToast.mockReset();
@@ -120,5 +123,77 @@ describe('on all the upcoming nights of a residency', () => {
     upcoming.mockRejectedValueOnce(new Error('offline'));
     await act(async () => expect(await result.current.api.saveNeeded('rider', false, 'upcoming')).toBe(false));
     expect(result.current.event.notNeeded).toEqual([]);
+  });
+
+  it('an Undo that failed keeps its nights: the next one takes them all back', async () => {
+    const { result } = setup();
+    await act(async () => void (await result.current.api.saveNeeded('rider', false, 'upcoming')));
+    nights.mockResolvedValueOnce({ changed: [], failed: ['e1', 'e2', 'e3'] });
+    await act(async () => expect(await result.current.api.saveNeeded('rider', true, 'undo')).toBe(false));
+    expect(result.current.event.notNeeded).toEqual(['rider']);
+    await act(async () => expect(await result.current.api.saveNeeded('rider', true, 'undo')).toBe(true));
+    expect([...nights.mock.calls[2][0]].sort()).toEqual(['e1', 'e2', 'e3']);
+    expect(result.current.event.notNeeded).toEqual([]);
+  });
+
+  it('Undo calls off the "Try again" still on screen: it can’t skip those nights again', async () => {
+    nights.mockResolvedValueOnce({ changed: ['e1', 'e3'], failed: ['e2'] });
+    const { result } = setup();
+    await act(async () => void (await result.current.api.saveNeeded('rider', false, 'upcoming')));
+    await act(async () => void (await result.current.api.saveNeeded('rider', true, 'undo')));
+    expect(dismiss).toHaveBeenCalledWith('t1');
+    await act(async () => void (await appToast.mock.calls[0][2].onClick()));
+    expect(nights).toHaveBeenCalledTimes(2);
+  });
+
+  it('…and so does Bring back on the page opened again', async () => {
+    nights.mockResolvedValueOnce({ changed: ['e1', 'e3'], failed: ['e2'] });
+    const first = setup();
+    await act(async () => void (await first.result.current.api.saveNeeded('rider', false, 'upcoming')));
+    first.unmount();
+    const again = setup(['rider']);
+    await act(async () => void (await again.result.current.api.saveNeeded('rider', true, 'upcoming')));
+    await act(async () => void (await appToast.mock.calls[0][2].onClick()));
+    expect(nights).toHaveBeenCalledTimes(2);
+  });
+
+  it('Undo while "Try again" is on its way waits for it, and takes those nights back too', async () => {
+    nights.mockResolvedValueOnce({ changed: ['e1', 'e3'], failed: ['e2'] });
+    const { result } = setup();
+    await act(async () => void (await result.current.api.saveNeeded('rider', false, 'upcoming')));
+    let land!: (v: unknown) => void;
+    nights.mockImplementationOnce(() => new Promise((r) => (land = r)));
+    await act(async () => {
+      const retry = appToast.mock.calls[0][2].onClick();
+      await Promise.resolve();
+      const undo = result.current.api.saveNeeded('rider', true, 'undo');
+      await Promise.resolve();
+      land({ changed: ['e2'], failed: [] });
+      await Promise.all([retry, undo]);
+    });
+    expect([...nights.mock.calls[2][0]].sort()).toEqual(['e1', 'e2', 'e3']);
+  });
+
+  it('this night failed, others went in: Skip again on all, and Undo takes back both', async () => {
+    nights.mockResolvedValueOnce({ changed: ['e2'], failed: ['e1', 'e3'] }).mockResolvedValueOnce({ changed: ['e1', 'e3'], failed: [] });
+    const { result } = setup();
+    await act(async () => void (await result.current.api.saveNeeded('rider', false, 'upcoming')));
+    await act(async () => void (await result.current.api.saveNeeded('rider', false, 'upcoming')));
+    await act(async () => void (await result.current.api.saveNeeded('rider', true, 'undo')));
+    expect([...nights.mock.calls[2][0]].sort()).toEqual(['e1', 'e2', 'e3']);
+  });
+
+  it('the list refreshed while it was saving: still shown as skipped once saved', async () => {
+    let land!: (v: unknown) => void;
+    nights.mockImplementationOnce(() => new Promise((r) => (land = r)));
+    const { result } = setup();
+    await act(async () => {
+      const saving = result.current.api.saveNeeded('rider', false, 'upcoming');
+      await new Promise((r) => setTimeout(r));
+      result.current.refresh([]);
+      land({ changed: ['e1', 'e2', 'e3'], failed: [] });
+      await saving;
+    });
+    expect(result.current.event.notNeeded).toEqual(['rider']);
   });
 });

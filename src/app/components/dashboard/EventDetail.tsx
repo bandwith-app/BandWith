@@ -1168,7 +1168,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const notNeeded = notNeededOf(event.notNeeded);
   const riderLeftOut = showRiderStage && notNeeded.includes('rider');
   const riderFolded = riderLeftOut && !!riderStage.stageRead && !!riderStage.riderRead && !riderStage.rider && !riderStage.edited;
-  const riderPending = riderLeftOut && !riderStage.stageRead && !riderStage.error;
+  const riderPending = riderLeftOut && !riderStage.settled;
   const riderHidden = riderFolded || riderPending;
   // Show readiness: the gig's contract (contracts are admin-only).
   const [gigContract, setGigContract] = useState<{ signed: boolean } | null | undefined>(undefined);
