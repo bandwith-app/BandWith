@@ -32,6 +32,15 @@ const PLAYLIST = `irealb://${encodeURIComponent(
   ].join('==='),
 )}`;
 
+/** Another person's change on the server, with this page open. */
+const elsewhere = (app: App, change: (db: { songs: Record<string, unknown>[] }) => void) =>
+  app.page.evaluate((fn) => {
+    const key = Object.keys(localStorage).find((k) => localStorage.getItem(k)?.includes('"songs":['))!;
+    const db = JSON.parse(localStorage.getItem(key)!);
+    new Function('db', `(${fn})(db)`)(db);
+    localStorage.setItem(key, JSON.stringify(db));
+  }, change.toString());
+
 async function openAddSong(app: App, opened = false) {
   if (!opened) await openRepertoire(app);
   await app.page.getByRole('button', { name: app.t('Add song'), exact: true }).filter({ visible: true }).first().click();
@@ -161,6 +170,35 @@ test.describe('Adding songs (admin)', () => {
     await shot(app, '61-failed');
   });
 
+  // Audit of #725, M5: Accept used to replace the lyrics another admin had just saved, without a word.
+  test('@smoke 725-M5: the lyrics changed while I was reading the suggestion: both versions, I choose', async ({ app }) => {
+    await openRepertoire(app);
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Suggestions')}`) }).filter({ visible: true }).first().click();
+    await app.settle();
+    const view = app.page.getByRole('dialog', { name: app.t('Suggestions') });
+    await view.getByRole('button', { name: /Paper Boats/ }).first().click();
+    await app.settle();
+    const lyricsNow = async () => (await app.readDb()).songs.find((s) => s.title === 'Paper Boats')!.lyrics as string;
+    const NEWER = 'A line the other admin just wrote';
+    await elsewhere(app, (db) => {
+      const song = db.songs.find((s) => s.title === 'Paper Boats')!;
+      song.lyrics = `${song.lyrics}\nA line the other admin just wrote`;
+    });
+    await view.getByRole('button', { name: app.t('Accept'), exact: true }).click();
+    const sheet = dialog(app, app.t('The song changed meanwhile'));
+    await expect(sheet.getByText(new RegExp(NEWER))).toBeVisible();
+    await app.check('the song changed meanwhile: two versions');
+    await shot(app, '725-m5');
+    expect(await lyricsNow()).toContain(NEWER);
+    await sheet.getByRole('button', { name: app.t('Keep the song as it is now') }).click();
+    await expect(view.getByRole('button', { name: app.t('Accept'), exact: true })).toBeVisible();
+    expect(await lyricsNow()).toContain(NEWER);
+    // Compared, the suggestion chosen: it goes in now.
+    await view.getByRole('button', { name: app.t('Accept'), exact: true }).click();
+    await app.settle();
+    expect(await lyricsNow()).not.toContain(NEWER);
+  });
+
   test('@smoke 65: a song list import that failed keeps the preview, with Try again', async ({ app }) => {
     await openRepertoire(app);
     await app.page.evaluate(() => ((window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { songs: 'fail' }));
@@ -225,5 +263,29 @@ test.describe('Suggesting a change (member)', () => {
     await app.settle();
     await expect(sheet.getByRole('textbox', { name: new RegExp(app.t('Lyrics with chords')) })).toHaveValue(/Every horn a bit louder/);
   });
-});
 
+  // Audit of #725, M4: the draft was gone without a word when the song had changed since.
+  test('@smoke 725-M4: the song changed since my draft: the draft is shown, to use or delete', async ({ app }) => {
+    await openRepertoire(app);
+    await songAction(app, 'Paper Boats', 'Suggest a change');
+    const sheet = app.page.getByRole('dialog').filter({ hasText: app.t('Suggest to the band') }).last();
+    const lyrics = sheet.getByRole('textbox', { name: new RegExp(app.t('Lyrics with chords')) });
+    await lyrics.fill(`${await lyrics.inputValue()}\nEvery horn a bit louder`);
+    await sheet.getByRole('button', { name: app.t('Close'), exact: true }).first().click();
+    await app.page.getByRole('button', { name: app.t('Keep as a draft') }).click();
+    await app.settle();
+    await app.editDb((db) => {
+      const song = db.songs.find((s) => s.title === 'Paper Boats')!;
+      song.lyrics = `${song.lyrics}\nA line the admin just wrote`;
+    });
+    await openRepertoire(app);
+    await songAction(app, 'Paper Boats', 'Suggest a change');
+    const draft = sheet.getByRole('region', { name: app.t('Your draft') });
+    await expect(draft).toContainText('Every horn a bit louder');
+    await expect(draft.getByText(app.t('The song changed since you wrote this draft.'))).toBeVisible();
+    await app.check('Suggest a change: a draft older than the song');
+    await shot(app, '725-m4');
+    await draft.getByRole('button', { name: app.t('Use my draft') }).click();
+    await expect(lyrics).toHaveValue(/Every horn a bit louder/);
+  });
+});
