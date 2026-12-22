@@ -1402,7 +1402,7 @@ const gigs: AreaModule = {
           ],
         },
         { type: 'note', tone: 'privacy', text: 'The invitation shows only your own fee, or “to be discussed”. The lineup list shows names, instruments and answers, never anyone’s fee.' },
-        { type: 'p', text: 'A quote can also ask you to keep a date free: on Home, **Your turn** lists **Possible gig** with the day, the time and the place. Tap the line (or **Answer**) to open the card with **I\'m free** and **I can\'t**. Your answer is only about the date: you get the gig when the admin confirms it. When the client accepts, you get a push and the line becomes **Date confirmed** with the day, the time and the place: tap **Got it** once you have noted it (it goes on all your devices). See [[ask-lineup-availability]].' },
+        { type: 'p', text: 'A quote can also ask you to keep a date free: on Home, **Your turn** lists **Possible gig** with the day, the time and the place. Tap the line (or **Answer**) to open the card with **I\'m free** and **I can\'t**. Your answer is only about the date: you get the gig when the admin confirms it. When the gig is confirmed you get a push: **Gig confirmed** if you are on its lineup; otherwise the line becomes **Date confirmed** with the day, the time and the place: tap **Got it** once you have noted it (it goes on all your devices). See [[ask-lineup-availability]].' },
       ],
     },
     {

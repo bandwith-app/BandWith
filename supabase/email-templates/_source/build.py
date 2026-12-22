@@ -639,6 +639,28 @@ def quote_balance(variant="lime"):
     )
 
 
+# The client's contract (12-20 review M1, #167): the band's mark, the
+# contract's ticket with its event and date, the button to its page
+# (/contract.html, where the PDF is), what to do next. No attachment: the
+# page makes the PDF. The page's address comes in as QuoteURL (the ticket's
+# button), validated by send-email like the quote's.
+def contract_link(variant="lime"):
+    return document(
+        "{{Subject}}",
+        "{{Preheader}}",
+        [
+            band_mark(),
+            ticket("quote", ticket_rows([("{{EventLabel}}", "{{EventName}}"), ("{{DateLabel}}", "{{EventDate}}")]), ""),
+            info_card([
+                info_block("{{PdfTitle}}", "{{PdfText}}"),
+                info_block("{{NoteTitle}}", "{{NoteText}}"),
+                link_fallback("{{FallbackTitle}}", "{{FallbackText}}", "{{QuoteURL}}"),
+            ]),
+            footer("{{FooterReason}}", APP),
+        ],
+    )
+
+
 # A sub with no BandWith account (292): a request of theirs was withdrawn.
 # Lime: a band moment. English: the sub has no account, so no language.
 def sub_withdrawn(variant="lime"):
@@ -661,9 +683,9 @@ def sub_withdrawn(variant="lime"):
     )
 
 
-
 TEMPLATES = {
     "quote-link": quote_link,
+    "contract-link": contract_link,
     "quote-balance": quote_balance,
     "quote-reply": quote_reply,
     "sub-withdrawn": sub_withdrawn,
@@ -728,6 +750,7 @@ APP_EMAILS = {
     "quote-link": "{{Subject}}",
     "quote-reply": "{{Subject}}",
     "quote-balance": "{{Subject}}",
+    "contract-link": "{{Subject}}",
     "sub-withdrawn": "{{Subject}}",
 }
 AUTH_EMAILS = ["confirm-signup", "reset-password", "magic-link", "change-email", "reauthentication"]

@@ -13,6 +13,8 @@ test.describe('member: a confirmed date names its band', () => {
       // The seed's accepted quote (the wedding, already a gig): 246 leaves the member a reminder.
       const q = db.quotes.find((x) => String(x.status) === 'accepted')!;
       (db.quote_date_reminders ||= []).push({ quote_id: q.id, user_id: me, acked_at: null });
+      // 294: the gig's own lineup hears "Gig confirmed" from the gig; the card is for who was asked for the date and is not in it.
+      db.event_members = db.event_members.filter((m) => !(m.event_id === q.converted_to_event_id && m.user_id === me));
     });
     const row = app.page.getByRole('button', { name: `${app.t('Got it')}: ${app.t('Date confirmed')}` }).filter({ visible: true }).last();
     await expect(row).toBeVisible();

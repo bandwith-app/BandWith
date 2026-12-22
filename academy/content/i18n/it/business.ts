@@ -37,7 +37,8 @@ const business: AreaText = {
         { type: "shot", id: "quote-wizard-review", caption: "Il passo 3 di un nuovo preventivo: riepilogo, dettaglio e i tre pannelli." },
         { type: "p", text: "Il **Totale stimato** in fondo si aggiorna mentre scrivi, a ogni passaggio. Tocca una barra dei passaggi in alto, oppure **Formazione** e **Locale** sulla scheda di riepilogo, per tornare indietro. Non puoi andare al passo 3 prima di aver impostato un tipo di evento e una data." },
         { type: "note", tone: "tip", text: "I campi numerici (ospiti, set, minuti per set, distanza, sconto, aliquota e musicisti di ogni opzione) hanno una piccola freccia in giù che apre un elenco di valori comuni. Puoi sempre scrivere qualsiasi numero." },
-        { type: "note", tone: "tip", text: "Per tenere un preventivo senza inviarlo, chiudi la procedura con :x: e scegli **Salva bozza**. Vedi [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Per tenere un preventivo senza inviarlo, tocca **Salva bozza** in alto, a ogni passo, oppure chiudi la procedura con :x: e scegli **Salva bozza**. Vedi [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "In **Altri dettagli** al passo 1 puoi aggiungere l’**Azienda** del cliente, **Al chiuso o all’aperto**, le **Richieste speciali**, i **Pasti per la band** (**Incluso**, **Costo a parte** con il suo prezzo, oppure **Li offre il cliente**) e le **Note interne**, che vedono solo gli admin. Al passo 2 il **Paese** è quello della tua band, a meno che tu non scelga il locale dalla ricerca o un altro paese." },
         { type: "note", tone: "warning", text: "Per salvare un preventivo serve la connessione, perché il numero arriva dal database. Offline non si salva nulla e l’app dice: “Sei offline. I preventivi richiedono una connessione: non è stato salvato nulla, riprova quando torni online.”" },
         {
           type: "devices",
@@ -78,7 +79,7 @@ const business: AreaText = {
             ["Voci personalizzate", "Passo 1, **Richiesta personalizzata** sotto **Set extra e aggiunte**: scrivi **Nome della richiesta**, **Prezzo** e **Quantità** e tocca **Aggiungi**; tocca la nuova etichetta per cambiarla o **Rimuovi**. Oppure nel pannello **Produzione e viaggio**, **Set scelti e voci personalizzate**: tocca **Aggiungi voce**. La nuova riga parte vuota, senza nome e con prezzo 0: scrivi **Nome della voce**, **Quantità** e **Prezzo**. **Rimuovi voce** la elimina."],
             ["Audio e luci", "Pannello **Produzione e viaggio**, **Produzione audio e luci**: **Incluso nella base** o **Costo a parte**, livello **PA standard**, **PA pro** o **PA cliente**, e il **Costo produzione**."],
             ["Viaggio", "Il passo 2 calcola la distanza di sola andata dalla tua base quando scegli un locale; la riga sotto dice **Dalla sede della band:** e il luogo, e **Cambia** apre **Viaggio e audio** nel tuo listino prezzi per spostarla. **Da def.** azzera la distanza. In **Viaggio e trasporto** scegli **Incluso**, **Costo a parte** o **Dal cliente**, e regola la distanza o il **Costo viaggio**."],
-            ["Alloggio", "**Hotel e alloggio**: **Incluso**, **Costo a parte**, **Hotel cliente** o **Non serve**, con **Camere**, **Notti** e il **Costo alloggio**."],
+            ["Alloggio", "**Hotel e alloggio**: **Incluso**, **Costo a parte**, **Hotel cliente** o **Non serve**, con **Camere**, **Notti** e il prezzo **A camera, a notte**: l’hotel costa camere × notti × quel prezzo (5 camere × 3 notti × 40 $ = 600 $). Con **Incluso** o **Hotel cliente** il preventivo lo dice."],
           ],
         },
         { type: "p", text: "La riga “Compensi musicisti” (o “Compenso pacchetto”) sotto la formazione mostra il totale della formazione. Quando il listino aggiunge una cassa band, lo dice, per esempio “incl. +10% cassa band”." },
@@ -105,7 +106,7 @@ const business: AreaText = {
             "Sotto **Sconto pacchetto** scegli **Nessuno**, **% sconto** o **{currency} sconto**, poi scrivi il **Valore dello sconto**.",
             "Cambia l’**Aliquota IVA** se questo preventivo ne richiede una diversa, oppure attiva **Esente IVA** (“Preventivo con IVA allo 0%”).",
             "Imposta la percentuale dell’**Acconto** (**Acconto di prenotazione**), oppure **Nessuno**.",
-            "Scegli la **Validità**: il preventivo vale per quel numero di giorni da oggi, e compare come “Valido fino al {date}”.",
+            "Scegli la **Validità**: il preventivo vale per quel numero di giorni da oggi, e compare come “Valido fino al {date}”. La validità della tua band è nella lista, segnata «· il tuo», e un nuovo preventivo parte da quella.",
             "Lascia attivo **Mostra i dati bancari nel PDF** per stampare il tuo conto bancario nel PDF. Se dice “Aggiungi il tuo conto in Branding e pagamenti”, aggiungilo prima: vedi [[branding-and-payment]].",
           ],
         },
@@ -114,7 +115,7 @@ const business: AreaText = {
           title: "Proposta e condizioni",
           items: [
             "Apri **Proposta a più opzioni e condizioni**.",
-            "Attiva **Confronto tra opzioni** per offrire fino a quattro formazioni o pacchetti affiancati. L’app compila le opzioni A, B e C dai tuoi pacchetti; ogni scheda mostra il prezzo finale e quanto costa in più o in meno rispetto ad A. Cambia per ciascuna il nome, **Musicisti**, **Sconto**, **Compenso lordo** e **Formazione / strumenti**, tocca la scheda tratteggiata **Aggiungi opzione** per un’altra, oppure toglila. Sotto le schede, **Cosa vede il cliente** mostra la tabella di confronto della pagina di riepilogo del PDF. Sulla pagina del cliente le opzioni sono schede: il cliente ne sceglie una e la accetta nello stesso passaggio. Il preventivo diventa quell’opzione (totali, formazione, IVA), il cliente riceve per email il preventivo definitivo e tu una notifica. La pagina di riepilogo del PDF ricorda al cliente di scegliere sulla pagina del preventivo. Il **Compenso lordo** di un’opzione non può essere sotto gli extra del preventivo (viaggio, produzione e voci aggiunte), che ogni opzione include: la scheda indica **Almeno** quell’importo, e il preventivo non si salva finché non lo alzi.",
+            "Attiva **Confronto tra opzioni** per offrire fino a quattro formazioni o pacchetti affiancati. L’app compila le opzioni A, B e C dai tuoi pacchetti; ogni scheda mostra il prezzo finale e quanto costa in più o in meno rispetto ad A. Cambia per ciascuna il nome, **Musicisti**, **Sconto**, **Compenso lordo** e **Formazione / strumenti**, tocca la scheda tratteggiata **Aggiungi opzione** per un’altra, oppure toglila. Sotto le schede, **Cosa vede il cliente** mostra la tabella di confronto della pagina di riepilogo del PDF. Sulla pagina del cliente le opzioni sono schede: il cliente ne sceglie una e la accetta nello stesso passaggio. Il preventivo diventa quell’opzione (totali, formazione, IVA), il cliente riceve per email il preventivo definitivo e tu una notifica. La pagina di riepilogo del PDF ricorda al cliente di scegliere sulla pagina del preventivo. Il **Compenso lordo** di un’opzione non può essere sotto gli extra del preventivo (viaggio, produzione e voci aggiunte), che ogni opzione include: la scheda indica **Almeno** quell’importo, e il preventivo non si salva finché non lo alzi. Le opzioni create dall’app seguono il preventivo: se cambi la formazione o il prezzo, si ricalcolano. Se scrivi solo il nome di un’opzione o le parole della formazione, il suo prezzo continua a seguire il preventivo; un’opzione di cui cambi tu **Compenso lordo**, **Musicisti** o **Sconto** resta come l’hai scritta e riporta **Scritto da te**.",
             "Scrivi un **Sottotitolo del preventivo (facoltativo)**, che compare sotto il titolo nel PDF.",
             "Spunta i **Metodi di pagamento** che accetti: **Bonifico**, **Carta di credito**, **Contanti** o **PayPal**.",
             "Scegli la **Politica di cancellazione**: **Flessibile**, **Moderata** o **Rigida**.",
@@ -122,7 +123,8 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "I totali si calcolano allo stesso modo sullo schermo, nel PDF, nella pagina del cliente e nel database: subtotale, meno lo sconto, più l’IVA, poi l’acconto come quota del totale." },
-        { type: "note", tone: "tip", text: "Quando il cliente accetta, la sua pagina mostra come pagare l’acconto: le tue coordinate bancarie con i pulsanti per copiarle, una causale come Q-2026-0014 · Acconto e il tuo link di pagamento Stripe, se l’hai impostato (lo stampa anche il PDF). Quando arrivano i soldi, tocca **Acconto ricevuto** sul preventivo accettato e scegli come sono arrivati: il concerto viene confermato." },
+        { type: "p", text: "La pagina del cliente e il PDF elencano le **Condizioni della prenotazione** che hai scelto: la politica di cancellazione e cosa comporta per il rimborso, come può pagare il cliente e l’alloggio (incluso, a carico del cliente o prenotato dal cliente)." },
+        { type: "note", tone: "tip", text: "Quando il cliente accetta, la sua pagina mostra come pagare l’acconto: le tue coordinate bancarie con i pulsanti per copiarle, una causale come Q-2026-0014 · Acconto e il tuo link di pagamento Stripe, se l’hai impostato (lo stampa anche il PDF). Senza coordinate bancarie né link di pagamento, la pagina dice invece che manderai tu i dati per pagare. Quando arrivano i soldi, tocca **Segna acconto ricevuto** sul preventivo accettato e scegli come sono arrivati. Il foglio dice se il concerto è confermato; se non lo è ancora, **Riprova** lo conferma. Il preventivo mostra poi l’acconto come ricevuto, con la data; nel foglio, **Cambia** corregge l’importo o lo segna come non ricevuto." },
       ],
     },
     {
@@ -135,6 +137,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-to-gig", "quote-drafts"],
       body: [
         { type: "p", text: "Non c’è niente da attivare. Quando salvi un nuovo preventivo con una data, anche come bozza, a ogni membro della band che non è admin viene chiesto di tenere libera quella data. Il passo 3 di un nuovo preventivo lo dice sotto **Disponibilità della formazione**." },
+        { type: "p", text: "Un nuovo preventivo parte senza data. Finché non ne scegli una, a nessuno viene chiesto di tenersi libero un giorno: «La band viene avvisata solo quando scegli una data.»" },
         {
           type: "steps",
           title: "Rispondi a una data in sospeso (membri)",
@@ -191,8 +194,9 @@ const business: AreaText = {
             "Toccala e usa **Condividi** quando è pronta da inviare.",
           ],
         },
-        { type: "p", text: "Su un tablet, **Salva bozza** si trova nell’intestazione del composer." },
-        { type: "note", tone: "privacy", text: "Una bozza di preventivo non viene inviata al cliente, e i membri non possono aprirla. Ricevono solo la scheda che chiede di tenere libera la data, con il giorno, l’orario e il luogo. Vedi [[ask-lineup-availability]]." },
+        { type: "p", text: "Sul telefono **Salva bozza** è in alto a ogni passo; sul tablet, nell’intestazione del composer. Entrambi salvano subito la bozza." },
+        { type: "p", text: "Quello che scrivi in un nuovo preventivo resta anche su questo dispositivo, finché non lo salvi o lo scarti: se l’app si chiude, un semplice **Nuovo preventivo** si riapre come l’avevi lasciato, con **Stai riprendendo la tua bozza del** giorno e **Ricomincia** per iniziarne uno nuovo da zero: la vecchia bozza non viene cancellata, resta in attesa con le altre. Un preventivo iniziato da un giorno del calendario, da un cliente, da un titolo o da una lista di cose da fare non si apre mai su una vecchia bozza e non ne sovrascrive nessuna: se c’è già una bozza in attesa, il nuovo preventivo viene tenuto come un’altra bozza. Un avviso mostra il nome della bozza in attesa più recente (l’evento, altrimenti il cliente, altrimenti **Nuovo preventivo**) e dice **Hai una bozza non salvata del** giorno, con **Aprila**; se ce ne sono altre, stanno dietro un solo pulsante, **Mostrane altre 2** (con il tuo numero) (prima, se hai scritto qualcosa, ti viene chiesto se salvarlo o scartarlo). La bozza si apre come l’avevi lasciata, senza il giorno o la lista di cose da fare da cui eri appena partito. Una bozza iniziata con una sua lista di cose da fare la conserva, e salvandola la lista viene aggiunta, se il preventivo ha una data. **Salva bozza** e **Scarta** riguardano solo la bozza del preventivo sullo schermo, e **Ricomincia** non cancella niente. Se lasci un preventivo con modifiche per un’altra schermata (una notifica, il menu, la Posta), prima ti viene fatta la stessa domanda." },
+        { type: "note", tone: "privacy", text: "Una bozza di preventivo non viene inviata al cliente, e i membri non possono aprirla. Una bozza con una data dà loro solo la scheda che chiede di tenere libera la data, con il giorno, l’orario e il luogo; una bozza senza data non dice nulla alla band finché non ne scegli una. Vedi [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -205,13 +209,13 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
         { type: "p", text: "Si apre dal tuo profilo: tocca il tuo avatar in cima alla Home, poi **Impostazioni band** (si apre su **Branding e pagamento**; tocca **Formazione e tariffe** per le tariffe). Dalla schermata di condivisione di un preventivo, lo apre anche **Branding e pagamento**. Il foglio si chiama **Prezzi e servizi**, sotto “Impostazioni band”." },
-        { type: "p", text: "La striscia scura in alto, **Preventivo di esempio live**, calcola il prezzo di un gig di esempio con le impostazioni attuali mentre le cambi. Tocca **Salva modifiche** in fondo per conservare le modifiche." },
+        { type: "p", text: "La striscia scura in alto, **Preventivo di esempio live**, calcola il prezzo di un gig di esempio con le impostazioni attuali mentre le cambi. Tocca **Salva modifiche** in fondo per conservare le modifiche. Se chiudi con modifiche non salvate, prima chiede **Salvare le modifiche?**. Se qualcun altro salva i prezzi mentre modifichi, **I prezzi sono cambiati altrove.** te lo dice quando torni nell’app e tiene le tue modifiche; **Confronta** mostra cosa è cambiato." },
         {
           type: "table",
           head: ["Scheda", "Cosa imposti"],
           rows: [
             ["**Formazione e tariffe**", "**1. Modello di prezzo base**: **Tariffa a musicista** (un **Compenso standard per musicista**, eventualmente **Usa i compensi dei singoli membri** dal profilo di ciascuno nell’organico, i **Membri predefiniti** e una **Tariffa musicista esterno / sostituto** a parte) oppure **Pacchetti fissi** (i tuoi **Pacchetti formazione**, ciascuno con un prezzo; **Aggiungi pacchetto**, nascondine o eliminane uno). **2. Extra oltre ai musicisti**: **Nessuno**, un importo **Fisso {symbol}** a gig o una **Percentuale sui compensi dei musicisti**."],
-            ["**Set ed extra**", "Il **Catalogo set ed extra**: gli extra che compaiono come etichette da un tocco al passo 1 del preventivo. **Aggiungi extra** con **Nome servizio**, **Prezzo**, **Categoria** e **Unità** (**Prezzo fisso**, **Per musicista**, **Per ora**, a km o a miglio). **Preset iniziali rapidi** aggiunge i set **Matrimonio**, **Club / Show** o **Aziendale / AV**. Ogni voce può essere attiva o nascosta nella procedura, oppure eliminata."],
+            ["**Set ed extra**", "Il **Catalogo set ed extra**: gli extra che compaiono come etichette da un tocco al passo 1 del preventivo. **Aggiungi extra** con **Nome servizio**, **Prezzo**, **Categoria** e **Unità** (**Prezzo fisso**, **Per musicista**, **Per ora**, a km o a miglio). **Preset iniziali rapidi** aggiunge i set **Matrimonio**, **Club / Show** o **Aziendale / AV**. Ogni voce può essere attiva o nascosta nella procedura, oppure eliminata. Tocca una voce per cambiarne **Nome servizio**, **Descrizione**, **Prezzo**, **Unità** e **Categoria**, poi **Salva**."],
             ["**Viaggio e audio**", "**1. Regole di viaggio e chilometri**: la **Base della band**, la **Regola di viaggio predefinita**, il **Calcolo del viaggio** (**Per veicolo**, **Per musicista**, fisso a km o a miglio), il **Numero di veicoli**, il **Raggio locale gratuito** e la tariffa a km o a miglio, con un esempio di calcolo. **2. Pacchetti audio e luci**: la **Regola di produzione predefinita** e i prezzi dei pacchetti standard e pro e di una zona audio extra. **3. Rider e palco**: le **Unità del palco** della band ([[stage-units]])."],
             ["**Regole e tasse**", "**1. Paese e valuta**, **2. Prezzi stagionali** (ricarico in alta stagione e sconto in bassa stagione), **3. Tasse, acconto e validità** (aliquota IVA predefinita, **Acconto di prenotazione**, **Validità predefinita** in giorni). **Ripristina i valori consigliati** chiede conferma prima di riportare ogni tariffa e servizio ai valori iniziali; valuta, tasse, pagamento e dati della band restano come sono."],
             ["**Branding e pagamento**", "Logo, firmatario e firma, conto bancario, condizioni di pagamento, contatti e dati legali, e la nota legale del PDF. Vedi [[branding-and-payment]]."],
@@ -267,7 +271,7 @@ const business: AreaText = {
           type: "list",
           title: "Dove lo trovi",
           items: [
-            "La schermata di condivisione del preventivo (**PDF pronto**), sotto l’anteprima del PDF. Cambiandolo, il PDF viene ricreato nella nuova lingua.",
+            "La schermata di invio del preventivo (**Invia a {name}**), sopra i modi per inviarlo. Cambiandolo, il PDF viene ricreato nella nuova lingua.",
             "Il composer dei preventivi su tablet, sotto il **PDF dal vivo**.",
             "Il foglio **Invia al cliente** di contratti e rider.",
           ],
@@ -289,17 +293,19 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri la schermata di condivisione: **Altri modi** nell’anteprima della procedura, **Condividi** sul preventivo o **CONDIVIDI** sul suo evento in calendario.",
-            "Aspetta l’anteprima A4. Scorri le pagine con le etichette delle pagine o con le frecce; tocca :refresh: (**Rigenera anteprima PDF**) dopo una modifica.",
+            "Apri la schermata di invio (**Invia a {name}**): **Altri modi** nell’anteprima della procedura, **Condividi** sul preventivo o **CONDIVIDI** sul suo evento in calendario. **Ricorda al cliente** su un preventivo inviato apre la stessa schermata come **Ricorda a {name}**.",
             "Scegli la **Lingua del cliente**.",
-            "Sotto **Invia al cliente**, scegli come mandare il link personale: **WhatsApp**, **SMS**, **Email** o **Copia messaggio e link**. Ognuno manda un messaggio pronto con il link, il totale e il tuo nome.",
+            "Scegli come mandare il link personale: **Email** (il pulsante principale, con il PDF), **WhatsApp**, **SMS** o **Copia messaggio e link**. Ognuno manda un messaggio pronto con il link, il totale e il tuo nome.",
             "Oppure, sotto **Solo PDF**, tocca **Condividi il PDF** (il foglio di condivisione del sistema) per mandare tu il file, o **Apri PDF** per guardarlo, salvarlo o stamparlo.",
+            "Per controllare il PDF, scorri fino ad **Anteprima del PDF**, sotto i modi per inviarlo. Scorri le pagine con le etichette delle pagine o con le frecce; tocca :refresh: (**Rigenera anteprima PDF**) dopo una modifica.",
             "Tocca **Fatto**.",
           ],
         },
-        { type: "shot", id: "quote-share", caption: "La schermata di condivisione: anteprima del PDF, lingua del cliente, canali per il link e solo PDF." },
+        { type: "shot", id: "quote-share", caption: "La schermata di invio: lingua del cliente, modi per inviare, solo PDF e poi l’anteprima del PDF." },
         { type: "p", text: "“Un link personale dove {name} può accettare il preventivo, rifiutarlo o farti domande. Ricevi una notifica per ogni risposta.” WhatsApp e SMS usano il telefono del cliente indicato nel preventivo." },
-        { type: "p", text: "Una bozza diventa **Inviato** appena qualcosa parte davvero: un messaggio con il link da qualsiasi canale, oppure il PDF tramite **Condividi il PDF**. **Apri PDF** da solo non cambia lo stato." },
+        { type: "p", text: "Una bozza diventa **Inviato** appena qualcosa parte davvero: un messaggio con il link da qualsiasi canale, oppure il PDF tramite **Condividi il PDF**. **Apri PDF** da solo non cambia lo stato. Se il PDF è partito ma il preventivo non è stato segnato, la schermata dice “Condiviso, ma non segnato come inviato.” con **Segna come inviato**." },
+        { type: "note", tone: "warning", text: "Un preventivo con acconto e nessun modo per pagarlo (né coordinate bancarie né link di pagamento) dice **Nessun dato di pagamento in questo preventivo** prima dell’invio: la pagina del cliente dirà allora che gli manderai tu i dati per pagare, invece di prometterli. Tocca **Aggiungi i dati di pagamento** per aggiungerli prima." },
+        { type: "note", tone: "tip", text: "Quando il piano non ha posto per un altro cliente questo mese, non parte nulla e si apre il foglio del piano. Dopo **Prova Pro gratis per … giorni**, la schermata di invio dice **Pro è attivo** con **Invia ora**: un tocco lo manda nel modo che avevi scelto." },
         { type: "note", tone: "tip", text: "Aprire la schermata di condivisione non invia nulla. Se il link per il cliente non è pronto, dice “Non è stato possibile preparare il link per il cliente. Controlla la connessione e riapri questa schermata.” e i canali del PDF funzionano comunque." },
         {
           type: "devices",
@@ -337,8 +343,8 @@ const business: AreaText = {
             "Tocca **Anteprima e invio**, controlla il PDF, poi tocca **Invia al cliente**. Il preventivo viene salvato, si apre la schermata di condivisione e l’email parte da sola appena link e PDF sono pronti.",
           ],
         },
-        { type: "p", text: "Appena l’email è partita, la schermata di condivisione mostra una grande spunta e “Preventivo inviato a {name}” con gli altri canali sotto **Condividilo anche in un altro modo**. Se BandWith non riesce a inviarla, si apre la tua app di posta con lo stesso messaggio e il link: “L’app di posta si è aperta con il messaggio e il link.” In entrambi i casi il preventivo viene segnato come **Inviato**." },
-        { type: "note", tone: "warning", text: "Puoi mandare un’email al minuto per preventivo: “Un’email è appena partita. Aspetta un minuto e riprova.” Senza email del cliente, **Invia al cliente** salva il preventivo e apre la schermata di condivisione, dove gli altri canali restano disponibili." },
+        { type: "p", text: "Appena l’email è partita, la schermata di invio mostra una grande spunta e “Preventivo inviato a {name}” con gli altri canali sotto **Condividilo anche in un altro modo**. Se BandWith non riesce a inviarla, la schermata dice **Non siamo riusciti a inviare l’email** e una bozza resta una bozza: tocca **Riprova**, oppure **Invialo dalla mia app di posta** per aprire la tua app di posta con lo stesso messaggio e il link (allora il preventivo viene segnato come **Inviato**). Se la risposta non arriva (la connessione è caduta), dice invece **Non siamo riusciti a confermare l’email**: l’email potrebbe essere partita, quindi il preventivo resta **Inviato**. Chiedi al cliente, oppure tocca **Invialo di nuovo**." },
+        { type: "note", tone: "warning", text: "Puoi mandare un’email al minuto per preventivo. Se ne è appena partita una, la schermata di invio fa un conto alla rovescia (“Questa parte tra 40 s. Tieni aperta questa schermata.”) e manda l’email da sola alla fine. Se chiudi la schermata prima, l’invio viene annullato: non parte nessuna email e il preventivo resta com’era. Senza email del cliente, **Invia al cliente** salva il preventivo e apre la schermata di condivisione, dove gli altri canali restano disponibili." },
       ],
     },
     {
@@ -405,7 +411,7 @@ const business: AreaText = {
           type: "list",
           title: "Altre azioni",
           items: [
-            "**Ricorda al cliente**: apre la schermata di condivisione con un messaggio di promemoria (finché il cliente non risponde).",
+            "**Ricorda al cliente**: apre la schermata di condivisione con un messaggio di promemoria (finché il cliente non risponde). Dopo la data di validità il preventivo mostra invece **Scaduto**, e **Invia con una nuova data** lo apre per scegliere una nuova data prima di rimandarlo.",
             "**Invia l’aggiornamento**: compare dopo che hai modificato un preventivo inviato, perché “La pagina del cliente mostra già la versione {n}. Avvisalo.”",
             "**Anteprima pagina**: apre la pagina del cliente in modalità anteprima.",
             "**Copia link**: copia solo il link.",
@@ -435,8 +441,8 @@ const business: AreaText = {
             "Sotto **Il cliente ha risposto al telefono o di persona?**, tocca **Accettato** o **Rifiutato**.",
           ],
         },
-        { type: "p", text: "**Accettato** conferma anche l’evento del preventivo in calendario come gig: “Preventivo accettato. Il gig è confermato.” La formazione viene avvisata. La pagina del cliente mostra allora il preventivo come accettato e non offre più accetta e rifiuta. A te non arriva nessuna notifica, visto che l’hai fatto tu; gli altri admin ricevono **Preventivo accettato**, e i membri **Data confermata** con il giorno, l’orario e il luogo (mai il prezzo o il cliente)." },
-        { type: "p", text: "Questi pulsanti compaiono sui preventivi **Inviato**, **Visualizzato** o **In discussione**. Su una **Bozza**, usa prima **Segna come inviato** se l’hai mandato fuori dall’app; cambia solo lo stato, non invia nulla." },
+        { type: "p", text: "**Accettato** conferma anche l’evento del preventivo in calendario come gig. Ogni passaggio dice il suo esito: “Preventivo accettato. Il gig è confermato.” solo quando lo è; se il gig non si è potuto confermare (per esempio la data è stata annullata nel frattempo), il preventivo mostra **Gig: Non ancora confermato** con **Riprova**. La pagina del cliente mostra allora il preventivo come accettato e non offre più accetta e rifiuta. Tu non ricevi notifiche, perché l’hai fatto tu; gli altri admin ricevono **Preventivo accettato** e, quando il gig è confermato, la sua formazione riceve **Gig confermato** e gli altri membri **Data confermata** con il giorno, l’orario e il luogo (mai il prezzo o il cliente): un avviso a testa. Toccato quello sbagliato? Il messaggio ha **Annulla**, e anche il preventivo finché mostra quella risposta. Un preventivo con risposta non si modifica: “Per cambiarlo, annulla o fanne una copia.” **Fai una copia** apre un nuovo preventivo con gli stessi dati." },
+        { type: "p", text: "Questi pulsanti compaiono sui preventivi **Inviato**, **Visualizzato** o **In discussione**. Su una **Bozza**, usa prima **Segna come inviato** se l’hai mandato fuori dall’app; cambia solo lo stato, non invia nulla, e **Annulla** nel messaggio che segue lo riporta a bozza." },
       ],
     },
     {
@@ -453,7 +459,7 @@ const business: AreaText = {
           title: "Dal preventivo",
           items: [
             "Quando il cliente accetta sulla pagina, ogni admin riceve una push e, nella Home, **Tocca a te** mostra **Preventivo accettato – crea il gig** finché il gig non è creato. Toccalo (o **Crea gig**) per aprire il preventivo.",
-            "Nella scheda dell’accettazione, tocca **Crea gig dal preventivo** (o **Conferma e apri il gig** quando il preventivo ha già il suo evento in calendario).",
+            "Nella scheda dell’accettazione, **Prossimi passi** mostra a che punto sono l’acconto, il gig e il saldo. Tocca **Crea gig dal preventivo**, oppure **Crea gig** sulla riga del gig quando prima viene l’acconto. Un gig non ancora confermato mostra **Non ancora confermato**, e **Conferma e apri il gig** lo conferma e lo apre; se la conferma non riesce, diventa rosso con **Riprova**; se il gig non si può confermare (per esempio perché è annullato), la riga propone invece **Apri il gig**.",
             "Si apre il gig. Tocca **Prepara il contratto** sul preventivo se vuoi anche un contratto: vedi [[create-a-contract]].",
           ],
         },
@@ -466,7 +472,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "L’evento provvisorio diventa un gig confermato. Se il preventivo non aveva un evento (un preventivo vecchio), viene creato un nuovo gig confermato con data, locale, cliente e totale, e i musicisti del preventivo diventano la sua formazione con i loro compensi. Chi lo crea è confermato; agli altri viene chiesto di rispondere." },
-        { type: "note", tone: "tip", text: "Il sì del cliente sulla pagina non conferma da solo il gig: decidi tu quando, con uno dei pulsanti qui sopra. Registrare invece **Accettato** nell’app lo conferma subito. In entrambi i casi i membri ricevono **Data confermata** (solo giorno, orario e luogo) appena il preventivo è accettato." },
+        { type: "note", tone: "tip", text: "Il sì del cliente sulla pagina non conferma da solo il gig: decidi tu quando, con uno dei pulsanti qui sopra. Registrare invece **Accettato** nell’app lo conferma subito. In entrambi i casi i musicisti lo sanno solo quando il gig è confermato, mai prima, e una volta sola: la sua formazione riceve **Gig confermato**, gli altri membri **Data confermata** (solo giorno, orario e luogo)." },
         { type: "note", tone: "warning", text: "I musicisti scritti solo con il nome, senza un account BandWith, non si possono aggiungere a un gig. Se la formazione non è stata salvata, l’app dice “Gig creato, ma la formazione non è stata aggiunta. Aggiungi i musicisti nel gig.”" },
         {
           type: "roles",
@@ -487,7 +493,7 @@ const business: AreaText = {
       related: ["invoice-and-receipt", "quote-to-gig", "client-quote-page", "branding-and-payment", "money-overview", "what-members-see-of-money"],
       body: [
         { type: "steps", title: "Invia il saldo", items: [
-          "Apri il gig nato dal preventivo accettato e tocca **SALDO FINALE** nella scheda del compenso (oppure **Saldo finale** sul preventivo accettato).",
+          "Apri il gig nato dal preventivo accettato e tocca **SALDO FINALE** nella scheda del compenso (oppure, sul preventivo accettato, **Chiedi il saldo** o **Apri** sulla riga del saldo).",
           "Controlla l’importo: il totale accettato, meno l’acconto ricevuto, meno **Altri pagamenti ricevuti**. Se il compenso del gig è diverso dal preventivo, tocca **Usa il compenso del concerto** o **Usa il totale del preventivo**.",
           "Scegli la scadenza: **Il giorno del concerto**, **7 giorni dopo**, **14 giorni dopo** o **Scegli una data**.",
           "Scegli i modi di pagamento: **Bonifico**, **Carta · link Stripe** e **Contanti**, con una nota facoltativa.",
@@ -587,7 +593,7 @@ const business: AreaText = {
             "Leggi l’avviso e tocca **Torna a preventivo**, oppure **Tieni il gig**.",
           ],
         },
-        { type: "p", text: "“Torna a preventivo: il gig sparisce dai calendari dei musicisti finché non lo confermi di nuovo. Le loro risposte restano.” Il preventivo collegato torna allo stato di prima del sì: **Visualizzato** o **Inviato** se il cliente l’aveva ricevuto, **Bozza** se non era mai stato condiviso." },
+        { type: "p", text: "“Torna a preventivo: il gig sparisce dai calendari dei musicisti finché non lo confermi di nuovo. Le loro risposte restano.” Se il sì l’hai registrato tu, il preventivo collegato torna allo stato di prima: **Visualizzato** o **Inviato** se il cliente lo aveva, **Bozza** se non era mai stato condiviso. Se il cliente ha detto sì sulla sua pagina, il suo sì resta e la data torna in sospeso. Quando non si può tornare indietro, l’app dice perché: “Non si può tornare indietro: l’acconto è già pagato”, il cliente ha già pagato tutto, o il gig è già stato suonato." },
         { type: "p", text: "Prove e gig personali non hanno **Torna a preventivo**: non sono mai stati preventivi, quindi non c’è niente a cui tornare. Nemmeno un gig passato ce l’ha." },
         { type: "note", tone: "tip", text: "Un membro che nel frattempo apre un link al gig vede “Non ancora confermato”: il gig torna nel suo calendario appena lo confermi di nuovo." },
       ],
@@ -611,10 +617,11 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Puoi modificare i preventivi in stato **Bozza**, **Inviato**, **Visualizzato** o **In discussione**. Se il cliente ha già il link, la sua pagina passa alla nuova versione: “La pagina del cliente ora mostra la versione {n}.” Poi si apre da sola **Invia l’aggiornamento**: tocca **Invia l’aggiornamento a {name} via email** (l’email dice che il preventivo è stato aggiornato) oppure invialo in un altro modo. Se un’email gli è appena partita, ti dice quando parte questa e la invia da sola. **Invia al cliente** sulla modifica invia subito l’aggiornamento via email." },
+        { type: "p", text: "Se il cliente sceglie un’opzione, accetta o rifiuta mentre modifichi, il preventivo lo dice, per esempio «Maya Chen ha scelto Premium mentre lo modificavi. Ora il totale è $6,200.» **Ricarica il preventivo** lo apre com’è ora (le tue modifiche non restano); **Continua a modificare** prosegue con le tue modifiche, con una nota che avvisa che salvando resta la tua versione del preventivo, non la scelta del cliente. Se qualcuno della band ha segnato il preventivo come accettato o rifiutato, l’avviso lo dice invece di nominare il cliente." },
         {
           type: "steps",
           title: "Duplicare",
-          items: ["Apri il preventivo e tocca **Duplica** in fondo. La copia è una nuova **Bozza** con un suo numero: “Preventivo duplicato come {number}”. Non ha ancora un link per il cliente."],
+          items: ["Apri il preventivo e tocca **Duplica** in fondo. La copia è una nuova **Bozza** con un suo numero (“Preventivo duplicato come {number}”), chiamata “{name} (copia)”. Non ha ancora un link per il cliente.", "La copia si apre subito nell’editor, senza data: scegline una in **Data e locale** e tocca **Salva** (la band riceve la richiesta di tenerla libera). È valida da oggi, per la validità del preventivo."],
         },
         {
           type: "steps",
@@ -633,12 +640,12 @@ const business: AreaText = {
       keywords: ["elenco preventivi", "trattative", "pipeline", "preventivi attivi", "tutti i preventivi"],
       related: ["quote-statuses", "create-a-quote", "client-confirmation", "money-on-home"],
       body: [
-        { type: "p", text: "Nella Home, tocca **PREVENTIVI ATTIVI** per aprire **Preventivi**. Il numero nella Home conta gli eventi dei preventivi ancora da venire." },
+        { type: "p", text: "Nella Home, tocca **PREVENTIVI ATTIVI** per aprire **Preventivi**. Il numero nella Home conta i preventivi aperti, con la stessa regola del **Potenziale in corso**." },
         {
           type: "list",
           items: [
-            "**Potenziale in corso**: il valore di tutti i preventivi non rifiutati e non scaduti. Sotto, una colonna di punti per preventivo (fino a sette): più è alta, più vale; più è luminosa, più è vicina a un sì (quelli accettati sono nel colore principale). Tocca una colonna per vederne l’importo.",
-            "**Tutti i preventivi**: una scheda per preventivo con titolo, etichetta di stato, numero di voci e data. Tocca una scheda per aprirla.",
+            "**Potenziale in corso**: il valore dei preventivi aperti (bozze, e preventivi inviati, visti o in discussione non scaduti; un preventivo con il giorno del gig già passato resta fuori), un totale per valuta con il numero di preventivi: dollari ed euro non si sommano mai. Sotto, una colonna di punti per preventivo aperto (fino a sette): più è alta, più vale; più è luminosa, più è vicina a un sì. Tocca una colonna per vederne l’importo.",
+            "**Tutti i preventivi**: cerca per cliente o evento e mostra **Tutto**, **Inviato** (al cliente) o **Accettato**. Una scheda per preventivo con titolo, etichetta di stato, data del gig e data di invio. Tocca una scheda per aprirla. Senza preventivi, **Crea preventivo** avvia il primo.",
             "**+** (**Nuovo preventivo**) in alto a destra avvia un preventivo.",
           ],
         },
@@ -726,18 +733,19 @@ const business: AreaText = {
           items: [
             "In **Contratti & doc**, tocca **+** (**Crea documento**).",
             "Sotto **Tipo di documento**, lascia **Contratto**.",
-            "Sotto **Per un evento della band**, tocca uno dei tuoi gig in arrivo, oppure **Nessuno**. Un gig “Compila evento, data e cliente dal gig.”",
+            "Sotto **Per un evento della band**, tocca uno dei tuoi gig in arrivo, oppure **Nessuno**. Un gig “Compila evento, data e cliente dal gig.” Scegliendo un altro gig si sostituisce ciò che aveva compilato il primo, compresi l’email del cliente e il titolo; un gig senza email dice “Non è nel gig, aggiungila”. Ciò che hai scritto tu resta.",
             "Controlla **Titolo del documento \\***, **Nome dell’evento**, **Cliente / locale \\*** ed **Email del cliente**.",
             "Imposta la **Data dell’evento** e, se vuoi, **Valido fino al**.",
             "Scrivi **Note e condizioni**, oppure tocca **Usa condizioni tipo** per partire dalle clausole standard (esibizione, compenso e pagamento, cancellazione, locale, ospitalità, pause, registrazioni, forza maggiore) e modificarle.",
-            "Tocca **Crea contratto**.",
+            "Tocca **Crea contratto**. “Contratto creato”: il nuovo contratto si apre subito, sotto una scheda che lo mostra.",
           ],
         },
-        { type: "p", text: "Da un preventivo accettato, **Prepara il contratto** apre questo modulo già compilato con gig, cliente, email e data, intitolato “Contratto di esibizione · {event}”." },
-        { type: "p", text: "Da un gig, la riga **Ancora nessun contratto** della preparazione allo show apre lo stesso modulo compilato per quel gig ([[show-readiness]]). Indietro, dal modulo o da **Contratti & doc**, torna al gig." },
+        { type: "p", text: "Da un preventivo accettato, **Prepara il contratto** apre questo modulo già compilato con gig, cliente, email e data, intitolato “Contratto di esibizione · {event}”. **Dal preventivo** mostra il **Compenso**, l’**Acconto**, **Quando e dove** e la **Cancellazione** accettati dal cliente, e le **Note e condizioni** partono da questi: l’acconto del preventivo (l’importo già registrato sul gig, se lo hai segnato come ricevuto) e la sua cancellazione, mai quelli standard." },
+        { type: "p", text: "Da un gig, la riga **Ancora nessun contratto** della preparazione allo show apre lo stesso modulo compilato per quel gig ([[show-readiness]]); **Contratto firmato** o **Contratto non ancora firmato** apre il contratto di quel gig. Indietro, dal modulo o da **Contratti & doc**, torna al gig." },
         { type: "shot", id: "contracts-new-for-gig", caption: "Crea contratto aperto da “Ancora nessun contratto” su un gig: titolo, evento, cliente, email e data già compilati." },
         { type: "p", text: "Per cambiare un documento, toccalo e poi **Modifica**, oppure **⋯** > **Modifica**, e tocca **Salva modifiche**. Un contratto firmato non si può più modificare." },
-        { type: "note", tone: "tip", text: "Le condizioni di pagamento vanno in **Note e condizioni**. Il testo standard dice che l’acconto conferma la prenotazione e che il saldo è dovuto il giorno dell’evento: adattalo a quanto hai concordato nel preventivo." },
+        { type: "note", tone: "tip", text: "Le condizioni di pagamento vanno in **Note e condizioni**. Senza un preventivo, il testo standard dice che l’acconto conferma la prenotazione e che il saldo è dovuto il giorno dell’evento: adattalo a quanto avete concordato." },
+        { type: "p", text: "Se modifichi un contratto che il cliente ha già (Inviato), torna in **Bozza**: il contratto dice “Modificato dopo l’invio: il cliente ha ancora la versione inviata prima.” e il suo pulsante diventa **Invia di nuovo**." },
         { type: "p", text: "Il PDF del contratto termina con due righe per la firma, “Per {band}” e “Per {client}”, da firmare su carta o con lo strumento del cliente. BandWith registra la data della firma quando tocchi **Segna come firmato**; non raccoglie firme da sola." },
         {
           type: "devices",
@@ -751,7 +759,7 @@ const business: AreaText = {
     {
       id: "send-a-contract",
       title: "Invia, esporta e segna come firmato un contratto",
-      summary: "Condividi il PDF del contratto con il cliente, scaricalo e registra quando viene firmato.",
+      summary: "Manda al cliente un link al contratto, scarica il PDF e registra quando viene firmato.",
       roles: ["admin"],
       kind: "task",
       keywords: ["inviare contratto", "esportare pdf", "stampare contratto", "segnare come firmato", "inviare di nuovo"],
@@ -761,13 +769,13 @@ const business: AreaText = {
           type: "steps",
           title: "Inviarlo al cliente",
           items: [
-            "Tocca il contratto, poi **Invia** (o **⋯** > **Invia al cliente**).",
-            "Controlla l’**Email del cliente** e scegli la **Lingua del cliente**. Il **Messaggio** mostra il testo che accompagna il PDF.",
-            "Tocca **Condividi PDF**. Si apre il foglio di condivisione con il PDF e il messaggio: scegli Mail o un’altra app e invialo.",
-            "Il contratto viene segnato come **Inviato** quando lo condividi.",
+            "Tocca il contratto, poi **Invia** (o **⋯** > **Invia al cliente**). **Invia a {client}** si apre sui modi di invio: **Email**, **Copia link** e **WhatsApp**. **Anteprima del PDF** mostra cosa riceve il cliente.",
+            "Scegli la **Lingua del cliente**: la pagina del contratto, il suo PDF e il messaggio sono in quella lingua. Solo **Email** chiede l’**Email del cliente**.",
+            "**Email**: BandWith manda al cliente un’email con il link al contratto, da telefono, tablet e computer allo stesso modo. Niente da allegare: il cliente apre la pagina del contratto e scarica lì il PDF. La sua risposta arriva alla tua email, così può rimandarti la copia firmata. “Email inviata a {email}”.",
+            "**Copia link** copia il messaggio con il link (“Link copiato”); **WhatsApp** si apre con lo stesso messaggio. Il contratto risulta **Inviato** appena parte: “Segnato come inviato”.",
           ],
         },
-        { type: "p", text: "Su un computer non c’è il foglio di condivisione: il PDF viene scaricato e si apre la tua app di posta con il messaggio. Allega il PDF, invia l’email, poi tocca **Segna come inviato** (o **Non ancora inviato** per lasciarlo com’è)." },
+        { type: "p", text: "Il link apre sempre il contratto com’è ora; non serve un account. Quando il cliente lo apre, il contratto risulta **Visualizzato**. Se modifichi un contratto dopo averlo inviato, la sua pagina dice che la band lo sta aggiornando finché non lo invii di nuovo. Un’email al minuto per contratto: “Un’email è appena partita. Aspetta un minuto e riprova.” Una band può inviare al massimo 30 contratti al giorno per email (“La band ha raggiunto il limite di oggi per le email dei contratti. Condividi il link oppure riprova domani.”), una persona può inviarne al massimo 60 al giorno in tutte le sue band (“Hai raggiunto il limite di oggi per le email dei contratti. Condividi il link oppure riprova domani.”), e un contratto firmato non viene inviato di nuovo. Se invii il contratto a un altro indirizzo, il link ricevuto dal primo indirizzo smette di funzionare. Quando BandWith l’ha inviato, un contratto in Bozza passa da solo a **Inviato**, a meno che la band non abbia più eventi con clienti disponibili nel suo piano quel mese: in quel caso l’email parte comunque, il contratto resta in Bozza, si apre la schermata del piano e **Segna come inviato** resta disponibile." },
         {
           type: "steps",
           title: "Esportare o stampare",
@@ -776,8 +784,12 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Registrare la firma",
-          items: ["Quando torna la copia firmata, tocca il contratto, poi **Segna come firmato**. Lo stato diventa **Firmato** con la data di oggi, e modifica e invio vengono disattivati."],
+          items: [
+            "Quando torna la copia firmata, tocca il contratto, poi **Segna come firmato**. Lo stato diventa **Firmato** con la data di oggi, e modifica e invio vengono disattivati. “Segnato come firmato”: tocca **Annulla** sul messaggio per tornare indietro.",
+            "Tocca **Allega la copia firmata** e scegli il PDF o una sua foto. Resta insieme al contratto (**Copia firmata** > **Visualizza**, o **Sostituisci**), dove possono aprirla solo gli admin della band, e viene eliminata quando elimini il contratto.",
+          ],
         },
+        { type: "p", text: "Quando il gig viene spostato a un altro giorno, il suo contratto dice “Il gig è stato spostato al {date}.” Tocca **Aggiorna e invia di nuovo**: il contratto prende la nuova data e torna in **Bozza**, e si apre la schermata di invio; “Data aggiornata” ha **Annulla**. Un contratto firmato chiede prima conferma (“Aggiornare il contratto firmato?”): va firmato di nuovo, e la sua **Copia firmata della versione precedente** resta. Un rider diventa la sua versione successiva. Tocca **Mantieni questa data** per lasciare il documento com’è: l’avviso sparisce finché il gig non viene spostato di nuovo. Se nel testo non c’è la vecchia data, l’app dice “Controlla la data in Note e condizioni”." },
         {
           type: "steps",
           title: "Eliminare",
@@ -829,6 +841,7 @@ const business: AreaText = {
             ["**Scaduto**", "Compare quando la data **Valido fino al** è passata, oppure quando è passata la data dell’evento mentre il documento non era ancora firmato. Il documento non cambia; cambia solo come viene mostrato."],
           ],
         },
+        { type: "p", text: "**Modificato**: un contratto che hai modificato dopo averlo inviato. Il cliente ha ancora la versione inviata prima: tocca **Invia di nuovo**. Il PDF del cliente non mostra mai lo stato, solo la data in cui è stato creato." },
         { type: "p", text: "Il tuo profilo conta i documenti ancora da firmare e le bozze." },
       ],
     },
@@ -848,7 +861,7 @@ const business: AreaText = {
           head: ["Nella Home", "Cosa conta"],
           rows: [
             ["**INCASSI** (admin)", "I compensi di quest’anno dei gig confermati e completati della band. I tuoi gig personali non ci sono: hanno una riga tutta loro sotto i numeri. Toccalo per aprire **Flusso di cassa**."],
-            ["**PREVENTIVI ATTIVI** (admin)", "Gli eventi dei preventivi ancora da venire. Toccalo per aprire Preventivi."],
+            ["**PREVENTIVI ATTIVI** (admin)", "I preventivi ancora aperti: le bozze e quelli mandati al cliente non scaduti, con la stessa regola del **Potenziale in corso** in Preventivi. Un preventivo con il giorno del gig già passato non conta. Toccalo per aprire Preventivi."],
             ["**PAGA IN ARRIVO** (membri)", "I tuoi compensi per i gig confermati in arrivo. Toccalo per aprire **I miei compensi**."],
             ["**SUONATO · {year}** (membri)", "I tuoi compensi per i gig della band suonati quest’anno, pagati o no. Toccalo per aprire **I miei compensi**."],
           ],
@@ -1363,7 +1376,7 @@ const business: AreaText = {
     { q: "BandWith presenta un 1099 o conserva i moduli W-9?", a: "No. Conserva un sì o un no per “W-9 in archivio” e segnala chi è pari o sopra la soglia 1099-NEC, come promemoria per la tua contabilità. Non è una consulenza fiscale.", roles: ["admin"] },
     { q: "Un membro può cambiare il proprio compenso?", a: "No. Solo gli admin cambiano compensi e pagamenti.", roles: ["member"] },
     { q: "Perché non posso riportare una prova a preventivo?", a: "Prove e gig personali non sono mai stati preventivi, quindi non hanno Torna a preventivo.", roles: ["admin"] },
-    { q: "I clienti possono pagare l’acconto online?", a: "Con il tuo link di pagamento Stripe, da impostare nel listino, in Branding e pagamento: la pagina del cliente e il PDF lo mostrano e i soldi arrivano direttamente a te. Quando arrivano, tocca Acconto ricevuto sul preventivo accettato.", roles: ["admin"] },
+    { q: "I clienti possono pagare l’acconto online?", a: "Con il tuo link di pagamento Stripe, da impostare nel listino, in Branding e pagamento: la pagina del cliente e il PDF lo mostrano e i soldi arrivano direttamente a te. Quando arrivano, tocca Segna acconto ricevuto sul preventivo accettato.", roles: ["admin"] },
     { q: "I membri non vedono i Contratti. C’è qualcosa che non va?", a: "No. I contratti contengono il cliente e il prezzo del gig, quindi solo gli admin possono aprirli.", roles: ["admin", "member"] },
   ],
 
