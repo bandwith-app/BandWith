@@ -139,6 +139,8 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
 
   const received = !!gig?.deposit_paid;
   const cancelled = isCancelledStatus(gig?.status);
+  // The whole fee counts as received, whatever the deposit says: the balance is undone first.
+  const paidInFull = (gig?.payment_status || '').toLowerCase() === 'paid';
   const value = parseAmount(amount);
 
   const withoutLineup = (created: boolean) =>
@@ -237,6 +239,11 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
         {t('Mark as not received')}
       </PillButton>
     </div>
+  ) : received && cancelled ? paidInFull ? undefined : (
+    // Given back after the gig was cancelled (302): it comes off; no amount is recorded on it.
+    <PillButton variant="outline" loading={busy === 'undo'} icon={<RotateCcw className="w-4 h-4" />} onClick={() => void save(false)}>
+      {t('Mark as not received')}
+    </PillButton>
   ) : received ? (
     <PillButton variant="outline" icon={<Edit3 className="w-4 h-4" />} onClick={() => setChanging(true)}>
       {t('Change')}
@@ -277,7 +284,14 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
               )}
             </section>
 
-            {cancelled ? (
+            {cancelled && received ? (
+              <p className="flex gap-2 bw-body-sm">
+                <Info className="w-4 h-4 shrink-0 mt-0.5" />
+                {paidInFull
+                  ? t('The gig is cancelled, and its balance is marked as paid. If you gave the money back, open Balance on the quote and tap Undo first.')
+                  : t('The gig is cancelled. If you gave the deposit back, mark it as not received: it leaves your money received.')}
+              </p>
+            ) : cancelled ? (
               <p role="alert" className="flex gap-2 bw-body-sm">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 {t('The gig is cancelled: there is no deposit to record.')}

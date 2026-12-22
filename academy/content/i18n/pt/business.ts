@@ -1100,6 +1100,7 @@ const business: AreaText = {
           items: [
             "**Entradas e saídas** é um gráfico dos últimos seis meses: pagamentos dos clientes entrando, músicos e despesas saindo.",
             "Cada valor fica no dia em que foi registrado, não na data do show. Um show de dezembro pago em janeiro conta em janeiro.",
+            "O sinal que você manteve de um show cancelado depois continua contando, no dia em que entrou. Se você o devolveu, abra o orçamento, toque em **Trocar** ao lado de **Sinal** e depois em **Marcar como não recebido**: ele deixa de contar.",
             "Abaixo do gráfico: as entradas e as saídas do ano.",
             "Os pagamentos registrados antes de o app guardar o dia do pagamento ficam na data do show, e o cartão avisa.",
             "Toque num mês para abri-lo no calendário.",
@@ -1263,7 +1264,7 @@ const business: AreaText = {
           type: "list",
           items: [
             "**Buscar listas de tarefas** por nome ou descrição.",
-            "Um cartão por lista com a etiqueta da categoria (**Casamento**, **Corporativo**, **Festival**, **Festa particular**, **Ensaio**, **Outro**), o número de tarefas e a descrição. As listas iniciais têm a etiqueta **Padrão**.",
+            "Um cartão por lista com a etiqueta da categoria (**Casamento**, **Corporativo**, **Festival**, **Festa particular**, **Ensaio**, **Outro**), o número de tarefas e a descrição. As listas iniciais têm a etiqueta **Lista padrão**: não podem ser excluídas, e um admin abre uma e toca em **Editar uma cópia** para mudar uma cópia dela.",
             "Toque numa lista para ver as **Tarefas ({count})** com os prazos e as etiquetas **Obrigatória**, e **Usar esta lista**.",
             "**⋯** num cartão: **Duplicar**, **Editar** e **Excluir** (as listas iniciais não podem ser excluídas).",
             "Sem nenhuma lista ainda: **Nova lista de tarefas** ou **Adicionar listas iniciais** (checklist de casamento, evento corporativo, set de festival, sessão de ensaio).",
@@ -1273,7 +1274,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Cria, edita, duplica, exclui e usa listas, e edita as tarefas nos eventos." },
-            { role: "member", text: "Abre as listas de tarefas pelo perfil e conta e as lê, sem **+**, **⋯** nem **Usar esta lista**. Nos eventos, pode marcar tarefas como feitas, mas não adicionar, renomear nem excluir." },
+            { role: "member", text: "Abre as listas de tarefas pelo perfil e conta e as lê, sem **+**, **⋯** nem **Usar esta lista**: uma linha abaixo da lista diz que os admins adicionam as listas aos shows. Nos eventos, pode marcar tarefas como feitas, mas não adicionar, renomear nem excluir." },
             { role: "deputy", text: "Sem listas de tarefas." },
           ],
         },
@@ -1302,7 +1303,7 @@ const business: AreaText = {
             "Toque em **Criar lista ({count} tarefas)**.",
           ],
         },
-        { type: "p", text: "Uma tarefa que ainda estiver no campo quando você salvar também é salva. Para mudar uma lista, toque em **⋯** > **Editar** e em **Salvar alterações**. **⋯** > **Duplicar** faz uma cópia." },
+        { type: "p", text: "Uma tarefa que ainda estiver no campo quando você salvar também é salva. Para mudar uma lista, toque em **⋯** > **Editar** (ou abra a lista e toque em **Editar**): toque no texto de uma tarefa para corrigi-lo, mantenha uma tarefa pressionada e arraste para mudar a ordem (ou foque a alça e use as setas) e depois em **Salvar alterações**. **⋯** > **Duplicar** faz uma cópia." },
         { type: "note", tone: "warning", text: "**Excluir** remove a lista para toda a banda. “Os eventos já criados mantêm suas tarefas.”" },
       ],
     },
@@ -1345,13 +1346,13 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Abra o show ou o ensaio.",
-            "Role até **TAREFAS**: ali aparece “{done} de {total} feitas” e cada tarefa com “Prazo {date}”.",
+            "Role até **TAREFAS**: ali aparece “{done} de {total} feitas” e cada tarefa com quem faz e “Prazo {date}”. Uma tarefa de uma lista marcada como **Obrigatória** mostra isso e fica no topo até ser feita.",
             "Toque numa tarefa para marcá-la; toque de novo para desmarcar.",
           ],
         },
         { type: "p", text: "Todos no evento veem a mesma lista e as marcações se atualizam para todo mundo. As tarefas em aberto contam na preparação do show, e o perfil e conta conta as tarefas que vencem nesta semana e as atrasadas." },
         { type: "p", text: "Para adicionar, renomear ou remover tarefas, um admin edita o evento e muda as tarefas ali; veja [[create-a-gig]]." },
-        { type: "p", text: "As tarefas de um show são para a formação inteira. Só as tarefas de ensaio podem ser atribuídas a um ou mais membros, no formulário do ensaio." },
+        { type: "p", text: "Qualquer tarefa, de um show ou de um ensaio, pode ser dada a um ou mais membros com **Quem faz?** abaixo da tarefa, no formulário do novo show ou ensaio ou em **EDITAR** em **TAREFAS**. Eles recebem um aviso e veem o próprio nome na tarefa." },
         {
           type: "roles",
           rows: [

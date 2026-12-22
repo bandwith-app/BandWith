@@ -35,6 +35,7 @@ import { UseTemplateSheet, type TemplateTargetEvent, type TemplateTargetKind } f
 import { useT } from '@/lib/i18n';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useAlive } from '@/lib/useAlive';
+import { SortableSongList } from '@/app/components/ui/SortableSongList';
 import { UserError } from '@/lib/userError';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
@@ -165,7 +166,11 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
   /** Saves the list; throws (in words) when it wasn't saved. Never closes the form. */
   const writeTemplate = async () => {
     if (!formName.trim() || tasksToSave.length === 0) throw new UserError(t('Give the list a name and at least one task.'));
-    const tasks = tasksToSave.map((task) => (task.id === 'pending' ? { ...task, id: crypto.randomUUID() } : task));
+    // Texts corrected in place (238): trimmed; a task emptied out is dropped.
+    const tasks = tasksToSave
+      .map((task) => ({ ...task, title: task.title.trim(), ...(task.id === 'pending' ? { id: crypto.randomUUID() } : {}) }))
+      .filter((task) => task.title);
+    if (tasks.length === 0) throw new UserError(t('Give the list a name and at least one task.'));
     const input = { name: formName, description: formDescription, category: formCategory, tasks };
     const { data, error } = editingId ? await updateTemplate(editingId, input) : await createTemplate(bandId, input);
     if (error || !data) throw error ?? new UserError(t('The list was not saved'));
@@ -302,6 +307,24 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
     setMenuOpenId(null);
   };
 
+  // A default list is kept as it is: "Edit a copy" duplicates it and opens the copy (240).
+  const [copyError, setCopyError] = useState<string | null>(null);
+  useEffect(() => setCopyError(null), [selectedTemplate]);
+  const handleEditCopy = async (template: TaskTemplate) => {
+    if (busyId) return;
+    setBusyId(template.id);
+    setCopyError(null);
+    const { data, error } = await duplicateTemplate(template);
+    setBusyId(null);
+    if (error || !data) {
+      setCopyError(t('Couldn\'t copy "{name}". Try again.', { name: template.name }));
+      return;
+    }
+    setTemplates((prev) => [data, ...prev]);
+    setSelectedTemplate(null);
+    handleEdit(data);
+  };
+
   const handleUseTemplate = () => {
     const template = selectedTemplate;
     setSelectedTemplate(null);
@@ -419,7 +442,7 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
                     <div className="flex items-center gap-3">
                       <div className="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
                         <Tag variant={category.tag}>{categoryLabel[template.category] ?? category.label}</Tag>
-                        {template.is_default && <Tag variant="solid">{t('Default')}</Tag>}
+                        {template.is_default && <Tag variant="solid">{t('Default list')}</Tag>}
                       </div>
                       {canEdit && <button
                         type="button"
@@ -497,16 +520,52 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
         overline={t('To-do list')}
         title={selectedTemplate?.name ?? ''}
         footer={
-          canEdit ? (
-            <PillButton icon={<Copy className="w-[18px] h-[18px]" />} onClick={handleUseTemplate}>
-              {t('Use this list')}
-            </PillButton>
+          canEdit && selectedTemplate ? (
+            <div className="flex flex-col gap-2">
+              {copyError && <FormError>{copyError}</FormError>}
+              <PillButton icon={<Copy className="w-[18px] h-[18px]" />} onClick={handleUseTemplate}>
+                {t('Use this list')}
+              </PillButton>
+              {selectedTemplate.is_default ? (
+                <PillButton
+                  variant="outline"
+                  icon={<Edit2 className="w-[18px] h-[18px]" />}
+                  loading={busyId === selectedTemplate.id}
+                  onClick={() => void handleEditCopy(selectedTemplate)}
+                >
+                  {t('Edit a copy')}
+                </PillButton>
+              ) : (
+                <PillButton
+                  variant="outline"
+                  icon={<Edit2 className="w-[18px] h-[18px]" />}
+                  onClick={() => {
+                    const tpl = selectedTemplate;
+                    setSelectedTemplate(null);
+                    handleEdit(tpl);
+                  }}
+                >
+                  {t('Edit')}
+                </PillButton>
+              )}
+            </div>
           ) : undefined
         }
       >
         {selectedTemplate && (
           <div className="flex flex-col gap-4">
+            {selectedTemplate.is_default && (
+              <div className="flex">
+                <Tag variant="solid">{t('Default list')}</Tag>
+              </div>
+            )}
             {selectedTemplate.description && <p className="bw-body-md text-sheet-foreground/80">{selectedTemplate.description}</p>}
+            {/* What can be done with it, and by whom (240): members otherwise saw no button and no reason. */}
+            {(selectedTemplate.is_default || !canEdit) && (
+              <p className="bw-body-sm text-sheet-foreground/80">
+                {selectedTemplate.is_default ? t('Admins add lists to gigs. Default lists can’t be deleted.') : t('Admins add lists to gigs.')}
+              </p>
+            )}
             <p className="bw-label-sm text-sheet-foreground/85">{t('Tasks ({count})', { count: selectedTemplate.tasks.length })}</p>
             <ol className="flex flex-col gap-2">
               {selectedTemplate.tasks.map((task, i) => {
@@ -548,7 +607,7 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
             transition={{ type: 'tween', duration: 0.25 }}
-            className="bw-pane-detail fixed inset-0 z-[100] flex flex-col bg-background text-foreground"
+            className="bw-pane-detail bw-fold-form fixed inset-0 z-[100] flex flex-col bg-background text-foreground"
           >
             <ScreenHeader
                 pane
@@ -586,23 +645,54 @@ export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = ({ onBack, ba
 
               <section className="flex flex-col gap-3">
                 <h2 className="bw-label-sm text-muted-foreground">{t('Tasks ({count})', { count: formTasks.length })}</h2>
+                {/* Tap a task to correct it, drag (or the grip and the arrow keys) to order them (238). */}
                 {formTasks.length > 0 && (
-                  <ol className="flex flex-col gap-2">
-                    {formTasks.map((task, index) => (
-                      <li key={task.id} className="flex items-center gap-3 p-4 rounded-[16px] bg-card">
+                  <SortableSongList
+                    songs={formTasks.map((task) => ({ ...task, uid: task.id }))}
+                    canReorder
+                    label={t('Tasks')}
+                    className="gap-2"
+                    rowClassName="p-3 pr-1 rounded-[16px] bg-card"
+                    instructions={t('Long-press a task and drag it to change the order. With a keyboard, focus the grip and use the up and down arrow keys.')}
+                    onMove={(from, to) =>
+                      setFormTasks((prev) => {
+                        const next = [...prev];
+                        const [moved] = next.splice(from, 1);
+                        if (moved) next.splice(to, 0, moved);
+                        return next;
+                      })
+                    }
+                    renderRow={(task, { index, overlay }) => (
+                      <>
                         <span className="w-8 h-8 rounded-full border-[1.5px] border-foreground/30 flex items-center justify-center bw-label-sm shrink-0">
                           {index + 1}
                         </span>
-                        <div className="flex-1 min-w-0 flex flex-col gap-1">
-                          <p className="bw-body-lg [overflow-wrap:anywhere]">{task.title}</p>
-                          <p className="bw-body-sm text-muted-foreground">
+                        <span className="flex-1 min-w-0 flex flex-col gap-1">
+                          {overlay ? (
+                            <span className="bw-body-lg truncate">{task.title}</span>
+                          ) : (
+                            <input
+                              type="text"
+                              aria-label={t('Task {number}', { number: index + 1 })}
+                              value={task.title}
+                              onChange={(e) => setFormTasks((prev) => prev.map((x) => (x.id === task.id ? { ...x, title: e.target.value } : x)))}
+                              // Typing and selecting text never start a drag.
+                              onMouseDown={(e) => e.stopPropagation()}
+                              onTouchStart={(e) => e.stopPropagation()}
+                              onPointerDown={(e) => e.stopPropagation()}
+                              className="w-full min-w-0 h-11 px-4 rounded-full bg-field border border-border bw-body-md text-foreground focus:outline-none focus:border-2 focus:border-foreground"
+                            />
+                          )}
+                          <span className="bw-body-sm text-muted-foreground px-4">
                             {[formatDueOffset(task.dueOffset), task.required ? t('Required') : t('Optional')].filter(Boolean).join(' · ')}
-                          </p>
-                        </div>
-                        <IconButton label={t('Remove {title}', { title: task.title })} variant="ghost" size="sm" icon={<X />} onClick={() => handleRemoveTask(task.id)} />
-                      </li>
-                    ))}
-                  </ol>
+                          </span>
+                        </span>
+                      </>
+                    )}
+                    rowAction={(task) => (
+                      <IconButton label={t('Remove {title}', { title: task.title })} variant="ghost" size="sm" icon={<X />} onClick={() => handleRemoveTask(task.id)} />
+                    )}
+                  />
                 )}
 
                 <Card className="gap-4">

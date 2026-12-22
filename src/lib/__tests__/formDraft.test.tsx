@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
-import { clearFormDraft, formDraftKey, listFormDraftKeys, readFormDraft, useFormDraft, writeFormDraft } from '../formDraft';
+import { clearFormDraft, formDraftKey, keepFormDraft, listFormDraftKeys, moveFormDraft, readFormDraft, useFormDraft, writeFormDraft } from '../formDraft';
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -104,5 +104,38 @@ describe('drafts of an object form (review fix)', () => {
     expect(readFormDraft('contract:u1:new')).toBeNull();
     view.unmount();
     expect(readFormDraft('contract:u1:new')).toBeNull();
+  });
+});
+
+describe('the device can’t store the draft', () => {
+  it('says so, keeps the text until the app closes, and never moves an older copy in its place', () => {
+    writeFormDraft('chat:u1:c9', 'first');
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    try {
+      expect(writeFormDraft('chat:u1:c9', 'first and second')).toBe(false);
+      expect(() => keepFormDraft('chat:u1:c9', 'first and second')).toThrow('BW_DRAFT_NOT_STORED');
+      expect(readFormDraft('chat:u1:c9')?.value).toBe('first and second');
+      expect(moveFormDraft('chat:u1:c9', 'chat:u1:c10')).toBe(false);
+    } finally {
+      full.mockRestore();
+    }
+    expect(writeFormDraft('chat:u1:c9', 'third')).toBe(true);
+    expect(readFormDraft('chat:u1:c9')?.value).toBe('third');
+    clearFormDraft('chat:u1:c9');
+    expect(readFormDraft('chat:u1:c9')).toBeNull();
+  });
+
+  it('a draft moved where an unstored one waited is the one read', () => {
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    writeFormDraft('contract:u1:c1:older', 'old');
+    full.mockRestore();
+    writeFormDraft('contract:u1:c1', 'new');
+    expect(moveFormDraft('contract:u1:c1', 'contract:u1:c1:older')).toBe(true);
+    expect(readFormDraft('contract:u1:c1:older')?.value).toBe('new');
+    clearFormDraft('contract:u1:c1:older');
+  });
+
+  it('no key (the account is not known yet): not stored either', () => {
+    expect(writeFormDraft(null, 'x')).toBe(false);
   });
 });

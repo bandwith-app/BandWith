@@ -418,7 +418,7 @@ const people: AreaText = {
       keywords: ["trovare un sostituto", "chiedere al sostituto", "sostituire un membro", "coprire un gig", "turnista", "WhatsApp"],
       related: ["deputies", "deputy-reply-page", "deputy-notifications", "gig-workspace"],
       body: [
-        { type: "p", text: "Puoi chiedere a un sostituto quando un membro ha rifiutato un gig della band in programma. Prove, gig personali e gig passati non lo prevedono." },
+        { type: "p", text: "Puoi chiedere a un sostituto quando un membro ha rifiutato un gig della band in programma. Prove, gig personali e gig passati non lo prevedono. I sostituti prenotati per un gig si invitano invece alle sue prove dal modulo della prova (**Sostituti**). Più tardi un admin può invitare quelli non ancora invitati dalla pagina della prova (**Sostituti per questa prova**)." },
         {
           type: "steps",
           items: [

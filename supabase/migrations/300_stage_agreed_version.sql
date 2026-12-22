@@ -44,9 +44,11 @@
 --      here with that rule skipped for an answer older than the mark.
 --
 -- Additive: two columns, two trigger functions, one RPC, one trigger on
--- contracts. One existing function is re-created (210's bw_rider_answer: same
--- signature, SECURITY DEFINER, search_path and grants); no policy or row is
--- changed. Needs 210. Safe to run more than once.
+-- contracts. Two existing functions are re-created, 210's bw_rider_answer (one
+-- more optional argument, p_seen: a call without it works as before) and
+-- bw_rider_answer_view (it also gives the key p_seen sends back), with the same
+-- SECURITY DEFINER, search_path and grants; no policy or row is changed. Needs
+-- 210. Safe to run more than once.
 -- ============================================================================
 BEGIN;
 
@@ -62,7 +64,7 @@ BEGIN
     RAISE EXCEPTION '300 needs 092, 205, 206 and 209 (event_stage with input_details, plot_extras, monitor_mixes)';
   END IF;
   IF to_regclass('public.rider_answers') IS NULL
-     OR to_regprocedure('public.bw_rider_answer(text, text, text, text, text, integer)') IS NULL THEN
+     OR NOT EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = 'bw_rider_answer') THEN
     RAISE EXCEPTION '300 needs 210 (rider_answers and bw_rider_answer)';
   END IF;
 END;
@@ -281,13 +283,56 @@ GRANT EXECUTE ON FUNCTION public.bw_save_event_stage(uuid, jsonb, bigint) TO aut
 -- it no longer applies to an answer older than the stage's mark, so the
 -- venue's second "Looks good" on the same link counts (recorded, the stage
 -- agreed, the admins told).
+-- And an answer is for what the venue has on its page (audit 12-21): a stage
+-- changed while the page was open keeps the rider's version, so "Looks good"
+-- could agree to a stage nobody showed the venue. The page gets a key of what it
+-- shows and sends it back; when they differ nothing is recorded ("stale").
+
+-- What the venue reads, as one key: the version, the notes and the stage, not
+-- its own "agreed".
+CREATE OR REPLACE FUNCTION public.bw_rider_seen_key(p_contract_id uuid)
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT md5(jsonb_build_array(c.version, c.content, s.event_id, s.plots, s.inputs, s.input_details, s.plot_extras, s.show_info,
+                               s.monitor_mixes, s.mixer, s.band_brings, s.venue_provides)::text)
+    FROM public.contracts c LEFT JOIN public.event_stage s ON s.event_id = c.event_id
+   WHERE c.id = p_contract_id;
+$$;
+REVOKE ALL ON FUNCTION public.bw_rider_seen_key(uuid) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.bw_rider_answer_view(p_token text)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_id uuid;
+BEGIN
+  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN RETURN NULL; END IF;
+  SELECT c.id INTO v_id FROM public.contracts c WHERE c.view_token = p_token AND c.type = 'rider';
+  IF v_id IS NULL THEN RETURN NULL; END IF;
+  RETURN public.bw_rider_answer_state(v_id) || jsonb_build_object('seen', public.bw_rider_seen_key(v_id));
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_rider_answer_view(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.bw_rider_answer_view(text) TO anon, authenticated;
+
+-- One function, not two: a call without p_seen must find exactly one.
+DROP FUNCTION IF EXISTS public.bw_rider_answer(text, text, text, text, text, int);
 CREATE OR REPLACE FUNCTION public.bw_rider_answer(
   p_token text,
   p_answer text,
   p_name text,
   p_role text,
   p_note text DEFAULT NULL,
-  p_version int DEFAULT NULL
+  p_version int DEFAULT NULL,
+  p_seen text DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -332,6 +377,13 @@ BEGIN
   IF p_version IS NOT NULL AND p_version <> v_c.version THEN
     RETURN v_state || jsonb_build_object('stale', true);
   END IF;
+  -- Or changed what is on it. The stage is held, so it can't change before the answer is in.
+  IF p_seen IS NOT NULL THEN
+    PERFORM 1 FROM public.event_stage s WHERE s.event_id = v_c.event_id FOR UPDATE;
+    IF p_seen <> public.bw_rider_seen_key(v_c.id) THEN
+      RETURN v_state || jsonb_build_object('stale', true);
+    END IF;
+  END IF;
 
   -- The same answer again (a double tap, a reload): recorded once. Not when
   -- the stage changed since it (300's mark): that "Looks good" was for the
@@ -375,8 +427,8 @@ BEGIN
   RETURN public.bw_rider_answer_state(v_c.id);
 END;
 $$;
-REVOKE ALL ON FUNCTION public.bw_rider_answer(text, text, text, text, text, int) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.bw_rider_answer(text, text, text, text, text, int) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_rider_answer(text, text, text, text, text, int, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.bw_rider_answer(text, text, text, text, text, int, text) TO anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
 

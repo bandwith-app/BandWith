@@ -188,3 +188,22 @@ describe('the draft holds the rider & stage (97)', () => {
     expect(screen.getByText(/Dana Stage/)).toBeTruthy();
   });
 });
+
+describe('the device can’t store the gig’s draft', () => {
+  it('Save draft keeps the form open, says why, and the move does not go on; Discard still leaves', async () => {
+    drafts.save.mockReturnValue(null);
+    const onClose = open();
+    fireEvent.change(client(), { target: { value: 'Half typed gig' } });
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    await screen.findByText('Save this gig as a draft?');
+    saveDraft();
+    expect(await screen.findByText(/couldn’t keep the draft/)).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(go).not.toHaveBeenCalled();
+    expect((client() as HTMLInputElement).value).toBe('Half typed gig');
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Save this gig as a draft?' })).getByRole('button', { name: 'Discard' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+});

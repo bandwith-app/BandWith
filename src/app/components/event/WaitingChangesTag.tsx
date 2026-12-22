@@ -238,6 +238,8 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
             const theirs = item.kind === 'repertoire' && item.reason === 'changed';
             // A gig's fees someone else changed meanwhile (282).
             const feesChanged = item.kind === 'eventChange' && item.reason === 'changed';
+            // Cancelled by another admin while it was being edited.
+            const eventCancelled = item.kind === 'eventChange' && item.reason === 'cancelled';
             const canRetry = !!asLiveOp(item) || (item.kind === 'repertoire' && !theirs);
             return (
               <div key={rid} data-refused={rid} className="flex flex-col gap-2 rounded-[16px] border border-sheet-foreground/20 p-4">
@@ -249,6 +251,8 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                   <span className="bw-body-sm text-sheet-foreground/80">{t('Someone changed this setlist meanwhile, so yours wasn’t saved.')}</span>
                 ) : feesChanged ? (
                   <span className="bw-body-sm text-sheet-foreground/80">{t('Someone else changed the fees of this gig meanwhile, so yours weren’t saved.')}</span>
+                ) : eventCancelled ? (
+                  <span className="bw-body-sm text-sheet-foreground/80">{t('This event was cancelled meanwhile, so your changes weren’t saved.')}</span>
                 ) : (
                   item.why && (
                     <span className="bw-body-sm text-sheet-foreground/70">

@@ -82,13 +82,15 @@ function readDraft(key: string | null): SyncDraft | null {
     return null;
   }
 }
-function writeDraft(key: string | null, draft: SyncDraft | null) {
-  if (!key) return;
+/** False: the device can't store it (full or blocked storage). */
+function writeDraft(key: string | null, draft: SyncDraft | null): boolean {
+  if (!key) return !draft;
   try {
     if (draft) localStorage.setItem(key, JSON.stringify(draft));
     else localStorage.removeItem(key);
+    return true;
   } catch {
-    /* storage full or blocked: this opening only */
+    return false;
   }
 }
 
@@ -265,6 +267,8 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     writeDraft(draftKey, dirty ? { v: 1, mode, taps: tap.taps, ...(barsChanged ? { bars } : {}) } : null);
   }, [draftKey, dirty, mode, tap.taps, bars, barsChanged, saving, saved]);
   const [asking, setAsking] = React.useState<null | { then?: () => void; cancel?: () => void }>(null);
+  // "Save and finish later" on a device that can't keep the taps: the question stays, with the reason.
+  const [notKept, setNotKept] = React.useState(false);
   const shut = () => {
     audio.current?.pause();
     onClose();
@@ -485,6 +489,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   const partial = mode === 'tap' && tap.taps.length > 0 && tap.taps.length < total;
   const answer = (how: 'later' | 'keep' | 'discard' | 'save') => {
     const then = asking?.then;
+    setNotKept(false);
     if (how === 'keep') {
       asking?.cancel?.();
       setAsking(null);
@@ -498,7 +503,10 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
       return;
     }
     if (how === 'discard') writeDraft(draftKey, null);
-    else writeDraft(draftKey, { v: 1, mode, taps: tap.taps, ...(barsChanged ? { bars } : {}) });
+    else if (!writeDraft(draftKey, { v: 1, mode, taps: tap.taps, ...(barsChanged ? { bars } : {}) })) {
+      setNotKept(true);
+      return;
+    }
     setAsking(null);
     shut();
     then?.();
@@ -521,6 +529,9 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
       footer={
         <div className="flex flex-col gap-2">
           {error && <FormError>{error}</FormError>}
+          {notKept && (
+            <FormError>{t('This device couldn’t keep your taps: it may be out of space. Keep this open, tap the other lines and save.')}</FormError>
+          )}
           {partial || !timing ? (
             <PillButton onClick={() => answer('later')}>{t('Save and finish later')}</PillButton>
           ) : (
@@ -538,7 +549,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
       }
     >
       <p className="bw-body-md text-muted-foreground">
-        {partial || !timing
+        {notKept ? null : partial || !timing
           ? t('Your taps stay on this device. Open Lyrics timing again to pick up where you left off.')
           : t('Save the timing of every line, or keep going.')}
       </p>

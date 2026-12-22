@@ -19,7 +19,10 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   oldOffEmails: (...a: unknown[]) => oldOff(...a),
 }));
 
-import { TellAfterDeleteHost, armTellAfterDelete, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeCancel, subsOfNightsOff } from '../TellAfterDelete';
+const gig = vi.fn();
+vi.mock('@/lib/services/events', async (orig) => ({ ...(await orig<typeof import('@/lib/services/events')>()), getEvent: (...a: unknown[]) => gig(...a) }));
+
+import { TellAfterDeleteHost, armTellAfterDelete, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeBackOnById, readSubsBeforeCancel, subsOfNightsOff } from '../TellAfterDelete';
 import { subsToTell, type SubToTell } from '../TellSubsSheet';
 
 const ctx = { bandId: 'b1', bandName: 'The Hudson Line', eventId: 'e1', eventTitle: 'Rooftop Session', dateLabel: 'Sat, Jan 23' };
@@ -145,6 +148,20 @@ describe('putting the gig back', () => {
     booked();
     expect(await putBack(mails({ cancelled: { at: '1', emailed: false } }, { cancelled: { at: '1', emailed: false }, changed: { at: '2', emailed: false } }))).toBe('asked');
     expect(await screen.findByText(LINE)).toBeTruthy();
+  });
+
+  // "Put the gig back" on the message of an Edit page whose gig was cancelled meanwhile: only its id is at hand.
+  it('from a message, with only the gig’s id: listed too; the gig not read, said', async () => {
+    booked();
+    const turnOn = mails({ cancelled: { at: '1', emailed: false } }, { cancelled: { at: '1', emailed: false }, changed: { at: '2', emailed: false } });
+    gig.mockResolvedValue({ data: { id: 'e1', band_id: 'b1', title: 'Rooftop Session', event_date: '2027-01-23', start_time: '20:00:00', venue_name: 'The Loft' }, error: null });
+    render(<TellAfterDeleteHost />);
+    const tell = await readSubsBeforeBackOnById('e1', () => 'The Hudson Line');
+    turnOn();
+    await act(async () => { expect(await tell()).toBe('asked'); });
+    expect(await screen.findByText(LINE)).toBeTruthy();
+    gig.mockResolvedValue({ data: null, error: new Error('no') });
+    expect(await (await readSubsBeforeBackOnById('e1', () => undefined))()).toBe('unread');
   });
 
   it('refused again within 10 minutes of the same refusal (not written twice): listed all the same', async () => {

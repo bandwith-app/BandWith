@@ -13,6 +13,9 @@
  *     band fund (gigBandFund);
  *   - collected = the whole fee once the gig is marked paid, else the
  *     deposit recorded as received.
+ * Money that moved for a gig cancelled later (a deposit the band kept, a
+ * musician already paid) is real money: it counts on cash basis, on the day
+ * it moved, and nowhere else (a cancelled gig is not booked and owes nothing).
  * The tiles are on booked basis (the gigs dated in the year); the month
  * chart is on cash basis (the day money was recorded in or out).
  *
@@ -28,6 +31,7 @@
 import { payoutDay, payoutState } from '@/lib/payouts';
 import type { ClientInvoice } from '@/quote/types';
 import { readClientInvoice } from '@/lib/invoice';
+import { isCancelledStatus } from '@/lib/eventStatus';
 
 export interface OverviewGig {
   id: string;
@@ -218,12 +222,18 @@ const BOOKED = new Set(['confirmed', 'completed']);
 /** A gig the band is playing or played: the ones money is counted for. */
 export const isBookedGig = (g: Pick<OverviewGig, 'status' | 'type'>): boolean => BOOKED.has(g.status) && !NOT_GIG.has(g.type);
 
+/** The gigs whose money counts on cash basis: the booked ones, and the cancelled ones for what moved before they were cancelled. */
+export const countsInCash = (g: Pick<OverviewGig, 'status' | 'type'>): boolean => isBookedGig(g) || (isCancelledStatus(g.status) && !NOT_GIG.has(g.type));
+
 /** The gig card's "payouts": everyone on the gig who did not decline. */
 export const countsAsMusician = (p: Pick<OverviewPayout, 'status'>): boolean => p.status !== 'declined';
 
-/** The part of the fee that is the deposit received, in cents (never more than the fee). */
-const depositCents = (g: OverviewGig): number =>
-  g.depositPaid ? Math.min(cents(g.fee), cents(g.depositReceivedAmount ?? g.depositAmount)) : 0;
+/** The part of the fee that is the deposit received, in cents (never more than the fee; a cancelled gig's fee may be 0 by now, its deposit is not). */
+const depositCents = (g: OverviewGig): number => {
+  if (!g.depositPaid) return 0;
+  const got = cents(g.depositReceivedAmount ?? g.depositAmount);
+  return isCancelledStatus(g.status) ? got : Math.min(cents(g.fee), got);
+};
 
 /** What the client has paid for this gig, in cents. */
 const receivedCents = (g: OverviewGig): number => (g.paymentStatus === 'paid' ? cents(g.fee) : depositCents(g));
@@ -244,13 +254,14 @@ export interface ClientPayment {
 }
 
 /**
- * The client's payments of every booked gig in the rows, on the day each
- * was recorded (cash basis). Also what the income export lists (F7).
+ * The client's payments of every gig in the rows, on the day each was
+ * recorded (cash basis): booked gigs, and what came in for a gig cancelled
+ * later. Also what the income export lists (F7) and "Received" in Past events.
  */
 export function clientPayments(rows: OverviewRows): ClientPayment[] {
   const out: ClientPayment[] = [];
   for (const g of rows.gigs) {
-    if (!isBookedGig(g)) continue;
+    if (!countsInCash(g)) continue;
     const base = { eventId: g.id, title: g.title, client: g.clientName, gigDate: g.date };
     const paid = g.paymentStatus === 'paid';
     // A gig marked paid with no deposit asked is one payment, whatever the deposit flag says.
@@ -262,6 +273,22 @@ export function clientPayments(rows: OverviewRows): ClientPayment[] {
     }
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.eventId.localeCompare(b.eventId));
+}
+
+/**
+ * What the clients paid in `year`, per currency (a gig with none saved in the
+ * band's; '' when neither is known): the year's "Money in" and the total of
+ * the income export, which Past events shows as "Received".
+ */
+export function receivedInYear(rows: OverviewRows, year: string, bandCurrency: string | null | undefined): Record<string, number> {
+  const curOf = new Map(rows.gigs.map((g) => [g.id, isoCode(g.currency) ?? isoCode(bandCurrency) ?? '']));
+  const out: Record<string, number> = {};
+  for (const p of clientPayments(rows)) {
+    if (!p.date.startsWith(`${year}-`)) continue;
+    const cur = curOf.get(p.eventId) ?? '';
+    out[cur] = (out[cur] ?? 0) + cents(p.amount);
+  }
+  return Object.fromEntries(Object.entries(out).map(([k, c]) => [k, money(c)]));
 }
 
 /**
@@ -278,7 +305,7 @@ export function cashByMonth(rows: OverviewRows): Map<string, { in: number; out: 
     if (!m) acc.set(key, (m = { in: 0, out: 0, approx: false }));
     return m;
   };
-  const bookedIds = new Set(rows.gigs.filter(isBookedGig).map((g) => g.id));
+  const cashIds = new Set(rows.gigs.filter(countsInCash).map((g) => g.id));
   for (const p of clientPayments(rows)) {
     const m = at(p.date);
     if (!m) continue;
@@ -287,7 +314,7 @@ export function cashByMonth(rows: OverviewRows): Map<string, { in: number; out: 
   }
   for (const p of rows.payouts) {
     // Paid = confirmed (M1): a payout only sent has not left the books yet.
-    if (!isPaidOut(p) || !bookedIds.has(p.eventId) || !countsAsMusician(p)) continue;
+    if (!isPaidOut(p) || !cashIds.has(p.eventId) || !countsAsMusician(p)) continue;
     const m = at(payoutDay({ paidAt: p.paidAt, paidOn: p.paidOn }));
     if (m) m.out += cents(p.fee);
   }

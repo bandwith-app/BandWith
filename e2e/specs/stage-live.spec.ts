@@ -148,6 +148,12 @@ test.describe('Live mode is offered only where it belongs', () => {
 
   test('a rehearsal without focus songs says so in live mode', async ({ app }) => {
     await app.open();
+    // The demo's rehearsals have songs (120): this one is left without.
+    await app.editDb((db) => {
+      const ev = db.events.find((e) => e.title === SEED.rehearsalNext)!;
+      ev.setlist_id = null;
+      db.rehearsal_setlist = db.rehearsal_setlist.filter((r) => r.event_id !== ev.id);
+    });
     await openEvent(app, SEED.rehearsalNext);
     await openLive(app, 'rehearsal', SEED.rehearsalNext);
     await expect(liveDialog(app, 'rehearsal', SEED.rehearsalNext).getByText(app.t('No songs picked for this rehearsal yet.'))).toBeVisible();

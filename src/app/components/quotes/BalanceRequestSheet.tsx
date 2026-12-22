@@ -719,7 +719,17 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
           text: t('The client has not accepted this quote yet: the balance comes after the yes.'),
         };
       case 'gig_cancelled':
-        return { text: t('The gig is cancelled: there is no balance to ask.') };
+        // The deposit stays received after Undo: given back too, it is taken off in its own sheet.
+        return gig?.deposit_paid
+          ? {
+              text: t('The gig is cancelled: there is no balance to ask. The deposit still counts as received: if you gave it back, tap Change.'),
+              action: (
+                <PillButton size="sm" variant="white" fullWidth={false} onClick={() => setDepositOpen(true)}>
+                  {t('Change')}
+                </PillButton>
+              ),
+            }
+          : { text: t('The gig is cancelled: there is no balance to ask.') };
       case 'deposit_not_recorded':
         return {
           text: t('The deposit of {amount} is not recorded as received, so the whole total is asked.', { amount: money(deposit) }),

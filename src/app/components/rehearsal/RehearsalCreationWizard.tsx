@@ -39,10 +39,13 @@ import { useMoveAfterSave, type WaitingMove } from '@/app/hooks/useMoveAfterSave
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 
+import { TaskAssignees } from '@/app/components/tasks/TaskAssignees';
 import { RehearsalAddTaskModal } from './RehearsalAddTaskModal';
 import { RehearsalSetlistEditorModal } from './RehearsalSetlistEditorModal';
 import { RehearsalTaskDetailModal } from './RehearsalTaskDetailModal';
 import { RehearsalReviewSetlistModal } from './RehearsalReviewSetlistModal';
+import { RehearsalSubsCard } from './RehearsalSubsCard';
+import { SavedSetlistPicker } from './SavedSetlistPicker';
 import { toLocalDateString } from '../../../lib/dates';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { personName, personInitials } from '@/lib/personName';
@@ -66,6 +69,7 @@ import { rehearsalCadence } from '@/app/components/event/format';
 import { SeriesEndsField } from '@/app/components/series/SeriesEndsField';
 import { recentRehearsalPlaces, type PlaceSourceEvent } from '@/lib/rehearsalPlaces';
 import { FitText, FIT } from '@/app/components/bw/FitText';
+import { listGigSubsForRehearsal } from '@/lib/services/rehearsalSubs';
 
 interface TaskTemplateDB {
   id: string;
@@ -73,6 +77,12 @@ interface TaskTemplateDB {
   category: string;
   tasks: { id: string; title: string; dueOffset: number; required: boolean }[];
 }
+
+/** The gig's booked subs, when the picker had not read them yet; none if they can't be read now. */
+const bookedSubIds = async (gigId: string): Promise<string[]> => {
+  const read = listGigSubsForRehearsal(gigId).then(({ data, error }) => (error ? [] : data.map((s) => s.deputy_id)));
+  return Promise.race([read, new Promise<string[]>((done) => setTimeout(() => done([]), 4000))]).catch(() => []);
+};
 
 /** The series' end: as picked, else 3 months from its first date (owner request Dec 15). */
 const seriesEndOf = (d: { date: string; seriesEnd?: SeriesEnd }): SeriesEnd => d.seriesEnd ?? defaultSeriesEnd(d.date || '');
@@ -159,9 +169,11 @@ interface Props {
   /** Reopen an unfinished "New rehearsal" saved as a draft (lib/wizardDrafts). */
   draft?: EventDraft | null;
   /** To-dos to start with (a to-do list template). */
-  initialTasks?: { title: string; templateId?: string; dueOffset?: number }[];
+  initialTasks?: { title: string; templateId?: string; dueOffset?: number; required?: boolean }[];
   /** The day picked in Calendar ("Add rehearsal" on an empty date), YYYY-MM-DD (audit 05 #12). */
   initialDate?: string;
+  /** "Add a rehearsal" on a gig (190): the gig, its lineup and songs to start from. */
+  forGig?: { id: string; title: string; date: string; memberIds?: string[]; songIds?: string[] } | null;
 }
 
 type PickerSourceEvents = Parameters<typeof toDatePickerEvents>[0];
@@ -363,7 +375,7 @@ const RehearsalAccordionCard: React.FC<{
   </div>
 );
 
-export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate }) => {
+export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate, forGig }) => {
   const t = useT();
   const pickerEvents = useMemo(
     () => toDatePickerEvents(existingEvents, editingEvent?.eventId),
@@ -494,6 +506,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             assignedTo: ['all'],
             type: 'prepare' as const,
             dueOffset: t.dueOffset,
+            required: !!t.required,
           })),
       };
     }
@@ -515,7 +528,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     showCost: false,
     totalCost: editingEvent?.price || '0',
     splitMethod: 'equal',
-    audienceIds: editingEvent?.memberUserIds || [],
+    audienceIds: editingEvent?.memberUserIds || forGig?.memberIds || [],
+    forEventId: forGig?.id,
     members: [],
     setlist: [],
     setlistSnapshotFinal: undefined,
@@ -548,6 +562,9 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     recurrence: data.recurrence !== 'once' ? data.recurrence : undefined,
     seriesEnd: data.recurrence !== 'once' ? data.seriesEnd : undefined,
     type: data.type !== 'full_band' ? data.type : undefined,
+    // The poll asks the gig's subs for dates too (285).
+    forEventId: data.forEventId,
+    subIds: data.forEventId ? data.subIds : undefined,
   });
 
   // #118: the lineup could not be read as the form opened. It stays closed,
@@ -653,13 +670,26 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       setIsSubmitting(false);
       return;
     }
+    // A task typed but not added with "Add" is part of the rehearsal (236):
+    // it is saved, and stays on screen as added if the save fails.
+    const typedTask = newTaskText.trim();
+    const tasks = typedTask ? [...data.tasks, makeTask(typedTask)] : data.tasks;
+    if (typedTask) {
+      setData(prev => ({ ...prev, tasks }));
+      setNewTaskText('');
+    }
     const submitData = {
       ...data,
+      tasks,
       // Nobody picked (106): only you are on it; an empty list would mean everyone.
       ...(data.audienceNone ? { audienceIds: [me] } : {}),
       title: finalTitle,
       endTime,
       seriesEnd: data.recurrence !== 'once' ? seriesEndOf(data) : undefined,
+      // 189: the gig it is for and the subs to ask (none when no gig).
+      forEventId: isEditing ? undefined : data.forEventId,
+      // Unset: the gig's subs were not read yet (every booked sub): read now.
+      subIds: !isEditing && data.forEventId ? (data.subIds ?? (await bookedSubIds(data.forEventId))) : [],
       ...(isEditing && editingEvent ? {
         _editing: true,
         _editingEventId: editingEvent.eventId,
@@ -670,7 +700,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         // still empty); a setlist with songs is never written over (233, L-A4).
         _setlistExpected: { id: editingEvent.setlistId ?? null, songs: [] },
         // Who was on it as this page opened: only the change from it is saved.
-        ...(editingEvent.memberUserIds ? { _loadedMemberIds: [...editingEvent.memberUserIds] } : {}),
+        _loadedMemberIds: [...(opened?.memberUserIds ?? [])],
+        _loadedMemberFees: { ...opened?.memberFeeMap },
       } : {}),
       ...(askMoveScope && scope ? { _moveScope: scope, _moveClientId: moveRequestRef.current } : {}),
       // Unread: nothing about the lineup is sent (an empty pick would mean everyone).
@@ -703,6 +734,11 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const isDirty = typedSnapshot !== baselineRef.current;
   const draftsEnabled = !isEditing && !!currentUserId;
   const [leaveOpen, setLeaveOpen] = useState(false);
+  // "Save draft" on a device that can't store it: the question stays, with the reason.
+  const [draftNotStored, setDraftNotStored] = useState(false);
+  useEffect(() => {
+    if (!leaveOpen) setDraftNotStored(false);
+  }, [leaveOpen]);
 
   const requestCloseRef = useRef<() => void>(onClose);
   requestCloseRef.current = () => {
@@ -730,13 +766,14 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   // duplicated, and removed once the rehearsal is saved.
   const draftIdRef = useRef<string | null>(draft?.id ?? null);
 
-  const persistDraft = () => {
-    if (!currentUserId) return;
+  /** False: the device can't store it. */
+  const persistDraft = (): boolean => {
+    if (!currentUserId) return false;
     if (!draftIdRef.current) draftIdRef.current = newDraftId();
     // The date counts once the user picked it (or saw it on step 2):
     // otherwise it is only tomorrow's default and the draft stays undated.
     const dated = !!data.date && (data.date !== initialDateRef.current || step >= 1 || !!ds?.dated || !!initialDate);
-    saveEventDraft({
+    return saveEventDraft({
       id: draftIdRef.current,
       userId: currentUserId,
       bandId: selectedBand?.id ?? null,
@@ -745,12 +782,16 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       venue: data.location || undefined,
       eventType: 'rehearsal',
       state: { step, wizard: CREATE_WIZARD_LAYOUT, data, endTime, dated },
-    });
+    }) !== null;
   };
 
   const handleSaveDraft = () => {
     if (!currentUserId) return;
-    persistDraft();
+    if (!persistDraft()) {
+      setDraftNotStored(true);
+      setLeaveOpen(true);
+      return;
+    }
     setLeaveOpen(false);
     onClose();
     endNavLeave(true);
@@ -906,9 +947,38 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     setTemplates(prev => prev.map(t => t.id === updatedTemplate.id ? updatedTemplate : t));
   };
 
+  // 231: a saved setlist's songs, in its order, become the rehearsal's songs.
+  const songsOf = (ids: string[]) => ids.map((id) => library.find((s) => s.id === id)).filter((s): s is RehearsalSong => !!s);
+  const applySavedSetlist = (tpl: SetlistTemplate) => {
+    const songs = songsOf(tpl.songIds);
+    setData(prev => ({ ...prev, setlist: songs, setlistSnapshotFinal: undefined }));
+  };
+
   const handleCreateTemplate = (newTemplate: SetlistTemplate) => {
     setTemplates(prev => [newTemplate, ...prev]);
+    applySavedSetlist(newTemplate);
   };
+
+  // 190: started from a gig, its songs come in once the catalog is loaded.
+  const gigSongsApplied = useRef(false);
+  useEffect(() => {
+    if (gigSongsApplied.current || !forGig?.songIds?.length || library.length === 0) return;
+    gigSongsApplied.current = true;
+    const songs = forGig.songIds.map((id) => library.find((s) => s.id === id)).filter((s): s is RehearsalSong => !!s);
+    setData(prev => (prev.setlist.length > 0 ? prev : { ...prev, setlist: songs }));
+  }, [forGig, library]);
+
+  // 189: the gig this rehearsal is for, and the subs asked (new rehearsals, admins).
+  const subsCard = !isEditing && isAdmin ? (
+    <RehearsalSubsCard
+      bandId={selectedBand?.id}
+      fixedGig={forGig ? { id: forGig.id, title: forGig.title, date: forGig.date } : null}
+      forEventId={data.forEventId}
+      subIds={data.subIds}
+      onChange={({ forEventId, subIds }) => setData(prev => ({ ...prev, forEventId, subIds }))}
+    />
+  ) : null;
+  const invitesSubs = !!data.forEventId && (data.subIds?.length ?? 0) > 0;
 
   // 12-11 one song picker: several songs at once, as in a gig's sets (#536).
   const handleSongsPicked = (pickedSongs: PickedSong[]) => {
@@ -1071,14 +1141,15 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     setData(prev => ({ ...prev, tasks: prev.tasks.filter(t => t.id !== taskId) }));
   };
 
+  const makeTask = (text: string): RehearsalTask => ({
+    id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    text,
+    completed: false,
+    assignedTo: ['all'],
+    type: 'prepare'
+  });
   const handleAddQuickTask = (text: string) => {
-    const newTask: RehearsalTask = {
-      id: `task-${Date.now()}`,
-      text,
-      completed: false,
-      assignedTo: ['all'],
-      type: 'prepare'
-    };
+    const newTask = makeTask(text);
     setData(prev => ({ ...prev, tasks: [...prev.tasks, newTask] }));
   };
 
@@ -1088,6 +1159,31 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     setNewTaskText('');
   };
 
+  // "Who does it?" on each task (235): the band's members ('all' = nobody in particular).
+  const taskPeople = useMemo(() => data.members.filter(m => m.id).map(m => ({ id: m.id, name: m.name })), [data.members]);
+  const setTaskPeople = (taskId: string, ids: string[]) =>
+    setData(prev => ({ ...prev, tasks: prev.tasks.map(x => (x.id === taskId ? { ...x, assignedTo: ids.length ? ids : ['all'] } : x)) }));
+  const renderTaskRows = () => (
+    <ul className="flex flex-col gap-2">
+      {data.tasks.map(task => (
+        <li key={task.id} className="flex flex-col gap-2 pl-4 pr-1 py-2 rounded-[16px] bg-background">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex-1 min-w-0 bw-body-md truncate">{task.text}</span>
+            {task.required && <Tag variant="accent">{t('Required')}</Tag>}
+            <IconButton label={t('Delete task {task}', { task: task.text })} icon={<X />} variant="ghost" size="sm" onClick={() => handleDeleteTask(task.id)} />
+          </div>
+          <TaskAssignees
+            task={task.text}
+            people={taskPeople}
+            value={task.assignedTo.filter(id => id !== 'all')}
+            onChange={(ids) => setTaskPeople(task.id, ids)}
+            className="pb-1"
+          />
+        </li>
+      ))}
+    </ul>
+  );
+
   const loadTaskTemplate = (tpl: TaskTemplateDB) => {
     const loaded: RehearsalTask[] = tpl.tasks.map((t, i) => ({
       id: `task-${Date.now()}-${i}`,
@@ -1095,6 +1191,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       completed: false,
       assignedTo: ['all'],
       type: t.required ? 'prepare' as const : 'other' as const,
+      dueOffset: t.dueOffset,
+      required: !!t.required,
     }));
     setData(prev => ({ ...prev, tasks: [...prev.tasks, ...loaded] }));
   };
@@ -1453,6 +1551,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           )}
         </Card>
 
+        {subsCard && <Card className="gap-1">{subsCard}</Card>}
         {/* Venue cost (admin only) */}
         {isAdmin && (
           <div className="flex flex-col gap-2">
@@ -1590,6 +1689,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
               {t('Setlist template')}
             </PillButton>
           </div>
+          {!isEditing && <SavedSetlistPicker templates={templates} onPick={applySavedSetlist} />}
 
           {renderSongLists()}
 
@@ -1656,14 +1756,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           {data.tasks.length > 0 ? (
             <div className="flex flex-col gap-2">
               <span className="bw-label-sm text-muted-foreground">{t('Band tasks')} · {data.tasks.length}</span>
-              <ul className="flex flex-col gap-2">
-                {data.tasks.map(task => (
-                  <li key={task.id} className={songRowCls}>
-                    <span className="flex-1 min-w-0 bw-body-md truncate">{task.text}</span>
-                    <IconButton label={t('Delete task {task}', { task: task.text })} icon={<X />} variant="ghost" size="sm" onClick={() => handleDeleteTask(task.id)} />
-                  </li>
-                ))}
-              </ul>
+              {renderTaskRows()}
             </div>
           ) : (
             <p className="bw-body-sm text-muted-foreground">{t('Add action items for the band to prepare ahead of time.')}</p>
@@ -2265,6 +2358,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             <ul className="flex flex-col divide-y divide-border">{data.members.map(renderMemberRow)}</ul>
           </>
         )}
+        {subsCard}
       </ComposerCard>
     );
 
@@ -2443,6 +2537,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
               {t('Add')}
             </Selector>
           </div>
+          {!isEditing && <SavedSetlistPicker templates={templates} onPick={applySavedSetlist} />}
         </div>
         {renderFocusSuggestions()}
         <div className="flex flex-col gap-2">
@@ -2478,16 +2573,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             {t('Add')}
           </PillButton>
         </div>
-        {data.tasks.length > 0 && (
-          <ul className="flex flex-col gap-2">
-            {data.tasks.map(task => (
-              <li key={task.id} className={songRowCls}>
-                <span className="flex-1 min-w-0 bw-body-md truncate">{task.text}</span>
-                <IconButton label={t('Delete task {task}', { task: task.text })} icon={<X />} variant="ghost" size="sm" onClick={() => handleDeleteTask(task.id)} />
-              </li>
-            ))}
-          </ul>
-        )}
+        {data.tasks.length > 0 && renderTaskRows()}
       </ComposerCard>
     );
 
@@ -2500,7 +2586,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         icon={<Check className="w-5 h-5" />}
         style={{ backgroundColor: 'var(--accent-gig)', color: 'var(--accent-gig-fg)' }}
       >
-        {t('Schedule rehearsal')}
+        {invitesSubs ? t('Schedule and invite') : t('Schedule rehearsal')}
       </PillButton>
     );
 
@@ -2779,7 +2865,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
               </PillButton>
             ) : (
               <PillButton onClick={handleSubmit} loading={isSubmitting} icon={<Check className="w-[18px] h-[18px]" />}>
-                {t('Create rehearsal')}
+                {invitesSubs ? t('Create and invite') : t('Create rehearsal')}
               </PillButton>
             )}
           </div>
@@ -2792,6 +2878,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           open={leaveOpen}
           what="rehearsal"
           onSaveDraft={handleSaveDraft}
+          notStored={draftNotStored}
           onDiscard={handleDiscardDraft}
           onKeepEditing={() => {
             setLeaveOpen(false);

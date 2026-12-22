@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   lineup: [] as { event_id: string; user_id: string; fee: number; role: string; status: string }[],
   membersFail: false,
   moneyFails: false,
+  written: [] as { user_id: string; fee?: number }[],
 }));
 vi.mock('@/lib/supabase', () => {
   const chain = (res: unknown): unknown => {
@@ -30,8 +31,10 @@ vi.mock('@/lib/supabase', () => {
               ? down
               : { data: h.lineup.map(({ fee: _fee, ...r }) => r), error: null },
         ),
-      rpc: (name: string) =>
-        chain(name !== 'bw_event_member_money' ? { data: [], error: null } : h.moneyFails ? down : { data: h.lineup, error: null }),
+      rpc: (name: string, args?: { p_rows?: typeof h.written }) => {
+        if (name === 'bw_save_event_lineup') h.written.push(...(args?.p_rows ?? []));
+        return chain(name !== 'bw_event_member_money' ? { data: [], error: null } : h.moneyFails ? down : { data: h.lineup, error: null });
+      },
       auth: { getSession: async () => ({ data: { session: null } }), getUser: async () => ({ data: { user: { id: 'me' } } }) },
       channel: () => chain(null),
     },
@@ -63,7 +66,9 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { CreateEventModal } from '@/app/components/dashboard/CreateEventModal';
-import { onlineLineup, readEditLineup } from '../editLineup';
+import { readEditLineup } from '../editLineup';
+import { pageLineupSave } from '../editPageSave';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
 
 const row = (user_id: string, fee: number, role: string) => ({ event_id: 'evt-3', user_id, fee, role, status: 'confirmed' });
 const SERVER = [row('me', 300, 'Vocals'), row('u2', 400, 'Bass')];
@@ -71,6 +76,9 @@ beforeEach(() => {
   h.lineup = SERVER.map((r) => ({ ...r }));
   h.membersFail = false;
   h.moneyFails = false;
+  h.written = [];
+  // Signed in, as in the app: the form reads this account's queue.
+  setOfflineQueueUser('me');
 });
 afterEach(cleanup);
 
@@ -102,16 +110,16 @@ const openLineup = () => {
   if (!box(/Ada Admin/) && screen.queryAllByText(COULD_NOT).length === 0) fireEvent.click(screen.getByText('Band & compensation'));
 };
 
-/** Save, then the lineup the online save would write over what is on the server. */
+/** Save, then the lineup the online save writes over what is on the server. */
 async function save(onCreate: ReturnType<typeof vi.fn>) {
   fireEvent.click(screen.getByText('Save changes'));
   await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
   const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
   // AuthenticatedApp writes no lineup for an empty one that was not cleared on purpose.
   const written = sent.members.length
-    ? onlineLineup('evt-3', sent.members, new Map(h.lineup.map((r) => [r.user_id, r.status])), sent._loadedMemberIds ?? null, 'me')
-    : { rows: [], added: [] as string[] };
-  return { sent, rows: written.rows, added: written.added, fees: Object.fromEntries(written.rows.map((r) => [r.user_id, r.fee])) };
+    ? await pageLineupSave('evt-3', sent.members, sent._loadedMemberIds, 'me').write()
+    : { added: [] as string[], gone: [] as string[] };
+  return { sent, rows: h.written, added: written.added, gone: written.gone, fees: Object.fromEntries(h.written.map((r) => [r.user_id, r.fee])) };
 }
 
 describe('M1: a failed lineup or money read overwrites nothing', () => {
@@ -167,7 +175,8 @@ describe('M1: a failed lineup or money read overwrites nothing', () => {
       const fee = Number((screen.getByLabelText('Fee for Cy Keys') as HTMLInputElement).value);
       expect(fee).toBeGreaterThan(0);
       const { sent, fees, added } = await save(onCreate);
-      expect(fees).toEqual({ me: 300, u2: 400, u3: fee });
+      expect(fees).toEqual({ u3: fee });
+      expect(sent._loadedMemberFees).toEqual({ me: '300', u2: '400' });
       expect(added).toEqual(['u3']);
       expect(sent.details.pay).toBe(String(1200 + fee));
       expect(sent._lineupKnown).toBeUndefined();
@@ -191,8 +200,9 @@ describe('M2: an online save does not put back who another admin removed', () =>
   it('Bo removed while the form was open: not written again, not invited again', async () => {
     const onCreate = await openForm();
     h.lineup = [{ ...SERVER[0] }];
-    const { rows, added } = await save(onCreate);
-    expect(rows.map((r) => r.user_id)).toEqual(['me']);
+    const { rows, added, gone } = await save(onCreate);
+    expect(rows).toEqual([]);
     expect(added).toEqual([]);
+    expect(gone).toEqual(['u2']);
   });
 });

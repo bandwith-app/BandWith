@@ -16,6 +16,7 @@ import {
   type DeputySetlistSong,
 } from '@/lib/services/deputies';
 import { clockLabel, clockRange } from '@/lib/clock';
+import { answerSubPoll, getRehearsalExtras, listSubPolls, type SubPoll } from '@/lib/services/rehearsalSubs';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 
@@ -63,6 +64,21 @@ export const DeputyGigCard: React.FC<{
   highlight?: boolean;
 }> = ({ gig, onChanged, highlight = false }) => {
   const t = useT();
+  const rehearsal = gig.event_type === 'rehearsal';
+  // 191: the gig a rehearsal is for and its songs (the list may not carry them).
+  const [extras, setExtras] = React.useState<{ for_title: string | null; songs: DeputySetlistSong[] } | null>(null);
+  React.useEffect(() => {
+    if (!rehearsal || gig.for_title !== undefined || gig.setlist !== undefined || gig.closed) return;
+    let live = true;
+    void getRehearsalExtras(gig.token).then(({ data }) => {
+      if (live && data) setExtras({ for_title: data.for_title, songs: data.songs.map((x) => ({ ...x, set: x.set ?? 1 })) });
+    });
+    return () => {
+      live = false;
+    };
+  }, [rehearsal, gig.token, gig.for_title, gig.setlist, gig.closed]);
+  const forTitle = gig.for_title ?? extras?.for_title ?? null;
+  const songs = gig.setlist ?? extras?.songs ?? [];
   const [editing, setEditing] = React.useState(false);
   const [note, setNote] = React.useState(gig.reply_note ?? '');
   /** The message field has focus (keyboard up): the answer bar stops sticking. */
@@ -95,7 +111,19 @@ export const DeputyGigCard: React.FC<{
       gig_calendar_token: data.gig_calendar_token ?? gig.gig_calendar_token });
   };
 
-  const status: { label: string; tone: Tone } = gig.event_cancelled
+  const status: { label: string; tone: Tone } = rehearsal
+    ? gig.event_cancelled
+      ? { label: t('Rehearsal cancelled'), tone: 'off' }
+      : gig.status === 'cancelled'
+        ? { label: t('Request withdrawn'), tone: 'off' }
+        : gig.closed
+          ? { label: t('Rehearsal over'), tone: 'off' }
+          : gig.status === 'available'
+            ? { label: t("You'll be there"), tone: 'yes' }
+            : gig.status === 'unavailable'
+              ? { label: t("You said you can't"), tone: 'no' }
+              : { label: t('Waiting for your answer'), tone: 'wait' }
+    : gig.event_cancelled
     ? { label: t('Gig cancelled'), tone: 'off' }
     : gig.status === 'cancelled' && gig.covered
       ? { label: t('Already covered'), tone: 'off' }
@@ -119,8 +147,8 @@ export const DeputyGigCard: React.FC<{
     date: t('Date'),
     load_in: t('Load-in'),
     soundcheck: t('Soundcheck'),
-    start: t('Show'),
-    end: t('Show'),
+    start: rehearsal ? t('Time') : t('Show'),
+    end: rehearsal ? t('Time') : t('Show'),
     venue: t('Venue'),
     city: t('City'),
     address: t('Address'),
@@ -145,12 +173,12 @@ export const DeputyGigCard: React.FC<{
   if (gig.event_date) rows.push([t('Date'), deputyGigDate(gig.event_date), 'date']);
   if (gig.load_in_time) rows.push([t('Load-in'), clockLabel(gig.load_in_time), 'load_in']);
   if (gig.soundcheck_time) rows.push([t('Soundcheck'), clockLabel(gig.soundcheck_time), 'soundcheck']);
-  if (gig.start_time) rows.push([t('Show'), clockRange(gig.start_time, gig.end_time), 'start']);
+  if (gig.start_time) rows.push([rehearsal ? t('Time') : t('Show'), clockRange(gig.start_time, gig.end_time), 'start']);
   if (gig.venue_name) rows.push([t('Venue'), gig.venue_name, 'venue']);
   if (gig.venue_city) rows.push([t('City'), gig.venue_city, 'city']);
   if (address) rows.push([t('Address'), address, 'address']);
   if (gig.role) rows.push([t('Role'), gig.role, null]);
-  if (gig.fee != null) rows.push([t('Fee offered'), money(gig.fee, gig.currency), null]);
+  if (gig.fee != null && !rehearsal) rows.push([t('Fee offered'), money(gig.fee, gig.currency), null]);
 
   const place = [gig.venue_name, address, gig.venue_city].filter(Boolean).join(', ');
   const confirmed = gig.status === 'available' && !gig.closed;
@@ -185,7 +213,10 @@ export const DeputyGigCard: React.FC<{
       {/* A div, not <header>: the Laptop pose pads every header for the clock. */}
       <div className="flex flex-col gap-1 min-w-0">
         <p className="bw-label-sm text-muted-foreground truncate">{gig.band_name}</p>
-        <h2 className="bw-h2 [overflow-wrap:anywhere]">{gig.event_title || t('Gig')}</h2>
+        <h2 className="bw-h2 [overflow-wrap:anywhere]">
+          {rehearsal ? (answered || gig.closed ? gig.event_title || t('Rehearsal') : t('New rehearsal')) : gig.event_title || t('Gig')}
+        </h2>
+        {rehearsal && forTitle && <p className="bw-body-sm text-muted-foreground">{t('For {gig}', { gig: forTitle })}</p>}
         <p className="flex items-center gap-2 bw-label-sm" role="status">
           <span aria-hidden="true" className="w-2 h-2 rounded-full shrink-0" style={{ background: TONE_COLOR[status.tone], opacity: status.tone === 'off' ? 0.4 : 1 }} />
           {status.label}
@@ -246,7 +277,7 @@ export const DeputyGigCard: React.FC<{
         <div className="contents">
           <p className="bw-label-md">{t('Can you make it?')}</p>
           {/* 253: several subs may be asked; the first yes is booked (audit 12-15 D-13). */}
-          {!answered && <p className="bw-body-sm text-muted-foreground">{t('The first sub to say yes gets the gig.')}</p>}
+          {!answered && !rehearsal && <p className="bw-body-sm text-muted-foreground">{t('The first sub to say yes gets the gig.')}</p>}
           <label htmlFor={noteId} className="flex flex-col gap-1.5">
             <span className="bw-label-sm text-muted-foreground">{t('Message to the band (optional)')}</span>
             <textarea
@@ -271,17 +302,19 @@ export const DeputyGigCard: React.FC<{
             // real box (the block above is `contents`), small enough to leave
             // the tour card room on a phone; the whole card would not.
             data-tour="deputy-requests"
-            className={cn(typing ? 'relative' : 'sticky', 'z-[1] -mx-2 px-2 py-2 rounded-[20px] bg-card dark:bg-sheet grid grid-cols-1 @min-[520px]:grid-cols-3 gap-2')}
+            className={cn(typing ? 'relative' : 'sticky', 'z-[1] -mx-2 px-2 py-2 rounded-[20px] bg-card dark:bg-sheet grid grid-cols-1 gap-2', rehearsal ? '@min-[520px]:grid-cols-2' : '@min-[520px]:grid-cols-3')}
             style={{ bottom: 'calc(var(--safe-bottom, 0px) + 8px)' }}
           >
             <PillButton size="md" variant="primary" loading={busy === 'available'} disabled={!!busy} onClick={() => void reply('available')}>
-              {t('Yes')}
+              {rehearsal ? t("I'll be there") : t('Yes')}
             </PillButton>
-            <PillButton size="md" variant="outline" loading={busy === 'maybe'} disabled={!!busy} onClick={() => void reply('maybe')}>
-              {t('Not sure yet')}
-            </PillButton>
+            {!rehearsal && (
+              <PillButton size="md" variant="outline" loading={busy === 'maybe'} disabled={!!busy} onClick={() => void reply('maybe')}>
+                {t('Not sure yet')}
+              </PillButton>
+            )}
             <PillButton size="md" variant="outline" loading={busy === 'unavailable'} disabled={!!busy} onClick={() => void reply('unavailable')}>
-              {t("No, I can't")}
+              {rehearsal ? t("Can't make it") : t("No, I can't")}
             </PillButton>
           </div>
           {editing && (
@@ -305,7 +338,11 @@ export const DeputyGigCard: React.FC<{
         )
       )}
 
-      {confirmed && !!gig.setlist?.length && <DeputySetlist songs={gig.setlist} />}
+      {rehearsal
+        ? !gig.closed && songs.length > 0 && <DeputySetlist songs={songs} title={t('Songs')} />
+        : confirmed && !!gig.setlist?.length && <DeputySetlist songs={gig.setlist} />}
+
+      {!rehearsal && confirmed && <SubPolls token={gig.token} />}
 
       {confirmed && (
         <div className="flex flex-wrap gap-2">
@@ -410,13 +447,13 @@ export const DeputyGigsList: React.FC<{
 };
 
 /** The booked sub's setlist (253, audit 12-15 D-16): that gig only, nothing else of the band. */
-function DeputySetlist({ songs }: { songs: DeputySetlistSong[] }) {
+function DeputySetlist({ songs, title }: { songs: DeputySetlistSong[]; title?: string }) {
   const t = useT();
   const many = new Set(songs.map((x) => x.set ?? 1)).size > 1;
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="bw-label-md">{t('Setlist')}</h3>
-      <ol className="flex flex-col gap-1.5" aria-label={t('Setlist')}>
+      <h3 className="bw-label-md">{title ?? t('Setlist')}</h3>
+      <ol className="flex flex-col gap-1.5" aria-label={title ?? t('Setlist')}>
         {songs.map((song, i) => {
           const n = song.set ?? 1;
           const head = many && (i === 0 || (songs[i - 1].set ?? 1) !== n);
@@ -432,6 +469,88 @@ function DeputySetlist({ songs }: { songs: DeputySetlistSong[] }) {
           );
         })}
       </ol>
+    </section>
+  );
+}
+
+/**
+ * 285: a poll for the gig's rehearsal asks its booked subs too: tap the dates
+ * you can make, send. Nothing shows when no poll is open or it can't be read.
+ */
+function SubPolls({ token }: { token: string }) {
+  const t = useT();
+  const [polls, setPolls] = React.useState<SubPoll[]>([]);
+  React.useEffect(() => {
+    let live = true;
+    void listSubPolls(token).then(({ data }) => {
+      if (live) setPolls(data);
+    });
+    return () => {
+      live = false;
+    };
+  }, [token]);
+  if (polls.length === 0) return null;
+  return (
+    <>
+      {polls.map((p) => (
+        <SubPollCard key={p.poll_id} token={token} poll={p} t={t} />
+      ))}
+    </>
+  );
+}
+
+function SubPollCard({ token, poll, t }: { token: string; poll: SubPoll; t: ReturnType<typeof useT> }) {
+  const [picked, setPicked] = React.useState<string[]>(poll.my_option_ids);
+  const [sent, setSent] = React.useState(poll.answered);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState(false);
+  const toggle = (id: string) => {
+    setSent(false);
+    setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  };
+  const send = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(false);
+    const { error: e } = await answerSubPoll(token, poll.poll_id, picked);
+    setBusy(false);
+    if (e) setError(true);
+    else setSent(true);
+  };
+  return (
+    <section role="group" aria-label={t('When can you rehearse?')} className="flex flex-col gap-2">
+      <h3 className="bw-label-md">{t('When can you rehearse?')}</h3>
+      <div className="flex flex-col gap-2">
+        {poll.options.map((o) => {
+          const on = picked.includes(o.id);
+          return (
+            <button
+              key={o.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => toggle(o.id)}
+              className={cn(
+                'rounded-[16px] px-4 min-h-11 text-left bw-body-md cursor-pointer',
+                on ? 'bg-foreground text-background' : 'bg-foreground/[0.06] text-foreground',
+              )}
+            >
+              {[deputyGigDate(o.date, false), o.start ? clockRange(o.start, o.end) : ''].filter(Boolean).join(' · ')}
+            </button>
+          );
+        })}
+      </div>
+      {error && (
+        <p role="alert" className="bw-body-sm text-destructive">
+          {t('Something went wrong. Please try again in a moment.')}
+        </p>
+      )}
+      {sent ? (
+        <p role="status" className="bw-label-sm text-muted-foreground">{t('Sent')}</p>
+      ) : (
+        <PillButton size="sm" variant="primary" fullWidth={false} loading={busy} disabled={busy} onClick={() => void send()}>
+          {t('Send my dates')}
+        </PillButton>
+      )}
     </section>
   );
 }

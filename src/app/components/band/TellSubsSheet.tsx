@@ -1,7 +1,7 @@
 import React from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
-import { deputyBackOnText, deputyReplyUrl, deputyUpdateText, deputyWithdrawnText, emailedRequests, listDeputies, oldOffEmails, type Deputy, type DeputyRequest } from '@/lib/services/deputies';
+import { deputyBackOnText, deputyRehearsalOffText, deputyReplyUrl, deputyUpdateText, deputyWithdrawnText, emailedRequests, gigSavedAt, latestSubEmails, listDeputies, oldOffEmails, type Deputy, type DeputyRequest } from '@/lib/services/deputies';
 import { intlLocale, useT } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
@@ -16,6 +16,8 @@ export interface SubToTell {
   gigs?: { title: string; dateLabel: string }[];
   /** An "off" email of theirs that is not about this time (oldOffEmails). Null: unread. */
   offBefore?: string | null;
+  /** They have an email address, but our email about this change does not go to them. */
+  notEmailed?: boolean;
 }
 
 const CHANGE_KEY = /date|time|venue|address|city|location/i;
@@ -79,6 +81,66 @@ export async function notEmailed(subs: SubToTell[]): Promise<SubToTell[]> {
   return subs.filter((s) => !told.has(s.request.id));
 }
 
+/** An email of this save: just asked for, or one still waiting (2 minutes) that the change joined. */
+const CHANGE_EMAIL_MS = 5 * 60 * 1000;
+
+/**
+ * A gig or a rehearsal changed, and the server emails its subs with no account (298). Read
+ * after the save: only those our email does not go to are left to `tell` (no
+ * address, refused, stopped, or no email for this save). The admins get no
+ * notice of a refused change, so any doubt lists them.
+ */
+export async function changeByEmail(
+  subs: SubToTell[],
+  patch: Record<string, unknown> | null | undefined,
+  now: number = Date.now(),
+): Promise<{ tell: SubToTell[]; emailed: SubToTell[] }> {
+  const ask = subs.filter((s) => EMAIL_RE.test(String(s.deputy.email ?? '').trim()));
+  if (ask.length === 0) return { tell: subs, emailed: [] };
+  const eventId = ask[0].request.event_id;
+  // The email's time is the server's, so the save's is too: this device's clock may be wrong.
+  const [rows, savedAt] = await Promise.all([
+    latestSubEmails(ask.map((s) => s.request.id), ['changed']),
+    eventId ? gigSavedAt(eventId) : null,
+  ]);
+  const at = savedAt ?? now;
+  // Unread: they are listed, with no word about an email.
+  if (!rows) return { tell: subs, emailed: [] };
+  // A new address alone is told only to a sub who said yes.
+  const told = Object.keys(patch ?? {}).filter((k) => CHANGE_KEY.test(k));
+  const addressOnly = told.length > 0 && told.every((k) => /address/i.test(k));
+  const tell: SubToTell[] = [];
+  const emailed: SubToTell[] = [];
+  for (const s of subs) {
+    if (!ask.includes(s)) {
+      tell.push(s);
+      continue;
+    }
+    const row = rows.get(s.request.id);
+    const ours = !!row?.emailed && at - Date.parse(row.at) < CHANGE_EMAIL_MS && !(addressOnly && s.request.status !== 'available');
+    if (ours) emailed.push(s);
+    else tell.push({ ...s, notEmailed: true });
+  }
+  return { tell, emailed };
+}
+
+type Tr = (key: string, vars?: Record<string, string | number>) => string;
+
+/** "We’re emailing Ivo M. about the change.": the email leaves 2 minutes after the save. */
+export const emailingSubs = (emailed: SubToTell[], tr: Tr): string | null => {
+  const names = new Map(emailed.map((s) => [s.deputy.id, s.deputy.name]));
+  if (names.size === 0) return null;
+  return names.size === 1
+    ? tr('We’re emailing {name} about the change.', { name: [...names.values()][0] })
+    : tr('We’re emailing {count} subs about the change.', { count: names.size });
+};
+
+/** The save's toast, with the subs our email tells. */
+export const savedAndEmailed = (saved: string, emailed: SubToTell[], tr: Tr): string => {
+  const line = emailingSubs(emailed, tr);
+  return line ? `${saved}${/[.!]$/.test(saved) ? '' : '.'} ${line}` : saved;
+};
+
 /**
  * Who hears of a change in the app: the lineup but the one saving, those
  * who said no and those no longer in the band, plus the subs on BandWith.
@@ -131,8 +193,11 @@ export const TellSubsSheet: React.FC<{
   note?: string;
   /** M3: after the gig is deleted, the subs our email did not go to. */
   notEmailed?: boolean;
-}> = ({ open, onClose, ctx, subs, reason = 'changed', action, note, notEmailed }) => {
+  /** The gig changed: the subs our email tells (changeByEmail). Said above the list. */
+  emailed?: SubToTell[];
+}> = ({ open, onClose, ctx, subs, reason = 'changed', action, note, notEmailed, emailed = [] }) => {
   const t = useT();
+  const emailing = emailingSubs(emailed, t);
   const off = reason === 'called_off';
   // As "Find a sub" writes it: the request's own currency, with cents when there are any.
   const money = (n: number, currency?: string | null) => moneyWithCents(n, currency ? currencySymbol(currency) : getActiveSymbol(), intlLocale());
@@ -162,11 +227,24 @@ export const TellSubsSheet: React.FC<{
       }
     >
       {note && <p className="bw-body-md text-sheet-foreground/80 mb-3">{note}</p>}
+      {emailing && <p className="bw-body-md text-sheet-foreground/80 mb-3">{emailing}</p>}
       <ul className="flex flex-col gap-3" aria-label={t('Subs to tell')}>
-        {subs.map(({ deputy, request, gigs }) => (
+        {subs.map(({ deputy, request, gigs, notEmailed: changeNotEmailed }) => (
           <li key={request.id} className="rounded-[16px] bg-sheet-foreground/[0.08] p-3 flex flex-col gap-3">
             <p className="bw-body-md text-sheet-foreground">
-              {reason === 'back_on'
+              {ctx.rehearsal && reason !== 'back_on'
+                ? off
+                  ? ctx.series
+                    ? notEmailed
+                      ? t('We didn’t email {name}. Tell them the rehearsals are off.', { name: deputy.name })
+                      : t('{name} has no account. Tell them the rehearsals are off.', { name: deputy.name })
+                    : notEmailed
+                    ? t('We didn’t email {name}. Tell them the rehearsal is off.', { name: deputy.name })
+                    : t('{name} has no account. Tell them the rehearsal is off.', { name: deputy.name })
+                  : changeNotEmailed || !deputy.email
+                  ? t('We didn’t email {name}. Send them the change.', { name: deputy.name })
+                  : t('{name} has no account. Send them the change.', { name: deputy.name })
+                : reason === 'back_on'
                 ? t('We didn’t email {name}. Tell them the gig is back on.', { name: deputy.name })
                 : gigs && gigs.length > 1
                 ? t('We didn’t email {name}. Tell them {n} nights are off.', { name: deputy.name, n: gigs.length })
@@ -174,6 +252,8 @@ export const TellSubsSheet: React.FC<{
                 ? t('We didn’t email {name}. Tell them the gig is off.', { name: deputy.name })
                 : off
                 ? t('{name} has no account. Tell them the gig is off.', { name: deputy.name })
+                : changeNotEmailed
+                ? t('We didn’t email {name}. Send them the change.', { name: deputy.name })
                 : t('{name} has no account. Send them the change.', { name: deputy.name })}
             </p>
             <TellSubButtons
@@ -188,7 +268,9 @@ export const TellSubsSheet: React.FC<{
                   : t('{band}: {event} has changed', { band: ctx.bandName, event: ctx.eventTitle })
               }
               text={
-                off
+                off && ctx.rehearsal
+                  ? deputyRehearsalOffText({ deputyName: deputy.name, bandName: ctx.bandName, eventTitle: ctx.eventTitle, dateLabel: ctx.dateLabel, series: ctx.series })
+                  : off
                   ? deputyWithdrawnText({ deputyName: deputy.name, bandName: ctx.bandName, gigs: gigs ?? [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel }] })
                   : (reason === 'back_on' ? deputyBackOnText : deputyUpdateText)({
                       deputyName: deputy.name,

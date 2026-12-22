@@ -32,6 +32,7 @@ import {
   type OldOffEmails,
   type DeputyRequestStatus,
 } from '@/lib/services/deputies';
+import { subRehearsalsOfGigs } from '@/lib/services/rehearsalSubs';
 import { intlLocale, useT } from '@/lib/i18n';
 import { instrumentText } from '@/lib/instruments';
 import { amountField } from '@/lib/amount';
@@ -50,6 +51,10 @@ export interface DeputyRequestContext {
   venue?: string | null;
   /** Venue with the street address: only in the recap and updates (after a yes). */
   venueFull?: string | null;
+  /** A rehearsal, not a gig: what the subs are told says so. */
+  rehearsal?: boolean;
+  /** 291: the whole series of that rehearsal is deleted, not one date. */
+  series?: boolean;
 }
 
 type Mode = 'request' | 'recap' | 'update';
@@ -348,16 +353,19 @@ export const AskDeputySheet: React.FC<{
   };
 
   /** Withdrawn: the sub's older "off" emails, read just before. False: it did not go. */
-  const doCancel = async (r: DeputyRequest): Promise<{ oldOff: OldOffEmails } | false> => {
+  const doCancel = async (r: DeputyRequest): Promise<{ oldOff: OldOffEmails; rehearsals: boolean } | false> => {
     setBusy(r.deputy_id);
     const d = (deputies || []).find((x) => x.id === r.deputy_id);
     const oldOff = d?.email && !d.user_id ? await oldOffEmails([r.id]) : new Map();
+    // The gig's rehearsals go with their last request on it: read while still open.
+    const last = !requests.some((x) => x.id !== r.id && x.deputy_id === r.deputy_id && ['pending', 'maybe', 'available'].includes(x.status));
+    const rehearsals = !!d && !d.user_id && last && (await subRehearsalsOfGigs(d.id, [ctx.eventId])).size > 0;
     const { error: e } = await cancelDeputyRequest(r.id);
     setBusy(null);
     if (e) setError(t('Could not cancel the request. Try again.'));
     await loadRequests();
     onRequestsChange?.();
-    return e ? false : { oldOff };
+    return e ? false : { oldOff, rehearsals };
   };
 
   /** Case 195: a booked sub (or "will confirm later", L3) asks first; a request not answered yet goes in one tap. */
@@ -371,18 +379,18 @@ export const AskDeputySheet: React.FC<{
     }
     // M3: an asked sub (a moved one is asked again) is told too, unless ours went.
     const gone = await doCancel(r);
-    if (gone) await offerMessage(r, gone.oldOff);
+    if (gone) await offerMessage(r, gone);
   };
 
   /** A request withdrawn for a sub with no account whom we did not email: the message is ready. */
-  const offerMessage = async (r: DeputyRequest, oldOff: OldOffEmails) => {
+  const offerMessage = async (r: DeputyRequest, { oldOff, rehearsals }: { oldOff: OldOffEmails; rehearsals: boolean }) => {
     const d = (deputies || []).find((x) => x.id === r.deputy_id);
     if (!d || d.user_id || !(d.email || d.phone)) return;
     // With an email, ask the server whether ours goes to them.
     if (d.email && (await emailedRequests([r.id], oldOff)).has(r.id)) return;
     setTellAfter({
       deputy: d,
-      text: deputyWithdrawnText({ deputyName: d.name, bandName: ctx.bandName, gigs: [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel }] }),
+      text: deputyWithdrawnText({ deputyName: d.name, bandName: ctx.bandName, gigs: [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel, rehearsals }] }),
     });
   };
 
@@ -390,7 +398,7 @@ export const AskDeputySheet: React.FC<{
     const r = confirmCancel;
     if (!r) return;
     const gone = await doCancel(r);
-    if (gone) await offerMessage(r, gone.oldOff);
+    if (gone) await offerMessage(r, gone);
     setConfirmCancel(null);
   };
   const cancelling = confirmCancel ? (deputies || []).find((x) => x.id === confirmCancel.deputy_id) ?? null : null;

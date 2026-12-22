@@ -1100,6 +1100,7 @@ const business: AreaText = {
           items: [
             "**Entrate e uscite** è un grafico degli ultimi sei mesi: in entrata i pagamenti dei clienti, in uscita musicisti e spese.",
             "Ogni importo sta nel giorno in cui è stato registrato, non nella data del gig. Un gig di dicembre pagato a gennaio conta a gennaio.",
+            "L’acconto che hai tenuto da un gig poi annullato resta contato, nel giorno in cui è arrivato. Se lo hai restituito, apri il preventivo, tocca **Cambia** accanto a **Acconto**, poi **Segna come non ricevuto**: non viene più contato.",
             "Sotto il grafico: le entrate e le uscite dell’anno.",
             "I pagamenti registrati prima che si tenesse il giorno di pagamento stanno nella data del gig, e la scheda lo dice.",
             "Tocca un mese per aprirlo nel calendario.",
@@ -1263,7 +1264,7 @@ const business: AreaText = {
           type: "list",
           items: [
             "**Cerca checklist** per nome o descrizione.",
-            "Una scheda per lista con l’etichetta della categoria (**Matrimonio**, **Aziendale**, **Festival**, **Festa privata**, **Prova**, **Altro**), il numero di attività e la descrizione. Le liste di base hanno **Predefinita**.",
+            "Una scheda per lista con l’etichetta della categoria (**Matrimonio**, **Aziendale**, **Festival**, **Festa privata**, **Prova**, **Altro**), il numero di attività e la descrizione. Le liste di base hanno **Lista predefinita**: non si possono eliminare, e un admin ne apre una e tocca **Modifica una copia** per cambiarne una copia.",
             "Tocca una lista per vedere le sue **Attività ({count})** con le scadenze e le etichette **Obbligatorio**, e **Usa questa lista**.",
             "**⋯** su una scheda: **Duplica**, **Modifica** ed **Elimina** (le liste di base non si possono eliminare).",
             "Se non hai ancora liste: **Nuova checklist** o **Aggiungi liste di base** (Checklist gig matrimonio, Evento aziendale, Set da festival, Sessione di prova).",
@@ -1273,7 +1274,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crea, modifica, duplica, elimina e usa le liste, e modifica le attività sugli eventi." },
-            { role: "member", text: "Apre le Checklist dal profilo e le legge, senza **+**, **⋯** né **Usa questa lista**. Sugli eventi può spuntare le attività, non aggiungerle, rinominarle o eliminarle." },
+            { role: "member", text: "Apre le Checklist dal profilo e le legge, senza **+**, **⋯** né **Usa questa lista**: una riga sotto la lista dice che sono gli admin ad aggiungere le liste ai gig. Sugli eventi può spuntare le attività, non aggiungerle, rinominarle o eliminarle." },
             { role: "deputy", text: "Nessuna checklist." },
           ],
         },
@@ -1302,7 +1303,7 @@ const business: AreaText = {
             "Tocca **Crea lista ({count} attività)**.",
           ],
         },
-        { type: "p", text: "Anche un’attività rimasta nel campo quando salvi viene salvata. Per cambiare una lista, tocca **⋯** > **Modifica** e **Salva modifiche**. **⋯** > **Duplica** la copia." },
+        { type: "p", text: "Anche un’attività rimasta nel campo quando salvi viene salvata. Per cambiare una lista, tocca **⋯** > **Modifica** (oppure aprila e tocca **Modifica**): tocca il testo di un’attività per correggerlo, tieni premuta un’attività e trascinala per cambiare l’ordine (oppure seleziona la sua maniglia e usa le frecce), poi **Salva modifiche**. **⋯** > **Duplica** la copia." },
         { type: "note", tone: "warning", text: "**Elimina** cancella la lista per tutta la band. “Gli eventi già creati mantengono le loro attività.”" },
       ],
     },
@@ -1345,13 +1346,13 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Apri il gig o la prova.",
-            "Scorri fino ad **ATTIVITÀ**: dice “{done} di {total} completate” ed elenca ogni attività con “Scade il {date}”.",
+            "Scorri fino ad **ATTIVITÀ**: dice “{done} di {total} completate” ed elenca ogni attività con chi la fa e “Scade il {date}”. Un’attività di una checklist segnata **Obbligatorio** lo dice e resta in cima finché non è fatta.",
             "Tocca un’attività per spuntarla; toccala di nuovo per togliere la spunta.",
           ],
         },
         { type: "p", text: "Tutti quelli dell’evento vedono la stessa lista e le spunte si aggiornano per tutti. Le attività aperte contano nella preparazione allo show del gig, e il profilo conta le attività in scadenza questa settimana e quelle scadute." },
         { type: "p", text: "Per aggiungere, rinominare o togliere attività, un admin modifica l’evento e cambia lì le sue attività, vedi [[create-a-gig]]." },
-        { type: "p", text: "Le attività dei gig valgono per tutta la formazione. Solo le attività delle prove si possono assegnare a uno o più membri, nel modulo della prova." },
+        { type: "p", text: "Ogni attività, di un gig o di una prova, si può dare a uno o più membri con **Chi la fa?** sotto l’attività, nel modulo del nuovo gig o della nuova prova oppure in **MODIFICA** su **ATTIVITÀ**. Ricevono un avviso e vedono il proprio nome sull’attività." },
         {
           type: "roles",
           rows: [

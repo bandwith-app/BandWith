@@ -487,6 +487,7 @@ const gigs: AreaText = {
             "Änderungen an der Setlist schicken der Besetzung eine Mitteilung mit dem, was verschoben, hinzugefügt oder entfernt wurde.",
           ],
         },
+        { type: "note", tone: "warning", text: "Ein anderer Admin hat den Gig abgesagt, während du ihn bearbeitet hast? Nichts wird gespeichert, der Gig bleibt abgesagt, und deine Eingaben sind noch da. Um weiterzumachen, setz den Gig zuerst wieder an (**Gig wieder ansetzen**) und speichere dann noch einmal." },
         { type: "note", tone: "tip", text: "Vergangene Gigs bearbeitest du genauso. Mitglieder sehen die Seite ohne Stifte und ohne **ÄNDERN**." },
         { type: "p", text: "Ein Angebot öffnet stattdessen den Angebotseditor. Siehe [[create-a-quote]]. Ein privater Gig öffnet sein eigenes Formular ([[personal-gigs]])." },
       ],
@@ -1520,7 +1521,7 @@ const gigs: AreaText = {
             "Unter **Angefragte Aushilfen** im Besetzungsfenster: jede Vertretung, wen sie ersetzt, und **Angefragt · noch keine Antwort**, **Angenommen**, **Gibt später Bescheid** oder **Kann nicht**.",
             "Ändert sich der Gig, nachdem eine Vertretung geantwortet hat, zeigt die Zeile **Nach der Antwort geändert · Update senden**. Öffne sie und schick **Update senden** (oder **Update in der App**). BandWith informiert sie über ein neues Datum, eine neue Uhrzeit oder Location bereits von selbst: per Push in der App oder per E-Mail, wenn die Vertretung kein Konto hat.",
             "Nach einer Zusage kannst du eine Zusammenfassung schicken (**Zusammenfassung senden** / **Zusammenfassung in der App**).",
-            "**Anfrage absagen** zieht eine Anfrage zurück (bei einer Vertretung, die zugesagt hat oder später Bescheid gibt, fragt BandWith zuerst). Änderst du Datum, Zeiten oder Ort, bereitet BandWith die Nachricht für gebuchte Vertretungen ohne Konto vor (**… Bescheid geben**), und beim Speichern siehst du, wie viele Leute informiert wurden. Bevor du einen Gig mit gebuchten Vertretungen ohne Konto und ohne E-Mail löschst, bittet dich BandWith, sie zuerst zu informieren.",
+            "**Anfrage absagen** zieht eine Anfrage zurück (bei einer Vertretung, die zugesagt hat oder später Bescheid gibt, fragt BandWith zuerst). Änderst du Datum, Zeiten oder Ort, schreibt BandWith den Vertretungen ohne Konto per E-Mail und sagt es dir. Für alle, die die E-Mail nicht erreicht, bereitet BandWith eine Nachricht vor, die du selbst schickst (**… Bescheid geben**). Beim Speichern siehst du, wie viele Leute in der App informiert wurden. Bevor du einen Gig mit gebuchten Vertretungen ohne Konto und ohne E-Mail löschst, bittet dich BandWith, sie zuerst zu informieren.",
           ],
         },
         { type: "p", text: "**Vertretung finden** gibt es nur bei anstehenden Band-Gigs. Gibt es noch keine Vertretungen, zeigt das Fenster **Noch keine Vertretungen. Füge sie unter Bandmitglieder bei Vertretungen hinzu.** Siehe [[deputies]]." },
@@ -1655,7 +1656,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**{year} erhalten** ist, was Kunden für die Gigs des Jahres gezahlt haben: die ganze Gage, sobald ein Gig bezahlt ist, sonst die als erhalten erfasste Anzahlung. **Noch offen** ist der Rest, unbezahlte Gigs früherer Jahre eingeschlossen. **Vom Kunden bezahlt** und **Vom Kunden nicht bezahlt** zeigen, ob der Kunde die Band bezahlt hat." },
+            { role: "admin", text: "**{year} erhalten** ist, was Kunden im Lauf des Jahres gezahlt haben, am Tag der Erfassung: Auch Anzahlungen für noch nicht gespielte Gigs zählen und eine Anzahlung, die du von einem abgesagten Gig behalten hast. Für eine einzelne Band ist es dieselbe Zahl wie **Einnahmen {year}** in den Statistiken. **Noch offen** ist der Rest, unbezahlte Gigs früherer Jahre eingeschlossen. **Vom Kunden bezahlt** und **Vom Kunden nicht bezahlt** zeigen, ob der Kunde die Band bezahlt hat." },
             { role: "member", text: "**{year} erhalten** addiert deine eigenen Gagen aus Band-Gigs, sobald die Zahlung da ist und du sie mit **Erhalten** in Mein Geld bestätigt hast; eine gesendete, noch nicht bestätigte Zahlung bleibt offen. **Noch offen** ist der Rest, frühere Jahre eingeschlossen. **An dich bezahlt** und **Noch nicht bezahlt** zeigen, ob deine eigene Gage gesendet wurde. Angebote erscheinen nie." },
           ],
         },

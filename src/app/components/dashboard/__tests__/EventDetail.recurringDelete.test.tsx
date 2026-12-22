@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 // Every query resolves empty; the event row update and the lineup are mocked.
 vi.mock('@/lib/supabase', () => {
@@ -124,13 +124,16 @@ describe('Event detail: deleting a repeating rehearsal (audit 05 #4)', () => {
     const onDelete = show(rehearsal);
     await openOption('Delete this rehearsal');
     fireEvent.click(screen.getByRole('button', { name: 'Delete the whole series' }));
-    expect(onDelete).toHaveBeenCalledWith('series');
+    // The subs asked are read first (#743).
+    await waitFor(() => expect(onDelete).toHaveBeenCalledWith('series'));
   });
 
   it('a one-off rehearsal keeps the single confirm', async () => {
     const onDelete = show({ ...rehearsal, is_recurring: false, recurrence_rule: undefined } as EventData);
     await openOption('Delete this rehearsal');
     expect(screen.queryByRole('button', { name: 'Delete this date' })).toBeNull();
+    // The subs asked are read first (#743).
+    await act(async () => {});
     fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
     expect(onDelete).toHaveBeenCalled();
   });
@@ -190,7 +193,7 @@ describe('Claude #297 r5: deleted dates (minors 2, 5, 6)', () => {
     const body = appSource.slice(start, appSource.indexOf('if (!selectedEvent.band_id)', start));
     expect(body).toMatch(/action: \{ label: t\('Undo'\), onClick: \(\) => handleRestoreDate\(deletedDay, seriesId\) \}/);
     expect(appSource).toMatch(/onRestoreDate=\{\(day\) => inItemBand\(selectedEvent\.band_id, "restore this date", \(\) => handleRestoreDate\(day\)\)\}/);
-    expect(appSource).toMatch(/const handleRestoreDate = async[\s\S]{0,200}restoreRehearsalDate\(id, date\)/);
+    expect(appSource).toMatch(/const handleRestoreDate = async[\s\S]{0,300}restoreRehearsalDate\(id, date\)/);
   });
 
   it('minor 2: "Only this date" sends the wizard\'s edits with the move and no second full update', () => {

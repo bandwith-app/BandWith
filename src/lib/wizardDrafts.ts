@@ -41,17 +41,20 @@ const readAll = (): EventDraft[] => {
   }
 };
 
-const writeAll = (list: EventDraft[]) => {
+/** False: the device can't store them (full or blocked storage); what it had stays. */
+const writeAll = (list: EventDraft[]): boolean => {
+  let stored = true;
   try {
     localStorage.setItem(KEY, JSON.stringify(list.slice(0, 30)));
   } catch {
-    /* storage full or blocked: drafts are best effort */
+    stored = false;
   }
   try {
     window.dispatchEvent(new Event(CHANGED));
   } catch {
     /* no window (tests) */
   }
+  return stored;
 };
 
 export const newDraftId = () => `draft-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -203,9 +206,13 @@ async function runSync(userId: string): Promise<void> {
   }
 }
 
-export function saveEventDraft(draft: Omit<EventDraft, 'savedAt' | 'synced'>): EventDraft {
+/**
+ * null: the device can't store it. Nothing goes to the account's other devices either: Discard
+ * would not find it here to delete it there.
+ */
+export function saveEventDraft(draft: Omit<EventDraft, 'savedAt' | 'synced'>): EventDraft | null {
   const saved: EventDraft = { ...draft, savedAt: new Date().toISOString() };
-  writeAll([saved, ...readAll().filter((d) => d.id !== draft.id)]);
+  if (!writeAll([saved, ...readAll().filter((d) => d.id !== draft.id)])) return null;
   void pushRemote(saved);
   return saved;
 }

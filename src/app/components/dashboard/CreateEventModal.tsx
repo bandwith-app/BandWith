@@ -44,6 +44,7 @@ import { DatePicker, toDatePickerEvents } from '@/app/components/ui/DatePicker';
 import type { EventData } from '@/app/components/dashboard/EventCard';
 import { RehearsalCreationWizard } from '@/app/components/rehearsal/RehearsalCreationWizard';
 import { useBand } from '@/lib/BandContext';
+import { TaskAssignees, bandTaskPeople } from '@/app/components/tasks/TaskAssignees';
 import { stageUnitsFor } from '@/lib/stageUnits';
 import { CREATE_WIZARD_LAYOUT, GIG_STEPS, gigStepOfDraft } from '@/lib/createWizardSteps';
 import { getSongs, getSetlists, getSetlist, setlistOrder, type Song, type Setlist } from '@/lib/services/songs';
@@ -152,6 +153,8 @@ interface CreateEventModalProps {
   onCreate: (eventData: any) => Promise<boolean | void> | boolean | void;
   initialType?: EventType | null;
   initialDate?: string;
+  /** A rehearsal started from a gig's page (190). */
+  forGig?: { id: string; title: string; date: string; memberIds?: string[]; songIds?: string[] } | null;
   layoutId?: string;
   bandMembers?: BandMember[];
   currentUserId?: string;
@@ -160,7 +163,7 @@ interface CreateEventModalProps {
   /** Band calendar, so the date picker can mark busy days and suggest a free one. */
   existingEvents?: EventData[];
   /** Tasks preloaded from a task template ("Use this template"). */
-  initialTasks?: { title: string; templateId?: string; dueOffset?: number }[];
+  initialTasks?: { title: string; templateId?: string; dueOffset?: number; required?: boolean }[];
   editingEvent?: {
     id: number;
     eventId?: string;
@@ -435,6 +438,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   onResidencyCreated,
   initialType,
   initialDate,
+  forGig,
   bandMembers = [],
   currentUserId,
   editingEvent,
@@ -956,6 +960,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       completed: false,
       templateId: t.templateId,
       dueOffset: t.dueOffset,
+      required: !!t.required,
     })),
   );
   const [newTaskText, setNewTaskText] = useState<string>(() => ds?.newTaskText ?? '');
@@ -1250,11 +1255,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       },
       eventType: (eventType || (modalCategory === 'quote' ? 'wedding' : 'club')) as EventType,
       _originalEventType: editingEvent?.eventType || eventType || 'club',
-      // The lineup this edit started from: offline, only the change from it
-      // is replayed (Codex review 12-13 A3).
+      // The lineup this edit started from: only the change from it is
+      // saved, online and from the offline queue (Codex review 12-13 A3).
       // Always, also when the lineup could not be read (re-review M1): without it
       // the save removes everyone not in the form.
-      ...(isEditing && openedMemberIds ? { _loadedMemberIds: [...openedMemberIds] } : {}),
+      ...(isEditing && openedMemberIds ? { _loadedMemberIds: [...openedMemberIds], _loadedMemberFees: { ...opened?.memberFeeMap } } : {}),
       // Unread: no lineup is sent at all, and nobody is "kept meanwhile" (L5).
       ...(lineupUnread ? { _lineupKnown: false } : {}),
       // On a copy: only what was changed against it is written.
@@ -1389,6 +1394,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   });
   const draftsEnabled = !isEditing && modalCategory === 'gig' && !!currentUserId;
   const [leaveOpen, setLeaveOpen] = useState(false);
+  // "Save draft" on a device that can't store it: the question stays, with the reason.
+  const [draftNotStored, setDraftNotStored] = useState(false);
+  useEffect(() => {
+    if (!leaveOpen) setDraftNotStored(false);
+  }, [leaveOpen]);
 
   // Dec 20 feedback 24: the draft keeps itself while the gig is typed (a
   // moment after each change, and at once when the page is hidden or
@@ -1415,10 +1425,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // duplicated, and removed once the gig is saved.
   const draftIdRef = useRef<string | null>(draft?.id ?? null);
 
-  const persistDraft = () => {
-    if (!currentUserId) return;
+  /** False: the device can't store it. */
+  const persistDraft = (): boolean => {
+    if (!currentUserId) return false;
     if (!draftIdRef.current) draftIdRef.current = newDraftId();
-    saveEventDraft({
+    return saveEventDraft({
       id: draftIdRef.current,
       userId: currentUserId,
       bandId: selectedBand?.id ?? null,
@@ -1427,7 +1438,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       venue: details.venue || undefined,
       eventType,
       state: draftState,
-    });
+    }) !== null;
   };
 
   const persistRef = useRef(persistDraft);
@@ -1487,7 +1498,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   const handleSaveDraft = () => {
     if (!currentUserId) return;
-    persistDraft();
+    if (!persistDraft()) {
+      setDraftNotStored(true);
+      setLeaveOpen(true);
+      return;
+    }
     doneRef.current = true;
     haptic.confirm();
     setLeaveOpen(false);
@@ -1597,6 +1612,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         draft={draft}
         initialTasks={initialTasks}
         initialDate={initialDate}
+        forGig={forGig}
       />
     );
   }
@@ -2381,6 +2397,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     </>
   );
 
+  // Who a task can be given to (235): the band's members.
+  const taskPeople = bandTaskPeople(selectedBand?.members, t('Member'));
   const renderTasksEditor = () => (
     <>
       {taskTemplates.length > 0 && tasks.length === 0 && (
@@ -2399,6 +2417,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                     completed: false,
                     templateId: tpl.id,
                     dueOffset: tk.dueOffset ?? tk.due_offset,
+                    required: !!tk.required,
                   }));
                   setTasks(loaded);
                 }}
@@ -2419,15 +2438,26 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           {tasks.map((task, idx) => (
             <div
               key={task.uid || idx}
-              className="flex items-center gap-3 rounded-[16px] bg-foreground/[0.08] pl-4 pr-1 py-1 min-h-11"
+              className="flex flex-col gap-2 rounded-[16px] bg-foreground/[0.08] pl-4 pr-1 py-1"
             >
-              <span className="bw-body-md text-foreground truncate flex-1 min-w-0">{task.title}</span>
-              <IconButton
-                label={t('Delete task')}
-                variant="ghost"
-                size="sm"
-                icon={<X />}
-                onClick={() => setTasks(tasks.filter((_, i) => i !== idx))}
+              <div className="flex items-center gap-3 min-h-11 min-w-0">
+                <span className="bw-body-md text-foreground truncate flex-1 min-w-0">{task.title}</span>
+                {task.required && <span className="bw-label-xs text-foreground shrink-0">{t('Required')}</span>}
+                <IconButton
+                  label={t('Delete task')}
+                  variant="ghost"
+                  size="sm"
+                  icon={<X />}
+                  onClick={() => setTasks(tasks.filter((_, i) => i !== idx))}
+                />
+              </div>
+              {/* Who does it (235). */}
+              <TaskAssignees
+                task={task.title}
+                people={taskPeople}
+                value={Array.isArray(task.assignedTo) ? task.assignedTo : []}
+                onChange={(ids) => setTasks((prev) => prev.map((x, i) => (i === idx ? { ...x, assignedTo: ids } : x)))}
+                className="pb-2"
               />
             </div>
           ))}
@@ -3440,6 +3470,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           open={leaveOpen}
           what="gig"
           onSaveDraft={handleSaveDraft}
+          notStored={draftNotStored}
           onDiscard={handleDiscardDraft}
           onKeepEditing={keepEditing}
           discardLabel={draft ? t('Delete draft') : undefined}

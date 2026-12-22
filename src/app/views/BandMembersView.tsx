@@ -336,7 +336,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     if (!pendingRemoval || removing || removalGigs.state !== 'ok') return;
     setRemoving(true);
     setRemoveError(null);
-    const { error } = await removeMember(pendingRemoval.id);
+    const { error } = await removeMember(pendingRemoval.id, selectedBand?.id);
     setRemoving(false);
     if (error) {
       // In the confirm, by its button (211): an account being deleted, or 0 rows (219), says why.

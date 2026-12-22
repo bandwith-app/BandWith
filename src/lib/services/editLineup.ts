@@ -1,7 +1,7 @@
 /** The lineup of a gig being edited: read for the form, and what its save writes. */
 import { getEventMembers } from '@/lib/services/events';
 import { getEventMemberMoney, type LineupRow } from '@/lib/services/eventMemberMoney';
-import { lineupDiff } from '@/lib/offline/eventExtras';
+import { waitingFees } from '@/lib/offline/syncQueue';
 
 export interface EditLineup {
   memberUserIds: string[];
@@ -37,6 +37,16 @@ const lineupOf = (rows: { user_id: string; fee?: number | null }[]) => ({
  * fees. `cached` is used only as a copy to change (lineupFromCopy).
  */
 export async function readEditLineup(eventId: string, cached?: readonly CachedMember[]): Promise<EditLineup> {
+  const lineup = await readOrCopy(eventId, cached);
+  // Their own fees still waiting in the queue: the form starts from them, as the sheets do (282).
+  const waiting = await waitingFees(eventId).catch(() => null);
+  waiting?.members.forEach((fee, id) => {
+    if (id in lineup.memberFeeMap) lineup.memberFeeMap[id] = String(fee);
+  });
+  return lineup;
+}
+
+async function readOrCopy(eventId: string, cached?: readonly CachedMember[]): Promise<EditLineup> {
   const copy = copyOf(cached);
   // A gig not sent yet lives on this phone only: its copy is the lineup.
   if (eventId.startsWith('offline_') && copy) return { ...copy, lineupKnown: true };
@@ -81,37 +91,5 @@ export function lineupChanges(
     ],
     base: [...before.filter((id) => !kept.has(id)), ...changed.map((m) => m.id)],
     extra,
-  };
-}
-
-/**
- * What an online save writes on the lineup: the rows (everyone keeps their
- * RSVP), who is new (to invite), and who is left out. `existing`: user id →
- * status on the server now. `base`: the lineup the form opened with.
- */
-export function onlineLineup(
-  eventId: string,
-  members: { id: string; role?: string | null; fee?: string | number | null }[],
-  existing: ReadonlyMap<string, string>,
-  base: readonly string[] | null,
-  meId?: string,
-): { rows: (LineupRow & { event_id: string })[]; added: string[]; gone: string[] } {
-  // As offline (lineupDiff): who another admin removed meanwhile is not put back.
-  const { rows: kept } = lineupDiff(
-    [...existing].map(([user_id, status]) => ({ user_id, status })),
-    members.map((m) => ({
-      user_id: m.id,
-      role: m.role || null,
-      fee: parseFloat(String(m.fee)) || 0,
-      status: m.id === meId ? 'confirmed' : 'pending',
-    })),
-    base,
-  );
-  const rows = kept.map((r) => ({ ...r, event_id: eventId }));
-  const written = new Set(rows.map((r) => r.user_id));
-  return {
-    rows,
-    added: rows.map((r) => r.user_id).filter((id) => !existing.has(id) && id !== meId),
-    gone: members.map((m) => m.id).filter((id) => !written.has(id)),
   };
 }

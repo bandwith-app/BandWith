@@ -76,7 +76,7 @@ describe('To-do list form: leaving (237)', () => {
     fireEvent.click(within(question).getByRole('button', { name: 'Keep editing' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save this list?' })).toBeNull());
     expect(screen.getByLabelText('List name')).toHaveValue('Festival');
-    expect(screen.getByText('Pack the truck')).toBeTruthy();
+    expect(screen.getByDisplayValue('Pack the truck')).toBeTruthy(); // corrected in place (238)
     back();
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save this list?' })).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(screen.queryByLabelText('List name')).toBeNull());

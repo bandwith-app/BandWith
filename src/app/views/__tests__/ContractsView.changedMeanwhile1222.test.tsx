@@ -368,6 +368,54 @@ describe('M5 a draft from before the document changed', () => {
     expect(screen.queryByTestId('contract-draft-offered')).toBeNull();
   });
 
+  it('storage full with an older draft waiting already: both are kept', async () => {
+    await keepDraft();
+    elsewhere('c-1', { content: 'Two sets, May 29.' });
+    await show();
+    await openEdit();
+    type('Notes & terms', 'Three sets, load-in at 3 PM.');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    await formGone();
+    cleanup();
+    elsewhere('c-1', { content: 'Two sets, June 5.' });
+    await show();
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    try {
+      await openEdit();
+    } finally {
+      full.mockRestore();
+    }
+    const offer = () => within(screen.getByTestId('contract-draft-offered'));
+    fireEvent.click(offer().getByRole('button', { name: 'Open it' }));
+    expect(field('Notes & terms').value).toBe('Three sets, load-in at 3 PM.');
+    fireEvent.click(offer().getByRole('button', { name: 'Open it' }));
+    expect(field('Notes & terms').value).toBe('Two sets of 45 minutes. Parking for 2 vans.');
+  });
+
+  it('storage full when the form opens: typing and saving the new version still keeps the older draft', async () => {
+    await keepDraft();
+    elsewhere('c-1', { content: 'Two sets, May 29.' });
+    await show();
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    try {
+      await openEdit();
+      expect(screen.getByTestId('contract-draft-offered')).toBeTruthy();
+    } finally {
+      full.mockRestore();
+    }
+    type('Notes & terms', 'Two sets, May 29. Load-in at 3 PM.');
+    save();
+    await formGone();
+    await openEdit();
+    expect(field('Notes & terms').value).toBe('Two sets, May 29. Load-in at 3 PM.');
+    fireEvent.click(within(screen.getByTestId('contract-draft-offered')).getByRole('button', { name: 'Discard' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await formGone();
+    await openEdit();
+    expect(screen.queryByTestId('contract-draft-offered')).toBeNull();
+  });
+
   it('Discard drops the older draft for good', async () => {
     await keepDraft();
     elsewhere('c-1', { content: 'Two sets, May 29.' });

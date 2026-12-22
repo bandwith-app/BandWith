@@ -349,8 +349,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
         label: t('Balance'),
         value: balancePaid ? t('Paid') : balanceAsked ? t('Asked') : t('Not asked yet'),
         done: balancePaid,
-        // L-5: a cancelled or missing gig has no balance to open.
-        action: gigState === 'cancelled' || gigState === 'none' ? undefined : { label: t('Open', { context: 'verb' }), onClick: onBalance },
+        // L-5: a cancelled or missing gig has no balance to open; one paid before it was cancelled does (Undo, for money given back).
+        action: (gigState === 'cancelled' && !balancePaid) || gigState === 'none' ? undefined : { label: t('Open', { context: 'verb' }), onClick: onBalance },
       });
     }
     const primary =

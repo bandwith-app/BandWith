@@ -113,6 +113,7 @@ type BandDetailKey = (typeof BAND_DETAIL_KEYS)[number];
 import { formatDistance, fromUnit, ratePerKm, ratePerUnit, toUnit, unitSingular, useDistanceUnit, type DistanceUnit } from '@/lib/units';
 import { BrandColorPicker } from './BrandColorPicker';
 import { BandRiderScreen } from '@/app/components/event/rider/BandRider';
+import { SelectPill } from '@/app/components/bw/SelectPill';
 
 const UNIT_LABELS: Record<CustomServiceUnit, string> = {
   flat: 'Flat Fee',
@@ -295,19 +296,6 @@ const CheckDot: React.FC<{ checked: boolean; onClick: () => void; label: string 
       <Check className="w-3.5 h-3.5" />
     </span>
   </button>
-);
-
-/** Native select styled as a pill. */
-const SelectPill: React.FC<React.SelectHTMLAttributes<HTMLSelectElement>> = ({ className, children, ...rest }) => (
-  <div className={cn('relative', className)}>
-    <select
-      className="w-full h-11 pl-4 pr-9 rounded-full bg-field border border-border bw-body-sm font-medium text-foreground outline-none focus:border-foreground appearance-none"
-      {...rest}
-    >
-      {children}
-    </select>
-    <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-  </div>
 );
 
 export const BandPricingModal: React.FC<BandPricingModalProps> = ({

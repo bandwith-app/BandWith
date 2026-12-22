@@ -258,6 +258,9 @@ export const buildSeed = (): DemoDB => {
   const setlist_songs: Row[] = [
     ...[...songs.slice(0, 10), bayRidge].map((s, i) => ({ id: id(500 + i), setlist_id: id(400), song_id: s.id, position: i + 1, set_number: i < 5 ? 1 : 2, notes: null, created_at: created })),
     ...[...songs.slice(4, 12), bayRidge].map((s, i) => ({ id: id(520 + i), setlist_id: id(401), song_id: s.id, position: i + 1, set_number: 1, notes: null, created_at: created })),
+    // 120: the rehearsals have songs (before: "No songs yet").
+    ...[...songs.slice(0, 3), bayRidge].map((s, i) => ({ id: id(540 + i), setlist_id: id(402), song_id: s.id, position: i + 1, set_number: 1, notes: null, created_at: created })),
+    ...[...songs.slice(10, 12), bayRidge].map((s, i) => ({ id: id(550 + i), setlist_id: id(403), song_id: s.id, position: i + 1, set_number: 1, notes: null, created_at: created })),
   ];
   // Counters from the rows themselves, so they never drift from what the list holds.
   const listStats = (setlistId: string) => {
@@ -268,6 +271,8 @@ export const buildSeed = (): DemoDB => {
   const setlists: Row[] = [
     { id: id(400), band_id: IDS.band, name: 'Rooftop set', description: 'Two sets, dance-heavy second half', is_template: false, ...listStats(id(400)), created_by: IDS.me, created_at: created, updated_at: created },
     { id: id(401), band_id: IDS.band, name: 'Wedding — dinner + party', description: null, is_template: true, ...listStats(id(401)), created_by: IDS.me, created_at: created, updated_at: created },
+    { id: id(402), band_id: IDS.band, name: 'Weekly rehearsal', description: 'Wedding dance block', is_template: false, ...listStats(id(402)), created_by: IDS.me, created_at: created, updated_at: created },
+    { id: id(403), band_id: IDS.band, name: 'New songs rehearsal', description: null, is_template: false, ...listStats(id(403)), created_by: IDS.me, created_at: created, updated_at: created },
   ];
 
   const ev = (n: number, e: Row): Row => ({
@@ -277,9 +282,12 @@ export const buildSeed = (): DemoDB => {
   });
   const events: Row[] = [
     ev(0, { title: 'Rooftop Session', event_type: 'gig', event_date: day(0), load_in_time: '17:00', soundcheck_time: '18:30', start_time: '21:00', end_time: '23:30', venue_name: 'Aurora Rooftop', venue_address: '212 Water St', venue_city: 'Brooklyn', fee: 1800, setlist_id: id(400), dress_code: 'All black', client_name: 'Aurora Events', client_email: 'events@aurora.example', notes: 'Parking in the back courtyard. Ask for the venue manager at the door.' }),
-    ev(1, { title: 'Weekly rehearsal', event_type: 'rehearsal', event_date: day(1), start_time: '19:00', end_time: '22:00', venue_name: 'Blackbox Studios', venue_address: '48 Ingraham St', venue_city: 'Brooklyn', fee: null }),
+    ev(1, { title: 'Weekly rehearsal', event_type: 'rehearsal', event_date: day(1), start_time: '19:00', end_time: '22:00', venue_name: 'Blackbox Studios', venue_address: '48 Ingraham St', venue_city: 'Brooklyn', fee: null,
+      // 190: a rehearsal for the wedding (its sub is asked to it); 120: songs and a note.
+      for_event_id: id(602), setlist_id: id(402), notes: 'Run the dance block twice. Marta counts in September.' }),
     ev(2, { title: 'Hudson Valley Wedding', event_type: 'gig', quote_id: id(902), event_date: day(5), load_in_time: '15:00', soundcheck_time: '16:30', start_time: '20:30', end_time: '00:30', venue_name: 'Glenwood Manor', venue_address: '14 Orchard Rd', venue_city: 'Rhinebeck', fee: 3200, setlist_id: id(401), dress_code: 'Suits', client_name: 'Emma Parker', deposit_amount: 960, deposit_paid: true, deposit_paid_on: day(-15), payment_status: 'partial', internal_notes: 'Fee vs quote: $400 off for paying the deposit early, agreed with Emma by phone' }),
-    ev(3, { title: 'New songs rehearsal', event_type: 'rehearsal', event_date: day(8), start_time: '18:30', end_time: '21:30', venue_name: 'Blackbox Studios', venue_city: 'Brooklyn', fee: null }),
+    ev(3, { title: 'New songs rehearsal', event_type: 'rehearsal', event_date: day(8), start_time: '18:30', end_time: '21:30', venue_name: 'Blackbox Studios', venue_city: 'Brooklyn', fee: null,
+      setlist_id: id(403), notes: 'Charts for the new songs are in the folder. Bring a pencil.' }),
     ev(4, { title: 'Jazz Club Night', event_type: 'gig', status: 'tentative', event_date: day(14), load_in_time: '19:00', soundcheck_time: '20:00', start_time: '22:00', end_time: '01:00', venue_name: 'Blue Lantern', venue_address: '88 Bleecker St', venue_city: 'New York', fee: 1400 }),
     ev(5, { title: 'Tech Summit Afterparty', event_type: 'gig', event_date: day(27), load_in_time: '16:00', soundcheck_time: '17:30', start_time: '21:00', end_time: '23:00', venue_name: 'Pier 17 Loft', venue_city: 'New York', fee: 4500, client_name: 'Northwind Conferences', client_company: 'Northwind' }),
     ev(6, { title: 'Summer Fest Opening', event_type: 'gig', status: 'completed', event_date: day(-6), start_time: '20:00', end_time: '22:00', venue_name: 'Riverside Bandshell', venue_city: 'Hoboken', fee: 1500, payment_status: 'paid', deposit_paid: true, deposit_paid_on: day(-5), paid_on: day(-5), client_name: 'Hoboken Arts Council' }),
@@ -335,8 +343,9 @@ export const buildSeed = (): DemoDB => {
     notes: i === 0 ? 'Work on the bridge harmonies' : null, bpm: s.bpm, key: s.key, duration_seconds: s.duration_seconds, created_at: created,
   }));
   const rehearsal_tasks: Row[] = [
-    { id: id(820), event_id: id(601), title: 'Learn horn lines for "I Wish"', description: null, task_type: 'practice', assigned_to: IDS.lena, status: 'pending', is_completed: false, created_by: IDS.me, created_at: created, updated_at: created },
-    { id: id(821), event_id: id(601), title: 'Bring the new in-ear mixer', description: null, task_type: 'gear', assigned_to: IDS.me, status: 'pending', is_completed: false, due_date: day(1), created_by: IDS.me, created_at: created, updated_at: created },
+    { id: id(820), event_id: id(601), title: 'Learn horn lines for "I Wish"', description: null, task_type: 'practice', assigned_to: IDS.lena, assignee_ids: [IDS.lena], required: false, status: 'pending', is_completed: false, created_by: IDS.me, created_at: created, updated_at: created },
+    { id: id(821), event_id: id(601), title: 'Bring the new in-ear mixer', description: null, task_type: 'gear', assigned_to: IDS.me, assignee_ids: [IDS.me], required: false, status: 'pending', is_completed: false, due_date: day(1), created_by: IDS.me, created_at: created, updated_at: created },
+    { id: id(822), event_id: id(603), title: 'Print charts for the new songs', description: null, task_type: 'other', assigned_to: IDS.marta, assignee_ids: [IDS.marta], required: false, status: 'pending', is_completed: false, created_by: IDS.me, created_at: created, updated_at: created },
   ];
   const song_proposals: Row[] = [
     { id: id(840), band_id: IDS.band, event_id: null, title: 'Feel It Still', artist: 'Portugal. The Man', proposed_by: IDS.jonah, reason: 'Great for the cocktail hour', status: 'pending', votes_up: 3, votes_down: 0, votes_yes: 3, votes_no: 0, created_at: ago(60 * 30), updated_at: ago(60 * 30) },
@@ -414,12 +423,16 @@ export const buildSeed = (): DemoDB => {
   ].map((n) => ({ archived: false, read_at: null, ...n }));
 
   const rehearsal_polls: Row[] = [
-    { id: id(1500), band_id: IDS.band, created_by: IDS.jonah, creator_role: 'member', title: 'Extra rehearsal next week', notes: 'Need to tighten the wedding set.', status: 'polling', confirmed_event_id: null, created_at: ago(60 * 20), updated_at: ago(60 * 20) },
+    { id: id(1500), band_id: IDS.band, created_by: IDS.jonah, creator_role: 'member', title: 'Extra rehearsal next week', notes: 'Need to tighten the wedding set.', status: 'polling', for_event_id: id(602), confirmed_event_id: null, created_at: ago(60 * 20), updated_at: ago(60 * 20) },
   ];
   const rehearsal_poll_options: Row[] = [
     { id: id(1510), poll_id: id(1500), proposed_date: day(9), start_time: '19:00', end_time: '22:00', created_at: ago(60 * 20) },
     { id: id(1511), poll_id: id(1500), proposed_date: day(10), start_time: '19:00', end_time: '22:00', created_at: ago(60 * 20) },
     { id: id(1512), poll_id: id(1500), proposed_date: day(12), start_time: '15:00', end_time: '18:00', created_at: ago(60 * 20) },
+  ];
+  // 285: the wedding's booked sub answered too.
+  const rehearsal_poll_sub_answers: Row[] = [
+    { poll_id: id(1500), request_id: id(2200), option_ids: [id(1510), id(1511)], answered_at: ago(60 * 6) },
   ];
   const rehearsal_poll_votes: Row[] = [
     { id: id(1520), poll_id: id(1500), option_id: id(1510), user_id: IDS.jonah, created_at: ago(60 * 19) },
@@ -578,6 +591,14 @@ export const buildSeed = (): DemoDB => {
     { id: id(2002), band_id: IDS.band, name: 'Ivo M.', instrument: 'Keys', phone: null, email: 'ivo@example.com', notes: 'Own rig', default_fee: null, created_by: IDS.me, created_at: created, updated_at: created },
   ];
 
+  // 189/190: Ivo M. is booked for the wedding and asked to its rehearsal.
+  const deputy_requests: Row[] = [
+    { id: id(2200), band_id: IDS.band, event_id: id(602), deputy_id: id(2002), deputy_name: 'Ivo M.', replaces_user_id: null, role: 'Keys', fee_offered: null, currency: 'USD',
+      token: '1'.repeat(64), status: 'available', reply_note: null, responded_at: ago(60 * 24 * 2), answer_snapshot: null, created_at: ago(60 * 24 * 4), updated_at: ago(60 * 24 * 2) },
+    { id: id(2201), band_id: IDS.band, event_id: id(601), deputy_id: id(2002), deputy_name: 'Ivo M.', replaces_user_id: null, role: 'Keys', fee_offered: null, currency: 'USD',
+      token: '2'.repeat(64), status: 'pending', reply_note: null, responded_at: null, answer_snapshot: null, created_at: ago(60 * 3), updated_at: ago(60 * 3) },
+  ];
+
   // The demo user plays as a deputy for another (fictional) band: what
   // bw_my_deputy_gigs returns (086). Address kept, shown after a yes.
   const demo_deputy_gigs: Row[] = [
@@ -594,6 +615,24 @@ export const buildSeed = (): DemoDB => {
       event_date: day(23), start_time: '19:30:00', end_time: '23:30:00', load_in_time: '16:00:00', soundcheck_time: '17:30:00',
       venue_name: 'Willowbrook Estate', venue_city: 'Montclair', venue_address: '1 Willow Ln', event_cancelled: false,
       changes: ['start'], before: { start: '20:00' }, closed: false,
+      // 285: a poll for the wedding's rehearsal asks the booked sub too.
+      polls: [{
+        poll_id: id(2300), title: 'Wedding rehearsal', my_option_ids: [], answered: false,
+        options: [
+          { id: id(2301), date: day(14), start: '19:00:00', end: '21:00:00' },
+          { id: id(2302), date: day(16), start: '19:00:00', end: '21:00:00' },
+          { id: id(2303), date: day(17), start: '18:00:00', end: '20:00:00' },
+        ],
+      }],
+    },
+    // 191: asked to the rehearsal for that wedding.
+    {
+      id: id(2102), token: 'f'.repeat(64), status: 'pending', deputy_name: 'Leo M.', role: 'Vocals', fee: null, currency: 'USD',
+      reply_note: null, responded_at: null, band_name: 'The Late Shift', event_title: 'Rehearsal', event_type: 'rehearsal',
+      event_date: day(16), start_time: '19:00:00', end_time: '21:00:00', load_in_time: null, soundcheck_time: null,
+      venue_name: 'Blackbox Studios', venue_city: 'Queens', venue_address: '48 Ingraham St', event_cancelled: false,
+      changes: [], before: {}, closed: false, for_title: 'Summer Wedding',
+      setlist: [...songs.slice(0, 3), bayRidge].map((x) => ({ title: x.title, artist: x.artist, key: x.key, bpm: x.bpm, set: 1 })),
     },
   ];
 
@@ -658,11 +697,11 @@ export const buildSeed = (): DemoDB => {
   return {
     // Paid plans (L8): the public limits, plans off (./planRows.ts).
     plan_limits: demoPlanLimits(), plan_settings: demoPlanSettings(),
-    band_deputies, event_drafts: [], demo_deputy_gigs, demo_member_busy, member_busy_days,
+    band_deputies, deputy_requests, event_drafts: [], demo_deputy_gigs, demo_member_busy, member_busy_days,
     profiles, bands, band_members, songs, song_suggestions, song_folders: [], setlists, setlist_songs, events, event_members,
     rehearsal_setlist, rehearsal_tasks, song_proposals, proposal_votes: [], quotes, quote_musicians: [], quote_links, quote_activity,
     transactions, chats, chat_participants, messages, notifications, rehearsal_polls, rehearsal_poll_options,
-    rehearsal_poll_votes, task_templates, contracts, rider_answers, event_stage, band_stage, band_stage_terms, inventory, gear_kits, gear_kit_items, event_gear_kits, onboarding_progress, member_invites: [],
+    rehearsal_poll_votes, rehearsal_poll_sub_answers, task_templates, contracts, rider_answers, event_stage, band_stage, band_stage_terms, inventory, gear_kits, gear_kit_items, event_gear_kits, onboarding_progress, member_invites: [],
     push_tokens: [], avatars: [], member_payout_prefs,
   };
 };

@@ -80,16 +80,30 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
     }
     if (names.length) say(t('lineup'), names.map((x) => x.name).join(', '));
   }
-  const others = Object.keys(p.extras ?? {}).filter((k) => !(names.length && k.startsWith('lineup')) && k !== 'lineupSheet');
+  const others = Object.keys(p.extras ?? {}).filter((k) => !(names.length && k.startsWith('lineup')) && !['lineupSheet', 'invite', 'removal', 'subs'].includes(k));
   if (others.length) fields.push(t('lineup, setlist or to-dos'));
+  if (p.extras?.subs) fields.push(t('subs not asked'));
+  // All the rest was saved: only a notice was not sent.
+  const { invite, removal, subs: _subs, ...rest } = (p.extras ?? {}) as QueuedEventExtras;
+  if (m.payload?.extrasOnly && Object.keys(rest).length === 0) {
+    if (invite) fields.push(t('the invites to the lineup were not sent'));
+    if (removal) fields.push(t('the notice to who was taken off the lineup was not sent'));
+  }
   const action = m.type === 'create_event' ? 'create' : m.type === 'delete_event' ? 'delete' : 'update';
   return { kind: 'eventChange', action, ...(eventId ? { eventId } : {}), title, fields, ...(p.feeSave || sheet ? { feeRequest: p.feeSave?.requestId ?? m.id } : {}) };
 }
 
-/** The gig these changes are of, when all of them were refused because someone else changed its fees (282): the toast says so. */
-export function feesChangedOf(dropped: DroppedMutation[], t: T, titleOf: (eventId: string) => string | undefined): string | null {
-  const titles = new Set(dropped.map((d) => (d.changed ? refusedEventChange(d, t, titleOf).title : null)));
-  return titles.size === 1 ? [...titles][0] : null;
+/** Why it is in the "Not saved" list, when someone else's change is the reason. */
+export const refusedReason = (d: DroppedMutation): 'changed' | 'cancelled' | undefined =>
+  d.changed === 'cancelled' ? 'cancelled' : d.changed ? 'changed' : undefined;
+
+/** The gig these changes are of, when all of them were refused for the same `why`: its fees changed by someone else (282), or it was cancelled. The toast says so. */
+export function changedMeanwhile(why: 'fee' | 'cancelled', dropped: DroppedMutation[], t: T, titleOf: (eventId: string) => string | undefined): string | null {
+  if (dropped.length === 0 || dropped.some((d) => d.changed !== why)) return null;
+  // By gig, not by title: one save may carry the new title and its fees the old one, and two gigs may share one.
+  const ops = dropped.map((d) => refusedEventChange(d, t, titleOf));
+  const id = ops[0].eventId;
+  return ops.every((op) => op.eventId === id && (id || op.title === ops[0].title)) ? (id && titleOf(id)) || ops[0].title : null;
 }
 
 /** "Friday at The Loft · start time: 9 PM" (the line to read and copy). */

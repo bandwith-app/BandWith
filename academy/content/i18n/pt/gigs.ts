@@ -487,6 +487,7 @@ const gigs: AreaText = {
             "As mudanças na setlist enviam à formação uma única notificação com o que mudou de lugar, entrou ou saiu.",
           ],
         },
+        { type: "note", tone: "warning", text: "Outro admin cancelou o show enquanto você o editava? Nada é salvo, o show continua cancelado e o que você digitou ainda está lá. Para continuar, primeiro retome o show (**Retomar o show**) e depois salve de novo." },
         { type: "note", tone: "tip", text: "Shows passados são editados do mesmo jeito. Os membros veem a página sem lápis e sem **EDITAR**." },
         { type: "p", text: "Um orçamento abre o editor de orçamentos. Veja [[create-a-quote]]. Um show pessoal abre o próprio formulário ([[personal-gigs]])." },
       ],
@@ -1525,7 +1526,7 @@ const gigs: AreaText = {
             "Em **Substitutos contatados**, no painel da formação: cada substituto, quem ele substitui e **Pedido enviado · sem resposta ainda**, **Aceito**, **Confirma depois** ou **Não posso ir**.",
             "Se o show mudar depois da resposta de um substituto, a linha diz **Mudou após a resposta · envie a atualização**. Abra e toque em **Enviar atualização** (ou **Atualização no app**). O BandWith já avisa sozinho de uma nova data, horário ou local: um push no app, ou um email para um substituto sem conta.",
             "Depois de um sim, você pode enviar um resumo (**Enviar resumo** / **Resumo no app**).",
-            "**Cancelar pedido** retira um pedido (para um substituto que disse sim ou que confirma depois, o BandWith pergunta antes). Se você mudar a data, os horários ou o local, o BandWith prepara a mensagem para os substitutos confirmados sem conta (**Avisar …**), e ao salvar você vê quantas pessoas foram avisadas. Antes de excluir um show com substitutos confirmados sem conta nem e-mail, o BandWith pede que você os avise.",
+            "**Cancelar pedido** retira um pedido (para um substituto que disse sim ou que confirma depois, o BandWith pergunta antes). Se você mudar a data, os horários ou o local, o BandWith escreve por e-mail aos substitutos sem conta e avisa você. Para quem o e-mail não alcança, prepara uma mensagem para você enviar (**Avisar …**). Ao salvar, você vê quantas pessoas foram avisadas no app. Antes de excluir um show com substitutos confirmados sem conta nem e-mail, o BandWith pede que você os avise.",
           ],
         },
         { type: "p", text: "**Achar substituto** só aparece nos próximos shows da banda. Sem substitutos ainda, o painel diz **Nenhum substituto ainda. Adicione em Membros da banda, em Substitutos.** Veja [[deputies]]." },
@@ -1660,7 +1661,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Recebido em {year}** é o que os clientes pagaram pelos shows do ano: o cachê inteiro quando o show está pago; senão, o sinal registrado como recebido. **Ainda a receber** é o resto, incluindo shows não pagos de anos anteriores. **Pago pelo cliente** e **Não pago pelo cliente** indicam se o cliente pagou a banda." },
+            { role: "admin", text: "**Recebido em {year}** é o que os clientes pagaram durante o ano, no dia em que foi registrado: contam também os sinais de shows ainda não tocados e o sinal que você manteve de um show cancelado. Para uma só banda, é o mesmo valor de **Entradas {year}** em Estatísticas. **Ainda a receber** é o resto, incluindo shows não pagos de anos anteriores. **Pago pelo cliente** e **Não pago pelo cliente** indicam se o cliente pagou a banda." },
             { role: "member", text: "**Recebido em {year}** soma os seus próprios cachês nos shows da banda quando o pagamento chegou e você confirmou com **Recebido** em Meu dinheiro; um pagamento enviado e ainda não confirmado continua a receber. **Ainda a receber** é o resto, anos anteriores incluídos. **Pago a você** e **Ainda não pago** indicam se o seu cachê foi enviado. Orçamentos nunca aparecem." },
           ],
         },

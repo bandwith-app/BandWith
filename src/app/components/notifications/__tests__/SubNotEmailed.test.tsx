@@ -61,13 +61,18 @@ describe('M2: "We couldn’t email Sam"', () => {
     ['withdrawn', 'we no longer need a sub for "Rooftop Session"'],
     ['changed', '"Rooftop Session" has changed'],
     ['reminder', 'about "Rooftop Session"'],
-    ['rehearsal', 'about "Rooftop Session"'],
   ])('%s: opens the ready message', (kind, words) => {
     const sent = send(notice(kind));
     expect(sent).toMatch(/^mailto:sam(@|%40)example\.com|^mailto:sam@example\.com/);
     expect(sent).toContain('it\'s The Hudson Line');
     expect(sent).toContain(words);
     expect(sent).toContain('Jan 24');
+  });
+
+  it('rehearsal: news about the rehearsals for the gig, never a wrong "reminder"', () => {
+    const sent = send(notice('rehearsal'));
+    expect(sent).toContain('there is news about our rehearsals for "Rooftop Session"');
+    expect(sent).not.toContain('reminder');
   });
 
   it('several gigs: the message names each', () => {

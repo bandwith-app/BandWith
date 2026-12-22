@@ -24,6 +24,11 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   oldOffEmails: (...a: unknown[]) => oldOff(...a),
   deputiesUnavailable: () => false,
 }));
+const rehearsalsOf = vi.fn();
+vi.mock('@/lib/services/rehearsalSubs', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/rehearsalSubs')>()),
+  subRehearsalsOfGigs: (...a: unknown[]) => rehearsalsOf(...a),
+}));
 const opened = vi.hoisted(() => ({ urls: [] as string[] }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: vi.fn(async (u: string) => { opened.urls.push(u); }) }));
 
@@ -43,6 +48,7 @@ beforeEach(() => {
   // One had "off" already and was told "on" by hand since: read before, passed on after.
   oldOff.mockReset().mockResolvedValue(new Map([['r1', '1']]));
   opened.urls.length = 0;
+  rehearsalsOf.mockReset().mockResolvedValue(new Map());
 });
 
 describe('193: deleting a sub with gigs to come', () => {
@@ -57,7 +63,7 @@ describe('193: deleting a sub with gigs to come', () => {
     expect(within(gigsList).getByText('Rooftop Session')).toBeTruthy();
     expect(screen.getByText('Sam Okafor has no account: after deleting, send them the message below. The spots open again.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Delete and tell Sam Okafor' }));
-    await waitFor(() => expect(del).toHaveBeenCalledWith('d1'));
+    await waitFor(() => expect(del).toHaveBeenCalledWith('d1', 'b1'));
     const write = await screen.findByRole('group', { name: 'Message Sam Okafor' });
     expect(within(write).getByRole('button', { name: 'WhatsApp' })).toBeTruthy();
     fireEvent.click(within(write).getByRole('button', { name: 'Text message' }));
@@ -66,6 +72,22 @@ describe('193: deleting a sub with gigs to come', () => {
     expect(sent).toMatch(/^sms:\+12015550123/);
     expect(sent).toContain('"Club night" (');
     expect(sent).toContain('"Rooftop Session" (');
+  });
+
+  it('#743 R2-7: a gig’s rehearsal is said in the gig’s line of the message, not as a gig', async () => {
+    live.mockResolvedValue({ data: [...gigs, { requestId: 'r3', eventId: 'e-reh', title: 'Band rehearsal', date: '2027-01-12', status: 'available' }], error: null });
+    rehearsalsOf.mockResolvedValue(new Map([['e-reh', 'e1']]));
+    list.mockResolvedValue({ data: [{ ...base, id: 'd1', name: 'Sam Okafor', phone: '+12015550123', email: null, user_id: null }], error: null });
+    render(<DeputiesSection bandId="b1" bandName="The Hudson Line" />);
+    fireEvent.click(await screen.findByRole('button', { name: /Sam Okafor/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete sub' }));
+    await screen.findByRole('list', { name: 'Gigs Sam Okafor is booked or asked for' });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete and tell Sam Okafor' }));
+    const write = await screen.findByRole('group', { name: 'Message Sam Okafor' });
+    fireEvent.click(within(write).getByRole('button', { name: 'Text message' }));
+    const sent = decodeURIComponent(opened.urls[0]);
+    expect(sent).toContain('Their rehearsals are off for you too.');
+    expect(sent).not.toContain('"Band rehearsal"');
   });
 
   it('a sub with an email: nothing is promised before; Keep deletes nothing', async () => {
@@ -101,7 +123,7 @@ describe('193: deleting a sub with gigs to come', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete sub' }));
     await screen.findByRole('list', { name: 'Gigs Nina Alvarez is booked or asked for' });
     fireEvent.click(screen.getByRole('button', { name: /^Delete/ }));
-    await waitFor(() => expect(del).toHaveBeenCalledWith('d2'));
+    await waitFor(() => expect(del).toHaveBeenCalledWith('d2', 'b1'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.queryByRole('group', { name: 'Message Nina Alvarez' })).toBeNull();
   });

@@ -67,6 +67,8 @@ interface SortableSongListProps<S extends SortableSong> {
   rowClassName?: string;
   /** 'stage': white on black, for Stage mode. */
   tone?: 'default' | 'stage';
+  /** How to reorder, for screen readers (default: about songs). */
+  instructions?: string;
 }
 
 const LONG_PRESS_MS = 400;
@@ -221,8 +223,10 @@ export function SortableSongList<S extends SortableSong>({
   isCurrent,
   rowClassName,
   tone = 'default',
+  instructions,
 }: SortableSongListProps<S>) {
   const t = useT();
+  const howTo = instructions ?? t('Long-press a song and drag it to change the order. With a keyboard, focus the grip and use the up and down arrow keys.');
   const stage = tone === 'stage';
   const droppedAt = useRef(0);
   const instructionsId = useId();
@@ -385,7 +389,7 @@ export function SortableSongList<S extends SortableSong>({
       autoScroll={{ threshold: { x: 0, y: 0.15 }, acceleration: 12 }}
       accessibility={{
         announcements,
-        screenReaderInstructions: { draggable: t('Long-press a song and drag it to change the order. With a keyboard, focus the grip and use the up and down arrow keys.') },
+        screenReaderInstructions: { draggable: howTo },
       }}
       onDragStart={onDragStart}
       onDragOver={onDragOver}
@@ -416,7 +420,7 @@ export function SortableSongList<S extends SortableSong>({
         </ol>
       </SortableContext>
       <span id={instructionsId} className="sr-only">
-        {t('Long-press a song and drag it to change the order. With a keyboard, focus the grip and use the up and down arrow keys.')}
+        {howTo}
       </span>
       <span role="status" aria-live="polite" className="sr-only">
         {liveText}

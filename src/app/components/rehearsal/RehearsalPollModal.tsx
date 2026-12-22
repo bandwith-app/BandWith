@@ -36,6 +36,8 @@ import { defaultPollWeek, pollWeekDays } from '@/lib/pollWeek';
 import { ComposerCard, ComposerPreview, ComposerShell, Segmented, useComposerLayout } from '@/app/components/composer/Composer';
 import { clockLabel, clockRange } from '@/lib/clock';
 import type { RehearsalCarry } from './types';
+import { RehearsalSubsCard } from './RehearsalSubsCard';
+import { tellSubsNotEmailed } from '@/lib/rehearsalTell';
 
 /** What the poll keeps for the rehearsal it becomes: the to-dos and the repeat (104). */
 export function pollCarryOf(carry: RehearsalCarry | null | undefined): PollCarry | null {
@@ -109,6 +111,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   const [roomCost, setRoomCost] = useState('');
   const [focusSongs, setFocusSongs] = useState<{ id: string; title: string }[]>([]);
   const [songPickerOpen, setSongPickerOpen] = useState(false);
+  // The gig it prepares (285): its booked subs are asked for dates too.
+  const [forEventId, setForEventId] = useState<string | undefined>(undefined);
   // Who votes and the vote-by time (098). Nobody left out = every member.
   const [excluded, setExcluded] = useState<string[]>([]);
   const [voteByTime, setVoteByTime] = useState('18:00');
@@ -223,6 +227,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     timeSlots: TimeSlotDraft[];
     voteBy: string;
     voteByTime: string;
+    forEventId?: string;
   }) =>
     JSON.stringify([
       v.title,
@@ -234,8 +239,9 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       v.timeSlots.map((s) => [s.proposed_date, s.start_time, s.end_time]),
       v.voteBy,
       v.voteByTime,
+      v.forEventId ?? '',
     ]);
-  const typedSnapshot = snapshotOf({ title, notes, location, roomCost, focusSongs, excluded, timeSlots, voteBy, voteByTime });
+  const typedSnapshot = snapshotOf({ title, notes, location, roomCost, focusSongs, excluded, timeSlots, voteBy, voteByTime, forEventId });
   // What the poll opens with, set in the same batch as the prefilled fields,
   // so a render in between (e.g. the roster refresh) can't take a half-filled
   // form as the baseline.
@@ -280,6 +286,9 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       recurrence: carry?.recurrence,
       seriesEnd: carry?.seriesEnd,
       type: carry?.type,
+      forEventId,
+      // The subs unticked there stay so, for the same gig.
+      subIds: forEventId && forEventId === carry?.forEventId ? carry?.subIds : undefined,
     };
   };
   const losesTyping = timeSlots.length > 1;
@@ -349,7 +358,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     if (focusSongs.length > 0 || focusSuggest.songs.length === 0) return;
     setFocusSongs(focusSuggest.songs);
     setSuggestedIds(focusSuggest.songs.map((s) => s.id));
-    setBaseline(snapshotOf({ title, notes, location, roomCost, focusSongs: focusSuggest.songs, excluded, timeSlots, voteBy, voteByTime }));
+    setBaseline(snapshotOf({ title, notes, location, roomCost, focusSongs: focusSuggest.songs, excluded, timeSlots, voteBy, voteByTime, forEventId }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, initialProposal, focusSuggest.ready, focusSuggest.songs, baseline]);
 
@@ -386,6 +395,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     setTitle(start.title);
     setNotes(start.notes);
     setTimeSlots(start.timeSlots);
+    setForEventId(initialProposal ? undefined : carry?.forEventId);
     // Switched here from "New rehearsal": start from what was typed there.
     // The baseline stays the empty form, so closing still asks before it's lost.
     if (!initialProposal && carry) {
@@ -559,6 +569,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       voteByTime: voteBy ? voteByTime || null : null,
       // Dec 20 feedback 104: the to-dos and the repeat set in New rehearsal wait for the lock-in.
       carry: pollCarryOf(initialProposal ? undefined : carry),
+      forEventId: forEventId ?? null,
       clientId: publishRequestId.current,
       timeSlots: slotsToSend.map((s) => ({
         proposed_date: s.proposed_date,
@@ -576,7 +587,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       const code = (publishErr as { code?: string }).code;
       setPublishError(
         code === 'poll_notify_failed'
-          ? { message: t('Poll saved. The band wasn’t told.'), unsent: true, retry: true }
+          ? { message: (publishErr as { subs?: boolean }).subs ? publishErr.message : t('Poll saved. The band wasn’t told.'), unsent: true, retry: true }
           : {
               // Another admin got there first: that message is written for people.
               message: code === POLL_ALREADY_PUBLISHED ? publishErr.message : userMessage(publishErr, t('Failed to publish poll.')),
@@ -588,6 +599,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     }
 
     onShowToast?.(t('Rehearsal availability poll published to band!'), 'success');
+    if (forEventId) void tellSubsNotEmailed({ what: 'poll', bandId, eventId: forEventId });
     onSuccess?.();
     onClose();
   };
@@ -633,6 +645,11 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       </div>
     );
   }
+
+  /** 285: the gig the rehearsal is for, and who of its subs is asked too. */
+  const gigField = (
+    <RehearsalSubsCard bandId={bandId} forEventId={forEventId} subIds={undefined} askAll onChange={(next) => setForEventId(next.forEventId)} />
+  );
 
   /** Who votes: tap a member to leave them out (you always vote). */
   function renderRoster(chipBg: string) {
@@ -926,6 +943,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
               : t('Sent to every active member')}
           </p>
         )}
+        {gigField}
       </ComposerCard>
     );
 
@@ -1311,6 +1329,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
 
             {/* Who votes (098), as in the iPad composer */}
             {renderRoster('bg-card')}
+            {gigField}
 
             {/* Place, cost & songs (097), as in the iPad composer */}
             <section className="flex flex-col gap-4 pt-2" aria-labelledby="poll-builder-place">
