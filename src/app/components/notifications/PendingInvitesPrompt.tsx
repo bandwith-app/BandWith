@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Loader2, Users, X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
@@ -12,6 +12,7 @@ import {
 } from '@/lib/services/invitations';
 import { useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/AuthContext';
+import { useOptionalBand } from '@/lib/BandContext';
 
 interface PendingInvitesPromptProps {
   userId: string | null | undefined;
@@ -40,6 +41,46 @@ function writeDismissed(ids: string[]) {
   }
 }
 
+// Bands whose invite was declined on this device: their notice then says
+// "You already answered this invite" (the server keeps no answer for us to read).
+const ANSWERED_KEY = 'bw:answered_invite_bands';
+
+function readAnswered(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(ANSWERED_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function rememberAnswered(bandId: string) {
+  try {
+    localStorage.setItem(ANSWERED_KEY, JSON.stringify([...readAnswered().filter((id) => id !== bandId), bandId].slice(-50)));
+  } catch {
+    // storage unavailable: the notice says the invite expired instead
+  }
+}
+
+const REFRESH_EVENT = 'bw:refresh-invites';
+
+interface RefreshDetail {
+  /** Opened from a band-invite notice: say why when its invite is not there. */
+  fromNotice?: boolean;
+  /** The notice's band. */
+  bandId?: string | null;
+}
+
+/**
+ * A band-invite notice was tapped (Dec 20 feedback 203): the invite card
+ * shows, or a line says why it can't (expired, already answered, couldn't
+ * load with Try again), instead of a plain Home.
+ */
+export function openInviteNotice(bandId?: string | null): void {
+  window.dispatchEvent(new CustomEvent<RefreshDetail>(REFRESH_EVENT, { detail: { fromNotice: true, bandId: bandId ?? null } }));
+}
+
+type NoticeProblem = { kind: 'expired' | 'answered' | 'failed'; bandId: string | null };
+
 /**
  * Card shown to signed-in users who have a pending band invitation
  * (invite sent to an email that already has an account).
@@ -50,34 +91,72 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
   const [invites, setInvites] = useState<PendingInvitation[]>([]);
   const [busy, setBusy] = useState<'join' | 'decline' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<NoticeProblem | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  // The bands I am in (none on the onboarding screens): a notice of one of
+  // them was answered by joining.
+  const myBands = useOptionalBand()?.bands;
+  const myBandsRef = useRef(myBands);
+  myBandsRef.current = myBands;
+  const loadRef = useRef<(includeDismissed: boolean, notice?: RefreshDetail) => Promise<void>>(async () => {});
   // Dec 20 feedback 202: Decline asks first (it can't be undone, and the
   // admin who invited is told).
-  const [confirmDecline, setConfirmDecline] = useState(false);
+  // Which invite is asking: another one coming to the front never inherits it.
+  const [confirmDeclineId, setConfirmDeclineId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    const load = (includeDismissed: boolean) =>
-      getMyPendingInvitations().then((list) => {
-        if (cancelled) return;
-        const dismissed = includeDismissed ? [] : readDismissed();
-        setInvites(list.filter((i) => !dismissed.includes(i.id)));
-      });
-    load(false);
+    const load = (includeDismissed: boolean, notice?: RefreshDetail) =>
+      getMyPendingInvitations().then(
+        (list) => {
+          if (cancelled) return;
+          const dismissed = includeDismissed ? [] : readDismissed();
+          const shown = list.filter((i) => !dismissed.includes(i.id));
+          if (!notice?.fromNotice) {
+            setInvites(shown);
+            return;
+          }
+          // From a notice: its band's invite first; none open says why (203).
+          const bandId = notice.bandId ?? null;
+          const mine = bandId ? shown.filter((i) => i.bandId === bandId) : shown;
+          if (mine.length > 0) {
+            setProblem(null);
+            setInvites([...mine, ...shown.filter((i) => !mine.includes(i))]);
+            return;
+          }
+          setInvites(shown);
+          const answered =
+            !!bandId && (!!myBandsRef.current?.some((b) => String(b.id) === bandId) || readAnswered().includes(bandId));
+          setProblem({ kind: answered ? 'answered' : 'expired', bandId });
+        },
+        () => {
+          // A failed read is not "no invites": quiet on launch, said after a notice tap.
+          if (cancelled || !notice?.fromNotice) return;
+          setProblem({ kind: 'failed', bandId: notice.bandId ?? null });
+        },
+      );
+    loadRef.current = load;
+    void load(false);
     // A push about a new invite (or the app coming back) reloads the list;
     // an invite the user just got is shown even if an older one was dismissed.
-    const onRefresh = () => load(true);
-    const onVisible = () => { if (document.visibilityState === 'visible') load(false); };
-    window.addEventListener('bw:refresh-invites', onRefresh);
+    const onRefresh = (e: Event) => void load(true, (e as CustomEvent<RefreshDetail | null>).detail ?? undefined);
+    const onVisible = () => { if (document.visibilityState === 'visible') void load(false); };
+    window.addEventListener(REFRESH_EVENT, onRefresh);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
-      window.removeEventListener('bw:refresh-invites', onRefresh);
+      window.removeEventListener(REFRESH_EVENT, onRefresh);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [userId]);
 
   const current = invites[0];
+  const confirmDecline = !!current && confirmDeclineId === current.id;
+  // An error belongs to the invite it happened on.
+  useEffect(() => {
+    setError(null);
+  }, [current?.id]);
 
   const next = () => {
     setError(null);
@@ -112,15 +191,16 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
   const handleDecline = async () => {
     if (!current || busy) return;
     if (!confirmDecline) {
-      setConfirmDecline(true);
+      setConfirmDeclineId(current.id);
       return;
     }
     setBusy('decline');
     setError(null);
     try {
       await declineInvitation(current.id);
+      rememberAnswered(current.bandId);
       onToast?.(t('Invite from {band} declined', { band: current.bandName }), 'info');
-      setConfirmDecline(false);
+      setConfirmDeclineId(null);
       next();
     } catch {
       setError(t('We couldn’t decline the invite. Try again.'));
@@ -128,6 +208,21 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
       setBusy(null);
     }
   };
+
+  const retryNotice = async () => {
+    if (!problem || retrying) return;
+    // The card stays (with its spinner) until the new answer replaces it.
+    setRetrying(true);
+    await loadRef.current(true, { fromNotice: true, bandId: problem.bandId });
+    setRetrying(false);
+  };
+
+  const problemTitle =
+    problem?.kind === 'failed'
+      ? t('Couldn’t load the invite')
+      : problem?.kind === 'answered'
+        ? t('You already answered this invite')
+        : t('This invite expired');
 
   const initials = current?.bandName
     .split(' ')
@@ -138,6 +233,40 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
 
   return (
     <AnimatePresence>
+      {problem && !current && !hidden && (
+        <motion.section
+          key="invite-notice-problem"
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="invite-notice-problem-title"
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 24 }}
+          transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
+          className="bw-pane-float bw-tab-float fixed left-4 right-4 bw-status-clear-inset z-[65] mx-auto max-w-md rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4"
+          style={{ bottom: 'calc(var(--safe-bottom) + 96px)' }}
+        >
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1 flex flex-col gap-1">
+              <p className="bw-label-xs text-sheet-foreground/70">{t('Band invite')}</p>
+              <h2 id="invite-notice-problem-title" className="bw-h3 [overflow-wrap:anywhere]">
+                {problemTitle}
+              </h2>
+              {problem.kind === 'expired' && <p className="bw-body-sm text-sheet-foreground/70">{t('Ask the band for a new one.')}</p>}
+            </div>
+            <IconButton label={t('Close')} variant="ghost" size="sm" icon={<X />} onClick={() => setProblem(null)} className="text-sheet-foreground -mr-1 -mt-1" />
+          </div>
+          {problem.kind === 'failed' ? (
+            <PillButton size="md" onClick={() => void retryNotice()} loading={retrying}>
+              {t('Try again')}
+            </PillButton>
+          ) : (
+            <PillButton size="md" onClick={() => setProblem(null)}>
+              {t('OK')}
+            </PillButton>
+          )}
+        </motion.section>
+      )}
       {current && !hidden && (
         <motion.section
           key={current.id}
@@ -148,7 +277,7 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 24 }}
           transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-          className="bw-pane-float fixed left-4 right-4 bw-status-clear-inset z-[65] mx-auto max-w-md rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4"
+          className="bw-pane-float bw-tab-float fixed left-4 right-4 bw-status-clear-inset z-[65] mx-auto max-w-md rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4"
           style={{ bottom: 'calc(var(--safe-bottom) + 96px)' }}
         >
           {/* Figma: Home / Pending band invite (dark card) */}
@@ -202,7 +331,7 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
                 <PillButton
                   variant="outline"
                   size="md"
-                  onClick={() => setConfirmDecline(false)}
+                  onClick={() => setConfirmDeclineId(null)}
                   disabled={!!busy}
                   className="flex-1 border-sheet-foreground text-sheet-foreground"
                 >

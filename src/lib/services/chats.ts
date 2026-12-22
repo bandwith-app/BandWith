@@ -1,4 +1,5 @@
 import { supabase, getSafeUser } from '../supabase';
+import { CHAT_FILES_BUCKET } from '@/lib/chatFiles';
 import { sendPushToUsers } from './notifications';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
 import { personName } from '@/lib/personName';
@@ -118,6 +119,15 @@ export interface Message {
   live?: boolean;
   /** Set by the sending device (192): Try again never saves a second copy. */
   client_id?: string | null;
+  /** A file sent in the chat (299, feedback 12-20 #223): its path in the private bucket chat-files. */
+  file_path?: string | null;
+  /** The name the sender's device gave it. */
+  file_name?: string | null;
+  /** Bytes, as stored (the server measures it). */
+  file_size?: number | null;
+  file_mime?: string | null;
+  /** This device only: its file is still going up. */
+  uploading?: boolean;
   sender?: {
     id: string;
     full_name?: string;
@@ -1073,6 +1083,8 @@ export const sendMessage = async (
   // Who wrote it: never sent as anyone else (Claude #291 r5). Null (a
   // message whose sender is gone, #282) counts as not given, like undefined.
   expectedSenderId?: string | null,
+  // A file already in the bucket chat-files (299): the message carries it.
+  extra?: { file?: { path: string; name: string; size: number; mime: string } },
 ): Promise<{ data: Message | null; error: Error | null }> => {
   try {
     const { data: { user } } = await getSafeUser();
@@ -1256,6 +1268,9 @@ export const sendMessage = async (
       content,
       band_id: chat.band_id,
       reply_to_id: replyToId || null,
+      ...(extra?.file
+        ? { file_path: extra.file.path, file_name: extra.file.name, file_size: extra.file.size, file_mime: extra.file.mime, message_type: 'file' }
+        : {}),
     };
     const insertPlain = () => supabase.from('messages').insert(row).select('*').single();
     let data: Message | null = null;
@@ -1514,7 +1529,10 @@ export const removeChatFromList = async (
  * message is never touched (sender_id filter here, RLS on the server).
  */
 export const deleteMessageForEveryone = async (
-  messageId: string
+  messageId: string,
+  // Its file (299): nobody reads it once the message is deleted; the
+  // sender's copy in the bucket goes too (best effort).
+  filePath?: string | null,
 ): Promise<{ error: Error | null }> => {
   try {
     const { data: { user } } = await getSafeUser();
@@ -1525,6 +1543,13 @@ export const deleteMessageForEveryone = async (
       .eq('id', messageId)
       .eq('sender_id', user.id);
     if (error) throw error;
+    if (filePath) {
+      try {
+        await supabase.storage.from(CHAT_FILES_BUCKET).remove([filePath]);
+      } catch {
+        /* the policy already keeps it from everyone */
+      }
+    }
     return { error: null };
   } catch (error: any) {
     return { error };

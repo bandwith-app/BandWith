@@ -1,0 +1,59 @@
+/**
+ * Dec 20 feedback 263 and 316: a gig's gear that doesn't load keeps its
+ * section, says so in the app's words, with Try again (it used to vanish);
+ * a refused kit change says why without the server's text.
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+
+vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+const svc = vi.hoisted(() => ({ load: vi.fn(), add: vi.fn(), remove: vi.fn() }));
+vi.mock('@/lib/services/gearKits', () => ({
+  loadGigKits: svc.load,
+  addKitToGig: svc.add,
+  removeKitFromGig: svc.remove,
+}));
+
+import { GigKitSection } from '../GigKitSection';
+
+const kit = { id: 'k1', band_id: 'b1', name: 'Club kit', created_at: '2026-11-01T00:00:00Z' };
+const loaded = { uses: [], kits: [kit], links: [], inventory: [] };
+
+beforeEach(() => {
+  svc.load.mockReset();
+  svc.add.mockReset();
+});
+afterEach(cleanup);
+
+describe('gig gear section', () => {
+  it('a failed read keeps the section with "Couldn’t load the gear" and Try again', async () => {
+    svc.load.mockResolvedValueOnce({ data: null, error: { message: 'permission denied for table gear_kits', code: '42501' } });
+    render(<GigKitSection eventId="e1" bandId="b1" canEdit={false} />);
+    const failed = await screen.findByRole('alert');
+    expect(failed.textContent).toContain('Couldn’t load the gear');
+    expect(document.body.textContent).not.toMatch(/permission denied/);
+    expect(screen.getByRole('region', { name: 'Gear kit' })).toBeTruthy();
+    svc.load.mockResolvedValueOnce({ data: { ...loaded, uses: [{ kit_id: 'k1', event_id: 'e1' }] }, error: null });
+    fireEvent.click(within(failed).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Club kit')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a refused kit change: no server text', async () => {
+    svc.load.mockResolvedValueOnce({ data: loaded, error: null });
+    svc.add.mockResolvedValueOnce({ error: { message: 'new row violates row-level security policy', code: '42501' } });
+    render(<GigKitSection eventId="e1" bandId="b1" canEdit />);
+    fireEvent.click(await screen.findByRole('button', { name: 'PICK A KIT: GEAR KIT' }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Club kit/ }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Not saved. Only band admins can do this.');
+    expect(document.body.textContent).not.toMatch(/row-level/);
+  });
+});

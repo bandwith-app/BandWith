@@ -100,11 +100,11 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '293', '280', '281', '292'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '293', '280', '281', '299', '300', '292'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
-    const listed = [...line.matchAll(/(?:^|\D)(1[789]\d|2\d\d)(?=\D|$)/g)].map((m) => m[1]);
+    const listed = [...line.matchAll(/(?:^|\D)(1[789]\d|2\d\d|300)(?=\D|$)/g)].map((m) => m[1]);
     expect(listed).toEqual(sequence);
     const before = (a: string, b: string) => expect(listed.indexOf(a), `${a} before ${b}`).toBeLessThan(listed.indexOf(b));
     before('175', '178');
@@ -225,6 +225,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 281 adds the member's undo of "Received" over 221's receipts (12-20 #176): its guard raises without 221.
     before('221', '281');
     expect(checklist).toMatch(/\*\*221 → 281\*\*, \*\*hard\*\*/);
+    // 300 re-creates 210's venue answer (block 8, 259): its guard raises without 210.
+    before('210', '300');
+    expect(checklist).toMatch(/\*\*210 → 300\*\*, \*\*hard\*\*/);
+    expect(read('supabase/checks/redefined_functions.sql')).toMatch(/\('bw_rider_answer', '300', '210', /);
     // 292 re-creates 178's request open and needs 270's delete trigger (block 5 H2): its guard raises without them.
     before('178', '292');
     before('182', '292');
@@ -418,6 +422,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(markers.some((k) => k.m === '281' && k.fn === 'bw_undo_payout_received')).toBe(true);
     expect(checkSql).toMatch(/\('281', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos\(src, '12-20 #176'\) > 0\)/);
     expect(checkSql).toMatch(/NOT has_function_privilege\('anon', to_regprocedure\('public\.bw_undo_payout_received\(uuid\)'\), 'EXECUTE'\)/);
+    // 299 (feedback 12-20 #223, #225): files in the chat; the message trigger checks a file against its stored object.
+    expect(markers.some((k) => k.m === '299' && k.fn === 'bw_trg_message_file')).toBe(true);
+    expect(checkSql).toMatch(/b\.id = 'chat-files' AND NOT b\.public AND b\.file_size_limit = 26214400/);
+    for (const fn of ['bw_chat_files_orphans', 'bw_chat_files_cleanup_dispatch']) expect(markers.some((k) => k.m === '299' && k.fn === fn)).toBe(true);
     // 292 (block 5 H2): lineup spots; 178's request open re-created, a sub's yes keeps its fee.
     for (const fn of ['bw_deputy_request_open', 'bw_deputy_request_move', 'bw_trg_band_member_left_spots', 'bw_trg_deputy_withdrawn_email', 'bw_sub_email_gate', 'bw_sub_email_claim', 'bw_sub_email_flush', 'bw_sub_email_results', 'bw_sub_email_stop', 'bw_sub_email_text', 'bw_sub_email_withdrawn', 'bw_trg_event_off_sub_email', 'bw_deputy_request_reply', 'bw_trg_deputy_answer_guard', 'bw_trg_deputy_deleted_free_spots', 'bw_sub_email_moot', 'bw_sub_email_unsent']) expect(markers.some((k) => k.m === '292' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/tg\.tgname = 'bw_band_member_left_spots' AND tg\.tgrelid = to_regclass\('public\.band_members'\)/);
@@ -529,6 +537,12 @@ describe('edge functions that wait for, or go before, a migration (main, 11-22)'
     expect(del).toMatch(/clean worktree/);
     expect(del).toMatch(/180's row is `true`/);
     expect(del).toMatch(/cron\.job[\s\S]*bw-finish-account-deletions/);
+    // 299: delete-account again, it removes the chat files left behind.
+    const files = after('299');
+    expect(files).toMatch(/`delete-account` again/);
+    expect(files).toMatch(/cron\.job[\s\S]*bw-chat-files-cleanup/);
+    expect(files).toMatch(/299's row is `true`/);
+    expect(waits.indexOf('right after 180')).toBeLessThan(waits.indexOf('right after 299'));
     expect(waits.indexOf('right after 175')).toBeLessThan(waits.indexOf('right after 176'));
     expect(waits.indexOf('right after 176')).toBeLessThan(waits.indexOf('right after 180'));
     expect(waits).toMatch(/supabase functions list/);
@@ -561,7 +575,7 @@ const markers = [...checkSql.matchAll(/^\s*\('(\d{3})', '(\w+)', '((?:[^']|'')*)
 // The apply order of section 2 (173, then 170 + 198, then step 4).
 const releaseOrder = () => {
   const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
-  return ['173', '170', '198', ...[...line.matchAll(/(?:^|\D)(1[789]\d|2\d\d)(?=\D|$)/g)].map((m) => m[1])];
+  return ['173', '170', '198', ...[...line.matchAll(/(?:^|\D)(1[789]\d|2\d\d|300)(?=\D|$)/g)].map((m) => m[1])];
 };
 
 describe('every proof takes a marker from the final body (Codex, review #278)', () => {

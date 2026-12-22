@@ -1,6 +1,8 @@
 import { supabase } from '../supabase';
 import { BAND_MEMBER_COLUMNS, attachMemberFees } from './bandMemberFees';
 import { planRefusal } from '@/lib/userError';
+import { requireWritten } from '@/lib/saveAction';
+import { t } from '@/lib/i18n';
 import { BAND_PUBLIC_COLUMNS, attachBandPrivate } from './bandPrivate';
 
 // Types
@@ -486,18 +488,17 @@ export const updateBandMember = async (
   }
 };
 
+/**
+ * Dec 20 feedback 219: a write the server quietly refused (row-level
+ * security: the caller is no longer an admin) changes 0 rows and answers no
+ * error. Member writes ask for the rows back, so 0 rows fails with this.
+ */
+export const notAdminAnyMore = () => t('Not saved: you’re not an admin anymore.');
+
 export const removeBandMember = async (memberId: string): Promise<{ error: Error | null }> => {
   try {
-    // Hard delete from band_members, read back: a refusal that deletes no row is not "removed".
-    const { data, error } = await supabase
-      .from('band_members')
-      .delete()
-      .eq('id', memberId)
-      .select('id');
-
-    if (error) throw error;
-    if (Array.isArray(data) && data.length === 0) throw Object.assign(new Error('Member not removed'), { code: 'not_written' });
-
+    // Hard delete from band_members; the row back proves it went (219).
+    requireWritten(await supabase.from('band_members').delete().eq('id', memberId).select('id'), notAdminAnyMore());
     return { error: null };
   } catch (error: any) {
     return { error };
@@ -617,11 +618,15 @@ export const updateMemberBandDetails = async (
   details: { instrument: string | null; default_fee: number | null }
 ): Promise<{ error: Error | null }> => {
   try {
-    const { error } = await supabase
-      .from('band_members')
-      .update({ instrument: details.instrument, default_fee: details.default_fee })
-      .eq('id', memberId);
-    if (error) throw error;
+    // Only the id comes back (the fee is never read back, 079); 0 rows = refused (219).
+    requireWritten(
+      await supabase
+        .from('band_members')
+        .update({ instrument: details.instrument, default_fee: details.default_fee })
+        .eq('id', memberId)
+        .select('id'),
+      notAdminAnyMore(),
+    );
     return { error: null };
   } catch (error: any) {
     return { error };
@@ -634,13 +639,8 @@ export const updateMemberRole = async (
   role: 'admin' | 'member'
 ): Promise<{ error: Error | null }> => {
   try {
-    const { error } = await supabase
-      .from('band_members')
-      .update({ role })
-      .eq('id', memberId);
-
-    if (error) throw error;
-
+    // 0 rows back = refused, and the role did not change (219).
+    requireWritten(await supabase.from('band_members').update({ role }).eq('id', memberId).select('id'), notAdminAnyMore());
     return { error: null };
   } catch (error: any) {
     // 161: no room for another admin on the band's plan (the prompt opens too).

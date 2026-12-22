@@ -15,7 +15,7 @@ export interface ReadinessItem {
   /** For lineup, setlist, lyrics and to-dos: how many of how many. */
   count?: { done: number; total: number };
   /** Rider: its version and where it stands. Contract: signed or not. */
-  state?: 'none' | 'draft' | 'sent' | 'agreed' | 'changes' | 'unsigned' | 'signed';
+  state?: 'none' | 'draft' | 'sent' | 'agreed' | 'changed' | 'changes' | 'unsigned' | 'signed';
   version?: number;
 }
 
@@ -43,7 +43,8 @@ export interface ReadinessInput {
    * Done once it is sent: a rider sent as a PDF can't tell whether the venue read it.
    */
   /** `answer`: what the venue said on the rider page (plan R8), on this version. */
-  rider?: { version: number; sent: boolean; answer?: 'ok' | 'changes' | null } | null;
+  /** `changed`: the stage changed after the venue agreed (300): their "looks good" no longer holds. */
+  rider?: { version: number; sent: boolean; answer?: 'ok' | 'changes' | null; changed?: boolean } | null;
   /** Admins only: the gig's contract, null when there is none. */
   contract?: { signed: boolean } | null;
   tasks: { is_completed: boolean }[];
@@ -63,10 +64,25 @@ export interface Readiness {
 export const hasLyricsOrChart = (lyrics?: string | null, chart?: unknown): boolean =>
   !!(lyrics && lyrics.trim()) || (!!chart && typeof chart === 'object' && Array.isArray((chart as { sections?: unknown }).sections));
 
+/**
+ * Case 259: the stage changed after the venue agreed (the server's mark, 300),
+ * it is not ticked again, and the venue has not answered since. The gig screen
+ * and Home read it alike.
+ */
+export const stageChangedAfterAgreed = (
+  stage: { saved: boolean; agreedResetAt: string | null; venueAgreed?: boolean },
+  rider: { answer?: { at: string } | null } | null,
+): boolean => {
+  const answeredSince = !!rider?.answer && !!stage.agreedResetAt && Date.parse(rider.answer.at) > Date.parse(stage.agreedResetAt);
+  return stage.saved && !!stage.agreedResetAt && !stage.venueAgreed && !answeredSince;
+};
+
 /** The readiness input of a gig's rider (bw_event_rider with the venue's answer), for the gig screen and Home alike. */
 export const riderReadinessInput = (
   rider: { version: number; sentAt: string | null; answer?: { answer: 'ok' | 'changes' } | null } | null,
-): ReadinessInput['rider'] => (rider ? { version: rider.version, sent: !!rider.sentAt, answer: rider.answer?.answer ?? null } : null);
+  changed = false,
+): ReadinessInput['rider'] =>
+  rider ? { version: rider.version, sent: !!rider.sentAt, answer: rider.answer?.answer ?? null, ...(changed ? { changed: true } : {}) } : null;
 
 const NEXT_ORDER: ReadinessKey[] = ['time', 'venue', 'lineup', 'setlist', 'contract', 'deposit', 'rider', 'lyrics', 'tasks'];
 
@@ -98,8 +114,9 @@ export function computeReadiness(input: ReadinessInput): Readiness {
     items.push({
       key: 'rider',
       // The venue asking for changes puts a sent rider back on the list.
-      done: r?.answer === 'ok' || (!!r?.sent && r.answer !== 'changes'),
-      state: !r ? 'none' : r.answer === 'ok' ? 'agreed' : r.answer === 'changes' ? 'changes' : r.sent ? 'sent' : 'draft',
+      // A change after the venue agreed (259) puts it back on the list too.
+      done: !r?.changed && (r?.answer === 'ok' || (!!r?.sent && r.answer !== 'changes')),
+      state: !r ? 'none' : r.changed ? 'changed' : r.answer === 'ok' ? 'agreed' : r.answer === 'changes' ? 'changes' : r.sent ? 'sent' : 'draft',
       ...(r ? { version: r.version } : {}),
     });
   }

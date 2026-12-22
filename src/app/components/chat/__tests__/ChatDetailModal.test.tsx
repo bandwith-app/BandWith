@@ -242,6 +242,45 @@ describe('ChatDetailModal', () => {
     expect((screen.getByRole('textbox', { name: 'Message' }) as HTMLInputElement).value).toBe('');
   });
 
+  // Dec 20 feedback 226: half-typed text was gone after opening another chat, Home or the gig.
+  it('each chat keeps its own draft: back to a chat, its half-typed text is there', async () => {
+    openComposer();
+    const input = () => screen.getByRole('textbox', { name: 'Message' }) as HTMLInputElement;
+    const { rerender } = render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    fireEvent.change(input(), { target: { value: 'Yes, and maybe' } });
+    // Another chat at once (no pause for the autosave).
+    rerender(<ChatDetailModal chat={{ ...directProp, id: 'c2' }} onClose={() => {}} />);
+    await settle();
+    expect(input().value).toBe('');
+    fireEvent.change(input(), { target: { value: 'Setlist is attached' } });
+    rerender(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    expect(input().value).toBe('Yes, and maybe');
+    rerender(<ChatDetailModal chat={{ ...directProp, id: 'c2' }} onClose={() => {}} />);
+    await settle();
+    expect(input().value).toBe('Setlist is attached');
+  });
+
+  it('the draft survives the chat closing (Home, the gig) and goes once the message is sent', async () => {
+    openComposer();
+    svc.sendMessage.mockResolvedValue({ data: { ...msg(205, 'me'), content: 'Yes, and maybe' }, error: null });
+    const input = () => screen.getByRole('textbox', { name: 'Message' }) as HTMLInputElement;
+    const first = render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    fireEvent.change(input(), { target: { value: 'Yes, and maybe' } });
+    first.unmount();
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    expect(input().value).toBe('Yes, and maybe');
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    await settle(600);
+    cleanup();
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    expect(input().value).toBe('');
+  });
+
   it('says the messages could not be loaded instead of "No messages yet"', async () => {
     svc.getMessages.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
     render(<ChatDetailModal chat={directProp} onClose={() => {}} />);

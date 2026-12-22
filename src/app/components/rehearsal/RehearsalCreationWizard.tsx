@@ -33,7 +33,9 @@ import { supabase } from '@/lib/supabase';
 import { LeaveWizardSheet } from '@/app/components/bw/LeaveWizardSheet';
 import { saveEventDraft, deleteEventDraft, newDraftId, type EventDraft } from '@/lib/wizardDrafts';
 import { useSystemBack } from '@/lib/backStack';
+import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 
 import { RehearsalAddTaskModal } from './RehearsalAddTaskModal';
 import { RehearsalSetlistEditorModal } from './RehearsalSetlistEditorModal';
@@ -140,6 +142,8 @@ interface EditingEvent {
 
 interface Props {
   onClose: () => void;
+  /** Closes the wizard without going anywhere (a navigation move goes on after it). */
+  onDismiss?: () => void;
   /** Resolves false when nothing was saved: the wizard stays open. */
   onCreate: (data: any) => Promise<boolean | void> | boolean | void;
   editingEvent?: EditingEvent | null;
@@ -354,7 +358,7 @@ const RehearsalAccordionCard: React.FC<{
   </div>
 );
 
-export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate }) => {
+export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate }) => {
   const t = useT();
   const pickerEvents = useMemo(
     () => toDatePickerEvents(existingEvents, editingEvent?.eventId),
@@ -612,9 +616,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
       // Not saved: keep the wizard open, and a new rehearsal in Drafts too.
       setIsSubmitting(false);
       if (draftsEnabled) persistDraft();
-      return;
+      return false;
     }
     deleteEventDraft(draftIdRef.current);
+    return true;
   };
 
   // ── Drafts ──────────────────────────────────────────────────
@@ -633,6 +638,20 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     else onClose();
   };
   const requestClose = useCallback(() => requestCloseRef.current(), []);
+  // Dec 20 feedback 302: the tab bar, or "+ › New gig" over a typed new
+  // rehearsal, asks the same question first; it goes on after Save draft or Discard.
+  const navLeaveRef = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
+  useUnsavedGuard(draftsEnabled && isDirty, (proceed, cancel) => {
+    navLeaveRef.current?.cancel();
+    navLeaveRef.current = { proceed, cancel };
+    setLeaveOpen(true);
+  });
+  const endNavLeave = (go: boolean) => {
+    const nav = navLeaveRef.current;
+    navLeaveRef.current = null;
+    if (go) nav?.proceed();
+    else nav?.cancel();
+  };
 
   // One id for this wizard: a draft kept after a failed save is replaced, not
   // duplicated, and removed once the rehearsal is saved.
@@ -661,6 +680,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     persistDraft();
     setLeaveOpen(false);
     onClose();
+    endNavLeave(true);
   };
 
   const handleDiscardDraft = () => {
@@ -668,11 +688,15 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
     deleteEventDraft(draftIdRef.current);
     setLeaveOpen(false);
     onClose();
+    endNavLeave(true);
   };
 
   // Android Back: the leave sheet first, then the step before, then close.
   useSystemBack(!isEditing, () => {
-    if (leaveOpen) setLeaveOpen(false);
+    if (leaveOpen) {
+      setLeaveOpen(false);
+      endNavLeave(false);
+    }
     // The tablet composer has no steps: Back closes it.
     else if (step > 0 && !composerOn) setStep(step - 1);
     else requestClose();
@@ -687,6 +711,20 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
   useSystemBack(editDirty, () => {
     setEditLeaveOpen((open) => !open);
     return true;
+  });
+  // Dec 20 feedback 94/302: the tab bar, the menu or a notification asks
+  // first too (runGuarded); while it saves, the move waits.
+  // Review: the same question as Close (with Save); Discard closes the wizard
+  // without reopening the rehearsal, and the move goes on.
+  const editNavGuard = useLeaveGuard({
+    dirty: editDirty,
+    busy: isSubmitting,
+    // A repeating date that moved first asks which dates (re-review): no Save
+    // here then, the wizard's own Save asks it; Keep editing / Discard only.
+    onSave: askMoveScope ? undefined : async () => (await handleSubmit()) === true,
+    // With no Save to offer the shared title says so ("Leave without saving?").
+    title: askMoveScope ? undefined : t('Save your changes?'),
+    onLeave: onDismiss ?? onClose,
   });
 
   const handleNext = () => {
@@ -2559,6 +2597,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
           </div>
         </motion.div>
         {modals}
+        {editNavGuard.sheet}
         <UnsavedChangesSheet
           open={editLeaveOpen}
           title={t('Save your changes?')}
@@ -2638,7 +2677,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onCreate, ed
           what="rehearsal"
           onSaveDraft={handleSaveDraft}
           onDiscard={handleDiscardDraft}
-          onKeepEditing={() => setLeaveOpen(false)}
+          onKeepEditing={() => {
+            setLeaveOpen(false);
+            endNavLeave(false);
+          }}
           discardLabel={draft ? t('Delete draft') : undefined}
         />
       )}

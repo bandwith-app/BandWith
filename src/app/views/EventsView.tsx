@@ -36,6 +36,7 @@ import { BandDot, DotMeter, DotText, EventMark, SectionHeader, type EventKind } 
 import type { BandColor } from '@/lib/bandColor';
 import { DateHoldCard } from '@/app/components/dashboard/DateHoldCard';
 import { FIT, FitText } from '@/app/components/bw/FitText';
+import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { PlannerMode, type PlannerEvent } from '@/app/components/duo';
 import { keyboardSafeTap } from '@/lib/keyboardSafeTap';
@@ -54,6 +55,11 @@ import { fetchBandFreeSlots, type FreeCount } from '@/lib/bandAvailability';
 
 interface EventsViewProps {
   loading?: boolean;
+  /** The last read failed (Dec 20 feedback 87): say so, never "Nothing scheduled". */
+  loadFailed?: boolean;
+  /** When the copy shown after a failed read was saved (303). */
+  staleSince?: number | null;
+  onRetryLoad?: () => void;
   eventFilter: string;
   setEventFilter: (filter: string) => void;
   eventSearch: string;
@@ -266,6 +272,9 @@ const getEventSuggestions = (event: EventData): string[] => {
 
 export const EventsView: React.FC<EventsViewProps> = ({
   loading = false,
+  loadFailed = false,
+  staleSince = null,
+  onRetryLoad,
   eventFilter,
   setEventFilter,
   eventSearch,
@@ -1233,7 +1242,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       {visibleFilters.map((f) => {
         const isActive = eventFilter === f || (f === 'ALL' && eventFilter === 'All') || (f === 'REHEARSALS' && eventFilter === 'REHEARSAL') || (f === 'QUOTES' && eventFilter === 'QUOTE') || (f === 'DRAFTS' && eventFilter === 'DRAFT');
         return (
-          <Selector key={f} size={size} selected={isActive} onClick={() => setEventFilter(f)} count={isActive ? allEvents.length : undefined}>
+          <Selector key={f} size={size} selected={isActive} onClick={() => setEventFilter(f)} count={isActive && !(loadFailed && allEvents.length === 0) ? allEvents.length : undefined}>
             {filterLabel(f)}
           </Selector>
         );
@@ -1257,6 +1266,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
         {typePills('md')}
       </div>
+
+      {/* Dec 20 feedback 87: nothing read at all, said first, in view (not under the month). */}
+      {loadFailed && allEvents.length === 0 && !loading && (
+        <LoadFailed message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
+      )}
 
           {/* ═══ ACTIVE REHEARSAL POLLS & PROPOSALS ═══ */}
           {activePolls.length > 0 && (
@@ -1432,7 +1446,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
                           </div>
                           {canCreate && onCreateEvent ? (
                             <>
-                              <p className="bw-body-md">{t('Nothing scheduled yet. Add something for the band:')}</p>
+                              {/* Hub review of 87: after a failed read the day is unknown, not empty. */}
+                              {loadFailed ? (
+                                <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
+                              ) : (
+                                <p className="bw-body-md">{t('Nothing scheduled yet. Add something for the band:')}</p>
+                              )}
                               <div className="grid grid-cols-3 gap-2">
                                 {tiles.map((tile) => (
                                   <button
@@ -1451,6 +1470,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                 ))}
                               </div>
                             </>
+                          ) : loadFailed ? (
+                            <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
                           ) : (
                             <p className="bw-body-md text-sheet-foreground/80">{t('Nothing scheduled on this day.')}</p>
                           )}
@@ -1545,8 +1566,13 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
           {/* ═══ UPCOMING EVENT CARDS ═══ */}
           <div className="flex flex-col gap-4">
+            {/* A failed read with a copy on screen says how old it is (303). */}
+            {loadFailed && allEvents.length > 0 && <StaleCopyNote savedAt={staleSince} onRetry={onRetryLoad} />}
             {loading && allEvents.length === 0 ? (
               <EventsSkeleton />
+            ) : loadFailed && allEvents.length === 0 ? (
+              // Said once, at the top of the page; never "Nothing scheduled" here.
+              null
             ) : upcomingEvents.length > 0 ? (
               listedUpcoming.map((event) => renderUpcomingCard(event))
             ) : (
@@ -1793,6 +1819,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           }}
           onAddGig={canCreate && onCreateEvent ? (date) => onCreateEvent('gig', date) : undefined}
           onAddRehearsal={canCreate && onCreateEvent ? (date) => onCreateEvent('rehearsal', date) : undefined}
+          unloaded={loadFailed && allEvents.length === 0 ? <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} /> : undefined}
           filters={
             <>
               {bandPills}

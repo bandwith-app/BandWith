@@ -8,6 +8,10 @@ import { supabase } from '@/lib/supabase';
 import { realName } from '@/lib/personName';
 import { t, useT } from '@/lib/i18n';
 import { uploadAvatar } from '@/lib/avatarUpload';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import { SaveStatus } from '@/app/components/bw/SaveStatus';
+import { requireWritten, useSaveAction } from '@/lib/saveAction';
+import { useSystemBack } from '@/lib/backStack';
 
 interface EditProfileModalProps {
   isOpen: boolean;
@@ -79,8 +83,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
   const [bio, setBio] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [success, setSuccess] = useState(false);
+  /** The photo's own errors (it saves at once); the form's are by Save. */
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -156,44 +159,60 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     }
   };
 
-  const handleSave = async () => {
-    if (!user || saving) return;
-    
-    setSaving(true);
-    setError(null);
-
-    try {
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({
-          full_name: fullName.trim() || null,
-          phone: phone.trim() || null,
-          instrument: instrument.trim() || null,
-          bio: bio.trim() || null,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', user.id);
-
-      if (updateError) throw updateError;
-
-      setSuccess(true);
-      
-      if (refreshProfile) {
-        await refreshProfile();
-      }
-      
-      setTimeout(() => {
-        onProfileUpdated?.();
-        onClose();
-        setSuccess(false);
-      }, 800);
-    } catch {
-      setError(t('Failed to update profile'));
-    } finally {
-      setSaving(false);
-    }
+  // Saved only when the server really changed the row (270): a refused
+  // update answers no rows and no error.
+  const writeProfile = async () => {
+    if (!user) throw new Error('No user');
+    const res = await supabase
+      .from('profiles')
+      .update({
+        full_name: fullName.trim() || null,
+        phone: phone.trim() || null,
+        instrument: instrument.trim() || null,
+        bio: bio.trim() || null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', user.id)
+      .select('id');
+    requireWritten(res, t('Your profile was not saved. Try again.'));
+    if (refreshProfile) await refreshProfile();
   };
+  // "Saved" as the toast once it closes; a failure stays by the button with Try again.
+  const persist = useSaveAction(writeProfile, {
+    fallback: t('Your profile was not saved'),
+    toast: true,
+    onSaved: () => {
+      onProfileUpdated?.();
+      onClose();
+    },
+  });
+  const saving = persist.saving;
+  const handleSave = () => {
+    if (!user) return;
+    void persist.run();
+  };
+  // A new value: an old "not saved" no longer applies to it.
+  const { reset: resetSave } = persist;
+  useEffect(() => {
+    resetSave();
+  }, [fullName, phone, instrument, bio, resetSave]);
 
+  // Something typed: every way out asks the same question first (21).
+  const guard = useLeaveGuard({
+    dirty: isOpen && dirty,
+    busy: saving,
+    onSave: () => persist.run(),
+    saveError: persist.error,
+    onLeave: onClose,
+  });
+  const goBack = () => {
+    if (!saving) guard.leave(onClose);
+  };
+  // Android Back and Escape: the same question, before the app's own Back closes it.
+  useSystemBack(isOpen, () => {
+    goBack();
+    return true;
+  });
 
   if (!isOpen) return null;
 
@@ -248,7 +267,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         {/* ═══ HEADER (Figma: Identity / Edit profile — back + H2 title) ═══ */}
         <header className="px-4 shrink-0 bg-background" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
           <div className="max-w-xl mx-auto w-full flex items-center gap-3 min-h-11">
-            <NavBackButton label={tr('Go back')} onClick={onClose} />
+            <NavBackButton label={tr('Go back')} onClick={goBack} />
             <h2 className="bw-h2 text-foreground truncate">{tr('Edit profile')}</h2>
           </div>
         </header>
@@ -386,17 +405,14 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
         {/* ═══ FOOTER ═══ */}
         <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-          <div className="max-w-xl mx-auto w-full">
-            <PillButton
-              onClick={handleSave}
-              loading={saving}
-              variant={success ? 'dark' : 'primary'}
-              icon={<Check className="w-[18px] h-[18px]" />}
-            >
-              {success ? tr('Saved') : tr('Save changes')}
+          <div className="max-w-xl mx-auto w-full flex flex-col gap-2">
+            <SaveStatus save={persist} />
+            <PillButton onClick={handleSave} loading={saving} variant="primary" icon={<Check className="w-[18px] h-[18px]" />}>
+              {tr('Save changes')}
             </PillButton>
           </div>
         </div>
+        {guard.sheet}
       </motion.div>
     </AnimatePresence>
   );

@@ -1,7 +1,8 @@
 import React from 'react';
 import { InstrumentIcon, Link, Loader2, Mail, Pencil, Phone, Plus, Trash2, Users } from '@/app/components/icons';
-import { planOr } from '@/lib/userError';
+import { UserError, userMessage } from '@/lib/userError';
 import { BwSheet, Card, IconButton, Tag } from '@/app/components/bw/Screen';
+import { ActionError } from '@/app/components/bw/SaveStatus';
 import { PillButton, PillField } from '@/app/components/bw/Form';
 import {
   deleteDeputy,
@@ -45,6 +46,8 @@ export const DeputiesSection: React.FC<{
   const [error, setError] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<Deputy | 'new' | null>(null);
   const [form, setForm] = React.useState(EMPTY);
+  // What the sheet opened with: anything else is a change to ask about (215).
+  const [loaded, setLoaded] = React.useState(EMPTY);
   const [saving, setSaving] = React.useState(false);
   const [confirm, setConfirm] = React.useState<'delete' | 'unlink' | 'revoke' | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -88,7 +91,7 @@ export const DeputiesSection: React.FC<{
     setTellAfter(null);
     setNotice(null);
     setError(null);
-    setForm(
+    const initial =
       d === 'new'
         ? { ...EMPTY, instrument }
         : {
@@ -98,8 +101,9 @@ export const DeputiesSection: React.FC<{
             email: d.email || '',
             fee: d.default_fee != null ? String(d.default_fee) : '',
             notes: d.notes || '',
-          },
-    );
+          };
+    setForm(initial);
+    setLoaded(initial);
   };
   const close = () => !saving && setEditing(null);
 
@@ -108,23 +112,49 @@ export const DeputiesSection: React.FC<{
   const fee = feeField.value;
   const feeInvalid = feeField.invalid;
   const emailInvalid = !!form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim());
-  const canSave = !!form.name.trim() && !feeInvalid && !emailInvalid && !saving;
+  const formValid = !!form.name.trim() && !feeInvalid && !emailInvalid;
+  const canSave = formValid && !saving;
+  // Dec 20 feedback 215 / 23: something typed asks before X, a tap outside or Back lose it.
+  const dirty = !!editing && (Object.keys(EMPTY) as (keyof typeof EMPTY)[]).some((k) => form[k] !== loaded[k]);
 
-  const save = async () => {
-    if (!canSave || !editing) return;
-    setSaving(true);
+  // The write itself: throws when not saved (0 rows = not an admin any more, 219);
+  // never closes the sheet (the leave question closes it after Save).
+  const write = async () => {
+    if (!editing) return;
     const { error: e } = await saveDeputy(
       bandId,
       { name: form.name, instrument: form.instrument, phone: form.phone, email: form.email, notes: form.notes, default_fee: fee },
       editing === 'new' ? undefined : editing.id,
     );
-    setSaving(false);
     if (e) {
-      setError(deputiesUnavailable(e) ? t('Subs need the latest app update on the server.') : planOr(e, t('Could not save. Try again.')));
-      return;
+      if (deputiesUnavailable(e as { code?: string; message?: string })) throw new UserError(t('Subs need the latest app update on the server.'));
+      throw e;
     }
-    setEditing(null);
     void load();
+  };
+
+  // Save from the leave question: the sheet's own buttons wait meanwhile; a failure throws to the question.
+  const saveFromQuestion = async () => {
+    setSaving(true);
+    try {
+      await write();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const save = async () => {
+    if (!canSave || !editing) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await write();
+      setEditing(null);
+    } catch (e) {
+      setError(userMessage(e, t('Not saved')));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const askDelete = () => {
@@ -145,10 +175,12 @@ export const DeputiesSection: React.FC<{
   const remove = async () => {
     if (!editing || editing === 'new') return;
     setSaving(true);
+    setError(null);
     const { error: e } = await deleteDeputy(editing.id);
     if (e) {
       setSaving(false);
-      setError(t('Could not delete. Try again.'));
+      // 198: said inside the delete confirm, in words, with Try again.
+      setError(userMessage(e, t('Not deleted')));
       return;
     }
     void load();
@@ -334,6 +366,8 @@ export const DeputiesSection: React.FC<{
       <BwSheet
         open={!!editing}
         onClose={close}
+        // With a name a save is possible: Save / Keep editing / Discard; else Keep editing / Discard.
+        leaveGuard={{ dirty: dirty && !tellAfter, busy: saving, onSave: formValid && !confirm ? saveFromQuestion : undefined, saveError: error }}
         overline={bandName}
         title={editing === 'new' ? t('New sub') : tellAfter ? t('{name} deleted', { name: tellAfter.deputy.name }) : confirm === 'delete' ? t('Delete sub?') : confirm === 'unlink' ? t('Unlink BandWith account?') : confirm === 'revoke' ? t('Revoke sent links?') : t('Edit sub')}
         zIndex={102}
@@ -349,7 +383,14 @@ export const DeputiesSection: React.FC<{
           ) : confirm ? (
             // A long "Delete and tell …" gets the whole width (phone), above Keep.
             <div className={confirm === 'delete' && hasGigs ? 'flex flex-col-reverse gap-2' : 'grid grid-cols-2 gap-2'}>
-              <PillButton variant="white" onClick={() => setConfirm(null)} disabled={saving}>
+              <PillButton
+                variant="white"
+                onClick={() => {
+                  setConfirm(null);
+                  setError(null);
+                }}
+                disabled={saving}
+              >
                 {confirm === 'delete' && hasGigs ? t('Keep') : t('Cancel')}
               </PillButton>
               {confirm === 'delete' ? (
@@ -432,7 +473,7 @@ export const DeputiesSection: React.FC<{
             ) : (
               <p>{t("{name} is removed from the band's list. You can add them again later.", { name: deletingName })}</p>
             )}
-            {error && <p role="alert" className="bw-body-sm text-sheet-destructive">{error}</p>}
+            {error && <ActionError message={error} onRetry={() => void remove()} retrying={saving} />}
           </div>
         ) : confirm === 'unlink' ? (
           <div className="flex flex-col gap-3 bw-body-md text-sheet-foreground/80">

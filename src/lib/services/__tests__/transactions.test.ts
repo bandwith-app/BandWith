@@ -42,6 +42,7 @@ vi.mock('../../supabase', () => ({
 }));
 
 import { deleteTransaction, updateGigExpense } from '../transactions';
+import { serverErrorText } from '@/lib/deletionRefusal';
 
 const mileage = { band_id: 'b1', event_id: 'e1', type: 'expense', category: 'TRAVEL', title: 'Mileage', amount: 60, distance: 120, distance_unit: 'km', distance_rate: 0.5 };
 
@@ -76,6 +77,8 @@ describe('deleteTransaction: a refused delete is reported (L9)', () => {
     const { error } = await deleteTransaction('t1');
     expect(error).toBeTruthy();
     expect(error?.message).toBe('Not deleted: only band admins can delete this, or it was already deleted.');
+    // Written for people: screens show it as it is, not as "Only band admins can do this".
+    expect(serverErrorText(error, 'Could not delete the transaction')).toBe(error?.message);
   });
 
   it('the row deleted: no error', async () => {

@@ -58,7 +58,7 @@ describe('10: the page a gig was opened from stays', () => {
   });
 
   it('Gear: the kit waits behind the gig', () => {
-    expect(gear).toMatch(/\{openKit && openSummary && !detailInFront && \(/);
+    expect(gear).toMatch(/\{openKit && openSummary && !loadError && !detailInFront && \(/);
   });
 });
 
@@ -160,7 +160,9 @@ describe('CI 50864731202', () => {
 
 describe('local e2e 12-21', () => {
   it('18: a page opened from the Inbox is in front: the Inbox waits beneath, undrawn', () => {
-    expect(app).toContain('const isNotificationsOpen = inboxOpen || (!inboxInStack && (!!selectedNotification || selectedNotifications.length > 0));');
+    // But one notice opened by its push (292) is in front wherever it was tapped.
+    expect(app).toMatch(/const isNotificationsOpen = inboxOpen \|\| nav\.top\.detail\?\.id === 'notification'\s*\|\| \(!inboxInStack && \(!!selectedNotification \|\| selectedNotifications\.length > 0\)\);/);
+    expect(app).toMatch(/behind=\{inboxPageInFront\}/);
     expect(app).toMatch(/isOpen=\{isNotificationsOpen\}/);
   });
   it('12: on the iPhone Duo the guide sits under the rail, so a menu item stays a tap away', async () => {

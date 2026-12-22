@@ -35,7 +35,7 @@ const open = () =>
 describe("Who's free", () => {
   it('one row per member (you first), a column per day of the week', async () => {
     open();
-    const table = screen.getByRole('table');
+    const table = await screen.findByRole('table');
     const rows = within(table).getAllByRole('row');
     // header + 3 members + free counts
     expect(rows).toHaveLength(5);
