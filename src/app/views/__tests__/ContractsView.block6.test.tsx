@@ -392,7 +392,7 @@ describe('Contracts & docs · block 6 review', () => {
     const attach = await screen.findByRole('button', { name: 'Attach the signed copy' });
     const pdf = screen.getByRole('button', { name: 'PDF' });
     expect(attach.parentElement).not.toBe(pdf.parentElement);
-    for (const b of within(screen.getByTestId('doc-actions')).getAllByRole('button')) {
+    for (const b of [attach, ...within(screen.getByTestId('doc-actions')).getAllByRole('button')]) {
       expect(b.className).toContain('whitespace-normal');
       expect(b.className).not.toContain('whitespace-nowrap');
       expect(b.className).toContain('h-auto');

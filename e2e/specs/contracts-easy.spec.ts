@@ -157,12 +157,14 @@ test('@smoke @desktop Contracts: where each one stands, and the next thing to do
   await openHubPage(app, 'Contracts & docs');
   await doc(app, 'Year-end gala agreement').click();
   await app.settle();
-  const next = () => app.page.getByTestId('doc-actions').filter({ visible: true }).last().locator('[data-variant="primary"]');
+  const next = () => app.page.getByTestId('doc-next').filter({ visible: true }).last().locator('[data-variant="primary"]');
   await expect(next()).toHaveText(app.t('Mark as signed'));
   await app.check('a sent contract');
   await shot(app, 'c6-sent');
   await targets(app, 'doc-actions');
+  await targets(app, 'doc-next');
   await axe(app, 'doc-actions');
+  await axe(app, 'doc-next');
   await app.page.keyboard.press('Escape');
   await app.settle();
   await doc(app, 'Wedding performance agreement').click();
@@ -253,6 +255,7 @@ for (const lang of ['de', 'fr'] as const) {
       await doc(app, 'Year-end gala agreement').click();
       await app.settle();
       await nothingCut(app, 'doc-actions', 'the actions');
+      await nothingCut(app, 'doc-next', 'the next step');
       await shot(app, `c13-doc-320-${lang}`);
     });
   });

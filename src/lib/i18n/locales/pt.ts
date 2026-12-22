@@ -7707,6 +7707,7 @@ const dict: Dictionary = {
   "{client} hasn’t opened it yet. When it comes back signed, tap “{action}”.": "{client} ainda não abriu. Quando voltar assinado, toque em “{action}”.",
   "{client} opened it. When it comes back signed, tap “{action}”.": "{client} abriu. Quando voltar assinado, toque em “{action}”.",
   "The text below was written without these terms. Check it before you send.": "O texto abaixo foi escrito sem estes termos. Confira antes de enviar.",
+  "This document has no text.": "Este documento não tem texto.",
 };
 
 export default dict;

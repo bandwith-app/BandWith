@@ -1422,6 +1422,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                 </SheetInfo>
               ) : null
             )}
+            {docActions(c, light, 'more')}
             {/* The document as the client reads it. */}
             <ContractPaper
               band={bandName}
@@ -1429,16 +1430,17 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               headingLevel="p"
               facts={factsOf(t, { client: c.client_name, email: c.client_email, event: c.event_name, date: c.event_date?.slice(0, 10), until: c.expires_at?.slice(0, 10), version: isRider(c) ? c.version ?? 1 : null })}
               text={c.content ?? ''}
-              empty={<p className="bw-body-md text-muted-foreground">{t('No text yet. Tap Edit to write it.')}</p>}
+              empty={<p className="bw-body-md text-muted-foreground">{c.status === 'signed' ? t('This document has no text.') : t('No text yet. Tap Edit to write it.')}</p>}
             />
           </div>
   );
   // Dec 22: one lime button, the next thing to do with it; the rest under it, smaller. Review H2: labels wrap
   // (de "UNTERSCHRIEBENE KOPIE ANHÄNGEN") instead of running out of a 320 px phone.
-  const docActions = (c: Contract, light: boolean) => {
+  /** The next step in the thumb's reach (`next`), or the other actions, in the page under where it stands (`more`). */
+  const docActions = (c: Contract, light: boolean, part: 'next' | 'more') => {
     const next = nextStep(c, today);
     const big = { className: WRAP };
-    const small = { size: 'md' as const, variant: 'outline' as const, fullWidth: false, className: cn(WRAP_MD, 'flex-1 basis-[calc(50%-4px)]', light ? undefined : SHEET_OUTLINE) };
+    const small = { size: 'md' as const, variant: 'outline' as const, fullWidth: false, className: cn(WRAP_MD, 'flex-1 basis-auto', light ? undefined : SHEET_OUTLINE) };
     const icon = (Icon: typeof Send, isNext: boolean) => <Icon className={cn('shrink-0', isNext ? 'w-[18px] h-[18px]' : 'w-4 h-4')} />;
     const open = c.status !== 'signed';
     const send = (isNext: boolean) => (
@@ -1456,8 +1458,9 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         {t('Edit')}
       </PillButton>
     );
-    return (
-      <div className="flex flex-col gap-2" data-testid="doc-actions">
+    if (part === 'next')
+      return next && (
+      <div data-testid="doc-next">
         {next === 'send' && send(true)}
         {next === 'sign' && sign(true)}
         {next === 'edit' && edit(true)}
@@ -1466,7 +1469,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             {t('Attach the signed copy')}
           </PillButton>
         )}
-        <div className="flex flex-wrap gap-2 min-w-0">
+      </div>
+      );
+    return (
+        <div className="flex flex-wrap gap-2 min-w-0 pb-2" data-testid="doc-actions">
           {open && next !== 'send' && send(false)}
           {open && next !== 'edit' && edit(false)}
           {open && !isRider(c) && next !== 'sign' && sign(false)}
@@ -1479,7 +1485,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             PDF
           </PillButton>
         </div>
-      </div>
     );
   };
   const docList = (
@@ -2059,14 +2064,15 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                           {t('Save changes')}
                         </PillButton>
                       ) : (
-                        <>
-                          <PillButton className={WRAP} onClick={() => handleSaveContract(true)} loading={saving && sendAfter.current} disabled={saving} icon={<Send className="w-[18px] h-[18px]" />}>
+                        // Side by side where there is room: on a low screen the document keeps the height.
+                        <div className="flex flex-wrap items-center gap-2">
+                          <PillButton fullWidth={false} className={cn(WRAP, 'flex-[2_1_240px]')} onClick={() => handleSaveContract(true)} loading={saving && sendAfter.current} disabled={saving} icon={<Send className="w-[18px] h-[18px]" />}>
                             {t('Send')}
                           </PillButton>
-                          <PillButton size="md" variant="ghost" className={WRAP_MD} onClick={() => handleSaveContract()} loading={saving && !sendAfter.current} disabled={saving}>
+                          <PillButton size="md" variant="ghost" fullWidth={false} className={cn(WRAP_MD, 'flex-[1_1_160px]')} onClick={() => handleSaveContract()} loading={saving && !sendAfter.current} disabled={saving}>
                             {t('Save for later')}
                           </PillButton>
-                        </>
+                        </div>
                       )
                     )}
                   </>
@@ -2091,7 +2097,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         zIndex={110}
         footer={
           viewingContract && (
-            docActions(viewingContract, false)
+            docActions(viewingContract, false, 'next')
           )
         }
       >
@@ -2176,9 +2182,11 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               titleSize="h1"
             />
             <div className="flex-1 px-4 pt-2 pb-4 w-full">{docInfo(viewingContract, true)}</div>
-            <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-              {docActions(viewingContract, true)}
-            </div>
+            {nextStep(viewingContract, today) && (
+              <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+                {docActions(viewingContract, true, 'next')}
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>,

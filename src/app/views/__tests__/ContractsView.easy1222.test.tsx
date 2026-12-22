@@ -225,8 +225,8 @@ describe('Where a contract stands, in words, and one thing to do next', () => {
     expect((await screen.findByTestId('doc-status')).textContent).toBe(words);
     fireEvent.click(screen.getByText('Wedding agreement'));
     const actions = await screen.findByTestId('doc-actions');
-    expect(actions.querySelector('[data-variant="primary"]')?.textContent ?? null).toBe(next);
-    expect(actions.querySelectorAll('[data-variant="primary"]').length).toBe(next ? 1 : 0);
+    expect(actions.querySelectorAll('[data-variant="primary"]').length).toBe(0);
+    expect([...(screen.queryByTestId('doc-next')?.querySelectorAll('[data-variant="primary"]') ?? [])].map((b) => b.textContent)).toEqual(next ? [next] : []);
   });
 
   it('the text shows character by character as it was written', async () => {
