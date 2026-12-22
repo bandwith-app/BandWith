@@ -449,6 +449,26 @@ def band_nudge(variant="lime"):
     )
 
 
+# A sub without an account (migration 298, block 8 of the 12-20 plan): a gig
+# they were asked to play changed, was cancelled, or is tomorrow. Every word is
+# written by the database in the language of the admin who asked them
+# (292's sub_email_outbox.payload). The button opens their reply page; a deleted
+# gig has none. Lime: a band moment.
+def sub_notice(variant="lime"):
+    cta = only_if("LinkURL", gap(32) + button("{{CtaLabel}}", "{{LinkURL}}", "#FFFFFF", "#000000"))
+    return document(
+        "{{Subject}}",
+        "{{Intro}}",
+        [
+            hero(variant, "{{Kicker}} &middot; {{BandName}}", "{{Headline}}", "{{Intro}}", "", "", extra=cta),
+            info_card([only_if("GigList", info_block("{{GigListLabel}}", "{{GigList}}")),
+                       only_if("When", info_block("{{WhenLabel}}", "{{When}}")),
+                       only_if("Where", info_block("{{WhereLabel}}", "{{Where}}"))]),
+            footer("{{FooterReason}}", APP, unsubscribe="{{StopURL}}", unsubscribe_label="{{StopLabel}}"),
+        ],
+    )
+
+
 # ── Client quote emails (migration 099) ────────────────────────────────────
 # They go to the band's CLIENT, in the client's language, so every word is a
 # placeholder filled from supabase/functions/_shared/quote-email-strings.ts.
@@ -672,6 +692,7 @@ TEMPLATES = {
     "reauthentication": reauthentication,
     "product-update": product_update,
     "band-nudge": band_nudge,
+    "sub-notice": sub_notice,
     "welcome": welcome,
     "invite-expired": invite_expired,
     "band-invite": band_invite,
@@ -725,6 +746,7 @@ APP_EMAILS = {
     "welcome": "Welcome to BandWith",
     "product-update": "What’s new in BandWith — {{IssueLabel}}",
     "band-nudge": "{{Subject}}",
+    "sub-notice": "{{Subject}}",
     "quote-link": "{{Subject}}",
     "quote-reply": "{{Subject}}",
     "quote-balance": "{{Subject}}",

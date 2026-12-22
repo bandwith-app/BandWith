@@ -100,11 +100,11 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '293', '280', '281', '299', '300', '282', '294', '295', '297', '292'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '293', '280', '281', '299', '300', '282', '294', '295', '297', '292', '298', '301'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
-    const listed = [...line.matchAll(/(?:^|\D)(1[789]\d|2\d\d|300)(?=\D|$)/g)].map((m) => m[1]);
+    const listed = [...line.matchAll(/(?:^|\D)(1[789]\d|2\d\d|3\d\d)(?=\D|$)/g)].map((m) => m[1]);
     expect(listed).toEqual(sequence);
     const before = (a: string, b: string) => expect(listed.indexOf(a), `${a} before ${b}`).toBeLessThan(listed.indexOf(b));
     before('175', '178');
@@ -245,6 +245,20 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('182', '292');
     before('270', '292');
     expect(checklist).toMatch(/\*\*270 → 292\*\*, \*\*hard\*\*/);
+    // 298 and 301 (b8 12-20): 298's guard raises without 250, 301's without 298, 182 and 255's table.
+    before('250', '298');
+    before('253', '298');
+    before('292', '298');
+    expect(checklist).toMatch(/\*\*292 → 298\*\*, \*\*hard\*\*/);
+    expect(checklist).toMatch(/\*\*253 → 298\*\*, \*\*hard\*\*/);
+    before('182', '298');
+    before('258', '298');
+    expect(checklist).toMatch(/\*\*182 → 298\*\* and \*\*258 → 298\*\*, \*\*hard\*\*/);
+    before('298', '301');
+    before('182', '301');
+    before('255', '301');
+    expect(checklist).toMatch(/\*\*250 → 298\*\*, \*\*hard\*\*/);
+    expect(checklist).toMatch(/\*\*298 → 301\*\*, \*\*hard\*\*/);
   });
 
   // Security review of #736, M5: 292's emails carry a "Stop these emails" link to a page the web app serves.
@@ -475,6 +489,11 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/tg\.tgname = 'bw_band_member_left_spots' AND tg\.tgrelid = to_regclass\('public\.band_members'\)/);
     expect(checkSql).toMatch(/tg\.tgname = 'bw_event_deleted_sub_email' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
     expect(checkSql).toMatch(/FROM cron\.job j WHERE j\.jobname = 'bw-sub-email-flush'/);
+    // 298 and 301 (b8 12-20): every change told once; the day before, a poll's end, new band files.
+    for (const fn of ['bw_trg_notification_merge', 'bw_sub_email_enqueue', 'bw_trg_event_details_notice']) expect(markers.some((k) => k.m === '298' && k.fn === fn)).toBe(true);
+    for (const fn of ['bw_event_reminder_sweep', 'bw_trg_poll_gone', 'bw_trg_band_file_added']) expect(markers.some((k) => k.m === '301' && k.fn === fn)).toBe(true);
+    expect(checkSql).toMatch(/tg\.tgname = 'bw_notifications_0_merge' AND tg\.tgrelid = to_regclass\('public\.notifications'\)/);
+    expect(checkSql).toMatch(/tg\.tgname = 'bw_band_files_added_notify' AND tg\.tgrelid = to_regclass\('public\.band_files'\)/);
     expect(checkSql).toMatch(/strpos\(pg_get_expr\(pl\.polqual, pl\.polrelid\), 'sub_not_emailed'\) > 0/);
     // 263 round 3, 4: end early takes the confirmed plan; its two-argument signature is gone.
     expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, text\)'\) IS NOT NULL/);
@@ -619,7 +638,7 @@ const markers = [...checkSql.matchAll(/^\s*\('(\d{3})', '(\w+)', '((?:[^']|'')*)
 // The apply order of section 2 (173, then 170 + 198, then step 4).
 const releaseOrder = () => {
   const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
-  return ['173', '170', '198', ...[...line.matchAll(/(?:^|\D)(1[789]\d|2\d\d|300)(?=\D|$)/g)].map((m) => m[1])];
+  return ['173', '170', '198', ...[...line.matchAll(/(?:^|\D)(1[789]\d|2\d\d|3\d\d)(?=\D|$)/g)].map((m) => m[1])];
 };
 
 describe('every proof takes a marker from the final body (Codex, review #278)', () => {
@@ -749,7 +768,8 @@ END $do$;`;
     // Loop r3: 230's invite sweep (live) re-created by 264.
     expect(final('bw_email_invite_sweep')).toBe('264');
     expect(final('bw_live_pack_window_events')).toBe('178');
-    expect(final('bw_trg_dispatch_push')).toBe('178');
+    // 301 (b8 12-20 #286 #287) re-creates 178's with the two poll notices pushed.
+    expect(final('bw_trg_dispatch_push')).toBe('301');
     expect(final('bw_stage_key')).toBe('191');
     // 219 (the stage manager of one event) re-creates 191's and 190's.
     expect(final('bw_stage_topic_allowed')).toBe('219');
@@ -788,7 +808,8 @@ END $do$;`;
       for (const f of before) body = markerBody(read(`${MIGRATIONS}/${f}`), r.fn) ?? body;
       if (body) expect(body, `${r.fn}: the marker of ${r.final} is already in main's body`).not.toContain(r.mark);
     }
-  });
+    // Reads every file before the release once per row: slow on a busy machine.
+  }, 60_000);
 
   it('every function defined by two or more release migrations has a row, final = the last in the apply order', () => {
     const seen = new Map<string, Array<{ n: string; conditional: boolean }>>();

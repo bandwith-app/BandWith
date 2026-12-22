@@ -67,6 +67,10 @@ export type NotificationType =
   | 'rehearsal_proposal'
   | 'rehearsal_poll'
   | 'rehearsal_poll_finalized'
+  // A poll deleted or cancelled while open (b8 12-20 #287, migration 301)
+  | 'rehearsal_poll_cancelled'
+  // New band files, one line for the band (b8 12-20 #292, migration 301)
+  | 'band_files_added'
   // Chat
   | 'chat_message'
   | 'chat_mention'

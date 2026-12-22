@@ -31,7 +31,8 @@
 -- 187 → 245, 175 → 252, 250 → 259, 257 → 259, 258 → 259, 250 → 260, 221 → 261, 245 → 261, 248 → 261, 254 → 261,
 -- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263,
 -- 253 → 264, 254 → 264, 255 → 264, 261 → 264, 262 → 264,
--- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271, 210 → 300, 246 → 294, 268 → 294, 178 → 292, 270 → 292.
+-- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271, 210 → 300, 246 → 294, 268 → 294, 178 → 292, 270 → 292, 292 → 298,
+-- 250 → 298, 253 → 298, 182 → 298, 258 → 298, 298 → 301, 182 → 301, 255 → 301.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -188,7 +189,19 @@ FROM (VALUES
   ('bw_live_pack_refresh_flush', '198', '170', 'CONTINUE WHEN NOT EXISTS (SELECT 1 FROM public.bw_live_pack_window_events(q.event_id));'),
   ('bw_live_pack_remind', '198', '170', 'IF NOT public.bw_live_pack_on() THEN RETURN false; END IF;'),
   ('bw_live_pack_window_events', '178', '170', 'AND NOT public.bw_event_is_quote(e.status::text, e.event_type::text, e.quote_id)'),
-  ('bw_trg_dispatch_push', '178', '170', 'IF NEW.type IN (''date_hold'', ''date_hold_changed'', ''date_hold_released'') THEN'),
+  -- 301 re-creates 178's push dispatch with the two poll notices pushed (178 → 301, soft); 178's
+  -- lines stay, so the marker is 301's own.
+  ('bw_trg_dispatch_push', '301', '170, 178', 'b8 12-20 #286 #287: a poll locked in or cancelled is pushed.'),
+  -- 298 re-creates 046's bw_notify (a change notice merged, not dropped), 175's recipients (the band's
+  -- admins too; 175's lines stay) and 086's sub change trigger (every sub asked is told). 046 and 086
+  -- are on main; 175 → 298 soft. The markers are 298's own.
+  ('bw_notify', '298', '046', 'b8 12-20 #279: a change notice is merged, never dropped by the throttle.'),
+  ('bw_event_recipient_ids', '298', '046, 111, 175', 'b8 12-20 #300: the band''s admins are told too.'),
+  -- 298 re-creates 253's extras reader with the gig's notes for a sub who said yes or maybe
+  -- (253 → 298, hard: its guard raises without 253); 253's lines stay, so the marker is 298's own.
+  ('bw_deputy_request_extras', '298', '253', 'b8 12-20 #280: the gig''s notes for a sub who said yes or maybe.'),
+  -- 298's holds 290's "back on" branch (#731) too: 290 comes after 298, without an older body of it.
+  ('bw_trg_deputy_gig_changed', '298', '086', 'IF coalesce(OLD.status, '''') NOT IN (''draft'', ''cancelled'', ''completed'')'),
   -- 178 keeps 175's body (above): the marker 181 also looks for.
   ('bw_chat_scope_ok', '175', '178', 'bw:175-r4'),
   ('bw_chat_scope_ok', '175', '178', 'bw_is_event_participant'),
