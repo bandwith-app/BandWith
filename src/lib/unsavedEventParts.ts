@@ -18,11 +18,11 @@ import { t } from '@/lib/i18n';
 import { isCancelledNow } from '@/lib/services/cancelledMeanwhile';
 import { UserError } from '@/lib/userError';
 
-export type UnsavedPartKey = 'lineup' | 'invites' | 'tasks' | 'setlist' | 'stage';
+export type UnsavedPartKey = 'lineup' | 'invites' | 'subs' | 'tasks' | 'setlist' | 'stage';
 
 export interface UnsavedPart {
   key: UnsavedPartKey;
-  /** People waiting for their invite (lineup, invites) or to-dos not saved (tasks). */
+  /** People waiting for their invite (lineup, invites, subs) or to-dos not saved (tasks). */
   count?: number;
   /** invites: who is still to be told. */
   ids?: string[];
@@ -40,7 +40,7 @@ export interface UnsavedPart {
   retry: () => Promise<boolean>;
 }
 
-const ORDER: UnsavedPartKey[] = ['lineup', 'invites', 'tasks', 'setlist', 'stage'];
+const ORDER: UnsavedPartKey[] = ['lineup', 'invites', 'subs', 'tasks', 'setlist', 'stage'];
 const store = new Map<string, UnsavedPart[]>();
 const running = new Map<string, Promise<boolean>>();
 /** Tries finished per event: a page opened during one reads again when it ends. */

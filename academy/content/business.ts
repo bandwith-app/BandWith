@@ -1272,7 +1272,7 @@ const business: AreaModule = {
           type: 'list',
           items: [
             '**Search to-do lists** by name or description.',
-            'One card per list with its category tag (**Wedding**, **Corporate**, **Festival**, **Private party**, **Rehearsal**, **Other**), the number of tasks and the description. Starter lists carry **Default**.',
+            'One card per list with its category tag (**Wedding**, **Corporate**, **Festival**, **Private party**, **Rehearsal**, **Other**), the number of tasks and the description. Starter lists carry **Default list**: they can\'t be deleted, and an admin opens one and taps **Edit a copy** to change a copy of it.',
             'Tap a list to see its **Tasks ({count})** with due offsets and **Required** tags, and **Use this list**.',
             '**⋯** on a card: **Duplicate**, **Edit** and **Delete** (starter lists can\'t be deleted).',
             'With no lists yet: **New to-do list** or **Add starter lists** (Wedding gig checklist, Corporate event, Festival set, Rehearsal session).',
@@ -1282,7 +1282,7 @@ const business: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Creates, edits, duplicates, deletes and uses lists, and edits the tasks on events.' },
-            { role: 'member', text: 'Opens To-do lists from the account hub and reads them, without **+**, **⋯** or **Use this list**. On events they can tick tasks off, not add, rename or delete them.' },
+            { role: 'member', text: 'Opens To-do lists from the account hub and reads them, without **+**, **⋯** or **Use this list**: a line under a list says admins add lists to gigs. On events they can tick tasks off, not add, rename or delete them.' },
             { role: 'deputy', text: 'No to-do lists.' },
           ],
         },
@@ -1311,7 +1311,7 @@ const business: AreaModule = {
             'Tap **Create list ({count} tasks)**.',
           ],
         },
-        { type: 'p', text: 'A task still in the field when you save is saved too. To change a list, tap **⋯** > **Edit** and **Save changes**. **⋯** > **Duplicate** copies it.' },
+        { type: 'p', text: 'A task still in the field when you save is saved too. To change a list, tap **⋯** > **Edit** (or open it and tap **Edit**): tap a task\'s text to correct it, long-press a task and drag it to change the order (or focus its grip and use the arrow keys), then **Save changes**. **⋯** > **Duplicate** copies it.' },
         { type: 'note', tone: 'warning', text: '**Delete** removes the list for the whole band. "Events already created keep their tasks."' },
       ],
     },
@@ -1354,13 +1354,13 @@ const business: AreaModule = {
           type: 'steps',
           items: [
             'Open the gig or rehearsal.',
-            'Scroll to **TASKS**: it says "{done} of {total} done" and lists each task with "Due {date}".',
+            'Scroll to **TASKS**: it says "{done} of {total} done" and lists each task with who does it and "Due {date}". A task from a to-do list marked **Required** says so and stays at the top until it is done.',
             'Tap a task to tick it off; tap again to untick it.',
           ],
         },
         { type: 'p', text: 'Everyone on the event sees the same list and the ticks update for everyone. Open tasks count in the gig\'s show readiness, and the account hub counts tasks due this week and overdue.' },
         { type: 'p', text: 'To add, rename or remove tasks, an admin edits the event and changes its tasks there, see [[create-a-gig]].' },
-        { type: 'p', text: 'Gig tasks are for the whole lineup. Only rehearsal tasks can be given to one or several members, in the rehearsal form.' },
+        { type: 'p', text: 'Any task, on a gig or a rehearsal, can be given to one or more members with **Who does it?** under the task, in the new gig or rehearsal form or in **EDIT** on **TASKS**. They are told and see their name on the task.' },
         {
           type: 'roles',
           rows: [

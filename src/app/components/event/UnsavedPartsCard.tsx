@@ -49,6 +49,8 @@ export const UnsavedPartsCard: React.FC<{
         if (p.count === 0) return t('Not saved yet');
         if (p.changed) return p.count === 1 ? t('1 not on it') : t('{count} not on it', { count: p.count ?? 0 });
         return p.count === 1 ? t('1 person ready to invite') : t('{count} people ready to invite', { count: p.count ?? 0 });
+      case 'subs':
+        return t('Not asked yet');
       case 'invites':
         return p.count === 1 ? t('1 not sent') : t('{count} not sent', { count: p.count ?? 0 });
       case 'tasks':
@@ -60,6 +62,7 @@ export const UnsavedPartsCard: React.FC<{
   const label: Record<UnsavedPart['key'], string> = {
     lineup: t('Lineup'),
     invites: t('Invites'),
+    subs: t('Subs'),
     tasks: t('Tasks'),
     setlist: t('Setlist'),
     stage: t('Rider & stage'),

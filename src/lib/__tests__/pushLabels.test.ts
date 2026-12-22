@@ -22,11 +22,23 @@ describe('push labels', () => {
     expect(localizePushLabel(undefined, 'it')).toBeUndefined();
   });
 
-  it("collapses duplicate invites, a gig's change notices and a poll's notices (b8 12-20 #279 #287)", () => {
+  it("collapses duplicate invites, a burst of a gig's changes and a poll's notices (b8 12-20 #279 #287)", () => {
     expect(pushCollapseId('event_invite', { event_id: 'e1' })).toBe('invite:e1');
     // The second change within two minutes is sent again with both: it replaces the first on the phone.
-    expect(pushCollapseId('event_update', { event_id: 'e1' })).toBe('update:e1');
-    expect(pushCollapseId('deputy_gig_changed', { deputy_request_id: 'r1', kind: 'changed' })).toBe('sub:r1');
+    for (const [type, data] of [['event_update', { event_id: 'e1' }], ['deputy_gig_changed', { deputy_request_id: 'r1', kind: 'changed' }]] as const) {
+      const first = pushCollapseId(type, { ...data, notification_id: 'n1' });
+      expect(first).toBeTruthy();
+      expect(pushCollapseId(type, { ...data, notification_id: 'n2', replaces: ['n1'], push_key: 'n1' })).toBe(first);
+      expect(pushCollapseId(type, { ...data, notification_id: 'n3', replaces: ['n2'], push_key: 'n1' })).toBe(first);
+      // A change hours later is another one: the first, unread, stays on the phone.
+      expect(pushCollapseId(type, { ...data, notification_id: 'n9' })).not.toBe(first);
+      expect(pushCollapseId(type, data)).toBeUndefined();
+    }
+    // Put back as planned: it takes the place of the question, on the phone too.
+    expect(pushCollapseId('event_update', { event_id: 'e1', was_question: true, push_key: 'n1', notification_id: 'n2' })).toBe('invite:e1');
+    // Who said no is only told where the gig is now (258): the last one is the true one.
+    expect(pushCollapseId('event_update', { event_id: 'e1', kind: 'date_changed_declined', notification_id: 'n1' })).toBe('declined:e1');
+    expect(pushCollapseId('event_update', { event_id: 'e1', kind: 'date_changed_declined', notification_id: 'n2' })).toBe('declined:e1');
     // "Poll cancelled" or "Rehearsal confirmed" replaces "Vote".
     expect(pushCollapseId('rehearsal_poll', { poll_id: 'p1' })).toBe('poll:p1');
     expect(pushCollapseId('rehearsal_poll_cancelled', { poll_id: 'p1' })).toBe('poll:p1');

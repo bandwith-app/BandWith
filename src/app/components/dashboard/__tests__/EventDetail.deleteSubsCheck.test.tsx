@@ -72,18 +72,28 @@ afterEach(() => {
 });
 
 describe('EventDetail · delete reads the subs first (N4)', () => {
-  it('a failed read says so, offers Try again and does not offer to delete', async () => {
+  const unread = 'Couldn’t read the subs on this gig: tell them yourself.';
+  it('a failed read is said, with Try again, and Delete anyway (#743 R2-1)', async () => {
     listRequests.mockResolvedValue({ data: [], error: null });
     const onDelete = vi.fn();
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={onDelete} />);
     const ask = await openDelete(() => listRequests.mockResolvedValueOnce({ data: [], error: { message: 'boom' } }));
-    expect(await within(ask).findByText('Couldn’t check the subs on this gig.')).toBeTruthy();
+    expect(await within(ask).findByText(unread)).toBeTruthy();
     expect(within(ask).queryByRole('button', { name: 'Confirm delete' })).toBeNull();
     expect(onDelete).not.toHaveBeenCalled();
     fireEvent.click(within(ask).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(within(ask).getByRole('button', { name: 'Confirm delete' })).toBeTruthy());
-    expect(within(ask).queryByText('Couldn’t check the subs on this gig.')).toBeNull();
+    expect(within(ask).queryByText(unread)).toBeNull();
     fireEvent.click(within(ask).getByRole('button', { name: 'Confirm delete' }));
+    expect(onDelete).toHaveBeenCalledWith();
+  });
+
+  it('a list that stays unreadable never blocks the delete (#743 R2-1)', async () => {
+    listRequests.mockResolvedValue({ data: [], error: { message: 'boom' } });
+    const onDelete = vi.fn();
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={onDelete} />);
+    const ask = await openDelete();
+    fireEvent.click(await within(ask).findByRole('button', { name: 'Delete anyway' }));
     expect(onDelete).toHaveBeenCalledWith();
   });
 

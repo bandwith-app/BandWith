@@ -20,6 +20,8 @@ import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { sameFee, sendFeeSave, type FeeSave, type FeeSaveOutcome } from '@/lib/services/eventFees';
 import { persistComposerStage, type ComposerStagePayload } from '@/lib/services/composerStage';
 import { sendQueuedInvite, type QueuedInvite } from './queuedInvite';
+import { inviteRehearsalSubs } from '@/lib/services/rehearsalSubs';
+import { openRehearsalTell, rehearsalWhen } from '@/lib/rehearsalTell';
 import { sendQueuedRemoval, type QueuedRemoval } from './queuedRemoval';
 import { t } from '@/lib/i18n';
 import { showAppToast } from '@/lib/appToast';
@@ -60,6 +62,8 @@ export interface QueuedEventExtras {
   stage?: { bandId: string; payload: ComposerStagePayload; gig: { title: string; date?: string; venue?: string; stageUnits?: StageUnits } };
   /** The lineup's invites, sent once it is saved. */
   invite?: QueuedInvite;
+  /** A rehearsal for a gig: the gig's subs ticked (291), asked once the rehearsal is on the server. */
+  subs?: { bandId: string; gigId: string; ids: string[]; date?: string | null; time?: string | null };
   /** The notice to who it takes off, sent once it is saved. */
   removal?: QueuedRemoval;
 }
@@ -451,6 +455,16 @@ export async function replayEventExtras(eventId: string, extras: QueuedEventExtr
       });
     }
   }
+  if (extras.subs) {
+    const { bandId, gigId, ids, date, time } = extras.subs;
+    // The server asks each sub once, so a try again never asks twice.
+    await step('subs', async () => {
+      const { data, error } = await inviteRehearsalSubs(eventId, ids);
+      if (error) throw error;
+      const byLink = data.filter((i) => i.channel === 'link');
+      if (byLink.length > 0) void openRehearsalTell({ what: 'invite', bandId, gigId, whenLabel: rehearsalWhen(date, time), subs: byLink });
+    });
+  }
   // Last: only once the lineup is saved.
   if (extras.invite) {
     if (failed.includes('lineup')) failed.push('invite');
@@ -477,6 +491,7 @@ export const remainingExtras = (extras: QueuedEventExtras, failed: readonly stri
   if ((failed.includes('setlist') || failed.includes(SETLIST_WAITING)) && extras.setlist) left.setlist = extras.setlist;
   if (failed.includes('tasks') && extras.tasks) left.tasks = extras.tasks;
   if (failed.includes('invite') && extras.invite) left.invite = extras.invite;
+  if (failed.includes('subs') && extras.subs) left.subs = extras.subs;
   if (failed.includes('removal') && extras.removal) left.removal = extras.removal;
   if (extras.stage && (failed.includes('stage') || failed.includes('rider'))) {
     left.stage = {

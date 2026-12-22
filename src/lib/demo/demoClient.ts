@@ -1138,7 +1138,8 @@ function reaskBackOn(before: Row, ev: Row) {
  * As 258's "Only this date" trigger: the series skips a date right after its
  * one-off copy was made (rehearsalSkip's step-by-step move): the copy's
  * lineup is asked again when its day or start differs from the date it
- * replaces. A date deleted (no fresh copy): nothing.
+ * replaces. A date deleted (no fresh copy): nothing. The copy keeps which
+ * date it replaces (demo only), so 291's "moved" can be said.
  */
 function reaskMovedDate(before: Row, series: Row) {
   const skips = (e: Row): string[] => (Array.isArray(e.recurrence_rule?.skip_dates) ? e.recurrence_rule.skip_dates : []);
@@ -1148,6 +1149,7 @@ function reaskMovedDate(before: Row, series: Row) {
   const copy = table('events')
     .filter((e) => e.parent_event_id === series.id && (!e.created_at || Date.parse(String(e.created_at)) >= fresh))
     .pop();
+  if (copy && !copy.moved_from) copy.moved_from = added[0];
   if (!copy || reaskLeftAlone(copy)) return;
   if (reaskDay(copy) === added[0] && reaskStart(copy) === reaskStart(series)) return;
   resetLineupAnswers(copy);
@@ -1767,6 +1769,22 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_my_date_holds':
       data = demoDateHolds();
       break;
+    // 291: a date off or back on; subs with no address are the admin's to tell.
+    case 'bw_rehearsal_date_to_tell': {
+      const series = table('events').find((e) => e.id === args.p_event_id);
+      const rule = series?.recurrence_rule as { skip_dates?: string[] } | null | undefined;
+      const off = !!rule?.skip_dates?.includes(String(args.p_date));
+      // Moved with "only this date": where to, as 291 says it (place only if different).
+      const copy = off ? table('events').find((e) => e.parent_event_id === args.p_event_id && e.moved_from === args.p_date) : undefined;
+      const movedTo = copy
+        ? { day: reaskDay(copy), time: String(copy.start_time ?? '').slice(0, 5) || undefined, place: copy.venue && copy.venue !== series?.venue ? String(copy.venue) : undefined }
+        : null;
+      data = table('deputy_requests')
+        .filter((r) => r.event_id === args.p_event_id && ['pending', 'available', 'maybe'].includes(String(r.status)))
+        .filter((r) => table('band_deputies').some((d) => d.id === r.deputy_id && !d.user_id && !d.email))
+        .map((r) => ({ request_id: r.id, deputy_id: r.deputy_id, name: r.deputy_name, token: r.token, off, moved_to: movedTo }));
+      break;
+    }
     // 292: whether our email goes to the sub of a withdrawn request (they have an address).
     case 'bw_sub_email_results': {
       let tick = 0;
@@ -1775,7 +1793,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         const deputy = request && table('band_deputies').find((d) => d.id === request.deputy_id);
         // Each kind, asked for just now (298: a change, off, back on).
         const row = { request_id: rid, emailed: !!deputy?.email && !deputy.user_id, created_at: new Date(Date.now() + tick++).toISOString() };
-        return deputy ? ['withdrawn', 'cancelled', 'changed'].map((kind) => ({ ...row, kind })) : [];
+        return deputy ? ['withdrawn', 'rehearsal', 'cancelled', 'changed'].map((kind) => ({ ...row, kind })) : [];
       });
       break;
     }
@@ -2872,6 +2890,81 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = g ? { band_name: g.band_name, status: g.status, changes: [] } : { changes: [] };
       break;
     }
+    // 189/190: the gig's booked subs, and asking them to a rehearsal.
+    case 'bw_gig_subs_for_rehearsal': {
+      const deps = table('band_deputies');
+      const seen = new Set<string>();
+      data = table('deputy_requests')
+        .filter((r) => r.event_id === args.p_gig_id && r.status === 'available')
+        .filter((r) => (seen.has(r.deputy_id) ? false : (seen.add(r.deputy_id), true)))
+        .map((r) => {
+          const d = deps.find((x) => x.id === r.deputy_id);
+          const account = !!d?.user_id;
+          return { deputy_id: r.deputy_id, name: d?.name ?? r.deputy_name, role: r.role ?? d?.instrument ?? null, account, reach: account ? 'push' : d?.email ? 'email' : 'link' };
+        });
+      break;
+    }
+    case 'bw_rehearsal_invite_subs': {
+      const rows = table('deputy_requests');
+      const ev = table('events').find((x) => x.id === args.p_event_id);
+      const out: Row[] = [];
+      for (const depId of (args.p_deputy_ids ?? []) as string[]) {
+        const dep = table('band_deputies').find((x) => x.id === depId);
+        if (!dep || !ev) continue;
+        let r = rows.find((x) => x.event_id === ev.id && x.deputy_id === depId && x.status !== 'cancelled');
+        if (!r) {
+          const now = new Date().toISOString();
+          r = {
+            id: uuid(), band_id: ev.band_id, event_id: ev.id, deputy_id: depId, deputy_name: dep.name, replaces_user_id: null,
+            role: dep.instrument ?? null, fee_offered: null, currency: ev.currency ?? null, token: (uuid() + uuid()).replace(/-/g, ''),
+            status: 'pending', reply_note: null, responded_at: null, answer_snapshot: null, created_at: now, updated_at: now,
+          };
+          rows.push(r);
+        }
+        out.push({ request_id: r.id, deputy_id: depId, name: dep.name, token: r.token, status: r.status, channel: dep.user_id ? 'push' : dep.email ? 'email' : 'link' });
+      }
+      persist();
+      data = out;
+      break;
+    }
+    // 191/285: what a sub reads on a rehearsal for a gig, and its poll.
+    case 'bw_deputy_request_rehearsal': {
+      const g = table('demo_deputy_gigs').find((x) => x.token === args.p_token && x.event_type === 'rehearsal');
+      data = g ? { for_title: g.for_title ?? null, for_date: null, songs: clone(g.setlist ?? []) } : null;
+      break;
+    }
+    // 285: what the gig's booked subs answered to the poll for its rehearsal.
+    case 'bw_poll_sub_answers': {
+      const poll = table('rehearsal_polls').find((x) => x.id === args.p_poll_id);
+      const answers = table('rehearsal_poll_sub_answers');
+      data = !poll?.for_event_id
+        ? []
+        : table('deputy_requests')
+            .filter((r) => r.event_id === poll.for_event_id && r.status === 'available')
+            .map((r) => {
+              const a = answers.find((x) => x.poll_id === poll.id && x.request_id === r.id);
+              return { name: r.deputy_name, role: r.role ?? null, option_ids: a?.option_ids ?? [], answered: !!a };
+            });
+      break;
+    }
+    case 'bw_deputy_polls': {
+      const g = table('demo_deputy_gigs').find((x) => x.token === args.p_token);
+      data = g && g.status === 'available' ? clone(g.polls ?? []) : [];
+      break;
+    }
+    case 'bw_deputy_poll_answer': {
+      const g = table('demo_deputy_gigs').find((x) => x.token === args.p_token && x.status === 'available');
+      const poll = (g?.polls ?? []).find((x: Row) => x.poll_id === args.p_poll_id);
+      if (!g || !poll) {
+        error = { code: '42501', message: 'Not allowed' };
+        break;
+      }
+      poll.my_option_ids = [...(args.p_option_ids ?? [])];
+      poll.answered = true;
+      persist();
+      data = { poll_id: poll.poll_id, option_ids: poll.my_option_ids, answered: true };
+      break;
+    }
     // Deputies in the app (086): the demo user is a deputy for "The Late Shift".
     case 'bw_deputy_request_ping':
       data = 'sent';
@@ -2905,7 +2998,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       const gigs = table('demo_deputy_gigs');
       data = {
         bands: gigs.length ? [{ band_name: 'The Late Shift', deputy_name: DEMO_USER.user_metadata.full_name }] : [],
-        gigs: gigs.map((g) => ({ ...clone(g), venue_address: g.status === 'available' ? g.venue_address : null })),
+        gigs: gigs.map(({ polls: _polls, ...g }) => ({ ...clone(g), venue_address: g.status === 'available' ? g.venue_address : null })),
       };
       break;
     }

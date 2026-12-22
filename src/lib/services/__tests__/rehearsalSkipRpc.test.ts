@@ -117,7 +117,7 @@ import appSrc from '@/app/AuthenticatedApp.tsx?raw';
 describe('the app never falls through to deleting the series', () => {
   it("scope 'date' always returns after deleteRehearsalDate", () => {
     const start = appSrc.indexOf('const handleEventDelete = async');
-    const body = appSrc.slice(start, start + 1200);
+    const body = appSrc.slice(start, appSrc.indexOf('\n  };\n', start));
     expect(body).toMatch(/if \(scope === 'date'\) \{[\s\S]*?deleteRehearsalDate\(selectedEvent\)[\s\S]*?return;\s*\}/);
   });
 });

@@ -1,0 +1,94 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { PillButton } from '@/app/components/bw/Form';
+import { SectionTitle } from '@/app/components/event/parts';
+import { showAppToast } from '@/lib/appToast';
+import { openRehearsalTell, rehearsalWhen } from '@/lib/rehearsalTell';
+import { inviteRehearsalSubs, listGigSubsForRehearsal, readRehearsalGig, type GigSub } from '@/lib/services/rehearsalSubs';
+import { listDeputyRequests } from '@/lib/services/deputies';
+import { useT } from '@/lib/i18n';
+
+/**
+ * On a rehearsal for a gig (admins, until it is over): the gig's booked subs
+ * who are not asked yet, each with "Ask". Nothing to show when all are.
+ */
+export const RehearsalSubsSection: React.FC<{ eventId: string; bandId: string; date?: string | null; time?: string | null }> = ({
+  eventId,
+  bandId,
+  date,
+  time,
+}) => {
+  const t = useT();
+  const [state, setState] = useState<{ gigId: string; missing: GigSub[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  const reload = useCallback(() => setTick((n) => n + 1), []);
+
+  useEffect(() => {
+    let live = true;
+    setFailed(false);
+    void (async () => {
+      const gig = await readRehearsalGig(eventId);
+      if (gig.error) throw gig.error;
+      if (!gig.data) return live ? setState(null) : undefined;
+      const [booked, asked] = await Promise.all([listGigSubsForRehearsal(gig.data), listDeputyRequests(eventId)]);
+      if (booked.error || asked.error) throw booked.error || asked.error;
+      const has = new Set(asked.data.filter((r) => r.status !== 'cancelled').map((r) => r.deputy_id));
+      if (live) setState({ gigId: gig.data, missing: booked.data.filter((s) => !has.has(s.deputy_id)) });
+    })().catch(() => {
+      if (live) setFailed(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [eventId, tick]);
+
+  const ask = async (sub: GigSub, gigId: string) => {
+    setAsking(sub.deputy_id);
+    const { data, error } = await inviteRehearsalSubs(eventId, [sub.deputy_id]);
+    setAsking(null);
+    if (error) {
+      showAppToast(t('Couldn’t ask {name}. Try again.', { name: sub.name }), 'error');
+      return;
+    }
+    const byLink = data.filter((i) => i.channel === 'link');
+    if (byLink.length > 0) void openRehearsalTell({ what: 'invite', bandId, gigId, whenLabel: rehearsalWhen(date, time), subs: byLink });
+    else showAppToast(t('Asked {name}', { name: sub.name }), 'success');
+    reload();
+  };
+
+  if (!failed && (!state || state.missing.length === 0)) return null;
+
+  return (
+    <section className="flex flex-col gap-3" aria-label={t('Subs for this rehearsal')}>
+      <SectionTitle title={t('Subs for this rehearsal')} />
+      {failed ? (
+        <div role="alert" className="flex items-center justify-between gap-3">
+          <p className="bw-body-sm text-destructive">{t('Couldn’t load the gig’s subs.')}</p>
+          <PillButton size="sm" variant="outline" fullWidth={false} onClick={reload}>
+            {t('Try again')}
+          </PillButton>
+        </div>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {state!.missing.map((sub) => (
+            <li key={sub.deputy_id} className="bg-card rounded-[16px] p-4 flex items-center justify-between gap-3">
+              <span className="bw-body-md [overflow-wrap:anywhere]">{[sub.name, sub.role].filter(Boolean).join(' · ')}</span>
+              <PillButton
+                size="sm"
+                variant="outline"
+                fullWidth={false}
+                loading={asking === sub.deputy_id}
+                disabled={asking !== null}
+                aria-label={t('Ask {name}', { name: sub.name })}
+                onClick={() => void ask(sub, state!.gigId)}
+              >
+                {t('Ask')}
+              </PillButton>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+};

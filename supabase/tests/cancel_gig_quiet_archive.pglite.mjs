@@ -27,7 +27,7 @@ const [BAND, ADMIN, NINA, SAM, DEPROW, DEPUSER] = [1, 2, 3, 4, 5, 6].map(id);
 /** One function, as its migration file writes it. */
 const fnFrom = (file, name, end) => {
   const src = readFileSync(`${REPO}/supabase/migrations/${file}`, 'utf8');
-  const s = src.indexOf(`CREATE OR REPLACE FUNCTION public.${name}()`);
+  const s = src.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
   const e = src.indexOf(end, s) + end.length;
   if (s < 0 || e < end.length) throw new Error(`${name} not found in ${file}`);
   return src.slice(s, e);
@@ -119,6 +119,7 @@ CREATE FUNCTION public.bw_b8_time(p_t time, p_lang text) RETURNS text LANGUAGE s
 
 // The functions as they are live before 290 (178's and 298's), and their triggers (046, 086).
 await db.exec(fnFrom('178_date_on_hold.sql', 'bw_trg_event_changed', '$function$;'));
+await db.exec(fnFrom('298_every_change_told_once.sql', 'bw_b8_event_over', '\n$f$;'));
 await db.exec(fnFrom('298_every_change_told_once.sql', 'bw_trg_deputy_gig_changed', '\n$$;'));
 await db.exec(`
 CREATE TRIGGER bw_event_changed_notify AFTER UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_changed();

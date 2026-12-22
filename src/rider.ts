@@ -50,6 +50,8 @@ interface AnswerState {
   answer: Answer | null;
   /** An older version the venue answered: the rider changed since. */
   answered_version: number | null;
+  /** The key of what the page shows, sent back with the answer (not from a database before 300). */
+  seen?: string;
   stale?: boolean;
   closed?: boolean;
 }
@@ -434,28 +436,26 @@ function answerCard(v: View): HTMLElement | null {
       busy = true;
       send.setAttribute('disabled', '');
       try {
-        if (unsure) {
-          // Look before sending again: an answer must be for the page the venue is reading.
-          const [now, latest] = await Promise.all([
-            rpc<View | null>('bw_rider_view', { p_token: token }),
-            rpc<unknown>('bw_rider_answer_view', { p_token: token }),
-          ]);
-          if (!now || !isAnswerState(latest)) {
-            render(null);
-            return;
-          }
-          const changed = readsAs(now) !== readsAs(v);
-          const a = latest.answer;
-          // Recorded by the lost send, not the same answer the page already had.
-          const landed = !!a && a.at !== given?.at && a.answer === choice && a.name === oneLine(name) && a.role === oneLine(role) && (a.note ?? '') === text;
-          if (changed || landed) {
-            staleNotice = !changed ? '' : now.version !== v.version ? S.riderStale : S.riderEdited;
-            if (changed) kept = { choice, ...draft };
-            answerState = latest;
-            render(now);
-            document.querySelector<HTMLElement>('.answer')?.scrollIntoView?.({ block: 'center' });
-            return;
-          }
+        // Look before every send: an answer must be for the page the venue is
+        // reading, and the stage changes without a new version. The key first,
+        // then the rider: a change in between shows here, or the server refuses it.
+        const latest = await rpc<unknown>('bw_rider_answer_view', { p_token: token });
+        const now = await rpc<View | null>('bw_rider_view', { p_token: token });
+        if (!now || !isAnswerState(latest)) {
+          render(null);
+          return;
+        }
+        const changed = readsAs(now) !== readsAs(v);
+        const a = latest.answer;
+        // Recorded by the lost send, not the same answer the page already had.
+        const landed = unsure && !!a && a.at !== given?.at && a.answer === choice && a.name === oneLine(name) && a.role === oneLine(role) && (a.note ?? '') === text;
+        if (changed || landed) {
+          staleNotice = !changed ? '' : now.version !== v.version ? S.riderStale : S.riderEdited;
+          if (changed) kept = { choice, ...draft };
+          answerState = latest;
+          render(now);
+          document.querySelector<HTMLElement>('.answer')?.scrollIntoView?.({ block: 'center' });
+          return;
         }
         const res = await rpc<AnswerState | null>('bw_rider_answer', {
           p_token: token,
@@ -464,6 +464,7 @@ function answerCard(v: View): HTMLElement | null {
           p_role: role,
           p_note: text || null,
           p_version: state.version,
+          ...(latest.seen ? { p_seen: latest.seen } : {}),
         });
         if (!isAnswerState(res)) {
           // The link stopped working (the rider was deleted).
@@ -471,8 +472,9 @@ function answerCard(v: View): HTMLElement | null {
           return;
         }
         if (res.stale) {
-          // The band replaced this version meanwhile: show the new one before any answer.
-          staleNotice = S.riderStale;
+          // The band changed the rider this very moment: show it as it is before any answer.
+          staleNotice = res.version !== state.version ? S.riderStale : S.riderEdited;
+          kept = { choice, ...draft };
           await load();
           return;
         }

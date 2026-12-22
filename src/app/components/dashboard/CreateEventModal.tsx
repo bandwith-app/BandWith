@@ -44,6 +44,7 @@ import { DatePicker, toDatePickerEvents } from '@/app/components/ui/DatePicker';
 import type { EventData } from '@/app/components/dashboard/EventCard';
 import { RehearsalCreationWizard } from '@/app/components/rehearsal/RehearsalCreationWizard';
 import { useBand } from '@/lib/BandContext';
+import { TaskAssignees, bandTaskPeople } from '@/app/components/tasks/TaskAssignees';
 import { stageUnitsFor } from '@/lib/stageUnits';
 import { CREATE_WIZARD_LAYOUT, GIG_STEPS, gigStepOfDraft } from '@/lib/createWizardSteps';
 import { getSongs, getSetlists, getSetlist, setlistOrder, type Song, type Setlist } from '@/lib/services/songs';
@@ -152,6 +153,8 @@ interface CreateEventModalProps {
   onCreate: (eventData: any) => Promise<boolean | void> | boolean | void;
   initialType?: EventType | null;
   initialDate?: string;
+  /** A rehearsal started from a gig's page (190). */
+  forGig?: { id: string; title: string; date: string; memberIds?: string[]; songIds?: string[] } | null;
   layoutId?: string;
   bandMembers?: BandMember[];
   currentUserId?: string;
@@ -160,7 +163,7 @@ interface CreateEventModalProps {
   /** Band calendar, so the date picker can mark busy days and suggest a free one. */
   existingEvents?: EventData[];
   /** Tasks preloaded from a task template ("Use this template"). */
-  initialTasks?: { title: string; templateId?: string; dueOffset?: number }[];
+  initialTasks?: { title: string; templateId?: string; dueOffset?: number; required?: boolean }[];
   editingEvent?: {
     id: number;
     eventId?: string;
@@ -435,6 +438,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   onResidencyCreated,
   initialType,
   initialDate,
+  forGig,
   bandMembers = [],
   currentUserId,
   editingEvent,
@@ -956,6 +960,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       completed: false,
       templateId: t.templateId,
       dueOffset: t.dueOffset,
+      required: !!t.required,
     })),
   );
   const [newTaskText, setNewTaskText] = useState<string>(() => ds?.newTaskText ?? '');
@@ -1607,6 +1612,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         draft={draft}
         initialTasks={initialTasks}
         initialDate={initialDate}
+        forGig={forGig}
       />
     );
   }
@@ -2389,6 +2395,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     </>
   );
 
+  // Who a task can be given to (235): the band's members.
+  const taskPeople = bandTaskPeople(selectedBand?.members, t('Member'));
   const renderTasksEditor = () => (
     <>
       {taskTemplates.length > 0 && tasks.length === 0 && (
@@ -2407,6 +2415,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                     completed: false,
                     templateId: tpl.id,
                     dueOffset: tk.dueOffset ?? tk.due_offset,
+                    required: !!tk.required,
                   }));
                   setTasks(loaded);
                 }}
@@ -2427,15 +2436,26 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           {tasks.map((task, idx) => (
             <div
               key={task.uid || idx}
-              className="flex items-center gap-3 rounded-[16px] bg-foreground/[0.08] pl-4 pr-1 py-1 min-h-11"
+              className="flex flex-col gap-2 rounded-[16px] bg-foreground/[0.08] pl-4 pr-1 py-1"
             >
-              <span className="bw-body-md text-foreground truncate flex-1 min-w-0">{task.title}</span>
-              <IconButton
-                label={t('Delete task')}
-                variant="ghost"
-                size="sm"
-                icon={<X />}
-                onClick={() => setTasks(tasks.filter((_, i) => i !== idx))}
+              <div className="flex items-center gap-3 min-h-11 min-w-0">
+                <span className="bw-body-md text-foreground truncate flex-1 min-w-0">{task.title}</span>
+                {task.required && <span className="bw-label-xs text-foreground shrink-0">{t('Required')}</span>}
+                <IconButton
+                  label={t('Delete task')}
+                  variant="ghost"
+                  size="sm"
+                  icon={<X />}
+                  onClick={() => setTasks(tasks.filter((_, i) => i !== idx))}
+                />
+              </div>
+              {/* Who does it (235). */}
+              <TaskAssignees
+                task={task.title}
+                people={taskPeople}
+                value={Array.isArray(task.assignedTo) ? task.assignedTo : []}
+                onChange={(ids) => setTasks((prev) => prev.map((x, i) => (i === idx ? { ...x, assignedTo: ids } : x)))}
+                className="pb-2"
               />
             </div>
           ))}

@@ -11,6 +11,7 @@ import { saveEventFees, saveEventFields, saveLineupEdit, saveTasksEdit, isStaleF
 import type { EditedAs } from '@/lib/services/cancelledMeanwhile';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { moveRehearsalDateOnly } from '@/lib/services/rehearsalSkip';
+import { rehearsalWhen, tellSubsNotEmailed } from '@/lib/rehearsalTell';
 import type { LineupRow } from '@/lib/services/eventMemberMoney';
 import type { FeeSheetSave } from '@/lib/services/eventFees';
 import type { EventTaskDraft } from '@/lib/services/eventTasks';
@@ -221,6 +222,9 @@ export function useOverviewEdit(opts: {
       try {
         const { error } = await moveRehearsalDateOnly(event, values);
         if (error) return userMessage(error, t('Could not save the event. Please try again.'));
+        // 284: the subs not emailed that the date moved (291).
+        const { eventId, band_id, date } = event;
+        if (eventId && band_id && date) void tellSubsNotEmailed({ what: 'skipped', bandId: band_id, eventId, date, whenLabel: rehearsalWhen(date) });
         done();
         return null;
       } catch (err) {

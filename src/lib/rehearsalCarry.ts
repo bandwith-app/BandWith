@@ -21,6 +21,10 @@ export function carryDraft(carry: RehearsalCarry, who: { userId?: string | null;
   if (carry.recurrence && carry.recurrence !== 'once') data.recurrence = carry.recurrence;
   if (carry.seriesEnd) data.seriesEnd = carry.seriesEnd;
   if (carry.type && carry.type !== 'full_band') data.type = carry.type;
+  if (carry.forEventId) {
+    data.forEventId = carry.forEventId;
+    if (carry.subIds) data.subIds = carry.subIds;
+  }
   if (!Object.keys(data).length && !carry.end) return null;
   return {
     id: newDraftId(),

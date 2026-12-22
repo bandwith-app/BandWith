@@ -1,3 +1,6 @@
+import { inviteRehearsalSubs, loadRehearsalGigSeed, type InvitedSub, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
+import { closeRehearsalTell, openRehearsalTell, rehearsalWhen, restoreAndTell, tellSubsNotEmailed, useNoNoticeOverTell, useRehearsalTell } from '@/lib/rehearsalTell';
+import { RehearsalSubsToTellSheet } from '@/app/components/rehearsal/RehearsalSubsToTellSheet';
 import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
 import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack';
 import type { DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
@@ -649,6 +652,9 @@ export default function AuthenticatedApp() {
   const [saveToast, setSaveToast] = useSaveToast();
   // The answer-notice toasts (#288): a resend that told everyone may replace them.
   const [answerToasts] = useState(() => new WeakSet<object>());
+  // 284: the rehearsal's subs who could not be emailed: the message is ready.
+  const rehearsalTell = useRehearsalTell();
+  const noNotice = useNoNoticeOverTell(rehearsalTell, saveToast, setSaveToast);
   // A gig setlist edited offline met someone else's newer one when sent: not
   // written over it, kept in Settings › Offline & live, and said here.
   useEffect(() => {
@@ -3144,7 +3150,7 @@ export default function AuthenticatedApp() {
     refetchNotifications?.();
   };
 
-  const [createEventInitialTasks, setCreateEventInitialTasks] = useState<{ title: string; templateId?: string; dueOffset?: number }[] | undefined>(undefined);
+  const [createEventInitialTasks, setCreateEventInitialTasks] = useState<{ title: string; templateId?: string; dueOffset?: number; required?: boolean }[] | undefined>(undefined);
   // "New gig" reopened from Drafts on the home screen (lib/wizardDrafts).
   const [activeEventDraft, setActiveEventDraft] = useState<EventDraft | null>(null);
   const openEventDraft = (d: EventDraft) => {
@@ -3168,9 +3174,20 @@ export default function AuthenticatedApp() {
   closeCreateEventRef.current = () => {
     // Cancelling an edit returns to the event it was opened from (saving has its own path).
     const back = editingEventData?.eventId;
-    setIsCreateEventOpen(false); setEditingEventData(null); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); setActiveEventDraft(null);
+    setIsCreateEventOpen(false); setEditingEventData(null); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); setActiveEventDraft(null); setCreateRehearsalForGig(null);
     if (back) void navigateToEvent(back);
   };
+  // 190: "Add a rehearsal" on a gig's page: the wizard opens filled in from that gig.
+  const [createRehearsalForGig, setCreateRehearsalForGig] = useState<RehearsalGigSeed | null>(null);
+  const handleAddRehearsalForGig = async (gigEventId: string) => {
+    const gig = calendarEvents.find((e: any) => e.eventId === gigEventId);
+    const seed = await loadRehearsalGigSeed(gigEventId, gig?.title || '', gig?.date || '');
+    setCreateRehearsalForGig(seed);
+    setEditingEventData(null);
+    setCreateEventType('rehearsal');
+    setIsCreateEventOpen(true);
+  };
+
   const handleCreateEvent = (type: CreateEventType) => {
     if (type === 'personal') {
       setEditingPersonalGig(null);
@@ -3676,7 +3693,7 @@ export default function AuthenticatedApp() {
   const saveNewQuote = async (
     q: NewQuoteInput,
     opts: NewQuoteOptions,
-    ctx: { close: () => void; templateTasks?: { title: string; templateId?: string; dueOffset?: number }[]; openShare?: (quote: NewQuoteInput, autoSend: boolean) => void },
+    ctx: { close: () => void; templateTasks?: { title: string; templateId?: string; dueOffset?: number; required?: boolean }[]; openShare?: (quote: NewQuoteInput, autoSend: boolean) => void },
   ): Promise<boolean> => {
     // False: nothing was saved (the wizard stays open with the quote as typed).
     if (quoteSaveRunningRef.current) return false;
@@ -3813,7 +3830,7 @@ export default function AuthenticatedApp() {
           if (templateTasks?.length && createdEventId) {
             const { error: taskErr } = await syncEventTasks(
               createdEventId,
-              templateTasks.map((t) => ({ title: t.title, dueOffset: t.dueOffset })),
+              templateTasks.map((t) => ({ title: t.title, dueOffset: t.dueOffset, required: t.required })),
               q.eventDate || todayLocal(),
               [],
             );
@@ -3956,7 +3973,7 @@ export default function AuthenticatedApp() {
   // date's banner, "Deleted dates"; Claude #297 r5 minor 5).
   const handleRestoreDate = async (date: string | null | undefined, eventId?: string | null) => {
     const id = eventId ?? selectedEvent?.eventId;
-    const { error, skipDates } = await restoreRehearsalDate(id, date);
+    const { error, skipDates } = await restoreAndTell({ bandId: selectedEvent?.band_id, eventId: id, date }, () => restoreRehearsalDate(id, date));
     if (error) {
       setSaveToast({ message: userMessage(error, t('The date was not restored')), type: 'error' });
       return;
@@ -3992,6 +4009,7 @@ export default function AuthenticatedApp() {
     setSelectedEvent((prev: any) => prev && prev.eventId === seriesId && prev.recurrence_rule
       ? { ...prev, recurrence_rule: withSkippedDate(prev.recurrence_rule, date) }
       : prev);
+    if (selectedEvent.band_id) void tellSubsNotEmailed({ what: 'skipped', bandId: selectedEvent.band_id, eventId: seriesId, date, whenLabel: rehearsalWhen(date) });
     setSaveToast({
       message: t('Rehearsal date cancelled'),
       type: 'success',
@@ -4021,6 +4039,13 @@ export default function AuthenticatedApp() {
 
   const handleEventDelete = async (scope?: 'date' | 'series') => {
     if (!selectedEvent?.eventId) return;
+    // Another event opened while this one was being deleted stays open.
+    const deletedId = selectedEvent.eventId;
+    const closeDeleted = () => {
+      if (!isOpenEvent(deletedId)) return;
+      setSelectedEvent(null);
+      setSelectedEventMembership(null);
+    };
     haptic.delete();
     try {
       if (scope === 'date') {
@@ -4032,6 +4057,7 @@ export default function AuthenticatedApp() {
         // series' "Deleted dates".
         const seriesId = selectedEvent.eventId;
         const deletedDay = selectedEvent.date;
+        if (selectedEvent.band_id) void tellSubsNotEmailed({ what: 'skipped', bandId: selectedEvent.band_id, eventId: seriesId, date: deletedDay, whenLabel: rehearsalWhen(deletedDay) });
         setSaveToast({
           message: t('Rehearsal date deleted'),
           type: 'success',
@@ -4039,8 +4065,7 @@ export default function AuthenticatedApp() {
         });
         refetchEvents();
         refetchDashboard?.();
-        setSelectedEvent(null);
-        setSelectedEventMembership(null);
+        closeDeleted();
         return;
       }
       if (!selectedEvent.band_id) {
@@ -4061,8 +4086,7 @@ export default function AuthenticatedApp() {
           refetchDashboard?.();
           // The sheet opens over the detail, then the detail goes beneath it.
           setQuoteLeft(left);
-          setSelectedEvent(null);
-          setSelectedEventMembership(null);
+          closeDeleted();
           return;
         }
       }
@@ -4081,8 +4105,7 @@ export default function AuthenticatedApp() {
       });
       return; // keep the detail open
     }
-    setSelectedEvent(null);
-    setSelectedEventMembership(null);
+    closeDeleted();
   };
 
   // Dec 20 feedback #75: "Cancel gig" keeps the gig, its lineup, money and
@@ -4960,6 +4983,8 @@ export default function AuthenticatedApp() {
           : !isRehearsalWizard && data._wasFeeTbd
             ? { payment_status: 'pending' }
             : {}),
+        // 190/189: a rehearsal made for a gig is linked to it (migration 291).
+        ...(isRehearsalWizard && data.forEventId && !data._editing ? { for_event_id: data.forEventId } : {}),
         ...(!isRehearsalWizard || data.notes !== undefined ? { notes: data.notes || null } : {}),
         ...(!isRehearsalWizard || data.setting !== undefined ? { indoor_outdoor: data.setting || null } : {}),
         // 247: gigs only; the rehearsal wizard has neither field and never blanks them.
@@ -5111,6 +5136,9 @@ export default function AuthenticatedApp() {
           _setlistExpected: loadedAfterMove(data._setlistExpected, movedSetlistId),
         };
         movedHere = true;
+        // 284: the subs not emailed that the date moved (291).
+        const from = editingEventData?.date ?? '';
+        void tellSubsNotEmailed({ what: 'skipped', bandId: realBand.id, eventId: editingEventData?.eventId ?? '', date: from, whenLabel: rehearsalWhen(from) });
         eventData.event_date = date;
         eventData.is_recurring = false;
         eventData.recurrence_rule = null;
@@ -5126,13 +5154,18 @@ export default function AuthenticatedApp() {
       const buildTaskDrafts = (): EventTaskDraft[] => {
         const knownUserIds = new Set((realBand?.members || []).map((m: any) => m.user_id).filter(Boolean));
         return (Array.isArray(data.tasks) ? data.tasks : []).map((t: any) => {
-          const assignees: string[] = Array.isArray(t.assignedTo) ? t.assignedTo : [];
-          const single = assignees.length === 1 && knownUserIds.has(assignees[0]) ? assignees[0] : null;
+          // Who does it (235): the band's members picked ('all' = nobody in
+          // particular). No list = the form doesn't know: a saved task keeps its people.
+          const assigneeIds: string[] | undefined = Array.isArray(t.assignedTo)
+            ? t.assignedTo.filter((uid: unknown) => typeof uid === 'string' && knownUserIds.has(uid))
+            : undefined;
           return {
             id: t.id && originalTaskIds.includes(t.id) ? t.id : undefined,
             title: String(t.title ?? t.text ?? ''),
             dueOffset: typeof t.dueOffset === 'number' ? t.dueOffset : undefined,
-            assignedTo: single,
+            assigneeIds,
+            // A to-do list's Required stays on the task (239).
+            required: typeof t.required === 'boolean' ? t.required : undefined,
             notes: typeof t.notes === 'string' ? t.notes : null,
           };
         });
@@ -5316,6 +5349,10 @@ export default function AuthenticatedApp() {
             memberFees: Object.fromEntries(queuedMembers.filter((m: any) => m.fee).map((m: any) => [m.id, m.fee])),
             feeTbd: !!data.feeTbd,
           };
+        }
+        // The gig's subs ticked for this rehearsal: asked once it is on the server.
+        if (!isEdit && isRehearsalWizard && data.forEventId && Array.isArray(data.subIds) && data.subIds.length > 0) {
+          extras.subs = { bandId: realBand.id, gigId: data.forEventId, ids: data.subIds, date, time };
         }
         // And the notice to whoever it takes off, or an online try had taken off already.
         if (extras.lineup && user?.id && loadedMemberIds.some((id) => id !== user.id && !listed.includes(id))) {
@@ -5624,6 +5661,17 @@ export default function AuthenticatedApp() {
           closeWizard();
           const memberResult = await persistMembers(saved.id);
           const tasksSaved = await persistTasks(saved.id);
+          // 189: the gig's subs asked to this rehearsal (they hear it, with or without an account).
+          // Each is told once, so a try again after a lost answer never asks twice.
+          const subIds: string[] = isRehearsalWizard && data.forEventId && Array.isArray(data.subIds) ? data.subIds : [];
+          const inviteSubs = async (): Promise<boolean> => {
+            if (subIds.length === 0) return true;
+            const { data: asked, error: subErr } = await inviteRehearsalSubs(saved.id, subIds);
+            if (subErr) { console.error('Invite subs error:', subErr); return false; }
+            void openRehearsalTell({ what: 'invite', bandId: realBand.id, gigId: data.forEventId, whenLabel: rehearsalWhen(date, time), subs: asked.filter((i) => i.channel === 'link') });
+            return true;
+          };
+          const subsAsked = await inviteSubs().catch(() => false);
           // Rider & stage set in the iPad composer (stage, rider document).
           const composerStage = composerStageOf(data);
           const stageError = composerStage
@@ -5681,6 +5729,7 @@ export default function AuthenticatedApp() {
               }),
             });
           }
+          if (!subsAsked) unsavedOnCreate.push({ key: 'subs', count: subIds.length, retry: inviteSubs });
           if (!tasksSaved) unsavedOnCreate.push(tasksPart(taskTitles(), (only) => persistTasks(createdId, only)));
           if (setlistFailed && !setlistConflict) {
             // Kept between tries: a link that fails does not make a second setlist.
@@ -6305,7 +6354,7 @@ export default function AuthenticatedApp() {
           {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} openForEvent={contractForEvent} stageUnits={stageUnitsFor(realBand)} />}
           {showTaskTemplates && realBand && <TaskTemplatesView key="task-templates" onBack={() => setShowTaskTemplates(false)} bandId={realBand.id} userId={user?.id} canEdit={isAdminOfBand(realBand.id)} events={isAdminOfBand(realBand.id) ? templateTargetEvents : []} onNotify={(message) => setSaveToast({ message, type: 'success' })} onUseTemplate={(template, kind) => {
             setShowTaskTemplates(false);
-            setCreateEventInitialTasks((template.tasks || []).map((t) => ({ title: t.title, templateId: template.id, dueOffset: t.dueOffset })));
+            setCreateEventInitialTasks((template.tasks || []).map((t) => ({ title: t.title, templateId: template.id, dueOffset: t.dueOffset, required: !!t.required })));
             handleCreateEvent(kind);
           }} />}
           {showDeputyGigs && (
@@ -6463,6 +6512,7 @@ export default function AuthenticatedApp() {
                 draft={editingEventData ? null : activeEventDraft}
                 existingEvents={events}
                 initialTasks={createEventInitialTasks}
+                forGig={createRehearsalForGig}
                 currentUserId={user?.id}
                 bandMembers={memoizedBandMembers}
                 editingEvent={editingEventData}
@@ -6873,6 +6923,7 @@ export default function AuthenticatedApp() {
             onEventUpdated={() => { refetchEvents(); if (refetchDashboard) refetchDashboard().catch(() => {}); }}
             onToast={(message, type) => setSaveToast({ message, type })}
             onEdit={() => inItemBand(selectedEvent.band_id, "edit this event", handleEventEdit)}
+            onAddRehearsal={((gigId?: string) => gigId ? () => inItemBand(selectedEvent.band_id, "add a rehearsal", () => void handleAddRehearsalForGig(gigId)) : undefined)(selectedEvent.eventId)}
             onDelete={(scope) => inItemBand(selectedEvent.band_id, "delete this event", () => handleEventDelete(scope))}
             onCancelGig={(ctx) => inItemBand(selectedEvent.band_id, "cancel this gig", () => handleGigCancel(ctx))}
             onRestoreGig={(ctx) => { const id = selectedEvent.eventId; if (id) inItemBand(selectedEvent.band_id, "put this gig back", () => handleGigRestore(id, ctx)); }}
@@ -6894,6 +6945,7 @@ export default function AuthenticatedApp() {
       </AnimatePresence>
 
       <BandSwitchPrompt request={bandSwitchRequest} onChoose={chooseBandSwitch} />
+      {rehearsalTell && <RehearsalSubsToTellSheet {...rehearsalTell} onClose={closeRehearsalTell} />}
 
       {eventLoadError && (
         // Over a residency in front (z 102, earlier in the page), under the tablet's menu.
@@ -7104,7 +7156,7 @@ export default function AuthenticatedApp() {
       {(['status', 'alert'] as const).map((region) => (
       <div key={region} role={region} aria-live={region === 'alert' ? 'assertive' : 'polite'} data-bw-toast-live={region}>
       <AnimatePresence>
-        {saveToast && (saveToast.type === 'error') === (region === 'alert') && (
+        {saveToast && !noNotice && (saveToast.type === 'error') === (region === 'alert') && (
           saveToast.minimal ? (
             <motion.div key="layer-1"
               initial={{ opacity: 0, y: 16 * toastRise, scale: 0.95 }}

@@ -146,6 +146,8 @@ export async function systemBack(app: App) {
 export async function openEventOptions(app: App): Promise<Locator> {
   const button = eventOptionsButton(app);
   await expect(button).toBeVisible();
+  // The page may still be sliding in: a click on it makes Playwright scroll, and the pinned bar covers the button.
+  await app.settle();
   await button.click();
   const sheet = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Options'))) }).last();
   await expect(sheet).toBeVisible();

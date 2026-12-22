@@ -17,6 +17,10 @@ export interface EventTask {
   is_completed: boolean;
   due_date: string | null;
   assigned_to: string | null;
+  /** Everyone the task is given to (291); older rows: just `assigned_to`. */
+  assignee_ids: string[];
+  /** From a to-do list task marked Required (291): stays on top until done. */
+  required: boolean;
   notes: string | null;
 }
 
@@ -27,6 +31,14 @@ export interface EventTaskDraft {
   /** Days before (<0) / after (>0) the event, from a template. */
   dueOffset?: number;
   assignedTo?: string | null;
+  /**
+   * Who does it (user ids, several allowed). Undefined = the form does not
+   * know: a saved task keeps its people. `assigned_to` gets the first one,
+   * for older builds.
+   */
+  assigneeIds?: string[];
+  /** A to-do list task marked Required. Undefined = a saved task keeps it. */
+  required?: boolean;
   notes?: string | null;
   /**
    * A new task's id, chosen the first time it is sent and kept with the
@@ -54,7 +66,7 @@ export function withTaskClientIds<T extends EventTaskDraft>(drafts: T[]): T[] {
   return drafts;
 }
 
-const COLUMNS = 'id, event_id, title, is_completed, due_date, assigned_to, notes';
+const COLUMNS = 'id, event_id, title, is_completed, due_date, assigned_to, assignee_ids, required, notes';
 
 const asError = (err: unknown, fallback: string) => {
   // An account deletion's refusal in the app's words (180, round 7).
@@ -77,8 +89,23 @@ const normalize = (row: any): EventTask => ({
   is_completed: !!row.is_completed,
   due_date: row.due_date ? String(row.due_date).slice(0, 10) : null,
   assigned_to: row.assigned_to ?? null,
+  assignee_ids: Array.isArray(row.assignee_ids) ? row.assignee_ids.filter(Boolean) : row.assigned_to ? [row.assigned_to] : [],
+  required: !!row.required,
   notes: row.notes ?? null,
 });
+
+/** The people of a draft, or undefined when the form does not know them. */
+const draftAssignees = (t: EventTaskDraft): string[] | undefined =>
+  Array.isArray(t.assigneeIds) ? [...new Set(t.assigneeIds.filter(Boolean))] : t.assignedTo ? [t.assignedTo] : undefined;
+
+/**
+ * Shown order: required tasks not done yet first (239), then the others in
+ * the order they were added.
+ */
+export function orderTasks<T extends Pick<EventTask, 'required' | 'is_completed'>>(tasks: T[]): T[] {
+  const urgent = (t: T) => t.required && !t.is_completed;
+  return [...tasks.filter(urgent), ...tasks.filter((t) => !urgent(t))];
+}
 
 export async function listEventTasks(eventId: string): Promise<{ data: EventTask[]; error: Error | null }> {
   const { data, error } = await supabase
@@ -115,22 +142,39 @@ export async function syncEventTasks(
     if (error) return { error: asError(error, t('Could not remove the tasks.')) };
   }
   for (const task of clean.filter((x) => x.id)) {
-    const { error } = await supabase.from('rehearsal_tasks').update({ title: task.title }).eq('id', task.id as string);
+    const patch: Record<string, unknown> = { title: task.title };
+    const people = draftAssignees(task);
+    if (people) {
+      patch.assignee_ids = people;
+      patch.assigned_to = people[0] ?? null;
+    }
+    if (typeof task.required === 'boolean') patch.required = task.required;
+    const { data, error } = await supabase.from('rehearsal_tasks').update(patch).eq('id', task.id as string).select('id');
     if (error) return { error: asError(error, t('Could not update the tasks.')) };
+    // 0 rows: refused (no right to edit, or gone), not saved.
+    if (!data || (Array.isArray(data) && data.length === 0)) {
+      return { error: new Error(t("This change wasn't saved: you can't edit this event's tasks.")) };
+    }
   }
   const added = clean.filter((t) => !t.id);
   if (added.length > 0) {
     // Rows already saved by a try whose answer was lost are left as they are.
     const { error } = await supabase.from('rehearsal_tasks').upsert(
-      added.map((t) => ({
-        id: t.clientId,
-        event_id: eventId,
-        title: t.title,
-        is_completed: false,
-        due_date: dueDateFor(eventDate, t.dueOffset),
-        assigned_to: t.assignedTo || null,
-        notes: t.notes?.trim() || null,
-      })),
+      added.map((t) => {
+        const people = draftAssignees(t) ?? [];
+        return {
+          id: t.clientId,
+          event_id: eventId,
+          title: t.title,
+          is_completed: false,
+          due_date: dueDateFor(eventDate, t.dueOffset),
+          // The server tells everyone newly given a task (291).
+          assignee_ids: people,
+          assigned_to: people[0] ?? null,
+          required: !!t.required,
+          notes: t.notes?.trim() || null,
+        };
+      }),
       { onConflict: 'id', ignoreDuplicates: true },
     );
     if (error) return { error: asError(error, t('Could not save the tasks.')) };

@@ -32,6 +32,7 @@ import {
 import { replyTo } from "../_shared/email-reply-to.ts";
 import { bandNudgeVars, type NudgeBand } from "../_shared/band-nudge.ts";
 import { subWithdrawnEmail, type SubWithdrawnRow } from "../_shared/sub-withdrawn.ts";
+import { rehearsalOff, subRehearsalEmail, type RehearsalEmailRow } from "../_shared/sub-rehearsal.ts";
 import { answerSubStop, subEmailIdempotencyKey, subUnsubscribeHeaders } from "../_shared/sub-email.ts";
 import { isOutboxId, subNoticeRequestIds, subNoticeVars, type SubNoticeRow, type SubRequest } from "../_shared/sub-notice.ts";
 import {
@@ -1107,6 +1108,69 @@ async function sendSubWithdrawn(admin: SupabaseClient, data: { outboxId?: string
   }
 }
 
+// A sub with no BandWith account, asked to a rehearsal (migration 291 reserves
+// it in 292's outbox): as sub_withdrawn, claim, send, then sent or released.
+// The reply link is the rehearsal request's, read now.
+async function sendSubRehearsal(admin: SupabaseClient, data: { outboxId?: string } | null): Promise<Response> {
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  const id = typeof data?.outboxId === "string" ? data.outboxId : "";
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(400, "Missing outboxId");
+  if (!RESEND_API_KEY) throw new HttpError(503, "Email sending is not configured");
+  const { data: rows, error } = await admin.rpc("bw_sub_email_claim", { p_id: id });
+  if (error) throw new HttpError(500, "Could not read the email to send");
+  const row = (Array.isArray(rows) ? rows[0] : rows) as RehearsalEmailRow | null;
+  if (!row?.id) return json({ success: true, skipped: "not to be sent" });
+  try {
+    const requestId = String(row.payload?.rehearsal_request_id ?? "");
+    const { data: req, error: reqError } = await admin.from("deputy_requests").select("token, status, event_id").eq("id", requestId).maybeSingle();
+    if (reqError) throw new HttpError(500, "Could not read the rehearsal");
+    // The rehearsal was removed meanwhile: nothing to ask; settle the row.
+    if (!req || req.status === "cancelled") {
+      await admin.rpc("bw_sub_email_sent", { p_id: id });
+      return json({ success: true, skipped: "rehearsal gone" });
+    }
+    // Cancelled or past while it waited for a retry.
+    const { data: ev, error: evError } = await admin.from("events")
+      .select("status, event_date, date, is_recurring, recurrence_rule").eq("id", req.event_id).maybeSingle();
+    if (evError) throw new HttpError(500, "Could not read the rehearsal");
+    if (rehearsalOff(ev)) {
+      await admin.rpc("bw_sub_email_sent", { p_id: id });
+      return json({ success: true, skipped: "rehearsal off" });
+    }
+    // The poll closed in the two minutes it waited: nothing to say.
+    let pollDates: string[] = [];
+    let undone = false;
+    if (row.payload?.what === "poll") {
+      const { data: poll, error: pollError } = await admin.from("rehearsal_polls").select("status, rehearsal_poll_options(proposed_date)")
+        .eq("id", String(row.payload.poll_id ?? "")).maybeSingle();
+      if (pollError) throw new HttpError(500, "Could not read the poll");
+      pollDates = ((poll?.rehearsal_poll_options ?? []) as { proposed_date: string }[]).map((o) => o.proposed_date).sort();
+      undone = poll?.status !== "polling" || pollDates.length === 0;
+    }
+    if (undone) {
+      await admin.rpc("bw_sub_email_sent", { p_id: id });
+      return json({ success: true, skipped: "undone meanwhile" });
+    }
+    const email = subRehearsalEmail(row, appUrl(), req.token, pollDates);
+    if (!email) throw new HttpError(422, "The queued email can't be written");
+    const { subject, html } = renderEmail("sub-rehearsal", email.vars);
+    const result = await resend("/emails", {
+      from: FROM_EMAIL, ...REPLY,
+      to: [email.to],
+      subject,
+      html,
+      headers: subUnsubscribeHeaders(Deno.env.get("SUPABASE_URL") ?? "", row.stop_token as string),
+    }, subEmailIdempotencyKey(id));
+    await admin.rpc("bw_sub_email_sent", { p_id: id });
+    console.log("Sub rehearsal email sent:", result.id);
+    return json({ success: true, id: result.id });
+  } catch (e) {
+    await admin.rpc("bw_sub_email_release", { p_id: id });
+    throw e;
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -1155,6 +1219,10 @@ serve(async (req) => {
     if ((type as string) === "sub_withdrawn") {
       if (!dispatchSecret) throw new HttpError(403, "Sub emails are sent by the server only");
       return await sendSubWithdrawn(admin, requestData as never);
+    }
+    if ((type as string) === "sub_rehearsal") {
+      if (!dispatchSecret) throw new HttpError(403, "Sub emails are sent by the server only");
+      return await sendSubRehearsal(admin, requestData as never);
     }
     const template = TEMPLATE_FOR[type];
     if (!template) throw new HttpError(400, "Unsupported email type");

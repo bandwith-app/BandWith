@@ -100,7 +100,7 @@ export async function retryPollSongs(eventId: string): Promise<Error | null> {
 }
 
 /** What the lock-in saved, as the message after it. */
-export function lockedInMessage(unsaved: { songs: number; link: boolean; tasks?: number } | undefined): { text: string; type: 'success' | 'error' } {
+export function lockedInMessage(unsaved: { songs: number; link: boolean; tasks?: number; subs?: boolean } | undefined): { text: string; type: 'success' | 'error' } {
   if (unsaved?.tasks) {
     return {
       text: unsaved.songs > 0
@@ -117,6 +117,7 @@ export function lockedInMessage(unsaved: { songs: number; link: boolean; tasks?:
       type: 'error',
     };
   }
+  if (unsaved?.subs) return { text: t('Rehearsal confirmed, but the gig’s subs weren’t asked. Open it to try again.'), type: 'error' };
   if (unsaved?.link) return { text: t('Rehearsal confirmed, but the poll couldn’t be linked to it.'), type: 'error' };
   return { text: t('Rehearsal scheduled and confirmed!'), type: 'success' };
 }

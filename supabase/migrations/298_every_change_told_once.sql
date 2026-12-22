@@ -91,6 +91,7 @@ DECLARE
     "remind.gig.title": "Tomorrow: {title}", "remind.rehearsal.title": "Rehearsal tomorrow: {title}",
     "remind.loadin": "Load-in {t}", "remind.start": "Start {t}",
     "poll.cancelled.title": "Poll cancelled: {title}", "poll.cancelled.body": "{name} cancelled this poll. Nothing to vote on.",
+    "proposal.gone.title": "Proposal removed: {title}", "proposal.gone.body": "{name} removed this rehearsal proposal.",
     "files.one.title": "New band file", "files.many.title": "{n} new band files",
     "changed.new": "{title} · {when} — new {changes}.", "changed.new.sub": "{title} · {when} — new {changes}. Still OK?",
     "c.date": "date", "c.time": "time", "c.load-in / soundcheck": "load-in / soundcheck", "c.venue": "venue",
@@ -99,6 +100,8 @@ DECLARE
     "time.title": "New time: {title}",
     "time.body": "Was {was} · now {now} · {when}",
     "reask.time.body": "{creator} moved “{title}” from {was} to {now} on {when}. Your answer was for the old time: are you still in?",
+    "back.title": "Back as planned: {title}", "back.body": "{when}, as before.",
+    "back.kept": "Your answer still counts.",
     "someone": "A bandmate",
     "details.notes.title": "New notes: {title}",
     "details.name.title": "New name: {title}",
@@ -152,6 +155,7 @@ DECLARE
     "remind.gig.title": "Domani: {title}", "remind.rehearsal.title": "Prova domani: {title}",
     "remind.loadin": "Carico {t}", "remind.start": "Inizio {t}",
     "poll.cancelled.title": "Sondaggio annullato: {title}", "poll.cancelled.body": "{name} ha annullato questo sondaggio. Non c’è più niente da votare.",
+    "proposal.gone.title": "Proposta eliminata: {title}", "proposal.gone.body": "{name} ha eliminato questa proposta di prova.",
     "files.one.title": "Nuovo file della band", "files.many.title": "{n} nuovi file della band",
     "c.date": "data", "c.time": "orario", "c.load-in / soundcheck": "carico / soundcheck", "c.venue": "locale",
     "c.address": "indirizzo", "c.title": "nome", "c.notes": "note",
@@ -159,6 +163,8 @@ DECLARE
     "time.title": "Nuovo orario: {title}",
     "time.body": "Era alle {was} · ora alle {now} · {when}",
     "reask.time.body": "{creator} ha spostato “{title}” dalle {was} alle {now} di {when}. La tua risposta era per l’orario precedente: ci sei ancora?",
+    "back.title": "Come previsto: {title}", "back.body": "{when}, come prima.",
+    "back.kept": "La tua risposta vale ancora.",
     "someone": "Un compagno di band",
     "details.notes.title": "Nuove note: {title}",
     "details.name.title": "Nuovo nome: {title}",
@@ -212,6 +218,7 @@ DECLARE
     "remind.gig.title": "Mañana: {title}", "remind.rehearsal.title": "Ensayo mañana: {title}",
     "remind.loadin": "Carga {t}", "remind.start": "Inicio {t}",
     "poll.cancelled.title": "Encuesta cancelada: {title}", "poll.cancelled.body": "{name} canceló esta encuesta. Ya no hay nada que votar.",
+    "proposal.gone.title": "Propuesta eliminada: {title}", "proposal.gone.body": "{name} eliminó esta propuesta de ensayo.",
     "files.one.title": "Nuevo archivo de la banda", "files.many.title": "{n} archivos nuevos de la banda",
     "c.date": "fecha", "c.time": "hora", "c.load-in / soundcheck": "carga / prueba de sonido", "c.venue": "lugar",
     "c.address": "dirección", "c.title": "nombre", "c.notes": "notas",
@@ -219,6 +226,8 @@ DECLARE
     "time.title": "Nueva hora: {title}",
     "time.body": "Era a las {was} · ahora a las {now} · {when}",
     "reask.time.body": "{creator} movió “{title}” de las {was} a las {now} el {when}. Tu respuesta era para la hora anterior: ¿sigues disponible?",
+    "back.title": "Como estaba previsto: {title}", "back.body": "{when}, como antes.",
+    "back.kept": "Tu respuesta sigue valiendo.",
     "someone": "Un compañero de banda",
     "details.notes.title": "Nuevas notas: {title}",
     "details.name.title": "Nuevo nombre: {title}",
@@ -272,6 +281,7 @@ DECLARE
     "remind.gig.title": "Demain : {title}", "remind.rehearsal.title": "Répétition demain : {title}",
     "remind.loadin": "Installation {t}", "remind.start": "Début {t}",
     "poll.cancelled.title": "Sondage annulé : {title}", "poll.cancelled.body": "{name} a annulé ce sondage. Plus rien à voter.",
+    "proposal.gone.title": "Proposition supprimée : {title}", "proposal.gone.body": "{name} a supprimé cette proposition de répétition.",
     "files.one.title": "Nouveau fichier du groupe", "files.many.title": "{n} nouveaux fichiers du groupe",
     "c.date": "date", "c.time": "horaire", "c.load-in / soundcheck": "installation / balances", "c.venue": "lieu",
     "c.address": "adresse", "c.title": "nom", "c.notes": "notes",
@@ -279,6 +289,8 @@ DECLARE
     "time.title": "Nouvel horaire : {title}",
     "time.body": "C’était à {was} · maintenant à {now} · {when}",
     "reask.time.body": "{creator} a déplacé « {title} » de {was} à {now} le {when}. Ta réponse valait pour l’ancien horaire : tu es toujours disponible ?",
+    "back.title": "Comme prévu : {title}", "back.body": "{when}, comme avant.",
+    "back.kept": "Ta réponse compte toujours.",
     "someone": "Un membre du groupe",
     "details.notes.title": "Nouvelles notes : {title}",
     "details.name.title": "Nouveau nom : {title}",
@@ -332,6 +344,7 @@ DECLARE
     "remind.gig.title": "Morgen: {title}", "remind.rehearsal.title": "Probe morgen: {title}",
     "remind.loadin": "Aufbau {t}", "remind.start": "Beginn {t}",
     "poll.cancelled.title": "Umfrage abgesagt: {title}", "poll.cancelled.body": "{name} hat diese Umfrage abgesagt. Es gibt nichts mehr abzustimmen.",
+    "proposal.gone.title": "Vorschlag entfernt: {title}", "proposal.gone.body": "{name} hat diesen Probenvorschlag entfernt.",
     "files.one.title": "Neue Banddatei", "files.many.title": "{n} neue Banddateien",
     "c.date": "Datum", "c.time": "Uhrzeit", "c.load-in / soundcheck": "Aufbau / Soundcheck", "c.venue": "Location",
     "c.address": "Adresse", "c.title": "Name", "c.notes": "Notizen",
@@ -339,6 +352,8 @@ DECLARE
     "time.title": "Neue Uhrzeit: {title}",
     "time.body": "War {was} · jetzt {now} · {when}",
     "reask.time.body": "{creator} hat „{title}“ am {when} von {was} auf {now} verschoben. Deine Antwort galt für die alte Uhrzeit: Bist du noch dabei?",
+    "back.title": "Wie geplant: {title}", "back.body": "{when}, wie vorher.",
+    "back.kept": "Deine Antwort gilt weiter.",
     "someone": "Ein Bandmitglied",
     "details.notes.title": "Neue Notizen: {title}",
     "details.name.title": "Neuer Name: {title}",
@@ -392,6 +407,7 @@ DECLARE
     "remind.gig.title": "Amanhã: {title}", "remind.rehearsal.title": "Ensaio amanhã: {title}",
     "remind.loadin": "Montagem {t}", "remind.start": "Início {t}",
     "poll.cancelled.title": "Enquete cancelada: {title}", "poll.cancelled.body": "{name} cancelou esta enquete. Não há mais nada para votar.",
+    "proposal.gone.title": "Proposta removida: {title}", "proposal.gone.body": "{name} removeu esta proposta de ensaio.",
     "files.one.title": "Novo arquivo da banda", "files.many.title": "{n} novos arquivos da banda",
     "c.date": "data", "c.time": "horário", "c.load-in / soundcheck": "montagem / passagem de som", "c.venue": "local",
     "c.address": "endereço", "c.title": "nome", "c.notes": "notas",
@@ -399,6 +415,8 @@ DECLARE
     "time.title": "Novo horário: {title}",
     "time.body": "Era às {was} · agora às {now} · {when}",
     "reask.time.body": "{creator} mudou “{title}” das {was} para as {now} em {when}. Sua resposta era para o horário anterior: você ainda está disponível?",
+    "back.title": "Como planejado: {title}", "back.body": "{when}, como antes.",
+    "back.kept": "Sua resposta continua valendo.",
     "someone": "Um colega de banda",
     "details.notes.title": "Novas notas: {title}",
     "details.name.title": "Novo nome: {title}",
@@ -620,13 +638,26 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_notify(uuid[], uuid, text, text, text, jsonb, uuid, text, interval) FROM PUBLIC, anon, authenticated;
 
--- Is this day over where the band is? (A repeating event never is.)
+-- Is this day over where the band is? (A repeating event never is.) 290 calls it
+-- by this name: keep it.
 CREATE OR REPLACE FUNCTION public.bw_b8_event_past(p_band uuid, p_day date, p_recurring boolean)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
   SELECT p_day IS NOT NULL AND NOT coalesce(p_recurring, false)
      AND p_day < (now() AT TIME ZONE public.bw_band_time_zone(p_band))::date
 $f$;
 REVOKE ALL ON FUNCTION public.bw_b8_event_past(uuid, date, boolean) FROM PUBLIC, anon, authenticated;
+
+-- Is this event over where the band is? (A repeating one never is.) One that
+-- ends after midnight is on until its end, on the next morning.
+CREATE OR REPLACE FUNCTION public.bw_b8_event_over(e public.events)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $f$
+  SELECT coalesce(NOT coalesce(e.is_recurring, false)
+     AND coalesce(e.event_date, e.date) < t.n::date
+     AND NOT (coalesce(e.event_date, e.date) = t.n::date - 1
+              AND coalesce(e.end_time < coalesce(e.start_time, e."time") AND t.n::time < e.end_time, false)), false)
+    FROM (SELECT now() AT TIME ZONE public.bw_band_time_zone(e.band_id) AS n) t
+$f$;
+REVOKE ALL ON FUNCTION public.bw_b8_event_over(public.events) FROM PUBLIC, anon, authenticated;
 
 -- 300: the events whose own notices, in this transaction, also go to the
 -- band's admins who don't play (read by bw_event_recipient_ids).
@@ -650,6 +681,8 @@ DECLARE
   c text[] := '{}';
   v_map jsonb;
   v_next date;
+  v_over boolean;
+  v_answers jsonb;
 BEGIN
   IF coalesce(NEW.event_date, NEW.date) IS DISTINCT FROM coalesce(OLD.event_date, OLD.date) THEN c := c || 'date'::text; END IF;
   IF coalesce(NEW.start_time, NEW."time") IS DISTINCT FROM coalesce(OLD.start_time, OLD."time")
@@ -665,11 +698,23 @@ BEGIN
   IF (cardinality(c) > 0 OR NEW.status IS DISTINCT FROM OLD.status
       OR NEW.title IS DISTINCT FROM OLD.title OR NEW.notes IS DISTINCT FROM OLD.notes)
      AND coalesce(OLD.status::text, '') <> 'completed'
-     AND NOT (public.bw_b8_event_past(NEW.band_id, coalesce(NEW.event_date, NEW.date), NEW.is_recurring)
-              AND public.bw_b8_event_past(OLD.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring)) THEN
+     AND NOT (public.bw_b8_event_over(NEW)
+              AND public.bw_b8_event_over(OLD)) THEN
     PERFORM public.bw_b8_admins_mark(NEW.id);
   END IF;
   IF cardinality(c) = 0 THEN RETURN NULL; END IF;
+  -- Over before and after (played, or its date gone): only the archive is put right.
+  v_over := (coalesce(OLD.status::text, '') = 'completed' AND coalesce(NEW.status::text, '') = 'completed')
+            OR (public.bw_b8_event_over(NEW)
+                AND public.bw_b8_event_over(OLD));
+  -- The answers 258 is about to clear (this trigger runs before it): given
+  -- back if the date or time is put back a moment later.
+  IF 'date' = ANY (c) OR 'time' = ANY (c) THEN
+    SELECT jsonb_object_agg(m.user_id::text, jsonb_build_object('s', m.status::text, 'at', m.responded_at)) INTO v_answers
+      FROM public.event_members m
+     WHERE m.event_id = NEW.id AND m.user_id IS NOT NULL
+       AND lower(btrim(coalesce(m.status::text, ''))) IN ('confirmed', 'accepted', 'available', 'maybe', 'tentative');
+  END IF;
   -- A repeating event: the notices name its next date, not its first one.
   v_next := coalesce(NEW.event_date, NEW.date);
   IF coalesce(NEW.is_recurring, false) AND NEW.recurrence_rule IS NOT NULL AND v_next IS NOT NULL THEN
@@ -687,7 +732,9 @@ BEGIN
     'changes', to_jsonb(c),
     'old_day', coalesce(OLD.event_date, OLD.date), 'new_day', coalesce(NEW.event_date, NEW.date), 'next_day', v_next,
     'old_start', to_char(coalesce(OLD.start_time, OLD."time"), 'HH24:MI'),
-    'new_start', to_char(coalesce(NEW.start_time, NEW."time"), 'HH24:MI')));
+    'new_start', to_char(coalesce(NEW.start_time, NEW."time"), 'HH24:MI'),
+    'old_end', to_char(OLD.end_time, 'HH24:MI'), 'new_end', to_char(NEW.end_time, 'HH24:MI'),
+    'over', v_over, 'answers', v_answers));
   PERFORM set_config('bw.b8_changes', v_map::text, true);
   RETURN NULL;
 EXCEPTION WHEN others THEN
@@ -711,7 +758,7 @@ RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS
 BEGIN
   -- A gig that is over, deleted from the calendar: nothing to tell its admins.
   IF coalesce(OLD.status::text, '') <> 'completed'
-     AND NOT public.bw_b8_event_past(OLD.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring) THEN
+     AND NOT public.bw_b8_event_over(OLD) THEN
     PERFORM public.bw_b8_admins_mark(OLD.id);
   END IF;
   RETURN OLD;
@@ -735,6 +782,161 @@ END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_b8_event_mark(text) FROM PUBLIC, anon, authenticated;
 
+-- "Back as planned": the text of a notice whose date and time are as they were.
+CREATE OR REPLACE FUNCTION public.bw_b8_back_text(d jsonb, p_lang text)
+RETURNS jsonb LANGUAGE sql STABLE SET search_path TO 'public' AS $f$
+  SELECT jsonb_build_object(
+    'b8_title', left(public.bw_b8_text('back.title', p_lang, jsonb_build_object('title', coalesce(d ->> 'event_title', d ->> 'subtitle', ''))), 250),
+    'b8_body', concat_ws(' ',
+      public.bw_b8_text('back.body', p_lang, jsonb_build_object('when', concat_ws(' · ',
+        public.bw_series_date(coalesce(nullif(d ->> 'day_next', ''), nullif(d ->> 'day_now', ''))::date, p_lang),
+        public.bw_b8_time(nullif(d ->> 'time_now', '')::time, p_lang)))),
+      CASE WHEN d ? 'was_question' THEN public.bw_b8_text('back.kept', p_lang) END,
+      CASE WHEN jsonb_array_length(d -> 'changes') > 0
+           THEN public.bw_b8_text('also', p_lang, jsonb_build_object('changes', public.bw_b8_change_words(d -> 'changes', p_lang))) END));
+$f$;
+REVOKE ALL ON FUNCTION public.bw_b8_back_text(jsonb, text) FROM PUBLIC, anon, authenticated;
+
+-- Put back within two minutes: when the event last left the day and the start
+-- time it has now, and its end then. NULL: it didn't.
+CREATE OR REPLACE FUNCTION public.bw_b8_burst_from(p_event uuid, p_mark jsonb)
+RETURNS jsonb LANGUAGE sql STABLE SET search_path TO 'public' AS $f$
+  SELECT jsonb_build_object('at', b.at, 'end_was', b.end_was) FROM (
+    SELECT coalesce((x.data ->> 'burst_at')::timestamptz, x.created_at) AS at,
+           CASE WHEN x.data ? 'reask_day_was' THEN x.data -> 'reask_end_was' ELSE x.data -> 'end_was' END AS end_was
+      FROM public.notifications x
+     WHERE x.reference_id = p_event AND x.created_at > now() - interval '2 minutes' AND x.created_at < now()
+       AND ((x.type = 'event_invite' AND x.data ? 'reask_day_was'
+             AND (x.data ->> 'reask_day_was') IS NOT DISTINCT FROM (p_mark ->> 'new_day')
+             AND (x.data ->> 'reask_time_was') IS NOT DISTINCT FROM (p_mark ->> 'new_start'))
+         OR (x.type = 'event_update' AND x.data ? 'day_was'
+             AND (x.data ->> 'day_was') IS NOT DISTINCT FROM (p_mark ->> 'new_day')
+             AND (x.data ->> 'time_was') IS NOT DISTINCT FROM (p_mark ->> 'new_start')))
+     ORDER BY 1 DESC LIMIT 1) b
+$f$;
+REVOKE ALL ON FUNCTION public.bw_b8_burst_from(uuid, jsonb) FROM PUBLIC, anon, authenticated;
+
+-- The answer a member had given for the day and time the event is back to:
+-- from the question that cleared it, or (who moved it was never asked) the one
+-- they still had when it moved again. Not one given after it left this day and
+-- time: that one was for the other.
+CREATE OR REPLACE FUNCTION public.bw_b8_answer_back(p_event uuid, p_user uuid, p_mark jsonb)
+RETURNS jsonb LANGUAGE sql STABLE SET search_path TO 'public' AS $f$
+  SELECT coalesce(
+    (SELECT x.data -> 'answer_was' FROM public.notifications x
+      WHERE x.user_id = p_user AND x.reference_id = p_event AND x.type = 'event_invite' AND x.data ? 'answer_was'
+        AND x.created_at > now() - interval '2 minutes' AND x.created_at < now()
+        AND (x.data ->> 'reask_day_was') IS NOT DISTINCT FROM (p_mark ->> 'new_day')
+        AND (x.data ->> 'reask_time_was') IS NOT DISTINCT FROM (p_mark ->> 'new_start')
+        -- An older question left behind (answered no, then answered again) is not this one.
+        AND (x.data ->> 'burst_at')::timestamptz >= (public.bw_b8_burst_from(p_event, p_mark) ->> 'at')::timestamptz
+      ORDER BY x.created_at DESC LIMIT 1),
+    (SELECT a.v FROM (SELECT p_mark -> 'answers' -> p_user::text AS v) a, public.bw_b8_burst_from(p_event, p_mark) b
+      WHERE a.v IS NOT NULL AND b IS NOT NULL
+        AND coalesce((a.v ->> 'at')::timestamptz < (b ->> 'at')::timestamptz, true)),
+    -- Asked only about a later move (8 to 9 was theirs, 9 to 10 somebody else's).
+    (SELECT x.data -> 'answer_was' FROM public.notifications x, public.bw_b8_burst_from(p_event, p_mark) b
+      WHERE x.user_id = p_user AND x.reference_id = p_event AND x.type = 'event_invite' AND x.data ? 'answer_was' AND b IS NOT NULL
+        AND x.created_at > now() - interval '2 minutes' AND x.created_at < now()
+        AND coalesce((x.data -> 'answer_was' ->> 'at')::timestamptz < (b ->> 'at')::timestamptz, true)
+        AND (x.data ->> 'burst_at')::timestamptz > (b ->> 'at')::timestamptz
+      ORDER BY x.created_at LIMIT 1))
+$f$;
+REVOKE ALL ON FUNCTION public.bw_b8_answer_back(uuid, uuid, jsonb) FROM PUBLIC, anon, authenticated;
+
+-- The date or time put back: every answer 258 cleared stands again, whoever puts
+-- it back and whatever else is saved with it. The question goes; who didn't do it
+-- themselves reads "Back as planned", with what else changed.
+CREATE OR REPLACE FUNCTION public.bw_trg_event_b8_put_back()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+DECLARE
+  m jsonb := public.bw_b8_event_mark(NEW.id::text);
+  b jsonb;
+  v_quiet boolean;
+  v_answers jsonb;
+  v_answer jsonb;
+  v_extra jsonb;
+  v_ids jsonb;
+  v_key text;
+  v_n int;
+  v_end jsonb;
+  d jsonb;
+  r record;
+BEGIN
+  IF m IS NULL OR NOT (m -> 'changes') ?| ARRAY['date', 'time'] THEN RETURN NULL; END IF;
+  b := public.bw_b8_burst_from(NEW.id, m);
+  IF b IS NULL THEN RETURN NULL; END IF;
+  -- A cancel says itself; a whole residency's change has its own summary (250).
+  v_quiet := lower(coalesce(NEW.status::text, '')) IN ('draft', 'cancelled', 'canceled', 'completed')
+             OR (NEW.series_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.gig_series_bulk_marks g
+                                                        WHERE g.txid = txid_current() AND g.series_id = NEW.series_id));
+  -- Every answer first: the notices they are read from go below.
+  SELECT jsonb_object_agg(em.user_id::text, public.bw_b8_answer_back(NEW.id, em.user_id, m)) INTO v_answers
+    FROM public.event_members em
+   WHERE em.event_id = NEW.id AND em.user_id IS NOT NULL AND lower(btrim(coalesce(em.status::text, ''))) = 'pending';
+  FOR r IN SELECT k::uuid AS user_id FROM jsonb_object_keys(coalesce(v_answers, '{}'::jsonb)) k ORDER BY 1 LOOP
+    v_answer := nullif(v_answers -> r.user_id::text, 'null'::jsonb);
+    CONTINUE WHEN v_answer IS NULL;
+    -- One that fails leaves the others theirs.
+    BEGIN
+      -- status is an enum or text, as the database has it. No trigger tells anyone.
+      EXECUTE format('UPDATE public.event_members SET status = %L, responded_at = $1
+                       WHERE event_id = $2 AND user_id = $3 AND lower(btrim(coalesce(status::text, ''''))) = ''pending''', v_answer ->> 's')
+        USING (v_answer ->> 'at')::timestamptz, NEW.id, r.user_id;
+      -- They answered at this very moment: that answer stands.
+      GET DIAGNOSTICS v_n = ROW_COUNT;
+      CONTINUE WHEN v_n = 0;
+      WITH gone AS (
+        DELETE FROM public.notifications x
+         WHERE x.user_id = r.user_id AND x.reference_id = NEW.id AND x.created_at > now() - interval '2 minutes'
+           AND ((x.type = 'event_invite' AND x.data ->> 'reask' = 'true')
+                OR (x.type = 'event_update' AND jsonb_typeof(x.data -> 'changes') = 'array' AND coalesce(x.data ->> 'kind', '') <> 'details'))
+        RETURNING x.id, x.created_at, x.data)
+      SELECT jsonb_agg(g.id ORDER BY g.created_at), (array_agg(coalesce(g.data ->> 'push_key', g.id::text) ORDER BY g.created_at))[1],
+             (SELECT jsonb_agg(DISTINCT c) FROM gone h, jsonb_array_elements_text(coalesce(h.data -> 'also_changed', h.data -> 'changes', '[]'::jsonb)) c),
+             (SELECT CASE WHEN h.data ? 'reask_day_was' THEN h.data -> 'reask_end_was' ELSE h.data -> 'end_was' END FROM gone h
+               WHERE h.data ? 'reask_day_was' OR h.data ? 'end_was' ORDER BY h.created_at LIMIT 1)
+        INTO v_ids, v_key, v_extra, v_end FROM gone g;
+      -- The end as they last knew it: it may have moved before the start did.
+      v_end := coalesce(v_end, b -> 'end_was');
+      CONTINUE WHEN v_quiet OR r.user_id IS NOT DISTINCT FROM auth.uid();
+      v_extra := public.bw_b8_change_union(v_extra, m -> 'changes') - 'date' - 'time';
+      -- An end that did move is a change of its own.
+      IF (v_end #>> '{}') IS DISTINCT FROM (m ->> 'new_end') THEN
+        v_extra := public.bw_b8_change_union(v_extra, '["time"]'::jsonb);
+      END IF;
+      -- 258 asked (and we dropped it) who moved it: its quiet rule must not drop this too.
+      PERFORM set_config('bw.reask', regexp_replace(coalesce(current_setting('bw.reask', true), ''),
+                                                    '(' || NEW.id::text || ':[^ ]*)' || r.user_id::text, '\1', 'g'), true);
+      d := jsonb_build_object('event_id', NEW.id, 'event_title', NEW.title, 'event_type', NEW.event_type::text,
+             'event_date', coalesce(NEW.event_date, NEW.date), 'subtitle', NEW.title, 'tag', 'event-' || NEW.id, 'server', true,
+             'changes', v_extra, 'put_back', true, 'was_question', true, 'burst_at', b -> 'at',
+             'day_was', m -> 'new_day', 'day_now', m -> 'new_day', 'day_next', coalesce(m ->> 'next_day', m ->> 'new_day'),
+             'time_was', m -> 'new_start', 'time_now', m -> 'new_start', 'end_was', v_end, 'end_now', m -> 'new_end')
+           || CASE WHEN v_ids IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('replaces', v_ids, 'push_key', v_key) END;
+      d := d || public.bw_b8_back_text(d, public.bw_series_lang(r.user_id));
+      INSERT INTO public.notifications (user_id, band_id, type, title, body, data, read, reference_id, reference_type)
+      VALUES (r.user_id, NEW.band_id, 'event_update', d ->> 'b8_title', d ->> 'b8_body', d, false, NEW.id, 'event');
+    EXCEPTION WHEN others THEN
+      IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
+      RAISE WARNING 'bw_trg_event_b8_put_back: %', SQLERRM;
+    END;
+  END LOOP;
+  RETURN NULL;
+EXCEPTION WHEN others THEN
+  IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
+  RAISE WARNING 'bw_trg_event_b8_put_back: %', SQLERRM;
+  RETURN NULL;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_trg_event_b8_put_back() FROM PUBLIC, anon, authenticated;
+
+-- "01": after 258's question ("00_reask"), before every notice.
+DROP TRIGGER IF EXISTS bw_event_01_b8_put_back ON public.events;
+CREATE TRIGGER bw_event_01_b8_put_back
+  AFTER UPDATE OF event_date, date, start_time, "time" ON public.events
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_b8_put_back();
+
 -- The notice triggers. BEFORE INSERT on notifications fire in name order:
 -- 00_quote_guard, 0_gig_series_bulk, 0_merge (this one), 0_reask_quiet,
 -- app_text, …, deputy_text, …, server_text, zz_b8_text (the last word).
@@ -752,9 +954,10 @@ DECLARE
   v_extra jsonb;
   v_also text;
   v_base text;
-  v_was text;
   v_day date;
   v_start time;
+  v_back boolean := false;
+  v_ids jsonb;
 BEGIN
   IF NEW.user_id IS NULL THEN RETURN NEW; END IF;
   -- Only notices the server writes while an event changes (a trigger on
@@ -766,6 +969,8 @@ BEGIN
   IF NEW.type = 'event_invite' AND d ->> 'reask' = 'true' THEN
     v_mark := public.bw_b8_event_mark(v_event);
     IF v_mark IS NULL THEN RETURN NEW; END IF;
+    -- Put back where it was when they answered: nothing to ask (bw_trg_event_b8_put_back gives the answer back).
+    IF public.bw_b8_answer_back(v_event::uuid, NEW.user_id, v_mark) IS NOT NULL THEN RETURN NULL; END IF;
     v_lang := public.bw_series_lang(NEW.user_id);
     -- 299: only the start time moved, same day.
     IF (v_mark ->> 'old_day') IS NOT DISTINCT FROM (v_mark ->> 'new_day')
@@ -780,9 +985,22 @@ BEGIN
       d := d || jsonb_build_object('time_only', true);
     END IF;
     -- Where this question started (a later move within two minutes is told from here).
-    d := d || jsonb_build_object('reask_day_was', v_mark -> 'old_day', 'reask_time_was', v_mark -> 'old_start');
+    d := d || jsonb_build_object('reask_day_was', v_mark -> 'old_day', 'reask_time_was', v_mark -> 'old_start', 'reask_end_was', v_mark -> 'old_end', 'burst_at', now())
+           || CASE WHEN v_mark -> 'answers' ? NEW.user_id::text THEN jsonb_build_object('answer_was', v_mark -> 'answers' -> NEW.user_id::text) ELSE '{}'::jsonb END;
     v_extra := (SELECT coalesce(jsonb_agg(c), '[]'::jsonb) FROM jsonb_array_elements_text(v_mark -> 'changes') c
                  WHERE c NOT IN ('date', 'time'));
+    -- "Back as planned" a moment ago, and now it does move: this question replaces it.
+    WITH gone AS (
+      DELETE FROM public.notifications x
+       WHERE x.user_id = NEW.user_id AND x.reference_id = NEW.reference_id AND x.type = 'event_update'
+         AND x.data ? 'put_back' AND x.created_at > now() - interval '2 minutes'
+      RETURNING x.id, x.data -> 'changes' AS changes)
+    SELECT jsonb_agg(g.id), jsonb_agg(g.changes) -> 0 INTO v_ids, v_all FROM gone g;
+    IF v_ids IS NOT NULL THEN
+      d := d || jsonb_build_object('replaces', v_ids);
+      v_extra := (SELECT coalesce(jsonb_agg(c), '[]'::jsonb) FROM jsonb_array_elements_text(public.bw_b8_change_union(v_all, v_extra)) c
+                   WHERE c NOT IN ('date', 'time'));
+    END IF;
     IF jsonb_array_length(v_extra) > 0 THEN
       v_also := public.bw_b8_text('also', v_lang, jsonb_build_object('changes', public.bw_b8_change_words(v_extra, v_lang)));
       NEW.body := NEW.body || ' ' || v_also;
@@ -797,6 +1015,12 @@ BEGIN
   IF NEW.type NOT IN ('event_update', 'deputy_gig_changed') THEN RETURN NEW; END IF;
   IF coalesce(d ->> 'kind', '') = 'details' THEN RETURN NEW; END IF;
 
+  -- A sub's notice (086) is keyed on their request, not on the gig.
+  v_mark := public.bw_b8_event_mark(CASE WHEN NEW.type = 'event_update' THEN v_event
+              ELSE coalesce((SELECT q.event_id::text FROM public.deputy_requests q WHERE q.id = NEW.reference_id), '') END);
+  -- A gig that is over is only put right in the archive: nobody is told (its subs neither, below).
+  IF (v_mark ->> 'over')::boolean THEN RETURN NULL; END IF;
+
   -- (b) Asked again in this same save: the question says it all.
   IF NEW.type = 'event_update' AND v_reask <> '' AND v_event <> '' AND public.bw_b8_event_mark(v_event) IS NOT NULL AND EXISTS (
        SELECT 1 FROM regexp_split_to_table(v_reask, '\s+') e
@@ -805,12 +1029,21 @@ BEGIN
     RETURN NULL;
   END IF;
 
+  -- "Back as planned" (b8_put_back, in this same save) has said it already.
+  IF NEW.type = 'event_update' AND (d ? 'put_back' OR EXISTS (
+       SELECT 1 FROM public.notifications x
+        WHERE x.user_id = NEW.user_id AND x.reference_id = NEW.reference_id AND x.type = 'event_update'
+          AND x.data ? 'put_back' AND x.created_at = now()
+          AND ((d -> 'changes') - 'date' - 'time') <@ (x.data -> 'changes'))) THEN
+    RETURN CASE WHEN d ? 'put_back' THEN NEW END;
+  END IF;
+
   -- 299: the start time, as it was and is (a later merge keeps the first "was").
-  v_mark := public.bw_b8_event_mark(CASE WHEN NEW.type = 'event_update' THEN v_event ELSE '' END);
   IF v_mark IS NOT NULL THEN
     d := d || jsonb_build_object('time_was', v_mark ->> 'old_start', 'time_now', v_mark ->> 'new_start',
                                  'day_was', v_mark ->> 'old_day', 'day_now', v_mark ->> 'new_day',
-                                 'day_next', coalesce(v_mark ->> 'next_day', v_mark ->> 'new_day'));
+                                 'day_next', coalesce(v_mark ->> 'next_day', v_mark ->> 'new_day'),
+                                 'end_was', v_mark ->> 'old_end', 'end_now', v_mark ->> 'new_end');
   END IF;
 
   -- (c) The same notice within two minutes: one, with both changes.
@@ -879,7 +1112,8 @@ BEGIN
     END IF;
     NEW.body := v_base || coalesce(' ' || v_also, '');
     NEW.data := (n.data - 'replaces' - 'also_text') || jsonb_build_object('also_changed', v_extra, 'replaces', jsonb_build_array(n.id))
-                || CASE WHEN v_also IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('also_text', v_also) END;
+                || CASE WHEN v_also IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('also_text', v_also) END
+                || jsonb_build_object('push_key', coalesce(n.data ->> 'push_key', n.id::text));
     NEW.priority := n.priority;
     NEW.primary_action := n.primary_action;
     NEW.secondary_action := n.secondary_action;
@@ -887,11 +1121,35 @@ BEGIN
     NEW.band_id := n.band_id;
     NEW.read := false;
   ELSE
-    v_was := coalesce(n.data ->> 'time_was', d ->> 'time_was');
     NEW.data := d || jsonb_build_object('changes', public.bw_b8_change_union(n.data -> 'changes', d -> 'changes'),
                                         'replaces', jsonb_build_array(n.id))
-                  || CASE WHEN v_was IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('time_was', v_was) END
-                  || CASE WHEN n.data ? 'day_was' THEN jsonb_build_object('day_was', n.data -> 'day_was') ELSE '{}'::jsonb END;
+                  -- As it was before the burst, "no time" included.
+                  || CASE WHEN n.data ? 'time_was' THEN jsonb_build_object('time_was', n.data -> 'time_was') ELSE '{}'::jsonb END
+                  || CASE WHEN n.data ? 'day_was' THEN jsonb_build_object('day_was', n.data -> 'day_was') ELSE '{}'::jsonb END
+                  || CASE WHEN n.data ? 'end_was' THEN jsonb_build_object('end_was', n.data -> 'end_was') ELSE '{}'::jsonb END
+                  -- When the first day or time was left: not when, say, the place changed before or after.
+                  || jsonb_build_object('burst_at', CASE WHEN (d -> 'changes') ?| ARRAY['date', 'time'] AND NOT (n.data -> 'changes') ?| ARRAY['date', 'time']
+                                                              AND (n.data ->> 'day_was') IS NOT DISTINCT FROM (d ->> 'day_was')
+                                                              AND (n.data ->> 'time_was') IS NOT DISTINCT FROM (d ->> 'time_was')
+                                                         THEN to_jsonb(now()) ELSE coalesce(n.data -> 'burst_at', to_jsonb(n.created_at)) END)
+                  -- The phone replaces the first notice of the burst with this one (send-push).
+                  || jsonb_build_object('push_key', coalesce(n.data ->> 'push_key', n.id::text));
+    -- The day or the time put back within the burst: no longer a change.
+    IF v_mark IS NOT NULL AND n.data ? 'end_was' THEN
+      v_all := NEW.data -> 'changes';
+      IF (NEW.data ->> 'day_was') IS NOT DISTINCT FROM (NEW.data ->> 'day_now') THEN v_all := v_all - 'date'; END IF;
+      IF (NEW.data ->> 'time_was') IS NOT DISTINCT FROM (NEW.data ->> 'time_now')
+         AND (NEW.data ->> 'end_was') IS NOT DISTINCT FROM (NEW.data ->> 'end_now') THEN v_all := v_all - 'time'; END IF;
+      -- Also said with the next change of the burst: this one replaces it.
+      v_back := ((NEW.data -> 'changes') ?| ARRAY['date', 'time'] OR n.data ? 'put_back') AND NOT v_all ?| ARRAY['date', 'time'];
+      NEW.data := NEW.data || jsonb_build_object('changes', v_all);
+      IF v_back THEN
+        v_lang := public.bw_series_lang(NEW.user_id);
+        NEW.data := NEW.data || jsonb_build_object('put_back', true)
+                    || CASE WHEN n.data ? 'was_question' THEN '{"was_question":true}'::jsonb ELSE '{}'::jsonb END;
+        NEW.data := NEW.data || public.bw_b8_back_text(NEW.data, v_lang);
+      END IF;
+    END IF;
   END IF;
   DELETE FROM public.notifications WHERE id = n.id;
   RETURN NEW;
@@ -1447,7 +1705,7 @@ BEGIN
     -- A private quote's subs were never shown it (178): nothing to tell.
     -- Nor one that is over (played, or its date gone): a delete is a clean-up then.
     IF coalesce(OLD.status, '') NOT IN ('draft', 'cancelled', 'completed')
-       AND NOT public.bw_b8_event_past(OLD.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring)
+       AND NOT public.bw_b8_event_over(OLD)
        AND NOT public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id) THEN
       -- The band's open requests first, then 292's queue lock: the order a
       -- request cancelled at the same moment takes them in. The whole band's,
@@ -1496,7 +1754,7 @@ BEGIN
 
   IF coalesce(NEW.status, '') = 'cancelled' THEN
     IF coalesce(OLD.status, '') NOT IN ('cancelled', 'completed')
-       AND NOT public.bw_b8_event_past(NEW.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring) THEN
+       AND NOT public.bw_b8_event_over(OLD) THEN
       FOR r IN SELECT q.id, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
                 WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe') LOOP
         IF r.user_id IS NOT NULL THEN
@@ -1518,8 +1776,8 @@ BEGIN
 
   -- Over (where the band is) or done: no change to tell.
   IF coalesce(NEW.status, '') = 'completed'
-     OR (public.bw_b8_event_past(NEW.band_id, coalesce(NEW.event_date, NEW.date), NEW.is_recurring)
-         AND public.bw_b8_event_past(NEW.band_id, coalesce(OLD.event_date, OLD.date), OLD.is_recurring)) THEN
+     OR (public.bw_b8_event_over(NEW)
+         AND public.bw_b8_event_over(OLD)) THEN
     -- Called off by mistake a moment ago, then marked as played: no "cancelled".
     IF coalesce(OLD.status, '') = 'cancelled' THEN
       PERFORM public.bw_sub_email_stop_gig(q.id, 'cancelled') FROM public.deputy_requests q WHERE q.event_id = NEW.id;
@@ -1553,7 +1811,7 @@ BEGIN
     IF cardinality(v_details) > 0 AND NOT EXISTS (SELECT 1 FROM public.gig_series_bulk_marks m
                                                    WHERE m.txid = txid_current() AND m.series_id = NEW.series_id)
        AND lower(coalesce(NEW.status::text, '')) NOT IN ('cancelled', 'canceled', 'completed')
-       AND NOT public.bw_b8_event_past(NEW.band_id, coalesce(NEW.event_date, NEW.date), NEW.is_recurring)
+       AND NOT public.bw_b8_event_over(NEW)
        -- Its old name or notes were never theirs to see (a draft, a private quote).
        AND coalesce(OLD.status::text, '') <> 'draft'
        AND NOT public.bw_event_quote_private(OLD.id, OLD.status::text, OLD.event_type::text, OLD.quote_id) THEN
@@ -1650,7 +1908,7 @@ BEGIN
     RETURN NULL;
   END IF;
   -- Past where the band is (at 9 PM in New York tonight is still to come).
-  IF public.bw_b8_event_past(NEW.band_id, coalesce(NEW.event_date, NEW.date), NEW.is_recurring) THEN
+  IF public.bw_b8_event_over(NEW) THEN
     RETURN NULL;
   END IF;
   IF NEW.series_id IS NOT NULL AND EXISTS (SELECT 1 FROM public.gig_series_bulk_marks m

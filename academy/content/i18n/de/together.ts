@@ -75,7 +75,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Erstellt, bearbeitet und löscht Proben." },
             { role: "member", text: "Kann keine Probe erstellen. Dasselbe Menü **Erstellen** zeigt stattdessen **Probe vorschlagen**: siehe [[propose-a-rehearsal]]." },
-            { role: "deputy", text: "Vertretungen sind keine Bandmitglieder und sehen den Proben-Assistenten nie." },
+            { role: "deputy", text: "Vertretungen sind keine Bandmitglieder und sehen den Proben-Assistenten nie. Für einen Gig gebuchte Vertretungen werden von dort eingeladen: **Für einen Gig (optional)** und **Vertretungen**." },
           ],
         },
       ],
@@ -175,13 +175,13 @@ const together: AreaText = {
           items: [
             "Öffne die Probe.",
             "Tippe auf **Optionen** (den …-Button oben) und dann auf **Diese Probe löschen**.",
-            "Tippe auf **Ja, löschen** oder auf **Abbrechen**, um sie zu behalten. Eine Probe, die sich wiederholt, fragt stattdessen, welche Termine: **Diesen Termin löschen** entfernt nur den Termin, den du geöffnet hast, **Ganze Serie löschen** entfernt alle Termine samt ihren Notizen.",
+            "Tippe auf **Ja, löschen** oder auf **Abbrechen**, um sie zu behalten. Eine Probe, die sich wiederholt, fragt stattdessen, welche Termine: **Diesen Termin löschen** entfernt nur den Termin, den du geöffnet hast, **Ganze Serie löschen** entfernt alle Termine samt ihren Notizen. Subs ohne Konto, die für diesen Termin gefragt waren und dazu keine E-Mail bekommen, stehen sofort in einer Liste, mit der fertigen Nachricht.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "Das Löschen einer Probe oder einer ganzen Serie lässt sich nicht rückgängig machen. Ein einzelner gelöschter Termin kann zurückkommen: Ein Admin öffnet die Serie und tippt unter **Gelöschte Termine** neben dem Termin auf **WIEDERHERSTELLEN**.",
+          text: "Das Löschen einer Probe oder einer ganzen Serie lässt sich nicht rückgängig machen. Ein einzelner gelöschter Termin kann zurückkommen: Ein Admin öffnet die Serie und tippt unter **Gelöschte Termine** neben dem Termin auf **WIEDERHERSTELLEN**. Subs, die wussten, dass er ausfällt, erfahren dann, dass er doch stattfindet, oder stehen mit der fertigen Nachricht in der Liste.",
         },
         {
           type: "p",
@@ -285,7 +285,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Sieht alles oben, auch **STUDIOKOSTEN**, und kann die Probe bearbeiten oder löschen." },
             { role: "member", text: "Sieht die Probe nur, wenn der Admin ihn in die Besetzung aufgenommen hat. Sieht Zeiten, Raum, Anwesenheit, Fokus-Songs, Notizen und Aufgaben. Den Bereich Studiokosten sehen Mitglieder nicht. Aussteigen geht über **Optionen**." },
-            { role: "deputy", text: "Vertretungen werden für Gigs angefragt, nicht für Proben, und sehen die Proben der Band nicht." },
+            { role: "deputy", text: "Eine für den Gig gebuchte Vertretung sieht die Proben, die für ihn gemacht wurden: Einladung, neues Datum, neue Uhrzeit oder neuen Ort und Absage, in der App oder per E-Mail. Die Songs stehen auf ihrer Seite; neue Songs erreichen Vertretungen mit BandWith als Mitteilung, ohne E-Mail. Sie antwortet **Ich bin dabei** oder **Ich kann nicht**. Andere Bandproben bleiben verborgen." },
           ],
         },
         {
@@ -418,7 +418,7 @@ const together: AreaText = {
           items: [
             "Tippe auf **Erstellen**, wähle **Neue Probe** und stell dann **Planungsmodus** auf **Umfrage**. Der Editor **Verfügbarkeitsumfrage** öffnet sich.",
             "Gib einen **Titel der Umfrage** ein: Das Feld ist zunächst leer und zeigt einen vorgeschlagenen Titel in Grau, das :check: rechts daneben übernimmt ihn. Bleibt es leer, bekommt die Umfrage den vorgeschlagenen Titel. Wenn du magst, ergänze **Ziel / Notizen (optional)**.",
-            "Tippe unter **Wer abstimmt** auf ein Mitglied, um es auszuschließen. Du stimmst immer mit ab.",
+            "Tippe unter **Wer abstimmt** auf ein Mitglied, um es auszuschließen. Du stimmst immer mit ab. Ist die Probe für einen Gig, wähle ihn unter **Für einen Gig (optional)**: Auch die gebuchten Subs werden nach Terminen gefragt.",
             "Fülle unter **Ort, Kosten & Songs** **Ort / Studio** (tipp ein paar Buchstaben und wähl einen Vorschlag, oder behalte, was du getippt hast), die **Raumkosten** (die **Aufteilung** zeigt den Anteil jeder Person) und die **Fokus-Songs** aus (tippe auf **Hinzufügen**).",
             "Füge Termine hinzu. Mit **Tage einer Woche** wählst du **Diese Woche** oder **Nächste Woche**: Montag bis Donnerstag, soweit noch nicht vorbei, sind schon gewählt (sind es weniger als zwei, öffnet sich die nächste Woche). Du änderst die **Tage**, legst **Start** und **Ende** fest und tippst auf **Gewählte Tage zur Umfrage hinzufügen**. Jeder Tag zeigt, wie viele Mitglieder frei sind. Mit **Ein Termin** wählst du **Terminvorschlag**, **Start** und **Ende** und tippst auf **Termin zur Umfrage hinzufügen**.",
             "Prüfe die **Terminvorschläge**. Entferne einen mit **Termin entfernen** oder tippe auf **Alle löschen**.",
@@ -575,7 +575,7 @@ const together: AreaText = {
           items: [
             "Eine bestätigte Probe wird an diesem Datum und zu dieser Uhrzeit erstellt, mit Titel, Ort und Notiz der Umfrage.",
             "Die Raumkosten werden zu den Studiokosten der Probe, die Fokus-Songs zu ihrer Setlist.",
-            "Die eingeladenen Mitglieder kommen in die Probe. Wer für den gewählten Termin gestimmt hat, ist schon als dabei markiert und wird nicht noch einmal gefragt; die anderen antworten wie gewohnt ([[answer-a-rehearsal-invite]]). Du bist als dabei markiert.",
+            "Die eingeladenen Mitglieder kommen in die Probe. Wer für den gewählten Termin gestimmt hat, ist schon als dabei markiert und wird nicht noch einmal gefragt; die anderen antworten wie gewohnt ([[answer-a-rehearsal-invite]]). Du bist als dabei markiert. War die Umfrage für einen Gig, gehört die Probe zu diesem Gig und seine gebuchten Subs werden eingeladen.",
             "Die Umfrage wird geschlossen und verschwindet von Start und aus dem Kalender. Alle in der Probe bekommen die Mitteilung „Probe bestätigt!“ und einen Push.",
           ],
         },

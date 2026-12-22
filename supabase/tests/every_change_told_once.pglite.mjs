@@ -142,6 +142,8 @@ INSERT INTO band_deputies VALUES ('${NINA_D}', '${BAND}', 'Nina', 'nina@example.
 `);
 
 const as = async (uid, sql, params) => {
+  // PGlite's clock counts whole milliseconds: two saves are never at the same instant.
+  await new Promise((r) => setTimeout(r, 2));
   try {
     const claims = JSON.stringify({ sub: uid, role: 'authenticated' });
     await db.exec(`BEGIN; SELECT set_config('request.jwt.claims', '${claims}', true);`);
@@ -455,6 +457,325 @@ const with290 = M290 !== '/dev/null';
   const leo3 = await notices(LEO, ev3);
   ok(leo3.length === 1 && leo3[0]?.title === 'New date: Rooftop Session' && /Jan 24 at 9:00 PM/.test(leo3[0]?.body ?? ''),
      `the time, then the day: "New date", Jan 24 at 9 PM (${leo3.map((n) => `${n.title} / ${n.body}`).join(' | ')})`);
+}
+
+// Audit 12-21 (2): moved by mistake and put back within two minutes: it says it is back
+// as it was, never "moved from 8 PM to 8 PM" or "new time".
+{
+  const said = (l) => l.map((n) => `${n.type}: ${n.title} / ${n.body} ${changesOf(n)}`).join(' | ');
+  const YES = '2026-12-01 10:00:00+00';
+  const rsvp = async (e, u) => (await q(`SELECT status::text AS status, responded_at = '${YES}' AS same FROM event_members WHERE event_id = $1 AND user_id = $2`, [e, u]))[0];
+  const ev = await gig();
+  await db.query(`UPDATE event_members SET responded_at = '${YES}' WHERE event_id = $1 AND user_id = '${LEO}'`, [ev]);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev]);
+  const asked = (await notices(LEO, ev))[0];
+  ok((await rsvp(ev, LEO)).status === 'pending' && asked?.type === 'event_invite', 'the time moves: Leo is asked again');
+  // Seen in the inbox, not answered yet.
+  await db.query(`UPDATE notifications SET read = true WHERE id = $1`, [asked?.id]);
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev]);
+  const leo = await notices(LEO, ev);
+  ok(leo.length === 1 && leo[0]?.type === 'event_update' && leo[0]?.title === 'Back as planned: Rooftop Session'
+     && /Jan 22 · 8 PM, as before\. Your answer still counts\.$/.test(leo[0]?.body ?? '') && !leo[0]?.read && leo[0]?.primary_action == null,
+     `the time put back, Leo (was going) (${said(leo)})`);
+  ok(leo[0]?.data?.was_question === true && JSON.stringify(leo[0]?.data?.replaces) === JSON.stringify([asked?.id]), 'it takes the place of the question, on the phone too');
+  ok((await rsvp(ev, LEO)).status === 'confirmed' && (await rsvp(ev, LEO)).same, `his yes is a yes again, as he gave it (${JSON.stringify(await rsvp(ev, LEO))})`);
+  ok((await rsvp(ev, MARTA)).status === 'pending', 'Marta had not answered: still to answer');
+  const emma = await notices(EMMA, ev);
+  ok(emma.length === 1 && emma[0]?.title === 'Back as planned: Rooftop Session' && /Jan 22 · 8 PM, as before\.$/.test(emma[0]?.body ?? '') && changesOf(emma[0]) === '[]',
+     `Emma (admin, not asked) (${said(emma)})`);
+  const marta = await notices(MARTA, ev);
+  ok(marta.length === 1 && marta[0]?.title === 'Come previsto: Rooftop Session' && / · 20:00, come prima\.$/.test(marta[0]?.body ?? ''), `Marta, in Italian (${said(marta)})`);
+  // Moved again after all: the ordinary question, from the first time.
+  await as(JONAH, `UPDATE events SET start_time = '22:00' WHERE id = $1`, [ev]);
+  const again = await notices(LEO, ev);
+  ok(again.length === 1 && /from 8 PM to 10 PM/.test(again[0]?.body ?? ''), `then moved for real (${said(again)})`);
+  const emma2 = await notices(EMMA, ev);
+  ok(emma2.length === 1 && emma2[0]?.title === 'New time: Rooftop Session' && /Was 8 PM · now 10 PM/.test(emma2[0]?.body ?? ''), `Emma too (${said(emma2)})`);
+
+  const ev2 = await gig();
+  await as(JONAH, `UPDATE events SET event_date = '2099-01-23' WHERE id = $1`, [ev2]);
+  await as(JONAH, `UPDATE events SET event_date = '${FUTURE}', venue_name = 'Union Pool' WHERE id = $1`, [ev2]);
+  const leo2 = await notices(LEO, ev2);
+  ok(leo2.length === 1 && leo2[0]?.title === 'Back as planned: Rooftop Session' && /Your answer still counts\. Also new: venue\.$/.test(leo2[0]?.body ?? '') && (await rsvp(ev2, LEO)).status === 'confirmed',
+     `the date put back with a new place, Leo (${said(leo2)})`);
+  const emma3 = await notices(EMMA, ev2);
+  ok(emma3.length === 1 && /as before\. Also new: venue\.$/.test(emma3[0]?.body ?? '') && changesOf(emma3[0]) === '["venue"]', `Emma (${said(emma3)})`);
+
+  // Only the start is back: the end did change, and is still told.
+  const ev3 = await gig();
+  await as(JONAH, `UPDATE events SET start_time = '21:00', end_time = '23:59' WHERE id = $1`, [ev3]);
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev3]);
+  const leo3 = await notices(LEO, ev3);
+  ok(leo3.length === 1 && !/from 8 PM to 8 PM/.test(leo3[0]?.body ?? '') && /Also new: time\.$/.test(leo3[0]?.body ?? ''), `the end stays moved, Leo (${said(leo3)})`);
+  ok((await rsvp(ev3, LEO)).status === 'confirmed', 'an end alone never asks again: his yes is back');
+  const emma4 = await notices(EMMA, ev3);
+  ok(emma4.length === 1 && changesOf(emma4[0]) === '["time"]' && !/Back as/.test(emma4[0]?.title ?? ''), `Emma (${said(emma4)})`);
+
+  // Two moves, then back: still his first answer. A "maybe" comes back as a maybe; a no given meanwhile stays.
+  const ev5 = await gig();
+  await db.query(`UPDATE event_members SET status = 'maybe' WHERE event_id = $1 AND user_id = '${LEO}'`, [ev5]);
+  await as(EMMA, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev5]);
+  await as(EMMA, `UPDATE events SET start_time = '22:00' WHERE id = $1`, [ev5]);
+  await db.query(`UPDATE event_members SET status = 'declined' WHERE event_id = $1 AND user_id = '${JONAH}'`, [ev5]);
+  await as(EMMA, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev5]);
+  ok((await rsvp(ev5, LEO)).status === 'maybe' && (await rsvp(ev5, JONAH)).status === 'declined',
+     `a maybe is a maybe again, a no said meanwhile stays (${(await rsvp(ev5, LEO)).status}, ${(await rsvp(ev5, JONAH)).status})`);
+
+  // Review 12-21 r3: whoever puts it back, whatever was read and whatever else is saved with it.
+  // Emma plays too: Jonah moves it, she puts it back. Hers is a yes again; so is his, never asked about 9 PM.
+  const ev6 = await gig();
+  await db.query(`INSERT INTO event_members (event_id, user_id, status, responded_at) VALUES ($1, '${EMMA}', 'confirmed', '${YES}')`, [ev6]);
+  await db.query(`UPDATE event_members SET responded_at = '${YES}' WHERE event_id = $1 AND user_id = '${JONAH}'`, [ev6]);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev6]);
+  await as(EMMA, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev6]);
+  ok((await rsvp(ev6, EMMA)).status === 'confirmed' && (await rsvp(ev6, EMMA)).same && (await notices(EMMA, ev6)).length === 0,
+     `who puts it back has their yes back, and no old question (${JSON.stringify(await rsvp(ev6, EMMA))}, ${said(await notices(EMMA, ev6))})`);
+  const jon = await notices(JONAH, ev6);
+  ok((await rsvp(ev6, JONAH)).status === 'confirmed' && (await rsvp(ev6, JONAH)).same && jon.length === 1 && jon[0]?.title === 'Back as planned: Rooftop Session',
+     `who moved it keeps theirs, told once, not asked (${JSON.stringify(await rsvp(ev6, JONAH))}, ${said(jon)})`);
+  // Jonah moved it and only then said yes: that yes was for 9 PM.
+  const ev7 = await gig();
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev7]);
+  await db.query(`UPDATE event_members SET responded_at = now() WHERE event_id = $1 AND user_id = '${JONAH}'`, [ev7]);
+  await as(EMMA, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev7]);
+  ok((await rsvp(ev7, JONAH)).status === 'pending' && (await notices(JONAH, ev7))[0]?.type === 'event_invite', 'a yes given only for 9 PM is asked again');
+
+  const read = (e) => db.query(`UPDATE notifications SET read = true WHERE reference_id = $1 AND user_id = '${LEO}'`, [e]);
+  for (const [what, between, re] of [['the place', `venue_name = 'Union Pool'`, /still counts\. Also new: venue\.$/], ['the time again', `start_time = '22:00'`, /still counts\.$/]]) {
+    const e = await gig();
+    await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e]);
+    await read(e);
+    await as(JONAH, `UPDATE events SET ${between} WHERE id = $1`, [e]);
+    await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [e]);
+    const l = await notices(LEO, e);
+    ok((await rsvp(e, LEO)).status === 'confirmed' && l.length === 1 && l[0]?.title === 'Back as planned: Rooftop Session' && re.test(l[0]?.body ?? ''),
+       `question read, ${what} changed, then back: his yes, one notice (${said(l)})`);
+  }
+
+  for (const [what, before, save, titles] of [
+    ['confirmed', `status = 'tentative'`, `status = 'confirmed'`, 2],
+    ['called off', `status = 'confirmed'`, `status = 'cancelled'`, 1]]) {
+    const e = await gig();
+    await db.query(`UPDATE events SET ${before} WHERE id = $1`, [e]);
+    await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [e]);
+    await db.query(`UPDATE event_members SET status = 'confirmed' WHERE event_id = $1 AND user_id = '${LEO}'`, [e]);
+    await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e]);
+    const was = (await rsvp(e, LEO)).status;
+    await as(JONAH, `UPDATE events SET start_time = '20:00', ${save} WHERE id = $1`, [e]);
+    const l = await notices(LEO, e);
+    ok(was === 'pending' && (await rsvp(e, LEO)).status === 'confirmed' && l.length === titles && !l.some((n) => n.type === 'event_invite'),
+       `put back and ${what} in one save: his yes, no old question (${was}, ${said(l)})`);
+  }
+  // A whole residency put back: one summary tells it (250), so no line per gig.
+  const ev8 = await gig();
+  const series = id(9901);
+  await db.query(`UPDATE events SET series_id = $2 WHERE id = $1`, [ev8, series]);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev8]);
+  await db.exec(fnFrom('250_gig_residency.sql', 'bw_trg_gig_series_bulk_quiet'));
+  await db.exec(`CREATE TRIGGER bw_notifications_0_gig_series_bulk BEFORE INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.bw_trg_gig_series_bulk_quiet();`);
+  await db.exec(`BEGIN; INSERT INTO gig_series_bulk_marks VALUES (txid_current(), '${series}'); UPDATE events SET start_time = '20:00' WHERE id = '${ev8}'; COMMIT;`);
+  await db.exec(`DROP TRIGGER bw_notifications_0_gig_series_bulk ON public.notifications;`);
+  ok((await rsvp(ev8, LEO)).status === 'confirmed' && !(await notices(LEO, ev8)).some((n) => n.type === 'event_invite'),
+     `a whole residency put back: his yes, no old question (${said(await notices(LEO, ev8))})`);
+
+  // Review 12-21 r4: the whole lineup had said yes, nobody else on it (no "updated" notice left to go by).
+  const trio = async (at = `'${YES}'`) => {
+    const e = await gig();
+    await db.query(`DELETE FROM event_members WHERE event_id = $1 AND user_id = '${MARTA}'`, [e]);
+    await db.query(`DELETE FROM deputy_requests WHERE event_id = $1`, [e]);
+    await db.query(`INSERT INTO event_members (event_id, user_id, status) VALUES ($1, '${EMMA}', 'confirmed')`, [e]);
+    await db.query(`UPDATE event_members SET responded_at = ${at} WHERE event_id = $1`, [e]);
+    return e;
+  };
+  const all = async (e) => (await q(`SELECT string_agg(status::text, ',' ORDER BY user_id) AS s FROM event_members WHERE event_id = $1`, [e]))[0]?.s;
+  const yes3 = 'confirmed,confirmed,confirmed';
+  for (const [there, back] of [[JONAH, EMMA], [EMMA, JONAH], [LEO, EMMA]]) {
+    const e = await trio();
+    await as(there, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e]);
+    await as(back, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [e]);
+    const l = [EMMA, LEO, JONAH].filter((u) => u !== back);
+    const told = (await Promise.all(l.map((u) => notices(u, e)))).map((n) => said(n));
+    ok(await all(e) === yes3 && told.every((t) => /^event_update: Back as planned/.test(t)), `three yeses, moved and put back by two people: three yeses, all told (${await all(e)}; ${told.join(' || ')})`);
+  }
+  // Moved by one, moved again and put back by another. An answer with no date (the gig's creator) counts too.
+  for (const at of [`'${YES}'`, 'NULL']) {
+    const e = await trio(at);
+    await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e]);
+    await as(EMMA, `UPDATE events SET start_time = '22:00' WHERE id = $1`, [e]);
+    await as(EMMA, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [e]);
+    ok(await all(e) === yes3 && !(await notices(JONAH, e)).some((n) => n.type === 'event_invite'), `8, 9, 10, back to 8, answers ${at}: three yeses (${await all(e)}, ${said(await notices(JONAH, e))})`);
+  }
+  // The place changes, then Jonah says yes at 8, then he moves it: his yes was for 8 PM.
+  const ev9 = await trio();
+  await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [ev9]);
+  await db.query(`UPDATE event_members SET responded_at = now() WHERE event_id = $1 AND user_id = '${JONAH}'`, [ev9]);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev9]);
+  await as(EMMA, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev9]);
+  ok(await all(ev9) === yes3, `a yes given before the time moved counts, whatever changed before (${await all(ev9)})`);
+  // One answer that can't be written back (or was given at that moment) doesn't take the others with it.
+  for (const [what, act] of [['fails', `RAISE EXCEPTION 'test'`], ['is not written', 'RETURN NULL']]) {
+    const e = await trio();
+    await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e]);
+    await db.exec(`CREATE FUNCTION test_leo() RETURNS trigger LANGUAGE plpgsql AS $t$ BEGIN ${act}; END $t$;
+      CREATE TRIGGER test_leo_t BEFORE UPDATE ON event_members FOR EACH ROW WHEN (NEW.user_id = '${LEO}') EXECUTE FUNCTION test_leo();`);
+    await as(EMMA, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [e]);
+    await db.exec(`DROP TRIGGER test_leo_t ON event_members; DROP FUNCTION test_leo();`);
+    const l = await notices(LEO, e);
+    ok((await rsvp(e, JONAH)).status === 'confirmed' && (await rsvp(e, EMMA)).status === 'confirmed' && !l.some((n) => /still counts/.test(n.body)),
+       `Leo's ${what}: the others have theirs, he is not told it counts (${await all(e)}, ${said(l)})`);
+  }
+
+  // Review 12-21 r5: an answer given for 9 PM is never one for 8 PM, whatever changed before and after it.
+  const says = (e, u, st) => db.query(`UPDATE event_members SET status = '${st}', responded_at = now() WHERE event_id = $1 AND user_id = '${u}'`, [e]);
+  const e10 = await trio();
+  await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [e10]);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e10]);
+  await read(e10);
+  await new Promise((r) => setTimeout(r, 2));
+  await says(e10, JONAH, 'maybe');
+  await as(JONAH, `UPDATE events SET venue_name = 'Baby''s All Right' WHERE id = $1`, [e10]);
+  await as(EMMA, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [e10]);
+  ok((await rsvp(e10, JONAH)).status === 'pending' && (await notices(JONAH, e10)).some((n) => n.type === 'event_invite') && (await rsvp(e10, LEO)).status === 'confirmed',
+     `place, time, place, back: a maybe for 9 PM is asked again (${await all(e10)}, ${said(await notices(JONAH, e10))})`);
+  // The end moved first, then the start there and back: the new end is still told.
+  const e11 = await trio();
+  await as(JONAH, `UPDATE events SET end_time = '23:30' WHERE id = $1`, [e11]);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e11]);
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [e11]);
+  const l11 = await notices(LEO, e11);
+  ok(l11.length === 1 && /still counts\. Also new: time\.$/.test(l11[0]?.body ?? '') && (await rsvp(e11, LEO)).status === 'confirmed', `a new end is not lost with the put-back (${said(l11)})`);
+  // Yes at 8, no at 9, maybe at 8 again: the maybe is the one that comes back.
+  const e12 = await trio();
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e12]);
+  await says(e12, EMMA, 'declined');
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [e12]);
+  await says(e12, EMMA, 'maybe');
+  await as(EMMA, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e12]);
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [e12]);
+  ok((await rsvp(e12, EMMA)).status === 'maybe', `the last answer for 8 PM, not the first (${(await rsvp(e12, EMMA)).status})`);
+
+  // The end alone, moved twice: a change like any other.
+  const ev4 = await gig();
+  await as(JONAH, `UPDATE events SET end_time = '23:30' WHERE id = $1`, [ev4]);
+  await as(JONAH, `UPDATE events SET end_time = '23:45' WHERE id = $1`, [ev4]);
+  const emma5 = await notices(EMMA, ev4);
+  ok(emma5.length === 1 && changesOf(emma5[0]) === '["time"]' && !/Back as/.test(emma5[0]?.title ?? ''), `the end alone, twice (${said(emma5)})`);
+}
+
+// 290 (applied after this one) calls bw_b8_event_past by name: without it every sub notice stops.
+ok((await q(`SELECT to_regprocedure('public.bw_b8_event_past(uuid, date, boolean)') IS NOT NULL AS is_there`))[0]?.is_there === true, '298 keeps bw_b8_event_past for 290');
+
+// Audit 12-21 (5): a gig that is over is only put right in the archive: nobody is told.
+{
+  for (const [what, prep] of [['gone', `event_date = current_date - 20`], ['marked as played', `status = 'completed'`]]) {
+    const ev = await gig();
+    await db.query(`UPDATE events SET ${prep} WHERE id = $1`, [ev]);
+    await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [ev]);
+    await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [ev]);
+    await as(JONAH, `UPDATE events SET start_time = '19:00' WHERE id = $1`, [ev]);
+    const all = await q(`SELECT type, title FROM notifications WHERE reference_id = $1`, [ev]);
+    ok(all.length === 0, `a gig ${what}, corrected: no notice (${all.map((n) => n.title).join(' | ')})`);
+  }
+  // Yesterday's gig, 11 PM to 5 AM, at 2 AM where the band is: still on.
+  const hour = new Date().getUTCHours();
+  const off = ((hour - 2 + 36) % 24) - 12;
+  const zone = `Etc/GMT${off >= 0 ? '+' : ''}${off}`;
+  const tz0 = (await q(`SELECT time_zone FROM bands WHERE id = '${BAND}'`))[0]?.time_zone ?? null;
+  await db.query(`UPDATE bands SET time_zone = $1 WHERE id = '${BAND}'`, [zone]);
+  for (const [end, told] of [['05:00', 1], ['01:00', 0]]) {
+    const late = await gig();
+    await db.query(`UPDATE events SET event_date = (now() AT TIME ZONE '${zone}')::date - 1, start_time = '23:00', end_time = '${end}' WHERE id = $1`, [late]);
+    await db.query(`DELETE FROM notifications WHERE reference_id IN ($1, $2)`, [late, await req(late, NINA_D)]);
+    await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [late]);
+    const l = await notices(LEO, late);
+    ok(l.length === told, `last night's gig until ${end}, at 2 AM: ${told ? 'still told' : 'over, not told'} (${l.length})`);
+    // Nina, a sub with an account, the same: a new place, new notes, then a cancel. 290 re-creates this trigger, from this 298's body.
+    const n = await notices(NINA_U, await req(late, NINA_D), 'deputy_gig_changed');
+    ok(n.length === told, `… and its sub ${told ? 'too' : 'neither'}: a new place (${n.length})`);
+    for (const [what, set] of [['new notes', `notes = 'Side door'`], ['a cancel', `status = 'cancelled'`]]) {
+      await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [await req(late, NINA_D)]);
+      await as(JONAH, `UPDATE events SET ${set} WHERE id = $1`, [late]);
+      const heard = await notices(NINA_U, await req(late, NINA_D));
+      ok(heard.length === told, `… ${what} (${heard.length})`);
+    }
+  }
+  await db.query(`UPDATE bands SET time_zone = $1 WHERE id = '${BAND}'`, [tz0]);
+  const ev = await gig();
+  await db.query(`UPDATE events SET event_date = current_date - 20 WHERE id = $1`, [ev]);
+  await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [ev]);
+  await as(JONAH, `UPDATE events SET event_date = '${FUTURE}' WHERE id = $1`, [ev]);
+  ok((await notices(MARTA, ev, 'event_update')).length === 1, 'moved from the past to a day to come: told');
+}
+
+// The subs too. With an account it says so. Without one the email still goes, with
+// the date and time as they are now: they may have read the other on their page, in
+// a reminder or in an email being sent, and nothing here knows it.
+{
+  const said = (l) => l.map((n) => `${n.title} / ${n.body} ${changesOf(n)}`).join(' | ');
+  const mail = async (ev) => (await queue(await req(ev, SAM_D))).filter((x) => x.kind === 'changed' && !x.claimed_at);
+  const told = (l) => l.map((x) => `${JSON.stringify(x.payload?.gigs?.[0]?.changes)} ${x.payload?.gigs?.[0]?.when}`).join(' | ');
+  for (const [what, there, back] of [['time', `start_time = '21:00'`, `start_time = '20:00'`], ['date', `event_date = '2099-01-23'`, `event_date = '${FUTURE}'`]]) {
+    const ev = await gig();
+    await as(JONAH, `UPDATE events SET ${there} WHERE id = $1`, [ev]);
+    // Read on their page, then answered.
+    await samSaid(ev, 'available');
+    await as(JONAH, `UPDATE events SET ${back} WHERE id = $1`, [ev]);
+    const nina = await notices(NINA_U, await req(ev, NINA_D));
+    ok(nina.length === 1 && nina[0]?.title === 'Back as planned: Rooftop Session' && /Jan 22 · 8 PM, as before\.$/.test(nina[0]?.body ?? ''), `the ${what} put back, Nina (${said(nina)})`);
+    const sam = await mail(ev);
+    ok(sam.length === 1 && /Jan 22 · 8 PM$/.test(sam[0]?.payload?.gigs?.[0]?.when ?? ''), `the ${what} put back: one email to Sam, as it is now (${told(sam)})`);
+  }
+  const ev2 = await gig();
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev2]);
+  await db.query(`UPDATE sub_email_outbox SET claimed_at = now(), attempts = 1 WHERE request_id = $1 AND kind = 'changed'`, [await req(ev2, SAM_D)]);
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev2]);
+  const again = await mail(ev2);
+  ok(again.length === 1 && / 8 PM$/.test(again[0]?.payload?.gigs?.[0]?.when ?? ''), `one that may have gone is corrected (${told(again)})`);
+  // Called off, back on at the first time, then moved again, all before any email went.
+  const ev3 = await gig();
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev3]);
+  await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [ev3]);
+  await as(JONAH, `UPDATE events SET status = 'confirmed', start_time = '20:00' WHERE id = $1`, [ev3]);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev3]);
+  const last = await mail(ev3);
+  ok(last.length === 1 && / 9 PM$/.test(last[0]?.payload?.gigs?.[0]?.when ?? ''), `off, on at 8, then 9: told 9 PM (${told(last)})`);
+}
+
+// A gig with no start time, and one more change after the put-back.
+{
+  const said = (l) => l.map((n) => `${n.title} / ${n.body} ${changesOf(n)}`).join(' | ');
+  const ev = await gig();
+  await db.query(`UPDATE events SET start_time = NULL WHERE id = $1`, [ev]);
+  await db.query(`DELETE FROM notifications WHERE reference_id = $1`, [ev]);
+  for (const t of [`'20:00'`, `'21:00'`, `'20:00'`]) await as(JONAH, `UPDATE events SET start_time = ${t} WHERE id = $1`, [ev]);
+  const emma = await notices(EMMA, ev);
+  ok(emma.length === 1 && !/as before/.test(emma[0]?.body ?? '') && changesOf(emma[0]) === '["time"]', `there was no time: 8 PM is new (${said(emma)})`);
+  await as(JONAH, `UPDATE events SET start_time = NULL WHERE id = $1`, [ev]);
+  const none = await notices(EMMA, ev);
+  ok(none.length === 1 && /Jan 22, as before\.$/.test(none[0]?.body ?? ''), `no time again: as before (${said(none)})`);
+  const ev2 = await gig();
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev2]);
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [ev2]);
+  await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [ev2]);
+  const emma2 = await notices(EMMA, ev2);
+  ok(emma2.length === 1 && /8 PM, as before\. Also new: venue\.$/.test(emma2[0]?.body ?? ''), `a new place after the put-back says both (${said(emma2)})`);
+}
+
+// Audit 12-21 (3): the phone replaces a notice only with the one that took its place:
+// a burst shares data.push_key, a later change has its own.
+{
+  const ev = await gig();
+  await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [ev]);
+  const first = (await notices(EMMA, ev))[0];
+  await as(JONAH, `UPDATE events SET load_in_time = '18:00' WHERE id = $1`, [ev]);
+  await as(JONAH, `UPDATE events SET venue_city = 'Queens' WHERE id = $1`, [ev]);
+  const third = (await notices(EMMA, ev))[0];
+  ok(first && first.data?.push_key === undefined && third?.id !== first.id && third?.data?.push_key === first.id,
+     `three changes in a burst keep the first one's key (${first?.id} → ${third?.data?.push_key})`);
+  await db.query(`UPDATE notifications SET created_at = created_at - interval '3 hours' WHERE reference_id = $1`, [ev]);
+  await as(JONAH, `UPDATE events SET load_in_time = '17:00' WHERE id = $1`, [ev]);
+  const later = await notices(EMMA, ev);
+  ok(later.length === 2 && later[1]?.data?.push_key === undefined, `three hours later: its own (${later.map((n) => n.data?.push_key).join(' | ')})`);
 }
 
 // Review 12-21 r2 (H2): a private quote's subs are not told its notes, changes or cancel.
