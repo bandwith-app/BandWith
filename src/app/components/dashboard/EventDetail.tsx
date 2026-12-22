@@ -2310,14 +2310,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           </div>
         )}
         <div
-          className="bw-ed-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain"
+          className="bw-ed-scroll flex-1 min-h-0 flex flex-col overflow-y-auto overscroll-contain"
           onScroll={handleScroll}
           // A scroll by hand (finger, wheel, keys) hands the row back to what is on screen.
         >
           {/* ═══ HERO (event colour, full-bleed) ═══ */}
           <header
             ref={heroRef}
-            className="bw-ed-hero @container w-full"
+            className="bw-ed-hero @container w-full shrink-0"
             style={{ backgroundColor: theme.accentColor, color: theme.accentFg }}
           >
             <div
@@ -2474,7 +2474,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           </header>
 
           {/* ═══ CONTENT SHEET ═══ */}
-          <div className="bw-ed-sheet @container relative -mt-8 rounded-t-[32px] bg-background">
+          {/* A short page (a personal gig, 111) still reaches the bottom of the screen. */}
+          <div className="bw-ed-sheet @container relative -mt-8 grow shrink-0 rounded-t-[32px] bg-background">
             <div
               className={cn(
                 'mx-auto w-full px-4 pt-6 flex flex-col gap-6',

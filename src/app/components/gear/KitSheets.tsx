@@ -28,6 +28,8 @@ export const KitEditorSheet: React.FC<{
   saving: boolean;
   deleting?: boolean;
   error: string | null;
+  /** The save was refused for good (219): the saved kit, read-only. */
+  refused?: boolean;
   onClose: () => void;
   /** Resolves true when saved (the leave question's Save waits for it). */
   onSave: (value: KitEditorValue) => void | Promise<boolean>;
@@ -44,7 +46,7 @@ export const KitEditorSheet: React.FC<{
   onRetryInventory?: () => void;
   /** Above the gig page's own sheets (case 264: a kit made from a gig). */
   zIndex?: number;
-}> = ({ open, kit, initialItemIds, inventory, saving, deleting, error, onClose, onSave, onDelete, deleteAsks, onAddItems, inventoryFailed, onRetryInventory, zIndex = 110 }) => {
+}> = ({ open, kit, initialItemIds, inventory, saving, deleting, error, refused = false, onClose, onSave, onDelete, deleteAsks, onAddItems, inventoryFailed, onRetryInventory, zIndex = 110 }) => {
   const t = useT();
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
@@ -63,6 +65,14 @@ export const KitEditorSheet: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, kit?.id]);
 
+  useEffect(() => {
+    if (!refused || !kit) return;
+    setName(kit.name);
+    setNotes(kit.notes ?? '');
+    setItemIds(initialItemIds);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the refusal comes
+  }, [refused]);
+
   const selected = useMemo(() => new Set(itemIds), [itemIds]);
   const toggle = (id: string) => setItemIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   const q = query.trim().toLowerCase();
@@ -74,7 +84,7 @@ export const KitEditorSheet: React.FC<{
   // they are lost (X, a tap outside, Back); unchanged, the sheet just closes.
   const initialIds = initialItemIds.join(',');
   const dirty =
-    open && (name !== (kit?.name ?? '') || notes !== (kit?.notes ?? '') || itemIds.join(',') !== initialIds);
+    open && !refused && (name !== (kit?.name ?? '') || notes !== (kit?.notes ?? '') || itemIds.join(',') !== initialIds);
   const canSave = !!name.trim();
   const submit = () => {
     if (!busy && canSave) void onSave({ name, notes, itemIds });
@@ -98,11 +108,13 @@ export const KitEditorSheet: React.FC<{
       footer={
         <div className="flex flex-col gap-2">
           {/* Dec 20 feedback 270: a refusal stays by the button, in words, with Try again. */}
-          {error && <ActionError message={error} onRetry={confirmDelete && onDelete ? onDelete : submit} />}
-          <PillButton type="submit" form="kit-form" loading={saving} disabled={!name.trim() || busy}>
-            {kit ? t('Save changes') : t('Create kit')}
-          </PillButton>
-          {kit && onDelete && (
+          {error && <ActionError message={error} refused={refused} onRetry={confirmDelete && onDelete ? onDelete : submit} />}
+          {!refused && (
+            <PillButton type="submit" form="kit-form" loading={saving} disabled={!name.trim() || busy}>
+              {kit ? t('Save changes') : t('Create kit')}
+            </PillButton>
+          )}
+          {kit && onDelete && !refused && (
             <PillButton variant="danger" loading={deleting} disabled={saving} onClick={() => (deleteAsks || confirmDelete ? onDelete() : setConfirmDelete(true))}>
               {confirmDelete ? t('Tap again to delete the kit') : t('Delete kit')}
             </PillButton>
@@ -118,6 +130,7 @@ export const KitEditorSheet: React.FC<{
           submit();
         }}
       >
+        <fieldset disabled={refused} className="contents">
         <PillField tone="sheet" label={t('Kit name')} required maxLength={80} placeholder={t('Club PA, acoustic duo…')} value={name} onChange={(e) => setName(e.target.value)} />
         <div className="flex flex-col gap-2">
           <label htmlFor="kit-notes" className="bw-label-sm text-sheet-foreground/70">
@@ -186,6 +199,7 @@ export const KitEditorSheet: React.FC<{
               </ul>
             </>
           )}
+        </fieldset>
         </fieldset>
       </form>
     </BwSheet>

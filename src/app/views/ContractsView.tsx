@@ -445,7 +445,9 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     notes: formNotes,
     eventId: formEventId,
   };
-  const formDirty = showCreateModal && !sameForm(formValue, formBase);
+  // 219: refused for good (no longer an admin, or the document is gone).
+  const [refused, setRefused] = useState(false);
+  const formDirty = showCreateModal && !refused && !sameForm(formValue, formBase);
   const draftKey = showCreateModal ? draftKeyFor(draftSlot) : null;
   const formDraft = useFormDraft(draftKey, formValue, formDirty);
 
@@ -497,10 +499,18 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     if (!formTitle.trim() || !formClientName.trim() || emailError || saving) return;
     void persist.run();
   };
+  // ...then the saved document shows again, read-only (a new one keeps what was typed, to read).
+  useEffect(() => {
+    setRefused(persist.refused);
+    if (persist.refused && editingId) setForm(formBase);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the refusal comes
+  }, [persist.refused]);
   // A new value: an old "not saved" no longer applies to it.
   const { reset: resetSave } = persist;
+  const refusedRef = React.useRef(false);
+  refusedRef.current = persist.refused;
   useEffect(() => {
-    resetSave();
+    if (!refusedRef.current) resetSave();
   }, [formType, formTitle, formEventName, formClientName, formClientEmail, formEventDate, formValidUntil, formNotes, formEventId, resetSave]);
 
   const closeForm = () => setShowCreateModal(false);
@@ -1345,6 +1355,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
             />
 
             <div className="flex-1 overflow-y-auto px-4 pt-6 pb-8 max-w-xl mx-auto w-full flex flex-col gap-6">
+              <fieldset disabled={refused} className="contents">
               <fieldset className="flex flex-col gap-2">
                 <legend className="bw-label-sm text-muted-foreground mb-2">{t('Document type')}</legend>
                 <div className="flex flex-wrap gap-2">
@@ -1470,19 +1481,22 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                   className="w-full px-4 py-3.5 rounded-[24px] bg-field border border-border bw-body-lg text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-2 focus:border-foreground resize-none"
                 />
               </div>
+              </fieldset>
             </div>
 
             <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
               <div className="max-w-xl mx-auto w-full flex flex-col gap-2">
                 <SaveStatus save={persist} />
-                <PillButton
-                  onClick={handleSaveContract}
-                  loading={saving}
-                  disabled={!formTitle.trim() || !formClientName.trim() || !!emailError}
-                  icon={<FileText className="w-[18px] h-[18px]" />}
-                >
-                  {editingId ? t('Save changes') : formType === 'contract' ? t('Create contract') : t('Create rider')}
-                </PillButton>
+                {!refused && (
+                  <PillButton
+                    onClick={handleSaveContract}
+                    loading={saving}
+                    disabled={!formTitle.trim() || !formClientName.trim() || !!emailError}
+                    icon={<FileText className="w-[18px] h-[18px]" />}
+                  >
+                    {editingId ? t('Save changes') : formType === 'contract' ? t('Create contract') : t('Create rider')}
+                  </PillButton>
+                )}
               </div>
             </div>
           </motion.div>

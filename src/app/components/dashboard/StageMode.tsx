@@ -2014,7 +2014,9 @@ export const StageMode: React.FC<StageModeProps> = ({
         open={leaveAsk}
         title={t('Leave Live?')}
         body={t('The beat light, the count-in and Play stop for the whole band.')}
-        confirmLabel={t('Leave')}
+        // L-B5 (243): staying is the main answer.
+        stayFirst
+        confirmLabel={t('Stop and leave')}
         cancelLabel={t('Stay')}
         onConfirm={leaveLive}
         onCancel={stayInLive}

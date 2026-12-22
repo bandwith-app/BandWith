@@ -6644,6 +6644,7 @@ const dict: Dictionary = {
   "It’s playing to the mixer.": "Está tocando na mesa de som.",
   "Stay in Live": "Ficar no Live",
   "Stop and exit": "Parar e sair",
+  "Stop and leave": "Parar e sair",
   "Hold to turn off": "Segure para desativar",
   "End rehearsal": "Encerrar o ensaio",
   "The beat light, the count-in and Play stop for the whole band.": "A luz do tempo, a contagem e o Play param para a banda toda.",

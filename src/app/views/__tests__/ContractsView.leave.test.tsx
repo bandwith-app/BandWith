@@ -51,6 +51,7 @@ vi.setConfig({ testTimeout: 20000 });
 
 import { ContractsView } from '../ContractsView';
 import { handleBackFromStack } from '@/lib/backStack';
+import { RefusedError } from '@/lib/saveAction';
 
 const gig = { id: 'e-1', title: 'Rooftop Session', event_date: '2026-11-16', client_name: null, client_email: null, venue_name: null };
 
@@ -198,5 +199,24 @@ describe('Contracts: a navigation that was asked about (164, Dec 21 review)', ()
     const go2 = vi.fn();
     act(() => runGuarded(go2));
     expect(go2).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a document this person may no longer change (219)', () => {
+  it('refused: the saved title, read-only, no Save, Ask an admin; Back closes without asking', async () => {
+    svc.saveContractEdits.mockResolvedValue({ data: null, error: new RefusedError('This change wasn\'t saved: only band admins can manage contracts and riders.') });
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Actions for/ }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    await screen.findByLabelText('Document title *');
+    type('Document title *', 'Festival agreement');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByRole('button', { name: 'Ask an admin' })).toBeTruthy();
+    expect(field('Document title *').value).toBe('Performance agreement');
+    expect(field('Document title *').matches(':disabled')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    formBack();
+    expect(question()).toBeNull();
+    await waitFor(() => expect(screen.queryByLabelText('Document title *')).toBeNull(), { timeout: 4000 });
   });
 });

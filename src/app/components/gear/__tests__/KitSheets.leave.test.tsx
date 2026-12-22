@@ -85,3 +85,20 @@ describe('gear kit sheet: leaving (23)', () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('a kit this person may no longer change (219)', () => {
+  it('the saved name comes back, read-only, with no Save and no question', () => {
+    const props = { open: true, kit, initialItemIds: [], inventory: [], saving: false, onSave: async () => false };
+    const onClose = vi.fn();
+    const { rerender } = render(<KitEditorSheet {...props} error={null} onClose={onClose} />);
+    fireEvent.change(screen.getByLabelText(/Kit name/), { target: { value: 'Club PA' } });
+    rerender(<KitEditorSheet {...props} error="Only band admins can change gear kits." refused onClose={onClose} />);
+    const name = screen.getByLabelText(/Kit name/) as HTMLInputElement;
+    expect(name.value).toBe('Club kit');
+    expect(name.matches(':disabled')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Ask an admin' })).toBeTruthy();
+    fireEvent.click(scrim());
+    expect(onClose).toHaveBeenCalled();
+  });
+});

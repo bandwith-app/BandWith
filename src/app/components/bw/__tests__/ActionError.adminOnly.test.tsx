@@ -6,6 +6,7 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { ActionError, AskAdminHere } from '../SaveStatus';
+import { LoadFailed } from '../LoadFailed';
 
 afterEach(cleanup);
 
@@ -48,5 +49,21 @@ describe('ActionError and a permission refusal', () => {
     render(<ActionError message="Not saved. Check your connection and try again." onRetry={retry} />);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('"Try again" is said once (198, 211, 254, 304)', () => {
+  it('the button says it, the text doesn’t', () => {
+    render(<ActionError message="Not deleted. Try again." onRetry={vi.fn()} />);
+    expect(screen.getByRole('alert').querySelector('p')!.textContent).toBe('Not deleted.');
+    expect(screen.getAllByText(/try again/i)).toHaveLength(1);
+  });
+  it('the same for a list that didn’t load', () => {
+    render(<LoadFailed message="Could not load the suggestions. Try again." onRetry={vi.fn()} />);
+    expect(screen.getAllByText(/try again/i)).toHaveLength(1);
+  });
+  it('with no button the text still says what to do', () => {
+    render(<ActionError message="Not deleted. Try again." />);
+    expect(screen.getByRole('alert').textContent).toContain('Try again.');
   });
 });

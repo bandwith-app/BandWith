@@ -311,3 +311,22 @@ describe('the highlighted suggestion stays in view', () => {
     expect(radius.value).toBe('25');
   });
 });
+
+// Dec 20 feedback 98: typed a venue, tapped on, and the list opened late over the days below it.
+describe('Venue suggestions found after the field is left (98)', () => {
+  it('stay closed, and open when the user comes back to the field', async () => {
+    let found: (v: unknown) => void = () => {};
+    mocks.searchVenues.mockImplementation(() => new Promise((r) => { found = r; }));
+    render(<Harness onSelect={vi.fn()} />);
+    const input = screen.getByRole('combobox');
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'Blue Note' } });
+    await waitFor(() => expect(mocks.searchVenues).toHaveBeenCalled());
+    fireEvent.blur(input);
+    found([place]);
+    await waitFor(() => expect(screen.queryByLabelText('Searching')).toBeNull());
+    expect(screen.queryByRole('listbox')).toBeNull();
+    fireEvent.focus(input);
+    expect(screen.getByRole('option')).toBeTruthy();
+  });
+});

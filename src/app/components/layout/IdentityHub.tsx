@@ -72,7 +72,7 @@ import { uuidToNumericId } from '@/lib/numericId';
 import { assetStatusParts, EMPTY_ASSET_STATUS, type AssetId, type AssetStatusCounts, statusPartText } from '@/lib/assetStatus';
 import { instrumentText } from '@/lib/instruments';
 import { UserError, userMessage } from '@/lib/userError';
-import { NotSavedError, useSaveAction } from '@/lib/saveAction';
+import { NotSavedError, RefusedError, useSaveAction } from '@/lib/saveAction';
 import { ActionError, SaveStatus } from '@/app/components/bw/SaveStatus';
 import { brandingImageError } from '@/lib/brandingImageError';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
@@ -402,7 +402,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           };
           const res = await updateBand(activeBandDetails.id, sent as Parameters<typeof updateBand>[1]);
           // A refused update answers no row (PGRST116): not "Saved".
-          if ((res.error as { code?: string } | null)?.code === 'PGRST116') throw new NotSavedError(t('Not saved. You can’t change this anymore: ask a band admin.'));
+          if ((res.error as { code?: string } | null)?.code === 'PGRST116') throw new RefusedError(t('Not saved. You can’t change this anymore: ask a band admin.'));
           if (res.error) throw res.error;
           // The server can keep a detail as it was (276): what came back says what was saved.
           const notSaved = unsavedBandDetails(sent, res.data);
@@ -454,7 +454,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
       editBandLogoUrl !== serverBandDetails.logo ||
       editBandColor !== savedBandColor ||
       !!editBandCoords);
-  const closeBandForm = () => {
+  const showSavedBand = () => {
     setEditBandName(serverBandDetails.name);
     setEditBandDescription(serverBandDetails.description);
     setEditBandCity(serverBandDetails.city);
@@ -463,6 +463,14 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     setEditBandCoords(null);
     setBandChangedElsewhere([]);
     setBandLogoError(null);
+  };
+  // 219: refused for good (no longer an admin): what is saved, never what was typed.
+  useEffect(() => {
+    if (bandSave.refused) showSavedBand();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the refusal comes
+  }, [bandSave.refused]);
+  const closeBandForm = () => {
+    showSavedBand();
     bandSave.reset();
     setIsEditingBandDetails(false);
   };
@@ -905,6 +913,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                     className="overflow-hidden"
                   >
                     <div className="p-4 rounded-[16px] bg-foreground/[0.08] flex flex-col gap-4">
+                      {/* Refused for good (219): the saved details, read-only. */}
+                      <fieldset disabled={bandSave.refused} className="contents">
                       {/* Logo row: in a narrow pane (phone, closed Duo) the buttons go under the text instead of cutting it. */}
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                         <div className="w-12 h-12 rounded-full bg-white text-black border-[1.5px] border-border flex items-center justify-center overflow-hidden shrink-0">
@@ -1013,6 +1023,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                         onChange={(e) => setEditBandDescription(e.target.value)}
                         placeholder={t('e.g. Live Funk, Soul & Disco Collective')}
                       />
+                      </fieldset>
 
                       {bandChangedElsewhere.length > 0 && (
                         <p role="status" className="bw-body-sm text-muted-foreground">
@@ -1038,9 +1049,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                           // Cancel forgets the edit, a picked place included; with changes it asks first.
                           onClick={() => bandGuard.leave(closeBandForm)}
                         >
-                          {t('Cancel')}
+                          {bandSave.refused ? t('Close') : t('Cancel')}
                         </PillButton>
-                        <PillButton
+                        {!bandSave.refused && <PillButton
                           type="submit"
                           size="md"
                           className="flex-1 min-w-0"
@@ -1049,7 +1060,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                           icon={<Check aria-hidden className="w-4 h-4" />}
                         >
                           {t('Save details')}
-                        </PillButton>
+                        </PillButton>}
                       </div>
                     </div>
                   </motion.form>

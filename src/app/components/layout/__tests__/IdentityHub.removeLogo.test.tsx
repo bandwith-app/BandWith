@@ -443,6 +443,12 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Not saved. You can’t change this anymore: ask a band admin.');
     expect(alert.textContent).not.toMatch(/JSON object/);
+    // 219: the saved name, read-only, with no Save; Close leaves without a question.
+    const name = screen.getByLabelText('Band name');
+    expect(name).toHaveValue('Hudson Line');
+    expect(name).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /save details/i })).toBeNull();
+    expect(within(alert).getByRole('button', { name: 'Ask an admin' })).toBeTruthy();
   });
 
   it('277: another admin saves while I type: the form stays, my text stays, their change shows', async () => {

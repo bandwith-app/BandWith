@@ -118,6 +118,9 @@ test('@smoke 98: a new residency keeps what was typed across Back and "One night
   const friday = layer.getByRole('group', { name: app.t('Days of the week') }).getByRole('button').nth(4);
   await venue.fill('Blue Lantern');
   await venue.blur();
+  // The places found stay open over the days: a tap elsewhere in the form closes them, as a user does.
+  await layer.getByRole('heading').first().click();
+  await app.settle();
   await friday.click();
   const picked = await friday.getAttribute('aria-pressed');
   await venueFee.fill('600');
@@ -142,9 +145,8 @@ test('@smoke 98: a new residency keeps what was typed across Back and "One night
 test('@smoke 109: Who’s free shows no table until the busy days are read', async ({ app }) => {
   await app.tab('Calendar');
   await setReadFaults(app, { member_busy_days: 'fail' });
-  const open = app.page.getByTestId('open-who-is-free').filter({ visible: true }).first();
-  // Duo Laptop pose: the Planner covers the Calendar and has no "Who's free" button.
-  test.skip(isLaptop(), 'The Planner (Duo Laptop pose) has no "Who’s free".');
+  // Duo Laptop pose: the Planner covers the Calendar; its Deck has the button.
+  const open = isLaptop() ? button(app, "Who's free", app.page.locator('.bw-fold-deck')).first() : app.page.getByTestId('open-who-is-free').filter({ visible: true }).first();
   await open.click();
   const sheet = app.page.getByTestId('who-is-free');
   const box = loadFailed(app, 'Couldn’t load who’s free', sheet);
@@ -168,6 +170,7 @@ test('@smoke 111: a personal gig says "Saved" and shows no empty call or venue',
   await button(app, 'Save changes').click();
   await expect(toast(app, /^Saved$/)).toBeVisible();
   await expect(eventDetail(app)).toBeVisible();
+  await expect(eventDetail(app).getByText('Vocal lesson with Dana').filter({ visible: true }).first()).toBeVisible();
   await expect(eventDetail(app).getByText(app.t('CALL'), { exact: true })).toHaveCount(0);
   await expect(eventDetail(app).getByText(app.t('TBD'), { exact: true }).filter({ visible: true })).toHaveCount(0);
   // Only what was filled in: no forecast without a place, no "My fee $0".
@@ -303,6 +306,7 @@ test('@smoke 219: a save the server no longer allows says so, not "Saved"', asyn
   await show(app, fee);
   const fees = async () => (await app.readDb()).band_members.map((m) => m.default_fee);
   const before = await fees();
+  const savedFee = await fee.inputValue();
   await fee.fill('275');
   await setWriteFaults(app, { band_members: 'zero' });
   const form = app.page.locator('form').filter({ has: fee }).last();
@@ -311,6 +315,10 @@ test('@smoke 219: a save the server no longer allows says so, not "Saved"', asyn
   await expect(error).toBeVisible();
   await expect(button(app, 'Ask an admin', error)).toBeVisible();
   await expect(toast(app, /^Saved$/)).toHaveCount(0);
+  // P-41: the saved fee, read-only, with no Save.
+  await expect(fee).toHaveValue(savedFee);
+  await expect(fee).not.toBeEditable();
+  await expect(button(app, 'Save', form)).toHaveCount(0);
   await show(app, error);
   await shot(app, '219-not-admin-anymore');
   expect(await fees(), 'no fee changed').toEqual(before);
@@ -339,7 +347,7 @@ const leaveLiveAsks = async (app: App) => {
   await expect(q).toBeVisible();
   // The sheet's X is also named "Stay": the pill is the last one.
   const stay = q.getByRole('button', { name: app.t('Stay'), exact: true }).last();
-  await expect(q.getByRole('button', { name: app.t('Leave'), exact: true })).toBeVisible();
+  await expect(q.getByRole('button', { name: app.t('Stop and leave'), exact: true })).toBeVisible();
   await app.settle();
   await expect.poll(() => onTop(stay), { timeout: 3000 }).toBe(true);
   return { q, stay, how: tapped ? 'list' : 'back' };

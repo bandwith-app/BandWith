@@ -45,6 +45,8 @@ export interface PlannerModeProps {
   onOpenEvent?: (id: string) => void;
   onAddGig?: (date: string) => void;
   onAddRehearsal?: (date: string) => void;
+  /** "Who's free" on the selected day's week (109); left out with no band to count. */
+  onWhoIsFree?: (date: string) => void;
   /** See FoldSplit. Default 70 (page level). */
   zIndex?: number;
   /** Filter pills shown at the top of the Deck (e.g. the band filter). */
@@ -131,6 +133,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   onOpenEvent,
   onAddGig,
   onAddRehearsal,
+  onWhoIsFree,
   zIndex,
   filters,
   footer,
@@ -335,6 +338,9 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
             </DeckButton>
           )}
         </div>
+      )}
+      {onWhoIsFree && (
+        <DeckButton tone="outline" onClick={() => { haptic.tap(); onWhoIsFree(selected); }}>{t("Who's free")}</DeckButton>
       )}
       {footer}
     </div>

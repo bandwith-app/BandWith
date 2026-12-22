@@ -68,7 +68,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { BandMembersView } from '../BandMembersView';
-import { NotSavedError } from '@/lib/saveAction';
+import { NotSavedError, RefusedError } from '@/lib/saveAction';
 import { AlreadyInBandError } from '@/lib/services/invitations';
 import { handleBackFromStack } from '@/lib/backStack';
 
@@ -138,7 +138,7 @@ describe('member page: instrument and fee ask before leaving (213)', () => {
 
 describe('member writes refused or failed (211, 219)', () => {
   it('0 rows on the fee: "Not saved: you’re not an admin anymore.", never Saved', async () => {
-    updateMemberBandDetails.mockResolvedValue({ error: new NotSavedError(NOT_ADMIN) });
+    updateMemberBandDetails.mockResolvedValue({ error: new RefusedError(NOT_ADMIN) });
     render(<BandMembersView onClose={() => {}} />);
     const page = await openMarta();
     fireEvent.change(within(page).getByLabelText('Default fee'), { target: { value: '275' } });
@@ -146,6 +146,38 @@ describe('member writes refused or failed (211, 219)', () => {
     const alert = await within(page).findByRole('alert');
     expect(alert.textContent).toContain(NOT_ADMIN);
     expect(within(page).queryByText('Saved')).toBeNull();
+    // P-41: the saved fee, read-only, and no Save that can never work.
+    const fee = within(page).getByLabelText('Default fee') as HTMLInputElement;
+    expect(fee.value).toBe('250');
+    expect(fee.readOnly).toBe(true);
+    expect(within(page).queryByRole('button', { name: 'Save' })).toBeNull();
+  });
+
+  it('refused from the leave question: the question goes, the reason and the saved fee stay', async () => {
+    updateMemberBandDetails.mockResolvedValue({ error: new RefusedError(NOT_ADMIN) });
+    render(<BandMembersView onClose={() => {}} />);
+    const page = await openMarta();
+    fireEvent.change(within(page).getByLabelText('Default fee'), { target: { value: '275' } });
+    act(() => {
+      handleBackFromStack();
+    });
+    const ask = await screen.findByRole('dialog', { name: 'Save your changes?' });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull());
+    expect((await within(page).findByRole('alert')).textContent).toContain(NOT_ADMIN);
+    expect((within(page).getByLabelText('Default fee') as HTMLInputElement).value).toBe('250');
+  });
+
+  it('a failure a retry can fix keeps what was typed', async () => {
+    updateMemberBandDetails.mockResolvedValue({ error: offline() });
+    render(<BandMembersView onClose={() => {}} />);
+    const page = await openMarta();
+    fireEvent.change(within(page).getByLabelText('Default fee'), { target: { value: '275' } });
+    fireEvent.click(within(page).getByRole('button', { name: 'Save' }));
+    await within(page).findByRole('alert');
+    const fee = within(page).getByLabelText('Default fee') as HTMLInputElement;
+    expect(fee.value).toBe('275');
+    expect(fee.readOnly).toBe(false);
   });
 
   it('0 rows on Make admin: said in the page, and the button does not flip', async () => {

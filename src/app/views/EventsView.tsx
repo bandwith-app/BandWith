@@ -731,6 +731,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
   // "Who's free" (L3): the band the free counts are for, with 2+ members.
   const bandCtx = useOptionalBand();
   const [whoOpen, setWhoOpen] = useState(false);
+  const [whoStart, setWhoStart] = useState(todayStr);
+  const openWho = (day: string) => {
+    setWhoStart(day);
+    setWhoOpen(true);
+  };
   const whoBand = countBandId ? bandCtx?.bands.find((b) => b.id === countBandId) : undefined;
   const whoMembers = useMemo(
     () =>
@@ -1537,20 +1542,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
           {whoBand && whoMembers.length >= 2 && (
             <div>
-              <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => setWhoOpen(true)} data-testid="open-who-is-free">
+              <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => openWho(selectedEmptyDate || todayStr)} data-testid="open-who-is-free">
                 {t("Who's free")}
               </PillButton>
-              <WhoIsFreeSheet
-                open={whoOpen}
-                onClose={() => setWhoOpen(false)}
-                bandId={whoBand.id}
-                bandName={whoBand.name}
-                members={whoMembers}
-                events={whoEvents}
-                startDay={selectedEmptyDate || todayStr}
-                today={todayStr}
-                currentUserId={currentUserId}
-              />
             </div>
           )}
 
@@ -1827,6 +1821,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
               {typePills('sm')}
             </>
           }
+          // The page's "Who's free" sits under the Planner in this pose (109).
+          onWhoIsFree={whoBand && whoMembers.length >= 2 ? openWho : undefined}
           footer={
             pastEvents.length > 0 && onOpenPastEvents ? (
               // The page's archive link sits under the Planner in this pose.
@@ -1843,6 +1839,20 @@ export const EventsView: React.FC<EventsViewProps> = ({
               </button>
             ) : undefined
           }
+        />
+      )}
+
+      {whoBand && whoMembers.length >= 2 && (
+        <WhoIsFreeSheet
+          open={whoOpen}
+          onClose={() => setWhoOpen(false)}
+          bandId={whoBand.id}
+          bandName={whoBand.name}
+          members={whoMembers}
+          events={whoEvents}
+          startDay={whoStart}
+          today={todayStr}
+          currentUserId={currentUserId}
         />
       )}
 

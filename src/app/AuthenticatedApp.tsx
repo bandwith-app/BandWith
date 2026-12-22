@@ -4,6 +4,7 @@ import { TellAfterDeleteHost, fireTellAfterDelete } from '@/app/components/band/
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
+import { useHandOver } from '@/app/hooks/useHandOver';
 import { NavProvider, emitNavigate, useLayerFlag, useLayerValue, useNavStore } from '@/app/nav/useNav';
 import { layerIn, topOf } from '@/app/nav/navModel';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
@@ -1676,7 +1677,7 @@ export default function AuthenticatedApp() {
    * next date still on, never on a deleted or long-past first date, so
    * "Delete this date" deletes the date on screen (Codex #297 B1).
    */
-  const navigateToEvent = useCallback(async (eventDbId: string, asked?: string | null) => {
+  const navigateToEvent = useCallback(async (eventDbId: string, asked?: string | null, saved?: Event | null) => {
     const date = openDateFor(eventDbId, asked, editReturnRef.current);
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -1704,7 +1705,9 @@ export default function AuthenticatedApp() {
     setTimeout(async () => {
       const ev = eventsRef.current.find(e => e.eventId === eventDbId);
       if (ev) {
-        openAt(ev);
+        // Just saved: shown as saved, not as the list still has it (111).
+        if (saved) openAt({ ...ev, ...eventToEventItem(saved), members: ev.members, band_id: ev.band_id, band_name: ev.band_name });
+        else openAt(ev);
       } else {
         // No signal ("Go live" at a venue): open the event from its live
         // pack instead of fetching the list (plan §3.4).
@@ -1734,6 +1737,17 @@ export default function AuthenticatedApp() {
       }
     }, 200);
   }, [refetchEvents, explainMissingEvent]);
+  // What the personal gig's form just saved: its page shows that at once.
+  const savedPersonalGigRef = useRef<Event | null>(null);
+  // A form opened from a gig goes back to it once the form is off the screen (111).
+  const handOver = useHandOver<{ id: string; date: string | null; saved?: Event | null }>(
+    ({ id, date, saved }) => void navigateToEvent(id, date, saved),
+  );
+  const returnToEvent = (id: string, saved?: Event | null) => {
+    // Its gig is on the way already: nothing else opens in its place meanwhile.
+    eventPendingUntilRef.current = Date.now() + 8000;
+    handOver({ id, date: openDateFor(id, null, editReturnRef.current), saved });
+  };
 
   // Closing a gig returns where it was opened from: the stack does that
   // (a tab, a chat, a residency, a notification).
@@ -3093,7 +3107,7 @@ export default function AuthenticatedApp() {
     // Cancelling an edit returns to the event it was opened from (saving has its own path).
     const back = editingEventData?.eventId;
     setIsCreateEventOpen(false); setEditingEventData(null); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); setActiveEventDraft(null);
-    if (back) void navigateToEvent(back);
+    if (back) returnToEvent(back);
   };
   const handleCreateEvent = (type: CreateEventType) => {
     if (type === 'personal') {
@@ -3858,7 +3872,7 @@ export default function AuthenticatedApp() {
       const saved = { ...q, ...dbQuoteToAppQuote(data as any), musicians: roster } as AppQuote;
       setEditingLinkedQuote(null);
       // 12-20 case 7: saved, its gig shows again (updated as the list catches up).
-      void navigateToEvent(editing.eventId);
+      returnToEvent(editing.eventId);
       setSaveToast(linkedQuoteSaveToast({ eventError: eventErr, lineupKept: gigConfirmed, heldBack }, t));
       // Already sent with the client link: the page shows the new version.
       // Point 10: then the next step, once it does: the update sheet for a
@@ -5934,11 +5948,13 @@ export default function AuthenticatedApp() {
                 const back = editingPersonalGig?.id;
                 setShowPersonalGigModal(false);
                 setEditingPersonalGig(null);
-                if (back) void navigateToEvent(back);
+                if (back) returnToEvent(back, savedPersonalGigRef.current);
+                savedPersonalGigRef.current = null;
               }}
               userId={user.id}
               initialData={editingPersonalGig}
-              onSaved={() => {
+              onSaved={(saved) => {
+                savedPersonalGigRef.current = saved;
                 haptic.confirm();
                 refetchEvents();
                 refetchDashboard?.();
@@ -6086,7 +6102,7 @@ export default function AuthenticatedApp() {
                 onClose={() => {
                   const back = editingLinkedQuote.eventId;
                   setEditingLinkedQuote(null);
-                  void navigateToEvent(back);
+                  returnToEvent(back);
                 }}
                 onCreate={handleLinkedQuoteSave}
                 // Case 145 (review M5): reloaded on the quote as saved now: the baseline moves with it.

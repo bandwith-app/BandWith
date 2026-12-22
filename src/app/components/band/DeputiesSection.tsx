@@ -22,6 +22,7 @@ import { intlLocale, useT } from '@/lib/i18n';
 import { TellSubButtons } from './TellSubButtons';
 import { deputyCoverage, type CoverageMember, instrumentText } from '@/lib/instruments';
 import { amountField } from '@/lib/amount';
+import { isRefusal } from '@/lib/saveAction';
 import { must, useLoad } from '@/lib/loadState';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 
@@ -49,6 +50,8 @@ export const DeputiesSection: React.FC<{
   // What the sheet opened with: anything else is a change to ask about (215).
   const [loaded, setLoaded] = React.useState(EMPTY);
   const [saving, setSaving] = React.useState(false);
+  // Refused for good (219: no longer an admin, or the sub is gone): the saved values, read-only.
+  const [refused, setRefused] = React.useState(false);
   const [confirm, setConfirm] = React.useState<'delete' | 'unlink' | 'revoke' | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   // Case 193: before a sub is deleted, the gigs to come they are booked or asked
@@ -91,6 +94,7 @@ export const DeputiesSection: React.FC<{
     setTellAfter(null);
     setNotice(null);
     setError(null);
+    setRefused(false);
     const initial =
       d === 'new'
         ? { ...EMPTY, instrument }
@@ -115,7 +119,7 @@ export const DeputiesSection: React.FC<{
   const formValid = !!form.name.trim() && !feeInvalid && !emailInvalid;
   const canSave = formValid && !saving;
   // Dec 20 feedback 215 / 23: something typed asks before X, a tap outside or Back lose it.
-  const dirty = !!editing && (Object.keys(EMPTY) as (keyof typeof EMPTY)[]).some((k) => form[k] !== loaded[k]);
+  const dirty = !!editing && !refused && (Object.keys(EMPTY) as (keyof typeof EMPTY)[]).some((k) => form[k] !== loaded[k]);
 
   // The write itself: throws when not saved (0 rows = not an admin any more, 219);
   // never closes the sheet (the leave question closes it after Save).
@@ -128,6 +132,12 @@ export const DeputiesSection: React.FC<{
     );
     if (e) {
       if (deputiesUnavailable(e as { code?: string; message?: string })) throw new UserError(t('Subs need the latest app update on the server.'));
+      if (isRefusal(e)) {
+        setRefused(true);
+        // A new sub has no saved values: what was typed stays readable.
+        if (editing !== 'new') setForm(loaded);
+        setError(userMessage(e, t('Not saved')));
+      }
       throw e;
     }
     void load();
@@ -407,6 +417,10 @@ export const DeputiesSection: React.FC<{
                 </PillButton>
               )}
             </div>
+          ) : refused ? (
+            <PillButton variant="white" onClick={close}>
+              {t('Close')}
+            </PillButton>
           ) : (
             <div className="flex flex-col gap-2">
               <PillButton disabled={!canSave} loading={saving} onClick={save}>
@@ -498,7 +512,7 @@ export const DeputiesSection: React.FC<{
               void save();
             }}
           >
-            {editing && editing !== 'new' && editing.user_id && (
+            {editing && editing !== 'new' && !refused && editing.user_id && (
               <div className="rounded-[20px] bg-sheet-foreground/[0.08] p-4 flex flex-col gap-1">
                 <p className="bw-label-md flex items-center gap-2">
                   <Link className="w-4 h-4 shrink-0" aria-hidden />
@@ -517,7 +531,7 @@ export const DeputiesSection: React.FC<{
                 </button>
               </div>
             )}
-            {editing && editing !== 'new' && !editing.user_id && (
+            {editing && editing !== 'new' && !refused && !editing.user_id && (
               <button
                 type="button"
                 className="bw-label-sm underline underline-offset-2 min-h-[44px] self-start"
@@ -534,6 +548,7 @@ export const DeputiesSection: React.FC<{
                 {notice}
               </p>
             )}
+            <fieldset disabled={refused} className="contents">
             <PillField tone="sheet" label={t('Name')} value={form.name} onChange={set('name')} maxLength={120} autoComplete="off" required />
             <PillField tone="sheet" label={t('Instrument')} value={form.instrument} onChange={set('instrument')} maxLength={60} placeholder={t('Bass, drums…')} />
             <PillField
@@ -569,7 +584,9 @@ export const DeputiesSection: React.FC<{
               error={feeInvalid ? t('Use a number, like 150.') : null}
             />
             <PillField tone="sheet" label={t('Notes')} value={form.notes} onChange={set('notes')} maxLength={1000} placeholder={t('Reads charts, has own gear…')} />
-            {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
+            </fieldset>
+            {/* 198, 219: next to the fields, with the way forward (Try again, or Ask an admin). */}
+            {error && <ActionError message={error} refused={refused} onRetry={() => void save()} retrying={saving} />}
             <button type="submit" hidden aria-hidden tabIndex={-1} />
           </form>
         )}
