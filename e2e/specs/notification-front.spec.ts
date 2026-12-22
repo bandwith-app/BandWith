@@ -73,11 +73,11 @@ const inFront = (page: Locator): Promise<boolean> =>
     }, undefined, { timeout: 1500 })
     .catch(() => false);
 
-/** "We couldn't email Noa" (292), the notice a push opens by itself. No invitation waiting: its pop-up would come over the page Back returns to. */
+/** "We couldn't email Noa" (292), the notice a push opens by itself. No invitation or poll waiting: the pop-up of the first one unread comes over any page, once after each start. */
 const withNotice = (app: App) =>
   app.editDb((db) => {
     const band = db.events.find((e) => e.title === SEED.wedding)!.band_id;
-    db.notifications = (db.notifications ?? []).filter((n) => n.type !== 'event_invite');
+    db.notifications = (db.notifications ?? []).filter((n) => !['event_invite', 'rehearsal_poll', 'rehearsal_proposal'].includes(String(n.type)));
     db.notifications = [
       {
         id: '20000000-0000-4000-8000-000000000b10', user_id: db.band_members.find((m) => m.band_id === band && m.role === 'admin')!.user_id, band_id: band, type: 'system',
