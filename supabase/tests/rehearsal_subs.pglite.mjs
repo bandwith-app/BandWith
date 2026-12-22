@@ -425,6 +425,52 @@ await db.exec(`DELETE FROM test_emails; DELETE FROM notifications; DELETE FROM s
 // A queued rehearsal email to Sam, sent or waiting (a poll waits two minutes).
 const queued = async () => q(`SELECT kind, request_id, dedupe, payload, reason, send_after > now() + interval '1 minute' AS waits
   FROM sub_email_outbox WHERE lower(email) = 'sam@example.com' AND payload ->> 'what' IS NOT NULL AND replaced_at IS NULL ORDER BY created_at`);
+// An "off" email already on its way (claimed by the sender, or waiting for its
+// retry) when the date changes again: the sub will read it.
+const claimed = (id) => db.exec(`UPDATE sub_email_outbox SET claimed_at = now(), attempts = 1 WHERE id = '${id}'`);
+const delivered = (id) => db.exec(`UPDATE sub_email_outbox SET sent_at = now() WHERE id = '${id}'`);
+// 298's "back on" row refused (a cap, say): no waiting row, only its reason.
+const refused = (day, k) => db.exec(`INSERT INTO sub_email_outbox (request_id, kind, reason, payload) VALUES ('${samReq}', 'changed', 'cap',
+  jsonb_build_object('gigs', jsonb_build_array(jsonb_build_object('request_id', '${samReq}', 'dates', jsonb_build_object('${day}', jsonb_build_object('k', '${k}'))))))`);
+
+await fresh();
+w = await email298('2027-02-23', 'off');
+await skips(['2027-02-23']);
+await claimed(w.id);
+await refused('2027-02-23', 'back');
+await restore();
+ok((await listed('2027-02-23')) === 'Sam Okafor:on', `284: "off" on its way, put back, "back on" refused → the sheet says on again (${await listed('2027-02-23')})`);
+await delivered(w.id);
+ok((await listed('2027-02-23')) === 'Sam Okafor:on', `284: and it stays so once "off" lands (${await listed('2027-02-23')})`);
+await skips(['2027-02-23']);
+ok((await listed('2027-02-23')) === 'Sam Okafor:off', `284: told "on again" by hand, then off again → offered again (${await listed('2027-02-23')})`);
+
+await fresh();
+w = await email298('2027-02-23', 'off');
+await skips(['2027-02-23']);
+// The send failed: released, to be tried again.
+await db.exec(`UPDATE sub_email_outbox SET attempts = 1, claimed_at = NULL, next_try_at = now() + interval '2 minutes' WHERE id = '${w.id}'`);
+await restore();
+ok((await listed('2027-02-23')) === 'Sam Okafor:on', `284: "off" waiting for its retry counts as on its way (${await listed('2027-02-23')})`);
+
+await fresh();
+w = await email298('2027-02-23', 'off');
+await skips(['2027-02-23']);
+// Five failed sends: it will never leave.
+await db.exec(`UPDATE sub_email_outbox SET attempts = 5, claimed_at = NULL WHERE id = '${w.id}'`);
+await restore();
+ok((await listed('2027-02-23')) === '', `284: an "off" email given up on is not counted (${await listed('2027-02-23')})`);
+
+await fresh();
+w = await email298('2027-02-23', 'off');
+await skips(['2027-02-23']);
+await sent(w.id);
+w = await email298('2027-02-23', 'back');
+await restore();
+await claimed(w.id);
+await skips(['2027-02-23']);
+ok((await listed('2027-02-23')) === 'Sam Okafor:off', `284: "back on" on its way, off again and not emailed → the sheet says off (${await listed('2027-02-23')})`);
+
 let rows;
 
 // 285 · a poll for the gig's rehearsal asks its subs too.

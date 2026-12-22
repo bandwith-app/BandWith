@@ -375,6 +375,18 @@ BEGIN
       SELECT 1 FROM public.bw_sub_email_waiting(p_request_id, 'changed') w
        CROSS JOIN LATERAL jsonb_array_elements(coalesce(w.payload -> 'gigs', '[]'::jsonb)) g
        WHERE g ->> 'request_id' = p_request_id::text AND (g -> 'dates') ? v_day) THEN
+    -- An email already on its way (claimed, or waiting for a retry) will be
+    -- read: that is what they will have heard, not what had left before it.
+    v_heard := coalesce((
+      SELECT coalesce(g -> 'dates' -> v_day ->> 'k', '') <> 'back'
+        FROM public.sub_email_outbox o
+       CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(o.payload -> 'gigs') = 'array' THEN o.payload -> 'gigs' ELSE '[]'::jsonb END) g
+       WHERE o.kind = 'changed' AND o.reason IS NULL AND o.replaced_at IS NULL AND o.sent_at IS NULL
+         AND o.send_after > now() - interval '24 hours'
+         AND (o.claimed_at > now() - interval '10 minutes' OR o.attempts BETWEEN 1 AND 4)
+         AND o.payload -> 'gigs' @> jsonb_build_array(jsonb_build_object('request_id', p_request_id))
+         AND g ->> 'request_id' = p_request_id::text AND (g -> 'dates') ? v_day
+       ORDER BY o.created_at DESC LIMIT 1), v_heard);
     IF v_heard IS DISTINCT FROM p_off THEN
       v_heard := p_off;
       v_tell := true;
@@ -395,12 +407,14 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  INSERT INTO public.rehearsal_sub_dates (request_id, day, heard_off)
+  -- What was left to the admin stays: an email that lands after that was
+  -- already counted as heard, and the admin's message follows it.
+  INSERT INTO public.rehearsal_sub_dates AS l (request_id, day, heard_off)
   SELECT q.id, k.key::date, coalesce(k.value ->> 'k', '') <> 'back'
     FROM jsonb_array_elements(CASE WHEN jsonb_typeof(NEW.payload -> 'gigs') = 'array' THEN NEW.payload -> 'gigs' ELSE '[]'::jsonb END) g
    CROSS JOIN LATERAL jsonb_each(CASE WHEN jsonb_typeof(g -> 'dates') = 'object' THEN g -> 'dates' ELSE '{}'::jsonb END) k
     JOIN public.deputy_requests q ON q.id::text = g ->> 'request_id'
-  ON CONFLICT (request_id, day) DO UPDATE SET heard_off = EXCLUDED.heard_off;
+  ON CONFLICT (request_id, day) DO UPDATE SET heard_off = EXCLUDED.heard_off WHERE NOT l.tell;
   RETURN NEW;
 EXCEPTION WHEN others THEN
   -- Never undo "sent" over this.
