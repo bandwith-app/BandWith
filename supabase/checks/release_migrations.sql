@@ -398,6 +398,9 @@ marker(m, f, txt) AS (VALUES
   ('291', 'bw_trg_sub_rehearsal_heard', 'ON CONFLICT (request_id, day) DO UPDATE SET heard_off = EXCLUDED.heard_off WHERE NOT l.tell;'),
   ('291', 'bw_sub_rehearsal_date', 'AND (o.claimed_at > now() - interval ''10 minutes'' OR o.attempts BETWEEN 1 AND 4)'),
   ('291', 'bw_deputy_poll_answer', 'ON CONFLICT (poll_id, request_id) DO UPDATE SET option_ids = EXCLUDED.option_ids, answered_at = now();'),
+  ('291', 'bw_trg_rehearsal_songs_added', 'WHERE e.setlist_id IN (SELECT DISTINCT a.setlist_id FROM added a)'),
+  ('291', 'bw_close_gig_rehearsals', 'WHERE e.id = q.event_id AND e.for_event_id = p_gig_id AND e.event_type = ''rehearsal'''),
+  ('291', 'bw_trg_poll_gone_subs', 'PERFORM public.bw_sub_rehearsal_notify(r.id, ''poll_gone'', NULL, jsonb_build_object(''poll_id'', OLD.id));'),
   ('291', 'bw_trg_task_assignees_notify', 'AND (TG_OP = ''INSERT'' OR NOT (x = ANY (coalesce(OLD.assignee_ids, ''{}''::uuid[]))))'),
   ('299', 'bw_trg_message_file', 'IF coalesce(NEW.deleted, false) OR coalesce(OLD.deleted, false) THEN'),
   ('299', 'bw_chat_files_orphans', 'OR NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id::text = split_part(o.name, ''/'', 2))'),
@@ -1216,8 +1219,9 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_rehearsal_subs_notify' AND tg.tgrelid = to_regclass('public.events'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_deputy_text_rehearsal' AND tg.tgrelid = to_regclass('public.notifications'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_tasks_assignees_notify' AND tg.tgrelid = to_regclass('public.rehearsal_tasks'))
-          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_poll_ask_subs' AND tg.tgrelid = to_regclass('public.rehearsal_polls')),
-          'columns events.for_event_id, rehearsal_tasks.assignee_ids / required, rehearsal_polls.for_event_id (granted); table rehearsal_poll_sub_answers; 292''s bw_sub_email_reserve; triggers on events, notifications, rehearsal_tasks, rehearsal_polls; bw_rehearsal_invite_subs tells each sub once')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_poll_ask_subs' AND tg.tgrelid = to_regclass('public.rehearsal_polls'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_setlist_songs_rehearsal_subs' AND tg.tgrelid = to_regclass('public.setlist_songs')),
+          'columns events.for_event_id, rehearsal_tasks.assignee_ids / required, rehearsal_polls.for_event_id (granted); table rehearsal_poll_sub_answers; 292''s bw_sub_email_reserve; triggers on events, notifications, rehearsal_tasks, rehearsal_polls; bw_rehearsal_invite_subs tells each sub once; trigger on setlist_songs')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
