@@ -412,7 +412,7 @@ const StateButton: React.FC<{
       );
     case 'stop':
       return (
-        <button type="button" data-state="stop" onClick={press(onStop)} aria-label={state.counting ? t('Stop the count-in') : t('Stop the song for everyone')} className={cn(base, 'bg-white text-black')}>
+        <button type="button" data-state="stop" data-count-stop={state.counting ? '' : undefined} onClick={press(onStop)} aria-label={state.counting ? t('Stop the count-in') : t('Stop the song for everyone')} className={cn(base, 'bg-white text-black')}>
           <Square className="w-5 h-5 shrink-0 @max-[300px]:hidden" />
           {words(t('Stop'), state.counting ? t('Count-in') : hint)}
         </button>

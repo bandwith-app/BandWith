@@ -184,6 +184,7 @@ describe('what did not save, when the account leaves', () => {
 
 /** Stores a screen reads that hold nothing of the person: device settings, screen state, or cleared another way. */
 const NOT_PERSONAL: Record<string, string> = {
+  'src/app/components/dashboard/countInRoom.tsx': 'the count-in strip on screen now: a song id and its height, gone when Live closes',
   'src/app/components/dashboard/StageFollow.tsx': 'device settings, and the frame of an open Live',
   'src/app/components/dashboard/StageMode.tsx': 'screen size',
   'src/app/components/dashboard/StageV2.tsx': 'device settings',

@@ -47,6 +47,7 @@ import { showUpNext } from '@/lib/setlistAware';
 import { barForCell, barForLine, barForSection, posForLine, followContext, followFrame, leaderStartAt, type FollowContext, type FollowFrame, type FollowStatus } from '@/lib/followTempo';
 import type { SongChart } from '@/lib/ireal';
 import type { StageClickControls } from './StageClick';
+import { countInCover, useCountInRoom, useCountInStrip } from './countInRoom';
 import { useFlag } from '@/lib/appFlags';
 import { ANTICIPATION_BEATS, buildChordSync, chordFrame, passingChords, sameChordFrame, simplifyChordSync, type Anticipation, type ChordFrame } from '@/lib/chordSync';
 import { useTranspose } from '@/app/components/ui/Transpose';
@@ -284,6 +285,9 @@ export interface FollowTempo {
   /** Switched on and followable: the strip shows. */
   shown: boolean;
   leader: boolean;
+  /** The song followed (setlist row id), and whether the band's playhead runs on it, followed here or not. */
+  songId: string | null;
+  running: boolean;
   ctx: FollowContext | null;
   store: FrameStore;
   start: () => void;
@@ -537,6 +541,8 @@ export function useFollowTempo(opts: {
     active,
     shown: available && on && canFollow,
     leader,
+    songId: song?.id ?? null,
+    running: !!state?.on && (state.songId ?? null) === (song?.id ?? null),
     ctx,
     store,
     start,
@@ -742,11 +748,13 @@ export const FollowStrip: React.FC<{
 }> = ({ follow, accent, className, noStart, compact, noStatus }) => {
   const t = useT();
   const frame = useFrame(follow);
+  // The count-in strip says it is starting; a row here for those beats would push the song up when it goes at GO.
+  const countingIn = !!useCountInStrip();
   if (!follow.shown) return null;
   // Over a live v2 song only what needs a hand: a section being repeated (Let go) or a wait (Go on).
   // Hold and Tap tempo are in Options; where we are is the strip / deck / rail.
   // (And while bar 1 is coming, the leader is told how to re-align.)
-  if (compact && !(follow.active && frame && (frame.status.kind === 'holding' || frame.status.kind === 'waiting' || (follow.leader && frame.status.kind === 'starting')))) return null;
+  if (compact && !(follow.active && frame && (frame.status.kind === 'holding' || frame.status.kind === 'waiting' || (follow.leader && frame.status.kind === 'starting' && !countingIn)))) return null;
   if (noStatus && !follow.leader) return null;
   const text =
     follow.active && frame
@@ -757,7 +765,7 @@ export const FollowStrip: React.FC<{
           : t('The band follows when you start')
         : t('Starts when the leader starts the song');
   // How to re-align, said while bar 1 is coming (then the song needs the room).
-  const hint = follow.leader && follow.active && frame?.status.kind === 'starting';
+  const hint = follow.leader && follow.active && frame?.status.kind === 'starting' && !countingIn;
   return (
     <div className={cn('flex flex-col gap-1 shrink-0', className)} data-follow-strip>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-h-11">
@@ -1114,7 +1122,8 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     if (!box || !box.isConnected) return;
     const boxTop = box.getBoundingClientRect().top;
     const at = (el: Element) => el.getBoundingClientRect().top - boxTop + box.scrollTop;
-    const cover = pinnedCover(box, boxTop);
+    // While the band is counted in, the strip on top covers it too.
+    const cover = Math.max(pinnedCover(box, boxTop), countInCover(boxTop));
     const pinAt = pin && target === line ? flowTop(pin) - boxTop + box.scrollTop : null;
     const pinHeight = pin ? pin.getBoundingClientRect().height : 0;
     // A third of the way down what can be read: what comes next stays readable.
@@ -1142,6 +1151,19 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       if (room > 0) root.style.paddingBottom = `${Math.ceil((parseFloat(root.style.paddingBottom) || 0) + room)}px`;
     }
     box.scrollTo?.({ top: Math.max(0, top), behavior: 'smooth' });
+  });
+
+  // Counting in: the song starts under the strip, its first line lit (after Follow's own marks above).
+  const firstPlayed = follow.ctx?.timeline.cues[0]?.line;
+  const firstLine = firstPlayed != null ? follow.ctx?.lines[firstPlayed] : undefined;
+  const firstBar = follow.ctx?.timeline.source === 'chart' ? follow.ctx.timeline.bars[0] : undefined;
+  useCountInRoom(ref, {
+    songId: follow.songId,
+    running: follow.running,
+    // "Hide moving highlight" on this phone (new Live): no light here either.
+    light: !follow.v2 || follow.on,
+    firstLine: firstLine ? `${firstLine.section}:${firstLine.line}` : null,
+    firstCell: firstBar ? `${firstBar.section}:${firstBar.bar}` : null,
   });
 
   return (

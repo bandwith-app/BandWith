@@ -1709,9 +1709,9 @@ const music: AreaText = {
           items: [
             "En el Live, ve a la canción.",
             "Toca **Play**, el botón del centro, abajo. Debajo lees el tempo de la cuenta, por ejemplo «Cuenta · 100 BPM».",
-            "Tras 1,5 segundos, todos los teléfonos en el Live muestran una cuenta atrás a pantalla completa al tempo de la canción: un número grande en cada tiempo y un anillo que se llena compás a compás.",
+            "Tras 1,5 segundos, todos los teléfonos en el Live cuentan al tempo de la canción, en una franja arriba: un número grande en cada tiempo y una línea que se llena compás a compás. Debajo, la canción sigue legible, con la primera línea ya iluminada. Si no hay letra ni cifrado que leer, el número es aún más grande.",
             "La banda entra en **YA**. En el último tiempo la pantalla muestra **Primer acorde** con el acorde con el que empezar. La cuenta atrás desaparece sola y todas las pantallas siguen la canción desde el compás 1.",
-            "Para pararla antes del final, toca **Detener la cuenta**. Se para en todos los teléfonos.",
+            "Para pararla antes del final, toca **Detener**. Se para en todos los teléfonos.",
           ],
         },
         {
@@ -1758,12 +1758,12 @@ const music: AreaText = {
           type: "list",
           title: "Sin internet",
           items: [
-            "En las apps de móvil y tablet la cuenta de entrada también va por Bluetooth: todos los teléfonos conectados al del líder muestran la misma cuenta atrás en el mismo tiempo. **Detener la cuenta** la para en todos los teléfonos.",
+            "En las apps de móvil y tablet la cuenta de entrada también va por Bluetooth: todos los teléfonos conectados al del líder muestran la misma cuenta atrás en el mismo tiempo. **Detener** la para en todos los teléfonos.",
             "Cada teléfono necesita el Bluetooth activado y haber abierto el concierto una vez con internet antes: consulta [[stage-bluetooth-sync]]. En un navegador, la cuenta de entrada necesita internet.",
             "Un teléfono que se conecta en mitad de la cuenta entra en el tiempo correcto, nunca desde el principio. Si se conecta demasiado tarde, no muestra nada.",
             "Si el líder queda fuera de alcance durante la cuenta, la cuenta atrás sigue sola hasta **YA**. Una cuenta que sigue en pantalla tras 10 segundos fuera de alcance desaparece.",
             "Todos los teléfonos necesitan la última versión de BandWith. Un teléfono con una versión anterior sigue las canciones y la luz del pulso por Bluetooth, pero sin internet no muestra la cuenta atrás; si la versión anterior es la del líder, no la muestra ninguno.",
-            "Si el líder pierde internet en mitad de una cuenta, **Detener la cuenta** no llega a un miembro que sigue con conexión: ese teléfono cuenta hasta **YA**.",
+            "Si el líder pierde internet en mitad de una cuenta, **Detener** no llega a un miembro que sigue con conexión: ese teléfono cuenta hasta **YA**.",
           ],
         },
         {
@@ -1773,7 +1773,8 @@ const music: AreaText = {
             "Un teléfono que recibe el mensaje tarde se une a la cuenta atrás en el tiempo correcto.",
             "Pasar a otra canción, o cerrar el Live, detiene en todos los teléfonos una cuenta que aún está en marcha.",
             "Los teléfonos se mantienen sincronizados con unos 20–40 ms de margen.",
-            "Un miembro puede cerrar la cuenta atrás en su propia pantalla con **Ocultar en este teléfono**.",
+            "Un miembro puede cerrar la cuenta atrás en su propia pantalla con **Ocultar**.",
+            "Un teléfono que muestra la setlist cuando empieza la cuenta pasa solo a la canción, si hay letra o cifrado que leer. Quien va por su cuenta se queda donde está, y la cabina conserva la setlist.",
           ],
         },
         {
@@ -1783,7 +1784,7 @@ const music: AreaText = {
             { role: "member", text: "La ve en su teléfono, puede ocultarla ahí, y elige vibración o un clic en auriculares para su propio dispositivo." },
           ],
         },
-        { type: "shot", id: "stage-count-in", caption: "La cuenta de entrada en todos los teléfonos: el número del tiempo, el anillo y el botón que la detiene." },
+        { type: "shot", id: "stage-count-in", caption: "La cuenta de entrada en todos los teléfonos: arriba, el número del tiempo; debajo, la canción con la primera línea iluminada; abajo del todo, el botón del líder que la detiene." },
       ],
     },
     {

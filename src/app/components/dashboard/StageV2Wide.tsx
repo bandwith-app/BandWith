@@ -88,7 +88,7 @@ function useNowNext(follow: FollowTempo, source: ChordSource = null) {
   if (!c.now && !c.change) return null;
   // As the song body writes it (ChordToken → chordLabel): "Bb7" → "B♭7".
   const show = (chord: string) => (chord === 'N.C.' ? t('No chord') : chordLabel(transposeChord(chord, semitones, flats)));
-  return { now: c.now ? show(c.now.chord) : null, next: c.change ? { chord: show(c.change.chord), beats: c.change.beatsLeft } : null };
+  return { starting: frame.status.kind === 'starting', now: c.now ? show(c.now.chord) : null, next: c.change ? { chord: show(c.change.chord), beats: c.change.beatsLeft } : null };
 }
 
 /** The lime NOW box and NEXT with its beats. Nothing before the song runs. */
@@ -105,7 +105,8 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
   const big = size === 'lg' ? 'clamp(48px, 6vw, 88px)' : 'clamp(40px, 5vw, 64px)';
   return (
     <div data-v2-now-next className={cn('flex items-end gap-4 min-w-0', className)}>
-      <div className="rounded-[20px] px-4 pt-2 pb-3 text-black shrink-0" style={{ backgroundColor: accent }} aria-label={nn.now ? t('Now: {chord}', { chord: nn.now }) : undefined}>
+      {/* Counted in: nothing sounds yet. The box is lit from GO, and the chord beside it is the one to start on. */}
+      <div className={cn('rounded-[20px] px-4 pt-2 pb-3 shrink-0', nn.starting ? 'bg-white/10 text-white/60' : 'text-black')} style={nn.starting ? undefined : { backgroundColor: accent }} aria-label={nn.now ? t('Now: {chord}', { chord: nn.now }) : undefined}>
         <p className="bw-label-xs" style={MONO}>
           {t('Now', { context: 'chord' })}
         </p>
@@ -116,7 +117,7 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
       {nn.next && (
         <div className="min-w-0 pb-1">
           <p className="bw-label-xs text-white/60" style={MONO}>
-            {nn.next.beats === 1 ? t('Next · 1 beat') : t('Next · {n} beats', { n: nn.next.beats })}
+            {nn.starting ? t('First chord') : nn.next.beats === 1 ? t('Next · 1 beat') : t('Next · {n} beats', { n: nn.next.beats })}
           </p>
           <p data-v2-next-chord className="font-semibold leading-none truncate normal-case" style={{ fontSize: `calc(${big} * 0.75)`, color: accent }}>
             <AccText text={nn.next.chord} />

@@ -18,6 +18,7 @@ import { useT } from '@/lib/i18n';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { exitBrowserFullScreen, requestBrowserFullScreen, useStageBarHidden, useStageSongOnly } from '@/lib/stageChrome';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from '@/app/components/dashboard/StageClick';
+import { CountInRoomArea } from '@/app/components/dashboard/countInRoom';
 import { FollowCountdown, FollowLeaderButtons, FollowTempoSwitch, useFollowTempo, type StageFollowPlayhead } from '@/app/components/dashboard/StageFollow';
 import { CountInButton, CountInSheetButton } from '@/app/components/dashboard/StageCountIn';
 import { RehearsalDeckControls, useSessionSeconds } from '@/app/components/dashboard/RehearsalSession';
@@ -332,6 +333,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
             <span className="bw-label-md normal-case truncate min-w-0 text-accent">{song.title}</span>
           </p>
           <VoiceAssignmentScope songId={song.songId} setlistSongId={rehearsal ? undefined : song.id} songTitle={song.title} lyrics={content.lyrics} songParts={song.vocalParts} setlistParts={song.setlistVocalParts}>
+          <CountInRoomArea songId={song.id ?? null} running={tempo.running} light accent="var(--accent)">
           <SongBody
             song={content}
             view={songView}
@@ -342,6 +344,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
             chartClassName="w-full flex flex-col gap-5 pb-4 text-white"
             showLegend={false}
           />
+          </CountInRoomArea>
           </VoiceAssignmentScope>
         </div>
       ) : !song ? (
@@ -363,6 +366,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
             aria-label={shownView !== 'lyrics' ? t('Chords · {title}', { title: song.title }) : t('Lyrics · {title}', { title: song.title })}
           >
             <VoiceAssignmentScope songId={song.songId} setlistSongId={rehearsal ? undefined : song.id} songTitle={song.title} lyrics={content.lyrics} songParts={song.vocalParts} setlistParts={song.setlistVocalParts}>
+            <CountInRoomArea songId={song.id ?? null} running={tempo.running} light accent="var(--accent)">
             <SongBody
               song={content}
               view={songView}
@@ -373,6 +377,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
               chartClassName="w-full flex flex-col gap-5 pb-4 text-white"
               showLegend={false}
             />
+            </CountInRoomArea>
             </VoiceAssignmentScope>
           </div>
         </>

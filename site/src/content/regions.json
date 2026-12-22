@@ -404,10 +404,7 @@
 "stage/2": {
 "shot": "stage-count-in",
 "device": "phone",
-"region": [
-0.2497,
-0.66
-]
+"region": [0, 0.4103]
 },
 "stage/3": {
 "shot": "live-offline-ready",

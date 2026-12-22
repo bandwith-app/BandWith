@@ -1777,9 +1777,9 @@ const music: AreaText = {
           items: [
             "In Live, vai al brano.",
             "Tocca **Play**, il pulsante centrale in basso. Sotto leggi il tempo del conteggio, per esempio “Conteggio · 100 BPM”.",
-            "Dopo 1,5 secondi, ogni telefono in Live mostra un conto alla rovescia a tutto schermo nel tempo del brano: un numero grande a ogni movimento e un anello che si riempie battuta dopo battuta.",
+            "Dopo 1,5 secondi, ogni telefono in Live conta nel tempo del brano, in una striscia in alto: un numero grande a ogni movimento e una linea che si riempie battuta dopo battuta. Sotto, il brano resta leggibile, con la prima riga già accesa. Se non c’è testo né griglia da leggere, il numero è ancora più grande.",
             "La band entra sul **VIA**. Sull’ultimo movimento lo schermo mostra **Primo accordo** con l’accordo da cui partire. Il conto alla rovescia sparisce da solo e ogni schermo segue il brano dalla battuta 1.",
-            "Per fermarlo prima della fine, tocca **Ferma il conteggio**. Si ferma su tutti i telefoni.",
+            "Per fermarlo prima della fine, tocca **Stop**. Si ferma su tutti i telefoni.",
           ],
         },
         {
@@ -1826,12 +1826,12 @@ const music: AreaText = {
           type: "list",
           title: "Senza internet",
           items: [
-            "Nelle app per telefono e tablet il conteggio passa anche via Bluetooth: ogni telefono collegato a quello del leader mostra lo stesso conto alla rovescia sullo stesso movimento. **Ferma il conteggio** lo ferma su tutti i telefoni.",
+            "Nelle app per telefono e tablet il conteggio passa anche via Bluetooth: ogni telefono collegato a quello del leader mostra lo stesso conto alla rovescia sullo stesso movimento. **Stop** lo ferma su tutti i telefoni.",
             "Su ogni telefono servono il Bluetooth acceso e il gig aperto una volta con internet prima della serata: vedi [[stage-bluetooth-sync]]. In un browser il conteggio ha bisogno di internet.",
             "Un telefono che si collega a metà conteggio entra sul movimento giusto, mai dall’inizio. Se si collega troppo tardi, non mostra niente.",
             "Se il leader esce dalla portata durante il conteggio, il conto alla rovescia arriva da solo fino al **VIA**. Un conteggio ancora sullo schermo dopo 10 secondi fuori portata sparisce.",
             "Su ogni telefono serve l’ultima versione di BandWith. Un telefono con una versione precedente continua a seguire i brani e la luce del tempo via Bluetooth, ma senza internet non mostra il conto alla rovescia; se la versione precedente è quella del leader, non lo mostra nessuno.",
-            "Se il leader perde internet a metà conteggio, **Ferma il conteggio** non arriva a un membro che è ancora online: quel telefono conta fino al **VIA**.",
+            "Se il leader perde internet a metà conteggio, **Stop** non arriva a un membro che è ancora online: quel telefono conta fino al **VIA**.",
           ],
         },
         {
@@ -1841,7 +1841,8 @@ const music: AreaText = {
             "Un telefono che riceve il messaggio in ritardo si unisce al conto alla rovescia sul movimento giusto.",
             "Passare a un altro brano, o chiudere Live, ferma su tutti i telefoni un conteggio ancora in corso.",
             "I telefoni restano a tempo entro circa 20–40 ms.",
-            "Un membro può chiudere il conto alla rovescia sul proprio schermo con **Nascondi su questo telefono**.",
+            "Un membro può chiudere il conto alla rovescia sul proprio schermo con **Nascondi**.",
+            "Un telefono che mostra la scaletta quando parte il conto passa da solo al brano, se c’è un testo o una griglia da leggere. Chi è per conto suo resta dov’è, e la regia tiene la scaletta.",
           ],
         },
         {
@@ -1851,7 +1852,7 @@ const music: AreaText = {
             { role: "member", text: "Lo vede sul telefono, può nasconderlo lì, e sceglie la vibrazione o un click in cuffia per il proprio dispositivo." },
           ],
         },
-        { type: "shot", id: "stage-count-in", caption: "Il conteggio su ogni telefono: il numero del movimento, l’anello e il pulsante che lo ferma." },
+        { type: "shot", id: "stage-count-in", caption: "Il conteggio su ogni telefono: in alto il numero del movimento, sotto il brano con la prima riga accesa, in basso il pulsante del leader che lo ferma." },
       ],
     },
     {

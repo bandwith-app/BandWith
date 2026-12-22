@@ -1773,9 +1773,9 @@ const music: AreaText = {
           items: [
             "No Live, vá até a música.",
             "Toque em **Play**, o botão do meio, embaixo. Abaixo dele você lê o andamento da contagem, por exemplo “Contagem · 100 BPM”.",
-            "Depois de 1,5 segundo, todos os celulares no Live mostram uma contagem regressiva em tela cheia no andamento da música: um número grande a cada tempo e um anel que se enche compasso a compasso.",
+            "Depois de 1,5 segundo, todos os celulares no Live contam no andamento da música, em uma faixa no topo: um número grande a cada tempo e uma linha que se enche compasso a compasso. Embaixo, a música continua legível, com a primeira linha já acesa. Sem letra nem cifra para ler, o número é ainda maior.",
             "A banda entra no **JÁ**. No último tempo, a tela mostra **Primeiro acorde** com o acorde de entrada. A contagem some sozinha e todas as telas seguem a música a partir do compasso 1.",
-            "Para parar antes do fim, toque em **Parar a contagem**. Ela para em todos os celulares.",
+            "Para parar antes do fim, toque em **Parar**. Ela para em todos os celulares.",
           ],
         },
         {
@@ -1822,12 +1822,12 @@ const music: AreaText = {
           type: "list",
           title: "Sem internet",
           items: [
-            "Nos apps de celular e tablet, a contagem também vai por Bluetooth: todos os celulares conectados ao do líder mostram a mesma contagem regressiva no mesmo tempo. **Parar a contagem** a encerra em todos os celulares.",
+            "Nos apps de celular e tablet, a contagem também vai por Bluetooth: todos os celulares conectados ao do líder mostram a mesma contagem regressiva no mesmo tempo. **Parar** a encerra em todos os celulares.",
             "Cada celular precisa do Bluetooth ativado e de ter aberto o show uma vez com internet antes: veja [[stage-bluetooth-sync]]. Num navegador, a contagem precisa de internet.",
             "Um celular que se conecta no meio da contagem entra no tempo certo, nunca do começo. Se ele se conecta tarde demais, não mostra nada.",
             "Se o líder sair do alcance durante a contagem, a contagem regressiva segue sozinha até o **JÁ**. Uma contagem ainda na tela depois de 10 segundos fora de alcance some.",
             "Todos os celulares precisam da versão mais recente do BandWith. Um celular com uma versão anterior continua seguindo as músicas e a luz do tempo por Bluetooth, mas não mostra a contagem sem internet; se a versão anterior for a do líder, nenhum celular mostra.",
-            "Se o líder perder a internet no meio de uma contagem, **Parar a contagem** não chega a um membro que ainda está online: esse celular conta até o **JÁ**.",
+            "Se o líder perder a internet no meio de uma contagem, **Parar** não chega a um membro que ainda está online: esse celular conta até o **JÁ**.",
           ],
         },
         {
@@ -1837,7 +1837,8 @@ const music: AreaText = {
             "Um celular que recebe a mensagem atrasado entra na contagem no tempo certo.",
             "Passar para outra música, ou fechar o Live, encerra em todos os celulares uma contagem ainda em andamento.",
             "Os celulares ficam no tempo com cerca de 20–40 ms de diferença.",
-            "Um membro pode fechar a contagem na própria tela com **Ocultar neste celular**.",
+            "Um membro pode fechar a contagem na própria tela com **Ocultar**.",
+            "Um celular que mostra a setlist quando a contagem começa vai sozinho para a música, se houver letra ou cifra para ler. Quem está por conta própria fica onde está, e a cabine continua na setlist.",
           ],
         },
         {
@@ -1847,7 +1848,7 @@ const music: AreaText = {
             { role: "member", text: "Vê a contagem no celular, pode ocultá-la ali, e escolhe vibração ou um clique nos fones para o próprio aparelho." },
           ],
         },
-        { type: "shot", id: "stage-count-in", caption: "A contagem em todos os celulares: o número do tempo, o anel e o botão que a para." },
+        { type: "shot", id: "stage-count-in", caption: "A contagem em todos os celulares: no topo, o número do tempo; abaixo, a música com a primeira linha acesa; no fim da tela, o botão do líder que a para." },
       ],
     },
     {
