@@ -56,6 +56,16 @@ describe('#126: Duplicate', () => {
     expect(row).toMatchObject({ event_time_start: '20:00', client_name: 'Northwind Conferences', status: 'draft' });
   });
 
+  it('audit L6: nor when the original was accepted, and its deposit’s due date', async () => {
+    const row = await run({
+      id: QUOTE, band_id: BAND, status: 'accepted', client_name: 'Northwind Conferences', event_name: 'Year-End Gala',
+      accepted_at: '2026-10-01T10:00:00Z', deposit_due_date: '2026-10-15', deposit_percentage: 30,
+    });
+    expect(row).not.toHaveProperty('accepted_at');
+    expect(row).not.toHaveProperty('deposit_due_date');
+    expect(row.deposit_percentage).toBe(30);
+  });
+
   it('never carries the option the original’s client chose', async () => {
     const row = await run({
       id: QUOTE, band_id: BAND, quote_number: 'BW-2026-0004', status: 'accepted', client_name: 'Emma Parker',

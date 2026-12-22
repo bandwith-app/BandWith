@@ -2,7 +2,7 @@ import { supabase } from '../supabase';
 import { attachEventPrivate } from './eventPrivate';
 import { parseLocalDate, toLocalDateString, todayLocal } from '../dates';
 import { t, translate, intlLocale, loadLocale, LANGUAGES, type Locale } from '@/lib/i18n';
-import { planRefusal } from '@/lib/userError';
+import { planRefusal, UserError } from '@/lib/userError';
 import { serverErrorText } from '@/lib/deletionRefusal';
 import { channelLabel, channelNumbers, mixBadge, mixBadgeSide, mixText, type PlotItem, type StageData, type StagePlot } from '../stagePlot';
 import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from '../showSchedule';
@@ -36,6 +36,8 @@ export interface Contract {
   content?: string | null;
   file_url?: string | null;
   sent_at?: string | null;
+  /** When BandWith last emailed the client's link (297, written by the server only). */
+  emailed_at?: string | null;
   viewed_at?: string | null;
   signed_at?: string | null;
   expires_at?: string | null;
@@ -167,7 +169,64 @@ export async function eventContractState(eventId: string): Promise<Result<{ sign
   return { data: { signed: docs.some((c) => c.status === 'signed') }, error: null };
 }
 
-export async function updateContract(id: string, patch: Partial<Contract>): Promise<Result<Contract>> {
+/**
+ * The document changed on the server since it was loaded (another admin, another device), so
+ * nothing was written (audit of #754, M4). `fresh`: the row as it is now.
+ */
+export class ContractChangedError extends UserError {
+  constructor(readonly fresh: Contract, message?: string) {
+    super(
+      message ??
+        (fresh.status === 'signed'
+          ? t('This contract was signed meanwhile, so nothing was changed.')
+          : t('This document changed meanwhile, so nothing was changed. It now shows as it is: check it and try again.')),
+    );
+  }
+}
+
+const sameValue = (k: string, a: unknown, b: unknown) => {
+  const key = (v: unknown) => (v ?? '').toString().trim().slice(0, k === 'event_date' || k === 'expires_at' ? 10 : undefined);
+  return key(a) === key(b);
+};
+/** What a document says and what it is linked to: what a write from an older copy would undo. */
+const DOCUMENT_KEYS = ['type', 'title', 'client_name', 'client_email', 'event_name', 'event_date', 'expires_at', 'content', 'event_id', 'version', 'gig_date_kept', 'file_url'] as const;
+/** What sending it changes: it doesn't stop a write, but it stops an Undo. */
+const SENDING_KEYS = ['status', 'sent_at', 'emailed_at'] as const;
+const sameDocument = (a: Contract, b: Contract, strict = false) =>
+  DOCUMENT_KEYS.every((k) => sameValue(k, a[k], b[k])) &&
+  (a.status === 'signed') === (b.status === 'signed') &&
+  (!strict || SENDING_KEYS.every((k) => sameValue(k, a[k], b[k])));
+/** The row already holds what the patch writes (a first try whose answer was lost); its timestamps may differ. */
+const alreadyWritten = (row: Contract, patch: Partial<Contract>) =>
+  (Object.keys(patch) as Array<keyof Contract>).every((k) => k === 'sent_at' || k === 'signed_at' || k === 'viewed_at' || sameValue(k, row[k], patch[k]));
+
+/**
+ * Writes `patch` on the document. With `loaded` (the row the change was made from) it is written
+ * only over that version: a document that says something else by now, or was signed or unsigned, is
+ * left as it is and comes back in a ContractChangedError. The client opening it, or an email sent
+ * meanwhile, doesn't stop the write, unless `strict` (an Undo).
+ */
+export async function updateContract(
+  id: string,
+  patch: Partial<Contract>,
+  loaded?: Contract | null,
+  { strict = false }: { strict?: boolean } = {},
+): Promise<Result<Contract>> {
+  let from = loaded;
+  for (let tries = 0; from?.updated_at && tries < 3; tries++) {
+    const { data, error } = await supabase.from('contracts').update(patch).eq('id', id).eq('updated_at', from.updated_at).select();
+    if (error) return { data: null, error: asError(error, t('Could not update the document.')) };
+    const written = Array.isArray(data) ? data[0] : data;
+    if (written) return { data: written as Contract, error: null };
+    const { data: now, error: nowError } = await supabase.from('contracts').select('*').eq('id', id).maybeSingle();
+    if (nowError) return { data: null, error: asError(nowError, t('Could not update the document.')) };
+    const fresh = now as Contract | null;
+    // Gone, or readable but not writable: the refusal below says it.
+    if (!fresh || fresh.updated_at === from.updated_at) return { data: null, error: new Error(noRowsMessage()) };
+    if (alreadyWritten(fresh, patch)) return { data: fresh, error: null };
+    if (!sameDocument(from, fresh, strict) || tries === 2) return { data: null, error: new ContractChangedError(fresh) };
+    from = fresh;
+  }
   const { data, error } = await supabase.from('contracts').update(patch).eq('id', id).select();
   if (error) return { data: null, error: asError(error, t('Could not update the document.')) };
   const row = Array.isArray(data) ? data[0] : data;
@@ -187,9 +246,10 @@ export async function fetchContract(id: string): Promise<Result<Contract>> {
  * Saves the edit form; same checks as on creation. 12-20 #168: a contract
  * the client already has (sent or seen) and whose printed text changes goes
  * back to Draft, keeping its first send date: the app then says "Changed
- * after sending" and offers to send it again (`prev`: the row as loaded).
+ * after sending" and offers to send it again (`prev`: the row as loaded,
+ * the only version the edit is written over).
  */
-export async function saveContractEdits(id: string, input: ContractEdits, prev?: Contract | null): Promise<Result<Contract>> {
+export async function saveContractEdits(id: string, input: ContractEdits, prev?: Contract | null, tries = 0): Promise<Result<Contract>> {
   const title = input.title.trim();
   const clientName = input.clientName.trim();
   if (!title || !clientName) return { data: null, error: new Error(t('Add a title and a client.')) };
@@ -215,7 +275,12 @@ export async function saveContractEdits(id: string, input: ContractEdits, prev?:
   const dateKey = (v: string | null | undefined) => (v ?? '').toString().trim().slice(0, 10);
   const gigChanged = !!prev && (dateKey(prev.event_date) !== dateKey(patch.event_date) || (prev.event_id ?? null) !== (patch.event_id ?? null));
   const next = gigChanged && prev?.gig_date_kept ? { ...patch, gig_date_kept: null } : patch;
-  return updateContract(id, outdated ? { ...next, status: 'draft' } : next);
+  const res = await updateContract(id, outdated ? { ...next, status: 'draft' } : next, prev, { strict: true });
+  // Only sent, emailed or opened by the client meanwhile: the same edit, judged on the document as it is now.
+  if (prev && res.error instanceof ContractChangedError && tries < 2 && sameDocument(prev, res.error.fresh)) {
+    return saveContractEdits(id, input, res.error.fresh, tries + 1);
+  }
+  return res;
 }
 
 /**
@@ -352,15 +417,30 @@ export async function checkContractSend(id: string): Promise<{ error: unknown | 
   return { error };
 }
 
-export const markContractSent = (id: string, clientEmail?: string | null, now = new Date()) =>
-  updateContract(id, {
-    status: 'sent',
-    sent_at: now.toISOString(),
-    ...(clientEmail ? { client_email: clientEmail.trim() } : {}),
-  });
+/** The send is recorded, never on a contract signed meanwhile: Signed doesn't go back to Sent (audit of #754, M4). */
+export async function markContractSent(id: string, clientEmail?: string | null, now = new Date()): Promise<Result<Contract>> {
+  const { data, error } = await supabase
+    .from('contracts')
+    .update({
+      status: 'sent',
+      sent_at: now.toISOString(),
+      ...(clientEmail ? { client_email: clientEmail.trim() } : {}),
+    })
+    .eq('id', id)
+    .neq('status', 'signed')
+    .select();
+  if (error) return { data: null, error: asError(error, t('Could not update the document.')) };
+  const row = Array.isArray(data) ? data[0] : data;
+  if (row) return { data: row as Contract, error: null };
+  const now_ = await fetchContract(id);
+  if (now_.data?.status === 'signed') {
+    return { data: null, error: new ContractChangedError(now_.data, t('This contract is signed, so it isn’t marked as sent.')) };
+  }
+  return { data: null, error: now_.error ?? new Error(noRowsMessage()) };
+}
 
-export const markContractSigned = (id: string, now = new Date()) =>
-  updateContract(id, { status: 'signed', signed_at: now.toISOString() });
+export const markContractSigned = (id: string, now = new Date(), loaded?: Contract | null) =>
+  updateContract(id, { status: 'signed', signed_at: now.toISOString() }, loaded);
 
 /* ── The client's link (12-20 review M1, case #167; migration 297) ─────── */
 
@@ -391,17 +471,20 @@ export async function contractShareLink(id: string, lang?: Locale | null): Promi
  * marked a Draft contract Sent after the email (false: it went out but the
  * contract is still Draft: the app offers "Mark as sent"; with `code: 'plan_limit'` the plan's
  * client allowance ran out meanwhile and the app shows the plan prompt).
+ * `httpStatus`: the server's answer when it wasn't a success; absent when no answer came, so the email may have gone out.
  */
 export async function sendContractEmail(
   id: string,
   lang: Locale,
-): Promise<{ ok: boolean; marked?: boolean; code?: string; retryAfter?: number; error?: Error }> {
+): Promise<{ ok: boolean; marked?: boolean; code?: string; retryAfter?: number; httpStatus?: number; error?: Error }> {
   const { data, error } = await supabase.functions.invoke('send-email', { body: { type: 'contract', data: { contractId: id, lang } } });
   if (error) {
     let code: string | undefined;
     let retryAfter: number | undefined;
+    let httpStatus: number | undefined;
     try {
       const ctx = (error as { context?: Response }).context;
+      if (typeof ctx?.status === 'number') httpStatus = ctx.status;
       const body = ctx && typeof ctx.json === 'function' ? await ctx.clone().json() : null;
       code = typeof body?.code === 'string' ? body.code : undefined;
       const wait = Number(body?.retry_after);
@@ -409,7 +492,7 @@ export async function sendContractEmail(
     } catch {
       /* no body */
     }
-    return { ok: false, code, error: error instanceof Error ? error : new Error(String(error)), ...(retryAfter ? { retryAfter } : {}) };
+    return { ok: false, code, error: error instanceof Error ? error : new Error(String(error)), ...(retryAfter ? { retryAfter } : {}), ...(httpStatus ? { httpStatus } : {}) };
   }
   const body = data as { success?: boolean; marked?: boolean; code?: string } | null;
   if (body?.success === false) return { ok: false, code: typeof body.code === 'string' ? body.code : undefined };

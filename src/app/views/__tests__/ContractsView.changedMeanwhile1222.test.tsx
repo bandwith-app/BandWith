@@ -1,0 +1,322 @@
+/**
+ * Audit of #754 (12-22), contracts: M3 an email with no clear answer is never "not sent";
+ * M4 a write from an out-of-date list never undoes what happened since (sent, edited, signed);
+ * M5 an old draft on the device is offered, not put over a document that changed.
+ * The real contract services on an in-memory table with the server's updated_at trigger.
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, cleanup, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
+
+type Row = Record<string, any>;
+const db = vi.hoisted(() => ({
+  rows: [] as any[],
+  clock: 0,
+  /** What functions.invoke('send-email') does and answers. */
+  email: (async () => ({ data: { success: true, marked: true }, error: null })) as () => Promise<any>,
+  /** The next update is written but its answer is lost. */
+  loseAnswer: false,
+}));
+const stamp = () => new Date(Date.UTC(2026, 11, 20, 10, 0, ++db.clock)).toISOString();
+/** Another admin, or the server, writes the row. */
+const elsewhere = (id: string, patch: Row) => Object.assign(db.rows.find((r) => r.id === id)!, patch, { updated_at: stamp() });
+const row = (id = 'c-1') => db.rows.find((r) => r.id === id)!;
+
+vi.mock('@/lib/supabase', async (orig) => {
+  const from = (table: string) => {
+    const conds: ((r: Row) => boolean)[] = [];
+    let patch: Row | null = null;
+    const run = () => {
+      const hit = (table === 'contracts' ? db.rows : []).filter((r) => conds.every((c) => c(r)));
+      if (patch) {
+        hit.forEach((r) => elsewhere(r.id, patch!));
+        if (db.loseAnswer) {
+          db.loseAnswer = false;
+          return { data: null, error: { message: 'Failed to fetch' } };
+        }
+      }
+      return { data: hit.map((r) => ({ ...r })), error: null };
+    };
+    const b: any = {
+      select: () => b, order: () => b, limit: () => b, gte: () => b, in: () => b,
+      update: (p: Row) => ((patch = p), b),
+      eq: (k: string, v: unknown) => (conds.push((r) => r[k] === v), b),
+      neq: (k: string, v: unknown) => (conds.push((r) => r[k] !== v), b),
+      maybeSingle: async () => {
+        const { data, error } = run();
+        return { data: data?.[0] ?? null, error };
+      },
+      then: (ok: any, no: any) => Promise.resolve(run()).then(ok, no),
+    };
+    return b;
+  };
+  return {
+    ...(await orig<typeof import('@/lib/supabase')>()),
+    getSafeUser: vi.fn(async () => ({ data: { user: { id: 'u-1' } }, error: null })),
+    supabase: {
+      from,
+      rpc: vi.fn(async (name: string) => ({ data: name === 'bw_contract_share_link' ? 'e'.repeat(64) : true, error: null })),
+      functions: { invoke: vi.fn(() => db.email()) },
+    },
+  };
+});
+vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'me' } }) }));
+vi.mock('@/lib/usePlan', async (orig) => ({ ...(await orig<object>()), fetchBandPlan: vi.fn(async () => null) }));
+vi.mock('@/lib/planNudge', () => ({ notePlanUse: vi.fn() }));
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
+}));
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+vi.setConfig({ testTimeout: 30000 });
+
+import { ContractsView } from '../ContractsView';
+import { ContractChangedError, markContractSent, saveContractEdits, updateContract, type Contract } from '@/lib/services/contracts';
+
+const wedding = (over: Row = {}): Row => ({
+  id: 'c-1', band_id: 'b-1', event_id: null, title: 'Wedding agreement', type: 'contract', status: 'draft',
+  event_name: 'Hudson Valley Wedding', event_date: '2027-05-22', client_name: 'Emma Parker', client_email: 'emma@example.com',
+  content: 'Two sets of 45 minutes.', file_url: null, sent_at: null, viewed_at: null, signed_at: null, emailed_at: null, expires_at: null,
+  version: 1, gig_date_kept: null, created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:00:00Z', ...over,
+});
+const toasts: { message: string; type: string; action?: { label: string; onClick: () => unknown } }[] = [];
+const onToast = (e: Event) => toasts.push((e as CustomEvent).detail);
+
+beforeEach(() => {
+  localStorage.clear();
+  db.rows = [wedding()];
+  db.clock = 0;
+  db.loseAnswer = false;
+  db.email = async () => ({ data: { success: true, marked: true }, error: null });
+  toasts.length = 0;
+  window.addEventListener('bw:toast', onToast);
+});
+afterEach(() => {
+  window.removeEventListener('bw:toast', onToast);
+  cleanup();
+});
+
+const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+const type = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
+const show = async () => {
+  render(<ContractsView onBack={() => {}} bandId="b-1" />);
+  await screen.findByText('Wedding agreement');
+};
+const menu = async (item: string) => {
+  fireEvent.click(screen.getByRole('button', { name: /Actions for|More|Options/ }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: item }));
+};
+const openEdit = async () => {
+  await menu('Edit');
+  await screen.findByLabelText('Notes & terms');
+};
+const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+const formGone = () => waitFor(() => expect(screen.queryByLabelText('Notes & terms')).toBeNull(), { timeout: 5000 });
+
+describe('M4 writes from an older copy (services)', () => {
+  const edits = (content: string) => ({
+    type: 'contract' as const, title: 'Wedding agreement', clientName: 'Emma Parker', clientEmail: 'emma@example.com',
+    eventName: 'Hudson Valley Wedding', eventDate: '2027-05-22', content, eventId: null,
+  });
+  const loaded = () => ({ ...row() }) as unknown as Contract;
+
+  it('a) emailed meanwhile: the edit is saved and the contract goes back to Draft, as changed after sending', async () => {
+    const prev = loaded();
+    elsewhere('c-1', { status: 'sent', sent_at: '2026-12-20T09:00:00Z', emailed_at: '2026-12-20T09:00:00Z' });
+    const { data, error } = await saveContractEdits('c-1', edits('Three sets.'), prev);
+    expect(error).toBeNull();
+    expect(data).toMatchObject({ status: 'draft', content: 'Three sets.', sent_at: '2026-12-20T09:00:00Z' });
+  });
+
+  it('b) signed meanwhile: the signed text is not touched', async () => {
+    const prev = loaded();
+    elsewhere('c-1', { status: 'signed', signed_at: '2026-12-20T09:00:00Z' });
+    const { data, error } = await saveContractEdits('c-1', edits('Three sets.'), prev);
+    expect(data).toBeNull();
+    expect(error).toBeInstanceOf(ContractChangedError);
+    expect(row()).toMatchObject({ status: 'signed', content: 'Two sets of 45 minutes.' });
+  });
+
+  it('c) signed meanwhile: marking it sent leaves it Signed', async () => {
+    elsewhere('c-1', { status: 'signed', signed_at: '2026-12-20T09:00:00Z' });
+    const { error } = await markContractSent('c-1');
+    expect(error).toBeInstanceOf(ContractChangedError);
+    expect(row()).toMatchObject({ status: 'signed', sent_at: null });
+  });
+
+  it('d) edited meanwhile: the other edit stays, and comes back with the error', async () => {
+    const prev = loaded();
+    elsewhere('c-1', { content: 'One set.' });
+    const { error } = await saveContractEdits('c-1', edits('Three sets.'), prev);
+    expect((error as ContractChangedError).fresh.content).toBe('One set.');
+    expect(row().content).toBe('One set.');
+  });
+
+  it('only opened by the client meanwhile: the write goes through; an Undo after a send does not', async () => {
+    elsewhere('c-1', { status: 'sent', sent_at: '2026-12-20T09:00:00Z' });
+    const prev = loaded();
+    elsewhere('c-1', { status: 'viewed', viewed_at: '2026-12-20T09:30:00Z' });
+    expect((await updateContract('c-1', { gig_date_kept: '2027-05-29' }, prev)).error).toBeNull();
+    const made = loaded();
+    elsewhere('c-1', { emailed_at: '2026-12-20T09:40:00Z' });
+    expect((await updateContract('c-1', { gig_date_kept: null }, made, { strict: true })).error).toBeInstanceOf(ContractChangedError);
+  });
+
+  it('a first try whose answer was lost: trying again is saved, not "changed"', async () => {
+    const prev = loaded();
+    db.loseAnswer = true;
+    expect((await saveContractEdits('c-1', edits('Three sets.'), prev)).error).not.toBeNull();
+    const again = await saveContractEdits('c-1', edits('Three sets.'), prev);
+    expect(again.error).toBeNull();
+    expect(again.data?.content).toBe('Three sets.');
+  });
+
+  it('refused (no longer an admin): still said as a refusal, never as changed', async () => {
+    const prev = loaded();
+    db.rows = [];
+    const { error } = await saveContractEdits('c-1', edits('Three sets.'), prev);
+    expect(error).not.toBeInstanceOf(ContractChangedError);
+    expect(error?.message).toMatch(/only band admins/);
+  });
+});
+
+describe('M4 on the screen', () => {
+  it('another admin edited it: what was typed stays, their version can be loaded, and the typed one put back', async () => {
+    await show();
+    await openEdit();
+    type('Notes & terms', 'Three sets.');
+    elsewhere('c-1', { content: 'One set.' });
+    save();
+    const box = await screen.findByTestId('contract-changed');
+    expect(box.textContent).toContain('Someone else changed this document while you were editing.');
+    expect(field('Notes & terms').value).toBe('Three sets.');
+    expect(row().content).toBe('One set.');
+    fireEvent.click(within(box).getByRole('button', { name: 'Load the latest version' }));
+    expect(field('Notes & terms').value).toBe('One set.');
+    fireEvent.click(within(screen.getByTestId('contract-draft-offered')).getByRole('button', { name: 'Open it' }));
+    expect(field('Notes & terms').value).toBe('Three sets.');
+    save();
+    await formGone();
+    expect(row().content).toBe('Three sets.');
+  });
+
+  it('"Save mine instead" writes over theirs, only when asked', async () => {
+    await show();
+    await openEdit();
+    type('Notes & terms', 'Three sets.');
+    elsewhere('c-1', { content: 'One set.' });
+    save();
+    fireEvent.click(await screen.findByRole('button', { name: 'Save mine instead' }));
+    await formGone();
+    expect(row().content).toBe('Three sets.');
+  });
+
+  it('signed while editing: nothing to save over, the signed contract opens', async () => {
+    await show();
+    await openEdit();
+    type('Notes & terms', 'Three sets.');
+    elsewhere('c-1', { status: 'signed', signed_at: '2026-12-20T09:00:00Z' });
+    save();
+    const box = await screen.findByTestId('contract-changed');
+    expect(box.textContent).toContain('This contract was signed while you were editing');
+    expect(within(box).queryByRole('button', { name: 'Save mine instead' })).toBeNull();
+    fireEvent.click(within(box).getByRole('button', { name: 'Load the latest version' }));
+    await formGone();
+    expect(row()).toMatchObject({ status: 'signed', content: 'Two sets of 45 minutes.' });
+  });
+
+  it('Undo of "Marked as signed" is not written over what happened since', async () => {
+    await show();
+    await menu('Mark as signed');
+    await waitFor(() => expect(row().status).toBe('signed'));
+    await waitFor(() => expect(toasts.some((x) => x.message === 'Marked as signed')).toBe(true));
+    elsewhere('c-1', { file_url: 'sb://band-files/b-1/signed-contracts/c-1-x-copy.pdf' });
+    await act(async () => { await toasts.find((x) => x.message === 'Marked as signed')!.action!.onClick(); });
+    expect(row()).toMatchObject({ status: 'signed', file_url: 'sb://band-files/b-1/signed-contracts/c-1-x-copy.pdf' });
+    expect(toasts[toasts.length - 1].message).toBe('Couldn’t undo: the document changed since.');
+  });
+});
+
+describe('M5 a draft from before the document changed', () => {
+  const keepDraft = async () => {
+    await show();
+    await openEdit();
+    type('Notes & terms', 'Two sets of 45 minutes. Parking for 2 vans.');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    await formGone();
+    cleanup();
+  };
+
+  it('opens the saved version and offers the draft', async () => {
+    await keepDraft();
+    elsewhere('c-1', { event_date: '2027-05-29', content: 'Two sets, May 29.' });
+    await show();
+    await openEdit();
+    expect(field('Notes & terms').value).toBe('Two sets, May 29.');
+    const offer = screen.getByTestId('contract-draft-offered');
+    expect(offer.textContent).toContain('You have an unsaved draft from');
+    expect(offer.textContent).toContain('The document changed since then.');
+    fireEvent.click(within(offer).getByRole('button', { name: 'Open it' }));
+    expect(field('Notes & terms').value).toBe('Two sets of 45 minutes. Parking for 2 vans.');
+  });
+
+  it('the document is the same (the client only opened it): the draft goes on, as before', async () => {
+    await keepDraft();
+    elsewhere('c-1', { viewed_at: '2026-12-20T09:00:00Z' });
+    await show();
+    await openEdit();
+    expect(field('Notes & terms').value).toBe('Two sets of 45 minutes. Parking for 2 vans.');
+    expect(screen.queryByTestId('contract-draft-offered')).toBeNull();
+  });
+});
+
+describe('M3 an email with no clear answer', () => {
+  const sendEmail = async () => {
+    await show();
+    await menu('Send to client');
+    const sheet = await screen.findByTestId('contract-send');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    return sheet;
+  };
+  const noAnswer = { data: null, error: new Error('Failed to send a request to the Edge Function') };
+
+  it('the answer is lost: it says it could not confirm, never "could not be sent"', async () => {
+    db.email = async () => noAnswer;
+    const sheet = await sendEmail();
+    const box = await within(sheet).findByTestId('contract-email-unconfirmed');
+    expect(box.textContent).toContain('emma@example.com may or may not have received it');
+    expect(screen.queryByText(/could not be sent/)).toBeNull();
+    // The client says it arrived: the contract is marked, no second email.
+    fireEvent.click(within(box).getByRole('button', { name: 'Mark as sent' }));
+    await waitFor(() => expect(row().status).toBe('sent'));
+  });
+
+  it('the server marked it Sent before the answer was lost: it went out', async () => {
+    db.email = async () => {
+      elsewhere('c-1', { status: 'sent', sent_at: '2026-12-20T09:00:00Z', emailed_at: '2026-12-20T09:00:00Z' });
+      return noAnswer;
+    };
+    await sendEmail();
+    await waitFor(() => expect(toasts.some((x) => x.message === 'Email sent to emma@example.com')).toBe(true));
+  });
+
+  it('a server failure with no email stamped: nothing went out, said as before', async () => {
+    db.email = async () => ({ data: null, error: Object.assign(new Error('non-2xx'), { context: new Response(JSON.stringify({ error: 'x' }), { status: 500 }) }) });
+    const sheet = await sendEmail();
+    expect(await within(sheet).findByText('The email could not be sent. Share the link instead.')).toBeTruthy();
+    expect(within(sheet).queryByTestId('contract-email-unconfirmed')).toBeNull();
+  });
+
+  it('a server failure after the email was stamped: could not confirm', async () => {
+    db.email = async () => {
+      elsewhere('c-1', { emailed_at: '2026-12-20T09:00:00Z' });
+      return { data: null, error: Object.assign(new Error('non-2xx'), { context: new Response(JSON.stringify({ error: 'x' }), { status: 500 }) }) };
+    };
+    const sheet = await sendEmail();
+    expect(await within(sheet).findByTestId('contract-email-unconfirmed')).toBeTruthy();
+  });
+});

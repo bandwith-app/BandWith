@@ -90,6 +90,8 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
   const [handedTo, setHandedTo] = useState<Channel | null>(null);
   /** Review 2 M3: BandWith emailed it, but the contract could not be marked Sent: "Mark as sent" retries that alone. */
   const [emailedNotMarked, setEmailedNotMarked] = useState(false);
+  /** Audit of #754, M3: no clear answer after the email was asked for: the address it may have reached. */
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
 
   const id = contract?.id ?? null;
   useEffect(() => {
@@ -99,6 +101,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
     setError(null);
     setHandedTo(null);
     setEmailedNotMarked(false);
+    setUnconfirmed(null);
     setBusy(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -245,6 +248,10 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
             showPlanLimit({ key: 'client_events_month' });
             return;
           }
+          if (res.code === 'unconfirmed') {
+            setUnconfirmed(to);
+            return;
+          }
           setError(
             res.code === 'too_soon'
               ? t('An email was just sent. Wait a minute and try again.')
@@ -256,6 +263,8 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
                     ? t('This contract is signed, so it isn\'t emailed again.')
                     : res.code === 'email_not_configured'
                       ? t('Email is not set up on the server yet. Share the link instead.')
+                      : res.code === 'changed'
+                      ? t('This document changed meanwhile, so nothing was changed. It now shows as it is: check it and try again.')
                       : t('The email could not be sent. Share the link instead.'),
           );
           return;
@@ -322,7 +331,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
     if (!contract || busy) return;
     setBusy('confirm');
     setError(null);
-    await finish(contract, handedTo === 'email' || emailedNotMarked ? email.trim() : null);
+    await finish(contract, unconfirmed ?? (handedTo === 'email' || emailedNotMarked ? email.trim() : null));
     setBusy(null);
   };
 
@@ -384,6 +393,19 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
             </p>
           ) : (
             <>
+              {unconfirmed && (
+                <section role="alert" data-testid="contract-email-unconfirmed" className="flex flex-col gap-3 p-4 rounded-[16px] min-w-0 bg-sheet-foreground/[0.08]">
+                  <h3 className="bw-label-md text-sheet-foreground">{t('We couldn’t confirm the email')}</h3>
+                  <p className="bw-body-sm text-sheet-foreground/85 [overflow-wrap:anywhere]">
+                    {t('{email} may or may not have received it: check with them before you send it again.', { email: unconfirmed })}
+                  </p>
+                  {contract.status !== 'signed' && (
+                    <PillButton size="sm" variant="outline" fullWidth={false} className="self-start border-sheet-foreground text-sheet-foreground" loading={busy === 'confirm'} disabled={!!busy && busy !== 'confirm'} onClick={confirmSent}>
+                      {t('Mark as sent')}
+                    </PillButton>
+                  )}
+                </section>
+              )}
               <SendChannels label={t('How to send it')} channels={channels} />
               <PillButton
                 variant="ghost"

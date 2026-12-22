@@ -210,4 +210,26 @@ describe('158 review', () => {
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete this transaction?' })).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(within(sheet).queryByText(/Not saved\. You can’t change this anymore/)).toBeNull());
   });
+
+  it('audit M2: Try again after a lost answer is the same row, never a second one', async () => {
+    svc.create.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    // The first try had been written: its id is taken.
+    svc.create.mockResolvedValueOnce({ data: null, error: { code: '23505', message: 'duplicate key' } });
+    svc.update.mockImplementation(async (id: string) => ({ data: { id }, error: null }));
+    renderMoney();
+    const sheet = await addIncome();
+    await within(sheet).findByRole('alert');
+    fireEvent.change(within(sheet).getByLabelText(/^Amount/), { target: { value: '999' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add income' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add transaction' })).toBeNull());
+    const [first, second] = svc.create.mock.calls.map((c) => c[0].id);
+    expect(first).toBeTruthy();
+    expect(second).toBe(first);
+    // Its row takes what is typed now.
+    expect(svc.update).toHaveBeenCalledWith(first, expect.objectContaining({ amount: 999, title: 'Year-End Gala' }));
+    // The next movement is another row.
+    await addIncome();
+    await waitFor(() => expect(svc.create).toHaveBeenCalledTimes(3));
+    expect(svc.create.mock.calls[2][0].id).not.toBe(first);
+  });
 });

@@ -86,7 +86,8 @@ import { LoadFailed } from '@/app/components/bw/LoadFailed';
 interface QuotesExpandedProps {
   bandId: string;
   onClose: () => void;
-  realQuotes?: RealQuote[];
+  /** Null: not read yet, or the read failed (`loadFailed`). */
+  realQuotes?: RealQuote[] | null;
   quoteStats?: {
     totalQuotes: number;
     pendingQuotes: number;
@@ -98,6 +99,9 @@ interface QuotesExpandedProps {
     accepted?: PipelineTotal[];
   } | null;
   loading?: boolean;
+  /** The last read of the quotes failed. */
+  loadFailed?: boolean;
+  onRetryLoad?: () => void;
   /** Optional app-level toast; when absent an inline banner is shown. */
   onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
   /** Optional: called after a successful create/update/delete so the parent can refetch. */
@@ -182,6 +186,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   onClose,
   realQuotes,
   loading,
+  loadFailed,
+  onRetryLoad,
   onShowToast,
   onQuotesChanged,
   onOpenBandSettings,
@@ -1248,7 +1254,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               />
             </div>
           )}
-          {quotes.length === 0 ? (
+          {quotes.length === 0 && loadFailed && !realQuotes ? (
+            // Never "No quotes yet" for a list that didn't load (audit of #754, M1).
+            <LoadFailed className="col-span-full" message={t('Couldn’t load your quotes')} onRetry={onRetryLoad} retrying={loading} />
+          ) : quotes.length === 0 ? (
             loading ? null : (
               <Card className="col-span-full items-center text-center py-8 gap-3" data-testid="quotes-empty">
                 <span className="flex flex-col gap-1">
