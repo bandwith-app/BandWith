@@ -101,7 +101,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Afficher l’accord suivant**", "**Désactivée**, **½ temps** ou **1 temps** : avec quelle avance l’accord suivant est entouré, sur cet appareil."],
           ["**Accords simplifiés**", "Activée, les accords de passage (un temps ou moins) quittent la grille d’accords et les paroles sur cet appareil ; l’accord d’avant continue. Désactivée au départ."],
           ["**Connexion**", "**Internet** et **Bluetooth** : un point allumé veut dire que ce lien avec le groupe fonctionne en ce moment."],
-          ["**Pour les répétitions**", "**Clic** lance ou arrête le clic. **Décompte** ouvre les options du décompte (voir [[stage-click]] et [[count-in]])."],
+          ["**Pour les répétitions**", "**Lumière du tempo** lance ou arrête la lumière du tempo. **Décompte** ouvre les options du décompte (voir [[stage-click]] et [[count-in]])."],
           ["**Pendant le morceau**", "**Répéter** et **Tap tempo** du leader, affichés pendant que le groupe joue le morceau (voir [[live-v2-lead-a-song]])."],
           ["Tes notes", "L’interrupteur et les boutons de tes notes sur ce morceau (voir [[my-notes-and-files]])."],
           ["**Régie : audio d’ici**", "Les admins, et le membre choisi comme régie pour l’événement : fait de cet appareil celui qui joue l’audio des morceaux (voir [[stage-manager]]). Une fois qu’il joue, ses commandes reviennent à l’écran."],
@@ -391,7 +391,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Une bande dont le tempo change a besoin que ses changements de tempo soient marqués : où la musique commence, et chaque accélération ou ralentissement du fichier. Avec eux, le surlignage, les accords, le clic et le décompte suivent la bande mesure par mesure sur tous les téléphones.",
+        text: "Une bande dont le tempo change a besoin que ses changements de tempo soient marqués : où la musique commence, et chaque accélération ou ralentissement du fichier. Avec eux, le surlignage, les accords, la lumière du tempo et le décompte suivent la bande mesure par mesure sur tous les téléphones.",
       },
       {
         type: "steps",
@@ -477,7 +477,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           ["**Tempo**", "Le morceau a un BPM. Sans lui, Live ne peut pas le suivre.", "« Réglez le tempo : tapez-le ou prenez-le de l’enregistrement. » ouvre le **BPM** dans **Expert** › **Minutage**."],
           ["**Mesure 1**", "Le morceau n’a pas de piste, ou la mesure 1 est réglée dans sa piste (voir [[live-v2-tempo-map]]). Sans elle, la piste et les écrans peuvent être décalés du décompte.", "« Indiquez où est la mesure 1, dans Changements de tempo. » ouvre **Changements de tempo**. L’app peut la trouver dans la piste."],
-          ["**Accords**", "Le morceau a une grille d’accords, des accords au-dessus des paroles ou des lignes d’accords (voir [[live-v2-chords-on-the-beat]]). Avec les paroles seules, Live affiche les paroles. Sans rien d’écrit, c’est une simple information : Live joue quand même la piste et le clic, et le morceau ne compte pas parmi ceux qui ne sont pas prêts.", "Rien à régler. Pour allumer les accords dans Live, écris-les au-dessus des paroles ou en lignes, ou importe une grille d’accords."],
+          ["**Accords**", "Le morceau a une grille d’accords, des accords au-dessus des paroles ou des lignes d’accords (voir [[live-v2-chords-on-the-beat]]). Avec les paroles seules, Live affiche les paroles. Sans rien d’écrit, c’est une simple information : Live joue quand même la piste et la lumière du tempo, et le morceau ne compte pas parmi ceux qui ne sont pas prêts.", "Rien à régler. Pour allumer les accords dans Live, écris-les au-dessus des paroles ou en lignes, ou importe une grille d’accords."],
           ["**Synchro des paroles**", "Synchronisées avec [[live-v2-sync-lines]], ou estimées d’après la durée du morceau (pour information). Modifier les paroles garde la synchro de chaque ligne toujours là (un mot corrigé la garde entière) ; une ligne nouvelle est à retaper : c’est à corriger, par exemple « Ligne 9 · Retape son temps ».", "« Resynchronisez les paroles, dans Synchro des paroles. » ouvre **Synchro des paroles**."],
           ["**Durée de la piste**", "La piste n’est pas beaucoup plus courte que les paroles, ou les parties du morceau qu’elle joue sont marquées (voir [[live-v2-track-sections]]). Sinon une version coupée, comme un medley, étalerait toutes les paroles sur moins de temps.", "« Marquez les parties du morceau que joue cette piste, dans Parties du morceau sur l’enregistrement. » ouvre **Parties du morceau sur l’enregistrement**."],
         ],

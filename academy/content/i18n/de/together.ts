@@ -269,7 +269,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Kommst du?**: die Antwortkarte für eingeladene Mitglieder (siehe [[answer-a-rehearsal-invite]]).",
-            "**Live öffnen**, der Play-Button oben rechts (in der Seitenleiste auf einem Gerät mit zwei Bildschirmen), bei kommenden Proben (am Probentag ist es stattdessen der große Button unten): die Fokus-Songs mit Songtext, Akkorden und Klick, der Admin leitet. Siehe [[stage-mode]].",
+            "**Live öffnen**, der Play-Button oben rechts (in der Seitenleiste auf einem Gerät mit zwei Bildschirmen), bei kommenden Proben (am Probentag ist es stattdessen der große Button unten): die Fokus-Songs mit Songtext, Akkorden und Taktlicht, der Admin leitet. Siehe [[stage-mode]].",
             "Zeitkacheln: **START**, **ENDE** und **DAUER** (wie viele Stunden). Der Ort steht unter dem Titel, mit **KARTE**.",
             "**Regie**, unter den Fokus-Songs (Admins): Lass ein Mitglied nur für diese Probe das Audio der Songs abspielen und die Bildschirme aller bewegen. Siehe [[stage-manager]].",
             "**ANWESENHEIT**: wer eingeladen ist und was geantwortet wurde.",
@@ -285,7 +285,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Sieht alles oben, auch **STUDIOKOSTEN**, und kann die Probe bearbeiten oder löschen." },
             { role: "member", text: "Sieht die Probe nur, wenn der Admin ihn in die Besetzung aufgenommen hat. Sieht Zeiten, Raum, Anwesenheit, Fokus-Songs, Notizen und Aufgaben. Den Bereich Studiokosten sehen Mitglieder nicht. Aussteigen geht über **Optionen**." },
-            { role: "deputy", text: "Eine für den Gig gebuchte Vertretung sieht die Proben, die für ihn gemacht wurden: Einladung, neues Datum, neue Uhrzeit oder neuen Ort und Absage, in der App oder per E-Mail. Die Songs stehen auf ihrer Seite; neue Songs erreichen Vertretungen mit BandWith als Mitteilung, ohne E-Mail. Sie antwortet **Ich bin dabei** oder **Ich kann nicht**. Andere Bandproben bleiben verborgen." },
+            { role: "deputy", text: "Eine für den Gig gebuchte Vertretung sieht die Proben, die für ihn gemacht wurden: Einladung, neues Datum, neue Uhrzeit oder neuen Ort und Absage, in der App oder per E-Mail. Wiederholt sich die Probe, sieht sie, wie oft und bis wann, und jeder Termin landet in ihrem Kalender. Die Songs stehen auf ihrer Seite; neue Songs erreichen Vertretungen mit BandWith als Mitteilung, ohne E-Mail. Sie antwortet **Ich bin dabei** oder **Ich kann nicht**. Hat sie abgesagt und das Datum ändert sich, kann die Band sie erneut fragen. Wird der Gig abgesagt, fallen die Proben dafür auch für sie weg; wird er wieder angesetzt, wird sie erneut für die Proben gefragt, die davor noch anstehen. Andere Bandproben bleiben verborgen." },
           ],
         },
         {

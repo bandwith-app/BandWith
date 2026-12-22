@@ -127,7 +127,7 @@ const people: AreaText = {
           type: "steps",
           title: "Eres nuevo en BandWith",
           items: [
-            "Abre el enlace de invitación del mensaje o del email. O, en la pantalla de bienvenida, toca **Tengo un código de invitación**, pega el código o el enlace en **Código o enlace de invitación** y toca **Unirme**.",
+            "Abre el enlace de invitación del mensaje o del email. O, en la pantalla de bienvenida, toca **Unirme a mi banda (invitación o email)**, pega el código o el enlace en **Código o enlace de invitación** y toca **Unirme**.",
             "Revisa la tarjeta de la banda y toca **Aceptar y continuar** (o **Rechazar invitación**).",
             "Crea tu cuenta o inicia sesión con la dirección de email a la que se envió la invitación. Estás en la banda en cuanto la cuenta está lista.",
           ],
@@ -415,7 +415,7 @@ const people: AreaText = {
       keywords: ["buscar sustituto", "pedir sustituto", "reemplazar miembro", "cubrir concierto", "suplente", "WhatsApp"],
       related: ["deputies", "deputy-reply-page", "deputy-notifications", "gig-workspace"],
       body: [
-        { type: "p", text: "Puedes pedir un sustituto cuando un miembro ha rechazado un próximo concierto de la banda. Los ensayos, los conciertos personales y los conciertos pasados no lo ofrecen. A los sustitutos reservados para un concierto se les invita a sus ensayos desde el formulario del ensayo (**Sustitutos**). Más tarde, un admin puede invitar a los que faltan desde la página del ensayo (**Sustitutos para este ensayo**)." },
+        { type: "p", text: "Puedes pedir un sustituto cuando un miembro ha rechazado un próximo concierto de la banda. Los ensayos, los conciertos personales y los conciertos pasados no lo ofrecen. A los sustitutos reservados para un concierto se les invita a sus ensayos desde el formulario del ensayo (**Sustitutos**). Más tarde, un admin puede invitar a los que faltan desde la página del ensayo (**Sustitutos para este ensayo**). Si un sustituto dijo que no, vuelve a esa lista cuando el ensayo tiene una nueva fecha, con **Dijo que no a la fecha anterior**: toca **Preguntar** para volver a preguntarle. Mientras el concierto está cancelado, no se puede preguntar a nadie." },
         {
           type: "steps",
           items: [

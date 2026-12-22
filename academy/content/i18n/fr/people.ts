@@ -128,7 +128,7 @@ const people: AreaText = {
           type: "steps",
           title: "Tu es nouveau sur BandWith",
           items: [
-            "Ouvre le lien d’invitation reçu par message ou par e-mail. Ou, sur l’écran d’accueil, touche **J’ai un code d’invitation**, colle le code ou le lien dans **Code ou lien d’invitation** et touche **Rejoindre**.",
+            "Ouvre le lien d’invitation reçu par message ou par e-mail. Ou, sur l’écran d’accueil, touche **Rejoindre mon groupe (invitation ou e-mail)**, colle le code ou le lien dans **Code ou lien d’invitation** et touche **Rejoindre**.",
             "Vérifie la carte du groupe et touche **Accepter et continuer** (ou **Refuser l’invitation**).",
             "Crée ton compte ou connecte-toi avec l’adresse e-mail à laquelle l’invitation a été envoyée. Tu es dans le groupe dès que le compte est prêt.",
           ],
@@ -418,7 +418,7 @@ const people: AreaText = {
       keywords: ["trouver un remplaçant", "demander à un remplaçant", "remplacer un membre", "assurer un concert", "remplacement", "WhatsApp"],
       related: ["deputies", "deputy-reply-page", "deputy-notifications", "gig-workspace"],
       body: [
-        { type: "p", text: "Tu peux demander un remplaçant quand un membre a refusé un concert du groupe à venir. Les répétitions, les concerts perso et les concerts passés ne le proposent pas. Les remplaçants réservés pour un concert sont invités à ses répétitions depuis le formulaire de répétition (**Remplaçants**). Plus tard, un admin peut inviter ceux qui ne le sont pas encore depuis la page de la répétition (**Remplaçants pour cette répétition**)." },
+        { type: "p", text: "Tu peux demander un remplaçant quand un membre a refusé un concert du groupe à venir. Les répétitions, les concerts perso et les concerts passés ne le proposent pas. Les remplaçants réservés pour un concert sont invités à ses répétitions depuis le formulaire de répétition (**Remplaçants**). Plus tard, un admin peut inviter ceux qui ne le sont pas encore depuis la page de la répétition (**Remplaçants pour cette répétition**). Un remplaçant qui a dit non revient dans cette liste quand la répétition a une nouvelle date, avec **A dit non à l’ancienne date** : touche **Demander** pour lui redemander. Tant que le concert est annulé, on ne peut demander à personne." },
         {
           type: "steps",
           items: [

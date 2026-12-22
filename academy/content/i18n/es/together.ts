@@ -217,7 +217,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**¿Vienes?**: la tarjeta de respuesta para los miembros invitados (consulta [[answer-a-rehearsal-invite]]).",
-            "**Abrir Live**, el botón de reproducir arriba a la derecha (en la barra lateral en un dispositivo de doble pantalla), en los próximos ensayos (el día del ensayo es en cambio el botón grande de abajo): las canciones a ensayar con letra, acordes y clic, con el admin guiando. Consulta [[stage-mode]].",
+            "**Abrir Live**, el botón de reproducir arriba a la derecha (en la barra lateral en un dispositivo de doble pantalla), en los próximos ensayos (el día del ensayo es en cambio el botón grande de abajo): las canciones a ensayar con letra, acordes y la luz del pulso, con el admin guiando. Consulta [[stage-mode]].",
             "Las casillas de horarios: **INICIO**, **FIN** y **DURACIÓN** (cuántas horas). El lugar está bajo el título, con **MAPA**.",
             "**Cabina**, bajo las canciones a ensayar (admins): deja que un miembro reproduzca el audio de las canciones y mueva la pantalla de todos, solo en este ensayo. Consulta [[stage-manager]].",
             "**ASISTENCIA**: quién está invitado y qué ha respondido.",
@@ -233,7 +233,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Ve todo lo anterior, también el **COSTE DE SALA**, y puede editar o eliminar el ensayo." },
             { role: "member", text: "Solo ve el ensayo si el admin lo ha puesto en la plantilla. Ve los horarios, la sala, la asistencia, las canciones a ensayar, las notas y las tareas. La sección del coste de sala no se muestra a los miembros. Para salir del ensayo, está **Opciones**." },
-            { role: "deputy", text: "Un sustituto reservado para el concierto ve los ensayos hechos para él: la invitación, una nueva fecha, hora o lugar y la cancelación, en la app o por correo. Las canciones están en su página; las canciones nuevas llegan a los sustitutos en BandWith como notificación, sin correo. Responde **Allí estaré** o **No puedo**. Los demás ensayos de la banda siguen ocultos." },
+            { role: "deputy", text: "Un sustituto reservado para el concierto ve los ensayos hechos para él: la invitación, una nueva fecha, hora o lugar y la cancelación, en la app o por correo. Si el ensayo se repite, ve cada cuánto y hasta cuándo, y todas las fechas van a su calendario. Las canciones están en su página; las canciones nuevas llegan a los sustitutos en BandWith como notificación, sin correo. Responde **Allí estaré** o **No puedo**. Si dijo que no y la fecha cambia, la banda puede volver a preguntarle. Si el concierto se cancela, sus ensayos también se cancelan para él; cuando el concierto se recupera, se le vuelve a preguntar por los ensayos que aún quedan antes de él. Los demás ensayos de la banda siguen ocultos." },
           ],
         },
         { type: "note", tone: "privacy", text: "El coste total de la sala es dinero de la banda y queda para los admins. Durante una encuesta, los miembros solo ven su parte («$12 cada uno»)." },

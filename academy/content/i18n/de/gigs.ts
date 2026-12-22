@@ -510,7 +510,7 @@ const gigs: AreaText = {
             "Öffne den Gig.",
             "Tippe auf **Optionen** (den …-Button oben) und dann auf **Gig absagen**. Die Zeile sagt, wie viele Leute informiert werden.",
             "Du siehst **Gig abgesagt** mit **Rückgängig**. Der Gig bleibt im Kalender, markiert als **ABGESAGT**, mit Besetzung, Gagen, Auszahlungen und Notizen.",
-            "Später doch anders entschieden? Öffne ihn und tippe auf **Gig wieder ansetzen**: Die Besetzung erfährt, dass er wieder stattfindet.",
+            "Später doch anders entschieden? Öffne ihn und tippe auf **Gig wieder ansetzen**: Die Besetzung erfährt, dass er wieder stattfindet, und seine Vertretungen werden erneut für die Proben gefragt, die davor noch anstehen.",
             "Verschoben? Ändere das Datum, solange der Gig abgesagt ist: Noch wird niemand informiert. Tippe dann auf **Gig wieder ansetzen**: Alle werden für den neuen Termin erneut gefragt, mit dem alten daneben.",
           ],
         },

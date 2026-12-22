@@ -510,7 +510,7 @@ const gigs: AreaText = {
             "Abra o show.",
             "Toque em **Opções** (o botão … no alto) e depois em **Cancelar show**. A linha diz quantas pessoas são avisadas.",
             "Você vê **Show cancelado** com **Desfazer**. O show continua no calendário marcado como **CANCELADO**, com formação, cachês, pagamentos e notas.",
-            "Mudou de ideia depois? Abra o show e toque em **Retomar o show**: a formação é avisada de que ele está de volta.",
+            "Mudou de ideia depois? Abra o show e toque em **Retomar o show**: a formação é avisada de que ele está de volta, e os substitutos dele são consultados de novo sobre os ensaios que ainda vão acontecer antes dele.",
             "Adiou? Mude a data enquanto o show está cancelado: ninguém é avisado ainda. Depois toque em **Retomar o show**: todos são consultados de novo para a nova data, com a antiga ao lado.",
           ],
         },

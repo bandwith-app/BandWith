@@ -510,7 +510,7 @@ const gigs: AreaText = {
             "Ouvre le concert.",
             "Touche **Options** (le bouton … en haut), puis **Annuler le concert**. La ligne indique combien de personnes sont prévenues.",
             "Tu vois **Concert annulé** avec **Annuler**. Le concert reste dans le calendrier, marqué **ANNULÉ**, avec son line-up, ses cachets, ses paiements et ses notes.",
-            "Tu changes d’avis plus tard ? Ouvre-le et touche **Rétablir le concert** : le line-up est prévenu qu’il a de nouveau lieu.",
+            "Tu changes d’avis plus tard ? Ouvre-le et touche **Rétablir le concert** : le line-up est prévenu qu’il a de nouveau lieu, et on redemande à ses remplaçants pour les répétitions encore à venir avant le concert.",
             "C’est reporté ? Change la date pendant que le concert est annulé : personne n’est encore prévenu. Puis touche **Rétablir le concert** : tout le monde est de nouveau sollicité pour la nouvelle date, avec l’ancienne à côté.",
           ],
         },
