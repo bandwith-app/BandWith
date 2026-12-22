@@ -200,7 +200,7 @@ FROM (VALUES
   -- 298 re-creates 253's extras reader with the gig's notes for a sub who said yes or maybe
   -- (253 → 298, hard: its guard raises without 253); 253's lines stay, so the marker is 298's own.
   ('bw_deputy_request_extras', '298', '253', 'b8 12-20 #280: the gig''s notes for a sub who said yes or maybe.'),
-  -- 298's keeps 290's "back on" branch (#731) too: 298 goes after 290.
+  -- 298's holds 290's "back on" branch (#731) too: 290 comes after 298, without an older body of it.
   ('bw_trg_deputy_gig_changed', '298', '086', 'IF coalesce(OLD.status, '''') NOT IN (''draft'', ''cancelled'', ''completed'')'),
   -- 178 keeps 175's body (above): the marker 181 also looks for.
   ('bw_chat_scope_ok', '175', '178', 'bw:175-r4'),
