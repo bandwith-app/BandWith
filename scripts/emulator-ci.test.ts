@@ -4,7 +4,7 @@
  * commits on this repository's own branches; never a pull request ref).
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -121,11 +121,11 @@ describe('emulator-ci.sh checkout: vetted refs only', () => {
   });
   afterEach(() => rmSync(tmp, { recursive: true, force: true }));
 
-  const checkout = (ref: string) =>
+  const checkout = (ref: string, env: Record<string, string> = {}) =>
     spawnSync('bash', [CI, 'checkout', ref], {
       cwd: work,
       encoding: 'utf8',
-      env: { ...process.env, BW_CI_REMOTE: `file://${origin}`, RUNNER_TEMP: tmp },
+      env: { ...process.env, BW_CI_REMOTE: `file://${origin}`, RUNNER_TEMP: tmp, ...env },
     });
 
   it('checks out a branch of the repository, and says whether the commit is on main', () => {
@@ -134,6 +134,20 @@ describe('emulator-ci.sh checkout: vetted refs only', () => {
     expect(out.stdout).toBe(`sha=${mainSha}\nmain=true\n`);
     expect(git(work, 'rev-parse', 'HEAD')).toBe(mainSha);
     expect(readFileSync(path.join(work, 'app.txt'), 'utf8')).toBe('app\n');
+  });
+
+  it('goes on when its temporary clone cannot be deleted, and git does no clean-up of its own in it', () => {
+    // Seen in the cloud: "rm: cannot remove '.../objects': Directory not empty" ended a job before any flow.
+    const bin = path.join(tmp, 'bin');
+    mkdirSync(bin);
+    writeFileSync(path.join(bin, 'rm'), '#!/bin/sh\necho "rm: Directory not empty" >&2\nexit 1\n', { mode: 0o755 });
+    const out = checkout('main', { PATH: `${bin}:${process.env.PATH}` });
+    expect(out.stderr).toContain('Directory not empty');
+    expect(out.status, out.stderr).toBe(0);
+    expect(git(work, 'rev-parse', 'HEAD')).toBe(mainSha);
+    const vet = path.join(tmp, readdirSync(tmp).find((f) => f.startsWith('bw-vet.')) ?? 'none');
+    expect(git(vet, 'config', '--local', 'gc.auto')).toBe('0');
+    expect(git(vet, 'config', '--local', 'maintenance.auto')).toBe('false');
   });
 
   it('takes a sha on another branch, not on main', () => {

@@ -117,7 +117,7 @@ describe('the quote PDF, payment terms', () => {
 describe('the quote PDF, an option page', () => {
   it('the band line is the option fee less the extras, so the lines add up to the subtotal', async () => {
     await generateQuotePdf(quote, 'Hudson Brass Co.', us, 'en');
-    const b = [...new Set(drawn.map((d) => d.page))].find((p) => onPage(p).includes('8pc Lineup') || onPage(p).some((t) => /8 Musicians/.test(t)));
+    const b = [...new Set(drawn.map((d) => d.page))].find((p) => onPage(p).includes('8pc Lineup') || onPage(p).some((t) => /8-piece band/.test(t)));
     expect(b).toBeDefined();
     const page = onPage(b!);
     // $10,000 all in: the band $7,900, sound $1,200, the trio $900.
@@ -125,7 +125,7 @@ describe('the quote PDF, an option page', () => {
     expect(page).toContain('$1,200');
     expect(page).toContain('$900');
     expect(page.filter((t) => t === '$10,000').length).toBeGreaterThan(0);
-    const a = [...new Set(drawn.map((d) => d.page))].find((p) => onPage(p).some((t) => /6 Musicians/.test(t)));
+    const a = [...new Set(drawn.map((d) => d.page))].find((p) => onPage(p).some((t) => /6-piece band/.test(t)));
     expect(onPage(a!)).toContain('$6,800');
   });
 });

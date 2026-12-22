@@ -90,6 +90,14 @@ let actions: RailAction[] = [];
 let covers: { id: number; pane: boolean; hideTabs: boolean }[] = [];
 let tones: { id: number; tone: 'dark' }[] = [];
 let hosts = 0;
+/**
+ * The entries in the order their screens opened. The rail can leave and come
+ * back while they stay open (the phone hides its clock in full screen, or is
+ * folded): each entry keeps the id it had, so a screen under a layer can't
+ * come back above it (12-22: a gig's Options and Live over its Stage mode).
+ */
+const inOrder = <T extends { id: number }>(list: T[], entry: T): T[] => [...list, entry].sort((a, b) => a.id - b.id);
+
 let snapshot: Snapshot = { tone: null, actions: [], back: null, search: null, hosted: false, fullScreen: false };
 const listeners = new Set<() => void>();
 
@@ -185,11 +193,16 @@ export function useRailBack(
   const labelRef = useRef(label);
   runRef.current = run;
   labelRef.current = label;
-  const active = owns && enabled && !!run && present;
+  const open = enabled && !!run && present;
+  const active = owns && open;
+  const order = useRef(0);
+  useEffect(() => {
+    if (open) order.current = ++seq;
+  }, [open]);
   useEffect(() => {
     if (!active) return;
-    const entry: RailBack = { id: ++seq, label: labelRef.current, run: () => runRef.current?.(), pane, inherit, keepTabs };
-    backs = [...backs, entry];
+    const entry: RailBack = { id: order.current, label: labelRef.current, run: () => runRef.current?.(), pane, inherit, keepTabs };
+    backs = inOrder(backs, entry);
     emit();
     return () => {
       backs = backs.filter((b) => b.id !== entry.id);
@@ -206,11 +219,16 @@ export function useRailBack(
 export function useRailCover(active: boolean, pane = false, hideTabs = true): void {
   const owns = useRailOwnsChrome();
   const present = useIsPresent();
-  const on = owns && active && present;
+  const open = active && present;
+  const on = owns && open;
+  const order = useRef(0);
+  useEffect(() => {
+    if (open) order.current = ++seq;
+  }, [open]);
   useEffect(() => {
     if (!on) return;
-    const id = ++seq;
-    covers = [...covers, { id, pane, hideTabs }];
+    const id = order.current;
+    covers = inOrder(covers, { id, pane, hideTabs });
     emit();
     return () => {
       covers = covers.filter((c) => c.id !== id);
@@ -259,19 +277,31 @@ export function useRailAction(run: (() => void) | undefined, opts: RailActionOpt
   runRef.current = run;
   optsRef.current = opts;
   const idRef = useRef<number | null>(null);
-  const active = owns && !!run && present;
+  const open = !!run && present;
+  const active = owns && open;
+  const order = useRef(0);
+  // Ordered after every effect of this commit: the screen's own Back
+  // (registered by a parent, whose effects run after its children's) must
+  // not count as a layer above its actions.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) order.current = ++seq;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
   useEffect(() => {
     if (!active) return;
-    // Register after every effect of this commit: the screen's own Back
-    // (registered by a parent, whose effects run after its children's) must
-    // not count as a layer above its actions.
     let entry: RailAction | null = null;
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
       const o = optsRef.current;
       entry = {
-        id: ++seq,
+        id: order.current,
         label: o.label,
         icon: o.icon,
         pane: o.pane,
@@ -283,7 +313,7 @@ export function useRailAction(run: (() => void) | undefined, opts: RailActionOpt
         run: () => runRef.current?.(),
       };
       idRef.current = entry.id;
-      actions = [...actions, entry];
+      actions = inOrder(actions, entry);
       emit();
     });
     return () => {
@@ -359,13 +389,18 @@ export function useRailSearch(config: RailSearchConfig | null): boolean {
   const cfgRef = useRef(config);
   cfgRef.current = config;
   const idRef = useRef<number | null>(null);
-  const active = owns && !!config && present;
+  const open = !!config && present;
+  const active = owns && open;
+  const order = useRef(0);
+  useEffect(() => {
+    if (open) order.current = ++seq;
+  }, [open]);
 
   useEffect(() => {
     if (!active || !cfgRef.current) return;
     const c = cfgRef.current;
     const entry: RailSearch = {
-      id: ++seq,
+      id: order.current,
       label: c.label,
       value: c.value,
       placeholder: c.placeholder,
@@ -377,7 +412,7 @@ export function useRailSearch(config: RailSearchConfig | null): boolean {
       base: c.base,
     };
     idRef.current = entry.id;
-    searches = [...searches, entry];
+    searches = inOrder(searches, entry);
     emit();
     return () => {
       searches = searches.filter((s) => s.id !== entry.id);

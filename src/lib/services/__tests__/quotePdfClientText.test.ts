@@ -249,7 +249,7 @@ describe('options: the client chooses on the quote page (point 8, 245)', () => {
   it('once the client chose, the PDF is that option: its lineup, no comparison page', async () => {
     await generateQuotePdf({ ...offered, includeProposalSummary: false, acceptedOptionId: 'opt-3', status: 'ACCEPTED' }, 'Gli Sprucidi', it_, 'en');
     const text = all();
-    expect(text).toContain('6 Musicians');
+    expect(text).toContain('6-piece band');
     expect(text).not.toMatch(/Event Proposal Summary|To choose/);
   });
 });

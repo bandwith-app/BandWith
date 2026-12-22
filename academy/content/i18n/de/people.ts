@@ -451,7 +451,7 @@ const people: AreaText = {
             "Die Straße steht nur in der Zusammenfassung und im Update, nach einer Zusage.",
           ],
         },
-        { type: "shot", id: "people-find-deputy", caption: "Vertretung finden als Ersatz für ein Mitglied, das abgesagt hat: jede Vertretung mit In der App anfragen, WhatsApp, SMS und E-Mail." },
+        { type: "shot", id: "people-find-deputy", caption: "Vertretung finden als Ersatz für ein Mitglied, das abgesagt hat: jede Vertretung mit den Wegen, sie zu erreichen (In der App anfragen, WhatsApp, SMS oder E-Mail)." },
         { type: "note", tone: "tip", text: "„Gerade eben schon gesendet.“ heißt, dass du zweimal getippt hast: Dieselbe Anfrage in der App geht höchstens alle 2 Minuten raus." },
         { type: "note", tone: "tip", text: "Noch keine Vertretungen? Das Fenster bietet **Vertretungen hinzufügen** an, das dich zur Liste bringt." },
       ],
@@ -687,7 +687,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Die Kachel in Profil und Konto zeigt die Zahl der Teile und eine Statuszeile: „{count} in Reparatur“, „{count} verloren“ oder „Alles in Ordnung“." },
-        { type: "shot", id: "people-gear", caption: "Equipment & Kits auf dem Tablet." },
+        { type: "shot", id: "people-gear", caption: "Das Equipment der Band: die Kits und die Artikel." },
         {
           type: "devices",
           rows: [

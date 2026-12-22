@@ -1583,9 +1583,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     enabled: !isEditing && modalCategory === 'gig' && !!details.date,
   });
 
-  // iPhone Duo book layout (Figma "Duo · 04"): on step 1 the leading page
-  // shows the gig as it will be saved, filling in as the user types. Steps
-  // 2–3 leave the leading page alone (the calendar shows underneath).
+  // iPhone Duo book layout (Figma "Duo · 04"): the leading page shows
+  // the gig as it will be saved, filling in as the user types, on every step
+  // (it left after When and where, and Home showed there: 12-22).
   // Called before the rehearsal passthrough so the hook order never changes.
   // In Laptop pose the same preview fills the Display under the header on
   // every step (the fields are on the Deck), like the quote wizard's desk.
@@ -1626,7 +1626,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       accentFg={activeAccentFg}
     />
   );
-  useLeadingCompanion(gigPreview, !isEditing && step <= 1 && eventType !== 'rehearsal' && !composerOn);
+  const previewBeside = useLeadingCompanion(gigPreview, !isEditing && eventType !== 'rehearsal' && !composerOn);
 
   // Members never see quotes (the effect above closes the wizard). This sits
   // after every hook above so the hook order never changes with the role.
@@ -2579,13 +2579,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   // Step 4, check and create (96): the optional extras, then the gig as it
   // will be saved, last, right above Create.
+  const cardElsewhere = laptopPose || previewBeside;
   const editDateButton = (
-      <PillButton variant={laptopPose ? 'outline' : 'dark'} size="sm" fullWidth={!laptopPose} className={laptopPose ? 'self-start' : undefined} icon={<Edit3 className="w-3.5 h-3.5" />} onClick={() => setStep(1)}>
+      <PillButton variant={cardElsewhere ? 'outline' : 'dark'} size="sm" fullWidth={!cardElsewhere} className={cardElsewhere ? 'self-start' : undefined} icon={<Edit3 className="w-3.5 h-3.5" />} onClick={() => setStep(1)}>
         {t('Edit date & venue')}
       </PillButton>
   );
-  // Laptop pose: the card already stands on the Display, only its button lies here.
-  const renderSummaryCard = () => laptopPose ? <div className="flex">{editDateButton}</div> : (
+  // Laptop and book: the card already stands on the other half, only its button lies here.
+  const renderSummaryCard = () => cardElsewhere ? <div className="flex">{editDateButton}</div> : (
       <div
         className="rounded-[24px] p-5 flex flex-col gap-3"
         style={{ backgroundColor: activeAccentColor, color: activeAccentFg }}

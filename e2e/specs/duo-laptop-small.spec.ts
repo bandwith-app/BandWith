@@ -1,0 +1,160 @@
+import { test, expect, type App } from '../fixtures';
+import { eventDetail, openCreate, openEvent, pickGigDate, SEED } from '../support/flows';
+import { DUO_LAPTOP } from '../support/devices';
+import { openHub, openHubPage } from '../support/hub';
+
+/**
+ * Hand check of the release on the Duo, Dec 22: what the bottom bar covered or
+ * showed in Laptop pose, and the clock's color over Home's poster.
+ */
+
+/** Points of a control that something else would take the tap from. */
+const coveredPoints = (l: import('@playwright/test').Locator) =>
+  l.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const out: string[] = [];
+    for (const fx of [0.1, 0.3, 0.5, 0.7, 0.9])
+      for (const fy of [0.15, 0.5, 0.85]) {
+        const x = r.left + r.width * fx;
+        const y = r.top + r.height * fy;
+        const top = document.elementFromPoint(x, y);
+        if (!top || !(el === top || el.contains(top))) out.push(`${Math.round(x)},${Math.round(y)}: ${top?.closest('[aria-label]')?.getAttribute('aria-label') ?? top?.className ?? 'off screen'}`);
+      }
+    return out;
+  });
+
+const shot = (app: App, name: string) =>
+  app.page.screenshot({ path: `${process.env.SHOTS_DIR || 'e2e/.results/shots'}/${name}-${test.info().project.name}.png` });
+
+test('@smoke Sub gigs: the answers are never under the bottom bar', async ({ app }) => {
+  await openHubPage(app, 'Sub gigs');
+  const answers = app.page.locator('[data-deputy-answers]').filter({ visible: true }).first();
+  await expect(answers).toBeVisible();
+  await shot(app, 'sub-gigs');
+  // As the page opens, where the card already shows its answers pinned to the bottom.
+  const buttons = answers.getByRole('button');
+  await expect(buttons).toHaveCount(3);
+  const pinned = await answers.evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight);
+  if (pinned) for (const b of await buttons.all()) expect(await coveredPoints(b), 'as the page opens').toEqual([]);
+  // Brought into view, and at the end of the page.
+  for (const b of await buttons.all()) {
+    await b.scrollIntoViewIfNeeded();
+    expect(await coveredPoints(b), 'scrolled to').toEqual([]);
+  }
+  await app.check('Sub gigs, answers in reach');
+});
+
+const barButtons = (app: App) =>
+  app.page.locator('.bw-duo-rail').getByRole('button').filter({ visible: true }).evaluateAll((l) => l.map((b) => b.getAttribute('aria-label') ?? ''));
+
+/** The system bars go (full screen, on the phone) and come back: the clock's block with them, and the app's bar. */
+async function clockGoesAndComes(app: App) {
+  for (const status of [null, DUO_LAPTOP.status]) {
+    await app.page.evaluate(
+      (r) => (window as unknown as { __bwApplyRegions: (x: unknown) => void }).__bwApplyRegions({ ...r, viewport: { w: innerWidth, h: innerHeight } }),
+      { ...DUO_LAPTOP, status },
+    );
+    await app.settle();
+  }
+}
+
+test('@laptop Live after full screen: the bar has Live\'s buttons only', async ({ app }) => {
+  await openEvent(app, SEED.gigToday);
+  await expect.poll(() => barButtons(app)).toContain('Options');
+  await app.button('Open Live', { exact: true }).first().click();
+  await app.settle();
+  expect(await barButtons(app)).not.toContain('Options');
+  await clockGoesAndComes(app);
+  await shot(app, 'live-bar');
+  const live = await barButtons(app);
+  expect(live, 'Live keeps its own way out').toContain('Exit Live');
+  expect(live, "the gig's Options would open behind Live").not.toContain('Options');
+  expect(live, 'Live is open already').not.toContain('Open Live');
+  await app.button('Exit Live', { exact: true }).last().click();
+  await app.settle();
+  // Out of Live the gig has its own again.
+  await expect.poll(() => barButtons(app)).toContain('Options');
+});
+
+test('@laptop Home: the clock is dark on the lime poster, light again under another page', async ({ app }) => {
+  // theme-color follows the same tone as the phone's clock and Wi-Fi (src/lib/systemBars.ts).
+  const tone = () => app.page.locator('meta[name="theme-color"]').first().getAttribute('content');
+  await app.page.emulateMedia({ colorScheme: 'dark' });
+  await app.open();
+  await app.settle();
+  await expect(app.page.locator('.bw-fold-display .bw-fold-hero')).toBeVisible();
+  await shot(app, 'home');
+  await expect.poll(tone, { message: 'a fresh start on the lime poster' }).toBe('#E5E3E0');
+  await openHub(app);
+  await expect.poll(tone, { message: 'the profile over Home' }).toBe('#313131');
+  await app.tab('Home');
+  await expect.poll(tone, { message: 'the profile closed' }).toBe('#E5E3E0');
+  await openHubPage(app, 'Sub gigs');
+  await expect.poll(tone, { message: 'a dark page over Home' }).toBe('#313131');
+  // The page's Back is in the bar here.
+  await app.page.locator('.bw-duo-rail').getByRole('button', { name: app.t('Back'), exact: true }).click();
+  await app.tab('Home');
+  await expect.poll(tone, { message: 'back on the poster' }).toBe('#E5E3E0');
+  await app.tab('Chat');
+  await expect.poll(tone, { message: 'another tab' }).toBe('#313131');
+});
+
+test('@duo-book New gig: the live preview stays on the other page up to the last step', async ({ app }) => {
+  await openCreate(app, 'New gig');
+  const preview = app.page.locator('.bw-leading-companion');
+  const next = app.page.getByRole('button', { name: app.t('Next'), exact: true }).filter({ visible: true }).last();
+  const edit = app.page.getByRole('button', { name: app.t('Edit date & venue'), exact: true }).filter({ visible: true });
+  await app.page.getByRole('textbox', { name: app.t('Event title') }).filter({ visible: true }).first().fill('Hoboken Pier Night');
+  for (let step = 1; step <= 4; step++) {
+    await expect(preview, `step ${step}`).toBeVisible();
+    await expect(preview, `step ${step}`).toContainText('Hoboken Pier Night');
+    if (step === 2) await pickGigDate(app);
+    if (step === 3) await shot(app, 'new-gig-step-3');
+    if (step < 4) {
+      await next.click();
+      await app.settle();
+    }
+  }
+  await shot(app, 'new-gig-step-4');
+  // The gig stands beside: the last step keeps its button, not a second card.
+  await expect(edit).toHaveCount(1);
+  await expect(app.page.getByRole('heading', { name: 'Hoboken Pier Night' }).filter({ visible: true })).toHaveCount(1);
+  await app.check('New gig, last step');
+});
+
+test.describe('a gig answered yes, as a member', () => {
+  test.use({ role: 'member' });
+
+  test("the answer is as wide as the times, and no card touches the next", async ({ app }) => {
+    const tablet = test.info().project.name.startsWith('ipad');
+    for (const width of tablet ? [null, 1440] : [null]) {
+      if (width) await app.page.setViewportSize({ width, height: 900 });
+      await openEvent(app, SEED.gigToday);
+      const answer = eventDetail(app).getByTestId('ed-gig-answered');
+      await expect(answer).toBeVisible();
+      await app.settle();
+      const { widths, touching, answerFirst } = await answer.evaluate((el) => {
+        const page = el.closest('.bw-ed-sheet')!.firstElementChild!;
+        // The rows above the tabs share one block on tablets and computers.
+        const cards = [...page.children].flatMap((c) => (c.contains(el) && c !== el ? [...c.children] : [c])).filter((c) => (c as HTMLElement).offsetHeight > 0);
+        const at = cards.map((c) => ({ r: c.getBoundingClientRect(), what: (c.textContent || '').trim().slice(0, 30) }));
+        const touching: string[] = [];
+        for (const a of at)
+          for (const b of at)
+            if (a !== b && b.r.top >= a.r.top && b.r.left < a.r.right && a.r.left < b.r.right && b.r.top - a.r.bottom < 12 && b.r.top - a.r.bottom > -4)
+              touching.push(`${a.what} | ${b.what}: ${Math.round(b.r.top - a.r.bottom)}px`);
+        const times = page.querySelector('.bw-ed-times-sheet')!;
+        const answerFirst = el.getBoundingClientRect().bottom <= times.getBoundingClientRect().top;
+        return { answerFirst, widths: [el, times].map((x) => Math.round(x.getBoundingClientRect().width)), touching };
+      });
+      await shot(app, `gig-member-${width ?? 'own'}`);
+      expect(touching, `cards that touch (${width ?? 'device'} width)`).toEqual([]);
+      expect(answerFirst, 'the answer comes before the times').toBe(true);
+      expect(widths[0], 'answer and times').toBe(widths[1]);
+      const chat = eventDetail(app).getByRole('button', { name: /event chat/i }).last();
+      await chat.scrollIntoViewIfNeeded();
+      await shot(app, `gig-member-end-${width ?? 'own'}`);
+      if (width === null && tablet) await app.open();
+    }
+  });
+});

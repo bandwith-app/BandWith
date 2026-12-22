@@ -83,7 +83,7 @@ export const DeputyGigsScreen: React.FC<{
   const bands = data?.bands.map((b) => b.band_name) ?? [];
 
   const body = (
-    <div className="flex flex-col gap-5 px-4 pt-2 max-w-[960px] w-full mx-auto" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
+    <div className="flex flex-col gap-5 px-4 pt-2 max-w-[960px] w-full mx-auto" style={{ paddingBottom: 'max(calc(var(--safe-bottom) + 40px), var(--bw-hub-end-clear, 0px))' }}>
       {pending && !result && !failed && (
         <p className="bw-body-md text-muted-foreground" role="status">
           {t('Linking your account to the band…')}

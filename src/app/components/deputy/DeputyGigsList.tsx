@@ -311,7 +311,9 @@ export const DeputyGigCard: React.FC<{
             // the tour card room on a phone; the whole card would not.
             data-tour="deputy-requests"
             className={cn(typing ? 'relative' : 'sticky', 'z-[1] -mx-2 px-2 py-2 rounded-[20px] bg-card dark:bg-sheet grid grid-cols-1 gap-2', rehearsal ? '@min-[520px]:grid-cols-2' : '@min-[520px]:grid-cols-3')}
-            style={{ bottom: 'calc(var(--safe-bottom, 0px) + 8px)' }}
+            // Over the app's own bottom bar where one floats on the page (index.css sets the
+            // clearance); in the flow while typing, where an offset would only shift it.
+            style={typing ? undefined : { bottom: 'max(calc(var(--safe-bottom, 0px) + 8px), var(--bw-hub-pinned-clear, 0px))' }}
           >
             <PillButton size="md" variant="primary" loading={busy === 'available'} disabled={!!busy} onClick={() => void reply('available')}>
               {rehearsal ? t("I'll be there") : t('Yes')}

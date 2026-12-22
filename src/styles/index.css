@@ -597,6 +597,21 @@
   padding-bottom: var(--content-bottom-clearance) !important;
 }
 
+/* Something a hub page pins at its bottom without a bar of its own (Sub gigs'
+   three answers) rests above the app's bottom bar, and the page's end scrolls
+   clear of it (Duo hand check, 12-22: the Deck bar sat on "Not sure yet").
+   Tablets end a hub on their own spacer (tablet.css), so only the pin moves. */
+.bw-pane-hub {
+  --bw-hub-pinned-clear: var(--bw-mini-player-clear, 0px);
+}
+[data-bw-wide][data-bw-tab-nav] .bw-pane-hub {
+  --bw-hub-pinned-clear: max(var(--bw-nav-clear, 0px), var(--bw-mini-player-clear, 0px));
+}
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-pane-hub {
+  --bw-hub-pinned-clear: max(var(--content-bottom-clearance), var(--bw-mini-player-clear, 0px));
+  --bw-hub-end-clear: var(--content-bottom-clearance);
+}
+
 /* The mini player up (MiniPlayer.tsx sets --bw-mini-player-clear: the bottom
    edge it takes, gap included): a hub's pinned primary rests above it, and a
    hub without one ends its list above it, HubLayout's shells included

@@ -2126,6 +2126,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const tab = gigTabs ? (gigTab === 'money' && !isAdmin ? 'overview' : gigTab) : null;
   const inOverview = !tab || tab === 'overview';
   const spanAll = tab === 'overview' ? '[column-span:all]' : '';
+  // A full-width row under the two columns: the gap of the last card above it is lost at the
+  // columns' end, so the row brings its own.
+  // The rows above the tabs are one full-width block, there from the start: a full-width row that
+  // came in later (the answer, once the lineup loads) was drawn under the columns (WebKit).
+  const inHead = (rows: React.ReactNode) =>
+    tab ? <div className={cn('flex flex-col gap-6 empty:hidden', spanAll)}>{rows}</div> : rows;
+  const spanUnder = cn(spanAll, tab === 'overview' && '@min-[880px]:mt-6');
 
   // Show readiness (upcoming band gigs). Shown once the lineup and setlist
   // are loaded, so it never flashes "no setlist" on the way in.
@@ -2740,10 +2747,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
               style={{ paddingBottom: showAnswerBar ? '24px' : 'calc(var(--safe-bottom) + 48px)' }}
             >
+              {inHead(<>
               {/* ─── PARTS OF A NEW OR EDITED EVENT NOT SAVED (Dec 20 feedback 78, 79) ─── */}
               <UnsavedPartsCard
                 eventId={event.eventId}
-                className={spanAll}
                 onEditLineup={canEditOverview ? () => openEdit('lineup') : onEdit}
                 onRetried={() => {
                   void reloadMembers();
@@ -2760,7 +2767,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <section
                   role="status"
                   data-testid="ed-gig-cancelled"
-                  className={cn('rounded-[16px] border border-destructive-solid/40 bg-destructive-solid/5 p-5 flex flex-col gap-3', spanAll)}
+                  className="rounded-[16px] border border-destructive-solid/40 bg-destructive-solid/5 p-5 flex flex-col gap-3"
                 >
                   <h2 className="bw-h3">{t('This gig was cancelled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">{t('Its lineup, money and notes are kept.')}</p>
@@ -2777,7 +2784,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <section
                   role="status"
                   data-testid="ed-date-cancelled"
-                  className={cn('rounded-[16px] border border-destructive-solid/40 bg-destructive-solid/5 p-5 flex flex-col gap-3', spanAll)}
+                  className="rounded-[16px] border border-destructive-solid/40 bg-destructive-solid/5 p-5 flex flex-col gap-3"
                 >
                   <h2 className="bw-h3">{t('This date was cancelled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">
@@ -2830,14 +2837,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
 
               {/* ─── TIME TILES ─── */}
-              {timeTiles && <div className={cn('bw-ed-times-sheet', spanAll)}>{timeTiles}</div>}
+              {timeTiles && <div className="bw-ed-times-sheet">{timeTiles}</div>}
               {/* No start time yet: one tap to the time (Dec 20 feedback 72). */}
               {!isQuote && !isPast && !event.time && editTimes && (
                 <PillButton
                   size="sm"
                   fullWidth={false}
                   variant="outline"
-                  className={cn('self-start', spanAll)}
+                  className="self-start"
                   icon={<Clock className="w-3.5 h-3.5" />}
                   onClick={editTimes}
                   data-testid="ed-set-time"
@@ -2845,6 +2852,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   {t('Set the time')}
                 </PillButton>
               )}
+              </>)}
 
 
               {/* ─── iPad: gig workspace tabs ─── */}
@@ -3524,7 +3532,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {/* ─── UPCOMING DATES (repeating rehearsal, owner request Dec 15) ─── */}
               {upcomingSeriesDates.length > 0 && onOpenSeriesDate && (
                 <SeriesUpcomingDates
-                  className={spanAll}
+                  className={spanUnder}
                   dates={upcomingSeriesDates}
                   currentDate={occurrenceDate(event.date) ?? undefined}
                   timeLabel={clockRange(event.time, event.endTime)}
@@ -3542,7 +3550,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {/* ─── DELETED DATES (admins, repeating rehearsal): Restore (r5 minor 5) ─── */}
               {deletedDates.length > 0 && (
-                <section data-testid="ed-deleted-dates" className={cn('flex flex-col gap-3', spanAll)} aria-labelledby="ed-deleted-dates-title">
+                <section data-testid="ed-deleted-dates" className={cn('flex flex-col gap-3', spanUnder)} aria-labelledby="ed-deleted-dates-title">
                   <h2 id="ed-deleted-dates-title" className="bw-label-sm">{t('Deleted dates')}</h2>
                   <ul className="flex flex-col divide-y divide-border rounded-[16px] border border-border">
                     {deletedDates.map((day) => (
@@ -3566,7 +3574,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {/* ─── ACTIONS (edit, calendar, revert, delete, drop out: in Options) ─── */}
               {isPast ? (
-                <section className={cn('flex flex-col items-center gap-4', spanAll)}>
+                <section className={cn('flex flex-col items-center gap-4', spanUnder)}>
                   <div
                     className={cn(
                       'grid gap-3 w-full',
@@ -3586,7 +3594,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   </div>
                 </section>
               ) : isPersonalGig || (showRsvpCard && !(isAdmin && isQuote)) ? null : isAdmin && isQuote ? (
-                <section className={cn('grid grid-cols-2 gap-3 w-full', spanAll)}>
+                <section className={cn('grid grid-cols-2 gap-3 w-full', spanUnder)}>
                   <PillButton
                     variant="outline"
                     size="lg"
@@ -3604,7 +3612,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   </PillButton>
                 </section>
               ) : memberRehearsal && !(userResponse === 'accepted' || userResponse === 'maybe') ? null : (
-                <section className={cn('flex flex-col items-center', spanAll)}>
+                <section className={cn('flex flex-col items-center', spanUnder)}>
                   <PillButton variant="dark" size="lg" onClick={onChat}>
                     <MessageSquare className="w-4 h-4" />
                     {chatLabel}
@@ -4253,7 +4261,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           venueName: event.location,
           venueAddress: event.venueAddress,
           indoorOutdoor: event.indoorOutdoor || 'indoor',
-          musicianCount: activeMembers.length || 1,
+          musicianCount: activeMembers.length || undefined,
           musicians: activeMembers.map((m, idx) => ({
             id: m.userId || `m-${idx}`,
             name: m.name,
@@ -4262,6 +4270,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             isExternal: false,
             isAvailable: true,
           })),
+          currency: eventCurrency,
           baseFee: bandFeeNum,
           subtotal: bandFeeNum,
           netAmount: bandFeeNum,

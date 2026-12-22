@@ -233,7 +233,7 @@ const gigs: AreaText = {
             "Gib einen **Eventtitel** ein (leer gelassen, bildet die App einen: „Hochzeit - Emma Parker“ aus Typ und Kunde, „Gig im Blue Lantern“ aus der Location oder „Club-Gig“), den **Kunde / Veranstalter** und den **Eventtyp** (anfangs **Club**). Alle drei sind optional. Tippe auf **Weiter**.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Schritt 1 des Gig-Assistenten: der Titel, der Kunde und die Art der Veranstaltung." },
+        { type: "shot", id: "gig-wizard-step1", caption: "Schritt 1 des Gig-Assistenten: der Titel, der Kunde und die Art der Veranstaltung. Auf Tablet und Computer die Karte Event." },
         {
           type: "steps",
           title: "Schritt 2 · Wann und wo",
@@ -280,7 +280,7 @@ const gigs: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Ein neuer Gig öffnet sich statt der vier Schritte als Editor auf einem Bildschirm mit Live-Vorschau. Siehe [[create-a-gig-on-ipad]]." },
-            { devices: ["duoBook", "duoLand"], text: "In den Schritten 1 und 2 zeigt die linke Seite den Gig so, wie die Band ihn sieht, und füllt sich beim Tippen. In den Schritten 3 und 4 bleibt der Kalender auf der linken Seite." },
+            { devices: ["duoBook", "duoLand"], text: "In jedem Schritt zeigt die linke Seite den Gig so, wie die Band ihn sieht, und füllt sich beim Tippen." },
             { devices: ["duoClosed"], text: "**Gig-Assistent schließen** sitzt in der Leiste unter der Uhr." },
             { devices: ["android"], text: "Die Zurück-Geste schließt zuerst die offene Songauswahl und fragt dann, ob ein Entwurf gespeichert werden soll." },
           ],
@@ -601,7 +601,7 @@ const gigs: AreaText = {
       related: ["show-readiness", "gig-setlist", "rider-and-stage", "fee-and-payouts-on-a-gig", "what-members-see-on-a-gig", "stage-mode", "event-and-rehearsal-chats", "share-a-gig"],
       body: [
         { type: "p", text: "Tippe irgendwo auf einen Gig (Kalender, Start, Suche, eine Mitteilung), um seinen Arbeitsbereich zu öffnen. Oben ist alles in der Farbe des Gigs; der Inhalt liegt auf einem Blatt darunter." },
-        { type: "shot", id: "gig-workspace-admin", caption: "Ein Gig aus Sicht des Admins: Kopfbereich, Treffzeiten, Bereitschaft und Gage." },
+        { type: "shot", id: "gig-workspace-admin", caption: "Ein Gig aus Sicht des Admins: Kopfbereich, deine Antwort, Treffzeiten und Show-Bereitschaft." },
         {
           type: "list",
           title: "Der Kopfbereich",
@@ -1782,7 +1782,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "Kalender und geöffneter Termin stehen nebeneinander; der geöffnete Termin ist in der Liste umrandet. Gigs bekommen die Tabs **ÜBERSICHT / SETLIST / RIDER & BÜHNE / GELD**. **Neuer Gig** öffnet den Editor." },
             { devices: ["duoLaptop"], text: "Der Kalender wird zum Planer. Obere Hälfte: der Monat mit einem Punkt pro Terminart und den Zahlen **Gigs**, **Proben**, **Gagen** (nur Admins) und **Freie Wochenenden**. Untere Hälfte: die Filter, die **Agenda** des gewählten Tages mit **Vorheriger Tag** und **Nächster Tag**, **+ Gig** / **+ Probe** für Admins, **Privater Gig** und **Probe vorschlagen** für Mitglieder, dazu **An dem Tag kann ich nicht** und **Wer Zeit hat**. Tage ohne Termine zeigen **An diesem Tag nichts.**" },
-            { devices: ["duoBook", "duoLand"], text: "Der Kalender steht auf der linken Seite, der geöffnete Termin auf der rechten. Die Suche behält ihre Ergebnisse links. Im Gig-Assistenten zeigt die linke Seite in Schritt 1 eine Live-Vorschau." },
+            { devices: ["duoBook", "duoLand"], text: "Der Kalender steht auf der linken Seite, der geöffnete Termin auf der rechten. Die Suche behält ihre Ergebnisse links. Im Gig-Assistenten zeigt die linke Seite eine Live-Vorschau." },
             { devices: ["duoClosed"], text: "Zurück, **Suchen**, **Gig-Assistent schließen**, **Live öffnen** und **Optionen** sitzen in der seitlichen Leiste statt auf jedem Bildschirm." },
           ],
         },

@@ -451,7 +451,7 @@ const people: AreaText = {
             "L’adresse ne figure que dans le récapitulatif et la mise à jour, après un oui.",
           ],
         },
-        { type: "shot", id: "people-find-deputy", caption: "Trouver un remplaçant pour un membre qui a refusé : chaque remplaçant avec Demander dans l’app, WhatsApp, SMS et E-mail." },
+        { type: "shot", id: "people-find-deputy", caption: "Trouver un remplaçant pour un membre qui a refusé : chaque remplaçant avec les moyens de le joindre (Demander dans l’app, WhatsApp, SMS ou E-mail)." },
         { type: "note", tone: "tip", text: "« Déjà envoyé il y a un instant. » veut dire que tu as touché deux fois : une même demande dans l’app part au plus une fois toutes les 2 minutes." },
         { type: "note", tone: "tip", text: "Pas encore de remplaçants ? La feuille propose **Ajouter des remplaçants**, qui t’emmène à la liste." },
       ],
@@ -687,7 +687,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "La tuile de l’espace compte affiche le nombre d’éléments et une ligne d’état : « {count} en réparation », « {count} perdus » ou « Tout est en ordre »." },
-        { type: "shot", id: "people-gear", caption: "Matériel & kits sur une tablette." },
+        { type: "shot", id: "people-gear", caption: "Le matériel du groupe : les kits et les articles." },
         {
           type: "devices",
           rows: [

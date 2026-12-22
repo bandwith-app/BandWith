@@ -41,6 +41,9 @@ if [ "${1:-}" = checkout ]; then
   esac
   vet="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/bw-vet.XXXXXX")"
   git init -q --bare "$vet"
+  # git's own clean-up runs in the background: it would still write here while rm (below) deletes.
+  git -C "$vet" config gc.auto 0
+  git -C "$vet" config maintenance.auto false
   # Commits only (no trees or blobs), and never fetch a missing object on demand:
   # a sha that is not on a branch or tag here is not resolved at all.
   export GIT_NO_LAZY_FETCH=1
@@ -55,7 +58,7 @@ if [ "${1:-}" = checkout ]; then
     refuse "commit ${sha:0:12} is not on any branch of this repository."
   main=false
   git -C "$vet" merge-base --is-ancestor "$sha" refs/remotes/origin/main 2>/dev/null && main=true
-  rm -rf "$vet"
+  rm -rf "$vet" || true # only a temporary folder: it never fails the job
   unset GIT_NO_LAZY_FETCH
   git init -q .
   git remote add origin "$url" 2>/dev/null || git remote set-url origin "$url"

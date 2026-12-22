@@ -242,7 +242,7 @@ const gigs: AreaModule = {
             'Type an **Event title** (left empty, the app builds one: "Wedding - Emma Parker" from the type and the client, "Gig at Blue Lantern" from the venue, or "Club Gig"), the **Client / promoter** and the **Event type** (**Club** to start with). All three are optional. Tap **Next**.',
           ],
         },
-        { type: 'shot', id: 'gig-wizard-step1', caption: 'Step 1 of the gig wizard: the title, the client and the kind of event.' },
+        { type: 'shot', id: 'gig-wizard-step1', caption: 'Step 1 of the gig wizard: the title, the client and the kind of event. On a tablet or a computer, the Event card.' },
         {
           type: 'steps',
           title: 'Step 2 · When and where',
@@ -289,7 +289,7 @@ const gigs: AreaModule = {
           type: 'devices',
           rows: [
             { devices: ['tablet'], text: 'A new gig opens as a one-screen composer with a live preview instead of the four steps. See [[create-a-gig-on-ipad]].' },
-            { devices: ['duoBook', 'duoLand'], text: 'On steps 1 and 2 the left page shows the gig as the band will see it, filling in as you type. On steps 3 and 4 the calendar stays on the left page.' },
+            { devices: ['duoBook', 'duoLand'], text: 'On every step the left page shows the gig as the band will see it, filling in as you type.' },
             { devices: ['duoClosed'], text: '**Close gig wizard** sits in the rail, under the clock.' },
             { devices: ['android'], text: 'The back gesture closes the open song picker first, then asks to save a draft.' },
           ],
@@ -610,7 +610,7 @@ const gigs: AreaModule = {
       related: ['show-readiness', 'gig-setlist', 'rider-and-stage', 'fee-and-payouts-on-a-gig', 'what-members-see-on-a-gig', 'stage-mode', 'event-and-rehearsal-chats', 'share-a-gig'],
       body: [
         { type: 'p', text: 'Tap a gig anywhere (calendar, Home, search, a notification) to open its workspace. The top is in the gig color; the content sits on a sheet below.' },
-        { type: 'shot', id: 'gig-workspace-admin', caption: 'A gig as the admin sees it: header, call times, readiness and fee.' },
+        { type: 'shot', id: 'gig-workspace-admin', caption: 'A gig as the admin sees it: header, your answer, call times and show readiness.' },
         {
           type: 'list',
           title: 'The header',
@@ -756,7 +756,7 @@ const gigs: AreaModule = {
             'Under **Stage plot**, tap **EDIT**. Under the plot, the first row of chips (**Add a musician**) adds an instrument: Vocals, Guitar, Bass, Keys, Drums, Percussion, Sax or Trumpet. The second row (**Add gear**) adds **Other musician**, a wedge, a speaker or a DI box, and a riser, a power drop, a mic stand or an IEM pack ([[stage-plot-risers-and-power]]). Hold an empty spot to get the same choices right there.',
             'Hold an item until it lifts, then drag it and let go; a quick swipe still scrolls the page. Tap an item to change its short code and caption, or to remove it. An **Other musician** starts with no code: the field shows ?? in gray until you type one. With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it. Set **Layout name** and the stage’s width and depth, in your band’s [[stage-units|stage units]], then **SAVE PLOT**. **+ NEW LAYOUT** and **DELETE LAYOUT** manage several layouts. A new layout starts as a copy with a name of its own (Trio, then Trio 2), which you can change. With changes not saved yet, **+ NEW LAYOUT** and the other layouts’ tabs ask first (**Save your changes?**); while you edit, a tab opens that layout. After **DELETE LAYOUT**, tap **Undo** to put it back.',
             'Saving the plot fills the input list for you: each instrument adds its usual channels in desk order (Drums: Kick, Snare, OH L and OH R; Bass: one DI channel; a DI box: its own line). Removing an item removes its channels.',
-            'Next to **Input list**, tap **EDIT LIST** to fine-tune: **ADD CHANNEL**, change **SOURCE**, **MIC / DI** and **Who**, set each channel’s stand, 48V and notes for the engineer ([[input-list-for-the-engineer]]), drag to reorder, then **SAVE LIST**. A new channel\'s **MIC / DI** is empty and shows the usual mic, SM58, in grey: tap :check: at the right of the field to use it, or type your own. Your changes stay when you save the plot again. **BUILD FROM LINEUP** in the editor starts the list again from the lineup’s instruments.',
+            'Next to **Input list**, tap **EDIT LIST** to fine-tune: **ADD CHANNEL**, change **SOURCE**, **MIC / DI** and **Who**, set each channel’s stand, 48V and notes for the engineer ([[input-list-for-the-engineer]]), drag to reorder, then **SAVE LIST**. A new channel\'s **MIC / DI** is empty and shows the usual mic, SM58, in gray: tap :check: at the right of the field to use it, or type your own. Your changes stay when you save the plot again. **BUILD FROM LINEUP** in the editor starts the list again from the lineup’s instruments.',
             'With no channels yet, tap **BUILD FROM LINEUP** under **Input list**. If the lineup changes later, the list offers **UPDATE FROM LINEUP** or **KEEP THIS LIST**. When you edited the list by hand, BandWith asks first (**Rebuild the input list?**), because your changes would be replaced.',
             'Next to **Who brings what**, tap **EDIT**, write **BAND BRINGS** and **VENUE PROVIDES** (one per line), tick **The venue agreed to this** when it is settled, and tap **SAVE**. If the save fails, your text stays in the sheet with **Not saved. Your text is here.** and **Try again**.',
           ],
@@ -1796,7 +1796,7 @@ const gigs: AreaModule = {
           rows: [
             { devices: ['tablet'], text: 'The calendar and the open event sit side by side; the open event is outlined in the list. Gigs get the **OVERVIEW / SETLIST / RIDER & STAGE / MONEY** tabs. **New gig** opens the composer.' },
             { devices: ['duoLaptop'], text: 'The calendar turns into the Planner. Top half: the month with a dot per kind of event and the counts **Gigs**, **Rehearsals**, **Fees** (admins only) and **Free weekends**. Bottom half: the filters, the selected day’s **Agenda** with **Previous day** and **Next day**, and **+ Gig** / **+ Rehearsal** for admins, **Personal gig** and **Propose rehearsal** for members, then **I can’t make this day** and **Who’s free**. Days with nothing read **Nothing on this day.**' },
-            { devices: ['duoBook', 'duoLand'], text: 'The calendar is on the left page and the event you open on the right page. Search keeps its results on the left. In the gig wizard the left page shows a live preview on step 1.' },
+            { devices: ['duoBook', 'duoLand'], text: 'The calendar is on the left page and the event you open on the right page. Search keeps its results on the left. In the gig wizard the left page shows a live preview.' },
             { devices: ['duoClosed'], text: 'Back, **Search**, **Close gig wizard**, **Open Live** and **Options** live in the side rail instead of each screen.' },
           ],
         },
@@ -1865,7 +1865,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'gig-workspace-admin',
-      how: 'Open the web demo. Tap **Calendar**, then the **Hudson Valley Wedding** card under **Upcoming**. Capture the header, the time tiles, **SHOW READINESS** and the fee card.',
+      how: 'Open the web demo. Tap **Calendar**, then the **Hudson Valley Wedding** card under **Upcoming**. Capture the header, **Your answer**, the time tiles and **SHOW READINESS**.',
       role: 'admin',
       viewport: 'phone',
     },
