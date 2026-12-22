@@ -333,4 +333,23 @@ describe('A gig from a notification over an open quote', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close share' }));
     await screen.findByTestId('detail');
   });
+
+  it('something else chosen while it waits: the quote asked for does not come any more', async () => {
+    const { rerender, view, land, save, saveEnds } = await readWithNewQuote();
+    save();
+    await saveEnds({ share: true });
+    await screen.findByTestId('share');
+    await land();
+    // Two panes: the list stays beside the sheet. A new quote started from it is asked nothing.
+    fireEvent.click(screen.getAllByRole('button', { name: 'New quote' })[0]);
+    await screen.findByTestId('editor');
+    expect(screen.queryByText('Open another quote?')).toBeNull();
+    save();
+    await saveEnds();
+    await waitFor(() => expect(screen.queryByTestId('editor')).toBeNull(), { timeout: 5000 });
+    fireEvent.click(screen.getByRole('button', { name: 'Close share' }));
+    await waitFor(() => expect(screen.queryByTestId('share')).toBeNull(), { timeout: 5000 });
+    rerender(view(1, [], null));
+    expect(screen.queryByTestId('detail')).toBeNull();
+  });
 });

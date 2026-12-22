@@ -373,11 +373,18 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const openQuote = (q: MockQuote) => {
     setPick((p) => ({ n: p.n + 1 }));
     if (!isCreating) {
+      setFocusWhileEditing(null);
       setSelectedQuote(q);
       return;
     }
     // (The one in the editor picked: another one still waiting for its answer is not wanted any more.)
     setFocusWhileEditing(editingQuote?.id && q.id === editingQuote.id ? null : q);
+  };
+  // (Here and above: a quote waiting for the share sheet to close gives way to what the user picks now.)
+  const startNewQuote = () => {
+    setFocusWhileEditing(null);
+    setSelectedQuote(null);
+    setIsCreating(true);
   };
   // 159: the quote of a notification is not in the list (deleted, or the list is older):
   // read it; gone, say so instead of opening the list in silence.
@@ -425,8 +432,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     }
     // Also when it waits beneath a gig: in front again (not of one opened since it was asked for).
     setPick((p) => ({ n: p.n + 1, over: focusAskedAt }));
-    if (!isCreating) setSelectedQuote(q);
-    else setFocusWhileEditing(editingQuote?.id && q.id === editingQuote.id ? null : q);
+    if (!isCreating) {
+      setFocusWhileEditing(null);
+      setSelectedQuote(q);
+    } else setFocusWhileEditing(editingQuote?.id && q.id === editingQuote.id ? null : q);
     onFocusConsumed?.();
   }, [focusQuoteId, focusAskedAt, quotes, onFocusConsumed, isCreating, editingQuote?.id, loading, realQuotes, checkMissing]);
 
@@ -1178,7 +1187,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         actions={
           <>
             <AcademyHelpButton article="quotes-overview" />
-            <IconButton label={t('New quote')} variant="filled" icon={<Plus />} onClick={() => { setSelectedQuote(null); setIsCreating(true); }} />
+            <IconButton label={t('New quote')} variant="filled" icon={<Plus />} onClick={startNewQuote} />
           </>
         }
       />
@@ -1312,7 +1321,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                   <h3 className="bw-h3">{t('No quotes yet')}</h3>
                   <p className="bw-body-sm text-muted-foreground">{t('Create your first quote to get started.')}</p>
                 </span>
-                <PillButton size="md" variant="dark" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={() => { setSelectedQuote(null); setIsCreating(true); }}>
+                <PillButton size="md" variant="dark" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={startNewQuote}>
                   {t('Create quote')}
                 </PillButton>
               </Card>

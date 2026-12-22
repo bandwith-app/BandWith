@@ -206,10 +206,11 @@ for (const [screen, open] of Object.entries(SCREENS))
 async function askForLateQuote(app: App, i: Ids): Promise<{ land: () => Promise<void> }> {
   // The demo's slow answer is a timer of 1.5 s: a slow runner would lose a race with it.
   await app.page.evaluate(() => {
-    const w = window as unknown as { __land?: () => void };
+    const w = window as unknown as { __land?: () => void; __asked?: () => boolean };
     const real = window.setTimeout.bind(window) as (...a: unknown[]) => number;
     const clear = window.clearTimeout.bind(window);
     let held: Map<number, () => void> | null = new Map();
+    w.__asked = () => !!held?.size;
     w.__land = () => { const go = [...(held ?? [])]; held = null; go.forEach(([id, f]) => { clear(id); f(); }); };
     window.setTimeout = ((fn: () => void, ms?: number, ...rest: unknown[]) => {
       if (ms !== 1500 || !held) return real(fn, ms, ...rest);
@@ -227,6 +228,8 @@ async function askForLateQuote(app: App, i: Ids): Promise<{ land: () => Promise<
   await setReadFaults(app, { quotes: 'slow' });
   await push(app, { screen: 'quotes', quoteId: LATE_QUOTE_ID });
   await expect(DESTINATIONS.quotes[0].page(app), 'the list, the quote not read yet').toBeVisible();
+  // Asked for before it is let go: a read made after that would take its 1.5 s.
+  await app.page.waitForFunction(() => (window as unknown as { __asked: () => boolean }).__asked());
   return { land: () => app.page.evaluate(() => (window as unknown as { __land: () => void }).__land()) };
 }
 
@@ -241,7 +244,7 @@ for (const tag of ['', ' @duo-book'])
     await push(app, { screen: 'event', eventId: i.wedding });
     await expect(wedding).toBeVisible();
     await land();
-    await app.page.waitForTimeout(1500);
+    await app.page.waitForTimeout(3000);
     expect(await inFront(wedding), 'the quote is read: the gig is still in front').toBe(true);
     await systemBack(app);
     await expect.poll(() => inFront(late), { message: 'Back: the quote', timeout: 6000 }).toBe(true);
