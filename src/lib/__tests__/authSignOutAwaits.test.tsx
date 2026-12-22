@@ -55,7 +55,7 @@ vi.mock('../offline/syncQueue', () => ({
   processSyncQueue: async () => {},
   getPendingMutations: async () => q.pending,
   getOfflineQueueKey: (u: string) => `bw:offline_queue:${u}`,
-  takeQueueForSignOut: async (u: string) => (q.pending.length ? { key: `bw:offline_queue:${u}`, items: q.pending } : null),
+  sendQueueBeforeSignOut: async () => {},
 }));
 /** This build's clear (before #292): every bw: key, a moment later (IndexedDB is async). */
 vi.mock('../offline/storage', () => ({
