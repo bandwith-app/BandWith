@@ -12,7 +12,7 @@ vi.mock('../services/songFiles', () => ({
   googleDriveFileId: () => null,
 }));
 
-import { playerState, playTrack, rewindPlayer, stopPlayer, togglePlay } from '../audioPlayer';
+import { holdPlayer, onPlayerChange, playerState, playTrack, rewindPlayer, stopPlayer, togglePlay } from '../audioPlayer';
 import { __resetDeviceAccount, setDeviceAccount } from '../deviceAccount';
 import { closeLyrics, currentLyricsDoc } from '../lyrics';
 import { startMediaControls } from '../mediaControls';
@@ -31,6 +31,7 @@ type Handler = ((d: Partial<MediaSessionActionDetails>) => void) | null;
 let media: { metadata: { title: string; artist: string; album: string; artwork: { src: string }[] } | null; playbackState: string; positions: unknown[]; handlers: Record<string, Handler> };
 let audio: HTMLMediaElement;
 let paused = true;
+let online = true;
 let time = 0;
 let stopControls = () => {};
 let band = 'Velvet Static';
@@ -47,9 +48,10 @@ const ends = () => {
 
 beforeEach(() => {
   paused = true;
+  online = true;
   time = 0;
   band = 'Velvet Static';
-  vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => true);
+  vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online);
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async function (this: HTMLMediaElement) {
     audio = this;
     if (this.src.includes('broken')) {
@@ -172,6 +174,70 @@ describe('a setlist practiced with the lyrics closed', () => {
     ends();
     await vi.waitFor(() => expect(practiceSession()).toMatchObject({ index: 1, done: true }));
     expect(playerState().status).toBe('error');
+  });
+
+  it('the signal goes: none of the next songs plays, it waits on the one that failed; Resume goes on from there', async () => {
+    start([FERRY, VALERIE, song('s4', 'Paper Boats'), song('s5', 'Harbor Lights')]);
+    await arrives();
+    closeLyrics();
+    ends();
+    await arrives();
+    online = false;
+    audio.dispatchEvent(new Event('error'));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(practiceSession()).toMatchObject({ index: 1, done: false });
+    expect(playerState()).toMatchObject({ track: { title: 'Valerie' }, status: 'error' });
+    online = true;
+    resumePractice();
+    await arrives();
+    expect(playerState().track?.title).toBe('Valerie');
+
+    // The last song: it waits too, the setlist isn't over.
+    practiceStep(1);
+    await arrives();
+    practiceStep(1);
+    await arrives();
+    online = false;
+    audio.dispatchEvent(new Event('error'));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(practiceSession()).toMatchObject({ index: 3, done: false });
+  });
+
+  it('gone back to a song, then it fails while it plays: on to the next, not further back', async () => {
+    start([FERRY, VALERIE, song('s4', 'Paper Boats')], 2);
+    await arrives();
+    closeLyrics();
+    practiceStep(-1, { auto: true });
+    await arrives();
+    audio.dispatchEvent(new Event('error'));
+    await vi.waitFor(() => expect(playerState()).toMatchObject({ track: { title: 'Paper Boats' }, status: 'playing' }));
+  });
+
+  it('waiting on a song given a recording meanwhile: Resume plays it', async () => {
+    start(SET, 1);
+    closeLyrics();
+    updatePractice('sl', [FERRY, song('s2', 'Superstition'), VALERIE], 'Rooftop set');
+    resumePractice();
+    await arrives();
+    expect(playerState().track?.title).toBe('Superstition');
+    expect(currentLyricsDoc()).toBeNull();
+  });
+
+  it('Play refused after the next song was chosen: it doesn’t mark that one paused', async () => {
+    start([FERRY, VALERIE]);
+    await arrives();
+    closeLyrics();
+    holdPlayer();
+    let refuse = () => {};
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementationOnce(() => new Promise((_, no) => (refuse = () => no(new DOMException('aborted', 'AbortError')))));
+    togglePlay();
+    practiceStep(1);
+    const seen: string[] = [];
+    const off = onPlayerChange(() => seen.push(playerState().status));
+    refuse();
+    await arrives();
+    off();
+    expect(seen).not.toContain('paused');
   });
 
   it('changed and saved while it plays: it goes on in the new order', async () => {

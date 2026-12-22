@@ -253,8 +253,9 @@ export function togglePlay(): void {
     held = false;
     if (fetching) return set({ status: 'loading' });
   }
-  // Refused: paused. Its file can't play: the error stays.
-  if (a.paused) void a.play().catch(() => state.status !== 'error' && set({ status: 'paused' }));
+  const token = loadToken;
+  // Refused: paused. Its file can't play: the error stays. Another song since: not its answer.
+  if (a.paused) void a.play().catch(() => token === loadToken && state.status !== 'error' && set({ status: 'paused' }));
   else a.pause();
 }
 

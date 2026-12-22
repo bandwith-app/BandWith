@@ -1287,11 +1287,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // the button pauses and resumes it, and its song is marked. Played to its end, it starts over.
   const practice = usePracticeSession();
   const running = !!practice && !practice.done && !!editingSetlistId && practice.setlistId === editingSetlistId ? practice : null;
-  // Changed and saved while it is practiced: it goes on in the new order.
+  // Changed and saved while it is practiced: it goes on in the new order (from the next song, if the one playing was taken out).
   const practicedId = running && !editMode && editorLoadedId === editingSetlistId ? editingSetlistId : null;
   useEffect(() => {
     if (practicedId && editorSongs.length) updatePractice(practicedId, editorSongs, editingSetlistName.trim() || t('Setlist'));
-  }, [practicedId, editorSongs, editingSetlistName, t]);
+  }, [practicedId, running?.index, editorSongs, editingSetlistName, t]);
   const playerStatus = usePlayerStatus();
   const practicePlays = playerStatus === 'playing' || playerStatus === 'loading';
   const practicedRow = running

@@ -14,7 +14,8 @@
  * opens again over what the person is doing. A song with no recording has
  * nothing to play then: Previous, Next and the end of a song pass over it.
  * One whose recording can't play here (a Drive link in a browser, no internet) is passed over too
- * when the setlist came to it by itself; chosen in the mini player, it says why.
+ * when the setlist came to it by itself; chosen in the mini player, it says why. When none further on
+ * plays either (the signal is gone), it waits on the first that failed, for Resume.
  * With the reader open both are practiced at their BPM, as before.
  *
  * Every Practice also carries the song's score (case 46), its YouTube video
@@ -127,8 +128,10 @@ export function practiceSides(s: PracticeSession | null = session, doc: LyricsDo
 
 /** The setlist is changing song: the one before, pausing on its way out, is not another song being played. */
 let moving = false;
-/** Which way the setlist last moved by itself, or from the system's controls (null: by hand in the app). */
+/** Which way to go on from a recording that can't play (null: chosen by hand in the app, it stays). */
 let byItself: 1 | -1 | null = null;
+/** The first of the recordings failing in a row. */
+let failedFrom: number | null = null;
 /** The player before its last change: a recording paused, then failing, starts nothing. */
 let wasPaused = false;
 let unsubscribe: (() => void)[] = [];
@@ -144,6 +147,11 @@ function listen() {
       const { track, status } = playerState();
       const paused = wasPaused;
       wasPaused = status === 'paused' || (status === 'error' && paused);
+      if (status === 'playing') {
+        // It plays: if it fails later, the setlist goes on forward.
+        byItself = 1;
+        failedFrom = null;
+      }
       if (!session?.name || moving) return;
       const song = session.songs[session.index];
       // Another song was played, or the player closed (its X, the system's stop, Stage's own audio): the setlist ends.
@@ -153,7 +161,7 @@ function listen() {
         emit();
       } else if (status === 'error' && !paused && byItself && !readerOnSession()) {
         // Nobody is there to press Next: a recording that can't play doesn't stop the setlist.
-        practiceStep(byItself, { auto: true });
+        passOver(byItself);
       }
     }),
     onLyricsChange(() => {
@@ -161,6 +169,28 @@ function listen() {
       if (session?.name && !readerOnSession() && !session.songs.some((s) => s.audio_url)) endPractice();
     }),
   ];
+}
+
+/** The song's recording can't play: on to the next that does; none does: back to the first that failed. */
+function passOver(delta: 1 | -1) {
+  if (!session) return;
+  const first = failedFrom ?? session.index;
+  if (songAt(session, delta, false) !== null) {
+    failedFrom = first;
+    practiceStep(delta, { auto: true });
+    return;
+  }
+  failedFrom = null;
+  const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+  if (first === session.index) {
+    // The last song, and only its own file is at fault: the setlist was played to its end.
+    if (delta > 0 && online) practiceStep(1, { auto: true });
+    return;
+  }
+  byItself = null;
+  session = { ...session, index: first, done: false };
+  emit();
+  show({ reader: false });
 }
 
 function show(
@@ -221,6 +251,7 @@ export function startPractice(
 ): void {
   if (!songs.length) return;
   byItself = null;
+  failedFrom = null;
   session = { songs, index: Math.max(0, Math.min(songs.length - 1, index)), name: opts.name ?? null, setlistId: opts.setlistId ?? null, view: opts.view };
   if (session.name) listen();
   emit();
@@ -244,6 +275,7 @@ export function practiceStep(delta: 1 | -1, opts: { auto?: boolean } = {}): bool
     return false;
   }
   byItself = opts.auto ? delta : null;
+  if (!opts.auto) failedFrom = null;
   session = { ...session, index: next, done: false };
   emit();
   show({ auto: opts.auto, reader });
@@ -276,7 +308,8 @@ export function resumePractice(): void {
   const song = session?.songs[session.index];
   if (!song) return;
   if (!song.audio_url) openReader();
-  else if (playerState().status === 'error') {
+  else if (playerState().track?.id !== song.id || playerState().status === 'error') {
+    // Failed, or given a recording since the setlist stopped on it.
     byItself = null;
     playSong(song);
   }

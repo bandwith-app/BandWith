@@ -140,8 +140,8 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
               <span className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center shrink-0" aria-hidden>
                 <Music className="w-5 h-5" />
               </span>
-              {/* A setlist moves on by itself: the new song is read out. */}
-              <span className="flex-1 min-w-0 flex flex-col" aria-live={setlist ? 'polite' : undefined}>
+              {/* A setlist moves on by itself: the new song is read out (an error says itself). */}
+              <span className="flex-1 min-w-0 flex flex-col" aria-live={setlist && p.status !== 'error' ? 'polite' : undefined}>
                 <span className="bw-label-md truncate">{song.title}</span>
                 {p.status === 'error' ? (
                   <span role="alert" className="bw-body-sm text-sheet-foreground/80 whitespace-normal break-words">
