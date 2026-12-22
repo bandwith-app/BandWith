@@ -1992,7 +1992,8 @@ BEGIN
                'set', ss.set_number
              ) ORDER BY ss.set_number NULLS FIRST, ss.position)
         FROM public.setlist_songs ss
-        JOIN public.songs s ON s.id = ss.song_id
+        -- Audit of the release, S2: the band's own songs only, whatever set list the gig names.
+        JOIN public.songs s ON s.id = ss.song_id AND s.band_id = v_row.band_id
        WHERE v_list IS NOT NULL AND ss.setlist_id = v_list
     ), '[]'::jsonb));
   END IF;

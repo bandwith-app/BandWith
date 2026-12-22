@@ -28,6 +28,12 @@
 --    · contracts.view_token_email: the address the current token was last
 --      emailed to. Emailing the contract to ANOTHER address issues a new
 --      token, so the link the first address got stops working.
+--    · Audit of the release (S5): it stops as soon as the contract's address
+--      is another one (or none), not only at the next email, so the first
+--      client never reads what is written for the second. Put back, it works
+--      again. bw_contract_share_link then makes a new token for the new
+--      address. A link only copied has no address on record (nobody knows who
+--      has it): changing the address leaves it as it is.
 --
 -- 3. The contract email is guarded on the server (review 2, H1). send-email
 --    calls bw_contract_email_begin (service role only) before it sends:
@@ -167,7 +173,7 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION public.bw_plan_guard_core(uuid, text, integer) FROM PUBLIC, anon, authenticated, service_role;
 
--- The admin: the contract's link token (made once, then the same).
+-- The admin: the contract's link token (made once, then the same; another one when the last was emailed to another address).
 CREATE OR REPLACE FUNCTION public.bw_contract_share_link(p_contract_id uuid)
 RETURNS text
 LANGUAGE plpgsql
@@ -178,9 +184,12 @@ DECLARE
   v_band uuid;
   v_type text;
   v_token text;
+  v_emailed text;
+  v_email text;
 BEGIN
-  SELECT c.band_id, c.type, c.view_token INTO v_band, v_type, v_token
-    FROM public.contracts c WHERE c.id = p_contract_id;
+  SELECT c.band_id, c.type, c.view_token, c.view_token_email, lower(btrim(coalesce(c.client_email, '')))
+    INTO v_band, v_type, v_token, v_emailed, v_email
+    FROM public.contracts c WHERE c.id = p_contract_id FOR UPDATE;
   -- 12-20 review M1 (297): admins of the contract's band only.
   IF v_band IS NULL OR NOT public.bw_is_band_admin(v_band) THEN
     RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501';
@@ -188,10 +197,11 @@ BEGIN
   IF v_type = 'rider' THEN
     RAISE EXCEPTION 'A rider has its own web link' USING ERRCODE = '22023';
   END IF;
-  IF v_token IS NULL THEN
+  -- S5: the old one was emailed to another address and opens nothing any more: a new one, not emailed to anybody yet.
+  IF v_token IS NULL OR v_emailed <> v_email THEN
     -- 64 hex characters from two random UUIDs (244 random bits), as 084 and 093.
     v_token := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
-    UPDATE public.contracts SET view_token = v_token, updated_at = now() WHERE id = p_contract_id;
+    UPDATE public.contracts SET view_token = v_token, view_token_email = NULL, updated_at = now() WHERE id = p_contract_id;
   END IF;
   RETURN v_token;
 END;
@@ -215,6 +225,8 @@ BEGIN
   IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN RETURN NULL; END IF;
   SELECT * INTO v_c FROM public.contracts c WHERE c.view_token = p_token AND c.type <> 'rider';
   IF v_c.id IS NULL THEN RETURN NULL; END IF;
+  -- S5: emailed to an address the contract no longer has: that client reads nothing more of it.
+  IF v_c.view_token_email <> lower(btrim(coalesce(v_c.client_email, ''))) THEN RETURN NULL; END IF;
 
   -- 12-20 review M1 (297): changed after sending (#168: Draft again, sent_at kept), the band is updating it; none of its text until it is sent again.
   IF v_c.status = 'draft' AND v_c.sent_at IS NOT NULL THEN

@@ -87,7 +87,8 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  IF auth.uid() IS NULL OR public.bw_can_manage_event(OLD.event_id) THEN RETURN NEW; END IF;
+  -- Audit of the release, S1: who runs the event it leaves and the one it goes to (306 holds the move itself).
+  IF auth.uid() IS NULL OR (public.bw_can_manage_event(OLD.event_id) AND public.bw_can_manage_event(NEW.event_id)) THEN RETURN NEW; END IF;
   IF NEW.assignee_ids IS DISTINCT FROM OLD.assignee_ids OR NEW.required IS DISTINCT FROM OLD.required THEN
     RAISE EXCEPTION 'Only band admins can change who does a task' USING ERRCODE = '42501';
   END IF;
@@ -1439,7 +1440,8 @@ BEGIN
     'songs', coalesce((
       SELECT jsonb_agg(jsonb_build_object('title', s.title, 'artist', s.artist, 'key', s.key, 'bpm', s.bpm, 'set', coalesce(ss.set_number, 1))
                        ORDER BY coalesce(ss.set_number, 1), ss.position)
-        FROM public.setlist_songs ss JOIN public.songs s ON s.id = ss.song_id
+        -- Audit of the release, S2: the band's own songs only, whatever set list the rehearsal names.
+        FROM public.setlist_songs ss JOIN public.songs s ON s.id = ss.song_id AND s.band_id = v_ev.band_id
        WHERE v_songs AND v_ev.setlist_id IS NOT NULL AND ss.setlist_id = v_ev.setlist_id
     ), '[]'::jsonb)
   );
