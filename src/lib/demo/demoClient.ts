@@ -2502,7 +2502,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_gear_packed':
     case 'bw_pack_gear': {
       const ev = table('events').find((e) => e.id === args.p_event_id);
-      const may = !!ev?.band_id && (isDemoAdmin(ev.band_id) || table('event_members').some((m) => m.event_id === ev.id && m.user_id === demoUid()));
+      const may = !!ev?.band_id && (isDemoAdmin(ev.band_id) || table('event_members').some((m) => m.event_id === ev.id && m.user_id === demoUid() && !['declined', 'dropped_out', 'removed'].includes(m.status)));
       const shown = ({ event_id: _gig, ...r }: Row) => ({ ...r, by_name: table('profiles').find((p) => p.id === r.changed_by)?.full_name ?? null });
       const rows = table('event_gear_packed');
       if (fn === 'bw_gear_packed') {
@@ -2512,9 +2512,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       if (!may) { error = { code: '42501', message: 'Only the lineup and the admins can pack for this gig' }; break; }
       const at = new Date(Date.now() - Math.max(0, Number(args.p_ago_ms) || 0)).toISOString();
       let row = rows.find((r) => r.event_id === args.p_event_id && r.inventory_id === args.p_inventory_id);
-      const next = { packed: !!args.p_packed, changed_by: demoUid(), changed_at: at };
+      const next = { packed: !!args.p_packed, changed_by: demoUid(), changed_at: at, tap: Number(args.p_tap) || 0 };
       if (!row) rows.push((row = { event_id: args.p_event_id, inventory_id: args.p_inventory_id, ...next }));
-      else if (row.packed !== next.packed && row.changed_at <= at) Object.assign(row, next);
+      else if (row.changed_by === next.changed_by && row.tap && next.tap ? row.tap < next.tap : row.packed !== next.packed && row.changed_at <= at)
+        Object.assign(row, next, row.packed === next.packed ? { changed_at: row.changed_at } : {});
       data = shown(row);
       persist();
       break;

@@ -18,7 +18,9 @@ import { kitCountsLine } from '@/app/components/gear/KitParts';
 import { useGearForKit } from '@/app/components/gear/useAddGear';
 import { summarizeKit, type KitSummary } from '@/lib/gearKits';
 import { useOptionalAuth } from '@/lib/AuthContext';
+import { isTransientSyncError } from '@/lib/offline/syncQueue';
 import { isOfflineError } from '@/lib/offline/networkErrors';
+import { onAppResume } from '@/lib/appResume';
 import { getCacheKey, getOfflineItem, setOfflineItem } from '@/lib/offline/storage';
 import { useAlive } from '@/lib/useAlive';
 import { GigPackingList } from './GigPackingList';
@@ -53,17 +55,33 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
 
   const load = useCallback(async () => {
     const kept = getCacheKey(myId, bandId, `gig-kit:${eventId}`);
-    const { data: next, error } = await loadGigKits(eventId, bandId);
-    // The van is often loaded where there is no signal: the kit as this device last saw it.
-    const shown = next ?? (isOfflineError(error) ? await getOfflineItem<GigKits>(kept) : null);
+    const asking = loadGigKits(eventId, bandId);
+    // The van is often loaded where the signal is weak or gone: the kit as this device last saw it,
+    // until the server answers.
+    const before = await getOfflineItem<GigKits>(kept);
+    if (before && alive.current) {
+      setData((d) => d ?? before);
+      setLoadError(false);
+    }
+    const { data: next, error } = await asking;
     if (!alive.current) return;
-    setLoadError(!shown);
-    if (shown) setData(shown);
-    if (next) void setOfflineItem(kept, next);
+    setLoadError(!next && !(before && (isOfflineError(error) || isTransientSyncError(error))));
+    if (next) {
+      setData(next);
+      void setOfflineItem(kept, next);
+    }
   }, [eventId, bandId, myId, alive]);
 
   useEffect(() => {
-    load();
+    void load();
+    // The kit may have changed while the phone was in a pocket or had no signal.
+    const again = () => void load();
+    const stop = onAppResume(again);
+    window.addEventListener('online', again);
+    return () => {
+      stop();
+      window.removeEventListener('online', again);
+    };
   }, [load]);
 
   const inventoryById = useMemo(() => new Map((data?.inventory ?? []).map((i) => [i.id, i])), [data]);

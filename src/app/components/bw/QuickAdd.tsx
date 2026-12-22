@@ -24,7 +24,7 @@ interface QuickAddFieldProps extends Omit<React.InputHTMLAttributes<HTMLInputEle
 
 /**
  * One field: type, Enter, and it is empty and still in focus for the next one (the caller empties
- * it once the item is saved, so nothing typed is lost).
+ * it at once, and puts the text back if it couldn't be saved: the next one is never typed over).
  */
 export const QuickAddField = React.forwardRef<HTMLInputElement, QuickAddFieldProps>(
   ({ value, onValue, onAdd, onPasteList, hint, tone = 'default', onKeyDown, ...rest }, ref) => {

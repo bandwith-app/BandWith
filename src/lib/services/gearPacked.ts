@@ -11,6 +11,8 @@ export interface PackedRow {
   changed_by: string;
   by_name: string | null;
   changed_at: string;
+  /** The count of that person's tap (PackTick.tap). */
+  tap?: number;
 }
 
 export interface GigPacked {
@@ -26,6 +28,11 @@ export interface PackTick {
   packed: boolean;
   /** When it was tapped, by this phone's clock (ms). */
   at: number;
+  /**
+   * Grows with each tap of an item, past the one the row shows: how long a tick was on its way is not
+   * known, so the same person's taps go by this. (None: kept by an older build.)
+   */
+  tap?: number;
 }
 
 export const NOBODY_PACKS: GigPacked = { may: false, rows: [] };
@@ -46,12 +53,13 @@ export async function loadGigPacked(eventId: string): Promise<{ data: GigPacked 
  * The tick, on the server: the latest tap wins, whoever made it. How long ago it was made is sent
  * instead of the time, so a phone whose clock is wrong does no harm. Gives back the row as it is now.
  */
-export async function packGear({ gigId, itemId, packed, at }: PackTick): Promise<{ data: PackedRow | null; error: unknown }> {
+export async function packGear({ gigId, itemId, packed, at, tap }: PackTick): Promise<{ data: PackedRow | null; error: unknown }> {
   const { data, error } = await supabase.rpc('bw_pack_gear', {
     p_event_id: gigId,
     p_inventory_id: itemId,
     p_packed: packed,
     p_ago_ms: Math.max(0, Math.round(Date.now() - at)),
+    p_tap: tap ?? 0,
   });
   return { data: error ? null : (data as PackedRow | null), error };
 }

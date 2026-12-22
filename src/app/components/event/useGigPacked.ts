@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
+import { onAppResume } from '@/lib/appResume';
 import { showAppToast } from '@/lib/appToast';
 import { isRefusal } from '@/lib/saveAction';
 import { userMessage } from '@/lib/userError';
@@ -46,34 +47,71 @@ export function useGigPacked(eventId: string, bandId: string, userId: string | n
   const [loaded, setLoaded] = useState(false);
   const cacheKey = getCacheKey(userId, bandId, `gig-packed:${eventId}`);
 
+  /** The gig on screen, the reads of it asked and the newest one shown, and its rows as last heard. */
+  const now = useRef({ cacheKey: '', asked: 0, shown: 0, rows: null as GigPacked | null });
+
+  /** The server's rows: on screen, and on the phone for when there is no signal. */
+  const keep = useCallback(
+    (next: GigPacked) => {
+      now.current.rows = next;
+      setSaved(next);
+      void setOfflineItem(cacheKey, next);
+    },
+    [cacheKey],
+  );
+
   const load = useCallback(async () => {
+    const gig = now.current;
+    const turn = ++gig.asked;
     const { data } = await loadGigPacked(eventId);
-    const next = data ?? (await getOfflineItem<GigPacked>(cacheKey));
-    if (!alive.current) return;
+    if (!alive.current || gig !== now.current) return;
     setLoaded(true);
-    if (!next) return;
-    setSaved(next);
-    if (data) void setOfflineItem(cacheKey, data);
-  }, [eventId, cacheKey, alive]);
+    // No answer: what is on screen stays. An older read that comes back late says nothing.
+    if (!data || turn < gig.shown) return;
+    gig.shown = turn;
+    keep(data);
+  }, [eventId, keep, alive]);
 
   useEffect(() => {
+    const gig = { cacheKey, asked: 0, shown: 0, rows: null as GigPacked | null };
+    now.current = gig;
     setLoaded(false);
     setSaved(NOBODY_PACKS);
     setMine(new Map());
+    // As this phone last saw it, while the server is asked: on a weak signal that takes long.
+    void getOfflineItem<GigPacked>(cacheKey).then((kept) => {
+      if (!kept || !alive.current || gig !== now.current || gig.rows) return;
+      gig.rows = kept;
+      setSaved(kept);
+    });
     void load();
-  }, [load]);
+    // In a pocket or with no signal the phone misses what the others tick.
+    const again = () => void load();
+    const stop = onAppResume(again);
+    window.addEventListener('online', again);
+    return () => {
+      stop();
+      window.removeEventListener('online', again);
+    };
+  }, [load, cacheKey, alive]);
 
   // What waits in the offline queue for this gig; once it goes out, the rows are read again.
   const waited = useRef(0);
   useEffect(() => {
+    const ofGig = async () => (await getPendingMutations()).filter((m) => m.type === 'pack_gear' && m.payload?.gigId === eventId).map((m) => m.payload as PackTick);
     const read = () =>
-      void getPendingMutations()
-        .then(async (all) => {
-          const ticks = all.filter((m) => m.type === 'pack_gear' && m.payload?.gigId === eventId).map((m) => m.payload as PackTick);
+      void ofGig()
+        .then(async (before) => {
+          let ticks = before;
           const sent = ticks.length < waited.current;
           waited.current = ticks.length;
-          // First what the server has now, or a tick just sent would blink off.
-          if (sent) await load();
+          // First what the server has now, or a tick just sent would blink off. Another may have
+          // been kept meanwhile: the queue is read again.
+          if (sent) {
+            await load();
+            ticks = await ofGig();
+            waited.current = ticks.length;
+          }
           if (alive.current) setWaiting(new Map(ticks.map((x) => [x.itemId, x])));
         })
         .catch(() => undefined);
@@ -133,7 +171,10 @@ export function useGigPacked(eventId: string, bandId: string, userId: string | n
             const row = answer.value.data;
             // An older tap of it, kept with no signal, has nothing left to say.
             await removeQueuedMutations((m) => m.type === 'pack_gear' && m.payload?.gigId === tick!.gigId && m.payload?.itemId === itemId);
-            if (row && alive.current) setSaved((s) => ({ ...s, rows: [...s.rows.filter((r) => r.inventory_id !== row.inventory_id), row] }));
+            if (row && alive.current && now.current.cacheKey === cacheKey) {
+              const s = now.current.rows ?? { may: true, rows: [] };
+              keep({ ...s, rows: [...s.rows.filter((r) => r.inventory_id !== row.inventory_id), row] });
+            }
           }
           if (latest.current.get(itemId) !== tick) continue;
           latest.current.delete(itemId);
@@ -152,17 +193,21 @@ export function useGigPacked(eventId: string, bandId: string, userId: string | n
         sending.current.delete(itemId);
       }
     },
-    [userId, load, alive],
+    [userId, load, keep, cacheKey, alive],
   );
 
   const toggle = useCallback(
     (itemId: string) => {
-      const tick: PackTick = { gigId: eventId, itemId, packed: !(latest.current.get(itemId) ?? markOf(itemId)).packed, at: Date.now() };
+      const before = latest.current.get(itemId) ?? mine.get(itemId) ?? waiting.get(itemId);
+      const at = Date.now();
+      const tap = Math.max(at, (before?.tap ?? 0) + 1, (rows.get(itemId)?.tap ?? 0) + 1);
+      const tick: PackTick = { gigId: eventId, itemId, packed: !(before ?? markOf(itemId)).packed, at, tap };
+      setLoaded(true); // the rows keep their places from the first tap
       latest.current.set(itemId, tick);
       setMine((m) => new Map(m).set(itemId, tick));
       void send(itemId);
     },
-    [eventId, markOf, send],
+    [eventId, markOf, send, mine, waiting, rows],
   );
 
   return { loaded, may: saved.may, markOf, toggle };

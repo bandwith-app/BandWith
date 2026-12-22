@@ -9,6 +9,10 @@ describe('a line of gear (owner, Dec 22)', () => {
     ['12× XLR cable', 'XLR cable', 12],
     ['SM58 x4', 'SM58', 4],
     ['Boss RC-5 x2', 'Boss RC-5', 2],
+    ['Shure Beta 58 x2', 'Shure Beta 58', 2],
+    ['Line 6 x2', 'Line 6', 2],
+    ['Behringer B212D x4', 'Behringer B212D', 4],
+    ['Allen & Heath case x2', 'Allen & Heath case', 2],
     ['2x 12 inch speaker', '12 inch speaker', 2],
     ['  Mic   stand  x6 ', 'Mic stand', 6],
   ])('%s is %s, %i of them, and says how it was typed', (line, name, quantity) => {
@@ -17,7 +21,7 @@ describe('a line of gear (owner, Dec 22)', () => {
 
   it.each([
     'Boss RC-5', 'Triton 6x9', '2x12 cabinet', 'SM58', 'Marshall 4x12', '4 x 10 cab', 'Cab 2 x12', 'Traktor Kontrol X1', 'Behringer X32', 'behringer x32',
-    'Roland TD-17KVX', 'x12', '12x', 'Line 6 x2', 'Cable x0', 'Case x1000', 'Fender Deluxe x 12', 'Matrix12',
+    'Roland TD-17KVX', 'x12', '12x', 'Kontrol x1', '4 x12', 'Cable x0', 'Case x1000', 'Fender Deluxe x 12', 'Matrix12',
   ])('%s keeps its name, one of them', (line) => {
     expect(parseGearLine(line)).toEqual({ name: line, quantity: 1, category: guessCategory(line) });
   });
@@ -49,6 +53,7 @@ describe('the category', () => {
     ['Guitar case', 'Cases'], ['Mic stand', 'Stands'], ['Mic cable', 'Cables'], ['Shure SM58', 'Microphones'], ['Bass amp', 'Instruments'],
     ['PA speakers', 'Speakers'], ['LED par', 'Lighting'], ['Merch table', 'Other'], ['Parrot', 'Other'], ['Dirt pedal', 'Other'],
     ['Asta microfono', 'Stands'], ['Mikrofonständer', 'Stands'], ['XLR-Kabel', 'Cables'], ['Câble jack', 'Cables'], ['Batería', 'Instruments'],
+    ['Microfono di scorta', 'Microphones'], ['Rullante di scorta', 'Instruments'], ['Pedale di volume', 'Other'], ['DI', 'Cables'], ['Passive di', 'Cables'], ['Radial DI JDI', 'Cables'], ['di box', 'Cables'],
     ['Verstärker', 'Instruments'], ['Altavoz', 'Speakers'], ['Projecteur', 'Lighting'], ['Microfone', 'Microphones'], ['Estojo', 'Cases'],
   ])('%s → %s', (name, category) => expect(guessCategory(name)).toBe(category));
 });

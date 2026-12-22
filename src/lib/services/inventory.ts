@@ -262,6 +262,12 @@ export async function updateInventoryItem(id: string, input: InventoryInput, inc
   };
 }
 
+/** Takes away those that are there: for items whose save got no answer, so nobody knows. */
+export async function deleteInventoryItems(ids: string[]): Promise<{ error: Error | null }> {
+  const { error } = await supabase.from('inventory').delete().in('id', ids);
+  return { error: error ? asError(error, t('Could not delete the item.')) : null };
+}
+
 export async function deleteInventoryItem(id: string): Promise<{ error: Error | null }> {
   const { data, error } = await supabase.from('inventory').delete().eq('id', id).select('id');
   if (error) return { error: asError(error, t('Could not delete the item.')) };

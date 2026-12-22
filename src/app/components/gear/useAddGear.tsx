@@ -5,16 +5,16 @@
  * The caller puts `body` and `actions` in its sheet, or in the pane beside the list.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, X } from '@/app/components/icons';
+import { Check, Loader2, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { DetailsRow, QuickAddField } from '@/app/components/bw/QuickAdd';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { asTyped, parseGearLine, parseGearList, GEAR_LIST_MAX, type GearLine } from '@/lib/gearGuess';
-import { createInventoryItems, deleteInventoryItem, type InventoryInput, type InventoryItem } from '@/lib/services/inventory';
-import { isOfflineError } from '@/lib/offline/networkErrors';
-import { generateClientId } from '@/lib/offline/syncQueue';
+import { createInventoryItems, deleteInventoryItem, deleteInventoryItems, type InventoryInput, type InventoryItem } from '@/lib/services/inventory';
+import { isNoAnswer, isOfflineError } from '@/lib/offline/networkErrors';
+import { generateClientId, isTransientSyncError } from '@/lib/offline/syncQueue';
 import { showAppToast } from '@/lib/appToast';
 import { isRefusal } from '@/lib/saveAction';
 import { userMessage } from '@/lib/userError';
@@ -29,8 +29,36 @@ export const EMPTY_GEAR: InventoryInput = {
 /** Why nothing was added, in words: with no signal, that it is all still here. */
 export const useAddGearError = () => {
   const t = useT();
-  return (error: unknown) => (isOfflineError(error) ? t('No signal: not added yet. What you typed is still here.') : userMessage(error, t('Not saved')));
+  return (error: unknown) => (isOfflineError(error) || isNoAnswer(error) ? t('No signal: not added yet. What you typed is still here.') : userMessage(error, t('Not saved')));
 };
+
+/** What only one item can have: never copied on a whole list. */
+type OwnFields = Pick<InventoryInput, 'serialNumber' | 'purchaseDate' | 'purchasePrice' | 'notes'>;
+const NO_OWN: OwnFields = { serialNumber: '', purchaseDate: '', purchasePrice: '', notes: '' };
+
+/** A line of the list. `own`: what was typed under Details for the item the list was pasted after. */
+type ListLine = Omit<GearLine, 'category'> & { category: string; own?: OwnFields };
+
+/** The form as it is filled in: put back as it was when the item couldn't be added. */
+interface Filled {
+  line: string;
+  literal: boolean;
+  list: ListLine[] | null;
+  cut: boolean;
+  form: InventoryInput;
+  byHand: { category?: true; quantity?: true };
+  open: boolean;
+}
+
+/** One Add on its way: the form is already free for the next one. */
+interface Sending {
+  /** Made here: sent again they are found on the server, not made twice. */
+  ids: string[];
+  inputs: InventoryInput[];
+  filled: Filled;
+  /** No answer came: the server may have them all the same. */
+  lost?: boolean;
+}
 
 interface Options {
   bandId: string;
@@ -54,21 +82,31 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
   const [line, setLine] = useState('');
   /** "Keep as typed": the whole line is the name, until the field is empty again. */
   const [literal, setLiteral] = useState(false);
-  const [list, setList] = useState<GearLine[] | null>(null);
+  const [list, setList] = useState<ListLine[] | null>(null);
   const [cut, setCut] = useState(false);
   const [form, setForm] = useState<InventoryInput>(EMPTY_GEAR);
   const [start, setStart] = useState<{ ownerId: string | null; category: string | null }>({ ownerId: null, category: null });
-  const [byHand, setByHand] = useState<{ category?: true; quantity?: true }>({});
+  const [byHand, setByHand] = useState<Filled['byHand']>({});
   const [open, setOpen] = useState(false);
   const [added, setAdded] = useState<InventoryItem[]>([]);
   const [said, setSaid] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{ words: string; refused: boolean } | null>(null);
-  /** The same items sent again keep their ids: an answer that got lost never makes two. */
-  const sent = useRef<{ of: string; ids: string[] } | null>(null);
+  /** What is being added, first first; what couldn't be stays here. The ref is the truth. */
+  const [waiting, setWaiting] = useState<Sending[]>([]);
+  const queue = useRef<Sending[]>([]);
+  const queued = (next: Sending[]) => {
+    queue.current = next;
+    setWaiting(next);
+  };
+  /** The failed Add that was put back in the form: the same again keeps its ids. */
+  const back = useRef<Sending | null>(null);
+  /** Maybe on the server, and no longer wanted as they were: taken away before the next Add. */
+  const orphans = useRef(new Set<string>());
+  const running = useRef<Promise<void> | null>(null);
 
   const parsed = literal && line.trim() ? asTyped(line.trim()) : parseGearLine(line);
-  const categoryOf = (g: GearLine) => (g.category === 'Other' && start.category ? start.category : g.category);
+  const categoryOf = (g: { category: string }) => (g.category === 'Other' && start.category ? start.category : g.category);
   const item: InventoryInput = {
     ...form,
     name: parsed?.name ?? '',
@@ -77,7 +115,11 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
   };
   const count = list?.length ?? 0;
   const ready = list ? count > 0 : !!item.name && !!item.category.trim();
-  const dirty = !!line.trim() || count > 0 || JSON.stringify(form) !== JSON.stringify({ ...EMPTY_GEAR, ownerId: start.ownerId });
+  const filledIn = !!line.trim() || count > 0 || JSON.stringify(form) !== JSON.stringify({ ...EMPTY_GEAR, ownerId: start.ownerId });
+  const dirty = filledIn || waiting.length > 0;
+  /** Nothing typed since: read when a save fails, much later than this render. */
+  const free = useRef(true);
+  free.current = !filledIn;
 
   // The list takes the field's place: whoever uses a screen reader or the keyboard goes there.
   const hasList = !!list;
@@ -94,7 +136,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
     setOpen(false);
     setForm({ ...EMPTY_GEAR, ownerId });
     setError(null);
-    sent.current = null;
+    free.current = true;
   };
   /** Opened: `category` is the one the list is filtered by. */
   const begin = (category: string | null) => {
@@ -102,37 +144,94 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
     setStart({ ownerId, category });
     setAdded([]);
     setSaid('');
+    queued([]);
+    back.current = null;
     clear(ownerId);
   };
 
-  /** Throws when nothing was added (all of them are, or none). */
-  const save = async () => {
-    const inputs = list ? list.map((g) => ({ ...form, name: g.name, quantity: g.quantity, category: categoryOf(g) })) : [item];
-    const of = JSON.stringify(inputs);
-    if (sent.current?.of !== of) sent.current = { of, ids: inputs.map(() => generateClientId()) };
-    const ids = sent.current.ids;
-    const { data, error: failed } = await createInventoryItems(bandId, inputs.map((x, i) => ({ ...x, id: ids[i] })));
-    if (failed || !data) throw failed ?? new Error('not saved');
+  /** The form goes to the queue, and is empty for the next one. */
+  const take = () => {
+    const inputs = list ? list.map((g) => ({ ...form, ...NO_OWN, ...g.own, name: g.name, quantity: g.quantity, category: categoryOf(g) })) : [item];
+    const before = back.current;
+    back.current = null;
+    const same = !!before && JSON.stringify(before.inputs) === JSON.stringify(inputs);
+    if (before?.lost && !same) before.ids.forEach((id) => orphans.current.add(id));
     const ownerId = form.ownerId ?? null;
     setStart((s) => ({ ...s, ownerId }));
+    queued([...queue.current, { ids: same ? before.ids : inputs.map(() => generateClientId()), inputs, filled: { line, literal, list, cut, form, byHand, open }, lost: same && before.lost }]);
     clear(ownerId);
-    setAdded((a) => [...[...data].reverse(), ...a]);
-    setSaid(data.length === 1 ? t('{name} added. What’s next?', { name: data[0].name }) : t('{count} items added. What’s next?', { count: data.length }));
-    onAdded(data);
+  };
+  const putBack = ({ filled }: Sending) => {
+    setLine(filled.line);
+    setLiteral(filled.literal);
+    setList(filled.list);
+    setCut(filled.cut);
+    setForm(filled.form);
+    setByHand(filled.byHand);
+    setOpen(filled.open);
+  };
+  const send = async () => {
+    for (let next = queue.current[0]; next; next = queue.current[0]) {
+      const { ids, inputs } = next;
+      if (orphans.current.size > 0) {
+        const gone = [...orphans.current];
+        const { error: kept } = await deleteInventoryItems(gone);
+        if (kept) throw kept;
+        gone.forEach((id) => orphans.current.delete(id));
+      }
+      const { data, error: failed } = await createInventoryItems(bandId, inputs.map((x, i) => ({ ...x, id: ids[i] })));
+      if (failed || !data) {
+        const lost = next.lost || isTransientSyncError(failed);
+        queued(queue.current.map((s, i) => (i === 0 ? { ...s, lost } : s)));
+        throw failed ?? new Error('not saved');
+      }
+      queued(queue.current.slice(1));
+      setAdded((a) => [...[...data].reverse(), ...a]);
+      setSaid(data.length === 1 ? t('{name} added. What’s next?', { name: data[0].name }) : t('{count} items added. What’s next?', { count: data.length }));
+      onAdded(data);
+    }
+  };
+  /** One at a time, in order. Throws when something wasn't added: it is back in the form, or in the list under it. */
+  const run = () =>
+    (running.current ??= (async () => {
+      setSaving(true);
+      setError(null);
+      try {
+        await send();
+      } catch (e) {
+        setError({ words: errorText(e), refused: isRefusal(e) });
+        const only = queue.current.length === 1 ? queue.current[0] : null;
+        if (only && free.current) {
+          back.current = only;
+          queued([]);
+          putBack(only);
+        }
+        throw e;
+      } finally {
+        running.current = null;
+        setSaving(false);
+      }
+    })());
+  /** For the leave question: everything typed, on the server. */
+  const save = async () => {
+    if (ready) take();
+    await run();
   };
   const add = async () => {
-    if (saving || !ready) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await save();
-      // After the list, the field is drawn again first.
-      requestAnimationFrame(() => field.current?.focus());
-    } catch (e) {
-      setError({ words: errorText(e), refused: isRefusal(e) });
-    } finally {
-      setSaving(false);
-    }
+    if (!ready && queue.current.length === 0) return;
+    if (ready) take();
+    if (list) requestAnimationFrame(() => field.current?.focus()); // drawn again first
+    else field.current?.focus();
+    await run().catch(() => undefined); // said by the form
+  };
+  /** One that couldn't be added is given up. */
+  const giveUp = (s: Sending, i: number) => {
+    if (s.lost) orphans.current.add(s.ids[i]);
+    const without = { ...s, ids: s.ids.filter((_, n) => n !== i), inputs: s.inputs.filter((_, n) => n !== i) };
+    const next = queue.current.map((x) => (x === s ? without : x)).filter((x) => x.ids.length > 0);
+    queued(next);
+    if (next.length === 0) setError(null);
+    field.current?.focus();
   };
 
   const undo = async (it: InventoryItem) => {
@@ -160,8 +259,15 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
     if (!v.trim()) setLiteral(false);
   };
   const pasted = (text: string) => {
-    const lines = parseGearList(text);
-    if (lines.length === 0) return;
+    const read = parseGearList(text);
+    if (read.length === 0) return;
+    // Already typed when the list came: its first line, with what was said about it.
+    const { serialNumber, purchaseDate, purchasePrice, notes } = form;
+    const lines: ListLine[] = parsed ? [{ name: item.name, quantity: Number(item.quantity) || 1, category: item.category, own: { serialNumber, purchaseDate, purchasePrice, notes } }, ...read] : read;
+    if (parsed) {
+      setForm((f) => ({ ...f, ...NO_OWN }));
+      setByHand({});
+    }
     setError(null);
     setSaid('');
     setLine('');
@@ -176,7 +282,8 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
     else requestAnimationFrame(() => field.current?.focus());
   };
 
-  const twin = parsed && items.find((i) => i.name.trim().toLowerCase() === item.name.toLowerCase());
+  const twinOf = (name: string) => items.find((i) => i.name.trim().toLowerCase() === name.trim().toLowerCase());
+  const twin = parsed && twinOf(item.name);
   const read = !!parsed?.typed && !byHand.quantity;
   const hint =
     [
@@ -202,17 +309,17 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
   const body = (light: boolean) => {
     const sub = light ? 'text-muted-foreground' : 'text-sheet-foreground/70';
     const box = cn('flex flex-col rounded-[24px] px-4 divide-y', light ? 'bg-card divide-border' : 'bg-white/[0.06] divide-white/10');
-    const row = (g: { name: string; quantity: number; category: string }) => (
-      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+    const row = (g: { name: string; quantity: number | string; category: string }, note?: string) => (
+      <span className="grow basis-40 min-w-0 flex flex-col gap-0.5">
         <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">
           {g.name}
           {Number(g.quantity) > 1 && <span className={cn('font-normal', sub)}> ×{g.quantity}</span>}
         </span>
-        <span className={cn('bw-label-xs', sub)}>{gearCategoryLabel(g.category)}</span>
+        <span className={cn('bw-label-xs [overflow-wrap:anywhere]', sub)}>{[gearCategoryLabel(g.category), note].filter(Boolean).join(' · ')}</span>
       </span>
     );
     return (
-      <div className="flex flex-col gap-6">
+      <div className={cn('flex flex-col gap-6', light && 'pt-3')}>
         {list ? (
           <section className="flex flex-col gap-3" aria-labelledby="gear-list-head">
             <h3 id="gear-list-head" ref={listHead} tabIndex={-1} className="bw-label-md outline-none">
@@ -222,13 +329,27 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
             <ul className={box}>
               {list.map((g, i) => (
                 <li key={i} className="flex flex-wrap items-center gap-x-2 py-1.5 min-h-14">
-                  {row({ ...g, category: categoryOf(g) })}
-                  {g.typed && (
-                    <PillButton size="sm" variant={light ? 'outline' : 'ghost'} fullWidth={false} className="min-h-11" aria-label={t('Keep “{text}” as typed', { text: g.typed })} onClick={() => setList(list.map((x, n) => (n === i ? asTyped(g.typed!) : x)))}>
-                      {t('Keep as typed')}
-                    </PillButton>
-                  )}
-                  <IconButton label={t('Leave out {name}', { name: g.name })} variant={light ? 'ghost' : 'sheet'} icon={<X />} onClick={() => without(i)} />
+                  {row({ ...g, category: categoryOf(g) }, twinOf(g.name) && t('Already in your gear'))}
+                  {/* Together, so a long word goes under the name and never squeezes it. */}
+                  <span className="ml-auto flex items-center gap-2">
+                    {g.typed && (
+                      <PillButton
+                        size="sm"
+                        variant={light ? 'outline' : 'ghost'}
+                        fullWidth={false}
+                        className="min-h-11"
+                        aria-label={t('Keep “{text}” as typed', { text: g.typed })}
+                        onClick={() => {
+                          setList(list.map((x, n) => (n === i ? asTyped(g.typed!) : x)));
+                          // The button goes: the keyboard and the screen reader stay in the list.
+                          listHead.current?.focus();
+                        }}
+                      >
+                        {t('Keep as typed')}
+                      </PillButton>
+                    )}
+                    <IconButton label={t('Leave out {name}', { name: g.name })} variant={light ? 'ghost' : 'sheet'} icon={<X />} onClick={() => without(i)} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -267,6 +388,19 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
           <GearFields light={light} form={{ ...form, category: item.category, quantity: item.quantity }} set={set} items={items} canEdit={canEdit} myId={myId} minQuantity={1} showPrivate shared={!!list} />
           <GearStatusField light={light} value={form.status} onChange={(s) => set('status', s)} />
         </DetailsRow>
+        {waiting.length > 0 && (
+          <ul className={box} aria-label={saving ? t('Adding…') : t('Not added yet')}>
+            {waiting.flatMap((s) =>
+              s.inputs.map((x, i) => (
+                <li key={s.ids[i]} className="flex items-center gap-3 py-1.5 min-h-14">
+                  {saving && <Loader2 className="w-4 h-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />}
+                  {row(x, saving ? t('Adding…') : t('Not added yet'))}
+                  {!saving && <IconButton label={t('Leave out {name}', { name: x.name })} variant={light ? 'ghost' : 'sheet'} icon={<X />} onClick={() => giveUp(s, i)} />}
+                </li>
+              )),
+            )}
+          </ul>
+        )}
         {added.length > 0 && !open && (
           <section className="flex flex-col gap-2" aria-labelledby="gear-added-head">
             <h3 id="gear-added-head" className={cn('bw-label-sm', sub)}>
@@ -292,17 +426,17 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
   const actions = (
     <div className="flex flex-col gap-2">
       {error && <ActionError message={error.words} refused={error.refused} onRetry={() => void add()} retrying={saving} />}
-      {added.length > 0 && !dirty ? (
-        <PillButton onClick={onDone}>{t('Done')}</PillButton>
+      {!filledIn && (saving || (added.length > 0 && waiting.length === 0)) ? (
+        <PillButton onClick={onDone} loading={saving}>{t('Done')}</PillButton>
       ) : (
-        <PillButton onClick={() => void add()} loading={saving} disabled={!ready}>
+        <PillButton onClick={() => void add()} disabled={!ready && (saving || waiting.length === 0)}>
           {count > 1 ? t('Add {count} items', { count }) : t('Add')}
         </PillButton>
       )}
     </div>
   );
 
-  return { body, actions, begin, dirty, saving, added, save: ready ? save : undefined, error: error?.words ?? null };
+  return { body, actions, begin, dirty, saving, added, save: ready || (waiting.length > 0 && !filledIn) ? save : undefined, error: error?.words ?? null };
 }
 
 /** An item made while a kit is put together: in the band's gear, and its id for the kit. Throws when it couldn't be added. */

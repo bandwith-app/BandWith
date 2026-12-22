@@ -16,12 +16,13 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/appToast', async (orig) => ({ ...(await orig<typeof import('@/lib/appToast')>()), showAppToast: toast }));
 
 type Input = { id: string; name: string; quantity: number; category: string; status: string; location?: string; ownerId?: string | null };
-const svc = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), remove: vi.fn() }));
+const svc = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), remove: vi.fn(), removeAll: vi.fn() }));
 vi.mock('@/lib/services/inventory', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/inventory')>()),
   listInventory: svc.list,
   createInventoryItems: svc.create,
   deleteInventoryItem: svc.remove,
+  deleteInventoryItems: svc.removeAll,
 }));
 vi.mock('@/lib/services/gearKits', () => ({
   listBandKits: vi.fn(async () => ({ data: { kits: [], links: [], uses: [] }, error: null })),
@@ -45,6 +46,7 @@ beforeEach(() => {
   svc.list.mockReset().mockResolvedValue({ data: [snare], error: null });
   svc.create.mockReset().mockImplementation(async (_band: string, inputs: Input[]) => ({ data: inputs.map(asRow), error: null }));
   svc.remove.mockReset().mockResolvedValue({ error: null });
+  svc.removeAll.mockReset().mockResolvedValue({ error: null });
 });
 afterEach(cleanup);
 
@@ -134,6 +136,79 @@ describe('add gear', { timeout: 30_000 }, () => {
     await within(sheet).findByText('Added now · 1');
     const [first, second] = svc.create.mock.calls.map((c) => (c[1] as Input[])[0].id);
     expect(second).toBe(first);
+  });
+
+  it('typed while the one before is still being saved: nothing is lost, one goes after the other', async () => {
+    const answers: (() => void)[] = [];
+    svc.create.mockImplementation((_b: string, inputs: Input[]) => new Promise((r) => answers.push(() => r({ data: inputs.map(asRow), error: null }))));
+    const { sheet, field } = await openAdd();
+    type(field, 'SM58 x2');
+    enter(field);
+    expect(field).toHaveValue('');
+    type(field, 'Snare drum');
+    enter(field);
+    type(field, 'Power st');
+    await waitFor(() => expect(answers).toHaveLength(1));
+    answers[0]();
+    await waitFor(() => expect(answers).toHaveLength(2));
+    expect(field).toHaveValue('Power st');
+    answers[1]();
+    await within(sheet).findByText('Added now · 2');
+    expect(field).toHaveValue('Power st');
+    expect([sent(0), sent(1)]).toEqual([[['SM58', 2, 'Microphones']], [['Snare drum', 1, 'Instruments']]]);
+  });
+
+  it('one that fails while the next is typed waits under the field, and goes with Try again', async () => {
+    let fail!: () => void;
+    svc.create.mockImplementationOnce(() => new Promise((r) => (fail = () => r({ data: null, error: new TypeError('Failed to fetch') }))));
+    const { sheet, field } = await openAdd();
+    type(field, 'DI box');
+    enter(field);
+    type(field, 'Sax stand');
+    await waitFor(() => expect(svc.create).toHaveBeenCalled());
+    fail();
+    const alert = await within(sheet).findByRole('alert');
+    expect(field).toHaveValue('Sax stand');
+    expect(within(sheet).getByRole('list', { name: 'Not added yet' })).toHaveTextContent('DI box');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    await within(sheet).findByText('Added now · 2');
+    expect(svc.create.mock.calls.map((c) => (c[1] as Input[])[0].name)).toEqual(['DI box', 'DI box', 'Sax stand']);
+    expect((svc.create.mock.calls[1][1] as Input[])[0].id).toBe((svc.create.mock.calls[0][1] as Input[])[0].id);
+  });
+
+  it('no answer, then changed: what may have been saved is taken away first, never made twice', async () => {
+    svc.create.mockResolvedValueOnce({ data: null, error: new TypeError('Failed to fetch') });
+    const { sheet, field } = await openAdd();
+    paste(field, 'SM58 x4\nXLR cable\nOld rug');
+    fireEvent.click(await within(sheet).findByRole('button', { name: 'Add 3 items' }));
+    await within(sheet).findByRole('alert');
+    const first = (svc.create.mock.calls[0][1] as Input[]).map((i) => i.id);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Leave out Old rug' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add 2 items' }));
+    await within(sheet).findByText('Added now · 2');
+    expect(svc.removeAll).toHaveBeenCalledWith(first);
+    expect(svc.removeAll.mock.invocationCallOrder[0]).toBeLessThan(svc.create.mock.invocationCallOrder[1]);
+  });
+
+  it('pasted after something typed: that is the first line, and only it has its serial number', async () => {
+    const { sheet, field } = await openAdd();
+    type(field, 'Nord Stage 4');
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Details/ }));
+    fireEvent.change(within(sheet).getByLabelText('Serial number'), { target: { value: 'SN-1' } });
+    paste(field, 'Snare\nDI box');
+    fireEvent.click(await within(sheet).findByRole('button', { name: 'Add 3 items' }));
+    await within(sheet).findByText('Added now · 3');
+    expect((svc.create.mock.calls[0][1] as (Input & { serialNumber: string })[]).map((i) => [i.name, i.serialNumber])).toEqual([['Nord Stage 4', 'SN-1'], ['Snare', ''], ['DI box', '']]);
+  });
+
+  it('a pasted list says what is already there, and Keep as typed keeps the focus in it', async () => {
+    const { sheet, field } = await openAdd();
+    paste(field, 'snare\nSM58 x4');
+    const rows = await within(sheet).findAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('Already in your gear');
+    expect(rows[1]).not.toHaveTextContent('Already in your gear');
+    fireEvent.click(within(rows[1]).getByRole('button', { name: 'Keep “SM58 x4” as typed' }));
+    expect(within(sheet).getByRole('heading', { name: '2 items from your list' })).toHaveFocus();
   });
 
   it('refused: the reason is the true one, with Ask an admin', async () => {

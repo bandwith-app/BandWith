@@ -33,9 +33,10 @@ vi.mock('@/lib/offline/syncQueue', async (orig) => ({
 }));
 const kit = { id: 'k1', band_id: 'b1', name: 'Club kit', created_at: '2026-11-01T00:00:00Z' };
 const item = (n: number, name: string, status = 'available') => ({ id: `i${n}`, band_id: 'b1', name, category: 'Other', quantity: 1, status, location: 'Van', created_at: kit.created_at });
+const gear = vi.hoisted(() => ({ load: null as null | (() => Promise<unknown>) }));
 const items = [item(1, 'SM58'), item(2, 'DI box'), item(3, 'Ampeg', 'maintenance')];
 vi.mock('@/lib/services/gearKits', () => ({
-  loadGigKits: vi.fn(async () => ({
+  loadGigKits: vi.fn(async () => gear.load ? gear.load() : ({
     data: { kits: [kit], links: items.map((i, position) => ({ kit_id: 'k1', inventory_id: i.id, position })), uses: [{ kit_id: 'k1', event_id: 'e1' }], inventory: items },
     error: null,
   })),
@@ -54,6 +55,7 @@ const online = (on: boolean) => vi.spyOn(navigator, 'onLine', 'get').mockReturnV
 
 beforeEach(() => {
   localStorage.clear();
+  gear.load = null;
   toast.mockReset();
   queue.items = [];
   queue.heard.clear();
@@ -145,6 +147,43 @@ describe('packing a gig’s kit', () => {
     act(() => live.change!());
     await waitFor(() => expect(box('SM58')).toHaveAttribute('aria-checked', 'true'));
     expect(names()).toEqual(['Ampeg', 'SM58', 'DI box']);
+  });
+
+  it('back with a signal: what the others ticked meanwhile shows', async () => {
+    await show();
+    packed.load.mockResolvedValue({ data: { may: true, rows: [row(1)] }, error: null });
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(box('SM58')).toHaveAttribute('aria-checked', 'true'));
+  });
+
+  it('a read that fails leaves the ticks as they are on screen', async () => {
+    await show();
+    fireEvent.click(box('SM58'));
+    await waitFor(() => expect(packed.pack).toHaveBeenCalled());
+    packed.load.mockResolvedValue({ data: null, error: new TypeError('Failed to fetch') });
+    await act(async () => void window.dispatchEvent(new Event('online')));
+    expect(box('SM58')).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('a weak signal: the kit and the ticks as last seen, while the server is asked', async () => {
+    packed.load.mockResolvedValue({ data: { may: true, rows: [row(1)] }, error: null });
+    await show();
+    cleanup();
+    gear.load = () => new Promise(() => undefined);
+    packed.load.mockReturnValue(new Promise(() => undefined));
+    await show();
+    await waitFor(() => expect(box('SM58')).toHaveAttribute('aria-checked', 'true'));
+  });
+
+  it('each tap counts past the one before, also past what the server shows', async () => {
+    const far = Date.now() + 3_600_000;
+    packed.load.mockResolvedValue({ data: { may: true, rows: [{ ...row(1, 'me'), tap: far }] }, error: null });
+    await show();
+    await waitFor(() => expect(box('SM58')).toHaveAttribute('aria-checked', 'true'));
+    fireEvent.click(box('SM58'));
+    fireEvent.click(box('SM58'));
+    await waitFor(() => expect(packed.pack).toHaveBeenCalledTimes(2));
+    expect(packed.pack.mock.calls.map((c) => c[0].tap)).toEqual([far + 1, far + 2]);
   });
 
   it('who may not tick reads the kit, with nothing to tap', async () => {

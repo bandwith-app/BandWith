@@ -544,8 +544,8 @@ marker(m, f, txt) AS (VALUES
   ('309', 'bw_icon_unread', 'AND m.created_at > mine.since'),
   ('309', 'bw_icon_number_flush', 'INSERT INTO public.icon_number_changes (user_id, attempt) VALUES (g.user_id, g.attempt + 1);'),
   ('306', 'bw_guard_rehearsal_task_update', 'AND NOT coalesce(public.bw_can_manage_event(NEW.event_id), false) THEN'),
-  ('310', 'bw_pack_gear', 'WHERE g.packed IS DISTINCT FROM excluded.packed AND g.changed_at <= excluded.changed_at'),
-  ('310', 'bw_can_pack_gear', 'public.bw_is_on_event_lineup(e.id)'),
+  ('310', 'bw_pack_gear', 'ELSE g.packed <> excluded.packed AND g.changed_at <= excluded.changed_at END;'),
+  ('310', 'bw_can_pack_gear', 'NOT IN (''declined'', ''dropped_out'', ''removed'')'),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('305', 'bw_trg_event_stays_cancelled', 'IF current_user = ''authenticated'' THEN NEW.status := OLD.status; END IF;'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
@@ -1310,8 +1310,8 @@ FROM (VALUES
           'column events.not_needed, its check, readable by signed-in users only'),
   -- 310 (owner, Dec 22): what is packed for a gig; read by its lineup and the admins, written by its function only.
   ('310', to_regprocedure('public.bw_gear_packed(uuid)') IS NOT NULL
-          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_pack_gear(uuid,uuid,boolean,bigint)'), 'EXECUTE'), false)
-          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_pack_gear(uuid,uuid,boolean,bigint)'), 'EXECUTE'), false)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_pack_gear(uuid,uuid,boolean,bigint,bigint)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_pack_gear(uuid,uuid,boolean,bigint,bigint)'), 'EXECUTE'), false)
           AND EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.event_gear_packed') AND c.relrowsecurity)
           AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.event_gear_packed'), 'INSERT, UPDATE, DELETE'), false),
           'table event_gear_packed with RLS, no direct writes; bw_gear_packed and bw_pack_gear, signed-in users only'),

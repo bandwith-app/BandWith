@@ -62,6 +62,37 @@ describe('264 · New kit with no gear on the list', { timeout: 30_000 }, () => {
     expect(field).toHaveValue('');
   });
 
+  const stand = { id: 'i1', band_id: 'b1', name: 'Snare stand', category: 'Stands', quantity: 1, status: 'available', created_at: '2026-11-01T00:00:00Z' } as never;
+
+  it('Enter never takes something that only looks like it: the choices come to the front', () => {
+    base.onAddNew.mockClear();
+    render(<KitEditorSheet {...base} inventory={[stand]} />);
+    const field = screen.getByLabelText('Find or add gear');
+    fireEvent.change(field, { target: { value: 'Snare' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(screen.getByText('0 selected')).toBeTruthy();
+    expect(base.onAddNew).not.toHaveBeenCalled();
+    expect(screen.getByRole('checkbox', { name: /Snare stand/ })).toHaveFocus();
+    expect(screen.getByRole('button', { name: /Add “Snare”/ })).toBeTruthy();
+    fireEvent.change(field, { target: { value: 'snare stand' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(screen.getByText('1 selected')).toBeTruthy();
+  });
+
+  it('typed and not added: leaving asks; a word that only filters does not', async () => {
+    const onClose = vi.fn();
+    render(<KitEditorSheet {...base} inventory={[stand]} onClose={onClose} />);
+    const sheet = screen.getByRole('dialog', { name: /New kit/ });
+    const field = within(sheet).getByLabelText('Find or add gear');
+    fireEvent.change(field, { target: { value: 'Loop pedal' } });
+    fireEvent.click(within(sheet).getAllByRole('button', { name: 'Close' })[0]);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    fireEvent.change(field, { target: { value: 'snare' } });
+    fireEvent.click(within(sheet).getAllByRole('button', { name: 'Close' })[0]);
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
   it('the gear list failed to load: Couldn’t load your gear, Try again; no field to add to', () => {
     const onRetry = vi.fn();
     render(<KitEditorSheet {...base} inventoryFailed onRetryInventory={onRetry} />);

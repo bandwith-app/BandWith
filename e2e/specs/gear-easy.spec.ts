@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, SEED } from '../support/flows';
+import { openEvent, SEED, systemBack } from '../support/flows';
 import { addByEnter, gigKit, itemForm, openAddGear, seen, shot } from '../support/gear';
 import { chip, openHubPage } from '../support/hub';
 import { openWith } from '../support/rehearsal';
@@ -99,7 +99,7 @@ test.describe('add gear', () => {
     await openHubPage(app, 'Gear & inventory');
     const { form, field } = await openAddGear(app);
     await field.fill('Sax stand');
-    await form.getByRole('button', { name: app.t('Close'), exact: true }).or(form.getByRole('button', { name: app.t('Back'), exact: true })).filter({ visible: true }).first().click();
+    await systemBack(app);
     const ask = seen(app.page.getByRole('dialog', { name: new RegExp(`^${app.t('Save')}`) }));
     await expect(ask).toBeVisible();
     await ask.getByRole('button', { name: app.t('Keep editing'), exact: true }).click();
@@ -109,9 +109,10 @@ test.describe('add gear', () => {
 
 test('@smoke find: by name, by place, and only what needs a look', async ({ app }) => {
   await openHubPage(app, 'Gear & inventory');
-  const search = seen(app.page.getByLabel(app.t('Search equipment')));
   const row = (name: string) => app.page.getByRole('button', { name: app.t('Edit {name}', { name }) }).filter({ visible: true });
-  if (!(await search.count())) await seen(app.page.getByRole('button', { name: app.t('Search'), exact: true })).click();
+  // On the Duo the field opens from the bar.
+  const search = seen(app.page.getByRole('searchbox', { name: new RegExp(`^${app.t('Search equipment')}`) }));
+  if (!(await search.count())) await seen(app.page.getByRole('button', { name: app.t('Search equipment'), exact: true })).click();
   await search.fill('case b');
   await expect(row('Sub 18"')).toHaveCount(1);
   await expect(row('XR18 mixer')).toHaveCount(0);

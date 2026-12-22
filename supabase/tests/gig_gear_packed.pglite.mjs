@@ -56,8 +56,8 @@ const as = async (who, sql) => {
   await db.exec(who ? `SET ROLE authenticated; SELECT set_config('request.jwt.claims', '{"sub":"${who}"}', false);` : 'SET ROLE anon;');
   try { return (await db.query(sql)).rows; } catch (e) { return e.code; } finally { await db.exec('RESET ROLE;'); }
 };
-const pack = async (who, item, on = true, ago = 0, gig = GIG) => {
-  const r = await as(who, `SELECT public.bw_pack_gear('${gig}', '${item}', ${on}, ${ago}) AS r`);
+const pack = async (who, item, on = true, ago = 0, gig = GIG, tap = 0) => {
+  const r = await as(who, `SELECT public.bw_pack_gear('${gig}', '${item}', ${on}, ${ago}, ${tap}) AS r`);
   return Array.isArray(r) ? r[0].r : r;
 };
 const read = async (who, gig = GIG) => { const r = await as(who, `SELECT public.bw_gear_packed('${gig}') AS r`); return Array.isArray(r) ? r[0].r : r; };
@@ -93,6 +93,22 @@ ok((await pack(SAM, MIC, true))?.packed === true, 'ticked again now: packed');
 const future = await pack(SAM, MIC, false, -3_600_000);
 ok(future?.packed === false && new Date(future.changed_at) <= new Date(Date.now() + 1000), 'a phone set to the future counts as now');
 ok((await pack(SAM, MIC, 'NULL')) === '22004', 'neither yes nor no is refused');
+
+// The time on the way is not in `ago`: the same person's own taps are in the order they were made.
+await db.exec(`DELETE FROM public.event_gear_packed WHERE inventory_id = '${AMP}'`);
+await pack(SAM, AMP, true, 0, GIG, 100);
+await db.exec(`UPDATE public.event_gear_packed SET changed_at = now() + interval '5 seconds' WHERE inventory_id = '${AMP}'`);
+ok((await pack(SAM, AMP, false, 0, GIG, 101))?.packed === false, 'a slow tick does not beat the same person\'s untick that got here with an earlier time');
+ok((await pack(SAM, AMP, true, 0, GIG, 100))?.packed === false, 'nor when it gets here after it');
+ok((await pack(SAM, AMP, false, 0, GIG, 103))?.tap === 103 && (await pack(SAM, AMP, true, 0, GIG, 102))?.packed === false, 'nor an old one after the same again');
+await db.exec(`UPDATE public.event_gear_packed SET changed_at = now() - interval '1 second' WHERE inventory_id = '${AMP}'`);
+ok((await pack(ADMIN, AMP, true, 0, GIG, 1))?.packed === true, 'somebody else\'s tap goes by the time, whatever their phone counts');
+for (const off of ['declined', 'dropped_out', ' Removed ']) {
+  await db.exec(`UPDATE public.event_members SET status = '${off}' WHERE user_id = '${LENA}'`);
+  ok((await pack(LENA, MIC, false)) === '42501' && (await read(LENA))?.may === false && JSON.stringify(await as(LENA, 'SELECT event_id FROM public.event_gear_packed')) === '[]', `${off.trim()}: off the gig, neither reads nor ticks`);
+}
+await db.exec(`UPDATE public.event_members SET status = NULL WHERE user_id = '${LENA}'`);
+ok((await read(LENA))?.may === true, 'not answered yet: on the lineup');
 
 await db.exec(`DELETE FROM public.inventory WHERE id = '${AMP}'`);
 ok((await count()) === 1, 'the item goes: its tick goes');

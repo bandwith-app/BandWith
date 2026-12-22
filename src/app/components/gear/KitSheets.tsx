@@ -96,31 +96,40 @@ export const KitEditorSheet: React.FC<{
   const line = q ? parseGearLine(query) : null;
   const isNew = (g: GearLine) => !inventory.some((i) => i.name.trim().toLowerCase() === g.name.toLowerCase());
   const offers = line ? [line, ...(line.typed ? [asTyped(line.typed)] : [])].filter(isNew) : [];
+  const latestQuery = useRef(query);
+  latestQuery.current = query;
   const addNew = async (g: GearLine) => {
     if (adding) return;
+    const typed = query;
     setAdding(true);
     setAddError(null);
+    // Free for the next one at once; put back if it isn't added and nothing else was typed.
+    setQuery('');
+    search.current?.focus();
     try {
       const id = await onAddNew(g);
       setItemIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-      setQuery('');
       setSaid(t('{name} added', { name: g.name }));
-      search.current?.focus();
     } catch (e) {
+      if (!latestQuery.current.trim()) setQuery(typed);
       setAddError({ line: g, message: addErrorText(e) });
     } finally {
       setAdding(false);
     }
   };
-  /** Enter: ticks the one item found, or adds what isn't there. */
+  const results = useRef<HTMLUListElement>(null);
+  /**
+   * Enter: ticks the item with this name, or adds it when nothing looks like it. "Snare" with only a
+   * "Snare stand" there is for the person to say: the choices come to the front (on a phone the keyboard goes).
+   */
   const enter = () => {
     const match = line && inventory.find((i) => i.name.trim().toLowerCase() === line.name.toLowerCase());
-    const found = match ?? (shown.length === 1 ? shown[0] : null);
-    if (q && found) {
-      if (!selected.has(found.id)) toggle(found.id);
+    if (q && match) {
+      if (!selected.has(match.id)) toggle(match.id);
       setQuery('');
-      setSaid(t('{name} added', { name: found.name }));
+      setSaid(t('{name} added', { name: match.name }));
     } else if (offers[0] && shown.length === 0) void addNew(offers[0]);
+    else if (q) results.current?.querySelector('button')?.focus();
   };
 
   const busy = saving || !!deleting || adding;
@@ -129,7 +138,7 @@ export const KitEditorSheet: React.FC<{
   // they are lost (X, a tap outside, Back); unchanged, the sheet just closes.
   const initialIds = initialItemIds.join(',');
   const dirty =
-    open && !refused && (name !== (kit?.name ?? '') || notes !== (kit?.notes ?? '') || itemIds.join(',') !== initialIds);
+    open && !refused && (name !== (kit?.name ?? '') || notes !== (kit?.notes ?? '') || itemIds.join(',') !== initialIds || (offers.length > 0 && shown.length === 0));
   const canSave = !!name.trim();
   const submit = () => {
     if (!busy && canSave) void onSave({ name, notes, itemIds });
@@ -219,7 +228,7 @@ export const KitEditorSheet: React.FC<{
               )}
               {addError && <ActionError message={addError.message} onRetry={() => void addNew(addError.line)} retrying={adding} />}
               {(shown.length > 0 || offers.length > 0) && (
-                <ul className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
+                <ul ref={results} className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
                   {shown.map((item) => {
                     const on = selected.has(item.id);
                     return (
