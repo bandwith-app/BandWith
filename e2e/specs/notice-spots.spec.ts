@@ -314,19 +314,44 @@ test('@smoke a to-do deleted meanwhile: one line says so, its section is lit', a
   await expect(app.page.locator('[data-spotlight]').first()).toBeVisible();
 });
 
-test('an invitation still to answer never comes over the spot just opened', async ({ app }) => {
+/** The invitation left by the seed waits; the fixture no longer closes its pop-up. */
+const withInvitation = async (app: App) => {
   const popup = app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true });
   await app.page.removeLocatorHandler(popup);
   await seedSpots(app);
-  const i = await idsOf(app);
   await app.editDb((db) => { db.notifications = db.seed_notifications; });
-  // The app just opened by the push: the invitation comes up by itself over Home meanwhile.
-  if (await popup.isVisible()) await popup.click();
+  return popup;
+};
+/** Not lost: it is offered once the person leaves what the notification opened. */
+async function offeredAfterBack(app: App, popup: Locator) {
+  await expect(async () => {
+    if (!(await popup.isVisible())) await systemBack(app);
+    await expect(popup, 'the invitation is offered after Back').toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 12_000 });
+  await popup.click();
+  await expect(popup).toHaveCount(0);
+}
+
+test('@smoke an invitation still to answer never comes over the spot just opened, and is offered after Back', async ({ app }) => {
+  const popup = await withInvitation(app);
+  const i = await idsOf(app);
+  // The app just opened by the push: the invitation may be up already, or come by itself meanwhile.
   await tapPush(app, withBand(SPOTS.transaction[0].notice(i), i));
   await expectSpot(app, spotOf(app, SPOTS.transaction[0]), 'the spot');
   await expect(app.page.locator('[data-spotlight]'), 'lit to the end').toHaveCount(0, { timeout: 5000 });
   await app.page.waitForTimeout(1500);
   await expect(popup, 'no pop-up over what was opened').toHaveCount(0);
+  await offeredAfterBack(app, popup);
+});
+
+test('@smoke Home already shows the gig of the push: the invitation still waits until Back', async ({ app }) => {
+  const popup = await withInvitation(app);
+  const i = await idsOf(app);
+  await tapPush(app, withBand({ type: 'event_update', data: { event_id: i.rooftop, changes: ['time'] } }, i));
+  await expect(eventDetail(app).filter({ hasText: SEED.gigToday }).first()).toBeVisible();
+  await app.page.waitForTimeout(2000);
+  await expect(popup, 'no pop-up over the gig').toHaveCount(0);
+  await offeredAfterBack(app, popup);
 });
 
 test('two taps, the first still loading: only the second is lit, and Back works', async ({ app }) => {
