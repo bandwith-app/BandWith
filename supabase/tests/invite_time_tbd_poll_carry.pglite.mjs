@@ -40,7 +40,7 @@ CREATE TABLE public.notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid()
   title varchar(255), body text, data jsonb DEFAULT '{}'::jsonb, created_at timestamptz DEFAULT now());
 -- Stand-ins for the live helpers (088, 089).
 CREATE FUNCTION public.bw_i18n_short_date(p_date date, p_lang text) RETURNS text LANGUAGE sql IMMUTABLE AS
-  $f$ SELECT CASE WHEN p_date IS NULL THEN '' ELSE to_char(p_date, 'DD/MM') END $f$;
+  $f$ SELECT CASE WHEN p_date IS NULL THEN 'data da definire' ELSE to_char(p_date, 'DD/MM') END $f$;
 CREATE FUNCTION public.bw_server_text(p_key text, p_lang text) RETURNS text LANGUAGE sql IMMUTABLE AS $f$ SELECT p_key $f$;
 CREATE FUNCTION public.bw_display_name(p_user uuid) RETURNS text LANGUAGE sql STABLE AS
   $f$ SELECT full_name FROM public.profiles WHERE id = p_user $f$;

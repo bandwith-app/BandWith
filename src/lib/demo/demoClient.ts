@@ -740,7 +740,7 @@ class DemoQuery implements PromiseLike<Result> {
           emitChange({ table: this.name, eventType: 'UPDATE', new: clone(r), old: before });
           // 258's trigger: a new day or start time asks the lineup again (290: a gig that was off, once it is back).
           if (this.name === 'events') {
-            if (isCancelledStatus(before.status) || isCancelledStatus(r.status)) reaskBackOn(before, r);
+            if (isCancelledStatus(before.status) || isCancelledStatus(r.status) || (before.status !== r.status && wasOff(r))) reaskBackOn(before, r);
             else reaskLineup(before, r);
             reaskMovedDate(before, r);
           }
@@ -1122,14 +1122,17 @@ function reaskLineup(before: Row, ev: Row) {
  * day or start asks nobody, only the ones it had are kept; put back on others,
  * the lineup is asked again. Put back as it was, the answers stay.
  */
+const wasOff = (ev: Row) => table('event_off_dates').some((o) => o.event_id === ev.id);
 function reaskBackOn(before: Row, ev: Row) {
   const off = table('event_off_dates');
   const at = off.findIndex((o) => o.event_id === ev.id);
   const moved = reaskDay(before) !== reaskDay(ev) || reaskStart(before) !== reaskStart(ev);
   if (isCancelledStatus(ev.status)) {
-    if (at < 0 && moved) off.push({ event_id: ev.id, event_date: reaskDay(before), start_time: reaskStart(before) });
+    if (at < 0 && (moved || !reaskLeftAlone(before))) off.push({ event_id: ev.id, event_date: reaskDay(before), start_time: reaskStart(before) });
     return;
   }
+  // A draft or a quote for now: kept, asked when it is a gig again.
+  if (reaskLeftAlone(ev) && String(ev.status).toLowerCase() !== 'completed') return;
   const was = at >= 0 ? off.splice(at, 1)[0] : before;
   reaskLineup(was, ev);
 }

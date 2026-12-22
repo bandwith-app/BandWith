@@ -201,13 +201,15 @@ BEGIN
                                       WHEN 'de' THEN 'jeden Monat' ELSE 'todo mês' END
     END;
     IF v_every IS NOT NULL THEN
-      v_until := public.bw_i18n_short_date(nullif(d -> 'repeat' ->> 'until', '')::date, v_lang);
+      -- With no end, 088's words for a missing date ("date TBD") are not said.
+      v_until := CASE WHEN nullif(d -> 'repeat' ->> 'until', '') IS NOT NULL
+                      THEN public.bw_i18n_short_date((d -> 'repeat' ->> 'until')::date, v_lang) END;
       v_body := v_body || CASE v_lang
-        WHEN 'it' THEN ' Si ripete ' || v_every || coalesce(' fino al ' || nullif(v_until, ''), '') || '. Ci sei?'
-        WHEN 'es' THEN ' Se repite ' || v_every || coalesce(' hasta el ' || nullif(v_until, ''), '') || '. ¿Puedes?'
-        WHEN 'fr' THEN ' Se répète ' || v_every || coalesce(' jusqu’au ' || nullif(v_until, ''), '') || '. Tu es disponible ?'
-        WHEN 'de' THEN ' Wiederholt sich ' || v_every || coalesce(' bis ' || nullif(v_until, ''), '') || '. Bist du dabei?'
-        ELSE ' Repete ' || v_every || coalesce(' até ' || nullif(v_until, ''), '') || '. Você pode?' END;
+        WHEN 'it' THEN ' Si ripete ' || v_every || coalesce(' fino al ' || v_until, '') || '. Ci sei?'
+        WHEN 'es' THEN ' Se repite ' || v_every || coalesce(' hasta el ' || v_until, '') || '. ¿Puedes?'
+        WHEN 'fr' THEN ' Se répète ' || v_every || coalesce(' jusqu’au ' || v_until, '') || '. Tu es disponible ?'
+        WHEN 'de' THEN ' Wiederholt sich ' || v_every || coalesce(' bis ' || v_until, '') || '. Bist du dabei?'
+        ELSE ' Repete ' || v_every || coalesce(' até ' || v_until, '') || '. Você pode?' END;
     END IF;
 
   WHEN 'event_update' THEN

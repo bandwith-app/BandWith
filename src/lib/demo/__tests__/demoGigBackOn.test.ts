@@ -8,7 +8,6 @@ const DAY = '2099-06-12';
 const NEXT = '2099-06-19';
 
 async function gig() {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const c = createDemoClient() as any;
   const { data: admins } = await c.from('band_members').select('*').eq('role', 'admin').eq('user_id', DEMO_USER.id);
   const band = admins[0].band_id as string;
@@ -47,6 +46,15 @@ describe('demo: a cancelled gig put back (290)', () => {
     await change({ event_date: DAY });
     await change({ status: 'confirmed' });
     expect(await answer()).toBe('confirmed');
+  });
+  it('a draft for a while before it is back on: asked for the new day', async () => {
+    const { change, answer } = await gig();
+    await change({ status: 'cancelled' });
+    await change({ status: 'draft' });
+    await change({ event_date: NEXT });
+    expect(await answer()).toBe('confirmed');
+    await change({ status: 'confirmed' });
+    expect(await answer()).toBe('pending');
   });
   it('a gig that is on: asked at once, as before', async () => {
     const { change, answer } = await gig();

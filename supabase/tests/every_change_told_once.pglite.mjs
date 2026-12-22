@@ -1280,6 +1280,42 @@ ok((await q(`SELECT to_regprocedure('public.bw_b8_event_past(uuid, date, boolean
       const on = await told(e);
       ok((await answers(e)).includes('Leo=confirmed') && of(on, 'Leo').length === 1 && of(on, 'Leo')[0].body === '“Rooftop Session” is back on: Thu, Jan 22, 8 PM. Also new: venue.', `760-M1 back on at another place: told, not asked (${line(of(on, 'Leo'))})`);
     }
+    // Review M2: called off, a draft for a while, a gig again.
+    for (const [how, steps] of [
+      ['moved in the save that makes it a draft', [`status = 'draft', event_date = '2099-01-29'`]],
+      ['moved while a draft', [`status = 'draft'`, `event_date = '2099-01-29'`]],
+      ['moved while off, then a draft', [`event_date = '2099-01-29'`, `status = 'draft'`]],
+    ]) {
+      const e = await gig();
+      await status(e, 'cancelled');
+      for (const s of steps) await change(e, s);
+      await clear(e);
+      await status(e, 'confirmed');
+      const on = await told(e);
+      ok((await answers(e)) === 'Jonah=confirmed Leo=pending Marta=pending' && of(on, 'Leo').length === 1 && /\(it was Thu, Jan 22, 8 PM\)/.test(of(on, 'Leo')[0].body),
+        `760-M1 draft, ${how}: asked with both dates (${await answers(e)}; ${line(of(on, 'Leo'))})`);
+      ok(of(on, 'Nina').length === 1 && /Still OK\?$/.test(of(on, 'Nina')[0].body) && of(on, 'Ollie').length === 1, `760-M1 draft, ${how}: the subs hear it is back on (${line([...of(on, 'Nina'), ...of(on, 'Ollie')])})`);
+    }
+    {
+      const e = await gig();
+      await invited(e);
+      await status(e, 'cancelled');
+      await status(e, 'draft');
+      await clear(e);
+      await invited(e);
+      await status(e, 'confirmed');
+      const on = await told(e);
+      ok((await answers(e)).includes('Leo=confirmed') && of(on, 'Nina').length === 1 && of(on, 'Nina')[0].data?.kind === 'recap', `760-M1 draft and back as it was: answers stay, the subs hear it is on (${line(on)})`);
+      // A draft that was never a gig: nobody was told it was off.
+      const d = await gig();
+      await db.query(`UPDATE events SET status = 'draft' WHERE id = $1`, [d]);
+      await status(d, 'cancelled');
+      await status(d, 'draft');
+      await clear(d);
+      await status(d, 'confirmed');
+      const fresh = await told(d);
+      ok(fresh.every((x) => !x.data?.back_on) && of(fresh, 'Nina').length === 0, `760-M1 a draft called off and published: not "back on" (${line(fresh)})`);
+    }
     {
       // Put on the lineup while it was off: asked now, the others only told it is on again.
       const e = await gig();
@@ -1299,6 +1335,26 @@ ok((await q(`SELECT to_regprocedure('public.bw_b8_event_past(uuid, date, boolean
       await change(e, `event_date = '2099-01-29'`);
       await status(e, 'confirmed');
       ok((await answers(e)).includes('Leo=pending'), `760-M1 one night of a residency, postponed: asked again (${await answers(e)})`);
+      // Review H1: a residency's one invitation, for all its nights, carries the first night's id.
+      const n1 = await gig();
+      const n2 = await gig();
+      await db.query('UPDATE events SET series_id = $2 WHERE id = ANY ($1)', [[n1, n2], id(9001)]);
+      const invite = () => db.query(`INSERT INTO notifications (user_id, band_id, type, title, body, data, reference_id, reference_type, read)
+        VALUES ($1, $2, 'event_invite', 'New residency: Res', 'x', $3::jsonb, $4, 'event', false)`,
+        [MARTA, BAND, JSON.stringify({ residency: true, series_id: id(9001), event_id: n1, event_ids: [n1, n2] }), n1]);
+      await clear(n1);
+      await invite();
+      const left = async () => (await q(`SELECT 1 FROM notifications WHERE user_id = $1 AND title = 'New residency: Res'`, [MARTA])).length;
+      await status(n2, 'cancelled');
+      await clear(n2);
+      await status(n2, 'confirmed');
+      ok(of(await told(n2), 'Marta').every((x) => x.type === 'event_update'), `760-M1 a night put back as it was: Marta, asked for all the nights, is told, not asked twice (${line(of(await told(n2), 'Marta'))})`);
+      await status(n1, 'cancelled');
+      await change(n1, `event_date = '2099-01-29'`);
+      await status(n1, 'confirmed');
+      ok(await left() === 1, '760-M1 the first night postponed: the invitation to all the nights stays');
+      const night = of(await told(n1), 'Marta').filter((x) => x.type === 'event_invite' && x.title.startsWith('Di nuovo in calendario'));
+      ok(night.length === 1, `760-M1 … and that night is asked with its new date (${line(of(await told(n1), 'Marta'))})`);
       const p = await gig();
       await status(p, 'cancelled');
       await change(p, `event_date = '2020-01-06'`);
@@ -1316,6 +1372,15 @@ ok((await q(`SELECT to_regprocedure('public.bw_b8_event_past(uuid, date, boolean
       await status(e, 'confirmed');
       const leo = of(await told(e), 'Leo')[0];
       ok(leo?.type === 'event_invite' && leo.body.startsWith('“Rooftop Session” is back on: Fri, Jan 23, 8 PM (it was Thu, Jan 22, 8 PM).'), `760-M1 a repeating rehearsal back on another weekday (${leo?.body})`);
+      // Its first date moved by a whole week: the next date is the same, so it is not said twice.
+      const w = await gig();
+      await db.query(`UPDATE events SET event_type = 'rehearsal', is_recurring = true, event_date = (now() AT TIME ZONE 'America/New_York')::date - 21, recurrence_rule = '{"frequency":"weekly","interval":1}' WHERE id = $1`, [w]);
+      await status(w, 'cancelled');
+      await change(w, `event_date = event_date + 7`);
+      await clear(w);
+      await status(w, 'confirmed');
+      const same = of(await told(w), 'Leo')[0];
+      ok(same?.body.includes(' is back on: ') && !same.body.includes('(it was'), `760-M1 a repeating one moved by a whole week: no old date that equals the new one (${same?.body})`);
       ok((await q(`SELECT has_table_privilege('authenticated', 'public.event_off_dates', 'SELECT') OR has_table_privilege('anon', 'public.event_off_dates', 'SELECT') AS x`))[0]?.x === false, '760-M1 the old dates are private');
     }
 

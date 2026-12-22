@@ -44,8 +44,8 @@ export const reaskNote = (t: (key: string) => string, reask: Reask): string =>
     : reask === 'time'
       ? t('Everyone who said yes will be asked again for the new time.')
       : reask === 'back_date'
-        ? t('The gig is cancelled, so nobody is told now. When you put it back, everyone is asked again for the new date.')
-        : t('The gig is cancelled, so nobody is told now. When you put it back, everyone is asked again for the new time.');
+        ? t('The gig is cancelled, so nobody is told now. If you put it back on another day, everyone is asked again.')
+        : t('The gig is cancelled, so nobody is told now. If you put it back at another time, everyone is asked again.');
 
 export function asksLineupAgain(ev: ReaskEvent, before: ReaskWhen, after: ReaskWhen, today: string): Reask | null {
   if (!ev.band_id || isQuoteEvent(ev) || ev.draftOf) return null;
