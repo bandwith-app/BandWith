@@ -74,6 +74,7 @@ import { LeaveWizardSheet } from '@/app/components/bw/LeaveWizardSheet';
 import { useLaptopPose, useLeadingCompanion } from '@/app/components/duo';
 import { LiveGigPreview } from '@/app/components/duo/previews/LiveGigPreview';
 import { useT, intlLocale, getLocale } from '@/lib/i18n';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { ComposerCard, ComposerCheck, ComposerPreview, ComposerShell, Segmented, useComposerLayout } from '@/app/components/composer/Composer';
 import { InlineMonthCalendar } from '@/app/components/ui/DatePicker';
 import { useBandFreeDays } from '@/lib/bandAvailability';
@@ -449,6 +450,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   draft,
 }) => {
   const t = useT();
+  // A message ("Practice stopped · Resume") shows above its buttons.
+  const barRef = useToastClear();
   const isEditing = !!editingEvent;
   // A gig saved with no start time may stay without one (#73).
   const startTimeOptional = !!editingEvent && editingEvent.timeSet === false;
@@ -2851,7 +2854,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           </PeekingScrollContainer>
 
           {/* CTA bar */}
-          <div className="bw-edit-cta shrink-0 px-4 pt-3 bg-background" style={ctaPadBottom}>
+          <div ref={barRef} className="bw-edit-cta shrink-0 px-4 pt-3 bg-background" style={ctaPadBottom}>
             {saveError && (
               <p role="alert" className="bw-body-sm text-destructive mb-2 [overflow-wrap:anywhere]">
                 {saveError}
@@ -3418,7 +3421,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         </PeekingScrollContainer>
 
         {/* CTA bar */}
-        <div className="shrink-0 px-4 pt-3 bg-background" style={ctaPadBottom}>
+        <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={ctaPadBottom}>
           {step === 1 && dateNudge && !details.date && (
             <p role="alert" data-testid="gig-date-needed" className="bw-body-sm text-foreground mb-3 flex items-center gap-2">
               <Calendar className="w-4 h-4 shrink-0 text-warning" aria-hidden />

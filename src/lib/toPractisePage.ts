@@ -22,6 +22,10 @@ export const openToPractise = (filter: PractiseFilter = 'home', bandId?: string 
   state = { filter, bandId };
   emit();
 };
+/** On Home or Hidden, chosen on the page: come back to it later, it is the one shown. */
+export const showToPractise = (filter: PractiseFilter) => {
+  if (state && state.filter !== filter) openToPractise(filter, state.bandId);
+};
 export const closeToPractise = () => {
   state = null;
   emit();

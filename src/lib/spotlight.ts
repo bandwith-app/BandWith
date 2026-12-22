@@ -136,6 +136,9 @@ function stop() {
   }
 }
 
+/** What is asked for now, outside React (musicPlace: its page is still opening). */
+export const spotAsked = (): SpotAsk | null => current;
+
 /** Nothing asked for and nothing lit (another notification was tapped). */
 export function clearSpot() {
   stop();

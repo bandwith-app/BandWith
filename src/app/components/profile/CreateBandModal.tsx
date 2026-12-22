@@ -12,6 +12,7 @@ import { createBand, type Band as BandRecord } from '@/lib/services/bands';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
 import { t, useT } from '@/lib/i18n';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { useSystemBack } from '@/lib/backStack';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 
@@ -30,6 +31,8 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
   const { refreshBands } = useBand();
   const { refreshProfile } = useAuth();
   const tr = useT();
+  // A message ("Practice stopped · Resume") shows above its buttons.
+  const barRef = useToastClear();
   const titleId = useId();
   // Full screen: keyboard focus moves in and stays inside until it closes.
   const layerRef = useRef<HTMLDivElement | null>(null);
@@ -197,7 +200,7 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
       </PeekingScrollContainer>
 
       {/* Footer */}
-      <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+      <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         <div className="max-w-xl mx-auto w-full">
           <PillButton
             onClick={handleCreate}

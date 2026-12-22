@@ -50,6 +50,7 @@ import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { personName, personInitials } from '@/lib/personName';
 import { parseGenres } from '@/lib/songGenres';
 import { t, useT, intlLocale, getLocale } from '@/lib/i18n';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { builtinText } from '@/lib/i18n/builtins';
 import { ComposerCard, ComposerCheck, ComposerPreview, ComposerShell, Segmented as ComposerSegmented, useComposerLayout } from '@/app/components/composer/Composer';
 import { useBandFreeDays, useBandFreeSlots } from '@/lib/bandAvailability';
@@ -370,6 +371,8 @@ const RehearsalAccordionCard: React.FC<{
 
 export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate, forGig }) => {
   const t = useT();
+  // A message ("Practice stopped · Resume") shows above its buttons.
+  const barRef = useToastClear();
   const pickerEvents = useMemo(
     () => toDatePickerEvents(existingEvents, editingEvent?.eventId),
     [existingEvents, editingEvent?.eventId]
@@ -2611,7 +2614,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           </PeekingScrollContainer>
 
           {/* CTA bar */}
-          <div className="bw-edit-cta shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          <div ref={barRef} className="bw-edit-cta shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
             {accountErrorLine}
             <div className="grid grid-cols-[2fr_3fr] gap-3">
               <PillButton variant="outline" onClick={requestEditClose}>
@@ -2681,7 +2684,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         </PeekingScrollContainer>
 
         {/* CTA bar */}
-        <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           {step === STEPS.length - 1 && (
             <p className="bw-body-sm text-muted-foreground pb-3">{whoIsToldLine}</p>
           )}
