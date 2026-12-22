@@ -32,14 +32,19 @@ const PLAYLIST = `irealb://${encodeURIComponent(
   ].join('==='),
 )}`;
 
-/** Another person's change on the server, with this page open. */
-const elsewhere = (app: App, change: (db: { songs: Record<string, unknown>[] }) => void) =>
-  app.page.evaluate((fn) => {
-    const key = Object.keys(localStorage).find((k) => localStorage.getItem(k)?.includes('"songs":['))!;
-    const db = JSON.parse(localStorage.getItem(key)!);
-    new Function('db', `(${fn})(db)`)(db);
-    localStorage.setItem(key, JSON.stringify(db));
-  }, change.toString());
+type DemoDb = { songs: Record<string, unknown>[] };
+/** Lyrics saved by another admin: the demo's own data, with this page open (no reload). */
+const otherAdminAdds = (app: App, title: string, line: string) =>
+  app.page.evaluate(
+    ([t, l]) => {
+      const song = (globalThis as unknown as { __bwDemoDb: () => DemoDb }).__bwDemoDb().songs.find((s) => s.title === t)!;
+      song.lyrics = `${song.lyrics}\n${l}`;
+    },
+    [title, line],
+  );
+/** What the demo's database has now. */
+const lyricsNow = (app: App, title: string) =>
+  app.page.evaluate((t) => (globalThis as unknown as { __bwDemoDb: () => DemoDb }).__bwDemoDb().songs.find((s) => s.title === t)!.lyrics as string, title);
 
 async function openAddSong(app: App, opened = false) {
   if (!opened) await openRepertoire(app);
@@ -178,25 +183,21 @@ test.describe('Adding songs (admin)', () => {
     const view = app.page.getByRole('dialog', { name: app.t('Suggestions') });
     await view.getByRole('button', { name: /Paper Boats/ }).first().click();
     await app.settle();
-    const lyricsNow = async () => (await app.readDb()).songs.find((s) => s.title === 'Paper Boats')!.lyrics as string;
     const NEWER = 'A line the other admin just wrote';
-    await elsewhere(app, (db) => {
-      const song = db.songs.find((s) => s.title === 'Paper Boats')!;
-      song.lyrics = `${song.lyrics}\nA line the other admin just wrote`;
-    });
+    await otherAdminAdds(app, 'Paper Boats', NEWER);
     await view.getByRole('button', { name: app.t('Accept'), exact: true }).click();
     const sheet = dialog(app, app.t('The song changed meanwhile'));
     await expect(sheet.getByText(new RegExp(NEWER))).toBeVisible();
     await app.check('the song changed meanwhile: two versions');
     await shot(app, '725-m5');
-    expect(await lyricsNow()).toContain(NEWER);
+    expect(await lyricsNow(app, 'Paper Boats')).toContain(NEWER);
     await sheet.getByRole('button', { name: app.t('Keep the song as it is now') }).click();
     await expect(view.getByRole('button', { name: app.t('Accept'), exact: true })).toBeVisible();
-    expect(await lyricsNow()).toContain(NEWER);
+    expect(await lyricsNow(app, 'Paper Boats')).toContain(NEWER);
     // Compared, the suggestion chosen: it goes in now.
     await view.getByRole('button', { name: app.t('Accept'), exact: true }).click();
     await app.settle();
-    expect(await lyricsNow()).not.toContain(NEWER);
+    expect(await lyricsNow(app, 'Paper Boats')).not.toContain(NEWER);
   });
 
   test('@smoke 65: a song list import that failed keeps the preview, with Try again', async ({ app }) => {

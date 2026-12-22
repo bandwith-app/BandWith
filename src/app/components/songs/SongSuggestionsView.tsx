@@ -519,6 +519,11 @@ export const SuggestionDetail: React.FC<{
   const [edited, setEdited] = React.useState('');
   /** The text "Accept with changes" opened on: edits are what differ from it. */
   const [editStart, setEditStart] = React.useState('');
+  /**
+   * The song my edited text was written against (R1 of the review of #765): the list can reload with
+   * another admin's text while I type. `rebased`: replaced by the newer one after both were shown.
+   */
+  const [editFrom, setEditFrom] = React.useState<(SongTexts & { rebased?: boolean }) | null>(null);
   /** Back with edits made (case 61): "Keep your edits?" */
   const [askLeave, setAskLeave] = React.useState(false);
   /** The move that asked (a notification, a menu item), run once the edits are discarded. */
@@ -607,13 +612,14 @@ export const SuggestionDetail: React.FC<{
         : kind === 'edit' && text
         ? s.kind === 'note'
           ? { notes: edited }
-          : { lyrics: edited, ...(s.proposed.chord_chart ? { chord_chart: s.proposed.chord_chart } : {}) }
+          : { lyrics: editFrom?.rebased ? keepVoiceParts(editFrom.lyrics, stripVoiceMarkers(edited)) : edited, ...(s.proposed.chord_chart ? { chord_chart: s.proposed.chord_chart } : {}) }
         : kept != null && kept !== s.proposed.lyrics
           ? { lyrics: kept, ...(s.proposed.chord_chart ? { chord_chart: s.proposed.chord_chart } : {}) }
           : undefined;
     // The texts this writes over, as shown here: changed since, nothing is written (304).
     const over = kind !== 'accept' && kind !== 'edit' ? null : isLyrics ? 'lyrics' : kind === 'edit' && s.kind === 'note' ? 'notes' : null;
-    const seen = song && over ? { [over]: song[over] ?? null, ...(over === 'lyrics' && hasChartChange ? { chord_chart: song.chord_chart ?? null } : {}) } : undefined;
+    const from: SongTexts | null | undefined = kind === 'edit' ? editFrom : song;
+    const seen = from && over ? { [over]: from[over] ?? null, ...(over === 'lyrics' && hasChartChange ? { chord_chart: from.chord_chart ?? null } : {}) } : undefined;
     const { error: e, conflict: now } = await reviewSongSuggestion(s, kind === 'reject' ? 'reject' : 'accept', {
       reason,
       applied,
@@ -624,6 +630,7 @@ export const SuggestionDetail: React.FC<{
     setBusy(null);
     if (now && loadedSong) {
       setLatest({ over: loadedSong, texts: now });
+      if (kind === 'edit') setEditFrom({ ...now, rebased: true });
       setConflict(kind as 'accept' | 'edit');
       return;
     }
@@ -652,6 +659,7 @@ export const SuggestionDetail: React.FC<{
     const start = isLyrics && text ? keepVoiceParts(text.before, text.after) : text?.after ?? '';
     setEdited(start);
     setEditStart(start);
+    setEditFrom({ lyrics: song?.lyrics ?? null, chord_chart: song?.chord_chart ?? null, notes: song?.notes ?? null });
     setEditing(true);
   };
 

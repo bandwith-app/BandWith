@@ -17,13 +17,13 @@ vi.mock('@/lib/haptics', () => ({
 }));
 vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: vi.fn(), notifySongUpdated: vi.fn() }));
 
-const svc = vi.hoisted(() => ({ bulkCreateSongs: vi.fn(), deleteSongs: vi.fn(async (ids: string[]) => ({ deleted: ids.length, error: null })) }));
+const svc = vi.hoisted(() => ({ bulkCreateSongs: vi.fn(), songsThere: vi.fn(async (ids: string[]): Promise<string[] | null> => ids), deleteSongs: vi.fn(async (ids: string[]) => ({ deleted: ids.length, error: null })) }));
 vi.mock('@/lib/services/songs', () => ({
   getSongs: vi.fn(async () => ({ data: [{ id: 'song-a', band_id: 'band-1', title: 'Empire State of Mind', artist: 'Jay-Z', status: 'ready', genre: null }], error: null })),
   getSetlists: vi.fn(async () => ({ data: [], error: null })),
   getSetlist: vi.fn(), createSong: vi.fn(), deleteSong: vi.fn(), updateSong: vi.fn(),
   createSetlist: vi.fn(), updateSetlist: vi.fn(), deleteSetlist: vi.fn(),
-  replaceSetlistSongs: vi.fn(), bulkCreateSongs: svc.bulkCreateSongs, deleteSongs: svc.deleteSongs,
+  replaceSetlistSongs: vi.fn(), bulkCreateSongs: svc.bulkCreateSongs, deleteSongs: svc.deleteSongs, songsThere: svc.songsThere,
 }));
 
 globalThis.ResizeObserver = class {
@@ -71,8 +71,8 @@ describe('Import song list: a failed import can be tried again', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Import song list' })).toBeNull());
   });
 
-  // Audit of #725, M3: the songs went in, the answer was lost, and Try again added them all a second time.
-  it('the first try had gone in: nothing twice, and Undo takes them all away', async () => {
+  /** A server that adds the songs, then loses the first answer. */
+  const losesTheFirstAnswer = () => {
     const table = new Set<string>();
     let answers = 0;
     svc.bulkCreateSongs.mockImplementation(async (_b: string, rows: { id: string }[], again?: boolean) => {
@@ -82,13 +82,29 @@ describe('Import song list: a failed import can be tried again', () => {
       answers += 1;
       return answers === 1 ? { data: null, error: new Error('Failed to fetch') } : { data: added, error: null };
     });
+    svc.songsThere.mockImplementation(async (ids: string[]) => ids.filter((x) => table.has(x)));
+    svc.deleteSongs.mockClear();
+    return table;
+  };
+  const pick = async (list = LIST) => {
+    const input = document.querySelector('input[type=file]') as HTMLInputElement;
+    const file = new File([list], 'hudson-line.txt', { type: 'text/plain' });
+    Object.defineProperty(file, 'arrayBuffer', { value: async () => new TextEncoder().encode(list).buffer });
+    fireEvent.change(input, { target: { files: [file] } });
+    return screen.findByRole('dialog', { name: 'Import song list' });
+  };
+  const undoes = async (table: Set<string>) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(svc.deleteSongs).toHaveBeenCalledTimes(1));
+    expect(new Set(svc.deleteSongs.mock.calls[0][0])).toEqual(table);
+  };
+
+  // Audit of #725, M3: the songs went in, the answer was lost, and Try again added them all a second time.
+  it('the first try had gone in: nothing twice, and Undo takes them all away', async () => {
+    const table = losesTheFirstAnswer();
     render(<SetlistManagerView onClose={() => {}} />);
     await screen.findByText('Empire State of Mind');
-    const input = document.querySelector('input[type=file]') as HTMLInputElement;
-    const file = new File([LIST], 'hudson-line.txt', { type: 'text/plain' });
-    Object.defineProperty(file, 'arrayBuffer', { value: async () => new TextEncoder().encode(LIST).buffer });
-    fireEvent.change(input, { target: { files: [file] } });
-    const preview = await screen.findByRole('dialog', { name: 'Import song list' });
+    const preview = await pick();
     fireEvent.click(within(preview).getByRole('button', { name: 'Add 3 songs' }));
     const alert = await within(preview).findByRole('alert');
     // One left out before trying again: it had gone in with the others, so it is counted and undone with them.
@@ -96,8 +112,41 @@ describe('Import song list: a failed import can be tried again', () => {
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     await screen.findByText('Imported 3 songs.');
     expect(table.size).toBe(3);
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    await waitFor(() => expect(svc.deleteSongs).toHaveBeenCalledTimes(1));
-    expect(new Set(svc.deleteSongs.mock.calls[0][0])).toEqual(table);
+    await undoes(table);
+  });
+
+  it('other songs ticked for the second try: all of them counted and undone (review R3)', async () => {
+    const table = losesTheFirstAnswer();
+    render(<SetlistManagerView onClose={() => {}} />);
+    await screen.findByText('Empire State of Mind');
+    const preview = await pick('Bay Ridge Shuffle\nGowanus Moon\nLantern Street\n');
+    const tick = (name: RegExp) => fireEvent.click(within(preview).getByRole('checkbox', { name }));
+    tick(/Lantern Street/);
+    fireEvent.click(within(preview).getByRole('button', { name: 'Add 2 songs' }));
+    await within(preview).findByRole('alert');
+    tick(/Bay Ridge Shuffle/);
+    tick(/Gowanus Moon/);
+    tick(/Lantern Street/);
+    fireEvent.click(within(within(preview).getByRole('alert')).getByRole('button', { name: 'Try again' }));
+    await screen.findByText('Imported 3 songs.');
+    expect(table.size).toBe(3);
+    await undoes(table);
+  });
+
+  it('closed instead of tried again, then the same file picked again: still nothing twice (review R2)', async () => {
+    const table = losesTheFirstAnswer();
+    render(<SetlistManagerView onClose={() => {}} />);
+    await screen.findByText('Empire State of Mind');
+    const preview = await pick('Astoria Sunday\nPier 17\nCanal Street Blues\n');
+    fireEvent.click(within(preview).getByRole('button', { name: 'Add 3 songs' }));
+    await within(preview).findByRole('alert');
+    fireEvent.click(within(preview).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Import song list' })).toBeNull());
+    // The library couldn't be read again: the list doesn't know they are in.
+    const second = await pick('Astoria Sunday\nPier 17\nCanal Street Blues\n');
+    fireEvent.click(within(second).getByRole('button', { name: 'Add 3 songs' }));
+    await screen.findByText('Imported 3 songs.');
+    expect(table.size).toBe(3);
+    await undoes(table);
   });
 });

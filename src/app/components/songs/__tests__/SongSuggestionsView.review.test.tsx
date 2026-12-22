@@ -180,6 +180,30 @@ describe('the song changed while the suggestion was open', () => {
     expect(box().value).toBe('Every horn, louder');
   });
 
+  it('Accept with changes, the list reloads with newer lyrics while I type: it says what my text was written over (review R1)', async () => {
+    const view = render(<SuggestionDetail s={correction} song={lyricSong} isAdmin isMine={false} onBack={vi.fn()} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Accept with changes' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Text after your changes/ }), { target: { value: 'Every horn, louder' } });
+    view.rerender(<SuggestionDetail s={correction} song={{ ...lyricSong, lyrics: NEWER } as Song} isAdmin isMine={false} onBack={vi.fn()} onDone={vi.fn()} />);
+    m.review.mockResolvedValueOnce({ error: null, conflict: { lyrics: NEWER, chord_chart: null, notes: null } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Accept with these changes' })));
+    expect(opts(0).seen).toEqual({ lyrics: lyricSong.lyrics });
+    await act(async () => fireEvent.click(within(await sheet()).getByRole('button', { name: 'Use your version' })));
+    expect(opts(1).seen).toEqual({ lyrics: NEWER });
+    expect(opts(1).applied).toEqual({ lyrics: 'Every horn, louder' });
+  });
+
+  it('Use your version keeps who sings what, marked by the other admin meanwhile (review R7)', async () => {
+    const marked = '{bv}Every horn a little louder{/bv}\nOn the water';
+    m.review.mockResolvedValueOnce({ error: null, conflict: { lyrics: marked, chord_chart: null, notes: null } });
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Accept with changes' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Text after your changes/ }), { target: { value: 'Every horn a little louder\nOn the ferry' } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Accept with these changes' })));
+    await act(async () => fireEvent.click(within(await sheet()).getByRole('button', { name: 'Use your version' })));
+    expect(opts(1).applied).toEqual({ lyrics: '{bv}Every horn a little louder{/bv}\nOn the ferry' });
+  });
+
   it('a note accepted as it is is added on the server: nothing to compare', async () => {
     const note = { ...correction, id: 'g3', kind: 'note', proposed: { note: 'Watch bar 8' }, original: { notes: '' } } as unknown as SongSuggestion;
     render(<SuggestionDetail s={note} song={lyricSong} isAdmin isMine={false} onBack={vi.fn()} onDone={vi.fn()} />);

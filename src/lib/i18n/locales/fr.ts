@@ -7402,6 +7402,7 @@ const dict: Dictionary = {
   "Your version": "Ta version",
   "The suggestion": "La suggestion",
   "This score is a link to another site.": "Cette partition est un lien vers un autre site.",
+  "This device couldn’t keep the draft. Your text is still here: send it, or copy it first.": "Cet appareil n’a pas pu garder le brouillon. Ton texte est toujours là : envoie-le, ou copie-le d’abord.",
 };
 
 export default dict;

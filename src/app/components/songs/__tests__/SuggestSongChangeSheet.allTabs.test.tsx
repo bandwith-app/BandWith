@@ -174,4 +174,73 @@ describe('Suggest a change: every tab goes, nothing is lost', () => {
     act(() => openSuggestChange({ ...song, start: 'note' as const, note: 'Slow the last bar' }));
     expect(((await screen.findByRole('textbox', { name: /Note for the whole band/ })) as HTMLTextAreaElement).value).toBe('We end on the chorus twice\n\nSlow the last bar');
   });
+
+  const KEY = 'bw:suggest-draft:me:s1';
+  const details = (over: Record<string, unknown> = {}) => ({ key: 'E', bpm: '96', duration: 214, base: JSON.stringify(['C', 96, 214]), message: '', ...over });
+
+  it('a key draft over a song whose tempo changed proposes the key only (review R4)', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ v: 2, message: '', details: details() }));
+    render(<SuggestSongChangeSheet />);
+    act(() => openSuggestChange({ ...song, bpm: 104 }));
+    const c = await card();
+    expect(within(c).queryByText('96')).toBeNull();
+    fireEvent.click(within(c).getByRole('button', { name: 'Use my draft' }));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send suggestion' })));
+    expect(m.send.mock.calls[0][0].note).toBe('Key: C to E');
+  });
+
+  it('opened with the words only: a key draft waits, unshown, and is still there on the song page (review R5)', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ v: 2, message: '', details: details() }));
+    render(<SuggestSongChangeSheet />);
+    const { key: _k, bpm: _b, duration_seconds: _d, ...words } = song;
+    act(() => openSuggestChange({ ...words, start: 'note' as const, note: 'Slow the last bar' }));
+    await screen.findByRole('textbox', { name: /Note for the whole band/ });
+    expect(screen.queryByRole('button', { name: /^Key, tempo or length/ })).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send suggestion' })));
+    act(() => closeSuggestChange());
+    act(() => openSuggestChange(song));
+    expect(screen.getByRole('button', { name: /^Key, tempo or length · 1/ })).toBeTruthy();
+  });
+
+  it('a message alone is kept in the draft (review R6)', async () => {
+    render(<SuggestSongChangeSheet />);
+    act(() => openSuggestChange(song));
+    fireEvent.change(await screen.findByRole('textbox', { name: /Message for the admin/ }), { target: { value: 'The second verse is sung twice' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep as a draft' }));
+    act(() => openSuggestChange(song));
+    expect(((await screen.findByRole('textbox', { name: /Message for the admin/ })) as HTMLInputElement).value).toBe('The second verse is sung twice');
+  });
+
+  it('a draft emptied by hand does not come back (review R6)', async () => {
+    await keepDraft();
+    act(() => openSuggestChange(song));
+    fireEvent.change(await screen.findByRole('textbox', { name: /Lyrics with chords/ }), { target: { value: song.lyrics } });
+    fireEvent.click(screen.getByRole('button', { name: /^Note for the band/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Note for the whole band/ }), { target: { value: '' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('lyrics sent, the note refused: the kept draft has only the note left (review R6)', async () => {
+    await keepDraft();
+    act(() => openSuggestChange(song));
+    m.send.mockResolvedValueOnce({ data: {}, error: null }).mockResolvedValueOnce({ data: null as never, error: new Error('no') });
+    await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Send 2 changes' })));
+    const kept = JSON.parse(localStorage.getItem(KEY)!);
+    expect(kept.text).toBeUndefined();
+    expect(kept.note).toBe('We end on the chorus twice');
+  });
+
+  it('this device can’t keep it: the sheet stays open and says so (review R6)', async () => {
+    await fillBoth();
+    const set = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep as a draft' }));
+    set.mockRestore();
+    expect(screen.getByTestId('open').textContent).toBe('open');
+    expect(screen.getByRole('alert').textContent).toContain('This device couldn’t keep the draft.');
+  });
 });

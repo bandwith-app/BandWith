@@ -50,6 +50,8 @@ interface Draft {
   details?: { key: string; bpm: string; duration?: number; base: string; message: string };
   note?: string;
   message: string;
+  /** The message of the key, tempo and length tab, written with none of them changed. */
+  detailsMessage?: string;
 }
 const draftKey = (userId: string, songId: string) => `bw:suggest-draft:${userId}:${songId}`;
 const readDraft = (k: string): Draft | null => {
@@ -61,12 +63,14 @@ const readDraft = (k: string): Draft | null => {
     return null;
   }
 };
-const writeDraft = (k: string, d: Draft | null) => {
+/** False: this device didn't keep it (private mode, no room). */
+const writeDraft = (k: string, d: Draft | null): boolean => {
   try {
-    if (d) localStorage.setItem(k, JSON.stringify(d));
+    if (d && (d.text || d.details || d.note || d.message.trim() || d.detailsMessage?.trim())) localStorage.setItem(k, JSON.stringify(d));
     else localStorage.removeItem(k);
+    return true;
   } catch {
-    /* private mode: the draft is not kept */
+    return false;
   }
 };
 /** The parts of a draft whose song changed since: kept until they are used or deleted. */
@@ -76,9 +80,39 @@ const asDraft = ({ text, details, message }: OldDraft): Draft | null =>
 /** The song's key, tempo and length as a draft compares them. */
 const detailsBase = (s: { key?: string | null; bpm?: number | null; duration_seconds?: number | null }) =>
   JSON.stringify([s.key || '', s.bpm ?? null, s.duration_seconds ?? null]);
-/** What a kept key / tempo / length draft changes in the song as it is now; null: nothing any more. */
-const draftDetails = (song: Parameters<typeof detailsChanges>[0], d: NonNullable<Draft['details']>) =>
-  detailsChanges(song, { key: d.key, bpm: d.bpm, durationSeconds: d.duration });
+/** The stored draft without one of its tabs (sent, or deleted). */
+const dropFromDraft = (k: string, m: Mode) => {
+  const kept = readDraft(k);
+  if (!kept) return;
+  const { [m]: _gone, ...rest } = kept;
+  void _gone;
+  writeDraft(k, m === 'text' ? { ...rest, message: '' } : m === 'details' ? { ...rest, detailsMessage: '' } : rest);
+};
+type DetailsNow = Parameters<typeof detailsChanges>[0];
+/** Some places open the sheet with the words only: nothing to compare a key, tempo or length with. */
+const detailsKnown = (s: DetailsNow) => s.key !== undefined || s.bpm !== undefined || s.duration_seconds !== undefined;
+/** What the form shows for the song's own key, tempo and length. */
+const formOf = (s: DetailsNow) => ({
+  key: s.key || '',
+  bpm: s.bpm ? String(s.bpm) : '',
+  duration: s.duration_seconds && s.duration_seconds > 0 ? s.duration_seconds : undefined,
+});
+/** A kept draft over the song as it is now: only what the member had changed; the rest is the song's (never an undo of it). */
+const overSongNow = (song: DetailsNow, d: NonNullable<Draft['details']>) => {
+  const [key, bpm, duration_seconds] = JSON.parse(d.base) as [string, number | null, number | null];
+  const was = formOf({ key, bpm, duration_seconds });
+  const now = formOf(song);
+  return {
+    key: d.key !== was.key ? d.key : now.key,
+    bpm: d.bpm !== was.bpm ? d.bpm : now.bpm,
+    duration: d.duration !== was.duration ? d.duration : now.duration,
+  };
+};
+/** What that changes in the song; null: nothing any more. */
+const draftDetails = (song: DetailsNow, d: NonNullable<Draft['details']>) => {
+  const v = overSongNow(song, d);
+  return detailsChanges(song, { key: v.key, bpm: v.bpm, durationSeconds: v.duration });
+};
 
 /** A draft written before the song changed: shown as it is, to go on from it or delete it. */
 const OldDraftCard: React.FC<{ onUse: () => void; onDelete: () => void; message?: string; children: React.ReactNode }> = ({ onUse, onDelete, message, children }) => {
@@ -138,17 +172,18 @@ export const SuggestSongChangeSheet: React.FC = () => {
     const t1 = d?.text && d.text.base === (song.lyrics || '') ? d.text : null;
     const d1 = d?.details && d.details.base === detailsBase(song) ? d.details : null;
     const oldText = d?.text && !t1 && d.text.value !== (song.lyrics || '') ? d.text : undefined;
-    const oldDetails = d?.details && !d1 && draftDetails(song, d.details) ? d.details : undefined;
+    // Opened where the key, tempo and length aren't at hand: that part waits, unshown, for the song page.
+    const oldDetails = d?.details && !d1 && (!detailsKnown(song) || draftDetails(song, d.details)) ? d.details : undefined;
     setOld({ ...(oldText ? { text: oldText, message: d?.message } : {}), ...(oldDetails ? { details: oldDetails } : {}) });
-    setMode(song.start ?? (!oldText && oldDetails ? 'details' : 'text'));
+    setMode(song.start ?? (!oldText && oldDetails && detailsKnown(song) ? 'details' : 'text'));
     setText(t1 ? t1.value : song.lyrics || '');
     // Opened with a note (one of my own): added after the one kept as a draft.
     setNote(!d?.note || song.note?.includes(d.note) ? song.note ?? '' : !song.note || d.note.includes(song.note) ? d.note : `${d.note}\n\n${song.note}`);
     setKey(d1 ? d1.key : song.key || '');
     setBpm(d1 ? d1.bpm : song.bpm ? String(song.bpm) : '');
     setDuration(d1 ? d1.duration : song.duration_seconds && song.duration_seconds > 0 ? song.duration_seconds : undefined);
-    setMessage(t1 ? d?.message ?? '' : '');
-    setDetailsMessage(d1?.message ?? '');
+    setMessage(oldText ? '' : d?.message ?? '');
+    setDetailsMessage(d1?.message ?? d?.detailsMessage ?? '');
     setAsking(false);
     setError(null);
     setSent(false);
@@ -180,7 +215,8 @@ export const SuggestSongChangeSheet: React.FC = () => {
     ...(song && filled.text ? { text: { value: text, base: song.lyrics || '' } } : {}),
     ...(song && filled.details ? { details: { key, bpm, duration, base: detailsBase(song), message: detailsMessage } } : {}),
     ...(filled.note ? { note } : {}),
-    message: filled.text ? message : old.text ? old.message ?? '' : '',
+    message: old.text ? old.message ?? '' : message,
+    ...(!filled.details && detailsMessage.trim() ? { detailsMessage } : {}),
   });
   const takeOld = (m: 'text' | 'details') => {
     if (m === 'text' && old.text) {
@@ -188,23 +224,18 @@ export const SuggestSongChangeSheet: React.FC = () => {
       setMessage(old.message ?? '');
       setOld(({ details }) => ({ details }));
     } else if (m === 'details' && old.details) {
-      setKey(old.details.key);
-      setBpm(old.details.bpm);
-      setDuration(old.details.duration);
+      if (!song) return;
+      const v = overSongNow(song, old.details);
+      setKey(v.key);
+      setBpm(v.bpm);
+      setDuration(v.duration);
       setDetailsMessage(old.details.message);
       setOld(({ text: t0, message: m0 }) => ({ text: t0, message: m0 }));
     }
   };
   const deleteOld = (m: 'text' | 'details') => {
     if (!song) return;
-    const k = draftKey(userId, song.id);
-    const kept = readDraft(k);
-    if (kept) {
-      const { [m]: _gone, ...rest } = kept;
-      void _gone;
-      const next: Draft = m === 'text' ? { ...rest, message: '' } : rest;
-      writeDraft(k, next.text || next.details || next.note ? next : null);
-    }
+    dropFromDraft(draftKey(userId, song.id), m);
     setOld((o) => (m === 'text' ? { details: o.details } : { text: o.text, message: o.message }));
   };
   const finish = () => {
@@ -229,8 +260,14 @@ export const SuggestSongChangeSheet: React.FC = () => {
   useAskBeforeUnload(dirty);
   const close = () => {
     if (busy) return;
-    if (dirty) setAsking(true);
-    else finish();
+    if (dirty) return setAsking(true);
+    // A kept draft emptied by hand, or put back as the song is: it doesn't come back next time.
+    const kept = dKey && !sent ? readDraft(dKey) : null;
+    if (dKey && kept) {
+      const { note: written, ...rest } = draft();
+      writeDraft(dKey, kept.note && written ? { ...rest, note: written } : rest);
+    }
+    finish();
   };
 
   const send = async () => {
@@ -256,6 +293,8 @@ export const SuggestSongChangeSheet: React.FC = () => {
         return;
       }
       anyQueued ||= !!queued;
+      // Gone from the kept draft too: a later tab may fail, or the app be closed.
+      dropFromDraft(draftKey(userId, song.id), m);
       if (m === 'text') {
         setText(song.lyrics || '');
         setMessage('');
@@ -318,9 +357,11 @@ export const SuggestSongChangeSheet: React.FC = () => {
           <Selector size="md" selected={mode === 'text'} onClick={() => setMode('text')}>
             {tabLabel(t('Lyrics or chords'), 'text')}
           </Selector>
-          <Selector size="md" selected={mode === 'details'} onClick={() => setMode('details')}>
-            {tabLabel(t('Key, tempo or length'), 'details')}
-          </Selector>
+          {song && detailsKnown(song) && (
+            <Selector size="md" selected={mode === 'details'} onClick={() => setMode('details')}>
+              {tabLabel(t('Key, tempo or length'), 'details')}
+            </Selector>
+          )}
           <Selector size="md" selected={mode === 'note'} onClick={() => setMode('note')}>
             {tabLabel(t('Note for the band'), 'note')}
           </Selector>
@@ -415,7 +456,11 @@ export const SuggestSongChangeSheet: React.FC = () => {
               variant="outline"
               disabled={busy}
               onClick={() => {
-                if (dKey) writeDraft(dKey, draft());
+                if (dKey && !writeDraft(dKey, draft())) {
+                  keepEditing();
+                  setError(t('This device couldn’t keep the draft. Your text is still here: send it, or copy it first.'));
+                  return;
+                }
                 finish();
               }}
             >

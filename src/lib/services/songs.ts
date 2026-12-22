@@ -428,6 +428,21 @@ export const getSongUsage = async (songId: string): Promise<{ setlists: string[]
   }
 };
 
+/** Which of these songs are in the database; null when it can't be read. */
+export const songsThere = async (ids: string[]): Promise<string[] | null> => {
+  const there: string[] = [];
+  try {
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data, error } = await supabase.from('songs').select('id').in('id', ids.slice(i, i + 100));
+      if (error) throw error;
+      there.push(...((data ?? []) as { id: string }[]).map((r) => r.id));
+    }
+    return there;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Songs from a file (CSV/TXT list): marked as an import. With `again` (Try
  * again after a failure) the songs carry ids made on the device, and the ones

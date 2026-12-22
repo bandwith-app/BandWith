@@ -15,6 +15,11 @@ export function scoreKind(ref: string): 'image' | 'pdf' {
   return /\.(png|jpe?g|webp|gif|heic)$/.test(path) ? 'image' : 'pdf';
 }
 
+/** An older upload is saved as a link to the project's own storage, not as sb://. */
+const OWN_STORAGE = [import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_WEB_URL]
+  .filter((u): u is string => !!u)
+  .map((u) => `${u.trim().replace(/\/+$/, '')}/storage/v1/object/`);
+
 /**
  * A browser on Android (the app's WebView included) can't draw a PDF in a
  * page: there the score opens in the phone's own viewer, one tap away.
@@ -57,7 +62,7 @@ export const ScoreView: React.FC<{ score: string; songId?: string | null; title?
   }, [score, userId, songId]);
   const kind = scoreKind(score);
   // Only the band's own files are drawn in the page: a link to another site opens outside (audit of #725, L2).
-  const ownFile = score.startsWith('sb://');
+  const ownFile = score.startsWith('sb://') || OWN_STORAGE.some((base) => score.startsWith(base));
   const open = async () => {
     setProblem(null);
     const r = songId ? await openBandChart(userId, { id: songId, chart_url: score }) : 'failed';
