@@ -22,10 +22,25 @@ import {
   Link,
   Copy,
   Check,
+  Paperclip,
+  AlertTriangle,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { todayLocal } from '@/lib/dates';
-import { shareFile, shareLink, openExternal, openFile } from '@/lib/nativeFiles';
+import { shareLink, openFile } from '@/lib/nativeFiles';
+import { showAppToast } from '@/lib/appToast';
+import { openSongResource } from '@/lib/services/songFiles';
+import {
+  changedAfterSending,
+  contractOfGig,
+  gigFill,
+  gigMovedTo,
+  moveDateInTextChecked,
+  relinkGig,
+  type GigFill,
+  type QuoteTerms,
+} from '@/lib/contractForm';
+import { ContractSendSheet } from '@/app/components/contracts/ContractSendSheet';
 import { getEventStage, getEventTimes, riderShareLink } from '@/lib/services/eventStage';
 import { getBandStage } from '@/lib/services/bandStage';
 import { riderDocumentStage } from '@/lib/bandRider';
@@ -34,7 +49,6 @@ import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import {
   STATUS_LABEL,
   buildContractPdfReady,
-  buildSendMessage,
   contractFileName,
   createContract,
   deleteContract,
@@ -43,16 +57,23 @@ import {
   formatContractDate,
   isRider,
   isValidEmail,
+  linkedGigDates,
   listContracts,
   listLinkableEvents,
   saveContractEdits,
   standardTerms,
   type LinkableEvent,
-  mailtoUrl,
   markContractSent,
+  fetchContract,
   checkContractSend,
+  contractShareLink,
+  sendContractEmail,
   markContractSigned,
   updateContract,
+  removeSignedCopy,
+  saveSignedCopy,
+  signedCopyType,
+  SIGNED_COPY_MAX_BYTES,
   type Contract,
   type ContractStatus,
 } from '@/lib/services/contracts';
@@ -61,9 +82,8 @@ import { planLimitHit } from '@/lib/planLimit';
 import { DotText } from '@/app/components/bw';
 import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
-import { useT, intlLocale, translate, getLocale, loadLocale, useLocaleReady, type Locale } from '@/lib/i18n';
-import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
-import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
+import { useT, intlLocale, getLocale, type Locale } from '@/lib/i18n';
+import { docLanguageFor } from '@/lib/i18n/docLanguage';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
 import { fetchBandPlan } from '@/lib/usePlan';
@@ -84,12 +104,16 @@ export interface ContractPrefill {
   clientEmail: string;
   eventDate: string;
   notes?: string;
+  /** 12-20 #165: from an accepted quote, its fee, deposit, date and place and cancellation. */
+  fromQuote?: QuoteTerms;
 }
 
 interface ContractsViewProps {
   onBack: () => void;
   bandId: string;
   prefill?: ContractPrefill | null;
+  /** 12-20 #169: opened from a gig that has its contract: that contract opens. */
+  openForEvent?: string | null;
   /** The band's stage units (stageUnitsFor): the standard rider text and the PDF's stage size. */
   stageUnits?: StageUnits;
 }
@@ -124,12 +148,14 @@ const useStatusLabel = (rider = false) => {
   );
 };
 
-const StatusDot: React.FC<{ status: ContractStatus; rider?: boolean }> = ({ status, rider }) => {
+const StatusDot: React.FC<{ status: ContractStatus; rider?: boolean; changed?: boolean }> = ({ status, rider, changed }) => {
+  const t = useT();
   const statusLabel = useStatusLabel(rider);
   return (
     <span className="flex items-center gap-1.5 shrink-0">
-      <span className={cn('w-2 h-2 rounded-full', STATUS_DOT[rider && status === 'viewed' ? 'sent' : status] ?? 'bg-muted-foreground')} aria-hidden />
-      <span className="bw-label-xs">{statusLabel(status)}</span>
+      <span className={cn('w-2 h-2 rounded-full', changed ? 'bg-warning' : STATUS_DOT[rider && status === 'viewed' ? 'sent' : status] ?? 'bg-muted-foreground')} aria-hidden />
+      {/* 12-20 #168: edited after it went out: the client has the old version. */}
+      <span className="bw-label-xs">{changed ? t('Changed') : statusLabel(status)}</span>
     </span>
   );
 };
@@ -157,6 +183,9 @@ const SheetInfo: React.FC<{ label: string; children: React.ReactNode; className?
 
 /** Outline button readable on the dark sheet. */
 const SHEET_OUTLINE = 'border-sheet-foreground text-sheet-foreground';
+/** Review H2: a pill whose label may wrap to two lines (it grows, never overflows). */
+const WRAP = 'min-w-0 h-auto min-h-14 py-3 whitespace-normal leading-tight text-center';
+const WRAP_MD = 'min-w-0 h-auto min-h-11 py-2 whitespace-normal leading-tight text-center';
 
 const TABS = ['All', 'Contracts', 'Riders'] as const;
 
@@ -190,16 +219,19 @@ const EMPTY_FORM: DocForm = {
 const FORM_KEYS = Object.keys(EMPTY_FORM) as Array<keyof DocForm>;
 const sameForm = (a: DocForm, b: DocForm) => FORM_KEYS.every((k) => (a[k] ?? null) === (b[k] ?? null));
 
-export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, stageUnits = 'metric' }) => {
+export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, openForEvent, stageUnits = 'metric' }) => {
   const t = useT();
   const docStatusLabel = useStatusLabel();
   const riderStatusLabel = useStatusLabel(true);
-  const statusLabel = (status: ContractStatus, c?: Contract | null) => (c && isRider(c) ? riderStatusLabel(status) : docStatusLabel(status));
+  const statusLabel = (status: ContractStatus, c?: Contract | null) =>
+    c && changedAfterSending(c) ? t('Changed after sending') : c && isRider(c) ? riderStatusLabel(status) : docStatusLabel(status);
   const tabLabel = (tab: typeof TABS[number]) => (tab === 'All' ? t('All') : tab === 'Contracts' ? t('Contracts') : t('Riders'));
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  /** A rider's link went out but its Sent status couldn't be saved: "Mark as sent" saves it (block 6 D drawing). */
+  const [notMarked, setNotMarked] = useState<{ contract: Contract; message: string } | null>(null);
   const [busy, setBusy] = useState<{ id: string; kind: BusyKind } | null>(null);
   const [bandName, setBandName] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -237,18 +269,23 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   const [pendingDelete, setPendingDelete] = useState<Contract | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Send to client sheet
+  // Send to client sheet (12-20 #167: ContractSendSheet).
   const [sendingId, setSendingId] = useState<string | null>(null);
-  const [sendEmail, setSendEmail] = useState('');
-  const [sendStep, setSendStep] = useState<'compose' | 'confirm'>('compose');
-  // Language of the PDF and message the client receives (remembered per client on this device).
-  const [sendLang, setSendLang] = useState<Locale>('en');
-  // The client's language may not be the app's: load it for the message preview.
-  useLocaleReady(sendLang);
-  /** How the PDF left the app (drives the confirm copy). */
-  const [sendVia, setSendVia] = useState<'share' | 'mail'>('share');
-  const [sendBusy, setSendBusy] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
+  /** 12-20 #162: what the linked gig (or the quote) wrote into the form, to replace when another gig is picked. */
+  const [gigFilled, setGigFilled] = useState<GigFill | null>(null);
+  /** 12-20 #165: the accepted quote's terms the new contract starts from. */
+  const [quoteTerms, setQuoteTerms] = useState<QuoteTerms | null>(null);
+  /** 12-20 #170: the linked gigs' dates (gig id → date). */
+  const [gigDates, setGigDates] = useState<Record<string, string | null>>({});
+  /** 12-20 #166: the signed copy being attached (contract id). */
+  const [attachingId, setAttachingId] = useState<string | null>(null);
+  const attachInput = React.useRef<HTMLInputElement>(null);
+  const attachFor = React.useRef<Contract | null>(null);
+  /** Review H1: a signed contract's gig moved; asked before it goes back to Draft. */
+  const [confirmFollow, setConfirmFollow] = useState<{ contract: Contract; date: string } | null>(null);
+  /** The rows as they are now, for an Undo tapped later. */
+  const latest = React.useRef<Contract[]>([]);
+  latest.current = contracts;
 
   const today = todayLocal();
   const viewingContract = contracts.find((c) => c.id === viewingId) ?? null;
@@ -270,6 +307,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     setForm(EMPTY_FORM);
     setFormBase(EMPTY_FORM);
     setEditingId(null);
+    setGigFilled(null);
+    setQuoteTerms(null);
   };
 
   // Dec 20 feedback 164: a long form keeps a draft on this device (Back, a
@@ -310,12 +349,27 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       notes: contract.content ?? '',
       eventId: contract.event_id ?? null,
     });
+    // A linked gig's fields: picking another gig replaces them (#162).
+    if (contract.event_id) {
+      setGigFilled({
+        eventName: contract.event_name ?? '',
+        eventDate: contract.event_date?.slice(0, 10) ?? '',
+        clientName: contract.client_name ?? '',
+        clientEmail: contract.client_email ?? '',
+        title: contract.title,
+      });
+    }
   };
 
   // From an accepted quote: the form opens filled with its gig and client.
   useEffect(() => {
     if (!prefill) return;
     resetForm();
+    // #165: from a quote, its fee, deposit, place and cancellation are the terms.
+    const terms = prefill.fromQuote ?? null;
+    const title = prefill.eventName ? `${t('Performance agreement')} · ${prefill.eventName}` : t('Performance agreement');
+    if (terms) setQuoteTerms(terms);
+    setGigFilled({ eventName: prefill.eventName, eventDate: prefill.eventDate.slice(0, 10), clientName: prefill.clientName, clientEmail: prefill.clientEmail, title });
     openForm(`quote-${prefill.eventId ?? 'none'}`, {
       ...EMPTY_FORM,
       type: 'contract',
@@ -324,25 +378,32 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       clientName: prefill.clientName,
       clientEmail: prefill.clientEmail,
       eventDate: prefill.eventDate.slice(0, 10),
-      notes: prefill.notes ?? '',
-      title: prefill.eventName ? `${t('Performance agreement')} · ${prefill.eventName}` : t('Performance agreement'),
+      notes: [terms?.notes, prefill.notes].filter(Boolean).join('\n\n'),
+      title,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefill]);
 
-  /** Picking a band event fills what the document needs from it. */
+  /**
+   * Picking a band event fills what the document needs from it. 12-20 #162:
+   * everything the previous gig filled is replaced, or emptied when the new
+   * gig has none (its email, its title); what the band typed stays.
+   */
   const linkEvent = (ev: LinkableEvent | null) => {
-    if (!ev) {
-      setFormEventId(null);
-      return;
-    }
-    setFormEventId(ev.id);
-    setFormEventName(ev.title);
-    if (ev.event_date) setFormEventDate(ev.event_date.slice(0, 10));
-    const client = ev.client_name || ev.venue_name;
-    if (client) setFormClientName(client);
-    if (ev.client_email) setFormClientEmail(ev.client_email);
-    if (!formTitle.trim()) setFormTitle(`${formType === 'rider' ? t('Technical rider') : t('Performance agreement')} · ${ev.title}`);
+    const kind = formType === 'rider' ? t('Technical rider') : t('Performance agreement');
+    const next = gigFill(ev, kind);
+    const form = relinkGig(
+      { eventName: formEventName, eventDate: formEventDate, clientName: formClientName, clientEmail: formClientEmail, title: formTitle },
+      gigFilled,
+      next,
+    );
+    setFormEventId(ev ? ev.id : null);
+    setFormEventName(form.eventName);
+    setFormEventDate(form.eventDate);
+    setFormClientName(form.clientName);
+    setFormClientEmail(form.clientEmail);
+    setFormTitle(form.title);
+    setGigFilled(next);
   };
 
   // Upcoming gigs to link, loaded when the form opens.
@@ -400,19 +461,31 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       content: formNotes,
       eventId: formEventId,
     };
-    const { data, error } = editingId ? await saveContractEdits(editingId, fields) : await createContract({ bandId, ...fields });
+    const before = editingId ? contracts.find((c) => c.id === editingId) ?? null : null;
+    const { data, error } = editingId ? await saveContractEdits(editingId, fields, before) : await createContract({ bandId, ...fields });
     if (error) throw error;
     if (!data) throw new Error('Not saved');
-    return { data, edited: !!editingId };
+    return { data, before, edited: !!editingId };
   };
-  // The form closes on save: "Saved" as the app toast, a failure stays by the button.
+  // The form closes on save: what was saved as the app toast (below), a failure stays by the button.
   const persist = useSaveAction(writeDocument, {
     fallback: editingId ? t('Could not save the changes.') : t('Could not create the document.'),
-    saved: editingId ? t('Changes saved') : t('Saved'),
-    toast: true,
-    onSaved: ({ data, edited }) => {
-      if (edited) replaceContract(data);
-      else setContracts((prev) => [data, ...prev]);
+    saved: false,
+    onSaved: ({ data, before, edited }) => {
+      if (edited) {
+        replaceContract(data);
+        // #168: the client has the version sent before: the document says so and offers Send again.
+        if (changedAfterSending(data) && !(before && changedAfterSending(before))) setNotice(t('Changes saved. The client still has the version sent before.'));
+        else showAppToast(t('Changes saved'), 'success');
+      } else {
+        setContracts((prev) => [data, ...prev]);
+        // #171: the new document opens at once, in a tab and a search that show it.
+        const tabShowsIt = selectedTab === 'All' || (selectedTab === 'Riders') === isRider(data);
+        if (!tabShowsIt) setSelectedTab(isRider(data) ? 'Riders' : 'Contracts');
+        setSearchQuery('');
+        showAppToast(isRider(data) ? t('Rider created') : t('Contract created'), 'success');
+      }
+      setViewingId(data.id);
       // Saved for real: the draft on the device goes.
       formDraft.clear();
       resetForm();
@@ -461,6 +534,29 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     loadContracts();
   }, [loadContracts]);
 
+  // #169: opened from a gig with its contract: that contract opens, not the bare list.
+  const focusedFor = React.useRef<string | null>(null);
+  useEffect(() => {
+    if (!openForEvent || loading || focusedFor.current === openForEvent) return;
+    focusedFor.current = openForEvent;
+    const own = contractOfGig(contracts, openForEvent);
+    if (!own) return;
+    setSelectedTab('All');
+    setSearchQuery('');
+    setViewingId(own.id);
+  }, [openForEvent, loading, contracts]);
+
+  // #170: the linked gigs' dates, to tell when a gig moved away from its document.
+  const linkedIds = contracts.map((c) => c.event_id).filter((x): x is string => !!x).sort().join(',');
+  useEffect(() => {
+    if (!linkedIds) return;
+    let alive = true;
+    void linkedGigDates(linkedIds.split(',')).then((dates) => alive && setGigDates(dates));
+    return () => {
+      alive = false;
+    };
+  }, [linkedIds]);
+
   useEffect(() => {
     let alive = true;
     fetchBandName(bandId).then((name) => alive && setBandName(name));
@@ -501,7 +597,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     if (busy) return;
     setBusy({ id: contract.id, kind: 'delete' });
     setActionError(null);
-    const { error } = await deleteContract(contract.id);
+    // Review B1: its signed copy goes with it.
+    const { error } = await deleteContract(contract.id, contract);
     setBusy(null);
     setPendingDelete(null);
     if (error) {
@@ -551,19 +648,46 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
         dialogTitle: t('Share rider link'),
       });
       if (res === 'copied') setNotice(t('Link copied'));
-      if (res !== 'cancelled' && !contract.sent_at) {
-        const { data } = await updateContract(contract.id, {
-          status: contract.status === 'viewed' ? 'viewed' : 'sent',
-          sent_at: new Date().toISOString(),
-        });
-        if (data) {
-          replaceContract(data);
-          void notePlanUse(bandId, 'client_events_month');
-        }
-      }
+      if (res !== 'cancelled' && !contract.sent_at) await recordRiderSent(contract);
     } catch (err) {
       console.warn('[contracts] share link:', err);
       setActionError(t('Could not share the link.'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /**
+   * The rider's link went out: it is Sent. When that can't be saved, the
+   * message says so with "Mark as sent", which saves it without sharing again.
+   */
+  const recordRiderSent = async (contract: Contract): Promise<boolean> => {
+    const { data, error } = await updateContract(contract.id, {
+      status: contract.status === 'viewed' ? 'viewed' : 'sent',
+      sent_at: new Date().toISOString(),
+    });
+    if (error || !data) {
+      console.warn('[contracts] rider sent:', error);
+      const message = t('Shared, but not marked as sent.');
+      // Never a "Link copied" beside it, as if all was done.
+      setNotice(null);
+      setNotMarked({ contract, message });
+      setActionError(message);
+      return false;
+    }
+    setNotMarked(null);
+    replaceContract(data);
+    void notePlanUse(bandId, 'client_events_month');
+    return true;
+  };
+
+  const handleMarkRiderSent = async () => {
+    const contract = notMarked?.contract;
+    if (!contract || busy) return;
+    setBusy({ id: contract.id, kind: 'link' });
+    setActionError(null);
+    try {
+      if (await recordRiderSent(contract)) showAppToast(t('Marked as sent'), 'success');
     } finally {
       setBusy(null);
     }
@@ -612,6 +736,10 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     }
   };
 
+  /**
+   * 12-20 #166: one tap signs it, and the toast offers Undo (back to how it
+   * was). The signed copy can then be attached.
+   */
   const handleMarkSigned = async (contract: Contract) => {
     setMenuOpenId(null);
     if (busy) return;
@@ -624,87 +752,201 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       return;
     }
     replaceContract(data);
+    showAppToast(t('Marked as signed'), 'success', {
+      label: t('Undo'),
+      onClick: async () => {
+        // Review L2: a copy attached since goes too (it was never signed after all).
+        const now = latest.current.find((x) => x.id === contract.id);
+        const back = await updateContract(contract.id, { status: contract.status, signed_at: contract.signed_at ?? null, file_url: contract.file_url ?? null });
+        if (back.error || !back.data) {
+          showAppToast(t('Couldn\'t undo it. Check your connection and try again.'), 'error');
+          return;
+        }
+        replaceContract(back.data);
+        if (now?.file_url && now.file_url !== (contract.file_url ?? null)) void removeSignedCopy(contract, now.file_url);
+      },
+    });
+  };
+
+  /** #166: pick the signed copy (PDF or picture); the contract keeps it, for the band's admins only (review B1). */
+  const pickSignedCopy = (contract: Contract) => {
+    setMenuOpenId(null);
+    setActionError(null);
+    attachFor.current = contract;
+    attachInput.current?.click();
+  };
+
+  const attachSignedCopy = async (file: File | undefined) => {
+    const contract = attachFor.current;
+    attachFor.current = null;
+    if (attachInput.current) attachInput.current.value = '';
+    if (!file || !contract) return;
+    const ext = file.name.includes('.') ? file.name.slice(file.name.lastIndexOf('.')) : '';
+    const name = `${t('{title} (signed)', { title: contract.title })}${ext}`;
+    if (!signedCopyType({ name, type: file.type })) {
+      setActionError(t('Attach a PDF or a picture of the signed contract.'));
+      return;
+    }
+    if (file.size > SIGNED_COPY_MAX_BYTES) {
+      setActionError(t('This file is over {mb} MB.', { mb: 25 }));
+      return;
+    }
+    setAttachingId(contract.id);
+    try {
+      // The row as it is now: Replace removes the copy it had.
+      const now = latest.current.find((x) => x.id === contract.id) ?? contract;
+      const { data, error } = await saveSignedCopy(now, file, name);
+      if (error || !data) throw error ?? new Error('not saved');
+      replaceContract(data);
+      showAppToast(t('Signed copy attached'), 'success');
+    } catch (err) {
+      console.warn('[contracts] signed copy:', err);
+      setActionError(t('The signed copy wasn’t attached. Check your connection and try again.'));
+    } finally {
+      setAttachingId(null);
+    }
+  };
+
+  const openSignedCopy = async (contract: Contract) => {
+    setActionError(null);
+    if (!contract.file_url || !(await openSongResource(contract.file_url))) {
+      setActionError(t('The signed copy didn’t open. Check your connection and try again.'));
+    }
+  };
+
+  /**
+   * #170: the gig moved: the document takes its new date (and in its text),
+   * goes back to Draft when the client had it, and the send screen opens.
+   * A rider becomes its next version. Review H1: a signed contract asks
+   * first, and every update has Undo (back to how it was, signed copy too).
+   */
+  const handleFollowGig = (contract: Contract, date: string) => {
+    if (busy) return;
+    if (!isRider(contract) && contract.status === 'signed') {
+      setConfirmFollow({ contract, date });
+      return;
+    }
+    void followGig(contract, date);
+  };
+
+  const followGig = async (contract: Contract, date: string) => {
+    setConfirmFollow(null);
+    if (busy) return;
+    setBusy({ id: contract.id, kind: 'version' });
+    setActionError(null);
+    setNotice(null);
+    const wentOut = !!contract.sent_at || contract.status === 'signed';
+    const moved = moveDateInTextChecked(contract.content, contract.event_date!.slice(0, 10), date);
+    const patch: Partial<Contract> = isRider(contract)
+      ? { event_date: date, content: moved.text, gig_date_kept: null, version: Math.min(999, (contract.version ?? 1) + 1), status: 'draft', sent_at: null, viewed_at: null }
+      : { event_date: date, content: moved.text, gig_date_kept: null, ...(contract.status !== 'draft' ? { status: 'draft' as const, signed_at: null } : {}) };
+    const before = Object.fromEntries(Object.keys(patch).map((k) => [k, (contract as unknown as Record<string, unknown>)[k] ?? null])) as Partial<Contract>;
+    const { data, error } = await updateContract(contract.id, patch);
+    setBusy(null);
+    if (error || !data) {
+      setActionError(error?.message || t('Could not update the document.'));
+      return;
+    }
+    replaceContract(data);
+    // Review M2: the old date wasn't found in the text: the admin checks it.
+    if (contract.content && !moved.found) setActionError(t('Check the date in Notes & terms'));
+    showAppToast(t('Date updated'), 'success', {
+      label: t('Undo'),
+      onClick: async () => {
+        const back = await updateContract(contract.id, { ...before, file_url: contract.file_url ?? null });
+        if (back.error || !back.data) {
+          showAppToast(t('Couldn\'t undo it. Check your connection and try again.'), 'error');
+          return;
+        }
+        setSendingId((id) => (id === contract.id ? null : id));
+        replaceContract(back.data);
+      },
+    });
+    if (wentOut) openSend(data);
+  };
+
+  /** Review M3: the document keeps its date; the warning goes until the gig moves again. */
+  const keepDate = async (contract: Contract, gigDate: string) => {
+    if (busy) return;
+    setBusy({ id: contract.id, kind: 'version' });
+    setActionError(null);
+    const { data, error } = await updateContract(contract.id, { gig_date_kept: gigDate });
+    setBusy(null);
+    if (error || !data) {
+      setActionError(error?.message || t('Could not update the document.'));
+      return;
+    }
+    replaceContract(data);
+    showAppToast(t('The document keeps its date'), 'success', {
+      label: t('Undo'),
+      onClick: async () => {
+        const back = await updateContract(contract.id, { gig_date_kept: contract.gig_date_kept ?? null });
+        if (back.data) replaceContract(back.data);
+        else showAppToast(t('Couldn\'t undo it. Check your connection and try again.'), 'error');
+      },
+    });
   };
 
   const openSend = (contract: Contract) => {
     setMenuOpenId(null);
-    setViewingId(null);
-    setSendEmail(contract.client_email ?? '');
-    setSendLang(docLanguageFor(contract.client_email || contract.client_name));
-    setSendStep('compose');
-    setSendError(null);
+    // The send screen opens over the document (b2-nav: nothing beneath is
+    // closed first); closing it returns to the document.
     setSendingId(contract.id);
   };
 
-  const closeSend = () => {
-    if (sendBusy) return;
-    setSendingId(null);
+  /** #167: the send screen's checks and its record of the send. */
+  const makeSendPdf = async (contract: Contract, lang: Locale) => {
+    const stage = await stageFor(contract);
+    const bandWith = bandWithFooter(await fetchBandPlan(bandId).catch(() => null));
+    const times = stage && contract.event_id ? await getEventTimes(contract.event_id) : undefined;
+    return await buildContractPdfReady(contract, { bandName, lang, stage, stageUnits, bandWith, times });
   };
 
-  const finishSend = async (contract: Contract, email: string) => {
+  const checkSend = async (contract: Contract): Promise<'ok' | 'limit' | 'error'> => {
+    // F11 (12-13): the month's client-event limit, checked before the PDF goes out.
+    const check = await checkContractSend(contract.id);
+    if (!check.error) return 'ok';
+    if (planLimitHit(check.error)) return 'limit';
+    throw new Error('check failed');
+  };
+
+  const markSent = async (contract: Contract, email: string | null): Promise<string | null> => {
     const { data, error } = await markContractSent(contract.id, email);
     if (error || !data) {
-      setSendError(t('The document was shared, but its status couldn\'t be updated. {message}', { message: error?.message ?? '' }).trim());
-      setSendStep('confirm');
-      return;
+      return t('The document was shared, but its status couldn\'t be updated. {message}', { message: error?.message ?? '' }).trim();
     }
     replaceContract(data);
     setSendingId(null);
+    // #171: it says so.
+    showAppToast(t('Marked as sent'), 'success');
     // It may have used the month's last client event: the admin's heads-up (planNudge).
     void notePlanUse(bandId, 'client_events_month');
+    return null;
   };
 
-  /** Share the PDF with a ready-to-send message; mark as sent only once it has gone out. */
-  const handleShareToClient = async () => {
-    if (!sendingContract || sendBusy) return;
-    const email = sendEmail.trim();
-    if (!isValidEmail(email)) {
-      setSendError(t('Enter the client email address.'));
-      return;
+  /**
+   * Review M1: the client's address is saved on the contract (send-email reads it there), then BandWith emails the link.
+   * Review 2 M3: the server marks a Draft contract Sent once the email is accepted; here the contract is only reloaded.
+   */
+  const emailContract = async (contract: Contract, to: string, lang: Locale): Promise<{ ok: boolean; code?: string; marked?: boolean }> => {
+    if ((contract.client_email ?? '').trim().toLowerCase() !== to.trim().toLowerCase()) {
+      const { data, error } = await updateContract(contract.id, { client_email: to.trim() });
+      if (error || !data) return { ok: false, code: 'not_saved' };
+      replaceContract(data);
     }
-    setSendBusy(true);
-    setSendError(null);
-    try {
-      // F11 (12-13): the month's client-event limit, checked before the PDF goes out.
-      const check = await checkContractSend(sendingContract.id);
-      if (check.error) {
-        if (!planLimitHit(check.error)) setSendError(t('Couldn\'t share the document. {message}', { message: t('Check your connection and try again.') }));
-        return;
-      }
-      const contract = { ...sendingContract, client_email: email };
-      rememberDocLanguage(email, sendLang);
-      await loadLocale(sendLang);
-      const { subject, body } = buildSendMessage(contract, bandName, sendLang);
-      const stage = await stageFor(contract);
-      const bandWith = bandWithFooter(await fetchBandPlan(bandId).catch(() => null));
-      const times = stage && contract.event_id ? await getEventTimes(contract.event_id) : undefined;
-      const blob = await buildContractPdfReady(contract, { bandName, lang: sendLang, stage, stageUnits, bandWith, times });
-      const result = await shareFile(blob, contractFileName(contract), { title: subject, text: body, dialogTitle: t('Send to client') });
-      if (result === 'cancelled') return;
-      if (result === 'shared') {
-        setSendVia('share');
-        await finishSend(sendingContract, email);
-        return;
-      }
-      // No file sharing here (desktop web): the PDF was downloaded, open the
-      // mail app pre-filled and let the user confirm once the email is sent.
-      await openExternal(mailtoUrl(email, subject, `${body}\n\n${translate(sendLang, '(PDF attached: {file})', { file: contractFileName(contract) })}`));
-      setSendVia('mail');
-      setSendStep('confirm');
-    } catch (err) {
-      console.warn('[contracts] share document:', err);
-      setSendError(t('Couldn\'t share the document. {message}', { message: t('Something went wrong. Please try again.') }));
-    } finally {
-      setSendBusy(false);
+    const res = await sendContractEmail(contract.id, lang);
+    if (res.ok) {
+      const fresh = await fetchContract(contract.id);
+      if (fresh.data) replaceContract(fresh.data);
     }
+    return res;
   };
 
-  const handleConfirmSent = async () => {
-    if (!sendingContract || sendBusy) return;
-    setSendBusy(true);
-    setSendError(null);
-    await finishSend(sendingContract, sendEmail.trim());
-    setSendBusy(false);
+  /** The email went out and the server marked the contract Sent: the send screen closes. */
+  const emailedAndMarked = () => {
+    setSendingId(null);
+    // It may have used the month's last client event: the admin's heads-up (planNudge).
+    void notePlanUse(bandId, 'client_events_month');
   };
 
   const isBusy = (id: string, kind?: BusyKind) => !!busy && busy.id === id && (!kind || busy.kind === kind);
@@ -727,7 +969,78 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   const docInfo = (c: Contract, light: boolean) => (
           <div className="flex flex-col gap-2">
             {actionError && <FormError>{actionError}</FormError>}
+            {notMarked && actionError === notMarked.message && (
+              <PillButton variant="outline" className={cn(WRAP, 'self-start')} icon={<Send className="w-[18px] h-[18px] shrink-0" />} loading={isBusy(notMarked.contract.id, 'link')} disabled={!!busy} onClick={handleMarkRiderSent}>
+                {t('Mark as sent')}
+              </PillButton>
+            )}
             {notice && <p role="status" className="bw-body-sm text-success">{notice}</p>}
+            {/* 12-20 #170: the gig moved away from the document's date. */}
+            {(() => {
+              const moved = gigMovedTo(c, gigDates);
+              if (!moved) return null;
+              const resend = !!c.sent_at || c.status === 'signed';
+              return (
+                <div
+                  data-testid="gig-moved"
+                  className={cn('flex flex-col gap-3 p-4 rounded-[16px] min-w-0', light ? 'bg-card text-card-foreground' : 'bg-sheet-foreground/[0.08]')}
+                >
+                  <p className="flex items-start gap-2 bw-body-md [overflow-wrap:anywhere]">
+                    <AlertTriangle className="w-[18px] h-[18px] shrink-0 mt-0.5 text-warning" aria-hidden />
+                    {t('The gig moved to {date}.', { date: formatContractDate(moved, intlLocale()) })}
+                  </p>
+                  {/* Review H2: long labels (de, es, fr, it) wrap instead of running out at 320 px. */}
+                  <PillButton size="md" className={WRAP_MD} icon={<RefreshCw className="w-4 h-4 shrink-0" />} loading={isBusy(c.id, 'version')} disabled={!!busy} onClick={() => handleFollowGig(c, moved)}>
+                    {resend ? t('Update and send again') : t('Update the date')}
+                  </PillButton>
+                  {/* Review M3: the date the client agreed stays; the warning goes. */}
+                  <PillButton
+                    size="md"
+                    variant="outline"
+                    className={cn(WRAP_MD, light ? undefined : SHEET_OUTLINE)}
+                    disabled={!!busy}
+                    onClick={() => void keepDate(c, moved)}
+                  >
+                    {t('Keep this date')}
+                  </PillButton>
+                </div>
+              );
+            })()}
+            {/* 12-20 #168: edited after the client got it. */}
+            {changedAfterSending(c) && (
+              <p data-testid="changed-after-sending" className={cn('flex items-start gap-2 p-4 rounded-[16px] bw-body-md [overflow-wrap:anywhere]', light ? 'bg-card text-card-foreground' : 'bg-sheet-foreground/[0.08]')}>
+                <AlertTriangle className="w-[18px] h-[18px] shrink-0 mt-0.5 text-warning" aria-hidden />
+                {t('Changed after sending: the client still has the version sent before.')}
+              </p>
+            )}
+            {/* 12-20 #166: the signed copy the client sent back. Review H1/L2:
+                shown whenever the contract has one; once the contract went back
+                to Draft it is the copy of the version signed before. */}
+            {!isRider(c) && (
+              c.file_url ? (
+                <SheetInfo light={light} label={c.status === 'signed' ? t('Signed copy') : t('Signed copy of the earlier version')}>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <PillButton size="sm" fullWidth={false} variant={light ? 'outline' : 'white'} icon={<Eye className="w-4 h-4" />} onClick={() => void openSignedCopy(c)}>
+                      {t('View')}
+                    </PillButton>
+                    {c.status === 'signed' && (
+                      <PillButton
+                        size="sm"
+                        fullWidth={false}
+                        variant="outline"
+                        className={light ? undefined : SHEET_OUTLINE}
+                        icon={<Paperclip className="w-4 h-4" />}
+                        loading={attachingId === c.id}
+                        disabled={!!attachingId}
+                        onClick={() => pickSignedCopy(c)}
+                      >
+                        {t('Replace')}
+                      </PillButton>
+                    )}
+                  </div>
+                </SheetInfo>
+              ) : null
+            )}
             {c.event_name && <SheetInfo light={light} label={t('Event')}>{c.event_name}</SheetInfo>}
             <div className="grid grid-cols-2 gap-2">
               <SheetInfo light={light} label={t('Client')} className="[&>div:last-child]:truncate">{c.client_name || '—'}</SheetInfo>
@@ -746,12 +1059,15 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
             )}
           </div>
   );
+  // Review H2: two pills share a row on a 320 px phone; their labels wrap
+  // (de "UNTERSCHRIEBENE KOPIE ANHÄNGEN") instead of running out of it.
   const docActions = (c: Contract, light: boolean) => (
-            <div className="flex flex-col gap-2">
-              <div className="flex gap-2">
+            <div className="flex flex-col gap-2" data-testid="doc-actions">
+              <div className="flex gap-2 min-w-0">
                 <PillButton
                   variant={light ? 'outline' : 'white'}
-                  icon={<Download className="w-[18px] h-[18px]" />}
+                  className={WRAP}
+                  icon={<Download className="w-[18px] h-[18px] shrink-0" />}
                   loading={isBusy(c.id, 'download')}
                   disabled={!!busy}
                   onClick={() => handleDownloadPdf(c)}
@@ -759,17 +1075,23 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                   PDF
                 </PillButton>
                 {c.status !== 'signed' && (
-                  <PillButton icon={<Send className="w-[18px] h-[18px]" />} disabled={!!busy} onClick={() => openSend(c)}>
-                    {c.sent_at ? t('Resend') : t('Send')}
+                  <PillButton className={WRAP} icon={<Send className="w-[18px] h-[18px] shrink-0" />} disabled={!!busy} onClick={() => openSend(c)}>
+                    {changedAfterSending(c) ? t('Send again') : c.sent_at ? t('Resend') : t('Send')}
                   </PillButton>
                 )}
               </div>
+              {/* On a row of its own: the longest label of the screen. */}
+              {c.status === 'signed' && !isRider(c) && !c.file_url && (
+                <PillButton className={WRAP} icon={<Paperclip className="w-[18px] h-[18px] shrink-0" />} loading={attachingId === c.id} disabled={!!busy || !!attachingId} onClick={() => pickSignedCopy(c)}>
+                  {t('Attach the signed copy')}
+                </PillButton>
+              )}
               {c.status !== 'signed' && (
-                <div className="flex gap-2">
+                <div className="flex gap-2 min-w-0">
                   <PillButton
                     variant="outline"
-                    className={light ? undefined : SHEET_OUTLINE}
-                    icon={<Pencil className="w-[18px] h-[18px]" />}
+                    className={cn(WRAP, light ? undefined : SHEET_OUTLINE)}
+                    icon={<Pencil className="w-[18px] h-[18px] shrink-0" />}
                     disabled={!!busy}
                     onClick={() => openEdit(c)}
                   >
@@ -778,8 +1100,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                   {isRider(c) ? (
                     <PillButton
                       variant="outline"
-                      className={light ? undefined : SHEET_OUTLINE}
-                      icon={<Link className="w-[18px] h-[18px]" />}
+                      className={cn(WRAP, light ? undefined : SHEET_OUTLINE)}
+                      icon={<Link className="w-[18px] h-[18px] shrink-0" />}
                       loading={isBusy(c.id, 'link')}
                       disabled={!!busy}
                       onClick={() => handleShareRiderLink(c)}
@@ -789,8 +1111,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                   ) : (
                     <PillButton
                       variant="outline"
-                      className={light ? undefined : SHEET_OUTLINE}
-                      icon={<FileSignature className="w-[18px] h-[18px]" />}
+                      className={cn(WRAP, light ? undefined : SHEET_OUTLINE)}
+                      icon={<FileSignature className="w-[18px] h-[18px] shrink-0" />}
                       loading={isBusy(c.id, 'sign')}
                       disabled={!!busy}
                       onClick={() => handleMarkSigned(c)}
@@ -805,6 +1127,11 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   const docList = (
     <>
         {actionError && !viewingContract && <FormError>{actionError}</FormError>}
+        {notMarked && actionError === notMarked.message && !viewingContract && (
+          <PillButton variant="outline" className={cn(WRAP, 'self-start')} icon={<Send className="w-[18px] h-[18px] shrink-0" />} loading={isBusy(notMarked.contract.id, 'link')} disabled={!!busy} onClick={handleMarkRiderSent}>
+            {t('Mark as sent')}
+          </PillButton>
+        )}
         {notice && !viewingContract && (
           <p role="status" className="bw-body-sm text-success">{notice}</p>
         )}
@@ -865,6 +1192,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
               ]
                 .filter(Boolean)
                 .join(' · ');
+              const moved = gigMovedTo(contract, gigDates);
               const rowBusy = isBusy(contract.id);
               const open = !!hubShell && viewingId === contract.id;
               return (
@@ -879,7 +1207,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                     <div className="flex items-center gap-3">
                       <TypeIcon className="w-[22px] h-[22px] shrink-0" aria-label={rider ? t('Rider') : t('Contract')} />
                       <div className="flex-1" />
-                      <StatusDot status={status} rider={rider} />
+                      <StatusDot status={status} rider={rider} changed={changedAfterSending(contract)} />
                       {open && <Check className="w-4 h-4 shrink-0" aria-hidden />}
                       <button
                         type="button"
@@ -905,6 +1233,12 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                     >
                       <h3 className={cn('bw-h3 [overflow-wrap:anywhere]', !open && 'text-foreground')}>{contract.title}</h3>
                       {meta && <p className={cn('bw-body-sm line-clamp-2', open ? 'opacity-70' : 'text-muted-foreground')}>{meta}</p>}
+                      {moved && (
+                        <p className="flex items-center gap-1.5 bw-body-sm font-medium">
+                          <AlertTriangle className="w-4 h-4 shrink-0 text-warning" aria-hidden />
+                          {t('The gig moved to {date}.', { date: formatContractDate(moved, intlLocale()) })}
+                        </p>
+                      )}
                     </button>
                     {rider && contract.event_id && (
                       <span className="relative z-10 pointer-events-none self-start max-w-full block h-7 leading-7 px-3 rounded-full bg-accent text-accent-foreground bw-label-xs truncate">
@@ -937,7 +1271,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                             ? [
                                 { label: t('Edit'), icon: <Pencil className="w-4 h-4" />, run: () => openEdit(contract) },
                                 {
-                                  label: contract.sent_at ? t('Resend to client') : t('Send to client'),
+                                  label: changedAfterSending(contract) ? t('Send again') : contract.sent_at ? t('Resend to client') : t('Send to client'),
                                   icon: <Send className="w-4 h-4" />,
                                   run: () => openSend(contract),
                                 },
@@ -948,7 +1282,9 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                                     ]
                                   : [{ label: t('Mark as signed'), icon: <FileSignature className="w-4 h-4" />, run: () => handleMarkSigned(contract) }]),
                               ]
-                            : []),
+                            : !rider
+                              ? [{ label: contract.file_url ? t('Replace the signed copy') : t('Attach the signed copy'), icon: <Paperclip className="w-4 h-4" />, run: () => pickSignedCopy(contract) }]
+                              : []),
                           {
                             label: t('Delete'),
                             icon: <Trash2 className="w-4 h-4" />,
@@ -1078,11 +1414,35 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                 onChange={(e) => setFormClientEmail(e.target.value)}
                 placeholder="events@venue.com"
                 error={emailError}
+                // #162: the gig picked has no email: say so instead of keeping the previous client's.
+                hint={formEventId && gigFilled && !gigFilled.clientEmail && !formClientEmail.trim() ? t('Not in the gig, add it') : undefined}
               />
               <div className="grid grid-cols-2 gap-3">
                 <PillField label={t('Event date')} type="date" value={formEventDate} onChange={(e) => setFormEventDate(e.target.value)} />
                 <PillField label={t('Valid until')} type="date" value={formValidUntil} onChange={(e) => setFormValidUntil(e.target.value)} />
               </div>
+
+              {/* 12-20 #165: what the accepted quote agreed, already in the terms below. */}
+              {quoteTerms && formType === 'contract' && (
+                <section aria-label={t('From the quote')} data-testid="from-quote" className="flex flex-col gap-2 p-4 rounded-[24px] bg-card text-card-foreground">
+                  <p className="bw-label-sm text-muted-foreground">{t('From the quote')}</p>
+                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
+                    {[
+                      [t('Fee'), quoteTerms.fee],
+                      [t('Deposit'), quoteTerms.deposit],
+                      [t('When and where'), quoteTerms.whenWhere],
+                      [t('Cancellation'), quoteTerms.cancellation],
+                    ]
+                      .filter(([, v]) => !!v)
+                      .map(([label, value]) => (
+                        <React.Fragment key={label}>
+                          <dt className="bw-body-sm text-muted-foreground">{label}</dt>
+                          <dd className="bw-body-md [overflow-wrap:anywhere]">{value}</dd>
+                        </React.Fragment>
+                      ))}
+                  </dl>
+                </section>
+              )}
 
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-3">
@@ -1092,7 +1452,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                   {!formNotes.trim() && (
                     <button
                       type="button"
-                      onClick={() => setFormNotes(standardTerms(formType, getLocale(), stageUnits))}
+                      // #165: from a quote, its own fee, deposit and cancellation, never the standard ones.
+                      onClick={() => setFormNotes(quoteTerms && formType === 'contract' ? quoteTerms.notes : standardTerms(formType, getLocale(), stageUnits))}
                       className="inline-flex items-center gap-1.5 h-9 bw-button-sm text-foreground"
                     >
                       <Sparkles className="w-4 h-4" aria-hidden />
@@ -1149,75 +1510,45 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
         {viewingContract && docInfo(viewingContract, false)}
       </BwSheet>
 
-      {/* Send to client (Figma Sheet, Style=Dark) */}
-      <BwSheet
-        open={!!sendingContract}
-        onClose={closeSend}
-        overline={sendingContract?.title}
-        title={t('Send to client')}
-        zIndex={120}
-        footer={
-          sendingContract &&
-          (sendStep === 'compose' ? (
-            <PillButton
-              icon={<Send className="w-[18px] h-[18px]" />}
-              loading={sendBusy}
-              disabled={!sendEmail.trim()}
-              onClick={handleShareToClient}
-            >
-              {t('Share PDF')}
-            </PillButton>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <PillButton icon={<Send className="w-[18px] h-[18px]" />} loading={sendBusy} onClick={handleConfirmSent}>
-                {t('Mark as sent')}
-              </PillButton>
-              <PillButton variant="outline" className={SHEET_OUTLINE} disabled={sendBusy} onClick={closeSend}>
-                {t('Not sent yet')}
-              </PillButton>
-            </div>
-          ))
-        }
-      >
-        {sendingContract && (
-          <div className="flex flex-col gap-4">
-            {sendError && <FormError>{sendError}</FormError>}
-            {sendStep === 'compose' ? (
-              <>
-                <PillField
-                  tone="sheet"
-                  label={t('Client email')}
-                  type="email"
-                  inputMode="email"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  placeholder="events@venue.com"
-                  value={sendEmail}
-                  onChange={(e) => setSendEmail(e.target.value)}
-                  error={sendEmail.trim() && !isValidEmail(sendEmail) ? t('Enter a valid email address.') : null}
-                />
-                <p className="bw-body-sm text-sheet-foreground/70">
-                  {t('The PDF opens in the share sheet with a message ready to go. Pick Mail (or any app) and send it to the client. The document is marked as sent once you share it.')}
-                </p>
-                <DocLanguagePicker tone="sheet" value={sendLang} onChange={setSendLang} labelClassName="text-sheet-foreground/70" />
-                <SheetInfo label={t('Message')}>
-                  <p className="whitespace-pre-wrap bw-body-md" lang={sendLang}>
-                    {buildSendMessage({ ...sendingContract, client_email: sendEmail }, bandName, sendLang).body}
-                  </p>
-                </SheetInfo>
-              </>
-            ) : sendVia === 'mail' ? (
-              <p className="bw-body-md text-sheet-foreground/85">
-                {t('The PDF was saved and your email app opened with the message to {email}. Attach the PDF, send the email, then mark the document as sent.', { email: sendEmail.trim() })}
-              </p>
-            ) : (
-              <p className="bw-body-md text-sheet-foreground/85">
-                {t('The PDF was shared. Try marking the document as sent again.')}
-              </p>
-            )}
-          </div>
-        )}
-      </BwSheet>
+      {/* Send to client (12-20 #167: the ways to send first, like a quote). */}
+      <ContractSendSheet
+        contract={sendingContract}
+        bandName={bandName}
+        onClose={() => setSendingId(null)}
+        makePdf={makeSendPdf}
+        checkSend={checkSend}
+        markSent={markSent}
+        onCopyRiderLink={async (c) => {
+          await handleShareRiderLink(c);
+          setSendingId(null);
+        }}
+        contractLink={(c, lang) => contractShareLink(c.id, lang)}
+        emailContract={emailContract}
+        emailedAndMarked={emailedAndMarked}
+      />
+
+      {/* 12-20 #166: the signed copy, kept with the contract (admins only). */}
+      <input
+        ref={attachInput}
+        type="file"
+        accept=".pdf,.png,.jpg,.jpeg,.heic,.webp,application/pdf,image/*"
+        className="hidden"
+        data-testid="signed-copy-input"
+        aria-label={t('Attach the signed copy')}
+        onChange={(e) => void attachSignedCopy(e.target.files?.[0])}
+      />
+
+      {/* Review H1: the client signed this version; updating it asks first. */}
+      <DeleteChatSheet
+        open={!!confirmFollow}
+        tone="neutral"
+        title={t('Update the signed contract?')}
+        body={confirmFollow ? t('The client signed the {date} version. It goes back to Draft and needs signing again.', { date: formatContractDate(confirmFollow.contract.event_date, intlLocale()) }) : undefined}
+        confirmLabel={t('Update and send again')}
+        confirmIcon={<RefreshCw className="w-[18px] h-[18px]" />}
+        onCancel={() => setConfirmFollow(null)}
+        onConfirm={() => confirmFollow && void followGig(confirmFollow.contract, confirmFollow.date)}
+      />
 
       <DeleteChatSheet
         open={!!pendingDelete}

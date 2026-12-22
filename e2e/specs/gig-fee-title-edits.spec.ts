@@ -113,6 +113,58 @@ test('70: Edit fee opens on the gig fee when the musicians cost more; a change m
   expect(await feeOf(app, EVENT_IDS.wedding)).toBe(975);
 });
 
+/** Another admin changes Marta's fee: the demo's own data, without a reload. */
+const martaGets = (app: App, fee: number) =>
+  app.page.evaluate(
+    ({ id, amount }) => {
+      const db = (globalThis as unknown as { __bwDemoDb: () => Record<string, Record<string, unknown>[]> }).__bwDemoDb();
+      const marta = db.profiles.find((p) => p.full_name === 'Marta C.')!;
+      db.event_members.find((m) => m.event_id === id && m.user_id === marta.id)!.fee = amount;
+    },
+    { id: EVENT_IDS.wedding, amount: fee },
+  );
+/** What the demo's database has now (the other admin's change was made in it, not saved to the device). */
+const feesOnWedding = (app: App) =>
+  app.page.evaluate((id) => {
+    const db = (globalThis as unknown as { __bwDemoDb: () => Record<string, Record<string, unknown>[]> }).__bwDemoDb();
+    return db.event_members.filter((m) => m.event_id === id).map((m) => Number(m.fee)).sort((a, b) => a - b);
+  }, EVENT_IDS.wedding);
+
+test('118: a musician’s fee someone else changed meanwhile is not overwritten @smoke', async ({ app }) => {
+  await weddingAt1500(app);
+  await openEvent(app, SEED.wedding);
+  const sheet = await openEditor(app, sectionEdit(app, 'LINEUP'), 'Lineup');
+  const marta = sheet.getByLabel(app.t('Fee for {name}', { name: 'Marta C.' }));
+  await marta.fill('280');
+  await martaGets(app, 320);
+  await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
+  await expect(sheet.getByText(app.t('Changed elsewhere. Reload to see the latest.'))).toBeVisible();
+  await app.check('lineup sheet: a fee changed elsewhere');
+  await shot(app, '118-lineup-changed-elsewhere');
+  expect(await feesOnWedding(app)).toEqual([250, 250, 250, 320]);
+  // The sheet shows the latest; typed again, it is saved.
+  await expect(marta).toHaveValue('320');
+  await marta.fill('330');
+  await saveSheet(app, sheet);
+  expect(await feesOnWedding(app)).toEqual([250, 250, 250, 330]);
+});
+
+test('118: an offline fee change refused says why and keeps what was typed @smoke', async ({ app }) => {
+  await weddingAt1500(app);
+  await openEvent(app, SEED.wedding);
+  await app.page.context().setOffline(true);
+  const sheet = await openEditor(app, sectionEdit(app, 'LINEUP'), 'Lineup');
+  await sheet.getByLabel(app.t('Fee for {name}', { name: 'Marta C.' })).fill('280');
+  await saveSheet(app, sheet);
+  await martaGets(app, 320);
+  await app.page.context().setOffline(false);
+  await expect(app.page.getByText(/^Someone else changed the fees of .+ meanwhile, so yours weren’t saved\./).first()).toBeVisible({ timeout: 20_000 });
+  await shot(app, '118-offline-refused-toast');
+  expect(await feesOnWedding(app)).toEqual([250, 250, 250, 320]);
+  const kept = await app.page.evaluate(() => Object.entries(localStorage).filter(([k]) => /refused/i.test(k)).map(([, v]) => v).join());
+  expect(kept).toContain('Marta C.: $280');
+});
+
 test('71: Edit fee brought to $0 saves $0', async ({ app }) => {
   await openEvent(app, SEED.gigToday);
   const sheet = await openEditor(app, eventDetail(app).getByRole('button', { name: app.t('Edit fee') }), 'Edit fee');

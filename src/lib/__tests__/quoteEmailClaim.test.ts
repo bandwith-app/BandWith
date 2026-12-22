@@ -62,6 +62,31 @@ describe('claimQuoteEmailSlot', () => {
     await slot!.release();
     expect(t.row.last_emailed_at).toBe('2026-11-22T14:58:00.000Z');
   });
+  it('review 3 L2: release says whether the database took the slot back; both handlers answer without a code when it did not', async () => {
+    const t = table({ last_emailed_at: '2026-11-22T14:58:00.000Z' });
+    const slot = await claimQuoteEmailSlot(t.client, LINK, '2026-11-22T14:58:00.000Z', 60_000, Date.parse('2026-11-22T15:00:00Z'));
+    expect(await slot!.release()).toBe(true);
+    // The database refuses the give-back (an error, not "no row matched").
+    const broken: ClaimClient = {
+      from: () => ({
+        update: () => {
+          const f: any = {
+            eq: () => f, or: () => f,
+            select: () => Promise.resolve({ data: [{ id: LINK }], error: null }),
+            then: (res: (v: unknown) => unknown) => Promise.resolve({ error: { message: 'connection lost' } }).then(res),
+          };
+          return f;
+        },
+      }),
+    };
+    const s2 = await claimQuoteEmailSlot(broken, LINK, null, 60_000, Date.parse('2026-11-22T15:00:00Z'));
+    expect(await s2!.release()).toBe(false);
+    // send-email: a failed release is answered with no code (the app reads "could not confirm").
+    for (const fn of ['async function sendQuoteClientEmailInner', 'async function sendQuoteBalanceEmail']) {
+      const body = sendEmail.slice(sendEmail.indexOf(fn), sendEmail.indexOf('\n}\n', sendEmail.indexOf(fn)));
+      expect(body).toMatch(/if \(!released\) return jsonResponse\(\{ success: false, error: [^}]*\}, 502\);/);
+    }
+  });
   it('a release never undoes a later send’s slot', async () => {
     const t = table({ last_emailed_at: null });
     const slot = await claimQuoteEmailSlot(t.client, LINK, null, 60_000, Date.parse('2026-11-22T15:00:00Z'));

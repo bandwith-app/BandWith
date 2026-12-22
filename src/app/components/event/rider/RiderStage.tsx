@@ -492,6 +492,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     // A suggested stage is saved before its link goes out (258).
     const wasSuggestion = isSuggestion;
     const res = await state.shareRiderLink();
+    // 12-20 #140: gone out but not marked as sent: the alert in the feedback says so (with "Mark as sent") instead.
     if (wasSuggestion && res === 'shared') setNotice(t('Stage saved. Link shared'));
     else if (wasSuggestion && res === 'copied') setNotice(t('Stage saved. Link copied. The venue sees the rider without an account.'));
     else if (res === 'copied') setNotice(t('Link copied. The venue sees the rider without an account.'));
@@ -764,7 +765,15 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           {state.error}
         </p>
       )}
-      {notice && (
+      {state.riderNotMarked && (
+        <div role="alert" data-testid="rider-not-marked" className="flex flex-col gap-3 p-4 rounded-[16px] bg-card">
+          <p className="bw-body-sm [overflow-wrap:anywhere]">{t('Shared, but not marked as sent.')}</p>
+          <PillButton size="sm" fullWidth={false} loading={busy === 'mark'} onClick={() => void run('mark', state.markRiderSent)}>
+            {t('Mark as sent')}
+          </PillButton>
+        </div>
+      )}
+      {notice && !state.riderNotMarked && (
         <p role="status" className="bw-body-sm text-success">
           {notice}
         </p>
@@ -1138,7 +1147,7 @@ const PlotEditor: React.FC<{
             type="button"
             onClick={onDelete}
             disabled={busy}
-            className="ml-auto h-9 px-2 bw-button-sm text-destructive-solid inline-flex items-center gap-1.5 cursor-pointer"
+            className="ml-auto h-9 px-2 bw-button-sm text-destructive inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             {t('DELETE LAYOUT')}

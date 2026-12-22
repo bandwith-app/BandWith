@@ -79,7 +79,9 @@ describe('how to pay the deposit (168)', () => {
 
   it('hides the bank details the quote hides on the PDF, and refuses a link that is not https', () => {
     const snap = buildClientQuoteSnapshot({ ...quote, showBankDetailsOnPdf: false }, 'en', { ...bank, stripe_payment_link: 'javascript:alert(1)' });
-    expect(snap.pay).toBeUndefined();
+    // 12-20 #154/#307 (review M2): no way to pay on the page: a `pay` that says the band sends them.
+    expect(snap.pay).toEqual({ bank: null, stripeUrl: null, reference: '', later: true });
+    expect(snap.payOnPage).toBe(false);
     const onlyLink = buildClientQuoteSnapshot({ ...quote, showBankDetailsOnPdf: false }, 'en', bank);
     expect(onlyLink.pay).toEqual({ bank: null, stripeUrl: 'https://buy.stripe.com/test_velvet', reference: 'Q-2026-0013 · Deposit' });
   });

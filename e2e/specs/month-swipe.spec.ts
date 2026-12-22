@@ -15,8 +15,8 @@ async function openQuoteDateSheet(app: App) {
     await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
     await app.settle();
   }
-  // A new quote starts on today (Mon, Nov 16, 2026 in the demo).
-  await app.page.getByRole('button', { name: /Nov 16, 2026/ }).filter({ visible: true }).first().click();
+  // A new quote has no date yet (12-20 #121): the picker opens on today's month (Nov 2026 in the demo).
+  await app.button('Pick a date').first().click();
   const sheet = app.page.locator('.bw-picker').last();
   await expect(sheet).toBeVisible();
   await app.settle();
@@ -59,8 +59,8 @@ test('the date picker turns months with a swipe and with the arrows', async ({ a
     }).toPass({ timeout: 15_000 });
   };
   await swipeTo('November 2026', 'December 2026', -0.5);
-  // The swipe picked no day: today is still the one chosen.
-  await expect(sheet.getByRole('button', { name: /Nov 16/ }).last()).toBeVisible();
+  // The swipe picked no day.
+  await expect(grid.locator('[aria-pressed="true"]')).toHaveCount(0);
 
   await swipeTo('December 2026', 'November 2026', 0.5);
   await swipeTo('November 2026', 'October 2026', 0.5);

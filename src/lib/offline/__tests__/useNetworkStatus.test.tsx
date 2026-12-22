@@ -5,6 +5,7 @@ import { renderHook, act } from '@testing-library/react';
 const mocks = vi.hoisted(() => ({
   processSyncQueue: vi.fn(),
   subscribeToSyncQueue: vi.fn(),
+  syncPassDone: vi.fn(),
   user: 'u1' as string | null,
 }));
 
@@ -12,14 +13,17 @@ vi.mock('../syncQueue', () => ({
   processSyncQueue: mocks.processSyncQueue,
   subscribeToSyncQueue: mocks.subscribeToSyncQueue,
   offlineQueueUser: () => mocks.user,
+  syncPassDone: mocks.syncPassDone,
 }));
 
 import { useNetworkStatus } from '../useNetworkStatus';
+import { SYNC_NOW_EVENT } from '../syncNow';
 
 const result = (over: Record<string, unknown> = {}) => ({ synced: 0, failed: 0, dropped: 0, droppedMutations: [], ...over });
 
 beforeEach(() => {
   mocks.processSyncQueue.mockReset().mockResolvedValue(result());
+  mocks.syncPassDone.mockReset().mockResolvedValue(undefined);
   mocks.subscribeToSyncQueue.mockReset().mockReturnValue(() => {});
 });
 
@@ -59,6 +63,18 @@ describe('useNetworkStatus', () => {
     expect(mocks.processSyncQueue.mock.calls[0][1]).toBeUndefined();
     await act(async () => { await hook.current.triggerSync(); });
     expect(mocks.processSyncQueue.mock.calls[1][1]).toEqual({ force: true });
+  });
+
+  it('review L5: a fee save kept behind another one goes after the pass that runs, and forces no other change', async () => {
+    renderHook(() => useNetworkStatus());
+    await act(async () => {});
+    let done: () => void = () => {};
+    mocks.syncPassDone.mockReturnValue(new Promise<void>((r) => (done = r)));
+    await act(async () => { window.dispatchEvent(new Event(SYNC_NOW_EVENT)); });
+    expect(mocks.processSyncQueue).toHaveBeenCalledTimes(1);
+    await act(async () => { done(); });
+    expect(mocks.processSyncQueue).toHaveBeenCalledTimes(2);
+    expect(mocks.processSyncQueue.mock.calls[1][1]).toBeUndefined();
   });
 
   // Codex rev5 of #703 #5: account A's decline was written, account B signed in before the reply:

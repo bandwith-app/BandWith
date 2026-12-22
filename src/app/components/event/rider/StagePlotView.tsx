@@ -496,7 +496,7 @@ export const StagePlotView: React.FC<{
                   onChange?.({ ...plot, items: plot.items.filter((i) => i.id !== selectedItem.id) });
                   setSelected(null);
                 }}
-                className="h-9 px-3 rounded-full bw-label-sm text-destructive-solid inline-flex items-center gap-1.5 cursor-pointer ml-auto"
+                className="h-9 px-3 rounded-full bw-label-sm text-destructive inline-flex items-center gap-1.5 cursor-pointer ml-auto"
               >
                 <Trash2 className="w-4 h-4" />
                 {t('Remove')}

@@ -1,0 +1,398 @@
+/**
+ * Feedback 12-20, the quote's send screen:
+ * - #138: the ways to send come first ("Send to Jordan"), the PDF preview below; Remind likewise.
+ * - #139: an email that does not go out says so (Try again / Send it from my mail app); the
+ *   send recorded first is taken back, so a draft stays a draft. Never "Your mail app opened".
+ * - #140: the PDF shared but the quote not marked as sent: said, with "Mark as sent".
+ * - #141: the send refused by the plan's limit, then "Try Pro free": "Pro is on" and "Send now".
+ * - #154: a deposit and no payment details: the admin is told before sending.
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, waitFor, cleanup, fireEvent, act } from '@testing-library/react';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+const TOKEN_B = 'b'.repeat(64);
+const mocks = vi.hoisted(() => ({
+  generate: vi.fn(),
+  publish: vi.fn(),
+  markSent: vi.fn(),
+  contact: vi.fn(),
+  state: vi.fn(),
+  email: vi.fn(),
+  undo: vi.fn(),
+  sendQuote: vi.fn(),
+  pricing: vi.fn(),
+  shareFile: vi.fn(),
+}));
+vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } } }));
+vi.mock('@/lib/usePlan', () => ({ fetchBandPlan: vi.fn(async () => null) }));
+vi.mock('@/lib/planNudge', () => ({ notePlanUse: vi.fn(async () => {}) }));
+vi.mock('@/lib/nativeFiles', () => ({ shareFile: mocks.shareFile, openFile: vi.fn(), openExternal: vi.fn(async () => {}) }));
+vi.mock('@/lib/services/pricing', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/pricing')>()),
+  getBandPricing: mocks.pricing,
+}));
+vi.mock('@/lib/services/quotePdf', () => ({
+  generateQuotePdf: mocks.generate,
+  uploadQuotePdfForSharing: vi.fn(async () => null),
+}));
+vi.mock('@/lib/services/quotes', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/quotes')>()),
+  sendQuote: mocks.sendQuote,
+}));
+vi.mock('@/lib/services/quoteLinks', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/quoteLinks')>()),
+  getQuoteLinkState: mocks.state,
+  getQuoteContact: mocks.contact,
+  publishQuoteLink: mocks.publish,
+  sendQuoteEmail: mocks.email,
+  markQuoteLinkSent: mocks.markSent,
+  undoQuoteLinkEmailSend: mocks.undo,
+  getQuoteEmailWait: vi.fn(async () => 0),
+}));
+
+import { QuoteShareModal } from '../QuoteShareModal';
+import { openExternal } from '@/lib/nativeFiles';
+import { announceTrialStarted } from '@/lib/planLimit';
+
+const BAND = '00000000-0000-0000-0000-000000000001';
+const quote = {
+  id: '00000000-0000-0000-0000-000000000042', quoteNumber: 'Q-2027-0042', status: 'DRAFT', clientName: 'Jordan Lee',
+  clientEmail: 'jordan@brooklynevents.example', clientPhone: '+1 646 555 0199', currency: 'USD', total: 4200, subtotal: 4200,
+  eventName: 'Year-End Gala', eventDate: '2099-06-12', musicians: [], customItems: [],
+} as any;
+const jordan = { client_name: 'Jordan Lee', client_email: 'jordan@brooklynevents.example', client_phone: '+1 646 555 0199', total: 4200, currency: 'USD' };
+const LIMIT = { message: 'BW_PLAN_LIMIT:client_events_month', details: 'BW_PLAN_LIMIT:client_events_month used=1 limit=1', code: 'P0001' };
+
+const button = (title: string) => screen.getByText(title).closest('button') as HTMLButtonElement;
+const ready = () => waitFor(() => expect(button('Copy message & link').disabled).toBe(false), { timeout: 20_000 });
+const open = (props: Partial<React.ComponentProps<typeof QuoteShareModal>> = {}, q = quote) =>
+  render(<QuoteShareModal isOpen quote={q} bandId={BAND} bandName="Velvet Static" onClose={() => {}} {...props} />);
+
+beforeEach(() => {
+  window.open = vi.fn(() => null) as never;
+  mocks.generate.mockImplementation(async () => ({ pdfBlob: new Blob(['%PDF']), pdfFile: new File(['%PDF'], 'q.pdf'), pageDataUrls: ['data:image/jpeg;base64,AA=='], fileName: 'q.pdf' }));
+  mocks.pricing.mockResolvedValue({ currency: 'USD', bank_account_number: '000123456789', bank_routing_number: '110000000', bank_account_holder: 'Velvet Static LLC' });
+  mocks.markSent.mockResolvedValue({ data: 'sent', error: null });
+  mocks.contact.mockResolvedValue({ data: jordan, error: null });
+  mocks.state.mockResolvedValue({ data: { link: null, activity: [] }, error: null });
+  mocks.publish.mockResolvedValue({ data: { token: TOKEN_B, status: 'draft', version: 1, revoked: false }, error: null });
+  mocks.email.mockResolvedValue({ ok: true });
+  mocks.undo.mockResolvedValue({ data: true, error: null });
+  mocks.sendQuote.mockResolvedValue({ data: { id: quote.id, status: 'sent' }, error: null });
+  mocks.shareFile.mockResolvedValue('shared');
+});
+afterEach(() => {
+  cleanup();
+  for (const m of Object.values(mocks)) m.mockReset();
+  vi.mocked(openExternal).mockClear();
+});
+
+const before = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe('#138: ways to send first, the PDF below', () => {
+  it('the screen is "Send to Jordan": the channels come before the PDF preview', async () => {
+    open();
+    await ready();
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(title.textContent).toBe('Send to Jordan');
+    const preview = screen.getByRole('heading', { name: 'Preview the PDF' });
+    expect(before(button('WhatsApp'), preview)).toBe(true);
+    expect(before(button('Email'), preview)).toBe(true);
+    expect(before(screen.getByAltText('Quote PDF page 1'), preview)).toBe(false);
+  });
+
+  it('Remind: "Remind Jordan", the channels first too', async () => {
+    mocks.state.mockResolvedValue({ data: { link: { id: 'l1', token: TOKEN_B, status: 'sent', lang: 'en', revoked_at: null, version: 1 }, activity: [] }, error: null });
+    open({ kind: 'reminder' }, { ...quote, status: 'SENT' });
+    await ready();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Remind Jordan');
+    expect(before(button('WhatsApp'), screen.getByRole('heading', { name: 'Preview the PDF' }))).toBe(true);
+  });
+});
+
+describe('#139: an email that does not go out', () => {
+  it('says so, takes the send back (still a draft) and offers Try again and the mail app', async () => {
+    const onSent = vi.fn();
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
+    open({ onSent });
+    await ready();
+    fireEvent.click(button('Email'));
+    const alert = await screen.findByTestId('quote-email-failed');
+    expect(alert.textContent).toContain('We couldn’t send the email');
+    expect(alert.textContent).toContain('jordan@brooklynevents.example has not received the quote. It is still a draft.');
+    expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1);
+    expect(onSent).not.toHaveBeenCalled();
+    expect(openExternal).not.toHaveBeenCalled();
+    expect(screen.queryByText('Your mail app opened with the message and the link.')).toBeNull();
+
+    // Try again: the email again (recorded again, since it was taken back).
+    mocks.email.mockResolvedValue({ ok: true });
+    fireEvent.click(button('Try again'));
+    await screen.findAllByText('Email sent to jordan@brooklynevents.example');
+    expect(mocks.markSent).toHaveBeenCalledTimes(2);
+    expect(onSent).toHaveBeenCalledWith(quote.id);
+  });
+
+  it('"Send it from my mail app": recorded, then the mail app opens with the link', async () => {
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_not_configured' });
+    open();
+    await ready();
+    fireEvent.click(button('Email'));
+    await screen.findByTestId('quote-email-failed');
+    fireEvent.click(button('Send it from my mail app'));
+    await waitFor(() => expect(openExternal).toHaveBeenCalledTimes(1));
+    expect(String(vi.mocked(openExternal).mock.calls[0][0])).toMatch(/^mailto:jordan%40brooklynevents\.example\?/);
+    expect(mocks.markSent).toHaveBeenCalledTimes(2);
+    expect(mocks.markSent.mock.invocationCallOrder[1]).toBeLessThan(vi.mocked(openExternal).mock.invocationCallOrder[0]);
+  });
+});
+
+describe('#140: shared but not marked as sent', () => {
+  it('says so instead of "Quote shared", and "Mark as sent" marks it', async () => {
+    const onSent = vi.fn();
+    mocks.sendQuote.mockResolvedValue({ data: null, error: new Error('network') });
+    open({ onSent });
+    await ready();
+    fireEvent.click(button('Share PDF document'));
+    const alert = await screen.findByTestId('quote-not-marked');
+    expect(alert.textContent).toContain('Shared, but not marked as sent.');
+    expect(screen.queryByText('Quote shared')).toBeNull();
+    expect(onSent).not.toHaveBeenCalled();
+    mocks.sendQuote.mockResolvedValue({ data: { id: quote.id, status: 'sent' }, error: null });
+    fireEvent.click(button('Mark as sent'));
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(quote.id));
+    expect(screen.queryByTestId('quote-not-marked')).toBeNull();
+  });
+});
+
+describe('#141: after "Try Pro free" the send goes on', () => {
+  it('"Pro is on", the quote not sent yet, and "Send now" sends on the same channel', async () => {
+    mocks.markSent.mockResolvedValueOnce({ data: null, error: LIMIT });
+    open();
+    await ready();
+    fireEvent.click(button('WhatsApp'));
+    await waitFor(() => expect(mocks.markSent).toHaveBeenCalledTimes(1));
+    expect(openExternal).not.toHaveBeenCalled();
+    let handled = false;
+    act(() => {
+      handled = announceTrialStarted({ bandId: BAND, key: 'client_events_month' });
+    });
+    expect(handled).toBe(true);
+    const card = await screen.findByTestId('quote-pro-on');
+    expect(card.textContent).toContain('Pro is on');
+    expect(card.textContent).toContain('Year-End Gala is not sent yet.');
+    fireEvent.click(button('Send now'));
+    await waitFor(() => expect(openExternal).toHaveBeenCalledTimes(1));
+    expect(String(vi.mocked(openExternal).mock.calls[0][0])).toMatch(/^https:\/\/wa\.me\//);
+    expect(screen.queryByTestId('quote-pro-on')).toBeNull();
+  });
+
+  it('a trial started for another band, or with nothing refused here, is not taken', async () => {
+    open();
+    await ready();
+    let handled = true;
+    act(() => {
+      handled = announceTrialStarted({ bandId: BAND, key: 'client_events_month' });
+    });
+    expect(handled).toBe(false);
+    expect(screen.queryByTestId('quote-pro-on')).toBeNull();
+  });
+});
+
+describe('#154: a deposit and no way to pay it on the quote', () => {
+  const deposit = { ...quote, depositRequired: true, depositPercentage: 30 };
+  it('the admin is told before sending, with the way to add them', async () => {
+    const onOpenBandSettings = vi.fn();
+    mocks.pricing.mockResolvedValue({ currency: 'USD' });
+    open({ onOpenBandSettings }, deposit);
+    await ready();
+    const note = await screen.findByTestId('quote-no-pay-details');
+    expect(note.textContent).toContain('No payment details on this quote');
+    expect(note.textContent).toContain('Jordan will read that you’ll send the payment details for the deposit.');
+    expect(before(note, button('WhatsApp'))).toBe(true);
+    fireEvent.click(button('Add payment details'));
+    expect(onOpenBandSettings).toHaveBeenCalled();
+  });
+
+  it('nothing to say when the band has bank details, or no deposit is asked', async () => {
+    open({}, deposit);
+    await ready();
+    expect(screen.queryByTestId('quote-no-pay-details')).toBeNull();
+    cleanup();
+    mocks.pricing.mockResolvedValue({ currency: 'USD' });
+    open({}, { ...quote, depositRequired: false, depositPercentage: 0 });
+    await ready();
+    expect(screen.queryByTestId('quote-no-pay-details')).toBeNull();
+  });
+});
+
+describe('review of #138/#139', () => {
+  it('H1: a failure with no code (timeout, connection lost) may have sent it: kept as sent, said, Send it again', async () => {
+    const onSent = vi.fn();
+    mocks.email.mockResolvedValue({ ok: false, error: new Error('Failed to send a request to the Edge Function') });
+    open({ onSent });
+    await ready();
+    fireEvent.click(button('Email'));
+    const alert = await screen.findByTestId('quote-email-failed');
+    expect(alert.textContent).toContain('We couldn’t confirm the email');
+    expect(alert.textContent).toContain('jordan@brooklynevents.example may or may not have received it. The quote is marked as sent: check with them, or send it again.');
+    expect(alert.textContent).not.toContain('has not received');
+    expect(mocks.undo).not.toHaveBeenCalled();
+    expect(onSent).toHaveBeenCalledWith(quote.id);
+
+    // Send it again: the email only (the send stays recorded once), and a
+    // refusal now is not taken back (the first one may have gone).
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
+    fireEvent.click(button('Send it again'));
+    await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(2));
+    // Review 2, L-a: still "may or may not", never "has not received" (the first try may have gone).
+    await waitFor(() => expect(screen.getByTestId('quote-email-failed').textContent).toContain('may or may not have received it'));
+    expect(screen.getByTestId('quote-email-failed').textContent).not.toContain('has not received');
+    expect(mocks.markSent).toHaveBeenCalledTimes(1);
+    expect(mocks.undo).not.toHaveBeenCalled();
+  });
+
+  it.each(['not_admin', 'no_link', 'link_off', 'not_sent'])('review 2 L-c: %s (refused before the slot) is taken back', async (code) => {
+    mocks.email.mockResolvedValue({ ok: false, code });
+    open();
+    await ready();
+    fireEvent.click(button('Email'));
+    await screen.findByTestId('quote-email-failed');
+    expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1);
+  });
+
+  it('H1: a code that means nothing went out (pdf_unavailable) is taken back', async () => {
+    mocks.email.mockResolvedValue({ ok: false, code: 'pdf_unavailable' });
+    open();
+    await ready();
+    fireEvent.click(button('Email'));
+    await screen.findByTestId('quote-email-failed');
+    expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1);
+  });
+
+  it('L5: the email waited (too soon) and then did not go out: the send recorded for it is taken back', async () => {
+    const onSent = vi.fn();
+    mocks.email
+      .mockResolvedValueOnce({ ok: false, code: 'too_soon', retryAfter: 0.5 })
+      .mockResolvedValueOnce({ ok: false, code: 'email_refused' });
+    open({ onSent });
+    await ready();
+    fireEvent.click(button('Email'));
+    const alert = await screen.findByTestId('quote-email-failed', undefined, { timeout: 10_000 });
+    expect(mocks.email).toHaveBeenCalledTimes(2);
+    expect(mocks.markSent).toHaveBeenCalledTimes(1);
+    expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1);
+    expect(alert.textContent).toContain('has not received the quote. It is still a draft.');
+    expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it('L5 / review 2 L-b: closed while the email waits (it will never go): the recorded send is taken back, not announced', async () => {
+    const onSent = vi.fn();
+    mocks.email.mockResolvedValue({ ok: false, code: 'too_soon', retryAfter: 60 });
+    const view = open({ onSent });
+    await ready();
+    fireEvent.click(button('Email'));
+    await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
+    expect(onSent).not.toHaveBeenCalled();
+    view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} onSent={onSent} />);
+    await waitFor(() => expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1));
+    expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it('review 2 L-b: closed while the countdown waits and the send can’t be taken back: it stays recorded and is announced', async () => {
+    const onSent = vi.fn();
+    mocks.undo.mockResolvedValue({ data: false, error: null });
+    mocks.email.mockResolvedValue({ ok: false, code: 'too_soon', retryAfter: 60 });
+    const view = open({ onSent });
+    await ready();
+    fireEvent.click(button('Email'));
+    await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
+    view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} onSent={onSent} />);
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(quote.id));
+  });
+
+  it('review 2 L-b: the sheet closes while the email request is in flight and it did not go out: that try’s own record is still taken back', async () => {
+    let finish: (v: unknown) => void = () => {};
+    mocks.email.mockReturnValue(new Promise((r) => { finish = r; }));
+    const view = open();
+    await ready();
+    fireEvent.click(button('Email'));
+    await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
+    view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} />);
+    await act(async () => { finish({ ok: false, code: 'email_refused' }); });
+    await waitFor(() => expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1));
+  });
+
+  it.each([
+    ['review 4 L1: closed while in flight, the server answers too_soon: the send is taken back, not announced', true, 0],
+    ['review 4 L1: closed while in flight, too_soon, and the take-back fails: announced once', false, 1],
+  ])('%s', async (_name, undone, announced) => {
+    let finish: (v: unknown) => void = () => {};
+    mocks.email.mockReturnValue(new Promise((r) => { finish = r; }));
+    mocks.undo.mockResolvedValue({ data: undone, error: null });
+    const onSent = vi.fn();
+    const view = open({ onSent });
+    await ready();
+    fireEvent.click(button('Email'));
+    await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
+    view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} onSent={onSent} />);
+    await act(async () => { finish({ ok: false, code: 'too_soon', retryAfter: 60 }); });
+    await waitFor(() => expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1));
+    expect(mocks.undo).toHaveBeenCalledTimes(1);
+    expect(onSent).toHaveBeenCalledTimes(announced);
+  });
+
+  it('review 4 L1: closed while the retry after the countdown publishes, and that fails: the send is taken back', async () => {
+    mocks.email.mockResolvedValue({ ok: false, code: 'too_soon', retryAfter: 0.5 });
+    const view = open();
+    await ready();
+    let finish: (v: unknown) => void = () => {};
+    fireEvent.click(button('Email'));
+    await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
+    mocks.publish.mockReturnValue(new Promise((r) => { finish = r; }));
+    await waitFor(() => expect(mocks.publish).toHaveBeenCalledTimes(2), { timeout: 10_000 });
+    view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} />);
+    await act(async () => { finish({ data: null, error: new Error('network') }); });
+    await waitFor(() => expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1));
+  });
+
+  it('review 3 L3: the sheet closes while the email request is in flight and it goes out: the screen beneath hears it once', async () => {
+    let finish: (v: unknown) => void = () => {};
+    mocks.email.mockReturnValue(new Promise((r) => { finish = r; }));
+    const onSent = vi.fn();
+    const onLinkChanged = vi.fn();
+    const view = open({ onSent, onLinkChanged });
+    await ready();
+    fireEvent.click(button('Email'));
+    await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
+    view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} onSent={onSent} onLinkChanged={onLinkChanged} />);
+    await act(async () => { finish({ ok: true }); });
+    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    expect(onSent).toHaveBeenCalledTimes(1);
+    expect(onLinkChanged).toHaveBeenCalledTimes(1);
+    expect(mocks.undo).not.toHaveBeenCalled();
+  });
+
+  it('review 3 L2: nothing went out but the send can’t be taken back: the sheet says the quote is still marked as sent', async () => {
+    mocks.undo.mockResolvedValue({ data: false, error: null });
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
+    open();
+    await ready();
+    fireEvent.click(button('Email'));
+    const alert = await screen.findByTestId('quote-email-failed');
+    expect(alert.textContent).toContain('has not received the email. The quote is still marked as sent.');
+    expect(alert.textContent).not.toContain('still a draft');
+  });
+
+  it('L12: Email first, in the primary style, then WhatsApp, Text message, Copy', async () => {
+    open();
+    await ready();
+    const order = ['Email', 'WhatsApp', 'Text message', 'Copy message & link'].map(button);
+    for (let i = 1; i < order.length; i++) expect(before(order[i - 1], order[i])).toBe(true);
+    expect(order[0].getAttribute('data-primary')).toBe('true');
+    expect(order.slice(1).every((b) => !b.hasAttribute('data-primary'))).toBe(true);
+  });
+});

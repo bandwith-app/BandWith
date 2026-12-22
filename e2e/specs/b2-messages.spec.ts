@@ -65,7 +65,8 @@ test.describe('band details save refused', () => {
     await setWriteFaults(app, { bands: 'zero' });
     await form.getByRole('button', { name: app.t('Save details') }).click();
     await expect(actionError(app, /not saved/i, form)).toBeVisible();
-    await expect(form.getByRole('button', { name: app.t('Try again'), exact: true })).toBeVisible();
+    // All of it on screen: it opens above Save, and was cut at the bottom of the tablet and the open Duo.
+    await expect(form.getByRole('button', { name: app.t('Try again'), exact: true })).toBeInViewport({ ratio: 1 });
     await expect(toast(app, /^Saved$/)).toHaveCount(0);
     await expect(form.locator('#hub-band-name')).toHaveValue('Velvet Static NYC');
     await expectNoRawServerText(app);

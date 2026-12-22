@@ -3,6 +3,7 @@ import { Check } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
 import { useT } from '@/lib/i18n';
+import { UserError } from '@/lib/userError';
 
 export type RsvpAnswer = 'pending' | 'accepted' | 'maybe' | 'declined';
 
@@ -45,7 +46,8 @@ export const RsvpChoiceCard: React.FC<{
       await onChoose(status);
       setEditing(false);
     } catch (e: any) {
-      setError(e?.message || t('Could not save your answer. Please try again.'));
+      // Only words written for people (188, 316): anything else is the server's own.
+      setError(e instanceof UserError ? e.message : t('Could not save your answer. Please try again.'));
     } finally {
       setBusy(null);
     }

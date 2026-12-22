@@ -65,6 +65,20 @@ export function writeFormDraft<T>(key: string | null | undefined, value: T): voi
   notify();
 }
 
+/** Moves a draft to another key, with the date it was written. False: nothing moved. */
+export function moveFormDraft(from: string, to: string): boolean {
+  try {
+    const raw = localStorage.getItem(PREFIX + from);
+    if (raw === null) return false;
+    localStorage.setItem(PREFIX + to, raw);
+    localStorage.removeItem(PREFIX + from);
+  } catch {
+    return false;
+  }
+  notify();
+  return true;
+}
+
 export function clearFormDraft(key: string | null | undefined): void {
   if (!key) return;
   try {
@@ -98,8 +112,10 @@ export const FORM_DRAFTS_CHANGED = CHANGED;
  * to the background). Clean (`dirty` false) does not clear the draft: call
  * the returned `clear()` after a successful save or a Discard (it also stops
  * the pending write and the write on close until the value changes again).
+ * `moveTo(key)` writes what is typed now, moves the draft to that key and stops writing the
+ * same way; false: nothing moved, the draft goes on where it was.
  */
-export function useFormDraft<T>(key: string | null | undefined, value: T, dirty: boolean, delayMs = 500): { clear: () => void } {
+export function useFormDraft<T>(key: string | null | undefined, value: T, dirty: boolean, delayMs = 500): { clear: () => void; moveTo: (key: string) => boolean } {
   const latest = useRef({ key, value, dirty });
   latest.current = { key, value, dirty };
   // The value as it was when the draft was cleared: no write until it changes.
@@ -123,6 +139,14 @@ export function useFormDraft<T>(key: string | null | undefined, value: T, dirty:
     clearedAt.current = { value: JSON.stringify(latest.current.value) };
     clearFormDraft(latest.current.key);
   });
+  const moveRef = useRef((to: string): boolean => {
+    const { key: from, value: v, dirty: d } = latest.current;
+    if (!from) return false;
+    if (d && writable()) writeFormDraft(from, v);
+    if (!moveFormDraft(from, to)) return false;
+    clearedAt.current = { value: JSON.stringify(v) };
+    return true;
+  });
 
   useEffect(() => {
     const flush = () => {
@@ -145,5 +169,5 @@ export function useFormDraft<T>(key: string | null | undefined, value: T, dirty:
     };
   }, []);
 
-  return { clear: clearRef.current };
+  return { clear: clearRef.current, moveTo: moveRef.current };
 }

@@ -158,6 +158,8 @@ import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { OverviewEditSheets } from '@/app/components/event/edit/OverviewEditSheets';
+import { useWaitingFees } from '@/app/hooks/useWaitingFees';
+import { withWaitingFees } from '@/lib/services/eventFees';
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
 import type { EditCard, EditKind } from '@/lib/eventOverviewEdit';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
@@ -205,6 +207,8 @@ interface EventDetailProps {
   onShareQuote?: (event: EventData) => void;
   /** Opens Pricing; `afterClose` runs when it closes (183: back to the balance sheet). */
   onOpenBandSettings?: (afterClose?: () => void) => void;
+  /** Opens another gig (the balance sheet's deposit step may have made a new one). */
+  onOpenEvent?: (eventId: string) => void;
   /**
    * Show readiness "No contract yet" / "Contract not signed yet": opens
    * Contracts & docs, with a new contract for this gig when it has none.
@@ -416,6 +420,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   onRevertQuote,
   onShareQuote,
   onOpenBandSettings,
+  onOpenEvent,
   onOpenContract,
   allEvents,
   onNotifyConflict,
@@ -692,6 +697,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     reloadMembers,
     reloadTasks,
   });
+  // The fee and lineup sheets start from this person's own fees still waiting to be sent (282).
+  const feesWaiting = useWaitingFees(canEditOverview ? event.eventId : null, reloadMembers);
+  const sheetLineup = useMemo(() => withWaitingFees<ResolvedMember>(dbMembers || [], feesWaiting), [dbMembers, feesWaiting]);
+  const sheetEvent = useMemo(
+    () =>
+      feesWaiting
+        ? {
+            ...event,
+            ...(feesWaiting.gig !== undefined ? { price: feesWaiting.gig == null ? '' : String(feesWaiting.gig) } : {}),
+            ...(feesWaiting.paymentStatus ? { paymentStatus: feesWaiting.paymentStatus as typeof event.paymentStatus } : {}),
+          }
+        : event,
+    [event, feesWaiting],
+  );
   const openEdit = (card: EditCard) => {
     haptic.tap();
     setActiveSheet(null);
@@ -1710,7 +1729,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       return {
         icon: <XCircle className="w-5 h-5" />,
         title: qs === 'expired' ? t('The quote expired') : t('The client said no'),
-        body: t('Members were told the date is free again. Edit it and share a new version, or delete the quote.'),
+        // 12-20 #144: an answered quote is not edited (Edit is off): a copy is quoted again.
+        body: t('Members were told the date is free again. To quote it again, open the quote and make a copy, or delete it.'),
       };
     return {
       icon: <Send className="w-5 h-5" />,
@@ -3882,6 +3902,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           bandName={bands.find((b) => b.id === event.band_id)?.name || event.band_name || selectedBand?.name || ''}
           eventId={event.eventId}
           onChanged={onEventUpdated}
+          onOpenGig={(id) => {
+            // This page is the quote's gig: closing the sheet shows it. Another id opens that gig:
+            // the sheet stays until the unsaved-changes question lets the jump happen.
+            if (!id || id === event.eventId || !onOpenEvent) {
+              setIsBalanceOpen(false);
+              return;
+            }
+            guardUnsaved(() => {
+              setIsBalanceOpen(false);
+              onOpenEvent(id);
+            });
+          }}
           resume={balanceResume}
           onOpenPricing={
             onOpenBandSettings
@@ -4104,10 +4136,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           }}
           switchTo={switchTo}
           onSwitch={onEditSwitch}
-          event={event}
+          event={sheetEvent}
           kind={editKind}
           api={editApi}
-          lineup={resolvedMembers}
+          lineup={sheetLineup}
           tasks={eventTasks}
           allEvents={allEvents}
           currentUserId={currentUserId}

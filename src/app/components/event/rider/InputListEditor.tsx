@@ -271,7 +271,7 @@ const ChannelRow: React.FC<{
             icon={<Trash2 />}
             size="sm"
             variant="ghost"
-            className="text-destructive-solid"
+            className="text-destructive"
             onClick={onRemove}
           />
         ) : (

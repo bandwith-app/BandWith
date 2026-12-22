@@ -47,6 +47,10 @@ interface Setup {
   existingEventId?: string | null;
   linkError?: unknown;
   lineupError?: unknown;
+  /** What bw_quote_confirm_gig answers as `confirmed` (default: true when there is a gig). */
+  confirmRpc?: boolean;
+  /** Status of the gig found by quote_id. */
+  existingStatus?: string;
 }
 
 let log: Record<string, Call[][]>;
@@ -65,7 +69,8 @@ const setup = (o: Setup = {}) => {
           existing = `e-new-${inserted}`;
           return { data: { id: existing }, error: null };
         }
-        return { data: existing ? [{ id: existing }] : [], error: null };
+        if (did(calls, 'maybeSingle')) return { data: existing ? { id: existing, status: o.existingStatus ?? 'confirmed' } : null, error: null };
+        return { data: existing ? [{ id: existing, status: o.existingStatus ?? 'confirmed' }] : [], error: null };
       }, log.events);
     }
     if (table === 'quotes') {
@@ -79,7 +84,7 @@ const setup = (o: Setup = {}) => {
     if (fn === 'bw_save_event_lineup') return { error: o.lineupError ?? null };
     // 168: the shared confirm step finds the quote's gig, as bw_quote_gig_id.
     const gig = (quote.converted_to_event_id as string | null) || existing;
-    if (fn === 'bw_quote_confirm_gig') return { data: { event_id: gig, confirmed: !!gig }, error: null };
+    if (fn === 'bw_quote_confirm_gig') return { data: { event_id: gig, confirmed: o.confirmRpc ?? !!gig }, error: null };
     if (fn === 'bw_quote_deposit_received') {
       if (!gig) return { data: { event_id: null, received: false, confirmed: false, needs_gig: args.p_received !== false }, error: null };
       return { data: { event_id: gig, received: args.p_received !== false, confirmed: true, needs_gig: false }, error: null };
@@ -133,7 +138,7 @@ describe('convertQuoteToEvent', () => {
     const { data, error } = await convertQuoteToEvent('q1');
 
     expect(error).toBeNull();
-    expect(data).toEqual({ eventId: 'e-new-1', created: true });
+    expect(data).toEqual({ eventId: 'e-new-1', created: true, confirmed: true });
     expect(rpc).toHaveBeenCalledWith('bw_save_event_lineup', {
       p_event_id: 'e-new-1',
       p_rows: [
@@ -155,7 +160,7 @@ describe('convertQuoteToEvent', () => {
     const { data, error } = await convertQuoteToEvent('q1');
 
     expect(error).toBeNull();
-    expect(data).toEqual({ eventId: 'e-old', created: false });
+    expect(data).toEqual({ eventId: 'e-old', created: false, confirmed: true });
     expect(inserted).toBe(0);
     expect(rpc).not.toHaveBeenCalledWith('bw_save_event_lineup', expect.anything());
     const update = log.quotes.flat().find((c) => c.method === 'update');
@@ -169,7 +174,7 @@ describe('convertQuoteToEvent', () => {
     expect(first.data?.eventId).toBe('e-new-1');
 
     const second = await convertQuoteToEvent('q1');
-    expect(second.data).toEqual({ eventId: 'e-new-1', created: false });
+    expect(second.data).toEqual({ eventId: 'e-new-1', created: false, confirmed: true });
     expect(inserted).toBe(1);
   });
 
@@ -177,7 +182,7 @@ describe('convertQuoteToEvent', () => {
     setup({ musicians: [{ user_id: U2, instrument: 'Bass', fee: 250 }], lineupError: { message: 'denied' } });
     const { data, error } = await convertQuoteToEvent('q1');
     expect(error).toBeNull();
-    expect(data).toEqual({ eventId: 'e-new-1', created: true, lineupError: true });
+    expect(data).toEqual({ eventId: 'e-new-1', created: true, confirmed: true, lineupError: true });
     expect(notify).not.toHaveBeenCalled();
   });
 
@@ -210,11 +215,43 @@ describe('gigFromAcceptedQuote', () => {
   it('confirms the tentative gig made with the quote, through the shared step', async () => {
     setup({ quote: { converted_to_event_id: 'e-tentative' } });
     const { data } = await gigFromAcceptedQuote('q1');
-    expect(data).toEqual({ eventId: 'e-tentative', created: false });
+    expect(data).toEqual({ eventId: 'e-tentative', created: false, confirmed: true });
     expect(inserted).toBe(0);
     expect(rpc).toHaveBeenCalledWith('bw_quote_confirm_gig', { p_quote_id: 'q1' });
     // The app no longer flips the status itself (168 does it, admin-checked).
     expect(log.events.some((c) => did(c, 'update'))).toBe(false);
+  });
+});
+
+describe('round 2 H-1 · the confirm step keeps the server\'s `confirmed`', () => {
+  it('a gig the step could not confirm (not tentative) comes back confirmed:false', async () => {
+    setup({ quote: { converted_to_event_id: 'e-cancelled' }, confirmRpc: false });
+    const { data, error } = await gigFromAcceptedQuote('q1');
+    expect(error).toBeNull();
+    expect(data).toEqual({ eventId: 'e-cancelled', created: false, confirmed: false });
+  });
+
+  it('no gig yet: the one made here is confirmed:true; an existing one reports its own status', async () => {
+    setup();
+    expect((await gigFromAcceptedQuote('q1')).data?.confirmed).toBe(true);
+    setup({ existingEventId: 'e-old', existingStatus: 'cancelled' });
+    expect((await convertQuoteToEvent('q1')).data).toMatchObject({ eventId: 'e-old', created: false, confirmed: false });
+    setup({ existingEventId: 'e-old', existingStatus: 'completed' });
+    expect((await convertQuoteToEvent('q1')).data?.confirmed).toBe(true);
+  });
+});
+
+describe('review 3 H · a played gig opens from the quote', () => {
+  it('the step says confirmed:false for a completed gig: it still counts as confirmed', async () => {
+    setup({ quote: { converted_to_event_id: 'e-played' }, confirmRpc: false, existingEventId: 'e-played', existingStatus: 'completed' });
+    const { data, error } = await gigFromAcceptedQuote('q1');
+    expect(error).toBeNull();
+    expect(data).toEqual({ eventId: 'e-played', created: false, confirmed: true, reason: 'played' });
+  });
+
+  it('a cancelled gig stays confirmed:false', async () => {
+    setup({ quote: { converted_to_event_id: 'e-x' }, confirmRpc: false, existingEventId: 'e-x', existingStatus: 'cancelled' });
+    expect((await gigFromAcceptedQuote('q1')).data?.confirmed).toBe(false);
   });
 });
 
