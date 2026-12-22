@@ -85,6 +85,24 @@ describe('a tab left open across a web release', () => {
     }
   });
 
+  it('the reload refused: the screen that waited shows the loader\'s own error, and the question is not asked again within a minute', async () => {
+    install();
+    const said: string[] = [];
+    const say = (e: Error) => said.push(e.message);
+    preloadError();
+    void loadOrWaitForReload(async () => undefined).catch(say);
+    // As `.then((m) => ({ default: m.X }))` breaks on it.
+    void loadOrWaitForReload(async () => (undefined as unknown as { X: unknown }).X).catch(say);
+    await vi.advanceTimersByTimeAsync(LEAVING_WAIT_MS + RELOAD_REFUSED_AFTER_MS - 100);
+    expect(said).toEqual([]);
+    await vi.advanceTimersByTimeAsync(200);
+    const why = 'Unable to preload CSS for /assets/AuthenticatedApp-B-bub7eg.css';
+    expect(said).toEqual([why, why]);
+    preloadError();
+    wait();
+    expect(reloads).toBe(1);
+  });
+
   it('fails again right after the reload: a real fault, shown and reported, no loop', () => {
     sessionStorage.setItem(STALE_RELOAD_KEY, String(clock - 5_000));
     install();
@@ -194,15 +212,15 @@ describe('a tab left open across a web release', () => {
     preloadError();
     const say = (e: Error) => { failed.push(e.message); };
     void loadOrWaitForReload(async () => undefined).catch(say);
-    void loadOrWaitForReload(async () => { throw new Error('no such file'); }).catch(say);
+    void loadOrWaitForReload(async () => { throw new TypeError('undefined has no X'); }).catch(say);
     await vi.advanceTimersByTimeAsync(LEAVING_WAIT_MS - 1);
     expect(failed).toEqual([]);
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     await vi.advanceTimersByTimeAsync(1);
     expect(reloads).toBe(0);
     expect(isReloadingForNewBuild()).toBe(false);
-    expect(failed).toHaveLength(2);
-    expect(failed).toContain('no such file');
+    const why = 'Unable to preload CSS for /assets/AuthenticatedApp-B-bub7eg.css';
+    expect(failed).toEqual([why, why]);
     expect(sessionStorage.getItem(STALE_RELOAD_KEY)).toBeNull();
     online.mockReturnValue(true);
     window.dispatchEvent(new Event('online'));

@@ -47,7 +47,9 @@ describe('10: the page a gig was opened from stays', () => {
     expect(block(app, 'onPrepareContract={(prefill) => {', '}}')).not.toMatch(/setExpandedCard\(null\)/);
     const gearOpen = block(app, 'detailInFront={nav.top.hub?.id', '/>');
     expect(gearOpen).not.toMatch(/setShowInventory\(false\)/);
-    expect(block(app, 'onOpenNight={(eventId) => {', 'navigateToEvent(eventId)')).not.toMatch(/setOpenResidency\(null\)/);
+    // Only for the night its page was opened from, which is the page beneath it (12-22).
+    const night = block(app, 'onOpenNight={(eventId) => {', 'navigateToEvent(eventId)');
+    expect(night.replace('if (openEventLayer?.eventId === eventId) { setOpenResidency(null); return; }', '')).not.toMatch(/setOpenResidency\(null\)/);
   });
 
   it('one pane: the hub stays mounted, not drawn, while the gig is in front', async () => {

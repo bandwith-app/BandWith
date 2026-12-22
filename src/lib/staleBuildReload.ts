@@ -31,6 +31,14 @@ export const LEAVING_SLOWLY_MS = 10_000;
 let reloading = false;
 /** The screens waiting for the reload: they show their error if it is given up. */
 const held = new Set<() => void>();
+/** The loader's own error, which names the file: the one to show and report if the page stays. */
+let missing: unknown;
+
+const giveUp = () => {
+  reloading = false;
+  held.forEach((fail) => fail());
+  held.clear();
+};
 
 /** True once the page is reloading onto the new build: nothing to show or report meanwhile. */
 export function isReloadingForNewBuild(): boolean {
@@ -46,7 +54,7 @@ export function isReloadingForNewBuild(): boolean {
  * under way the result, or the error, goes through untouched.
  */
 export async function loadOrWaitForReload<T>(load: () => Promise<T>): Promise<T> {
-  const untilReload = (err: unknown) => new Promise<never>((_, fail) => { held.add(() => fail(err)); });
+  const untilReload = (err: unknown) => new Promise<never>((_, fail) => { held.add(() => fail(missing ?? err)); });
   try {
     const part = await load();
     return part === undefined && reloading ? await untilReload(new Error('A file of the app did not load')) : part;
@@ -84,10 +92,8 @@ export function installStaleBuildReload(opts: Options = {}): () => void {
     asked = undefined;
     // The signal went meanwhile: it was that, not a release. No reload, and what waited for it shows its error.
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      reloading = false;
       unmark();
-      held.forEach((fail) => fail());
-      held.clear();
+      giveUp();
       return;
     }
     try {
@@ -96,9 +102,8 @@ export function installStaleBuildReload(opts: Options = {}): () => void {
       /* written a moment ago */
     }
     reload();
-    refused = setTimeout(() => {
-      reloading = false;
-    }, RELOAD_REFUSED_AFTER_MS);
+    // The mark stays: the question is not asked again within the minute.
+    refused = setTimeout(giveUp, RELOAD_REFUSED_AFTER_MS);
   };
   const askIn = (ms: number) => {
     clearTimeout(asked);
@@ -127,6 +132,7 @@ export function installStaleBuildReload(opts: Options = {}): () => void {
       return;
     }
     reloading = true;
+    missing = (event as Event & { payload?: unknown }).payload;
     event.preventDefault();
     askIn(leavingSince === null ? LEAVING_WAIT_MS : Math.min(LEAVING_SLOWLY_MS, Math.max(LEAVING_WAIT_MS, leavingSince + LEAVING_SLOWLY_MS - now())));
   };
