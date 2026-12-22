@@ -11,6 +11,13 @@ import type { LoadedResidency, ResidencyNightRow } from '@/lib/services/residenc
 
 const svc = vi.hoisted(() => ({ load: vi.fn(), cancel: vi.fn() }));
 const pose = vi.hoisted(() => ({ laptop: false }));
+const subs = vi.hoisted(() => ({ requests: vi.fn(), list: vi.fn(), emailed: vi.fn() }));
+vi.mock('@/lib/services/deputies', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/deputies')>()),
+  listDeputyRequests: (...a: unknown[]) => subs.requests(...a),
+  listDeputies: (...a: unknown[]) => subs.list(...a),
+  emailedRequests: (...a: unknown[]) => subs.emailed(...a),
+}));
 vi.mock('@/lib/services/residency', () => ({
   loadResidency: (...a: unknown[]) => svc.load(...a),
   updateResidency: vi.fn(), endResidency: vi.fn(), previewEndResidency: vi.fn(), extendResidency: vi.fn(), markNightsPaid: vi.fn(), cancelNight: (...a: unknown[]) => svc.cancel(...a),
@@ -41,6 +48,36 @@ const VARY = [night('n1', '2026-11-27'), night('n2', '2026-11-28', '20:00:00', '
 beforeEach(() => {
   svc.load.mockReset();
   svc.cancel.mockReset();
+  subs.requests.mockReset().mockResolvedValue({ data: [], error: null });
+  subs.list.mockReset().mockResolvedValue({ data: [], error: null });
+  subs.emailed.mockReset().mockResolvedValue(new Set());
+});
+
+// Security review of #736, M3: calling off a night reads the result of our email.
+describe('cancelling a night: the subs our email did not reach', () => {
+  const ivo = { id: 'd1', name: 'Ivo M.', phone: null, email: 'ivo@example.com', user_id: null };
+  const cancelNight = async () => {
+    svc.load.mockResolvedValue({ data: data(VARY), error: null });
+    svc.cancel.mockResolvedValue({ error: null });
+    subs.requests.mockResolvedValue({ data: [{ id: 'r1', event_id: 'n1', deputy_id: 'd1', deputy_name: 'Ivo M.', status: 'available', role: 'Bass', token: 't' }], error: null });
+    subs.list.mockResolvedValue({ data: [ivo], error: null });
+    render(<ResidencyScreen seriesId="s1" isAdmin bandName="The Hudson Line" currentUserId="u-ada" names={{ 'u-ada': 'Ada' }} onClose={() => {}} today="2026-11-20" />);
+    const rows = await screen.findAllByTestId('residency-night');
+    fireEvent.click(within(rows[0]).getByRole('button', { name: 'Cancel this night' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: /Cancel/ })).getByRole('button', { name: 'Cancel this night' }));
+    await waitFor(() => expect(subs.emailed).toHaveBeenCalledWith(['r1']));
+  };
+
+  it('not emailed: listed with the message ready', async () => {
+    await cancelNight();
+    expect(await screen.findByText('We didn’t email Ivo M. Tell them the gig is off.')).toBeTruthy();
+  });
+
+  it('emailed: nothing to do', async () => {
+    subs.emailed.mockResolvedValue(new Set(['r1']));
+    await cancelNight();
+    expect(screen.queryByRole('group', { name: 'Message Ivo M.' })).toBeNull();
+  });
 });
 
 describe('cancelling a night refreshes the calendar', () => {
