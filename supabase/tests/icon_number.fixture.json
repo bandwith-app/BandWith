@@ -1,0 +1,51 @@
+{
+  "about": "One person's inbox and chats, and the number on the app icon. Read by src/lib/__tests__/iconNumber.test.ts and supabase/tests/icon_number.pglite.mjs: the app and the server must give the same one. $ADMIN is a band they run, $MEMBER one they play in, $LEFT one they left.",
+  "cases": [
+    { "name": "nothing", "notices": [], "chats": [], "number": 0 },
+    { "name": "news not opened, and one opened", "notices": [
+      { "type": "event_update", "title": "Time changed", "body": "Jazz Night", "band": "$MEMBER", "data": { "event_id": "e1" } },
+      { "type": "event_update", "title": "Time changed", "body": "Brunch", "band": "$MEMBER", "data": { "event_id": "e2" }, "read": true }
+    ], "chats": [], "number": 1 },
+    { "name": "a question opened and not answered", "notices": [
+      { "type": "event_invite", "title": "New gig", "body": "Jazz Night", "band": "$MEMBER", "data": { "event_id": "e1" }, "read_at": "2026-12-22T15:00:00Z" }
+    ], "chats": [], "number": 0 },
+    { "name": "an invite sent again counts once, with another text too", "notices": [
+      { "type": "event_invite", "title": "New gig", "body": "Jazz Night", "band": "$MEMBER", "data": { "event_id": "e1" } },
+      { "type": "event_invite", "title": "New gig", "body": "Jazz Night, 9 PM", "band": "$MEMBER", "data": { "event_id": "e1" } }
+    ], "chats": [], "number": 1 },
+    { "name": "a residency's invitation and a question about its first night are two", "notices": [
+      { "type": "event_invite", "title": "Residency", "body": "4 nights", "band": "$MEMBER", "data": { "event_id": "e1", "residency": true } },
+      { "type": "event_invite", "title": "New gig", "body": "Jazz Night", "band": "$MEMBER", "data": { "event_id": "e1" } }
+    ], "chats": [], "number": 2 },
+    { "name": "the same news twice counts once while either copy is new", "notices": [
+      { "type": "event_update", "title": "Time changed", "body": "Jazz Night", "band": "$MEMBER", "data": { "event_id": "e1" }, "read": true },
+      { "type": "event_update", "title": "Time changed", "body": "Jazz Night", "band": "$MEMBER", "data": { "event_id": "e1" } },
+      { "type": "event_update", "title": "Time changed", "body": "Jazz Night", "band": "$MEMBER", "data": { "event_id": "e1" } }
+    ], "chats": [], "number": 1 },
+    { "name": "the same words about nothing in particular are two", "notices": [
+      { "type": "system", "title": "Welcome", "body": "Hello", "band": "$MEMBER", "data": {} },
+      { "type": "system", "title": "Welcome", "body": "Hello", "band": "$MEMBER", "data": {} }
+    ], "chats": [], "number": 2 },
+    { "name": "one poll told twice", "notices": [
+      { "type": "rehearsal_poll", "title": "Pick a date", "body": null, "band": "$MEMBER", "data": { "poll_id": "p1" } },
+      { "type": "rehearsal_poll", "title": "Pick a date", "body": null, "band": "$MEMBER", "data": { "poll_id": "p1" } }
+    ], "chats": [], "number": 1 },
+    { "name": "chat notices never count, unread messages do", "notices": [
+      { "type": "chat_message", "title": "Leo", "body": "Hi", "band": "$MEMBER", "data": { "chat_id": "c1" } },
+      { "type": "chat_mention", "title": "Leo", "body": "@Marta", "band": "$MEMBER", "data": { "chat_id": "c1" } }
+    ], "chats": [3], "number": 3 },
+    { "name": "the bell and two chats", "notices": [
+      { "type": "member_joined", "title": "Sam joined", "body": "", "band": "$MEMBER", "data": {} }
+    ], "chats": [2, 0, 1], "number": 4 },
+    { "name": "money of a band they run, of one they play in, of one they left", "notices": [
+      { "type": "quote_accepted", "title": "Quote accepted", "body": "A", "band": "$ADMIN", "data": { "event_id": "e1" } },
+      { "type": "quote_accepted", "title": "Quote accepted", "body": "B", "band": "$MEMBER", "data": { "event_id": "e2" } },
+      { "type": "payment_due", "title": "Deposit due", "body": "C", "band": "$LEFT", "data": { "transaction_id": "t1", "event_id": "e3" } },
+      { "type": "system", "title": "Sam wants to join", "body": "D", "band": "$MEMBER", "data": { "kind": "join_request" } }
+    ], "chats": [], "number": 1 },
+    { "name": "a member's own pay on a lineup counts", "notices": [
+      { "type": "payment_received", "title": "You were paid", "body": "Jazz Night", "band": "$MEMBER", "data": { "event_id": "e1" } },
+      { "type": "payment_received", "title": "Payment", "body": "$200", "band": "$MEMBER", "data": { "event_id": "e1", "amount": 200 } }
+    ], "chats": [], "number": 1 }
+  ]
+}

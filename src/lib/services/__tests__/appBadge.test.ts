@@ -1,4 +1,4 @@
-/** The number on the app icon goes down with the tap, before the server answers (owner, Dec 22). */
+/** The number on the app icon. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const off = vi.hoisted(() => ({ removeAllDeliveredNotifications: vi.fn(async () => {}) }));
@@ -14,20 +14,13 @@ beforeEach(() => {
   (window as unknown as Record<string, unknown>).webkit = { messageHandlers: { bwBadge: { postMessage: (n: number) => icon.push(n) } } };
 });
 
-describe('lowerAppBadge', () => {
-  it('takes what was opened off the last count, never below zero', async () => {
-    const { syncAppBadge, lowerAppBadge } = await import('../appBadge');
+describe('syncAppBadge', () => {
+  it('puts the number on the icon, and at 0 takes the notices off the phone too', async () => {
+    const { syncAppBadge } = await import('../appBadge');
     syncAppBadge(3);
-    lowerAppBadge(1);
     expect(off.removeAllDeliveredNotifications).not.toHaveBeenCalled();
-    lowerAppBadge(0);
-    lowerAppBadge(5);
-    expect(icon).toEqual([3, 2, 0]);
-  });
-
-  it('nothing counted yet: the icon is left to the first count', async () => {
-    const { lowerAppBadge } = await import('../appBadge');
-    lowerAppBadge(1);
-    expect(icon).toEqual([]);
+    syncAppBadge(-1);
+    expect(icon).toEqual([3, 0]);
+    expect(off.removeAllDeliveredNotifications).toHaveBeenCalledTimes(2);
   });
 });

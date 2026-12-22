@@ -912,7 +912,9 @@ export const useNotifications = (options?: {
 
   // Off: out of the list at once, before the new answer comes.
   const visible = useSwitchedOffHidden(notifications);
-  return { notifications: visible, loading, error, refetch: fetchNotifications, setNotifications };
+  /** This list came from the server at least once (not a first read that failed). */
+  const wasRead = useCallback(() => hasLoadedOnce.current, []);
+  return { notifications: visible, loading, error, refetch: fetchNotifications, setNotifications, wasRead };
 };
 
 /**
@@ -1681,7 +1683,9 @@ export const useChats = (bandId?: string) => {
     };
   }, [isAuthenticated, fetchChats]);
 
-  return { chats, loading, error, refetch: fetchChats };
+  /** This list came from the server at least once: what this phone kept from last time is older than the icon's number. */
+  const wasRead = useCallback(() => freshKey.current === cacheKey, [cacheKey]);
+  return { chats, loading, error, refetch: fetchChats, wasRead };
 };
 
 export const useChat = (chatId: string | null) => {
