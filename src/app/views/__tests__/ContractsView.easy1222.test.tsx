@@ -385,6 +385,7 @@ describe('After the review', () => {
 
   it('unfolded while typing: the focus stays in the field', async () => {
     const view = show();
+    (await screen.findByRole('button', { name: 'New contract' })).focus();
     await openPicker();
     fireEvent.click(await screen.findByRole('button', { name: 'No gig' }));
     const client = await screen.findByLabelText('Client / venue *');
