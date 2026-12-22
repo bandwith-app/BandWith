@@ -89,6 +89,8 @@ export async function readSubsBeforeBackOnById(eventId: string, bandNameOf: (ban
   if (!gig?.band_id) return async () => 'unread';
   const day = gig.event_date || gig.date;
   const time = gig.start_time || gig.time;
+  // An old gig with no venue has the word "TBD" for one.
+  const venue = gig.venue_name === 'TBD' ? null : gig.venue_name;
   return readSubsBeforeBackOn({
     bandId: gig.band_id,
     bandName: bandNameOf(gig.band_id) || 'the band',
@@ -97,8 +99,8 @@ export async function readSubsBeforeBackOnById(eventId: string, bandNameOf: (ban
     dateLabel: day ? dateName(parseLocalDate(day), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : t('date to be confirmed'),
     timeLabel: time ? formatTime12(time) : t('Time TBD'),
     loadInLabel: gig.load_in_time ? formatTime12(gig.load_in_time) : null,
-    venue: [gig.venue_name, gig.venue_city].filter(Boolean).join(', ') || null,
-    venueFull: [gig.venue_name, gig.venue_address, gig.venue_city].filter(Boolean).join(', ') || null,
+    venue: [venue, gig.venue_city].filter(Boolean).join(', ') || null,
+    venueFull: [venue, gig.venue_address, gig.venue_city].filter(Boolean).join(', ') || null,
   });
 }
 export async function readSubsBeforeBackOn(ctx: DeputyRequestContext): Promise<() => Promise<SubsTold>> {

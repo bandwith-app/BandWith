@@ -5490,13 +5490,20 @@ export default function AuthenticatedApp() {
         }
         // Taken off before an update that then failed: off they stay, so they hear it now.
         const told = new Set<string>();
+        const lookWhoLeft = async () => {
+          if (!lineup) return;
+          await withFastTimeout(lineup.settle(), 4500).catch(() => {});
+          // Not known yet: the next save of the page looks again, for its own count.
+          keepPage({ off: [...(pageBefore?.off ?? []), ...lineup.takenOff()], again: lineup.unsettled() ? lookWhoLeft : undefined });
+        };
         tellTakenOff = async () => {
-          await withFastTimeout(lineup?.settle() ?? Promise.resolve(), 4500).catch(() => {});
-          if (lineup) keepPage({ off: [...(pageBefore?.off ?? []), ...lineup.takenOff()], again: lineup.unsettled() ? tellTakenOff : undefined });
-          const takenOff = (lineup?.toldOff() ?? []).filter((id) => !told.has(id));
-          if (takenOff.length === 0 || !user?.id) return;
-          takenOff.forEach((id) => told.add(id));
+          await lookWhoLeft();
+          if (!lineup || !user?.id) return;
           const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
+          await lineup.handOver({ bandId: realBand.id, eventType, actorId: user.id, actorName: creatorName }).catch((err) => console.error("Notify error:", err));
+          const takenOff = lineup.toldOff().filter((id) => !told.has(id));
+          if (takenOff.length === 0) return;
+          takenOff.forEach((id) => told.add(id));
           void notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", editingEventData?.date || date, eventType, user.id, creatorName, takenOff)
             .catch((err) => console.error("Notify error:", err));
         };

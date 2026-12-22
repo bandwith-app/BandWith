@@ -10,6 +10,9 @@
  */
 import { supabase } from '@/lib/supabase';
 import { lineupDiff, lineupTotal, otherFees, takeOutRemoved, type PageMoney, type QueuedEventExtras, type TotalChange } from '@/lib/offline/eventExtras';
+import { newQueuedRemoval, type QueuedRemoval } from '@/lib/offline/queuedRemoval';
+import { enqueueMutation } from '@/lib/offline/syncQueue';
+import { requestSync } from '@/lib/offline/syncNow';
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
 import { newFeeSave, sameFee, type FeeSave, type MemberFeeEdit, type WaitingFees } from './eventFees';
 
@@ -208,6 +211,8 @@ export function pageLineupSave(eventId: string, members: PageMember[], loadedIds
   const leaving = new Set<string>();
   /** Asked to leave, told of it or not. */
   const asked = new Set<string>();
+  /** Left to the queue to tell. */
+  const handed = new Set<string>();
   const left = (gone: Iterable<string>) => {
     for (const id of gone) {
       takenOff.add(id);
@@ -239,8 +244,19 @@ export function pageLineupSave(eventId: string, members: PageMember[], loadedIds
     },
     /** Someone was asked to leave, and whether they did is not known yet. */
     unsettled: () => [...asked].some((id) => !takenOff.has(id)),
+    /**
+     * Whether they left can't be known now: the queue tells them, also with the page closed. It looks
+     * first at who is really off, so whoever is still on the lineup hears nothing.
+     */
+    handOver: async (from: Pick<QueuedRemoval, 'bandId' | 'eventType' | 'actorId' | 'actorName'>): Promise<void> => {
+      const to = [...leaving].filter((id) => !takenOff.has(id) && !handed.has(id));
+      if (to.length === 0) return;
+      for (const id of to) handed.add(id);
+      await enqueueMutation('update_event', { eventId, updates: {}, extrasOnly: true, extras: { removal: newQueuedRemoval({ ...from, ids: to }) } satisfies QueuedEventExtras });
+      requestSync();
+    },
     /** Who has left so far and is to be told. */
-    toldOff: () => [...removed],
+    toldOff: () => [...removed].filter((id) => !handed.has(id)),
     /** The same, with who was being taken off when the answer was lost: told by the queue, which looks first. */
     leaving: () => [...leaving],
     /** Everyone who has left so far, who had declined too. */

@@ -55,6 +55,7 @@ beforeEach(async () => {
 });
 /** The page's own save, over the same lineup: the answer to "taken off" is lost. */
 describe('taken off online, with the answer lost (review 5)', () => {
+  const from = { bandId: 'b1', eventType: 'wedding', actorId: 'me', actorName: 'Alex Rivera' };
   const page = async () => {
     const { pageLineupSave } = await import('@/lib/services/editPageSave');
     server.db.fail.event_members = [{ error: { message: 'Failed to fetch' }, lands: true }];
@@ -74,6 +75,33 @@ describe('taken off online, with the answer lost (review 5)', () => {
     expect(save.toldOff()).toEqual(['sam']);
     expect(save.takenOff()).toEqual(['sam', 'nina']);
     expect(save.unsettled()).toBe(false);
+    await save.handOver(from);
+    expect(await q.getPendingMutations()).toEqual([]);
+  });
+  // Review 7: nobody knew they had left, and a next save (or the page closed) told nobody.
+  it('and who left can’t be read either: the queue tells them, once', async () => {
+    const save = await page();
+    const db = server.db;
+    server.db = { ...db, from: () => { throw new Error('Failed to fetch'); } } as unknown as FakeDb;
+    await expect(save.settle()).rejects.toBeTruthy();
+    server.db = db;
+    expect(save.unsettled()).toBe(true);
+    await save.handOver(from);
+    await save.handOver(from);
+    expect(await q.getPendingMutations()).toHaveLength(1);
+    await sync();
+    await save.settle();
+    expect(save.toldOff()).toEqual([]);
+    expect(told()).toEqual([['sam', 'lineup_removed']]);
+    expect(await q.getPendingMutations()).toEqual([]);
+  });
+  it('never left, as it turns out: the queue tells nobody', async () => {
+    const save = await page();
+    server.db.tables.event_members.push({ id: 'm3', event_id: 'e1', user_id: 'sam', status: 'confirmed' });
+    await save.handOver(from);
+    await sync();
+    expect(told()).toEqual([]);
+    expect(await q.getPendingMutations()).toEqual([]);
   });
 });
 
