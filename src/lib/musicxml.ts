@@ -65,6 +65,8 @@ export async function unzip(buf: Uint8Array): Promise<Map<string, Uint8Array>> {
   }
   if (eocd < 0) throw new Error('not-musicxml');
   const count = u16(buf, eocd + 10);
+  // An .mxl holds a score and a few pictures.
+  if (count > 1000) throw new Error('too-large');
   let p = u32(buf, eocd + 16);
   const out = new Map<string, Uint8Array>();
   const dec = new TextDecoder();
@@ -114,7 +116,7 @@ async function mxlScore(buf: Uint8Array): Promise<string> {
 
 // ── Chords ──
 
-const KIND: Record<string, string> = {
+const KIND = new Map(Object.entries({
   major: '',
   minor: '-',
   augmented: '+',
@@ -141,12 +143,13 @@ const KIND: Record<string, string> = {
   'suspended-fourth': 'sus',
   power: '5',
   pedal: '',
-};
+}));
 
 const text = (el: XmlElement | null | undefined, tag: string) => el?.getElementsByTagName(tag)[0]?.textContent?.trim() ?? '';
 
 const alterSign = (alter: string) => {
-  const n = Math.round(Number(alter) || 0);
+  // Three flats or sharps at most: more is a broken file, not a note.
+  const n = Math.max(-3, Math.min(3, Math.round(Number(alter) || 0)));
   return n < 0 ? 'b'.repeat(-n) : '#'.repeat(n);
 };
 
@@ -159,8 +162,8 @@ export function harmonyToken(h: XmlElement): string | null {
   if (kind === 'none') return 'N.C.';
   const root = note(text(h, 'root-step'), text(h, 'root-alter'));
   if (!root) return null;
-  let q = KIND[kind] ?? '';
-  for (const d of Array.from(h.getElementsByTagName('degree'))) {
+  let q = KIND.get(kind) ?? '';
+  for (const d of h.getElementsByTagName('degree').slice(0, 12)) {
     const value = text(d, 'degree-value');
     const type = text(d, 'degree-type');
     const sign = alterSign(text(d, 'degree-alter'));

@@ -3,6 +3,7 @@
  * same names, attributes and text the browser's own parser gives.
  */
 import { describe, expect, it } from 'vitest';
+import { parseMusicXml } from '../musicxml';
 import { parseXmlData, type XmlElement } from '../xmlData';
 
 type Plain = { name: string; attrs: [string, string][]; text: string; children: Plain[] };
@@ -23,12 +24,12 @@ const browser = (el: Element): Plain => ({
 describe('parseXmlData', () => {
   it.each([
     ['a header, a DOCTYPE and nested elements', '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE s PUBLIC "-//R//DTD > 4.0//EN" "http://example.com/s.dtd">\n<s version="4.0"><p a=\'1\'>one<b/>two</p>\n</s>\n'],
-    ['entities and characters by number', '<s a="&lt;b&gt; &quot;x&quot;">Rock &amp; Roll &#233;&#xE8; &apos;n&apos; &#127925;</s>'],
+    ['entities and characters by number', '<s a="&lt;b&gt; &quot;x&quot;">Rock &amp; Roll &#233;&#xE8;&#0000000233;&#x000000E9; &apos;n&apos; &#127925;</s>'],
     ['CDATA, comments and instructions', '<s><!-- <b> --><![CDATA[<i>1 & 2</i>]]><?go <x> ?>end</s>'],
     ['spaces inside tags and line ends of Windows', '<s >\r\n<p  a = "1"\r\n number="2" />x</s >'],
     ['names with prefixes and dashes', '<s xmlns:x="urn:x"><x:part-name>Lead</x:part-name></s>'],
     ['a ">" inside an attribute', '<s a="1 > 0"><p a=\'"\'/></s>'],
-    ['a DOCTYPE with declarations of its own', '<!DOCTYPE s [ <!-- ] > --> <!ELEMENT s (#PCDATA)> ]><s>ok</s>'],
+    ['a DOCTYPE with declarations of its own', '<!DOCTYPE s [ <!-- ] > --><?go it\'s ] > ?> <!ELEMENT s (#PCDATA)> ]><s>ok</s>'],
   ])('reads %s as the browser does', (_name, xml) => {
     const doc = new DOMParser().parseFromString(xml, 'application/xml');
     expect(doc.getElementsByTagName('parsererror')).toHaveLength(0);
@@ -53,6 +54,17 @@ describe('parseXmlData', () => {
 
   it('stops at a depth no score has', () => {
     expect(() => parseXmlData('<a>'.repeat(100_000))).toThrow('not-xml');
+  });
+
+  it('a small file made of nested text is refused, not read for minutes', () => {
+    const nested = (depth: number, fill: number) =>
+      `<score-partwise><part><measure>${'<words>x'.repeat(depth)}${'<a>y</a>'.repeat(fill)}${'</words>'.repeat(depth)}<harmony><root><root-step>C</root-step></root><kind>major</kind></harmony></measure></part></score-partwise>`;
+    expect(() => parseMusicXml(nested(190, 1000))).toThrow('not-musicxml');
+    expect(() => parseXmlData(`<s>${'<a/>'.repeat(1_000_001)}</s>`)).toThrow('not-xml');
+    // As deep as it may go, and big: still quick.
+    const from = performance.now();
+    parseMusicXml(nested(30, 100_000));
+    expect(performance.now() - from).toBeLessThan(6000);
   });
 
   it('a long broken tag is refused at once', () => {

@@ -129,6 +129,21 @@ describe('musicxml', () => {
     expect(chordLabel(harmonyToken(h2)!)).toBe('Cdim7');
   });
 
+  it('a broken chord stays a short chord: no words of the code, no thousands of sharps', () => {
+    const chord = (xml: string) => harmonyToken(parseXmlData(`<harmony><root><root-step>C</root-step>${xml}</harmony>`));
+    for (const kind of ['constructor', '__proto__', 'toString']) {
+      expect(chord(`</root><kind>${kind}</kind>`)).toBe('C');
+      expect(chord(`</root><kind>${kind}</kind><degree><degree-value>7</degree-value><degree-type>add</degree-type></degree>`)).toBe('Cadd7');
+    }
+    expect(chord('<root-alter>1000000</root-alter></root><kind>major</kind>')).toBe('C###');
+    expect(chord('<root-alter>-Infinity</root-alter></root><kind>major</kind>')).toBe('Cbbb');
+  });
+
+  it('refuses an .mxl with more files than any score has', async () => {
+    const files = Object.fromEntries(Array.from({ length: 1001 }, (_, i) => [`f${i}.txt`, '']));
+    await expect(readMusicXml(zip({ ...files, 'score.xml': SCORE }), 'tune.mxl')).rejects.toThrow('too-large');
+  });
+
   it('rejects files without a score or chords', () => {
     expect(() => parseMusicXml('<html/>')).toThrow('not-musicxml');
     expect(() => parseMusicXml('<score-partwise><part id="P1"><measure/></part></score-partwise>')).toThrow('no-chords');

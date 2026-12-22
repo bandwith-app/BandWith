@@ -418,6 +418,46 @@ describe('review M2 / M8: what is saved, and a read that failed', () => {
       expect(document.body).not.toHaveTextContent('Leo');
     });
 
+    it('an older read that answers late does not replace a newer one', async () => {
+      svc.save.mockClear();
+      const first = later();
+      render(
+        <VoiceAssignmentScope songId="song-1" songTitle="Ferry Lights" lyrics={LYRICS}>
+          <LyricsText lyrics={LYRICS} size={20} />
+        </VoiceAssignmentScope>,
+      );
+      svc.fetchSong = async () => ({ 'song-1': REAL });
+      fireEvent.click(await screen.findByRole('button', { name: 'Who sings what' }));
+      await waitFor(() => expect(saveOff()).toBe(false));
+      await first({ 'song-1': { lead: [LEO] } });
+      await showsAndSavesReal();
+    });
+
+    it('no answer at all: Try again shows after a while, Save stays off; a late answer still counts', async () => {
+      const answer = later();
+      await scoped();
+      vi.useFakeTimers();
+      try {
+        cleanup();
+        clearVocalPartsCache();
+        const { container } = render(
+          <VoiceAssignmentScope songId="song-1" songTitle="Ferry Lights" lyrics={LYRICS}>
+            <LyricsText lyrics={LYRICS} size={20} />
+          </VoiceAssignmentScope>,
+        );
+        fireEvent.click(within(container).getByRole('button', { name: 'Who sings what' }));
+        expect(screen.getByText('Loading…')).toBeTruthy();
+        await act(async () => void vi.advanceTimersByTime(13_000));
+        expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+        expect(saveOff()).toBe(true);
+        await answer({ 'song-1': REAL });
+        expect(saveOff()).toBe(false);
+        expect(screen.getByRole('group', { name: 'Singers' })).toHaveTextContent('Lead tonight');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('nobody assigned yet: once read, the instruments fill it in, as before', async () => {
       const answer = later();
       await scoped();

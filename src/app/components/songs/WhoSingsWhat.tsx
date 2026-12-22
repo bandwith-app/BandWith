@@ -47,12 +47,16 @@ const put = (key: string, v: VocalParts | null) => {
   cache.set(key, v);
   listeners.forEach((l) => l());
 };
-/** Saved here: a read asked for before it brings what was there before, and is not kept. */
-const saves = new Map<string, number>();
-const putSaved = (key: string, v: VocalParts | null) => {
-  saves.set(key, (saves.get(key) ?? 0) + 1);
+/** Which read or save each value came from, in the order they were asked: a late, older answer never replaces a newer one. */
+const order = new Map<string, number>();
+let asks = 0;
+const putInOrder = (key: string, v: VocalParts | null, asked = ++asks) => {
+  if (asked < (order.get(key) ?? 0)) return;
+  order.set(key, asked);
   put(key, v);
 };
+/** A read with no answer by now is a failed one: Try again shows, and a late answer still counts. */
+const ANSWER_MS = 12_000;
 function useCacheTick() {
   const [, force] = React.useReducer((n: number) => n + 1, 0);
   React.useEffect(() => {
@@ -91,19 +95,21 @@ function useStoredParts(
     let gone = false;
     const ask = (key: string, id: string, fetchParts: (ids: string[]) => Promise<Record<string, VocalParts | null>>) => {
       if (!fresh && cache.has(key)) return;
-      const savesThen = saves.get(key);
+      const mine = ++asks;
       void fetchParts([id]).then((r) => {
         if (asked !== accountEpoch()) return;
         if (id in r) {
-          if (saves.get(key) === savesThen) put(key, r[id]);
+          putInOrder(key, r[id], mine);
           if (!gone) setRead((k) => new Set(k).add(key));
         } else if (!gone) setFailed(true);
       });
     };
     if (songId) ask(`s:${songId}`, songId, fetchSongVocalParts);
     if (rowId) ask(`r:${rowId}`, rowId, fetchSetlistVocalParts);
+    const slow = fresh ? setTimeout(() => setFailed(true), ANSWER_MS) : undefined;
     return () => {
       gone = true;
+      clearTimeout(slow);
     };
   }, [songId, rowId, enabled, tries, fresh]);
   const heldSong = React.useMemo(() => parseVocalParts(held?.song), [held?.song]);
@@ -202,11 +208,11 @@ const AssignSheet: React.FC<AssignTarget & { onClose: () => void }> = ({ songId,
       onSave={async (next, scope) => {
         if (scope === 'gig' && setlistSongId) {
           const { error } = await saveSetlistVocalParts(setlistSongId, next);
-          if (!error) putSaved(`r:${setlistSongId}`, next);
+          if (!error) putInOrder(`r:${setlistSongId}`, next);
           return error;
         }
         const { error } = await saveSongVocalParts(songId, next);
-        if (!error) putSaved(`s:${songId}`, next);
+        if (!error) putInOrder(`s:${songId}`, next);
         return error;
       }}
     />

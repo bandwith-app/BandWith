@@ -15,6 +15,7 @@
  * lines, line timing, exports) must use the text WITHOUT markers:
  * stripVoiceMarkers / lyricsLineText. Pure: no React, no network.
  */
+import { lyricHeading } from './lyricHeading';
 import { isChordToken } from './lyrics';
 import { parseLine, serializeLine, type WordMark } from './songFormat';
 
@@ -550,7 +551,7 @@ export function songToChordPro(
   const body = lyricsForExport(song.lyrics || '', mode, names)
     .split('\n')
     .map((l) => {
-      const h = l.match(/^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/);
+      const h = lyricHeading(l);
       return h ? `{comment: ${h[1]}}` : l;
     });
   return `${[...head, '', ...body].join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`;

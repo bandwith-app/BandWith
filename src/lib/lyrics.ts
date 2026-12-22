@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { SongChart } from './ireal';
+import { lyricHeading } from './lyricHeading';
 import type { PracticeSong } from './practiceFollow';
 
 /**
@@ -88,7 +89,7 @@ export function parseLyrics(raw: string | null | undefined): LyricsSection[] {
     if (cur.name || cur.lines.length) sections.push(cur);
   };
   for (const line of text.split(/\r?\n/)) {
-    const h = line.match(/^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/) || line.match(/^\s*\[([^\]]{1,40})\]\s*$/);
+    const h = lyricHeading(line) || line.match(/^\s*\[([^\]]{1,40})\]\s*$/);
     if (h) {
       push();
       cur = { name: h[1].trim(), lines: [] };

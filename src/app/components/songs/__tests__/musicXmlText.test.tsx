@@ -93,8 +93,9 @@ describe('HTML written by the app', () => {
   const OWN = ['/src/app/components/ui/chart.tsx', '/src/app/components/icons/glyphs.ts'];
 
   it('nothing else puts a string in the page as HTML, or parses one', () => {
-    const re = /\.innerHTML\s*[+]?=|\.outerHTML\s*=|insertAdjacentHTML|dangerouslySetInnerHTML|document\.write|srcDoc|srcdoc\s*=|createContextualFragment|setHTMLUnsafe|\bDOMParser\b/;
-    const found = Object.entries(SOURCES).filter(([f, s]) => !OWN.includes(f) && re.test(s.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')));
+    // Comments included: taking them out would also take out code after a "/*" in a string (accept="image/*").
+    const re = /\.innerHTML\s*(\?\?|\|\||&&|\+)?=(?!=)|\.outerHTML\s*(\?\?|\|\||&&|\+)?=(?!=)|\[['"](inner|outer)HTML['"]\]|insertAdjacentHTML|dangerouslySetInnerHTML|document\.write|srcdoc|createContextualFragment|\bsetHTML(Unsafe)?\(|\bDOMParser\b/i;
+    const found = Object.entries(SOURCES).filter(([f, s]) => !OWN.includes(f) && re.test(s));
     expect(Object.keys(SOURCES).length).toBeGreaterThan(300);
     expect(found.map(([f]) => f)).toEqual([]);
   });

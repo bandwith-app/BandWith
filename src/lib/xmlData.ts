@@ -29,7 +29,15 @@ export class XmlElement {
   }
 
   get textContent(): string {
-    return this.nodes.map((n) => (typeof n === 'string' ? n : n.textContent)).join('');
+    const out: string[] = [];
+    const walk = (el: XmlElement) => {
+      for (const n of el.nodes) {
+        if (typeof n === 'string') out.push(n);
+        else walk(n);
+      }
+    };
+    walk(this);
+    return out.join('');
   }
 
   /** The elements inside, in the file's order; '*' for all of them. */
@@ -46,15 +54,16 @@ export class XmlElement {
   }
 }
 
-/** Deeper than any score: a file made to exhaust the reader stops here. */
-const MAX_DEPTH = 200;
+/** Deeper and larger than any score (one goes about 12 deep): a file made to exhaust the reader stops here. */
+const MAX_DEPTH = 40;
+const MAX_ELEMENTS = 1_000_000;
 const NAMED: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
 
 /** "&amp;" and "&#233;" → their characters; anything else stays as written. */
 const decode = (s: string) =>
   !s.includes('&')
     ? s
-    : s.replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|(lt|gt|amp|quot|apos));/gi, (all, dec?: string, hex?: string, named?: string) => {
+    : s.replace(/&(?:#0*(\d{1,7})|#x0*([\da-f]{1,6})|(lt|gt|amp|quot|apos));/gi, (all, dec?: string, hex?: string, named?: string) => {
         if (named) return NAMED[named] ?? all;
         const code = dec ? parseInt(dec, 10) : parseInt(hex!, 16);
         return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : '';
@@ -76,6 +85,7 @@ export function parseXmlData(source: string): XmlElement {
   let root: XmlElement | null = null;
   let current: XmlElement | null = null;
   let depth = 0;
+  let count = 0;
   let i = 0;
   while (i < src.length) {
     const lt = src.indexOf('<', i);
@@ -98,6 +108,7 @@ export function parseXmlData(source: string): XmlElement {
         const c = src[p];
         if (c === '"' || c === "'") p = after(c, p + 1) - 1;
         else if (src.startsWith('<!--', p)) p = after('-->', p + 4) - 1;
+        else if (src.startsWith('<?', p)) p = after('?>', p + 2) - 1;
         else if (c === '[') inside = true;
         else if (c === ']') inside = false;
         else if (c === '>' && !inside) break;
@@ -138,6 +149,7 @@ export function parseXmlData(source: string): XmlElement {
       if (src[p] !== '>') return fail();
       i = p + 1;
       if (!current && root) return fail();
+      if (++count > MAX_ELEMENTS) return fail();
       const el: XmlElement = new XmlElement(name, attributes, current);
       if (current) current.add(el);
       else root = el;
