@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
  * Exit don't: they ask only while something runs for the band
  * (useUnsavedGuard in StageMode, through runGuarded).
  */
-type Ask = (proceed: () => void) => void;
+type Ask = (proceed: () => void, stay: () => void) => void;
 let open: Ask | null = null;
 
 /** StageMode's side: `ask` shows the question, or runs `proceed` when Live is already closing. */
@@ -14,7 +14,7 @@ export function useLiveAsk(ask: Ask): void {
   const ref = useRef(ask);
   ref.current = ask;
   useEffect(() => {
-    const mine: Ask = (proceed) => ref.current(proceed);
+    const mine: Ask = (proceed, stay) => ref.current(proceed, stay);
     open = mine;
     return () => {
       if (open === mine) open = null;
@@ -22,8 +22,8 @@ export function useLiveAsk(ask: Ask): void {
   }, []);
 }
 
-/** Runs `proceed` now, or once the user leaves Live; staying drops it. */
-export function askToLeaveLive(proceed: () => void): void {
-  if (open) open(proceed);
+/** Runs `proceed` now, or once the user leaves Live; staying drops it (and runs `stay`). */
+export function askToLeaveLive(proceed: () => void, stay: () => void = () => {}): void {
+  if (open) open(proceed, stay);
   else proceed();
 }

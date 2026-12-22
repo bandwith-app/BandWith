@@ -93,13 +93,15 @@ describe('Live and a notification (12-21): it always asks', () => {
   it('nothing running: Stay keeps Live and opens nothing, Leave closes it and goes on', async () => {
     const onClose = renderStage({});
     const open = vi.fn();
-    act(() => askToLeaveLive(open));
+    const stay = vi.fn();
+    act(() => askToLeaveLive(open, stay));
     expect(screen.getByText('Leave Live?')).toBeTruthy();
     expect(screen.getByText(OVER)).toBeTruthy();
     const stays = screen.getAllByRole('button', { name: 'Stay' });
     fireEvent.click(stays[stays.length - 1]);
     expect(onClose).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
+    expect(stay).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByText('Leave Live?')).toBeNull());
     act(() => askToLeaveLive(open));
     fireEvent.click(screen.getByRole('button', { name: 'Leave' }));

@@ -1892,6 +1892,7 @@ export default function AuthenticatedApp() {
       const done = () => { if (d.notificationId) markRowsReadRef.current([d.notificationId]); };
       /** To practice or Band files, in front at the tap: Back opens it again. */
       let reopen: (() => void) | null = null;
+      let waiting: (typeof reopensRef.current)[number] | null = null;
       /** Home in front of the page on screen; Back returns to that page. */
       const openHome = () => { closeLayersFor("view"); nav.openTab("Home", { again: !!reopen }); };
       // A form or a setlist with changes asks first (Keep editing: nothing
@@ -1938,8 +1939,12 @@ export default function AuthenticatedApp() {
         stopAskingRef.current = stopAsking;
         const ask = (go: () => boolean) => {
           stopAsking();
-          // Keep editing: the gig stays closed, its notification unread, and nothing waits for a Back.
-          runGuarded(() => askToLeaveLive(() => { if (go()) done(); }), () => { if (reopen && tap === notificationTapRef.current) reopensRef.current.pop(); }, answered);
+          // Keep editing, or Stay: the gig stays closed, its notification unread, and nothing waits for a Back.
+          const stay = () => {
+            if (tap === notificationTapRef.current) unreadGigRef.current = null;
+            reopensRef.current = reopensRef.current.filter((r) => r !== waiting);
+          };
+          runGuarded(() => askToLeaveLive(() => { if (go()) done(); }, stay), stay, answered);
         };
         // After it: a deleted event is named from this notification.
         await navigateToEvent(d.eventId, typeof d.date === 'string' ? d.date : null, { again, ask });
@@ -2039,7 +2044,7 @@ export default function AuthenticatedApp() {
       const left = nav.now().stack.length > from.stack.length;
       // A gig still loads: the page comes back also when it can't open. Nothing opened over that place: nothing to come back from.
       if (reopen && d.screen !== "poll" && (left || (d.screen === "event" && d.eventId)))
-        reopensRef.current.push({ depth: from.stack.length, place: placeKey(topOf(from)), goes, left, open: reopen });
+        reopensRef.current.push((waiting = { depth: from.stack.length, place: placeKey(topOf(from)), goes, left, open: reopen }));
       // A gig is read once it opens (ask, above), or its message says why it can't.
       if (d.screen === "event" && d.eventId) unreadGigRef.current = done;
       else done();

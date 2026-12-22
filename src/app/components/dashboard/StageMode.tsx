@@ -586,9 +586,9 @@ export const StageMode: React.FC<StageModeProps> = ({
   useEffect(() => {
     if (present) leaving.current = false;
   }, [present]);
-  useLiveAsk((proceed) => {
+  useLiveAsk((proceed, stay) => {
     if (leaving.current || !present) proceed();
-    else askLeave({ proceed, cancel: () => {} });
+    else askLeave({ proceed, cancel: stay });
   });
   const stayInLive = () => {
     const nav = navLeave.current;
