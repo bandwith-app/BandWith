@@ -55,7 +55,7 @@ beforeEach(async () => {
 });
 /** The page's own save, over the same lineup: the answer to "taken off" is lost. */
 describe('taken off online, with the answer lost (review 5)', () => {
-  const from = { bandId: 'b1', eventType: 'wedding', actorId: 'me', actorName: 'Alex Rivera' };
+  const from = { bandId: 'b1', eventType: 'wedding', actorId: 'me', actorName: 'Alex Rivera', noticeId: 'page-1' };
   const page = async () => {
     const { pageLineupSave } = await import('@/lib/services/editPageSave');
     server.db.fail.event_members = [{ error: { message: 'Failed to fetch' }, lands: true }];
@@ -90,10 +90,14 @@ describe('taken off online, with the answer lost (review 5)', () => {
     await save.handOver(from);
     expect(await q.getPendingMutations()).toHaveLength(1);
     await sync();
-    await save.settle();
-    expect(save.toldOff()).toEqual([]);
     expect(told()).toEqual([['sam', 'lineup_removed']]);
     expect(await q.getPendingMutations()).toEqual([]);
+    // The page finds out later and tells them too: the same notice, once.
+    await save.settle();
+    expect(save.toldOff()).toEqual(['sam']);
+    const { notifyEventMembersRemoved } = await import('@/lib/services/notifications');
+    await notifyEventMembersRemoved('b1', 'e1', 'Club night', '2099-12-01', 'wedding', 'me', 'Alex Rivera', save.toldOff(), from.noticeId);
+    expect(told()).toEqual([['sam', 'lineup_removed']]);
   });
   it('never left, as it turns out: the queue tells nobody', async () => {
     const save = await page();

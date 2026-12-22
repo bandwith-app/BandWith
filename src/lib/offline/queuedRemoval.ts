@@ -19,10 +19,10 @@ export interface QueuedRemoval {
   noticeId: string;
 }
 
-export const newQueuedRemoval = (removal: Omit<QueuedRemoval, 'noticeId' | 'ids'> & { ids?: string[] }): QueuedRemoval => ({
+export const newQueuedRemoval = (removal: Omit<QueuedRemoval, 'noticeId' | 'ids'> & { ids?: string[]; noticeId?: string }): QueuedRemoval => ({
   ids: [],
   ...removal,
-  noticeId: newLocalId(),
+  noticeId: removal.noticeId ?? newLocalId(),
 });
 
 export async function sendQueuedRemoval(eventId: string, removal: QueuedRemoval): Promise<void> {

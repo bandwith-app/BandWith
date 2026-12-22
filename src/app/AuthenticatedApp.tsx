@@ -286,6 +286,7 @@ import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
 import { parseLocalDate } from "@/lib/dates";
 import { dropUnsavedPart, putUnsavedPart, type UnsavedPart, tasksPart, tasksSavedByHand } from '@/lib/unsavedEventParts';
+import { newLocalId } from '@/lib/sessionUser';
 import { inviteFees, sendOrKeepInvites } from '@/lib/eventInvites';
 import { linkSetlistIfNone } from '@/lib/services/linkSetlist';
 import { lineupRetry, readLineup } from '@/lib/lineupRetry';
@@ -600,7 +601,7 @@ export default function AuthenticatedApp() {
   const putGigBackRef = React.useRef<(eventId: string) => Promise<void>>(async () => {});
   const [editingEventData, setEditingEventData] = useState<EventData | null>(null);
   /** The fees the open Edit page (`of`) has saved so far: a later step failed, and its next save starts from them. */
-  const pageMoneyRef = React.useRef<{ of: EventData | null; saved: PageMoneySaved | null; off: string[]; again?: () => Promise<void> } | null>(null);
+  const pageMoneyRef = React.useRef<{ of: EventData | null; saved: PageMoneySaved | null; off: string[]; leaving?: string[]; noticeId?: string; again?: () => Promise<void> } | null>(null);
   const [showPersonalGigModal, setShowPersonalGigModal] = useState(false);
   const [editingPersonalGig, setEditingPersonalGig] = useState<{
     id: string;
@@ -5022,9 +5023,11 @@ export default function AuthenticatedApp() {
       // Its earlier save did not know yet who had left the lineup: looked at again first.
       if (pageMoneyRef.current?.of === editingEventData) await pageMoneyRef.current?.again?.();
       const pageBefore = pageMoneyRef.current?.of === editingEventData ? pageMoneyRef.current : null;
-      const keepPage = (kept: { saved?: PageMoneySaved; off?: string[]; again?: () => Promise<void> }) => {
+      // One id for the notices of this page's saves: told by the page and by the queue, they hear it once.
+      const removalNoticeId = pageBefore?.noticeId ?? newLocalId();
+      const keepPage = (kept: { saved?: PageMoneySaved; off?: string[]; leaving?: string[]; again?: () => Promise<void> }) => {
         const now = pageMoneyRef.current?.of === editingEventData ? pageMoneyRef.current : { saved: null, off: [] };
-        pageMoneyRef.current = { ...now, ...kept, of: editingEventData };
+        pageMoneyRef.current = { ...now, ...kept, noticeId: removalNoticeId, of: editingEventData };
       };
       // Taken off by an earlier save of this page whose later step failed: chosen again, they are new.
       const loadedMemberIds: string[] = (Array.isArray(data._loadedMemberIds) ? data._loadedMemberIds : []).filter((id: string) => !pageBefore?.off.includes(id));
@@ -5320,7 +5323,8 @@ export default function AuthenticatedApp() {
             eventType,
             actorId: user.id,
             actorName: personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone"),
-            ids: pageLineup?.leaving() ?? [],
+            ids: [...new Set([...(pageBefore?.leaving ?? []), ...(pageLineup?.leaving() ?? [])])],
+            noticeId: removalNoticeId,
           });
         }
         const composerStage = isEdit ? null : composerStageOf(data);
@@ -5490,21 +5494,18 @@ export default function AuthenticatedApp() {
         }
         // Taken off before an update that then failed: off they stay, so they hear it now.
         const told = new Set<string>();
-        const lookWhoLeft = async () => {
+        tellTakenOff = async () => {
           if (!lineup) return;
           await withFastTimeout(lineup.settle(), 4500).catch(() => {});
-          // Not known yet: the next save of the page looks again, for its own count.
-          keepPage({ off: [...(pageBefore?.off ?? []), ...lineup.takenOff()], again: lineup.unsettled() ? lookWhoLeft : undefined });
-        };
-        tellTakenOff = async () => {
-          await lookWhoLeft();
-          if (!lineup || !user?.id) return;
+          // Not known yet: the next save of the page looks again.
+          keepPage({ off: [...(pageBefore?.off ?? []), ...lineup.takenOff()], leaving: lineup.leaving(), again: lineup.unsettled() ? tellTakenOff : undefined });
+          if (!user?.id) return;
           const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
-          await lineup.handOver({ bandId: realBand.id, eventType, actorId: user.id, actorName: creatorName }).catch((err) => console.error("Notify error:", err));
+          await lineup.handOver({ bandId: realBand.id, eventType, actorId: user.id, actorName: creatorName, noticeId: removalNoticeId }).catch((err) => console.error("Notify error:", err));
           const takenOff = lineup.toldOff().filter((id) => !told.has(id));
           if (takenOff.length === 0) return;
           takenOff.forEach((id) => told.add(id));
-          void notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", editingEventData?.date || date, eventType, user.id, creatorName, takenOff)
+          void notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", editingEventData?.date || date, eventType, user.id, creatorName, takenOff, removalNoticeId)
             .catch((err) => console.error("Notify error:", err));
         };
         const { error } = movedHere
@@ -5536,7 +5537,7 @@ export default function AuthenticatedApp() {
             if (removed.length === 0 || !user?.id) return;
             try {
               const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
-              await notifyEventMembersRemoved(realBand.id, editId, title || "Event", date, eventType, user.id, creatorName, removed);
+              await notifyEventMembersRemoved(realBand.id, editId, title || "Event", date, eventType, user.id, creatorName, removed, removalNoticeId);
             } catch (err) { console.error("Notify error:", err); }
           };
           // Dec 20 feedback 78: who was added is invited only once the lineup is saved.

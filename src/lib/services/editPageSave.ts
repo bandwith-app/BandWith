@@ -246,17 +246,18 @@ export function pageLineupSave(eventId: string, members: PageMember[], loadedIds
     unsettled: () => [...asked].some((id) => !takenOff.has(id)),
     /**
      * Whether they left can't be known now: the queue tells them, also with the page closed. It looks
-     * first at who is really off, so whoever is still on the lineup hears nothing.
+     * first at who is really off, so whoever is still on the lineup hears nothing. The page may still
+     * find out and tell them itself: the same `noticeId`, so they hear it once.
      */
-    handOver: async (from: Pick<QueuedRemoval, 'bandId' | 'eventType' | 'actorId' | 'actorName'>): Promise<void> => {
+    handOver: async (from: Pick<QueuedRemoval, 'bandId' | 'eventType' | 'actorId' | 'actorName' | 'noticeId'>): Promise<void> => {
       const to = [...leaving].filter((id) => !takenOff.has(id) && !handed.has(id));
       if (to.length === 0) return;
-      for (const id of to) handed.add(id);
       await enqueueMutation('update_event', { eventId, updates: {}, extrasOnly: true, extras: { removal: newQueuedRemoval({ ...from, ids: to }) } satisfies QueuedEventExtras });
+      for (const id of to) handed.add(id);
       requestSync();
     },
     /** Who has left so far and is to be told. */
-    toldOff: () => [...removed].filter((id) => !handed.has(id)),
+    toldOff: () => [...removed],
     /** The same, with who was being taken off when the answer was lost: told by the queue, which looks first. */
     leaving: () => [...leaving],
     /** Everyone who has left so far, who had declined too. */
