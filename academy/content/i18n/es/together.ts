@@ -147,7 +147,7 @@ const together: AreaText = {
           items: [
             "Abre el ensayo.",
             "Toca **Opciones** (el botón … de arriba) y luego **Eliminar este ensayo**.",
-            "Toca **Sí, eliminar**, o **Cancelar** para conservarlo. Un ensayo que se repite pregunta en cambio qué fechas: **Eliminar esta fecha** quita solo la fecha que abriste, **Eliminar toda la serie** quita todas las fechas con sus notas. Los suplentes sin cuenta invitados a esa fecha que no reciben un email sobre ello aparecen en una lista cuando desaparece el aviso con **Deshacer**, con el mensaje listo para enviar.",
+            "Toca **Sí, eliminar**, o **Cancelar** para conservarlo. Un ensayo que se repite pregunta en cambio qué fechas: **Eliminar esta fecha** quita solo la fecha que abriste, **Eliminar toda la serie** quita todas las fechas con sus notas. Los suplentes sin cuenta invitados a esa fecha que no reciben un email sobre ello aparecen enseguida en una lista, con el mensaje listo para enviar.",
           ],
         },
         { type: "note", tone: "warning", text: "Eliminar un ensayo o toda una serie no se puede deshacer. Una sola fecha eliminada puede volver: un admin abre la serie y toca **RESTAURAR** junto a ella, en **Fechas eliminadas**. A los suplentes que sabían que no se hacía se les avisa entonces de que vuelve a estar en pie, o aparecen en la lista con el mensaje listo." },

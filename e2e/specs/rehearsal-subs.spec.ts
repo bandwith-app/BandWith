@@ -14,9 +14,9 @@ import { openHubPage } from '../support/hub';
  * 234 a rehearsal is edited on its own page, never on the old Edit page.
  * 285 the sub answers the rehearsal poll for the gig; the admin picks the gig
  *     in the poll form and sees the subs' answers.
- * 284 a date taken off: a sub with no account and no email is listed for the admin,
- *     once the notice with Undo has gone; Undo leaves nothing to say; a date
- *     restored later is said again.
+ * 284 a date taken off: a sub with no account and no email is listed for the admin
+ *     at once, with no notice over the sheet; with nobody to tell, the notice
+ *     with Undo stays; a date restored later is said again.
  * Demo band (New York): Leo M. (me); subs Luca T., Noa B., Ivo M.
  */
 async function shot(app: App, name: string) {
@@ -147,15 +147,15 @@ test('285: the band sees what the gig’s subs answered @smoke', async ({ app })
   await shot(app, '285-admin');
 });
 
-/** The weekly rehearsal with Noa B. asked: a sub with a phone and no email. Then this date is deleted. */
-async function deleteDateWithNoa(app: App) {
+/** The weekly rehearsal with Noa B. asked: a sub with a phone and no email (or nobody). Then this date is deleted. */
+async function deleteDateWithNoa(app: App, asked = true) {
   await app.editDb((db) => {
     const rows = db as Record<string, Record<string, unknown>[]>;
     const ev = rows.events.find((e) => e.title === SEED.rehearsalTomorrow)!;
     ev.is_recurring = true;
     ev.recurrence_rule = { frequency: 'weekly', interval: 1 };
     const noa = rows.band_deputies.find((d) => d.name === 'Noa B.')!;
-    rows.deputy_requests.push({ ...rows.deputy_requests[0], id: '100005dc-0000-4000-8000-000000002299', event_id: ev.id, deputy_id: noa.id, deputy_name: 'Noa B.', role: 'Drums', token: '9'.repeat(64), status: 'available' });
+    if (asked)     rows.deputy_requests.push({ ...rows.deputy_requests[0], id: '100005dc-0000-4000-8000-000000002299', event_id: ev.id, deputy_id: noa.id, deputy_name: 'Noa B.', role: 'Drums', token: '9'.repeat(64), status: 'available' });
   });
   await openEvent(app, SEED.rehearsalTomorrow);
   await eventOption(app, 'Delete this rehearsal');
@@ -166,27 +166,27 @@ const OFF = '{name} was not emailed. Tell them the date is off.';
 const ON = '{name} was not emailed. Tell them the date is on again.';
 const undoButton = (app: App) => app.page.getByRole('button', { name: app.t('Undo'), exact: true });
 
-test('284: a date taken off, a sub we could not email is listed with the message ready @smoke', async ({ app }) => {
+test('284: a date taken off, a sub we could not email is listed at once, with the message ready @smoke', async ({ app }) => {
   await deleteDateWithNoa(app);
-  // The notice with Undo is up, and nothing covers it.
-  await expect(undoButton(app)).toBeVisible();
-  await app.page.waitForTimeout(2000);
-  await expect(tellSheet(app, OFF)).toHaveCount(0);
-  await shot(app, '284-undo-notice');
   const sheet = tellSheet(app, OFF);
-  await expect(sheet).toBeVisible({ timeout: 15_000 });
+  // Well before the 8 s of the Undo notice: closing the app loses nothing.
+  await expect(sheet).toBeVisible({ timeout: 5_000 });
   await expect(undoButton(app)).toHaveCount(0);
+  await expect(app.page.getByText(app.t('Rehearsal date deleted'))).toHaveCount(0);
   await expect(sheet.getByRole('button', { name: 'WhatsApp' })).toBeVisible();
   await app.check('skipped date: who to tell');
   await shot(app, '284-tell');
 });
 
-test('284: Undo takes the date back and nothing asks to say it is off @smoke', async ({ app }) => {
-  await deleteDateWithNoa(app);
+test('284: nobody to tell, the notice with Undo stays and takes the date back @smoke', async ({ app }) => {
+  await deleteDateWithNoa(app, false);
+  await expect(undoButton(app)).toBeVisible();
+  await app.page.waitForTimeout(2000);
+  await expect(undoButton(app)).toBeVisible();
+  await expect(tellSheet(app, OFF)).toHaveCount(0);
+  await shot(app, '284-undo-notice');
   await undoButton(app).click();
   await expect(app.page.getByText(app.t('Rehearsal date restored'))).toBeVisible();
-  // Past the 8 s the sheet would have opened at.
-  await app.page.waitForTimeout(10_000);
   await expect(app.page.getByRole('dialog').filter({ hasText: 'Noa B.' })).toHaveCount(0);
 });
 

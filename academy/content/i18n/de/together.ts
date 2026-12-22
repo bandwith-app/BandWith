@@ -175,7 +175,7 @@ const together: AreaText = {
           items: [
             "Öffne die Probe.",
             "Tippe auf **Optionen** (den …-Button oben) und dann auf **Diese Probe löschen**.",
-            "Tippe auf **Ja, löschen** oder auf **Abbrechen**, um sie zu behalten. Eine Probe, die sich wiederholt, fragt stattdessen, welche Termine: **Diesen Termin löschen** entfernt nur den Termin, den du geöffnet hast, **Ganze Serie löschen** entfernt alle Termine samt ihren Notizen. Subs ohne Konto, die für diesen Termin gefragt waren und dazu keine E-Mail bekommen, stehen in einer Liste, sobald der Hinweis mit **Rückgängig** verschwunden ist, mit der fertigen Nachricht.",
+            "Tippe auf **Ja, löschen** oder auf **Abbrechen**, um sie zu behalten. Eine Probe, die sich wiederholt, fragt stattdessen, welche Termine: **Diesen Termin löschen** entfernt nur den Termin, den du geöffnet hast, **Ganze Serie löschen** entfernt alle Termine samt ihren Notizen. Subs ohne Konto, die für diesen Termin gefragt waren und dazu keine E-Mail bekommen, stehen sofort in einer Liste, mit der fertigen Nachricht.",
           ],
         },
         {

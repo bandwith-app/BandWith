@@ -153,7 +153,7 @@ export function useOverviewEdit(opts: {
         if (error) return userMessage(error, t('Could not save the event. Please try again.'));
         // 284: the subs not emailed that the date moved (291).
         const { eventId, band_id, date } = event;
-        if (eventId && band_id && date) void tellSubsNotEmailed({ what: 'skipped', now: true, bandId: band_id, eventId, date, whenLabel: rehearsalWhen(date) });
+        if (eventId && band_id && date) void tellSubsNotEmailed({ what: 'skipped', bandId: band_id, eventId, date, whenLabel: rehearsalWhen(date) });
         done();
         return null;
       } catch (err) {

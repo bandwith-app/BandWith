@@ -175,7 +175,7 @@ const together: AreaText = {
           items: [
             "Abra o ensaio.",
             "Toque em **Opções** (o botão … no alto) e depois em **Excluir este ensaio**.",
-            "Toque em **Sim, excluir**, ou em **Cancelar** para mantê-lo. Um ensaio que se repete pergunta, em vez disso, quais datas: **Excluir esta data** remove só a data que você abriu, **Excluir toda a série** remove todas as datas com as notas delas. Os substitutos sem conta convidados para essa data que não recebem um email sobre isso aparecem numa lista quando o aviso com **Desfazer** some, com a mensagem pronta para enviar.",
+            "Toque em **Sim, excluir**, ou em **Cancelar** para mantê-lo. Um ensaio que se repete pergunta, em vez disso, quais datas: **Excluir esta data** remove só a data que você abriu, **Excluir toda a série** remove todas as datas com as notas delas. Os substitutos sem conta convidados para essa data que não recebem um email sobre isso aparecem na hora numa lista, com a mensagem pronta para enviar.",
           ],
         },
         {

@@ -175,7 +175,7 @@ const together: AreaText = {
           items: [
             "Ouvre la répétition.",
             "Touche **Options** (le bouton … en haut), puis **Supprimer cette répétition**.",
-            "Touche **Oui, supprimer**, ou **Annuler** pour la garder. Une répétition qui se répète demande à la place quelles dates : **Supprimer cette date** retire seulement la date que tu as ouverte, **Supprimer toute la série** retire toutes les dates avec leurs notes. Les remplaçants sans compte invités à cette date qui ne reçoivent pas d’e-mail à ce sujet sont listés une fois l’avis avec **Annuler** disparu, avec le message prêt à envoyer.",
+            "Touche **Oui, supprimer**, ou **Annuler** pour la garder. Une répétition qui se répète demande à la place quelles dates : **Supprimer cette date** retire seulement la date que tu as ouverte, **Supprimer toute la série** retire toutes les dates avec leurs notes. Les remplaçants sans compte invités à cette date qui ne reçoivent pas d’e-mail à ce sujet sont listés tout de suite, avec le message prêt à envoyer.",
           ],
         },
         {

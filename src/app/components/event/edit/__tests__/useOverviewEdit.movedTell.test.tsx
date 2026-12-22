@@ -29,7 +29,7 @@ describe('284: "only this date" moved on the event page', () => {
   it('lists the subs who are not emailed, for the date that moved', async () => {
     move.mockResolvedValue({ error: null });
     await run();
-    expect(tell).toHaveBeenCalledWith({ what: 'skipped', now: true, bandId: 'b1', eventId: 'reh-1', date: '2027-01-12', whenLabel: '2027-01-12' });
+    expect(tell).toHaveBeenCalledWith({ what: 'skipped', bandId: 'b1', eventId: 'reh-1', date: '2027-01-12', whenLabel: '2027-01-12' });
   });
 
   it('says nothing when the move failed', async () => {

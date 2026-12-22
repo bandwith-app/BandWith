@@ -4733,7 +4733,7 @@ export default function AuthenticatedApp() {
         movedHere = true;
         // 284: the subs not emailed that the date moved (291).
         const from = editingEventData?.date ?? '';
-        void tellSubsNotEmailed({ what: 'skipped', now: true, bandId: realBand.id, eventId: editingEventData?.eventId ?? '', date: from, whenLabel: rehearsalWhen(from) });
+        void tellSubsNotEmailed({ what: 'skipped', bandId: realBand.id, eventId: editingEventData?.eventId ?? '', date: from, whenLabel: rehearsalWhen(from) });
         eventData.event_date = date;
         eventData.is_recurring = false;
         eventData.recurrence_rule = null;

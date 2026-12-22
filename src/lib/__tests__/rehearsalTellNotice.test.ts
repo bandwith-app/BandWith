@@ -1,6 +1,6 @@
 /**
- * 284: after a restore or a move the "Tell …" sheet says what happened; no
- * notice may cover it (it covered the sentence on phones).
+ * 284: after a skip, a restore or a move the "Tell …" sheet says what
+ * happened; no notice may cover it (it covered the sentence on phones).
  */
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
@@ -17,7 +17,7 @@ const run = (sheet: RehearsalTell | null, type: 'success' | 'error' | 'info') =>
 };
 
 describe('no notice over a "Tell …" sheet', () => {
-  it.each(['restored', 'moved'] as const)('%s: a success notice goes', (what) => {
+  it.each(['skipped', 'restored', 'moved'] as const)('%s: a success notice goes', (what) => {
     expect(run(tell(what), 'success')).toEqual({ hidden: true, cleared: [[null]] });
   });
 
@@ -25,7 +25,7 @@ describe('no notice over a "Tell …" sheet', () => {
     expect(run(tell('restored'), 'error')).toEqual({ hidden: true, cleared: [] });
   });
 
-  it.each(['invite', 'skipped', 'poll'] as const)('%s: notices show as before (Undo stays)', (what) => {
+  it.each(['invite', 'poll'] as const)('%s: notices show as before', (what) => {
     expect(run(tell(what), 'success')).toEqual({ hidden: false, cleared: [] });
   });
 

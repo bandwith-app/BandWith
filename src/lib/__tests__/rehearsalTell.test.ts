@@ -45,12 +45,11 @@ import { clearRehearsalTellForTests, closeRehearsalTell, currentRehearsalTell, r
 const req = (id: string, event_id: string, deputy_id: string, name: string, status = 'available') => ({ id, event_id, deputy_id, deputy_name: name, token: `tok-${id}`, status });
 const result = (request_id: string, emailed: boolean, at: string, kind = 'rehearsal') => ({ request_id, kind, emailed, created_at: at });
 const skip = (date = '2027-01-12', whenLabel = 'Tue, Jan 12') => tellSubsNotEmailed({ what: 'skipped', bandId: 'b1', eventId: 'reh-1', date, whenLabel });
-/** The sheet waits for the notice with Undo to go. */
-const later = (ms = 9000) => vi.advanceTimersByTimeAsync(ms);
+/** Lets the reads run: nothing waits for a timer. */
+const later = (ms = 100) => vi.advanceTimersByTimeAsync(ms);
 const skipped = async () => {
-  const done = skip();
+  void skip();
   await later();
-  await done;
 };
 const restore = (error: Error | null = null) =>
   restoreAndTell({ bandId: 'b1', eventId: 'reh-1', date: '2027-01-12' }, async () => ({ error }));
@@ -93,17 +92,16 @@ describe('a date off', () => {
     expect(toast).not.toHaveBeenCalled();
   });
 
-  it('moved: the message says where to, and it does not wait for an Undo notice', async () => {
+  it('moved: the message says where to', async () => {
     db.told = [row(true, { day: '2027-01-14', time: '18:30', place: 'Pier Sound, Hoboken' })];
-    await tellSubsNotEmailed({ what: 'skipped', bandId: 'b1', eventId: 'reh-1', date: '2027-01-12', whenLabel: 'Tue, Jan 12', now: true });
+    await tellSubsNotEmailed({ what: 'skipped', bandId: 'b1', eventId: 'reh-1', date: '2027-01-12', whenLabel: 'Tue, Jan 12' });
     expect(currentRehearsalTell()).toMatchObject({ what: 'moved', movedTo: 'Thu, Jan 14 · 6:30 PM · Pier Sound, Hoboken', subs: [sam] });
   });
 
   it('two changes: one sheet after the other', async () => {
     await skipped();
-    const next = skip('2027-01-19', 'Tue, Jan 19');
+    void skip('2027-01-19', 'Tue, Jan 19');
     await later();
-    await next;
     expect(currentRehearsalTell()?.whenLabel).toBe('Tue, Jan 12');
     closeRehearsalTell();
     expect(currentRehearsalTell()?.whenLabel).toBe('Tue, Jan 19');
@@ -149,32 +147,20 @@ describe('a poll: subs not emailed', () => {
   });
 });
 
-describe('the sheet and Undo (8 s notice)', () => {
-  it('opens only once the notice with Undo has gone', async () => {
-    void skip();
-    await later(7900);
-    expect(currentRehearsalTell()).toBeNull();
-    await later(1000);
+describe('the sheet of a date off', () => {
+  // Closing the app must lose nothing: no 8 s wait for the Undo notice.
+  it('opens as soon as the database has said who', async () => {
+    await skipped();
     expect(names()).toEqual(['Sam Okafor']);
   });
 
-  it('Undo while the notice is up: the sheet never opens, and nobody is listed as "on again"', async () => {
-    void skip();
-    await later(3000);
-    await restore();
-    await later(20000);
-    expect(currentRehearsalTell()).toBeNull();
-    // The skip's own read, none for the restore.
-    expect(db.rpcs.filter((r) => r.fn === 'bw_rehearsal_date_to_tell')).toHaveLength(1);
-  });
-
-  it('Undo while the reads are still running: the request is dropped', async () => {
+  it('a restore while the reads are still running: the request is dropped', async () => {
     let release = () => {};
     db.gate = new Promise<void>((r) => (release = r));
     void skip();
-    await later(100);
+    await later();
     const undone = restore();
-    await later(100);
+    await later();
     release();
     await undone;
     await later(20000);
@@ -182,13 +168,16 @@ describe('the sheet and Undo (8 s notice)', () => {
     expect(toast).not.toHaveBeenCalled();
   });
 
-  it('a restore still being saved when the 8 s end: the sheet waits, then is dropped', async () => {
+  it('a restore still being saved when the reads end: the sheet waits, then is dropped', async () => {
+    let release = () => {};
+    db.gate = new Promise<void>((r) => (release = r));
     void skip();
-    await later(7900);
+    await later();
     let saved = () => {};
     const undone = restoreAndTell({ bandId: 'b1', eventId: 'reh-1', date: '2027-01-12' },
       () => new Promise<{ error: null }>((r) => (saved = () => r({ error: null }))));
-    await later(2000);
+    release();
+    await later();
     expect(currentRehearsalTell()).toBeNull();
     saved();
     await undone;
@@ -231,9 +220,8 @@ describe('a date back on (restored later)', () => {
   });
 
   it('a "date is off" sheet still waiting its turn is taken back', async () => {
-    const other = skip('2027-01-19', 'Tue, Jan 19');
+    void skip('2027-01-19', 'Tue, Jan 19');
     await later();
-    await other;
     await skipped();
     db.told = [];
     await restore();

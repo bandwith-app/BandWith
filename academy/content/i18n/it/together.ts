@@ -175,7 +175,7 @@ const together: AreaText = {
           items: [
             "Apri la prova.",
             "Tocca **Opzioni** (il pulsante … in alto), poi **Elimina questa prova**.",
-            "Tocca **Sì, elimina**, oppure **Annulla** per tenerla. Una prova che si ripete chiede invece quali date: **Elimina questa data** toglie solo la data che hai aperto, **Elimina tutta la serie** toglie tutte le date con le loro note. I sostituti senza account invitati a quella data che non ricevono un’email in merito compaiono in un elenco, dopo che l’avviso con **Annulla** è sparito, con il messaggio pronto da inviare.",
+            "Tocca **Sì, elimina**, oppure **Annulla** per tenerla. Una prova che si ripete chiede invece quali date: **Elimina questa data** toglie solo la data che hai aperto, **Elimina tutta la serie** toglie tutte le date con le loro note. I sostituti senza account invitati a quella data che non ricevono un’email in merito compaiono subito in un elenco, con il messaggio pronto da inviare.",
           ],
         },
         {

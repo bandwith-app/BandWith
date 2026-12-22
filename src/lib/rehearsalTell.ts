@@ -7,7 +7,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '@/lib/supabase';
 import { showAppToast } from '@/lib/appToast';
-import { ACTION_TOAST_MS } from '@/app/hooks/useSaveToast';
 import { clockLabel } from '@/lib/clock';
 import { intlLocale, t } from '@/lib/i18n';
 import { rehearsalSubsNotEmailed, type SubToWrite } from '@/lib/services/rehearsalSubs';
@@ -51,8 +50,8 @@ export function rehearsalWhen(date: string | null | undefined, time?: string | n
 }
 
 /**
- * A "date is off" sheet still being prepared. It waits for the notice with
- * Undo to go (it would cover the message), and a restore takes it back.
+ * A "date is off" sheet still being prepared (the database is being asked who):
+ * a restore made meanwhile takes it back.
  */
 interface Pending {
   /** A restore is being saved: wait for it. */
@@ -118,8 +117,8 @@ const couldNotCheck = () => showAppToast(t('Couldn’t check if the subs were to
 /**
  * After a date is taken off or moved (284) or a poll opens (285): whoever was
  * not emailed is listed for the admin. Not knowing is said too, never silent.
- * A date taken off waits for the notice with Undo to go (not a moved one,
- * `now`: it has none), and is not said if it is restored.
+ * The sheet opens at once, with no 8 s wait for the Undo notice, so closing the
+ * app loses nothing; the date can still be restored on the rehearsal's page.
  */
 export async function tellSubsNotEmailed(o: {
   what: 'skipped' | 'poll';
@@ -127,21 +126,15 @@ export async function tellSubsNotEmailed(o: {
   eventId: string;
   date?: string;
   whenLabel?: string;
-  now?: boolean;
 }): Promise<void> {
   const dateKey = o.what === 'skipped' && o.date ? keyOf(o.eventId, o.date) : undefined;
   const mine: Pending = { held: null, dropped: false };
-  let noticeGone: Promise<void> | null = null;
   if (dateKey) {
     const before = pending.get(dateKey);
     if (before) before.dropped = true;
     pending.set(dateKey, mine);
-    if (!o.now) noticeGone = new Promise((resolve) => setTimeout(resolve, ACTION_TOAST_MS));
   }
-  const wanted = async () => {
-    if (noticeGone) await noticeGone;
-    return stillWanted(mine);
-  };
+  const wanted = () => stillWanted(mine);
   const open = { bandId: o.bandId, whenLabel: o.whenLabel ?? '', dateKey, wanted };
   try {
     if (o.what === 'poll') {
@@ -233,17 +226,17 @@ export const currentRehearsalTell = (): RehearsalTell | null => queue[0] ?? null
 export const useRehearsalTell = (): RehearsalTell | null => useSyncExternalStore(subscribe, currentRehearsalTell, () => null);
 
 /**
- * True while no notice is to be drawn: a "Tell …" sheet opened by a restore
- * or a move says what happened itself, and a notice would cover it. The
- * success notice goes; an error waits for the sheet to close. The sheet still
- * opens at once, so nothing is lost if the app is closed.
+ * True while no notice is to be drawn: a "Tell …" sheet opened by a skip, a
+ * restore or a move says what happened itself, and a notice would cover it.
+ * The success notice goes (with nobody to tell there is no sheet, and it stays
+ * with its Undo); an error waits for the sheet to close.
  */
 export function useNoNoticeOverTell(
   tell: RehearsalTell | null,
   toast: { message: string; type: 'success' | 'error' | 'info' } | null,
   clear: (none: null) => void,
 ): boolean {
-  const covers = tell?.what === 'restored' || tell?.what === 'moved';
+  const covers = tell?.what === 'skipped' || tell?.what === 'restored' || tell?.what === 'moved';
   useEffect(() => {
     if (covers && toast && toast.type !== 'error') clear(null);
   }, [covers, toast, clear]);
