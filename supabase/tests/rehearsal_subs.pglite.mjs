@@ -736,6 +736,18 @@ for (const n of ['298_every_change_told_once.sql', '301_reminders_polls_files_to
 await db.exec(`INSERT INTO auth.users VALUES ('${BOB}'),('${CARA}'); INSERT INTO profiles (id, full_name, preferred_language) VALUES ('${BOB}','Bob','en'),('${CARA}','Cara','en');
 INSERT INTO band_members VALUES ('${BAND}','${BOB}','member',true),('${BAND}','${CARA}','member',true);`);
 
+// The setlist save path as live, nothing of it stubbed: 046's triggers on the
+// setlist and its songs, 188's one-transaction save, then 107's summary.
+await db.exec(`ALTER TABLE public.setlists ADD COLUMN song_count int DEFAULT 0, ADD COLUMN description text, ADD COLUMN updated_at timestamptz DEFAULT now();
+ALTER TABLE public.songs ADD COLUMN band_id uuid DEFAULT '${BAND}';
+ALTER TABLE public.setlist_songs ADD COLUMN id uuid PRIMARY KEY DEFAULT gen_random_uuid(), ADD COLUMN notes text, ADD COLUMN vocal_parts jsonb;`);
+await db.exec(fnFrom('046_server_notifications_and_push.sql', 'bw_notify_setlist'));
+await db.exec(fnFrom('046_server_notifications_and_push.sql', 'bw_trg_setlist_changed'));
+const setlistTriggers = read('046_server_notifications_and_push.sql').match(/CREATE TRIGGER bw_setlist_(songs_)?changed_notify[^;]+;/g);
+if (setlistTriggers?.length !== 2) throw new Error('046 setlist triggers not found');
+for (const sql of setlistTriggers) await db.exec(sql);
+await db.exec(read('188_setlist_save_transaction.sql'));
+
 const q = async (sql, params) => (await db.query(sql, params)).rows;
 const as = async (uid, sql, params, gucs = {}) => {
   try {
@@ -827,6 +839,26 @@ await act(`UPDATE setlist_songs SET position = 1 - position WHERE setlist_id = $
 await summary(s.list, s.reh, 2, 0);
 h = await heard();
 ok(songsPush(h) === 0, `M6: a reorder is not "New songs" (${told(h)})`);
+
+// H1 · a save as the app makes it (188, then 107), a lineup of five: what each sub gets.
+const save = async (s, songs, change) => {
+  const r = await act(`SELECT bw_save_setlist_songs($1, $2::jsonb) AS v`, [s.list, JSON.stringify(songs.map((n) => ({ song_id: id(n), set_number: 1 })))]);
+  const n = await act(`SELECT bw_notify_setlist_saved($1,$2,$3,$4,$5) AS v`, [s.list, s.reh, change.moved ?? 0, change.added ?? 0, change.removed ?? 0]);
+  return r.rows[0]?.v?.saved === true && n.rows[0]?.v === 4; // 107 told the four others in the lineup
+};
+for (const [what, songs, change, pushes] of [
+  ['2 new songs', [40, 41, 42, 43], { added: 2 }, 1],
+  ['a reorder only', [41, 40], { moved: 1 }, 0],
+  ['a removal only', [40], { removed: 1 }, 0],
+]) {
+  s = await story();
+  await save(s, [40, 41], { added: 2 }); await age(15); await reset();
+  const saved = await save(s, songs, change);
+  h = await heard();
+  const kinds = h.nina.map((b) => b.data?.kind);
+  ok(saved && h.nina.length === pushes && kinds.every((k) => k === 'setlist') && h.sam.length === 0,
+    `H1: saved as the app saves it, ${what}: Nina (app) ${h.nina.length} push ${JSON.stringify(kinds)}, Sam (no account) ${h.sam.length} email`);
+}
 
 // H2 · "only this date": the one-off takes over the open requests.
 const moveDate = async (s) => {
@@ -958,6 +990,90 @@ const pastSongs = await songsFor();
 ok(yesSongs === 2 && noSongs === 0 && offSongs === 0 && pastSongs === 0, `Low 6: songs only while asked and on (${[yesSongs, noSongs, offSongs, pastSongs]})`);
 const anon = (await q(`SELECT has_function_privilege('anon', oid, 'EXECUTE') AS a, proconfig::text AS c FROM pg_proc WHERE proname = 'bw_sub_rehearsal_text'`))[0];
 ok(anon && !anon.a && /search_path/.test(anon.c ?? ''), `Low 8: the texts function is closed and pins search_path (${JSON.stringify(anon)})`);
+
+// R2-3 · a "no" to the gig closes the rehearsals too, quietly; a yes does not reopen them.
+s = await story();
+await act(`UPDATE deputy_requests SET status = 'unavailable' WHERE event_id = $1 AND deputy_id = '${NINA_D}'`, [s.gig]);
+await samSaid(s.gig, 'unavailable');
+h = await heard();
+let stillOpen = [await open(s.reh, NINA_D), await open(s.reh, SAM_D)];
+ok(stillOpen.join() === '0,0' && h.nina.length === 0 && h.sam.length === 0, `R2-3: "unavailable" to the gig closes the rehearsal requests, quietly (${stillOpen}, ${told(h)})`);
+await samSaid(s.gig, 'available');
+ok((await open(s.reh, SAM_D)) === 0, 'R2-3: available again does not reopen them');
+await reset(); await db.exec(`DELETE FROM sub_email_outbox`);
+
+// R2-7 · the gig's one message says its rehearsals are off too, only when there were some.
+const offLine = /Its rehearsals are off for you too\./;
+for (const ask of [true, false]) {
+  s = await story({ ask });
+  await act(`UPDATE deputy_requests SET status = 'cancelled' WHERE event_id = $1`, [s.gig]);
+  h = await heard();
+  ok(h.nina.length === 1 && offLine.test(h.nina[0].body) === ask && h.sam.length === 1 && !!h.sam[0].payload.gigs[0].rehearsals === ask,
+    `R2-7: withdrawn ${ask ? 'with' : 'without'} rehearsals (${told(h)} ${h.nina[0]?.body} ${JSON.stringify(h.sam[0]?.payload?.gigs)})`);
+}
+const [TED_U, TED_D] = [id(24), id(25)];
+await db.exec(`INSERT INTO auth.users VALUES ('${TED_U}'); INSERT INTO profiles (id, full_name, preferred_language) VALUES ('${TED_U}','Ted','en');`);
+for (const gigsAsked of [1, 2]) {
+  await db.exec(`INSERT INTO band_deputies (id, band_id, name, user_id) VALUES ('${TED_D}', '${BAND}', 'Ted', '${TED_U}')`);
+  for (let i = 0; i < gigsAsked; i++) {
+    s = await story({ ask: false });
+    await act(`INSERT INTO deputy_requests (band_id, event_id, deputy_id, deputy_name, status, created_by) VALUES ($1,$2,'${TED_D}','Ted','available','${JONAH}')`, [BAND, s.gig]);
+    await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${TED_D}']::uuid[]) AS v`, [s.reh]);
+  }
+  await age(3); await reset();
+  // R2-6 · the spot locks come before any row of theirs.
+  await db.exec(`CREATE TABLE public.locks_first (held boolean);
+CREATE FUNCTION public.test_locks_first() RETURNS trigger LANGUAGE plpgsql AS $f$
+BEGIN
+  INSERT INTO public.locks_first SELECT count(*) > 0 FROM pg_locks WHERE locktype = 'advisory' AND pid = pg_backend_pid();
+  RETURN NEW;
+END $f$;
+CREATE TRIGGER test_locks_first BEFORE UPDATE ON public.deputy_requests FOR EACH ROW EXECUTE FUNCTION public.test_locks_first();`);
+  await act(`DELETE FROM band_deputies WHERE id = '${TED_D}'`);
+  const order = await q(`SELECT held FROM public.locks_first`);
+  ok(order.length > 0 && order.every((r) => r.held), `R2-6: deleting a sub locks the spots before their rows (${order.map((r) => r.held)})`);
+  await db.exec(`DROP TRIGGER test_locks_first ON public.deputy_requests; DROP FUNCTION public.test_locks_first(); DROP TABLE public.locks_first;`);
+  await age(3);
+  const bodies = (await q(`SELECT body FROM test_pushes WHERE body ->> 'user_id' = $1`, [TED_U])).map((x) => x.body.body);
+  await reset();
+  ok(bodies.length === 1 && (gigsAsked === 1 ? offLine : /Their rehearsals are off for you too\./).test(bodies[0]),
+    `R2-7: sub deleted with ${gigsAsked} gig(s): one message, rehearsals too (${JSON.stringify(bodies)})`);
+}
+
+// R2-4 · a poll called off: whom the admin writes to.
+s = await story({ ask: false });
+const gonePoll = id(seq++);
+await act(`INSERT INTO rehearsal_polls (id, band_id, created_by, title, status, for_event_id) VALUES ($1,$2,'${JONAH}','When?','polling',$3)`, [gonePoll, BAND, s.gig]);
+const toWrite = async (who = JONAH) => (await as(who, `SELECT bw_poll_subs_to_tell($1) AS v`, [gonePoll])).rows[0]?.v;
+const waiting = await toWrite();
+ok(waiting && waiting.subs.length === 0, `R2-4: a poll email still waiting: nobody to write to (${JSON.stringify(waiting)})`);
+await age(3); await deliver();
+const emailedSubs = await toWrite();
+ok(emailedSubs?.subs.length === 1 && emailedSubs.subs[0].name === 'Sam' && !!emailedSubs.subs[0].token && emailedSubs.gig_id === s.gig,
+  `R2-4: emailed about it: Sam, not Nina (${JSON.stringify(emailedSubs?.subs.map((x) => x.name))})`);
+ok((await toWrite(LEO)) == null, 'R2-4: a member gets no list');
+await act(`DELETE FROM rehearsal_polls WHERE id = $1`, [gonePoll]);
+await reset(); await week();
+
+// R2-10 · the admin's sheet knows a private quote gig.
+const hiddenNow = async (who) => (await as(who, `SELECT bw_gig_hidden_from_subs($1) AS v`, [s.gig]));
+const before10 = (await hiddenNow(JONAH)).rows[0]?.v;
+await db.exec(`INSERT INTO quotes (id, converted_to_event_id, status) VALUES ('${id(91)}', null, 'sent'); UPDATE events SET quote_id = '${id(91)}', status = 'tentative' WHERE id = '${s.gig}'`);
+ok(before10 === false && (await hiddenNow(JONAH)).rows[0]?.v === true && !!(await hiddenNow(LEO)).error, 'R2-10: hidden gig said to an admin only');
+await reset(); await db.exec(`DELETE FROM sub_email_outbox`);
+
+// R2-6 · a deadlock in the "heard" note is not swallowed.
+s = await story({ recurring: true });
+await act(`UPDATE events SET recurrence_rule = $2::jsonb WHERE id = $1`, [s.reh, { frequency: 'weekly', interval: 1, skip_dates: ['2099-01-13'] }]);
+await age(3);
+await db.exec(`CREATE FUNCTION public.test_heard_deadlock() RETURNS trigger LANGUAGE plpgsql AS $f$
+BEGIN RAISE EXCEPTION 'deadlock detected' USING ERRCODE = '40P01'; END $f$;
+CREATE TRIGGER test_heard_deadlock BEFORE INSERT OR UPDATE ON public.rehearsal_sub_dates FOR EACH ROW EXECUTE FUNCTION public.test_heard_deadlock();`);
+let heardCode = null;
+try { await deliver(); } catch (e) { heardCode = e.code; }
+ok(heardCode === '40P01', `R2-6: 40P01 comes out of the "heard" trigger (${heardCode})`);
+await db.exec(`DROP TRIGGER test_heard_deadlock ON public.rehearsal_sub_dates; DROP FUNCTION public.test_heard_deadlock();`);
+await reset(); await db.exec(`DELETE FROM sub_email_outbox`);
 
 // M7 · requests are locked before anything else; a deadlock is never swallowed.
 s = await story({ recurring: true });

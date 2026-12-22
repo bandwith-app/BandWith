@@ -446,7 +446,8 @@ BEGIN
   ON CONFLICT (request_id, day) DO UPDATE SET heard_off = EXCLUDED.heard_off WHERE NOT l.tell;
   RETURN NEW;
 EXCEPTION WHEN others THEN
-  -- Never undo "sent" over this.
+  -- A deadlock is retried whole; anything else never undoes "sent".
+  IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
   RAISE WARNING 'bw_trg_sub_rehearsal_heard: %', SQLERRM;
   RETURN NEW;
 END;
@@ -783,6 +784,11 @@ BEGIN
      AND (coalesce(e.event_date, e.date) IS NULL
           OR coalesce(public.bw_event_next_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule,
                                                public.bw_sub_email_today(e.band_id)) >= public.bw_sub_email_today(e.band_id), false));
+  -- Noted for the gig's one message, sent later in this transaction.
+  IF FOUND THEN
+    PERFORM set_config('bw.rehearsals_off', coalesce(current_setting('bw.rehearsals_off', true), '')
+                       || '|' || p_gig_id::text || ':' || p_deputy_id::text, true);
+  END IF;
   PERFORM set_config('bw.deputy_deleting', coalesce(v_deleting, ''), true);
   PERFORM set_config('bw.deputy_moving', coalesce(v_moving, ''), true);
 END;
@@ -809,9 +815,12 @@ EXCEPTION WHEN others THEN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_trg_gig_request_withdrawn() FROM PUBLIC, anon, authenticated;
-DROP TRIGGER IF EXISTS bw_deputy_request_rehearsals_follow ON public.deputy_requests;
-CREATE TRIGGER bw_deputy_request_rehearsals_follow AFTER UPDATE OF status ON public.deputy_requests
-  FOR EACH ROW WHEN (NEW.status = 'cancelled' AND OLD.status IN ('pending', 'maybe', 'available'))
+-- A "no" to the gig closes them too (the admins already hear the "no"); a yes
+-- later does not reopen them. The name sorts before 086's and 292's cancel
+-- triggers: closed first, so the gig's message can say so.
+DROP TRIGGER IF EXISTS bw_deputy_closes_rehearsals ON public.deputy_requests;
+CREATE TRIGGER bw_deputy_closes_rehearsals AFTER UPDATE OF status ON public.deputy_requests
+  FOR EACH ROW WHEN (NEW.status IN ('cancelled', 'unavailable') AND OLD.status IN ('pending', 'maybe', 'available'))
   EXECUTE FUNCTION public.bw_trg_gig_request_withdrawn();
 
 -- A sub deleted from Subs: the gig's rehearsals close first (this name sorts
@@ -824,7 +833,18 @@ SET search_path = public
 AS $$
 DECLARE
   r record;
+  v_spot text;
 BEGIN
+  -- One lock order (270's): every spot the sub is on, sorted, before any row.
+  -- A yes for one of them waits here instead of deadlocking.
+  FOR v_spot IN
+    SELECT DISTINCT 'bw_deputy_spot:' || q.event_id::text || ':' || coalesce(q.replaces_user_id::text, lower(btrim(coalesce(q.role, ''))))
+      FROM public.deputy_requests q
+     WHERE q.deputy_id = OLD.id AND q.status IN ('pending', 'maybe', 'available', 'unavailable')
+     ORDER BY 1
+  LOOP
+    PERFORM pg_advisory_xact_lock(hashtextextended(v_spot, 0));
+  END LOOP;
   FOR r IN SELECT DISTINCT q.event_id FROM public.deputy_requests q JOIN public.events g ON g.id = q.event_id
             WHERE q.deputy_id = OLD.id AND q.status IN ('pending', 'available', 'maybe') AND coalesce(g.event_type, '') <> 'rehearsal'
               AND (coalesce(g.event_date, g.date) IS NULL
@@ -840,6 +860,85 @@ REVOKE ALL ON FUNCTION public.bw_trg_deputy_delete_rehearsals() FROM PUBLIC, ano
 DROP TRIGGER IF EXISTS bw_band_deputy_delete_close_rehearsals ON public.band_deputies;
 CREATE TRIGGER bw_band_deputy_delete_close_rehearsals BEFORE DELETE ON public.band_deputies
   FOR EACH ROW EXECUTE FUNCTION public.bw_trg_deputy_delete_rehearsals();
+
+-- The gig's one message says its rehearsals are off too, when there were some:
+-- on the push, and on the email queued for a sub with no account.
+CREATE OR REPLACE FUNCTION public.bw_trg_deputy_rehearsals_too()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  d jsonb := coalesce(NEW.data, '{}'::jsonb);
+  v_off text := coalesce(current_setting('bw.rehearsals_off', true), '');
+  v_lang text;
+  v_several boolean := coalesce(d ->> 'kind', '') = 'sub_removed';
+BEGIN
+  IF v_off = '' THEN RETURN NEW; END IF;
+  IF NOT v_several AND NOT EXISTS (
+       SELECT 1 FROM public.deputy_requests q
+        WHERE q.id::text = d ->> 'deputy_request_id'
+          AND strpos(v_off, q.event_id::text || ':' || q.deputy_id::text) > 0) THEN
+    RETURN NEW;
+  END IF;
+  SELECT lower(left(btrim(coalesce(p.preferred_language, '')), 2)) INTO v_lang FROM public.profiles p WHERE p.id = NEW.user_id;
+  NEW.body := coalesce(NEW.body, '') || ' ' || CASE WHEN v_several THEN CASE v_lang
+      WHEN 'it' THEN 'Anche le loro prove sono annullate per te.'
+      WHEN 'es' THEN 'Sus ensayos también se cancelan para ti.'
+      WHEN 'fr' THEN 'Leurs répétitions sont aussi annulées pour toi.'
+      WHEN 'de' THEN 'Die Proben dazu fallen für dich auch weg.'
+      WHEN 'pt' THEN 'Os ensaios dessas datas também foram cancelados para você.'
+      ELSE 'Their rehearsals are off for you too.' END
+    ELSE CASE v_lang
+      WHEN 'it' THEN 'Anche le sue prove sono annullate per te.'
+      WHEN 'es' THEN 'Sus ensayos también se cancelan para ti.'
+      WHEN 'fr' THEN 'Ses répétitions sont aussi annulées pour toi.'
+      WHEN 'de' THEN 'Die Proben dafür fallen für dich auch weg.'
+      WHEN 'pt' THEN 'Os ensaios desta data também foram cancelados para você.'
+      ELSE 'Its rehearsals are off for you too.' END
+    END;
+  RETURN NEW;
+EXCEPTION WHEN others THEN
+  RAISE WARNING 'bw_trg_deputy_rehearsals_too: %', SQLERRM;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_deputy_rehearsals_too() FROM PUBLIC, anon, authenticated;
+-- After every other deputy text trigger, by name (270's writes the whole body).
+DROP TRIGGER IF EXISTS bw_notifications_deputy_text_zz_rehearsals ON public.notifications;
+CREATE TRIGGER bw_notifications_deputy_text_zz_rehearsals
+  BEFORE INSERT ON public.notifications
+  FOR EACH ROW
+  WHEN (NEW.type = 'deputy_gig_changed' AND NEW.data ->> 'kind' IN ('withdrawn', 'sub_removed'))
+  EXECUTE FUNCTION public.bw_trg_deputy_rehearsals_too();
+
+CREATE OR REPLACE FUNCTION public.bw_trg_sub_withdrawn_rehearsals()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_off text := coalesce(current_setting('bw.rehearsals_off', true), '');
+BEGIN
+  IF v_off = '' OR jsonb_typeof(NEW.payload -> 'gigs') IS DISTINCT FROM 'array' THEN RETURN NEW; END IF;
+  NEW.payload := jsonb_set(NEW.payload, '{gigs}', coalesce((
+    SELECT jsonb_agg(CASE WHEN EXISTS (SELECT 1 FROM public.deputy_requests q
+                                        WHERE q.id::text = g.v ->> 'request_id'
+                                          AND strpos(v_off, q.event_id::text || ':' || q.deputy_id::text) > 0)
+                          THEN g.v || '{"rehearsals": true}'::jsonb ELSE g.v END ORDER BY g.n)
+      FROM jsonb_array_elements(NEW.payload -> 'gigs') WITH ORDINALITY AS g(v, n)), '[]'::jsonb));
+  RETURN NEW;
+EXCEPTION WHEN others THEN
+  RAISE WARNING 'bw_trg_sub_withdrawn_rehearsals: %', SQLERRM;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_sub_withdrawn_rehearsals() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_sub_email_withdrawn_rehearsals ON public.sub_email_outbox;
+CREATE TRIGGER bw_sub_email_withdrawn_rehearsals BEFORE INSERT OR UPDATE OF payload ON public.sub_email_outbox
+  FOR EACH ROW WHEN (NEW.kind = 'withdrawn') EXECUTE FUNCTION public.bw_trg_sub_withdrawn_rehearsals();
 
 -- 6 · The sub's page / app: the gig it is for, its songs ----------------------
 CREATE OR REPLACE FUNCTION public.bw_deputy_request_rehearsal(p_token text)
@@ -964,6 +1063,54 @@ DROP TRIGGER IF EXISTS bw_rehearsal_poll_gone_subs_cancel ON public.rehearsal_po
 CREATE TRIGGER bw_rehearsal_poll_gone_subs_cancel AFTER UPDATE OF status ON public.rehearsal_polls
   FOR EACH ROW WHEN (NEW.status = 'cancelled' AND OLD.status IS DISTINCT FROM 'cancelled')
   EXECUTE FUNCTION public.bw_trg_poll_gone_subs();
+
+-- Before an open poll is cancelled or deleted: the booked subs with no account
+-- who were emailed about it (or voted), for the admin's "it is off" message.
+-- A poll email still waiting is dropped, so that sub is not here.
+CREATE OR REPLACE FUNCTION public.bw_poll_subs_to_tell(p_poll_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v public.rehearsal_polls;
+BEGIN
+  SELECT * INTO v FROM public.rehearsal_polls WHERE id = p_poll_id;
+  IF v.id IS NULL OR v.status <> 'polling' OR v.for_event_id IS NULL OR NOT public.bw_is_band_admin(v.band_id) THEN RETURN NULL; END IF;
+  RETURN jsonb_build_object('band_id', v.band_id, 'gig_id', v.for_event_id, 'subs', coalesce((
+    SELECT jsonb_agg(jsonb_build_object('request_id', q.id, 'deputy_id', d.id, 'name', d.name, 'token', q.token) ORDER BY d.name, q.id)
+      FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+     WHERE q.event_id = v.for_event_id AND q.band_id = v.band_id AND q.status = 'available' AND d.user_id IS NULL
+       AND (EXISTS (SELECT 1 FROM public.sub_email_outbox o
+                     WHERE o.kind = 'rehearsal' AND o.request_id = q.id AND o.payload ->> 'poll_id' = v.id::text
+                       AND o.reason IS NULL AND (o.sent_at IS NOT NULL OR o.claimed_at IS NOT NULL))
+            OR EXISTS (SELECT 1 FROM public.rehearsal_poll_sub_answers a WHERE a.poll_id = v.id AND a.request_id = q.id))
+  ), '[]'::jsonb));
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_poll_subs_to_tell(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_poll_subs_to_tell(uuid) TO authenticated;
+
+-- A gig that is a private quote (178): its poll asks no sub, so the admin's
+-- sheet lists none and does not name it.
+CREATE OR REPLACE FUNCTION public.bw_gig_hidden_from_subs(p_gig_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NOT coalesce((SELECT public.bw_is_band_admin(e.band_id) FROM public.events e WHERE e.id = p_gig_id), false) THEN
+    RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501';
+  END IF;
+  RETURN public.bw_event_deputy_hidden(p_gig_id);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_gig_hidden_from_subs(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_gig_hidden_from_subs(uuid) TO authenticated;
 
 -- The booked sub's open polls, with their own link (no account needed).
 CREATE OR REPLACE FUNCTION public.bw_deputy_polls(p_token text)

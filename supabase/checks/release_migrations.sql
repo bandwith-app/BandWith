@@ -157,7 +157,8 @@
 -- put back tells its lineup and subs; a line of 178's event trigger and of 298's subs trigger it
 -- re-creates, and of its new bw_event_over),
 -- 291 (block 4-5 H1: rehearsals with subs; new functions only, none redefined later: a line of
--- the invite, the change trigger, the poll answer and the task notice, and its columns and triggers),
+-- the invite, the change trigger, the poll answer and the task notice, its columns and triggers,
+-- and bw_poll_subs_to_tell, which only the final version has),
 -- 284 (Dec 20 feedback case 55, Copy to my bands: a new function only, none redefined later; a line
 -- of bw_copy_song_to_band and its grant to authenticated, and one only the final version has, so
 -- an earlier round of the file reads as not in),
@@ -402,6 +403,7 @@ marker(m, f, txt) AS (VALUES
   ('291', 'bw_close_gig_rehearsals', 'WHERE e.id = q.event_id AND e.for_event_id = p_gig_id AND e.event_type = ''rehearsal'''),
   ('291', 'bw_trg_poll_gone_subs', 'PERFORM public.bw_sub_rehearsal_notify(r.id, ''poll_gone'', NULL, jsonb_build_object(''poll_id'', OLD.id));'),
   ('291', 'bw_trg_task_assignees_notify', 'AND (TG_OP = ''INSERT'' OR NOT (x = ANY (coalesce(OLD.assignee_ids, ''{}''::uuid[]))))'),
+  ('291', 'bw_poll_subs_to_tell', 'OR EXISTS (SELECT 1 FROM public.rehearsal_poll_sub_answers a WHERE a.poll_id = v.id AND a.request_id = q.id))'),
   ('299', 'bw_trg_message_file', 'IF coalesce(NEW.deleted, false) OR coalesce(OLD.deleted, false) THEN'),
   ('299', 'bw_chat_files_orphans', 'OR NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id::text = split_part(o.name, ''/'', 2))'),
   ('299', 'bw_chat_files_cleanup_dispatch', 'IF NOT EXISTS (SELECT 1 FROM public.bw_chat_files_orphans(1)) THEN'),
@@ -1220,8 +1222,11 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_deputy_text_rehearsal' AND tg.tgrelid = to_regclass('public.notifications'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_tasks_assignees_notify' AND tg.tgrelid = to_regclass('public.rehearsal_tasks'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_poll_ask_subs' AND tg.tgrelid = to_regclass('public.rehearsal_polls'))
-          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_setlist_songs_rehearsal_subs' AND tg.tgrelid = to_regclass('public.setlist_songs')),
-          'columns events.for_event_id, rehearsal_tasks.assignee_ids / required, rehearsal_polls.for_event_id (granted); table rehearsal_poll_sub_answers; 292''s bw_sub_email_reserve; triggers on events, notifications, rehearsal_tasks, rehearsal_polls; bw_rehearsal_invite_subs tells each sub once; trigger on setlist_songs')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_setlist_songs_rehearsal_subs' AND tg.tgrelid = to_regclass('public.setlist_songs'))
+          AND to_regprocedure('public.bw_poll_subs_to_tell(uuid)') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_deputy_closes_rehearsals' AND tg.tgrelid = to_regclass('public.deputy_requests'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_deputy_text_zz_rehearsals' AND tg.tgrelid = to_regclass('public.notifications')),
+          'columns events.for_event_id, rehearsal_tasks.assignee_ids / required, rehearsal_polls.for_event_id (granted); table rehearsal_poll_sub_answers; 292''s bw_sub_email_reserve; triggers on events, notifications, rehearsal_tasks, rehearsal_polls; bw_rehearsal_invite_subs tells each sub once; trigger on setlist_songs; bw_poll_subs_to_tell; the gig''s message says its rehearsals are off (triggers on deputy_requests and notifications)')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
