@@ -77,6 +77,7 @@ function notificationFocus(kind: string, d: Record<string, unknown>, target: Not
     const parts = Array.isArray(d.files) ? d.files.map((f) => str((f as { id?: unknown } | null)?.id)).filter((id): id is string => !!id) : [];
     return parts.length ? spotOf('files', undefined, { parts }) : undefined;
   }
+  if (target.screen === 'deputyGigs') return target.requestId ? spotOf('request', target.requestId) : undefined;
   if (target.screen === 'bandMembers') return kind === 'member_joined' && str(d.member_user_id) ? spotOf('member', d.member_user_id) : undefined;
   // A setlist ready for offline has its own sheet; the calendar has no spot.
   if (target.screen !== 'event' || !target.eventId || target.livePack) return undefined;

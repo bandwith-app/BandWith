@@ -96,6 +96,7 @@ export const UrgentNotificationPopup: React.FC<UrgentNotificationPopupProps> = (
     {/* Figma: the screen behind the urgent card is dimmed; tapping it dismisses. */}
     <motion.div
       aria-hidden
+      data-bw-urgent-backdrop=""
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
