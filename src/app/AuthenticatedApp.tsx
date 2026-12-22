@@ -3133,7 +3133,7 @@ export default function AuthenticatedApp() {
     if (!shownBandId || prev === shownBandId) return;
     const openBand = selectedEvent?.band_id;
     if (openBand && openBand !== shownBandId) {
-      setSelectedEvent(null);
+      closeEveryCopy(nav, 'event', (e) => (e as EventData).band_id === openBand);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a band switch
   }, [shownBandId]);
@@ -4282,9 +4282,11 @@ export default function AuthenticatedApp() {
     if (!selectedEvent?.eventId) return;
     // Another event opened while this one was being deleted stays open.
     const deletedId = selectedEvent.eventId;
+    // One date of a repeating rehearsal: its other dates have the same id, and stay.
+    const onlyDay = scope === 'date' ? selectedEvent.date : null;
     const closeDeleted = () => {
       if (!isOpenEvent(deletedId)) return;
-      closeEveryCopy(nav, 'event', (e) => (e as EventData).eventId === deletedId);
+      closeEveryCopy(nav, 'event', (e) => (e as EventData).eventId === deletedId && (!onlyDay || (e as EventData).date === onlyDay));
     };
     haptic.delete();
     try {
@@ -4362,7 +4364,7 @@ export default function AuthenticatedApp() {
     if (outcome === 'done') return;
     if (outcome === 'changed') {
       // The row is something else now (a quote again): the open page is stale.
-      setSelectedEvent(null);
+      closeEveryCopy(nav, 'event', (e) => (e as EventData).eventId === eventId);
       refetchEvents();
       refetchDashboard?.();
       throw new UserError(t('This gig changed meanwhile. Open it again.'));
@@ -5114,7 +5116,7 @@ export default function AuthenticatedApp() {
       if (eventIdToHide) setOptimisticallyHiddenEventIds(prev => [...prev, eventIdToHide]);
       // Not while its chat is in front: closing the gig would take the chat with it.
       if (isOpenEvent(eventIdToHide ?? null) && topOf(nav.now()).detail?.id === 'event') {
-        setSelectedEvent(null);
+        closeEveryCopy(nav, 'event', (e) => ((e as EventData).eventId || (e as EventData).id?.toString()) === eventIdToHide);
         markOpenEvent(null);
       }
       // Still open beneath its chat or another gig: on the answer given.

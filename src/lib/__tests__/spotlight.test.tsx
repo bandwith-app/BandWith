@@ -263,6 +263,44 @@ describe('spotlight', () => {
     expect(document.activeElement?.textContent).toBe('b');
   });
 
+  it('the page taken away while it looks or is lit (a test file that ended): both timers end, with no error', async () => {
+    const ends = async () => {
+      const running = vi.getTimerCount();
+      expect(running).toBeGreaterThan(0);
+      vi.stubGlobal('document', undefined);
+      try {
+        expect(() => vi.advanceTimersByTime(500)).not.toThrow();
+        expect(vi.getTimerCount()).toBeLessThan(running);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    };
+    act(() => askSpot({ kind: 'todo', id: 'nowhere' }));
+    await ends();
+    render(<Todos ids={['a']} />);
+    act(() => lightSpot(document.querySelector<HTMLElement>('[data-spot-id="a"]')!));
+    await ends();
+  });
+
+  it('a page that lights its own spot leaves the focus in an open pop-up until it is closed', async () => {
+    const page = (popup: boolean) => (
+      <>
+        <Todos ids={['a']} />
+        {popup && <div data-bw-urgent=""><button type="button">Going</button></div>}
+      </>
+    );
+    const view = render(page(true));
+    const going = document.querySelector<HTMLElement>('[data-bw-urgent] button')!;
+    going.focus();
+    act(() => lightSpot(document.querySelector<HTMLElement>('[data-spot-id="a"]')!));
+    await wait(1000);
+    expect(document.activeElement).toBe(going);
+    view.rerender(page(false));
+    await wait(200);
+    expect(document.activeElement?.textContent).toBe('a');
+    expect(lit()).toEqual(['a']);
+  });
+
   it('the urgent pop-up comes up while it is lit: the page stays put, and its time goes on once closed', async () => {
     const H = window.innerHeight;
     let y = 0;

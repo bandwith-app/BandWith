@@ -279,7 +279,11 @@ function spotElements(ask: { kind: SpotKind; id?: string; parts?: string[]; scop
   return own.filter((el) => !el.dataset.spotPart).slice(0, 1);
 }
 
+/** The page is gone with a timer still going (a test file that ended): nothing left to look at. */
+const noPage = () => typeof document === 'undefined';
+
 function tick() {
+  if (noPage()) return clearInterval(timer!);
   const ask = current;
   if (!ask) return stop();
   // The urgent pop-up has the page dimmed and the focus: the light waits until it is closed.
@@ -334,6 +338,8 @@ function light(first: HTMLElement[], again: () => HTMLElement[], move: boolean) 
   turnOff?.();
   let lit: HTMLElement[] = [];
   let moved = !move;
+  // Not yet in sight nor in focus: an open pop-up keeps both until it is closed.
+  let waiting = move;
   const dark = (el: HTMLElement) => {
     el.removeAttribute('data-spotlight');
     el.removeAttribute('data-spotlight-flat');
@@ -350,16 +356,19 @@ function light(first: HTMLElement[], again: () => HTMLElement[], move: boolean) 
   const mine = (e: Event) => {
     if (!inPopup(e)) moved = true;
   };
-  if (move) {
-    bringIntoView(first[0]);
-    giveFocus(first[0]);
-  }
+  const arrive = (el: HTMLElement) => {
+    waiting = false;
+    bringIntoView(el);
+    giveFocus(el);
+  };
+  if (move && !popupUp()) arrive(first[0]);
   show(first);
   TOUCHES.forEach((e) => window.addEventListener(e, mine, { capture: true, passive: true }));
   // Drawn again meanwhile (its list was read again): the new element is lit, and stays in sight.
   // The urgent pop-up over it: nothing moves, and its two seconds wait until it is closed.
   let left = SPOT_LIT_MS;
   const keep = setInterval(() => {
+    if (noPage()) return clearInterval(keep);
     if (popupUp()) return;
     left -= TICK_MS;
     if (left <= 0) return turnOff?.();
@@ -368,6 +377,7 @@ function light(first: HTMLElement[], again: () => HTMLElement[], move: boolean) 
     const redrawn = els !== lit;
     show(els);
     if (moved) return;
+    if (waiting) return arrive(els[0]);
     bringIntoView(els[0]);
     // The one with the focus went away with the old drawing.
     if (redrawn && (!document.activeElement || document.activeElement === document.body)) giveFocus(els[0]);
