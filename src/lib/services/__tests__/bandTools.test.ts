@@ -15,6 +15,7 @@ const builder = (table: string) => {
     update: (v: any) => ((call.op = 'update'), (call.payload = v), b),
     delete: () => ((call.op = 'delete'), b),
     eq: (c: string, v: any) => (call.filters.push([c, v]), b),
+    neq: () => b,
     order: () => b,
     single: () => b,
     maybeSingle: () => b,

@@ -52,6 +52,8 @@ vi.setConfig({ testTimeout: 20000 });
 import { ContractsView } from '../ContractsView';
 import { handleBackFromStack } from '@/lib/backStack';
 import { RefusedError } from '@/lib/saveAction';
+import { ContractChangedError } from '@/lib/services/contracts';
+import type { Contract } from '@/lib/services/contracts';
 
 const gig = { id: 'e-1', title: 'Rooftop Session', event_date: '2026-11-16', client_name: null, client_email: null, venue_name: null };
 
@@ -226,5 +228,28 @@ describe('a document this person may no longer change (219)', () => {
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
     expect(field('Document title *').value).toBe('Performance agreement');
     expect(field('Document title *').matches(':disabled')).toBe(false);
+  });
+
+  it('changed by someone else, mine sent over it, then refused: their version, read-only', async () => {
+    const theirs = { ...existing, title: 'Agreement, revised', content: 'Three sets.' };
+    svc.saveContractEdits
+      .mockResolvedValueOnce({ data: null, error: new ContractChangedError(theirs as unknown as Contract) })
+      .mockResolvedValueOnce({ data: null, error: new RefusedError('This change wasn’t saved.') });
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Actions for/ }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    await screen.findByLabelText('Document title *');
+    type('Document title *', 'Festival agreement');
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    // Changed meanwhile: still mine to decide, so what I typed stays and can be edited.
+    fireEvent.click(await screen.findByRole('button', { name: 'Save mine instead' }));
+    expect(field('Document title *').value).toBe('Festival agreement');
+    await screen.findByRole('button', { name: 'Ask an admin' });
+    expect(field('Document title *').value).toBe('Agreement, revised');
+    expect(field('Document title *').matches(':disabled')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save mine instead' })).toBeNull();
+    formBack();
+    expect(question()).toBeNull();
   });
 });

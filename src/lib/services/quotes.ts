@@ -953,7 +953,12 @@ export const duplicateQuote = async (quoteId: string): Promise<{ data: Quote | n
     const { id, quote_number, status, sent_at, viewed_at, responded_at, response_type, rejection_reason, converted_to_event_id, created_by, created_at, updated_at, musicians, band, ...rest } = original;
     // Re-audit #7 (final audit 12-18): 268's gig_retired_at belongs to the original's deleted gig;
     // copied, it would hide the new booking's "create the gig" and "Date confirmed" cards.
-    const { gig_retired_at: _retired, ...quoteData } = rest as typeof rest & { gig_retired_at?: string | null };
+    // Audit of #754, L6: nor the original's answer and its deposit's due date (the client's page would show it, past already).
+    const { gig_retired_at: _retired, accepted_at: _accepted, deposit_due_date: _depositDue, ...quoteData } = rest as typeof rest & {
+      gig_retired_at?: string | null;
+      accepted_at?: string | null;
+      deposit_due_date?: string | null;
+    };
 
     // Review 12-20 #1: a copy is a new offer, valid from today for the original's validity
     // (an expired original's date, copied, sent the copy out already expired).

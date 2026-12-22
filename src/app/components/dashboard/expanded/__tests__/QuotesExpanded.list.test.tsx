@@ -792,4 +792,24 @@ describe('review 3 M3 + L5', () => {
     await act(async () => land({ data: null, error: new Error('offline') }));
     await waitFor(() => expect(mocks.deleteQuote).toHaveBeenCalledWith(COPY.id));
   });
+
+  it('audit M1: quotes that did not load say so, with Try again, never "No quotes yet"', async () => {
+    const onRetryLoad = vi.fn();
+    renderList(null as unknown as DbQuote[], { loadFailed: true, loading: false, onRetryLoad });
+    expect(screen.getByText('Couldn’t load your quotes')).toBeTruthy();
+    expect(screen.queryByText('No quotes yet')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetryLoad).toHaveBeenCalled();
+  });
+
+  it('audit M1: another band whose quotes did not load never shows the first band’s', async () => {
+    const view = renderList([GALA]);
+    expect(await screen.findByText(/Year-End Gala/)).toBeTruthy();
+    fireEvent.click(screen.getByText(/Year-End Gala/));
+    expect(await screen.findByText('detail duplicate')).toBeTruthy();
+    view.rerender(<QuotesExpanded bandId="b-other" onClose={vi.fn()} realQuotes={null} loadFailed onRetryLoad={vi.fn()} onShowToast={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByText('detail duplicate')).toBeNull());
+    expect(screen.queryByText(/Year-End Gala/)).toBeNull();
+    expect(screen.getByText('Couldn’t load your quotes')).toBeTruthy();
+  });
 });
