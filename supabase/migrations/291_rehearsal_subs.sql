@@ -554,6 +554,8 @@ BEGIN
     RAISE EXCEPTION 'Subs are asked to a rehearsal here' USING ERRCODE = '22023';
   END IF;
 
+  -- Two admins asking at the same instant: the second waits, and finds the request.
+  PERFORM 1 FROM public.events WHERE id = p_event_id FOR NO KEY UPDATE;
   -- Every row first, then the notices: 292's queue lock is taken last.
   FOR v_dep IN
     SELECT d.id, d.name, d.instrument
@@ -1087,7 +1089,7 @@ BEGIN
      WHERE q.event_id = v.for_event_id AND q.band_id = v.band_id AND q.status = 'available' AND d.user_id IS NULL
        AND (EXISTS (SELECT 1 FROM public.sub_email_outbox o
                      WHERE o.kind = 'rehearsal' AND o.request_id = q.id AND o.payload ->> 'poll_id' = v.id::text
-                       AND o.replaced_at IS NULL AND (o.reason IS NOT NULL OR o.sent_at IS NOT NULL OR o.claimed_at IS NOT NULL))
+                       AND o.replaced_at IS NULL AND (o.reason <> 'obsolete' OR o.told_at IS NOT NULL OR o.sent_at IS NOT NULL OR o.claimed_at IS NOT NULL))
             OR EXISTS (SELECT 1 FROM public.rehearsal_poll_sub_answers a WHERE a.poll_id = v.id AND a.request_id = q.id))
   ), '[]'::jsonb));
 END;

@@ -1009,6 +1009,11 @@ ok(h.sam.length === 1 && h.sam[0].payload.rehearsal_request_id === samReq, `R3-1
 await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${SAM_D}']::uuid[]) AS v`, [s.reh]);
 h = await heard();
 ok(h.sam.length === 0, `R3-1: asked twice in a row: nothing more (${told(h)})`);
+// R4-1 · two admins at the same instant wait for each other on the event's row (one connection here: its lock is read).
+const lockOf = async () => (await q(`SELECT xmax::text AS x FROM events WHERE id = $1`, [s.reh]))[0].x;
+const lockBefore = await lockOf();
+await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${SAM_D}']::uuid[]) AS v`, [s.reh]);
+ok((await lockOf()) !== lockBefore, 'R4-1: asking holds the rehearsal row, so two asks at once make one request');
 await reset(); await db.exec(`DELETE FROM sub_email_outbox`);
 
 // R2-7 · the gig's one message says its rehearsals are off too, only when there were some.
@@ -1065,6 +1070,13 @@ ok((await toWrite(LEO)) == null, 'R2-4: a member gets no list');
 await db.exec(`UPDATE sub_email_outbox SET reason = 'no_address', sent_at = NULL, claimed_at = NULL WHERE payload ->> 'poll_id' = '${gonePoll}'`);
 const wroteTo = await toWrite();
 ok(wroteTo?.subs.length === 1 && wroteTo.subs[0].name === 'Sam', `R3-2: email refused, the admin wrote to them: listed (${JSON.stringify(wroteTo?.subs.map((x) => x.name))})`);
+// R4-2 · an email that no longer made sense: nobody wrote to Sam. One that failed five times: the admin was told to.
+const mail = (set) => db.exec(`UPDATE sub_email_outbox SET ${set} WHERE payload ->> 'poll_id' = '${gonePoll}'`);
+await mail(`reason = 'obsolete'`);
+const obsolete = await toWrite();
+await mail(`reason = NULL, attempts = 5, told_at = now()`);
+const failed5 = await toWrite();
+ok(obsolete?.subs.length === 0 && failed5?.subs.length === 1, `R4-2: obsolete not listed, failed for good listed (${obsolete?.subs.length}, ${failed5?.subs.length})`);
 await act(`DELETE FROM rehearsal_polls WHERE id = $1`, [gonePoll]);
 await reset(); await week();
 

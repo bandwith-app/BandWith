@@ -402,7 +402,7 @@ marker(m, f, txt) AS (VALUES
   ('291', 'bw_trg_rehearsal_songs_added', 'WHERE e.setlist_id IN (SELECT DISTINCT a.setlist_id FROM added a)'),
   ('291', 'bw_close_gig_rehearsals', 'WHERE e.id = q.event_id AND e.for_event_id = p_gig_id AND e.event_type = ''rehearsal'''),
   ('291', 'bw_trg_poll_gone_subs', 'PERFORM public.bw_sub_rehearsal_notify(r.id, ''poll_gone'', NULL, jsonb_build_object(''poll_id'', OLD.id));'),
-  ('291', 'bw_poll_subs_to_tell', 'AND o.replaced_at IS NULL AND (o.reason IS NOT NULL OR o.sent_at IS NOT NULL OR o.claimed_at IS NOT NULL))'),
+  ('291', 'bw_poll_subs_to_tell', 'AND o.replaced_at IS NULL AND (o.reason <> ''obsolete'' OR o.told_at IS NOT NULL OR o.sent_at IS NOT NULL OR o.claimed_at IS NOT NULL))'),
   ('291', 'bw_trg_task_assignees_notify', 'AND (TG_OP = ''INSERT'' OR NOT (x = ANY (coalesce(OLD.assignee_ids, ''{}''::uuid[]))))'),
   ('291', 'bw_poll_subs_to_tell', 'OR EXISTS (SELECT 1 FROM public.rehearsal_poll_sub_answers a WHERE a.poll_id = v.id AND a.request_id = q.id))'),
   ('299', 'bw_trg_message_file', 'IF coalesce(NEW.deleted, false) OR coalesce(OLD.deleted, false) THEN'),
