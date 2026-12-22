@@ -42,8 +42,9 @@ function store(userId: string): void {
   // Over what is there: another tab's taps, not saved yet, stay.
   const all = onDisk(userId);
   for (const [id, e] of entriesOf(userId)) {
+    if (all.get(id)?.how === 'done' && e.how === 'opened') continue; // Answered there.
     if (e.saved !== undefined) all.delete(id);
-    else if (!(all.get(id)?.how === 'done' && e.how === 'opened')) all.set(id, e);
+    else all.set(id, e);
   }
   const open = [...all].slice(-CAP);
   try {

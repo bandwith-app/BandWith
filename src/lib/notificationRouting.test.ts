@@ -143,10 +143,10 @@ describe('a poll answered from Home, not from its notification (Codex audit 12-1
     expect(unreadPollNotificationIds(rows, 'p-9')).toEqual([]);
     expect(unreadPollNotificationIds(undefined, 'p-1')).toEqual([]);
   });
-  it('the Home vote sheet marks them read once voted', async () => {
+  it('the Home vote sheet settles them once the poll shows the vote', async () => {
     const src = (await import('@/app/AuthenticatedApp.tsx?raw')).default;
     const sheet = src.slice(src.indexOf('{votePollId && !pollNotification && ('), src.indexOf('</AnimatePresence>', src.indexOf('{votePollId && !pollNotification && (')));
-    expect(sheet).toMatch(/markRowsRead\(unreadPollNotificationIds\(realNotifications, votePollId\)\)/);
+    expect(sheet).toContain('onPollRead={settlePollNotices}');
   });
 });
 

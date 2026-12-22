@@ -250,7 +250,7 @@ import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
 import { NotificationDetailModal } from "@/app/components/notifications/NotificationDetailModal";
-import { navigateToNotificationTarget, notificationBandId, notificationTarget, shownToReader, strictAdminOf, unreadPollNotificationIds } from "@/lib/notificationRouting";
+import { navigateToNotificationTarget, notificationBandId, notificationTarget, shownToReader, strictAdminOf } from "@/lib/notificationRouting";
 import { BandSwitchPrompt, type BandSwitchChoice, type BandSwitchRequest } from "@/app/components/modals/BandSwitchPrompt";
 import { EventRSVPSheet } from "@/app/components/notifications/EventRSVPSheet";
 import { ProposeRehearsalModal } from "@/app/components/rehearsal/ProposeRehearsalModal";
@@ -1048,7 +1048,13 @@ export default function AuthenticatedApp() {
           return;
         }
         if (prompt === 'ask') {
-          if (!openedThisVisit.current.has(unreadInvite.id)) setUrgentNotification(unreadInvite);
+          if (!openedThisVisit.current.has(unreadInvite.id)) {
+            setUrgentNotification(unreadInvite);
+            return;
+          }
+          // Opened while this was checked: look for the next one.
+          hasPromptedInitialNotifs.current = false;
+          setRealNotifications((prev) => [...prev]);
           return;
         }
         hasPromptedInitialNotifs.current = false;
@@ -1071,7 +1077,12 @@ export default function AuthenticatedApp() {
       // Voted meanwhile, locked in, declined or expired: read, and the next one is looked for, as with invites.
       void pollPrompt(unreadPoll.type, pollId, user.id).then((prompt) => {
         if (prompt === 'ask') {
-          if (!openedThisVisit.current.has(unreadPoll.id)) setUrgentNotification(unreadPoll);
+          if (!openedThisVisit.current.has(unreadPoll.id)) {
+            setUrgentNotification(unreadPoll);
+            return;
+          }
+          hasPromptedInitialNotifs.current = false;
+          setRealNotifications((prev) => [...prev]);
           return;
         }
         hasPromptedInitialNotifs.current = false;
@@ -2662,7 +2673,10 @@ export default function AuthenticatedApp() {
   const markRowsOpened = useCallback((ids: string[]) => markRows(ids, 'opened'), [markRows]);
   markRowsReadRef.current = markRowsRead;
   markRowsOpenedRef.current = markRowsOpened;
-  /** A poll was read: its notifications with nothing left to answer (voted, locked in, gone) are done with. */
+  /**
+   * A poll was read: its notifications with nothing left to answer (voted, locked in, gone) are done
+   * with, those of a poll voted on from Home too (Codex audit 12-17 #9).
+   */
   const settlePollNotices = (pollId: string, poll: RehearsalPoll | null) =>
     markRowsRead(settledPollNoticeIds([...(realNotifications ?? []), ...(pollNotification ? [pollNotification] : [])], pollId, poll, user?.id));
 
@@ -7263,8 +7277,6 @@ export default function AuthenticatedApp() {
             onClose={() => setPollNotification(null)}
             onPollRead={settlePollNotices}
             onPollUpdated={() => {
-              // Voted (or closed): the poll no longer needs an answer.
-              markRowsRead([pollNotification.id]);
               refetchRehearsalPolls?.();
               refetchEvents();
             }}
@@ -7285,8 +7297,6 @@ export default function AuthenticatedApp() {
             onClose={() => setVotePollId(null)}
             onPollRead={settlePollNotices}
             onPollUpdated={() => {
-              // Voted from Home: the notification that asked for it is answered too (Codex audit 12-17 #9).
-              markRowsRead(unreadPollNotificationIds(realNotifications, votePollId));
               refetchRehearsalPolls?.();
               refetchEvents();
             }}

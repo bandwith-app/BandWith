@@ -10,13 +10,15 @@ import { unreadPollNotificationIds } from '@/lib/notificationRouting';
  */
 export function pollStillAsks(
   type: string | null | undefined,
-  poll: Pick<RehearsalPoll, 'status' | 'options' | 'declined_all' | 'invited_user_ids' | 'vote_by' | 'vote_by_time'> | null,
+  poll: Pick<RehearsalPoll, 'status' | 'options' | 'declined_all' | 'invited_user_ids' | 'vote_deadline'> | null,
   userId: string | null | undefined,
 ): boolean {
   if (!poll) return false;
   if (poll.status === 'proposed') return true;
   if (type === 'rehearsal_proposal' || poll.status !== 'polling') return false;
-  return canVoteInPoll(poll, userId) && !isPollVotingClosed(poll) && !poll.declined_all && !poll.options?.some((o) => o.has_voted);
+  // Closed only by the server's own deadline: worked out here, it can be hours off (time zones).
+  const closed = !!poll.vote_deadline && isPollVotingClosed(poll);
+  return canVoteInPoll(poll, userId) && !closed && !poll.declined_all && !poll.options?.some((o) => o.has_voted);
 }
 
 /** The unread notifications of this poll with nothing left to answer. */

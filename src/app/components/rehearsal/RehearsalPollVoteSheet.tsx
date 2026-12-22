@@ -28,7 +28,7 @@ import { notifyProposalDeclined } from '@/lib/services/pollNotices';
 import { proposalLastDay } from '@/lib/proposalExpiry';
 import { ProposalDeclinePanel } from './ProposalDeclinePanel';
 import { isPollGone } from '@/lib/pollAsks';
-import { markAsRead, type Notification } from '@/lib/services/notifications';
+import type { Notification } from '@/lib/services/notifications';
 import { PollDetails } from './PollDetails';
 import { PollSubAnswers } from './PollSubAnswers';
 import { canDeletePoll, canVoteInPoll, canWithdrawProposal } from '@/lib/pollPermissions';
@@ -57,7 +57,10 @@ interface RehearsalPollVoteSheetProps {
   isAdminOfBand?: (bandId: string) => boolean;
   onClose: () => void;
   onPollUpdated?: () => void;
-  /** The poll as the server has it, each time it is read (null: gone). What it still asks is decided there (pollAsks.ts). */
+  /**
+   * The poll as the server has it, each time it is read (after a saved vote too); null: gone, or
+   * just dealt with (locked in, declined, deleted). What it still asks is decided there (pollAsks.ts).
+   */
   onPollRead?: (pollId: string, poll: RehearsalPoll | null) => void;
   onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
   onOpenAdminWizard?: (proposal: RehearsalPoll) => void;
@@ -163,7 +166,6 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   // Taps show at once; the writes follow, and a failure undoes them.
   const { poll, toggleVote, markNoneWork } = useOptimisticPollVotes(fetchedPoll, currentUserId, {
     onSaved: () => {
-      if (notification?.id) markAsRead(notification.id).catch(() => {});
       // Said once it is saved, never before (274): a failure showed "Marked" and "Not sent" together.
       if (noneSentRef.current) onShowToast?.(t('Marked unavailable for all dates.'), 'info');
       noneSentRef.current = false;
@@ -232,14 +234,15 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
       // Locked in meanwhile (another admin or device): say so and refresh.
       const closed = (error as { code?: string }).code === POLL_CLOSED;
       onShowToast?.(closed ? error.message : t('Failed to finalize rehearsal. Please try again.'), 'error');
-      if (closed) onPollUpdated?.();
+      if (closed) {
+        onPollUpdated?.();
+        void loadPoll({ silent: true });
+      }
     } else {
       // 119: what was not saved (the songs, the poll's link) is said, never "confirmed!" alone;
       // saved but nobody told: Send it again (Dec 20 feedback 272).
       sayLockedIn({ unsaved, unsent }, t('Rehearsal scheduled and confirmed!'), onShowToast);
-      if (notification?.id) {
-        markAsRead(notification.id).catch(() => {});
-      }
+      onPollReadRef.current?.(poll.id, null); // Nothing left to answer.
       onPollUpdated?.();
       onClose();
     }
@@ -261,9 +264,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
       void loadPoll({ silent: true });
     } else {
       onShowToast?.(t('Rehearsal poll deleted.'), 'info');
-      if (notification?.id) {
-        markAsRead(notification.id).catch(() => {});
-      }
+      onPollReadRef.current?.(poll.id, null); // Nothing left to answer.
       onPollUpdated?.();
       onClose();
     }
@@ -288,7 +289,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
       return;
     }
     onShowToast?.(t('Proposal withdrawn.'), 'info');
-    if (notification?.id) markAsRead(notification.id).catch(() => {});
+    onPollReadRef.current?.(poll.id, null); // Nothing left to answer.
     onPollUpdated?.();
     onClose();
   };
@@ -311,7 +312,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     } else {
       onShowToast?.(t('This proposal is no longer pending.'), 'info');
     }
-    if (notification?.id) markAsRead(notification.id).catch(() => {});
+    onPollReadRef.current?.(poll.id, null); // Nothing left to answer.
     onPollUpdated?.();
     onClose();
   };

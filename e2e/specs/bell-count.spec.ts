@@ -120,9 +120,10 @@ test('a save that fails does not bring the number back, and goes again later', a
 
 test('the answer sheet opened from an invitation and closed: off the number, still to answer', async ({ app }) => {
   await withThree(app);
+  // The newest: on two columns it is already shown beside the list, never tapped.
+  await app.editDb((db) => { db.notifications.find((n) => n.title === 'Gig invitation: Hudson Valley Wedding')!.created_at = new Date().toISOString(); });
   await openInbox(app);
-  // On two columns the first one is already shown beside the list, never tapped.
-  if (!(await vis(app, "Can't make it").count())) await row(app, INVITE).click();
+  if (test.info().project.name !== 'ipad-landscape') await row(app, INVITE).click();
   await vis(app, "Can't make it").first().click();
   await app.settle();
   await backToTheBell(app);

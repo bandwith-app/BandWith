@@ -168,4 +168,13 @@ describe('two tabs on one computer', () => {
     await list();
     expect(srv.rows.every((r) => r.read)).toBe(true);
   });
+
+  it("answered in one tab and not saved: the other tab's opening doesn't take it off the device", async () => {
+    srv.rows = [row('i', 'event_invite')];
+    await list();
+    localStorage.setItem('bw.inboxSeen.me', JSON.stringify([['i', { how: 'done', at: '2026-12-22T15:01:00Z', asks: true }]]));
+    await markSeen([{ id: 'i', asks: true }], 'opened');
+    reload();
+    expect(needsYourAnswer(await get('i'))).toBe(false);
+  });
 });
