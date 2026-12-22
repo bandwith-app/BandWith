@@ -212,19 +212,16 @@ export async function saveSetlistOrQueue(opts: {
   const { setlistId, name, songs } = opts;
   // 4 s from the tap, whatever the queue reads below take.
   const cutoffAt = opts.cutoffAt ?? Date.now() + SEND_CUTOFF_MS;
+  // The version it replaces may have been sent already, its reply lost: met on the server, it is mine.
+  const withThis = (m: OfflineMutation) => {
+    const p = m.payload as QueuedSetlist;
+    const before = { name: p.name, songs: p.songs.map(({ song_id, set_number }) => ({ song_id, set_number })) };
+    return { ...p, name, songs, mine: [...(p.mine ?? []), before] };
+  };
   // A new setlist still waiting: its create carries the songs.
-  if (await changeQueuedMutation(isSetlistOp(setlistId, 'create_setlist'), (m) => ({ ...m.payload, name, songs }), opts.owner)) return { queued: true };
+  if (await changeQueuedMutation(isSetlistOp(setlistId, 'create_setlist'), withThis, opts.owner)) return { queued: true };
   // A save of it still waiting: this one replaces it, over the same loaded setlist.
-  const replaced = await changeQueuedMutation(
-    isSetlistOp(setlistId, 'save_setlist'),
-    (m) => {
-      const p = m.payload as QueuedSetlist;
-      const before = { name: p.name, songs: p.songs.map(({ song_id, set_number }) => ({ song_id, set_number })) };
-      return { ...p, name, songs, mine: [...(p.mine ?? []), before] };
-    },
-    opts.owner,
-  );
-  if (replaced) return { queued: true };
+  if (await changeQueuedMutation(isSetlistOp(setlistId, 'save_setlist'), withThis, opts.owner)) return { queued: true };
   const payload: QueuedSetlist = {
     setlistId,
     bandId: opts.bandId,

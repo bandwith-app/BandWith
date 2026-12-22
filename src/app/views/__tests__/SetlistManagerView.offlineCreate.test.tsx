@@ -138,4 +138,17 @@ describe('317: Repertoire with no signal', () => {
     expect(items.map((m) => m.type)).toEqual(['save_setlist']);
     expect(items[0].payload).toMatchObject({ setlistId: 'sl-a', name: 'Rooftop Session (late)' });
   }, 30000);
+
+  // Final audit H3: mine wasn't saved because the band changed it meanwhile. The setlist is there: it opens.
+  it('a new setlist not saved over the band’s changes opens as the band has it', async () => {
+    const payload = { setlistId: 'sl-a', bandId: 'band-1', name: 'Rooftop Session', songs: [{ song_id: 'song-b', set_number: 1 }] };
+    const refused = { kind: 'repertoire', what: 'newSetlist', bandId: 'band-1', itemId: 'sl-a', title: 'Rooftop Session', words: 'x', rid: 'r-1', reason: 'changed', mutation: { type: 'create_setlist', payload } };
+    localStorage.setItem('bw:live_refused:me', JSON.stringify([refused]));
+    render(<SetlistManagerView onClose={() => {}} />);
+    await screen.findByText('Harlem Nocturne');
+    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    await waitFor(() => expect(rowOf('Rooftop Session').dataset.repertoireRow).toBe('notSaved'));
+    fireEvent.click(rowOf('Rooftop Session'));
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeTruthy();
+  }, 30000);
 });
