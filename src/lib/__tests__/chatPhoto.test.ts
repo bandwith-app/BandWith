@@ -58,6 +58,11 @@ describe('a chat picture that must stay as it is', () => {
     expect(hasClearPixels(pixels(20, 20, (x, y) => (x === 19 && y === 19 ? [0, 0, 0, 200] : noise(x, y))))).toBe(true);
   });
 
+  it('a solid pixel the graphics chip rounded while scaling (254 of 255) is not see-through', () => {
+    expect(hasClearPixels(pixels(20, 20, (x, y) => (x % 5 === 0 ? [90, 90, 90, 254] : noise(x, y))))).toBe(false);
+    expect(hasClearPixels(pixels(20, 20, (x, y) => (x === 3 && y === 3 ? [90, 90, 90, 240] : noise(x, y))))).toBe(true);
+  });
+
   it('a screenshot or a clean sheet is drawn, a photo is not', () => {
     expect(looksDrawn(pixels(64, 64, sheet), 64)).toBe(true);
     expect(looksDrawn(pixels(64, 64, noise), 64)).toBe(false);

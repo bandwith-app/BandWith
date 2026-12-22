@@ -43,9 +43,15 @@ export function chatPhotoName(name: string): string {
   return `${base || 'photo'}.jpg`;
 }
 
+/**
+ * Solid enough. Scaling a photo, some graphics chips round a solid pixel from
+ * 255 to 254 (WebKit on Linux: thousands of them in every photo).
+ */
+const SOLID = 250;
+
 /** Any see-through pixel (a logo), which a JPEG would paint black. Also what is left where a broken file drew nothing. */
 export function hasClearPixels(rgba: Uint8ClampedArray): boolean {
-  for (let i = 3; i < rgba.length; i += 4) if (rgba[i] < 255) return true;
+  for (let i = 3; i < rgba.length; i += 4) if (rgba[i] < SOLID) return true;
   return false;
 }
 
@@ -118,7 +124,10 @@ function samplePieces(img: HTMLImageElement): { data: Uint8ClampedArray; width: 
       ctx.drawImage(img, x, y, w, h, col * w, row * h, w, h);
     }
   }
-  return { data: ctx.getImageData(0, 0, canvas.width, canvas.height).data, width: canvas.width };
+  const pieces = { data: ctx.getImageData(0, 0, canvas.width, canvas.height).data, width: canvas.width };
+  canvas.width = 0;
+  canvas.height = 0;
+  return pieces;
 }
 
 /** Some browsers garble what a canvas gives back, against fingerprinting: the photo would go out as noise. */
