@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
-import { openEvent, eventDetail, eventOption, SEED } from '../support/flows';
+import { openEvent, escapeRe, eventDetail, eventOption, SEED } from '../support/flows';
+import { openHubPage } from '../support/hub';
 import { EVENT_IDS, editSheet, saveSheet, sectionEdit } from '../support/event';
 
 /**
@@ -51,6 +52,9 @@ const copiesOf = (app: App, id: string): Promise<Row[]> =>
   app.page.evaluate((x) => (globalThis as unknown as LiveDb).__bwDemoDb().events.filter((e) => e.parent_event_id === x).map((e) => ({ ...e })), id);
 const hm = (v: unknown) => String(v ?? '').slice(0, 5);
 
+/** For a look, next to the results. */
+const shot = (app: App, name = 'question') => app.page.screenshot({ path: `e2e/.results/shots/${name.replace(/\W+/g, '-')}-${test.info().project.name}.png` });
+
 const question = (app: App): Locator => editSheet(app, 'Which one stays?');
 async function pick(app: App, side: 'Yours' | 'Theirs', screen?: string) {
   const sheet = question(app);
@@ -58,6 +62,7 @@ async function pick(app: App, side: 'Yours' | 'Theirs', screen?: string) {
   await app.settle();
   await expect(sheet.getByRole('button', { name: app.t('Save'), exact: true })).toBeDisabled();
   if (screen) await app.check(screen);
+  await shot(app, screen);
   await sheet.getByRole('radio', { name: new RegExp(`^${app.t(side)}`) }).click();
   await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
   await expect(sheet).toBeHidden();
@@ -120,10 +125,16 @@ test('Edit page, no signal: the same field there too: "Not saved" has both, and 
   const mine = app.page.getByRole('button', { name: app.t('Use mine') }).filter({ visible: true });
   await expect(app.page.getByText(/was changed elsewhere too, so part of your changes wasn’t saved/).first()).toBeVisible({ timeout: 20_000 });
   expect((await eventNow(app, TECH)).notes).toBe('Load in from Kent Ave');
-  if (!(await mine.count())) await app.page.getByRole('button', { name: new RegExp(app.t('Not saved')) }).filter({ visible: true }).last().click();
+  // Both are kept in Settings › Offline & live.
+  await openHubPage(app, 'Settings & account');
+  const section = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Offline & live'))}`) }).filter({ visible: true }).first();
+  await section.scrollIntoViewIfNeeded();
+  if ((await section.getAttribute('aria-expanded')) !== 'true') await section.click();
   await expect(mine.last()).toBeVisible();
+  await mine.last().scrollIntoViewIfNeeded();
   await expect(app.page.getByText('Load in from Kent Ave').filter({ visible: true }).last()).toBeVisible();
   await app.check('Not saved: both versions of the notes');
+  await shot(app, 'Not saved');
   await mine.last().click();
   await expect.poll(async () => (await eventNow(app, TECH)).notes, { timeout: 20_000 }).toBe('Bring the small PA');
 });
@@ -151,10 +162,10 @@ async function openTimes(app: App, title: string): Promise<Locator> {
   await app.settle();
   return sheet;
 }
-async function pickWeekend(app: App, sheet: Locator) {
+async function pickDay(app: App, sheet: Locator, shortcut: 'Tomorrow' | 'Weekend' = 'Weekend') {
   await sheet.locator('#ovw-date').click();
   await app.settle();
-  await app.page.getByRole('button', { name: app.t('Weekend'), exact: true }).filter({ visible: true }).last().click();
+  await app.page.getByRole('button', { name: app.t(shortcut), exact: true }).filter({ visible: true }).last().click();
   await app.page.getByRole('button', { name: new RegExp(`^${app.t('Select {date}', { date: '' }).trim()}`) }).filter({ visible: true }).last().click();
   await app.settle();
 }
@@ -163,7 +174,8 @@ for (const side of ['Yours', 'Theirs'] as const) {
   test(`a card: a new day here and a new time there are one choice: ${side}`, async ({ app }) => {
     const sheet = await openTimes(app, SEED.wedding);
     const was = await eventNow(app, EVENT_IDS.wedding);
-    await pickWeekend(app, sheet);
+    // The wedding is on a Saturday already.
+    await pickDay(app, sheet, 'Tomorrow');
     await theySave(app, EVENT_IDS.wedding, { start_time: '18:30' });
     await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
     await pick(app, side, 'a card: which date and time stay');
@@ -191,7 +203,7 @@ test.describe('a repeating rehearsal', () => {
   test('the whole series moved here, its place changed there: both stay', async ({ app }) => {
     const sheet = await openTimes(app, SEED.rehearsalTomorrow);
     const was = await eventNow(app, ID);
-    await pickWeekend(app, sheet);
+    await pickDay(app, sheet);
     await sheet.getByRole('radio', { name: app.t('The whole series'), exact: true }).click();
     await theySave(app, ID, { venue_name: 'Gowanus Rooms' });
     await saveSheet(app, sheet);
@@ -202,7 +214,7 @@ test.describe('a repeating rehearsal', () => {
 
   test('the whole series moved here and there: asked', async ({ app }) => {
     const sheet = await openTimes(app, SEED.rehearsalTomorrow);
-    await pickWeekend(app, sheet);
+    await pickDay(app, sheet);
     await sheet.getByRole('radio', { name: app.t('The whole series'), exact: true }).click();
     await theySave(app, ID, { event_date: '2026-11-19', date: '2026-11-19' });
     await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
@@ -214,7 +226,7 @@ test.describe('a repeating rehearsal', () => {
     test(`only this date moved here, the series given a new time there: ${side}`, async ({ app }) => {
       const sheet = await openTimes(app, SEED.rehearsalTomorrow);
       const was = await eventNow(app, ID);
-      await pickWeekend(app, sheet);
+      await pickDay(app, sheet);
       await sheet.getByRole('radio', { name: app.t('Only this date'), exact: true }).click();
       await theySave(app, ID, { start_time: '17:15' });
       await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
@@ -230,7 +242,7 @@ test.describe('a repeating rehearsal', () => {
 
   test('only this date moved here, the series’ place changed there: nothing to ask, the date has the new place', async ({ app }) => {
     const sheet = await openTimes(app, SEED.rehearsalTomorrow);
-    await pickWeekend(app, sheet);
+    await pickDay(app, sheet);
     await sheet.getByRole('radio', { name: app.t('Only this date'), exact: true }).click();
     await theySave(app, ID, { venue_name: 'Gowanus Rooms' });
     await saveSheet(app, sheet);
