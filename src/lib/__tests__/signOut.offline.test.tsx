@@ -30,7 +30,7 @@ vi.mock('../offline/syncQueue', () => ({
   processSyncQueue: vi.fn(async () => {}),
   getPendingMutations: vi.fn(async () => []),
   getOfflineQueueKey: (u: string) => `bw:offline_queue:${u}`,
-  takeQueueForSignOut: vi.fn(async () => null),
+  sendQueueBeforeSignOut: vi.fn(async () => {}),
   clearOfflineQueue: vi.fn(async () => {}),
 }));
 vi.mock('../services/chats', () => ({ getChats: async () => ({ data: [], error: null }) }));

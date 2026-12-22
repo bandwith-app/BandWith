@@ -208,26 +208,29 @@ const ownerHint = (m: OfflineMutation): string | undefined =>
 
 /**
  * Moves mutations from an un-owned key (legacy global queue, or the anonymous
- * queue used before the user was known) into the user's queue. If any
- * mutation is visibly owned by someone else the whole orphan queue is
- * discarded rather than replayed under the wrong account.
+ * queue used before the user was known) into the user's queue. If any is
+ * visibly someone else's, the ones that name their account go to that account's
+ * queue (final audit L9: all were dropped); the ones that name nobody are
+ * dropped rather than replayed under the wrong account.
  */
 const adoptOrphanQueue = async (fromKey: string, userId: string): Promise<void> => {
   const orphan = await readQueue(fromKey);
   if (orphan === null) return;
-  if (orphan.length === 0 || orphan.some((m) => ownerHint(m) && ownerHint(m) !== userId)) {
-    if (orphan.length) console.warn(`[SyncQueue] Discarded ${orphan.length} queued mutation(s) from ${fromKey} owned by another user`);
-    await removeOfflineItem(fromKey);
-    return;
+  const mixed = orphan.some((m) => ownerHint(m) && ownerHint(m) !== userId);
+  const byOwner = new Map<string, OfflineMutation[]>();
+  for (const m of orphan) {
+    const owner = ownerHint(m) ?? (mixed ? undefined : userId);
+    if (owner) byOwner.set(owner, [...(byOwner.get(owner) ?? []), m]);
+    else console.warn(`[SyncQueue] Discarded a queued ${m.type} from ${fromKey}: it could be another user's`);
   }
-  const key = getOfflineQueueKey(userId);
-  const current = (await readQueue(key)) || [];
-  const known = new Set(current.map((m) => m.id));
-  // The un-owned copy goes only once the user's queue holds it (A2: a
-  // refused write lost them both).
-  if (await setOfflineItem(key, [...current, ...orphan.filter((m) => !known.has(m.id))])) {
-    await removeOfflineItem(fromKey);
+  // The un-owned copy goes only once their queues hold it (A2: a refused write lost them both).
+  for (const [owner, items] of byOwner) {
+    const key = getOfflineQueueKey(owner);
+    const current = (await readQueue(key)) || [];
+    const known = new Set(current.map((m) => m.id));
+    if (!(await setOfflineItem(key, [...current, ...items.filter((m) => !known.has(m.id))]))) return;
   }
+  await removeOfflineItem(fromKey);
 };
 
 /**
@@ -1221,18 +1224,6 @@ export const waitingGigExtras = async (eventId: string): Promise<{ realId?: stri
 };
 
 let isProcessing = false;
-/** Ids a pass took off the queue (applied, folded, dropped): never handed back by the sign-out. */
-const removedByPass = new Set<string>();
-const noteRemoved = (ids: Iterable<string>) => {
-  for (const id of ids) removedByPass.add(id);
-  // Only the latest matter (a sign-out right after a pass).
-  if (removedByPass.size > 500) {
-    const keep = [...removedByPass].slice(-250);
-    removedByPass.clear();
-    for (const id of keep) removedByPass.add(id);
-  }
-};
-
 /** Resolves once no sync pass is running, or after `waitMs`. */
 export const syncPassDone = async (waitMs: number) => {
   const until = Date.now() + waitMs;
@@ -1240,31 +1231,20 @@ export const syncPassDone = async (waitMs: number) => {
 };
 
 /**
- * Sign-out: sends the user's queued edits (a few seconds at most) and returns
- * what is still queued, to be stored again after the sign-out. A pass already
- * running is waited for first (Codex review 12-13 A8): a second pass returns
- * at once, and a snapshot taken meanwhile still held the edit being applied,
- * which was then written back and applied again at the next sign-in.
+ * Sign-out: sends the user's queued edits, a few seconds at most, a pass already running first. What
+ * is left stays where it is, in the account's own queue: the sign-out's clear keeps it, and a pass
+ * still sending writes what it did on it. Never put back from a copy taken here: the copy brought back
+ * what was sent meanwhile and dropped what that pass had left to send (final audit M4).
  */
-export const takeQueueForSignOut = async (
-  userId: string,
-  waitMs = 6000,
-): Promise<{ key: string; items: OfflineMutation[]; stillUnsent: () => OfflineMutation[] } | null> => {
+export const sendQueueBeforeSignOut = async (waitMs = 6000): Promise<void> => {
   const until = Date.now() + waitMs;
   const left = () => Math.max(0, until - Date.now());
   await syncPassDone(left());
-  if (typeof navigator === 'undefined' || navigator.onLine) {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    await Promise.race([processSyncQueue(), new Promise((resolve) => (timer = setTimeout(resolve, left())))]);
-    clearTimeout(timer);
-    await syncPassDone(left());
-  }
-  const key = getOfflineQueueKey(userId);
-  const items = (await readQueue(key)) || [];
-  if (items.length === 0) return null;
-  // Out of time with a pass still sending: what it applies before the
-  // queue is put back is left out then (the caller asks at put-back time).
-  return { key, items, stillUnsent: () => items.filter((m) => !removedByPass.has(m.id)) };
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([processSyncQueue(), new Promise((resolve) => (timer = setTimeout(resolve, left())))]);
+  clearTimeout(timer);
+  await syncPassDone(left());
 };
 
 export interface SyncOptions {
@@ -1636,7 +1616,6 @@ export const processSyncQueue = async (
     // sync survive and a queue cleared during the sync (logout) is not revived.
     const snapshotRev = new Map(snapshot.map((m) => [m.id, m.rev ?? 0] as const));
     const droppedIds = new Set(result.droppedMutations.map((d) => d.mutation.id));
-    noteRemoved(processed);
     if (snapshot.some((m) => m.type === 'rsvp' && processed.has(m.id))) answersLeft++;
     await withQueueLock(async () => {
       const stored = await readQueue(key);

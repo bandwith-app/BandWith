@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Final audit of the offline queue (12-22), M1: a gig change refused or given up was put in "Not saved"
 // only by the app-wide pass. In the sign-out's, "Send now"'s or "Try again"'s it was in no list at all.
+// M4: the sign-out put its own copy of the queue back over what a pass still sending had written.
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({ status: 'confirmed', updateEvent: vi.fn(), createEvent: vi.fn() }));
@@ -17,6 +18,9 @@ vi.mock('@/lib/supabase', () => ({
     auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }) },
   },
 }));
+vi.mock('@/lib/services/songs', () => ({
+  createSetlist: vi.fn(async () => ({ data: null, error: Object.assign(new Error('not allowed'), { code: '42501' }) })), replaceSetlistSongs: vi.fn(), updateSetlist: vi.fn(),
+}));
 vi.mock('@/lib/services/events', () => ({
   createEvent: m.createEvent, updateEvent: m.updateEvent, deleteEvent: vi.fn(), createPersonalGig: vi.fn(), updatePersonalGig: vi.fn(),
 }));
@@ -27,7 +31,7 @@ import { getOfflineItem, setOfflineItem } from '../storage';
 
 const KEY = 'bw:offline_queue:u1';
 const refusal = { data: null, error: Object.assign(new Error('not allowed'), { code: '42501' }) };
-const signOut = () => q.takeQueueForSignOut('u1');
+const signOut = () => q.sendQueueBeforeSignOut();
 const edit = (updates: object, more: object = {}) => q.enqueueMutation('update_event', { eventId: 'e1', updates, ...more });
 /** Its next refusal is the last one. */
 const lastTry = async () => {
@@ -88,4 +92,20 @@ it('no room in "Not saved": the change waits on the phone, the later ones behind
   expect((await q.getPendingMutations()).map((x) => x.payload.updates.start_time)).toEqual(['21:00', '22:00']);
   expect(m.updateEvent).toHaveBeenCalledTimes(1);
   expect(said.mock.calls.map((c) => (c[0] as CustomEvent).detail.full)).toContain(true);
+});
+
+it('M4: signing out while a new gig is still on its way: the setlist it had left to send stays queued', async () => {
+  let landed!: () => void;
+  m.createEvent.mockImplementationOnce((e: { id: string }) => new Promise((done) => { landed = () => done({ data: { id: e.id }, error: null }); }));
+  // Its band can't be written any more: the setlist waits for its next try.
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  await q.enqueueMutation('create_event', {
+    eventData: { id: 'offline_ev_1', title: 'Pier 17' }, memberIds: [],
+    extras: { setlist: { bandId: 'b1', name: 'Set', songs: [{ song_id: 's1', position: 0, set_number: 1 }] } },
+  }, 'offline_ev_1');
+  await q.sendQueueBeforeSignOut(60);
+  landed();
+  await q.syncPassDone(2000);
+  expect((await q.getPendingMutations()).map((x) => [x.id, Object.keys(x.payload.extras)])).toEqual([['extras_offline_ev_1', ['setlist']]]);
+  vi.restoreAllMocks();
 });
