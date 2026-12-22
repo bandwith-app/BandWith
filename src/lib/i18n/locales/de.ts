@@ -7641,7 +7641,7 @@ const dict: Dictionary = {
   "This document was deleted, or you can’t manage it anymore.": "Dieses Dokument wurde gelöscht, oder du kannst es nicht mehr verwalten.",
   "Not saved: it couldn’t be sent, and this device may be out of space to keep it.": "Nicht gespeichert: Das Senden hat nicht geklappt und vielleicht ist der Speicher dieses Geräts voll.",
   "Not saved: it couldn’t be sent, and this device may be out of space to keep it. Keep this open, or copy your text.": "Nicht gespeichert: Das Senden hat nicht geklappt und vielleicht ist der Speicher dieses Geräts voll. Lass diese Ansicht offen oder kopiere deinen Text.",
-  "Skip": "Weglassen",
+  "Skip": "Überspringen",
   "Bring back": "Zurückholen",
   "Lyrics & charts": "Texte & Charts",
   "What does this gig need?": "Was braucht dieser Gig?",
@@ -7653,7 +7653,7 @@ const dict: Dictionary = {
   "Not needed for this gig": "Für diesen Gig nicht nötig",
   "Not needed for this gig · {count}": "Für diesen Gig nicht nötig · {count}",
   "We won’t ask for it or count it.": "Wir fragen nicht danach und zählen es nicht mit.",
-  "Skip: {item}. Not needed for this gig": "Weglassen: {item}. Für diesen Gig nicht nötig",
+  "Skip: {item}. Not needed for this gig": "Überspringen: {item}. Für diesen Gig nicht nötig",
   "This night": "Dieser Abend",
   "All upcoming nights": "Alle kommenden Abende",
   "This one and every night still to come.": "Dieser und alle Abende, die noch kommen.",
@@ -7661,8 +7661,8 @@ const dict: Dictionary = {
   "Not needed on all upcoming nights": "An allen kommenden Abenden nicht nötig",
   "Not saved on {n} of {total} nights.": "An {n} von {total} Abenden nicht gespeichert.",
   "Saved on every night.": "Für alle Abende gespeichert.",
-  "The nights are created, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "Die Abende sind angelegt, aber was sie nicht brauchen, wurde nicht gespeichert. Öffne einen Abend und tippe auf Weglassen, dann auf „Alle kommenden Abende“.",
-  "The nights are added, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "Die Abende sind hinzugefügt, aber was sie nicht brauchen, wurde nicht gespeichert. Öffne einen Abend und tippe auf Weglassen, dann auf „Alle kommenden Abende“.",
+  "The nights are created, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "Die Abende sind angelegt, aber was sie nicht brauchen, wurde nicht gespeichert. Öffne einen Abend und tippe auf Überspringen, dann auf „Alle kommenden Abende“.",
+  "The nights are added, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "Die Abende sind hinzugefügt, aber was sie nicht brauchen, wurde nicht gespeichert. Öffne einen Abend und tippe auf Überspringen, dann auf „Alle kommenden Abende“.",
 };
 
 export default dict;

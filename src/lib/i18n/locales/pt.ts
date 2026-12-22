@@ -7661,8 +7661,8 @@ const dict: Dictionary = {
   "Not needed on all upcoming nights": "Não precisa em nenhuma das próximas noites",
   "Not saved on {n} of {total} nights.": "Não foi salvo em {n} de {total} noites.",
   "Saved on every night.": "Salvo em todas as noites.",
-  "The nights are created, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "As noites foram criadas, mas o que elas não precisam não foi salvo. Abra uma noite e toque em Pular, depois em “Todas as próximas noites”.",
-  "The nights are added, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "As noites foram adicionadas, mas o que elas não precisam não foi salvo. Abra uma noite e toque em Pular, depois em “Todas as próximas noites”.",
+  "The nights are created, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "As noites foram criadas, mas aquilo de que elas não precisam não foi salvo. Abra uma noite e toque em Pular, depois em “Todas as próximas noites”.",
+  "The nights are added, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "As noites foram adicionadas, mas aquilo de que elas não precisam não foi salvo. Abra uma noite e toque em Pular, depois em “Todas as próximas noites”.",
 };
 
 export default dict;

@@ -20,6 +20,8 @@ vi.mock('@/lib/services/residency', () => ({
   markNightsPaid: (...a: unknown[]) => svc.markNightsPaid(...a),
   cancelNight: (...a: unknown[]) => svc.cancelNight(...a),
 }));
+const carry = vi.hoisted(() => vi.fn(async (_series: string, _nights: string[]) => true));
+vi.mock('@/lib/services/nightsNeeds', () => ({ carryNightsNeeds: carry }));
 vi.mock('@/app/components/ui/DatePicker', () => ({
   DatePicker: ({ id, value, onChange }: { id?: string; value?: string; onChange: (v: string) => void }) => (
     <input data-testid={id} value={value} onChange={(e) => onChange(e.target.value)} />
@@ -386,6 +388,21 @@ describe('ResidencyScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
     await waitFor(() => expect(svc.updateResidency).toHaveBeenCalled());
     expect(svc.updateResidency.mock.calls[0][1]).toMatchObject({ defaults_key: 'd1' });
+  });
+
+  it.each([
+    [true, '2 nights added. The lineup gets one invite.'],
+    [false, /^The nights are added, but what they don’t need wasn’t saved/],
+  ])('307: the added nights go without what the last one did (saved: %s)', async (saved, says) => {
+    carry.mockResolvedValueOnce(saved);
+    const onNotify = vi.fn();
+    svc.extendResidency.mockResolvedValue({ data: { event_ids: ['a', 'b'], nights: 2, last: '2027-01-09' }, error: null });
+    render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-21" onNotify={onNotify} />);
+    fireEvent.click(within(await screen.findByTestId('residency-ends-soon')).getByRole('button', { name: 'Extend' }));
+    fireEvent.change(screen.getByLabelText('Number of nights'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add 2 nights' }));
+    await waitFor(() => expect(onNotify).toHaveBeenCalledWith(typeof says === 'string' ? says : expect.stringMatching(says)));
+    expect(carry).toHaveBeenLastCalledWith('s1', ['a', 'b']);
   });
 
   it('two weeks before the last night admins are asked to extend, with the same pattern', async () => {

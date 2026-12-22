@@ -58,7 +58,7 @@ export const READINESS_ROW_ACTION =
   'relative shrink-0 h-8 px-3 rounded-full border border-foreground/25 bw-label-sm text-foreground cursor-pointer whitespace-nowrap after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[""]';
 
 /** The words under a check that is not needed, and its screen-reader sentence. */
-const skipSentence = (key: ReadinessKey, t: T) => `${readinessName(key, t)}: ${t('Not needed for this gig')}. ${t('We won’t ask for it or count it.')}`;
+const skipSentence = (key: ReadinessKey, t: T, nights: boolean) => `${readinessName(key, t)}: ${nights ? t('Not needed on all upcoming nights') : t('Not needed for this gig')}. ${t('We won’t ask for it or count it.')}`;
 
 /**
  * "Show readiness" on the gig screen (Figma "iPad · 03"): every check with its
@@ -121,7 +121,7 @@ export const ReadinessSection: React.FC<{
     if (need && !wasHere) setFocusOn(item.key);
     const nights = (v: 'all' | 'some' | undefined) => setOnNights((n) => ({ ...n, [item.key]: v }));
     if (!need) nights(on === 'upcoming' ? 'all' : undefined);
-    setSaid(need ? `${readinessItemLabel(item, t)}: ${t('To do')}` : skipSentence(item.key, t));
+    setSaid(need ? `${readinessItemLabel(item, t)}: ${t('To do')}` : skipSentence(item.key, t, on === 'upcoming'));
     void onNeeded(item.key, need, on).then((ok) => {
       if (ok === 'some' && !need) nights('some');
       if (ok) return;

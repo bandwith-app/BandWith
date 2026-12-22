@@ -6,6 +6,8 @@ let rows: Row[] = [];
 let beforeWrite: (() => void) | null = null;
 let refuse: (id: string) => boolean = () => false;
 let writes = 0;
+// What the next writes answer: 'lost' saves and errors, 'error' only errors.
+let answers: ('lost' | 'error')[] = [];
 
 vi.mock('@/lib/supabase', () => ({
   supabase: {
@@ -32,11 +34,14 @@ vi.mock('@/lib/supabase', () => ({
             beforeWrite?.();
             beforeWrite = null;
           }
+          const answer = patch ? answers.shift() : undefined;
+          if (answer === 'error') return Promise.resolve({ data: null, error: { message: 'down' } }).then(ok);
           let hit = rows.filter((r) => preds.every((p) => p(r)));
           if (patch) {
             hit = hit.filter((r) => !refuse(r.id));
             hit.forEach((r) => Object.assign(r, patch));
           }
+          if (answer === 'lost') return Promise.resolve({ data: null, error: { message: 'Failed to fetch' } }).then(ok);
           if (order) hit = [...hit].sort((a, b) => (a.event_date < b.event_date ? 1 : -1));
           return Promise.resolve({ data: hit.slice(0, limit).map((r) => ({ ...r })), error: null }).then(ok);
         },
@@ -56,6 +61,7 @@ beforeEach(() => {
   beforeWrite = null;
   refuse = () => false;
   writes = 0;
+  answers = [];
 });
 
 describe('one check on many nights', () => {
@@ -76,6 +82,27 @@ describe('one check on many nights', () => {
     refuse = (id) => id === 'b';
     expect(await setNightsNeed(['a', 'b'], 'rider', false)).toEqual({ changed: ['a'], failed: ['b'] });
     expect(now().b).toEqual(['contract']);
+  });
+
+  it('a night without it already stays as it is, in whatever order: Undo never asks it again', async () => {
+    rows[0].not_needed = ['rider', 'contract'];
+    expect(await setNightsNeed(['a', 'b'], 'rider', false)).toEqual({ changed: ['b'], failed: [] });
+    expect(now().a).toEqual(['rider', 'contract']);
+  });
+
+  it('an answer that got lost is checked, not counted as a failure', async () => {
+    answers = ['lost'];
+    expect(await setNightsNeed(['a'], 'rider', false)).toEqual({ changed: ['a'], failed: [] });
+    expect(writes).toBe(1);
+  });
+
+  it('an error on some nights: they are tried again with the rest; after three times they are named', async () => {
+    answers = ['error'];
+    expect((await setNightsNeed(['a', 'b'], 'rider', false)).failed).toEqual([]);
+    expect([now().a, now().b]).toEqual([['rider'], ['contract', 'rider']]);
+    answers = ['error', 'error', 'error'];
+    expect(await setNightsNeed(['a'], 'lyrics', false)).toEqual({ changed: [], failed: ['a'] });
+    expect(now().a).toEqual(['rider']);
   });
 
   it('a night deleted meanwhile is not an error', async () => {

@@ -25,9 +25,14 @@ export interface ResidencyEntryProps extends Omit<ResidencyFormProps, 'onCreated
   className?: string;
 }
 
-export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPreview, className, initial, onChange, ...form }) => {
+export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPreview, className, initial, onChange, onSaving, ...form }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
+  // While the nights are being made the form stays: closed and opened again, it could make them twice.
+  const [busy, setBusy] = useState(false);
+  const leave = () => {
+    if (!busy) setOpen(false);
+  };
   const previewRef = useRef(onPreview);
   previewRef.current = onPreview;
   // Dec 20 feedback 98: what was typed stays when the form closes ("One
@@ -43,7 +48,7 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPre
   const layerRef = useRef<HTMLDivElement>(null);
   useFocusTrap(layerRef, open);
   useSystemBack(open, () => {
-    setOpen(false);
+    leave();
     return true;
   });
 
@@ -80,7 +85,7 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPre
               >
                 <header className="shrink-0 px-4" style={{ paddingTop: 'var(--safe-top)' }}>
                   <div className="h-14 flex items-center gap-3">
-                    <NavBackButton pane label={t('Back')} size="sm" onClick={() => setOpen(false)} />
+                    <NavBackButton pane label={t('Back')} size="sm" onClick={leave} />
                     <h2 className="bw-h2 flex-1 min-w-0 truncate">{t('New residency')}</h2>
                   </div>
                 </header>
@@ -90,8 +95,13 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPre
                       {...form}
                       initial={kept}
                       onChange={keep}
+                      onSaving={(saving) => {
+                        setBusy(saving);
+                        onSaving?.(saving);
+                      }}
                       onPreview={(p) => previewRef.current?.(p)}
                       onCreated={(...made) => {
+                        setBusy(false);
                         setOpen(false);
                         onCreated(...made);
                       }}

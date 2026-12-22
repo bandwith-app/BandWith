@@ -1242,6 +1242,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   });
   // 307: what this gig needs. Starts as the band's last gig had it; from the first tap it is this gig's own.
   const [needsPicked, setNeedsPicked] = useState<ReadinessKey[] | null>(() => (Array.isArray(ds?.notNeeded) ? notNeededOf(ds.notNeeded) : null));
+  // A residency's own answer, for its nights only.
+  const [seriesPicked, setSeriesPicked] = useState<ReadinessKey[] | null>(() => (Array.isArray(ds?.seriesNotNeeded) ? notNeededOf(ds.seriesNotNeeded) : null));
   const [needsLast, setNeedsLast] = useState<ReadinessKey[]>(() => knownNotNeeded(selectedBand?.id));
   const needsBandId = riderAllowed ? selectedBand?.id : undefined;
   useEffect(() => {
@@ -1257,12 +1259,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   }, [needsBandId]);
   // A rider being typed here is needed, whatever the last gig did: only a tap leaves it out.
   const riderTyped = draftStage.edited || draftStage.riderWanted;
-  const notNeeded = needsPicked ?? (riderTyped ? needsLast.filter((k) => k !== 'rider') : needsLast);
+  const needsStart = seriesPicked ?? needsLast;
+  const notNeeded = needsPicked ?? (riderTyped ? needsStart.filter((k) => k !== 'rider') : needsStart);
   // A residency asks the same in its own form (over this one), for every night: a rider typed here isn't theirs.
-  const seriesNotNeeded = needsPicked ?? needsLast;
+  const seriesNotNeeded = seriesPicked ?? needsPicked ?? needsLast;
   const needsShown = riderAllowed && !residencyPreview;
   const riderOff = needsShown && notNeeded.includes('rider');
-  const renderNeeds = (shown = needsShown, out = notNeeded) =>
+  const renderNeeds = (shown = needsShown, out = notNeeded, pick: (keys: ReadinessKey[]) => void = setNeedsPicked) =>
     shown && (
       <div className="flex flex-col gap-2" data-testid="gig-needs">
         <FieldLabel>{t('What does this gig need?')}</FieldLabel>
@@ -1270,7 +1273,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           {FORM_NEEDS.map((k) => {
             const on = !out.includes(k);
             return (
-              <Selector key={k} size="md" selected={on} onClick={() => setNeedsPicked(on ? [...out, k] : out.filter((x) => x !== k))}>
+              <Selector key={k} size="md" selected={on} onClick={() => pick(on ? [...out, k] : out.filter((x) => x !== k))}>
                 {readinessName(k, t)}
               </Selector>
             );
@@ -1431,6 +1434,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     riderStage: editedStage,
     riderWanted: draftStage.riderWanted,
     ...(needsPicked ? { notNeeded: needsPicked } : {}),
+    ...(seriesPicked ? { seriesNotNeeded: seriesPicked } : {}),
     residency: residencyValue,
   };
   const typedSnapshot = JSON.stringify({
@@ -1447,7 +1451,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     feeTbd,
     stage: editedStage,
     riderWanted: draftStage.riderWanted,
-    needs: needsPicked,
+    needs: [needsPicked, seriesPicked],
     residency: residencyValue,
   });
   if (baselineRef.current === null) baselineRef.current = typedSnapshot;
@@ -2350,9 +2354,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         initial={residencyValue}
         onChange={setResidencyValue}
         onSaving={setIsSaving}
-        needs={renderNeeds(riderAllowed, seriesNotNeeded)}
+        needs={renderNeeds(riderAllowed, seriesNotNeeded, setSeriesPicked)}
         leftOut={renderLeftOut(riderAllowed, seriesNotNeeded)}
-        notNeeded={riderAllowed && (needsPicked || seriesNotNeeded.length > 0) ? seriesNotNeeded : null}
+        notNeeded={riderAllowed && (seriesPicked || needsPicked || seriesNotNeeded.length > 0) ? seriesNotNeeded : null}
         onCreated={(c, lineup, needsNotSaved) => {
           // Like a one-night gig: the next one starts from this lineup (member ids).
           rememberGigLineup(

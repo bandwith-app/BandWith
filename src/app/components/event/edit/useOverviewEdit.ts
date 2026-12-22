@@ -9,7 +9,7 @@ import { dropUnsavedPart, tasksSavedByHand } from '@/lib/unsavedEventParts';
 import { eventDataPatch, type EditKind } from '@/lib/eventOverviewEdit';
 import { notNeededOf, type ReadinessKey } from '@/lib/readiness';
 import { setNightsNeed, upcomingNights } from '@/lib/services/nightsNeeds';
-import { showAppToast } from '@/lib/appToast';
+import { dismissAppToast, showAppToast } from '@/lib/appToast';
 import { saveEventFees, saveEventFields, saveLineupEdit, saveTasksEdit, isStaleFeeError } from '@/lib/services/eventEdits';
 import { hasRowChange, openedRow } from '@/lib/eventRowChange';
 import { settleFirst } from '@/lib/changedMeanwhile';
@@ -26,6 +26,12 @@ import type { EventTaskDraft } from '@/lib/services/eventTasks';
 export type NeededOn = 'this' | 'upcoming' | 'undo';
 /** 'some': this gig was saved, but not every other night. */
 export type NeededSaved = boolean | 'some';
+
+/**
+ * "Try again" for a residency's nights that weren't saved, by residency and check. It outlives the page
+ * (the toast stays), so any later tap on that check, here or on another night, takes it away.
+ */
+const retries = new Map<string, { tap: number; toast?: string }>();
 
 export type OverviewToast = (message: string, type: 'success' | 'error' | 'info') => void;
 
@@ -149,6 +155,8 @@ export function useOverviewEdit(opts: {
   const needs = useRef<{ list: string[]; waiting: number; last: Promise<unknown> }>({ list: [], waiting: 0, last: Promise.resolve() });
   // The nights each check was last left out on, for its Undo.
   const nightsOf = useRef<Partial<Record<ReadinessKey, string[]>>>({});
+  // The last tap left some nights out but not this one: the next one goes on from there.
+  const partly = useRef<Partial<Record<ReadinessKey, boolean>>>({});
   const saveNeeded = useCallback<OverviewEditApi['saveNeeded']>(
     (key, needed, on = 'this') => {
       const q = needs.current;
@@ -164,6 +172,14 @@ export function useOverviewEdit(opts: {
       const next = change(before, needed);
       show(next);
       q.waiting += 1;
+      const retryKey = `${event.seriesId || eventId}:${key}`;
+      const mine = (retries.get(retryKey)?.tap ?? 0) + 1;
+      dismissAppToast(retries.get(retryKey)?.toast);
+      retries.set(retryKey, { tap: mine });
+      const latest = () => retries.get(retryKey)?.tap === mine;
+      const offerAgain = (text: string, ids: string[]) => {
+        if (latest()) retries.set(retryKey, { tap: mine, toast: showAppToast(text, 'error', { label: t('Try again'), onClick: () => again(ids) }) });
+      };
       // A residency's nights: this one with the others, and the ones that weren't saved are named.
       const saveNights = async (nights: () => Promise<string[]>): Promise<NeededSaved> => {
         let ids: string[] = [];
@@ -172,33 +188,42 @@ export function useOverviewEdit(opts: {
           ids = await nights();
           const res = await setNightsNeed(ids, key, needed);
           failed = res.failed;
-          nightsOf.current[key] = [...new Set([...(needed ? [] : (nightsOf.current[key] ?? [])), ...res.changed])];
+          // Undo keeps the nights it couldn't take back, for the next one.
+          nightsOf.current[key] = needed ? (on === 'undo' ? res.failed : []) : [...new Set([...(nightsOf.current[key] ?? []), ...res.changed])];
         } catch {
           failed = [eventId];
         }
         q.waiting -= 1;
         const here = !failed.includes(eventId);
-        if (!here) show(change(q.list, !needed));
+        partly.current[key] = !here && !needed;
+        // Said again when saved too: a refresh meanwhile may have shown what the server had before.
+        show(here ? q.list : change(q.list, !needed));
         if (failed.length > 0) {
           const text = ids.length === 0 ? t('Could not save the event. Please try again.') : t('Not saved on {n} of {total} nights.', { n: failed.length, total: ids.length });
           // This night is saved: the others can be sent again from here.
-          if (here) showAppToast(text, 'error', { label: t('Try again'), onClick: () => void again(failed) });
+          if (here) offerAgain(text, failed);
           else onToast?.(text, 'error');
         }
         onSaved?.();
         return here ? (failed.length > 0 ? 'some' : true) : false;
       };
-      const again = async (ids: string[]) => {
-        const res = await setNightsNeed(ids, key, needed);
-        if (!needed) nightsOf.current[key] = [...new Set([...(nightsOf.current[key] ?? []), ...res.changed])];
-        if (res.failed.length > 0) showAppToast(t('Not saved on {n} of {total} nights.', { n: res.failed.length, total: ids.length }), 'error', { label: t('Try again'), onClick: () => void again(res.failed) });
-        else showAppToast(t('Saved on every night.'), 'success');
-        onSaved?.();
+      // In line with the taps: an Undo after it takes these nights back too, one before it calls it off.
+      const again = (ids: string[]): Promise<void> => {
+        const run = q.last.then(async () => {
+          if (!latest()) return;
+          const res = await setNightsNeed(ids, key, needed);
+          nightsOf.current[key] = needed ? res.failed : [...new Set([...(nightsOf.current[key] ?? []), ...res.changed])];
+          if (res.failed.length > 0) offerAgain(t('Not saved on {n} of {total} nights.', { n: res.failed.length, total: ids.length }), res.failed);
+          else if (latest()) showAppToast(t('Saved on every night.'), 'success');
+          onSaved?.();
+        });
+        q.last = run;
+        return run;
       };
       const save = async (): Promise<NeededSaved> => {
         if (on === 'undo') return saveNights(async () => [...new Set([eventId, ...(nightsOf.current[key] ?? [])])]);
         if (on === 'upcoming') {
-          nightsOf.current[key] = [];
+          if (!partly.current[key]) nightsOf.current[key] = [];
           return saveNights(() => upcomingNights(event.seriesId || '', event.band_id || '', eventId));
         }
         let res: Awaited<ReturnType<typeof saveEventFields>>;
