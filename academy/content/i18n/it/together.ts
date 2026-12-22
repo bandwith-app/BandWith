@@ -574,8 +574,8 @@ const together: AreaText = {
           items: [
             "Viene creata una prova confermata in quella data e a quell’ora, con titolo, luogo e nota del sondaggio.",
             "Il costo della sala diventa il costo sala della prova, e i brani su cui lavorare diventano la sua scaletta.",
-            "I membri invitati vengono messi nella prova e rispondono come al solito ([[answer-a-rehearsal-invite]]). Tu risulti presente.",
-            "Il sondaggio viene chiuso ed esce dalla Home e dal Calendario. I membri ricevono una notifica “Prova confermata!” nella campanella (senza push).",
+            "I membri invitati vengono messi nella prova. Chi ha votato per la data scelta risulta già presente e non riceve di nuovo la domanda; gli altri rispondono come al solito ([[answer-a-rehearsal-invite]]). Tu risulti presente.",
+            "Il sondaggio viene chiuso ed esce dalla Home e dal Calendario. Tutti quelli nella prova ricevono una notifica “Prova confermata!” e una push.",
           ],
         },
         {
@@ -591,7 +591,7 @@ const together: AreaText = {
       summary: "Togli un sondaggio con tutte le sue date e i suoi voti.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["eliminare sondaggio", "annullare sondaggio"],
+      keywords: ["eliminare sondaggio", "annullare sondaggio", "sondaggio annullato"],
       related: ["create-a-rehearsal-poll", "handle-a-rehearsal-proposal"],
       body: [
         {
@@ -605,7 +605,11 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Tutte le date proposte e i voti dei membri vengono eliminati per sempre. Non si può annullare, e i membri non vengono avvisati.",
+          text: "Tutte le date proposte e i voti dei membri vengono eliminati per sempre. Non si può annullare.",
+        },
+        {
+          type: "p",
+          text: "Se il sondaggio era ancora aperto, chi ha votato o era chiamato a votare riceve una push “Sondaggio annullato: {title}”, e la vecchia notifica “Vota gli orari della prova” sparisce dalle sue notifiche.",
         },
         {
           type: "p",
@@ -961,7 +965,7 @@ const together: AreaText = {
       summary: "Quali azioni avvisano chi, e quali mandano anche una push.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["push", "notifica", "avvisi", "campanella", "badge"],
+      keywords: ["push", "notifica", "avvisi", "campanella", "badge", "promemoria", "giorno prima", "sondaggio annullato"],
       related: ["answer-a-rehearsal-invite", "vote-in-a-rehearsal-poll", "send-and-reply-to-messages"],
       body: [
         {
@@ -970,10 +974,12 @@ const together: AreaText = {
           rows: [
             ["Un membro propone una prova", "Gli admin della band", "Sì"],
             ["Un admin pubblica un sondaggio", "I membri chiamati a votare", "Sì"],
-            ["Viene confermata una data", "Chi viene messo nella prova", "No, solo campanella"],
+            ["Viene confermata una data", "Chi viene messo nella prova", "Sì"],
+            ["Viene eliminato un sondaggio aperto", "Chi ha votato o era chiamato a votare", "Sì"],
             ["Viene creata una prova, o vieni aggiunto a una", "I membri invitati", "Sì"],
             ["Cambiano data, ora o luogo", "Chi partecipa alla prova", "Sì"],
             ["Una prova viene eliminata", "Chi partecipa alla prova", "Sì"],
+            ["Il giorno prima, dalle 10:00 nel fuso orario della band: “Prova domani: {title}” con orario di inizio e luogo", "Chi non ha detto no (senza organico, tutta la band); per una prova che si ripete, per ogni data", "Sì"],
             ["Un membro si ritira o risponde", "L’admin che l’ha creata", "Sì, per il ritiro"],
             ["Un nuovo messaggio in chat", "Tutti gli altri nella chat", "Sì"],
           ],

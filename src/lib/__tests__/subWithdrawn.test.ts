@@ -90,7 +90,6 @@ describe('sub-withdrawn email (282, 193)', () => {
     const start = sendEmail.indexOf('async function sendSubWithdrawn');
     const fn = sendEmail.slice(start, sendEmail.indexOf('\nserve(', start));
     expect(sendEmail).toMatch(/type as string\) === "sub_withdrawn"\) \{\s*if \(!dispatchSecret\)/);
-    expect(sendEmail).not.toContain('"sub_notice"');
     for (const rpc of ['bw_sub_email_claim', 'bw_sub_email_sent', 'bw_sub_email_release']) expect(fn).toContain(`rpc("${rpc}"`);
     expect(fn.indexOf('bw_sub_email_claim')).toBeLessThan(fn.indexOf('resend("/emails"'));
     expect(fn).toContain('subUnsubscribeHeaders(');

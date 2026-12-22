@@ -574,8 +574,8 @@ const together: AreaText = {
           items: [
             "Une répétition confirmée est créée à cette date et à cette heure, avec le titre, le lieu et la note du sondage.",
             "Le coût de la salle devient le coût du studio de la répétition, et les morceaux à travailler deviennent sa setlist.",
-            "Les membres invités sont mis sur la répétition et y répondent comme d’habitude ([[answer-a-rehearsal-invite]]). Tu es marqué présent.",
-            "Le sondage est fermé et quitte l’accueil et le Calendrier. Les membres reçoivent une notification « Répétition confirmée » dans la cloche (sans push).",
+            "Les membres invités sont mis sur la répétition. Ceux qui ont voté pour la date choisie sont déjà marqués présents et on ne leur repose pas la question ; les autres répondent comme d’habitude ([[answer-a-rehearsal-invite]]). Tu es marqué présent.",
+            "Le sondage est fermé et quitte l’accueil et le Calendrier. Toutes les personnes de la répétition reçoivent une notification « Répétition confirmée » et un push.",
           ],
         },
         {
@@ -591,7 +591,7 @@ const together: AreaText = {
       summary: "Retire un sondage avec toutes ses dates et tous ses votes.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["retirer le sondage", "annuler le sondage", "supprimer le sondage"],
+      keywords: ["retirer le sondage", "annuler le sondage", "supprimer le sondage", "sondage annulé"],
       related: ["create-a-rehearsal-poll", "handle-a-rehearsal-proposal"],
       body: [
         {
@@ -605,7 +605,11 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Toutes les dates proposées et tous les votes des membres sont supprimés définitivement. C’est irréversible, et les membres ne sont pas prévenus.",
+          text: "Toutes les dates proposées et tous les votes des membres sont supprimés définitivement. C’est irréversible.",
+        },
+        {
+          type: "p",
+          text: "Si le sondage était encore ouvert, ceux qui ont voté ou étaient invités à voter reçoivent un push « Sondage annulé : {title} », et l’ancienne notification « Vote pour les horaires de répétition » disparaît de leurs alertes.",
         },
         {
           type: "p",
@@ -961,7 +965,7 @@ const together: AreaText = {
       summary: "Quelles actions préviennent qui, et lesquelles envoient aussi un push.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["push", "notification", "alertes", "cloche", "badge"],
+      keywords: ["push", "notification", "alertes", "cloche", "badge", "rappel", "la veille", "sondage annulé"],
       related: ["answer-a-rehearsal-invite", "vote-in-a-rehearsal-poll", "send-and-reply-to-messages"],
       body: [
         {
@@ -970,10 +974,12 @@ const together: AreaText = {
           rows: [
             ["Un membre propose une répétition", "Les admins du groupe", "Oui"],
             ["Un admin publie un sondage", "Les membres invités à voter", "Oui"],
-            ["Une date est validée", "Les personnes mises sur la répétition", "Non, cloche seulement"],
+            ["Une date est validée", "Les personnes mises sur la répétition", "Oui"],
+            ["Un sondage ouvert est supprimé", "Ceux qui ont voté ou étaient invités à voter", "Oui"],
             ["Une répétition est créée, ou tu y es ajouté", "Les membres invités", "Oui"],
             ["La date, l’heure ou le lieu change", "Les personnes de la répétition", "Oui"],
             ["Une répétition est supprimée", "Les personnes de la répétition", "Oui"],
+            ["La veille, à partir de 10:00 dans le fuseau horaire du groupe : « Répétition demain : {title} » avec l’heure de début et le lieu", "Ceux qui n’ont pas dit non (sans effectif, tout le groupe) ; pour une répétition qui se répète, à chaque date", "Oui"],
             ["Un membre se retire ou répond", "L’admin qui l’a créée", "Oui pour un retrait"],
             ["Un nouveau message", "Tous les autres membres de la discussion", "Oui"],
           ],
