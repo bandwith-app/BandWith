@@ -299,9 +299,11 @@ test('no signal: the gig already read opens, nothing is called gone', async ({ a
   await expectSpot(app, todoSpot(app), 'with signal');
   await app.settle();
   await systemBack(app);
+  // The page is really gone: opened again with no signal, its tasks can't be read. Their section is lit, soon.
+  await expect(app.page.locator(`[data-spot-scope="${n.data.event_id}"]`)).toHaveCount(0);
   await app.page.context().setOffline(true);
   await tapPush(app, n);
-  await expect(app.page.locator('[data-spotlight]').first()).toBeVisible();
+  await expect(app.page.locator('[data-spot="todo"][data-spotlight]').filter({ visible: true }).first()).toBeVisible({ timeout: 8000 });
   await expect(app.page.getByText(/is no longer there/)).toHaveCount(0);
   await app.page.context().setOffline(false);
 });
