@@ -228,6 +228,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 300 re-creates 210's venue answer (block 8, 259): its guard raises without 210.
     before('210', '300');
     expect(checklist).toMatch(/\*\*210 → 300\*\*, \*\*hard\*\*/);
+    // 210 run again after 300 would bring its six-argument bw_rider_answer back next to the new one.
+    expect(checklist).toMatch(/never run 210 again alone\*\* after 300/);
     expect(read('supabase/checks/redefined_functions.sql')).toMatch(/\('bw_rider_answer', '300', '210', /);
     expect(read('supabase/checks/redefined_functions.sql')).toMatch(/\('bw_rider_answer_view', '300', '210', /);
     // 303 (audit of block 8): who may join a chat whose creator is gone; 104 is live.
