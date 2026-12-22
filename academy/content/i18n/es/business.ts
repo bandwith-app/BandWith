@@ -1094,6 +1094,7 @@ const business: AreaText = {
           items: [
             "**Entradas y salidas** es un gráfico de los últimos seis meses: entran los pagos de los clientes, salen los músicos y los gastos.",
             "Cada importe va en el día en que se registró, no en la fecha del concierto. Un concierto de diciembre pagado en enero cuenta en enero.",
+            "El anticipo que te quedaste de un concierto cancelado después sigue contando, en el día en que llegó. Si lo devolviste, abre el presupuesto, toca **Cambiar** junto a **Anticipo** y luego **Marcar como no recibido**: deja de contar.",
             "Bajo el gráfico: las entradas y las salidas del año.",
             "Los pagos registrados antes de que se guardara el día de pago van en la fecha del concierto, y la tarjeta lo dice.",
             "Toca un mes para abrirlo en el calendario.",
