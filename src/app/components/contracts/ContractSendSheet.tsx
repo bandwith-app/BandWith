@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Eye, Link, Mail, MessageCircle, Send } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -91,7 +91,13 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
   /** Review 2 M3: BandWith emailed it, but the contract could not be marked Sent: "Mark as sent" retries that alone. */
   const [emailedNotMarked, setEmailedNotMarked] = useState(false);
   /** Audit of #754, M3: no clear answer after the email was asked for: the address it may have reached. */
-  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
+  const [unconfirmed, setUnconfirmedNow] = useState<string | null>(null);
+  /** Closing this screen doesn't settle it: opened again, it still says so (contract id → address). */
+  const unconfirmedOf = useRef(new Map<string, string>());
+  const setUnconfirmed = (contractId: string, to: string) => {
+    unconfirmedOf.current.set(contractId, to);
+    setUnconfirmedNow(to);
+  };
 
   const id = contract?.id ?? null;
   useEffect(() => {
@@ -101,7 +107,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
     setError(null);
     setHandedTo(null);
     setEmailedNotMarked(false);
-    setUnconfirmed(null);
+    setUnconfirmedNow(unconfirmedOf.current.get(contract.id) ?? null);
     setBusy(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -126,6 +132,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
       setError(err);
       return false;
     }
+    unconfirmedOf.current.delete(c.id);
     return true;
   };
 
@@ -249,7 +256,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
             return;
           }
           if (res.code === 'unconfirmed') {
-            setUnconfirmed(to);
+            setUnconfirmed(contract.id, to);
             return;
           }
           setError(
@@ -270,6 +277,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
           return;
         }
         delivered = true;
+        unconfirmedOf.current.delete(contract.id);
         showAppToast(t('Email sent to {email}', { email: to }), 'success');
         if (res.marked !== false) {
           emailedAndMarked?.(c);

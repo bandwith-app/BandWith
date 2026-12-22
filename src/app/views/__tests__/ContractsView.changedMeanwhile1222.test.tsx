@@ -26,8 +26,10 @@ vi.mock('@/lib/supabase', async (orig) => {
   const from = (table: string) => {
     const conds: ((r: Row) => boolean)[] = [];
     let patch: Row | null = null;
+    let gone = false;
     const run = () => {
       const hit = (table === 'contracts' ? db.rows : []).filter((r) => conds.every((c) => c(r)));
+      if (gone) db.rows = db.rows.filter((r) => !hit.includes(r));
       if (patch) {
         hit.forEach((r) => elsewhere(r.id, patch!));
         if (db.loseAnswer) {
@@ -39,6 +41,7 @@ vi.mock('@/lib/supabase', async (orig) => {
     };
     const b: any = {
       select: () => b, order: () => b, limit: () => b, gte: () => b, in: () => b,
+      delete: () => ((gone = true), b),
       update: (p: Row) => ((patch = p), b),
       eq: (k: string, v: unknown) => (conds.push((r) => r[k] === v), b),
       neq: (k: string, v: unknown) => (conds.push((r) => r[k] !== v), b),
@@ -240,6 +243,38 @@ describe('M4 on the screen', () => {
   });
 });
 
+describe('review of the fixes: Undo puts back what the write replaced', () => {
+  const tapSigned = async () => {
+    await menu('Mark as signed');
+    await waitFor(() => expect(toasts.some((x) => x.message === 'Marked as signed')).toBe(true));
+    return toasts.find((x) => x.message === 'Marked as signed')!;
+  };
+
+  it('signed by another admin, with their signed copy: no Undo that would take it away', async () => {
+    await show();
+    elsewhere('c-1', { status: 'signed', signed_at: '2026-12-20T09:00:00Z', file_url: 'sb://band-files/b-1/signed-contracts/c-1-x-copy.pdf' });
+    expect((await tapSigned()).action).toBeUndefined();
+    expect(row()).toMatchObject({ status: 'signed', signed_at: '2026-12-20T09:00:00Z', file_url: 'sb://band-files/b-1/signed-contracts/c-1-x-copy.pdf' });
+  });
+
+  it('emailed since the list was read: Undo goes back to Sent, not to Draft', async () => {
+    await show();
+    elsewhere('c-1', { status: 'sent', sent_at: '2026-12-20T09:00:00Z', emailed_at: '2026-12-20T09:00:00Z' });
+    const toast = await tapSigned();
+    await act(async () => { await toast.action!.onClick(); });
+    expect(row()).toMatchObject({ status: 'sent', sent_at: '2026-12-20T09:00:00Z', signed_at: null });
+  });
+
+  it('signed since the list was read: Delete leaves it, and shows it signed', async () => {
+    await show();
+    elsewhere('c-1', { status: 'signed', signed_at: '2026-12-20T09:00:00Z' });
+    await menu('Delete');
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText(/This contract was signed meanwhile/)).toBeTruthy();
+    expect(db.rows).toHaveLength(1);
+  });
+});
+
 describe('M5 a draft from before the document changed', () => {
   const keepDraft = async () => {
     await show();
@@ -262,6 +297,42 @@ describe('M5 a draft from before the document changed', () => {
     expect(offer.textContent).toContain('The document changed since then.');
     fireEvent.click(within(offer).getByRole('button', { name: 'Open it' }));
     expect(field('Notes & terms').value).toBe('Two sets of 45 minutes. Parking for 2 vans.');
+  });
+
+  it('typing in the saved version, and saving it, never takes the older draft away; Discard does', async () => {
+    await keepDraft();
+    elsewhere('c-1', { content: 'Two sets, May 29.' });
+    await show();
+    await openEdit();
+    type('Notes & terms', 'Two sets, May 29. Load-in at 3 PM.');
+    save();
+    await formGone();
+    expect(row().content).toBe('Two sets, May 29. Load-in at 3 PM.');
+    cleanup();
+    await show();
+    await openEdit();
+    expect(field('Notes & terms').value).toBe('Two sets, May 29. Load-in at 3 PM.');
+    fireEvent.click(within(screen.getByTestId('contract-draft-offered')).getByRole('button', { name: 'Open it' }));
+    expect(field('Notes & terms').value).toBe('Two sets of 45 minutes. Parking for 2 vans.');
+    // Not typed further, not saved: still there the next time.
+    cleanup();
+    await show();
+    await openEdit();
+    expect(field('Notes & terms').value).toBe('Two sets of 45 minutes. Parking for 2 vans.');
+  });
+
+  it('Discard drops the older draft for good', async () => {
+    await keepDraft();
+    elsewhere('c-1', { content: 'Two sets, May 29.' });
+    await show();
+    await openEdit();
+    fireEvent.click(within(screen.getByTestId('contract-draft-offered')).getByRole('button', { name: 'Discard' }));
+    expect(screen.queryByTestId('contract-draft-offered')).toBeNull();
+    cleanup();
+    await show();
+    await openEdit();
+    expect(screen.queryByTestId('contract-draft-offered')).toBeNull();
+    expect(field('Notes & terms').value).toBe('Two sets, May 29.');
   });
 
   it('the document is the same (the client only opened it): the draft goes on, as before', async () => {
@@ -318,5 +389,37 @@ describe('M3 an email with no clear answer', () => {
     };
     const sheet = await sendEmail();
     expect(await within(sheet).findByTestId('contract-email-unconfirmed')).toBeTruthy();
+  });
+
+  it('emailed earlier by someone else, and this one got nowhere: never "Email sent"', async () => {
+    db.email = async () => ({ data: null, error: Object.assign(new Error('non-2xx'), { context: new Response(JSON.stringify({ error: 'x' }), { status: 500 }) }) });
+    await show();
+    elsewhere('c-1', { status: 'sent', sent_at: '2026-12-20T09:00:00Z', emailed_at: '2026-12-20T09:00:00Z' });
+    await menu('Send to client');
+    const sheet = await screen.findByTestId('contract-send');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    expect(await within(sheet).findByText('The email could not be sent. Share the link instead.')).toBeTruthy();
+    expect(toasts.some((x) => x.message.startsWith('Email sent'))).toBe(false);
+  });
+
+  it('edited meanwhile: not emailed unseen', async () => {
+    db.email = vi.fn(async () => ({ data: { success: true, marked: true }, error: null }));
+    await show();
+    elsewhere('c-1', { content: 'One set.' });
+    await menu('Send to client');
+    const sheet = await screen.findByTestId('contract-send');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    expect(await within(sheet).findByText(/This document changed meanwhile/)).toBeTruthy();
+    expect(db.email).not.toHaveBeenCalled();
+  });
+
+  it('closed and opened again, it still says it could not confirm', async () => {
+    db.email = async () => noAnswer;
+    const sheet = await sendEmail();
+    await within(sheet).findByTestId('contract-email-unconfirmed');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByTestId('contract-send')).toBeNull(), { timeout: 5000 });
+    await menu('Send to client');
+    expect(await screen.findByTestId('contract-email-unconfirmed')).toBeTruthy();
   });
 });

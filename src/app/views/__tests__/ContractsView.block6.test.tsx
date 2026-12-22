@@ -80,7 +80,8 @@ vi.mock('@/lib/services/contracts', async (orig) => ({
   // Review 2 M3: after the email the app only reloads the contract (the server marked it Sent).
   fetchContract: vi.fn(async (id: string) => {
     h.calls.push(`reload:${id}`);
-    return { data: { ...h.rows.find((r) => r.id === id), status: 'sent', sent_at: '2026-12-21T15:00:00Z' }, error: null };
+    // With what the app saved on it (the address), as the server has it.
+    return { data: Object.assign({}, h.rows.find((r) => r.id === id), ...h.updates.filter((u) => u.id === id).map((u) => u.patch), { status: 'sent', sent_at: '2026-12-21T15:00:00Z' }), error: null };
   }),
   markContractSent: vi.fn(async (id: string, email?: string | null) => {
     h.calls.push(`sent:${email ?? ''}`);
@@ -421,7 +422,7 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
     fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
     // Review 2 M3: the server marks it Sent after the email; the app only reloads (no 'sent:' write from here).
-    await waitFor(() => expect(h.calls).toEqual(['check', 'link:c-1:en', 'email:c-1:en', 'reload:c-1']));
+    await waitFor(() => expect(h.calls).toEqual(['check', 'link:c-1:en', 'reload:c-1', 'email:c-1:en', 'reload:c-1']));
     // The server reads the address on the contract: saved before the email.
     expect(h.updates).toContainEqual({ id: 'c-1', patch: { client_email: 'emma.parker@example.com' } });
     expect(toasts.some((x) => x.message === 'Email sent to emma.parker@example.com')).toBe(true);
@@ -437,10 +438,10 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
     fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
     expect(await within(sheet).findByText('Shared, but not marked as sent.')).toBeTruthy();
-    expect(h.calls).toEqual(['check', 'link:c-1:en', 'email:c-1:en', 'reload:c-1']);
+    expect(h.calls).toEqual(['check', 'link:c-1:en', 'reload:c-1', 'email:c-1:en', 'reload:c-1']);
     // The email is not sent a second time: only the mark is retried.
     fireEvent.click(await screen.findByRole('button', { name: 'Mark as sent' }));
-    await waitFor(() => expect(h.calls).toEqual(['check', 'link:c-1:en', 'email:c-1:en', 'reload:c-1', 'sent:emma.parker@example.com']));
+    await waitFor(() => expect(h.calls).toEqual(['check', 'link:c-1:en', 'reload:c-1', 'email:c-1:en', 'reload:c-1', 'sent:emma.parker@example.com']));
     await waitFor(() => expect(screen.queryByTestId('contract-send')).toBeNull());
   });
 
@@ -456,7 +457,8 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
       fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
       fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
       expect(await within(sheet).findByText(message)).toBeTruthy();
-      expect(h.calls.some((c) => c.startsWith('sent:') || c.startsWith('reload:'))).toBe(false);
+      // Read once before the email, not after a refusal; never marked sent.
+      expect(h.calls.filter((c) => c.startsWith('sent:') || c.startsWith('reload:'))).toEqual(['reload:c-1']);
       cleanup();
     }
   });
@@ -472,7 +474,8 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
       fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
       await waitFor(() => expect(hits).toEqual([{ key: 'client_events_month' }]));
       expect(within(sheet).queryByText(/Share the link instead/)).toBeNull();
-      expect(h.calls.some((c) => c.startsWith('sent:') || c.startsWith('reload:'))).toBe(false);
+      // Read once before the email, not after a refusal; never marked sent.
+      expect(h.calls.filter((c) => c.startsWith('sent:') || c.startsWith('reload:'))).toEqual(['reload:c-1']);
     } finally {
       window.removeEventListener('bw:plan-limit', onHit);
     }

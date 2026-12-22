@@ -801,4 +801,12 @@ describe('review 3 M3 + L5', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onRetryLoad).toHaveBeenCalled();
   });
+
+  it('audit M1: another band whose quotes did not load never shows the first band’s', async () => {
+    const view = renderList([GALA]);
+    expect(await screen.findByText(/Year-End Gala/)).toBeTruthy();
+    view.rerender(<QuotesExpanded bandId="b-other" onClose={vi.fn()} realQuotes={null} loadFailed onRetryLoad={vi.fn()} onShowToast={vi.fn()} />);
+    expect(screen.queryByText(/Year-End Gala/)).toBeNull();
+    expect(screen.getByText('Couldn’t load your quotes')).toBeTruthy();
+  });
 });

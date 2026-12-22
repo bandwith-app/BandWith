@@ -71,6 +71,7 @@ import {
   markContractSigned,
   updateContract,
   ContractChangedError,
+  sameDocument,
   removeSignedCopy,
   saveSignedCopy,
   signedCopyType,
@@ -95,7 +96,7 @@ import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { useSaveAction } from '@/lib/saveAction';
-import { formDraftKey, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
+import { clearFormDraft, formDraftKey, moveFormDraft, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
 
 /** Opens the new-contract form filled from an accepted quote (migration 099). */
 export interface ContractPrefill {
@@ -281,7 +282,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   /** Someone changed the document while it was being edited: the row as it is now. */
   const [conflict, setConflict] = useState<Contract | null>(null);
   /** A draft from before the document changed: offered, never put in the form unasked. */
-  const [offeredDraft, setOfferedDraft] = useState<{ value: DocForm; savedAt: string } | null>(null);
+  const [offeredDraft, setOfferedDraft] = useState<{ value: DocDraft; savedAt: string } | null>(null);
   const [linkableEvents, setLinkableEvents] = useState<LinkableEvent[]>([]);
   // Dec 20 feedback 172: the gigs not loaded is said, with Try again, not a vanished choice.
   const [eventsFailed, setEventsFailed] = useState(false);
@@ -338,17 +339,24 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   // reload, the app closed); reopening the same document brings it back.
   const userId = useOptionalAuth()?.user?.id;
   const draftKeyFor = (slot: string | null) => formDraftKey('contract', userId, bandId, slot);
+  /** Where a draft from before the document changed waits, until it is opened or discarded. */
+  const olderDraftKeyFor = (slot: string | null) => formDraftKey('contract', userId, bandId, slot, 'older');
   /** Opens the form on `loaded`, or on its draft when one was kept of this same version. */
   const openForm = (slot: string, loaded: DocForm) => {
     setFormBase(loaded);
     setDraftSlot(slot);
-    const draft = readFormDraft<DocDraft>(draftKeyFor(slot));
-    const { base, ...typed } = draft?.value ?? {};
-    const kept = draft ? { ...EMPTY_FORM, ...typed } : null;
+    const key = draftKeyFor(slot);
+    const olderKey = olderDraftKeyFor(slot);
+    const draft = readFormDraft<DocDraft>(key);
     // A draft from an earlier version of the app doesn't say what it was typed over.
-    const sameVersion = slot === 'new' || (!!base && sameForm(base, loaded));
-    setForm(kept && sameVersion ? kept : loaded);
-    setOfferedDraft(draft && kept && !sameVersion && !sameForm(kept, loaded) ? { value: kept, savedAt: draft.savedAt } : null);
+    const sameVersion = !!draft && (slot === 'new' || (!!draft.value.base && sameForm(draft.value.base, loaded)));
+    setForm(draft && sameVersion ? { ...EMPTY_FORM, ...draft.value } : loaded);
+    // Kept apart, so what is typed in this version never takes its place on the device.
+    if (key && olderKey && draft && !sameVersion) {
+      if (sameForm({ ...EMPTY_FORM, ...draft.value }, loaded)) clearFormDraft(key);
+      else moveFormDraft(key, olderKey);
+    }
+    setOfferedDraft(readFormDraft<DocDraft>(olderKey));
     persist.reset();
     setShowCreateModal(true);
   };
@@ -529,12 +537,10 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   /** Changed meanwhile: the saved version in the form; what was typed is offered above it, as a draft. */
   const loadLatest = () => {
     if (!conflict || saving) return;
-    const typed = formValue;
     persist.reset();
-    // What was typed stays on the device, as a draft of the version it was typed over.
-    if (draftKey) writeFormDraft(draftKey, draftValue);
     if (conflict.status === 'signed') {
-      // Not edited any more: the document itself.
+      // Not edited any more: the document itself, with what was typed kept on the device.
+      if (draftKey) writeFormDraft(draftKey, draftValue);
       closeForm();
       setViewingId(conflict.id);
       return;
@@ -542,7 +548,9 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     editDocument(conflict);
     setFormBase(formOf(conflict));
     setForm(formOf(conflict));
-    setOfferedDraft({ value: typed, savedAt: new Date().toISOString() });
+    // What was typed stays, as a draft of the version it was typed over.
+    offerDraft(draftValue);
+    formDraft.clear();
   };
   /** ...or what was typed goes over it. */
   const saveMineInstead = () => {
@@ -551,11 +559,21 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     setConflict(null);
     handleSaveContract();
   };
+  /** Keeps `value` as the draft offered above the form, on the device too; null: none. */
+  const offerDraft = (value: DocDraft | null) => {
+    const key = olderDraftKeyFor(draftSlot);
+    if (value) writeFormDraft(key, value);
+    else clearFormDraft(key);
+    setOfferedDraft(value ? { value, savedAt: new Date().toISOString() } : null);
+  };
   /** The older draft goes in the form; what was typed there meanwhile takes its place in the offer. */
   const openOfferedDraft = () => {
     if (!offeredDraft) return;
-    setForm(offeredDraft.value);
-    setOfferedDraft(formDirty ? { value: formValue, savedAt: new Date().toISOString() } : null);
+    const opened = { ...EMPTY_FORM, ...offeredDraft.value };
+    setForm(opened);
+    // On the device before it leaves its place there.
+    if (draftKey) writeFormDraft(draftKey, { ...opened, base: formBase });
+    offerDraft(formDirty ? draftValue : null);
   };
   // A new value: an old "not saved" no longer applies to it.
   const { reset: resetSave } = persist;
@@ -662,7 +680,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     setBusy(null);
     setPendingDelete(null);
     if (error) {
-      setActionError(t('Couldn\'t delete "{title}". {message}', { title: contract.title, message: t('Check your connection and try again.') }));
+      setActionError(t('Couldn\'t delete "{title}". {message}', { title: contract.title, message: takeFresh(error) ? error.message : t('Check your connection and try again.') }));
       return;
     }
     setContracts((prev) => prev.filter((c) => c.id !== contract.id));
@@ -806,7 +824,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     if (busy) return;
     setBusy({ id: contract.id, kind: 'sign' });
     setActionError(null);
-    const { data, error } = await markContractSigned(contract.id, undefined, contract);
+    const { data, error, over = contract, already } = await markContractSigned(contract.id, undefined, contract);
     setBusy(null);
     if (error || !data) {
       takeFresh(error);
@@ -814,7 +832,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       return;
     }
     replaceContract(data);
-    showAppToast(t('Marked as signed'), 'success', {
+    // Signed already, by someone else or by a try whose answer was lost: nothing here to undo.
+    showAppToast(t('Marked as signed'), 'success', already ? undefined : {
       label: t('Undo'),
       onClick: async () => {
         // Review L2: a copy attached since goes too (it was never signed after all).
@@ -823,13 +842,13 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
           showAppToast(t('Couldn’t undo: the document changed since.'), 'error');
           return;
         }
-        const back = await updateContract(contract.id, { status: contract.status, signed_at: contract.signed_at ?? null, file_url: contract.file_url ?? null }, now, { strict: true });
+        const back = await updateContract(contract.id, { status: over.status, signed_at: over.signed_at ?? null, file_url: over.file_url ?? null }, now, { strict: true });
         if (back.error || !back.data) {
           undoFailed(back.error);
           return;
         }
         replaceContract(back.data);
-        if (now.file_url && now.file_url !== (contract.file_url ?? null)) void removeSignedCopy(contract, now.file_url);
+        if (now.file_url && now.file_url !== (over.file_url ?? null)) void removeSignedCopy(contract, now.file_url);
       },
     });
   };
@@ -905,8 +924,9 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     const patch: Partial<Contract> = isRider(contract)
       ? { event_date: date, content: moved.text, gig_date_kept: null, version: Math.min(999, (contract.version ?? 1) + 1), status: 'draft', sent_at: null, viewed_at: null }
       : { event_date: date, content: moved.text, gig_date_kept: null, status: 'draft', signed_at: null };
-    const before = Object.fromEntries(Object.keys(patch).map((k) => [k, (contract as unknown as Record<string, unknown>)[k] ?? null])) as Partial<Contract>;
-    const { data, error } = await updateContract(contract.id, patch, contract);
+    const { data, error, over = contract, already } = await updateContract(contract.id, patch, contract);
+    // Undo puts back the row it was written over (emailed since the list was read: Sent, not Draft).
+    const before = Object.fromEntries([...Object.keys(patch), 'file_url'].map((k) => [k, (over as unknown as Record<string, unknown>)[k] ?? null])) as Partial<Contract>;
     setBusy(null);
     if (error || !data) {
       takeFresh(error);
@@ -916,11 +936,11 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     replaceContract(data);
     // Review M2: the old date wasn't found in the text: the admin checks it.
     if (contract.content && !moved.found) setActionError(t('Check the date in Notes & terms'));
-    showAppToast(t('Date updated'), 'success', {
+    showAppToast(t('Date updated'), 'success', already ? undefined : {
       label: t('Undo'),
       onClick: async () => {
         // Only over the version it made: not once that one was sent, edited or signed (audit L2).
-        const back = await updateContract(contract.id, { ...before, file_url: contract.file_url ?? null }, data, { strict: true });
+        const back = await updateContract(contract.id, before, data, { strict: true });
         if (back.error || !back.data) {
           undoFailed(back.error);
           return;
@@ -937,7 +957,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     if (busy) return;
     setBusy({ id: contract.id, kind: 'version' });
     setActionError(null);
-    const { data, error } = await updateContract(contract.id, { gig_date_kept: gigDate }, contract);
+    const { data, error, already } = await updateContract(contract.id, { gig_date_kept: gigDate }, contract);
     setBusy(null);
     if (error || !data) {
       takeFresh(error);
@@ -945,7 +965,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       return;
     }
     replaceContract(data);
-    showAppToast(t('The document keeps its date'), 'success', {
+    showAppToast(t('The document keeps its date'), 'success', already ? undefined : {
       label: t('Undo'),
       onClick: async () => {
         const back = await updateContract(contract.id, { gig_date_kept: contract.gig_date_kept ?? null }, data);
@@ -1004,6 +1024,13 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       if (error || !data) return { ok: false, code: takeFresh(error) ? 'changed' : 'not_saved' };
       replaceContract(data);
       before = data;
+    }
+    // As the server has it now: what this send changes is measured on it, and a text changed or signed since isn't sent unseen.
+    const now = (await fetchContract(contract.id)).data;
+    if (now) {
+      replaceContract(now);
+      if (!sameDocument(before, now)) return { ok: false, code: now.status === 'signed' ? 'contract_signed' : 'changed' };
+      before = now;
     }
     const res = await sendContractEmail(contract.id, lang);
     // Refused with its reason, or before anything was sent: nothing went out.
@@ -1428,11 +1455,16 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                 <div role="status" data-testid="contract-draft-offered" className="rounded-2xl border border-border bg-muted/40 p-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0 max-w-full">
                     <p className="bw-body-md">{t('You have an unsaved draft from {date}.', { date: dateName(new Date(offeredDraft.savedAt), { day: 'numeric', month: 'short' }) })}</p>
-                    {editingId && <p className="bw-body-sm text-muted-foreground">{t('The document changed since then. Here it is as saved.')}</p>}
+                    {editingId && offeredDraft.value.base && !sameForm(offeredDraft.value.base, formBase) && <p className="bw-body-sm text-muted-foreground">{t('The document changed since then. Here it is as saved.')}</p>}
                   </div>
-                  <PillButton size="sm" variant="outline" fullWidth={false} onClick={openOfferedDraft}>
-                    {t('Open it')}
-                  </PillButton>
+                  <div className="flex flex-wrap gap-2">
+                    <PillButton size="sm" variant="outline" fullWidth={false} onClick={openOfferedDraft}>
+                      {t('Open it')}
+                    </PillButton>
+                    <PillButton size="sm" variant="ghost" fullWidth={false} onClick={() => offerDraft(null)}>
+                      {t('Discard')}
+                    </PillButton>
+                  </div>
                 </div>
               )}
               <fieldset className="flex flex-col gap-2">

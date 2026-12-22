@@ -70,6 +70,12 @@ export interface NewContractInput {
 export type ContractEdits = Omit<NewContractInput, 'bandId'>;
 
 type Result<T> = { data: T | null; error: Error | null };
+/**
+ * A conditional write. `over`: the row it was written over, for its Undo (it can be newer than the
+ * one on the screen). `already`: nothing was written, the row held it (an own try whose answer was
+ * lost, or someone else's): there is nothing of this write to undo.
+ */
+type WriteResult = Result<Contract> & { over?: Contract; already?: boolean };
 
 const noRowsMessage = () => t("This change wasn't saved: only band admins can manage contracts and riders.");
 
@@ -192,7 +198,7 @@ const sameValue = (k: string, a: unknown, b: unknown) => {
 const DOCUMENT_KEYS = ['type', 'title', 'client_name', 'client_email', 'event_name', 'event_date', 'expires_at', 'content', 'event_id', 'version', 'gig_date_kept', 'file_url'] as const;
 /** What sending it changes: it doesn't stop a write, but it stops an Undo. */
 const SENDING_KEYS = ['status', 'sent_at', 'emailed_at'] as const;
-const sameDocument = (a: Contract, b: Contract, strict = false) =>
+export const sameDocument = (a: Contract, b: Contract, strict = false) =>
   DOCUMENT_KEYS.every((k) => sameValue(k, a[k], b[k])) &&
   (a.status === 'signed') === (b.status === 'signed') &&
   (!strict || SENDING_KEYS.every((k) => sameValue(k, a[k], b[k])));
@@ -211,19 +217,19 @@ export async function updateContract(
   patch: Partial<Contract>,
   loaded?: Contract | null,
   { strict = false }: { strict?: boolean } = {},
-): Promise<Result<Contract>> {
+): Promise<WriteResult> {
   let from = loaded;
   for (let tries = 0; from?.updated_at && tries < 3; tries++) {
     const { data, error } = await supabase.from('contracts').update(patch).eq('id', id).eq('updated_at', from.updated_at).select();
     if (error) return { data: null, error: asError(error, t('Could not update the document.')) };
     const written = Array.isArray(data) ? data[0] : data;
-    if (written) return { data: written as Contract, error: null };
+    if (written) return { data: written as Contract, error: null, over: from };
     const { data: now, error: nowError } = await supabase.from('contracts').select('*').eq('id', id).maybeSingle();
     if (nowError) return { data: null, error: asError(nowError, t('Could not update the document.')) };
     const fresh = now as Contract | null;
     // Gone, or readable but not writable: the refusal below says it.
     if (!fresh || fresh.updated_at === from.updated_at) return { data: null, error: new Error(noRowsMessage()) };
-    if (alreadyWritten(fresh, patch)) return { data: fresh, error: null };
+    if (alreadyWritten(fresh, patch)) return { data: fresh, error: null, already: true };
     if (!sameDocument(from, fresh, strict) || tries === 2) return { data: null, error: new ContractChangedError(fresh) };
     from = fresh;
   }
@@ -531,10 +537,17 @@ export const buildLinkMessage = (c: Contract, bandName: string | null | undefine
  * file_url) goes with it; a removal that fails leaves a file only the band's
  * admins can read, listed nowhere.
  */
-export async function deleteContract(id: string, signedCopy?: { band_id: string; file_url?: string | null } | null): Promise<{ error: Error | null }> {
-  const { data, error } = await supabase.from('contracts').delete().eq('id', id).select('id');
+export async function deleteContract(id: string, signedCopy?: { band_id: string; file_url?: string | null; status?: string } | null): Promise<{ error: Error | null }> {
+  let query = supabase.from('contracts').delete().eq('id', id);
+  // Signed meanwhile (the screen still says Draft or Sent): not deleted unseen, with its signed copy.
+  const unsigned = !!signedCopy?.status && signedCopy.status !== 'signed';
+  if (unsigned) query = query.neq('status', 'signed');
+  const { data, error } = await query.select('id');
   if (error) return { error: asError(error, t('Could not delete the document.')) };
-  if (!data || (Array.isArray(data) && data.length === 0)) return { error: new Error(noRowsMessage()) };
+  if (!data || (Array.isArray(data) && data.length === 0)) {
+    const fresh = unsigned ? (await fetchContract(id)).data : null;
+    return { error: fresh?.status === 'signed' ? new ContractChangedError(fresh) : new Error(noRowsMessage()) };
+  }
   if (signedCopy) {
     await removeSignedCopy({ id, band_id: signedCopy.band_id }, signedCopy.file_url);
     await removeEarlierSignedCopies({ id, band_id: signedCopy.band_id });

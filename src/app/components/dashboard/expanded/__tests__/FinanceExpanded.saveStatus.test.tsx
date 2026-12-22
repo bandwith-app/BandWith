@@ -232,4 +232,21 @@ describe('158 review', () => {
     await waitFor(() => expect(svc.create).toHaveBeenCalledTimes(3));
     expect(svc.create.mock.calls[2][0].id).not.toBe(first);
   });
+
+  it('audit M2: after a failed try, another movement typed in a new opening is another row', async () => {
+    svc.create.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    renderMoney();
+    let sheet = await addIncome();
+    await within(sheet).findByRole('alert');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
+    const leave = screen.queryByRole('button', { name: /Keep it for later|Leave|Close without saving/ });
+    if (leave) fireEvent.click(leave);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add transaction' }));
+    sheet = await screen.findByRole('dialog', { name: 'Add transaction' });
+    fireEvent.change(within(sheet).getByLabelText('Description'), { target: { value: 'Merch table' } });
+    fireEvent.change(within(sheet).getByLabelText(/^Amount/), { target: { value: '80' } });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Add income' }));
+    await waitFor(() => expect(svc.create).toHaveBeenCalledTimes(2));
+    expect(svc.create.mock.calls[1][0].id).not.toBe(svc.create.mock.calls[0][0].id);
+  });
 });

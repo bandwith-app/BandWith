@@ -244,6 +244,9 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   useEffect(() => {
     if (realQuotes) {
       setQuotes(convertRealQuotes(realQuotes));
+    } else if (realQuotes === null) {
+      // Another band whose quotes aren't here yet (or didn't load): never the old band's.
+      setQuotes([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [realQuotes]);

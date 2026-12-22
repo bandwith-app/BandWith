@@ -73,6 +73,8 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   const sheetSeq = useRef(0);
   /** The new movement's row id: Try again after a lost answer finds the row, never a second one (audit of #754, M2). */
   const newTxId = useRef(newLocalId());
+  /** What that id was last tried with: another opening of the sheet, or another band, keeps it only for the same movement. */
+  const tried = useRef<{ seq: number; bandId: string; fields: string } | null>(null);
   /** Review M5 (180): a gig's expense in its gig's currency; any other movement in the band's. */
   const symOf = (tr: Pick<Transaction, 'currency'> | null | undefined) => (tr?.currency ? currencySymbol(tr.currency) : sym());
 
@@ -147,8 +149,8 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   const save = useSaveAction(
     async () => {
       const seq = sheetSeq.current;
-      const id = newTxId.current;
       if (!txTitle.trim()) throw new UserError(t('Add a description to save.'));
+      let id: string | null = null;
       const amount = parseAmount(txAmount);
       if (amount == null) throw new UserError(t('Enter an amount, like {example}.', { example: localDecimal('1250.50') }));
       const fields = {
@@ -169,6 +171,11 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
           ),
         );
       } else {
+        const typed = JSON.stringify(fields);
+        const last = tried.current;
+        if (last && (last.bandId !== bandId || (last.seq !== seq && last.fields !== typed))) newTxId.current = newLocalId();
+        tried.current = { seq, bandId, fields: typed };
+        id = newTxId.current;
         const res = await createTransaction({ id, band_id: bandId, ...fields });
         // In already, from a try whose answer was lost: it takes what is typed now.
         const inAlready = (res.error as { code?: string } | null)?.code === '23505';
@@ -182,7 +189,10 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
       onSaved: ({ seq, id }) => {
         onTransactionAdded?.();
         // That row is in: whatever is typed next is another one.
-        if (newTxId.current === id) newTxId.current = newLocalId();
+        if (newTxId.current === id) {
+          newTxId.current = newLocalId();
+          tried.current = null;
+        }
         // Review M3: a late answer never closes (or empties) a sheet opened since.
         if (seq !== sheetSeq.current) return;
         setTxError(null);
