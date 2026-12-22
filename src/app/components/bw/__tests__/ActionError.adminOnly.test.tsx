@@ -22,6 +22,12 @@ describe('ActionError and a permission refusal', () => {
     window.removeEventListener('push-navigate', seen);
   });
 
+  it('no longer an admin (219): Ask an admin too, a retry would fail the same way', () => {
+    render(<ActionError message="Not saved: you’re not an admin anymore." onRetry={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Ask an admin' })).toBeTruthy();
+  });
+
   it('any other failure keeps Try again', () => {
     const retry = vi.fn();
     render(<ActionError message="Not saved. Check your connection and try again." onRetry={retry} />);

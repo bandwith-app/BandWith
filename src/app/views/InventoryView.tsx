@@ -201,6 +201,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   // Part U · U1.1: the one primary (New kit / Add equipment) is pinned at the bottom.
   // Dec 20 feedback 313: no New kit while the gear itself didn't load.
   const gearCta = showKits ? canEdit && !kitsError && !loadError : !loading && !loadError;
+  // A list that didn't load has no count: "Items 0" read as an empty one (313).
+  const tabCount = {
+    items: loadError && items.length === 0 ? undefined : items.length,
+    kits: kitsError && kits.length === 0 ? undefined : kits.length,
+  };
   // Display labels only; category ids and status values stay English (stored in the DB).
   const categoryLabel: Record<string, string> = {
     All: t('All'),
@@ -1209,8 +1214,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           actions={<AcademyHelpButton article={showKits ? 'gear-kits' : 'gear-inventory'} />}
           search={showKits ? undefined : { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search equipment, mics, cables…') }}
           tabs={[
-            { key: 'items', label: t('Items'), count: items.length },
-            { key: 'kits', label: t('Kits'), count: kits.length },
+            { key: 'items', label: t('Items'), count: tabCount.items },
+            { key: 'kits', label: t('Kits'), count: tabCount.kits },
           ]}
           tab={tab}
           onTab={(k) => {
@@ -1326,7 +1331,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
               )}
             >
               {id === 'items' ? t('Items') : t('Kits')}
-              <span className="opacity-60">{id === 'items' ? items.length : kits.length}</span>
+              {tabCount[id] !== undefined && <span className="opacity-60">{tabCount[id]}</span>}
             </button>
           ))}
         </div>

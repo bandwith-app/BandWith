@@ -54,6 +54,8 @@ export interface PlannerModeProps {
   /** The events could not be read (Dec 20 feedback 87): shown in place of the
    * day's "Free", and the month's counts (all 0) are left out. */
   unloaded?: React.ReactNode;
+  /** Said at the top of the Deck: the events are an old copy (303). */
+  notice?: React.ReactNode;
 }
 
 /** Mon…Sun in the app language (English: 'Mon', 'Tue'…). 2024-01-01 is a Monday. */
@@ -133,6 +135,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   filters,
   footer,
   unloaded,
+  notice,
 }) => {
   const t = useT();
   const { code: bandCurrency } = useCurrency();
@@ -256,6 +259,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
 
   const deck = (
     <div className="flex flex-col gap-3 px-4 pt-3 pb-3 min-h-full">
+      {notice}
       {filters}
       <div className="flex items-center gap-2">
         <button type="button" aria-label={t('Previous month')} onClick={() => shiftMonth(-1)} className="w-11 h-11 rounded-full bg-muted flex items-center justify-center cursor-pointer">

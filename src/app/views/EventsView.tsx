@@ -1820,6 +1820,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           onAddGig={canCreate && onCreateEvent ? (date) => onCreateEvent('gig', date) : undefined}
           onAddRehearsal={canCreate && onCreateEvent ? (date) => onCreateEvent('rehearsal', date) : undefined}
           unloaded={loadFailed && allEvents.length === 0 ? <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} /> : undefined}
+          notice={loadFailed && allEvents.length > 0 ? <StaleCopyNote savedAt={staleSince} onRetry={onRetryLoad} className="bg-muted" /> : undefined}
           filters={
             <>
               {bandPills}

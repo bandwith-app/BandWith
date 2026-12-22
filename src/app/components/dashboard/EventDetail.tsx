@@ -2363,7 +2363,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         {activeMembers.length > 0 && !isPersonalGig ? t('{count} MEMBERS', { count: activeMembers.length }) : t('ARCHIVED')}
                       </span>
                     </div>
-                  ) : (
+                  ) : personalNoPlace ? null : (
                     <WeatherWidget
                       eventDate={event.date}
                       location={fullLocationQuery || event.location}
@@ -2714,7 +2714,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
 
               {/* ─── EARNINGS (personal gig) ─── */}
-              {isPersonalGig && !isRehearsal && (
+              {/* Only once a fee was typed: "My fee $0" is a field nobody filled (111). */}
+              {isPersonalGig && !isRehearsal && (Number(event.price) > 0 || event.paymentStatus === 'paid') && (
                 <section className="flex flex-col gap-6">
                   <SectionTitle title={t('EARNINGS')} />
                   <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3">

@@ -208,6 +208,9 @@ describe('inviting someone already in the band (207)', () => {
     const sheet = screen.getByRole('dialog', { name: 'Invite member' });
     const alert = await within(sheet).findByRole('alert');
     expect(alert.textContent).toContain('Marta Diaz is already in this band');
+    // Not "Not on BandWith yet" and an Invite button under it as well.
+    expect(screen.queryByText(/Not on BandWith yet/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Invite marta/i })).toBeNull();
     expect(alert.textContent).not.toMatch(/Edge Function|non-2xx/);
     fireEvent.click(within(alert).getByRole('button', { name: 'See Marta' }));
     await waitFor(() => expect(screen.getByRole('dialog', { name: 'Marta Diaz' })).toBeTruthy());

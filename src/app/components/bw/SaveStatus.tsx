@@ -27,7 +27,8 @@ export const ActionError: React.FC<{
   }, [message]);
   // Hub review of 316: a permission refusal never helps on Try again; the way
   // forward is an admin, so it opens the band's members (admins listed there).
-  const adminOnly = !action && message.includes(t('Only band admins can do this.'));
+  // The same for who stopped being one (219).
+  const adminOnly = !action && [t('Only band admins can do this.'), t('Not saved: you’re not an admin anymore.')].some((m) => message.includes(m));
   const act = action
     ?? (adminOnly
       ? { label: t('Ask an admin'), onClick: () => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'bandMembers' } })) }

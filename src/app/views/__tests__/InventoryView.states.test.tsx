@@ -258,6 +258,8 @@ describe('kits when the gear did not load (313)', () => {
     expect(failed.textContent).toContain('Couldn’t load your gear');
     expect(screen.queryByText('Club kit')).toBeNull();
     expect(screen.queryByRole('button', { name: 'New kit' })).toBeNull();
+    // No "Items 0" either: nobody knows how many there are.
+    expect(screen.getByRole('tab', { name: /Items/ }).textContent).toBe('Items');
     svc.list.mockResolvedValue({ data: [pa], error: null });
     fireEvent.click(within(failed).getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Club kit')).toBeTruthy();

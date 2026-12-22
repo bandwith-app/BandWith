@@ -159,6 +159,9 @@ test('@smoke 111: a personal gig says "Saved" and shows no empty call or venue',
   await expect(eventDetail(app)).toBeVisible();
   await expect(eventDetail(app).getByText(app.t('CALL'), { exact: true })).toHaveCount(0);
   await expect(eventDetail(app).getByText(app.t('TBD'), { exact: true }).filter({ visible: true })).toHaveCount(0);
+  // Only what was filled in: no forecast without a place, no "My fee $0".
+  await expect(eventDetail(app).getByText(app.t('Location missing'))).toHaveCount(0);
+  await expect(eventDetail(app).getByText(app.t('My fee'))).toHaveCount(0);
   await shot(app, '111-personal-gig-saved');
 });
 
@@ -339,8 +342,7 @@ test('@smoke 243: with Live playing, leaving by the list beside it (or Back) ask
   await expect(liveDialog(app, SEED.gigToday)).toBeAttached();
 });
 
-// The count-in's full screen (StageCountIn.tsx:395, z-186) lies over the "Leave Live?" sheet: asked, but unseen.
-test.fixme('@smoke 243: during the count-in the "Leave Live?" question is on top', async ({ app }) => {
+test('@smoke 243: during the count-in the "Leave Live?" question is on top', async ({ app }) => {
   await countInOnLive(app, { bpm: 40, count_in_bars: 2 });
   await leaveLiveAsks(app);
 });
@@ -508,8 +510,6 @@ test('@smoke 277: another admin’s save keeps my form open and says what change
 });
 
 test('@smoke 303: an old copy of the calendar says from when, with Try again', async ({ app }) => {
-  // The Planner covers the Calendar and gets only `unloaded` (EventsView.tsx:1822): no old-copy notice there.
-  test.fixme(isLaptop(), 'Duo Laptop Planner shows an old calendar with no "Saved copy" notice and no Try again.');
   await app.tab('Calendar');
   // The copy is kept on the device after a good read; then the next read fails.
   await app.page.waitForTimeout(1500);

@@ -59,6 +59,7 @@ import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet, ListRow } fr
 import { ToPractiseRow } from '@/app/components/songs/ToPractiseRow';
 import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 import { OptionsButton, OptionsSheet } from '@/app/components/bw/Sheets';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayout';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { adoptSuggestionFiles, hasUnadoptedFiles, isStorageFullError, isStoredSongFile, openSongResource, songFilesFit, storageFullError, sweepAdoptedFiles } from '@/lib/services/songFiles';
@@ -248,6 +249,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [addingSetlist, setAddingSetlist] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
   /** The setlist couldn't be read: saving would wipe its songs, so it is blocked. */
+  /** What couldn't be read for this band, with no copy to show instead: said in the list's place (60). */
+  const [notRead, setNotRead] = useState<{ bandId: string; songs: boolean; setlists: boolean } | null>(null);
   const [editorLoadFailed, setEditorLoadFailed] = useState(false);
   /** The setlist as loaded (name, songs, sets), to tell unsaved edits apart. */
   const [editorBaseline, setEditorBaseline] = useState<string | null>(null);
@@ -349,8 +352,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (setlistsRes.data) setSetlists(setlistsRes.data);
     if (songsRes.data && setlistsRes.data) setFresh({ bandId, at: Date.now() });
     const failure = songsRes.error || setlistsRes.error;
+    const onScreen = !!kept || songsFor === bandId;
+    setNotRead(failure && !onScreen ? { bandId, songs: !songsRes.data, setlists: !setlistsRes.data } : null);
     // Offline with the kept copy on screen: the app already says it is offline.
-    if (failure && !((kept || songsFor === bandId) && isOfflineError(failure))) {
+    if (failure && onScreen && !isOfflineError(failure)) {
       setNotice({ text: errorText(failure, t('Could not load your songs and setlists')), error: true });
     }
     setLoading(false);
@@ -646,6 +651,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
 
   // Part U · U1.1: the one add action, pinned at the bottom once there is a list (empty: the card's button).
+  const songsNotRead = notRead?.bandId === selectedBand?.id && !!notRead?.songs && songs.length === 0;
+  const setlistsNotRead = notRead?.bandId === selectedBand?.id && !!notRead?.setlists && setlists.length === 0;
   const repCta = !loading && (viewMode === 'songs' ? shownSongs.length > 0 : canEditSetlists && shownSetlists.length > 0);
   const filteredSongs = shownSongs.filter(song =>
     (song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -1208,10 +1215,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           <>
             {/* View toggle (Figma Selector MD) */}
             <div className="flex gap-2">
-              <Selector size="md" selected={viewMode === 'songs'} onClick={() => setViewMode('songs')} count={shownSongs.length}>
+              <Selector size="md" selected={viewMode === 'songs'} onClick={() => setViewMode('songs')} count={songsNotRead ? undefined : shownSongs.length}>
                 {t('Songs')}
               </Selector>
-              <Selector size="md" selected={viewMode === 'setlists'} onClick={() => setViewMode('setlists')} count={shownSetlists.length}>
+              <Selector size="md" selected={viewMode === 'setlists'} onClick={() => setViewMode('setlists')} count={setlistsNotRead ? undefined : shownSetlists.length}>
                 {t('Setlists')}
               </Selector>
             </div>
@@ -1242,7 +1249,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             {viewMode === 'songs' && <ToPractiseRow bandId={selectedBand?.id} userId={user?.id} />}
 
             {/* List */}
-            {viewMode === 'songs' ? (
+            {(viewMode === 'songs' ? songsNotRead : setlistsNotRead) ? (
+              <LoadFailed message={t('Could not load your songs and setlists')} onRetry={fetchData} />
+            ) : viewMode === 'songs' ? (
               filteredSongs.length === 0 ? (
                 <Card className="items-center text-center py-10 gap-4">
                   <Music2 className="w-10 h-10 text-muted-foreground" />
@@ -1870,8 +1879,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   if (hubShell) {
     const repTabs: HubTab[] = [
-      { key: 'songs', label: t('Songs'), icon: <Music2 className="w-5 h-5" />, count: shownSongs.length },
-      { key: 'setlists', label: t('Setlists'), icon: <ListMusic className="w-5 h-5" />, count: shownSetlists.length },
+      { key: 'songs', label: t('Songs'), icon: <Music2 className="w-5 h-5" />, count: songsNotRead ? undefined : shownSongs.length },
+      { key: 'setlists', label: t('Setlists'), icon: <ListMusic className="w-5 h-5" />, count: setlistsNotRead ? undefined : shownSetlists.length },
     ];
     const filters: { key: SongFilter; label: string; count?: number }[] = [
       { key: 'all', label: t('All') },

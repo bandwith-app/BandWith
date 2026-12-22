@@ -1098,7 +1098,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           )}
 
           {/* No results: invite by email */}
-          {searchQuery.trim().length >= 3 && searchResults.length === 0 && !isSearching && (
+          {/* Not under "… is already in this band" (207), which said the opposite. */}
+          {searchQuery.trim().length >= 3 && searchResults.length === 0 && !isSearching && !errorAction && (
             <div className="flex flex-col items-center gap-3 py-4 text-center">
               <UserPlus className="w-8 h-8 text-sheet-foreground/50" />
               <p className="bw-body-sm text-sheet-foreground/70">
