@@ -208,13 +208,17 @@ async function askForLateQuote(app: App, i: Ids): Promise<{ land: () => Promise<
   await app.page.evaluate(() => {
     const w = window as unknown as { __land?: () => void };
     const real = window.setTimeout.bind(window) as (...a: unknown[]) => number;
-    let held: Array<() => void> | null = [];
-    w.__land = () => { const go = held ?? []; held = null; go.forEach((f) => f()); };
+    const clear = window.clearTimeout.bind(window);
+    let held: Map<number, () => void> | null = new Map();
+    w.__land = () => { const go = [...(held ?? [])]; held = null; go.forEach(([id, f]) => { clear(id); f(); }); };
     window.setTimeout = ((fn: () => void, ms?: number, ...rest: unknown[]) => {
       if (ms !== 1500 || !held) return real(fn, ms, ...rest);
-      held.push(fn);
-      return 0;
+      const id = real(() => undefined, 600_000);
+      held.set(id, fn);
+      return id;
     }) as unknown as typeof window.setTimeout;
+    // Another timer of 1.5 s cancelled meanwhile stays cancelled.
+    window.clearTimeout = ((id?: number) => { if (id !== undefined) held?.delete(id); clear(id); }) as typeof window.clearTimeout;
   });
   await app.page.evaluate(({ from, id, name }) => {
     const db = (window as unknown as { __bwDemoDb: () => { quotes: Array<Record<string, unknown>> } }).__bwDemoDb();

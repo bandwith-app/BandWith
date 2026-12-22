@@ -330,14 +330,17 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const [pick, setPick] = useState<{ n: number; over?: number }>({ n: 0 });
   const openPage = isCreating ? `editor:${pick.n}` : selectedQuote ? `${selectedQuote.id}:${pick.n}` : null;
   const beneath = useBeneath(openPage, frontKey, pick);
-  // Whether the editor on screen, when it closes, was beneath a gig: what opens in its place is too.
-  const editorOver = useRef<number | undefined>(undefined);
-  if (isCreating) editorOver.current = beneath && frontKey != null ? frontKey - 1 : undefined;
+  // Another quote waiting for the editor to close opens where the editor was: beneath the gig over it, or over
+  // the one it was over, never over a gig opened since.
+  const heldOver = useRef<number | undefined>(undefined);
+  if (isCreating) heldOver.current = beneath && frontKey != null ? frontKey - 1 : frontKey ?? 0;
   usePageInFront(pageInFrontRef, openPage !== null && !beneath && ((isCreating ? editingQuote?.id : selectedQuote?.id) || true));
   // Review 12-20 (2) L4: a save is running (the copy under it is not discarded).
   const savingRef = useRef(false);
   const duplicatingRef = useRef(false);
   const [sharingQuote, setSharingQuote] = useState<Partial<Quote> | null>(null);
+  const sharingRef = useRef(false);
+  sharingRef.current = !!sharingQuote;
   const [sharingAutoSend, setSharingAutoSend] = useState(false);
   // Point 10: "Send the update" after an edit of a quote the client already has.
   const [sharingKind, setSharingKind] = useState<QuoteMessageKind>('sent');
@@ -356,13 +359,14 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   useEffect(() => {
     if (!isCreating) setNewQuoteTasks(undefined);
   }, [isCreating]);
-  // The editor closed under the question (its save ended): nothing left to ask, the other quote opens.
+  // The editor closed under the question (its save ended): nothing left to ask, the other quote opens,
+  // once the share sheet of the one just saved is closed too.
   useEffect(() => {
-    if (isCreating || !focusWhileEditing) return;
+    if (isCreating || sharingQuote || !focusWhileEditing) return;
     setFocusWhileEditing(null);
-    setPick((p) => ({ n: p.n + 1, over: editorOver.current }));
+    setPick((p) => ({ n: p.n + 1, over: heldOver.current }));
     setSelectedQuote(focusWhileEditing);
-  }, [isCreating, focusWhileEditing]);
+  }, [isCreating, sharingQuote, focusWhileEditing]);
   // Review #2: every way to another quote (a notification, a row of the list beside the
   // editor on iPad and Duo, its Edit) goes through this one question. Review #6: the quote
   // already in the editor is no other quote: nothing to ask.
@@ -390,8 +394,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         setQuotes((prev) => (prev.some((x) => x.id === q.id) ? prev : [q, ...prev]));
         setPick((p) => ({ n: p.n + 1, over }));
         // An editor opened during the read: what is typed there is never covered, the app asks.
-        if (!editorOpenRef.current) setSelectedQuote(q);
-        else setFocusWhileEditing(editingIdRef.current === q.id ? null : q);
+        if (editorOpenRef.current) setFocusWhileEditing(editingIdRef.current === q.id ? null : q);
+        else if (sharingRef.current) {
+          // Nor the share sheet of the quote just saved: it opens once that is closed.
+          heldOver.current = over;
+          setFocusWhileEditing(q);
+        } else setSelectedQuote(q);
         return;
       }
       setMissingFocus({ id, state: !error || code === 'PGRST116' ? 'deleted' : 'error' });
@@ -1437,7 +1445,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           {/* 12-20 #293: a notification about a quote while one is in the editor. */}
           <UnsavedChangesSheet
             // Not over a gig opened since: it waits with the editor, for Back.
-            open={!!focusWhileEditing && !beneath}
+            open={!!focusWhileEditing && isCreating && !beneath}
             title={t('Open another quote?')}
             body={
               editingQuote?.quoteNumber

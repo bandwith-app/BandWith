@@ -67,7 +67,15 @@ vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
     </div>
   ),
 }));
-vi.mock('@/app/components/quotes/QuoteShareModal', () => ({ QuoteShareModal: () => null }));
+vi.mock('@/app/components/quotes/QuoteShareModal', () => ({
+  QuoteShareModal: (p: { onClose: () => void }) => (
+    <div data-testid="share">
+      <button type="button" onClick={p.onClose}>
+        Close share
+      </button>
+    </div>
+  ),
+}));
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -214,7 +222,10 @@ describe('A gig from a notification over an open quote', () => {
     mocks.getQuote.mockReturnValue(new Promise((r) => { answer = r; }));
     // Its save: closes the editor when it ends.
     let saved: () => void = () => {};
-    const onCreateNew = vi.fn((_q: unknown, _o: unknown, close: () => void) => new Promise<boolean>((r) => { saved = () => { close(); r(true); }; }));
+    let shares = false;
+    const onCreateNew = vi.fn((q: unknown, _o: unknown, close: () => void, share: (q: unknown, send: boolean) => void) => new Promise<boolean>((r) => {
+      saved = () => { close(); if (shares) share(q, false); r(true); };
+    }));
     const pageInFrontRef: { current: boolean | string; left?: number } = { current: false };
     const view = (frontKey: number, realQuotes: DbQuote[], focusQuoteId: string | null = QUOTE) => (
       <QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={realQuotes} onShowToast={vi.fn()} frontKey={frontKey} pageInFrontRef={pageInFrontRef} focusQuoteId={focusQuoteId} focusAskedAt={1} onFocusConsumed={vi.fn()} onCreateNew={onCreateNew as never} />
@@ -231,7 +242,7 @@ describe('A gig from a notification over an open quote', () => {
       rerender, view, pageInFrontRef,
       land: () => act(async () => answer({ data: row, error: null })),
       save: () => fireEvent.click(screen.getByRole('button', { name: 'Save new' })),
-      saveEnds: () => act(async () => saved()),
+      saveEnds: (opts?: { share: boolean }) => act(async () => { shares = !!opts?.share; saved(); }),
     };
   };
 
@@ -290,5 +301,36 @@ describe('A gig from a notification over an open quote', () => {
     rerender(view(1, [], null));
     await screen.findByTestId('detail');
     expect(screen.queryByText('Open another quote?')).toBeNull();
+  });
+
+  it('saved and shared while the app asks: the quote asked for waits for the share sheet to close', async () => {
+    const { rerender, view, land, save, saveEnds, pageInFrontRef } = await readWithNewQuote();
+    save();
+    await land();
+    await screen.findByText('Open another quote?');
+    await saveEnds({ share: true });
+    await screen.findByTestId('share');
+    await waitFor(() => expect(screen.queryByText('Open another quote?')).toBeNull(), { timeout: 5000 });
+    expect(screen.queryByTestId('detail')).toBeNull();
+    // A gig opened meanwhile stays in front of it.
+    rerender(view(2, [], null));
+    fireEvent.click(screen.getByRole('button', { name: 'Close share' }));
+    await waitFor(() => expect(screen.queryByTestId('share')).toBeNull(), { timeout: 5000 });
+    expect(screen.queryByTestId('detail')).toBeNull();
+    expect(pageInFrontRef.current).toBe(false);
+    rerender(view(1, [], null));
+    await screen.findByTestId('detail');
+  });
+
+  it('a quote read while the share sheet is open waits for it too', async () => {
+    const { land, save, saveEnds } = await readWithNewQuote();
+    save();
+    await saveEnds({ share: true });
+    await screen.findByTestId('share');
+    await land();
+    expect(screen.queryByTestId('detail')).toBeNull();
+    expect(screen.queryByText('Open another quote?')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close share' }));
+    await screen.findByTestId('detail');
   });
 });
