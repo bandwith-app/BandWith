@@ -109,6 +109,23 @@ export function notificationTarget(
   return null;
 }
 
+/**
+ * Where a tap on a push leads: as its row in the inbox, but "We couldn't email Sam"
+ * (292) opens the notice itself, which holds the message ready to send.
+ */
+export function pushTarget(
+  type: string | undefined | null,
+  data?: Record<string, unknown> | null,
+): NotificationTarget | { screen: 'notice'; noticeId: string } | null {
+  const noticeId = str(data?.notification_id);
+  if (type === 'system' && data?.kind === 'sub_not_emailed' && noticeId) return { screen: 'notice', noticeId };
+  return notificationTarget(type, data);
+}
+
+/** A tapped push marks its notice read at once, except where the notice itself opens: read once it is on screen. */
+export const readOnTap = (type: string | undefined | null, data?: Record<string, unknown> | null): boolean =>
+  pushTarget(type, data)?.screen !== 'notice';
+
 /** Button label for the detail page's "open" action. */
 export function notificationTargetLabel(target: NotificationTarget): string {
   switch (target.screen) {
@@ -163,6 +180,8 @@ export function isAdminOnlyNotice(type: string | undefined | null, data?: Record
   if (data?.kind === 'join_request') return true;
   // 293's "Ana declined" (Dec 20 feedback 202) names who was invited: admins too.
   if (data?.kind === 'invite_declined') return true;
+  // 292's "We couldn't email Sam" carries a sub's email and phone: admins too.
+  if (data?.kind === 'sub_not_emailed') return true;
   return kind.startsWith('payment_') && !isLineupPaymentNotice(kind, data);
 }
 
@@ -206,7 +225,7 @@ export function notificationBandId(n: { band_id?: string | null; data?: Record<s
  * `notificationId`: an inbox row that goes away once its screen is open
  * (kept when the user cancels the band switch).
  */
-export function navigateToNotificationTarget(target: NotificationTarget | null, bandId?: string, notificationId?: string): void {
+export function navigateToNotificationTarget(target: ReturnType<typeof pushTarget>, bandId?: string, notificationId?: string): void {
   const detail = {
     ...(target ?? { screen: 'home' }),
     ...(target && bandId ? { bandId } : {}),

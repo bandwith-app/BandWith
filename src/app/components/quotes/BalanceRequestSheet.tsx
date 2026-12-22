@@ -77,6 +77,8 @@ export interface BalanceRequestSheetProps {
   onChanged?: () => void;
   /** Opens Pricing → Payment (bank details, Stripe link). */
   onOpenPricing?: () => void;
+  /** The deposit step's "Open gig" (its retry may have made a new gig). */
+  onOpenGig?: (eventId: string) => void;
   /**
    * 183, review M2: a new value each time the caller opens the sheet again on
    * the way back from Pricing ("Set up payments"). Only that open keeps the
@@ -85,6 +87,8 @@ export interface BalanceRequestSheetProps {
    */
   resume?: number;
   zIndex?: number;
+  /** false: it takes the place of a sheet that was loading the quote, without rising again (177). */
+  appear?: boolean;
 }
 
 type Flash = { text: string; tone: 'ok' | 'error' };
@@ -103,8 +107,10 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   eventId,
   onChanged,
   onOpenPricing,
+  onOpenGig,
   resume,
   zIndex = 130,
+  appear,
 }) => {
   const t = useT();
   const today = todayLocal();
@@ -813,6 +819,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         onClose={onClose}
         closeLabel={t('Close sheet')}
         zIndex={zIndex}
+        appear={appear}
         overline={t('Admin only')}
         title={t('Final balance')}
         footer={footer}
@@ -1088,6 +1095,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         onClose={() => setDepositOpen(false)}
         quote={quote}
         zIndex={zIndex + 10}
+        onOpenGig={onOpenGig}
         onChanged={(r) => {
           if (gig || r.eventId) {
             setGig((g) => ({
@@ -1108,7 +1116,9 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
             }));
           }
           onChanged?.();
-          if (r.received) setDepositOpen(false);
+          // Not confirmed: the deposit step stays open, with its Try again / Open gig (it used to vanish with the message).
+          // A lineup error stays on screen: its message would vanish with the step.
+          if (r.received && r.confirmed && !r.lineupError) setDepositOpen(false);
         }}
       />
     </>

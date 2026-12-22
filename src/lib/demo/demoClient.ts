@@ -20,6 +20,7 @@ import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
 import { demoStageRpc, demoStageVersion } from './demoStage';
 import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
+import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
 
 // v5: song suggestions (108) refer to seed songs added with them.
 // v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
@@ -508,29 +509,51 @@ class DemoQuery implements PromiseLike<Result> {
     this.preds.push(p);
     return this;
   }
-  eq(c: string, v: any) { return this.add(opPred(c, 'eq', v)); }
-  neq(c: string, v: any) { return this.add(opPred(c, 'neq', v)); }
-  gt(c: string, v: any) { return this.add(opPred(c, 'gt', v)); }
-  gte(c: string, v: any) { return this.add(opPred(c, 'gte', v)); }
-  lt(c: string, v: any) { return this.add(opPred(c, 'lt', v)); }
-  lte(c: string, v: any) { return this.add(opPred(c, 'lte', v)); }
-  like(c: string, v: any) { return this.add(opPred(c, 'like', v)); }
-  ilike(c: string, v: any) { return this.add(opPred(c, 'ilike', v)); }
-  is(c: string, v: any) { return this.add(opPred(c, 'is', v)); }
-  in(c: string, v: any[]) { return this.add(opPred(c, 'in', v)); }
-  contains(c: string, v: any) { return this.add(opPred(c, 'contains', v)); }
+  /**
+   * A filter on a column, or on an embedded table ("events.band_id", as
+   * PostgREST reads it): with `events!inner(...)` a row stays only when its
+   * embedded row matches. A plain embed only filters what it shows in the
+   * real API; here the row stays (review of #736, L2).
+   */
+  private col(c: string, op: string, v: any, negate = false): Pred {
+    const dot = c.indexOf('.');
+    if (dot < 0) {
+      const p = opPred(c, op, v);
+      return negate ? (r) => !p(r) : p;
+    }
+    const rel = c.slice(0, dot);
+    const p = opPred(c.slice(dot + 1), op, v);
+    const test: Pred = negate ? (r) => !p(r) : p;
+    return (row) => {
+      const f = parseSelect(this.selectStr).find((x) => x.kind === 'rel' && (x.alias ?? x.name) === rel);
+      if (!f || !f.inner) return true;
+      const got = resolveRelation(this.name, row, f);
+      const list = Array.isArray(got) ? got : got ? [got] : [];
+      return list.some(test);
+    };
+  }
+  eq(c: string, v: any) { return this.add(this.col(c, 'eq', v)); }
+  neq(c: string, v: any) { return this.add(this.col(c, 'neq', v)); }
+  gt(c: string, v: any) { return this.add(this.col(c, 'gt', v)); }
+  gte(c: string, v: any) { return this.add(this.col(c, 'gte', v)); }
+  lt(c: string, v: any) { return this.add(this.col(c, 'lt', v)); }
+  lte(c: string, v: any) { return this.add(this.col(c, 'lte', v)); }
+  like(c: string, v: any) { return this.add(this.col(c, 'like', v)); }
+  ilike(c: string, v: any) { return this.add(this.col(c, 'ilike', v)); }
+  is(c: string, v: any) { return this.add(this.col(c, 'is', v)); }
+  in(c: string, v: any[]) { return this.add(this.col(c, 'in', v)); }
+  contains(c: string, v: any) { return this.add(this.col(c, 'contains', v)); }
   match(obj: Row) {
-    Object.entries(obj).forEach(([c, v]) => this.add(opPred(c, 'eq', v)));
+    Object.entries(obj).forEach(([c, v]) => this.add(this.col(c, 'eq', v)));
     return this;
   }
   not(c: string, op: string, v: any) {
-    const p = opPred(c, op, v);
-    return this.add((r) => !p(r));
+    return this.add(this.col(c, op, v, true));
   }
   or(expr: string) { return this.add(parseLogic(expr, 'or')); }
   filter(c: string, op: string, v: any) {
     if (op.startsWith('not.')) return this.not(c, op.slice(4), v);
-    return this.add(opPred(c, op, v));
+    return this.add(this.col(c, op, v));
   }
   textSearch(c: string, q: string) { return this.add(opPred(c, 'ilike', `%${q}%`)); }
   order(col: string, opts?: { ascending?: boolean; nullsFirst?: boolean; foreignTable?: string; referencedTable?: string }) {
@@ -717,6 +740,41 @@ class DemoQuery implements PromiseLike<Result> {
         if (this.name === 'rehearsal_notes') {
           const ids = new Set(rows.map((r) => r.id));
           getDB().rehearsal_note_assignees = table('rehearsal_note_assignees').filter((a) => !ids.has(a.note_id));
+        }
+        // 292 (case 192): a member out of the band no longer counts on the gigs to
+        // come: their answer there becomes "declined" ("Find a sub" shows).
+        if (this.name === 'band_members') {
+          const now = new Date();
+          const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+          for (const m of rows) {
+            const events = table('events').filter((e) => e.band_id === m.band_id && !['cancelled', 'canceled', 'completed'].includes(String(e.status || '')) && (!e.event_date || String(e.event_date) >= today));
+            const ids = new Set(events.map((e) => e.id));
+            for (const em of table('event_members')) {
+              if (em.user_id === m.user_id && ids.has(em.event_id) && em.status !== 'declined') {
+                em.status = 'declined';
+                em.responded_at = now.toISOString();
+              }
+            }
+          }
+        }
+        // 270: a deleted sub's live requests for gigs still to come are cancelled
+        // (their spots open again); a gig already played keeps its booking.
+        if (this.name === 'band_deputies') {
+          const ids = new Set(rows.map((r) => r.id));
+          const now = new Date();
+          const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+          const played = (eventId: unknown) => {
+            const e = table('events').find((x) => x.id === eventId);
+            const day = e?.event_date ?? e?.date;
+            return !!day && String(day).slice(0, 10) < today;
+          };
+          for (const r of table('deputy_requests')) {
+            if (ids.has(r.deputy_id) && ['pending', 'maybe', 'available'].includes(String(r.status)) && !played(r.event_id)) {
+              r.status = 'cancelled';
+              r.updated_at = new Date().toISOString();
+            }
+            if (ids.has(r.deputy_id)) r.deputy_id = null;
+          }
         }
         rows.forEach((r) => emitChange({ table: this.name, eventType: 'DELETE', new: null, old: clone(r) }));
         persist();
@@ -1142,6 +1200,10 @@ function demoQuoteReminders(): Row[] {
     if (String(q.status).toLowerCase() !== 'accepted' || (date && date < today)) return null;
     if (kind === 'date_confirmed' && !date) return null;
     if (kind === 'create_gig' && ['confirmed', 'completed'].includes(String(g?.status || '').toLowerCase())) return null;
+    // 294 (12-20 #142): "Date confirmed" only once the gig is confirmed.
+    if (kind === 'date_confirmed' && !['confirmed', 'completed'].includes(String(g?.status || '').toLowerCase())) return null;
+    // 294: its lineup hears "Gig confirmed" from the gig itself: no card on top.
+    if (kind === 'date_confirmed' && g && table('event_members').some((m) => m.event_id === g.id && m.user_id === demoUid() && !['declined', 'dropped_out', 'removed'].includes(String(m.status || '').toLowerCase()))) return null;
     const admin = kind === 'create_gig';
     return {
       kind, quote_id: q.id, band_id: q.band_id, band_name: table('bands').find((b) => b.id === q.band_id)?.name ?? '',
@@ -1641,6 +1703,12 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     const res = { data: residency.data ?? null, error: residency.error ?? null, count: null, status: residency.error ? 400 : 200, statusText: residency.error ? 'Bad Request' : 'OK' };
     return chainable(Promise.resolve(res));
   }
+  // 294: Accepted / Declined with its Undo, and "Revert to quote" (12-20 #142 #144 #161).
+  const answer = demoQuoteAnswersRpc(fn, args, { table, uuid, persist, uid: demoUid(), isAdmin: (b) => isDemoAdmin(b) });
+  if (answer.handled) {
+    const res = { data: answer.data ?? null, error: answer.error ?? null, count: null, status: answer.error ? 400 : 200, statusText: answer.error ? 'Bad Request' : 'OK' };
+    return chainable(Promise.resolve(res));
+  }
   // The gig's stage, saved over the revision the screen loaded (300).
   const stage = demoStageRpc(fn, args, { table, persist, uid: demoUid(), managesEvent: demoManagesEvent });
   if (stage.handled) {
@@ -1655,6 +1723,14 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     }
     case 'bw_my_date_holds':
       data = demoDateHolds();
+      break;
+    // 292: whether our email goes to the sub of a withdrawn request (they have an address).
+    case 'bw_sub_email_results':
+      data = (args.p_request_ids as string[]).flatMap((rid) => {
+        const request = table('deputy_requests').find((r) => r.id === rid);
+        const deputy = request && table('band_deputies').find((d) => d.id === request.deputy_id);
+        return deputy ? [{ request_id: rid, kind: 'withdrawn', emailed: !!deputy.email && !deputy.user_id, created_at: new Date().toISOString() }] : [];
+      });
       break;
     // 265: the member's own answer, checked and written in one step (Codex rev2 of #703 #14).
     case 'bw_answer_own_invite': {
@@ -2354,6 +2430,23 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = list.length;
       break;
     }
+    // The fees of the fee and lineup sheets, only over the ones loaded (282).
+    case 'bw_save_event_fees': {
+      const ev = table('events').find((r) => r.id === args.p_event_id);
+      const save = (args.p_save ?? {}) as Row;
+      const rows = ((save.members ?? []) as Row[])
+        .map((m) => ({ m, row: table('event_members').find((x) => x.event_id === args.p_event_id && x.user_id === m.user_id) }))
+        .filter((x): x is { m: Row; row: Row } => !!x.row);
+      if (!ev || ('expected_fee' in save && Number(ev.fee ?? 0) !== Number(save.expected_fee ?? 0)) || rows.some(({ m, row }) => Number(row.fee ?? 0) !== Number(m.expected ?? 0))) {
+        data = 0;
+        break;
+      }
+      for (const k of ['fee', 'payment_status', 'internal_notes']) if (k in save) ev[k] = save[k];
+      rows.forEach(({ m, row }) => (row.fee = m.fee ?? 0));
+      persist();
+      data = 1;
+      break;
+    }
     case 'bw_mark_event_paid': {
       const now = new Date().toISOString();
       data = table('event_members')
@@ -2650,6 +2743,24 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = r.view_token;
       break;
     }
+    // 12-20 review M1 (297): a contract's client link, as the server makes it (admins, not riders).
+    case 'bw_contract_share_link': {
+      const c = table('contracts').find((x) => x.id === args.p_contract_id);
+      if (!c || !isDemoAdmin(c.band_id)) {
+        error = { message: 'Not allowed', code: '42501' };
+        break;
+      }
+      if (c.type === 'rider') {
+        error = { message: 'A rider has its own web link', code: '22023' };
+        break;
+      }
+      if (!c.view_token) {
+        c.view_token = (uuid() + uuid()).replace(/-/g, '').slice(0, 64);
+        persist();
+      }
+      data = c.view_token;
+      break;
+    }
     case 'bw_mark_chat_read': {
       const now = new Date().toISOString();
       table('chat_participants')
@@ -2677,6 +2788,31 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         rows.push(r);
         persist();
       }
+      data = [{ id: r.id, token: r.token, status: r.status }];
+      break;
+    }
+    // 292 (case 196): a request not yet accepted moves to another musician's spot in
+    // one step (the old one withdrawn, a fresh one with its own fee and part).
+    case 'bw_deputy_request_move': {
+      const rows = table('deputy_requests');
+      const old = rows.find((x) => x.id === args.p_request_id);
+      if (!old || !['pending', 'maybe', 'unavailable'].includes(String(old.status))) {
+        error = { message: 'Only a request not yet accepted can move', code: 'P0001' };
+        break;
+      }
+      const now = new Date().toISOString();
+      old.status = 'cancelled';
+      old.updated_at = now;
+      const ev = table('events').find((x) => x.id === old.event_id);
+      const r = {
+        id: uuid(), band_id: ev?.band_id, event_id: old.event_id, deputy_id: old.deputy_id,
+        deputy_name: old.deputy_name, replaces_user_id: args.p_replaces_user_id ?? null,
+        role: args.p_role ?? null, fee_offered: args.p_fee ?? null, currency: ev?.currency ?? null,
+        token: (uuid() + uuid()).replace(/-/g, ''), status: 'pending', reply_note: null,
+        responded_at: null, answer_snapshot: null, created_at: now, updated_at: now,
+      };
+      rows.push(r);
+      persist();
       data = [{ id: r.id, token: r.token, status: r.status }];
       break;
     }

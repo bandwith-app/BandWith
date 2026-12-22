@@ -1,8 +1,10 @@
 import { supabase } from '@/lib/supabase';
 import { getBandPrivate } from './bandPrivate';
 import { setActiveCurrency } from '@/lib/currency';
+import { accountEpoch, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { translate, type Locale } from '@/lib/i18n';
 import type { PerformanceType } from '@/app/data/quotes';
+import { notifyBandPricingSaved } from './pricingEvents';
 
 
 /**
@@ -777,6 +779,26 @@ export function calculateSmartQuote(
 // ── Persistence Layer (Supabase + LocalStorage Fallback) ────────
 
 const STORAGE_KEY_PREFIX = 'bandwith_pricing_settings_';
+/** Whose copies they are: rates and bank details, for the admin who read them. */
+const STORAGE_OWNER_KEY = 'bandwith_pricing_owner';
+/**
+ * The copies go with the account: at sign-out, and when somebody else is in
+ * (a bandmate who isn't an admin, with no signal, was given them). Older
+ * versions kept them with no name on them: those go too, once.
+ */
+onDeviceAccountChange((next) => {
+  try {
+    if (!next || localStorage.getItem(STORAGE_OWNER_KEY) !== next) {
+      Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '')
+        .filter((k) => k.startsWith(STORAGE_KEY_PREFIX))
+        .forEach((k) => localStorage.removeItem(k));
+    }
+    if (next) localStorage.setItem(STORAGE_OWNER_KEY, next);
+    else localStorage.removeItem(STORAGE_OWNER_KEY);
+  } catch {
+    /* storage blocked: nothing kept anyway */
+  }
+});
 
 /**
  * The band's country as its last pricing load left it (BandContext loads the
@@ -837,12 +859,20 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
   const localKey = `${STORAGE_KEY_PREFIX}${effectiveId}`;
   // The band's row was read: with no settings in it, the defaults are the band's own.
   let readBand = effectiveId === 'default';
+  // Asked for the account signed in now: once it has left, its answer is nobody's.
+  const asked = accountEpoch();
+  const left = () => {
+    const none = normalizeBandPricingSettings(DEFAULT_BAND_PRICING, effectiveId);
+    fallbackAnswers.add(none);
+    return none;
+  };
 
   try {
     if (effectiveId !== 'default') {
       // Admins only (077): members get no row and never see the band's
       // rates or bank details. Their currency comes from pricing_currency.
       const { data, error } = await getBandPrivate([effectiveId]);
+      if (asked !== accountEpoch()) return left();
       if (!error) readBand = true;
 
       if (!error && data.length === 0) {
@@ -871,6 +901,7 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
   } catch (err) {
     console.warn('[pricing] Supabase fetch fallback to localStorage:', err);
   }
+  if (asked !== accountEpoch()) return left();
 
   try {
     const cached = localStorage.getItem(localKey);
@@ -902,6 +933,7 @@ export async function saveBandPricing(
   const effectiveId = settings.band_id || 'default';
   const normalized = normalizeBandPricingSettings(settings, effectiveId);
   const localKey = `${STORAGE_KEY_PREFIX}${effectiveId}`;
+  const asked = accountEpoch();
 
   if (effectiveId !== 'default') {
     const { data, error } = await supabase
@@ -914,12 +946,15 @@ export async function saveBandPricing(
     if (!Array.isArray(data) || data.length === 0) throw new Error('Pricing not saved');
   }
 
+  // Saved, but its account has left the device: no copy stays.
+  if (asked !== accountEpoch()) return normalized;
   setActiveCurrency(normalized.currency, effectiveId);
   try {
     localStorage.setItem(localKey, JSON.stringify(normalized));
   } catch (err) {
     console.warn('[pricing] Failed to cache pricing in localStorage:', err);
   }
+  notifyBandPricingSaved(effectiveId);
 
   return normalized;
 }
@@ -994,6 +1029,7 @@ export async function clearBandPricingIfUnchanged(bandId: string, written: BandP
   if (error) throw new Error(error.message || 'Pricing not cleared');
   if (!Array.isArray(data) || data.length === 0) throw new Error('Pricing not cleared');
   try { localStorage.removeItem(`${STORAGE_KEY_PREFIX}${bandId}`); } catch { /* storage unavailable */ }
+  notifyBandPricingSaved(bandId);
   return true;
 }
 

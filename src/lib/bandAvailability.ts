@@ -10,6 +10,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { accountEpoch, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { windowSpan, type FreeCount, type FreeSlotQuery, type FreeSlotRow } from '@/lib/freeSlots';
 
 export * from '@/lib/freeSlots';
@@ -22,6 +23,11 @@ const hhmm = (v: unknown): string | null => (typeof v === 'string' && v ? v.slic
 const cache = new Map<string, { at: number; rows: FreeSlotRow[] }>();
 const inflight = new Map<string, Promise<FreeSlotRow[]>>();
 const TTL_MS = 60_000;
+// Another account asks for itself.
+onDeviceAccountChange(() => {
+  cache.clear();
+  inflight.clear();
+});
 
 const keyOf = (q: FreeSlotQuery) =>
   [q.bandId, q.from, q.to, q.start || '', q.end || '', q.slotMinutes || '', q.excludeEventId || ''].join('|');
@@ -35,6 +41,7 @@ export async function fetchBandFreeSlots(q: FreeSlotQuery): Promise<FreeSlotRow[
   if (hit && Date.now() - hit.at < TTL_MS) return hit.rows;
   const running = inflight.get(key);
   if (running) return running;
+  const asked = accountEpoch();
   const p = (async () => {
     const win = windowSpan(q.start, q.end);
     const { data, error } = await supabase.rpc('bw_band_free_slots', {
@@ -53,9 +60,11 @@ export async function fetchBandFreeSlots(q: FreeSlotQuery): Promise<FreeSlotRow[
       free: Number(r.free_count) || 0,
       total: Number(r.total_count) || 0,
     }));
-    cache.set(key, { at: Date.now(), rows });
+    if (asked === accountEpoch()) cache.set(key, { at: Date.now(), rows });
     return rows;
-  })().finally(() => inflight.delete(key));
+  })().finally(() => {
+    if (inflight.get(key) === p) inflight.delete(key);
+  });
   inflight.set(key, p);
   return p;
 }

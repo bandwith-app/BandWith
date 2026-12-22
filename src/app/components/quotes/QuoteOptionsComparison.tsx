@@ -133,6 +133,12 @@ export const QuoteOptionsComparison: React.FC<QuoteOptionsComparisonProps> = ({
                 >
                   {diff}
                 </span>
+                {/* 128: an option changed by hand stays as typed; the others follow the quote. */}
+                {opt.auto === false && (
+                  <span className="bw-body-sm text-muted-foreground" data-testid="quote-option-typed">
+                    {t('Typed by you')}
+                  </span>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-2">

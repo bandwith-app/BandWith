@@ -1382,7 +1382,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "La invitación solo muestra tu propio caché, o «Por hablar». La lista de la formación muestra nombres, instrumentos y respuestas, nunca el caché de nadie." },
-        { type: "p", text: "Un presupuesto también puede pedirte que reserves una fecha: en Inicio, **Te toca** muestra **Posible concierto** con el día, la hora y el lugar. Toca la línea (o **Responder**) para abrir la tarjeta con **Estoy libre** y **No puedo**. Tu respuesta solo se refiere a la fecha: el concierto es tuyo cuando el admin lo confirma. Cuando el cliente acepta recibes una push y la línea pasa a **Fecha confirmada** con el día, la hora y el lugar: toca **Entendido** cuando la hayas anotado (desaparece en todos tus dispositivos). Consulta [[ask-lineup-availability]]." },
+        { type: "p", text: "Un presupuesto también puede pedirte que reserves una fecha: en Inicio, **Te toca** muestra **Posible concierto** con el día, la hora y el lugar. Toca la línea (o **Responder**) para abrir la tarjeta con **Estoy libre** y **No puedo**. Tu respuesta solo se refiere a la fecha: el concierto es tuyo cuando el admin lo confirma. Cuando el concierto está confirmado recibes una push: **Concierto confirmado** si estás en su formación; si no, la línea pasa a **Fecha confirmada** con el día, la hora y el lugar: toca **Entendido** cuando la hayas anotado (desaparece en todos tus dispositivos). Consulta [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -1483,10 +1483,10 @@ const gigs: AreaText = {
           type: "list",
           title: "Sigue las respuestas",
           items: [
-            "En **Sustitutos contactados**, en la hoja de la formación: cada sustituto, a quién sustituye y **Preguntado · sin respuesta aún**, **Disponible**, **Confirmará después** o **No puedo ir**.",
+            "En **Sustitutos contactados**, en la hoja de la formación: cada sustituto, a quién sustituye y **Preguntado · sin respuesta aún**, **Aceptado**, **Confirmará después** o **No puedo ir**.",
             "Si el concierto cambia después de que un sustituto haya respondido, la línea dice **Cambió tras su respuesta · envía la actualización**. Ábrela y toca **Enviar actualización** (o **Actualización en la app**).",
             "Después de un sí puedes enviar un resumen (**Enviar resumen** / **Resumen en la app**).",
-            "**Cancelar solicitud** retira una petición.",
+            "**Cancelar solicitud** retira una petición (con un sustituto que dijo que sí o que confirmará después, BandWith pregunta antes). Si cambias la fecha, los horarios o el lugar, BandWith prepara el mensaje para los sustitutos confirmados sin cuenta (**Avisar a …**), y al guardar te dice a cuántas personas se avisó. Antes de eliminar un concierto con sustitutos confirmados sin cuenta ni email, BandWith te pide que les avises.",
           ],
         },
         { type: "p", text: "**Buscar sustituto** solo aparece en los próximos conciertos de la banda. Si aún no hay sustitutos, la hoja dice **Aún no hay sustitutos. Añádelos en Miembros de la banda, en Sustitutos.** Consulta [[deputies]]." },

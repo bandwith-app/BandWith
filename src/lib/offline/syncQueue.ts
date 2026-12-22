@@ -8,11 +8,13 @@ import {
 import { isOfflineError, isServerUnreachable } from './networkErrors';
 import { extrasOf, mergeExtras, remainingExtras, replayEventExtras, SETLIST_WAITING, takeOutRemoved, type QueuedEventExtras } from './eventExtras';
 import * as eventsService from '@/lib/services/events';
+import { afterGivenUp, FEE_COLUMNS, sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
+import { refusedEventChange } from './droppedEventChange';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { occursOn } from '@/lib/recurrenceSkips';
 import type { SeriesSeen } from '@/lib/inviteWhen';
-import { keepRefused } from '@/lib/liveOutbox';
+import { keepRefused, LIVE_REFUSED_EVENT } from '@/lib/liveOutbox';
 import { newOfflineId } from '@/lib/uuid';
 import {
   isRepertoireMutation,
@@ -64,6 +66,8 @@ export interface DroppedMutation {
    * never go through, so it is not retried.
    */
   reason: 'max_retries' | 'orphaned' | 'refused';
+  /** Refused because someone else changed the gig's fees meanwhile (282). */
+  changed?: 'fee';
   /** Filed in the not-saved list by the pass itself (a song or setlist, 317). */
   kept?: boolean;
 }
@@ -307,6 +311,9 @@ const notifySubscribers = async () => {
   }
 };
 
+/** Another tab may have changed the queue: whoever shows it reads it again. */
+export const rereadSyncQueue = (): void => void notifySubscribers();
+
 export const subscribeToSyncQueue = (cb: SyncCallback): (() => void) => {
   subscribers.add(cb);
   getPendingMutations().then((all) => { const m = waitingNow(all); cb(m.length, retryTimes(m)); }).catch(() => cb(0, []));
@@ -322,6 +329,34 @@ export const getPendingMutations = async (): Promise<OfflineMutation[]> => {
   await queueLock; // let a pending orphan-queue migration land first
   return (await readQueue(getOfflineQueueKey(userId))) || [];
 };
+
+/** A queued change of a gig's fees, payment status, notes (the fee sheet saves these three together) or lineup. */
+const carriesFees = (m: OfflineMutation): boolean =>
+  m.type === 'update_event' &&
+  (!!m.payload?.feeSave || !!m.payload?.extras?.lineup || FEE_COLUMNS.some((k) => k in ((m.payload?.updates as object | undefined) ?? {})));
+
+/**
+ * The fees the changes of this event still in this account's queue will leave; null when none of
+ * them touches the fees or the lineup. A fee saved now would later find an older one written over
+ * it, so it goes behind them (not behind a to-do or a setlist, which may wait much longer).
+ */
+export const waitingFees = async (eventId: string): Promise<WaitingFees | null> => {
+  const queued = (await getPendingMutations()).filter((m) => carriesFees(m) && withRealEventId(m).payload?.eventId === eventId);
+  if (queued.length === 0) return null;
+  const out: WaitingFees = { members: new Map() };
+  for (const { payload } of queued) {
+    if (payload.updates && 'fee' in payload.updates) out.gig = payload.updates.fee ?? null;
+    if (typeof payload.updates?.payment_status === 'string') out.paymentStatus = payload.updates.payment_status;
+    const lineup = extrasOf(payload);
+    // With lineupOnlyNew, only who it adds gets the fee written on it.
+    for (const r of lineup?.lineup ?? []) if (!lineup?.lineupOnlyNew || !(lineup.lineupBase ?? []).includes(r.user_id)) out.members.set(r.user_id, Number(r.fee) || 0);
+    for (const m of (payload.feeSave as FeeSave | undefined)?.members ?? []) out.members.set(m.user_id, m.fee);
+  }
+  return out;
+};
+
+/** The code of a queued fee refused because someone else changed the fees meanwhile. */
+const FEE_CHANGED = 'BW_FEE_CHANGED';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -675,7 +710,7 @@ interface ExtrasLeft {
 
 type ExecOutcome =
   | { ok: true; realId?: string; extrasLeft?: ExtrasLeft; quiet?: boolean; previous?: string | null; row?: AnswerRow }
-  | { ok: false; error: any; orphaned?: boolean; refused?: boolean; extrasLeft?: ExtrasLeft; row?: AnswerRow };
+  | { ok: false; error: any; orphaned?: boolean; refused?: boolean; extrasLeft?: ExtrasLeft; row?: AnswerRow; noAnswer?: boolean };
 
 /**
  * Replays the extras; what failed comes back to stay in the queue (audit 05
@@ -876,12 +911,26 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       return error ? { ok: false, error } : { ok: true };
     }
     const extras = extrasOf(mutation.payload);
+    const { _isPendingSync, _tempId, ...cleanUpdates } = updates || {};
+    // 12-20 #118(b): the fees of the fee and lineup sheets go first, only over the ones the sheet
+    // loaded (282's bw_save_event_fees). Someone else changed one meanwhile: the whole entry is
+    // refused, nothing of it is written, and it is shown in "Not saved" with why. Saved already by
+    // an earlier send whose reply was lost: the database knows its id and writes nothing again.
+    const feeSave = mutation.payload?.feeSave as FeeSave | undefined;
+    if (feeSave) {
+      const { fees, rest } = splitFeePatch(cleanUpdates);
+      const out = await sendFeeSave(target.id, feeSave, fees);
+      if (out.kind === 'stale') {
+        return { ok: false, refused: true, error: Object.assign(new Error(t('Changed elsewhere. Reload to see the latest.')), { code: FEE_CHANGED }) };
+      }
+      if (out.kind !== 'saved') return { ok: false, error: out.error, noAnswer: out.kind === 'noAnswer' };
+      for (const k of Object.keys(cleanUpdates)) if (!(k in rest)) delete cleanUpdates[k];
+    }
     if (mutation.payload?.extrasOnly) {
       // The event row is saved already: only the extras that failed last time.
       const extrasLeft = extras ? await replayExtras(target.id, extras, owner) : undefined;
       return extrasLeft ? { ok: false, error: extrasLeft.error, extrasLeft } : { ok: true };
     }
-    const { _isPendingSync, _tempId, ...cleanUpdates } = updates || {};
     // A setlist kept queued by a #292-only build (lastError BW_REFUSED_FULL,
     // no updates): the event row is already saved.
     if (!(mutation.lastError === 'BW_REFUSED_FULL' && Object.keys(cleanUpdates).length === 0)) {
@@ -892,8 +941,10 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
           console.warn('[syncQueue] lineup removal before the update not saved for', target.id, err);
         });
       }
-      const { error } = await eventsService.updateEvent(target.id, cleanUpdates);
-      if (error) return { ok: false, error };
+      if (!feeSave || Object.keys(cleanUpdates).length > 0) {
+        const { error } = await eventsService.updateEvent(target.id, cleanUpdates);
+        if (error) return { ok: false, error };
+      }
     }
     // Lineup, setlist and to-dos edited offline.
     const extrasLeft = extras ? await replayExtras(target.id, extras, owner) : undefined;
@@ -932,6 +983,11 @@ const foldUpdateIntoCreate = (create: OfflineMutation, update: OfflineMutation):
   if (extras) payload.extras = extras;
   // The lineup edited before the create synced becomes the create's lineup.
   if (updateExtras?.lineup) payload.memberIds = updateExtras.lineup;
+  // The fee sheet's: only the fees change, everyone keeps their role.
+  const fees = new Map((update.payload?.feeSave as FeeSave | undefined)?.members.map((m) => [m.user_id, m.fee]) ?? []);
+  if (fees.size > 0 && Array.isArray(payload.memberIds)) {
+    payload.memberIds = payload.memberIds.map((m: any) => (fees.has(m.user_id || m.id) ? { ...m, fee: fees.get(m.user_id || m.id) } : m));
+  }
   if (create.payload?.personalGigInput && update.payload?.personalGigInput) {
     payload.personalGigInput = { ...create.payload.personalGigInput, ...gigFields };
     // A replay that meets the first attempt's row applies these on top.
@@ -954,7 +1010,7 @@ const noteRemoved = (ids: Iterable<string>) => {
 };
 
 /** Resolves once no sync pass is running, or after `waitMs`. */
-const syncPassDone = async (waitMs: number) => {
+export const syncPassDone = async (waitMs: number) => {
   const until = Date.now() + waitMs;
   while (isProcessing && Date.now() < until) await new Promise((r) => setTimeout(r, 25));
 };
@@ -1071,6 +1127,34 @@ export const processSyncQueue = async (
     const extrasPending = new Set<string>();
     const eventOf = (m: OfflineMutation): string | undefined =>
       m.type === 'create_event' ? undefined : withRealEventId(m).payload?.eventId;
+    /** Fees still waiting to be sent: later edits of the event wait too (an older fee must not win). */
+    const feeQueued = (m: OfflineMutation): boolean => m.type === 'update_event' && !!m.payload?.feeSave;
+    /** Events whose fees or lineup still wait: the only ones a later fee save waits behind. */
+    const feesPending = new Set<string>();
+    /** Fees, or a lineup with the fees typed for who is new: never dropped without being in "Not saved". */
+    const typedFees = (m: OfflineMutation): boolean => feeQueued(m) || (m.type === 'update_event' && !!m.payload?.extras?.lineup && !!m.payload.extras.lineupOnlyNew);
+    /** No room there: it waits on this device. Said once, not at every try. */
+    const sayFull = (m: OfflineMutation) => {
+      if (m.lastError === 'BW_REFUSED_FULL' || typeof window === 'undefined') return;
+      window.dispatchEvent(new CustomEvent(LIVE_REFUSED_EVENT, { detail: { userId, kind: 'eventChange', full: true } }));
+    };
+    /** Refused or given up with its fees: kept in "Not saved" here, whoever runs the pass (sign-out, Try again). */
+    const fileFees = (d: DroppedMutation): boolean =>
+      keepRefused(userId, refusedEventChange(d, t, () => undefined), 'refused', d.changed ? 'changed' : undefined);
+    /** The fees given up: what waited behind them starts from the fees they were made on. */
+    const givenUp: OfflineMutation[] = [];
+    const rebase = (m: OfflineMutation, gone: OfflineMutation): OfflineMutation =>
+      feeQueued(m) && eventOf(m) === eventOf(gone) ? { ...m, payload: { ...m.payload, feeSave: afterGivenUp(m.payload.feeSave, gone.payload) } } : m;
+    const giveUpFees = (gone: OfflineMutation) => {
+      if (!carriesFees(gone)) return;
+      givenUp.push(gone);
+      for (let i = ordered.findIndex((m) => m.id === gone.id) + 1; i < ordered.length; i++) {
+        const next = rebase(ordered[i], gone);
+        if (next === ordered[i]) continue;
+        ordered[i] = next;
+        updated.set(next.id, next);
+      }
+    };
     for (const mutation of ordered) {
       const target = eventOf(mutation);
       if (mutation.type === 'create_setlist' || mutation.type === 'save_setlist') {
@@ -1078,9 +1162,13 @@ export const processSyncQueue = async (
         const needs = ((mutation.payload as QueuedSetlist)?.songs ?? []).some((x) => songsWaiting.has(x.song_id) && !gone.has(x.song_id));
         if (needs) continue;
       }
-      if (target && extrasPending.has(target)) continue;
+      if (target && (feeQueued(mutation) ? feesPending : extrasPending).has(target)) {
+        if (carriesFees(mutation)) feesPending.add(target);
+        continue;
+      }
       if (!options.force && mutation.nextRetryAt && mutation.nextRetryAt > now) {
-        if (target && mutation.payload?.extrasOnly) extrasPending.add(target);
+        if (target && carriesFees(mutation)) feesPending.add(target);
+        if (target && (mutation.payload?.extrasOnly || feeQueued(mutation))) extrasPending.add(target);
         continue;
       }
       // The pass started for `userId`. Another account signed in meanwhile
@@ -1134,6 +1222,7 @@ export const processSyncQueue = async (
           const follow = extrasOnlyMutation(mutation, outcome.extrasLeft);
           followUps.set(mutation.id, follow);
           extrasPending.add(outcome.extrasLeft.eventId);
+          if (carriesFees(follow)) feesPending.add(outcome.extrasLeft.eventId);
           if (isTransientSyncError(outcome.extrasLeft.error)) break;
           // A setlist waiting for room in the refused list (#292) is never
           // counted towards MAX_RETRIES.
@@ -1158,14 +1247,27 @@ export const processSyncQueue = async (
           updated.set(mutation.id, { ...mutation, lastError: 'BW_REFUSED_FULL', nextRetryAt: Date.now() + retryDelayMs(1) });
           continue;
         }
+        const changed = errorCode(outcome.error) === FEE_CHANGED && !mutation.payload?.feeSave?.afterGivenUp;
+        const dropped: DroppedMutation = { mutation, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed: 'fee' as const } : {}), ...(repertoire ? { kept: true } : {}) };
+        if (typedFees(mutation)) {
+          if (!fileFees(dropped)) {
+            sayFull(mutation);
+            // No room in "Not saved": it waits, with what was typed (as a song or a setlist does).
+            updated.set(mutation.id, { ...mutation, lastError: 'BW_REFUSED_FULL', nextRetryAt: Date.now() + retryDelayMs(1) });
+            if (target) { extrasPending.add(target); feesPending.add(target); }
+            continue;
+          }
+          dropped.kept = true;
+        }
         processed.add(mutation.id);
         updated.delete(mutation.id);
         if (mutation.type === 'create_song') songsWaiting.delete(mutation.payload?.clientId);
-        result.droppedMutations.push({ mutation, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(repertoire ? { kept: true } : {}) });
+        result.droppedMutations.push(dropped);
+        giveUpFees(mutation);
         continue;
       }
 
-      if (isTransientSyncError(outcome.error) || (repertoire && isRepertoireTransient(outcome.error))) {
+      if (outcome.noAnswer || isTransientSyncError(outcome.error) || (repertoire && isRepertoireTransient(outcome.error))) {
         // Connectivity/auth problem: keep this and everything after it as-is and stop.
         if (narrowed !== mutation) updated.set(mutation.id, narrowed);
         break;
@@ -1180,16 +1282,31 @@ export const processSyncQueue = async (
         lastError: waiting ? 'BW_REFUSED_FULL' : message,
       };
       retried.nextRetryAt = Date.now() + retryDelayMs(retried.retryCount);
+      if (target && retried.retryCount < MAX_RETRIES) {
+        if (feeQueued(retried)) extrasPending.add(target);
+        if (carriesFees(retried)) feesPending.add(target);
+      }
       if (retried.retryCount >= MAX_RETRIES) {
         if (repertoire && !fileRefused(mutation, outcome.error)) {
           updated.set(mutation.id, { ...retried, retryCount: mutation.retryCount || 0, lastError: 'BW_REFUSED_FULL' });
           continue;
         }
+        const dropped: DroppedMutation = { mutation: retried, error: message, reason: 'max_retries', ...(repertoire ? { kept: true } : {}) };
+        if (typedFees(retried)) {
+          if (!fileFees(dropped)) {
+            sayFull(mutation);
+            updated.set(mutation.id, { ...retried, retryCount: mutation.retryCount || 0, lastError: 'BW_REFUSED_FULL' });
+            if (target) { extrasPending.add(target); feesPending.add(target); }
+            continue;
+          }
+          dropped.kept = true;
+        }
         console.warn(`[SyncQueue] Dropping mutation ${mutation.id} after ${retried.retryCount} failed attempts:`, message);
         processed.add(mutation.id);
         updated.delete(mutation.id);
         if (mutation.type === 'create_song') songsWaiting.delete(mutation.payload?.clientId);
-        result.droppedMutations.push({ mutation: retried, error: message, reason: 'max_retries', ...(repertoire ? { kept: true } : {}) });
+        result.droppedMutations.push(dropped);
+        giveUpFees(retried);
       } else {
         updated.set(mutation.id, retried);
       }
@@ -1221,7 +1338,9 @@ export const processSyncQueue = async (
         const follow = followUps.get(m.id);
         if (follow) return [follow];
         if (processed.has(m.id)) return [];
-        return [withRealEventId(updated.get(m.id) ?? m)];
+        // Made while this pass ran, behind fees it gave up.
+        const late = snapshotRev.has(m.id) ? m : givenUp.reduce(rebase, m);
+        return [withRealEventId(updated.get(m.id) ?? late)];
       });
       // Not stored: the applied ones replay next time (their client ids keep that harmless). An
       // answer sent replays as its first reply (265's request id): the admins are told then, once

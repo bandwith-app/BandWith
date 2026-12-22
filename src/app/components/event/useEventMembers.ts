@@ -178,6 +178,8 @@ export function useEventMembers({
           ...(money.receiptsSupported ? { receivedAt: em.paid_at ? em.received_at : null } : {}),
           ...(em.paid_at && em.received_at && em.closed_by_admin ? { closedByAdmin: true } : {}),
           ...(feesUnknown ? { feeUnknown: true } : {}),
+          // L7 (review of #736): said no because they left the band (292), not "declined".
+          ...(status === 'declined' && !info && roster.size > 0 ? { leftBand: true } : {}),
         };
       });
 

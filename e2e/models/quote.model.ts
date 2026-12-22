@@ -11,8 +11,9 @@ import { defineLifecycle } from './lifecycle.ts';
  *   Declined / Accepted only on Sent, Viewed or Discussing — so a quote is
  *   declined once, and a declined quote offers no answer buttons.
  *   (QuotesExpanded.tsx handleSetOutcome; 105 bw_quote_link_set_outcome.)
- * - QuoteClientLink.tsx: an accepted quote offers "Create gig from quote"
- *   and "Prepare contract" (ContractsView form "Create contract",
+ * - QuoteClientLink.tsx: an accepted quote shows Next steps: the deposit
+ *   first when it asks for one, "Create gig" on the gig row (with no deposit
+ *   to wait for, "Create gig from quote"), and "Prepare contract" (ContractsView form "Create contract",
  *   "Performance agreement · {event}").
  * - convertQuoteToEvent / gigFromAcceptedQuote (quotes.ts): the gig is
  *   created confirmed and the quote keeps converted_to_event_id.
@@ -49,7 +50,7 @@ export const quote = defineLifecycle({
       see: 'Declined, and no Accepted / Declined buttons any more; saved as declined.',
     },
     accepted: {
-      see: '"Create gig from quote" and "Prepare contract"; saved as accepted.',
+      see: 'Next steps: "Mark deposit received" and, on the gig row, "Create gig"; "Prepare contract"; saved as accepted.',
       on: { CREATE_GIG: 'gig', PREPARE_CONTRACT: 'contractForm' },
     },
     contractForm: {
@@ -92,10 +93,10 @@ export const quote = defineLifecycle({
   },
   events: {
     OPEN_DRAFT_QUOTE: { do: 'Home → Drafts → the quote draft → Quotes → "40th birthday party".' },
-    MARK_SENT: { do: 'Tap Mark as sent (the quote closes to the list), open it again.' },
-    CLIENT_DECLINES: { do: 'The client says no by phone: tap Declined ("Quote marked as declined"), open the quote again.' },
-    CLIENT_ACCEPTS: { do: 'The client says yes by phone: tap Accepted ("Quote accepted. Open it to create the gig."), open the quote again.' },
-    CREATE_GIG: { do: 'Tap Create gig from quote.' },
+    MARK_SENT: { do: 'Tap Mark as sent: the quote stays open, now Sent ("Marked as sent", with Undo).' },
+    CLIENT_DECLINES: { do: 'The client says no by phone: tap Declined ("Marked as declined", with Undo); the quote stays open.' },
+    CLIENT_ACCEPTS: { do: 'The client says yes by phone: tap Accepted ("Quote accepted. Next: create the gig.", with Undo); the quote stays open.' },
+    CREATE_GIG: { do: 'Tap Create gig on the gig row of Next steps.' },
     PREPARE_CONTRACT: { do: 'Tap Prepare contract.' },
     CREATE_CONTRACT: { do: 'Tap Create contract.' },
     OPEN_RIDER: { do: 'Open Rider & stage from the gig.' },

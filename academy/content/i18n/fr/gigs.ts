@@ -1390,7 +1390,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "L’invitation montre seulement ton propre cachet, ou « à discuter ». La liste du line-up montre les noms, les instruments et les réponses, jamais le cachet de quiconque." },
-        { type: "p", text: "Un devis peut aussi te demander de garder une date libre : sur l’accueil, **À vous** liste **Concert possible** avec le jour, l’heure et le lieu. Touche la ligne (ou **Répondre**) pour ouvrir la carte avec **Je suis libre** et **Je ne peux pas**. Ta réponse porte seulement sur la date : tu obtiens le concert quand l’admin le confirme. Quand le client accepte, tu reçois une notification push et la ligne devient **Date confirmée** avec le jour, l’heure et le lieu : touche **Compris** une fois notée (elle disparaît sur tous tes appareils). Voir [[ask-lineup-availability]]." },
+        { type: "p", text: "Un devis peut aussi te demander de garder une date libre : sur l’accueil, **À vous** liste **Concert possible** avec le jour, l’heure et le lieu. Touche la ligne (ou **Répondre**) pour ouvrir la carte avec **Je suis libre** et **Je ne peux pas**. Ta réponse porte seulement sur la date : tu obtiens le concert quand l’admin le confirme. Quand le concert est confirmé, tu reçois une notification push : **Concert confirmé** si tu es dans son line-up ; sinon la ligne devient **Date confirmée** avec le jour, l’heure et le lieu : touche **Compris** une fois notée (elle disparaît sur tous tes appareils). Voir [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -1491,10 +1491,10 @@ const gigs: AreaText = {
           type: "list",
           title: "Suivre les réponses",
           items: [
-            "Sous **Remplaçants contactés** dans la feuille du line-up : chaque remplaçant, qui il remplace, et **Demandé · pas encore de réponse**, **Dispo**, **Confirmera plus tard** ou **Je ne peux pas**.",
+            "Sous **Remplaçants contactés** dans la feuille du line-up : chaque remplaçant, qui il remplace, et **Demandé · pas encore de réponse**, **Accepté**, **Confirmera plus tard** ou **Je ne peux pas**.",
             "Si le concert change après la réponse d’un remplaçant, la ligne indique **Changé après sa réponse · envoie la mise à jour**. Ouvre-la et utilise **Envoyer la mise à jour** (ou **Mise à jour dans l'app**).",
             "Après un oui, tu peux envoyer un récapitulatif (**Envoyer le récapitulatif** / **Récap dans l'app**).",
-            "**Annuler la demande** retire une demande.",
+            "**Annuler la demande** retire une demande (pour un remplaçant qui a dit oui ou confirmera plus tard, BandWith demande d’abord). Si tu changes la date, les horaires ou le lieu, BandWith prépare le message pour les remplaçants réservés sans compte (**Prévenir …**), et l’enregistrement indique combien de personnes ont été prévenues. Avant de supprimer un concert avec des remplaçants réservés sans compte ni e-mail, BandWith te demande de les prévenir.",
           ],
         },
         { type: "p", text: "**Trouver un remplaçant** n’est proposé que sur les concerts du groupe à venir. S’il n’y a pas encore de remplaçants, la feuille indique **Pas encore de remplaçants. Ajoute-les dans Membres du groupe, sous Remplaçants.** Voir [[deputies]]." },

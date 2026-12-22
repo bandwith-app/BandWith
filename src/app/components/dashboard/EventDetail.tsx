@@ -74,7 +74,9 @@ import { FIT, FitText } from '@/app/components/bw/FitText';
 import { currencySymbol, getActiveCurrency, useCurrency } from '@/lib/currency';
 import { openMaps } from '@/app/components/ui/MapsLink';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
-import { AskDeputySheet, deputyMessageMode, deputyStatusLabel } from '@/app/components/band/AskDeputySheet';
+import { AskDeputySheet, deputyMessageMode, deputyStatusLabel, type DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
+import { armTellAfterDelete } from '@/app/components/band/TellAfterDelete';
+import { TellSubsSheet, gigChangeForSubs, NOTICE_WINDOW_MS, peopleToldCount, savedAfterChange, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
 import { bookedSubs, coveredByDeputies, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
 import { KeyValueRow, LINK_CLASS, MemberRow, SectionTitle, type ResolvedMember } from '@/app/components/event/parts';
 import { useEventMembers } from '@/app/components/event/useEventMembers';
@@ -156,6 +158,8 @@ import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { OverviewEditSheets } from '@/app/components/event/edit/OverviewEditSheets';
+import { useWaitingFees } from '@/app/hooks/useWaitingFees';
+import { withWaitingFees } from '@/lib/services/eventFees';
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
 import type { EditCard, EditKind } from '@/lib/eventOverviewEdit';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
@@ -203,6 +207,8 @@ interface EventDetailProps {
   onShareQuote?: (event: EventData) => void;
   /** Opens Pricing; `afterClose` runs when it closes (183: back to the balance sheet). */
   onOpenBandSettings?: (afterClose?: () => void) => void;
+  /** Opens another gig (the balance sheet's deposit step may have made a new one). */
+  onOpenEvent?: (eventId: string) => void;
   /**
    * Show readiness "No contract yet" / "Contract not signed yet": opens
    * Contracts & docs, with a new contract for this gig when it has none.
@@ -414,6 +420,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   onRevertQuote,
   onShareQuote,
   onOpenBandSettings,
+  onOpenEvent,
   onOpenContract,
   allEvents,
   onNotifyConflict,
@@ -447,6 +454,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // opened an event again, which onClose (whatever is open) must not close.
   const isPresent = useIsPresent();
   const closedCount = useRef(0);
+  // N3: when the last gig change that told people was saved (the server sends one notice per 2 minutes).
+  const lastNoticeAt = useRef<number | null>(null);
   useEffect(() => {
     if (!isPresent) closedCount.current += 1;
   }, [isPresent]);
@@ -462,11 +471,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [deputyFor, setDeputyFor] = useState<ResolvedMember | null>(null);
   /** Deputies asked for this gig and their answers (084, admins only). */
   const [deputyRequests, setDeputyRequests] = useState<DeputyRequest[]>([]);
+  // Case 194: booked subs with no account, to tell of a new date, time or place.
+  const [tellSubs, setTellSubs] = useState<SubToTell[] | null>(null);
+  const emailSubs = useRef<SubToTell[]>([]);
+  // Review of #736, M2: deleting a gig with booked subs the server can't
+  // reach (no account, no email): tell them first, then delete.
+  const [tellOff, setTellOff] = useState<SubToTell[] | null>(null);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [isShareQuoteOpen, setIsShareQuoteOpen] = useState(false);
   // The page's one Options sheet (U2.2 part 2), what it asks before acting, and Add to calendar.
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [ask, setAsk] = useState<null | 'delete' | 'revert' | 'drop'>(null);
+  // Delete first reads the gig's subs (N4): reading, or the read failed.
+  const [deleteCheck, setDeleteCheck] = useState<'idle' | 'loading' | 'failed'>('idle');
+  const deleteSeq = useRef(0);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [isStageOpen, setIsStageOpen] = useState(false);
   // Laptop pose (case 245): the rehearsal summary is up in Stage mode, so the floor wedge steps
@@ -651,10 +669,48 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     currentUserId,
     onPatched: (p) => setPatched((prev) => ({ ...prev, ...p })),
     onSaved: onEventUpdated,
+    onFieldsSaved: (patch) => {
+      if (!canFindDeputy || !event.eventId || !event.band_id || !gigChangeForSubs(patch)) return false;
+      const bandId = event.band_id;
+      // N3: when this save was made, to tell whether the server's 2-minute throttle swallowed its notice.
+      const savedAt = Date.now();
+      const prevNotice = lastNoticeAt.current;
+      if (prevNotice == null || savedAt - prevNotice >= NOTICE_WINDOW_MS) lastNoticeAt.current = savedAt;
+      // Who hears of it in the app now: the lineup (as loaded) and the subs on BandWith.
+      const lineup = dbMembers;
+      void (async () => {
+        const reqs = await listDeputyRequests(event.eventId!);
+        const subs = reqs.error ? { data: [] as SubToTell[], linked: 0, error: reqs.error } : await subsToTell(bandId, reqs.data);
+        if (subs.error) {
+          // Never "nobody to tell" when the subs could not be read.
+          onToast?.(t('Couldn’t check the booked subs: tell them about the change yourself.'), 'error');
+          return;
+        }
+        // Case 194 as drawn: "Saved. 4 people told".
+        onToast?.(savedAfterChange(peopleToldCount(lineup, currentUserId, subs.linked), prevNotice, savedAt, t), 'success');
+        if (!reqs.error) setDeputyRequests(reqs.data);
+        if (subs.data.length > 0) setTellSubs(subs.data);
+      })();
+      return true;
+    },
     onToast,
     reloadMembers,
     reloadTasks,
   });
+  // The fee and lineup sheets start from this person's own fees still waiting to be sent (282).
+  const feesWaiting = useWaitingFees(canEditOverview ? event.eventId : null, reloadMembers);
+  const sheetLineup = useMemo(() => withWaitingFees<ResolvedMember>(dbMembers || [], feesWaiting), [dbMembers, feesWaiting]);
+  const sheetEvent = useMemo(
+    () =>
+      feesWaiting
+        ? {
+            ...event,
+            ...(feesWaiting.gig !== undefined ? { price: feesWaiting.gig == null ? '' : String(feesWaiting.gig) } : {}),
+            ...(feesWaiting.paymentStatus ? { paymentStatus: feesWaiting.paymentStatus as typeof event.paymentStatus } : {}),
+          }
+        : event,
+    [event, feesWaiting],
+  );
   const openEdit = (card: EditCard) => {
     haptic.tap();
     setActiveSheet(null);
@@ -1330,8 +1386,32 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       onSelect: () => setAsk('drop'),
     });
   }
+  // M3: every "Confirm delete" goes through here, so the subs our email should
+  // reach are checked once the gig is gone.
+  const deleteGig = () => {
+    if (event.eventId && deputyCtx) armTellAfterDelete({ eventId: event.eventId, ctx: deputyCtx, subs: emailSubs.current });
+    onDelete?.();
+  };
+  const askDelete = async () => {
+    emailSubs.current = [];
+    if (!canFindDeputy || !event.eventId || !event.band_id) return setAsk('delete');
+    // N4: the sheet opens at once and waits for the read; a failed read is said, never "nobody is booked".
+    const seq = ++deleteSeq.current;
+    setDeleteCheck('loading');
+    setAsk('delete');
+    const reqs = await listDeputyRequests(event.eventId);
+    const subs = reqs.error ? null : await subsToTell(event.band_id, reqs.data, 'called_off');
+    if (seq !== deleteSeq.current) return;
+    if (!subs || subs.error) return setDeleteCheck('failed');
+    emailSubs.current = subs.byEmail ?? [];
+    setDeleteCheck('idle');
+    if (subs.data.length > 0) {
+      setAsk(null);
+      setTellOff(subs.data);
+    }
+  };
   if (canManage && onDelete) {
-    optionActions.push({ key: 'delete', label: deleteRowLabel, icon: <Trash2 />, danger: true, onSelect: () => setAsk('delete') });
+    optionActions.push({ key: 'delete', label: deleteRowLabel, icon: <Trash2 />, danger: true, onSelect: () => void askDelete() });
   }
   const openOptions = () => {
     haptic.tap();
@@ -1649,7 +1729,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       return {
         icon: <XCircle className="w-5 h-5" />,
         title: qs === 'expired' ? t('The quote expired') : t('The client said no'),
-        body: t('Members were told the date is free again. Edit it and share a new version, or delete the quote.'),
+        // 12-20 #144: an answered quote is not edited (Edit is off): a copy is quoted again.
+        body: t('Members were told the date is free again. To quote it again, open the quote and make a copy, or delete it.'),
       };
     return {
       icon: <Send className="w-5 h-5" />,
@@ -2139,6 +2220,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         ]
       : [];
 
+
+  // "Find a sub" and the booked subs' message (case 194): the gig as a sub reads it.
+  const deputyCtx: DeputyRequestContext = {
+    bandId: event.band_id!,
+    bandName: bands.find((b) => b.id === event.band_id)?.name || event.band_name || selectedBand?.name || 'the band',
+    eventId: event.eventId!,
+    eventTitle: event.title,
+    dateLabel: heroDate
+      ? heroDate.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+      : t('date to be confirmed'),
+    timeLabel: event.time ? formatEventTime(event.time) : null,
+    loadInLabel: event.loadInTime ? formatEventTime(event.loadInTime) : null,
+    venue: venueName !== 'TBD' ? [venueName, event.venueCity].filter(Boolean).join(', ') : null,
+    venueFull: fullLocationQuery || null,
+  };
   return (
     <>
       <motion.div
@@ -3706,13 +3802,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <ConfirmSheet
             open={ask === 'delete'}
             title={t('Delete {name}?', { name: event.title })}
-            confirmLabel={t('Confirm delete')}
-            destructive
+            body={deleteCheck === 'failed' ? t('Couldn’t check the subs on this gig.') : undefined}
+            confirmLabel={deleteCheck === 'failed' ? t('Try again') : t('Confirm delete')}
+            destructive={deleteCheck !== 'failed'}
+            busy={deleteCheck === 'loading'}
             onConfirm={() => {
+              if (deleteCheck === 'failed') return void askDelete();
               setAsk(null);
-              onDelete?.();
+              deleteGig();
             }}
-            onCancel={() => setAsk(null)}
+            onCancel={() => {
+              deleteSeq.current += 1;
+              setDeleteCheck('idle');
+              setAsk(null);
+            }}
             zIndex={120}
           />
         )}
@@ -3731,18 +3834,26 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               fee: deputyFor.fee,
             }
           }
-          ctx={{
-            bandId: event.band_id!,
-            bandName: bands.find((b) => b.id === event.band_id)?.name || event.band_name || selectedBand?.name || 'the band',
-            eventId: event.eventId!,
-            eventTitle: event.title,
-            dateLabel: heroDate
-              ? heroDate.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
-              : t('date to be confirmed'),
-            timeLabel: event.time ? formatEventTime(event.time) : null,
-            loadInLabel: event.loadInTime ? formatEventTime(event.loadInTime) : null,
-            venue: venueName !== 'TBD' ? [venueName, event.venueCity].filter(Boolean).join(', ') : null,
-            venueFull: fullLocationQuery || null,
+          ctx={deputyCtx}
+        />
+      )}
+      {canFindDeputy && (
+        <TellSubsSheet open={!!tellSubs && tellSubs.length > 0} onClose={() => setTellSubs(null)} ctx={deputyCtx} subs={tellSubs ?? []} />
+      )}
+      {canFindDeputy && (
+        <TellSubsSheet
+          open={!!tellOff && tellOff.length > 0}
+          onClose={() => setTellOff(null)}
+          ctx={deputyCtx}
+          subs={tellOff ?? []}
+          reason="called_off"
+          action={{
+            label: t('Confirm delete'),
+            danger: true,
+            onClick: () => {
+              setTellOff(null);
+              deleteGig();
+            },
           }}
         />
       )}
@@ -3791,6 +3902,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           bandName={bands.find((b) => b.id === event.band_id)?.name || event.band_name || selectedBand?.name || ''}
           eventId={event.eventId}
           onChanged={onEventUpdated}
+          onOpenGig={(id) => {
+            // This page is the quote's gig: closing the sheet shows it. Another id opens that gig:
+            // the sheet stays until the unsaved-changes question lets the jump happen.
+            if (!id || id === event.eventId || !onOpenEvent) {
+              setIsBalanceOpen(false);
+              return;
+            }
+            guardUnsaved(() => {
+              setIsBalanceOpen(false);
+              onOpenEvent(id);
+            });
+          }}
           resume={balanceResume}
           onOpenPricing={
             onOpenBandSettings
@@ -4013,10 +4136,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           }}
           switchTo={switchTo}
           onSwitch={onEditSwitch}
-          event={event}
+          event={sheetEvent}
           kind={editKind}
           api={editApi}
-          lineup={resolvedMembers}
+          lineup={sheetLineup}
           tasks={eventTasks}
           allEvents={allEvents}
           currentUserId={currentUserId}

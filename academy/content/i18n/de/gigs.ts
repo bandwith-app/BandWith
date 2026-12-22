@@ -1385,7 +1385,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Die Einladung zeigt nur deine eigene Gage oder „Noch offen“. Die Besetzungsliste zeigt Namen, Instrumente und Antworten, nie die Gage von jemandem." },
-        { type: "p", text: "Ein Angebot kann dich auch bitten, dir einen Termin freizuhalten: Auf Start listet **Du bist dran** **Möglicher Gig** mit dem Tag, der Uhrzeit und dem Ort. Tippe auf die Zeile (oder auf **Antworten**), um die Karte mit **Ich habe Zeit** und **Ich kann nicht** zu öffnen. Deine Antwort betrifft nur das Datum: Den Gig bekommst du, wenn der Admin ihn bestätigt. Wenn der Kunde zusagt, bekommst du eine Push-Nachricht und die Zeile wird zu **Termin bestätigt** mit Tag, Uhrzeit und Ort: Tippe auf **Verstanden**, sobald du ihn eingetragen hast (sie verschwindet auf all deinen Geräten). Siehe [[ask-lineup-availability]]." },
+        { type: "p", text: "Ein Angebot kann dich auch bitten, dir einen Termin freizuhalten: Auf Start listet **Du bist dran** **Möglicher Gig** mit dem Tag, der Uhrzeit und dem Ort. Tippe auf die Zeile (oder auf **Antworten**), um die Karte mit **Ich habe Zeit** und **Ich kann nicht** zu öffnen. Deine Antwort betrifft nur das Datum: Den Gig bekommst du, wenn der Admin ihn bestätigt. Wenn der Gig bestätigt ist, bekommst du eine Push-Nachricht: **Gig bestätigt**, wenn du in seiner Besetzung bist; sonst wird die Zeile zu **Termin bestätigt** mit Tag, Uhrzeit und Ort: Tippe auf **Verstanden**, sobald du ihn eingetragen hast (sie verschwindet auf all deinen Geräten). Siehe [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -1486,10 +1486,10 @@ const gigs: AreaText = {
           type: "list",
           title: "Die Antworten verfolgen",
           items: [
-            "Unter **Angefragte Aushilfen** im Besetzungsfenster: jede Vertretung, wen sie ersetzt, und **Angefragt · noch keine Antwort**, **Verfügbar**, **Gibt später Bescheid** oder **Kann nicht**.",
+            "Unter **Angefragte Aushilfen** im Besetzungsfenster: jede Vertretung, wen sie ersetzt, und **Angefragt · noch keine Antwort**, **Angenommen**, **Gibt später Bescheid** oder **Kann nicht**.",
             "Ändert sich der Gig, nachdem eine Vertretung geantwortet hat, zeigt die Zeile **Nach der Antwort geändert · Update senden**. Öffne sie und schick **Update senden** (oder **Update in der App**).",
             "Nach einer Zusage kannst du eine Zusammenfassung schicken (**Zusammenfassung senden** / **Zusammenfassung in der App**).",
-            "**Anfrage absagen** zieht eine Anfrage zurück.",
+            "**Anfrage absagen** zieht eine Anfrage zurück (bei einer Vertretung, die zugesagt hat oder später Bescheid gibt, fragt BandWith zuerst). Änderst du Datum, Zeiten oder Ort, bereitet BandWith die Nachricht für gebuchte Vertretungen ohne Konto vor (**… Bescheid geben**), und beim Speichern siehst du, wie viele Leute informiert wurden. Bevor du einen Gig mit gebuchten Vertretungen ohne Konto und ohne E-Mail löschst, bittet dich BandWith, sie zuerst zu informieren.",
           ],
         },
         { type: "p", text: "**Vertretung finden** gibt es nur bei anstehenden Band-Gigs. Gibt es noch keine Vertretungen, zeigt das Fenster **Noch keine Vertretungen. Füge sie unter Bandmitglieder bei Vertretungen hinzu.** Siehe [[deputies]]." },

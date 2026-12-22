@@ -17,8 +17,10 @@ import * as rehearsalPollsService from '@/lib/services/rehearsalPolls';
 import { supabase, getSafeUser } from '@/lib/supabase';
 import { getOfflineItem, setOfflineItem, getCacheKey, onCachedRolesChanged } from '@/lib/offline/storage';
 import { getPendingMutations } from '@/lib/offline/syncQueue';
+import { isDeviceAccount } from '@/lib/deviceAccount';
 import { getIsNetworkOnline } from '@/lib/offline/useNetworkStatus';
 import { DATE_HOLDS_CHANGED, refreshesDateHolds } from '@/lib/dateHolds';
+import type { PipelineTotal } from '@/lib/quotePipeline';
 
 // ============================================
 // CACHE RULES
@@ -623,6 +625,11 @@ export const useQuoteStats = (bandId: string | null) => {
     acceptedQuotes: number;
     totalPipeline: number;
     acceptedRevenue: number;
+    pipeline?: PipelineTotal[];
+    /** 12-20 #155: the accepted quotes, one total per currency. */
+    accepted?: PipelineTotal[];
+    /** The currency of totalPipeline and acceptedRevenue (absent in caches from before). */
+    currency?: string | null;
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -969,6 +976,11 @@ export const useDashboardData = (bandId: string | null, userId?: string | null) 
       acceptedQuotes: number;
       totalPipeline: number;
       acceptedRevenue: number;
+      pipeline?: PipelineTotal[];
+      /** 12-20 #155: the accepted quotes, one total per currency. */
+      accepted?: PipelineTotal[];
+      /** The currency of totalPipeline and acceptedRevenue (absent in caches from before). */
+      currency?: string | null;
     } | null;
     memberStats: {
       totalEarned: number;
@@ -1268,7 +1280,7 @@ export const useExpandedFinanceData = (bandId: string | null) => {
   const bandRef = useRef(bandId);
   bandRef.current = bandId;
   
-  const [data, setData] = useState<{
+  type FinanceData = {
     financialStats: {
       totalIncome: number;
       totalExpenses: number;
@@ -1277,15 +1289,32 @@ export const useExpandedFinanceData = (bandId: string | null) => {
       otherTotals?: transactionsService.LedgerOtherTotals[];
     } | null;
     recentTransactions: transactionsService.Transaction[];
-  }>({
-    financialStats: null,
-    recentTransactions: [],
+  };
+  const [loaded, setLoaded] = useState<{ key: string; data: FinanceData; savedAt: number | null }>({
+    key: cacheKey,
+    data: { financialStats: null, recentTransactions: [] },
+    savedAt: null,
   });
+  // Another band: its read must not be answered with the old band's totals (M4). The data
+  // is dropped the moment the key changes, not only once an effect has run.
+  const data: FinanceData = loaded.key === cacheKey ? loaded.data : { financialStats: null, recentTransactions: [] };
+  /** When these totals were read from the server (ms); null for a cached copy (age unknown). */
+  const savedAt = loaded.key === cacheKey ? loaded.savedAt : null;
+  const setData = (next: FinanceData, at: number | null = null) => setLoaded({ key: cacheKey, data: next, savedAt: at });
+
+  // The band `loading` and `error` speak of: until the effects have run for a new one,
+  // they are still the old band's.
+  const [statusKey, setStatusKey] = useState(cacheKey);
+  const sameKey = statusKey === cacheKey;
+  useEffect(() => {
+    setStatusKey(cacheKey);
+    setError(null);
+  }, [cacheKey]);
 
   useEffect(() => {
     let isMounted = true;
     if (bandId) {
-      getOfflineItem<typeof data>(cacheKey).then((cached) => {
+      getOfflineItem<FinanceData>(cacheKey).then((cached) => {
         if (isMounted && freshKey.current !== cacheKey && cached && (cached.financialStats || cached.recentTransactions?.length)) {
           setData(cached);
           setLoading(false);
@@ -1318,13 +1347,13 @@ export const useExpandedFinanceData = (bandId: string | null) => {
           recentTransactions: transactionsRes.data || [],
         };
 
-        setData(fresh);
-        setError(null);
+        setData(fresh, Date.now());
         freshKey.current = cacheKey;
         setOfflineItem(cacheKey, fresh).catch(() => {});
+        setError(null);
       } else {
-        // Review 12-21 (5): a failed read says so (the totals are never a sum of every currency).
-        setError(statsRes.error || transactionsRes.error);
+        // The old totals stay on screen, but the view is told the read failed.
+        setError((statsRes.error || transactionsRes.error) as Error);
       }
     } catch (err: any) {
       if (bandRef.current === bandId) setError(err);
@@ -1339,7 +1368,7 @@ export const useExpandedFinanceData = (bandId: string | null) => {
 
   useRefetchOnRoleChange(fetchData);
 
-  return { data, loading, error, refetch: fetchData };
+  return { data, loading: sameKey ? loading : true, error: sameKey ? error : null, savedAt, refetch: fetchData };
 };
 
 export const useExpandedEventsData = (bandId: string | null, statusFilter?: string[]) => {
@@ -1448,6 +1477,11 @@ export const useExpandedQuotesData = (bandId: string | null) => {
     acceptedQuotes: number;
     totalPipeline: number;
     acceptedRevenue: number;
+    pipeline?: PipelineTotal[];
+    /** 12-20 #155: the accepted quotes, one total per currency. */
+    accepted?: PipelineTotal[];
+    /** The currency of totalPipeline and acceptedRevenue (absent in caches from before). */
+    currency?: string | null;
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -1541,6 +1575,9 @@ export const useChats = (bandId?: string) => {
     setLoading(true);
     const { data, error, allChatIds } = await chatsService.getChats(bandId);
     if (bandRef.current !== bandId) return;
+    // Signed out, or somebody else is in: read under their session my chats look like none, and
+    // my messages that weren't sent would go with them (below).
+    if (!isDeviceAccount(user?.id)) return;
     // A failed refetch (offline, network blip) keeps the list on screen.
     if (data) {
       setChats(data);

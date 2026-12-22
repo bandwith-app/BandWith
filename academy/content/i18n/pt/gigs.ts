@@ -1390,7 +1390,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "O convite mostra só o seu cachê, ou “a combinar”. A lista da formação mostra nomes, instrumentos e respostas, nunca o cachê de ninguém." },
-        { type: "p", text: "Um orçamento também pode pedir que você deixe uma data livre: na tela Início, **Sua vez** lista **Possível show** com o dia, a hora e o local. Toque na linha (ou em **Responder**) para abrir o cartão com **Estou livre** e **Não posso**. A sua resposta é só sobre a data: você entra no show quando o admin o confirmar. Quando o cliente aceita, você recebe uma push e a linha vira **Data confirmada** com o dia, o horário e o local: toque em **Entendi** depois de anotar (ela some em todos os seus dispositivos). Veja [[ask-lineup-availability]]." },
+        { type: "p", text: "Um orçamento também pode pedir que você deixe uma data livre: na tela Início, **Sua vez** lista **Possível show** com o dia, a hora e o local. Toque na linha (ou em **Responder**) para abrir o cartão com **Estou livre** e **Não posso**. A sua resposta é só sobre a data: você entra no show quando o admin o confirmar. Quando o show está confirmado, você recebe uma push: **Show confirmado** se você está na formação dele; se não, a linha vira **Data confirmada** com o dia, o horário e o local: toque em **Entendi** depois de anotar (ela some em todos os seus dispositivos). Veja [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -1491,10 +1491,10 @@ const gigs: AreaText = {
           type: "list",
           title: "Acompanhar as respostas",
           items: [
-            "Em **Substitutos contatados**, no painel da formação: cada substituto, quem ele substitui e **Pedido enviado · sem resposta ainda**, **Disponível**, **Confirma depois** ou **Não posso ir**.",
+            "Em **Substitutos contatados**, no painel da formação: cada substituto, quem ele substitui e **Pedido enviado · sem resposta ainda**, **Aceito**, **Confirma depois** ou **Não posso ir**.",
             "Se o show mudar depois da resposta de um substituto, a linha diz **Mudou após a resposta · envie a atualização**. Abra e toque em **Enviar atualização** (ou **Atualização no app**).",
             "Depois de um sim, você pode enviar um resumo (**Enviar resumo** / **Resumo no app**).",
-            "**Cancelar pedido** retira um pedido.",
+            "**Cancelar pedido** retira um pedido (para um substituto que disse sim ou que confirma depois, o BandWith pergunta antes). Se você mudar a data, os horários ou o local, o BandWith prepara a mensagem para os substitutos confirmados sem conta (**Avisar …**), e ao salvar você vê quantas pessoas foram avisadas. Antes de excluir um show com substitutos confirmados sem conta nem e-mail, o BandWith pede que você os avise.",
           ],
         },
         { type: "p", text: "**Achar substituto** só aparece nos próximos shows da banda. Sem substitutos ainda, o painel diz **Nenhum substituto ainda. Adicione em Membros da banda, em Substitutos.** Veja [[deputies]]." },

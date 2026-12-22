@@ -30,7 +30,8 @@ beforeAll(async () => {
   });
   const outputs = (Array.isArray(out) ? out : [out as Rollup.RollupOutput]).flatMap((o) => o.output);
   chunks = new Map(outputs.filter((o): o is Rollup.OutputChunk => o.type === 'chunk').map((c) => [c.fileName, c]));
-  const entry = [...chunks.values()].find((c) => c.isEntry);
+  // The app's own entry (index.html): the config's other pages (quote, contract, …) are entries too.
+  const entry = [...chunks.values()].find((c) => c.isEntry && c.name === 'main');
   if (!entry) throw new Error('no entry chunk');
   eager = new Set();
   const stack = [entry.fileName];

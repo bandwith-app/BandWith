@@ -18,7 +18,8 @@ export interface ClaimClient {
 
 export interface EmailSlot {
   at: string;
-  release: () => PromiseLike<unknown>;
+  /** Review 3, L2: true when the slot was given back (or a later send had taken it); false when the database refused. */
+  release: () => Promise<boolean>;
 }
 
 /** One email per link per minute for the same version (a double tap, two admins). */
@@ -87,7 +88,14 @@ export async function claimQuoteEmailSlot(
   if (error || !Array.isArray(data) || data.length === 0) return null;
   return {
     at,
-    release: () => admin.from("quote_links").update({ last_emailed_at: previous }).eq("id", linkId).eq("last_emailed_at", at),
+    release: async () => {
+      try {
+        const res = (await admin.from("quote_links").update({ last_emailed_at: previous }).eq("id", linkId).eq("last_emailed_at", at)) as { error?: unknown };
+        return !res?.error;
+      } catch {
+        return false;
+      }
+    },
   };
 }
 

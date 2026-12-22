@@ -619,10 +619,56 @@ def quote_balance(variant="lime"):
     )
 
 
+# The client's contract (12-20 review M1, #167): the band's mark, the
+# contract's ticket with its event and date, the button to its page
+# (/contract.html, where the PDF is), what to do next. No attachment: the
+# page makes the PDF. The page's address comes in as QuoteURL (the ticket's
+# button), validated by send-email like the quote's.
+def contract_link(variant="lime"):
+    return document(
+        "{{Subject}}",
+        "{{Preheader}}",
+        [
+            band_mark(),
+            ticket("quote", ticket_rows([("{{EventLabel}}", "{{EventName}}"), ("{{DateLabel}}", "{{EventDate}}")]), ""),
+            info_card([
+                info_block("{{PdfTitle}}", "{{PdfText}}"),
+                info_block("{{NoteTitle}}", "{{NoteText}}"),
+                link_fallback("{{FallbackTitle}}", "{{FallbackText}}", "{{QuoteURL}}"),
+            ]),
+            footer("{{FooterReason}}", APP),
+        ],
+    )
+
+
+# A sub with no BandWith account (292): a request of theirs was withdrawn.
+# Lime: a band moment. English: the sub has no account, so no language.
+def sub_withdrawn(variant="lime"):
+    return document(
+        "{{Subject}}",
+        "Your request for {{EventName}} is withdrawn. Nothing to do.",
+        [
+            hero(variant, "No longer needed &middot; {{BandName}}", "Not needed<br>this time.",
+                 "Hi {{DeputyName}}, {{BandName}} no longer needs a sub for {{EventName}}. Your request is withdrawn: there is nothing to do.",
+                 None, None,
+                 "<!--if:GigList-->" + details([("Gigs", "{{GigList}}")], variant) + "<!--/if:GigList-->"
+                 "<!--ifnot:GigList-->" + details([("Gig", "{{EventName}}"), ("Date", "{{EventDate}}"), ("Where", "{{Venue}}")], variant) + "<!--/ifnot:GigList-->"),
+            info_card([
+                info_block("Your link",
+                           "The reply link you got for this gig now says it is closed. {{BandName}} can ask you again for another date."),
+            ]),
+            footer("You&rsquo;re getting this because {{BandName}} asked you to play {{EventName}} through BandWith. You don&rsquo;t need an account.", APP,
+                   unsubscribe="{{StopURL}}", unsubscribe_label="Stop these emails"),
+        ],
+    )
+
+
 TEMPLATES = {
     "quote-link": quote_link,
+    "contract-link": contract_link,
     "quote-balance": quote_balance,
     "quote-reply": quote_reply,
+    "sub-withdrawn": sub_withdrawn,
     "reauthentication": reauthentication,
     "product-update": product_update,
     "band-nudge": band_nudge,
@@ -664,7 +710,8 @@ def preview(html):
                  "Item1Title": "Set length, live", "Item1Text": "Drag songs into a setlist and see the total running time update as you build it.", "Item1URL": PUBLIC_URL,
                  "Item2Title": "Quotes in two taps", "Item2Text": "Reuse a past quote as a template and send it to the client without retyping a thing.", "Item2URL": PUBLIC_URL,
                  "Item3Title": "Quieter reminders", "Item3Text": "Rehearsal reminders no longer arrive twice when an event is edited.", "Item3URL": PUBLIC_URL,
-                 "UnsubscribeURL": PUBLIC_URL + "/unsubscribe", "InviteeName": "Giulia Verdi", "NewMemberEmail": "alex@example.com"}.items():
+                 "UnsubscribeURL": PUBLIC_URL + "/unsubscribe", "InviteeName": "Giulia Verdi", "NewMemberEmail": "alex@example.com",
+                 "DeputyName": "Sam Okafor", "EventName": "Rooftop Session", "EventDate": "Sat, Jan 23, 2027", "Venue": "Westlight, Brooklyn"}.items():
         html = html.replace("{{" + k + "}}", v)
     return html
 
@@ -681,6 +728,8 @@ APP_EMAILS = {
     "quote-link": "{{Subject}}",
     "quote-reply": "{{Subject}}",
     "quote-balance": "{{Subject}}",
+    "contract-link": "{{Subject}}",
+    "sub-withdrawn": "{{Subject}}",
 }
 AUTH_EMAILS = ["confirm-signup", "reset-password", "magic-link", "change-email", "reauthentication"]
 TS_MODULE = HERE.parent.parent / "functions" / "_shared" / "email-templates.ts"

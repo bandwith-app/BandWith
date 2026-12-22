@@ -1399,7 +1399,7 @@ const gigs: AreaModule = {
           ],
         },
         { type: 'note', tone: 'privacy', text: 'The invitation shows only your own fee, or “to be discussed”. The lineup list shows names, instruments and answers, never anyone’s fee.' },
-        { type: 'p', text: 'A quote can also ask you to keep a date free: on Home, **Your turn** lists **Possible gig** with the day, the time and the place. Tap the line (or **Answer**) to open the card with **I\'m free** and **I can\'t**. Your answer is only about the date: you get the gig when the admin confirms it. When the client accepts, you get a push and the line becomes **Date confirmed** with the day, the time and the place: tap **Got it** once you have noted it (it goes on all your devices). See [[ask-lineup-availability]].' },
+        { type: 'p', text: 'A quote can also ask you to keep a date free: on Home, **Your turn** lists **Possible gig** with the day, the time and the place. Tap the line (or **Answer**) to open the card with **I\'m free** and **I can\'t**. Your answer is only about the date: you get the gig when the admin confirms it. When the gig is confirmed you get a push: **Gig confirmed** if you are on its lineup; otherwise the line becomes **Date confirmed** with the day, the time and the place: tap **Got it** once you have noted it (it goes on all your devices). See [[ask-lineup-availability]].' },
       ],
     },
     {
@@ -1500,10 +1500,10 @@ const gigs: AreaModule = {
           type: 'list',
           title: 'Follow the answers',
           items: [
-            'Under **Subs asked** in the lineup sheet: each sub, who they replace, and **Asked · no answer yet**, **Available**, **Will confirm later** or **Can’t make it**.',
+            'Under **Subs asked** in the lineup sheet: each sub, who they replace, and **Asked · no answer yet**, **Accepted**, **Will confirm later** or **Can’t make it**.',
             'If the gig changes after a sub answered, the line says **Changed after their answer · send the update**. Open it and send **Send update** (or **Update in the app**).',
             'After a yes you can send a recap (**Send recap** / **Recap in the app**).',
-            '**Cancel request** withdraws a request.',
+            '**Cancel request** withdraws a request (BandWith asks first for a sub who said yes or will confirm later). If you change the date, times or venue, BandWith offers the message for booked subs with no account (**Tell …**), and the save says how many people were told. Before you delete a gig with booked subs who have neither an account nor an email, BandWith asks you to tell them first.',
           ],
         },
         { type: 'p', text: '**Find a sub** is offered on upcoming band gigs only. With no subs yet, the sheet says **No subs yet. Add them in Band members, under Subs.** See [[deputies]].' },
