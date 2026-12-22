@@ -250,6 +250,7 @@ import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
 import { NotificationDetailModal } from "@/app/components/notifications/NotificationDetailModal";
+import { askSpot, clearSpot, onSpotGone } from "@/lib/spotlight";
 import { navigateToNotificationTarget, notificationBandId, notificationTarget, shownToReader, strictAdminOf } from "@/lib/notificationRouting";
 import { BandSwitchPrompt, type BandSwitchChoice, type BandSwitchRequest } from "@/app/components/modals/BandSwitchPrompt";
 import { EventRSVPSheet } from "@/app/components/notifications/EventRSVPSheet";
@@ -2016,6 +2017,8 @@ export default function AuthenticatedApp() {
       const d = (ev as CustomEvent).detail;
       const tap = ++notificationTapRef.current;
       unreadGigRef.current = null;
+      // The last notification tapped wins: what an earlier one was looking for isn't lit any more.
+      clearSpot();
       // UX audit B-16: an inbox row counts as opened once its screen is open
       // (never deleted: Clear and swipe do that); unread when the user cancels.
       const done = () => { if (d.notificationId) markRowsOpenedRef.current([d.notificationId]); };
@@ -2080,7 +2083,7 @@ export default function AuthenticatedApp() {
             if (tap === notificationTapRef.current) unreadGigRef.current = null;
             reopensRef.current = reopensRef.current.filter((r) => r !== waiting);
           };
-          runGuarded(() => askToLeaveLive(() => { if (go()) done(); }, stay), stay, answered);
+          runGuarded(() => askToLeaveLive(() => { if (go()) { done(); if (d.focus) askSpot(d.focus, { scope: String(d.eventId) }); } }, stay), stay, answered);
         };
         // After it: a deleted event is named from this notification.
         await navigateToEvent(d.eventId, typeof d.date === 'string' ? d.date : null, undefined, { again, ask });
@@ -2140,8 +2143,8 @@ export default function AuthenticatedApp() {
       } else if (d.screen === "repertoire") {
         closeLayersFor("view");
         setShowSetlistManager(true);
-        // Its list, not the song or setlist left open there.
-        window.dispatchEvent(new Event(REPERTOIRE_LIST));
+        // Its list, not the song or setlist left open there. One asked for: the Repertoire opens it (useSpotAsk).
+        if (!d.focus) window.dispatchEvent(new Event(REPERTOIRE_LIST));
       } else if (d.screen === "newGig") {
         // "Add a gig" in the quiet band reminder email (230): the new gig form.
         if (isAdminRef.current) {
@@ -2186,11 +2189,16 @@ export default function AuthenticatedApp() {
         reopensRef.current.push((waiting = { depth: from.stack.length, place: placeKey(topOf(from)), goes, left, open: reopen }));
       // A gig is read once it opens (ask, above), or its message says why it can't.
       if (d.screen === "event" && d.eventId) unreadGigRef.current = done;
-      else done();
+      else {
+        done();
+        if (d.focus) askSpot(d.focus);
+      }
     };
     window.addEventListener("push-navigate", handler);
     return () => window.removeEventListener("push-navigate", handler);
   }, [navigateToEvent, closeLayersFor]);
+  // The item of a notification is gone: one line says so, on the nearest place.
+  useEffect(() => onSpotGone((line) => setSaveToast({ message: line, type: 'info' })), []);
 
   // A button in the quiet band reminder email (230, src/lib/emailAction.ts):
   // once the bands are known, open its step in its band, once.

@@ -4,15 +4,15 @@ import { isAdminOnlyNotice, isLineupPaymentNotice, notificationBandId, shownToRe
 describe('money notices (UX audit B-12, B-17, W-11)', () => {
   it('"Your fee changed" opens its gig, with "Open gig"', () => {
     const t = notificationTarget('fee_changed', { event_id: 'ev-1', new_fee: 250, old_fee: 200 });
-    expect(t).toEqual({ screen: 'event', eventId: 'ev-1', gig: true });
+    expect(t).toEqual({ screen: 'event', eventId: 'ev-1', gig: true, focus: { kind: 'fee' } });
     expect(notificationTargetLabel(t!)).toBe('Open gig');
   });
 
   it("the lineup's payment notice opens the gig, the admins' copy opens finance", () => {
     const member = notificationTarget('payment_received', { event_id: 'ev-1' });
-    expect(member).toEqual({ screen: 'event', eventId: 'ev-1', gig: true });
+    expect(member).toEqual({ screen: 'event', eventId: 'ev-1', gig: true, focus: { kind: 'fee' } });
     expect(notificationTargetLabel(member!)).toBe('Open gig');
-    expect(notificationTarget('payment_received', { event_id: 'ev-1', transaction_id: 'tx', amount: 900, currency: 'USD' })).toEqual({ screen: 'finance' });
+    expect(notificationTarget('payment_received', { event_id: 'ev-1', transaction_id: 'tx', amount: 900, currency: 'USD' })).toEqual({ screen: 'finance', focus: { kind: 'transaction', id: 'tx' } });
     expect(isLineupPaymentNotice('payment_received', { event_id: 'ev-1' })).toBe(true);
   });
 
@@ -35,7 +35,7 @@ describe('a missing payout flagged by a musician (Codex audit 12-17 #1)', () => 
     expect(isAdminOnlyNotice('payment_due', flagged)).toBe(true);
   });
   it("opens the gig, where the musician's payout is", () => {
-    expect(notificationTarget('payment_due', flagged)).toEqual({ screen: 'event', eventId: 'ev-1', gig: true });
+    expect(notificationTarget('payment_due', flagged)).toEqual({ screen: 'event', eventId: 'ev-1', gig: true, focus: { kind: 'payout', id: 'u-2' } });
   });
 });
 
@@ -46,7 +46,7 @@ describe("an admin's \"Marta received $200\" (254 payout_received, Codex audit 1
   });
   it('is admin-only and opens the gig', () => {
     expect(isAdminOnlyNotice('payment_received', received)).toBe(true);
-    expect(notificationTarget('payment_received', received)).toEqual({ screen: 'event', eventId: 'ev-1', gig: true });
+    expect(notificationTarget('payment_received', received)).toEqual({ screen: 'event', eventId: 'ev-1', gig: true, focus: { kind: 'payout', id: 'u-2' } });
   });
 });
 
@@ -71,7 +71,7 @@ describe('notificationTarget', () => {
 
   it('routes quotes, payments, invites and members', () => {
     expect(notificationTarget('quote_accepted', {})).toEqual({ screen: 'quotes' });
-    expect(notificationTarget('quote_message', { quote_id: 'q-1' })).toEqual({ screen: 'quotes', quoteId: 'q-1' });
+    expect(notificationTarget('quote_message', { quote_id: 'q-1' })).toEqual({ screen: 'quotes', quoteId: 'q-1', focus: { kind: 'quote', id: 'message' } });
     expect(notificationTarget('payment_received', {})).toEqual({ screen: 'finance' });
     expect(notificationTarget('invite_received', {})).toEqual({ screen: 'invites' });
     expect(notificationTarget('member_joined', {})).toEqual({ screen: 'bandMembers' });
@@ -80,9 +80,9 @@ describe('notificationTarget', () => {
 
   it('routes setlist and song summaries (107)', () => {
     // A gig's setlist: that gig. A setlist from the band's library, or a song: the repertoire.
-    expect(notificationTarget('setlist_updated', { event_id: 'e-1', kind: 'summary' })).toEqual({ screen: 'event', eventId: 'e-1' });
-    expect(notificationTarget('setlist_updated', { setlist_id: 's-1' })).toEqual({ screen: 'repertoire' });
-    expect(notificationTarget('song_updated', { song_id: 'x' })).toEqual({ screen: 'repertoire' });
+    expect(notificationTarget('setlist_updated', { event_id: 'e-1', kind: 'summary' })).toEqual({ screen: 'event', eventId: 'e-1', focus: { kind: 'setlist' } });
+    expect(notificationTarget('setlist_updated', { setlist_id: 's-1' })).toEqual({ screen: 'repertoire', focus: { kind: 'setlist', id: 's-1' } });
+    expect(notificationTarget('song_updated', { song_id: 'x' })).toEqual({ screen: 'repertoire', focus: { kind: 'song', id: 'x' } });
   });
 
   it('opens song suggestions for admins and for the member who suggested (108)', () => {
@@ -100,7 +100,7 @@ describe('notificationTarget', () => {
   });
 
   it('the rehearsal summary (A4, 133) opens the rehearsal and its notes', () => {
-    expect(notificationTarget('rehearsal_notes_added', { kind: 'summary', event_id: 'r1', session_id: 's1' })).toEqual({ screen: 'event', eventId: 'r1' });
+    expect(notificationTarget('rehearsal_notes_added', { kind: 'summary', event_id: 'r1', session_id: 's1' })).toEqual({ screen: 'event', eventId: 'r1', focus: { kind: 'sessionNotes' } });
   });
 
   it('setlist ready for offline (170): the event, with the consent sheet', () => {
@@ -124,7 +124,7 @@ describe('notificationBandId', () => {
 describe('a rehearsal date (Codex #297 B1)', () => {
   it('a session summary opens the rehearsal on the date it was about', () => {
     expect(notificationTarget('rehearsal_notes_added', { kind: 'summary', event_id: 'r1', occurrence_date: '2099-12-08' }))
-      .toEqual({ screen: 'event', eventId: 'r1', date: '2099-12-08' });
+      .toEqual({ screen: 'event', eventId: 'r1', date: '2099-12-08', focus: { kind: 'sessionNotes' } });
     expect(notificationTarget('rehearsal_reminder', { eventId: 'r1', occurrenceDate: '2099-12-08' }))
       .toEqual({ screen: 'event', eventId: 'r1', date: '2099-12-08' });
   });
@@ -209,11 +209,55 @@ describe('the role for admin-only notices is the one in their own band (Codex r3
 describe('new band files and a poll cancelled', () => {
   it('"2 new band files" opens the band files page, for its band', () => {
     const target = notificationTarget('band_files_added', { band_id: 'b1', files: ['Rider 2027.pdf'] });
-    expect(target).toEqual({ screen: 'bandFiles' });
+    expect(target).toEqual({ screen: 'bandFiles', focus: { kind: 'files', parts: ['Rider 2027.pdf'] } });
     expect(notificationTargetLabel(target!)).toBe('Open band files');
   });
 
   it('"Poll cancelled" has nothing to open (the poll is gone)', () => {
     expect(notificationTarget('rehearsal_poll_cancelled', { poll_id: 'p1' })).toBeNull();
+  });
+});
+
+// Owner, Dec 22: a notification opens the exact spot, lit (src/lib/spotlight.ts).
+describe('the spot a notification lights', () => {
+  const focus = (type: string, data: Record<string, unknown>) => notificationTarget(type, data)?.focus;
+  const ev = { event_id: 'e1' };
+  it.each<[string, Record<string, unknown>, unknown]>([
+    ['task_assigned', { ...ev, kind: 'task', task_id: 't1' }, { kind: 'todo', id: 't1' }],
+    ['event_invite', { ...ev, requires_rsvp: true }, { kind: 'answer' }],
+    ['event_invite', { ...ev, kind: 'date_changed' }, { kind: 'answer' }],
+    ['event_confirmed', { ...ev, response: 'accepted', member_name: 'Marta', member_user_id: 'u1' }, { kind: 'lineup', id: 'u1' }],
+    ['member_dropped_out', { ...ev, member_name: 'Marta', member_user_id: 'u1' }, { kind: 'lineup', id: 'u1' }],
+    // Written before the member's id was in it: the lineup.
+    ['member_dropped_out', { ...ev, member_name: 'Marta' }, { kind: 'lineup' }],
+    ['event_update', { ...ev, kind: 'answer_note', member_name: 'Marta', member_user_id: 'u1' }, { kind: 'lineup', id: 'u1' }],
+    ['event_update', { ...ev, kind: 'schedule_conflict', conflict_user_id: 'u2' }, { kind: 'lineup', id: 'u2' }],
+    ['event_update', { ...ev, kind: 'details', details: ['notes'] }, { kind: 'notes' }],
+    ['event_update', { ...ev, changes: ['date', 'venue'] }, { kind: 'details', parts: ['date', 'venue'] }],
+    ['event_update', { ...ev, kind: 'stage_manager' }, { kind: 'stage' }],
+    ['event_update', { ...ev, kind: 'rider_answer', contract_id: 'c1' }, { kind: 'rider' }],
+    ['deputy_reply', { ...ev, deputy_request_id: 'd1', answer: 'yes' }, { kind: 'sub', id: 'd1' }],
+    ['fee_changed', { ...ev, kind: 'payout_sent' }, { kind: 'fee' }],
+    ['song_updated', { song_id: 's1', fields: ['key', 'tempo'] }, { kind: 'song', id: 's1', parts: ['key', 'tempo'] }],
+    // Android: send-push turns every value into text.
+    ['song_updated', { song_id: 's1', fields: 'key,tempo' }, { kind: 'song', id: 's1', parts: ['key', 'tempo'] }],
+    ['setlist_updated', { setlist_id: 'l1', added: '2' }, { kind: 'setlist', id: 'l1', added: 2 }],
+    ['quote_accepted', { quote_id: 'q1' }, { kind: 'quote', id: 'answer' }],
+    ['quote_viewed', { quote_id: 'q1' }, { kind: 'quote', id: 'viewed' }],
+    ['member_joined', { member_user_id: 'u1' }, { kind: 'member', id: 'u1' }],
+    // Nothing to light: the screen itself is the answer, or the id is missing.
+    ['song_added', { suggested: true }, undefined],
+    ['event_reminder', ev, undefined],
+    ['event_cancelled', ev, undefined],
+    ['live_pack_ready', ev, undefined],
+    ['rehearsal_poll', { poll_id: 'p1' }, undefined],
+    ['payment_received', {}, undefined],
+  ])('%s %j', (type, data, expected) => {
+    expect(focus(type, data)).toEqual(expected);
+  });
+
+  it('"A task for you" opens its gig or rehearsal', () => {
+    expect(notificationTarget('task_assigned', { event_id: 'e1', task_id: 't1' })).toMatchObject({ screen: 'event', eventId: 'e1' });
+    expect(notificationTarget('task_assigned', { task_id: 't1' })).toBeNull();
   });
 });

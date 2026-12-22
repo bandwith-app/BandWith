@@ -1,0 +1,16 @@
+/* The spot a notification leads to (src/lib/spotlight.ts), for about two seconds:
+   the chat's accent tint plus a solid outline, so it never relies on color alone.
+   Nothing moves, with or without reduced motion. */
+[data-spotlight] {
+  outline: 3px solid var(--fg) !important;
+  outline-offset: 3px !important;
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--accent) 22%, transparent) !important;
+}
+/* An element with square corners (a row, a section). */
+[data-spotlight-flat] {
+  border-radius: 12px !important;
+}
+/* Inside a box that clips: the outline stays within the element. */
+[data-spotlight][data-spot-inset] {
+  outline-offset: -3px !important;
+}
