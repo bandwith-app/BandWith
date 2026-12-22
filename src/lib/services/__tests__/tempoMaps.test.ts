@@ -61,9 +61,9 @@ describe('the tempo map on the song (part T)', () => {
 
   it('loads what the song has (bad shapes: none)', async () => {
     db.row = { tempo_map: map, first_downbeat_ms: 800 };
-    expect(await loadTempoMap('song-1')).toEqual({ tempoMap: map, firstDownbeatMs: 800, error: null });
+    expect(await loadTempoMap('song-1')).toEqual({ tempoMap: map, firstDownbeatMs: 800, bar1On: 'a1b2c3d4', error: null });
     expect(db.calls[0]).toMatchObject({ table: 'songs', select: 'tempo_map, first_downbeat_ms', eq: [['id', 'song-1']] });
     db.row = { tempo_map: 'x', first_downbeat_ms: null };
-    expect(await loadTempoMap('song-1')).toEqual({ tempoMap: null, firstDownbeatMs: null, error: null });
+    expect(await loadTempoMap('song-1')).toEqual({ tempoMap: null, firstDownbeatMs: null, bar1On: null, error: null });
   });
 });

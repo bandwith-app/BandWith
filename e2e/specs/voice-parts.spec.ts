@@ -8,7 +8,7 @@ import { editSongSection, saveSongSection } from '../support/songs';
 /**
  * Voice parts (plan "live offline & tempo" §5): lines marked in the lyrics
  * for the second voice, backing vocals, everyone or spoken words are drawn
- * each in its own style, with a small legend; "Highlight my part" keeps the
+ * each in its own style, with a small legend; "My part" keeps the
  * singer's own part bright and dims the others. Made-up lyrics.
  */
 const LYRICS = [
@@ -63,23 +63,26 @@ test.describe('voice parts in Live mode', () => {
     expect(await line('sp').evaluate((el) => getComputedStyle(el).fontVariantCaps)).toBe('all-small-caps');
 
     // My part (backing, from my instrument) bright; lead, 2nd and spoken dimmed; "all" is everyone's.
-    const toggle = legend.getByRole('button', { name: app.t('Highlight my part') });
+    // Everyone / My part (case 54): My part is on for someone with a part.
+    const toggle = legend.getByRole('button', { name: app.t('My part'), exact: true });
+    const everyone = legend.getByRole('button', { name: app.t('Everyone'), exact: true });
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     // The legend says which part is mine, and the first time why lines are dimmed.
     await expect(legend).toContainText(`· ${app.t('you')}`);
     const hint = legend.getByRole('note');
-    await expect(hint).toContainText(app.t('Lines you don’t sing are dimmed. Tap “Highlight my part” to see them all.'));
+    await expect(hint).toContainText(app.t('Lines you don’t sing are dimmed. Tap Everyone to see them all.'));
     await expect(line('bv')).not.toHaveAttribute('data-voice-dim', 'true');
     await expect(line('all')).not.toHaveAttribute('data-voice-dim', 'true');
     await expect(line('v2')).toHaveAttribute('data-voice-dim', 'true');
     await expect(line('sp')).toHaveAttribute('data-voice-dim', 'true');
-    // The "?" beside Highlight my part explains it (Academy).
+    // The "?" beside the chips explains them (Academy).
     await expectHelp(app, legend, 'highlight-my-part', true);
     await app.check('live mode, voice parts');
     await hint.getByRole('button', { name: app.t('Got it') }).click();
     await expect(hint).toHaveCount(0);
 
-    await toggle.click();
+    await everyone.click();
+    await expect(everyone).toHaveAttribute('aria-pressed', 'true');
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await expect(area.locator('[data-voice-dim="true"]')).toHaveCount(0);
   });
@@ -112,11 +115,15 @@ test.describe('voice parts in Live mode', () => {
     await app.check('who sings what');
     // Nothing set yet: it starts from the instruments (Leo plays lead vocals) and says so.
     await expect(sheet).toContainText(app.t('Filled in from each member’s instrument. Change it and save.'));
-    const leadLeo = sheet.getByRole('region', { name: app.t('Lead', { context: 'voice' }) }).getByRole('button', { name: 'Leo M.' });
-    await expect(leadLeo).toHaveAttribute('aria-pressed', 'true');
+    // Case 53: a name per singer (their part beside it); tap the name, then their parts.
+    const singerLeo = sheet.getByRole('group', { name: app.t('Singers') }).getByRole('button', { name: /^Leo M\./ });
+    await expect(singerLeo).toContainText(app.t('Lead', { context: 'voice' }));
+    await singerLeo.click();
+    const partsOfLeo = sheet.getByRole('group', { name: app.t('Part') });
+    await expect(partsOfLeo.getByRole('button', { name: app.t('Lead', { context: 'voice' }) })).toHaveAttribute('aria-pressed', 'true');
     // Leo moves to the backing.
-    await leadLeo.click();
-    await sheet.getByRole('region', { name: app.t('Backing', { context: 'voice' }) }).getByRole('button', { name: 'Leo M.' }).click();
+    await partsOfLeo.getByRole('button', { name: app.t('Lead', { context: 'voice' }) }).click();
+    await partsOfLeo.getByRole('button', { name: app.t('Backing', { context: 'voice' }) }).click();
     await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
     await expect(sheet).toHaveCount(0);
 
@@ -126,10 +133,10 @@ test.describe('voice parts in Live mode', () => {
     await expect(area.getByRole('group', { name: app.t('Voice parts') })).toContainText(`· ${app.t('you')}`);
     const db = await app.readDb();
     const song = (db as unknown as Record<string, Record<string, unknown>[]>).songs.find((s) => s.title === 'Paper Boats')!;
-    expect(Object.keys((song.vocal_parts as Record<string, string[]>) ?? {})).toEqual(['bv']);
+    expect(Object.keys((song.vocal_parts as Record<string, string[]>) ?? {})).toEqual(['bv', 'singers']);
   });
 
-  test('@smoke the Lyrics & chords sheet shows the words without markers, and the parts stay on their lines', async ({ app }) => {
+  test('@smoke the song editor shows the words without markers, and the parts stay on their lines', async ({ app }) => {
     await app.open();
     await app.editDb((db) => {
       const rows = db as unknown as Record<string, Record<string, unknown>[]>;
@@ -138,14 +145,14 @@ test.describe('voice parts in Live mode', () => {
     await openHub(app);
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
     await app.settle();
-    // Song editor (12-15): the lyrics are edited in the song page's Lyrics & chords sheet.
+    // Block 3: the words are edited in the song page's Editor (Expert › Words).
     const form = await editSongSection(app, 'Paper Boats', 'lyrics');
     const box = form.getByRole('textbox', { name: app.t('Lyrics'), exact: true });
     await expect(box).toBeVisible();
     await expect(box).toHaveValue(/All the way home/);
     expect(await box.inputValue()).not.toMatch(/\{\/?(bv|v2|all|sp)\}/);
     await expect(app.page.getByText(app.t('{n} lines have a voice part. They stay on their lines when you edit the words.', { n: 4 }))).toBeVisible();
-    await app.check('Lyrics & chords sheet, voice parts kept');
+    await app.check('Song editor Words, voice parts kept');
 
     // Fix a word in the line everyone sings: it stays "all".
     await box.fill((await box.inputValue()).replace('All the way home', 'All the way back home'));

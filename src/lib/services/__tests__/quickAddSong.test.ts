@@ -30,10 +30,14 @@ vi.mock('@/lib/services/songFiles', () => ({
 }));
 
 import { quickAddSong, linkFields, type QuickAddInput } from '../quickAddSong';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
 
 const base: QuickAddInput = { bandId: 'b1', isAdmin: true, userId: 'u1', byName: 'Ana', title: 'Hudson River Blues', artist: 'Velvet Static' };
 
 beforeEach(() => {
+  // The songs an earlier test left waiting count as there.
+  localStorage.clear();
+  setOfflineQueueUser('u1');
   db.existing = [];
   svc.createSong.mockClear();
   svc.notifySongAdded.mockClear();
@@ -78,7 +82,7 @@ describe('quickAddSong', () => {
   });
 
   it('removes the upload again when the song is not saved', async () => {
-    svc.createSong.mockResolvedValueOnce({ data: null as never, error: new Error('offline') });
+    svc.createSong.mockResolvedValueOnce({ data: null as never, error: Object.assign(new Error('refused'), { code: '42501' }) });
     const file = new File(['x'], 'rec.mp3', { type: 'audio/mpeg' });
     const res = await quickAddSong({ ...base, recording: file });
     expect(res.error).toBeTruthy();
@@ -110,8 +114,9 @@ describe('linkFields', () => {
   it('the same song added again while the first is still saving: caught as already there (317 review)', async () => {
     let finish: (v: unknown) => void = () => {};
     svc.createSong.mockImplementationOnce(() => new Promise((r) => (finish = r)) as never);
+    const before = svc.createSong.mock.calls.length;
     const first = quickAddSong(base);
-    await new Promise((r) => setTimeout(r, 0));
+    await vi.waitFor(() => expect(svc.createSong.mock.calls.length).toBe(before + 1));
     const second = await quickAddSong(base);
     expect(second.duplicateOf).toBe('Hudson River Blues');
     finish({ data: { id: 'x', title: 'Hudson River Blues' }, error: null });

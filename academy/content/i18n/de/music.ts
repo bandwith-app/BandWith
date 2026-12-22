@@ -76,7 +76,7 @@ const music: AreaText = {
     {
       id: "add-a-song",
       title: "Einen Song zum Repertoire hinzufügen",
-      summary: "Füge einen Song in einem kurzen Fenster hinzu; nur der Titel ist Pflicht. Vorbereiten kannst du ihn später, auf seiner eigenen Seite.",
+      summary: "Schreib einen Song, hol ihn aus iReal Pro oder starte mit einer Datei; nur der Titel ist Pflicht. Vorbereiten kannst du ihn später, auf seiner eigenen Seite.",
       roles: ["admin"],
       kind: "task",
       keywords: ["neuer Song", "Song anlegen", "Titel hinzufügen", "Songformular"],
@@ -85,16 +85,35 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire bei **Songs** auf **Song hinzufügen**. Ist die Bibliothek leer, kannst du auch auf **Ersten Song hinzufügen** tippen.",
-            "Gib den **Songtitel \\*** ein. Während du tippst, erscheinen Songs aus unserer Liste unter dem Feld: Tippe einen an, um Interpret, Genre und Länge einzutragen. Füge den **Originalinterpret** hinzu, wenn du ihn kennst.",
-            "Wenn du sie kennst, trag in der Zeile darunter **Tonart**, **BPM** und **Dauer** ein. Tippe im Takt des Songs auf **Tap**, um das BPM zu finden. Gib die Länge als 3:30 oder 330 ein.",
-            "Um gleich Akkorde oder Songtext mitzubringen, tippe auf **Text und Akkorde hinzufügen**: iReal Pro, eine Datei oder Einfügen (siehe [[import-chords-and-lyrics]]). Für die Aufnahme tippe auf **Aufnahme hinzufügen**, dann auf **Datei auswählen**, oder füge einen Link in **Oder einen Link einfügen** ein.",
-            "Wähle unter **Status** **Bereit** oder **Wird geübt** und tippe auf **Song hinzufügen**. Die Seite des Songs öffnet sich: Bereite ihn dort vor, wann immer du willst (siehe [[song-menu-actions]]).",
+            "Tippe im Repertoire bei **Songs** auf **Song hinzufügen**. Ist die Bibliothek leer, kannst du auch auf **Ersten Song hinzufügen** tippen. Das Fenster fragt, wie du anfangen willst: **Selbst schreiben**, **Aus iReal Pro** oder **Aus einer Datei**.",
+            "Tippe auf **Selbst schreiben** und gib den **Songtitel \\*** ein. Während du tippst, erscheinen Songs aus unserer Liste unter dem Feld: Tippe einen an, um Interpret, Genre und Länge einzutragen. Füge den **Originalinterpret** hinzu, wenn du ihn kennst.",
+            "Wenn du den Text hast, tipp ihn in **Songtext** ein oder füg ihn dort ein. Das ist freiwillig, und Akkorde in [eckigen Klammern] bleiben bei ihren Wörtern (siehe [[lyrics-and-chords-format]]).",
+            "Tippe auf **Weitere Optionen** für **Tonart**, **BPM** und **Dauer** (tippe im Takt des Songs auf **Tap**, um das BPM zu finden; gib die Länge als 3:30 oder 330 ein), **Text und Akkorde hinzufügen** (iReal Pro, eine Datei oder Einfügen: siehe [[import-chords-and-lyrics]]) und **Aufnahme hinzufügen** (**Datei auswählen** oder ein Link in **Oder einen Link einfügen**).",
+            "**Status** steht auf **Bereit**, außer du wählst **Wird geübt**. Tippe auf **Song hinzufügen**. Die Seite des Songs öffnet sich: Bereite ihn dort vor, wann immer du willst (siehe [[song-menu-actions]]).",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Songs aus iReal Pro hinzufügen",
+          items: [
+            "Tippe auf **Aus iReal Pro** und gib den Titel in **Im Forum suchen** ein.",
+            "Tippe auf **Im iReal-Pro-Forum suchen**: Das Forum öffnet sich mit dieser Suche. Tippe auf einen Song oder eine Playlist, oder füg einen irealb://-Link in **iReal-Pro-Link** ein (siehe [[import-from-ireal-pro]]).",
+            "Die ganze Liste erscheint, und die Songs, die wie deine Suche heißen, sind schon angehakt. Hak weitere an, die du willst, und tippe dann auf **2 Songs importieren** (die Zahl folgt deinen Haken).",
+            "Sie werden alle auf einmal hinzugefügt, mit Akkorden, Tonart und Tempo, und die Liste sagt es, zum Beispiel „2 Songs hinzugefügt.“ Ein Song, der schon in deiner Bibliothek ist, wird ausgelassen und gezählt: „1 war schon in deiner Bibliothek.“ Sie kommen als **Wird geübt** herein, damit du sie auf ihrer Seite prüfst, bevor ihr sie spielt.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Die anderen Wege zu starten",
+          items: [
+            "**Aus einer Datei**: Wähle eine Datei. Eine Aufnahme oder ein PDF-Chart wird angehängt und gibt dem Song seinen Namen, wenn kein Titel eingetippt ist. Eine Text- oder Akkorddatei (ChordPro, MusicXML, Text) füllt Text und Akkorde aus. Danach öffnet sich das Formular damit.",
+            "**Weitere Optionen**, unter den drei Möglichkeiten, öffnet das ganze Formular auf einmal.",
+            "**Andere Wege zu starten**, oben in **Selbst schreiben** und **Aus iReal Pro**, führt zurück zu den drei Möglichkeiten.",
           ],
         },
         {
           type: "p",
-          text: "Nur der Titel ist Pflicht. Alles andere kann warten: Songtext, Dateien und was Live braucht, haben jeweils ihren eigenen Platz auf der Seite des Songs.",
+          text: "Nur der Titel ist Pflicht. Alles andere kann warten: Tippe auf der Seite des Songs auf **Editor**, um Songtext, Dateien und das, was Live braucht, hinzuzufügen (siehe [[edit-or-delete-a-song]]).",
         },
         {
           type: "note",
@@ -137,31 +156,31 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "Zum Hinzufügen eines Songs braucht es nur den Titel. Alles andere hat seinen Platz auf der Seite des Songs: **Song-Infos** (der Stift neben den Chips), **Text & Akkorde**, **Audio & Dateien**, **Für Live vorbereiten** und **Band-Notizen**. Jedes Fenster hat sein eigenes **Speichern**.",
+          text: "Zum Hinzufügen eines Songs braucht es nur den Titel. Alles andere steht im **Editor** des Songs: Tippe unten auf seiner Seite auf **Editor**. **Einfach** hat Titel, Künstler, Text und Akkorde und die Aufnahme; **Profi** hat alle Felder, in den Tabs **Wörter**, **Akkorde**, **Struktur**, **Stimmen** und **Timing**. Ein einziges **Speichern** speichert alles.",
         },
         {
           type: "table",
           head: ["Feld", "Wo", "Was es macht"],
           rows: [
-            ["**Songtitel \\***", "**Song hinzufügen**, **Song-Infos**", "Der Name des Songs. Pflichtfeld."],
-            ["**Originalinterpret**", "**Song hinzufügen**, **Song-Infos**", "Steht überall unter dem Titel und hilft, Duplikate zu erkennen."],
-            ["**Tonart**", "**Song hinzufügen**, **Song-Infos**", "Aus der Liste gewählt: die 12 Dur- und 12 Molltonarten, mit b und # (Bb, F#m…). Erscheint in der Liste, auf der Bühne und in der Transponierung des Readers."],
-            ["**BPM**", "**Song hinzufügen**, **Song-Infos**, **Für Live vorbereiten**", "Tempo, bis zu 3 Ziffern. Der Klick in Live nutzt es. Tippe im Takt des Songs auf **Tap**, um es zu finden, oder nimm es aus der Aufnahme: siehe [[transpose-and-tempo]]."],
-            ["**Dauer**", "**Song hinzufügen**, **Song-Infos**", "Minuten und Sekunden, eingegeben als 3:30 oder 330. Wird für die Summen der Setlists verwendet."],
-            ["**Genre**", "**Song-Infos**", "Tags aus den Genres der Band oder neue, die du ins Feld darunter tippst, etwa „Funk, Soul“. Genres filtern die Bibliothek, wenn du eine Setlist zusammenstellst."],
-            ["**Status**", "**Song hinzufügen**, **Song-Infos**", "**Bereit** oder **Wird geübt**. Der Song eines Mitglieds beginnt als **Vorschlag**."],
-            ["**Songtext**", "**Text & Akkorde**", "Der Songtext, auf Wunsch mit Akkorden in der Zeile: Akkorde stehen in eckigen Klammern direkt vor dem Wort, etwa [Am]Hello. Siehe [[lyrics-and-chords-format]]. Ein Songtext mit mehr als 20.000 Zeichen lässt sich nicht speichern: Das Fenster sagt das und behält deinen Text, bis du ihn kürzt. Hat jemand anderes den Songtext geändert, während du ihn bearbeitet hast, fragt es: **Neueste Version laden** (deine Änderungen gehen verloren) oder **Meine speichern**."],
-            ["**Akkorde und Songtexte importieren**", "**Song hinzufügen** (**Text und Akkorde hinzufügen**), **Text & Akkorde**", "Holt ein Akkordchart und einen Songtext aus dem iReal Pro Forum, einer Datei oder der Zwischenablage. Ist ein Chart zugeordnet, zeigt eine Karte **Akkordchart** Tonart, Stil, Tempo, Takte und Teile, mit **Akkorde ansehen**, **Ersetzen** und einem X zum Entfernen."],
-            ["**Für die Band transponieren**", "**Text & Akkorde**", "Verschiebt Tonart, Akkordchart und die Akkorde im Songtext für alle. Erscheint nur, wenn es etwas zu transponieren gibt."],
-            ["**Aufnahme**", "**Song hinzufügen** (**Aufnahme hinzufügen**), **Audio & Dateien**", "Eine Audiodatei (MP3, M4A, WAV, max. 50 MB) oder ein Link darauf."],
-            ["**Leadsheet / Noten**", "**Audio & Dateien**", "Ein PDF oder Foto (max. 20 MB) oder ein Link zu Noten online."],
-            ["**YouTube-Video**", "**Audio & Dateien**", "Ein Link zum Song auf YouTube. Muss mit https:// beginnen."],
-            ["**Spotify**", "**Audio & Dateien**", "Ein Link zum Spotify-Track des Songs, etwa https://open.spotify.com/track/…."],
-            ["**Link zu den Akkorden**", "**Audio & Dateien**", "Ein Link zu einer Akkordseite (Ultimate Guitar usw.). Er wird in den Notizen des Songs als „Chords: <link>“ gespeichert. Muss mit https:// beginnen."],
-            ["**Band-Notizen**", "**Band-Notizen**", "Notizen, die die ganze Band liest: Arrangement-Ideen, Tonartwechsel."],
-            ["**Taktart**", "**Für Live vorbereiten**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8. Der Klick und das Einzählen nutzen sie. Ist keine gewählt, gilt die des Akkordcharts, sonst 4/4. Siehe [[song-live-settings]]."],
-            ["**Einzählen: Klicks vor dem Start**", "**Für Live vorbereiten**", "**1 Takt** oder **2 Takte** und der Schlag, auf dem die Band einsetzt: **Erster Ton auf Schlag 1**, außer du verschiebst ihn mit − und +."],
-            ["**Mit Playback gespielt**", "**Für Live vorbereiten**", "Die Band folgt der Reihenfolge der Aufnahme, und das Playback startet nach dem Einzählen genau auf Takt 1."],
+            ["**Songtitel \\***", "**Song hinzufügen**, **Einfach**, **Profi** › **Wörter** (**Titel**)", "Der Name des Songs. Pflichtfeld."],
+            ["**Originalinterpret**", "**Song hinzufügen**, **Einfach**, **Profi** › **Wörter** (**Künstler**)", "Steht überall unter dem Titel und hilft, Duplikate zu erkennen."],
+            ["**Tonart**", "**Song hinzufügen**, **Profi** › **Akkorde**", "Aus der Liste gewählt: die 12 Dur- und 12 Molltonarten, mit b und # (Bb, F#m…). Erscheint in der Liste, auf der Bühne und in der Transponierung des Readers."],
+            ["**BPM**", "**Song hinzufügen**, **Profi** › **Timing**", "Tempo, bis zu 3 Ziffern. Der Klick in Live nutzt es. Tippe im Takt des Songs auf **Tap**, um es zu finden, oder nimm es aus der Aufnahme: siehe [[transpose-and-tempo]]."],
+            ["**Dauer**", "**Song hinzufügen**, **Profi** › **Timing** (**Dauer**)", "Minuten und Sekunden, eingegeben als 3:30 oder 330. Wird für die Summen der Setlists verwendet."],
+            ["**Genre**", "**Profi** › **Wörter**", "Tags aus den Genres der Band oder neue, die du ins Feld darunter tippst, etwa „Funk, Soul“. Genres filtern die Bibliothek, wenn du eine Setlist zusammenstellst."],
+            ["**Status**", "**Song hinzufügen**, **Profi** › **Wörter**", "**Bereit** oder **Wird geübt**. Der Song eines Mitglieds beginnt als **Vorschlag**. **Optionen** auf der Seite des Songs ändert ihn auch."],
+            ["**Songtext**", "**Song hinzufügen**, **Einfach** (**Text und Akkorde**), **Profi** › **Wörter**", "Der Songtext, auf Wunsch mit Akkorden in der Zeile: Akkorde stehen in eckigen Klammern direkt vor dem Wort, etwa [Am]Hello. Siehe [[lyrics-and-chords-format]]. Ein Songtext mit mehr als 20.000 Zeichen lässt sich nicht speichern: Der Editor sagt das und behält deinen Text, bis du ihn kürzt."],
+            ["**Akkorde und Songtexte importieren**", "**Song hinzufügen** (**Text und Akkorde hinzufügen**), **Profi** › **Struktur**", "Holt ein Akkordchart und einen Songtext aus dem iReal Pro Forum, einer Datei oder der Zwischenablage. Ist ein Chart zugeordnet, zeigt eine Karte **Akkordchart** Tonart, Stil, Tempo, Takte und Teile, mit **Akkorde ansehen**, **Ersetzen** und einem X zum Entfernen."],
+            ["**Für die Band transponieren**", "**Profi** › **Akkorde**", "Verschiebt Tonart, Akkordchart und die Akkorde im Songtext für alle, sobald du speicherst. Erscheint nur, wenn es etwas zu transponieren gibt."],
+            ["**Aufnahme**", "**Song hinzufügen** (**Aufnahme hinzufügen**), **Einfach**, **Profi** › **Wörter** › **Dateien**", "Eine Audiodatei (MP3, M4A, WAV, max. 50 MB) oder ein Link darauf. Ist noch keine da, zeigt der Editor eine Liste mit den vier Wegen: **Datei hochladen**, **Dropbox- oder Drive-Link**, **YouTube** und **Spotify**."],
+            ["**Notenblatt**", "**Profi** › **Wörter** › **Dateien**", "Ein PDF oder Foto (max. 20 MB) oder ein Link zu Noten online. Auf der Seite des Songs ist es die Ansicht **Notenblatt**."],
+            ["**YouTube-Video**", "**Einfach** (**Aufnahme hinzufügen**), **Profi** › **Wörter** › **Dateien**", "Ein Link zum Song auf YouTube. Muss mit https:// beginnen."],
+            ["**Spotify**", "**Einfach** (**Aufnahme hinzufügen**), **Profi** › **Wörter** › **Dateien**", "Ein Link zum Spotify-Track des Songs, etwa https://open.spotify.com/track/…."],
+            ["**Link zu den Akkorden**", "**Profi** › **Akkorde**", "Ein Link zu einer Akkordseite (Ultimate Guitar usw.). Er wird in den Notizen des Songs als „Chords: <link>“ gespeichert. Muss mit https:// beginnen."],
+            ["**Band-Notizen**", "**Profi** › **Wörter**", "Notizen, die die ganze Band liest: Arrangement-Ideen, Tonartwechsel. Sie stehen als Karte über dem Song auf seiner Seite."],
+            ["**Taktart**", "**Profi** › **Timing**", "4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8. Der Klick und das Einzählen nutzen sie. Ist keine gewählt, gilt die des Akkordcharts, sonst 4/4. Siehe [[song-live-settings]]."],
+            ["**Einzählen: Klicks vor dem Start**", "**Profi** › **Timing**", "**1 Takt** oder **2 Takte** und der Schlag, auf dem die Band einsetzt: **Erster Ton auf Schlag 1**, außer du verschiebst ihn mit − und +."],
+            ["**Mit Playback gespielt**", "**Profi** › **Timing**", "Die Band folgt der Reihenfolge der Aufnahme, und das Playback startet nach dem Einzählen genau auf Takt 1."],
           ],
         },
         {
@@ -187,25 +206,25 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "Tippe im Repertoire auf einen Song, um seine Seite zu öffnen: das Zuhause des Songs. Sie hält den Song an einem Ort zusammen: Text und Akkorde, Audio und Dateien, was Live braucht, und die Notizen. Admins ändern jeden Teil mit seinem eigenen Stift. Solange die Seite offen ist, bleibt der Bildschirm an, so kannst du üben, ohne ihn zu berühren.",
+          text: "Tippe im Repertoire auf einen Song, um seine Seite zu öffnen: das Zuhause des Songs, gemacht zum Spielen. Sie zeigt den Song mit den Notizen der Band oben, seine Dateien und deine eigenen Notizen. Admins ändern den Song im **Editor**, der sich in der Seite öffnet (siehe [[edit-or-delete-a-song]]). Solange die Seite offen ist, bleibt der Bildschirm an, so kannst du üben, ohne ihn zu berühren.",
         },
         {
           type: "list",
           title: "Oben",
           items: [
             "**Zurück** führt zur Liste. Die Zeile über dem Titel nennt den Interpreten und in wie vielen Setlists der Song steht, zum Beispiel „In 3 Setlists“.",
-            "Unter dem Titel zeigen Chips Tonart, BPM, Taktart, Dauer und Status: **Bereit** (mit Häkchen), **Wird geübt** oder **Vorschlag**. Ein Chip erscheint nur, wenn der Song diese Angabe hat. Daneben haben Admins den Stift **Song-Infos bearbeiten** und Mitglieder **Änderung vorschlagen**.",
+            "Unter dem Titel zeigen Chips Tonart, BPM, Taktart, Dauer und Status: **Bereit** (mit Häkchen), **Wird geübt** oder **Vorschlag**. Ein Chip erscheint nur, wenn der Song diese Angabe hat. Mit dem neuen Live steht darunter die Zeile **Bereit für Live**: Für einen Admin öffnet jede Lösung den **Editor** bei diesem Schritt.",
+            "Dann die Ansichten: **Songtext**, **Akkorde**, **Noten** und **Notenblatt**, nur die, die der Song hat. **Noten** ist das Akkordchart. **Notenblatt** ist das hochgeladene PDF oder Foto oder ein Noten-Link: Ein Foto erscheint in der Seite, ein PDF zeigt seinen Namen mit **Notenblatt öffnen**. Bei **Akkorde** und **Noten** transponieren − und +, was du siehst, nur auf deinem Bildschirm.",
           ],
         },
         {
           type: "table",
-          head: ["Tab", "Was er zeigt", "Wann"],
+          head: ["Teil", "Was er zeigt", "Wann"],
           rows: [
-            ["**Text & Akkorde**", "Der Text des Songs. Die erste Zeile der Band-Notizen steht oben als Karte: Tippe darauf, um zu **Band-Notizen** zu springen. Wechsle die Ansicht zwischen **Songtext**, **Text & Akkorde** und **Noten** (das Akkordchart, wenn der Song eins hat); − und + neben der Tonart transponieren, was du siehst, nur auf deinem Bildschirm. Admins haben **Akkorde setzen**, das den Akkord-Editor öffnet (siehe [[chord-editor]]), und den Stift **Text & Akkorde bearbeiten**. Ohne Text bisher sehen Admins **Text und Akkorde hinzufügen** und Mitglieder **Text vorschlagen**.", "Immer. Er heißt **Songtext**, wenn der Song keine Akkorde hat"],
-            ["**Audio & Dateien**", "**Aufnahme abspielen** spielt sie im Mini-Player ab, und sie läuft weiter, während du den Text liest; **Pause** hält sie an. Gibt es nur einen Link, heißt der Button **In Spotify öffnen** oder **In YouTube öffnen**: Auf einem Telefon oder Tablet öffnet er sich in der App, und schließt du die Seite, bist du wieder hier; auf einem Computer in einem neuen Tab. Darunter je eine Zeile für **Aufnahme**, **Leadsheet / Noten** (mit **Chart öffnen**), **YouTube-Video**, **Spotify** und **Link zu den Akkorden**; ihre Links öffnen sich genauso. Admins tippen auf eine leere Zeile, etwa **Noten hinzufügen**, oder auf den Stift **Audio & Dateien bearbeiten**, um sie zu füllen.", "Immer. Mitglieder sehen nur, was der Song hat"],
-            ["**Für Live vorbereiten**", "Was Live braucht, um dem Song zu folgen, als nummerierte Schritte: **Aufnahme**, **Tempo** und **Taktart & Einzählen**, und mit dem neuen Live auch **Tempowechsel**, **Songteile auf der Aufnahme** und **Text-Timing**. Mitglieder sehen den Stand jedes Schritts und **Admin Bescheid sagen**. Siehe [[song-live-settings]].", "Immer"],
-            ["**Band-Notizen**", "Was bei Proben notiert wurde und die Notizen der Band zum Song, oder „Noch keine Band-Notizen zu diesem Song.“ Admins ändern sie mit dem Stift **Band-Notizen bearbeiten**.", "Immer"],
-            ["**Nur für dich**", "Markiert mit **Nur du siehst das**. **Meine Tonart** verschiebt die Akkorde nur auf deinem Bildschirm. Darunter deine eigenen Notizen und Dateien zum Song (siehe [[my-notes-and-files]]).", "Immer"],
+            ["**Band-Notizen**", "Über dem Song: die Notiz der Band als Karte und was bei Proben notiert wurde (**Aus den Proben**). Admins ohne Notiz sehen **Bandnotiz hinzufügen**, das den **Editor** bei den Notizen öffnet.", "Wenn es Notizen gibt. Für Admins immer"],
+            ["Der Song", "Die Ansicht, die du gewählt hast. Ohne Text bisher sehen Admins **Text und Akkorde hinzufügen**, das den **Editor** beim Songtext öffnet, und Mitglieder **Text vorschlagen**.", "Immer"],
+            ["**Dateien**", "Eine Zeile pro Datei, mit Namen, was sie ist und wo sie genutzt wird, und ihrem Button: die Aufnahme („Aufnahme · Üben, Live, Proben“) mit **Abspielen** und **Pause**, das Notenblatt („Notenblatt · Üben, Live, Proben“) mit **Öffnen**, das YouTube-Video, Spotify und der Link zu den Akkorden („Link · Öffnet sich in der App“, auf einem Computer „Öffnet sich in einem neuen Tab“) mit **Öffnen**. **Auf dem Gerät speichern** behält eine hochgeladene Aufnahme, um sie ohne Internet zu hören. Admins haben **Datei hinzufügen**, das den **Editor** bei seinen Dateien öffnet.", "Wenn der Song Dateien hat. Für Admins immer"],
+            ["**Nur für dich**", "Markiert mit **Nur du siehst das**: deine eigenen Notizen zum Song (siehe [[my-notes-and-files]]).", "Immer"],
           ],
         },
         {
@@ -213,18 +232,19 @@ const music: AreaText = {
           title: "Unten",
           items: [
             "**Üben** öffnet den Song im Vollbild im Song-Reader (siehe [[read-a-song]]). Hat der Song eine Aufnahme, startet sie. Die Zeile darunter sagt **Vollbild**, mit dem BPM, wenn der Song eines hat.",
-            "**Optionen** (•••) öffnet den Status des Songs und weitere Aktionen. Einträge erscheinen nur, wenn sie für diesen Song gelten. Bearbeiten steht nicht in **Optionen**: Es sitzt bei jedem Teil der Seite.",
+            "**Editor** öffnet den Song-Editor in der Seite, für Admins: siehe [[edit-or-delete-a-song]]. Mitglieder haben stattdessen **Änderung vorschlagen**, um dem Admin eine Korrektur, eine neue Tonart, ein neues Tempo oder eine neue Länge oder eine Notiz zu schicken (siehe [[suggest-a-change-to-a-song]]).",
+            "**Optionen** (•••) öffnet den Status des Songs und weitere Aktionen. Einträge erscheinen nur, wenn sie für diesen Song gelten. Bearbeiten steht nie in **Optionen**: Es ist im **Editor**.",
           ],
         },
         {
           type: "table",
           head: ["Eintrag", "Was er macht", "Wer"],
           rows: [
-            ["**Änderung vorschlagen**", "Schickt dem Admin eine Korrektur, eine neue Tonart, ein neues Tempo oder eine neue Länge oder eine Notiz. Derselbe Button steht neben den Chips.", "Mitglieder"],
             ["**Als bereit markieren**", "Setzt den Status auf Bereit.", "Admins, wenn der Song nicht Bereit ist"],
             ["**Annehmen · üben**", "Nimmt einen vorgeschlagenen Song an und setzt ihn auf Wird geübt.", "Admins, bei einem Song mit Vorschlag"],
             ["**Wieder üben**", "Setzt einen bereiten Song zurück auf Wird geübt.", "Admins, bei einem bereiten Song"],
             ["**In Ultimate Guitar öffnen**", "Öffnet eine Suche nach dem Song auf Ultimate Guitar: in der App auf einem Telefon oder Tablet, in einem neuen Tab auf einem Computer.", "Alle"],
+            ["**In meine Bands kopieren**", "Listet die anderen Bands, in denen du Admin bist; eine Band, die den Song schon hat, zeigt **Hat diesen Song schon** und lässt sich nicht wählen. Hak die Bands an und tippe auf **In 2 Bands kopieren**. Text, Akkorde, Struktur, Dateien und die Notizen der Band werden kopiert; deine eigenen Notizen bleiben bei dir, am ursprünglichen Song. Klappt es bei einer Band nicht, nennt das Fenster sie mit **Erneut versuchen**, und die schon erledigten Bands zeigen **Kopiert**.", "Admins, die auch Admin einer anderen Band sind"],
             ["**Löschen**", "Löscht den Song; **Rückgängig** holt ihn 10 Sekunden lang zurück.", "Admins"],
           ],
         },
@@ -256,14 +276,25 @@ const music: AreaText = {
           type: "steps",
           title: "Einen Song bearbeiten",
           items: [
-            "Tippe im Repertoire auf den Song. Jeder Teil seiner Seite hat seinen eigenen Stift: **Song-Infos bearbeiten** neben den Chips (Titel, Interpret, Tonart, BPM, Länge, Genre, Status) und **Text & Akkorde bearbeiten**, **Audio & Dateien bearbeiten** und **Band-Notizen bearbeiten** auf ihren Tabs.",
-            "Ändere, was du brauchst, im Fenster und tippe auf **Speichern**. Schließt du es mit Änderungen, fragt es „Änderungen speichern?“: **Änderungen sichern**, **Verwerfen** oder **Weiter bearbeiten**.",
-            "Was Live braucht (Tempo, Taktart, Einzählen), stellst du auf dem Tab **Für Live vorbereiten** ein: siehe [[song-live-settings]].",
+            "Tippe im Repertoire auf den Song, dann unten auf **Editor**. Der Editor öffnet sich in der Seite des Songs, an der Stelle des Songs: Seine Kopfzeile zeigt **Editor** mit dem Titel des Songs.",
+            "Wähle oben **Einfach** oder **Profi**; dieses Gerät merkt sich deine Wahl. **Einfach** hat **Titel**, **Künstler**, **Text und Akkorde** (tippe auf ein Wort, um ihm einen Akkord zu geben; **Text bearbeiten**, um ihn zu tippen, **Akkorde setzen**, um zurückzugehen) und **Aufnahme**. **Profi** hat alle Felder, in den Tabs **Wörter**, **Akkorde**, **Struktur**, **Stimmen** und **Timing**: siehe [[song-fields]].",
+            "Ändere, was du brauchst. Einfach und Profi sind derselbe Entwurf: Beim Wechsel von Modus oder Tab geht nichts verloren, auch vor dem Speichern nicht.",
+            "Tippe unten auf **Speichern**. Es ist immer da, auch während du einen Akkord wählst, und speichert alles auf einmal. Du bist zurück beim Song mit „Gespeichert“ oder „Akkorde gespeichert“, wenn sich nur die Akkorde bewegt haben.",
+            "Um ohne Speichern zu gehen, tippe auf **Zurück zum Song**. Mit ungespeicherten Änderungen fragt er „Änderungen speichern?“: **Speichern**, **Weiter bearbeiten** oder **Verwerfen**.",
           ],
         },
         {
           type: "p",
           text: "Gespeichert werden nur die Felder, die du geändert hast; ändert jemand aus der Band gleichzeitig ein anderes Feld, bleibt das erhalten. Der Rest der Band bekommt eine Push-Mitteilung, zum Beispiel „Song aktualisiert · Paper Boats“ mit „Leo M. hat geändert: Tonart, Tempo.“",
+        },
+        {
+          type: "list",
+          title: "Gut zu wissen",
+          items: [
+            "Klappt das Speichern nicht (zum Beispiel ohne Netz), steht direkt über **Speichern** „Nicht gespeichert. Nichts ist verloren.“ mit **Erneut versuchen**. Der Editor bleibt mit deinen Änderungen offen.",
+            "Hat ein anderer Admin denselben Song gespeichert, während du ihn bearbeitet hast, bleiben seine Änderungen erhalten. Habt ihr beide dasselbe geändert, fragt der Editor, zum Beispiel „Marta hat diese Notizen geändert“: Er zeigt **Deine** und **Von Marta**, dann **Beide behalten** (bei Band-Notizen: erst ihre, dann deine), **Meine nehmen** oder **Die von Marta nehmen**. Nichts geht verloren.",
+            "Was Live braucht (Tempo, Taktart, Einzählen), steht unter **Profi** › **Timing**: siehe [[song-live-settings]].",
+          ],
         },
         {
           type: "steps",
@@ -291,7 +322,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Bearbeitet jeden Song der Band, ändert seinen Status und löscht ihn." },
-            { role: "member", text: "Kann Songs der Band nicht bearbeiten oder löschen. Nutzt stattdessen **Änderung vorschlagen** (siehe [[suggest-a-change-to-a-song]])." },
+            { role: "member", text: "Kann Songs der Band nicht bearbeiten oder löschen und hat keinen **Editor**. Nutzt stattdessen **Änderung vorschlagen** auf der Seite des Songs (siehe [[suggest-a-change-to-a-song]])." },
           ],
         },
       ],
@@ -371,10 +402,14 @@ const music: AreaText = {
           type: "list",
           title: "Der Song läuft beim Üben mit",
           items: [
-            "Mit **Üben** geöffnet, folgt der Leser dem Song, während seine Aufnahme im Mini-Player läuft: Die gesungene Zeile und der gespielte Akkord leuchten auf, und der Song scrollt mit, damit sie sichtbar bleiben, in allen drei Ansichten. Pause und weiter mit der Taste des Lesers: Die Markierung geht mit der Aufnahme. Verschiebst du die Aufnahme im Mini-Player, wandert die Markierung mit (auf dem Telefon schließt du den Leser, um den Mini-Player zu erreichen, und tippst dann wieder auf **Üben**). Ein anderer Song im Player beendet sie.",
+            "Mit **Üben** geöffnet, folgt der Leser dem Song, während seine Aufnahme läuft: Die gesungene Zeile und der gespielte Akkord leuchten auf, und der Song scrollt mit, in allen drei Ansichten. Der Player der Aufnahme sitzt unten im Leser, mit Pause und Wiedergabe, der Position und **Stopp**. Stopp geht zurück auf 0:00, der Player bleibt; das X (**Player schließen**) schließt ihn. Verschiebe die Aufnahme dort, und die Hervorhebung geht mit. Ein anderer Song im Player beendet sie.",
             "Der nächste Akkord wird kurz vor seinem Einsatz umrandet, wie in Live.",
-            "Ein Song mit BPM und ohne Aufnahme: Tippe oben auf **Mit … BPM spielen, nach dem Einzählen**. Du wirst eingezählt, dann folgt der Song seinem Tempo mit dem Beat-Licht am Bildschirmrand. **Stopp** beendet es.",
+            "Ein Song mit BPM und ohne Aufnahme: Tippe oben auf **Mit … BPM spielen, nach dem Einzählen**. Ein Streifen oben zählt dich im Tempo ein, in dem der Song beginnt; der Song bleibt darunter lesbar, seine erste Zeile leuchtet schon. Wähle im Streifen **Ohne Einzähler**, **1 Takt** oder **2 Takte** (der Streifen bleibt, solange er aus ist, damit du ihn wieder einschalten kannst) sowie **Ton** und **Vibration** auf diesem Gerät; deine Wahl bleibt gespeichert. Dann folgt der Song seinem Tempo, mit dem Taktlicht rund um den Bildschirm. **Stopp** beendet es.",
             "**Mitlaufende Markierung** unter dem Titel schaltet es aus und ein, dieselbe Wahl wie in Live. Ein Song ohne BPM kann nicht mitlaufen: Der Schalter sagt es. An die Band geht nichts.",
+            "Übst du eine Setlist, sagt die Kopfzeile, wo du bist, zum Beispiel „2 von 3 · Rooftop set“, mit **Vorheriger Song** und **Nächster Song**. Endet die Aufnahme eines Songs, startet der nächste von selbst.",
+            "Ein Song mit hochgeladenen Noten (PDF oder Foto) hat die Ansicht **Notenblatt** neben den anderen. Kann dein Gerät das PDF nicht in der Seite zeigen, tippe auf **Notenblatt öffnen**.",
+            "Ein Song nur mit YouTube-Link zeigt das Video klein über dem Text (darunter steht **In YouTube öffnen**, falls es nicht spielt); ein Spotify-Track läuft im Player von Spotify, und der Text folgt ihm nicht.",
+            "Aus **Zum Üben** öffnet sich der Leser sofort. Ohne Internet zeigt er die auf diesem Gerät gespeicherte Kopie, markiert als **Offline-Kopie**; ist der Song dort nicht gespeichert, sagt er das, mit **Erneut versuchen**.",
           ],
         },
         {
@@ -473,15 +508,15 @@ const music: AreaText = {
           type: "table",
           head: ["Wo", "Was es ändert", "Wer"],
           rows: [
-            ["Das Fenster **Text & Akkorde**, **Für die Band transponieren**", "Tonart, Akkordchart und die Akkorde im Songtext, für alle, sobald du speicherst.", "Admins"],
-            ["Reader und Live, − Tonart +", "Nur das, was dein Bildschirm zeigt. Für die Band bleibt der Song in seiner Tonart. Wird pro Song auf diesem Gerät gespeichert.", "Alle"],
+            ["Der **Editor** des Songs › **Profi** › **Akkorde**, **Für die Band transponieren**", "Tonart, Akkordchart und die Akkorde im Songtext, für alle, sobald du speicherst.", "Admins"],
+            ["Die Seite des Songs (**Akkorde**, **Noten**), der Reader und Live, − Tonart +", "Nur das, was dein Bildschirm zeigt. Für die Band bleibt der Song in seiner Tonart. Wird pro Song auf diesem Gerät gespeichert.", "Alle"],
           ],
         },
         {
           type: "steps",
           title: "Für die ganze Band transponieren",
           items: [
-            "Öffne die Seite des Songs und tippe bei **Text & Akkorde** auf den Stift **Text & Akkorde bearbeiten**.",
+            "Öffne die Seite des Songs, tippe auf **Editor**, dann auf **Profi** und den Tab **Akkorde**.",
             "Tippe unter **Für die Band transponieren** auf **Einen Halbton tiefer** (−) oder **Einen Halbton höher** (+). Die Zahl dazwischen zeigt, wie weit du verschoben hast.",
             "Tippe auf **Speichern**. Die Band wird informiert, dass sich Tonart und Akkorde geändert haben.",
           ],
@@ -490,15 +525,15 @@ const music: AreaText = {
           type: "steps",
           title: "Das BPM finden",
           items: [
-            "Tippe in **Song hinzufügen**, in **Song-Infos** oder im Schritt **Tempo** von **Für Live vorbereiten** im Takt des Songs auf **Tap**. Nach zwei Taps wird das BPM eingetragen; die Zahl der Taps steht neben dem Button.",
-            "Oder tippe auf **BPM aus der Aufnahme**, wenn der Song eine hochgeladene Aufnahme hat. Das Tempo wird auf deinem Gerät berechnet. Im Schritt **Tempo** tippst du auf **Tempo speichern**, um es zu behalten.",
+            "Tippe in **Song hinzufügen** oder im **Editor** des Songs › **Profi** › **Timing** im Takt des Songs auf **Tap**. Nach zwei Taps wird das BPM eingetragen; die Zahl der Taps steht neben dem Button.",
+            "Oder tippe auf **BPM aus der Aufnahme**, wenn der Song eine hochgeladene Aufnahme hat. Das Tempo wird auf deinem Gerät berechnet. Im Editor tippst du auf **Speichern**, um es zu behalten.",
             "Ist das Ergebnis halb oder doppelt so schnell wie das echte Tempo, tippe auf ÷2 oder ×2.",
           ],
         },
         {
           type: "note",
           tone: "tip",
-          text: "Aufnahme für einen Song ohne BPM in **Song hinzufügen** gewählt? Das Fenster schlägt eines vor, zum Beispiel „Aus der Aufnahme: etwa 96 BPM (geschätzt).“ Tippe auf **Verwenden**, um es einzutragen, und prüf es durch Mittippen.",
+          text: "Aufnahme für einen Song ohne BPM gewählt, in **Song hinzufügen** oder in **Einfach** im Editor? Die App schlägt eines vor, zum Beispiel „Aus der Aufnahme: etwa 96 BPM (geschätzt).“ Tippe auf **Verwenden**, um es einzutragen, und prüf es durch Mittippen.",
         },
         {
           type: "note",
@@ -519,14 +554,14 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf den Song, dann auf seinem Tab **Text & Akkorde** auf **Akkorde setzen**. Du kannst auch in der Kopfzeile des Song-Readers auf **Akkorde bearbeiten** tippen oder im Fenster **Text & Akkorde** auf **Akkorde Zeile für Zeile setzen**.",
+            "Tippe im Repertoire auf den Song, dann auf **Editor**, **Profi** und den Tab **Akkorde**. In **Einfach** geht es genauso unter **Text und Akkorde** („Tippe auf ein Wort, um einen Akkord hinzuzufügen“). Du kannst auch in der Kopfzeile des Song-Readers auf **Akkorde bearbeiten** tippen: Der Akkord-Editor öffnet sich für sich allein.",
             "Tippe auf ein Wort. Die Leiste unten zeigt **Akkord auf „…“** und die Akkorde, die der Song schon verwendet.",
             "Tippe auf einen Akkord, um ihn auf das Wort zu setzen, oder gib einen neuen in **Neuer Akkord, z. B. F#m7** ein und tippe auf **Hinzufügen**. Tippe auf **Kein Akkord**, um ihn zu entfernen. Tippe auf **Fertig**, um die Leiste zu schließen.",
             "Um einen Akkord zu verschieben, zieh ihn auf ein anderes Wort.",
             "Um zu markieren, wer eine Zeile singt, nutze **Stimme** in derselben Leiste: siehe [[mark-voice-parts]].",
             "Um die Akkorde einer Strophe wiederzuverwenden, tippe über einem Teil auf **Akkorde kopieren von…** und wähle den Teil, aus dem kopiert wird.",
             "Hat der Song ein iReal-Chart, tippe über einem Teil auf **Aus iReal (…)**, um die Akkorde des passenden Chart-Teils über seine Zeilen zu legen.",
-            "Tippe oben rechts auf **Rückgängig**, um einen Schritt zurückzugehen. Wenn du fertig bist, tippe auf **Akkorde speichern**.",
+            "Tippe auf **Rückgängig**, um einen Schritt zurückzugehen (neben **Speichern** im Song-Editor, oben rechts im eigenständigen Akkord-Editor). Wenn du fertig bist, tippe auf **Speichern**, im eigenständigen Akkord-Editor auf **Akkorde speichern**.",
           ],
         },
         {
@@ -540,12 +575,12 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Der Akkord-Editor braucht einen Songtext. Gibt es keinen, tippe auf **Text hinzufügen**: Das Fenster **Text & Akkorde** des Songs öffnet sich. Nach dem Speichern bekommt die Band eine Push-Mitteilung, dass sich die Akkorde geändert haben.",
+          text: "Akkorde brauchen einen Songtext. Gibt es keinen, bittet dich der Song-Editor, zuerst die Wörter unter **Wörter** einzugeben; der eigenständige Akkord-Editor bietet **Text hinzufügen**, das den **Editor** auf der Seite des Songs beim Songtext öffnet (oder sagt „Füge ihn auf der Seite des Songs im Editor hinzu und komm dann für die Akkorde zurück.“). Nach dem Speichern bekommt die Band eine Push-Mitteilung, dass sich die Akkorde geändert haben.",
         },
         {
           type: "note",
           tone: "tip",
-          text: "Verlässt du den Editor mit ungespeicherten Änderungen, fragt er „Änderungen speichern?“ mit **Änderungen sichern**, **Verwerfen** und **Weiter bearbeiten**. Hat jemand anderes denselben Songtext gespeichert, während du ihn bearbeitet hast, sagt der Editor das und behält deine Änderungen: Tippe auf **Neueste Version laden**, um die anderen Änderungen zu sehen (deine gehen verloren), oder auf **Meine speichern**, um deine darüber zu speichern.",
+          text: "Im eigenständigen Akkord-Editor ist **Akkorde speichern** immer sichtbar. Nach dem Speichern zeigt er „Akkorde gespeichert“ und bleibt offen; klappt das Speichern nicht, steht der Fehler direkt über **Akkorde speichern**, mit **Erneut versuchen**. Verlässt du den Editor mit ungespeicherten Änderungen, fragt er „Änderungen speichern?“ mit **Änderungen sichern**, **Verwerfen** und **Weiter bearbeiten**. Hat jemand anderes denselben Songtext gespeichert, während du ihn bearbeitet hast, sagt der Editor das und behält deine Änderungen: Tippe auf **Neueste Version laden**, um die anderen Änderungen zu sehen (deine gehen verloren), oder auf **Meine speichern**, um deine darüber zu speichern.",
         },
         {
           type: "roles",
@@ -608,7 +643,7 @@ const music: AreaText = {
     {
       id: "mark-voice-parts",
       title: "Markieren, wer welche Zeile singt",
-      summary: "Tippe im Akkord-Editor auf eine Zeile oder ein paar Wörter und wähle Hauptstimme, Zweite Stimme, Chor, Alle oder Gesprochen.",
+      summary: "Tippe im Song-Editor oder im Akkord-Editor auf eine Zeile oder ein paar Wörter und wähle Hauptstimme, Zweite Stimme, Chor, Alle oder Gesprochen.",
       roles: ["admin"],
       kind: "task",
       keywords: ["Stimmenauswahl", "Chor markieren", "Backing Vocals markieren", "Harmonie", "zweite Stimme", "Stimmen bearbeiten", "Stimme"],
@@ -617,12 +652,12 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf den Song, dann auf seinem Tab **Text & Akkorde** auf **Akkorde setzen**.",
+            "Tippe im Repertoire auf den Song, dann auf **Editor**, **Profi** und den Tab **Stimmen** (es geht auch bei **Akkorde**). Der Akkord-Editor, den **Akkorde bearbeiten** im Reader öffnet, kann es auch.",
             "Tippe auf ein Wort in der Zeile, die du markieren willst. Die Leiste unten zeigt **Stimme** über den Akkorden.",
             "Lass **Ganze Zeile** gewählt, um die ganze Zeile zu markieren. Um nur einige Wörter zu markieren, tippe auf **Nur diese Wörter** und dann auf die anderen Wörter derselben Zeile.",
             "Tippe auf eine Stimme: **Hauptstimme**, **Zweite Stimme**, **Chor**, **Alle** oder **Gesprochen**. Die Wörter ändern sofort ihr Aussehen.",
             "Um eine Stimme zu entfernen, tippe auf eines ihrer Wörter und wähle **Hauptstimme**.",
-            "Tippe auf **Akkorde speichern**.",
+            "Tippe auf **Speichern** (im eigenständigen Akkord-Editor auf **Akkorde speichern**).",
           ],
         },
         {
@@ -630,7 +665,7 @@ const music: AreaText = {
           title: "Lass dir Vorschläge machen",
           items: [
             "In eingefügten oder importierten Songtexten sieht eine Zeile ganz in Klammern, wie „(ooh, yeah)“, nach Chor aus. Eine Zeile, die mit „All:“ beginnt, sieht nach allen zusammen aus.",
-            "Der Akkord-Editor und das Fenster **Text & Akkorde** sagen dann zum Beispiel „2 Zeilen sehen nach Chor oder Alle zusammen aus.“",
+            "Der Akkord-Editor und der Tab **Wörter** im Editor sagen dann zum Beispiel „2 Zeilen sehen nach Chor oder Alle zusammen aus.“",
             "Tippe auf **Gesangsstimmen markieren**, um sie zu markieren. Nichts ändert sich, bevor du tippst.",
           ],
         },
@@ -641,24 +676,25 @@ const music: AreaText = {
             { role: "member", text: "Sieht die Stimmen. Bittet mit **Änderung vorschlagen** um eine Änderung (siehe [[suggest-a-change-to-a-song]])." },
           ],
         },
-        { type: "shot", id: "voice-picker", caption: "Der Akkord-Editor mit geöffneter Stimme: Ganze Zeile oder Nur diese Wörter, dann die fünf Stimmen." },
+        { type: "shot", id: "voice-picker", caption: "Eine Stimme im Editor markieren: Ganze Zeile oder Nur diese Wörter, dann die fünf Stimmen." },
       ],
     },
     {
       id: "who-sings-what",
       title: "Festlegen, wer was singt",
-      summary: "Gib jede Stimme den Mitgliedern, die sie singen, für jeden Gig oder nur für eine Setlist.",
+      summary: "Gib jeder Person, die singt, eine Farbe, ihre Stimme und ihre Zeilen, für jeden Gig oder nur für eine Setlist.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["Sänger zuweisen", "Gesangsstimmen", "Chorsänger", "Harmoniestimmen", "Vertretung singt", "wer singt", "Sänger", "Sängerin"],
+      keywords: ["Sänger zuweisen", "Gesangsstimmen", "Chorsänger", "Harmoniestimmen", "Vertretung singt", "wer singt", "Sänger", "Sängerin", "Farben der Sänger", "Stimme hinzufügen", "Harmonie darüber"],
       related: ["voice-parts", "highlight-my-part", "mark-voice-parts"],
       body: [
         {
           type: "steps",
           items: [
-            "Öffne einen Song mit Gesangsstimmen: im Song-Reader oder im Bühnen- oder Live.",
-            "Tippe in der Legende oben im Songtext auf **Wer singt was**.",
-            "Tippe unter jeder Stimme auf die Mitglieder, die sie singen. Tippe noch einmal auf einen Namen, um ihn zu entfernen.",
+            "Öffne einen Song mit Gesangsstimmen: im Song-Reader oder in Live. Bei einem Song ohne Stimmen öffne seine Songseite: **Wer singt was** steht unter der letzten Zeile.",
+            "Tippe in der Legende oben im Songtext auf **Wer singt was**. Jede Person, die singt, hat eine Zeile in ihrer Farbe, zum Beispiel „Lena P. · Lead“ oder „Sam O. · Chor“.",
+            "Um jemanden hinzuzufügen, tippe auf **Stimme hinzufügen**, tippe auf ein Mitglied, schreibe die Stimme in **Ihre Stimme**, zum Beispiel „Harmonie darüber“, und tippe auf **Hinzufügen**. Ein Song kann so viele Stimmen haben, wie er braucht.",
+            "Tippe auf einen Namen, dann darunter auf die Stimmen, die die Person singt, und auf die Textzeilen, die sie singt: Jede angetippte Zeile bekommt ihre Farbe. Tippe noch einmal auf eine Zeile, um sie wieder wegzunehmen.",
             "Wähle bei einem Gig **Jeder Gig**, um es im Song zu speichern, oder **Nur dieser Gig** für diese Setlist, zum Beispiel wenn eine Vertretung singt.",
             "Tippe auf **Speichern**.",
           ],
@@ -666,45 +702,48 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Beim ersten Mal werden die Stimmen nach dem Instrument jedes Mitglieds vorausgefüllt: „Backing Vocals“ kommt zu Chor, „Lead Vocals“ zu Hauptstimme. Ändere, was nötig ist, und speichere.",
+            "Beim ersten Mal werden die Personen nach dem Instrument jedes Mitglieds vorausgefüllt: „Backing Vocals“ kommt zu Chor, „Lead Vocals“ zu Lead. Ändere, was nötig ist, und speichere.",
+            "Eine Zeile, die du niemandem gibst, gehört denen, die ihre Stimme singen. Zeilen, die alle singen, zeigen Alle.",
+            "Um jemanden zu entfernen, tippe auf das Kreuz neben dem Namen.",
             "Um bei einem Gig zu den Stimmen des Songs zurückzukehren, öffne **Nur dieser Gig** und tippe auf **Stimmen des Songs verwenden**.",
-            "Die Namen erscheinen in der Legende, und jede Person sieht ihre eigene Stimme hervorgehoben ([[highlight-my-part]]).",
+            "Im Songtext zeigt jede Zeile den Namen der Person, die sie singt, in ihrer Farbe, und jede Person kann nur ihre eigenen Zeilen hell lassen ([[highlight-my-part]]).",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Legt fest, wer was singt, für den Song oder für einen Gig." },
-            { role: "member", text: "Sieht die Namen in der Legende. Kann sie nicht ändern." },
+            { role: "member", text: "Sieht die Namen in der Legende und neben jeder Zeile. Kann sie nicht ändern." },
           ],
         },
-        { type: "shot", id: "who-sings-what", caption: "Wer singt was bei einem Gig: Jeder Gig oder Nur dieser Gig, und die Mitglieder unter jeder Stimme." },
+        { type: "shot", id: "who-sings-what", caption: "Wer singt was bei einem Gig: Jeder Gig oder Nur dieser Gig, jede Person in ihrer Farbe, und Stimme hinzufügen." },
       ],
     },
     {
       id: "highlight-my-part",
-      title: "Deine eigene Stimme hervorheben",
-      summary: "Halte die Zeilen, die du singst, hell und blende die anderen etwas ab, auf deinem eigenen Gerät.",
+      title: "Nur deine Stimme sehen",
+      summary: "Wähle Alle, um jede Zeile gleich zu sehen, oder Meine Stimme, um deine Zeilen hell zu halten und die anderen etwas abzublenden, auf deinem eigenen Gerät.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["meine Stimme", "abblenden", "hervorheben", "Sänger", "Chorsänger", "abgeblendete Zeilen", "mein Part"],
+      keywords: ["meine Stimme", "alle", "abblenden", "hervorheben", "Sänger", "Chorsänger", "abgeblendete Zeilen", "mein Part"],
       related: ["voice-parts", "who-sings-what"],
       body: [
         {
           type: "steps",
           items: [
-            "Öffne einen Song mit Gesangsstimmen im Reader, in Live.",
-            "**Meine Stimme hervorheben** in der Legende ist an: Deine Zeilen bleiben hell, die anderen werden etwas abgeblendet.",
-            "Beim ersten Mal sagt ein Hinweis „Zeilen, die du nicht singst, sind abgeblendet.“ Tippe auf **Verstanden**.",
-            "Um alle Zeilen gleich zu sehen, tippe auf **Meine Stimme hervorheben**, um es auszuschalten. Tippe noch einmal, um es wieder einzuschalten.",
+            "Öffne einen Song mit Gesangsstimmen im Song-Reader oder in Live.",
+            "**Meine Stimme** in der Legende ist an: Deine Zeilen bleiben hell, die anderen werden etwas abgeblendet.",
+            "Beim ersten Mal sagt ein Hinweis „Zeilen, die du nicht singst, sind abgedunkelt. Tippe auf Alle, um alle zu sehen.“ Tippe auf **Verstanden**.",
+            "Um alle Zeilen gleich zu sehen, tippe auf **Alle**. Tippe auf **Meine Stimme**, um die anderen wieder abzublenden.",
           ],
         },
         {
           type: "list",
           items: [
             "Deine Stimme kommt aus **Wer singt was**. Ist dort nichts festgelegt, kommt sie von deinem Instrument in der Band: Mit „Backing Vocals“ siehst du Chor hervorgehoben.",
+            "Sobald der Song sagt, wer was singt, beginnt jede Zeile mit dem Namen der Person, die sie singt, in ihrer Farbe, mit **Alle** wie mit **Meine Stimme**.",
             "Zeilen, die alle singen (**Alle**), bleiben immer hell.",
-            "Der Schalter erscheint nur, wenn der Song eine Stimme für dich hat. Er wird auf diesem Gerät gemerkt und gilt für jeden Song.",
+            "**Alle** und **Meine Stimme** erscheinen nur, wenn du im Song singst. Deine Wahl wird auf diesem Gerät gemerkt und gilt für jeden Song.",
           ],
         },
       ],
@@ -721,12 +760,12 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe in **Song hinzufügen** auf **Text und Akkorde hinzufügen**. Auf der Seite eines Songs tippst du auf den Stift **Text & Akkorde bearbeiten**, dann auf **Akkorde und Songtexte importieren**.",
+            "Tippe in **Song hinzufügen** auf **Weitere Optionen**, dann auf **Text und Akkorde hinzufügen**. Auf der Seite eines Songs tippst du auf **Editor**, dann auf **Profi**, den Tab **Struktur** und **Akkorde und Songtexte importieren**.",
             "Wähle einen Tab: **Aus dem Forum**, **Aus einer Datei** oder **Songtext**.",
             "**Aus einer Datei**: Tippe auf **Datei auswählen** und wähle eine MusicXML- (.musicxml, .mxl), ChordPro- (.cho, .chordpro, .pro) oder Textdatei (.txt).",
             "**Songtext**: Kopier den Songtext woanders und tippe dann auf **Aus der Zwischenablage einfügen**, oder füg ihn ins Feld ein und tippe auf **Vorschau**.",
-            "Prüfe die Vorschau und tippe auf **Diesen Songtext verwenden** oder auf **Zurück**. In **Song hinzufügen** heißt der Button dann **Text und Akkorde hinzugefügt**; im Fenster **Text & Akkorde** zeigt eine Karte **Songtext** die erste Zeile und die Zahl der Zeilen, mit **Songtext-Vorschau** und einem X zum Entfernen.",
-            "Tippe auf **Song hinzufügen** oder im Fenster auf **Speichern**.",
+            "Prüfe die Vorschau und tippe auf **Diesen Songtext verwenden** oder auf **Zurück**. In **Song hinzufügen** heißt der Button dann **Text und Akkorde hinzugefügt**; im Editor zeigt eine Karte **Songtext** die erste Zeile und die Zahl der Zeilen, mit **Songtext-Vorschau** und einem X zum Entfernen.",
+            "Tippe auf **Song hinzufügen** oder im Editor auf **Speichern**.",
           ],
         },
         {
@@ -748,7 +787,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Importiert in jeden Song, beim Hinzufügen oder von seiner Seite aus." },
+            { role: "admin", text: "Importiert in jeden Song, beim Hinzufügen oder aus seinem **Editor**." },
             { role: "member", text: "Hat keinen Import. Schickt Songtext oder Akkorde mit **Änderung vorschlagen** an den Admin (siehe [[suggest-a-change-to-a-song]])." },
           ],
         },
@@ -757,7 +796,7 @@ const music: AreaText = {
     {
       id: "import-from-ireal-pro",
       title: "Ein Akkordchart aus iReal Pro importieren",
-      summary: "Tippe im iReal Pro Forum auf einen Song- oder Playlist-Link, um Akkorde, Form, Tonart und Tempo in einen Song zu holen.",
+      summary: "Such deinen Song im iReal Pro Forum und hol Akkorde, Form, Tonart und Tempo eines Songs oder einer Playlist in BandWith.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["iReal", "iReal Pro", "irealb", "Akkordchart", "Playlist", "Forum"],
@@ -767,9 +806,9 @@ const music: AreaText = {
           type: "steps",
           title: "In den Apps für Handy und Tablet",
           items: [
-            "Tippe in **Song hinzufügen** auf **Text und Akkorde hinzufügen** (auf der Seite eines Songs: **Akkorde und Songtexte importieren** im Fenster **Text & Akkorde**) und bleib bei **Aus dem Forum**.",
-            "Tippe auf **iReal Pro Forum durchsuchen**. Das Forum öffnet sich in der App.",
-            "Tippe auf einen Song- oder Playlist-Link. Seine Akkorde kommen direkt in den Song.",
+            "Tippe in **Song hinzufügen** auf **Weitere Optionen**, dann auf **Text und Akkorde hinzufügen** (auf der Seite eines Songs: **Editor** › **Profi** › **Struktur** › **Akkorde und Songtexte importieren**) und bleib bei **Aus dem Forum**. Um neue Songs direkt aus dem Forum hinzuzufügen, tippe stattdessen in **Song hinzufügen** auf **Aus iReal Pro**.",
+            "Prüf den Titel in **Im Forum suchen** und tippe auf **Im iReal-Pro-Forum suchen** (ohne Titel heißt der Button **iReal Pro Forum durchsuchen**). Das Forum öffnet sich in der App, schon mit seiner eigenen Suche nach dem Song.",
+            "Tippe auf einen Song- oder Playlist-Link. Seine Akkorde kommen direkt zurück.",
             "Oder füg einen irealb://-Link in **iReal-Pro-Link** ein.",
           ],
         },
@@ -777,15 +816,15 @@ const music: AreaText = {
           type: "steps",
           title: "Im Web",
           items: [
-            "Tippe in **Song hinzufügen** auf **Text und Akkorde hinzufügen** (auf der Seite eines Songs: **Akkorde und Songtexte importieren** im Fenster **Text & Akkorde**) und bleib bei **Aus dem Forum**.",
-            "Tippe auf **iReal Pro Forum öffnen**. Das Forum öffnet sich in einem eigenen Fenster.",
-            "Klick mit der rechten Maustaste auf einen Song- oder Playlist-Link und wähle Link kopieren.",
-            "Tippe zurück in BandWith auf **Link einfügen**, füg ihn in **iReal-Pro-Link** ein oder zieh den Link auf das Feld (es zeigt **Link hier ablegen**). Das Forumsfenster schließt sich, sobald der Link drin ist.",
+            "Tippe in **Song hinzufügen** auf **Weitere Optionen**, dann auf **Text und Akkorde hinzufügen** (auf der Seite eines Songs: **Editor** › **Profi** › **Struktur** › **Akkorde und Songtexte importieren**) und bleib bei **Aus dem Forum**. Um neue Songs direkt aus dem Forum hinzuzufügen, tippe stattdessen in **Song hinzufügen** auf **Aus iReal Pro**.",
+            "Prüf den Titel in **Im Forum suchen** und tippe auf **Im iReal-Pro-Forum suchen** (ohne Titel heißt der Button **iReal Pro Forum öffnen**). Das Forum öffnet sich in einem Fenster neben der App, schon mit seiner eigenen Suche nach dem Song.",
+            "Zieh einen Song- oder Playlist-Link aus dem Forumsfenster auf das Feld (es zeigt **Link hier ablegen**).",
+            "Oder kopier den Link und tippe auf **Link einfügen**, oder füg ihn in **iReal-Pro-Link** ein. Das Forumsfenster schließt sich, sobald der Link drin ist.",
           ],
         },
         {
           type: "p",
-          text: "Ein Playlist-Link zeigt seine Songs („… · 12 Songs“). Songs, die zu deinem Titel passen, stehen oben; tippe in **Song suchen**, um die Liste einzugrenzen, und tippe auf einen Song, um ihn zu verwenden. **Ändern** führt zurück zum Link.",
+          text: "Ein Playlist-Link öffnet die ganze Liste („… · 12 Songs“), nie auf deinen Titel eingegrenzt; tippe in **Song suchen**, um eine lange Liste einzugrenzen. Beim Import für einen einzelnen Song tippst du auf den Song, den du verwenden willst. In **Song hinzufügen** › **Aus iReal Pro** sind die Songs, die wie deine Suche heißen, schon angehakt: Hak weitere an, und **2 Songs importieren** holt die angehakten zusammen herein. **Ändern** führt zurück zum Link.",
         },
         {
           type: "list",
@@ -804,7 +843,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["web"], text: "Das Forum kann sich nicht in der Seite öffnen, daher öffnet es sich in einem eigenen Fenster, und du holst den Link mit **Link einfügen**, Einfügen oder Ziehen zurück." },
+            { devices: ["web"], text: "Das Forum kann sich nicht in der Seite öffnen, daher öffnet es sich in einem Fenster neben der App, mit seiner Suche. Den Link holst du zurück, indem du ihn auf das Feld ziehst, mit **Link einfügen** oder durch Einfügen." },
           ],
         },
       ],
@@ -832,7 +871,8 @@ const music: AreaText = {
           items: [
             "Für einen neuen Song legst du zuerst den Song an: Die Datei wartet in **Akkorde und Songtexte importieren** › **Aus einer Datei** › **Empfangene Datei**, wo **Verwenden** sie zuordnet.",
             "Tippe auf **Datei verwerfen**, wenn du sie nicht willst.",
-            "Eine Partitur mit Text, aber ohne Akkordsymbole ergibt kein Chart; um ihren Text zu nutzen, öffne beim Song das Fenster **Text & Akkorde** › **Akkorde und Songtexte importieren** › **Aus einer Datei**.",
+            "Eine Partitur mit Text, aber ohne Akkordsymbole ergibt kein Chart; um ihren Text zu nutzen, öffne den **Editor** des Songs › **Profi** › **Struktur** › **Akkorde und Songtexte importieren** › **Aus einer Datei**.",
+            "Wenn deine Songs nicht laden, zeigt das Fenster „Deine Songs konnten nicht geladen werden“ mit **Erneut versuchen**. Es sagt nie, dass das Repertoire leer ist, wenn es nur nicht gelesen werden konnte.",
           ],
         },
         {
@@ -864,7 +904,7 @@ const music: AreaText = {
           items: [
             "Tippe im Repertoire bei **Songs** oben auf **Optionen** (•••) und dann auf **Songliste importieren**. Ist die Bibliothek leer, kannst du auch auf **Liste importieren (CSV/TXT)** tippen.",
             "Wähle eine .csv-, .tsv- oder .txt-Datei bis 2 MB.",
-            "Eine Vorschau zeigt die gefundenen Songs, alle angehakt. Darüber steht, wie viele Zeilen weggelassen wurden (einzelne Buchstaben, Überschriften wie „Set 1“; Leerzeilen werden nicht gezählt) und wie viele Songs schon in deiner Bibliothek sind. Entferne den Haken bei Songs, die du nicht willst, und tippe dann auf **Songs hinzufügen** (mit der Zahl der angehakten Songs). **Abbrechen** fügt nichts hinzu.",
+            "Eine Vorschau zeigt die gefundenen Songs, alle angehakt. Darüber steht, wie viele Zeilen weggelassen wurden (einzelne Buchstaben, Überschriften wie „Set 1“; Leerzeilen werden nicht gezählt) und wie viele Songs schon in deiner Bibliothek sind. Entferne den Haken bei Songs, die du nicht willst, und tippe dann auf **Songs hinzufügen** (mit der Zahl der angehakten Songs). **Abbrechen** fügt nichts hinzu. Schlägt das Hinzufügen fehl, bleibt die Vorschau mit deinen Haken, sagt, dass der Import nicht geklappt hat, und bietet **Erneut versuchen** an.",
             "Doch anders entschieden? Tippe in der Zeile, die den Import bestätigt, auf **Rückgängig**: Die eben hinzugefügten Songs werden entfernt.",
           ],
         },
@@ -885,7 +925,7 @@ const music: AreaText = {
           type: "steps",
           title: "Aus unserer Songliste wählen",
           items: [
-            "Tippe in **Song hinzufügen** ein paar Buchstaben des Titels oder des Künstlers: Unter dem Feld erscheinen Songs aus unserer Liste.",
+            "Tippe in **Song hinzufügen** auf **Selbst schreiben** und gib dann ein paar Buchstaben des Titels oder des Künstlers ein: Unter dem Feld erscheinen Songs aus unserer Liste.",
             "Tippe auf einen, um Titel, Künstler, Genre und Dauer auszufüllen. In deine Bibliothek kommt nichts, bis du den Song hinzufügst.",
           ],
         },
@@ -913,8 +953,8 @@ const music: AreaText = {
     },
     {
       id: "play-a-song-recording",
-      title: "Eine Aufnahme abspielen, ein Chart oder einen Link öffnen",
-      summary: "Hör die Aufnahme der Band im Mini-Player und öffne Charts und Links.",
+      title: "Eine Aufnahme abspielen, ein Notenblatt oder einen Link öffnen",
+      summary: "Hör die Aufnahme der Band im Mini-Player und öffne Notenblätter und Links.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["abspielen", "Audio", "Mini-Player", "Aufnahme", "Spotify", "YouTube", "PDF-Chart"],
@@ -923,10 +963,10 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire in einer Songzeile auf den runden Button **Abspielen** oder tippe auf den Song und dann im Tab **Audio & Dateien** auf **Aufnahme abspielen**.",
-            "Eine Aufnahme (eine hochgeladene Datei, ein Google-Drive-Link oder ein beliebiger Audio-Link) läuft im Mini-Player. Nutze dort **Pause**, **Abspielen** und **Stopp** und **Songtext**, um den Song-Reader zu öffnen. In der App wird eine Aufnahme aus Google Drive erst geladen und dann abgespielt. Im Browser lässt Google Drive sie nicht abspielen: Öffne sie in Drive oder lade die Datei zum Song hoch. Um sie ohne Internet zu hören, tippe im Tab **Audio & Dateien** auf **Auf dem Gerät speichern** oder bei einer Setlist auf **Audio laden** für alle ihre Songs.",
-            "Ein Spotify- oder YouTube-Link öffnet sich auf einem Telefon oder Tablet in der App, und schließt du die Seite, bist du wieder beim Song; auf einem Computer in einem neuen Tab.",
-            "Um das Chart zu sehen, tippe auf den Song, öffne **Audio & Dateien** und tippe in der Zeile **Leadsheet / Noten** auf **Chart öffnen**. Es öffnet ein hochgeladenes Chart oder einen Noten-Link.",
+            "Tippe im Repertoire in einer Songzeile auf den runden Button **Abspielen** oder tippe auf den Song und dann unter **Dateien** in der Zeile der Aufnahme auf **Abspielen**.",
+            "Eine Aufnahme (eine hochgeladene Datei, ein Google-Drive-Link oder ein beliebiger Audio-Link) läuft im Mini-Player. Nutze dort **Pause**, **Abspielen** und **Stopp** und **Songtext**, um den Song-Reader zu öffnen. In der App wird eine Aufnahme aus Google Drive erst geladen und dann abgespielt. Im Browser lässt Google Drive sie nicht abspielen: Öffne sie in Drive oder lade die Datei zum Song hoch. Um sie ohne Internet zu hören, tippe unter **Dateien** auf **Auf dem Gerät speichern** oder bei einer Setlist auf **Audio laden** für alle ihre Songs. Stopp geht zurück zum Anfang, der Player bleibt; das X schließt ihn.",
+            "Ein YouTube-Link spielt in einem kleinen Video über dem Text im Song-Leser, ein Spotify-Track in seinem eigenen Player (siehe [[read-a-song]]). Ein Dropbox- oder Google-Drive-Freigabelink spielt wie eine hochgeladene Datei; ein OneDrive-Link spielt womöglich nicht, und die App sagt, wie man ihn freigibt. Unter **Dateien** öffnet **Öffnen** bei einem YouTube-, Spotify- oder Akkord-Link ihn auf einem Telefon oder Tablet in der App, und schließt du die Seite, bist du wieder beim Song; auf einem Computer in einem neuen Tab.",
+            "Um das Notenblatt zu sehen, tippe auf den Song und wähle die Ansicht **Notenblatt**: Ein Foto erscheint in der Seite, ein PDF zeigt seinen Namen mit **Notenblatt öffnen**. **Öffnen** in der Zeile des Notenblatts unter **Dateien** macht dasselbe. Es öffnet ein hochgeladenes Notenblatt oder einen Noten-Link.",
           ],
         },
         {
@@ -1038,19 +1078,23 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf den Song, dann neben seinen Chips auf **Änderung vorschlagen** (es steht auch in **Optionen** (•••)).",
-            "Wähle **Text oder Akkorde**, **Tonart, Tempo oder Länge** oder **Notiz für die Band**.",
+            "Tippe im Repertoire auf den Song, dann unten auf seiner Seite auf **Änderung vorschlagen**. Auf einem schmalen Bildschirm steht es unter **Optionen** (•••).",
+            "Wähle **Text oder Akkorde**, **Tonart, Tempo oder Länge** oder **Notiz für die Band**. Du kannst mehr als eins ausfüllen: Jeder ausgefüllte Tab zeigt eine Zahl auf seinem Button, etwa **Notiz für die Band · 1**.",
             "Für eine neue Tonart, ein neues Tempo oder eine neue Länge stellst du **Tonart**, **BPM** oder **Dauer** ein: Die Zeile darunter sagt, was sich ändert, zum Beispiel „BPM: von 96 auf 104“. Der Admin sieht die neuen Werte und übernimmt sie mit **In Song-Infos übernehmen**.",
             "Bei Text oder Akkorden änderst du den Text in **Text mit Akkorden**. Akkorde stehen in Klammern vor dem Wort: [Am]Wort. Die Zeile unter dem Feld sagt, was du geändert hast, zum Beispiel „Akkorde in 2 Zeilen geändert“.",
             "Füge eine **Nachricht an den Admin (optional)** hinzu, wenn das hilft.",
             "Eine Notiz schreibst du in **Notiz für die ganze Band**.",
-            "Tippe auf **Vorschlag senden**. Das Fenster zeigt **An den Admin gesendet** und schließt sich.",
+            "Tippe auf **Vorschlag senden**. Hast du mehr als einen Tab ausgefüllt, heißt der Button **2 Änderungen senden** und schickt sie zusammen; jede kommt als eigener Vorschlag an. Das Fenster zeigt **An den Admin gesendet** und schließt sich.",
           ],
         },
         {
           type: "note",
           tone: "tip",
           text: "Der Song der Band bleibt für alle gleich, bis der Admin deinen Vorschlag annimmt.",
+        },
+        {
+          type: "p",
+          text: "Schließt du das Fenster, wenn schon etwas geschrieben ist, fragt es **Deinen Vorschlag senden?**: **2 Änderungen senden** (oder **Vorschlag senden**), **Als Entwurf behalten** oder **Verwerfen**. Ein Entwurf bleibt auf diesem Gerät und ist wieder da, wenn du das nächste Mal eine Änderung an diesem Song vorschlägst.",
         },
         {
           type: "p",
@@ -1111,7 +1155,7 @@ const music: AreaText = {
           items: [
             "Tippe im Repertoire bei **Songs** auf **Vorschläge der Mitglieder** (dort steht „… zu prüfen“). Du kannst auch auf die Push-Mitteilung tippen, die du bekommen hast.",
             "Tippe bei **Offen** auf einen Vorschlag. Er zeigt, wer ihn wann gemacht hat, mit der Nachricht.",
-            "Sieh dir **Änderungen** (hinzugefügte und entfernte Zeilen), **Vorher** und **Nachher** an. Bei einem neuen Song listet eine Übersicht, was er enthält.",
+            "Sieh dir **Änderungen** (hinzugefügte und entfernte Zeilen), **Vorher** und **Nachher** an. Bei einem neuen Song zeigt eine Liste, was er hat, zum Prüfen, bevor du entscheidest: **Songtext**, **Akkordchart** und **Noten** öffnen sich mit **Öffnen**, und **Aufnahme** spielt mit **Abspielen 2:58** (ihre Länge).",
             "Schreib, wenn du magst, einen **Grund (optional, … sieht ihn)**.",
             "Tippe auf **Annehmen**, **Mit Änderungen annehmen** oder **Ablehnen**.",
           ],
@@ -1121,7 +1165,7 @@ const music: AreaText = {
           head: ["Button", "Was passiert"],
           rows: [
             ["**Annehmen**", "Die Änderung wird auf den Song der Band angewendet. Ein neuer Song wechselt auf Wird geübt."],
-            ["**Mit Änderungen annehmen**", "Du bearbeitest zuerst den Text und tippst dann auf **Mit diesen Änderungen annehmen**. Bei einem neuen Song öffnet sich das Fenster **Song-Infos**: Ändere, was du brauchst, und tippe auf **Speichern**, dann wird der Song so angenommen, wie du ihn bearbeitet hast."],
+            ["**Mit Änderungen annehmen**", "Du bearbeitest zuerst den Text und tippst dann auf **Mit diesen Änderungen annehmen**; tippst du mit Änderungen auf **Zurück**, fragt es **Deine Änderungen behalten?**, mit **Behalten** und **Verwerfen**. Bei einem neuen Song öffnet sich das Fenster **Song-Infos**: Ändere, was du brauchst, und tippe auf **Speichern**, dann wird der Song so angenommen, wie du ihn bearbeitet hast."],
             ["**Ablehnen**", "Es ändert sich nichts. Ein vorgeschlagener neuer Song wird mit seinen Dateien gelöscht."],
           ],
         },
@@ -1133,6 +1177,7 @@ const music: AreaText = {
             "Eine Notiz für die Band wird zu den Notizen des Songs hinzugefügt. Eine neue Tonart, ein neues Tempo oder eine neue Länge zeigt die Werte, mit **In Song-Infos übernehmen** und **Ablehnen**: **In Song-Infos übernehmen** öffnet **Song-Infos** mit den neuen Werten, und Speichern dort nimmt den Vorschlag an. Er kommt nicht in die Notizen.",
             "Ein Vorschlag mit Akkordchart ersetzt auch das Chart des Songs.",
             "Geprüfte Vorschläge bleiben unter **Geprüft**. Eine lange Liste zeigt die neuesten zuerst: Tippe unten auf **Ältere Vorschläge laden**, um die übrigen zu sehen.",
+            "Während die Liste lädt, steht das da. Lädt sie nicht, zeigt sie „Die Vorschläge konnten nicht geladen werden“ mit **Erneut versuchen**, nie, dass es nichts zu prüfen gibt.",
           ],
         },
         {
@@ -1521,7 +1566,7 @@ const music: AreaText = {
           items: [
             "Auf Start hat die Liste Du bist dran jeden Song mit offenen Notizen für dich oder die Band (**Zum Üben: …**), neueste Probe zuerst; sein Button öffnet die Seite des Songs. **Zum Üben** · **Alle ansehen** unter der Liste öffnet die Seite **Zum Üben** (auch aus dem Repertoire und der Seite des Songs), wo du bei einer Notiz für dich **Geübt** tippst. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, stehen die Songs unter **Zu erledigen** auf dem Schreibtisch.",
             "Tippe auf der Seite **Zum Üben** bei einem Song auf das durchgestrichene Auge (**Auf der Startseite ausblenden**). Er wartet unter **Ausgeblendet**; **Auf der Startseite zeigen** holt ihn zurück. Nur du siehst das, auf all deinen Geräten, und eine neue Notiz zum Song zeigt ihn wieder auf der Startseite.",
-            "Die Seite des Songs zeigt **Aus den Proben** über deinen Notizen. Eine **Tempo**- oder **Tonart**-Notiz mit dem Wert (zum Beispiel „Tempo: 96“ oder „Tonart: Bb“) bekommt einen Button: Admins **Im Song setzen: …** (dann steht dort **Gespeichert: …** und der Song zeigt den neuen Wert sofort), Mitglieder **Der Band vorschlagen**.",
+            "Die Seite des Songs zeigt **Aus den Proben** über dem Song, unter der Notiz der Band. Eine **Tempo**- oder **Tonart**-Notiz mit dem Wert (zum Beispiel „Tempo: 96“ oder „Tonart: Bb“) bekommt einen Button: Admins **Im Song setzen: …** (dann steht dort **Gespeichert: …** und der Song zeigt den neuen Wert sofort), Mitglieder **Der Band vorschlagen**.",
             "Die Seite der nächsten Probe zeigt **VOM LETZTEN MAL**: offene Notizen aus früheren Proben zu ihren Songs. Admins tippen **OK**, wenn die Band es kann. In Live öffnet ein Abzeichen an jedem Song seine Notizen vom letzten Mal.",
             "Wenn ein Admin eine Probe anlegt, bietet **Aus offenen Probennotizen** die Songs mit offenen Notizen als Fokus-Songs an, ein Tipp pro Song. Eine neue Probenumfrage wählt sie schon vor; entferne die, die du nicht brauchst.",
             "Wenn eine Probe endet, bekommt jeder mit Songs zum Üben eine einzige Push-Mitteilung mit ihnen („Zum Üben: …“), in seiner Sprache; wer sie beendet hat, sieht stattdessen die Zusammenfassung. **Push-Mitteilungen** in den Einstellungen schaltet das aus.",
@@ -1664,7 +1709,7 @@ const music: AreaText = {
           items: [
             "Der Klick ist nur visuell: Es gibt keinen Ton. Er blockiert keine Taps auf dem Bildschirm.",
             "Die Schläge pro Takt kommen aus der **Taktart** des Songs, sonst aus seinem Akkordchart, sonst 4/4. In 6/8 und 12/8 leuchtet er auf den punktierten Schlägen. Zum Einzählen der Band siehe [[count-in]].",
-            "Ein Song ohne BPM kann keinen Klick starten (**Kein BPM für diesen Song**). Trag das BPM auf dem Tab **Für Live vorbereiten** des Songs ein.",
+            "Ein Song ohne BPM kann keinen Klick starten (**Kein BPM für diesen Song**). Trag das BPM im **Editor** des Songs › **Profi** › **Timing** ein.",
             "Wechselst du zu einem anderen Song, wird der Klick des vorigen ausgeblendet.",
             "Schließt der Leader Live, stoppt der Klick der Band auf jedem Handy, über das Internet und per Bluetooth.",
             "Die Handys bleiben auf etwa 20–40 ms genau im Takt: richtig zum Einzählen und als Tempo-Referenz, nicht als In-Ear-Klick.",
@@ -1685,21 +1730,21 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne die Seite des Songs und tippe auf **Für Live vorbereiten**. Die Schritte gehen der Reihe nach, jeder braucht den vorherigen. Hat der Song noch kein BPM, trag es unter **Tempo** ein und tippe auf **Tempo speichern**.",
-            "Wähle unter **Taktart & Einzählen** die **Taktart**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8.",
+            "Öffne die Seite des Songs, tippe auf **Editor**, dann auf **Profi** und den Tab **Timing**. Hat der Song noch kein BPM, trag es unter **BPM** ein.",
+            "Wähle die **Taktart**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8.",
             "Wähle unter **Einzählen: Klicks vor dem Start** **1 Takt** oder **2 Takte**. Zwei Takte passen zu langsamen Songs: Der erste Takt zählt im halben Tempo.",
             "Die Zeile darunter sagt, wo die Band einsetzt. **Erster Ton auf Schlag 1** ist der erste Schlag des Takts. Beginnt der Song früher, tippe auf − (**Einen Schlag früher**): Im 4/4 ist **Erster Ton auf Schlag 4** ein Schlag vor dem Takt. Tippe auf + (**Einen Schlag später**), um zurückzugehen.",
             "Wird der Song mit Playback gespielt, schalte **Mit Playback gespielt** ein: Die Band folgt der Reihenfolge der Aufnahme, und das Playback startet nach dem Einzählen passend zu Takt 1.",
-            "Tippe unter dem Schritt auf **Speichern**.",
+            "Tippe unten auf **Speichern**: BPM, Taktart und Einzählen werden zusammen gespeichert.",
           ],
         },
         {
           type: "list",
           title: "Gut zu wissen",
           items: [
-            "Ist keine Taktart gewählt, nutzt der Song die seines Akkordcharts (der Schritt zeigt **Aus dem Akkordchart.**), sonst 4/4.",
+            "Ist keine Taktart gewählt, nutzt der Song die seines Akkordcharts (der Editor zeigt **Aus dem Akkordchart.**), sonst 4/4.",
             "Klick und Einzählen folgen der Taktart: 6/8, 9/8 und 12/8 werden in punktierten Schlägen gezählt, so wie Musiker sie zählen.",
-            "Das **BPM** ist der Schlag, den du zählst: Viertel in 4/4, 3/4, 5/8 oder 7/8, die punktierten Schläge in 6/8, 9/8 und 12/8. Bei Achtel-Taktarten sagt der Schritt das unter der Taktart. Ein Song, der den 6/8 aus seinem Akkordchart nimmt, ohne hier gewählte Taktart, behält sein BPM auf jeder Achtel.",
+            "Das **BPM** ist der Schlag, den du zählst: Viertel in 4/4, 3/4, 5/8 oder 7/8, die punktierten Schläge in 6/8, 9/8 und 12/8. Bei Achtel-Taktarten sagt der Editor das unter der Taktart. Ein Song, der den 6/8 aus seinem Akkordchart nimmt, ohne hier gewählte Taktart, behält sein BPM auf jeder Achtel.",
           ],
         },
         {
@@ -1709,7 +1754,7 @@ const music: AreaText = {
             { role: "member", text: "Sieht das Ergebnis in Live. Kann es nicht ändern." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "Für Live vorbereiten, der Schritt Taktart & Einzählen: die Taktart, das Einzählen, der Schlag, auf dem der Song beginnt, und Mit Playback gespielt." },
+        { type: "shot", id: "song-live-fields", caption: "Der Tab Timing im Editor: das BPM, die Taktart, das Einzählen, der Schlag, auf dem der Song beginnt, und Mit Playback gespielt." },
       ],
     },
     {
@@ -1769,7 +1814,7 @@ const music: AreaText = {
           items: [
             "Ein Song mit **Mit Playback gespielt** wird wie jeder andere eingezählt: **Play** ist da, und das Playback startet passend zu Takt 1 der Band.",
             "Während die Regie das Audio der Songs abspielt, ist **Play** weiterhin da: Die Datei der Regie startet mit der Band, nach dem Einzählen.",
-            "Ein Song ohne BPM kann nicht eingezählt werden: Die Taste des Leaders zeigt **Du leitest**. Trag das BPM unter **Tempo** auf dem Tab **Für Live vorbereiten** des Songs ein.",
+            "Ein Song ohne BPM kann nicht eingezählt werden: Die Taste des Leaders zeigt **Du leitest**. Trag das BPM im **Editor** des Songs › **Profi** › **Timing** ein.",
           ],
         },
         {
@@ -1873,7 +1918,7 @@ const music: AreaText = {
           type: "steps",
           title: "Vor dem Gig",
           items: [
-            "Gib jedem Song eine **Aufnahme** (eine Audiodatei) auf seinem Tab **Audio & Dateien**. Songs ohne Aufnahme bewegen die Band trotzdem, aber es läuft nichts.",
+            "Gib jedem Song eine **Aufnahme** (eine Audiodatei) in seinem **Editor**: in **Einfach** oder unter **Profi** › **Wörter** › **Dateien**. Songs ohne Aufnahme bewegen die Band trotzdem, aber es läuft nichts.",
             "Schließe das Gerät ans Mischpult an (siehe die Kabeltipps unten) und schalte Nicht stören ein, damit keine Mitteilungen über die PA kommen.",
             "In den Tagen davor, mit Internet, öffne den Gig oder die Probe: Unter der Setlist zählt **Audio auf diesem Gerät** die Songs, die schon da sind (zum Beispiel 3/11). Tippe auf **Audio laden**, um den Rest zu holen. In der App auf dem Handy startet es von selbst, wenn du die App in den 3 Tagen vor einem bestätigten Gig oder einer Probe mit Internet öffnest. Die Dateien bleiben auf dem Gerät und landen nicht im Backup des Handys.",
             "Öffne den Gig online, öffne Live und tippe auf **Optionen** › **Regie: Audio von hier** (bei einer Setlist ohne Songtexte oder Charts ist derselbe Button eine Leiste auf dem Live-Bildschirm). Das Gerät lädt das Audio des Abends herunter: Ein Balken zeigt den Stand, und der Ring um das :play: jedes Songs füllt sich beim Laden.",
@@ -2002,7 +2047,7 @@ const music: AreaText = {
             "Jeder Gig und jede Probe der nächsten 7 Tage, bei denen du dabei bist und die eine Setlist haben. Gigs, die du abgesagt hast, fehlen.",
             "Zu jedem Song: Titel, Interpret, Tonart, BPM, der Songtext mit Akkorden und Gesangsstimmen, das Akkordchart und wer was singt.",
             "Deine eigenen Notizen und Dateien zu diesen Songs. Keine Notizen anderer.",
-            "Das Chart-PDF, das die Band zu jedem Song hochgeladen hat, damit **Chart öffnen** ohne Netz funktioniert.",
+            "Das Notenblatt-PDF, das die Band zu jedem Song hochgeladen hat, damit **Notenblatt öffnen** ohne Netz funktioniert.",
             "Nie Gagen, Verträge oder Angebote.",
           ],
         },
@@ -2144,7 +2189,7 @@ const music: AreaText = {
             "Eine **Notiz für die Band** und vorgeschlagene Änderungen an einem Song.",
             "Probennotizen und Markierungen.",
             "Die neue Setlist-Reihenfolge des Leaders in Live.",
-            "Neue Songs und Setlists aus dem Repertoire und Setlist-Änderungen: Jeder Eintrag zeigt **Wartet auf Senden** in der Liste, bis er bei der Band ankommt. Dateien brauchen eine Verbindung: **Ohne die Datei hinzufügen** fügt den Song jetzt hinzu und die Datei später.",
+            "Neue Songs und Setlists aus dem Repertoire und Setlist-Änderungen: Jeder Eintrag zeigt **Wartet auf Senden** in der Liste, bis er bei der Band ankommt. Dateien brauchen eine Verbindung: **Ohne die Datei hinzufügen** fügt den Song jetzt hinzu und die Datei später. Ohne Empfang kann die App nicht prüfen, ob ein Song schon in deiner Bibliothek ist, und sagt das auch.",
           ],
         },
         {
@@ -2212,7 +2257,7 @@ const music: AreaText = {
     },
     {
       q: "Ich habe einen Song im Reader transponiert. Hat er sich für alle geändert?",
-      a: "Nein. Transponieren im Reader oder in Live ändert nur deinen Bildschirm. Um die Tonart für die Band zu ändern, nutzt ein Admin „Für die Band transponieren“ im Fenster Text & Akkorde des Songs.",
+      a: "Nein. Transponieren im Reader oder in Live ändert nur deinen Bildschirm. Um die Tonart für die Band zu ändern, nutzt ein Admin „Für die Band transponieren“ im Editor des Songs, unter Profi › Akkorde.",
     },
     {
       q: "Warum kann ich keine Songliste importieren?",
@@ -2243,7 +2288,7 @@ const music: AreaText = {
     },
     {
       q: "Warum sind manche Zeilen im Songtext abgeblendet?",
-      a: "„Meine Stimme hervorheben“ ist an: Die Zeilen, die du nicht singst, sind etwas abgeblendet. Tippe oben im Song auf „Meine Stimme hervorheben“, um alle zu sehen.",
+      a: "„Meine Stimme“ ist an: Die Zeilen, die du nicht singst, sind etwas abgeblendet. Tippe oben im Song auf „Alle“, um alle zu sehen.",
     },
     {
       q: "Kann ich den Klick hören?",
@@ -2265,7 +2310,7 @@ const music: AreaText = {
     },
     {
       q: "Warum hat ein Song in Live keinen Button Play?",
-      a: "Play ist die Taste des Leaders: Mitglieder sehen stattdessen „Du folgst“. Für den Leader kann ein Song ohne BPM nicht eingezählt werden, deshalb zeigt die Taste „Du leitest“: Trag das BPM auf dem Tab Für Live vorbereiten des Songs ein. Songs, die mit Playback gespielt werden, werden wie die anderen eingezählt.",
+      a: "Play ist die Taste des Leaders: Mitglieder sehen stattdessen „Du folgst“. Für den Leader kann ein Song ohne BPM nicht eingezählt werden, deshalb zeigt die Taste „Du leitest“: Trag das BPM im Editor des Songs ein, unter Profi › Timing. Songs, die mit Playback gespielt werden, werden wie die anderen eingezählt.",
     },
   ],
 
@@ -2282,7 +2327,7 @@ const music: AreaText = {
     { term: "Songansicht", definition: "Wie ein Song angezeigt wird: Songtext, Text & Akkorde oder Akkordchart. Wird pro Gerät gemerkt.", see: "read-a-song" },
     { term: "Akkordchart", definition: "Nur die Akkorde: die Teile des Songs mit ihren Akkorden in Kästchen oder das iReal-Chart Takt für Takt.", see: "read-a-song" },
     { term: "Große Akkorde", definition: "Eine Ansicht des Songs in Live: nur der Akkord für jetzt und der nächste, sehr groß.", see: "stage-mode" },
-    { term: "Für die Band transponieren", definition: "Tonart, Chart und Akkorde eines Songs für alle verschieben, über das Fenster Text & Akkorde des Songs.", see: "transpose-and-tempo" },
+    { term: "Für die Band transponieren", definition: "Tonart, Chart und Akkorde eines Songs für alle verschieben, im Editor des Songs (Profi › Akkorde).", see: "transpose-and-tempo" },
     { term: "Meine Notizen", definition: "Private Notizen und Dateien zu einem Song der Band, nur für dich sichtbar.", see: "my-notes-and-files" },
     { term: "Vorschlag", definition: "Der Vorschlag eines Mitglieds: ein neuer Song, eine Korrektur an Songtext oder Akkorden oder eine Notiz für die Band.", see: "review-song-suggestions" },
     { term: "Live", definition: "Der schwarze Bildschirm zum Spielen, bei einem Gig oder einer Probe: der aktuelle Song, die Setlist und am Gig-Tag der Ablauf.", see: "stage-mode" },
@@ -2293,7 +2338,7 @@ const music: AreaText = {
     { term: "Bodenmonitor", definition: "Live auf einem Dual-Screen-Gerät, wie ein Laptop gefaltet: der Song auf der aufrechten Hälfte; Akkorde, Teile und Tasten auf der flachen Hälfte.", see: "stage-mode-on-devices" },
     { term: "Offline-Setlist", definition: "Die Kopie der Setlist eines Gigs oder einer Probe, die für Orte ohne Empfang auf deinem Handy bleibt: Songtexte, Akkorde, Gesangsstimmen und deine eigenen Notizen.", see: "live-mode-offline" },
     { term: "Gesangsstimme", definition: "Wer eine Zeile oder ein paar Wörter singt: Hauptstimme, Zweite Stimme, Chor, Alle oder Gesprochen, jede mit eigenem Aussehen.", see: "voice-parts" },
-    { term: "Meine Stimme hervorheben", definition: "Ein Schalter auf jedem Gerät, der die Zeilen, die du singst, hell hält und die anderen etwas abblendet.", see: "highlight-my-part" },
+    { term: "Meine Stimme", definition: "Die Wahl in der Legende eines Songs, die die Zeilen, die du singst, hell hält und die anderen etwas abblendet. Alle zeigt jede Zeile gleich. Wird auf jedem Gerät gemerkt.", see: "highlight-my-part" },
     { term: "Einzählen", definition: "Der Countdown auf jedem Handy, im Tempo und in der Taktart des Songs, der mit LOS endet, wo die Band einsetzt.", see: "count-in" },
     { term: "Mitlaufende Markierung", definition: "In Live leuchten der Akkord für jetzt und die Zeile, die gerade gesungen wird, im Takt mit dem Leader. Am Anfang an; jedes Gerät kann sie in den Optionen ausblenden.", see: "follow-the-tempo" },
   ],

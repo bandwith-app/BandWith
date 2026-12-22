@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Search, Plus, X, Link, Check } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
@@ -199,8 +199,16 @@ export const SongPicker: React.FC<SongPickerProps> = ({
   }, [commitMulti, clearPicked, onClose]);
 
   // The new song, saved by the quick add sheet: in the list and picked for the set.
-  const handleAdded = useCallback((created: Song) => {
-    setAddOpen(false);
+  // `late`: it arrives after its sheet was closed (317), so a sheet opened since stays open.
+  const openRef = useRef(isOpen);
+  useEffect(() => {
+    openRef.current = isOpen;
+    return () => void (openRef.current = false);
+  }, [isOpen]);
+  const handleAdded = useCallback((created: Song, late?: boolean) => {
+    if (!late) setAddOpen(false);
+    // Added to the band chosen before (an import that had stopped): not for this set.
+    if (created.band_id && bandId && created.band_id !== bandId) return;
     setSongs(prev => (prev.some(x => x.id === created.id) ? prev : [created, ...prev]));
     onSelect({
       id: created.id,
@@ -210,7 +218,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
       category: created.category,
       source_url: created.youtube_url || created.audio_url || undefined,
     });
-  }, [onSelect]);
+  }, [onSelect, bandId]);
 
   // Laptop pose: the sheet only has the Deck, so search and filters share one row.
   const laptop = useLaptopPose();
@@ -398,9 +406,11 @@ export const SongPicker: React.FC<SongPickerProps> = ({
           bandId={bandId}
           isAdmin={!!isAdmin}
           initialTitle={addTitle}
-          onSaved={handleAdded}
-          // Kept on the phone: picked here only where a waiting song can be.
-          onKept={withWaiting ? handleAdded : undefined}
+          onSaved={(song) => handleAdded(song)}
+          // Kept on the phone: picked here only where a waiting song can be. Saved late: while this picker is open.
+          onKept={(song, how) => {
+            if (withWaiting || (!how?.queued && openRef.current)) handleAdded(song, how?.late);
+          }}
           zIndex={zIndex + 10}
         />
       )}

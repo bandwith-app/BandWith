@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, FileMusic, Loader2, Search, X } from '@/app/components/icons';
+import { AlertCircle, Check, FileMusic, Loader2, RefreshCw, Search, X } from '@/app/components/icons';
 import { BwSheet, PillButton, PillField } from '@/app/components/bw';
 import { chartSource, chartSummary } from '@/app/components/ui/ChordChart';
 import { chartBarCount, type SongChart } from '@/lib/ireal';
@@ -37,6 +37,9 @@ export const ReceivedChartSheet: React.FC = () => {
   const [search, setSearch] = React.useState('');
   const [busy, setBusy] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  /** The songs could not be read (case 66): said with Try again, never as an empty repertoire. */
+  const [loadFailed, setLoadFailed] = React.useState(false);
+  const [loadTry, setLoadTry] = React.useState(0);
   const [done, setDone] = React.useState<{ song: Song; chart: SongChart } | null>(null);
 
   // A file opened with the app that gave no chart: say why instead of nothing.
@@ -53,18 +56,23 @@ export const ReceivedChartSheet: React.FC = () => {
   const open = !!selectedBand && (!!chart || !!done);
 
 
+  const bandId = selectedBand?.id;
   React.useEffect(() => {
-    if (!open || !selectedBand || songs) return;
+    if (!open || !bandId || songs) return;
     let alive = true;
-    void getSongs(selectedBand.id).then(({ data, error: e }) => {
-      if (!alive) return;
-      if (e) setError(t('Could not load the songs. Try again.'));
-      setSongs((data || []).filter((s) => s.status !== 'archived'));
-    });
+    setLoadFailed(false);
+    void getSongs(bandId).then(
+      ({ data, error: e }) => {
+        if (!alive) return;
+        if (e || !data) return setLoadFailed(true);
+        setSongs(data.filter((s) => s.status !== 'archived'));
+      },
+      () => alive && setLoadFailed(true),
+    );
     return () => {
       alive = false;
     };
-  }, [open, selectedBand, songs, t]);
+  }, [open, bandId, songs, loadTry]);
 
   React.useEffect(() => {
     if (chart) setSearch(chart.title === 'Untitled' ? '' : chart.title);
@@ -75,6 +83,7 @@ export const ReceivedChartSheet: React.FC = () => {
     setChart(null);
     setDone(null);
     setError(null);
+    setLoadFailed(false);
     setSongs(null);
   };
 
@@ -217,12 +226,25 @@ export const ReceivedChartSheet: React.FC = () => {
             {error}
           </p>
         )}
-        {songs == null ? (
-          <div className="flex justify-center py-6">
+        {loadFailed ? (
+          <div role="alert" className="flex flex-col gap-3 p-3 rounded-[16px] border-2 border-destructive">
+            <p className="flex gap-3 items-start bw-body-md font-medium">
+              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-destructive" aria-hidden />
+              <span className="flex flex-col">
+                <span>{t('Couldn’t load your songs')}</span>{' '}
+                <span className="bw-body-sm font-normal text-sheet-foreground/80">{t('Check your connection and try again.')}</span>
+              </span>
+            </p>
+            <PillButton variant="white" size="sm" fullWidth={false} className="self-start" icon={<RefreshCw className="w-4 h-4" />} onClick={() => setLoadTry((n) => n + 1)}>
+              {t('Try again')}
+            </PillButton>
+          </div>
+        ) : songs == null ? (
+          <div className="flex justify-center py-6" role="status" aria-label={t('Loading your songs')}>
             <Loader2 className="w-6 h-6 animate-spin text-sheet-foreground/70" />
           </div>
         ) : matches.length === 0 ? (
-          <p className="bw-body-sm text-sheet-foreground/75">{t('No songs in the repertoire yet.')}</p>
+          <p className="bw-body-sm text-sheet-foreground/75">{songs.length ? t('No songs match.') : t('No songs in the repertoire yet.')}</p>
         ) : (
           <ul className="@container grid grid-cols-1 @min-[600px]:grid-cols-2 gap-1 -mx-2" aria-label={t('Songs')}>
             {matches.slice(0, LIST_MAX).map((s) => (

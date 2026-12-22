@@ -12,6 +12,7 @@
  * Never in it: fees, deposits, contracts, quotes, the client, other members'
  * personal notes.
  */
+import { bar1For } from './trackBar1';
 import { asSongChart, type SongChart } from './ireal';
 import type { PersonalNote } from './personalNotes';
 import type { RehearsalNote } from './rehearsalNotes';
@@ -82,6 +83,8 @@ export type LiveSong = LiveSongExtras & {
   audio?: string;
   /** The band's chart PDF in storage (songs.chart_url, sb://song-files/…): kept in the pack with my files (D-21). */
   chartRef?: string;
+  /** The song's score, a band file or a link (songs.chart_url): the Score view (case 46). */
+  score?: string;
 };
 
 /** The song columns live mode reads today. */
@@ -118,6 +121,7 @@ export function songFromRow(row: any, unknownTitle: string): LiveSong {
   // Only a file the band uploaded can be kept on the device; a link to another site opens online only.
   const chartUrl = str(song.chart_url);
   if (chartUrl && chartUrl.startsWith('sb://song-files/')) out.chartRef = chartUrl;
+  if (chartUrl) out.score = chartUrl;
   const ts = str(song.time_signature);
   if (ts && /^\d{1,2}\/\d{1,2}$/.test(ts)) out.timeSignature = ts;
   const bars = count(song.count_in_bars, 8);
@@ -131,7 +135,8 @@ export function songFromRow(row: any, unknownTitle: string): LiveSong {
   if (parts) out.vocalParts = parts;
   const override = obj(row?.vocal_parts);
   if (override) out.setlistVocalParts = override;
-  const downbeat = count(song.first_downbeat_ms, 600_000);
+  // Bar 1 set on a file replaced since is not this recording's (case 67).
+  const downbeat = bar1For(song.tempo_map, count(song.first_downbeat_ms, 600_000) ?? null, str(song.audio_url));
   if (downbeat) out.firstDownbeatMs = downbeat;
   const cue = obj(song.start_cue);
   if (cue) out.startCue = cue;

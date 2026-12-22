@@ -33,11 +33,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const title = () => screen.getByLabelText(/song title/i) as HTMLInputElement;
+// Admins first choose how to start (Dec 20 feedback, case 43): More options is the whole form.
+const wholeForm = () => fireEvent.click(screen.getByRole('button', { name: 'More options' }));
 
 describe('AddSongSheet', () => {
   it('admins: Key · BPM · Duration, the two optional buttons and Ready / Learning in one sheet', async () => {
     const onSaved = vi.fn();
     render(<AddSongSheet open onClose={() => {}} bandId="b1" isAdmin onSaved={onSaved} />);
+    wholeForm();
     expect(screen.getByLabelText('Key')).toBeTruthy();
     expect(screen.getByLabelText('BPM')).toBeTruthy();
     expect(screen.getByLabelText('Duration')).toBeTruthy();
@@ -53,6 +56,7 @@ describe('AddSongSheet', () => {
 
   it('a recording picked before the title names the song (the Academy’s promise)', async () => {
     render(<AddSongSheet open onClose={() => {}} bandId="b1" isAdmin onSaved={() => {}} />);
+    wholeForm();
     fireEvent.click(screen.getByRole('button', { name: /add a recording/i }));
     const input = document.querySelector('[data-quick-add-file]') as HTMLInputElement;
     const file = new File(['x'], 'brooklyn_nights-demo.mp3', { type: 'audio/mpeg' });
@@ -65,6 +69,7 @@ describe('AddSongSheet', () => {
   // has one chart: the first is kept and the sheet says so; the recording too.
   it('several charts in one pick: the first is kept, and the sheet says so', async () => {
     render(<AddSongSheet open onClose={() => {}} bandId="b1" isAdmin onSaved={() => {}} />);
+    wholeForm();
     fireEvent.change(title(), { target: { value: 'Coney Island Baby' } });
     const input = document.querySelector('[data-quick-add-file]') as HTMLInputElement;
     const files = [
@@ -100,6 +105,7 @@ describe('AddSongSheet', () => {
   it('closing with work in it asks first; Discard closes, Keep editing keeps it (Codex audit 12-17, 03 #4)', async () => {
     const onClose = vi.fn();
     render(<AddSongSheet open onClose={onClose} bandId="b1" isAdmin onSaved={() => {}} />);
+    wholeForm();
     fireEvent.change(title(), { target: { value: 'Hudson River Blues' } });
     fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
     expect(onClose).not.toHaveBeenCalled();

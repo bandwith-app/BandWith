@@ -208,6 +208,7 @@
     <li>La dimensione del testo resta memorizzata sul dispositivo ed è condivisa con Live.</li>
   </ul>
   <p>Se il brano è in riproduzione nel mini player, nell'intestazione del lettore compare un pulsante play/pausa. L'admin vede lì anche <b class="ui">Edit chords</b>.</p>
+  <p>Aperto con <b class="ui">Practice</b>, il player della registrazione sta in basso nel lettore: <b class="ui">Stop</b> torna a 0:00 e il player resta; la X (<b class="ui">Close the player</b>) lo chiude. Un brano con il BPM e senza registrazione ti fa il conteggio con una striscia in alto, al tempo da cui parte il brano: scegli <b class="ui">Count-in off</b>, <b class="ui">1 bar</b> o <b class="ui">2 bars</b>, e <b class="ui">Sound</b> e <b class="ui">Vibration</b> su questo dispositivo. Se ti eserciti su una scaletta, l'intestazione dice dove sei (per esempio “2 of 3 · Rooftop set”), con <b class="ui">Previous song</b> e <b class="ui">Next song</b>, e il brano successivo parte da solo. Un brano con uno spartito caricato ha la vista <b class="ui">Score</b> (<b class="ui">Open the score</b> se il dispositivo non mostra il PDF nella pagina). Un brano con solo un link YouTube mostra il video in piccolo sopra il testo (<b class="ui">Open in YouTube</b> se non parte); una traccia Spotify suona nel suo player. Da <b class="ui">To practice</b> il lettore si apre subito: senza internet mostra la copia tenuta su questo dispositivo, con l'etichetta <b class="ui">Offline copy</b>.</p>
   <div class="devnote" data-devices="duoLaptop">Il brano occupa la metà superiore (il Display) e i controlli del lettore passano nella metà inferiore (il Deck). Lì la parte alta non si ripiega mai.</div>
   <div class="devnote" data-devices="tablet,duoBook,duoLand">Il lettore si apre nel secondo pannello, accanto al Repertoire.</div>
   <figure class="shot" data-shot="music-reader" data-device="phone"><figcaption>Il lettore del brano con le schede Lyrics, Chords e Structure.</figcaption></figure>
@@ -345,37 +346,41 @@
   <!-- SCREENSHOT PLACEHOLDER: voice-picker@phone (integrated pass) -->
 
   <h3 id="art-who-sings-what" data-roles="admin">Dire chi canta cosa</h3>
-  <p>Ogni parte vocale va ai membri che la cantano, per tutti i gig o solo per una setlist.</p>
+  <p>Ogni cantante ha un colore, la sua parte e le righe che canta, per tutti i gig o solo per una setlist.</p>
   <ol class="steps">
     <li>Si apre un brano con parti vocali: nel lettore, oppure in Live.</li>
-    <li>Nella legenda in cima al testo si tocca <b class="ui">Who sings what</b>.</li>
-    <li>Sotto ogni parte si toccano i membri che la cantano; toccando di nuovo un nome lo si toglie.</li>
+    <li>Nella legenda in cima al testo si tocca <b class="ui">Who sings what</b>. Ogni cantante ha una riga nel suo colore, ad es. “Lena P. · Lead” o “Sam O. · Backing”.</li>
+    <li>Per aggiungere un cantante si tocca <b class="ui">Add a voice</b>, si sceglie un membro, si scrive la sua parte in <b class="ui">Their part</b>, ad es. “Harmony above”, e si tocca <b class="ui">Add</b>. Un brano può avere tutte le voci che servono.</li>
+    <li>Si tocca un nome, poi sotto il nome le parti che canta e le righe del testo che canta: ogni riga toccata prende il colore di quel cantante; toccandola di nuovo la si toglie.</li>
     <li>Su un gig si sceglie <b class="ui">Every gig</b> per salvarlo sul brano, oppure <b class="ui">This gig only</b> per questa setlist, ad es. quando canta un deputy.</li>
     <li>Si tocca <b class="ui">Save</b>.</li>
   </ol>
   <ul>
-    <li>La prima volta le parti sono già compilate dallo strumento di ogni membro: “Backing vocals” va ai cori, “Lead vocals” alla voce principale.</li>
+    <li>La prima volta i cantanti sono già compilati dallo strumento di ogni membro: “Backing vocals” va ai cori, “Lead vocals” alla voce principale.</li>
+    <li>Una riga non data a nessuno va ai cantanti della sua parte. Le righe che cantano tutti mostrano <b class="ui">Everyone</b>.</li>
+    <li>Per togliere un cantante si tocca la croce accanto al suo nome.</li>
     <li>Per tornare alle parti del brano su un gig si apre <b class="ui">This gig only</b> e si tocca <b class="ui">Use the song’s parts</b>.</li>
-    <li>I nomi compaiono nella legenda e ogni cantante vede la propria parte evidenziata (vedi <a data-ref="highlight-my-part">Evidenziare la propria parte</a>).</li>
+    <li>Nel testo ogni riga mostra il nome di chi la canta nel suo colore, e ogni cantante può tenere luminose solo le proprie righe (vedi <a data-ref="highlight-my-part">Vedere solo la propria parte</a>).</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Decide chi canta cosa, per il brano o per un solo gig.</div>
-    <div data-role="member">Vede i nomi nella legenda, senza poterli cambiare.</div>
+    <div data-role="member">Vede i nomi nella legenda e accanto a ogni riga, senza poterli cambiare.</div>
   </div>
   <!-- SCREENSHOT PLACEHOLDER: who-sings-what@phone (integrated pass) -->
 
-  <h3 id="art-highlight-my-part" data-roles="admin,member">Evidenziare la propria parte</h3>
-  <p>Le righe che si cantano restano luminose e le altre si attenuano un po', sul proprio dispositivo.</p>
+  <h3 id="art-highlight-my-part" data-roles="admin,member">Vedere solo la propria parte</h3>
+  <p>Con Everyone si vedono tutte le righe uguali; con My part le proprie righe restano luminose e le altre si attenuano un po', sul proprio dispositivo.</p>
   <ol class="steps">
-    <li>Si apre un brano con parti vocali nel lettore, in Live.</li>
-    <li><b class="ui">Highlight my part</b> nella legenda è attivo: le proprie righe restano luminose, le altre si attenuano un po'.</li>
-    <li>La prima volta un avviso spiega che le righe non cantate sono attenuate; si tocca <b class="ui">Got it</b>.</li>
-    <li>Per vedere tutte le righe uguali si tocca <b class="ui">Highlight my part</b> e lo si spegne; toccandolo di nuovo si riaccende.</li>
+    <li>Si apre un brano con parti vocali nel lettore, oppure in Live.</li>
+    <li><b class="ui">My part</b> nella legenda è attivo: le proprie righe restano luminose, le altre si attenuano un po'.</li>
+    <li>La prima volta un avviso dice “Lines you don’t sing are dimmed. Tap Everyone to see them all.”; si tocca <b class="ui">Got it</b>.</li>
+    <li>Per vedere tutte le righe uguali si tocca <b class="ui">Everyone</b>; toccando <b class="ui">My part</b> le altre si attenuano di nuovo.</li>
   </ol>
   <ul>
     <li>La propria parte viene da <b class="ui">Who sings what</b>; se lì non c'è nulla, dallo strumento nella band: con “Backing vocals” si vedono evidenziati i cori.</li>
+    <li>Quando il brano dice chi canta cosa, ogni riga comincia con il nome di chi la canta nel suo colore, sia con <b class="ui">Everyone</b> sia con <b class="ui">My part</b>.</li>
     <li>Le righe che cantano tutti (<b class="ui">All</b>) restano sempre luminose.</li>
-    <li>L'interruttore compare solo se il brano ha una parte per sé. Vale su quel dispositivo e per tutti i brani.</li>
+    <li><b class="ui">Everyone</b> e <b class="ui">My part</b> compaiono solo se si canta nel brano. La scelta vale su quel dispositivo e per tutti i brani.</li>
   </ul>
 
   <h2>Importare, ascoltare e annotare</h2>
@@ -481,8 +486,8 @@
   <h3 id="art-play-a-song-recording" data-roles="admin,member">Ascoltare una registrazione, aprire una partitura o un link</h3>
   <ol class="steps">
     <li>Nel Repertoire si tocca il pulsante tondo <b class="ui">Play</b> sulla riga, oppure il brano e poi <b class="ui">Play the recording</b> nella scheda <b class="ui">Audio &amp; files</b>.</li>
-    <li>Una registrazione (file caricato, link Google Drive o qualsiasi link audio) parte nel mini player, che offre <b class="ui">Pause</b>, <b class="ui">Play</b> e <b class="ui">Stop</b>, più <b class="ui">Lyrics</b> per aprire il lettore. Nell’app una registrazione su Google Drive prima si scarica, poi parte; nel browser Google Drive non la fa partire: va aperta in Drive, oppure si carica il file nel brano. Mentre suona, lo schermo resta acceso.</li>
-    <li>Un link Spotify o YouTube si apre fuori dall'app.</li>
+    <li>Una registrazione (file caricato, link Google Drive o qualsiasi link audio) parte nel mini player, che offre <b class="ui">Pause</b>, <b class="ui">Play</b> e <b class="ui">Stop</b>, più <b class="ui">Lyrics</b> per aprire il lettore. Stop torna all’inizio e il player resta; la X lo chiude. Nell’app una registrazione su Google Drive prima si scarica, poi parte; nel browser Google Drive non la fa partire: va aperta in Drive, oppure si carica il file nel brano. Mentre suona, lo schermo resta acceso.</li>
+    <li>Un link YouTube suona in un video piccolo sopra il testo nel lettore del brano, una traccia Spotify nel suo player. Un link di condivisione Dropbox o Google Drive suona come un file caricato; un link OneDrive potrebbe non partire, e l’app dice come condividerlo.</li>
     <li>Per la partitura si tocca il brano, si apre <b class="ui">Audio &amp; files</b> e si tocca <b class="ui">Open chart</b> sulla riga <b class="ui">Chart / sheet music</b>: apre una partitura caricata o un link allo spartito.</li>
   </ol>
   <aside class="note tip">Se non si apre nulla, l'app mostra <b class="ui">“Could not open this song. Check its recording or links.”</b> Se un link non funziona nel player, <b class="ui">Open the link</b> lo apre altrove.</aside>
@@ -1193,7 +1198,7 @@
     <dt>Le setlist sul telefono contengono compensi o contratti?</dt>
     <dd>No. Solo testi, accordi, strutture, parti vocali e le proprie note e file. Compensi, contratti, preventivi e note degli altri membri non finiscono mai sul telefono.</dd>
     <dt>Perché alcune righe del testo sono attenuate?</dt>
-    <dd>È attivo <b class="ui">Highlight my part</b>: le righe che non si cantano sono un po' attenuate. Toccandolo in cima al brano si vedono tutte.</dd>
+    <dd>È attivo <b class="ui">My part</b>: le righe che non si cantano sono un po' attenuate. Toccando <b class="ui">Everyone</b> in cima al brano si vedono tutte.</dd>
     <dt>Il click si sente?</dt>
     <dd>No, è solo visivo: un bagliore sul bordo dello schermo a ogni battito.</dd>
     <dt>Perché il telefono smette di seguire il leader?</dt>

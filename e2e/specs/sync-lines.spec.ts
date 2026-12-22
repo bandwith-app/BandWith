@@ -61,7 +61,7 @@ async function fitsScreen(app: App, el: Locator, what: string) {
   expect(box.x + box.width, `${what}: inside the screen`).toBeLessThanOrEqual(vp.width + 1);
 }
 
-/** Repertoire → the song's page → Get ready for Live, where Lyrics timing is (song editor, 12-15). */
+/** Repertoire → the song's page → its Editor on Timing, where Lyrics timing is (block 3). */
 async function editDetails(app: App, title: string) {
   await openRepertoire(app);
   await openLiveSteps(app, title);
@@ -285,12 +285,12 @@ test('@smoke the words changed after a sync: Ready for Live asks for a new one',
   await expect(sheet).toContainText(app.t('Lines need a new sync: the words changed.'));
   await expect(sheet).toContainText(app.t('Time the lyrics again, under Lyrics timing.'));
   await app.check('Ready for Live: lines need a new sync');
-  // The fix opens its exact step: Lyrics timing, under Get ready for Live.
+  // The fix opens its exact step: Lyrics timing, in the editor's Timing.
   await sheet.getByRole('button', { name: app.t('Time the lyrics again, under Lyrics timing.') }).click();
   await app.settle();
   await expect(songPage(app).locator('[data-live-step="timing"][data-focused]')).toBeVisible();
   await expect(syncRow(app)).toBeVisible();
-  await app.check('Get ready for Live: Lyrics timing in view');
+  await app.check('Editor Timing: Lyrics timing in view');
 });
 
 test.describe('as a member', () => {
