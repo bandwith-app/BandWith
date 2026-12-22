@@ -958,7 +958,7 @@ export default function AuthenticatedApp() {
   const markRowsOpenedRef = useRef<(ids: string[]) => void>(() => {});
   // Opened since the app started: the pop-up at the start doesn't ask about them again before the next one.
   const openedThisVisit = useRef(new Set<string>());
-  const { notifications: realNotifications, loading: notificationsLoading, refetch: refetchNotifications, setNotifications: setRealNotifications, wasRead: notificationsRead } = useNotifications({
+  const { notifications: realNotifications, loading: notificationsLoading, refetch: refetchNotifications, setNotifications: setRealNotifications, readAt: notificationsReadAt } = useNotifications({
     // The inbox: chat messages are not in it (the Chat tab has them), so 20
     // means 20 inbox items however busy the band chat is.
     limit: 20,
@@ -1126,7 +1126,7 @@ export default function AuthenticatedApp() {
     // 3. Dismiss the small pop up (invites and polls opened their sheet above).
     setUrgentNotification(null);
   }, [realNotifications, refetchNotifications, setRealNotifications]);
-  const { chats: realChats, loading: chatsLoading, error: chatsError, refetch: refetchChats, wasRead: chatsRead } = useChats();
+  const { chats: realChats, loading: chatsLoading, error: chatsError, refetch: refetchChats, readAt: chatsReadAt } = useChats();
   // Back from the background: realtime missed while suspended is not replayed,
   // so the chat list, previews, tab badge and inbox are fetched again.
   useEffect(() => {
@@ -2901,8 +2901,9 @@ export default function AuthenticatedApp() {
     userId: user?.id,
     bell: notifications,
     unreadMessages: chatUnreadCounts.all,
-    lists: [realNotifications, realChats],
-    read: () => notificationsRead() && chatsRead(),
+    lists: [realNotifications, realChats, realBands, bandsLoading],
+    // Whose admin I am decides which notices show: not before the bands are here.
+    readAt: () => (bandsLoading || (bandsError && !realBands?.length) ? 0 : Math.min(notificationsReadAt(), chatsReadAt())),
   });
 
   // ═══ GROUPED EVENTS (client-side, derived from visuallyFilteredEvents) ═══

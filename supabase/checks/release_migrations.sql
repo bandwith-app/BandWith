@@ -540,8 +540,8 @@ marker(m, f, txt) AS (VALUES
   ('290', 'bw_trg_deputy_gig_changed', 'IF coalesce(OLD.status, '''') = ''cancelled'' OR (NEW.status IS DISTINCT FROM OLD.status AND public.bw_back_on_was_off(NEW.id)) THEN'),
   ('290', 'bw_trg_event_back_on', 'AND NOT (coalesce(n.data ->> ''residency'', '''') = ''true'' OR n.data ? ''event_ids'')'),
   ('290', 'bw_trg_event_back_on', 'INSERT INTO event_off_dates (event_id, was) VALUES (NEW.id, v_was || jsonb_build_object(''rule'', OLD.recurrence_rule))'),
-  ('309', 'bw_icon_number', 'AND m.created_at > greatest(coalesce(cp.last_read_at, ''-infinity''), coalesce(cp.cleared_at, ''-infinity''))'),
-  ('309', 'bw_icon_number_flush', 'UPDATE public.icon_numbers i SET n = v_n, sent_at = now() WHERE i.user_id = g.user_id AND i.n > v_n;'),
+  ('309', 'bw_icon_unread', 'AND m.created_at > mine.since'),
+  ('309', 'bw_icon_number_flush', 'INSERT INTO public.icon_number_changes (user_id, attempt) VALUES (g.user_id, g.attempt + 1);'),
   ('306', 'bw_guard_rehearsal_task_update', 'AND NOT coalesce(public.bw_can_manage_event(NEW.event_id), false) THEN'),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('305', 'bw_trg_event_stays_cancelled', 'IF current_user = ''authenticated'' THEN NEW.status := OLD.status; END IF;'),
@@ -1287,11 +1287,11 @@ FROM (VALUES
   -- 307 (owner, Dec 22): what a gig doesn't need; no function, its column, its check and its SELECT.
   ('309', to_regclass('public.icon_numbers') IS NOT NULL AND to_regclass('public.icon_number_changes') IS NOT NULL
           AND to_regprocedure('public.bw_icon_number(uuid)') IS NOT NULL
-          AND to_regprocedure('public.bw_icon_number_send(uuid[])') IS NOT NULL
+          AND to_regprocedure('public.bw_icon_numbers(uuid[])') IS NOT NULL
           AND to_regprocedure('public.bw_icon_number_flush()') IS NOT NULL
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_icon_seen' AND tg.tgrelid = to_regclass('public.notifications'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_chat_participants_icon_seen' AND tg.tgrelid = to_regclass('public.chat_participants')),
-          'tables icon_numbers and icon_number_changes; bw_icon_number, bw_icon_number_send, bw_icon_number_flush; triggers on notifications and chat_participants'),
+          'tables icon_numbers and icon_number_changes; bw_icon_number, bw_icon_numbers, bw_icon_number_flush; triggers on notifications and chat_participants'),
   ('307', EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'not_needed')
           AND EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conname = 'events_not_needed_check' AND c.conrelid = to_regclass('public.events'))
           AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.events') AND a.attname = 'not_needed'

@@ -65,13 +65,10 @@ public class BwMessagingService extends MessagingService {
     private void clearShade(Map<String, String> data) {
         NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;
-        if (PushShade.all(data.get("icon_number"))) {
-            manager.cancelAll();
-            return;
-        }
+        PushShade push = new PushShade(data.get("gone"), data.get("gone_messages"), data.get("gone_chats"), data.get("icon_number"), data.get("counted_at"));
         for (StatusBarNotification shown : manager.getActiveNotifications()) {
             Bundle about = shown.getNotification().extras;
-            if (PushShade.goes(about.getString(PushShade.NOTICE), about.getString(PushShade.CHAT), data.get("gone"), data.get("gone_chats"))) {
+            if (push.goes(about.getString(PushShade.NOTICE), about.getString(PushShade.MESSAGE), about.getString(PushShade.CHAT), about.getLong(PushShade.SENT, shown.getPostTime()))) {
                 manager.cancel(shown.getTag(), shown.getId());
             }
         }
@@ -119,6 +116,8 @@ public class BwMessagingService extends MessagingService {
         Bundle about = new Bundle();
         about.putString(PushShade.NOTICE, data.get("notification_id"));
         about.putString(PushShade.CHAT, data.get("chat_id") != null ? data.get("chat_id") : data.get("chatId"));
+        about.putString(PushShade.MESSAGE, data.get("message_id"));
+        about.putLong(PushShade.SENT, message.getSentTime() > 0 ? message.getSentTime() : System.currentTimeMillis());
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, channelFor(manager, data.get("channel_id")))
             .setSmallIcon(R.drawable.ic_stat_notification)
             .setColor(0xFF050505)

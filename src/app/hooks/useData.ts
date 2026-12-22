@@ -844,6 +844,7 @@ export const useNotifications = (options?: {
   // Lists can come back out of order: one asked for before the list shown now is old.
   const askedRef = useRef(0);
   const shownRef = useRef(0);
+  const readAtRef = useRef(0);
 
   const fetchNotifications = useCallback(async (isBackground = false) => {
     if (!isAuthenticated) { setLoading(false); return; }
@@ -853,10 +854,12 @@ export const useNotifications = (options?: {
       setLoading(true);
     }
     const turn = ++askedRef.current;
+    const askedAt = Date.now();
     const { data, error } = await notificationsService.getNotifications(options);
     if (turn < shownRef.current) return;
     if (data) {
       shownRef.current = turn;
+      readAtRef.current = askedAt;
       setNotifications(data);
       hasLoadedOnce.current = true;
     }
@@ -912,9 +915,9 @@ export const useNotifications = (options?: {
 
   // Off: out of the list at once, before the new answer comes.
   const visible = useSwitchedOffHidden(notifications);
-  /** This list came from the server at least once (not a first read that failed). */
-  const wasRead = useCallback(() => hasLoadedOnce.current, []);
-  return { notifications: visible, loading, error, refetch: fetchNotifications, setNotifications, wasRead };
+  /** When the list shown was asked of the server; 0: never read. */
+  const readAt = useCallback(() => readAtRef.current, []);
+  return { notifications: visible, loading, error, refetch: fetchNotifications, setNotifications, readAt };
 };
 
 /**
@@ -1600,11 +1603,14 @@ export const useChats = (bandId?: string) => {
   const [chats, setChats] = useState<chatsService.ChatWithDetails[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const shownRef = useRef(chats);
+  shownRef.current = chats;
   // Last list on this device (per account), shown offline and while loading.
   const cacheKey = getCacheKey(user?.id, bandId, 'chats_list');
   const freshKey = useFreshKey();
   // The band shown now: answers for a band the user switched away from are dropped.
   const bandRef = useRef(bandId);
+  const readAtRef = useRef(0);
   bandRef.current = bandId;
 
   useEffect(() => {
@@ -1622,14 +1628,19 @@ export const useChats = (bandId?: string) => {
     if (!isAuthenticated) { setLoading(false); return; }
     
     setLoading(true);
-    const { data, error, allChatIds } = await chatsService.getChats(bandId);
+    const askedAt = Date.now();
+    const { data: read, error, allChatIds } = await chatsService.getChats(bandId);
     if (bandRef.current !== bandId) return;
     // Signed out, or somebody else is in: read under their session my chats look like none, and
     // my messages that weren't sent would go with them (below).
     if (!isDeviceAccount(user?.id)) return;
     // A failed refetch (offline, network blip) keeps the list on screen.
+    const known = !read?.some((c) => c.unread_unknown);
+    // A count that could not be read: the one shown stays.
+    const data = known ? read : read!.map((c) => (c.unread_unknown ? { ...c, unread_count: shownRef.current.find((s) => s.id === c.id)?.unread_count ?? 0 } : c));
     if (data) {
       setChats(data);
+      if (known) readAtRef.current = Math.max(readAtRef.current, askedAt);
       freshKey.current = cacheKey;
       setOfflineItem(cacheKey, data).catch(() => {});
     }
@@ -1683,9 +1694,9 @@ export const useChats = (bandId?: string) => {
     };
   }, [isAuthenticated, fetchChats]);
 
-  /** This list came from the server at least once: what this phone kept from last time is older than the icon's number. */
-  const wasRead = useCallback(() => freshKey.current === cacheKey, [cacheKey]);
-  return { chats, loading, error, refetch: fetchChats, wasRead };
+  /** When this list, every count in it, was asked of the server; 0: never (what the phone kept from last time). */
+  const readAt = useCallback(() => (freshKey.current === cacheKey ? readAtRef.current : 0), [cacheKey]);
+  return { chats, loading, error, refetch: fetchChats, readAt };
 };
 
 export const useChat = (chatId: string | null) => {
