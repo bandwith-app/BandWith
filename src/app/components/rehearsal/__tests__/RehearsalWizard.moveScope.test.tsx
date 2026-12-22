@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, render, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 // Claude #297 round 4: editing one date of a repeating rehearsal in the
 // wizard and giving it a new date asks "Only this date or the whole series?",
@@ -44,6 +44,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { RehearsalCreationWizard } from '../RehearsalCreationWizard';
+import { runGuarded } from '@/lib/unsavedGuard';
 
 afterEach(() => {
   cleanup();
@@ -85,6 +86,15 @@ describe('Wizard: which dates move (Claude #297 round 4)', () => {
     const onCreate = await changeDateAndSave(first, '2099-12-04');
     expect(await screen.findByRole('button', { name: 'Only this date' })).toBeTruthy();
     expect(onCreate).not.toHaveBeenCalled();
+  });
+
+  it('moved, then the tab bar: no Save to offer, so the question is "Leave without saving?"', async () => {
+    render(<RehearsalCreationWizard onClose={vi.fn()} onDismiss={vi.fn()} onCreate={vi.fn(async () => true)} editingEvent={later as any} />);
+    fireEvent.change(await screen.findByTestId('rehearsal-date'), { target: { value: '2099-12-11' } });
+    act(() => runGuarded(vi.fn()));
+    const q = await screen.findByRole('dialog', { name: 'Leave without saving?' });
+    expect(within(q).queryByRole('button', { name: /^Save/ })).toBeNull();
+    expect(within(q).getByRole('button', { name: 'Keep editing' })).toBeTruthy();
   });
 
   it('does not ask when the date stays', async () => {

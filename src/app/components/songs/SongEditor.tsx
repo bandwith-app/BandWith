@@ -944,7 +944,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
                 {...(conflict.conflicts.some((c) => c.field === 'bandNotes') ? { variant: 'outline' as const, className: 'border-current text-current' } : {})}
                 onClick={() => resolve('mine')}
               >
-                {t('Use mine')}
+                {t('Use mine', { context: 'version' })}
               </PillButton>
               {/* A long name is cut with …, never past the button. */}
               <PillButton variant="outline" className="border-current text-current min-w-0 [&>span]:min-w-0" onClick={() => resolve('theirs')}>

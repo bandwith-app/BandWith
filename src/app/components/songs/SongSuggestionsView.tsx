@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { FormError, PillButton, Selector, Tag } from '@/app/components/bw';
 import { BwSheet, Card, ListRow, ScreenHeader } from '@/app/components/bw/Screen';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { AlertTriangle, BookOpen, Check, ChevronRight, Edit3, FileText, Loader2, Mic, Music2, Play, RotateCcw, StickyNote, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { SongInfoSheet } from '@/app/components/songs/SongSectionSheets';
@@ -17,6 +18,7 @@ import { intlLocale, useT } from '@/lib/i18n';
 import { personName } from '@/lib/personName';
 import { authorName } from '@/lib/formerMember';
 import { userMessage } from '@/lib/userError';
+import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { openLyrics } from '@/lib/lyrics';
 import { playTrack } from '@/lib/audioPlayer';
 import { openSongResource } from '@/lib/services/songFiles';
@@ -72,8 +74,11 @@ export const SongSuggestionsView: React.FC = () => {
 
   const [tab, setTab] = React.useState<Tab>('pending');
   const [songs, setSongs] = React.useState<Record<string, SongRow>>({});
+  // Dec 20 feedback 60: the songs whose read failed, and those read (found or
+  // not). A song not loaded is "couldn't load", never "no longer in the repertoire".
+  const [songReads, setSongReads] = React.useState<{ failed: Record<string, true>; read: Record<string, true> }>({ failed: {}, read: {} });
   const [loadError, setLoadError] = React.useState<string | null>(null);
-  /** No list read has worked yet (case 61): said as such, never as "Nothing to review". */
+  /** No list read has worked yet (cases 61, 304): said as such, never as "Nothing to review". */
   const [listFailed, setListFailed] = React.useState(false);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
 
@@ -125,8 +130,22 @@ export const SongSuggestionsView: React.FC = () => {
           .in('id', chunk),
       ),
     );
-    const rows = results.flatMap((r) => ((r.data || []) as SongRow[]));
+    const rows = results.flatMap((r) => (r.error ? [] : ((r.data || []) as SongRow[])));
     setSongs((prev) => ({ ...prev, ...Object.fromEntries(rows.map((r) => [r.id, r])) }));
+    setSongReads((prev) => {
+      const failed = { ...prev.failed };
+      const read = { ...prev.read };
+      results.forEach((r, i) => {
+        for (const id of chunks[i]) {
+          if (r.error) failed[id] = true;
+          else {
+            delete failed[id];
+            read[id] = true;
+          }
+        }
+      });
+      return { failed, read };
+    });
   }, []);
 
   /** One tab from the newest, page by page, down to `through` (what was shown before a refresh). */
@@ -316,6 +335,8 @@ export const SongSuggestionsView: React.FC = () => {
   const shown = tab === 'pending' ? pending : reviewed;
   // The list as read from the server (not while loading, nor after a failed first read).
   const ready = !!items && !listFailed;
+  const songStatus = (s: SongSuggestion): SongStatus =>
+    !s.song_id ? 'gone' : songs[s.song_id] ? 'ok' : songReads.failed[s.song_id] ? 'failed' : songReads.read[s.song_id] ? 'gone' : 'loading';
 
   return createPortal(
     <AnimatePresence>
@@ -339,6 +360,8 @@ export const SongSuggestionsView: React.FC = () => {
               key={selected.id}
               s={selected}
               song={selected.song_id ? songs[selected.song_id] : undefined}
+              songStatus={songStatus(selected)}
+              onRetrySong={() => loadSongs([selected])}
               isAdmin={isAdmin}
               isMine={selected.created_by === user?.id}
               onBack={back}
@@ -369,15 +392,8 @@ export const SongSuggestionsView: React.FC = () => {
                     <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" aria-hidden />
                   </div>
                 )}
-                {loadError && (
-                  <div className="flex flex-col items-start gap-2">
-                    <FormError className="w-full">{loadError}</FormError>
-                    {/* Also over an older list: the read can be tried again from here. */}
-                    <PillButton size="md" variant="outline" fullWidth={false} icon={<RotateCcw className="w-4 h-4" />} onClick={() => void load()}>
-                      {t('Try again')}
-                    </PillButton>
-                  </div>
-                )}
+                {/* Also over an older list: the read can be tried again from here. */}
+                {loadError && <LoadFailed message={loadError} onRetry={() => void load()} />}
                 {focusError && focusError === selectedId && (
                   <div className="flex flex-col items-start gap-2">
                     <FormError>{t('Could not load this suggestion.')}</FormError>
@@ -463,18 +479,34 @@ const StatusTag: React.FC<{ status: SuggestionStatus }> = ({ status }) => {
 // ───────────────────────────── Detail ─────────────────────────────
 
 type View = 'changes' | 'before' | 'after';
+/** The suggestion's song: shown, still loading, its read failed, or really gone (60). */
+type SongStatus = 'ok' | 'loading' | 'failed' | 'gone';
 
 export const SuggestionDetail: React.FC<{
   s: SongSuggestion;
   song?: SongRow;
+  /** Default: shown when `song` is given, else gone. */
+  songStatus?: SongStatus;
+  onRetrySong?: () => Promise<unknown>;
   isAdmin: boolean;
   isMine: boolean;
   onBack: () => void;
   onDone: () => void;
   /** The screen's system Back asks here first: true when it was held (edits to keep or discard). */
   leaveRef?: React.MutableRefObject<(() => boolean) | null>;
-}> = ({ s, song, isAdmin, isMine, onBack, onDone, leaveRef }) => {
+}> = ({ s, song, songStatus, onRetrySong, isAdmin, isMine, onBack, onDone, leaveRef }) => {
   const t = useT();
+  const songState: SongStatus = song ? 'ok' : songStatus ?? 'gone';
+  const [retryingSong, setRetryingSong] = React.useState(false);
+  const retrySong = async () => {
+    if (!onRetrySong || retryingSong) return;
+    setRetryingSong(true);
+    try {
+      await onRetrySong();
+    } finally {
+      setRetryingSong(false);
+    }
+  };
   const [view, setView] = React.useState<View>('changes');
   const [reason, setReason] = React.useState('');
   const [editing, setEditing] = React.useState(false);
@@ -483,6 +515,8 @@ export const SuggestionDetail: React.FC<{
   const [editStart, setEditStart] = React.useState('');
   /** Back with edits made (case 61): "Keep your edits?" */
   const [askLeave, setAskLeave] = React.useState(false);
+  /** The move that asked (a notification, a menu item), run once the edits are discarded. */
+  const leaveTo = React.useRef<{ proceed: () => void; cancel: () => void } | null>(null);
   const hasEdits = editing && edited !== editStart;
   const leave = () => {
     if (hasEdits) setAskLeave(true);
@@ -499,6 +533,16 @@ export const SuggestionDetail: React.FC<{
       leaveRef.current = null;
     };
   }, [leaveRef, hasEdits]);
+  useUnsavedGuard(hasEdits, (proceed, cancel) => {
+    leaveTo.current?.cancel();
+    leaveTo.current = { proceed, cancel };
+    setAskLeave(true);
+  });
+  const keepEdits = () => {
+    setAskLeave(false);
+    leaveTo.current?.cancel();
+    leaveTo.current = null;
+  };
   const [busy, setBusy] = React.useState<null | 'accept' | 'edit' | 'reject' | 'apply' | 'withdraw'>(null);
   const [confirmWithdraw, setConfirmWithdraw] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -591,7 +635,7 @@ export const SuggestionDetail: React.FC<{
       <ScreenHeader pane onBack={leave} overline={kindLabel(s, t)} title={s.song_title || t('Song')} titleSize="h1" />
       <BwSheet
         open={askLeave}
-        onClose={() => setAskLeave(false)}
+        onClose={keepEdits}
         overline={t('Accept with changes')}
         title={t('Keep your edits?')}
         closeLabel={t('Close')}
@@ -600,13 +644,16 @@ export const SuggestionDetail: React.FC<{
         portal
         footer={
           <div className="flex flex-col gap-2">
-            <PillButton onClick={() => setAskLeave(false)}>{t('Keep')}</PillButton>
+            <PillButton onClick={keepEdits}>{t('Keep')}</PillButton>
             <PillButton
               variant="outline"
               onClick={() => {
                 setAskLeave(false);
                 setEditing(false);
-                onBack();
+                const to = leaveTo.current;
+                leaveTo.current = null;
+                if (to) to.proceed();
+                else onBack();
               }}
             >
               {t('Discard')}
@@ -653,8 +700,16 @@ export const SuggestionDetail: React.FC<{
           </p>
         )}
 
+        {/* Dec 20 feedback 60: a song that didn't load is not a song that's gone. */}
+        {songState === 'failed' && (
+          <LoadFailed message={t('Couldn’t load the song')} onRetry={onRetrySong ? () => void retrySong() : undefined} retrying={retryingSong} />
+        )}
+        {songState === 'gone' && pending && s.kind !== 'new_song' && (
+          <p className="bw-body-sm text-muted-foreground">{t('This song is no longer in the repertoire.')}</p>
+        )}
+
         {details ? null : s.kind === 'new_song' ? (
-          <NewSongSummary song={song} />
+          <NewSongSummary song={song} gone={songState === 'gone'} />
         ) : editing ? (
           <label className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-2 focus-within:border-foreground transition-[border-color]">
             <span className="bw-label-sm text-muted-foreground">{s.kind === 'note' ? t('Song notes after your changes') : t('Text after your changes')}</span>
@@ -838,10 +893,10 @@ const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec) 
  * A suggested new song (Dec 20 feedback, case 59): its lyrics, chord chart,
  * chart and recording each open from here, before Accept / Decline.
  */
-const NewSongSummary: React.FC<{ song?: SongRow }> = ({ song }) => {
+const NewSongSummary: React.FC<{ song?: SongRow; gone: boolean }> = ({ song, gone }) => {
   const t = useT();
   const [playError, setPlayError] = React.useState<string | null>(null);
-  if (!song) return <p className="bw-body-sm text-muted-foreground">{t('This song is no longer in the repertoire.')}</p>;
+  if (!song) return gone ? <p className="bw-body-sm text-muted-foreground">{t('This song is no longer in the repertoire.')}</p> : null;
   const facts = [
     song.artist,
     song.key ? t('Key {key}', { key: song.key }) : null,

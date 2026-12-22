@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { lockedInMessage } from '@/lib/pollSongsRetry';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   X,
@@ -17,6 +16,7 @@ import {
   getRehearsalPoll,
   pollAnsweredCount,
   finalizePollIntoRehearsal,
+  sayLockedIn,
   POLL_CLOSED,
   deletePoll,
   declineProposal,
@@ -40,6 +40,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { useT, dateName, intlLocale, formatList, shortWeekday } from '@/lib/i18n';
 import { clockLabel, clockRange } from '@/lib/clock';
+import { userMessage } from '@/lib/userError';
 
 interface RehearsalPollVoteSheetProps {
   notification?: Notification | null;
@@ -109,7 +110,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     if (data) {
       setPoll(data);
     } else if (!silent && error && !/not found|PGRST116/i.test(`${error.message} ${(error as any).code || ''}`)) {
-      setLoadError(error.message || t('Check your connection and try again.'));
+      // Dec 20 feedback 316: in words, never the server's own text.
+      setLoadError(userMessage(error, t('Couldn’t load the poll')));
     }
     if (!silent) setLoading(false);
   }, [effectivePollId, currentUserId, t]);
@@ -130,7 +132,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
       onShowToast?.(
         step.kind === 'vote'
           ? t('Failed to update vote. Please try again.')
-          : t("Couldn't clear your votes: {reason}", { reason: (error as Error)?.message || t('please try again.') }),
+          : userMessage(error, t('Couldn’t clear your votes')),
         'error'
       );
       void loadPoll({ silent: true });
@@ -170,7 +172,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     if (!poll) return;
     setIsFinalizing(true);
 
-    const { error, unsaved } = await finalizePollIntoRehearsal({
+    const { error, unsent, unsaved } = await finalizePollIntoRehearsal({
       pollId: poll.id,
       winningOptionId: optionId,
       bandId: poll.band_id,
@@ -187,9 +189,9 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
       onShowToast?.(closed ? error.message : t('Failed to finalize rehearsal. Please try again.'), 'error');
       if (closed) onPollUpdated?.();
     } else {
-      // 119: what was not saved (the songs, the poll's link) is said, never "confirmed!" alone.
-      const said = lockedInMessage(unsaved);
-      onShowToast?.(said.text, said.type);
+      // 119: what was not saved (the songs, the poll's link) is said, never "confirmed!" alone;
+      // saved but nobody told: Send it again (Dec 20 feedback 272).
+      sayLockedIn({ unsaved, unsent }, t('Rehearsal scheduled and confirmed!'), onShowToast);
       if (notification?.id) {
         markAsRead(notification.id).catch(() => {});
       }

@@ -69,6 +69,12 @@ import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { bandWithFooter } from '@/lib/planText';
 import { notePlanUse } from '@/lib/planNudge';
+import { useOptionalAuth } from '@/lib/AuthContext';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { SaveStatus } from '@/app/components/bw/SaveStatus';
+import { useSaveAction } from '@/lib/saveAction';
+import { formDraftKey, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
 
 /** Opens the new-contract form filled from an accepted quote (migration 099). */
 export interface ContractPrefill {
@@ -158,6 +164,32 @@ const sameText = (a?: string | null, b?: string | null) => !!a && !!b && a.trim(
 
 type BusyKind = 'download' | 'sign' | 'delete' | 'link' | 'version';
 
+/** What the new / edit document form holds (its draft on the device, Dec 20 feedback 164). */
+interface DocForm {
+  type: 'contract' | 'rider';
+  title: string;
+  eventName: string;
+  clientName: string;
+  clientEmail: string;
+  eventDate: string;
+  validUntil: string;
+  notes: string;
+  eventId: string | null;
+}
+const EMPTY_FORM: DocForm = {
+  type: 'contract',
+  title: '',
+  eventName: '',
+  clientName: '',
+  clientEmail: '',
+  eventDate: '',
+  validUntil: '',
+  notes: '',
+  eventId: null,
+};
+const FORM_KEYS = Object.keys(EMPTY_FORM) as Array<keyof DocForm>;
+const sameForm = (a: DocForm, b: DocForm) => FORM_KEYS.every((k) => (a[k] ?? null) === (b[k] ?? null));
+
 export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, stageUnits = 'metric' }) => {
   const t = useT();
   const docStatusLabel = useStatusLabel();
@@ -180,11 +212,6 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   // A row's menu is the top layer: Back and Escape close just the menu.
   useSystemBack(!!menuOpenId, () => setMenuOpenId(null));
   const [showCreateModal, setShowCreateModal] = useState(false);
-  // The new / edit document form is a layer too: the system Back (Android,
-  // Escape, the Duo rail) leaves the form like its own Back, not the screen.
-  useSystemBack(showCreateModal, () => {
-    if (!saving) setShowCreateModal(false);
-  });
   const [viewingId, setViewingId] = useState<string | null>(null);
 
   // Create form state
@@ -197,11 +224,16 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   const [formValidUntil, setFormValidUntil] = useState('');
   const [formNotes, setFormNotes] = useState('');
   const [formEventId, setFormEventId] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  /** The form as it was opened (empty, the document, the quote's prefill): changes are measured against it. */
+  const [formBase, setFormBase] = useState<DocForm>(EMPTY_FORM);
+  /** Whose draft the form keeps: 'new', the document's id, or the quote's gig. */
+  const [draftSlot, setDraftSlot] = useState<string | null>(null);
   /** Set when the form edits an existing document. */
   const [editingId, setEditingId] = useState<string | null>(null);
   const [linkableEvents, setLinkableEvents] = useState<LinkableEvent[]>([]);
+  // Dec 20 feedback 172: the gigs not loaded is said, with Try again, not a vanished choice.
+  const [eventsFailed, setEventsFailed] = useState(false);
+  const [eventsAttempt, setEventsAttempt] = useState(0);
   const [pendingDelete, setPendingDelete] = useState<Contract | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -222,18 +254,36 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   const viewingContract = contracts.find((c) => c.id === viewingId) ?? null;
   const sendingContract = contracts.find((c) => c.id === sendingId) ?? null;
 
+  const setForm = (f: DocForm) => {
+    setFormType(f.type === 'rider' ? 'rider' : 'contract');
+    setFormTitle(f.title ?? '');
+    setFormEventName(f.eventName ?? '');
+    setFormClientName(f.clientName ?? '');
+    setFormClientEmail(f.clientEmail ?? '');
+    setFormEventDate(f.eventDate ?? '');
+    setFormValidUntil(f.validUntil ?? '');
+    setFormNotes(f.notes ?? '');
+    setFormEventId(f.eventId ?? null);
+  };
+
   const resetForm = () => {
-    setFormType('contract');
-    setFormTitle('');
-    setFormEventName('');
-    setFormClientName('');
-    setFormClientEmail('');
-    setFormEventDate('');
-    setFormValidUntil('');
-    setFormNotes('');
-    setFormEventId(null);
+    setForm(EMPTY_FORM);
+    setFormBase(EMPTY_FORM);
     setEditingId(null);
-    setFormError(null);
+  };
+
+  // Dec 20 feedback 164: a long form keeps a draft on this device (Back, a
+  // reload, the app closed); reopening the same document brings it back.
+  const userId = useOptionalAuth()?.user?.id;
+  const draftKeyFor = (slot: string | null) => formDraftKey('contract', userId, bandId, slot);
+  /** Opens the form on `loaded`, or on its draft when one was kept. */
+  const openForm = (slot: string, loaded: DocForm) => {
+    setFormBase(loaded);
+    setDraftSlot(slot);
+    const kept = readFormDraft<DocForm>(draftKeyFor(slot))?.value;
+    setForm(kept ? { ...EMPTY_FORM, ...kept } : loaded);
+    persist.reset();
+    setShowCreateModal(true);
   };
 
   const openCreate = () => {
@@ -241,7 +291,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     // An open document sheet would cover the new document's screen.
     setViewingId(null);
     setMenuOpenId(null);
-    setShowCreateModal(true);
+    openForm('new', EMPTY_FORM);
   };
 
   const openEdit = (contract: Contract) => {
@@ -249,31 +299,34 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     setViewingId(null);
     resetForm();
     setEditingId(contract.id);
-    setFormType(isRider(contract) ? 'rider' : 'contract');
-    setFormTitle(contract.title);
-    setFormEventName(contract.event_name ?? '');
-    setFormClientName(contract.client_name ?? '');
-    setFormClientEmail(contract.client_email ?? '');
-    setFormEventDate(contract.event_date?.slice(0, 10) ?? '');
-    setFormValidUntil(contract.expires_at?.slice(0, 10) ?? '');
-    setFormNotes(contract.content ?? '');
-    setFormEventId(contract.event_id ?? null);
-    setShowCreateModal(true);
+    openForm(contract.id, {
+      type: isRider(contract) ? 'rider' : 'contract',
+      title: contract.title,
+      eventName: contract.event_name ?? '',
+      clientName: contract.client_name ?? '',
+      clientEmail: contract.client_email ?? '',
+      eventDate: contract.event_date?.slice(0, 10) ?? '',
+      validUntil: contract.expires_at?.slice(0, 10) ?? '',
+      notes: contract.content ?? '',
+      eventId: contract.event_id ?? null,
+    });
   };
 
   // From an accepted quote: the form opens filled with its gig and client.
   useEffect(() => {
     if (!prefill) return;
     resetForm();
-    setFormType('contract');
-    setFormEventId(prefill.eventId);
-    setFormEventName(prefill.eventName);
-    setFormClientName(prefill.clientName);
-    setFormClientEmail(prefill.clientEmail);
-    setFormEventDate(prefill.eventDate.slice(0, 10));
-    if (prefill.notes) setFormNotes(prefill.notes);
-    setFormTitle(prefill.eventName ? `${t('Performance agreement')} · ${prefill.eventName}` : t('Performance agreement'));
-    setShowCreateModal(true);
+    openForm(`quote-${prefill.eventId ?? 'none'}`, {
+      ...EMPTY_FORM,
+      type: 'contract',
+      eventId: prefill.eventId,
+      eventName: prefill.eventName,
+      clientName: prefill.clientName,
+      clientEmail: prefill.clientEmail,
+      eventDate: prefill.eventDate.slice(0, 10),
+      notes: prefill.notes ?? '',
+      title: prefill.eventName ? `${t('Performance agreement')} · ${prefill.eventName}` : t('Performance agreement'),
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefill]);
 
@@ -296,11 +349,19 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
   useEffect(() => {
     if (!showCreateModal) return;
     let alive = true;
-    listLinkableEvents(bandId).then((rows) => alive && setLinkableEvents(rows));
+    setEventsFailed(false);
+    listLinkableEvents(bandId).then(
+      (rows) => {
+        if (alive) setLinkableEvents(rows);
+      },
+      () => {
+        if (alive) setEventsFailed(true);
+      },
+    );
     return () => {
       alive = false;
     };
-  }, [showCreateModal, bandId]);
+  }, [showCreateModal, bandId, eventsAttempt]);
 
   useEffect(() => {
     if (!notice) return;
@@ -312,10 +373,22 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
 
   const emailError = formClientEmail.trim() && !isValidEmail(formClientEmail) ? t('Enter a valid email address.') : null;
 
-  const handleSaveContract = async () => {
-    if (!formTitle.trim() || !formClientName.trim() || emailError || saving) return;
-    setSaving(true);
-    setFormError(null);
+  const formValue: DocForm = {
+    type: formType,
+    title: formTitle,
+    eventName: formEventName,
+    clientName: formClientName,
+    clientEmail: formClientEmail,
+    eventDate: formEventDate,
+    validUntil: formValidUntil,
+    notes: formNotes,
+    eventId: formEventId,
+  };
+  const formDirty = showCreateModal && !sameForm(formValue, formBase);
+  const draftKey = showCreateModal ? draftKeyFor(draftSlot) : null;
+  const formDraft = useFormDraft(draftKey, formValue, formDirty);
+
+  const writeDocument = async () => {
     const fields = {
       type: formType,
       title: formTitle,
@@ -328,20 +401,52 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       eventId: formEventId,
     };
     const { data, error } = editingId ? await saveContractEdits(editingId, fields) : await createContract({ bandId, ...fields });
-    setSaving(false);
-    if (error || !data) {
-      setFormError(error?.message || (editingId ? t('Could not save the changes.') : t('Could not create the document.')));
-      return;
-    }
-    if (editingId) {
-      replaceContract(data);
-      setNotice(t('Changes saved'));
-    } else {
-      setContracts((prev) => [data, ...prev]);
-    }
-    resetForm();
-    setShowCreateModal(false);
+    if (error) throw error;
+    if (!data) throw new Error('Not saved');
+    return { data, edited: !!editingId };
   };
+  // The form closes on save: "Saved" as the app toast, a failure stays by the button.
+  const persist = useSaveAction(writeDocument, {
+    fallback: editingId ? t('Could not save the changes.') : t('Could not create the document.'),
+    saved: editingId ? t('Changes saved') : t('Saved'),
+    toast: true,
+    onSaved: ({ data, edited }) => {
+      if (edited) replaceContract(data);
+      else setContracts((prev) => [data, ...prev]);
+      // Saved for real: the draft on the device goes.
+      formDraft.clear();
+      resetForm();
+      setShowCreateModal(false);
+    },
+  });
+  const saving = persist.saving;
+  const handleSaveContract = () => {
+    if (!formTitle.trim() || !formClientName.trim() || emailError || saving) return;
+    void persist.run();
+  };
+  // A new value: an old "not saved" no longer applies to it.
+  const { reset: resetSave } = persist;
+  useEffect(() => {
+    resetSave();
+  }, [formType, formTitle, formEventName, formClientName, formClientEmail, formEventDate, formValidUntil, formNotes, formEventId, resetSave]);
+
+  const closeForm = () => setShowCreateModal(false);
+  // Something typed: every way out asks "Save as a draft?" (Dec 20 feedback 164).
+  // Save draft keeps it on this device and leaves; Discard drops it.
+  const formGuard = useLeaveGuard({
+    dirty: formDirty,
+    busy: saving,
+    kind: 'draft',
+    onSave: draftKey ? () => writeFormDraft(draftKey, formValue) : undefined,
+    onDiscard: () => formDraft.clear(),
+    saveError: persist.error,
+    // A navigation that was confirmed (Save draft / Discard) closes the form too.
+    onLeave: closeForm,
+  });
+  // The new / edit document form is a layer too: the system Back (Android,
+  // Escape, the Duo rail) leaves the form like its own Back, not the screen,
+  // and asks first when something was typed.
+  useSystemBack(showCreateModal, () => formGuard.leave(closeForm));
 
   const loadContracts = useCallback(async () => {
     setLoading(true);
@@ -897,15 +1002,13 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
           >
             <ScreenHeader
                 pane
-              onBack={() => !saving && setShowCreateModal(false)}
+              onBack={() => formGuard.leave(closeForm)}
               overline={editingId ? t('Edit document') : t('New document')}
               title={editingId ? (formType === 'contract' ? t('Edit contract') : t('Edit rider')) : formType === 'contract' ? t('Create contract') : t('Create rider')}
               titleSize="h1"
             />
 
             <div className="flex-1 overflow-y-auto px-4 pt-6 pb-8 max-w-xl mx-auto w-full flex flex-col gap-6">
-              {formError && <FormError>{formError}</FormError>}
-
               <fieldset className="flex flex-col gap-2">
                 <legend className="bw-label-sm text-muted-foreground mb-2">{t('Document type')}</legend>
                 <div className="flex flex-wrap gap-2">
@@ -918,9 +1021,13 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                 </div>
               </fieldset>
 
-              {(linkableEvents.length > 0 || formEventId) && (
+              {(linkableEvents.length > 0 || formEventId || eventsFailed) && (
                 <fieldset className="flex flex-col gap-2">
                   <legend className="bw-label-sm text-muted-foreground mb-2">{t('For a band event')}</legend>
+                  {eventsFailed && (
+                    <LoadFailed compact message={t('Couldn’t load your gigs')} onRetry={() => setEventsAttempt((n) => n + 1)} />
+                  )}
+                  {(!eventsFailed || formEventId) && (
                   <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 [scrollbar-width:none]">
                     <Selector size="md" selected={!formEventId} onClick={() => linkEvent(null)} className="shrink-0">
                       {t('None')}
@@ -938,7 +1045,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
                       </Selector>
                     ))}
                   </div>
-                  <p className="bw-body-sm text-muted-foreground">{t('Fills in the event, date and client from the gig.')}</p>
+                  )}
+                  {!eventsFailed && <p className="bw-body-sm text-muted-foreground">{t('Fills in the event, date and client from the gig.')}</p>}
                 </fieldset>
               )}
 
@@ -1004,7 +1112,8 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
             </div>
 
             <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-              <div className="max-w-xl mx-auto w-full">
+              <div className="max-w-xl mx-auto w-full flex flex-col gap-2">
+                <SaveStatus save={persist} />
                 <PillButton
                   onClick={handleSaveContract}
                   loading={saving}
@@ -1020,6 +1129,9 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       </AnimatePresence>,
       document.body,
       )}
+
+      {/* Leaving the form with something typed: "Save as a draft?" (Dec 20 feedback 164). */}
+      {formGuard.sheet}
 
       {/* View document (Figma Sheet, Style=Dark) */}
       <BwSheet

@@ -223,7 +223,7 @@ const music: AreaText = {
           rows: [
             ["**Notas para a banda**", "Acima da música: a nota da banda como um cartão, e o que foi anotado nos ensaios (**Dos ensaios**). Os admins sem nota ainda veem **Adicionar uma nota para a banda**, que abre o **Editor** nas notas.", "Quando há notas. Para os admins, sempre"],
             ["A música", "A vista que você escolheu. Sem letra ainda, os admins veem **Adicionar letra e acordes**, que abre o **Editor** na letra, e os membros **Sugerir a letra**.", "Sempre"],
-            ["**Arquivos**", "Uma linha por arquivo, com o nome, o que é e onde é usado, e o botão dele: a gravação (“Gravação · Praticar, Live, ensaios”) com **Tocar** e **Pausar**, a partitura (“Arquivo de partitura · Praticar, Live, ensaios”) com **Abrir**, o vídeo do YouTube, o Spotify e o link das cifras (“Link · Abre fora do app”) com **Abrir**. **Salvar no dispositivo** guarda uma gravação enviada para ouvir sem internet. Os admins têm **Adicionar um arquivo**, que abre o **Editor** nos arquivos.", "Quando a música tem arquivos. Para os admins, sempre"],
+            ["**Arquivos**", "Uma linha por arquivo, com o nome, o que é e onde é usado, e o botão dele: a gravação (“Gravação · Praticar, Live, ensaios”) com **Tocar** e **Pausar**, a partitura (“Arquivo de partitura · Praticar, Live, ensaios”) com **Abrir**, o vídeo do YouTube, o Spotify e o link das cifras (“Link · Abre dentro do app”, ou “Abre em uma nova aba” no computador) com **Abrir**. **Salvar no dispositivo** guarda uma gravação enviada para ouvir sem internet. Os admins têm **Adicionar um arquivo**, que abre o **Editor** nos arquivos.", "Quando a música tem arquivos. Para os admins, sempre"],
             ["**Só para você**", "Marcada como **Só você vê isto**: as suas próprias notas sobre a música (veja [[my-notes-and-files]]).", "Sempre"],
           ],
         },
@@ -243,7 +243,7 @@ const music: AreaText = {
             ["**Marcar como pronta**", "Muda o status para Pronta.", "Admins, quando a música não está Pronta"],
             ["**Aprovar · aprendendo**", "Aprova uma música sugerida e a coloca em Aprendendo.", "Admins, numa música Sugerida"],
             ["**Voltar a aprendendo**", "Leva uma música Pronta de volta para Aprendendo.", "Admins, numa música Pronta"],
-            ["**Abrir no Ultimate Guitar**", "Abre uma busca da música no Ultimate Guitar, fora do app.", "Todos"],
+            ["**Abrir no Ultimate Guitar**", "Abre uma busca da música no Ultimate Guitar: dentro do app no celular ou tablet, em uma nova aba no computador.", "Todos"],
             ["**Copiar para minhas bandas**", "Lista as outras bandas em que você é admin; uma banda que já tem a música mostra **Já tem esta música** e não pode ser escolhida. Marque as bandas e toque em **Copiar para 2 bandas**. Letra, acordes, estrutura, arquivos e as notas da banda são copiados; suas próprias notas ficam com você, na música original. Se uma banda falhar, a janela mostra o nome dela com **Tentar de novo**, e as bandas já feitas mostram **Copiado**.", "Admins que também são admin de outra banda"],
             ["**Excluir**", "Exclui a música; **Desfazer** a traz de volta por 10 segundos.", "Admins"],
           ],
@@ -965,7 +965,7 @@ const music: AreaText = {
           items: [
             "No Repertório, toque no botão redondo **Tocar** numa linha de música, ou toque na música e depois em **Tocar** na linha da gravação, em **Arquivos**.",
             "Uma gravação (um arquivo enviado, um link do Google Drive ou qualquer link de áudio) toca no mini player. Use **Pausar**, **Tocar** e **Parar** ali, e **Letra** para abrir o leitor da música. No app, uma gravação do Google Drive primeiro é baixada e depois toca. No navegador, o Google Drive não deixa tocar: abra no Drive ou envie o arquivo para a música. Para ouvir sem internet, toque em **Salvar no dispositivo** em **Arquivos**, ou em **Baixar o áudio** num setlist para todas as músicas dele. Parar volta ao início e o player fica; o X o fecha.",
-            "Um link do YouTube toca em um vídeo pequeno acima da letra no leitor da música, e uma faixa do Spotify no seu próprio player (veja [[read-a-song]]). Um link de compartilhamento do Dropbox ou do Google Drive toca como um arquivo enviado; um link do OneDrive pode não tocar, e o app diz como compartilhá-lo. Em **Arquivos**, **Abrir** em um link do YouTube, Spotify ou de cifras o abre fora do app.",
+            "Um link do YouTube toca em um vídeo pequeno acima da letra no leitor da música, e uma faixa do Spotify no seu próprio player (veja [[read-a-song]]). Um link de compartilhamento do Dropbox ou do Google Drive toca como um arquivo enviado; um link do OneDrive pode não tocar, e o app diz como compartilhá-lo. Em **Arquivos**, **Abrir** em um link do YouTube, Spotify ou de cifras o abre dentro do app no celular ou tablet, e ao fechar você volta à música; no computador, em uma nova aba.",
             "Para ver a partitura, toque na música e escolha a vista **Arquivo de partitura**: uma foto aparece na página, um PDF mostra o nome com **Abrir a partitura**. **Abrir** na linha da partitura, em **Arquivos**, faz o mesmo. Abre uma partitura enviada ou um link de partitura.",
           ],
         },

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { t } from '@/lib/i18n';
 import { serverErrorText } from '@/lib/deletionRefusal';
+import { UserError } from '@/lib/userError';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Event tasks (table `rehearsal_tasks`, migration 008: despite the name it
@@ -57,7 +58,7 @@ const COLUMNS = 'id, event_id, title, is_completed, due_date, assigned_to, notes
 
 const asError = (err: unknown, fallback: string) => {
   // An account deletion's refusal in the app's words (180, round 7).
-  return new Error(serverErrorText(err, fallback));
+  return new UserError(serverErrorText(err, fallback));
 };
 
 /** Event date (YYYY-MM-DD) shifted by `offset` days; null when unknown. */
@@ -145,7 +146,7 @@ export async function setEventTaskDone(id: string, done: boolean): Promise<{ err
     .select('id');
   if (error) return { error: asError(error, t('Could not update the task.')) };
   if (!data || (Array.isArray(data) && data.length === 0)) {
-    return { error: new Error(t("This change wasn't saved: you can't edit this event's tasks.")) };
+    return { error: new UserError(t("This change wasn't saved: you can't edit this event's tasks.")) };
   }
   return { error: null };
 }

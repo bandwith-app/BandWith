@@ -22,6 +22,7 @@ globalThis.ResizeObserver = class {
 
 import { SuggestionDetail } from '../SongSuggestionsView';
 import type { SongSuggestion } from '@/lib/songSuggestions';
+import { runGuarded } from '@/lib/unsavedGuard';
 import type { Song } from '@/lib/services/songs';
 
 const chart = { v: 1, source: 'ireal', title: 'Night Bus', key: 'D-', sections: [{ label: 'A', bars: [{ chords: ['D-7'] }] }] };
@@ -85,6 +86,24 @@ describe('Accept with changes: Back asks before my edits go (61)', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('a notification or the menu asks too, and goes on only once they are discarded', () => {
+    const onBack = vi.fn();
+    render(<SuggestionDetail s={correction} song={lyricSong} isAdmin isMine={false} onBack={onBack} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Accept with changes' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Text after your changes/ }), { target: { value: 'Every horn louder' } });
+    const go = vi.fn();
+    const stay = vi.fn();
+    act(() => runGuarded(go, stay));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
+    expect(stay).toHaveBeenCalledTimes(1);
+    expect(go).not.toHaveBeenCalled();
+    act(() => runGuarded(go, stay));
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(go).toHaveBeenCalledTimes(1);
+    // The other page opens; the suggestion isn't also closed by hand.
+    expect(onBack).not.toHaveBeenCalled();
   });
 
   it('nothing edited: Back just goes back', () => {

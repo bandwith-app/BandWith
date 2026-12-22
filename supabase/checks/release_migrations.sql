@@ -130,6 +130,11 @@
 -- of each function it re-creates from 222, 241 and 244, which keep their lines, and its three new helpers),
 -- 281 (12-20 #176: a member undoes their own "Received" right after the tap; a line of its new
 -- bw_undo_payout_received),
+-- 299 (feedback 12-20 #223, #225: files in the chat; a line of its new message trigger, with its
+-- columns, its bucket and the bucket's policies),
+-- 300 (block 8, 259 + 260: "venue agreed" for that version only, a save only over the revision it
+-- read; a line of each of its three new functions and of 210's bw_rider_answer, which it
+-- re-creates; its two columns and two triggers),
 -- 284 (Dec 20 feedback case 55, Copy to my bands: a new function only, none redefined later; a line
 -- of bw_copy_song_to_band and its grant to authenticated, and one only the final version has, so
 -- an earlier round of the file reads as not in),
@@ -147,7 +152,7 @@
 -- Apply order (docs/release-checklist.md, "Constraints").
 -- Hard (the later one raises without the earlier): 170 → 198 (and they go
 -- in one transaction), 170 → 171, 178 → 182, 175 → 193, 175 → 181, 193 → 181,
--- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215, 207 → 221, 183 → 217, 178 → 223, 221 → 223, 173 → 229, 221 → 231.
+-- 183 → 187, 185 → 187, 175 → 192, 194 → 192, 171 → 201, 201 → 202, 202 → 203, 205 → 206, 178 → 207, 208 → 209, 211 → 212, 211 → 213, 203 → 215, 207 → 221, 183 → 217, 178 → 223, 221 → 223, 173 → 229, 221 → 231, 209 → 300.
 -- Soft (no raise): 180 → 197, 192 → 193, 183 → 185 → 186 → 187,
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208. A row can be true out of order;
 -- 175 → 178 → 193, 178 → 191, 205 → 208, 206 → 208, 206 → 209, 217 → 218, 190 → 219, 191 → 219, 180 → 219. A row can be true out of order;
@@ -355,6 +360,9 @@ marker(m, f, txt) AS (VALUES
   ('266', 'bw_quote_link_respond', '266: the page''s date and times must still be the quote''s.'),
   ('267', 'bw_review_song_suggestion', 'IF p_applied = ''{}''::jsonb THEN'),
   ('273', 'bw_trg_app_notification_text', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), ''''), chr(1), '''');'),
+  ('299', 'bw_trg_message_file', 'IF coalesce(NEW.deleted, false) OR coalesce(OLD.deleted, false) THEN'),
+  ('299', 'bw_chat_files_orphans', 'OR NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id::text = split_part(o.name, ''/'', 2))'),
+  ('299', 'bw_chat_files_cleanup_dispatch', 'IF NOT EXISTS (SELECT 1 FROM public.bw_chat_files_orphans(1)) THEN'),
   ('268', 'bw_my_quote_reminders', 'AND (p.gid IS NOT NULL OR p.retired IS NULL)'),
   ('268', 'bw_trg_quote_gig_retired', 'AND (q.converted_to_event_id = OLD.id OR q.id = OLD.quote_id)'),
   ('268', 'bw_trg_quote_new_not_retired', 'NEW.gig_retired_at := NULL;'),
@@ -383,6 +391,13 @@ marker(m, f, txt) AS (VALUES
   ('280', 'bw_checkout_offer', 'AND public.bw_founding_window_open(p_band_id, now());'),
   ('280', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
   ('281', 'bw_undo_payout_received', 'c_window CONSTANT interval := interval ''10 minutes'';'),
+  ('300', 'bw_trg_event_stage_revision', 'IF v_content AND OLD.venue_agreed AND NEW.venue_agreed THEN'),
+  ('300', 'bw_save_event_stage', 'IF v_row.revision IS DISTINCT FROM p_expected THEN'),
+  ('300', 'bw_trg_event_stage_revision', 'AND coalesce(current_setting(''bw.stage_save'', true), '''') <> ''1'' THEN'),
+  ('300', 'bw_save_event_stage', 'PERFORM set_config(''bw.stage_save'', ''1'', true);'),
+  ('300', 'bw_trg_event_stage_revision', 'IF NEW.updated_by IS NOT NULL THEN'),
+  ('300', 'bw_trg_rider_version_unmark', 'UPDATE public.event_stage s SET agreed_reset_at = NULL'),
+  ('300', 'bw_rider_answer', 'WHERE s.event_id = v_c.event_id AND s.agreed_reset_at > v_last.created_at) THEN'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
   ('284', 'bw_copy_song_to_band', 'IF v_src.audio_url IS NOT NULL AND v_row ->> ''audio_url'' IS NULL THEN'),
   ('285', 'bw_trg_song_updated_by', 'NEW.updated_by := auth.uid();'),
@@ -478,6 +493,8 @@ source(m, pr) AS (VALUES
   ('271', '#718'),
   ('280', '#720'),
   ('281', '#720'),
+  ('299', '#726'),
+  ('300', '#726'),
   ('284', '#725'),
   ('285', '#725')
 ),
@@ -929,6 +946,27 @@ FROM (VALUES
   ('281', EXISTS (SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos(src, '12-20 #176') > 0)
           AND NOT has_function_privilege('anon', to_regprocedure('public.bw_undo_payout_received(uuid)'), 'EXECUTE'),
           'bw_undo_payout_received: the member''s own "Received", within 10 minutes; signed-in users only'),
+  -- 299 (feedback 12-20 #223, #225): files in the chat. The message columns, the trigger that checks a
+  -- file against its stored object (the proof is its line, markers above), the private bucket and its policies.
+  ('299', (SELECT count(*) FROM col WHERE t = 'messages' AND c IN ('file_path', 'file_name', 'file_size', 'file_mime')) = 4
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_message_file' AND tg.tgrelid = to_regclass('public.messages'))
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_message_file' AND strpos(src, 'Feedback 12-20 #225') > 0)
+          AND EXISTS (SELECT 1 FROM storage.buckets b WHERE b.id = 'chat-files' AND NOT b.public AND b.file_size_limit = 26214400)
+          AND (SELECT count(*) FROM pg_policies p WHERE p.schemaname = 'storage' AND p.tablename = 'objects'
+                 AND p.policyname IN ('bw_chat_files_select', 'bw_chat_files_insert', 'bw_chat_files_delete')) = 3
+          AND to_regprocedure('public.bw_chat_file_used(text,boolean)') IS NOT NULL
+          AND NOT has_function_privilege('authenticated', to_regprocedure('public.bw_chat_files_orphans(integer,text)'), 'EXECUTE')
+          AND has_function_privilege('service_role', to_regprocedure('public.bw_chat_files_orphans(integer,text)'), 'EXECUTE'),
+          'columns messages.file_path, file_name, file_size, file_mime; trigger bw_message_file on messages; private bucket chat-files (25 MB); its select, insert and delete policies; bw_chat_file_used; bw_chat_files_orphans (server only). The clean-up job itself: docs/release-checklist.md'),
+  -- 300 (block 8, 259 + 260): "venue agreed" holds for that version only, and a save goes through
+  -- only over the revision it read (the proof is its columns and triggers, markers above).
+  ('300', EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'event_stage'
+                    AND c.column_name = 'revision')
+          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'event_stage'
+                        AND c.column_name = 'agreed_reset_at')
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'event_stage_version' AND tg.tgrelid = to_regclass('public.event_stage'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_contracts_rider_version_unmark' AND tg.tgrelid = to_regclass('public.contracts')),
+          'columns event_stage.revision and agreed_reset_at, trigger event_stage_version on event_stage, trigger bw_contracts_rider_version_unmark on contracts, function bw_save_event_stage'),
   -- 284 (Dec 20 feedback case 55): Copy to my bands, an admin of both bands (the proof is its line, markers above,
   -- and its grant to authenticated).
   ('284', EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_to_band' AND strpos(src, 'Copy to my bands (case 55)') > 0)

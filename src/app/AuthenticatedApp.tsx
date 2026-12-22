@@ -76,6 +76,7 @@ import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
 import { receiptFor, removeChatFromList, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
 import { createdToast } from "@/lib/createdToast";
+import { userMessage } from "@/lib/userError";
 import { ToastText } from "@/app/components/bw/ToastText";
 import { deleteNotification as deleteNotificationService, createNotification, getUnreadCount } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
@@ -116,7 +117,7 @@ import { homeAutoDetail, homeCovered, nextAutoDetailEvent } from "@/lib/homeAuto
 import { HeaderAction, NavBackButton } from "@/app/components/bw/Screen";
 import { UnsavedChangesSheet } from "@/app/components/bw/UnsavedChanges";
 import { IdentityHub } from "@/app/components/layout/IdentityHub";
-import { PendingInvitesPrompt } from "@/app/components/notifications/PendingInvitesPrompt";
+import { PendingInvitesPrompt, openInviteNotice } from "@/app/components/notifications/PendingInvitesPrompt";
 import { JoinRequestsPrompt } from "@/app/components/notifications/JoinRequestsPrompt";
 import { SwitchBandPopup } from "@/app/components/layout/SwitchBandPopup";
 
@@ -143,7 +144,7 @@ import { withSkippedDate } from "@/lib/recurrenceSkips";
 import { extendedSeriesEnd, withSeriesEnd } from "@/lib/seriesEnds";
 import { isSkippedOccurrence, mergeRecurrenceRule, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
 import { occurrenceStart } from "@/lib/eventOverviewEdit";
-import { newUuid } from "@/lib/uuid";
+import { newOfflineId, newUuid } from "@/lib/uuid";
 import { takeOutRemoved, type QueuedEventExtras } from "@/lib/offline/eventExtras";
 import { getOfflineItem, setOfflineItem, getCacheKey } from "@/lib/offline/storage";
 import { todayLocal } from '../lib/dates';
@@ -563,6 +564,8 @@ export default function AuthenticatedApp() {
   const [linkedQuoteAsk, setLinkedQuoteAsk] = useState<{ quote: AppQuote; eventId: string; bandId: string } | null>(null);
   // RSVP answers arrive late: they only apply if their event is still open.
   const eventKeyOf = (e: EventData) => e.eventId || e.id?.toString() || null;
+  // An invite answer on its way from the gig page (Dec 20 feedback 271).
+  const rsvpSendingRef = useRef(false);
   const { isCurrent: isOpenEvent, markCurrent: markOpenEvent } = useCurrentKey(
     selectedEvent ? eventKeyOf(selectedEvent) : null,
   );
@@ -805,7 +808,9 @@ export default function AuthenticatedApp() {
     return (realBands || []).map(b => b.id).filter(Boolean) as string[];
   }, [realBands]);
   
-  const { events: masterEventsList, loading: eventsLoading, refetch: refetchEvents } = useEvents(allMyBandIds);
+  const { events: masterEventsList, loading: eventsLoading, error: eventsError, staleSince: eventsStaleSince, refetch: refetchEvents } = useEvents(allMyBandIds);
+  // Dec 20 feedback 87/303: a failed read says so (Calendar, Home), never "Nothing scheduled".
+  const eventsLoadProps = { loadFailed: !!eventsError, staleSince: eventsStaleSince, onRetryLoad: () => void refetchEvents() };
   // Back online: the dashboard reads the server again instead of the copy
   // saved on this phone (its own catch-up can run before the state flips).
   const wasOnlineRef = useRef(isOnline);
@@ -1510,7 +1515,7 @@ export default function AuthenticatedApp() {
     const { userId, isAdminOfBand: adminOf, eventMembersMap: membersMap, bandLookup: bands } = missingCtxRef.current;
     const { data: publicRow, error } = await supabase.from('events').select(EVENT_PUBLIC_COLUMNS).eq('id', eventDbId).maybeSingle();
     if (error) {
-      report({ id: eventDbId, kind: 'error', message: error.message });
+      report({ id: eventDbId, kind: 'error', message: userMessage(error, t("Couldn’t open this event")) });
       return;
     }
     // Price and client only for whoever manages it (078).
@@ -1519,7 +1524,7 @@ export default function AuthenticatedApp() {
       try {
         [row] = await attachEventPrivate([row as { id: string }]);
       } catch (err) {
-        report({ id: eventDbId, kind: 'error', message: err instanceof Error ? err.message : String(err) });
+        report({ id: eventDbId, kind: 'error', message: userMessage(err, t("Couldn’t open this event")) });
         return;
       }
     }
@@ -1684,14 +1689,14 @@ export default function AuthenticatedApp() {
           await refetchEvents();
         } catch (err: any) {
           if (await fromPack()) return;
-          fail(err?.message);
+          fail(userMessage(err, t("Couldn’t open this event")));
           return;
         }
         setTimeout(() => {
           const evRetry = eventsRef.current.find(e => e.eventId === eventDbId);
           if (evRetry) openAt(evRetry);
           else
-            void explainMissingEvent(eventDbId, openAt, isCurrent).catch((err: any) => fail(err?.message));
+            void explainMissingEvent(eventDbId, openAt, isCurrent).catch((err: any) => fail(userMessage(err, t("Couldn’t open this event"))));
         }, 500);
       }
     }, 200);
@@ -1851,7 +1856,7 @@ export default function AuthenticatedApp() {
         // Home in front, everything else closed: the invite is on top of it (16, 297).
         closeLayersFor("view");
         setActiveTab("Home");
-        window.dispatchEvent(new CustomEvent("bw:refresh-invites"));
+        openInviteNotice(d.bandId);
       } else if (d.screen === "bandMembers") {
         closeLayersFor("view");
         setShowBandMembers(true);
@@ -3444,7 +3449,7 @@ export default function AuthenticatedApp() {
         ? base.eq('id', selectedEvent.quoteId).limit(1)
         : base.eq('converted_to_event_id', selectedEvent.eventId).order('created_at', { ascending: false }).limit(1));
       if (quoteErr) {
-        setSaveToast({ message: isOfflineError(quoteErr) ? t('No connection. Try again when you are online.') : t('Could not load the quote: {error}', { error: quoteErr.message }), type: 'error' });
+        setSaveToast({ message: isOfflineError(quoteErr) ? t('No connection. Try again when you are online.') : userMessage(quoteErr, t('Couldn’t load the quote')), type: 'error' });
         return;
       }
       if (rows?.[0]) {
@@ -3618,7 +3623,9 @@ export default function AuthenticatedApp() {
           setSaveToast({ message: t('Quote not saved. Check your connection and try again.'), type: 'error' });
         } else {
           ctx.close();
-          setSaveToast({ message: t('Quote {number} saved', { number: savedQuote.quote_number }), type: 'success' });
+          // Dec 20 feedback 113: the saved quote opens from its toast.
+          const savedQuoteId = String(savedQuote.id);
+          setSaveToast(createdToast(t, 'quote', () => { closeLayersFor("card"); setQuoteFocus(savedQuoteId); setExpandedCard("quotes"); }, { number: savedQuote.quote_number }));
           // Started from a to-do list: the quote's event gets its tasks.
           if (templateTasks?.length && createdEventId) {
             const { error: taskErr } = await syncEventTasks(
@@ -3627,7 +3634,7 @@ export default function AuthenticatedApp() {
               q.eventDate || todayLocal(),
               [],
             );
-            if (taskErr) setSaveToast({ message: t('Quote saved, but the to-do list was not added: {error}', { error: taskErr.message }), type: 'error' });
+            if (taskErr) setSaveToast({ message: t('Quote saved, but the to-do list was not added. Add it from the quote’s event.'), type: 'error' });
           }
           // Members get the hold card from the server (178): day, time
           // and place only, never the client or the fee.
@@ -3688,7 +3695,7 @@ export default function AuthenticatedApp() {
           return;
         }
         // The wizard stays open with what was typed.
-        setSaveToast({ message: t('Quote not saved: {error}', { error: error?.message || t('unknown error') }), type: 'error' });
+        setSaveToast({ message: userMessage(error, t('Quote not saved')), type: 'error' });
         return;
       }
       // The lineup is saved with the quote and the gig on hold, in one go (185).
@@ -3697,7 +3704,7 @@ export default function AuthenticatedApp() {
       if (lineupEdit) {
         if (lineupError || !lineup) {
           // A database before round 6's 185: the quote was saved alone; saving again saves the lineup.
-          setSaveToast({ message: t('Quote saved, but the lineup was not: {error}', { error: lineupError?.message || t('unknown error') }), type: 'error' });
+          setSaveToast({ message: t('Quote saved, but the lineup was not. Open the quote to add it again.'), type: 'error' });
           return;
         }
         roster = dbQuoteToAppQuote({ ...(data as any), musicians: lineup.musicians }).musicians;
@@ -3758,7 +3765,7 @@ export default function AuthenticatedApp() {
     const id = eventId ?? selectedEvent?.eventId;
     const { error, skipDates } = await restoreRehearsalDate(id, date);
     if (error) {
-      setSaveToast({ message: error.message, type: 'error' });
+      setSaveToast({ message: userMessage(error, t('The date was not restored')), type: 'error' });
       return;
     }
     // The open detail shows the date as on again at once.
@@ -3786,7 +3793,7 @@ export default function AuthenticatedApp() {
     haptic.delete();
     const { error } = await deleteRehearsalDate({ ...selectedEvent, date });
     if (error) {
-      setSaveToast({ message: error.message, type: 'error' });
+      setSaveToast({ message: userMessage(error, t('The date was not cancelled')), type: 'error' });
       return;
     }
     setSelectedEvent((prev: any) => prev && prev.eventId === seriesId && prev.recurrence_rule
@@ -3887,7 +3894,7 @@ export default function AuthenticatedApp() {
       setSaveToast({
         message: isOfflineError(err)
           ? t('No connection. Try again when you are online.')
-          : t('Could not delete the event: {error}', { error: err?.message || t('unknown error') }),
+          : userMessage(err, t('Not deleted')),
         type: 'error',
       });
       return; // keep the detail open
@@ -4315,9 +4322,9 @@ export default function AuthenticatedApp() {
     });
   };
 
-  const handleEventAccept = async () => {
-    if (!selectedEvent || !user?.id) return;
-    if (!selectedEventMembership?.id) return rsvpNotLoaded();
+  const handleEventAccept = async (): Promise<boolean> => {
+    if (!selectedEvent || !user?.id) return false;
+    if (!selectedEventMembership?.id) { rsvpNotLoaded(); return false; }
     // The account that answers, held for the whole answer (Codex rev4 of #703 #2).
     const owner = user.id;
 
@@ -4325,11 +4332,17 @@ export default function AuthenticatedApp() {
     const eventId = ev.eventId || ev.id?.toString();
     const previousStatus = selectedEventMembership.status;
     const membershipId = selectedEventMembership.id;
-
-    // UI Dismissal: Snap modal closed
-    setSelectedEvent(null);
-    setSelectedEventMembership(null);
-    markOpenEvent(null);
+    // Dec 20 feedback 271: one answer at a time, and the gig closes only once
+    // the answer is saved (or kept on this phone). A refused answer leaves the
+    // user on the gig, with the error and its Accept / Decline to try again.
+    if (rsvpSendingRef.current) return false;
+    rsvpSendingRef.current = true;
+    const closeAnswered = () => {
+      if (!isOpenEvent(eventId ?? null)) return;
+      setSelectedEvent(null);
+      setSelectedEventMembership(null);
+      markOpenEvent(null);
+    };
 
     // Optimistically mark membership confirmed in eventMembersMap so the event stays visible
     showOwnAnswer(eventId, 'confirmed');
@@ -4344,16 +4357,18 @@ export default function AuthenticatedApp() {
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
       // The date opened (a repeating rehearsal's, the one answered on) and its time (H12, M4); the row as read (rev2 #4).
       meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus, seenAt: selectedEventMembership.responded_at ?? null, series: seriesSeen(ev) },
-    });
+    }).finally(() => { rsvpSendingRef.current = false; });
     if (outcome.kind === 'queued') {
+      closeAnswered();
       forgetUntoldFor(owner, ev.eventId); // a newer answer: the older one's untold notice goes (#288)
       setSaveToast({ message: t("Saved on this phone. Your yes will be sent when you're back online."), type: 'info', duration: 6000 });
-      return;
+      return true;
     }
     // A newer answer given after it stands (rev3 #4): the lineup is read again, nothing to say.
     if (outcome.kind === 'overtaken') {
+      closeAnswered();
       setMembersRefreshKey((k) => k + 1);
-      return;
+      return true;
     }
     if (outcome.kind !== 'sent') {
       console.error('[handleEventAccept] Failed to update membership:', outcome.error);
@@ -4366,10 +4381,11 @@ export default function AuthenticatedApp() {
         type: 'error',
       });
       if (rsvpMovedText(outcome, ev.title)) refetchEvents();
-      return;
+      return false;
     }
     const updated = outcome.data;
 
+    closeAnswered();
     // Saved: the admins are told, then the member hears it is done, or that they weren't (#288).
     // The answer it replaced on the server (rev2 #9), not this screen's.
     const told: QueuedRsvp = { membershipId, status: 'confirmed', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId };
@@ -4384,6 +4400,7 @@ export default function AuthenticatedApp() {
     if (refetchEvents) await refetchEvents();
     if (refetchNotifications) await refetchNotifications();
     if (refetchDashboard) await refetchDashboard();
+    return true;
   };
 
   /** Personal-gig conflict: tell the band's admins the user is booked that evening. */
@@ -4412,27 +4429,26 @@ export default function AuthenticatedApp() {
     if (failed?.error) throw new Error(failed.error.message);
   };
 
-  const handleEventDecline = async () => {
-    if (!selectedEvent || !user?.id) return;
-    if (!selectedEventMembership?.id) return rsvpNotLoaded();
+  const handleEventDecline = async (): Promise<boolean> => {
+    if (!selectedEvent || !user?.id) return false;
+    if (!selectedEventMembership?.id) { rsvpNotLoaded(); return false; }
     // The account that answers, held for the whole answer (Codex rev4 of #703 #2).
     const owner = user.id;
+    // Dec 20 feedback 271: one answer at a time; the gig closes (and its card
+    // hides) only once the answer is saved or kept on this phone. A refused
+    // answer leaves the user on the gig with the error.
+    if (rsvpSendingRef.current) return false;
+    rsvpSendingRef.current = true;
     haptic.delete();
 
-    // ═══════════════════════════════════════════════════════════════
-    // STEP A — Visual Shortcut: Hide the event card instantly (<1ms)
-    // ═══════════════════════════════════════════════════════════════
     const eventIdToHide = selectedEvent.eventId || selectedEvent.id?.toString();
-    if (eventIdToHide) {
-      setOptimisticallyHiddenEventIds(prev => [...prev, eventIdToHide]);
-    }
-
-    // ═══════════════════════════════════════════════════════════════
-    // STEP B — UI Dismissal: Snap modal closed, fire optimistic toast
-    // ═══════════════════════════════════════════════════════════════
-    setSelectedEvent(null);
-    setSelectedEventMembership(null);
-    markOpenEvent(null);
+    const closeAnswered = () => {
+      if (eventIdToHide) setOptimisticallyHiddenEventIds(prev => [...prev, eventIdToHide]);
+      if (!isOpenEvent(eventIdToHide ?? null)) return;
+      setSelectedEvent(null);
+      setSelectedEventMembership(null);
+      markOpenEvent(null);
+    };
 
     // ═══════════════════════════════════════════════════════════════
     // STEP C — DB Payload Processing (runs in background)
@@ -4447,28 +4463,27 @@ export default function AuthenticatedApp() {
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
       // The date opened (a repeating rehearsal's, the one answered on) and its time (H12, M4); the row as read (rev2 #4).
       meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus, seenAt: selectedEventMembership.responded_at ?? null, series: seriesSeen(ev) },
-    });
+    }).finally(() => { rsvpSendingRef.current = false; });
     if (outcome.kind === 'queued') {
       // Kept on this phone, sent on reconnect (C-14); the card stays hidden.
+      closeAnswered();
       forgetUntoldFor(owner, ev.eventId); // a newer answer: the older one's untold notice goes (#288)
       setSaveToast({ message: t("Saved on this phone. Your answer will be sent when you're back online."), type: 'info', duration: 6000 });
-      return;
+      return true;
     }
     // A newer answer given after it stands (rev3 #4): the lineup is read again, nothing to say.
     if (outcome.kind === 'overtaken') {
+      closeAnswered();
       setMembersRefreshKey((k) => k + 1);
-      return;
+      return true;
     }
     if (outcome.kind !== 'sent') {
       console.error('[handleEventDecline] Failed to update membership:', outcome.error);
       setSaveToast({ message: rsvpMovedText(outcome, ev.title) ?? t('Failed to drop out. Please check your connection and try again.'), type: 'error' });
       if (rsvpMovedText(outcome, ev.title)) refetchEvents();
-      // Rollback optimistic hide so the card re-appears on next render
-      if (eventIdToHide) {
-        setOptimisticallyHiddenEventIds(prev => prev.filter(id => id !== eventIdToHide));
-      }
-      return;
+      return false;
     }
+    closeAnswered();
     const updated = outcome.data;
 
     // Saved: the admins are told, then the member hears it is done, or that they weren't (#288).
@@ -4485,6 +4500,7 @@ export default function AuthenticatedApp() {
     if (refetchEvents) await refetchEvents();
     if (refetchNotifications) await refetchNotifications();
     if (refetchDashboard) await refetchDashboard();
+    return true;
   };
 
   /**
@@ -4623,7 +4639,7 @@ export default function AuthenticatedApp() {
           { title: title || '', date, startTime: timeFinal || '', endTime: endTime || '', clientId: data._moveClientId, fields: eventData },
         );
         if (moved.error || !moved.eventId) {
-          setSaveToast({ message: t('Save failed: {error}', { error: moved.error?.message || '' }), type: 'error' });
+          setSaveToast({ message: userMessage(moved.error, t('Not saved')), type: 'error' });
           return false;
         }
         // The one-off has its own copy of the setlist, under a new id: the
@@ -4905,7 +4921,7 @@ export default function AuthenticatedApp() {
             });
           }
         } else {
-          const tempId = `offline_ev_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+          const tempId = newOfflineId('offline_ev_');
           const offlineEv: any = {
             ...eventData,
             id: tempId,
@@ -5021,7 +5037,7 @@ export default function AuthenticatedApp() {
           return true;
         } else {
           tellTakenOff();
-          setSaveToast({ message: t('Save failed: {error}', { error: error.message || JSON.stringify(error) }), type: 'error' });
+          setSaveToast({ message: userMessage(error, t('Not saved')), type: 'error' });
           return false;
         }
       } else {
@@ -5065,12 +5081,13 @@ export default function AuthenticatedApp() {
             setSaveToast({ message: t('Event created, but the rider & stage were not saved.'), type: 'error' });
           } else {
             // A new gig: "Gig created" with Open, so the user sees what they made (owner, Dec 15).
+            // Dec 20 feedback 113: rehearsals and dates on hold open too.
             const savedId = saved.id;
-            setSaveToast(
-              !isRehearsalWizard && data.status !== 'tentative'
-                ? createdToast(t, 'gig', () => void navigateToEvent(savedId, date))
-                : createdToast(t, 'other'),
-            );
+            setSaveToast(createdToast(
+              t,
+              isRehearsalWizard ? 'rehearsal' : data.status !== 'tentative' ? 'gig' : 'other',
+              () => void navigateToEvent(savedId, date),
+            ));
           }
         } else if (isOfflineError(error)) {
           await saveEventOffline(false);
@@ -5079,7 +5096,7 @@ export default function AuthenticatedApp() {
         } else {
           // The setlist was created for this gig: a retry makes a new one.
           if (setlistId) deleteSetlist(setlistId).catch(() => {});
-          setSaveToast({ message: t('Create failed: {error}', { error: error?.message || JSON.stringify(error) }), type: 'error' });
+          setSaveToast({ message: userMessage(error, t('Not created')), type: 'error' });
           return false;
         }
       }
@@ -5104,7 +5121,7 @@ export default function AuthenticatedApp() {
           return false;
         }
       }
-      setSaveToast({ message: t('Error: {error}', { error: err?.message || String(err) }), type: 'error' });
+      setSaveToast({ message: userMessage(err, t('Not saved')), type: 'error' });
       return false;
     }
   };
@@ -5366,7 +5383,7 @@ export default function AuthenticatedApp() {
             own content per band, so the new band still animates in. */}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");
@@ -5406,7 +5423,7 @@ export default function AuthenticatedApp() {
             <ChatView key="chat" chatFilter={chatFilter} setChatFilter={setChatFilter} chatSearch={chatSearch} setChatSearch={setChatSearch} filteredChats={filteredChats} unreadCounts={chatUnreadCounts} onChatClick={(c) => { if (c.openBandId) { void openBandChat(c); return; } c.unread = 0; setSelectedChat(c); }} onStartChat={() => setShowNewChat(true)} selectedChatUuid={wideLayout && twoPane ? selectedChat?.uuid : null} loading={chatsLoading && !realChats?.length} loadFailed={!!chatsError && !realChats?.length} onDeleteChat={async (c) => { if (!c.uuid) return; const { error } = await removeChatFromList(c.uuid); if (error) setSaveToast({ message: t('Could not remove the chat. Try again.'), type: 'error' }); else refetchChats?.(); }} />
           )}
           {activeTab === "Events" && (
-            <EventsView key="events" loading={eventsLoading} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarEvents} rawEvents={searchableEvents} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string) => {
+            <EventsView key="events" loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarEvents} rawEvents={searchableEvents} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string) => {
               if (date) {
                 setCreateEventInitialDate(date);
               } else {
@@ -5438,7 +5455,7 @@ export default function AuthenticatedApp() {
           )}
           {/* PLG: Solo mode fallback for Chat tab */}
           {activeTab === "Chat" && !chatTabShown && (
-            <EventsView key="events-solo" loading={eventsLoading} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={visuallyFilteredEvents} rawEvents={searchableEvents} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type?: string, date?: string) => { setEditingPersonalGig(date ? { id: '', title: '', eventDate: date } : null); setShowPersonalGigModal(true); }} onOpenPastEvents={() => setShowPastEvents(true)} isAdmin={false} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} />
+            <EventsView key="events-solo" loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={visuallyFilteredEvents} rawEvents={searchableEvents} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type?: string, date?: string) => { setEditingPersonalGig(date ? { id: '', title: '', eventDate: date } : null); setShowPersonalGigModal(true); }} onOpenPastEvents={() => setShowPastEvents(true)} isAdmin={false} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} />
           )}
         </AnimatePresence>
 
@@ -5478,15 +5495,10 @@ export default function AuthenticatedApp() {
             closeChordEditor();
             setShowBandMembers(true);
           }))}
-          onOpenBandSettings={() => withBand(() => {
-            setPricingModalInitialTab('branding');
-            setShowPricingModal(true);
-          })}
+          // In front of the hub, which stays as it was with the profile beside it (21: a typed name).
+          onOpenBandSettings={() => withBand(() => openPricingOver('branding'))}
           onAddEntity={handleRequestCreateBand}
-          onOpenPricing={() => withBand(() => {
-            setPricingModalInitialTab('rates');
-            setShowPricingModal(true);
-          })}
+          onOpenPricing={() => withBand(() => openPricingOver('rates'))}
           // Over the hub: closing them returns to it (9).
           onOpenSettings={(section) => {
             handleGridNav(section && section !== 'main' ? `Settings:${section}` : 'Settings');
@@ -5805,6 +5817,8 @@ export default function AuthenticatedApp() {
                 initialDate={createEventInitialDate || undefined}
                 layoutId={`create-button-${createEventType}`}
                 onClose={() => closeCreateEventRef.current()}
+                // A move from the tab bar or a notification: close, don't go back to the event.
+                onDismiss={() => { setIsCreateEventOpen(false); setEditingEventData(null); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); setActiveEventDraft(null); }}
                 onCreate={handleEventCreate}
                 draft={editingEventData ? null : activeEventDraft}
                 existingEvents={events}
@@ -6073,7 +6087,8 @@ export default function AuthenticatedApp() {
                 }
               } catch (err) {
                 if (err instanceof InviteResponseError) {
-                  setSaveToast({ message: err.message, type: 'error' });
+                  // Written for people (a UserError): shown as it is.
+                  setSaveToast({ message: userMessage(err, t('Could not send your RSVP. Please try again.')), type: 'error' });
                   return;
                 }
                 console.error("Action error:", err);
@@ -6098,7 +6113,7 @@ export default function AuthenticatedApp() {
 
       <AnimatePresence>
         {selectedChat && selectedChat.uuid && (
-          <ChatDetailModal key="chat-detail" chat={{ id: selectedChat.uuid, type: selectedChat.type, name: selectedChat.name, initials: selectedChat.initials, avatarUrl: selectedChat.avatarUrl, unread: selectedChat.unread, members: selectedChat.members, isOnline: selectedChat.isOnline, bandLabel: selectedChat.bandLabel ?? convertedChats.find((c) => c.uuid === selectedChat.uuid)?.bandLabel, eventType: convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventType ?? selectedChat.eventType, eventPast: convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventPast ?? selectedChat.eventPast }} onClose={() => { setSelectedChat(null); refetchChats?.(); }} onOpenEvent={(eventId) => { refetchChats?.(); void navigateToEvent(eventId); }} />
+          <ChatDetailModal key="chat-detail" chat={{ id: selectedChat.uuid, type: selectedChat.type, name: selectedChat.name, initials: selectedChat.initials, avatarUrl: selectedChat.avatarUrl, unread: selectedChat.unread, members: selectedChat.members, isOnline: selectedChat.isOnline, bandLabel: selectedChat.bandLabel ?? convertedChats.find((c) => c.uuid === selectedChat.uuid)?.bandLabel, eventType: convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventType ?? selectedChat.eventType, eventPast: convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventPast ?? selectedChat.eventPast }} focusMessage={selectedChat.focusMessage} onClose={() => { setSelectedChat(null); refetchChats?.(); }} onOpenEvent={(eventId) => { refetchChats?.(); void navigateToEvent(eventId); }} />
         )}
         {selectedChat && !selectedChat.uuid && (
           <motion.div key="demo-chat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-6" onClick={() => setSelectedChat(null)}>
@@ -6536,9 +6551,13 @@ export default function AuthenticatedApp() {
                   {saveToast.action.label}
                 </button>
               )}
-              {!saveToast.action && (
+              {/* Error toasts stay until closed (271), so one with an action has its X too. */}
+              {(!saveToast.action || saveToast.type === 'error') && (
                 <button
-                  onClick={() => setSaveToast(null)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSaveToast(null);
+                  }}
                   aria-label={t("Dismiss notification")}
                   className="text-white/70 hover:text-white shrink-0 ml-1"
                 >

@@ -5,7 +5,7 @@
  * says it needs internet. Made-up New York area files.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 
 const svc = vi.hoisted(() => ({
   files: [] as any[],
@@ -28,6 +28,8 @@ const svc = vi.hoisted(() => ({
   generation: 0,
   // Re-review 23: this device's changes the service still carries.
   device: [] as any[],
+  // Dec 20 feedback 254: how a rename ends.
+  renameError: null as string | null,
 }));
 vi.mock('@/lib/services/bandFiles', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/bandFiles')>()),
@@ -63,6 +65,7 @@ vi.mock('@/lib/services/bandFiles', async (orig) => ({
   withDeviceChanges: (_b: string, _u: string | null, list: any[]) => [...svc.device.filter((f) => !list.some((x) => x.id === f.id)), ...list],
   renameBandFile: async (id: string, name: string, scope?: { bandId: string }) => {
     svc.renamed.push(`${id}:${name}`);
+    if (svc.renameError) return { error: svc.renameError };
     svc.files = svc.files.map((x) => (x.id === id ? { ...x, name } : x));
     if (scope?.bandId) svc.generation++;
     return { error: null };
@@ -87,7 +90,7 @@ import { reportNetworkStatus } from '@/lib/offline/networkState';
 const LOAD_IN = { id: 'f1', band_id: 'b1', name: 'The Loft load-in.pdf', mime: 'application/pdf', size: 245_000, ref: 'sb://band-files/b1/f1-load-in.pdf', uploaded_by: 'a1', created_at: '2026-12-10T15:00:00Z' };
 
 beforeEach(() => {
-  Object.assign(svc, { files: [LOAD_IN], cachedError: null, uploaded: [], deleted: [], renamed: [], opened: [], lists: 0, unconfirmed: false, outcome: {}, byBand: {}, gate: null, stale: 0, uploadGate: null, generation: 0, device: [] });
+  Object.assign(svc, { files: [LOAD_IN], cachedError: null, uploaded: [], deleted: [], renamed: [], opened: [], lists: 0, unconfirmed: false, outcome: {}, byBand: {}, gate: null, stale: 0, uploadGate: null, generation: 0, device: [], renameError: null });
   who.role = 'member';
   who.band = 'b1';
 });
@@ -231,7 +234,9 @@ describe('Band files (D-20)', () => {
       await new Promise((r) => setTimeout(r, 0));
     });
     expect(svc.uploaded).toEqual([]);
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Add files' }) as HTMLButtonElement).disabled).toBe(false));
+    // The read failed with no copy: it says so, with no Add files (Dec 20 feedback 252).
+    expect(await screen.findByText('Couldn’t load your files')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add files' })).toBeNull();
   });
 
   // Codex re-review 13 (12-17): the re-read after an unconfirmed upload
@@ -517,5 +522,78 @@ describe('Band files (D-20)', () => {
     svc.files = [];
     render(<FilesScreen bandId="b1" />);
     expect(await screen.findByText('No files yet. Your admins add them here.')).toBeTruthy();
+  });
+
+  // Dec 20 feedback 252: two files on the server, the read fails while
+  // online: no "No files yet", no Add files, the error with Try again; Try
+  // again shows the files once the server answers.
+  it('a failed read says it couldn’t load, with Try again, never "No files yet" (252)', async () => {
+    who.role = 'admin';
+    svc.files = [];
+    svc.cachedError = 'Failed to fetch';
+    render(<FilesScreen bandId="b1" />);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Couldn’t load your files');
+    expect(screen.queryByText(/No files yet/)).toBeNull();
+    expect(screen.queryByText('Showing the last list on this phone.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add files' })).toBeNull();
+    svc.cachedError = null;
+    svc.files = [LOAD_IN, { ...LOAD_IN, id: 'f2', name: 'Stage plot.pdf', ref: 'sb://band-files/b1/f2.pdf' }];
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Stage plot.pdf')).toBeTruthy();
+    expect(screen.getByText('The Loft load-in.pdf')).toBeTruthy();
+    expect(screen.queryByText('Couldn’t load your files')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add files' })).toBeTruthy();
+  });
+
+  it('a failed read with a saved copy shows it, says it is a saved copy, with Try again (252)', async () => {
+    svc.cachedError = 'Failed to fetch';
+    render(<FilesScreen bandId="b1" />);
+    expect(await screen.findByText('The Loft load-in.pdf')).toBeTruthy();
+    expect(screen.getByText(/^Couldn’t update\./)).toBeTruthy();
+    expect(screen.queryByText('Showing the last list on this phone.')).toBeNull();
+    svc.cachedError = null;
+    svc.files = [LOAD_IN, { ...LOAD_IN, id: 'f2', name: 'Stage plot.pdf', ref: 'sb://band-files/b1/f2.pdf' }];
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Stage plot.pdf')).toBeTruthy();
+    expect(screen.queryByText(/^Couldn’t update\./)).toBeNull();
+  });
+
+  // Dec 20 feedback 254: a refused rename says so inside the rename sheet,
+  // by its Save, in words, with Try again; the typed name stays.
+  it('a failed rename says "Not renamed" in the sheet, with Ask an admin (254)', async () => {
+    who.role = 'admin';
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    fireEvent.click(screen.getByRole('button', { name: 'Rename The Loft load-in.pdf' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Rider 2027.pdf' } });
+    svc.renameError = 'new row violates row-level security policy';
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const sheet = screen.getByRole('dialog', { name: 'Rename file' });
+    const alert = await within(sheet).findByRole('alert');
+    expect(alert.textContent).toContain('Not renamed.');
+    expect(alert.textContent).not.toMatch(/row-level/);
+    expect(screen.queryByText(/The new name wasn’t saved/)).toBeNull();
+    expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Rider 2027.pdf');
+    svc.renameError = null;
+    // Hub review of 316: a permission refusal offers Ask an admin; retrying it never helps.
+    expect(within(alert).getByRole('button', { name: 'Ask an admin' })).toBeTruthy();
+    expect(within(alert).queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('the rename sheet asks before losing a typed name; untouched it closes at once', async () => {
+    who.role = 'admin';
+    render(<FilesScreen bandId="b1" />);
+    await screen.findByText('The Loft load-in.pdf');
+    fireEvent.click(screen.getByRole('button', { name: 'Rename The Loft load-in.pdf' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Rename file' })).getAllByRole('button', { name: 'Close' })[0]);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Rename file' })).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Rename The Loft load-in.pdf' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Rider 2027.pdf' } });
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Rename file' })).getAllByRole('button', { name: 'Close' })[0]);
+    const q = await screen.findByRole('dialog', { name: 'Save your changes?' });
+    fireEvent.click(within(q).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Rename file' })).toBeNull());
+    expect(svc.renamed).toEqual([]);
   });
 });

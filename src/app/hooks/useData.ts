@@ -188,6 +188,9 @@ export const useEvents = (
   const [events, setEvents] = useState<eventsService.Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  // Dec 20 feedback 303: after a failed read the list is the copy saved on
+  // this device; when it was saved (null when not known).
+  const [staleSince, setStaleSince] = useState<number | null>(null);
   const hasLoadedOnce = useRef(false);
   const freshKey = useFreshKey();
   const eventsRef = useRef<eventsService.Event[]>([]);
@@ -313,6 +316,8 @@ export const useEvents = (
       setEvents(merged);
       freshKey.current = cacheKey;
       setOfflineItem(cacheKey, data).catch(() => {});
+      setOfflineItem(`${cacheKey}:at`, Date.now()).catch(() => {});
+      setStaleSince(null);
       if (data.length > 0 || hasBands) {
         setOfflineItem(fallbackCacheKey, data).catch(() => {});
       }
@@ -320,7 +325,10 @@ export const useEvents = (
       setError(null);
     } else {
       // Offline or fetch error: preserve cached/current events and merge any newly enqueued offline events
-      if (fetchError) setError(fetchError);
+      if (fetchError) {
+        setError(fetchError);
+        setStaleSince((await getOfflineItem<number>(`${cacheKey}:at`).catch(() => null)) ?? null);
+      }
       const cached = (await getOfflineItem<eventsService.Event[]>(cacheKey))
         || (await getOfflineItem<eventsService.Event[]>(fallbackCacheKey))
         || eventsRef.current.filter(e => !e._isPendingSync);
@@ -372,7 +380,7 @@ export const useEvents = (
     };
   }, [bandId, fetchEvents]);
 
-  return { events, loading, error, refetch: fetchEvents };
+  return { events, loading, error, staleSince, refetch: fetchEvents };
 };
 
 export const useEvent = (eventId: string | null) => {
@@ -1511,6 +1519,7 @@ export const useChats = (bandId?: string) => {
   const [error, setError] = useState<Error | null>(null);
   // Last list on this device (per account), shown offline and while loading.
   const cacheKey = getCacheKey(user?.id, bandId, 'chats_list');
+  const freshKey = useFreshKey();
   // The band shown now: answers for a band the user switched away from are dropped.
   const bandRef = useRef(bandId);
   bandRef.current = bandId;
@@ -1518,7 +1527,7 @@ export const useChats = (bandId?: string) => {
   useEffect(() => {
     let isMounted = true;
     getOfflineItem<chatsService.ChatWithDetails[]>(cacheKey).then((cached) => {
-      if (isMounted && cached?.length) {
+      if (isMounted && freshKey.current !== cacheKey && cached?.length) {
         setChats((prev) => (prev.length ? prev : cached));
         setLoading(false);
       }
@@ -1535,6 +1544,7 @@ export const useChats = (bandId?: string) => {
     // A failed refetch (offline, network blip) keeps the list on screen.
     if (data) {
       setChats(data);
+      freshKey.current = cacheKey;
       setOfflineItem(cacheKey, data).catch(() => {});
     }
     // "Not sent" messages for a chat this account can no longer use go

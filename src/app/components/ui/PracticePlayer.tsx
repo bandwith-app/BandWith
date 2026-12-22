@@ -6,6 +6,7 @@ import { rewindPlayer, seekTo, stopPlayer, togglePlay, type PlayerState } from '
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { openSongResource } from '@/lib/services/songFiles';
+import { openLinkInApp } from '@/lib/openLink';
 import { cn } from './utils';
 import { spotifyEmbedUrl, youTubeEmbedUrl, youTubeWatchUrl } from '@/lib/recordingLinks';
 
@@ -193,7 +194,16 @@ export const PracticeEmbed: React.FC<{
         )}
         {youtube && watch && (
           // The small player can refuse a video (embedding off, or the app's origin): YouTube itself always plays it.
-          <a href={watch} target="_blank" rel="noreferrer" className="bw-label-sm text-muted-foreground underline w-fit min-h-9 inline-flex items-center">
+          <a
+            href={watch}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(e) => {
+              // Inside the app on a phone or tablet, like the song's other links (12-20 case 56).
+              e.preventDefault();
+              void openLinkInApp(watch);
+            }}
+            className="bw-label-sm text-muted-foreground underline w-fit min-h-9 inline-flex items-center">
             {t('Open in YouTube')}
           </a>
         )}

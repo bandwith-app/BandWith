@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Search, 
@@ -25,6 +25,8 @@ import { searchChatsAndMessages, SearchResult } from '@/lib/services/chats';
 import { useRailSearch } from '@/lib/railActions';
 import { SwipeRow } from '@/app/components/bw/SwipeRow';
 import { useT, intlLocale } from '@/lib/i18n';
+import { useOptionalAuth } from '@/lib/AuthContext';
+import { FORM_DRAFTS_CHANGED, formDraftKey, readFormDraft } from '@/lib/formDraft';
 
 interface ChatViewProps {
   chatFilter: ChatFilterType;
@@ -133,6 +135,30 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [pendingDelete, setPendingDelete] = useState<ChatItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Dec 20 feedback 226: a chat with a half-typed message says so on its row
+  // (the drafts ChatDetailModal keeps on this device, this account's only).
+  const userId = useOptionalAuth()?.user?.id;
+  const [draftsVersion, setDraftsVersion] = useState(0);
+  useEffect(() => {
+    const changed = () => setDraftsVersion((n) => n + 1);
+    window.addEventListener(FORM_DRAFTS_CHANGED, changed);
+    window.addEventListener('storage', changed);
+    return () => {
+      window.removeEventListener(FORM_DRAFTS_CHANGED, changed);
+      window.removeEventListener('storage', changed);
+    };
+  }, []);
+  const drafts = useMemo(() => {
+    const out = new Map<string, string>();
+    for (const c of filteredChats) {
+      const text = readFormDraft<string>(formDraftKey('chat', userId, c.uuid))?.value;
+      const line = typeof text === 'string' ? text.replace(/\s+/g, ' ').trim() : '';
+      if (line && c.uuid) out.set(c.uuid, line);
+    }
+    return out;
+    // draftsVersion: a draft was written or cleared.
+  }, [filteredChats, userId, draftsVersion]);
+
   const confirmDelete = async () => {
     if (!pendingDelete || !onDeleteChat) return;
     setDeleting(true);
@@ -196,6 +222,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
       time: '',
       unread: 0,
       status: 'read',
+      // A message found: the chat opens at it, not at the end (#227).
+      ...(result.type === 'message' && result.message_id
+        ? { focusMessage: { id: result.message_id, createdAt: result.message_date, at: Date.now() } }
+        : {}),
     };
     onChatClick?.(chatItem);
     setChatSearch('');
@@ -376,6 +406,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             const hasUnread = chat.unread > 0;
             const selected = !!selectedChatUuid && chat.uuid === selectedChatUuid;
             const displayName = toTitleCase(chat.name);
+            const draft = chat.uuid ? drafts.get(chat.uuid) : undefined;
             const row = (
               <motion.div 
                 key={chat.id}
@@ -420,12 +451,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
                   {/* Bottom row: last message + unread badge / read state */}
                   <div className="flex items-center gap-2">
-                    <p className={cn(
-                      "bw-body-sm flex-1 min-w-0",
-                      hasUnread ? "text-foreground line-clamp-2" : "text-muted-foreground truncate"
-                    )}>
-                      {chat.lastMessage || t('No messages yet')}
-                    </p>
+                    {draft ? (
+                      <p className="bw-body-sm flex-1 min-w-0 truncate text-foreground font-medium">
+                        {t('Draft: {text}', { text: draft })}
+                      </p>
+                    ) : (
+                      <p className={cn(
+                        "bw-body-sm flex-1 min-w-0",
+                        hasUnread ? "text-foreground line-clamp-2" : "text-muted-foreground truncate"
+                      )}>
+                        {chat.lastMessage || t('No messages yet')}
+                      </p>
+                    )}
 
                     {hasUnread ? (
                       <span className="bg-accent text-accent-foreground bw-label-xs h-5 min-w-5 px-1.5 rounded-full inline-flex items-center justify-center shrink-0">

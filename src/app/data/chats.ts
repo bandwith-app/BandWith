@@ -8,6 +8,8 @@ export type ChatStatus = 'received' | 'read' | 'sent';
 export interface ChatItem {
   id: number;
   uuid?: string; // Real UUID from database
+  /** Opened from a search result (feedback 12-20 #227): the chat opens at this message. */
+  focusMessage?: { id: string; createdAt?: string; at?: number };
   type: ChatType;
   name: string;
   initials: string;

@@ -274,7 +274,7 @@ test.describe('Block 3 · song page and editor', () => {
     await expect(ask).toContainText('Start on the bass');
     await shot(app, info, '251');
     // The three ways out are whole on the screen, no scrolling (Duo laptop).
-    for (const b of await ask.getByRole('button', { name: new RegExp(`^${app.t('Keep both')}$|^${app.t('Use mine')}$|^${app.t('Use {name}’s', { name: '.*' })}$`) }).all()) await expect(b).toBeInViewport({ ratio: 0.99 });
+    for (const b of await ask.getByRole('button', { name: new RegExp(`^${app.t('Keep both')}$|^${app.t('Use mine', { context: 'version' })}$|^${app.t('Use {name}’s', { name: '.*' })}$`) }).all()) await expect(b).toBeInViewport({ ratio: 0.99 });
     await ask.getByRole('button', { name: app.t('Keep both'), exact: true }).click();
     await expect.poll(async () => (await song(app, 'Paper Boats')).notes).toBe('Start on the bass\nSlow intro');
   });

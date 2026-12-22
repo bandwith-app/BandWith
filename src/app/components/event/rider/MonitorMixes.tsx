@@ -80,10 +80,15 @@ export const MonitorMixesSheet: React.FC<{
 }> = ({ open, mixes, plots, inputs, people, onClose, onSave }) => {
   const t = useT();
   const [list, setList] = useState<MonitorMix[]>([]);
+  // What the sheet opened with: a change from it asks before it is lost (Dec 20 feedback 23).
+  const [opened, setOpened] = useState<MonitorMix[]>([]);
   const [saving, setSaving] = useState(false);
   const listId = React.useId();
   useEffect(() => {
-    if (open) setList(mixes.map((m) => ({ ...m, itemIds: [...m.itemIds] })));
+    if (!open) return;
+    const start = mixes.map((m) => ({ ...m, itemIds: [...m.itemIds] }));
+    setList(start);
+    setOpened(start);
     // Only when it opens: a save in the background must not reset what is being typed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -98,6 +103,8 @@ export const MonitorMixesSheet: React.FC<{
         return has ? { ...m, itemIds: m.itemIds.filter((x) => x !== itemId) } : m;
       }),
     );
+  const cleaned = () => list.filter((m) => m.who.trim() || m.wants.trim() || m.itemIds.length > 0).map((m) => ({ ...m, who: m.who.trim(), wants: m.wants.trim() }));
+  const dirty = open && JSON.stringify(list) !== JSON.stringify(opened);
   const fromPlot = plots.flatMap((p) => mixesFromPlot(p, inputs)).slice(0, LIMITS.mixes);
   const field = 'h-11 rounded-full bg-sheet-foreground/[0.08] text-sheet-foreground px-4 bw-body-md outline-none focus:ring-2 focus:ring-white/60 min-w-0 w-full';
   const chip = (on: boolean) =>
@@ -108,6 +115,7 @@ export const MonitorMixesSheet: React.FC<{
       onClose={onClose}
       closeLabel={t('Close')}
       zIndex={130}
+      leaveGuard={{ dirty, busy: saving, onSave: () => onSave(cleaned()) }}
       overline={t('Rider & stage')}
       title={t('Monitor mixes')}
       footer={
@@ -115,7 +123,7 @@ export const MonitorMixesSheet: React.FC<{
           loading={saving}
           onClick={async () => {
             setSaving(true);
-            const ok = await onSave(list.filter((m) => m.who.trim() || m.wants.trim() || m.itemIds.length > 0).map((m) => ({ ...m, who: m.who.trim(), wants: m.wants.trim() })));
+            const ok = await onSave(cleaned());
             setSaving(false);
             if (ok) haptic.confirm();
           }}

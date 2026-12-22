@@ -227,7 +227,7 @@ const music: AreaModule = {
           rows: [
             ["**Band notes**", "Above the song: the band's note as a card, and what was noted at rehearsals (**From rehearsals**). Admins with no note yet get **Add a band note**, which opens the **Editor** on the notes.", "When there are notes. For admins, always"],
             ["The song", "The view you picked. With no words yet, admins get **Add lyrics & chords**, which opens the **Editor** on the lyrics, and members get **Suggest the lyrics**.", "Always"],
-            ["**Files**", "One row per file, with its name, what it is and where it is used, and its button: the recording (“Recording · Practice, Live, rehearsals”) with **Play** and **Pause**, the score (“Score · Practice, Live, rehearsals”) with **Open**, the YouTube video, Spotify and the chords link (“Link · Opens outside the app”) with **Open**. **Save on this device** keeps an uploaded recording for playing with no internet. Admins have **Add a file**, which opens the **Editor** on its files.", "When the song has files. For admins, always"],
+            ["**Files**", "One row per file, with its name, what it is and where it is used, and its button: the recording (“Recording · Practice, Live, rehearsals”) with **Play** and **Pause**, the score (“Score · Practice, Live, rehearsals”) with **Open**, the YouTube video, Spotify and the chords link (“Link · Opens inside the app”, or “Opens in a new tab” on a computer) with **Open**. **Save on this device** keeps an uploaded recording for playing with no internet. Admins have **Add a file**, which opens the **Editor** on its files.", "When the song has files. For admins, always"],
             ["**Just for you**", "Marked **Only you see this**: your own notes on the song (see [[my-notes-and-files]]).", "Always"],
           ],
         },
@@ -247,7 +247,7 @@ const music: AreaModule = {
             ["**Mark as ready**", "Sets the status to Ready.", "Admins, when the song is not Ready"],
             ["**Approve · learning**", "Approves a suggested song and sets it to Learning.", "Admins, on a Suggested song"],
             ["**Back to learning**", "Moves a Ready song back to Learning.", "Admins, on a Ready song"],
-            ["**Open in Ultimate Guitar**", "Opens a search for the song on Ultimate Guitar, outside the app.", "Everyone"],
+            ["**Open in Ultimate Guitar**", "Opens a search for the song on Ultimate Guitar: inside the app on a phone or tablet, in a new tab on a computer.", "Everyone"],
             ["**Copy to my bands**", "Lists the other bands where you are an admin; a band that already has the song shows **Already has this song** and can't be picked. Tick the bands and tap **Copy to 2 bands**. Lyrics, chords, structure, files and the band's notes are copied; your own notes stay with you, on the original song. If a band fails, the sheet names it with **Try again**, and the bands already done show **Copied**.", "Admins who are also an admin of another band"],
             ["**Delete**", "Deletes the song; **Undo** brings it back for 10 seconds.", "Admins"],
           ],
@@ -964,7 +964,7 @@ const music: AreaModule = {
           items: [
             "In the Repertoire, tap the round **Play** button on a song row, or tap the song and tap **Play** on the recording's row under **Files**.",
             "A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use **Pause**, **Play** and **Stop** there, and **Lyrics** to open the song reader. In the app, a Google Drive recording downloads first, then plays. In a browser, Google Drive doesn't let it play: open it in Drive, or upload the file to the song. To play it with no internet, tap **Save on this device** under **Files**, or **Download audio** on a setlist for all its songs. Stop goes back to the start and the player stays; the X closes it.",
-            "A YouTube link plays in a small video above the lyrics in the song reader, and a Spotify track in its own player (see [[read-a-song]]). A Dropbox or Google Drive share link plays like an uploaded file; a OneDrive link may not play, and the app says how to share it. Under **Files**, **Open** on a YouTube, Spotify or chords link opens it outside the app.",
+            "A YouTube link plays in a small video above the lyrics in the song reader, and a Spotify track in its own player (see [[read-a-song]]). A Dropbox or Google Drive share link plays like an uploaded file; a OneDrive link may not play, and the app says how to share it. Under **Files**, **Open** on a YouTube, Spotify or chords link opens it inside the app on a phone or tablet, and closing it brings you back to the song; on a computer, in a new tab.",
             "To see the score, tap the song and pick the **Score** view: a photo shows in the page, a PDF shows its name with **Open the score**. **Open** on the score's row under **Files** does the same. It opens an uploaded score or a sheet music link.",
           ],
         },

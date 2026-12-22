@@ -5,6 +5,9 @@ import { Copy, Check, Crown, InstrumentIcon, LogOut, Mail, MessageCircle, Phone,
 import { cn } from '@/app/components/ui/utils';
 import { DotText, PillButton, PillField } from '@/app/components/bw';
 import { ScreenHeader } from '@/app/components/bw/Screen';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import { ActionError, SaveStatus } from '@/app/components/bw/SaveStatus';
+import { useSaveAction } from '@/lib/saveAction';
 import { LineupStatusTag } from '@/app/components/event/LineupSoFar';
 import { supabase } from '@/lib/supabase';
 import { getMemberStats } from '@/lib/services/memberStats';
@@ -57,10 +60,15 @@ export const MemberDetail: React.FC<{
   leaveDeletesBand?: boolean;
   /** Admins, on a member's page: make them the admin and become a member (E-1, 254). */
   onHandOver?: () => void;
-  /** Admins: save the band instrument and default fee; resolves to an error message or null. */
-  onSaveBandDetails?: (details: { instrument: string | null; default_fee: number | null }) => Promise<string | null>;
+  /** Admins: save the band instrument and default fee; throws when it was not saved. */
+  onSaveBandDetails?: (details: { instrument: string | null; default_fee: number | null }) => Promise<void>;
   canBeAdmin: boolean;
-}> = ({ member, bandId, bandName, viewerId, viewerIsAdmin, initials, onClose, onMessage, onToggleRole, onRemove, onLeave, leaveDeletesBand, onHandOver, onSaveBandDetails, canBeAdmin }) => {
+  /**
+   * Make admin / Message / a rule that said no, on this member (Dec 20
+   * feedback 211): shown here, next to the buttons, until the user acts.
+   */
+  actionError?: { message: string; onRetry?: () => void } | null;
+}> = ({ member, bandId, bandName, viewerId, viewerIsAdmin, initials, onClose, onMessage, onToggleRole, onRemove, onLeave, leaveDeletesBand, onHandOver, onSaveBandDetails, canBeAdmin, actionError }) => {
   const t = useT();
   const isSelf = !!viewerId && member.user_id === viewerId;
   const canSeeMoney = viewerIsAdmin || isSelf;
@@ -77,28 +85,36 @@ export const MemberDetail: React.FC<{
   const savedFee = member.default_fee != null ? String(member.default_fee) : '';
   const [bandInstrument, setBandInstrument] = useState(member.instrument || '');
   const [feeText, setFeeText] = useState(savedFee);
-  const [savingDetails, setSavingDetails] = useState(false);
-  const [detailsError, setDetailsError] = useState<string | null>(null);
-  const [detailsSaved, setDetailsSaved] = useState(false);
-  useEffect(() => {
+  const resetDetails = () => {
     setBandInstrument(member.instrument || '');
     setFeeText(savedFee);
-  }, [member.id, member.instrument, savedFee]);
+  };
+  useEffect(resetDetails, [member.id, member.instrument, savedFee]); // eslint-disable-line react-hooks/exhaustive-deps
   const fee = parseFeeInput(feeText);
   const detailsDirty = bandInstrument.trim() !== (member.instrument || '').trim() || feeText.trim() !== savedFee;
-  const saveDetails = async () => {
-    if (!onSaveBandDetails || fee.invalid || savingDetails) return;
-    setSavingDetails(true);
-    setDetailsError(null);
-    const err = await onSaveBandDetails({ instrument: bandInstrument.trim() || null, default_fee: fee.value });
-    setSavingDetails(false);
-    if (err) {
-      setDetailsError(err);
-      return;
-    }
-    setDetailsSaved(true);
-    window.setTimeout(() => setDetailsSaved(false), 2000);
+  // "Saved" only when the server wrote the row; a refusal (219) or a failure
+  // stays next to the button, in words, with Try again.
+  const details = useSaveAction(
+    async () => {
+      if (!onSaveBandDetails) return;
+      await onSaveBandDetails({ instrument: bandInstrument.trim() || null, default_fee: fee.value });
+    },
+    { fallback: t('Not saved') },
+  );
+  const saveDetails = () => {
+    if (!onSaveBandDetails || fee.invalid || details.saving) return Promise.resolve(false);
+    return details.run();
   };
+  // Dec 20 feedback 213: a changed instrument or fee asks before it is lost,
+  // whatever the way out (Back here, system Back, another member's row).
+  const guard = useLeaveGuard({
+    // While it saves, ways out wait for it (shared pieces, review 3: busy).
+    dirty: !!onSaveBandDetails && detailsDirty,
+    busy: details.saving,
+    onSave: fee.invalid ? undefined : saveDetails,
+    saveError: details.error,
+    onDiscard: resetDetails,
+  });
 
   const [stats, setStats] = useState<MemberStats | null | undefined>(undefined);
   const [next, setNext] = useState<MemberNextItem[] | null>(null);
@@ -181,7 +197,7 @@ export const MemberDetail: React.FC<{
       role="dialog"
       aria-label={name}
     >
-      <ScreenHeader pane onBack={onClose} overline={t('Member')} title={null} />
+      <ScreenHeader pane onBack={() => guard.leave(onClose)} overline={t('Member')} title={null} />
 
       <div className="flex flex-col gap-6 px-4 pt-2 w-full max-w-2xl mx-auto" style={{ paddingBottom: 'calc(var(--safe-bottom) + 32px)' }}>
         {/* Who */}
@@ -309,16 +325,9 @@ export const MemberDetail: React.FC<{
                 hint={fee.invalid ? undefined : t('Used for new gigs. Only admins and {name} see it.', { name: firstName })}
                 error={fee.invalid ? t('Use a number, like 150.') : null}
               />
-              {detailsError && <p role="alert" className="bw-body-sm text-destructive">{detailsError}</p>}
-              <PillButton
-                type="submit"
-                size="md"
-                variant={detailsSaved ? 'outline' : 'primary'}
-                loading={savingDetails}
-                disabled={(!detailsDirty && !detailsSaved) || fee.invalid}
-                icon={detailsSaved ? <Check className="w-4 h-4" /> : undefined}
-              >
-                {detailsSaved ? t('Saved') : t('Save')}
+              <SaveStatus save={details} />
+              <PillButton type="submit" size="md" variant="primary" loading={details.saving} disabled={!detailsDirty || fee.invalid}>
+                {t('Save')}
               </PillButton>
             </form>
           </section>
@@ -363,7 +372,8 @@ export const MemberDetail: React.FC<{
           </section>
         )}
 
-        {/* Actions */}
+        {/* Actions: what did not work stays here, by its button (211). */}
+        {actionError && <ActionError message={actionError.message} onRetry={actionError.onRetry} />}
         {(onMessage || onToggleRole) && (
           <div className={cn('grid gap-2', onMessage && onToggleRole ? 'grid-cols-2' : 'grid-cols-1')}>
             {onMessage && (
@@ -411,6 +421,7 @@ export const MemberDetail: React.FC<{
           formatMoney={(n) => moneyWithCents(n, getActiveSymbol(), intlLocale())}
         />
       )}
+      {guard.sheet}
     </motion.div>,
     document.body,
   );

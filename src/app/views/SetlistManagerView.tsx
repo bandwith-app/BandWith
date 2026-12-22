@@ -35,7 +35,7 @@ import {
   SUGGESTIONS_CHANGED,
 } from '@/lib/services/songSuggestions';
 import { ultimateGuitarSearchUrl } from '@/lib/ultimateGuitar';
-import { openExternal } from '@/lib/nativeFiles';
+import { openLinkInApp } from '@/lib/openLink';
 import { closeLyrics, openLyrics } from '@/lib/lyrics';
 import { asSongChart } from '@/lib/ireal';
 import { cn } from '@/app/components/ui/utils';
@@ -1585,7 +1585,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         onSuggestChange={(x) => openSuggestChange({ id: x.id, band_id: x.band_id, title: x.title, artist: x.artist, lyrics: x.lyrics, notes: x.notes, key: x.key, bpm: x.bpm, duration_seconds: x.duration_seconds })}
         onSetStatus={handleSetSongStatus}
         onDelete={(x) => void requestDeleteSong(x)}
-        onOpenExternal={(x) => void openExternal(ultimateGuitarSearchUrl(x.title, x.artist))}
+        onOpenExternal={(x) => void openLinkInApp(ultimateGuitarSearchUrl(x.title, x.artist))}
       />
       <input
         ref={importInputRef}

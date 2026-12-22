@@ -47,7 +47,8 @@ import { fileNameOf, SongEditor } from '@/app/components/songs/SongEditor';
 import { openSuggestChange } from '@/lib/services/songSuggestions';
 import { isStoredSongFile, resolveSongFileUrl } from '@/lib/services/songFiles';
 import { OPEN_SONG_SECTION, splitChordsLink, type SongStep } from '@/lib/songEdit';
-import { openExternal } from '@/lib/nativeFiles';
+import { openLinkInApp } from '@/lib/openLink';
+import { Capacitor } from '@capacitor/core';
 import { SavedAudioRow } from '@/app/components/songs/SavedAudioRow';
 import { useKeepAwake } from '@/lib/posture';
 import { useLiveV2 } from '@/lib/liveV2';
@@ -377,6 +378,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     return <SongEditor song={current} pane={pane} step={editing.step} stepRev={editing.rev} onDone={() => setEditing(null)} onSaved={saved} onSetStatus={onSetStatus} liveV2={liveV2} />;
   }
 
+  // Where a link opens (12-20 case 56): inside the app on a phone or tablet, in a new tab on a computer.
+  const linkUse = `${t('Link')} · ${Capacitor.isNativePlatform() ? t('Opens inside the app') : t('Opens in a new tab')}`;
   const files: FileItem[] = [
     ...(current.audio_url
       ? [
@@ -414,11 +417,11 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             key: 'youtube',
             icon: <Youtube className="w-5 h-5" />,
             name: t('YouTube video'),
-            use: `${t('Link')} · ${t('Opens outside the app')}`,
+            use: linkUse,
             action: {
               label: t('Open', { context: 'verb' }),
               icon: <ArrowUpRight className="w-4 h-4" />,
-              onClick: () => void openExternal(current.youtube_url!),
+              onClick: () => void openLinkInApp(current.youtube_url!),
             },
           },
         ]
@@ -429,11 +432,11 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             key: 'spotify',
             icon: <Music2 className="w-5 h-5" />,
             name: t('Spotify'),
-            use: `${t('Link')} · ${t('Opens outside the app')}`,
+            use: linkUse,
             action: {
               label: t('Open', { context: 'verb' }),
               icon: <ArrowUpRight className="w-4 h-4" />,
-              onClick: () => void openExternal(`https://open.spotify.com/track/${encodeURIComponent(current.spotify_id!)}`),
+              onClick: () => void openLinkInApp(`https://open.spotify.com/track/${encodeURIComponent(current.spotify_id!)}`),
             },
           },
         ]
@@ -444,11 +447,11 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             key: 'chords',
             icon: <LinkIcon className="w-5 h-5" />,
             name: t('Chords link'),
-            use: `${t('Link')} · ${t('Opens outside the app')}`,
+            use: linkUse,
             action: {
               label: t('Open', { context: 'verb' }),
               icon: <ArrowUpRight className="w-4 h-4" />,
-              onClick: () => void openExternal(bandNotes.chordsUrl),
+              onClick: () => void openLinkInApp(bandNotes.chordsUrl),
             },
           },
         ]

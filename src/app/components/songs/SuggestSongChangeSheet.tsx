@@ -5,6 +5,7 @@ import { BookOpen, CheckCircle2, Send, StickyNote } from '@/app/components/icons
 import { useT } from '@/lib/i18n';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { userMessage } from '@/lib/userError';
+import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { correctionKind, diffLines } from '@/lib/songSuggestions';
 import {
   closeSuggestChange,
@@ -85,6 +86,8 @@ export const SuggestSongChangeSheet: React.FC = () => {
   const [detailsMessage, setDetailsMessage] = React.useState('');
   /** Closing with something written: Send / Keep as a draft / Discard. */
   const [asking, setAsking] = React.useState(false);
+  /** The move that asked (a notification, a menu item), run once this sheet is sent, kept or discarded. */
+  const leaveTo = React.useRef<{ proceed: () => void; cancel: () => void } | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   // 'queued': no signal, kept on this phone and sent when back online.
@@ -128,8 +131,8 @@ export const SuggestSongChangeSheet: React.FC = () => {
   const filled: Record<Mode, boolean> = { text: !!kind, details: !!details, note: note.trim().length > 0 };
   const count = MODES.filter((m) => filled[m]).length;
   const canSend = count > 0;
-  // Something written that closing would lose (a message alone too).
-  const dirty = canSend || !!message.trim() || !!detailsMessage.trim();
+  // Something written that closing would lose (a message alone too); a note it opened with is not (23).
+  const dirty = !!song && !sent && (filled.text || filled.details || note.trim() !== (song.note ?? '').trim() || !!message.trim() || !!detailsMessage.trim());
 
   const draft = (): Draft => ({
     v: 2,
@@ -142,10 +145,33 @@ export const SuggestSongChangeSheet: React.FC = () => {
     clearTimeout(sentTimer.current);
     setAsking(false);
     closeSuggestChange();
+    const to = leaveTo.current;
+    leaveTo.current = null;
+    to?.proceed();
   };
+  const keepEditing = () => {
+    setAsking(false);
+    leaveTo.current?.cancel();
+    leaveTo.current = null;
+  };
+  // Every other way out asks the same question: the menu, a notification, a reload (23).
+  useUnsavedGuard(dirty, (proceed, cancel) => {
+    leaveTo.current?.cancel();
+    leaveTo.current = { proceed, cancel };
+    setAsking(true);
+  });
+  React.useEffect(() => {
+    if (!dirty) return;
+    const ask = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [dirty]);
   const close = () => {
     if (busy) return;
-    if (dirty && !sent) setAsking(true);
+    if (dirty) setAsking(true);
     else finish();
   };
 
@@ -165,7 +191,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
             : await suggestSongChange({ bandId: song.band_id, songId: song.id, kind: 'note', note });
       if (e) {
         setBusy(false);
-        setAsking(false);
+        keepEditing();
         setMode(m);
         // The sheet stays open with what is left to send (the tabs sent are emptied).
         setError(userMessage(e, t('Could not send the suggestion.')));
@@ -183,8 +209,10 @@ export const SuggestSongChangeSheet: React.FC = () => {
       } else setNote('');
     }
     setBusy(false);
-    setAsking(false);
     writeDraft(draftKey(userId, song.id), null);
+    // Sent on the way to another page: go there.
+    if (leaveTo.current) return finish();
+    setAsking(false);
     setSent(anyQueued ? 'queued' : 'sent');
     sentTimer.current = setTimeout(() => closeSuggestChange(), anyQueued ? 2600 : 1600);
   };
@@ -302,7 +330,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
       {asking && (
       <BwSheet
         open
-        onClose={() => setAsking(false)}
+        onClose={keepEditing}
         overline={t('Suggest to the band')}
         title={t('Send your suggestion?')}
         closeLabel={t('Keep editing')}

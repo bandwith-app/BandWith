@@ -93,7 +93,7 @@ test.describe('member answers a gig invitation, then opens an event at once', ()
       await expect(card(SEED.wedding)).toBeVisible();
       await openEventHere(app, SEED.wedding);
       await app.page.getByRole('button', { name: app.t(a.button), exact: true }).click();
-      // The gig closes at once; saving and syncing go on in the background.
+      // The gig closes once the answer is saved (Dec 20 feedback 271: a refused one stays open).
       await expect(app.page.getByText(app.t(a.toast)).first()).toBeVisible();
       await expect(eventDetail(app)).toBeHidden();
       await expect(card(a.reopen)).toBeVisible();

@@ -174,16 +174,29 @@ export const SongPicker: React.FC<SongPickerProps> = ({
     }
   }, [multiSelect, onSelect, onClose, onRemoveSelected, selectedIds]);
 
-  const handleConfirmMulti = useCallback(() => {
+  // The songs ticked (and unticked) go to the caller; closing is the caller's.
+  const commitMulti = useCallback(() => {
     if (onRemoveSelected && unselected.size > 0) onRemoveSelected(Array.from(unselected));
-    if (!onSelectMultiple) { onClose(); return; }
+    if (!onSelectMultiple) return;
     const selected = listed.filter(s => multiSelected.has(s.id)).map(s => ({
       id: s.id, title: s.title, artist: s.artist || '',
       duration_seconds: s.duration_seconds, category: s.category,
     }));
     onSelectMultiple(selected);
+  }, [multiSelected, unselected, listed, onSelectMultiple, onRemoveSelected]);
+  // Dec 20 feedback 23: songs ticked or unticked, and every way out asks
+  // first (Save adds them); untouched, the picker closes at once. Once added
+  // or discarded, the ticks go: the picker opens clean next time.
+  const picked = multiSelect && (multiSelected.size > 0 || unselected.size > 0);
+  const clearPicked = useCallback(() => {
+    setMultiSelected(new Set());
+    setUnselected(new Set());
+  }, []);
+  const handleConfirmMulti = useCallback(() => {
+    commitMulti();
+    clearPicked();
     onClose();
-  }, [multiSelected, unselected, listed, onSelectMultiple, onRemoveSelected, onClose]);
+  }, [commitMulti, clearPicked, onClose]);
 
   // The new song, saved by the quick add sheet: in the list and picked for the set.
   // `late`: it arrives after its sheet was closed (317), so a sheet opened since stays open.
@@ -254,6 +267,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
       title={t('Add songs')}
       footer={footer}
       zIndex={zIndex}
+      leaveGuard={{ dirty: picked, onSave: () => { commitMulti(); clearPicked(); }, onDiscard: clearPicked }}
     >
       <div className="flex flex-col gap-3">
         {(
