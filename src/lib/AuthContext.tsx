@@ -267,6 +267,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
         if (session) {
           setDeviceAccount(session.user.id);
+          // Offline with an expired token the library reports nobody: a change made now is still this account's.
+          void import('./offline/syncQueue')
+            .then((m) => { if (isDeviceAccount(session.user.id)) m.setOfflineQueueUser(session.user.id); })
+            .catch(() => {});
           setSession(session);
           setUser(session.user);
           setStageCacheUser(session.user.id);

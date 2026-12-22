@@ -7,10 +7,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 const addGigExpense = vi.fn(async (_row: Record<string, unknown>) => ({ error: null }));
-const updateGigExpense = vi.fn(async (_id: string, _row: Record<string, unknown>, _clear?: boolean) => ({ error: null }));
+const updateGigExpense = vi.fn(async (_opened: GigExpense, row: Record<string, unknown>, _mine?: Record<string, unknown>): Promise<Record<string, unknown>> => ({ data: row, error: null, sent: {} }));
 vi.mock('@/lib/services/transactions', () => ({
   addGigExpense: (row: Record<string, unknown>) => addGigExpense(row),
-  updateGigExpense: (id: string, row: Record<string, unknown>, clear?: boolean) => updateGigExpense(id, row, clear),
+  updateGigExpense: (opened: GigExpense, row: Record<string, unknown>, mine?: Record<string, unknown>) => updateGigExpense(opened, row, mine),
 }));
 
 // Rendering the sheet is slow on a loaded machine.
@@ -103,7 +103,7 @@ describe('a gig expense can be edited (185)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(addGigExpense).not.toHaveBeenCalled();
-    expect(updateGigExpense).toHaveBeenCalledWith('x40', expect.objectContaining({ amount: 45, category: 'PARKING', title: 'Parking', date: '2026-11-10' }), false);
+    expect(updateGigExpense).toHaveBeenCalledWith(expect.objectContaining({ id: 'x40' }), expect.objectContaining({ amount: 45, category: 'PARKING', title: 'Parking', date: '2026-11-10' }), undefined);
   });
 
   it('a travel expense saved as an amount stays an amount; Delete is handed to the caller', async () => {
@@ -164,7 +164,7 @@ describe('a gig expense can be edited (185)', () => {
     fireEvent.change(screen.getByLabelText(/^Percent of the gig fee/), { target: { value: '5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(updateGigExpense).toHaveBeenCalledWith('x100', expect.objectContaining({ amount: 120, title: 'Commission 5%' }), false);
+    expect(updateGigExpense).toHaveBeenCalledWith(expect.objectContaining({ id: 'x100' }), expect.objectContaining({ amount: 120, title: 'Commission 5%' }), undefined);
   });
 
   it('a commission on a gig with no fee is edited as an amount, and can be saved', async () => {
@@ -177,7 +177,7 @@ describe('a gig expense can be edited (185)', () => {
     expect(save.hasAttribute('disabled')).toBe(false);
     fireEvent.click(save);
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(updateGigExpense).toHaveBeenCalledWith('x100', expect.objectContaining({ amount: 90, category: 'COMMISSION' }), false);
+    expect(updateGigExpense).toHaveBeenCalledWith(expect.objectContaining({ id: 'x100' }), expect.objectContaining({ amount: 90, category: 'COMMISSION' }), undefined);
   });
 
   // Review L5: a mileage row saved in kilometers stays in kilometers in a band that now drives miles.
@@ -191,6 +191,34 @@ describe('a gig expense can be edited (185)', () => {
     fireEvent.change(km, { target: { value: '120' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(updateGigExpense).toHaveBeenCalledWith('x50', expect.objectContaining({ distance: 120, distance_unit: 'km', distance_rate: 0.5, amount: 60 }), true);
+    expect(updateGigExpense).toHaveBeenCalledWith(expect.objectContaining({ id: 'x50' }), expect.objectContaining({ distance: 120, distance_unit: 'km', distance_rate: 0.5, amount: 60 }), undefined);
+  });
+
+  // Second review of train 4: the sheet wrote its whole row over what Money had saved meanwhile.
+  it('someone else changed the amount meanwhile: said, my amount stays typed, and saving again goes over theirs', async () => {
+    const onSaved = vi.fn();
+    const onClose = vi.fn();
+    updateGigExpense.mockResolvedValueOnce({ data: null, error: null, changed: { ...parking, title: 'Parking, two cars', amount: 80 }, sent: { amount: 45 } });
+    render(
+      <GigExpenseSheet open onClose={onClose} onSaved={onSaved} bandId="b1" eventId="e1" date="2026-11-10" fee={1000} unit="mi" formatMoney={money} expense={parking} onDelete={() => {}} />,
+    );
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '45' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText(/Someone else changed this transaction meanwhile\. It’s now Parking, two cars · Parking & tolls · \$80\.00/);
+    expect(onClose).not.toHaveBeenCalled();
+    expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('45');
+    expect((screen.getByLabelText('Description (optional)') as HTMLInputElement).value).toBe('Parking, two cars');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(updateGigExpense.mock.calls[1].slice(0, 2)).toMatchObject([{ id: 'x40', amount: 80 }, { amount: 45, title: 'Parking, two cars' }]);
+  });
+
+  it('a ledger category without a chip stays', async () => {
+    const onSaved = vi.fn();
+    sheet({ ...parking, category: 'INSURANCE' }, 1000, 'mi', onSaved);
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '45' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(updateGigExpense.mock.calls[0][1].category).toBe('INSURANCE');
   });
 });

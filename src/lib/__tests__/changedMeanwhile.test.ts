@@ -56,6 +56,19 @@ it('the pick is kept when the next step gets no answer (L1)', async () => {
   expect(now).toEqual({ updates: { notes: 'Small PA' }, opened: { notes: 'Kent Ave' } });
 });
 
+it('an answer tapped twice never answers the next question (second review)', async () => {
+  h.save.mockResolvedValueOnce({ kind: 'clash', clashes: [notes], row: {} }).mockResolvedValueOnce({ kind: 'clash', clashes: [notes], row: {} }).mockResolvedValue({ kind: 'saved', row: {} });
+  const saving = saveRowAsking('e1', 'Gig', edit);
+  await asked();
+  const first = clashQuestion()!;
+  first.answer({ notes: 'mine' });
+  await vi.waitFor(() => expect(clashQuestion()).toBeTruthy());
+  first.answer({ notes: 'mine' });
+  expect(clashQuestion()).not.toBeNull();
+  clashQuestion()!.answer({ notes: 'mine' });
+  expect(await saving).toMatchObject({ kind: 'saved' });
+});
+
 describe('a series opened on a later date (L2)', () => {
   const t = (k: string) => k;
   it('the question says the date is the first one', () => {

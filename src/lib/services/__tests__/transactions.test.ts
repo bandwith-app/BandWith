@@ -23,7 +23,9 @@ vi.mock('../../supabase', () => ({
       update: (row: Record<string, unknown>) => {
         db.updates.push(row);
         const error = db.updateErrors.length ? db.updateErrors.shift() ?? null : null;
-        return { eq: async () => ({ data: null, error }) };
+        const answer = { data: error ? null : [row], error };
+        const q: any = { eq: () => q, is: () => q, select: async () => answer };
+        return q;
       },
       delete: () => ({
         eq: () => {
@@ -44,6 +46,7 @@ vi.mock('../../supabase', () => ({
 import { deleteTransaction, updateGigExpense } from '../transactions';
 import { serverErrorText } from '@/lib/deletionRefusal';
 
+const opened = { id: 't1', title: 'Drive', amount: 50, category: 'TRAVEL', date: '2026-11-10', distance: 100, distance_unit: 'km' as const, distance_rate: 0.5 };
 const mileage = { band_id: 'b1', event_id: 'e1', type: 'expense', category: 'TRAVEL', title: 'Mileage', amount: 60, distance: 120, distance_unit: 'km', distance_rate: 0.5 };
 
 beforeEach(() => {
@@ -56,14 +59,14 @@ beforeEach(() => {
 describe('updateGigExpense: only a missing column means an older database (L4)', () => {
   it('a CHECK violation on the distance is returned, never retried without the distance', async () => {
     db.updateErrors = [{ code: '23514', message: 'new row for relation "transactions" violates check constraint "transactions_distance_shape"' }];
-    const { error } = await updateGigExpense('t1', mileage);
+    const { error } = await updateGigExpense(opened, mileage);
     expect(db.updates).toHaveLength(1);
     expect(error?.message).toMatch(/transactions_distance_shape/);
   });
 
   it('a database before 204 (42703 / PGRST204) is retried without the distance columns', async () => {
     db.updateErrors = [{ code: 'PGRST204', message: "Could not find the 'distance' column of 'transactions' in the schema cache" }];
-    const { error } = await updateGigExpense('t1', mileage);
+    const { error } = await updateGigExpense(opened, mileage);
     expect(error).toBeNull();
     expect(db.updates).toHaveLength(2);
     expect(db.updates[1]).not.toHaveProperty('distance');

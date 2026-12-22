@@ -38,7 +38,15 @@ export const useClashQuestion = (): ClashQuestion | null => useSyncExternalStore
 export async function askClashes(title: string, clashes: RowClash[], edit: RowEdit): Promise<RowEdit | null> {
   current?.answer(null);
   const picked = await new Promise<Record<string, 'mine' | 'theirs'> | null>((resolve) =>
-    set({ title, clashes, answer: (p) => { set(null); resolve(p); } }));
+{
+    const question: ClashQuestion = {
+      title,
+      clashes,
+      // Tapped once more while its sheet closes: the next question is not this one's to answer.
+      answer: (p) => { if (current === question) { set(null); resolve(p); } },
+    };
+    set(question);
+  });
   return picked && clashes.reduce((next, c) => settleClash(next, c, picked[c.unit] ?? 'theirs'), edit);
 }
 

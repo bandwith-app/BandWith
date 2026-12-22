@@ -217,6 +217,18 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
     const savePersonalGigOffline = async (online = false) => {
       if (!online) reportNetworkStatus(false);
       if (isEditing && initialData?.id) {
+        // As it will be: theirs, where that one was picked before the signal went.
+        const next = { ...edit.opened, ...edit.updates };
+        const words = (v: unknown) => (typeof v === 'string' && v) || undefined;
+        const gig = {
+          title: words(next.title) ?? title.trim(),
+          start: words(next.start_time) ?? startTime,
+          end: words(next.end_time) ?? endTime,
+          date: words(next.event_date) ?? eventDate,
+          venue: words(next.venue_name),
+          fee: Number(next.fee) || 0,
+          notes: words(next.notes),
+        };
         await enqueueMutation('update_event', {
           eventId: initialData.id,
           updates: { ...edit.updates, _isPendingSync: true },
@@ -225,13 +237,13 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
           personalGigInput: {
             eventId: initialData.id,
             userId,
-            title: title.trim(),
-            eventDate,
-            startTime,
-            endTime,
-            venueName: venueName.trim() || undefined,
-            fee: cleanFee,
-            notes: notes.trim() || undefined,
+            title: gig.title,
+            eventDate: gig.date,
+            startTime: gig.start,
+            endTime: gig.end,
+            venueName: gig.venue,
+            fee: gig.fee,
+            notes: gig.notes,
           },
         }, undefined, { owner: userId });
         if (onSaved) {
@@ -239,15 +251,15 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
             id: initialData.id,
             band_id: null,
             created_by: userId,
-            title: title.trim(),
+            title: gig.title,
             event_type: 'gig',
             status: 'confirmed',
-            event_date: eventDate,
-            start_time: startTime,
-            end_time: endTime,
-            venue_name: venueName.trim() || undefined,
-            fee: cleanFee,
-            notes: notes.trim() || undefined,
+            event_date: gig.date,
+            start_time: gig.start,
+            end_time: gig.end,
+            venue_name: gig.venue,
+            fee: gig.fee,
+            notes: gig.notes,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
             _isPendingSync: true,
