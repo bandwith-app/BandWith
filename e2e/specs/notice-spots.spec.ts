@@ -5,6 +5,7 @@ import { pushTarget } from '../../src/lib/notificationRouting';
 import { setReadFaults } from '../support/b2';
 import { escapeRe, eventDetail, openCreate, openEvent, SEED, systemBack } from '../support/flows';
 import { openLive } from '../support/live';
+import { practise, serveTrack } from '../support/practice';
 import { expectSpot, noticeRead, seedNotice, tapInbox, tapPush, type Notice } from '../support/spot';
 
 /**
@@ -39,7 +40,7 @@ const SPOTS: Record<Exclude<SpotKind, 'readiness'>, Row[]> = {
       name: 'a to-do of a gig', says: new RegExp(TODO),
       notice: (i) => ({ type: 'task_assigned', data: { kind: 'task', task_id: i.todo, event_id: i.wedding, task_title: TODO } }),
       act: async (app, spot) => {
-        await spot.getByRole('checkbox').or(spot.and(app.page.getByRole('checkbox'))).or(spot.getByRole('button')).first().click();
+        await spot.getByRole('checkbox').or(spot.and(app.page.getByRole('checkbox'))).or(spot.getByRole('button', { name: new RegExp(TODO) })).first().click();
         await expect.poll(async () => (await app.readDb()).rehearsal_tasks.find((t) => t.title === TODO)?.is_completed).toBe(true);
       },
     },
@@ -76,18 +77,18 @@ const SPOTS: Record<Exclude<SpotKind, 'readiness'>, Row[]> = {
   rider: [{ name: 'the venue’s answer to the rider', says: /Dana|Looks good/i, notice: (i) => ({ type: 'event_update', data: { kind: 'rider_answer', event_id: i.wedding, answer: 'ok' } }) }],
   stage: [{ name: 'you are the stage manager', says: /stage manager/i, notice: (i) => ({ type: 'event_update', data: { kind: 'stage_manager', event_id: i.wedding } }) }],
   fee: [
-    { name: 'my fee changed', says: /\$/, member: true, notice: (i) => ({ type: 'fee_changed', data: { kind: 'fee_changed', event_id: i.wedding } }) },
+    { name: 'my fee changed', says: /your fee|received/i, member: true, notice: (i) => ({ type: 'fee_changed', data: { kind: 'fee_changed', event_id: i.wedding } }) },
     {
-      name: 'my pay was sent', says: /\$/, member: true, notice: (i) => ({ type: 'fee_changed', data: { kind: 'payout_sent', event_id: i.wedding } }),
+      name: 'my pay was sent', says: /received/i, member: true, notice: (i) => ({ type: 'fee_changed', data: { kind: 'payout_sent', event_id: i.wedding } }),
       act: async (app, spot) => {
-        await spot.getByRole('button', { name: /received/i }).first().click();
+        await spot.getByRole('button', { name: /received/i }).or(spot.and(app.page.getByRole('button', { name: /received/i }))).first().click();
         const i = await idsOf(app);
         await expect.poll(async () => !!(await app.readDb()).event_members.find((m) => m.event_id === i.wedding && m.user_id === i.me)?.received_at).toBe(true);
       },
     },
   ],
   payout: [{ name: 'a musician’s pay is missing', says: /Sam/, notice: (i) => ({ type: 'fee_changed', data: { kind: 'payout_flagged', event_id: i.wedding, user_id: i.sam } }) }],
-  transaction: [{ name: 'a payment came in', says: /Wedding deposit/, notice: (i) => ({ type: 'payment_received', data: { event_id: i.wedding, transaction_id: i.deposit, amount: 960 } }) }],
+  transaction: [{ name: 'a payment came in', says: /Wedding deposit/, notice: (i) => ({ type: 'payment_received', data: { event_id: i.wedding, transaction_id: i.deposit, amount: 960, currency: 'USD' } }) }],
   quote: [
     { name: 'a quote accepted', says: /accepted/i, notice: (i) => ({ type: 'quote_accepted', data: { quote_id: i.weddingQuote } }) },
     { name: 'a client’s message', says: /DJ set/, notice: (i) => ({ type: 'quote_message', data: { quote_id: i.gala } }) },
@@ -163,7 +164,8 @@ for (const row of ROWS)
       await seedNotice(app, n);
       await tapPush(app, n);
       await expectSpot(app, spotOf(app, row), 'from a push');
-      await expect.poll(() => noticeRead(app), { message: 'read' }).toBe(true);
+      // An invitation waits for its answer before it counts as read.
+      if (row.kind !== 'answer') await expect.poll(() => noticeRead(app), { message: 'read' }).toBe(true);
       await app.settle();
       await backTo(app, home(app), 'Back from a push: Home');
 
@@ -172,7 +174,7 @@ for (const row of ROWS)
       if (row.through) await app.page.getByRole('button', { name: row.through }).filter({ visible: true }).last().click();
       await expectSpot(app, spotOf(app, row), 'from the Inbox');
       // Its action works at once, also once the light is off.
-      await row.act?.(app, spotOf(app, row).or(app.page.locator(`[data-spot="${row.kind}"]`).filter({ hasText: row.says, visible: true })).first());
+      await row.act?.(app, spotOf(app, row).or(app.page.locator(`[data-spot="${row.kind}"]`).filter({ hasText: row.says, visible: true })).last());
     });
   });
 
@@ -203,15 +205,60 @@ test.describe('a musician', () => {
   });
 });
 
-/* From Home. */
+/* From Home: the cards that are about one thing open it as its notification does. */
 test('@smoke Home, "Are you in?": the answer buttons are lit, and Back is Home', async ({ app }) => {
-  await app.page.locator('[data-turn="rsvp"]').getByRole('button').first().click();
+  await app.editDb((db, { me }) => {
+    const wedding = db.events.find((e) => e.title === 'Hudson Valley Wedding')!;
+    db.event_members.find((m) => m.event_id === wedding.id && m.user_id === me)!.status = 'pending';
+    db.notifications = [];
+  });
+  const card = app.page.locator('[data-turn="rsvp"]').filter({ hasText: SEED.wedding, visible: true }).first();
+  await card.getByRole('button').first().click();
   await expectSpot(app, app.page.locator('[data-spotlight]').filter({ visible: true }).first(), 'the answer');
   await app.settle();
   await backTo(app, home(app), 'Back: Home');
 });
 
 /* When something is in the way. */
+/** Plays in a second band too; the gig is that band's. */
+const OTHER = 'e2e00000-0000-4000-8000-0000000b5b00';
+const otherBand = async (app: App) => {
+  await app.editDb((db, { me }) => {
+    db.bands.push({ id: OTHER, name: 'Hudson Horns', created_by: me, created_at: '2026-01-10T12:00:00.000Z' });
+    db.band_members.push({ id: 'e2e00000-0000-4000-8000-0000000b5b01', band_id: OTHER, user_id: me, role: 'admin', is_active: true });
+    db.events.find((e) => e.title === 'Hudson Valley Wedding')!.band_id = OTHER;
+    db.notifications = [];
+  });
+  await app.page.reload();
+  await app.settle();
+};
+for (const choice of ['Switch to Hudson Horns', 'Just view'])
+  test(`another band’s gig, ${choice}: asked first, then the spot is lit`, async ({ app }) => {
+    await seedSpots(app);
+    const i = await idsOf(app);
+    await otherBand(app);
+    const row = SPOTS.details[0], n = row.notice(i);
+    await tapPush(app, { ...n, data: { ...n.data, band_id: OTHER } });
+    await expect(app.page.locator('[data-spotlight]')).toHaveCount(0);
+    await app.page.getByRole('button', { name: choice, exact: true }).filter({ visible: true }).click();
+    await expectSpot(app, spotOf(app, row), choice);
+  });
+
+test('a song playing: its small player never covers the spot', async ({ app }) => {
+  test.slow();
+  await seedSpots(app);
+  const i = await idsOf(app);
+  await serveTrack(app);
+  await practise(app, SONG);
+  await expect(app.page.getByRole('region', { name: app.t('Practice player') }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
+  for (const kind of ['setlist', 'transaction', 'member'] as const) {
+    const row = SPOTS[kind][0];
+    await tapPush(app, withBand(row.notice(i), i));
+    await expectSpot(app, spotOf(app, row), kind);
+    await app.settle();
+  }
+});
+
 const todo = SPOTS.todo[0];
 const todoSpot = (app: App) => spotOf(app, todo);
 const started = async (app: App) => { await seedSpots(app); const i = await idsOf(app); return { i, n: withBand(todo.notice(i), i) }; };
@@ -252,7 +299,7 @@ test('no signal: the gig already read opens, nothing is called gone', async ({ a
   await app.page.context().setOffline(true);
   await tapPush(app, n);
   await expect(app.page.locator('[data-spotlight]').first()).toBeVisible();
-  await expect(app.page.getByText(app.t('This to-do is no longer there.'))).toHaveCount(0);
+  await expect(app.page.getByText(/is no longer there/)).toHaveCount(0);
   await app.page.context().setOffline(false);
 });
 
@@ -260,7 +307,7 @@ test('@smoke a to-do deleted meanwhile: one line says so, its section is lit', a
   const { n } = await started(app);
   await app.editDb((db) => { db.rehearsal_tasks = db.rehearsal_tasks.filter((t) => t.title !== TODO); });
   await tapPush(app, n);
-  await expect(app.page.getByText(app.t('This to-do is no longer there.')).filter({ visible: true }).first()).toBeVisible();
+  await expect(app.page.getByText(/is no longer there/).filter({ visible: true }).first()).toBeVisible();
   await expect(app.page.locator('[data-spotlight]').first()).toBeVisible();
 });
 

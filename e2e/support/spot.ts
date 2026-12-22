@@ -39,8 +39,10 @@ export async function tapPush(app: App, n: Notice) {
   });
 }
 
-/** From the Inbox: the bell, then its row. */
+/** From the Inbox: the bell, then its row. A quote accepted or a payment pops up as it arrives: Later first. */
 export async function tapInbox(app: App, n: Notice) {
+  const later = app.page.getByRole('button', { name: app.t('Later'), exact: true }).filter({ visible: true });
+  if (await later.waitFor({ timeout: 2000 }).then(() => true, () => false)) await later.click();
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Notifications'))}(,|$)`) }).filter({ visible: true }).first().click();
   await app.settle();
   await app.page.getByRole('button').filter({ hasText: n.title ?? TITLE, visible: true }).first().click();
@@ -69,10 +71,23 @@ export const spotState = (app: App, spot: Locator): Promise<SpotState | null> =>
         focused: !!active && active !== document.body && (el.contains(active) || active.contains(el)),
         onFold: !!fold && top < fold.bottom - 1 && bottom > fold.top + 1,
       };
-    }, (test.info().project.use as Partial<ProfileOptions>).duo?.foldBand ?? null, { timeout: 1500 })
+    }, (test.info().project.use as Partial<ProfileOptions>).duo?.foldBand ?? null, { timeout: 700 })
     .catch(() => null);
 
-/** In view, under nothing, lit, focused, off the fold. The light lasts ~2 s: caught while it is on. */
-export const expectSpot = (app: App, spot: Locator, what: string) =>
-  expect.poll(() => spotState(app, spot), { message: what, timeout: 8000, intervals: [100] })
-    .toEqual({ inView: true, covered: null, lit: true, focused: true, onFold: false });
+/**
+ * In view, under nothing, lit, focused, off the fold, all at one moment. The light lasts ~2 s: read
+ * many times while it is on, and a miss says the best it saw ("never lit" when it wasn't there at all).
+ */
+export async function expectSpot(app: App, spot: Locator, what: string) {
+  const want: SpotState = { inView: true, covered: null, lit: true, focused: true, onFold: false };
+  const right = (s: SpotState) => (Object.keys(want) as Array<keyof SpotState>).filter((k) => s[k] === want[k]).length;
+  let best: SpotState | null = null;
+  const until = Date.now() + 8000;
+  while (Date.now() < until) {
+    const now = await spotState(app, spot);
+    if (now && (!best || right(now) > right(best))) best = now;
+    if (best && right(best) === Object.keys(want).length) return;
+    await app.page.waitForTimeout(80);
+  }
+  expect(best ?? 'never lit', what).toEqual(want);
+}
