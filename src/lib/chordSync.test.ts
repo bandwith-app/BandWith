@@ -715,6 +715,13 @@ describe('a synced line sung across a section boundary', () => {
     expect(sync.lyric.map((e) => e.chord)).not.toContain('Bm');
   });
 
+  it('in the bar before the section too, a chord of the pickup lights only where the chart plays it', () => {
+    // No Bm on the chart; F is written on the pickup, and the chart comes to it on bar 2 of the verse.
+    const at = (line: string) => ev(built(threeParts, `# Verse\n${line}`, [13]).sync);
+    expect(at('[Bm]Oh the [C]last train')).toEqual([['C', 16, 20]]);
+    expect(at('[F]Oh the last train')).toEqual([['F', 20, 24]]);
+  });
+
   it('with no chart too: a synced pickup line keeps its whole length', () => {
     const words = '# Verse\n[C]Down on Canal\n# Chorus\n[G]Hold [C]on\n[F]Hold on';
     // The chorus starts on bar 5 (tick 16), its first line a beat before; the next one on bar 7.
@@ -765,6 +772,34 @@ describe('a synced line sung across a section boundary', () => {
         ['Eb', 12, 14],
         ['Gm', 16, 18],
       ]);
+    });
+
+    it('goes off while the chart plays another chord, and lights again when the chart comes back to it', () => {
+      const on = (...names: string[]) => ev(built(song([{ label: 'Intro', bars: bars('D') }, { label: 'Verse', bars: bars(...names) }]), `# Verse\n[${names[0]}]Down on Canal`, [6]).sync).map(([, a, z]) => [a, z]);
+      expect(on('G', 'Gsus4 G', 'G', 'G')).toEqual([
+        [6, 8],
+        [10, 20],
+      ]);
+      expect(on('G', 'G', 'C', 'G', 'G', 'G')).toEqual([
+        [6, 12],
+        [16, 28],
+      ]);
+      expect(on('C', 'C/E', 'C', 'C')).toEqual([
+        [6, 8],
+        [12, 20],
+      ]);
+    });
+
+    it('comes back only until the next chord the line writes', () => {
+      const c = song([{ label: 'Verse', bars: bars('G', 'C', 'G', 'D', 'G') }]);
+      const { sync } = built(c, '# Verse\n[G]Down on [D]Canal', [2]);
+      expect(ev(sync)).toEqual([
+        ['G', 2, 4],
+        ['G', 8, 12],
+        ['D', 12, 16],
+      ]);
+      // One chord drawn once: both times it is the same token.
+      expect(sync.lyric.map((e) => e.key)).toEqual(['0:0:0', '0:0:0', '0:0:1']);
     });
 
     it('a chord written twice while the chart leaves it and comes back: the second one is the return', () => {

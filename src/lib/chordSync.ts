@@ -399,20 +399,27 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
     // In order inside the line; each until the next one.
     for (let k = 1; k < events.length; k++) events[k].tick = Math.max(events[k].tick, events[k - 1].tick);
     for (let k = 0; k + 1 < events.length; k++) events[k].end = events[k + 1].tick;
-    // A pickup, and a line opening on a ringing chord: a chord goes off where the chart changes to
-    // one the line doesn't write there. No chord lit is better than a wrong one. A chord the chart
-    // doesn't have keeps its place in the words, but not past the end of the section.
-    if (exact) {
-      const secTick = toTick(ticksAt, occ.secEnd);
-      const plays = (tick: number) => sync.chart.find((c) => c.tick <= tick + 1e-9 && c.end > tick + 1e-9);
+    // A pickup, and a line opening on a ringing chord: until the next chord written, a chord is lit
+    // while the chart plays it, off while the chart plays another one, and lit again when the chart
+    // comes back to it. No chord lit is better than a wrong one. A chord the chart doesn't play
+    // where it is written keeps its place in the words, but not in a pickup.
+    if (exact && timeline.source === 'chart') {
+      const pickup = occ.end > occ.secEnd + 1e-9;
       for (const e of events) {
         const name = nameOf(e.chord);
-        const on = plays(e.tick);
-        const since = on && nameOf(on.chord) === name ? e.tick : Math.max(e.tick, secTick);
-        const off = sync.chart.find((c) => c.end > since + 1e-9 && nameOf(c.chord) !== name);
-        if (off) e.end = Math.min(e.end, Math.max(since, off.tick));
+        const lit = sync.chart
+          .filter((c) => c.tick < e.end - 1e-9 && c.end > e.tick + 1e-9)
+          .map((c) => ({ tick: Math.max(c.tick, e.tick), end: Math.min(c.end, e.end), on: nameOf(c.chord) === name }));
+        if (!pickup && !lit[0]?.on) {
+          sync.lyric.push(...(e.tick < e.end - 1e-9 ? [e] : []));
+          continue;
+        }
+        let run: ChordEvent | null = null;
+        for (const c of lit) {
+          if (c.on && run && run.end >= c.tick - 1e-9) run.end = c.end;
+          else if (c.on) sync.lyric.push((run = { ...e, tick: c.tick, end: c.end }));
+        }
       }
-      sync.lyric.push(...events.filter((e) => e.tick < e.end - 1e-9));
       return;
     }
     sync.lyric.push(...events.filter((e) => e.tick < e.end || e === events[events.length - 1]));
