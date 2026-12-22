@@ -10,6 +10,7 @@ import { act, render, cleanup, screen, fireEvent, waitFor, within } from '@testi
  * keeps the one its quotes have.
  */
 const state = vi.hoisted(() => ({
+  bandId: 'b1',
   isAdmin: true,
   settings: { stage_units: 'imperial' } as Record<string, unknown> | null,
   logo: 'https://cdn.example.com/hudson.png' as string | null,
@@ -67,7 +68,7 @@ vi.mock('@/lib/AuthContext', () => ({
 vi.mock('@/lib/ThemeContext', () => ({ useTheme: () => ({ mode: 'system', setMode: vi.fn(), resolvedTheme: 'light' }) }));
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => {
-    const band = { id: 'b1', name: 'Hudson Line', members: [], member_count: 5, user_role: state.isAdmin ? 'admin' : 'member', settings: state.settings, logo_url: state.logo, home_base_address: state.home, description: state.description };
+    const band = { id: state.bandId, name: state.bandId === 'b1' ? 'Hudson Line' : 'Velvet Static', members: [], member_count: 5, user_role: state.isAdmin ? 'admin' : 'member', settings: state.settings, logo_url: state.logo, home_base_address: state.home, description: state.description };
     return { isAdmin: state.isAdmin, selectedBand: band, bands: [band], loading: false, error: null, refreshBands: vi.fn(async () => {}) };
   },
 }));
@@ -137,6 +138,7 @@ import { runGuarded } from '@/lib/unsavedGuard';
 import type { Band } from '@/app/data/bands';
 
 beforeEach(() => {
+  state.bandId = 'b1';
   state.isAdmin = true;
   state.settings = { stage_units: 'imperial' };
   state.logo = 'https://cdn.example.com/hudson.png';
@@ -451,6 +453,25 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
     expect(name).toBeDisabled();
     expect(screen.queryByRole('button', { name: /save details/i })).toBeNull();
     expect(within(alert).getByRole('button', { name: 'Ask an admin' })).toBeTruthy();
+  });
+
+  it('219: a refusal on one band doesn’t lock the next one’s details', async () => {
+    state.bandAnswer = () => ({ data: null, error: { code: 'PGRST116', message: 'no rows' } });
+    const view = renderHub();
+    openEdit();
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Velvet Static NYC' } });
+    save();
+    await screen.findByRole('alert');
+    // The active band changes with the form open (a notification).
+    state.bandId = 'b2';
+    view.rerender(hub());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Ask an admin' })).toBeNull());
+    openEdit();
+    const name = await screen.findByLabelText('Band name');
+    await waitFor(() => expect(name).toBeEnabled());
+    expect(name).toHaveValue('Velvet Static');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('button', { name: /save details/i })).toBeTruthy();
   });
 
   it('277: another admin saves while I type: the form stays, my text stays, their change shows', async () => {

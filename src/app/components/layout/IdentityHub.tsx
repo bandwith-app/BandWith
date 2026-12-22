@@ -498,6 +498,10 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   useEffect(() => {
     if (!bandRefusedRef.current) resetBandSave();
   }, [editBandName, editBandDescription, editBandCity, editBandLogoUrl, editBandColor, resetBandSave]);
+  // A form just opened starts clean: a refusal on another band is not this one's.
+  useEffect(() => {
+    if (isEditingBandDetails) resetBandSave();
+  }, [isEditingBandDetails, resetBandSave]);
 
   const [pushEnabled, setPushEnabled] = useState(() => readLocalPref('push'));
   const [emailEnabled, setEmailEnabled] = useState(() => readLocalPref('email'));
