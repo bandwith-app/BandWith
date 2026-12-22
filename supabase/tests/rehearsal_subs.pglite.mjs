@@ -146,6 +146,8 @@ await db.exec(fnFrom('233_privacy_small_guards.sql', 'bw_deputy_request_reply'))
 await db.exec(fnFrom('178_date_on_hold.sql', 'bw_deputy_request_open'));
 await db.exec(fnFrom('182_calendar_link_tokens.sql', 'bw_calendar_monthly_date'));
 await db.exec(fnFrom('182_calendar_link_tokens.sql', 'bw_calendar_next_occurrence'));
+// What 291's re-created sub's page reads.
+for (const n of ['bw_event_status_cancelled', 'bw_event_date_deleted', 'bw_deputy_frozen_gig']) await db.exec(fnFrom('182_calendar_link_tokens.sql', n));
 await db.exec(readFileSync(`${REPO}/supabase/migrations/253_subs_first_yes_booked.sql`, 'utf8'));
 await db.exec(readFileSync(`${REPO}/supabase/migrations/270_deleted_sub_frees_spot.sql`, 'utf8'));
 await db.exec(`CREATE SCHEMA cron;
