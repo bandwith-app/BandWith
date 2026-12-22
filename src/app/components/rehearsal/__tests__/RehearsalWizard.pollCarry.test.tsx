@@ -76,6 +76,18 @@ describe('New rehearsal ↔ poll keeps what was typed', () => {
     );
   });
 
+  // Audit of #760 (review M1): the page says it ends in 3 months, so the poll does too.
+  it('a repeat whose end was left as offered goes to the poll with that end', async () => {
+    const onOpenPollBuilder = vi.fn();
+    const draft = carryDraft({ title: 'Horn sectional', date: '2099-12-04', recurrence: 'weekly' }, { userId: 'me', bandId: 'band-1' });
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={vi.fn()} draft={draft} onOpenPollBuilder={onOpenPollBuilder} />);
+    await screen.findByLabelText('Rehearsal title (optional)');
+    fireEvent.click(screen.getAllByText('Poll availability')[0]);
+    expect(onOpenPollBuilder).toHaveBeenCalledWith(
+      expect.objectContaining({ recurrence: 'weekly', seriesEnd: { mode: 'on', until: '2100-03-04' } }),
+    );
+  });
+
   it('back from the poll, the wizard opens on what the poll had', async () => {
     const draft = carryDraft(
       { title: 'Horn sectional', location: 'Brooklyn Rehearsal Lab', notes: 'Bring the charts', date: '2099-12-04', start: '19:00', end: '21:30' },

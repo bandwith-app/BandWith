@@ -593,3 +593,12 @@ describe('re-check of #742: the invites of a lineup edit', () => {
     expect((enqueueMutation.mock.calls[0][1] as any).extras.invite).toMatchObject({ bandId: 'b1', actorId: 'admin', eventType: 'wedding', ids: ['u-new'] });
   });
 });
+
+// Review of the audit's M4.
+it('the lineup sheet hands its invites the account the save began with', async () => {
+  const src = (await import('../eventEdits?raw')).default as string;
+  const body = src.slice(src.indexOf('export async function saveLineupEdit'));
+  expect(body.indexOf('const epoch = accountEpoch();')).toBeGreaterThan(0);
+  expect(body.indexOf('const epoch = accountEpoch();')).toBeLessThan(body.indexOf('await '));
+  expect(body).toMatch(/ctx\.actorId,\n      \{ epoch \},/);
+});

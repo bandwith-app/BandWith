@@ -60,6 +60,16 @@ export function rehearsalOff(event: RehearsalEventState | null | undefined, now:
 
 const clean = (value: unknown): string => String(value ?? "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 120);
 
+/** "every 2 weeks until Mar 12" from payload.repeats ({freq, every, until}); '' for one date. */
+function repeatsLine(value: unknown): string {
+  const r = (value && typeof value === "object" ? value : {}) as { freq?: unknown; every?: unknown; until?: unknown };
+  if (r.freq !== "weekly" && r.freq !== "monthly") return "";
+  const unit = r.freq === "monthly" ? "month" : "week";
+  const n = Number(r.every) > 1 ? Number(r.every) : 1;
+  const m = /^\d{4}-(\d{2})-(\d{2})/.exec(typeof r.until === "string" ? r.until : "");
+  return `${n > 1 ? `every ${n} ${unit}s` : `every ${unit}`}${m ? ` until ${MONTHS[Number(m[1]) - 1]} ${Number(m[2])}` : ""}`;
+}
+
 /**
  * Recipient and template values; null when the row can't be sent. pollDates:
  * the poll's dates (yyyy-mm-dd), read when the email is sent.
@@ -78,7 +88,8 @@ export function subRehearsalEmail(
   const name = clean(p.name);
   const band = clean(p.band) || "The band";
   const forGig = clean(p.for_title);
-  const when = [shortDay(clean(p.day)), [clock(clean(p.start)), clock(clean(p.end))].filter(Boolean).join("–")].filter(Boolean).join(" · ");
+  const when = [shortDay(clean(p.day)), [clock(clean(p.start)), clock(clean(p.end))].filter(Boolean).join("–"), repeatsLine(p.repeats)]
+    .filter(Boolean).join(" · ");
   const where = [clean(p.venue), clean(p.city)].filter(Boolean).join(", ");
   const hi = name ? `Hi ${name.split(/\s+/)[0]}, ` : "";
   const replyUrl = `${appUrl}/deputy.html?t=${encodeURIComponent(token)}`;
@@ -115,14 +126,22 @@ export function subRehearsalEmail(
       },
     };
   }
-  const intro = `${hi}${band} asked you to rehearse${forGig ? ` for ${forGig}` : ""}. Say if you can make it: the band sees your answer.`;
+  // Asked again after a no: the date or start changed.
+  const newDate = p.new_date === true;
+  // Asked again because the gig was put back.
+  const back = p.back === true;
+  const intro = back
+    ? `${hi}${band}’s rehearsal${forGig ? ` for ${forGig}` : ""} is on again. Say if you can make it: the band sees your answer.`
+    : newDate
+    ? `${hi}${band} has a new date for the rehearsal${forGig ? ` for ${forGig}` : ""}. Say if you can make this one: the band sees your answer.`
+    : `${hi}${band} asked you to rehearse${forGig ? ` for ${forGig}` : ""}. Say if you can make it: the band sees your answer.`;
   return {
     to,
     vars: {
       ...common,
-      Subject: REHEARSAL_SUBJECT,
+      Subject: back ? "Rehearsal back on" : newDate ? "A new date for a rehearsal" : REHEARSAL_SUBJECT,
       Preheader: intro,
-      Kicker: "New rehearsal",
+      Kicker: back ? "Back on" : newDate ? "New date" : "New rehearsal",
       Headline: forGig ? `Rehearsal for ${forGig}` : "New rehearsal",
       Intro: intro,
       CtaLabel: "Answer the band",

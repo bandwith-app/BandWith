@@ -34,6 +34,8 @@ vi.mock('../appResume', () => ({
 }));
 
 import { BandProvider, useBand } from '../BandContext';
+import { getOfflineItem } from '../offline/storage';
+import { LAST_BAND_PREFIX } from '../deviceAccount';
 
 h.getBands.mockImplementation(async () => ({
   data: [{ id: 'b1', name: 'Band', user_role: 'admin', members: h.members.map((m) => ({ ...m })) }],
@@ -71,6 +73,23 @@ describe('band rosters stay current', () => {
     h.members = [{ user_id: 'admin' }, { user_id: 'other' }];
     await act(async () => screen.getByText('open picker').click());
     await waitFor(() => expect(screen.getByTestId('count').textContent).toBe('2'));
+  });
+
+  it('a first load that failed, then the same bands: this account is known on this device', async () => {
+    localStorage.clear();
+    const saved = [{ id: 'b1', name: 'Band', user_role: 'admin', members: [{ user_id: 'admin' }] }];
+    vi.mocked(getOfflineItem).mockImplementation(async (key: string) => (key.includes('selected') ? 'b1' : saved) as never);
+    h.getBands.mockResolvedValueOnce({ data: null, error: new Error('Internal Server Error') });
+    try {
+      render(<BandProvider><Roster /></BandProvider>);
+      await waitFor(() => expect(screen.getByTestId('count').textContent).toBe('1'));
+      await waitFor(() => expect(h.getBands).toHaveBeenCalled());
+      expect(localStorage.getItem(`${LAST_BAND_PREFIX}admin`)).toBeNull();
+      await act(async () => h.resume?.());
+      await waitFor(() => expect(localStorage.getItem(`${LAST_BAND_PREFIX}admin`)).toBe('b1'));
+    } finally {
+      vi.mocked(getOfflineItem).mockImplementation(async () => null as never);
+    }
   });
 
   it('other notices do not reload the bands', async () => {

@@ -253,3 +253,30 @@ test('a rehearsal for a gig: an admin asks the booked sub who is not asked yet (
   await app.settle();
   await expect(section).toHaveCount(0);
 });
+
+test('the sub’s list says a rehearsal repeats and that it is a new date (#743) @smoke', async ({ app }) => {
+  await app.editDb((db) => {
+    const rows = db as Record<string, Record<string, unknown>[]>;
+    const gig = rows.demo_deputy_gigs.find((g) => g.event_type === 'rehearsal')!;
+    gig.repeats = { freq: 'weekly', every: 1, until: null };
+    gig.new_date = true;
+  });
+  await openHubPage(app, 'Sub gigs');
+  const card = app.page.getByRole('article').filter({ hasText: app.t('New rehearsal') }).first();
+  await card.scrollIntoViewIfNeeded();
+  await expect(card).toContainText(app.t('Every week'));
+  await expect(card).toContainText(app.t('This is a new date. Can you make this one?'));
+  await app.check('sub: a repeating rehearsal in the list');
+  await shot(app, 'h1-sub-list');
+});
+
+test('the sub’s page says a rehearsal repeats and that it is a new date (#743) @smoke', async ({ app }) => {
+  await app.page.goto('/deputy.html?t=demo&l=en');
+  await expect(app.page.getByText(/^Every week until /)).toBeVisible();
+  await expect(app.page.getByText('This is a new date. Can you make this one?')).toBeVisible();
+  await expect(app.page.getByRole('button', { name: "I'll be there" })).toBeVisible();
+  // A rehearsal has a time, not a show.
+  await expect(app.page.getByText('Time', { exact: true })).toBeVisible();
+  await expect(app.page.getByText('Show', { exact: true })).toHaveCount(0);
+  await shot(app, 'h1-sub-page');
+});

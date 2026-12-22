@@ -510,6 +510,7 @@ const gigs: AreaText = {
             "Touche **Options** (le bouton … en haut), puis **Annuler le concert**. La ligne indique combien de personnes sont prévenues.",
             "Tu vois **Concert annulé** avec **Annuler**. Le concert reste dans le calendrier, marqué **ANNULÉ**, avec son line-up, ses cachets, ses paiements et ses notes.",
             "Tu changes d’avis plus tard ? Ouvre-le et touche **Rétablir le concert** : le line-up est prévenu qu’il a de nouveau lieu.",
+            "C’est reporté ? Change la date pendant que le concert est annulé : personne n’est encore prévenu. Puis touche **Rétablir le concert** : tout le monde est de nouveau sollicité pour la nouvelle date, avec l’ancienne à côté.",
           ],
         },
         {
@@ -1801,7 +1802,7 @@ const gigs: AreaText = {
     { q: "Mon concert finit à 2 h. Va-t-il passer dans les concerts passés à minuit ?", a: "Non. Un concert dont l’heure de fin est plus tôt que le début dépasse minuit et reste à venir sur l’accueil, dans la liste du calendrier et sur sa propre page jusqu’à la fin du concert. Seules les archives des événements suivent la date." },
     { q: "Comment confirmer la date avant que le cachet soit fixé ?", a: "Active **Cachet à définir** dans l’assistant. Le concert est confirmé et les invitations indiquent que le cachet reste à discuter. Fixe les cachets plus tard avec le crayon de la carte du cachet (**Modifier le cachet**).", roles: ["admin"] },
     { q: "Puis-je dupliquer un concert ?", a: "Pas pour l’instant. Crée un nouveau concert et charge la même setlist depuis **Partir d'une setlist enregistrée** et les mêmes tâches depuis **Charger une liste de tâches**.", roles: ["admin"] },
-    { q: "Comment annuler un concert ?", a: "Ouvre le concert, touche **Options**, puis **Annuler le concert**. Le line-up est prévenu, et le concert garde son argent et ses notes ; **Annuler** ou **Rétablir le concert** le remet au programme. **Supprimer ce concert**, au contraire, le retire avec tout. S’il repart en négociation, utilise **Repasser en devis** (aussi dans **Options**).", roles: ["admin"] },
+    { q: "Comment annuler un concert ?", a: "Ouvre le concert, touche **Options**, puis **Annuler le concert**. Le line-up est prévenu, et le concert garde son argent et ses notes ; **Annuler** ou **Rétablir le concert** le remet au programme. Rétabli à une nouvelle date, tout le monde est de nouveau sollicité. **Supprimer ce concert**, au contraire, le retire avec tout. S’il repart en négociation, utilise **Repasser en devis** (aussi dans **Options**).", roles: ["admin"] },
     { q: "Mon groupe voit-il mes concerts perso ?", a: "Non. Il voit seulement que tu es occupé ce jour-là, dans les décomptes de disponibilité." },
     { q: "Qui voit mes brouillons de concert ?", a: "Toi seul. Les brouillons te suivent sur tes autres appareils, mais personne d’autre ne les reçoit tant que tu n’as pas créé le concert.", roles: ["admin"] },
     { q: "Un musicien a dit non. Comment le remplacer ?", a: "Ouvre **LINE-UP**, touche **Trouver un remplaçant** à côté de lui et sollicite l’un des remplaçants du groupe.", roles: ["admin"] },

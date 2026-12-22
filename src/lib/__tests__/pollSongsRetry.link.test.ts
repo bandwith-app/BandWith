@@ -20,6 +20,9 @@ vi.mock('@/lib/services/songs', () => ({
 }));
 
 import { keepPollSongs, retryPollSongs, forgetPollSongs } from '../pollSongsRetry';
+import { setDeviceAccount } from '@/lib/deviceAccount';
+
+setDeviceAccount('me');
 
 beforeEach(() => { calls.length = 0; });
 

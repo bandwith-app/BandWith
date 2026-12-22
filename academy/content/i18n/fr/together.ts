@@ -530,6 +530,7 @@ const together: AreaText = {
           type: "list",
           title: "Ce que tu vois pendant le vote",
           items: [
+            "Si la répétition revient, à quel rythme : par exemple « Se répète chaque semaine jusqu’au 16 mars ». Ton vote ne vaut que pour la première date.",
             "Le lieu et ta part de la salle (« Blackbox Studios · 12 $ chacun ») et les morceaux à travailler.",
             "« {answered} sur {total} ont répondu », et la date limite du vote s’il y en a une.",
             "Sous **Réponses**, qui a voté pour quelle date, dès que quelqu’un a voté.",
@@ -577,6 +578,7 @@ const together: AreaText = {
             "Une répétition confirmée est créée à cette date et à cette heure, avec le titre, le lieu et la note du sondage.",
             "Le coût de la salle devient le coût du studio de la répétition, et les morceaux à travailler deviennent sa setlist. Si les morceaux n’ont pas pu être enregistrés, la page de la répétition dit combien il en manque, avec **Réessayer**.",
             "Les membres invités sont mis sur la répétition. Ceux qui ont voté pour la date choisie sont déjà marqués présents et on ne leur repose pas la question ; les autres répondent comme d’habitude ([[answer-a-rehearsal-invite]]). Tu es marqué présent. Si le sondage était pour un concert, la répétition est pour ce concert et ses remplaçants réservés sont invités.",
+            "Si la répétition revient, un vote n’est pas un oui pour toute la série : tout le monde sauf toi est sollicité une fois pour toutes les dates, et la notification dit à quel rythme elle revient et jusqu’à quand.",
             "Le sondage est fermé et quitte l’accueil et le Calendrier. Toutes les personnes de la répétition reçoivent une notification « Répétition confirmée » et un push.",
           ],
         },

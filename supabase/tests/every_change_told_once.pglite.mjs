@@ -105,6 +105,7 @@ CREATE FUNCTION public.bw_i18n_short_date(p_date date, p_lang text) RETURNS text
 CREATE FUNCTION public.bw_calendar_next_occurrence(p_rule jsonb, p_start date, p_from date) RETURNS date LANGUAGE sql AS $f$
   SELECT CASE WHEN p_from <= p_start THEN p_start ELSE p_start + (((p_from - p_start) + 6) / 7) * 7 END $f$;
 `);
+await db.exec(fnFrom('182_calendar_link_tokens.sql', 'bw_event_status_cancelled'));
 await db.exec(fnFrom('216_plans_bandleader_band_tz.sql', 'bw_is_time_zone'));
 await db.exec(fnFrom('216_plans_bandleader_band_tz.sql', 'bw_band_time_zone'));
 await db.exec(fnFrom('250_gig_residency.sql', 'bw_series_lang'));
@@ -1170,12 +1171,229 @@ ok((await q(`SELECT to_regprocedure('public.bw_b8_event_past(uuid, date, boolean
 
   // 290: the band hears it once too, admins who don't play included; not who put it back.
   if (with290) {
+    /** Marta's first invite, never answered: it says the old date. */
+    const invited = (e) => db.query(`INSERT INTO notifications (user_id, band_id, type, title, body, data, reference_id, reference_type)
+      VALUES ($1, $2, 'event_invite', 'Rooftop Session', 'Thu, Jan 22', jsonb_build_object('server', 'true', 'event_id', $3::text), $3::uuid, 'event')`, [MARTA, BAND, e]);
     const evB = await gig();
+    await invited(evB);
     await status(evB, 'cancelled');
     await status(evB, 'confirmed');
     for (const [name, u, n] of [['Leo (going)', LEO, 1], ['Marta (not answered)', MARTA, 1], ['Emma (admin)', EMMA, 1], ['Jonah (put it back)', JONAH, 0]]) {
       const heard = (await notices(u, evB, 'event_update')).filter((x) => x.data?.back_on === true);
       ok(heard.length === n, `back on: ${name} hears it ${n ? 'once' : 'not'} (${heard.length})`);
+    }
+
+    // Audit of #760: cancel, move the date, put it back is how a band postpones a gig. The
+    // answers were for the old date: everyone is asked for the new one, and reads both.
+    const change = (e, set, who = JONAH) => as(who, `UPDATE events SET ${set} WHERE id = $1`, [e]);
+    const answers = async (e) => (await q('SELECT user_id, status FROM event_members WHERE event_id = $1', [e]))
+      .map((m) => `${{ [JONAH]: 'Jonah', [LEO]: 'Leo', [MARTA]: 'Marta' }[m.user_id]}=${m.status}`).sort().join(' ');
+    /** Everything a gig's people and subs were told since `clear`. */
+    const told = async (e) => q(`SELECT n.*, coalesce(p.full_name, '?') AS who FROM notifications n JOIN profiles p ON p.id = n.user_id
+      WHERE n.reference_id = $1 OR n.reference_id IN (SELECT id FROM deputy_requests WHERE event_id = $1) ORDER BY p.full_name`, [e]);
+    const clear = (e) => q('DELETE FROM notifications WHERE reference_id = $1 OR reference_id IN (SELECT id FROM deputy_requests WHERE event_id = $1)', [e]);
+    const of = (rows, who) => rows.filter((x) => x.who.startsWith(who));
+    const line = (rows) => rows.map((x) => `${x.who}: ${x.type} "${x.title}" ${x.body}`).join(' | ');
+    {
+      const e = await gig();
+      await invited(e);
+      await status(e, 'cancelled');
+      await q(`DELETE FROM notifications WHERE type <> 'event_invite' AND (reference_id = $1 OR reference_id IN (SELECT id FROM deputy_requests WHERE event_id = $1))`, [e]);
+      await change(e, `event_date = '2099-01-29'`);
+      await change(e, `start_time = '21:00'`);
+      await change(e, `venue_name = 'The Cellar'`);
+      const quiet = (await told(e)).filter((x) => x.type !== 'event_invite');
+      ok(quiet.length === 0, `760-M1 while it is off, a new date, time or place tells nobody (${line(quiet) || 'none'})`);
+      ok((await answers(e)) === 'Jonah=confirmed Leo=confirmed Marta=pending', `760-M1 … and the answers stay (${await answers(e)})`);
+      await status(e, 'confirmed');
+      const on = await told(e);
+      ok((await answers(e)) === 'Jonah=confirmed Leo=pending Marta=pending', `760-M1 back on another day: Leo is asked again, Jonah who did it is not (${await answers(e)})`);
+      const [leo] = of(on, 'Leo');
+      ok(of(on, 'Leo').length === 1 && leo.type === 'event_invite' && leo.data?.requires_rsvp === true && leo.primary_action === 'accept', `760-M1 Leo gets one question (${line(of(on, 'Leo'))})`);
+      ok(leo?.title === 'Back on, new date: Rooftop Session'
+        && leo?.body === '“Rooftop Session” is back on: Thu, Jan 29, 9 PM (it was Thu, Jan 22, 8 PM). Your answer was for the old date: are you still in? Also new: venue.', `760-M1 … with the new and the old date (${leo?.body})`);
+      ok(leo?.data?.event_date === '2099-01-29' && leo?.data?.old_date === '2099-01-22' && leo?.data?.old_time === '20:00', `760-M1 … in the data too (${JSON.stringify(leo?.data)})`);
+      const [marta] = of(on, 'Marta');
+      ok(of(on, 'Marta').length === 1 && marta.type === 'event_invite' && /^“Rooftop Session” è di nuovo in calendario: .+ \(prima era .+\)\. Ci sei\? /.test(marta.body), `760-M1 Marta, who had not answered: one question, in Italian (${line(of(on, 'Marta'))})`);
+      const [emma] = of(on, 'Emma');
+      ok(of(on, 'Emma').length === 1 && emma.type === 'event_update' && emma.data?.back_on === true
+        && emma.body === '“Rooftop Session” is back on: Thu, Jan 29, 9 PM (it was Thu, Jan 22, 8 PM). Also new: venue.', `760-M1 Emma (admin, doesn't play) hears both dates once (${line(of(on, 'Emma'))})`);
+      ok(of(on, 'Jonah').length === 0, `760-M1 … Jonah, who put it back, nothing (${line(of(on, 'Jonah'))})`);
+      for (const [who, dep] of [['Nina', 'yes'], ['Kim', 'maybe']]) {
+        const mine = of(on, who);
+        ok(mine.length === 1 && mine[0].type === 'deputy_gig_changed' && mine[0].data?.kind === 'changed'
+          && mine[0].body === '“Rooftop Session” is back on: Thu, Jan 29, 9 PM (it was Thu, Jan 22, 8 PM). Still OK? Also new: venue.', `760-M1 ${who} (sub, ${dep}) is asked if the new date works, not "You're confirmed" (${line(mine)})`);
+      }
+      ok(of(on, 'Ollie').length === 1 && of(on, 'Ollie')[0].data?.kind === 'request', `760-M1 Ollie (sub, not answered) is asked again (${line(of(on, 'Ollie'))})`);
+      ok((await q('SELECT 1 FROM event_off_dates WHERE event_id = $1', [e])).length === 0, '760-M1 the old date is forgotten once told');
+    }
+    {
+      // Moved and moved back: the answers still stand.
+      const e = await gig();
+      await status(e, 'cancelled');
+      await change(e, `event_date = '2099-01-29'`);
+      await change(e, `event_date = '${FUTURE}'`);
+      await clear(e);
+      await invited(e);
+      await status(e, 'confirmed');
+      const on = await told(e);
+      ok((await answers(e)) === 'Jonah=confirmed Leo=confirmed Marta=pending' && of(on, 'Leo')[0]?.title === 'Gig back on' && of(on, 'Nina')[0]?.data?.kind === 'recap',
+        `760-M1 back on the same day: "Gig back on", nobody asked again (${await answers(e)}; ${line(on)})`);
+    }
+    {
+      // An edit made offline before the cancel, sent after it; put back by someone else. Leo had said no.
+      const e = await gig();
+      await db.query(`UPDATE event_members SET status = 'declined' WHERE event_id = $1 AND user_id = $2`, [e, LEO]);
+      await status(e, 'cancelled');
+      await clear(e);
+      await change(e, `event_date = '2099-01-29', title = 'Rooftop Session'`);
+      ok((await told(e)).length === 0, `760-M1 an offline edit that lands after the cancel tells nobody (${line(await told(e))})`);
+      await as(EMMA, `UPDATE events SET status = 'confirmed' WHERE id = $1`, [e]);
+      const on = await told(e);
+      ok((await answers(e)) === 'Jonah=pending Leo=declined Marta=pending', `760-M1 … put back by Emma: Jonah is asked, Leo's no stays (${await answers(e)})`);
+      ok(of(on, 'Leo').length === 1 && of(on, 'Leo')[0].data?.kind === 'date_changed_declined' && /You had said you can’t make it: if this works for you, tell the band\.$/.test(of(on, 'Leo')[0].body), `760-M1 … and he hears the new date (${line(of(on, 'Leo'))})`);
+    }
+    {
+      // Back on and moved in one save: asked once. Only the start: both times.
+      const e = await gig();
+      await status(e, 'cancelled');
+      await clear(e);
+      await change(e, `status = 'confirmed', event_date = '2099-01-29'`);
+      const on = await told(e);
+      ok(of(on, 'Leo').length === 1 && of(on, 'Leo')[0].type === 'event_invite' && of(on, 'Leo')[0].title.startsWith('Back on, new date') && of(on, 'Emma').length === 1, `760-M1 back on and moved in one save: one question (${line(on)})`);
+      const t = await gig();
+      await status(t, 'cancelled');
+      await change(t, `start_time = '21:30'`);
+      await clear(t);
+      await status(t, 'confirmed');
+      const leo = of(await told(t), 'Leo')[0];
+      ok((await answers(t)).includes('Leo=pending') && leo?.body === '“Rooftop Session” is back on: Thu, Jan 22, 9:30 PM (it was 8 PM). Your answer was for the old time: are you still in?', `760-M1 only a new start (${leo?.body})`);
+    }
+    {
+      // Another place, the same day: told what is new, the answers stay.
+      const e = await gig();
+      await invited(e);
+      await status(e, 'cancelled');
+      await change(e, `venue_name = 'The Cellar'`);
+      await clear(e);
+      await status(e, 'confirmed');
+      const on = await told(e);
+      ok((await answers(e)).includes('Leo=confirmed') && of(on, 'Leo').length === 1 && of(on, 'Leo')[0].body === '“Rooftop Session” is back on: Thu, Jan 22, 8 PM. Also new: venue.', `760-M1 back on at another place: told, not asked (${line(of(on, 'Leo'))})`);
+    }
+    // Review M2: called off, a draft for a while, a gig again.
+    for (const [how, steps] of [
+      ['moved in the save that makes it a draft', [`status = 'draft', event_date = '2099-01-29'`]],
+      ['moved while a draft', [`status = 'draft'`, `event_date = '2099-01-29'`]],
+      ['moved while off, then a draft', [`event_date = '2099-01-29'`, `status = 'draft'`]],
+    ]) {
+      const e = await gig();
+      await status(e, 'cancelled');
+      for (const s of steps) await change(e, s);
+      await clear(e);
+      await status(e, 'confirmed');
+      const on = await told(e);
+      ok((await answers(e)) === 'Jonah=confirmed Leo=pending Marta=pending' && of(on, 'Leo').length === 1 && /\(it was Thu, Jan 22, 8 PM\)/.test(of(on, 'Leo')[0].body),
+        `760-M1 draft, ${how}: asked with both dates (${await answers(e)}; ${line(of(on, 'Leo'))})`);
+      ok(of(on, 'Nina').length === 1 && /Still OK\?$/.test(of(on, 'Nina')[0].body) && of(on, 'Ollie').length === 1, `760-M1 draft, ${how}: the subs hear it is back on (${line([...of(on, 'Nina'), ...of(on, 'Ollie')])})`);
+    }
+    {
+      const e = await gig();
+      await invited(e);
+      await status(e, 'cancelled');
+      await status(e, 'draft');
+      await clear(e);
+      await invited(e);
+      await status(e, 'confirmed');
+      const on = await told(e);
+      ok((await answers(e)).includes('Leo=confirmed') && of(on, 'Nina').length === 1 && of(on, 'Nina')[0].data?.kind === 'recap', `760-M1 draft and back as it was: answers stay, the subs hear it is on (${line(on)})`);
+      // Review M2, round 2: published on another day in the same save. The lineup is
+      // asked, and a sub's yes was for the old day too: not "You're confirmed".
+      for (const via of ['draft', 'tentative']) {
+        const m = await gig();
+        await invited(m);
+        await status(m, 'cancelled');
+        await status(m, via);
+        await clear(m);
+        await change(m, `status = 'confirmed', event_date = '2099-01-29'`);
+        const nina = of(await told(m), 'Nina');
+        ok(nina.length === 1 && nina[0].data?.kind === 'changed' && /Still OK\?/.test(`${nina[0].title} ${nina[0].body}`), `760-M1 ${via}, then a gig on another day in one save: the sub is asked (${line(nina)})`);
+      }
+      // A draft that was never a gig: nobody was told it was off.
+      const d = await gig();
+      await db.query(`UPDATE events SET status = 'draft' WHERE id = $1`, [d]);
+      await status(d, 'cancelled');
+      await status(d, 'draft');
+      await clear(d);
+      await status(d, 'confirmed');
+      const fresh = await told(d);
+      ok(fresh.every((x) => !x.data?.back_on) && of(fresh, 'Nina').length === 0, `760-M1 a draft called off and published: not "back on" (${line(fresh)})`);
+    }
+    {
+      // Put on the lineup while it was off: asked now, the others only told it is on again.
+      const e = await gig();
+      await status(e, 'cancelled');
+      await clear(e);
+      await status(e, 'confirmed');
+      const on = await told(e);
+      ok(of(on, 'Marta').length === 1 && of(on, 'Marta')[0].type === 'event_invite' && of(on, 'Marta')[0].body.endsWith('. Ci sei?'), `low 2: never asked while it was off, asked now (${line(of(on, 'Marta'))})`);
+      ok((await answers(e)).includes('Leo=confirmed') && of(on, 'Leo').length === 1 && of(on, 'Leo')[0].type === 'event_update' && of(on, 'Leo')[0].body === '“Rooftop Session” is back on: Thu, Jan 22, 8 PM.'
+        && of(on, 'Nina')[0]?.data?.kind === 'recap', `low 2: … Leo and Nina are told, not asked (${line([...of(on, 'Leo'), ...of(on, 'Nina')])})`);
+    }
+    {
+      // A residency night, on its own; and a day already gone.
+      const e = await gig();
+      await db.query('UPDATE events SET series_id = $2 WHERE id = $1', [e, id(9001)]);
+      await status(e, 'cancelled');
+      await change(e, `event_date = '2099-01-29'`);
+      await status(e, 'confirmed');
+      ok((await answers(e)).includes('Leo=pending'), `760-M1 one night of a residency, postponed: asked again (${await answers(e)})`);
+      // Review H1: a residency's one invitation, for all its nights, carries the first night's id.
+      const n1 = await gig();
+      const n2 = await gig();
+      await db.query('UPDATE events SET series_id = $2 WHERE id = ANY ($1)', [[n1, n2], id(9001)]);
+      const invite = () => db.query(`INSERT INTO notifications (user_id, band_id, type, title, body, data, reference_id, reference_type, read)
+        VALUES ($1, $2, 'event_invite', 'New residency: Res', 'x', $3::jsonb, $4, 'event', false)`,
+        [MARTA, BAND, JSON.stringify({ residency: true, series_id: id(9001), event_id: n1, event_ids: [n1, n2] }), n1]);
+      await clear(n1);
+      await invite();
+      const left = async () => (await q(`SELECT 1 FROM notifications WHERE user_id = $1 AND title = 'New residency: Res'`, [MARTA])).length;
+      await status(n2, 'cancelled');
+      await clear(n2);
+      await status(n2, 'confirmed');
+      ok(of(await told(n2), 'Marta').every((x) => x.type === 'event_update'), `760-M1 a night put back as it was: Marta, asked for all the nights, is told, not asked twice (${line(of(await told(n2), 'Marta'))})`);
+      await status(n1, 'cancelled');
+      await change(n1, `event_date = '2099-01-29'`);
+      await status(n1, 'confirmed');
+      ok(await left() === 1, '760-M1 the first night postponed: the invitation to all the nights stays');
+      const night = of(await told(n1), 'Marta').filter((x) => x.type === 'event_invite' && x.title.startsWith('Di nuovo in calendario'));
+      ok(night.length === 1, `760-M1 … and that night is asked with its new date (${line(of(await told(n1), 'Marta'))})`);
+      const p = await gig();
+      await status(p, 'cancelled');
+      await change(p, `event_date = '2020-01-06'`);
+      await clear(p);
+      await status(p, 'confirmed');
+      ok((await told(p)).length === 0 && (await answers(p)).includes('Leo=confirmed'), `760-M1 put back on a day already gone: nobody asked or told (${line(await told(p))})`);
+    }
+    {
+      // A repeating rehearsal: its next date, by the old day and by the new one.
+      const e = await gig();
+      await db.query(`UPDATE events SET event_type = 'rehearsal', is_recurring = true, recurrence_rule = '{"frequency":"weekly","interval":1}' WHERE id = $1`, [e]);
+      await status(e, 'cancelled');
+      await change(e, `event_date = '2099-01-23'`);
+      await clear(e);
+      await status(e, 'confirmed');
+      const leo = of(await told(e), 'Leo')[0];
+      ok(leo?.type === 'event_invite' && leo.body.startsWith('“Rooftop Session” is back on: Fri, Jan 23, 8 PM (it was Thu, Jan 22, 8 PM).'), `760-M1 a repeating rehearsal back on another weekday (${leo?.body})`);
+      // Its first date moved by a whole week: the next date is the same, so it is not said twice.
+      const w = await gig();
+      await db.query(`UPDATE events SET event_type = 'rehearsal', is_recurring = true, event_date = (now() AT TIME ZONE 'America/New_York')::date - 21, recurrence_rule = '{"frequency":"weekly","interval":1}' WHERE id = $1`, [w]);
+      await status(w, 'cancelled');
+      await change(w, `event_date = event_date + 7`);
+      await clear(w);
+      await status(w, 'confirmed');
+      const same = of(await told(w), 'Leo')[0];
+      ok(same?.body.includes(' is back on: ') && !same.body.includes('(it was'), `760-M1 a repeating one moved by a whole week: no old date that equals the new one (${same?.body})`);
+      ok((await q(`SELECT has_table_privilege('authenticated', 'public.event_off_dates', 'SELECT') OR has_table_privilege('anon', 'public.event_off_dates', 'SELECT') AS x`))[0]?.x === false, '760-M1 the old dates are private');
     }
 
     // Deleted at 1 AM, a show until 2 AM is still on: 298's day alone called it past.

@@ -58,6 +58,9 @@ vi.mock('../notifications', () => ({ createBulkNotifications: vi.fn(async () => 
 
 import { finalizePollIntoRehearsal } from '../rehearsalPolls';
 import { pollSongsWaiting, forgetPollSongs } from '@/lib/pollSongsRetry';
+import { setDeviceAccount } from '@/lib/deviceAccount';
+
+setDeviceAccount('me');
 
 const args = { pollId: 'p1', winningOptionId: 'o1', bandId: 'b1', location: 'Blackbox Studios', adminId: 'admin' };
 
@@ -91,5 +94,16 @@ describe('119: songs not saved are said, and kept', () => {
     const res = await finalizePollIntoRehearsal(args);
     expect(res.error).toBeNull();
     expect(res.unsaved?.link).toBe(true);
+  });
+
+  it('somebody else signed in while it was locked in: kept for who did it, not for them', async () => {
+    createSetlist.mockImplementation(async () => {
+      setDeviceAccount('other');
+      return { data: null, error: new Error('refused') };
+    });
+    await finalizePollIntoRehearsal(args);
+    expect(pollSongsWaiting('e1')).toBeNull();
+    setDeviceAccount('me');
+    expect(pollSongsWaiting('e1')).toMatchObject({ bandId: 'b1' });
   });
 });

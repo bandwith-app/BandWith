@@ -11,6 +11,7 @@ vi.mock('@/lib/services/rehearsalSessions', () => ({
 import { useRehearsalSession } from '../useRehearsalSession';
 import type { StageSessionBridge } from '../useStageLive';
 import { endSession, fromRow, markPlayed, sessionStatus, startSession, toRow, type SessionRow } from '@/lib/rehearsalSession';
+import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
 
 const CTX = { bandId: 'band-1', eventId: 'event-1', date: '2026-11-19' };
 
@@ -37,6 +38,8 @@ const setup = (over: Partial<Parameters<typeof useRehearsalSession>[0]> = {}) =>
 
 beforeEach(() => {
   localStorage.clear();
+  __resetDeviceAccount();
+  setDeviceAccount('me');
   fetchMock.mockReset().mockResolvedValue(null);
   saveMock.mockReset().mockResolvedValue({ error: null });
 });
@@ -60,18 +63,18 @@ describe('useRehearsalSession (A1b)', () => {
     await waitFor(() => expect(result.current.ready).toBe(true));
     act(() => result.current.start());
     await waitFor(() => expect(result.current.unsaved).toBe(true));
-    expect(localStorage.getItem('bw-rehearsal-session:event-1|2026-11-19')).toContain('"dirty":true');
+    expect(localStorage.getItem('bw-rehearsal-session:me:event-1|2026-11-19')).toContain('"dirty":true');
     saveMock.mockResolvedValue({ error: null });
     await act(async () => {
       window.dispatchEvent(new Event('online'));
     });
     await waitFor(() => expect(result.current.unsaved).toBe(false));
-    expect(localStorage.getItem('bw-rehearsal-session:event-1|2026-11-19')).toContain('"dirty":false');
+    expect(localStorage.getItem('bw-rehearsal-session:me:event-1|2026-11-19')).toContain('"dirty":false');
   });
 
   it('an unsaved session on the device wins over the server after a restart, and is saved', async () => {
     const mine = startSession(Date.now() - 60_000);
-    localStorage.setItem('bw-rehearsal-session:event-1|2026-11-19', JSON.stringify({ row: toRow(mine, CTX, 3, Date.now()), dirty: true }));
+    localStorage.setItem('bw-rehearsal-session:me:event-1|2026-11-19', JSON.stringify({ row: toRow(mine, CTX, 3, Date.now()), dirty: true }));
     fetchMock.mockResolvedValue(null);
     const { result } = setup({ currentSong: null });
     await waitFor(() => expect(result.current.ready).toBe(true));
@@ -197,7 +200,7 @@ describe('audit 06 #3/#4: a saved rehearsal is never written over', () => {
 });
 
 describe('#296 round 2: offline, upgrades and lost answers never drop a session change', () => {
-  const KEY = 'bw-rehearsal-session:event-1|2026-11-19';
+  const KEY = 'bw-rehearsal-session:me:event-1|2026-11-19';
   const T0 = Date.now() - 30 * 60_000;
   const live = startSession(T0);
 
@@ -316,7 +319,7 @@ describe('#296 round 2: offline, upgrades and lost answers never drop a session 
 });
 
 describe('#296 round 3: a change kept on this device is never overwritten', () => {
-  const KEY = 'bw-rehearsal-session:event-1|2026-11-19';
+  const KEY = 'bw-rehearsal-session:me:event-1|2026-11-19';
   const T0 = Date.now() - 30 * 60_000;
   const live = startSession(T0);
 
@@ -656,5 +659,93 @@ describe('Claude review of 5d858fe2: a Start over an ended rehearsal never reach
     act(() => b.result.current.end());
     expect(b.result.current.status).toBe('ended');
     expect(b.result.current.alreadyEnded).toBe(false);
+  });
+});
+
+// Audit Dec 22, M4: what one admin had not sent was read, and sent, by the next one on the same device.
+describe('two admins of one band on one device', () => {
+  const OLD = 'bw-rehearsal-session:event-1|2026-11-19';
+  const kept = (account: string) => localStorage.getItem(`bw-rehearsal-session:${account}:event-1|2026-11-19`);
+  const offline = () => {
+    fetchMock.mockResolvedValue(undefined);
+    saveMock.mockResolvedValue({ error: { message: 'offline' } });
+  };
+  const oldCopy = () => localStorage.setItem(OLD, JSON.stringify({ row: toRow(startSession(Date.now() - 60_000), CTX, 3, Date.now()), dirty: true, rev: null }));
+
+  it('the next one neither sees nor sends it; the first finds it again', async () => {
+    offline();
+    const mine = setup();
+    await waitFor(() => expect(mine.result.current.ready).toBe(true));
+    act(() => mine.result.current.start());
+    await waitFor(() => expect(mine.result.current.unsaved).toBe(true));
+    act(() => setDeviceAccount('other'));
+    // The page still on screen for a moment: nothing of it goes out as the other one.
+    expect(mine.result.current.status).toBe('idle');
+    mine.unmount();
+    saveMock.mockClear();
+    saveMock.mockResolvedValue({ error: null });
+    const other = setup({ currentSong: null });
+    await waitFor(() => expect(other.result.current.ready).toBe(true));
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    expect(other.result.current.status).toBe('idle');
+    expect(saveMock).not.toHaveBeenCalled();
+    other.unmount();
+    expect(kept('me')).toContain('"dirty":true');
+    act(() => setDeviceAccount('me'));
+    const again = setup({ currentSong: null });
+    await waitFor(() => expect(again.result.current.status).toBe('live'));
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    await waitFor(() => expect(saveMock).toHaveBeenCalled());
+  });
+
+  it('a song change waiting for its save as the account leaves stays on the device, not sent as the next one', async () => {
+    const mine = setup();
+    await waitFor(() => expect(mine.result.current.ready).toBe(true));
+    act(() => mine.result.current.start());
+    await waitFor(() => expect(saveMock).toHaveBeenCalled());
+    saveMock.mockClear();
+    mine.rerender({ currentSong: { id: 's2', title: 'Harbor Lights' } });
+    expect(kept('me')).toContain('Harbor Lights');
+    setDeviceAccount(null);
+    setDeviceAccount('other');
+    mine.unmount();
+    await act(async () => {});
+    expect(saveMock).not.toHaveBeenCalled();
+    expect(kept('me')).toContain('"dirty":true');
+  });
+
+  const usedBy = (...ids: string[]) => ids.forEach((id) => localStorage.setItem(`bw-last-band:${id}`, 'b1'));
+  const signIn = (id: string, from: 'saved session' | 'sign-in page') => {
+    __resetDeviceAccount();
+    if (from === 'sign-in page') setDeviceAccount(null);
+    setDeviceAccount(id);
+  };
+
+  // The second: the session had expired, so the app opened on the sign-in page.
+  it.each(['saved session', 'sign-in page'] as const)('kept by the version before, on a device only they ever used: theirs (%s)', async (from) => {
+    oldCopy();
+    usedBy('me');
+    signIn('me', from);
+    offline();
+    const { result } = setup({ currentSong: null });
+    await waitFor(() => expect(result.current.status).toBe('live'));
+    expect(localStorage.getItem(OLD)).toBeNull();
+    expect(kept('me')).toContain('"dirty":true');
+  });
+
+  // The first: signing in with Google or Apple on the web loads the page again.
+  it.each(['saved session', 'sign-in page'] as const)('kept by the version before, on a device two people used: neither sent nor deleted (%s)', async (from) => {
+    oldCopy();
+    usedBy('me', 'other');
+    signIn('other', from);
+    fetchMock.mockResolvedValue(null);
+    saveMock.mockResolvedValue({ error: null });
+    const { result } = setup({ currentSong: null });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    expect(result.current.status).toBe('idle');
+    expect(saveMock).not.toHaveBeenCalled();
+    expect(kept('other') ?? '').not.toContain('"dirty":true');
+    expect(localStorage.getItem(OLD)).toContain('"dirty":true');
   });
 });

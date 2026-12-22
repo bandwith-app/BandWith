@@ -1,3 +1,4 @@
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import React, { useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
@@ -36,6 +37,8 @@ const closeMaps = () => {
   current = null;
   emit();
 };
+// Its account left: the next one never finds it open.
+onDeviceAccountLeaves(closeMaps);
 
 export const mapsUrls = (query: string) => {
   const q = encodeURIComponent(query);

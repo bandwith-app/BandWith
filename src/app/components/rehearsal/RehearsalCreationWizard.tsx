@@ -560,7 +560,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     tasks: data.tasks.length > 0 ? data.tasks : undefined,
     cost: data.venueType === 'paid' ? { venueType: data.venueType, showCost: data.showCost, totalCost: data.totalCost, splitMethod: data.splitMethod } : undefined,
     recurrence: data.recurrence !== 'once' ? data.recurrence : undefined,
-    seriesEnd: data.recurrence !== 'once' ? data.seriesEnd : undefined,
+    // The end on the screen, also when it was left as offered (audit of #760).
+    seriesEnd: data.recurrence !== 'once' ? seriesEndOf(data) : undefined,
     type: data.type !== 'full_band' ? data.type : undefined,
     // The poll asks the gig's subs for dates too (285).
     forEventId: data.forEventId,

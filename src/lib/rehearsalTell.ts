@@ -2,12 +2,14 @@
  * Subs who were not emailed about a rehearsal, waiting for the admin to write
  * to them: one sheet for the whole app (RehearsalSubsToTellSheet, shown by
  * AuthenticatedApp), opened by whoever saved the change. A second change while
- * the sheet is open waits for its turn, never replaces it.
+ * the sheet is open waits for its turn, never replaces it. It holds the subs'
+ * names and private links: it leaves with the account it was made for.
  */
 import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '@/lib/supabase';
 import { showAppToast } from '@/lib/appToast';
 import { clockLabel } from '@/lib/clock';
+import { onDeviceAccountLeaves, sameAccount } from '@/lib/deviceAccount';
 import { intlLocale, t } from '@/lib/i18n';
 import { rehearsalSubsNotEmailed, type SubToWrite } from '@/lib/services/rehearsalSubs';
 
@@ -65,6 +67,13 @@ const stillWanted = async (p: Pending): Promise<boolean> => {
   return !p.dropped;
 };
 
+// Its account left: the next one never finds the sheet, nor one still being prepared.
+onDeviceAccountLeaves(() => {
+  queue = [];
+  pending.clear();
+  emit();
+});
+
 /** Opens the sheet with these subs; the band's and the gig's names are read here. */
 export async function openRehearsalTell(o: {
   what: RehearsalTell['what'];
@@ -78,11 +87,13 @@ export async function openRehearsalTell(o: {
   wanted?: () => Promise<boolean>;
 }): Promise<void> {
   if (o.subs.length === 0) return;
+  const same = sameAccount();
   const [band, gig] = await Promise.all([
     supabase.from('bands').select('name').eq('id', o.bandId).maybeSingle(),
     supabase.from('events').select('title').eq('id', o.gigId).maybeSingle(),
   ]).catch(() => [null, null]);
   if (o.wanted && !(await o.wanted())) return;
+  if (!same()) return;
   tellRehearsalSubs({
     what: o.what,
     dateKey: o.dateKey,
@@ -134,7 +145,8 @@ export async function tellSubsNotEmailed(o: {
     if (before) before.dropped = true;
     pending.set(dateKey, mine);
   }
-  const wanted = () => stillWanted(mine);
+  const same = sameAccount();
+  const wanted = async () => (await stillWanted(mine)) && same();
   const open = { bandId: o.bandId, whenLabel: o.whenLabel ?? '', dateKey, wanted };
   try {
     if (o.what === 'poll') {
@@ -170,31 +182,32 @@ export async function tellSubsNotEmailed(o: {
  * votes go with it). Call what comes back once the poll is gone.
  */
 export async function readPollCalledOff(pollId: string): Promise<() => Promise<void>> {
+  const same = sameAccount();
   try {
     const { data, error } = await supabase.rpc('bw_poll_subs_to_tell', { p_poll_id: pollId });
     // Before 291 no poll asked a sub.
     if (error && (error as { code?: string }).code !== 'PGRST202') throw error;
     const off = data as { band_id: string; gig_id: string; subs: SubToWrite[] } | null;
     if (!off?.subs?.length) return async () => {};
-    return () => openRehearsalTell({ what: 'poll_off', bandId: off.band_id, gigId: off.gig_id, whenLabel: '', subs: off.subs });
+    return () => openRehearsalTell({ what: 'poll_off', bandId: off.band_id, gigId: off.gig_id, whenLabel: '', subs: off.subs, wanted: async () => same() });
   } catch (err) {
     console.warn('Could not check which subs were emailed about the poll:', err);
     return async () => {
-      couldNotCheck();
+      if (same()) couldNotCheck();
     };
   }
 }
 
 /** A date back on: who was told it was off and gets no email saying it is on. */
-async function tellSubsBackOn(o: { bandId: string; eventId: string; date: string }): Promise<void> {
+async function tellSubsBackOn(o: { bandId: string; eventId: string; date: string; same: () => boolean }): Promise<void> {
   try {
     const subs = (await dateToTell(o.eventId, o.date)).filter((r) => !r.off).map(plain);
     if (subs.length === 0) return;
     const gigId = (await gigOf(o.eventId)) ?? o.eventId;
-    await openRehearsalTell({ what: 'restored', bandId: o.bandId, gigId, whenLabel: rehearsalWhen(o.date), subs });
+    await openRehearsalTell({ what: 'restored', bandId: o.bandId, gigId, whenLabel: rehearsalWhen(o.date), subs, wanted: async () => o.same() });
   } catch (err) {
     console.warn('Could not check which subs to tell the date is back:', err);
-    couldNotCheck();
+    if (o.same()) couldNotCheck();
   }
 }
 
@@ -220,6 +233,7 @@ export async function restoreAndTell<R extends { error: unknown }>(
     });
   }
   let saved = false;
+  const same = sameAccount();
   try {
     const result = await restore();
     saved = !result.error;
@@ -232,7 +246,7 @@ export async function restoreAndTell<R extends { error: unknown }>(
         queue = queue.filter((x) => x.dateKey !== dateKey);
         emit();
       }
-      if (!waiting && o.bandId) void tellSubsBackOn({ bandId: o.bandId, eventId: o.eventId as string, date });
+      if (!waiting && o.bandId) void tellSubsBackOn({ bandId: o.bandId, eventId: o.eventId as string, date, same });
     }
     return result;
   } finally {
