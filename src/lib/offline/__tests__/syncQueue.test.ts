@@ -85,7 +85,8 @@ describe('fix 1: updates to offline-created events', () => {
     expect(stored()).toEqual([]);
   });
 
-  it('keeps the folded payload on the create when the create fails', async () => {
+  // Stored apart since the final audit's H1: a create found on the server already still has its edits to send.
+  it('a create that fails: sent with its edit in it, both stay queued, apart', async () => {
     mocks.createEvent.mockResolvedValue({ data: null, error: pgError('23514', 'check violation') });
     await enqueueOfflineCreate('offline_ev_1', { title: 'Old title' });
     await q.enqueueMutation('update_event', { eventId: 'offline_ev_1', updates: { title: 'New title' } });
@@ -93,9 +94,9 @@ describe('fix 1: updates to offline-created events', () => {
     await q.processSyncQueue();
 
     const queue = stored();
-    expect(queue).toHaveLength(1);
-    expect(queue[0].type).toBe('create_event');
-    expect(queue[0].payload.eventData.title).toBe('New title');
+    expect(mocks.createEvent.mock.calls[0][0].title).toBe('New title');
+    expect(queue.map((m: any) => m.type)).toEqual(['create_event', 'update_event']);
+    expect(queue[0].payload.eventData.title).toBe('Old title');
     expect(queue[0].retryCount).toBe(1);
   });
 
