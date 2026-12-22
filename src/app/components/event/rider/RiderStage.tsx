@@ -1264,11 +1264,20 @@ const BringsEditorSheet: React.FC<{
  * to the leading page (Figma "Duo Next / Event detail": gig left, Rider &
  * stage right): it is marked as a picker layer for duo-panes.css.
  */
-export const RiderStageScreen: React.FC<RiderStageProps & { onClose: () => void; zIndex?: number; heading?: string }> = ({
+export const RiderStageScreen: React.FC<
+  RiderStageProps & {
+    onClose: () => void;
+    zIndex?: number;
+    heading?: string;
+    /** In place of the whole stage: it is being read, or could not be (nothing to edit over). */
+    instead?: React.ReactNode;
+  }
+> = ({
   onClose,
   zIndex = 104,
   dateLabel,
   heading,
+  instead,
   ...props
 }) => {
   const t = useT();
@@ -1332,7 +1341,7 @@ export const RiderStageScreen: React.FC<RiderStageProps & { onClose: () => void;
       <h1 className={laptop ? 'bw-h1' : 'bw-display-lg'}>{heading ?? t('RIDER & STAGE')}</h1>
     </div>
   );
-  if (laptop) return <RiderStageContent {...props} layout="stack" fold={{ zIndex, head, controls }} />;
+  if (laptop && !instead) return <RiderStageContent {...props} layout="stack" fold={{ zIndex, head, controls }} />;
   return (
     <motion.div
       initial={{ opacity: 0, x: 32 }}
@@ -1360,7 +1369,7 @@ export const RiderStageScreen: React.FC<RiderStageProps & { onClose: () => void;
             {controls}
           </div>
           {head}
-          <RiderStageContent {...props} layout="stack" />
+          {instead ?? <RiderStageContent {...props} layout="stack" />}
         </div>
       </div>
     </motion.div>

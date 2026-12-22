@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { todayLocal } from '../dates';
+import { accountEpoch } from '../deviceAccount';
 import { fetchSetlistRows } from '../livePackStore';
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -98,12 +99,21 @@ export async function listGigSubsForRehearsal(gigId: string): Promise<{ data: Gi
   return { data: Array.isArray(data) ? (data as GigSub[]) : [], error: null };
 }
 
-/** Asks the subs to the rehearsal; each is told once. */
+/** Asks the subs to the rehearsal; each is told once. Their links go only to the account that asked. */
 export async function inviteRehearsalSubs(eventId: string, deputyIds: string[]): Promise<{ data: InvitedSub[]; error: unknown }> {
   if (deputyIds.length === 0) return { data: [], error: null };
+  const epoch = accountEpoch();
   const { data, error } = await supabase.rpc('bw_rehearsal_invite_subs', { p_event_id: eventId, p_deputy_ids: deputyIds });
   if (error) return { data: [], error };
+  if (accountEpoch() !== epoch) return { data: [], error: null };
   return { data: Array.isArray(data) ? (data as InvitedSub[]) : [], error: null };
+}
+
+/** Who said no and can be asked again: the date or start changed since (deputy ids). */
+export async function listNewDateSubs(eventId: string): Promise<{ data: string[]; error: unknown }> {
+  const { data, error } = await supabase.rpc('bw_rehearsal_new_date_subs', { p_event_id: eventId });
+  if (error) return { data: [], error };
+  return { data: Array.isArray(data) ? (data as string[]) : [], error: null };
 }
 
 /** The rehearsals for a gig, with the subs asked to each. */

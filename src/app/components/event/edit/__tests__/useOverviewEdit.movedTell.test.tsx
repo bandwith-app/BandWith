@@ -9,6 +9,7 @@ const tell = vi.hoisted(() => vi.fn());
 const move = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/services/eventEdits', () => ({ saveEventFields: vi.fn(), saveLineupEdit: vi.fn(), saveTasksEdit: vi.fn() }));
 vi.mock('@/lib/services/rehearsalSkip', () => ({ moveRehearsalDateOnly: move }));
+vi.mock('@/lib/services/eventRowSave', () => ({ rowClashes: async () => [], saveEventRow: vi.fn() }));
 vi.mock('@/lib/rehearsalTell', () => ({ tellSubsNotEmailed: tell, rehearsalWhen: (d: string) => d }));
 vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => null }));
 vi.mock('@/lib/haptics', () => ({ haptic: { confirm: vi.fn(), tap: vi.fn() } }));
@@ -21,7 +22,7 @@ const run = async () => {
     useOverviewEdit({ event, kind: 'rehearsal' as any, openedAs: null, onPatched: vi.fn(), onToast: vi.fn(), reloadMembers: vi.fn(), reloadTasks: vi.fn() }),
   );
   await act(async () => {
-    await result.current.moveDateOnly!({ date: '2027-01-14' } as any);
+    await result.current.moveDateOnly!({ date: '2027-01-14', patch: {}, opened: event });
   });
 };
 

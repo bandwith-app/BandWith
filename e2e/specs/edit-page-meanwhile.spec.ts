@@ -205,6 +205,11 @@ async function tickSam(app: App, on: boolean) {
   await samsBox(app).click();
   await expect(samsBox(app)).toBeChecked({ checked: on });
 }
+async function typeNotes(app: App, text: string) {
+  const field = app.page.locator('#event-band-notes').filter({ visible: true }).last();
+  if (!(await field.count())) await app.page.getByRole('button', { name: new RegExp(app.t('Notes'), 'i') }).filter({ visible: true }).last().click();
+  await field.fill(text);
+}
 /** How many times Sam was told they are off the gig. */
 const samToldOff = (app: App) =>
   app.page.evaluate(
@@ -216,6 +221,8 @@ test('taken off, the gig refused, ticked again and saved: they are back on the l
   await gigAt1500(app);
   await openEditPage(app);
   await tickSam(app, false);
+  // Something of the gig itself too: only what was changed is written, so only then can the gig be refused.
+  await typeNotes(app, 'Load in from the back door');
   await setWriteFaults(app, { events: 'refuse' });
   const button = app.page.getByText(app.t('Save changes'), { exact: true }).filter({ visible: true }).last();
   await button.click();

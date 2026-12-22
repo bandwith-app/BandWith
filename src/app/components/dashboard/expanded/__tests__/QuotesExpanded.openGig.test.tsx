@@ -41,7 +41,7 @@ vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({ selectedBand: { id: BAND, name: 'Velvet Static' }, bands: [] }),
   useOptionalBand: () => null,
 }));
-vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({ QuoteCreationWizard: () => null }));
+vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({ QuoteCreationWizard: () => <div data-testid="editor" /> }));
 vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
   QuoteDetailModal: (p: { quote: any; onSend: (q: any) => void; onCreateGig?: (q: any) => void; onOpenGig?: (q: any, id?: string) => void }) => (
     <div data-testid="detail" data-status={p.quote.status}>
@@ -113,7 +113,7 @@ describe('A gig from a notification over an open quote', () => {
   it('the quote waits beneath; asked for again, or on Back, it is in front', async () => {
     const pageInFrontRef: { current: boolean | string; left?: number } = { current: false };
     const view = (frontKey: number | undefined, focusQuoteId: string | null) => (
-      <QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[row]} onShowToast={vi.fn()} frontKey={frontKey} pageInFrontRef={pageInFrontRef} focusQuoteId={focusQuoteId} onFocusConsumed={vi.fn()} />
+      <QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[row]} onShowToast={vi.fn()} frontKey={frontKey} pageInFrontRef={pageInFrontRef} focusQuoteId={focusQuoteId} focusAskedAt={frontKey} onFocusConsumed={vi.fn()} />
     );
     const { rerender, unmount } = render(view(1, QUOTE));
     await screen.findByTestId('detail');
@@ -132,5 +132,72 @@ describe('A gig from a notification over an open quote', () => {
     expect(pageInFrontRef.left).toBeUndefined();
     unmount();
     expect(pageInFrontRef.left).toBe(1);
+  });
+
+  // Asked for over gig 1; gig 2 is tapped before the quote can open: once it can, it opens beneath gig 2.
+  const slow = (askedAt = 1) => {
+    const pageInFrontRef: { current: boolean | string; left?: number } = { current: false };
+    const consumed = vi.fn();
+    const view = (frontKey: number, realQuotes: DbQuote[] | null, focusQuoteId: string | null = QUOTE) => (
+      <QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={realQuotes} loading={!realQuotes} onShowToast={vi.fn()} frontKey={frontKey} pageInFrontRef={pageInFrontRef} focusQuoteId={focusQuoteId} focusAskedAt={askedAt} onFocusConsumed={consumed} />
+    );
+    return { pageInFrontRef, consumed, view };
+  };
+
+  it('a quote still waiting for the list when the gig came opens beneath it', async () => {
+    const { pageInFrontRef, consumed, view } = slow();
+    const { rerender } = render(view(1, null));
+    rerender(view(2, null));
+    rerender(view(2, [row]));
+    await waitFor(() => expect(consumed).toHaveBeenCalled());
+    rerender(view(2, [row], null));
+    expect(screen.queryByTestId('detail')).toBeNull();
+    expect(pageInFrontRef.current).toBe(false);
+    // Back from the gig.
+    rerender(view(1, [row], null));
+    await screen.findByTestId('detail');
+    expect(pageInFrontRef.current).toBe(QUOTE);
+  });
+
+  it('asked for after the gig, it opens in front of it, however late the list is', async () => {
+    const { pageInFrontRef, view } = slow(2);
+    const { rerender } = render(view(2, null));
+    rerender(view(2, [row]));
+    await screen.findByTestId('detail');
+    expect(pageInFrontRef.current).toBe(QUOTE);
+    // That gig closed from beneath it, an older one there: the quote stays in front.
+    rerender(view(1, [row], null));
+    expect(screen.getByTestId('detail')).toBeTruthy();
+    expect(pageInFrontRef.current).toBe(QUOTE);
+  });
+
+  it('New quote opened by hand over that gig stays in front when the older request lands', async () => {
+    const { pageInFrontRef, consumed, view } = slow();
+    const { rerender } = render(view(1, null));
+    rerender(view(2, null));
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'New quote' })[0]);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await screen.findByTestId('editor');
+    rerender(view(2, [row]));
+    await waitFor(() => expect(consumed).toHaveBeenCalled());
+    rerender(view(2, [row], null));
+    expect(screen.getByTestId('editor')).toBeTruthy();
+    expect(pageInFrontRef.current).toBe(true);
+  });
+
+  it('a quote read on its own (not in the list) opens beneath a gig tapped during the read', async () => {
+    let answer: (v: unknown) => void = () => {};
+    mocks.getQuote.mockReturnValue(new Promise((r) => { answer = r; }));
+    const { pageInFrontRef, view } = slow();
+    const { rerender } = render(view(1, []));
+    await waitFor(() => expect(mocks.getQuote).toHaveBeenCalledWith(QUOTE));
+    rerender(view(2, [], null));
+    await act(async () => answer({ data: row, error: null }));
+    expect(screen.queryByTestId('detail')).toBeNull();
+    rerender(view(1, [], null));
+    await screen.findByTestId('detail');
+    expect(pageInFrontRef.current).toBe(QUOTE);
   });
 });

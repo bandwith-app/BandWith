@@ -1011,6 +1011,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     return createPortal(
       <>
         <BandRiderScreen
+          key={effectiveBandId}
           bandId={effectiveBandId}
           bandName={selectedBand?.name || ''}
           lineup={bandLineup}

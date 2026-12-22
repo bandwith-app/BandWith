@@ -26,6 +26,8 @@ export interface FeeSave {
   /** The gig's fee the sheet loaded (null: empty). Absent: the gig's fee is not part of this save. */
   expectedFee?: number | null;
   members: MemberFeeEdit[];
+  /** Who this edit adds, when the gig's new fee counts theirs: added by someone else meanwhile with another fee, it is refused. */
+  added?: { user_id: string; fee: number }[];
   /** Kept on this device only, for "Not saved": the gig, the currency's symbol and the lineup as it was set. */
   title?: string;
   symbol?: string;
@@ -44,6 +46,7 @@ export const newFeeSave = (save: FeeSheetSave): FeeSave => ({
   ...save,
   ...(typeof save.expectedFee === 'number' ? { expectedFee: cents(save.expectedFee) } : {}),
   members: save.members.map((m) => ({ ...m, expected: cents(m.expected), fee: cents(m.fee) })),
+  ...(save.added ? { added: save.added.map((m) => ({ ...m, fee: cents(m.fee) })) } : {}),
 });
 
 /** The fees the changes still waiting in the queue will leave, as far as they set them. */
@@ -76,9 +79,16 @@ export const withWaitingFees = <M extends { userId?: string | null; fee: number 
  * `next` waited behind `gone`, a change of the same gig that was given up: the fees `gone` would have
  * left never came, so `next` replaces the ones `gone` was made on. Not known (an entry made before
  * 282): `next` is marked, and a refusal then is not put down to someone else. `lineupOnly`: the lineup's
- * part of `gone` did move the gig's fee (sendPageMoney).
+ * part of `gone` did move the gig's fee (sendPageMoney). `extras`: what of it was not saved: who it was
+ * to add is not on the lineup, so `next` adds them, with its own fee.
  */
-export function afterGivenUp(next: FeeSave, gone: { feeSave?: FeeSave; updates?: Record<string, unknown>; lineupOnly?: { saved?: boolean; total: { to?: number } } }): FeeSave {
+export function afterGivenUp(next: FeeSave, gone: { feeSave?: FeeSave; updates?: Record<string, unknown>; lineupOnly?: { saved?: boolean; total: { to?: number } }; extras?: { lineup?: LineupRow[]; lineupBase?: string[] } }): FeeSave {
+  const base = gone.extras?.lineupBase;
+  const neverAdded = new Set(base ? (gone.extras?.lineup ?? []).map((r) => r.user_id).filter((id) => !base.includes(id)) : []);
+  if (next.members.some((m) => neverAdded.has(m.user_id))) {
+    const added = next.members.filter((m) => neverAdded.has(m.user_id)).map(({ user_id, fee }) => ({ user_id, fee }));
+    next = { ...next, members: next.members.filter((m) => !neverAdded.has(m.user_id)), ...(next.expectedFee !== undefined ? { added: [...(next.added ?? []), ...added] } : {}) };
+  }
   const was = gone.feeSave;
   if (!was) return { ...next, afterGivenUp: true };
   const members = new Map(was.members.map((m) => [m.user_id, m]));
@@ -107,7 +117,7 @@ export function splitFeePatch(patch: Record<string, unknown>): { fees: Record<st
 export type FeeSaveOutcome =
   /** Written now, or by an earlier send of the same save. */
   | { kind: 'saved' }
-  /** Someone else changed one of the fees: nothing was written. */
+  /** Someone else changed one of the fees, or took off or added who has it: nothing was written. */
   | { kind: 'stale' }
   /** The server never answered (no signal, a gateway's error page): it may have been saved. */
   | { kind: 'noAnswer'; error: unknown }
@@ -120,9 +130,11 @@ async function saveUnchecked(eventId: string, save: FeeSave, fees: Record<string
     const { data, error } = await supabase.from('event_members').select('user_id, status, role').eq('event_id', eventId);
     if (error) return { kind: 'error', error };
     const rows = new Map(((data || []) as LineupRow[]).map((r) => [r.user_id, r]));
+    // Taken off meanwhile: the gig's fee would count one nobody gets.
+    if (save.members.some((m) => !rows.has(m.user_id))) return { kind: 'stale' };
     const { error: lineupErr } = await saveEventLineup(
       eventId,
-      save.members.filter((m) => rows.has(m.user_id)).map((m) => ({ ...rows.get(m.user_id)!, fee: m.fee })),
+      save.members.map((m) => ({ ...rows.get(m.user_id)!, fee: m.fee })),
     );
     if (lineupErr) return { kind: 'error', error: lineupErr };
   }
@@ -144,6 +156,7 @@ export async function sendFeeSave(eventId: string, save: FeeSave, fees: Record<s
       ...(save.expectedFee !== undefined ? { expected_fee: save.expectedFee } : {}),
       ...fees,
       members: save.members.map(({ user_id, expected, fee }) => ({ user_id, expected, fee })),
+      ...(save.added?.length ? { added: save.added } : {}),
     },
   });
   if (error) {

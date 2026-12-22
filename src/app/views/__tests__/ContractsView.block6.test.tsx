@@ -422,7 +422,7 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
     fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
     // Review 2 M3: the server marks it Sent after the email; the app only reloads (no 'sent:' write from here).
-    await waitFor(() => expect(h.calls).toEqual(['check', 'link:c-1:en', 'reload:c-1', 'email:c-1:en', 'reload:c-1']));
+    await waitFor(() => expect(h.calls).toEqual(['reload:c-1', 'check', 'link:c-1:en', 'reload:c-1', 'email:c-1:en', 'reload:c-1']));
     // The server reads the address on the contract: saved before the email.
     expect(h.updates).toContainEqual({ id: 'c-1', patch: { client_email: 'emma.parker@example.com' } });
     expect(toasts.some((x) => x.message === 'Email sent to emma.parker@example.com')).toBe(true);
@@ -438,10 +438,10 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
     fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
     expect(await within(sheet).findByText('Shared, but not marked as sent.')).toBeTruthy();
-    expect(h.calls).toEqual(['check', 'link:c-1:en', 'reload:c-1', 'email:c-1:en', 'reload:c-1']);
+    expect(h.calls).toEqual(['reload:c-1', 'check', 'link:c-1:en', 'reload:c-1', 'email:c-1:en', 'reload:c-1']);
     // The email is not sent a second time: only the mark is retried.
     fireEvent.click(await screen.findByRole('button', { name: 'Mark as sent' }));
-    await waitFor(() => expect(h.calls).toEqual(['check', 'link:c-1:en', 'reload:c-1', 'email:c-1:en', 'reload:c-1', 'sent:']));
+    await waitFor(() => expect(h.calls).toEqual(['reload:c-1', 'check', 'link:c-1:en', 'reload:c-1', 'email:c-1:en', 'reload:c-1', 'sent:']));
     await waitFor(() => expect(screen.queryByTestId('contract-send')).toBeNull());
   });
 
@@ -453,12 +453,13 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     ] as const) {
       h.emailResult = { ok: false, code };
       h.calls.length = 0;
+      h.updates.length = 0;
       const { sheet, ways } = await openSend();
       fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
       fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
       expect(await within(sheet).findByText(message)).toBeTruthy();
-      // Read once before the email, not after a refusal; never marked sent.
-      expect(h.calls.filter((c) => c.startsWith('sent:') || c.startsWith('reload:'))).toEqual(['reload:c-1']);
+      // Read before the PDF or link and again before the email, not after a refusal; never marked sent.
+      expect(h.calls.filter((c) => c.startsWith('sent:') || c.startsWith('reload:'))).toEqual(['reload:c-1', 'reload:c-1']);
       cleanup();
     }
   });
@@ -474,8 +475,8 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
       fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
       await waitFor(() => expect(hits).toEqual([{ key: 'client_events_month' }]));
       expect(within(sheet).queryByText(/Share the link instead/)).toBeNull();
-      // Read once before the email, not after a refusal; never marked sent.
-      expect(h.calls.filter((c) => c.startsWith('sent:') || c.startsWith('reload:'))).toEqual(['reload:c-1']);
+      // Read before the PDF or link and again before the email, not after a refusal; never marked sent.
+      expect(h.calls.filter((c) => c.startsWith('sent:') || c.startsWith('reload:'))).toEqual(['reload:c-1', 'reload:c-1']);
     } finally {
       window.removeEventListener('bw:plan-limit', onHit);
     }
@@ -513,7 +514,7 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
       const { ways } = await openSend();
       fireEvent.click(within(ways).getByRole('button', { name: 'WhatsApp' }));
       await waitFor(() => expect(win.location.href).toMatch(/^https:\/\/wa\.me\/\?text=/));
-      expect(h.calls).toEqual(['check', 'link:c-1:en', 'sent:']);
+      expect(h.calls).toEqual(['reload:c-1', 'check', 'link:c-1:en', 'sent:']);
       const text = decodeURIComponent(win.location.href.split('text=')[1]);
       expect(text).toContain('Here is the contract "Wedding agreement" for Hudson Valley Wedding on');
       expect(text).toContain(`Read it and download the PDF here: https://app.bandwith.fun/contract.html?t=${'e'.repeat(64)}`);
@@ -529,7 +530,7 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     const { ways } = await openSend();
     fireEvent.click(within(ways).getByRole('button', { name: 'Copy link' }));
     await waitFor(() => expect(writeText).toHaveBeenCalled());
-    expect(h.calls).toEqual(['check', 'link:c-1:en', 'sent:']);
+    expect(h.calls).toEqual(['reload:c-1', 'check', 'link:c-1:en', 'sent:']);
     expect(String((writeText.mock.calls[0] as unknown[])[0])).toContain(`https://app.bandwith.fun/contract.html?t=${'e'.repeat(64)}`);
     await waitFor(() => expect(toasts.some((x) => x.message === 'Link copied')).toBe(true));
   });

@@ -9,13 +9,15 @@ import { isOfflineError, isServerUnreachable } from './networkErrors';
 import { extrasOf, mergeExtras, remainingExtras, lineupDiff, replayEventExtras, sendPageMoney, SETLIST_WAITING, takeOutRemoved, type PageMoney, type QueuedEventExtras } from './eventExtras';
 import * as eventsService from '@/lib/services/events';
 import { afterGivenUp, FEE_COLUMNS, sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
-import { refusedEventChange, refusedReason } from './droppedEventChange';
+import { clashedEventChange, refusedEventChange, refusedReason } from './droppedEventChange';
+import { sameUnit, settleClash, type EventRow, type RowEdit } from '@/lib/eventRowChange';
+import { saveEventRow } from '@/lib/services/eventRowSave';
 import { EVENT_CANCELLED, isCancelledNow } from '@/lib/services/cancelledMeanwhile';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { occursOn } from '@/lib/recurrenceSkips';
 import type { SeriesSeen } from '@/lib/inviteWhen';
-import { keepRefused, LIVE_REFUSED_EVENT } from '@/lib/liveOutbox';
+import { keepRefused, LIVE_REFUSED_EVENT, readRefusedLiveOps, refusedId, removeRefusedLiveOp } from '@/lib/liveOutbox';
 import { newOfflineId } from '@/lib/uuid';
 import {
   isRepertoireMutation,
@@ -67,10 +69,12 @@ export interface DroppedMutation {
    * never go through, so it is not retried.
    */
   reason: 'max_retries' | 'orphaned' | 'refused';
-  /** Refused because someone else changed the gig's fees meanwhile (282), or cancelled it while it was being edited. */
-  changed?: 'fee' | 'cancelled';
+  /** Refused because someone else changed the gig's fees meanwhile (282), cancelled it while it was being edited, or changed the same of its own fields (`row`: only those were refused). */
+  changed?: 'fee' | 'cancelled' | 'row';
   /** Filed in the not-saved list by the pass itself (a song or setlist, 317). */
   kept?: boolean;
+  /** `row`: the event's name as the server has it. */
+  title?: string;
 }
 
 /** What a queued invite answer carries (rsvpQueue.ts builds it). */
@@ -277,6 +281,21 @@ const resolveUser = async (): Promise<string | null> => {
     ]);
   }
   return currentUserId;
+};
+
+/**
+ * Can the server know who is asking? The queue's account can be the stored one, with its token expired
+ * and not renewed yet (no answer from the sign-in server): what is sent then goes as nobody's, and the
+ * server's refusal would drop a change its owner may make. Nothing happens on a client without it (tests).
+ */
+const signedInAs = async (userId: string): Promise<boolean> => {
+  const auth = supabase.auth as Partial<typeof supabase.auth> | undefined;
+  if (typeof auth?.getSession !== 'function') return true;
+  try {
+    return (await auth.getSession()).data?.session?.user?.id === userId;
+  } catch {
+    return false;
+  }
 };
 
 // Bumped whenever an invite answer leaves the queue (sent, refused, replaced): a lineup read begun
@@ -813,7 +832,47 @@ const noteTakenOff = async (mutation: OfflineMutation, eventId: string, extras: 
   await keepPayload(mutation, owner, ['extras']);
 };
 
-const executeMutation = async (mutation: OfflineMutation, owner: string | null = null): Promise<ExecOutcome> => {
+/** The code of a change that found no room in "Not saved": it waits in the queue. */
+const REFUSED_FULL = 'BW_REFUSED_FULL';
+
+/**
+ * The event's own fields, only over the ones the edit was made on (second audit E1). What someone
+ * else changed too is not written: it goes to "Not saved" with both versions, to pick one, and
+ * leaves this entry, so a later try never asks again. The rest is saved. `clashed`: what was filed.
+ */
+const sendRow = async (mutation: OfflineMutation, eventId: string, owner: string | null, clashed: DroppedMutation[]): Promise<{ ok: true; row: EventRow } | Extract<ExecOutcome, { ok: false }>> => {
+  for (let tries = 0; tries < 5; tries++) {
+    const { updates, opened } = mutation.payload as RowEdit;
+    const out = await saveEventRow(eventId, { updates, opened });
+    if (out.kind === 'saved') return { ok: true, row: out.row };
+    if (out.kind === 'error') return { ok: false, error: out.error };
+    for (const clash of out.clashes) {
+      const refused = clashedEventChange(`${mutation.id}:${clash.unit}`, eventId, clash, out.row, mutation.payload, t);
+      if (!owner || !keepRefused(owner, refused, 'refused', 'changed')) return { ok: false, error: Object.assign(new Error(REFUSED_FULL), { code: REFUSED_FULL }) };
+      // Made on top of one refused before it: this one holds it too.
+      for (const op of readRefusedLiveOps(owner)) {
+        if (op.kind === 'eventChange' && op.eventId === eventId && op.clash?.unit === clash.unit && op.clash.id !== refused.clash?.id && sameUnit(clash.unit, op.clash.mine, opened)) removeRefusedLiveOp(owner, refusedId(op));
+      }
+      clashed.push({
+        mutation: { ...mutation, id: `${mutation.id}_${clash.unit}`, payload: { eventId, updates: clash.mine } },
+        error: '', reason: 'refused', changed: 'row', kept: true, title: refused.title,
+      });
+      mutation.payload = { ...mutation.payload, ...settleClash(mutation.payload as RowEdit, clash, 'theirs') };
+      await keepPayload(mutation, owner, ['updates', 'opened']);
+    }
+  }
+  return { ok: false, error: new Error('The event keeps changing') };
+};
+
+/** New to-dos count their days from the event's date: the one someone else moved it to, when this edit left it alone. */
+const withDayOf = (extras: QueuedEventExtras | null, mutation: OfflineMutation, row: EventRow): QueuedEventExtras | null => {
+  const day = String(row.event_date ?? row.date ?? '').slice(0, 10);
+  const openedDay = String(mutation.payload.opened?.event_date ?? '').slice(0, 10);
+  if (!extras?.tasks || row.is_recurring || !day || day === openedDay || 'event_date' in mutation.payload.updates) return extras;
+  return { ...extras, tasks: { ...extras.tasks, eventDate: day } };
+};
+
+const executeMutation = async (mutation: OfflineMutation, owner: string | null = null, clashed: DroppedMutation[] = []): Promise<ExecOutcome> => {
   if (isRepertoireMutation(mutation.type)) {
     const out = await replayRepertoire(mutation.type, mutation.payload, owner);
     return out.ok ? { ok: true } : { ok: false, error: out.error, ...(out.refused ? { refused: true } : {}) };
@@ -989,10 +1048,16 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       return { ok: false, orphaned: true, error: new Error(`Offline event ${eventId} no longer pending`) };
     }
     if (isPersonalGig && personalGigInput) {
+      if (mutation.payload.opened) {
+        const sent = await sendRow(mutation, target.id, owner, clashed);
+        if (!sent.ok) return sent;
+        const { error } = 'fee' in mutation.payload.updates ? await eventsService.savePersonalGigFee(target.id, personalGigInput.userId, mutation.payload.updates.fee) : { error: null };
+        return error ? { ok: false, error } : { ok: true };
+      }
       const { error } = await eventsService.updatePersonalGig({ ...personalGigInput, eventId: target.id });
       return error ? { ok: false, error } : { ok: true };
     }
-    const extras = extrasOf(mutation.payload);
+    let extras = extrasOf(mutation.payload);
     // An edit never writes the status: builds before this one queued "confirmed" (and the event's
     // type as it was opened) with every save of the Edit page, which put a cancelled gig back on.
     const { _isPendingSync, _tempId, status: sentStatus, ...cleanUpdates } = updates || {};
@@ -1050,7 +1115,11 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
           console.warn('[syncQueue] lineup removal before the update not saved for', target.id, err);
         });
       }
-      if (!feeSave || Object.keys(cleanUpdates).length > 0) {
+      if (mutation.payload?.opened) {
+        const sent = await sendRow(mutation, target.id, owner, clashed);
+        if (!sent.ok) return sent;
+        extras = withDayOf(extras, mutation, sent.row);
+      } else if (!feeSave || Object.keys(cleanUpdates).length > 0) {
         const { error } = await eventsService.updateEvent(target.id, cleanUpdates);
         if (error) return { ok: false, error };
       }
@@ -1179,6 +1248,8 @@ export const processSyncQueue = async (
     const key = getOfflineQueueKey(userId);
     const snapshot = (await getPendingMutations()) || [];
     if (snapshot.length === 0) return result;
+    // All of it waits for the token: the next pass looks again.
+    if (!(await signedInAs(userId))) return result;
 
     /** ids to delete from storage at the end (applied, folded, cancelled or dropped). */
     const processed = new Set<string>();
@@ -1252,12 +1323,19 @@ export const processSyncQueue = async (
     /** Refused or given up with its fees: kept in "Not saved" here, whoever runs the pass (sign-out, Try again). */
     const fileFees = (d: DroppedMutation): boolean =>
       keepRefused(userId, refusedEventChange(d, t, () => undefined), 'refused', refusedReason(d));
-    /** The fees given up: what waited behind them starts from the fees they were made on. */
+    /** The changes given up (fees, the event's own fields). */
     const givenUp: OfflineMutation[] = [];
-    const rebase = (m: OfflineMutation, gone: OfflineMutation): OfflineMutation =>
-      feeQueued(m) && eventOf(m) === eventOf(gone) ? { ...m, payload: { ...m.payload, feeSave: afterGivenUp(m.payload.feeSave, gone.payload) } } : m;
-    const giveUpFees = (gone: OfflineMutation) => {
-      if (!carriesFees(gone)) return;
+    const rebase = (m: OfflineMutation, gone: OfflineMutation): OfflineMutation => {
+      if (m.type !== 'update_event' || eventOf(m) !== eventOf(gone)) return m;
+      const fees = feeQueued(m) && carriesFees(gone) ? { feeSave: afterGivenUp(m.payload.feeSave, gone.payload) } : null;
+      // The event's own fields too: `gone` never wrote them, so they are still as it opened with them.
+      const was = m.payload?.opened && gone.payload?.opened ? Object.entries(gone.payload.opened).filter(([c]) => c in (gone.payload.updates ?? {})) : [];
+      const row = was.length > 0 ? { opened: { ...m.payload.opened, ...Object.fromEntries(was) } } : null;
+      return fees || row ? { ...m, payload: { ...m.payload, ...fees, ...row } } : m;
+    };
+    /** Given up: what waited behind it starts from what it was made on. */
+    const giveUp = (gone: OfflineMutation) => {
+      if (!carriesFees(gone) && !gone.payload?.opened) return;
       givenUp.push(gone);
       for (let i = ordered.findIndex((m) => m.id === gone.id) + 1; i < ordered.length; i++) {
         const next = rebase(ordered[i], gone);
@@ -1325,7 +1403,7 @@ export const processSyncQueue = async (
       }
       let outcome: ExecOutcome;
       try {
-        outcome = await executeMutation(mutation, userId);
+        outcome = await executeMutation(mutation, userId, result.droppedMutations);
       } catch (err) {
         console.warn(`[SyncQueue] Error executing mutation ${mutation.id}:`, err);
         outcome = { ok: false, error: err };
@@ -1370,6 +1448,12 @@ export const processSyncQueue = async (
         ? { ...mutation, payload: { ...mutation.payload, extras: outcome.extrasLeft.extras } }
         : mutation;
 
+      // The token ended during the pass: not an answer to this change. It and everything after it wait.
+      if (!(await signedInAs(userId))) {
+        if (narrowed !== mutation) updated.set(mutation.id, narrowed);
+        break;
+      }
+
       const repertoire = isRepertoireMutation(mutation.type);
       if (outcome.orphaned || outcome.refused) {
         if (repertoire && !fileRefused(mutation, outcome.error)) {
@@ -1405,7 +1489,19 @@ export const processSyncQueue = async (
         }
         if (mutation.type === 'create_song') songsWaiting.delete(mutation.payload?.clientId);
         result.droppedMutations.push(dropped);
-        giveUpFees(mutation);
+        giveUp(mutation);
+        continue;
+      }
+
+      if (errorCode(outcome.error) === REFUSED_FULL && !outcome.extrasLeft) {
+        // No room in "Not saved" for what someone else changed too: it waits, with what was typed.
+        sayFull(mutation);
+        updated.set(mutation.id, { ...mutation, lastError: REFUSED_FULL, nextRetryAt: Date.now() + retryDelayMs(1) });
+        if (target) {
+          rowsPending.add(target);
+          extrasPending.add(target);
+          if (carriesFees(mutation)) feesPending.add(target);
+        }
         continue;
       }
 
@@ -1455,7 +1551,7 @@ export const processSyncQueue = async (
         }
         if (mutation.type === 'create_song') songsWaiting.delete(mutation.payload?.clientId);
         result.droppedMutations.push(dropped);
-        giveUpFees(retried);
+        giveUp(retried);
       } else {
         updated.set(mutation.id, retried);
       }

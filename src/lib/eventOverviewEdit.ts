@@ -495,6 +495,8 @@ export function eventDataPatch(patch: Record<string, unknown>, ev: EditableEvent
       case 'event_date':
         // The series start kept under one date of it: that date stays on screen.
         out.date = ev.seriesDate && value === ev.seriesDate ? ev.date : String(value ?? '');
+        // The whole series moved: its new first date is the one on screen now.
+        if (ev.seriesDate && value !== ev.seriesDate) out.seriesDate = undefined;
         break;
       case 'start_time':
         // No start time: the overview keeps saying so (urgent 12-20 #73).

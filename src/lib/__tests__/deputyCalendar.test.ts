@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { calendarFile, gigEvent, gigIcs, gigWindow, googleCalendarUrl, type DeputyGig } from '../deputyCalendar';
+import { describe, it, expect, vi } from 'vitest';
+import { calendarFile, deputyFeedCalendar, gigEvent, gigIcs, gigWindow, googleCalendarUrl, type DeputyGig } from '../deputyCalendar';
 
 const L = { loadIn: 'Load-in', soundcheck: 'Soundcheck', show: 'Show', role: 'Role' };
 const gig: DeputyGig = {
@@ -56,4 +56,52 @@ describe('deputy calendar', () => {
     expect(u.searchParams.get('location')).toBe('Villa Clara, Via Prova 1, Como');
     expect(u.searchParams.get('details')).toContain('Load-in 17:30');
   });
+});
+
+describe('audit of #743, H1: a sub on a repeating rehearsal has every date in the feed', () => {
+  const entry = {
+    id: 'r1', mine: true, cancelled: false, role: 'Bass', event_title: 'Rehearsal', event_date: '2027-01-05', start_time: '19:00:00',
+    end_time: '21:00:00', load_in_time: null, soundcheck_time: null, venue_name: 'Blackbox Studios', venue_city: 'Queens', venue_address: null,
+    updated_at: null, recurrence: { frequency: 'weekly', interval: 1, until: '2027-03-12', skip_dates: ['2027-01-19'] },
+  };
+
+  it('repeats to its end, the skipped date out', () => {
+    const ics = deputyFeedCalendar({ band_name: 'The Hudson Line', gigs: [entry] }, { token: 't', lang: 'en', one: false });
+    expect(ics).toContain('DTSTART:20270105T190000');
+    expect(ics).toContain('RRULE:FREQ=WEEKLY;INTERVAL=1;UNTIL=20270312T235959');
+    expect(ics).toContain('EXDATE:20270119T190000');
+  });
+
+  it('a one-date gig has no rule', () => {
+    const ics = deputyFeedCalendar({ gigs: [{ ...entry, recurrence: undefined }] }, { token: 't', lang: 'en', one: false });
+    expect(ics).not.toContain('RRULE');
+  });
+});
+
+// Across the March and November clock changes in New York: the times are wall
+// clock times, so every date keeps 7 PM and a skipped date still matches.
+describe('a sub’s weekly rehearsal across the US clock changes', () => {
+  const entry = (event_date: string, until: string, skip: string) => ({
+    id: 'r1', mine: true, cancelled: false, role: 'Bass', event_title: 'Rehearsal', event_date, start_time: '19:00:00', end_time: '21:00:00',
+    load_in_time: null, soundcheck_time: null, venue_name: 'Blackbox Studios', venue_city: 'Queens', venue_address: null, updated_at: null,
+    recurrence: { frequency: 'weekly', interval: 1, until, skip_dates: [skip] },
+  });
+  for (const [name, first, until, skip] of [
+    ['March', '2027-03-02', '2027-03-30', '2027-03-23'],
+    ['November', '2027-10-26', '2027-11-23', '2027-11-16'],
+  ]) {
+    it(`${name}: same local time, and the skipped date is left out`, () => {
+      vi.stubEnv('TZ', 'America/New_York');
+      try {
+        const ics = deputyFeedCalendar({ band_name: 'The Hudson Line', gigs: [entry(first, until, skip)] }, { token: 't', lang: 'en', one: false });
+        const d = (s: string) => s.replace(/-/g, '');
+        expect(ics).toContain(`DTSTART:${d(first)}T190000\r\n`);
+        expect(ics).toContain(`DTEND:${d(first)}T210000\r\n`);
+        expect(ics).toContain(`UNTIL=${d(until)}T235959\r\n`);
+        expect(ics).toContain(`EXDATE:${d(skip)}T190000\r\n`);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+  }
 });

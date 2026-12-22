@@ -107,6 +107,7 @@ describe('158: Money flow says how a save went', () => {
     svc.update.mockResolvedValueOnce({ data: null, error: { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' } });
     renderMoney();
     const sheet = await openStrings();
+    fireEvent.change(within(sheet).getByLabelText(/^Amount/), { target: { value: '50' } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
     const alert = await within(sheet).findByRole('alert');
     expect(alert.textContent).toContain('Not saved. You can’t change this anymore: ask a band admin.');
@@ -204,6 +205,7 @@ describe('158 review', () => {
     svc.remove.mockReturnValueOnce(new Promise(() => {}));
     renderMoney();
     const sheet = await openStrings();
+    fireEvent.change(within(sheet).getByLabelText(/^Amount/), { target: { value: '50' } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
     await within(sheet).findByText(/Not saved\. You can’t change this anymore/);
     fireEvent.click(within(sheet).getByRole('button', { name: 'Delete' }));

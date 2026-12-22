@@ -35,7 +35,7 @@ describe('194: the toast after a change says who was told', () => {
     const told = vi.fn(() => true);
     const { result, onToast } = setup(told);
     await act(async () => {
-      expect(await result.current.saveFields({ venue_name: 'Westlight' })).toBeNull();
+      expect(await result.current.saveFields({ venue_name: 'Westlight' }, event)).toBeNull();
     });
     expect(told).toHaveBeenCalledWith({ venue_name: 'Westlight' });
     expect(onToast).not.toHaveBeenCalledWith('Event updated!', 'success');
@@ -44,7 +44,7 @@ describe('194: the toast after a change says who was told', () => {
   it('a change nobody needs to hear of keeps "Event updated!"', async () => {
     const { result, onToast } = setup(() => false);
     await act(async () => {
-      await result.current.saveFields({ title: 'Rooftop' });
+      await result.current.saveFields({ title: 'Rooftop' }, event);
     });
     expect(onToast).toHaveBeenCalledWith('Event updated!', 'success');
   });
@@ -54,7 +54,7 @@ describe('194: the toast after a change says who was told', () => {
     const told = vi.fn(() => true);
     const { result, onToast } = setup(told);
     await act(async () => {
-      await result.current.saveFields({ venue_name: 'Westlight' });
+      await result.current.saveFields({ venue_name: 'Westlight' }, event);
     });
     expect(told).not.toHaveBeenCalled();
     expect(onToast).toHaveBeenCalledWith('Saved offline · Will sync when connected', 'info');

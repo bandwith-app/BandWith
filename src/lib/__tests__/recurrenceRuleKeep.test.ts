@@ -1,3 +1,4 @@
+import { editPageRow } from '@/lib/editPageRow';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 /**
@@ -76,9 +77,9 @@ describe('saving a repeating rehearsal keeps its deleted dates', () => {
   });
 
   it('the wizard builds the rule on top of the one it edits', () => {
-    const start = appSrc.indexOf('recurrence_rule: (data.recurrence && data.recurrence !==');
-    const near = appSrc.slice(Math.max(0, start - 200), start + 400);
-    expect(near).toMatch(/mergeRecurrenceRule\(/);
+    const editing = { title: 'Jam', date: '2099-12-01', time: '20:00', is_recurring: true, recurrence_rule: { frequency: 'weekly', skip_dates: ['2099-12-08'] } };
+    const row = editPageRow({ title: 'Jam', date: '2099-12-01', recurrence: 'biweekly' }, { bandId: 'b1', editing, rehearsal: true });
+    expect(row.recurrence_rule).toMatchObject({ frequency: 'weekly', interval: 2, skip_dates: ['2099-12-08'] });
   });
 });
 

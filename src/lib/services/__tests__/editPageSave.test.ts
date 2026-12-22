@@ -64,6 +64,18 @@ describe('the fees of the Edit page', () => {
     expect(out.save).not.toHaveProperty('expectedFee');
   });
 
+  it('who is added here goes with the total that counts them: another admin’s fee for them refuses it (E3)', () => {
+    const joe = { id: 'joe', fee: '150', name: 'Joe' };
+    const loadedIds = [ME, 'marta'];
+    expect(pageMoneyChange({ ...page, loadedIds, fee: 1650, members: [...people, joe] })!.save.added).toEqual([{ user_id: 'joe', fee: 150 }]);
+    // The gig's fee stays as it was, or is still to be agreed: nothing counts them.
+    expect(pageMoneyChange({ ...page, loadedIds, members: [...people, joe] })).toBeNull();
+    expect(pageMoneyChange({ ...page, loadedIds, fee: 0, feeTbd: true, members: [...people, joe] })!.save).not.toHaveProperty('added');
+    // Added in a change that still waits: that one adds them.
+    const again = [{ user_id: 'joe', expected: 100, fee: 150 }];
+    expect(pageMoneyChange({ ...page, loadedIds, again, fee: 1650, members: [...people, joe] })!.save).not.toHaveProperty('added');
+  });
+
   it('“Fee TBD” set and taken away', () => {
     expect(pageMoneyChange({ ...page, fee: 0, feeTbd: true, members: [] })!.fees).toEqual({ fee: 0, payment_status: 'tbd' });
     const set = pageMoneyChange({ ...page, opened: { fee: '0', feeTbd: true, memberFees: {} }, fee: 900, members: [] })!;

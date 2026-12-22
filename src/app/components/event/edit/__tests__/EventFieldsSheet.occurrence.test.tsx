@@ -51,7 +51,7 @@ describe('a new date for one date of a series', () => {
     const api = setup();
     fireEvent.click(screen.getByRole('radio', { name: 'The whole series' }));
     fireEvent.click(save());
-    expect(api.saveFields).toHaveBeenCalledWith(expect.objectContaining({ event_date: '2099-12-03' }));
+    expect(api.saveFields).toHaveBeenCalledWith({ event_date: '2099-12-03' }, expect.anything());
   });
 });
 

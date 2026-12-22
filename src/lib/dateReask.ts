@@ -12,7 +12,12 @@
  * the same check covers the whole series and "Only this date" (the server
  * asks that date's copy again).
  * 'date' when the day moved, 'time' when only the start did; null otherwise.
+ *
+ * A cancelled gig (audit of #760, migration 290): nobody is told while it is
+ * off; put back on another day or start, everyone is asked again. Moved then,
+ * it answers 'back_date' / 'back_time'.
  */
+import { isCancelledGig } from './eventStatus';
 import { isQuoteEvent } from './eventVisibility';
 
 export interface ReaskEvent {
@@ -20,7 +25,10 @@ export interface ReaskEvent {
   status?: string;
   eventType?: string;
   draftOf?: string;
+  cancelled?: boolean;
 }
+
+export type Reask = 'date' | 'time' | 'back_date' | 'back_time';
 
 export interface ReaskWhen {
   date: string;
@@ -29,11 +37,22 @@ export interface ReaskWhen {
 
 const LEFT_ALONE = new Set(['draft', 'cancelled', 'canceled', 'completed']);
 
-export function asksLineupAgain(ev: ReaskEvent, before: ReaskWhen, after: ReaskWhen, today: string): 'date' | 'time' | null {
+/** The line under the date, in the sheet's own `t`. */
+export const reaskNote = (t: (key: string) => string, reask: Reask): string =>
+  reask === 'date'
+    ? t('Everyone who said yes will be asked again for the new date.')
+    : reask === 'time'
+      ? t('Everyone who said yes will be asked again for the new time.')
+      : reask === 'back_date'
+        ? t('The gig is cancelled, so nobody is told now. If you put it back on another day, everyone is asked again.')
+        : t('The gig is cancelled, so nobody is told now. If you put it back at another time, everyone is asked again.');
+
+export function asksLineupAgain(ev: ReaskEvent, before: ReaskWhen, after: ReaskWhen, today: string): Reask | null {
   if (!ev.band_id || isQuoteEvent(ev) || ev.draftOf) return null;
-  if (LEFT_ALONE.has(String(ev.status || '').toLowerCase())) return null;
+  const off = isCancelledGig(ev);
+  if (!off && LEFT_ALONE.has(String(ev.status || '').toLowerCase())) return null;
   if (!after.date || after.date < today) return null;
-  if (after.date !== before.date) return 'date';
-  if ((after.startTime || '') !== (before.startTime || '')) return 'time';
+  if (after.date !== before.date) return off ? 'back_date' : 'date';
+  if ((after.startTime || '') !== (before.startTime || '')) return off ? 'back_time' : 'time';
   return null;
 }

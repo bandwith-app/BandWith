@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import React from 'react';
 import { cleanup, render, screen, act, fireEvent, waitFor } from '@testing-library/react';
 
@@ -23,6 +23,7 @@ const savedGig = vi.fn();
 vi.mock('@/lib/services/events', async (orig) => ({ ...(await orig<typeof import('@/lib/services/events')>()), getEvent: (...a: unknown[]) => savedGig(...a) }));
 
 import { TellAfterDeleteHost, armTellAfterDelete, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeBackOnById, readSubsBeforeCancel, subsOfNightsOff, tellSubsNow } from '../TellAfterDelete';
+import { __resetDeviceAccount, sameAccount, setDeviceAccount } from '@/lib/deviceAccount';
 import { NavProvider, emitNavigate, useNavStore, type Nav } from '@/app/nav/useNav';
 import { subsToTell, type SubToTell } from '../TellSubsSheet';
 
@@ -218,7 +219,7 @@ describe('a notification tapped over the sheet', () => {
   const SAM = 'We didn’t email Sam Okafor. Tell them the gig is off.';
   const NINA = 'We didn’t email Nina Alvarez. Tell them the gig is off.';
   const sheet = (words = SAM) => screen.queryByText(words);
-  const told = (id: string, name: string) => act(async () => tellSubsNow({ ctx, subs: [sub(id, name)] }));
+  const told = (id: string, name: string) => act(async () => tellSubsNow({ same: () => true, ctx, subs: [sub(id, name)] }));
   const start = async (before?: () => void) => {
     const view = render(<App />);
     if (before) act(before);
@@ -310,7 +311,7 @@ describe('a notification tapped over the sheet', () => {
     list.mockResolvedValue({ data: [], error: null });
     render(<App />);
     const nights = ['n1', 'n2', 'n3'].map((eventId) => ({ title: 'Blue Lantern', dateLabel: eventId, eventId }));
-    await act(async () => tellSubsNow({ ctx: { ...ctx, eventId: 'n1' }, subs: [{ ...sub('r1', 'Sam Okafor'), gigs: nights }] }));
+    await act(async () => tellSubsNow({ same: () => true, ctx: { ...ctx, eventId: 'n1' }, subs: [{ ...sub('r1', 'Sam Okafor'), gigs: nights }] }));
     expect(sheet('We didn’t email Sam Okafor. Tell them 3 nights are off.')).toBeTruthy();
     await act(async () => void (await (await readSubsBeforeBackOn({ ...ctx, eventId: 'n1' }))()));
     expect(sheet('We didn’t email Sam Okafor. Tell them 2 nights are off.')).toBeTruthy();
@@ -352,5 +353,60 @@ describe('a notification tapped over the sheet', () => {
     await start(gig('a'));
     act(() => nav.update('event', 'called off'));
     expect(sheet()).toBeTruthy();
+  });
+});
+
+// Train 3, with H1 of the audit of Dec 22: a check still under way when the account
+// changes opened its sheet, with the subs' names and links, for the next person.
+describe('the account leaves while the subs are checked', () => {
+  beforeEach(() => {
+    __resetDeviceAccount();
+    setDeviceAccount('A');
+    requests.mockResolvedValue({ data: [{ id: 'r1', deputy_id: 'd1', status: 'available', closed_reason: null, fee_offered: null, token: 'tok', role: 'Bass' }], error: null });
+    list.mockResolvedValue({ data: [{ id: 'd1', name: 'Sam Okafor', email: null, phone: null, user_id: null }], error: null });
+    savedGig.mockResolvedValue({ data: { id: 'e1', band_id: 'b1', title: 'Rooftop Session', event_date: '2027-01-23', start_time: '20:00:00', venue_name: 'The Loft' }, error: null });
+    let read = 0;
+    results.mockReset().mockImplementation(async (_ids: string[], kinds: string[]) =>
+      new Map(kinds[0] === 'changed' ? (read++ ? [['r1', { at: '2', emailed: false }]] : []) : [['r1', { at: '1', emailed: false }]]));
+    emailed.mockResolvedValue(new Set());
+  });
+  afterEach(() => __resetDeviceAccount());
+  const armed = async () => armTellAfterDelete({ eventId: 'e1', ctx, subs: [sub('r1', 'Sam Okafor')] });
+
+  it.each<[string, () => Promise<() => Promise<unknown>>]>([
+    ['a gig deleted', async () => { await armed(); return () => fireTellAfterDelete('e1'); }],
+    ['a gig called off', () => readSubsBeforeCancel(ctx)],
+    ['a gig put back', () => readSubsBeforeBackOn(ctx)],
+    ['a gig put back from a message', () => readSubsBeforeBackOnById('e1', () => 'The Hudson Line')],
+    ['a night of a residency', async () => { const same = sameAccount(); return async () => { await null; tellSubsNow({ ctx, subs: [sub('r1', 'Sam Okafor')], same }); }; }],
+  ])('%s: listed for who asked, never for the next one', async (_what, start) => {
+    const own = render(<TellAfterDeleteHost />);
+    const mine = await start();
+    await act(async () => { await mine(); });
+    expect(own.getByText(/We didn’t email Sam Okafor/)).toBeTruthy();
+    own.unmount();
+
+    results.mockClear();
+    requests.mockClear();
+    let read = 0;
+    results.mockImplementation(async (_ids: string[], kinds: string[]) =>
+      new Map(kinds[0] === 'changed' ? (read++ ? [['r1', { at: '2', emailed: false }]] : []) : [['r1', { at: '1', emailed: false }]]));
+    const first = render(<TellAfterDeleteHost />);
+    const tell = await start();
+    const told = tell();
+    first.unmount();
+    setDeviceAccount('B');
+    render(<TellAfterDeleteHost />);
+    await act(async () => { await told; });
+    expect(screen.queryByText(/Sam Okafor/)).toBeNull();
+  });
+
+  it('a delete armed and never fired: not kept for the next one', async () => {
+    await armed();
+    setDeviceAccount('B');
+    render(<TellAfterDeleteHost />);
+    await act(() => fireTellAfterDelete('e1'));
+    expect(emailed).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Sam Okafor/)).toBeNull();
   });
 });

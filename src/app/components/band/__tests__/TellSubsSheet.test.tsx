@@ -16,6 +16,8 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   gigSavedAt: (...a: unknown[]) => serverSavedAt(...a),
 }));
 const opened = vi.hoisted(() => ({ urls: [] as string[] }));
+const rehearsalsOf = vi.fn();
+vi.mock('@/lib/services/rehearsalSubs', () => ({ subRehearsalsOfGigs: (...a: unknown[]) => rehearsalsOf(...a) }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: vi.fn(async (u: string) => { opened.urls.push(u); }) }));
 
 import { TellSubsSheet, changeByEmail, gigChangeForSubs, subsToTell, peopleToldCount, savedAndEmailed, savedToldMessage, savedAfterChange, type SubToTell } from '../TellSubsSheet';
@@ -36,6 +38,7 @@ beforeEach(() => {
   results.mockReset().mockResolvedValue(new Map());
   serverSavedAt.mockReset().mockResolvedValue(null);
   opened.urls.length = 0;
+  rehearsalsOf.mockReset().mockResolvedValue(new Map());
 });
 
 describe('194: booked subs with no account are told of a change', () => {
@@ -232,5 +235,26 @@ describe('A rehearsal changed (review of train 1)', () => {
     unmount();
     show({ deputy: ada, request: req({ id: 'r4' }), notEmailed: true });
     expect(screen.getByText(`We didn’t email ${ada.name}. Send them the change.`)).toBeTruthy();
+  });
+});
+
+describe('audit of #743, M1: a gig called off takes the sub’s rehearsals along', () => {
+  it('the ready message says so, when there were some', async () => {
+    rehearsalsOf.mockImplementation(async (deputyId: string) => new Map(deputyId === 'd1' ? [['reh', 'e1']] : []));
+    const off = await subsToTell('b1', [req({})], 'called_off');
+    expect(rehearsalsOf).toHaveBeenCalledWith('d1', ['e1']);
+    render(<TellSubsSheet open onClose={() => {}} ctx={ctx} subs={off.data} reason="called_off" />);
+    fireEvent.click(within(screen.getByRole('group', { name: 'Message Sam Okafor' })).getByRole('button', { name: 'Text message' }));
+    expect(decodeURIComponent(opened.urls[0])).toContain('Its rehearsals are off for you too.');
+  });
+
+  it('says nothing about them when there were none, or for a change', async () => {
+    const off = await subsToTell('b1', [req({})], 'called_off');
+    render(<TellSubsSheet open onClose={() => {}} ctx={ctx} subs={off.data} reason="called_off" />);
+    fireEvent.click(within(screen.getByRole('group', { name: 'Message Sam Okafor' })).getByRole('button', { name: 'Text message' }));
+    expect(decodeURIComponent(opened.urls[0])).not.toContain('rehearsals');
+    rehearsalsOf.mockClear();
+    await subsToTell('b1', [req({})]);
+    expect(rehearsalsOf).not.toHaveBeenCalled();
   });
 });

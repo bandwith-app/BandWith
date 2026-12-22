@@ -111,10 +111,10 @@ export const takeOutRemoved = async (
   wanted: readonly string[],
   base?: readonly string[] | null,
   found?: (removed: string[], before: { user_id: string; status?: string | null }[]) => void,
-): Promise<{ before: { user_id: string; status?: string | null }[]; removed: string[] }> => {
-  const { data, error } = await supabase.from('event_members').select('user_id, status').eq('event_id', eventId);
+): Promise<{ before: { user_id: string; status?: string | null; role?: string | null }[]; removed: string[] }> => {
+  const { data, error } = await supabase.from('event_members').select('user_id, status, role').eq('event_id', eventId);
   if (error) throw error;
-  const before = (data || []) as { user_id: string; status?: string | null }[];
+  const before = (data || []) as { user_id: string; status?: string | null; role?: string | null }[];
   const { removed } = lineupDiff(before, wanted.map((user_id) => ({ user_id }) as LineupRow), base);
   if (removed.length > 0) {
     found?.(removed, before);

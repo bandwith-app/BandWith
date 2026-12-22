@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { deleteTransaction, getGigExpenses, type GigExpense } from '@/lib/services/transactions';
 import { t } from '@/lib/i18n';
 
@@ -14,6 +14,7 @@ export function useGigExpenses(eventId: string | undefined, enabled: boolean) {
   // Review L6: a delete that failed, for the screen it was asked from (the expense's id and what to say).
   const [deleteError, setDeleteError] = useState<{ id: string; message: string } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const loadedFor = useRef<string | null>(null);
 
   useEffect(() => {
     if (!enabled || !eventId) {
@@ -23,7 +24,9 @@ export function useGigExpenses(eventId: string | undefined, enabled: boolean) {
     let alive = true;
     getGigExpenses(eventId).then(({ data, error: err }) => {
       if (!alive) return;
-      setExpenses(data);
+      // A reload with no answer keeps the list, and the expense open on it; another gig's never stays.
+      if (!err || loadedFor.current !== eventId) setExpenses(data);
+      if (!err) loadedFor.current = eventId;
       setError(err ? err.message : null);
     });
     return () => {

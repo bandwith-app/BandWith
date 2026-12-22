@@ -40,7 +40,7 @@ describe('PersonalGigModal: one id for every attempt at a new gig', () => {
     const id = m.create.mock.calls[0][0].id;
     expect(typeof id).toBe("string");
     expect(id).toBeTruthy();
-    expect(m.enqueue).toHaveBeenCalledWith('create_event', expect.objectContaining({ clientId: id }), expect.any(String));
+    expect(m.enqueue).toHaveBeenCalledWith('create_event', expect.objectContaining({ clientId: id }), expect.any(String), { owner: 'u1' });
   });
 });
 
@@ -54,7 +54,7 @@ describe('PersonalGigModal: an earlier change of the gig still waits', () => {
     await act(async () => {
       fireEvent.submit(container.ownerDocument.querySelector('form')!);
     });
-    await waitFor(() => expect(m.enqueue).toHaveBeenCalledWith('update_event', expect.objectContaining({ eventId: 'e1' })));
+    await waitFor(() => expect(m.enqueue).toHaveBeenCalledWith('update_event', expect.objectContaining({ eventId: 'e1' }), undefined, { owner: 'u1' }));
     expect(m.update).not.toHaveBeenCalled();
     m.waiting = false;
   });

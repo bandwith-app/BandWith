@@ -45,6 +45,7 @@ describe('309: one time format in invites', () => {
 
   it('the poll lock-in text too, and no dangling "at" without a time', () => {
     expect(pollLockedInBody('2026-12-13', '20:00:00', 'Blackbox Studios')).toBe('Rehearsal locked in for Sun, Dec 13 at 8 PM (Blackbox Studios).');
+    expect(pollLockedInBody('2026-12-13', '20:00', 'Blackbox Studios', { every: 'weekly', until: '2027-03-16' })).toBe('Rehearsal locked in for Sun, Dec 13 at 8 PM (Blackbox Studios). Repeats every week until Tue, Mar 16. Can you make it?');
     expect(pollLockedInBody('2026-12-13', null, 'Blackbox Studios')).toBe('Rehearsal locked in for Sun, Dec 13 (Blackbox Studios).');
   });
 

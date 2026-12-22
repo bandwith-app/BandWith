@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { eventChangeText } from '@/lib/offline/droppedEventChange';
+import { unitText } from '@/lib/eventRowWords';
+import { sendMineAgain } from '@/lib/offline/mineAgain';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import {
@@ -64,6 +66,7 @@ export function refusedText(op: LiveOp | RefusedLiveOp, t: T, titles: Record<str
 export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userId }) => {
   const t = useT();
   const [ops, setOps] = useState<RefusedLiveOp[]>(() => readRefusedLiveOps(userId));
+  const [notSent, setNotSent] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   /** The clipboard refused (none in this browser, or blocked): said, the text stays selectable. */
   const [copyFailed, setCopyFailed] = useState<string | null>(null);
@@ -75,6 +78,7 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
   const listRef = useRef<HTMLUListElement>(null);
   const undoRef = useRef<HTMLButtonElement>(null);
   const focusAfter = useRef<string | null | 'undo'>(null);
+  const sending = useRef(false);
 
   useEffect(() => {
     const sync = () => setOps(readRefusedLiveOps(userId));
@@ -143,6 +147,15 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
     removeRefusedLiveOp(userId, rid);
     setOps((prev) => prev.filter((o) => refusedId(o) !== rid));
   };
+  // A field of an event changed on both sides (second audit E1): mine goes again, over theirs.
+  const keepMine = async (op: RefusedLiveOp) => {
+    // A second tap while it is being queued would send it twice.
+    if (sending.current) return;
+    sending.current = true;
+    setNotSent(null);
+    await sendMineAgain(userId, op).catch(() => setNotSent(refusedId(op)));
+    sending.current = false;
+  };
   const undo = () => {
     // Only into the list of the account that removed it, and only while it is the one shown.
     if (!removed || removed.uid !== userId || uidRef.current !== removed.uid) {
@@ -185,7 +198,10 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
           return (
             <li key={rid} className={cn('flex flex-col gap-2 py-2 border-b border-border last:border-b-0 min-w-0')}>
               <span className="bw-body-sm whitespace-pre-wrap break-words select-text">{text}</span>
-              {op.kind === 'eventChange' && op.reason === 'changed' && (
+              {op.kind === 'eventChange' && op.clash && (
+                <span className="bw-body-sm text-muted-foreground">{t('This was changed elsewhere too, so yours wasn’t saved. Now it’s: {value}', { value: unitText(op.clash.unit, op.clash.theirs, t) })}</span>
+              )}
+              {op.kind === 'eventChange' && op.reason === 'changed' && !op.clash && (
                 <span className="bw-body-sm text-muted-foreground">{t('Someone else changed the fees of this gig meanwhile, so yours weren’t saved.')}</span>
               )}
               {op.kind === 'eventChange' && op.reason === 'cancelled' && (
@@ -195,11 +211,17 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
                 <button type="button" data-rid={rid} className={pill} aria-label={t('Copy change: {change}', { change: short })} onClick={() => void copy(rid, text)}>
                   {copied === rid ? t('Copied') : t('Copy')}
                 </button>
-                <button type="button" className={pill} aria-label={t('Remove change: {change}', { change: short })} onClick={() => remove(op, i)}>
-                  {t('Remove')}
+                {op.kind === 'eventChange' && op.clash && (
+                  <button type="button" className={pill} aria-label={`${t('Use mine')}: ${short}`} onClick={() => void keepMine(op)}>
+                    {t('Use mine')}
+                  </button>
+                )}
+                <button type="button" className={pill} aria-label={op.kind === 'eventChange' && op.clash ? `${t('Keep theirs')}: ${short}` : t('Remove change: {change}', { change: short })} onClick={() => remove(op, i)}>
+                  {op.kind === 'eventChange' && op.clash ? t('Keep theirs') : t('Remove')}
                 </button>
               </span>
               <span className="bw-body-sm text-destructive" aria-live="polite">
+                {notSent === rid ? t('Couldn’t send it. Try again.') : null}
                 {copyFailed === rid ? t('Couldn’t copy this change. Select the text and copy it yourself.') : null}
               </span>
             </li>

@@ -606,5 +606,12 @@ for (const c of before.filter((x) => !x.r && !x.ok)) ok(false, `combined RLS bef
   ok(waiting.length === 1 && waiting[0].payload?.gigs?.[0]?.note === 'back on', `put back: Sam, with no account, one "back on" email (${JSON.stringify(waiting.map((m) => [m.kind, m.payload?.gigs?.[0]?.note]))})`);
   const mailPush = await rows(db, `SELECT 1 FROM public.notifications WHERE reference_id = '${MAIL_R}' AND type <> 'sub_not_emailed'`);
   ok(!mailPush.length && !(await mails()).some((m) => m.payload?.gigs?.some((g) => g.request_id === SUB_R)), 'nobody is told the same thing by push and by email');
+
+  // Audit of #760: a rehearsal that repeats with no end, on the real 088 (its words for a missing date are not said).
+  await db.exec(`UPDATE public.profiles SET preferred_language = 'it' WHERE id = '${MEM}'; DELETE FROM public.notifications WHERE user_id = '${MEM}'`);
+  const locked = await act(`INSERT INTO public.notifications (user_id, band_id, type, title, body, data)
+    VALUES ('${MEM}', '${BAND}', 'rehearsal_poll_finalized', 'Rehearsal Confirmed!', 'x', '{"date":"2099-01-11","time":"20:00","repeat":{"every":"weekly"}}')`);
+  const [said] = await rows(db, `SELECT body FROM public.notifications WHERE user_id = '${MEM}'`);
+  ok(!locked && /\. Si ripete ogni settimana\. Ci sei\?$/.test(said?.body ?? ''), `locked in, repeats with no end, in Italian (${locked ?? said?.body})`);
 }
 done();

@@ -64,6 +64,7 @@ import { lineupChanges, readEditLineup, type EditLineup } from '@/lib/services/e
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { lastSyncedAt } from '@/lib/lastSynced';
 import { clockLabel, clockRange } from '@/lib/clock';
+import { recurrenceOf } from '@/lib/eventOverviewEdit';
 import { defaultSeriesEnd, readSeriesEnd, type SeriesEnd } from '@/lib/seriesEnds';
 import { rehearsalCadence } from '@/app/components/event/format';
 import { SeriesEndsField } from '@/app/components/series/SeriesEndsField';
@@ -483,12 +484,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const [isTasksExpanded, setIsTasksExpanded] = useState(false);
   const [newTaskText, setNewTaskText] = useState('');
 
-  const initialRecurrence: RecurrenceType = (
-    (editingEvent as any)?.recurrence_rule?.freq ||
-    (editingEvent as any)?.recurrence_rule?.frequency ||
-    (editingEvent as any)?.recurrence ||
-    ((editingEvent as any)?.is_recurring ? 'weekly' : 'once')
-  ) as RecurrenceType;
+  // "Every 2 weeks" is weekly with interval 2: read as such, or a new date saved it as weekly.
+  const initialRecurrence: RecurrenceType = recurrenceOf((editingEvent as any)?.is_recurring, (editingEvent as any)?.recurrence_rule);
 
   // Restored draft, or the to-dos of a template ("Use this list").
   const withDraft = (base: RehearsalState): RehearsalState => {
@@ -541,6 +538,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     reminderTime: '1_day',
     status: 'scheduled',
   }));
+  /** The page as it opened: an edit saves only what differs from it (second audit E1). */
+  const [openedForm] = useState(() => ({ title: data.title.trim(), date: data.date, time: data.time, endTime, location: data.location, address: data.address, notes: data.notes, recurrence: data.recurrence, seriesEnd: data.recurrence !== 'once' ? seriesEndOf(data) : undefined }));
 
   const activeAccentColor = useMemo(() => getRehearsalAccentColor(data.type), [data.type]);
 
@@ -560,7 +559,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     tasks: data.tasks.length > 0 ? data.tasks : undefined,
     cost: data.venueType === 'paid' ? { venueType: data.venueType, showCost: data.showCost, totalCost: data.totalCost, splitMethod: data.splitMethod } : undefined,
     recurrence: data.recurrence !== 'once' ? data.recurrence : undefined,
-    seriesEnd: data.recurrence !== 'once' ? data.seriesEnd : undefined,
+    // The end on the screen, also when it was left as offered (audit of #760).
+    seriesEnd: data.recurrence !== 'once' ? seriesEndOf(data) : undefined,
     type: data.type !== 'full_band' ? data.type : undefined,
     // The poll asks the gig's subs for dates too (285).
     forEventId: data.forEventId,
@@ -692,6 +692,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       subIds: !isEditing && data.forEventId ? (data.subIds ?? (await bookedSubIds(data.forEventId))) : [],
       ...(isEditing && editingEvent ? {
         _editing: true,
+        _openedForm: openedForm,
         _editingEventId: editingEvent.eventId,
         _editingLocalId: editingEvent.id,
         _originalEventType: editingEvent.eventType || 'rehearsal',
