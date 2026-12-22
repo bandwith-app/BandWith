@@ -162,7 +162,8 @@ test.describe('photos in the chat', () => {
     const got = await sent(app, 'Stage.jpg');
     expect([got.w, got.h]).toEqual([2048, 1536]);
     expect(got.bytes.length).toBeLessThan(5 * 1024 * 1024);
-    await expect(app.page.getByRole('alert')).toHaveCount(0);
+    // No notice says anything (the app keeps an empty one to read its toasts from).
+    await expect(app.page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
 
     await attach(app, 'Crowd.png', 'image/png', await picture(app, { w: 1200, h: 900, type: 'image/png' }));
     const crowd = await sent(app, 'Crowd.jpg');
