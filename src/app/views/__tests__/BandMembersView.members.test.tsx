@@ -68,6 +68,9 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+const shell = vi.hoisted(() => ({ now: null as 'rail' | 'top' | 'book' | null }));
+vi.mock('@/app/components/bw/HubLayout', async (orig) => ({ ...(await orig<object>()), useHubShell: () => shell.now }));
+
 import { BandMembersView } from '../BandMembersView';
 import { NotSavedError, RefusedError } from '@/lib/saveAction';
 import { AlreadyInBandError } from '@/lib/services/invitations';
@@ -290,5 +293,20 @@ describe('"Marta joined" opens on her row, lit (owner, Dec 22)', () => {
     expect(document.querySelector('[data-spotlight]')?.textContent).toContain('Marta Diaz');
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open Marta Diaz' }));
     clearSpot();
+  });
+  it.each([[null, false], ['top', false], ['rail', true], ['book', true]] as const)('someone else open (layout %s): they stay only where they are beside the list', async (layout, stays) => {
+    shell.now = layout;
+    try {
+      render(<BandMembersView onClose={() => {}} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Open Leo M.' }));
+      const open = () => screen.queryAllByText('leo@example.com').length > 0;
+      await waitFor(() => expect(open()).toBe(true));
+      act(() => askSpot({ kind: 'member', id: 'u2' }));
+      await waitFor(() => expect(document.querySelectorAll('[data-spotlight]')).toHaveLength(1), { timeout: 3000 });
+      await waitFor(() => expect(open()).toBe(stays), { timeout: 3000 });
+    } finally {
+      clearSpot();
+      shell.now = null;
+    }
   });
 });
