@@ -8,7 +8,7 @@ import { useT } from '@/lib/i18n';
 
 /**
  * After "Create and invite", a date of a repeating rehearsal taken off, moved
- * or put back, or a new poll: the subs with no account who were not emailed (292's gate said no, or
+ * or put back, a new poll, or a poll called off: the subs with no account who were not emailed (292's gate said no, or
  * there is no address). Never a silent miss: the message is ready, with the
  * sub's own reply link, for the admin to send.
  * Why it was not emailed is never said.
@@ -91,6 +91,11 @@ export const RehearsalSubsToTellSheet: React.FC<RehearsalTell & { onClose: () =>
                 said: t('{name} was not emailed. Ask them for their dates yourself.', { name: sub.name }),
                 subject: t('{band}: when can you rehearse?', { band: bandName }),
                 text: t('We are picking a rehearsal date for {gig}. Tell us when you can: {link}', { gig: gigTitle, link }),
+              },
+              poll_off: {
+                said: t('{name} was asked about the poll. Tell them it is off.', { name: sub.name }),
+                subject: t('{band}: the rehearsal poll is off', { band: bandName }),
+                text: t('The poll for our rehearsal date is off, so there is nothing to answer.'),
               },
             }[what];
             return (

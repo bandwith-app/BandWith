@@ -513,6 +513,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Delete first reads the gig's subs (N4): reading, or the read failed.
   const [deleteCheck, setDeleteCheck] = useState<'idle' | 'loading' | 'failed'>('idle');
   const deleteSeq = useRef(0);
+  const onScreen = useRef(true);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+    };
+  }, []);
   /** Subs told by the app or our email when the gig is deleted (the question's count). */
   const [subsTold, setSubsTold] = useState(0);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -1505,7 +1512,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // M3: every "Confirm delete" goes through here, so the subs our email should
   // reach are checked once the gig is gone.
   const deleteGig = (scope?: 'series') => {
-    if (event.eventId && deputyCtx) armTellAfterDelete({ eventId: event.eventId, ctx: deputyCtx, subs: emailSubs.current });
+    const ctx = deputyCtx && (scope && isRehearsal ? { ...deputyCtx, series: true } : deputyCtx);
+    if (event.eventId && ctx) armTellAfterDelete({ eventId: event.eventId, ctx, subs: emailSubs.current });
     if (scope) onDelete?.(scope);
     else onDelete?.();
   };
@@ -1522,6 +1530,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const askDelete = async () => {
     emailSubs.current = [];
     setSubsTold(0);
+    setDeleteCheck('idle');
     // A repeating rehearsal asks which dates first: the subs are read for the series.
     if (!canTellSubs || repeatingRehearsal || !event.eventId || !event.band_id) return setAsk('delete');
     // N4: the sheet opens at once and waits for the read; a failed read is said, never "nobody is booked".
@@ -1542,17 +1551,29 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   };
   // The whole series of a rehearsal: its subs as for a gig deleted.
   const deleteSeries = async () => {
-    setAsk(null);
     emailSubs.current = [];
-    if (!canTellSubs || !event.eventId || !event.band_id) return onDelete?.('series');
+    if (!canTellSubs || !event.eventId || !event.band_id) {
+      setAsk(null);
+      return onDelete?.('series');
+    }
+    // R2-8: the sheet stays, busy, while the subs are read.
+    const seq = ++deleteSeq.current;
+    setDeleteCheck('loading');
+    setAsk('delete'); // the row just closed the question
     const reqs = await listDeputyRequests(event.eventId);
     const subs = reqs.error ? null : await subsToTell(event.band_id, reqs.data, 'called_off');
+    if (seq !== deleteSeq.current) return;
+    setAsk(null);
+    setDeleteCheck('idle');
     if (!subs || subs.error) {
       onToast?.(t('Couldn’t check the booked subs: tell them about the change yourself.'), 'error');
       return onDelete?.('series');
     }
     emailSubs.current = subs.byEmail ?? [];
-    if (subs.data.length === 0) return deleteGig('series');
+    // They left the page meanwhile: the delete they chose goes on, and the subs
+    // to write to are listed once it is done.
+    if (!onScreen.current) emailSubs.current = [...subs.data, ...emailSubs.current];
+    if (!onScreen.current || subs.data.length === 0) return deleteGig('series');
     setSeriesOff(true);
     setTellOff(subs.data);
   };
@@ -4077,7 +4098,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         />
 
         {/* Delete: a repeating rehearsal asks which dates (audit 05 #4). */}
-        {repeatingRehearsal ? (
+        {repeatingRehearsal && deleteCheck === 'idle' ? (
           <ActionSheet
             open={ask === 'delete'}
             onClose={() => setAsk(null)}
@@ -4100,16 +4121,28 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             open={ask === 'delete'}
             title={t('Delete {name}?', { name: event.title })}
             body={
-              deleteCheck === 'failed'
-                ? t('Couldn’t check the subs on this gig.')
-                : deleteSentence
+              // R2-1: a list that can't be read is said, and never blocks the delete.
+              deleteCheck === 'failed' ? (
+                <div className="flex flex-col items-start gap-2">
+                  <p>
+                    {isRehearsal
+                      ? t('Couldn’t read the subs on this rehearsal: tell them yourself.')
+                      : t('Couldn’t read the subs on this gig: tell them yourself.')}
+                  </p>
+                  <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => void askDelete()}>
+                    {t('Try again')}
+                  </PillButton>
+                </div>
+              ) : (
+                deleteSentence
+              )
             }
-            confirmLabel={deleteCheck === 'failed' ? t('Try again') : isPast ? t('Delete') : t('Confirm delete')}
+            confirmLabel={deleteCheck === 'failed' ? t('Delete anyway') : isPast ? t('Delete') : t('Confirm delete')}
             cancelLabel={isPast ? t('Keep it') : undefined}
-            destructive={deleteCheck !== 'failed'}
+            destructive
             busy={deleteCheck === 'loading'}
             onConfirm={() => {
-              if (deleteCheck === 'failed') return void askDelete();
+              setDeleteCheck('idle');
               setAsk(null);
               deleteGig();
             }}
@@ -4155,7 +4188,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             setTellOff(null);
             setSeriesOff(false);
           }}
-          ctx={deputyCtx}
+          ctx={seriesOff && isRehearsal && deputyCtx ? { ...deputyCtx, series: true } : deputyCtx}
           subs={tellOff ?? []}
           reason="called_off"
           note={deleteSentence}

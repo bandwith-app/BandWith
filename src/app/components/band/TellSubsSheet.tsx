@@ -179,7 +179,11 @@ export const TellSubsSheet: React.FC<{
             <p className="bw-body-md text-sheet-foreground">
               {ctx.rehearsal && reason !== 'back_on'
                 ? off
-                  ? notEmailed
+                  ? ctx.series
+                    ? notEmailed
+                      ? t('We didn’t email {name}. Tell them the rehearsals are off.', { name: deputy.name })
+                      : t('{name} has no account. Tell them the rehearsals are off.', { name: deputy.name })
+                    : notEmailed
                     ? t('We didn’t email {name}. Tell them the rehearsal is off.', { name: deputy.name })
                     : t('{name} has no account. Tell them the rehearsal is off.', { name: deputy.name })
                   : t('We didn’t email {name}. Send them the change.', { name: deputy.name })
@@ -206,7 +210,7 @@ export const TellSubsSheet: React.FC<{
               }
               text={
                 off && ctx.rehearsal
-                  ? deputyRehearsalOffText({ deputyName: deputy.name, bandName: ctx.bandName, eventTitle: ctx.eventTitle, dateLabel: ctx.dateLabel })
+                  ? deputyRehearsalOffText({ deputyName: deputy.name, bandName: ctx.bandName, eventTitle: ctx.eventTitle, dateLabel: ctx.dateLabel, series: ctx.series })
                   : off
                   ? deputyWithdrawnText({ deputyName: deputy.name, bandName: ctx.bandName, gigs: gigs ?? [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel }] })
                   : (reason === 'back_on' ? deputyBackOnText : deputyUpdateText)({

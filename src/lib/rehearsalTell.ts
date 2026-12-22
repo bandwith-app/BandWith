@@ -12,8 +12,8 @@ import { intlLocale, t } from '@/lib/i18n';
 import { rehearsalSubsNotEmailed, type SubToWrite } from '@/lib/services/rehearsalSubs';
 
 export interface RehearsalTell {
-  /** invite: asked to a rehearsal; skipped: one date is off; moved: it went to another day; restored: it is on again; poll: pick your dates. */
-  what: 'invite' | 'skipped' | 'moved' | 'restored' | 'poll';
+  /** invite: asked to a rehearsal; skipped: one date is off; moved: it went to another day; restored: it is on again; poll: pick your dates; poll_off: that poll was called off. */
+  what: 'invite' | 'skipped' | 'moved' | 'restored' | 'poll' | 'poll_off';
   /** Where a moved date went. */
   movedTo?: string;
   /** "event:date" of a "skipped" sheet, so a restore can take it back. */
@@ -138,6 +138,10 @@ export async function tellSubsNotEmailed(o: {
   const open = { bandId: o.bandId, whenLabel: o.whenLabel ?? '', dateKey, wanted };
   try {
     if (o.what === 'poll') {
+      // A gig that is a private quote: its poll asks no sub (291), nobody to list.
+      const { data: hidden, error } = await supabase.rpc('bw_gig_hidden_from_subs', { p_gig_id: o.eventId });
+      if (error && (error as { code?: string }).code !== 'PGRST202') throw error;
+      if (hidden === true) return;
       // 285: the poll asked the booked subs only, not who has not answered.
       const subs = await rehearsalSubsNotEmailed(o.eventId, null, ['available']);
       await openRehearsalTell({ ...open, what: 'poll', gigId: o.eventId, subs });
@@ -158,6 +162,26 @@ export async function tellSubsNotEmailed(o: {
     if (await wanted()) couldNotCheck();
   } finally {
     if (dateKey && pending.get(dateKey) === mine) pending.delete(dateKey);
+  }
+}
+
+/**
+ * A poll about to be cancelled or deleted: reads who was emailed about it (its
+ * votes go with it). Call what comes back once the poll is gone.
+ */
+export async function readPollCalledOff(pollId: string): Promise<() => Promise<void>> {
+  try {
+    const { data, error } = await supabase.rpc('bw_poll_subs_to_tell', { p_poll_id: pollId });
+    // Before 291 no poll asked a sub.
+    if (error && (error as { code?: string }).code !== 'PGRST202') throw error;
+    const off = data as { band_id: string; gig_id: string; subs: SubToWrite[] } | null;
+    if (!off?.subs?.length) return async () => {};
+    return () => openRehearsalTell({ what: 'poll_off', bandId: off.band_id, gigId: off.gig_id, whenLabel: '', subs: off.subs });
+  } catch (err) {
+    console.warn('Could not check which subs were emailed about the poll:', err);
+    return async () => {
+      couldNotCheck();
+    };
   }
 }
 

@@ -318,19 +318,23 @@ export async function listDeputyLiveGigs(deputyId: string): Promise<{ data: Depu
 }
 
 /** A sub with no account told by message that they're no longer needed (cases 193, 195). */
-export function deputyWithdrawnText(o: { deputyName: string; bandName: string; gigs: { title: string; dateLabel: string }[] }): string {
+export function deputyWithdrawnText(o: { deputyName: string; bandName: string; gigs: { title: string; dateLabel: string; rehearsals?: boolean }[] }): string {
   const list = o.gigs.map((g) => `"${g.title}" (${g.dateLabel})`).join(', ');
   return [
     t("Hi {name}, it's {band}.", { name: firstName(o.deputyName), band: o.bandName }),
     t("Sorry: we no longer need a sub for {gigs}. Your request is withdrawn, so there's nothing to do. Thanks for being there!", { gigs: list }),
+    // Only when the sub had rehearsals for them: they go with the gig (291).
+    ...(o.gigs.some((g) => g.rehearsals) ? [o.gigs.length === 1 ? t('Its rehearsals are off for you too.') : t('Their rehearsals are off for you too.')] : []),
   ].join('\n');
 }
 
 /** A rehearsal called off (deleted): the message for a sub with no account. */
-export function deputyRehearsalOffText(o: { deputyName: string; bandName: string; eventTitle: string; dateLabel: string }): string {
+export function deputyRehearsalOffText(o: { deputyName: string; bandName: string; eventTitle: string; dateLabel: string; series?: boolean }): string {
   return [
     t("Hi {name}, it's {band}.", { name: firstName(o.deputyName), band: o.bandName }),
-    t('"{event}" ({date}) is off, so there is nothing to do. Thanks for being there!', { event: o.eventTitle, date: o.dateLabel }),
+    o.series
+      ? t('The "{event}" rehearsals are off, every date from now on, so there is nothing to do. Thanks for being there!', { event: o.eventTitle })
+      : t('"{event}" ({date}) is off, so there is nothing to do. Thanks for being there!', { event: o.eventTitle, date: o.dateLabel }),
   ].join('\n');
 }
 

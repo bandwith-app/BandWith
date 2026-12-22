@@ -36,6 +36,8 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   latestSubEmails: mocks.latest,
   oldOffEmails: async () => new Map(),
 }));
+const opened = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/nativeFiles', async (orig) => ({ ...(await orig<typeof import('@/lib/nativeFiles')>()), openExternal: opened }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
 }));
@@ -118,7 +120,7 @@ describe('Rehearsal subs hear of a delete and a change (#743 H3)', () => {
     const onDelete = show({ ...rehearsal, is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } } as EventData);
     await openOption('Delete this rehearsal');
     fireEvent.click(screen.getByRole('button', { name: 'Delete the whole series' }));
-    expect(await screen.findByText('Sam Okafor has no account. Tell them the rehearsal is off.')).toBeTruthy();
+    expect(await screen.findByText('Sam Okafor has no account. Tell them the rehearsals are off.')).toBeTruthy();
     expect(onDelete).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
     expect(onDelete).toHaveBeenCalledWith('series');
@@ -136,6 +138,46 @@ describe('Rehearsal subs hear of a delete and a change (#743 H3)', () => {
     expect(await screen.findByText('We didn’t email Sam Okafor. Send them the change.')).toBeTruthy();
     expect(screen.queryByText(/Nina Alvarez/)).toBeNull();
     expect(mocks.latest).toHaveBeenCalledWith(['r1', 'r2'], ['changed']);
+  });
+});
+
+describe('Deleting a rehearsal or its series (#743 round 2)', () => {
+  const weekly = { ...rehearsal, is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } } as EventData;
+  const series = () => fireEvent.click(screen.getByRole('button', { name: 'Delete the whole series' }));
+
+  it('R2-1: an unreadable list says rehearsal and never blocks', async () => {
+    const onDelete = show(rehearsal);
+    await screen.findAllByRole('button', { name: 'Options' });
+    mocks.requests.mockResolvedValue({ data: null, error: { message: 'boom' } });
+    await openOption('Delete this rehearsal');
+    expect(await screen.findByText('Couldn’t read the subs on this rehearsal: tell them yourself.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete anyway' }));
+    expect(onDelete).toHaveBeenCalled();
+  });
+
+  it('R2-2: the series: the rehearsals are off, not one date', async () => {
+    show(weekly);
+    await openOption('Delete this rehearsal');
+    series();
+    expect(await screen.findByText('Sam Okafor has no account. Tell them the rehearsals are off.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Text message' }));
+    await act(async () => {});
+    const sent = decodeURIComponent(String(opened.mock.calls[opened.mock.calls.length - 1]?.[0]));
+    expect(sent).toContain('every date from now on');
+    expect(sent).not.toContain('Dec 19');
+  });
+
+  it('R2-8: busy while reading, and leaving the page does not drop the delete', async () => {
+    const onDelete = vi.fn();
+    const page = render(<EventDetail event={weekly} onClose={vi.fn()} onEventUpdated={vi.fn()} onToast={vi.fn()} currentUserId="u-1" isAdmin onDelete={onDelete} />);
+    await openOption('Delete this rehearsal');
+    let release: (v: unknown) => void = () => {};
+    mocks.requests.mockReturnValueOnce(new Promise((r) => { release = r; }));
+    series();
+    expect(((await screen.findByRole('button', { name: 'Confirm delete' })) as HTMLButtonElement).disabled).toBe(true);
+    page.unmount();
+    await act(async () => release({ data: [request('r1', 'd1')], error: null }));
+    await vi.waitFor(() => expect(onDelete).toHaveBeenCalledWith('series'));
   });
 });
 

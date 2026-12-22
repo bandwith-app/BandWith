@@ -910,7 +910,6 @@ const dict: Dictionary = {
   "Their spot opens on 1 gig: you find a sub there, and the other admins are told.": "Sa place se libère sur 1 concert : tu y trouves un remplaçant, et les autres admins sont prévenus.",
   "Their spot opens on {count} gigs: you find a sub on each, and the other admins are told.": "Sa place se libère sur {count} concerts : tu trouves un remplaçant pour chacun, et les autres admins sont prévenus.",
   "Sorry: we no longer need a sub for {gigs}. Your request is withdrawn, so there's nothing to do. Thanks for being there!": "Désolé : on n'a plus besoin d'un remplaçant pour {gigs}. La demande est retirée, tu n'as rien à faire. Merci d'avoir été disponible !",
-  "Couldn’t check the subs on this gig.": "Impossible de vérifier les remplaçants de ce concert.",
   "Couldn’t check the booked subs: tell them about the change yourself.": "Impossible de vérifier les remplaçants réservés : préviens-les toi-même du changement.",
   "Find a sub|button": "Remplacer",
   "No members assigned to this event yet.": "Aucun membre attribué à cet événement.",
@@ -7550,6 +7549,17 @@ const dict: Dictionary = {
   "Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "Impossible de lire ce fichier OneDrive. Dans OneDrive, partage-le avec « Toute personne disposant du lien », ou ajoute l’enregistrement (MP3, M4A…) au morceau.",
   "Tap a name above first, then their lines": "Touche d’abord un nom ci-dessus, puis ses lignes",
   "This device shows PDF scores in its own viewer.": "Cet appareil affiche les partitions PDF dans sa propre visionneuse.",
+  "Its rehearsals are off for you too.": "Ses répétitions sont aussi annulées pour toi.",
+  "Their rehearsals are off for you too.": "Leurs répétitions sont aussi annulées pour toi.",
+  "The \"{event}\" rehearsals are off, every date from now on, so there is nothing to do. Thanks for being there!": "Les répétitions « {event} » sont annulées, toutes les dates à partir de maintenant : rien à faire. Merci d’être là !",
+  "We didn’t email {name}. Tell them the rehearsals are off.": "Nous n’avons pas envoyé d’e-mail à {name}. Dites-lui que les répétitions sont annulées.",
+  "{name} has no account. Tell them the rehearsals are off.": "{name} n’a pas de compte. Dites-lui que les répétitions sont annulées.",
+  "{name} was asked about the poll. Tell them it is off.": "{name} a été consulté pour le sondage. Dites-lui qu’il est annulé.",
+  "{band}: the rehearsal poll is off": "{band} : le sondage de répétition est annulé",
+  "The poll for our rehearsal date is off, so there is nothing to answer.": "Le sondage pour la date de répétition est annulé : rien à répondre.",
+  "Couldn’t read the subs on this rehearsal: tell them yourself.": "Impossible de lire les remplaçants de cette répétition : prévenez-les vous-même.",
+  "Couldn’t read the subs on this gig: tell them yourself.": "Impossible de lire les remplaçants de ce concert : prévenez-les vous-même.",
+  "Delete anyway": "Supprimer quand même",
 };
 
 export default dict;

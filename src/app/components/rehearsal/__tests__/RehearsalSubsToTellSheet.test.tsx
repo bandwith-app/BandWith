@@ -55,6 +55,14 @@ describe('rehearsal: subs who were not emailed', () => {
     expect(url).toContain('t=tok-sam');
   });
 
+  it('R2-4: a poll called off has its own message (#743)', async () => {
+    listDeputies.mockResolvedValue(sams);
+    render(<RehearsalSubsToTellSheet {...props} what="poll_off" whenLabel="" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Email' }));
+    expect(screen.getByText(/Tell them it is off/)).toBeTruthy();
+    expect(decodeURIComponent(String(open.mock.calls[0][0]))).toContain('is off, so there is nothing to answer');
+  });
+
   it('says the subs could not be loaded, with Try again', async () => {
     listDeputies.mockResolvedValue({ data: [], error: { message: 'boom' } });
     render(<RehearsalSubsToTellSheet {...props} />);

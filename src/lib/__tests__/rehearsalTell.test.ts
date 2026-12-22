@@ -14,12 +14,16 @@ const db = vi.hoisted(() => ({
   /** bw_rehearsal_date_to_tell: whom the admin writes to about one date. */
   told: [] as Record<string, unknown>[],
   rpcs: [] as { fn: string; args: unknown }[],
+  /** bw_poll_subs_to_tell and bw_gig_hidden_from_subs (#743 round 2). */
+  pollOff: null as unknown,
+  hidden: false,
   /** While set, the reads wait for it (the in-flight case). */
   gate: null as Promise<void> | null,
 }));
 vi.mock('@/lib/supabase', () => {
   const answer = (table: string) =>
-    table === 'deputy_requests' ? { data: db.requestsError ? null : db.requests, error: db.requestsError }
+    table === 'rehearsal_polls' ? { data: [{ id: 'poll-1' }], error: null }
+      : table === 'deputy_requests' ? { data: db.requestsError ? null : db.requests, error: db.requestsError }
       : table === 'band_deputies' ? { data: db.deputies, error: null }
         : table === 'bands' ? { data: { name: 'The Hudson Line' }, error: null }
           : { data: { title: 'Summer Wedding', for_event_id: 'gig-1' }, error: null };
@@ -32,7 +36,8 @@ vi.mock('@/lib/supabase', () => {
       rpc: async (fn: string, args: unknown) => {
         db.rpcs.push({ fn, args });
         if (db.gate) await db.gate;
-        return { data: fn === 'bw_rehearsal_date_to_tell' ? db.told : db.results, error: null };
+        const data = fn === 'bw_rehearsal_date_to_tell' ? db.told : fn === 'bw_poll_subs_to_tell' ? db.pollOff : fn === 'bw_gig_hidden_from_subs' ? db.hidden : db.results;
+        return { data, error: null };
       },
     },
   };
@@ -40,6 +45,7 @@ vi.mock('@/lib/supabase', () => {
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/appToast', () => ({ showAppToast: toast }));
 
+import { deletePoll } from '@/lib/services/rehearsalPolls';
 import { clearRehearsalTellForTests, closeRehearsalTell, currentRehearsalTell, restoreAndTell, tellSubsNotEmailed } from '@/lib/rehearsalTell';
 
 const req = (id: string, event_id: string, deputy_id: string, name: string, status = 'available') => ({ id, event_id, deputy_id, deputy_name: name, token: `tok-${id}`, status });
@@ -68,6 +74,8 @@ beforeEach(() => {
     results: [],
     told: [row(true)],
     rpcs: [],
+    pollOff: null,
+    hidden: false,
     gate: null,
   });
   vi.useFakeTimers();
@@ -232,6 +240,25 @@ describe('a date back on (restored later)', () => {
     db.told = [];
     await restore();
     closeRehearsalTell();
+    expect(currentRehearsalTell()).toBeNull();
+  });
+});
+
+describe('a poll called off, and a private quote gig (#743 round 2)', () => {
+  it('R2-4: deleting the poll lists the subs who were emailed about it', async () => {
+    db.pollOff = { band_id: 'b1', gig_id: 'gig-1', subs: [sam] };
+    void deletePoll('poll-1');
+    await later();
+    expect(currentRehearsalTell()).toMatchObject({ what: 'poll_off', bandName: 'The Hudson Line' });
+    expect(names()).toEqual(['Sam Okafor']);
+    expect(db.rpcs).toContainEqual({ fn: 'bw_poll_subs_to_tell', args: { p_poll_id: 'poll-1' } });
+  });
+
+  it('R2-10: the poll of a private quote gig lists no sub', async () => {
+    db.requests = [req('r-sam', 'reh-1', 'd-sam', 'Sam Okafor')];
+    db.hidden = true;
+    void poll();
+    await later();
     expect(currentRehearsalTell()).toBeNull();
   });
 });

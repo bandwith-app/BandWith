@@ -3,7 +3,7 @@ import { englishWhen } from '@/lib/noticeText';
 import { keepPollSongs, lockedInMessage } from '@/lib/pollSongsRetry';
 import { createEvent } from './events';
 import { inviteRehearsalSubs, linkPollToGig, listGigSubsForRehearsal, readPollGig } from './rehearsalSubs';
-import { openRehearsalTell, rehearsalWhen } from '@/lib/rehearsalTell';
+import { openRehearsalTell, readPollCalledOff, rehearsalWhen } from '@/lib/rehearsalTell';
 import { createSetlist, deleteSetlist } from './songs';
 import { createBulkNotifications } from './notifications';
 import { personName } from '@/lib/personName';
@@ -1376,10 +1376,15 @@ export const declineProposal = async (pollId: string): Promise<{ declined: boole
  */
 export const deletePoll = async (pollId: string): Promise<{ error: Error | null }> => {
   try {
+    // Read before: the subs' votes go with the poll.
+    const tellCalledOff = await readPollCalledOff(pollId);
     const { data, error } = await supabase.from('rehearsal_polls').delete().eq('id', pollId).select('id');
     // A failed request (offline, the server): nothing to fall back on, the poll is untouched.
     if (error) throw error;
-    if (Array.isArray(data) && data.length > 0) return { error: null };
+    if (Array.isArray(data) && data.length > 0) {
+      void tellCalledOff();
+      return { error: null };
+    }
     // Hard delete refused (RLS: 0 rows): soft delete by setting status = 'cancelled'
     const { data: cancelled, error: cancelErr } = await supabase
       .from('rehearsal_polls')
@@ -1388,6 +1393,7 @@ export const deletePoll = async (pollId: string): Promise<{ error: Error | null 
       .select('id');
     if (cancelErr) throw cancelErr;
     if (!Array.isArray(cancelled) || cancelled.length === 0) throw new Error('poll_not_deleted');
+    void tellCalledOff();
     return { error: null };
   } catch (error: any) {
     console.error('Failed to delete poll:', error);

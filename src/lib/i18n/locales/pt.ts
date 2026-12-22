@@ -910,7 +910,6 @@ const dict: Dictionary = {
   "Their spot opens on 1 gig: you find a sub there, and the other admins are told.": "A vaga dele fica livre em 1 show: lá você acha um substituto, e os outros admins são avisados.",
   "Their spot opens on {count} gigs: you find a sub on each, and the other admins are told.": "A vaga dele fica livre em {count} shows: você acha um substituto para cada um, e os outros admins são avisados.",
   "Sorry: we no longer need a sub for {gigs}. Your request is withdrawn, so there's nothing to do. Thanks for being there!": "Desculpe: não precisamos mais de substituto para {gigs}. O pedido foi retirado, não precisa fazer nada. Obrigado pela disponibilidade!",
-  "Couldn’t check the subs on this gig.": "Não foi possível verificar os substitutos deste show.",
   "Couldn’t check the booked subs: tell them about the change yourself.": "Não foi possível verificar os substitutos fechados: avise você mesmo sobre a mudança.",
   "Find a sub|button": "Substituir",
   "No members assigned to this event yet.": "Nenhum membro definido para este evento ainda.",
@@ -7550,6 +7549,17 @@ const dict: Dictionary = {
   "Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.": "Não é possível reproduzir este arquivo do OneDrive. No OneDrive, compartilhe-o como “Qualquer pessoa com o link” ou envie a gravação (MP3, M4A…) para a música.",
   "Tap a name above first, then their lines": "Toque primeiro em um nome acima e depois nas linhas dele",
   "This device shows PDF scores in its own viewer.": "Este dispositivo mostra partituras em PDF no seu próprio visualizador.",
+  "Its rehearsals are off for you too.": "Os ensaios desta data também foram cancelados para você.",
+  "Their rehearsals are off for you too.": "Os ensaios dessas datas também foram cancelados para você.",
+  "The \"{event}\" rehearsals are off, every date from now on, so there is nothing to do. Thanks for being there!": "Os ensaios \"{event}\" foram cancelados, todas as datas a partir de agora: não precisa fazer nada. Obrigado por estar com a gente!",
+  "We didn’t email {name}. Tell them the rehearsals are off.": "Não enviamos e-mail para {name}. Avise que os ensaios foram cancelados.",
+  "{name} has no account. Tell them the rehearsals are off.": "{name} não tem conta. Avise que os ensaios foram cancelados.",
+  "{name} was asked about the poll. Tell them it is off.": "Perguntamos a {name} na enquete. Avise que ela foi cancelada.",
+  "{band}: the rehearsal poll is off": "{band}: a enquete do ensaio foi cancelada",
+  "The poll for our rehearsal date is off, so there is nothing to answer.": "A enquete da data do ensaio foi cancelada: não precisa responder.",
+  "Couldn’t read the subs on this rehearsal: tell them yourself.": "Não foi possível ler os substitutos deste ensaio: avise-os você.",
+  "Couldn’t read the subs on this gig: tell them yourself.": "Não foi possível ler os substitutos deste show: avise-os você.",
+  "Delete anyway": "Excluir mesmo assim",
 };
 
 export default dict;

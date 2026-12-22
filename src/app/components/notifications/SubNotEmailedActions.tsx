@@ -17,6 +17,7 @@ interface Gig {
   title?: string | null;
   date?: string | null;
   venue?: string | null;
+  rehearsals?: boolean;
 }
 
 export const SubNotEmailedActions: React.FC<{
@@ -34,7 +35,7 @@ export const SubNotEmailedActions: React.FC<{
       ? new Date(`${str(v).slice(0, 10)}T00:00:00`).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' })
       : t('Date to be confirmed');
   const listed = Array.isArray(d.gigs) && d.gigs.length > 0 ? (d.gigs as Gig[]) : [{ title: str(d.event_title), date: str(d.event_date), venue: str(d.venue) }];
-  const gigs = listed.map((g) => ({ title: g.title || t('Gig'), dateLabel: dayLabel(g.date), venue: g.venue ?? null }));
+  const gigs = listed.map((g) => ({ title: g.title || t('Gig'), dateLabel: dayLabel(g.date), venue: g.venue ?? null, rehearsals: g.rehearsals === true }));
   const event = gigs[0].title;
   const kind = str(d.email_kind);
   const off = kind === 'cancelled' || kind === 'withdrawn';

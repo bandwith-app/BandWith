@@ -318,3 +318,39 @@ export async function rehearsalSubsNotEmailed(
     .filter((r) => !latest.get(r.deputy_id as string)?.emailed)
     .map((r) => ({ request_id: r.id, deputy_id: r.deputy_id as string, name: r.deputy_name, token: r.token }));
 }
+
+/**
+ * The coming rehearsals this sub is asked to for these gigs (rehearsal event ->
+ * gig): they go with the gig's request, so its one message says so (291).
+ * Read before the request is withdrawn. Unreadable: nothing is said about them.
+ */
+export async function subRehearsalsOfGigs(deputyId: string, gigIds: string[]): Promise<Map<string, string>> {
+  const none = new Map<string, string>();
+  if (gigIds.length === 0) return none;
+  try {
+    const { data: events, error } = await supabase
+      .from('events')
+      .select('id, for_event_id, event_date, date, is_recurring')
+      .in('for_event_id', gigIds)
+      .eq('event_type', 'rehearsal');
+    if (error) return none;
+    const today = todayLocal();
+    type Row = { id: string; for_event_id: string; event_date: string | null; date: string | null; is_recurring: boolean | null };
+    const coming = new Map(
+      ((events ?? []) as Row[])
+        .filter((e) => e.is_recurring || !(e.event_date ?? e.date) || (e.event_date ?? e.date ?? '').slice(0, 10) >= today)
+        .map((e) => [e.id, e.for_event_id]),
+    );
+    if (coming.size === 0) return none;
+    const { data: asked, error: askedErr } = await supabase
+      .from('deputy_requests')
+      .select('event_id')
+      .eq('deputy_id', deputyId)
+      .in('event_id', [...coming.keys()])
+      .in('status', ['pending', 'maybe', 'available']);
+    if (askedErr) return none;
+    return new Map(((asked ?? []) as { event_id: string }[]).map((r) => [r.event_id, coming.get(r.event_id) as string]));
+  } catch {
+    return none;
+  }
+}
