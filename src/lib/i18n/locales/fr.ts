@@ -7646,6 +7646,7 @@ const dict: Dictionary = {
   "This person is no longer in the lineup.": "Cette personne ne fait plus partie du line-up.",
   "This person is no longer in the band.": "Cette personne ne fait plus partie du groupe.",
   "This entry is no longer there.": "Ce mouvement n’existe plus.",
+  "Couldn’t open this entry": "Impossible d’ouvrir ce mouvement",
   "This file is no longer there.": "Ce fichier n’existe plus.",
   "What this notification was about is no longer there.": "Ce dont parlait cette notification n’existe plus.",
 };
