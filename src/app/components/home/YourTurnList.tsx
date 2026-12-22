@@ -116,7 +116,8 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
     case 'hold':
       return {
         icon: <Calendar />,
-        title: t('Possible gig'),
+        // The band asking, on the row (case 90): a musician in several bands knows before Answer.
+        title: item.bandName ? `${t('Possible gig')} · ${item.bandName}` : t('Possible gig'),
         meta: [holdDay(item.date), item.time, item.place].filter(Boolean).join(' · '),
         tone: 'gig',
         action: t('Answer'),

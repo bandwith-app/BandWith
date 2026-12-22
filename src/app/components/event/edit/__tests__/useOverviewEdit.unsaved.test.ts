@@ -17,7 +17,7 @@ vi.mock('@/lib/haptics', () => ({ haptic: { confirm: vi.fn() } }));
 vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => null }));
 
 import { useOverviewEdit } from '../useOverviewEdit';
-import { clearUnsavedPartsForTests, keepUnsavedParts, unsavedParts, type UnsavedPart } from '@/lib/unsavedEventParts';
+import { clearUnsavedPartsForTests, keepUnsavedParts, retryUnsavedParts, tasksPart, unsavedParts, type UnsavedPart } from '@/lib/unsavedEventParts';
 
 const part = (key: UnsavedPart['key'], over: Partial<UnsavedPart> = {}): UnsavedPart => ({ key, count: 2, retry: async () => true, ...over });
 const hook = () =>
@@ -60,5 +60,16 @@ describe('saving on the page clears what Try again would write over it', () => {
     expect(unsavedParts('e1').map((p) => p.key)).toEqual(['tasks']);
     await act(async () => { await api.current.saveTasks([draft('Call the venue'), draft('Print the setlists ')], []); });
     expect(unsavedParts('e1')).toEqual([]);
+  });
+
+  // R10: one to-do typed again dropped them all, or Try again added it twice.
+  it('only the to-dos saved by hand leave; Try again sends the rest', async () => {
+    const save = vi.fn(async () => true);
+    keepUnsavedParts('e1', [tasksPart(['Print the setlists', 'Call the venue'], save)]);
+    const api = hook();
+    await act(async () => { await api.current.saveTasks([draft('Call the venue')], []); });
+    expect(unsavedParts('e1')[0]).toMatchObject({ count: 1, titles: ['Print the setlists'] });
+    await act(async () => { await retryUnsavedParts('e1'); });
+    expect(save).toHaveBeenCalledWith(['Print the setlists']);
   });
 });

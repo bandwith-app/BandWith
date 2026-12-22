@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, eventDetail, openEvent, openEventHere, SEED } from '../support/flows';
+import { back, escapeRe, eventDetail, openEvent, openEventHere, SEED } from '../support/flows';
 
 /**
  * RSVP (#174): a member answers a gig or a rehearsal with GOING or CAN'T
@@ -78,9 +78,10 @@ test.describe('member answers a gig invitation, then opens an event at once', ()
   test.use({ role: 'member' });
 
   const ANSWERS = [
-    { button: 'ACCEPT', toast: "You're confirmed!", reopen: SEED.wedding },
+    // Case 77 (Dec 20 feedback): a yes keeps the gig open on the answer; the member leaves it.
+    { button: 'ACCEPT', toast: "You're in", reopen: SEED.wedding, staysOpen: true },
     // Out of the gig: it leaves the member's calendar, so another event.
-    { button: 'DECLINE', toast: 'You dropped out of this event.', reopen: SEED.rehearsalTomorrow },
+    { button: 'DECLINE', toast: 'You dropped out of this event.', reopen: SEED.rehearsalTomorrow, staysOpen: false },
   ];
 
   for (const a of ANSWERS) {
@@ -93,8 +94,12 @@ test.describe('member answers a gig invitation, then opens an event at once', ()
       await expect(card(SEED.wedding)).toBeVisible();
       await openEventHere(app, SEED.wedding);
       await app.page.getByRole('button', { name: app.t(a.button), exact: true }).click();
-      // The gig closes once the answer is saved (Dec 20 feedback 271: a refused one stays open).
+      // A no closes the gig once it is saved (271), a yes keeps it open (77); syncing goes on in the background.
       await expect(app.page.getByText(app.t(a.toast)).first()).toBeVisible();
+      if (a.staysOpen) {
+        await expect(eventDetail(app)).toBeVisible();
+        await back(app);
+      }
       await expect(eventDetail(app)).toBeHidden();
       await expect(card(a.reopen)).toBeVisible();
       await openEventHere(app, a.reopen);

@@ -33,6 +33,8 @@ export interface PlannerEvent {
   draft?: boolean;
   /** A date on hold (178): neutral, not counted, but the day is taken. */
   hold?: boolean;
+  /** A cancelled gig: reads CANCELLED, not counted, the day is free. */
+  cancelled?: boolean;
   /** People in several bands: whose event it is (name and dot on its agenda row). */
   band?: BandMark;
 }
@@ -58,6 +60,8 @@ export interface PlannerModeProps {
   zIndex?: number;
   /** Filter pills shown at the top of the Deck (e.g. the band filter). */
   filters?: React.ReactNode;
+  /** Rehearsal polls to answer (the page under the Planner is out of reach in this pose): in the Deck, above the agenda. */
+  polls?: React.ReactNode;
   /** Shown at the end of the Deck (e.g. the past events archive link). */
   footer?: React.ReactNode;
   /** The events could not be read (Dec 20 feedback 87): shown in place of the
@@ -92,7 +96,7 @@ export function monthStats(events: PlannerEvent[], month: Date, currency?: strin
   const m = month.getMonth();
   const prefix = `${y}-${String(m + 1).padStart(2, '0')}-`;
   const inMonth = events.filter((e) => e.date.startsWith(prefix));
-  const busy = new Set(events.map((e) => e.date.slice(0, 10)));
+  const busy = new Set(events.filter((e) => !e.cancelled).map((e) => e.date.slice(0, 10)));
   let freeWeekends = 0;
   const last = new Date(y, m + 1, 0).getDate();
   for (let d = 1; d <= last; d++) {
@@ -147,6 +151,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   filters,
   footer,
   unloaded,
+  polls,
 }) => {
   const t = useT();
   const { code: bandCurrency } = useCurrency();
@@ -249,7 +254,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                   type="button"
                   role="gridcell"
                   aria-selected={isSel}
-                  aria-label={`${dayLabel(d, { weekday: 'long', month: 'long', day: 'numeric' })}${list.length ? `, ${list.length === 1 ? t('{count} event', { count: list.length }) : t('{count} events', { count: list.length })}` : ''}`}
+                  aria-label={`${dayLabel(d, { weekday: 'long', month: 'long', day: 'numeric' })}${list.length ? `, ${list.length === 1 ? t('{count} event', { count: list.length }) : t('{count} events', { count: list.length })}` : ''}${list.length && list.every((e) => e.cancelled) ? `, ${t('CANCELLED')}` : ''}`}
                   onClick={() => select(d)}
                   className={cn(
                     'h-full max-h-11 self-center rounded-[12px] flex flex-col items-center justify-center gap-0.5 cursor-pointer',
@@ -275,6 +280,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   const deck = (
     <div className="flex flex-col gap-3 px-4 pt-3 pb-3 min-h-full" data-testid="planner-day">
       {filters}
+      {polls}
       <div className="flex items-center gap-2">
         <button type="button" aria-label={t('Previous month')} onClick={() => shiftMonth(-1)} className="w-11 h-11 rounded-full bg-muted flex items-center justify-center cursor-pointer">
           <ChevronLeft className="w-5 h-5" />
@@ -318,11 +324,11 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                   </span>
                   <span className="flex-1 min-w-0 flex flex-col">
                     <span className="bw-body-md font-semibold truncate">{e.title}</span>
-                    {(e.band || e.venue || e.time || e.draft || e.hold || e.kind !== 'past') && (
+                    {(e.band || e.venue || e.time || e.draft || e.hold || e.cancelled || e.kind !== 'past') && (
                       <span className="flex items-center gap-1.5 min-w-0 bw-body-sm">
                         {e.band && <BandDot color={e.band.color} size={8} />}
                         <span className="text-muted-foreground truncate">
-                          {[e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time) || (e.kind === 'past' ? null : t('Time TBD')), e.venue].filter(Boolean).join(' · ')}
+                          {[e.cancelled ? t('CANCELLED') : null, e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time) || (e.kind === 'past' ? null : t('Time TBD')), e.venue].filter(Boolean).join(' · ')}
                         </span>
                       </span>
                     )}

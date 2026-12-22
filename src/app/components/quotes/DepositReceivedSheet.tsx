@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { isCancelledStatus } from '@/lib/eventStatus';
 import { AlertTriangle, Check, Info, RotateCcw } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
@@ -73,7 +74,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
   }, [open, quote.id, quoteDeposit]);
 
   const received = !!gig?.deposit_paid;
-  const cancelled = (gig?.status || '').toLowerCase() === 'cancelled';
+  const cancelled = isCancelledStatus(gig?.status);
   const value = parseAmount(amount);
 
   const save = async (on: boolean) => {

@@ -513,7 +513,7 @@ const together: AreaModule = {
           type: 'steps',
           title: 'From the poll card',
           items: [
-            'On Home, under **Your turn**, tap **Pick a rehearsal date** (or its **Vote** button); or find the **Poll · Active** card in the **Calendar**. A badge says **Vote now**, **Voted** or **None work**.',
+            'On Home, under **Your turn**, tap **Pick a rehearsal date** (or its **Vote** button); or find the **Poll · Active** card in the **Calendar** and tap **Vote now**: the vote opens. A badge says **Voted** or **None work** once you answered.',
             'Tap each date pad that works for you. Tap it again to take the vote back. You can pick several dates.',
             'Tap **Details** to see every date with "{count}/{total} available", the **Top pick** and who voted. After you vote, the details close by themselves ("Closing in …s"); tap **Keep open** to stop that.',
             'If you voted and no date works after all, tap **None work** in the details.',
@@ -530,7 +530,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: '**None work** clears your votes and tells the admin that no date suits you: admins see "No date works for …". Voting for a date later replaces that answer.',
+          text: '**None work** clears your votes and tells the admin that no date suits you: admins see "No date works for …". Voting for a date later replaces that answer. If it can’t be sent, your votes stay as they were: "Not sent. Your votes are still here." with **Try again**.',
         },
         {
           type: 'list',
@@ -608,6 +608,7 @@ const together: AreaModule = {
             'Open the poll\'s **Details · Lock in**, or open it from its notification.',
             'Tap **Delete poll**.',
             'In **Delete rehearsal poll?**, tap **Delete poll** again, or **Cancel**.',
+            'If it can’t be deleted (no connection), nothing is lost: "Not deleted. Votes are safe." The dates and votes stay; try again.',
           ],
         },
         {

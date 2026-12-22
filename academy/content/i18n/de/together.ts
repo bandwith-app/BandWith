@@ -506,7 +506,7 @@ const together: AreaText = {
           type: "steps",
           title: "Über die Umfragekarte",
           items: [
-            "Tippe auf Start unter **Du bist dran** auf **Wähle einen Probentermin** (oder auf den Button **Abstimmen**); oder such im **Kalender** die Karte **Umfrage · Aktiv**. Ein Abzeichen zeigt **Abstimmen**, **Erledigt** oder **Keine passt**.",
+            "Tippe auf Start unter **Du bist dran** auf **Wähle einen Probentermin** (oder auf den Button **Abstimmen**); oder such im **Kalender** die Karte **Umfrage · Aktiv** und tippe auf **Abstimmen**: Die Abstimmung öffnet sich. Hast du geantwortet, zeigt ein Abzeichen **Erledigt** oder **Keine passt**.",
             "Tippe auf jeden Termin, der dir passt. Tippst du noch einmal, nimmst du die Stimme zurück. Du kannst mehrere Termine wählen.",
             "Tippe auf **Details**, um jeden Termin mit „{count}/{total} verfügbar“, den **Favorit** und wer abgestimmt hat zu sehen. Nach deiner Stimme schließen sich die Details von selbst („Schließt in …s“); tippe auf **Offen lassen**, um das zu verhindern.",
             "Hast du abgestimmt und passt doch kein Termin, tippe in den Details auf **Keine passt**.",
@@ -523,7 +523,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "**Keine passt** löscht deine Stimmen und sagt dem Admin, dass dir kein Termin passt: Admins sehen „Kein Termin passt für …“. Stimmst du später für einen Termin, ersetzt das diese Antwort.",
+          text: "**Keine passt** löscht deine Stimmen und sagt dem Admin, dass dir kein Termin passt: Admins sehen „Kein Termin passt für …“. Stimmst du später für einen Termin, ersetzt das diese Antwort. Kann sie nicht gesendet werden, bleiben deine Stimmen, wie sie waren: „Nicht gesendet. Deine Stimmen sind noch da.“ mit **Erneut versuchen**.",
         },
         {
           type: "list",
@@ -601,6 +601,7 @@ const together: AreaText = {
             "Öffne **Details · Festlegen** der Umfrage oder öffne sie über ihre Mitteilung.",
             "Tippe auf **Umfrage löschen**.",
             "Tippe bei **Probenumfrage löschen?** noch einmal auf **Umfrage löschen** oder auf **Abbrechen**.",
+            "Kann sie nicht gelöscht werden (keine Verbindung), geht nichts verloren: „Nicht gelöscht. Die Stimmen sind sicher.“ Termine und Stimmen bleiben; versuch es noch einmal.",
           ],
         },
         {

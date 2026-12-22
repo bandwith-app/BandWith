@@ -74,4 +74,17 @@ describe('UnsavedPartsCard', () => {
     await tryAgain();
     expect(showAppToast).toHaveBeenCalledWith('Invites sent', 'success');
   });
+
+  // R1: the lineup changed meanwhile.
+  it('a lineup that changed meanwhile says ours was not saved and opens Edit lineup', () => {
+    const onEditLineup = vi.fn();
+    act(() => keepUnsavedParts('e1', [{ key: 'lineup', changed: true, count: 2, retry: async () => false }]));
+    render(<UnsavedPartsCard eventId="e1" onEditLineup={onEditLineup} />);
+    const card = screen.getByTestId('ed-unsaved-parts');
+    expect(card.textContent).toContain('The lineup changed meanwhile. Yours was not saved.');
+    expect(card.textContent).toContain('2 not on it');
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    screen.getByRole('button', { name: 'Edit lineup' }).click();
+    expect(onEditLineup).toHaveBeenCalledTimes(1);
+  });
 });

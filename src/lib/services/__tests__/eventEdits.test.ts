@@ -13,6 +13,8 @@ vi.mock('@/lib/supabase', () => {
     eq: (...a: unknown[]) => { calls.push(['eq', ...a]); return chain; },
     in: (...a: unknown[]) => { calls.push(['in', ...a]); return chain; },
     delete: () => { calls.push(['delete']); return chain; },
+    // The event as it is when the invites are sent again.
+    maybeSingle: async () => ({ data: { title: 'Wedding', event_date: '2026-12-05', start_time: '20:30:00', venue_name: 'Villa Rosa' }, error: null }),
     then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => Promise.resolve(existing).then(res, rej),
   };
   return { supabase: { from: (table: string) => { calls.push(['from', table]); return chain; } } };
@@ -21,7 +23,7 @@ vi.mock('@/lib/supabase', () => {
 const updateEvent = vi.fn(async (..._a: unknown[]) => ({ data: {}, error: null as unknown }));
 vi.mock('../events', () => ({ updateEvent: (...a: unknown[]) => updateEvent(...a) }));
 const saveEventLineup = vi.fn(async (..._a: unknown[]) => ({ error: null }));
-vi.mock('../eventMemberMoney', () => ({ saveEventLineup: (...a: unknown[]) => saveEventLineup(...a) }));
+vi.mock('../eventMemberMoney', () => ({ saveEventLineup: (...a: unknown[]) => saveEventLineup(...a), getEventMemberMoney: async () => ({ data: [], error: null }) }));
 const notifyEventMembersCreated = vi.fn(async (..._a: unknown[]) => undefined);
 const notifyEventMembersRemoved = vi.fn(async (..._a: unknown[]) => undefined);
 vi.mock('../notifications', () => ({
@@ -177,6 +179,7 @@ describe('saveLineupEdit', () => {
       venue: 'Villa Rosa',
       memberFees: { admin: 300, 'u-keep': 350, 'u-new': 250 },
       feeTbd: false,
+      once: true,
     });
     // Not who had already declined.
     expect(notifyEventMembersRemoved).toHaveBeenCalledWith('b1', 'e1', 'Wedding', '2026-12-05', 'wedding', 'admin', 'Ada Admin', ['u-gone']);
@@ -267,5 +270,29 @@ describe('saveTasksEdit', () => {
     const payload = enqueueMutation.mock.calls[0][1] as any;
     expect(sent[0]).toBeTruthy();
     expect(payload.extras.tasks.drafts[0].clientId).toBe(sent[0]);
+  });
+});
+
+describe('re-check of #742: the invites of a lineup edit', () => {
+  const wanted = [
+    { user_id: 'admin', fee: 300, status: 'confirmed' },
+    { user_id: 'u-new', fee: 250, status: 'pending' },
+  ];
+
+  // R1, second way: the people saved, the fee step failed, and nobody was ever told.
+  it('the people saved and the fee step failed: they are still invited', async () => {
+    existing.data = [{ user_id: 'admin', status: 'confirmed', role: null }];
+    updateEvent.mockResolvedValueOnce({ data: {}, error: new Error('no') });
+    const res = await saveLineupEdit({ ...ctx, loadedIds: ['admin'] }, wanted, { fee: 550 });
+    expect(res.error).toBeTruthy();
+    expect(notifyEventMembersCreated).toHaveBeenCalledTimes(1);
+    expect(notifyEventMembersCreated.mock.calls[0][8]).toEqual(['u-new']);
+  });
+
+  // R4, from the page.
+  it('saved offline: the queue keeps who to invite', async () => {
+    setOnline(false);
+    await saveLineupEdit({ ...ctx, loadedIds: ['admin'] }, wanted, null);
+    expect((enqueueMutation.mock.calls[0][1] as any).extras.invite).toMatchObject({ bandId: 'b1', actorId: 'admin', eventType: 'wedding', ids: ['u-new'] });
   });
 });

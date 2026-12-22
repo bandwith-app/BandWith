@@ -9,6 +9,7 @@ import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
+import { dropUnsavedPart } from '@/lib/unsavedEventParts';
 import { createSetlist, getSetlist, getSetlists, replaceSetlistSongs, type Setlist } from '@/lib/services/songs';
 import { diffSetlist, entriesFromRows, type SetlistEntry } from '@/lib/setlistChanges';
 import { addSongsToSet, moveSet as moveSetIn, moveSongToSet, removeSet as removeSetFrom, setNamesBySong } from '@/lib/setBlocks';
@@ -268,6 +269,8 @@ export function useGigSetlistDraft(opts: {
         }
         unlinkedRef.current = null;
         setLinkPending(false);
+        // Saved by hand: a Try again kept from the wizard must not replace it.
+        dropUnsavedPart(eventId, 'setlist');
       }
       // Shown at once in the new order; the reload fills in keys and lengths.
       const next: GigSetlistSong[] = draft

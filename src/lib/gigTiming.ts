@@ -73,3 +73,21 @@ export function isLiveDay(gig: GigTimes, now: Date = new Date()): boolean {
   if (!day) return false;
   return now >= day && !isGigOver(gig, now);
 }
+
+/**
+ * The wall clock in a band's time zone, as a local Date, for isGigOver: the
+ * server decides "past" on the band's clock (290 bw_event_over). No zone, or
+ * one this browser does not know: New York, as bw_band_time_zone.
+ */
+export function wallClockIn(timeZone: string | null | undefined, now: Date = new Date()): Date {
+  const read = (tz: string) =>
+    new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(now);
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = read(timeZone || 'America/New_York');
+  } catch {
+    parts = read('America/New_York');
+  }
+  const at = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  return new Date(at('year'), at('month') - 1, at('day'), at('hour'), at('minute'), at('second'));
+}

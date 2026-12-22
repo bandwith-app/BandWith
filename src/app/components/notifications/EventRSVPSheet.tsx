@@ -30,6 +30,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { useT, intlLocale } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
+import { pendingRsvps } from '@/lib/offline/rsvpQueue';
 import { residencyOfflineRefusal } from '@/lib/residency';
 import { declinedNights, invitePay, invitePayKey, nightTimesDiffer, readInviteNights, type InviteNight } from '@/lib/residencyInviteNights';
 import { useGigCurrency } from '@/app/hooks/useGigCurrency';
@@ -96,7 +97,11 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   // An older "maybe" preselects nothing: the member picks a firm answer.
   const [choice, setChoice] = useState<RsvpStatus | null>(initialStatus === 'maybe' ? null : initialStatus ?? null);
-  const [note, setNote] = useState('');
+  // What the member typed (null: nothing yet), and the note waiting on this phone with its answer.
+  const [typed, setTyped] = useState<string | null>(null);
+  const [kept, setKept] = useState<{ text: string; status: string } | null>(null);
+  // The waiting note is that answer's: untouched, it never goes with the other one (case 116).
+  const note = typed ?? (kept && (!choice || choice === kept.status) ? kept.text : '');
   const [error, setError] = useState<string | null>(null);
   const { containerRef, maskStyle } = usePeekingScroll<HTMLDivElement>();
 
@@ -108,6 +113,20 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
 
   const data = notification.data || {};
   const eventId = data.event_id as string | undefined;
+  // An answer waiting on this phone keeps its note: changed, it is still there to send (case 116).
+  useEffect(() => {
+    if (!eventId) return;
+    let alive = true;
+    void pendingRsvps()
+      .then((waiting) => {
+        const last = [...waiting].reverse().find((w) => w.eventId === eventId);
+        if (alive && last?.note) setKept({ text: last.note, status: last.status });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [eventId]);
   // Calendar items keep a numeric `id` and the UUID in `eventId`.
   const matchedEvent = useMemo<any>(() => findCalendarEvent(inviteEvents ?? calendarEvents, eventId), [inviteEvents, calendarEvents, eventId]);
 
@@ -334,7 +353,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     const trimmed = note.trim();
     try {
       // Save the note first: the parent closes the sheet once it has the answer.
-      // Offline the answer waits on the phone (C-14); a note can't, so it isn't sent (C-15).
+      // Offline the answer waits on the phone (C-14) and the note waits with it (case 116).
       if (trimmed && online) {
         const err = await saveOwnRow({ notes: trimmed });
         if (err) {
@@ -390,6 +409,8 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
             setError(t('You said you can’t make these nights, so Going isn’t available here. Ask an admin to add you back.'));
             return;
           }
+          // Case 103: the day of every night shown goes with the answer, not only the invited one.
+          at = { ...at, nightsSeen: Object.fromEntries(freshNights.flatMap((n) => (n.date ? [[n.id, n.date.slice(0, 10)]] : []))) };
         }
       }
       if (at.source !== 'event' && online && needsFetch && !residency) {
@@ -593,12 +614,13 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           label={t('Note for the band (optional)')}
           value={note}
           maxLength={280}
-          onChange={(e) => setNote(e.target.value)}
-          disabled={isSubmitting || !online}
+          onChange={(e) => setTyped(e.target.value)}
+          disabled={isSubmitting || !!offlineRefusal}
         />
+        {/* Case 116: offline the note waits on this phone with the answer and goes with it. */}
         {!online && !offlineRefusal && (
           <p className="bw-body-sm text-sheet-foreground/70" data-testid="rsvp-note-offline">
-            {t('Notes need internet: you’re offline. Your answer is still sent when you’re back online.')}
+            {t('You’re offline: your answer and your note are saved on this phone and sent together when you’re back online.')}
           </p>
         )}
         </div>

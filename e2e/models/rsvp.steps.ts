@@ -51,10 +51,13 @@ async function closedWithToast(app: App, toast: string) {
 const agendaCard = (app: App, title: string) =>
   app.page.getByRole('button', { name: new RegExp(escapeRe(title), 'i') });
 
-async function answeredGoing(app: App, title: string) {
-  await closedWithToast(app, "You're confirmed!");
+/** Case 77 (Dec 20 feedback): a yes keeps the page open on the answer, to read the details. */
+async function answeredGoing(app: App, title: string, toast: string) {
+  await expect(app.page.getByText(app.t(toast)).first()).toBeVisible();
+  await expect(eventDetail(app)).toBeVisible();
+  const rsvp = eventDetail(app).getByRole('region', { name: app.t('Your RSVP') }).filter({ hasText: app.t('Going') }).first();
+  await expect(rsvp).toBeVisible();
   await expect.poll(() => myStatus(app, title)).toBe('confirmed');
-  await expect(agendaCard(app, title).first()).toBeVisible();
   await app.check(`${title}: going`);
 }
 
@@ -91,7 +94,7 @@ export const rsvpGigSteps = stepsFor(rsvpGig, {
       await app.check('gig invite');
     },
     maybePrompt,
-    going: ({ app }) => answeredGoing(app, GIG),
+    going: ({ app }) => answeredGoing(app, GIG, "You're in"),
     goingOpen: async ({ app }) => {
       // Drop out is in the page's Options (U2.2 part 2).
       expect(await eventOptionRows(app), 'Options has Drop out').toContain('drop');
@@ -138,6 +141,12 @@ export const rsvpGigSteps = stepsFor(rsvpGig, {
     GOING: async ({ app }) => radio(app, 'GOING').click(),
     CANT: async ({ app }) => radio(app, "CAN'T").click(),
     REOPEN: async ({ app }) => {
+      // A yes keeps the gig open (case 77): leave it, then open it again.
+      if (await eventDetail(app).isVisible()) {
+        await back(app);
+        await expect(eventDetail(app)).toBeHidden();
+      }
+      await expect(agendaCard(app, GIG).first()).toBeVisible();
       await openEvent(app, GIG);
       // The member reads the gig: it must stay open meanwhile.
       await expect(eventDetail(app)).toBeVisible();
@@ -170,7 +179,7 @@ export const rsvpRehearsalSteps = stepsFor(rsvpRehearsal, {
       await app.check('rehearsal invite');
     },
     maybePrompt,
-    going: ({ app }) => answeredGoing(app, REH),
+    going: ({ app }) => answeredGoing(app, REH, "You're going"),
     goingOpen: async ({ app }) => {
       const rsvp = eventDetail(app).getByRole('region', { name: app.t('Your RSVP') }).or(eventDetail(app).locator('section', { hasText: app.t('Your RSVP') })).first();
       await expect(rsvp).toContainText(app.t('Going'));

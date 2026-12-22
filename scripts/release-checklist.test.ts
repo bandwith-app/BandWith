@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '288', '293', '280', '281', '299', '300', '292', '291'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '288', '293', '280', '281', '299', '300', '290', '292', '291', '289'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -124,6 +124,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('171', '201');
     before('201', '202');
     before('202', '203');
+    // 289's guard raises without 263's bw_series_answer.
+    before('263', '289');
     // 206 re-creates bw_rider_view returning 205's input_details: it raises without it.
     before('205', '206');
     // 207's bw_event_member_payouts reads 178's bw_event_quote_hidden.
@@ -229,6 +231,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('210', '300');
     expect(checklist).toMatch(/\*\*210 → 300\*\*, \*\*hard\*\*/);
     expect(read('supabase/checks/redefined_functions.sql')).toMatch(/\('bw_rider_answer', '300', '210', /);
+    // 290 re-creates 178's event trigger function (Dec 20 feedback #74, #75): its guard raises without 178.
+    before('178', '290');
+    expect(checklist).toMatch(/\*\*178 → 290\*\*, \*\*hard\*\*/);
     // 292 re-creates 178's request open and needs 270's delete trigger (block 5 H2): its guard raises without them.
     before('178', '292');
     before('182', '292');
@@ -422,6 +427,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(markers.some((k) => k.m === '288' && k.fn === 'bw_trg_app_notification_text')).toBe(true);
     expect(checkSql).toMatch(/\('288', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_trg_app_notification_text' AND strpos\(src, 'v_tbd := CASE v_lang'\) > 0\)/);
     expect(checkSql).toMatch(/c\.table_name = 'rehearsal_polls'\s+AND c\.column_name = 'carry'/);
+    // 289 (Dec 20 feedback #103): a residency answer saved only for the nights as the member saw them.
+    expect(markers.some((k) => k.m === '289' && k.fn === 'bw_answer_gig_series_seen')).toBe(true);
+    expect(checkSql).toMatch(/\('289', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_answer_gig_series_seen' AND strpos\(src, 'Dec 20 feedback #103'\) > 0\)/);
     // 281 (12-20 #176): the member's undo of their own "Received", signed-in users only.
     expect(markers.some((k) => k.m === '281' && k.fn === 'bw_undo_payout_received')).toBe(true);
     expect(checkSql).toMatch(/\('281', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos\(src, '12-20 #176'\) > 0\)/);
@@ -436,6 +444,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/tg\.tgname = 'bw_event_deleted_sub_email' AND tg\.tgrelid = to_regclass\('public\.events'\)/);
     expect(checkSql).toMatch(/FROM cron\.job j WHERE j\.jobname = 'bw-sub-email-flush'/);
     expect(checkSql).toMatch(/strpos\(pg_get_expr\(pl\.polqual, pl\.polrelid\), 'sub_not_emailed'\) > 0/);
+    // 290 (Dec 20 feedback #74, #75): 178's event trigger and 086's subs trigger re-created.
+    for (const fn of ['bw_trg_event_changed', 'bw_trg_deputy_gig_changed', 'bw_event_over']) expect(markers.some((k) => k.m === '290' && k.fn === fn)).toBe(true);
+    expect(checkSql).toMatch(/\('290', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos\(src, 'Dec 20 feedback #74'\) > 0\)/);
     // 263 round 3, 4: end early takes the confirmed plan; its two-argument signature is gone.
     expect(checkSql).toMatch(/to_regprocedure\('public\.bw_end_gig_series\(uuid, date, text\)'\) IS NOT NULL/);
     // 264 (Codex delta 12-17): five function bodies, the read policy and 262's trigger re-created.

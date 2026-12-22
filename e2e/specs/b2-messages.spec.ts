@@ -95,7 +95,8 @@ test.describe('a gig answer refused', () => {
     const error = app.page.locator('[data-bw-toast-live="alert"] .bw-toast, [data-bw-action-error]').filter({ visible: true }).first();
     await expect(error).toBeVisible();
     await expect(eventDetail(app)).toBeVisible();
-    await expect(app.page.getByText(app.t("You're confirmed!"))).toHaveCount(0);
+    // Back to the question: nothing on the page says "Going" (77).
+    await expect(eventDetail(app).getByTestId('ed-gig-answered')).toHaveCount(0);
     await expectNoRawServerText(app);
     // The error stays, so it never sits on the bar it is about.
     // Once it has slid in.
@@ -111,8 +112,9 @@ test.describe('a gig answer refused', () => {
 
     await setWriteFaults(app, {});
     await app.page.getByRole('button', { name: app.t('ACCEPT'), exact: true }).click();
-    await expect(app.page.getByText(app.t("You're confirmed!")).first()).toBeVisible();
-    await expect(eventDetail(app)).toBeHidden();
+    await expect(app.page.getByText(app.t("You're in")).first()).toBeVisible();
+    // Case 77: the gig stays open on the answer.
+    await expect(eventDetail(app).getByTestId('ed-gig-answered').first()).toBeVisible();
   });
 });
 

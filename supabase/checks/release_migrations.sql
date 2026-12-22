@@ -128,6 +128,8 @@
 -- 20:00; a line of 090's text trigger it re-creates),
 -- 288 (Dec 20 feedback 72 and 104: that invite says "(time TBD)" in the reader's language; a line of
 -- 273's text trigger it re-creates; the column rehearsal_polls.carry),
+-- 289 (Dec 20 feedback #103: a residency answer saved only for the nights as the member saw them;
+-- a line of its new answer function),
 -- 280 (12-20 #174: a founding band subscribes at the founding price during its free months; a line
 -- of each function it re-creates from 222, 241 and 244, which keep their lines, and its three new helpers),
 -- 281 (12-20 #176: a member undoes their own "Received" right after the tap; a line of its new
@@ -139,6 +141,9 @@
 -- re-creates; its two columns and two triggers),
 -- 292 (block 5 H2, lineup spots: a sub's yes keeps its fee, a line of 178's request open it
 -- re-creates; the move, the leaver's trigger and the sub email gate with its cron job are its own),
+-- 290 (Dec 20 feedback #74, #75: a past gig removed from the archive tells nobody, a cancelled gig
+-- put back tells its lineup and subs; a line of 178's event trigger and of 086's subs trigger it
+-- re-creates, and of its new bw_event_over),
 -- 291 (block 4-5 H1: rehearsals with subs; new functions only, none redefined later: a line of
 -- the invite, the change trigger, the poll answer and the task notice, and its columns and triggers),
 -- 172 (live before this release), 173 and 170
@@ -385,6 +390,8 @@ marker(m, f, txt) AS (VALUES
   ('270', 'bw_trg_deputy_request_cancelled', 'IF coalesce(current_setting(''bw.deputy_deleting'', true), '''') = ''1'' THEN RETURN NEW; END IF;'),
   ('270', 'bw_trg_deputy_removed_text', 'WHEN ''pt'' THEN ''Seus pedidos para '' || v_n || '' datas foram retirados.'''),
   ('271', 'bw_quote_save_musicians', 'WHERE e.ord < x.ord'),
+  ('289', 'bw_answer_gig_series_seen', 'RETURN jsonb_build_object(''nights'', 0, ''in'', 0, ''out'', 0, ''moved'', v_moved);'),
+  ('289', 'bw_answer_gig_series_seen', 'ORDER BY e.id FOR NO KEY UPDATE;'),
   ('280', 'bw_checkout_offer', 'AND NOT public.bw_founding_grant_open(bp.grant_reason, p_band_id, now())'),
   ('280', 'bw_billing_apply', 'AND NOT public.bw_founding_grant_open(bp.grant_reason, v_band, now()) THEN'),
   ('280', 'bw_billing_attach_waiting', 'WHERE pf.band_id = p_band_id AND public.bw_founding_window_open(p_band_id, now())'),
@@ -429,6 +436,10 @@ marker(m, f, txt) AS (VALUES
   ('292', 'bw_trg_event_off_sub_email', 'PERFORM public.bw_sub_email_withdrawn(r.id);'),
   ('292', 'bw_deputy_request_reply', 'PERFORM set_config(''bw.deputy_reply'', ''1'', true);'),
   ('292', 'bw_trg_deputy_answer_guard', 'An answer is written by the sub only'),
+  ('290', 'bw_trg_event_changed', 'v_over := public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date),'),
+  ('290', 'bw_trg_event_changed', 'v_data || jsonb_build_object(''back_on'', true, ''restored'', true), NEW.id, ''event'');'),
+  ('290', 'bw_trg_deputy_gig_changed', 'PERFORM public.bw_deputy_notify(r.id, CASE WHEN r.status = ''available'' THEN ''recap'' ELSE ''request'' END);'),
+  ('290', 'bw_event_over', 'THEN (p_day + 1) + p_end'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -521,10 +532,12 @@ source(m, pr) AS (VALUES
   ('269', '#710'),
   ('270', '#718'),
   ('271', '#718'),
+  ('289', '#734'),
   ('280', '#720'),
   ('281', '#720'),
   ('299', '#726'),
   ('300', '#726'),
+  ('290', '#731'),
   ('292', '#736')
 ),
 marked(m, ok, fns) AS (
@@ -968,6 +981,10 @@ FROM (VALUES
   -- 271 (urgent 12-20 #294): a band member stored once in a quote's lineup (the proof is its line, markers above).
   ('271', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_save_musicians' AND strpos(src, 'urgent 12-20 #294') > 0),
           'bw_quote_save_musicians: a band member sent twice is stored once'),
+  -- 289 (Dec 20 feedback #103): a residency answer only for the nights as the member saw them (the proof is its line, markers above).
+  ('289', EXISTS (SELECT 1 FROM body WHERE n = 'bw_answer_gig_series_seen' AND strpos(src, 'Dec 20 feedback #103') > 0)
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_answer_gig_series_seen(uuid,uuid[],uuid[],date,jsonb)'), 'EXECUTE'), false),
+          'bw_answer_gig_series_seen (no anon): a night on another day than the one shown writes nothing'),
   -- 280 (12-20 #174): the founding months can be paid for (the proof is its helpers and a line, markers above).
   ('280', EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_window_open') AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_grant_open')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_founding_sole_admin')
@@ -1023,6 +1040,13 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_deputy_request_move')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_open' AND strpos(src, '292 (case 197)') > 0),
           'triggers bw_band_member_left_spots on band_members, bw_deputy_withdrawn_email on deputy_requests, bw_event_deleted_sub_email and bw_event_called_off_sub_email on events, bw_deputy_answer_guard on deputy_requests; tables sub_email_outbox and sub_email_stops; column deputy_requests.answered_email; the bw_sub_email_ functions; cron job bw-sub-email-flush; bw_deputy_request_move; bw_deputy_request_open: a yes keeps its fee'),
+  -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
+  -- gig put back tells its lineup and subs (the proof is its lines, markers above).
+  ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_deputy_gig_changed' AND strpos(src, 'Dec 20 feedback #75') > 0)
+          AND to_regprocedure('public.bw_event_over(uuid, date, time without time zone, time without time zone)') IS NOT NULL
+          AND NOT has_function_privilege('authenticated', to_regprocedure('public.bw_event_over(uuid, date, time without time zone, time without time zone)'), 'EXECUTE'),
+          'bw_trg_event_changed: a past event deleted tells nobody, a cancelled gig back on is announced; bw_trg_deputy_gig_changed: its subs asked again; bw_event_over, not callable by users'),
   -- 291 (block 4-5 H1): rehearsals with subs and tasks with people (the proof is its lines, markers
   -- above, and its columns, tables and triggers).
   ('291', EXISTS (SELECT 1 FROM body WHERE n = 'bw_rehearsal_invite_subs' AND strpos(src, 'bw_sub_rehearsal_notify') > 0)

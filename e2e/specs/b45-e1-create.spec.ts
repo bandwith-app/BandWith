@@ -168,6 +168,32 @@ test('@smoke 78 79 a new gig whose lineup and to-dos do not save: nobody invited
   await shot(app, '78-saved');
 });
 
+test('@smoke 78 79 the lineup does not save and another gig is opened meanwhile: said there, with Open', async ({ app }) => {
+  test.skip(app.locale !== 'en', 'English copy');
+  await openCreate(app, 'New gig');
+  await pickGigDate(app);
+  await createGig(app, async () => {
+    await app.page.evaluate((other) => {
+      localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_save_event_lineup: 'fail' }));
+      const shown = (name: RegExp) => [...document.querySelectorAll('button')].some((b) => name.test(b.textContent ?? '') && b.getClientRects().length > 0);
+      // Once the wizard is gone, another gig is opened while the new one loads.
+      const timer = window.setInterval(() => {
+        if (shown(/create gig/i)) return;
+        if (/not everything was saved/.test(document.body.textContent ?? '')) return window.clearInterval(timer);
+        window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'event', eventId: other } }));
+      }, 60);
+      window.setTimeout(() => window.clearInterval(timer), 12_000);
+    }, TECH);
+  });
+  const toast = app.page.getByRole('alert').filter({ hasText: 'Event created, but not everything was saved or sent.' });
+  await expect(toast).toBeVisible({ timeout: 15_000 });
+  await shot(app, '79-unsaved-elsewhere');
+  // Open brings the new gig, with what did not save.
+  await toast.getByRole('button', { name: /open/i }).click();
+  const card = app.page.getByTestId('ed-unsaved-parts').filter({ visible: true }).first();
+  await expect(card).toContainText('Lineup not saved. Nobody was invited.');
+});
+
 /** Each musician on the lineup but the admin was invited, and only once. */
 function expectOneInviteEach(db: Awaited<ReturnType<App['readDb']>>, before: number, eventId: string) {
   const invites = db.notifications.slice(before).filter((n) => n.type === 'event_invite' && (n.data as { event_id?: string } | null)?.event_id === eventId);
@@ -258,8 +284,9 @@ test('@smoke 91 Missing info opens the missing field', async ({ app }) => {
   await app.tab('Calendar');
   const card = app.page.locator('[id^="bw-ev-card-"]').filter({ hasText: 'Hudson Valley Wedding' }).filter({ visible: true }).first();
   await card.scrollIntoViewIfNeeded();
-  // Two panes: the gig is already open beside the list when the chip is tapped.
-  if (await isWide(app)) {
+  // Two panes side by side: the gig is already open beside the list when the chip is tapped.
+  // (A tablet held upright is wide with one pane: there the gig would cover the list.)
+  if (await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'))) {
     // The card's own button lies over its text (aria-labelledby: the whole card).
     await card.locator(':scope > button[aria-labelledby]').click();
     await expect(eventDetail(app)).toBeVisible();

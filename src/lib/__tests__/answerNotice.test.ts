@@ -273,11 +273,15 @@ describe('the app says "dropped out" only once the admins were told (#288)', () 
     return src.slice(start, src.indexOf('\n  };\n', start));
   };
 
-  for (const [name, green] of [['handleEventDecline', 'You dropped out of this event.'], ['handleEventAccept', "You're confirmed!"]] as const) {
+  // Accept says "You're going" for a rehearsal, "You're in" for a gig (Dec 20 feedback, case 77).
+  for (const [name, green] of [
+    ['handleEventDecline', `t('You dropped out of this event.')`],
+    ['handleEventAccept', `eventTypeOf(ev) === 'rehearsal' ? t("You're going") : t("You're in")`],
+  ] as const) {
     it(`${name}: the toast is the notice's outcome (no green before it)`, () => {
       const fn = body(name);
-      expect(fn).toMatch(new RegExp(`sayAnswerDone\\(\\[await tellAdminsOfAnswer\\(told\\)\\], t\\(["']${green.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']\\)`));
-      expect(fn).not.toMatch(/setSaveToast\(\{ message: t\((["'])(You dropped out of this event\.|You're confirmed!)\1\)/);
+      expect(fn).toContain(`sayAnswerDone([await tellAdminsOfAnswer(told)], ${green}, told.bandId`);
+      expect(fn).not.toMatch(/setSaveToast\(\{ message: [^}]*(You dropped out of this event\.|You're confirmed!|You're going|You're in\b)/);
     });
   }
 
@@ -285,6 +289,12 @@ describe('the app says "dropped out" only once the admins were told (#288)', () 
     expect(body('sayAnswerDone')).toContain('answerDoneToast(t, outcomes, done, names)');
     expect(src).toMatch(/Promise\.all\(sent\.map\(\(r\) => tellAdminsOfAnswer\(r\)\)\)/);
     expect(src).not.toMatch(/sent\.forEach\(\(r\) => \{ void tellAdminsOfAnswer/);
+  });
+
+  it('every answer to an invitation, one tap included, says it when the admins were not told (cases 76 and 115)', () => {
+    expect(body('answerInvite')).toContain('noticeFailed = await tellInboxAnswer(');
+    expect(body('quickAnswerInvite')).toMatch(/if \(noticeFailed\) sayAnswerDone\(\[noticeFailed\.outcome\]/);
+    expect(src.match(/const \{ kind, noticeFailed \} = await answerInvite\(/g)).toHaveLength(3);
   });
 
   it('kept notices are sent again at launch and on reconnect', () => {
