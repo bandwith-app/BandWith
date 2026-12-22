@@ -97,14 +97,13 @@ describe('gig wizard · residency entry', () => {
     expect(drafts.del).toHaveBeenCalled();
   });
 
-  it('sits first in step 1, When & where, above the date (#660 slot)', () => {
+  it('sits first in step 1, What, above the title (#660 slot, Dec 20 feedback 96)', () => {
     band.isAdmin = true;
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" />);
-    expect(screen.getByText('Step 1 of 2')).toBeInTheDocument();
+    expect(screen.getByText('Step 1 of 4')).toBeInTheDocument();
     const entry = screen.getAllByTestId('residency-entry')[0];
-    const firstDay = screen.getAllByRole('button', { pressed: false }).find((b) => /\d/.test(b.getAttribute('aria-label') ?? ''));
-    expect(firstDay).toBeDefined();
-    expect(entry.compareDocumentPosition(firstDay!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const title = screen.getByRole('textbox', { name: 'Event title' });
+    expect(entry.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('starts from the wizard’s lineup, the band’s usual one (#628), not the whole band', () => {

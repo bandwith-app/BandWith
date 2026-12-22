@@ -12,6 +12,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { t, useT, intlLocale, weekdayInitials } from '@/lib/i18n';
 import { useBandFreeDays } from '@/lib/bandAvailability';
 import { FreeHeatLegend, heatStyle, freeTone } from './FreeHeat';
+import { isCancelledGig } from '@/lib/eventStatus';
 
 export type DatePickerEventKind = 'gig' | 'rehearsal' | 'personal' | 'quote';
 
@@ -29,6 +30,7 @@ interface PickerSourceEvent {
   status?: string;
   eventType?: string;
   band_id?: string;
+  cancelled?: boolean;
 }
 
 /**
@@ -40,7 +42,7 @@ export const toDatePickerEvents = (
   excludeEventId?: string,
 ): DatePickerEvent[] =>
   (list || [])
-    .filter(e => !!e.date && (!excludeEventId || e.eventId !== excludeEventId))
+    .filter(e => !!e.date && !isCancelledGig(e) && (!excludeEventId || e.eventId !== excludeEventId))
     .map(e => {
       const s = (e.status || '').toUpperCase();
       const kind: DatePickerEventKind =

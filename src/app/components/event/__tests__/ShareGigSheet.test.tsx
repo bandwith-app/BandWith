@@ -236,3 +236,57 @@ describe('Share this gig: a member', () => {
     expect(m.save).not.toHaveBeenCalled();
   });
 });
+
+// Dec 20 feedback 108: the public title typed before there is a public link
+// is saved with the gig, and is there when the sheet opens again.
+describe('Share this gig: the public title stays (108)', () => {
+  const Reopen: React.FC = () => {
+    const [state, setState] = React.useState<PublicGigRead | null>(ready(null));
+    const [open, setOpen] = React.useState(true);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>reopen</button>
+        <ShareGigSheet open={open} onClose={() => setOpen(false)} eventId={EVT} eventType="gig" source={source} isAdmin read={state} onLinkChange={(l) => setState(ready(l))} />
+      </>
+    );
+  };
+
+  it('typed with no public link, saved on leaving the field, there again on reopening', async () => {
+    render(<Reopen />);
+    const field = within(sheet()).getByLabelText('Public title');
+    fireEvent.change(field, { target: { value: 'Velvet Static on the roof' } });
+    fireEvent.blur(field);
+    await waitFor(() => expect(m.save).toHaveBeenCalledWith(EVT, expect.objectContaining({ title: 'Velvet Static on the roof' })));
+    // The link it made stays private.
+    expect(m.save.mock.calls[0][1]).not.toHaveProperty('isPublic', true);
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Share this gig/ })).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'reopen' }));
+    await waitFor(() => expect((within(sheet()).getByLabelText('Public title') as HTMLInputElement).value).toBe('Velvet Static on the roof'));
+  });
+
+  it('closed with the title still in the field: saved too', async () => {
+    render(<Reopen />);
+    fireEvent.change(within(sheet()).getByLabelText('Public title'), { target: { value: 'Rooftop night' } });
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(m.save).toHaveBeenCalledWith(EVT, expect.objectContaining({ title: 'Rooftop night' })));
+  });
+
+  // Review M6: the field's blur started the save and disabled the switch before the tap landed.
+  it.each(['Public gig', 'Show venue'])('the first tap on %s after typing the title counts', async (name) => {
+    let finish!: () => void;
+    m.save.mockImplementationOnce((_id: string, patch: { title?: string }) => new Promise<PublicGig>((r) => { finish = () => r(link({ title: patch.title ?? null })); }));
+    render(<Reopen />);
+    const field = within(sheet()).getByLabelText('Public title');
+    fireEvent.change(field, { target: { value: 'Rooftop night' } });
+    fireEvent.blur(field);
+    const toggle = within(sheet()).getByRole('switch', { name }) as HTMLButtonElement;
+    expect(toggle.disabled).toBe(false);
+    fireEvent.click(toggle);
+    // Saved after the title, never alongside it.
+    await waitFor(() => expect(m.save).toHaveBeenCalledTimes(1));
+    finish();
+    await waitFor(() => expect(m.save).toHaveBeenCalledTimes(2));
+    expect(m.save.mock.calls[1][1]).toMatchObject({ title: 'Rooftop night', ...(name === 'Public gig' ? { isPublic: true } : { showVenue: false }) });
+  });
+});

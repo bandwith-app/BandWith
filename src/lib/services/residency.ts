@@ -5,6 +5,7 @@
  */
 import { supabase } from '@/lib/supabase';
 import { readInChunks } from '@/lib/services/allPages';
+import { personName } from '@/lib/personName';
 
 export interface GigSeries {
   id: string;
@@ -161,8 +162,37 @@ export async function updateResidency(seriesId: string, changes: ResidencyChange
   return { data: data as ResidencyUpdateCount, error: null };
 }
 
+/**
+ * Case 103 (Dec 20 feedback): a night that moved while I was answering. `seen` is the day each
+ * night had on my screen (event id → YYYY-MM-DD); 289's bw_answer_gig_series_seen writes nothing
+ * when one of them is on another day now, and says which (`moved`): the screen shows the new day
+ * and asks again. A database before 289 is answered as before.
+ */
+export type ResidencySeen = Record<string, string>;
+export interface ResidencyMovedNight { id: string; date: string; was: string }
+export type ResidencyAnswer = { nights: number; in: number; out: number; moved?: ResidencyMovedNight[] };
+
+async function answerSeen(seriesId: string, scope: string[] | null, cant: string[], today: string, seen: ResidencySeen): Promise<Result<ResidencyAnswer> | null> {
+  const { data, error } = await supabase.rpc('bw_answer_gig_series_seen', {
+    p_series_id: seriesId,
+    p_event_ids: scope,
+    p_cant: cant,
+    p_today: today,
+    p_seen: seen,
+  });
+  if (error && (error as { code?: string }).code === 'PGRST202') return null;
+  if (error) return fail(error);
+  const out = (data || {}) as ResidencyAnswer & { moved?: ResidencyMovedNight[] | null };
+  if (Array.isArray(out.moved) && out.moved.length > 0) return { data: { nights: 0, in: 0, out: 0, moved: out.moved }, error: null };
+  return { data: { nights: out.nights, in: out.in, out: out.out }, error: null };
+}
+
 /** A member answers once: in for every night but the ones listed. */
-export async function answerResidency(seriesId: string, cantMakeEventIds: string[], today: string): Promise<Result<{ nights: number; in: number; out: number }>> {
+export async function answerResidency(seriesId: string, cantMakeEventIds: string[], today: string, seen?: ResidencySeen): Promise<Result<ResidencyAnswer>> {
+  if (seen && Object.keys(seen).length > 0) {
+    const r = await answerSeen(seriesId, null, cantMakeEventIds, today, seen);
+    if (r) return r;
+  }
   const { data, error } = await supabase.rpc('bw_answer_gig_series', { p_series_id: seriesId, p_cant: cantMakeEventIds, p_today: today });
   if (error) return fail(error);
   return { data: data as { nights: number; in: number; out: number }, error: null };
@@ -171,14 +201,19 @@ export async function answerResidency(seriesId: string, cantMakeEventIds: string
 /**
  * One invite's answer (263, Codex delta 12-17 H10): only the invite's nights
  * (`eventIds`, its data.event_ids) change; those in `cant` are out, the others
- * still waiting are in. The whole series is answerResidency.
+ * still waiting are in. The whole series is answerResidency. `seen`: case 103.
  */
 export async function answerResidencyInvite(
   seriesId: string,
   eventIds: string[],
   cantMakeEventIds: string[],
   today: string,
-): Promise<Result<{ nights: number; in: number; out: number }>> {
+  seen?: ResidencySeen,
+): Promise<Result<ResidencyAnswer>> {
+  if (seen && Object.keys(seen).length > 0) {
+    const r = await answerSeen(seriesId, eventIds, cantMakeEventIds, today, seen);
+    if (r) return r;
+  }
   const { data, error } = await supabase.rpc('bw_answer_gig_series_invite', {
     p_series_id: seriesId,
     p_event_ids: eventIds,
@@ -261,6 +296,11 @@ export interface LoadedResidency {
   time_zone: string | null;
   /** Admins: the key of the defaults loaded here (263 bw_gig_series_defaults), sent with edit all. */
   defaults_key?: string | null;
+  /**
+   * Dec 20 feedback #100: the names of the residency's own band's members
+   * (user id → name), whatever band is selected in the app.
+   */
+  names?: Record<string, string>;
 }
 
 /** Everything the residency page shows: the series, its nights with their lineups, money as the caller may see it. */
@@ -269,7 +309,7 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
   if (error) return fail(error);
   if (!s) return fail({ message: 'residency_not_found' });
   const series = { ...(s as any), weekdays: ((s as any).weekdays || []).map(Number) } as GigSeries;
-  const [m, f, ev, band] = await Promise.all([
+  const [m, f, ev, band, people] = await Promise.all([
     supabase.from('gig_series_members').select('series_id, user_id, role').eq('series_id', seriesId),
     getGigSeriesFees([seriesId]),
     supabase
@@ -281,7 +321,14 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
       .order('event_date', { ascending: true }),
     // Codex round 4 (#701): the band's today, as the server counts it.
     supabase.from('bands').select('time_zone').eq('id', series.band_id).maybeSingle(),
+    // Dec 20 feedback #100: the names of the band that plays it.
+    supabase.from('band_members').select('user_id, profile:profiles (id, email, full_name)').eq('band_id', series.band_id).eq('is_active', true),
   ]);
+  if ((people as any)?.error) return fail((people as any).error);
+  const names: Record<string, string> = {};
+  for (const r of ((people as any)?.data || []) as any[]) {
+    if (r.user_id) names[r.user_id] = personName(r.profile);
+  }
   if (m.error) return fail(m.error);
   // Codex round 6 (#701): a band that can't be read is an error, never New York's today.
   if ((band as any)?.error) return fail((band as any).error);
@@ -359,7 +406,7 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
     members = people.map((p) => ({ series_id: seriesId, user_id: p.user_id, role: p.role ?? null })) as GigSeriesMember[];
     fees = { series_id: seriesId, night_fee: snap.night_fee == null ? null : Number(snap.night_fee), fees: people.map((p) => ({ user_id: p.user_id, fee: p.fee == null ? null : Number(p.fee) })) } as GigSeriesFees;
   }
-  return { data: { series, members, fees, nights, time_zone: timeZone, defaults_key: defaultsKey }, error: null };
+  return { data: { series, members, fees, nights, time_zone: timeZone, defaults_key: defaultsKey, names }, error: null };
 }
 
 /** Admins: the venue paid these nights (or not). A plain update: no notice goes out. */
@@ -372,10 +419,30 @@ export async function markNightsPaid(eventIds: string[], paid: boolean, today: s
   return { error: error ? new Error(error.message) : null };
 }
 
+/**
+ * Admins: a night cancelled by mistake, back on (Dec 20 feedback #99). Only a
+ * cancelled night; 0 rows (not an admin, or not cancelled any more) is an
+ * error, never "back on". The lineup is told it is on again (290).
+ */
+export async function restoreNight(eventId: string): Promise<{ error: Error | null }> {
+  const { data, error } = await supabase
+    .from('events')
+    .update({ status: 'confirmed' })
+    .eq('id', eventId)
+    .eq('status', 'cancelled')
+    .select('id');
+  if (error) return { error: error as unknown as Error };
+  if (!data?.length) return { error: new Error('night_not_restored') };
+  return { error: null };
+}
+
 /** Admins: cancel one night (the band is told as for any gig). */
 export async function cancelNight(eventId: string): Promise<{ error: Error | null }> {
-  const { error } = await supabase.from('events').update({ status: 'cancelled' }).eq('id', eventId);
-  return { error: error ? new Error(error.message) : null };
+  // Read back: a refused write (0 rows) is not "cancelled".
+  const { data, error } = await supabase.from('events').update({ status: 'cancelled' }).eq('id', eventId).select('id');
+  if (error) return { error: error as unknown as Error };
+  if (!data?.length) return { error: new Error('night_not_cancelled') };
+  return { error: null };
 }
 
 /**

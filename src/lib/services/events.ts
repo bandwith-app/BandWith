@@ -2,7 +2,7 @@ import { supabase, getSafeUser } from '../supabase';
 import type { SeriesSeen } from '@/lib/inviteWhen';
 import { bandCurrencyIfActive } from '@/lib/currency';
 import { feesByCurrency } from '@/lib/homeMoney';
-import { EVENT_MEMBER_COLUMNS, getEventMemberMoney, withMoney } from './eventMemberMoney';
+import { EVENT_MEMBER_COLUMNS, getEventMemberMoney, withMoney, readWithMoney } from './eventMemberMoney';
 import { EVENT_PUBLIC_COLUMNS, attachEventPrivate, getEventPrivate, privateFieldsOf } from './eventPrivate';
 import { readAllPages } from './allPages';
 import { todayLocal, toLocalDateString } from '../dates';
@@ -628,7 +628,9 @@ export const deletePersonalGig = async (
 // EVENT MEMBERS
 // ============================================
 
-export const getEventMembers = async (eventId: string): Promise<{ data: EventMember[] | null; error: Error | null }> => {
+export const getEventMembers = async (
+  eventId: string,
+): Promise<{ data: EventMember[] | null; error: Error | null; /** The lineup was read, its fees were not. */ moneyError?: Error }> => {
   try {
     const { data: lineup, error } = await supabase
       .from('event_members')
@@ -636,14 +638,14 @@ export const getEventMembers = async (eventId: string): Promise<{ data: EventMem
       .eq('event_id', eventId);
 
     if (error) throw error;
-    const data = await withMoney((lineup || []) as any[], eventId);
+    const { rows: data, error: moneyError } = await readWithMoney((lineup || []) as any[], eventId);
 
     const safeData = (data || []).map((m: any) => ({
       ...m,
       profile: m.profile || null,
     })) as EventMember[];
 
-    return { data: safeData, error: null };
+    return { data: safeData, error: null, ...(moneyError ? { moneyError } : {}) };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -796,6 +798,26 @@ export const answerOwnInvite = async (
     return { data: { result: out.result, member: out.member, previous: out.previous ?? null, retry: !!out.retry }, error: null };
   } catch (error: any) {
     return { data: null, error, missing: isMissingRpc(error) };
+  }
+};
+
+/**
+ * Case 116: the note a member wrote with their answer, on their own row. `error` when it wasn't
+ * written (0 rows: not on the event any more).
+ */
+export const saveOwnAnswerNote = async (eventId: string, userId: string, note: string): Promise<{ error: any }> => {
+  try {
+    const { data, error } = await supabase
+      .from('event_members')
+      .update({ notes: note })
+      .eq('event_id', eventId)
+      .eq('user_id', userId)
+      .select('id');
+    if (error) return { error };
+    if (!Array.isArray(data) || data.length === 0) return { error: new Error('BW_RSVP_REFUSED') };
+    return { error: null };
+  } catch (error: any) {
+    return { error };
   }
 };
 

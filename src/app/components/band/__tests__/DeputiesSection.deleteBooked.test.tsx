@@ -12,6 +12,7 @@ const list = vi.fn();
 const live = vi.fn();
 const del = vi.fn();
 const emailed = vi.fn();
+const oldOff = vi.fn();
 vi.mock('@/lib/services/deputies', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/deputies')>()),
   listDeputies: (...a: unknown[]) => list(...a),
@@ -20,6 +21,7 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   getDeputy: vi.fn(),
   saveDeputy: vi.fn(),
   emailedRequests: (...a: unknown[]) => emailed(...a),
+  oldOffEmails: (...a: unknown[]) => oldOff(...a),
   deputiesUnavailable: () => false,
 }));
 const opened = vi.hoisted(() => ({ urls: [] as string[] }));
@@ -38,6 +40,8 @@ beforeEach(() => {
   live.mockReset().mockResolvedValue({ data: gigs, error: null });
   del.mockReset().mockResolvedValue({ error: null });
   emailed.mockReset().mockResolvedValue(new Set());
+  // One had "off" already and was told "on" by hand since: read before, passed on after.
+  oldOff.mockReset().mockResolvedValue(new Map([['r1', '1']]));
   opened.urls.length = 0;
 });
 
@@ -82,7 +86,7 @@ describe('193: deleting a sub with gigs to come', () => {
     await screen.findByRole('list', { name: 'Gigs Nina Alvarez is booked or asked for' });
     fireEvent.click(screen.getByRole('button', { name: /^Delete/ }));
     const write = await screen.findByRole('group', { name: 'Message Nina Alvarez' });
-    expect(emailed).toHaveBeenCalledWith(['r1', 'r2']);
+    expect(emailed).toHaveBeenCalledWith(['r1', 'r2'], new Map([['r1', '1']]));
     fireEvent.click(within(write).getByRole('button', { name: 'Email' }));
     const sent = decodeURIComponent(opened.urls[0]);
     expect(sent).toContain('"Club night" (');

@@ -105,25 +105,32 @@
   <p class="steps-title">Avvio</p>
   <ol class="steps">
     <li><b class="ui">Create</b> (il + nella barra in basso) → <b class="ui">New gig</b>; oppure un giorno libero → <b class="ui">Gig</b>, o <b class="ui">Gig</b> sul calendario vuoto.</li>
-    <li>Si apre <b class="ui">Step 1 of 2 · When &amp; where</b>. I due segmenti in alto indicano il passo; toccandoli si torna a un passo già raggiunto.</li>
+    <li>La procedura chiede nello stesso ordine di una nuova prova: <b class="ui">What</b>, <b class="ui">When and where</b>, <b class="ui">Who and fees</b>, poi <b class="ui">Check and create</b>. Si apre <b class="ui">Step 1 of 4 · What</b>. I quattro segmenti in alto indicano il passo; toccandoli si torna a un passo già raggiunto.</li>
   </ol>
-  <figure class="shot" data-shot="gig-wizard-step1" data-device="phone"><figcaption>Passo 1: data, orari e luogo.</figcaption></figure>
-  <p class="steps-title">Passo 1 · When &amp; where</p>
+  <figure class="shot" data-shot="gig-wizard-step1" data-device="phone"><figcaption>Passo 1: una sera o residenza, titolo, cliente e tipo.</figcaption></figure>
+  <p class="steps-title">Passo 1 · What</p>
+  <ol class="steps">
+    <li><b class="ui">One night</b> o <b class="ui">Residency</b> (una residenza prenota lo stesso locale ogni settimana in un colpo solo: <a data-ref="gig-residency">residenza</a>).</li>
+    <li><b class="ui">Event title</b> (se vuoto l'app ne compone uno: "Wedding - Emma Parker" da tipo e cliente, "Gig at Blue Lantern" dal luogo, oppure "Club Gig"), <b class="ui">Client / promoter</b> ed <b class="ui">Event type</b> (all'inizio <b class="ui">Club</b>). Tutti e tre sono facoltativi. Poi <b class="ui">Next</b>.</li>
+  </ol>
+  <p class="steps-title">Passo 2 · When &amp; where</p>
   <ol class="steps">
     <li><b class="ui">Event date</b>: il calendario si apre senza giorno scelto; è l'unico campo richiesto dal passo, e <b class="ui">Next</b> senza data lo segnala. Il giorno scelto mostra quanti membri sono liberi (<a data-ref="free-slots-and-conflicts">disponibilità</a>).</li>
     <li><b class="ui">Start time</b> e <b class="ui">End time</b> (all'inizio 8 PM e 11:30 PM); la durata compare accanto a <b class="ui">End time</b>.</li>
     <li><b class="ui">Add</b> sotto <b class="ui">Load-in (optional)</b> e <b class="ui">Soundcheck (optional)</b> per gli orari di convocazione.</li>
     <li><b class="ui">Venue / location</b>: si cerca e si sceglie un risultato, oppure <b class="ui">TBD</b>, o uno dei luoghi recenti della band (da gig e preventivi, dal più recente), che compila anche indirizzo e città. Poi <b class="ui">Next</b>.</li>
   </ol>
-  <p class="steps-title">Passo 2 · Who’s playing</p>
+  <p class="steps-title">Passo 3 · Who and fees</p>
   <ol class="steps">
     <li>La formazione parte da quella abituale della band: quella dell'ultimo gig creato, altrimenti la formazione base. <b class="ui">Solo</b>, <b class="ui">Duo</b>, <b class="ui">Trio</b> o <b class="ui">Full band</b> sotto <b class="ui">Who’s playing</b>; <b class="ui">Customize</b> apre i musicisti, ciascuno con il compenso accanto al nome, <b class="ui">Done</b> li richiude (<a data-ref="gig-lineup-and-fees">formazione e compensi</a>).</li>
-    <li>La scheda di riepilogo (titolo, data e orari, luogo, formazione); <b class="ui">Edit date &amp; venue</b> torna indietro.</li>
-    <li><b class="ui">Name, client &amp; type</b> (facoltativo): <b class="ui">Event title</b> (se vuoto l'app ne compone uno: "Wedding - Emma Parker" da tipo e cliente, "Gig at Blue Lantern" dal luogo, oppure "Club Gig"), <b class="ui">Client / promoter</b> ed <b class="ui">Event type</b> (all'inizio <b class="ui">Club</b>).</li>
-    <li><b class="ui">Fees</b> (facoltativo): <b class="ui">Fee to be discussed (TBD)</b>, oppure un <b class="ui">Extra band fee / services</b> che la band trattiene oltre ai compensi dei musicisti e che i membri non vedono.</li>
+    <li><b class="ui">Fees</b> (facoltativo): <b class="ui">Fee to be discussed (TBD)</b>, oppure un <b class="ui">Extra band fee / services</b> che la band trattiene oltre ai compensi dei musicisti e che i membri non vedono. Poi <b class="ui">Next</b>.</li>
+  </ol>
+  <p class="steps-title">Passo 4 · Check and create</p>
+  <ol class="steps">
     <li><b class="ui">Setlist &amp; songs</b> (facoltativo): una scaletta salvata con <b class="ui">Start from a saved setlist</b>, brani dalla libreria con <b class="ui">Add songs</b>, altri set con <b class="ui">New set</b> (<a data-ref="build-a-setlist">creare una scaletta</a>).</li>
     <li><b class="ui">Logistics, guests &amp; setting</b> (facoltativo): <b class="ui">Setting</b> (<b class="ui">Indoor</b>/<b class="ui">Outdoor</b>), <b class="ui">Estimated guests</b>, <b class="ui">Performance duration</b>.</li>
     <li><b class="ui">Tasks &amp; band notes</b> (facoltativo): elenco da <b class="ui">Load a to-do list</b>, attività scritte e aggiunte con <b class="ui">Add</b>, <b class="ui">Band notes</b> con indicazioni.</li>
+    <li>La scheda di riepilogo (titolo, data e orari, luogo, formazione); <b class="ui">Edit date &amp; venue</b> torna indietro.</li>
     <li>La riga sotto il riepilogo dice chi riceve una notifica e la richiesta di conferma, e che ogni musicista vede solo il proprio compenso. <b class="ui">Create gig</b>.</li>
   </ol>
   <p class="steps-title">Dopo Create gig</p>
@@ -134,8 +141,8 @@
     <li>Senza connessione il gig è salvato sul dispositivo: <b class="ui">Saved offline • Will sync when connected</b>.</li>
   </ul>
   <aside class="note tip">Chiudendo la procedura dopo aver scritto qualcosa compare <b class="ui">Save this gig as a draft?</b> (<a data-ref="gig-drafts">bozze</a>).</aside>
-  <div class="devnote" data-devices="tablet">Un nuovo gig si apre come composer a schermata unica con anteprima dal vivo, al posto dei due passi (<a data-ref="create-a-gig-on-ipad">gig su iPad</a>).</div>
-  <div class="devnote" data-devices="duoBook,duoLand">Al passo 1 la pagina sinistra mostra il gig come lo vedrà la band, aggiornato mentre si scrive; al passo 2 a sinistra resta il calendario.</div>
+  <div class="devnote" data-devices="tablet">Un nuovo gig si apre come composer a schermata unica con anteprima dal vivo, al posto dei quattro passi (<a data-ref="create-a-gig-on-ipad">gig su iPad</a>).</div>
+  <div class="devnote" data-devices="duoBook,duoLand">Ai passi 1 e 2 la pagina sinistra mostra il gig come lo vedrà la band, aggiornato mentre si scrive; ai passi 3 e 4 a sinistra resta il calendario.</div>
   <div class="devnote" data-devices="duoClosed"><b class="ui">Close gig wizard</b> è nella barra laterale, sotto l'orologio.</div>
   <div class="devnote" data-devices="android">Il gesto Indietro chiude prima il selettore brani aperto, poi propone di salvare la bozza.</div>
 
@@ -222,7 +229,7 @@
   <ul>
     <li>Ogni musicista riceve un solo invito e risponde una volta: <b class="ui">I'm in for all nights</b> o <b class="ui">Some nights I can't</b>. Quelle serate passano ai sostituti (<a data-ref="find-a-deputy">trovare un sostituto</a>).</li>
     <li>La lista del calendario mostra le serate fisse come una sola scheda (i giorni con l’icona di ripetizione, la prossima serata e le due successive); la Home elenca solo la prossima serata; una serata che ha bisogno di un sostituto compare a parte. <b class="ui">Part of a residency: see every night</b> apre la pagina delle serate fisse.</li>
-    <li>Nella pagina (admin): <b class="ui">Edit all upcoming nights</b> (dice quante serate cambiano; quelle modificate a parte mantengono i loro valori), <b class="ui">Cancel</b> una serata, <b class="ui">End early</b>, <b class="ui">Extend</b>; per mese il totale del locale, <b class="ui">Mark paid</b> per serata o per il mese.</li>
+    <li>Nella pagina (admin): <b class="ui">Edit all upcoming nights</b> (dice quante serate cambiano; quelle modificate a parte mantengono i loro valori), <b class="ui">Cancel</b> una serata (poi <b class="ui">Undo</b>, o <b class="ui">Put it back</b> sulla sua riga), <b class="ui">End early</b> (scegli la <b class="ui">Last night</b>; dice quante serate vengono annullate e quante persone avvisate, poi <b class="ui">End residency</b>), <b class="ui">Extend</b>; i compensi accettano virgola o punto, e la conferma mostra vecchio → nuovo; per mese il totale del locale, <b class="ui">Mark paid</b> per serata o per il mese.</li>
     <li>Due settimane prima dell'ultima serata, Your turn in Home chiede se prolungarle. Un solo avviso a persona per ogni modifica in blocco.</li>
   </ul>
   <aside class="note privacy">I membri vedono solo il proprio compenso e la logistica; quanto paga il locale e chi è stato pagato restano agli admin.</aside>
@@ -252,18 +259,18 @@
   <aside class="note tip">I gig passati si modificano allo stesso modo. I membri vedono la pagina senza matite e senza <b class="ui">EDIT</b>.</aside>
   <p>Un preventivo apre l'editor dei <a data-ref="create-a-quote">preventivi</a>; un gig personale il proprio modulo (<a data-ref="personal-gigs">gig personali</a>).</p>
 
-  <h3 id="art-delete-a-gig" data-roles="admin">Eliminare un gig</h3>
+  <h3 id="art-delete-a-gig" data-roles="admin">Annullare o eliminare un gig</h3>
   <ol class="steps">
-    <li><b class="ui">Options</b> (il pulsante … in alto) → <b class="ui">Delete this gig</b> (gig passato: <b class="ui">Remove from archive</b>).</li>
-    <li><b class="ui">Confirm delete</b>, oppure <b class="ui">Cancel</b>.</li>
+    <li>Per disdirlo e tenerlo: <b class="ui">Options</b> (il pulsante … in alto) → <b class="ui">Cancel gig</b> (la riga dice quante persone vengono avvisate). <b class="ui">Gig cancelled</b> arriva con <b class="ui">Undo</b>; il gig resta, segnato <b class="ui">CANCELLED</b>, con formazione, compensi, pagamenti e note. <b class="ui">Put the gig back</b> lo rimette in programma.</li>
+    <li>Per toglierlo: <b class="ui">Options</b> → <b class="ui">Delete this gig</b> (gig passato: <b class="ui">Remove from archive</b>), poi <b class="ui">Confirm delete</b> (gig passato: <b class="ui">Delete</b>, oppure <b class="ui">Keep it</b>).</li>
   </ol>
   <ul>
-    <li>Il gig esce da tutti i calendari; appare <b class="ui">Event deleted</b>.</li>
-    <li>Chi in formazione non aveva rifiutato riceve <b class="ui">Gig cancelled</b>; avvisati anche i sostituti contattati.</li>
+    <li>Annullato o eliminato, un gig futuro manda a chi in formazione non aveva rifiutato <b class="ui">Gig cancelled</b>; avvisati anche i sostituti contattati. Rimesso, sanno che è di nuovo in programma.</li>
+    <li>Un gig passato tolto dall'archivio se ne va in silenzio: nessuno viene avvisato.</li>
     <li>La scaletta propria del gig viene eliminata, salvo che la usi un altro evento; i brani restano in libreria.</li>
-    <li>Il preventivo da cui era nato resta in Quotes come archivio, senza collegamento al gig.</li>
+    <li>Il preventivo da cui era nato resta in Quotes come archivio, senza collegamento al gig. Una data ancora preventivo porta via il suo preventivo; se non ci riesce: <b class="ui">Date deleted. The quote is still in Quotes.</b> con <b class="ui">Try again</b> e <b class="ui">Open the quote</b>.</li>
   </ul>
-  <aside class="note warning">L'eliminazione è definitiva. Non esiste uno stato "annullato": per disdire un gig lo si elimina.</aside>
+  <aside class="note warning">L'eliminazione è definitiva. Per disdire un gig tenendo soldi e note, usa <b class="ui">Cancel gig</b>.</aside>
   <aside class="note tip">Se il gig torna in trattativa, <b class="ui">Revert to quote</b> in <b class="ui">Options</b> lo toglie dai calendari dei musicisti ma ne conserva le risposte (<a data-ref="create-a-quote">preventivi</a>).</aside>
   <p>Senza connessione l'eliminazione fallisce con <b class="ui">No connection. Try again when you are online.</b> e il gig resta aperto.</p>
 

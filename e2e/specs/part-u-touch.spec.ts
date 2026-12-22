@@ -39,15 +39,14 @@ test('@smoke a small chip is a 44 px tap (Contracts tabs)', async ({ app }) => {
 test.describe('as member', () => {
   test.use({ role: 'member' });
 
-  test('"Vote now" is a button that takes you to the first date', async ({ app }) => {
+  // Case 84 (Dec 20 feedback): it only scrolled to the dates, already on screen. It opens the vote.
+  test('"Vote now" is a button that opens the vote', async ({ app }) => {
     await toPollCards(app);
     const vote = app.page.getByRole('button', { name: app.t('Vote now'), exact: true }).filter({ visible: true }).first();
     await expect(vote).toBeVisible();
     expect((await vote.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await vote.click();
-    await expect(app.page.locator(':focus')).toHaveAttribute('type', 'button');
-    const focused = await app.page.evaluate(() => document.activeElement?.textContent || '');
-    expect(focused).not.toContain(app.t('Vote now'));
+    await expect(app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last()).toBeVisible();
   });
 
   test('hold a message to reply', async ({ app }) => {

@@ -44,7 +44,7 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
-import { useAnswerBarHeight } from '../useAnswerBarHeight';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { EventDetail } from '../EventDetail';
 import type { EventData } from '../EventCard';
 
@@ -103,7 +103,7 @@ describe('EventDetail answer bar', () => {
     let slid = 32;
     const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       const top = this.dataset.testid === 'ed-answer-bar' ? window.innerHeight - 140 + slid : 0;
-      return { height: 0, width: 0, top, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+      return { height: 140, width: 0, top, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
     });
     const h = () => document.documentElement.style.getPropertyValue('--bw-answer-bar-h');
     render(<EventDetail {...base} event={ev()} userResponse="pending" />);
@@ -117,11 +117,11 @@ describe('EventDetail answer bar', () => {
     const heights: Record<string, number> = { a: 90, b: 180 };
     const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       const host = this.closest('[data-gig]') as HTMLElement | null;
-      return { height: 0, width: 0, top: host ? window.innerHeight - heights[host.dataset.gig!] : 0, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
+      return { height: host ? heights[host.dataset.gig!] : 0, width: 0, top: host ? window.innerHeight - heights[host.dataset.gig!] : 0, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
     });
     const Bar = ({ gig }: { gig: string }) => (
       <div data-gig={gig}>
-        <section ref={useAnswerBarHeight()} />
+        <section ref={useToastClear()} />
       </div>
     );
     const h = () => document.documentElement.style.getPropertyValue('--bw-answer-bar-h');
@@ -177,10 +177,48 @@ describe('answer not saved (271)', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('Accept that was saved still closes it', async () => {
+  it('Accept that was saved keeps it open too, on the answer (77)', async () => {
     const onClose = vi.fn();
-    render(<EventDetail {...base} onClose={onClose} onAccept={vi.fn(async () => true)} event={ev()} userResponse="pending" />);
+    const onAccept = vi.fn(async () => true);
+    render(<EventDetail {...base} onClose={onClose} onAccept={onAccept} event={ev()} userResponse="pending" />);
     fireEvent.click(screen.getAllByRole('button', { name: /^accept$/i })[0]);
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    await waitFor(() => expect(onAccept).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('77: an admin who said yes sees it too', () => {
+  it('shows "Your answer: Going" on a band gig', () => {
+    render(<EventDetail {...base} isAdmin canRespond event={ev()} userResponse="accepted" />);
+    expect(screen.getByTestId('ed-gig-answered').textContent).toContain('Going');
+  });
+  it('an admin with no place in the lineup sees no line', () => {
+    render(<EventDetail {...base} isAdmin canRespond={false} event={ev()} userResponse="accepted" />);
+    expect(screen.queryByTestId('ed-gig-answered')).toBeNull();
+  });
+});
+
+// Re-review of #734, medium 2: an answer kept on this phone read as a saved, green "Going".
+describe('an answer still to be sent never looks saved', () => {
+  const line = () => screen.getByTestId('ed-gig-answered');
+  const waits = /Going · sends when you’re online/;
+  it('a yes on a band gig: said as sending, no green pill', () => {
+    render(<EventDetail {...base} canRespond event={ev()} userResponse="accepted" rsvpWaiting="confirmed" />);
+    expect(line().textContent).toMatch(waits);
+    expect(line().querySelector('.bg-success')).toBeNull();
+  });
+  it('a no an admin gave, and a night of a residency', () => {
+    render(<EventDetail {...base} isAdmin canRespond event={ev()} userResponse="declined" rsvpWaiting="declined" />);
+    expect(line().textContent).toMatch(/Can't make it · sends when you’re online/);
+    cleanup();
+    render(<EventDetail {...base} canRespond event={ev({ seriesId: 's-1' })} userResponse="accepted" rsvpWaiting="confirmed" />);
+    expect(line().textContent).toMatch(waits);
+  });
+  it('a rehearsal too', () => {
+    render(<EventDetail {...base} canRespond event={ev({ eventType: 'rehearsal', status: 'REHEARSAL' })} userResponse="accepted" rsvpWaiting="confirmed" />);
+    const card = screen.getByRole('button', { name: 'Change' }).closest('section')!;
+    expect(card.textContent).toMatch(waits);
+    expect(card.querySelector('.bg-success')).toBeNull();
   });
 });

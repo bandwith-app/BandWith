@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GIG_STEPS } from './createWizardSteps';
 
 // #677 (UX audit 12-15 W-4) renamed Home's "Quick Actions" to "Band tools",
 // and its tiles to the hub's names. The Academy followed in the same PR; the
@@ -38,7 +39,7 @@ describe('Handbook: Home’s Band tools', () => {
   });
 });
 
-// Audit 12-17 (05 #3, #10): app lock is opt-in now, and the phone gig wizard has two steps.
+// Audit 12-17 (05 #3, #10): app lock is opt-in now, and the phone gig wizard has four steps (What, When and where, Who and fees, Check).
 describe('Handbook: app lock and the gig wizard', () => {
   const APP_LOCK = import.meta.glob<string>('/src/lib/appLock.ts', { query: '?raw', import: 'default', eager: true });
   const WIZARD = import.meta.glob<string>('/src/app/components/dashboard/CreateEventModal.tsx', { query: '?raw', import: 'default', eager: true });
@@ -53,12 +54,14 @@ describe('Handbook: app lock and the gig wizard', () => {
   });
 
   it.each(['en', 'it'])('%s edition: the gig wizard has as many steps as the app', (lang) => {
-    const steps = (Object.values(WIZARD)[0].match(/const STEPS = \[([\s\S]*?)\];/)?.[1].match(/\bid:/g) ?? []).length;
-    expect(steps).toBe(2);
+    const steps = GIG_STEPS.length;
+    expect(Object.values(WIZARD)[0]).toContain('const STEPS = GIG_STEPS');
+    expect(steps).toBe(4);
     const gigs = HANDBOOK[`/docs/handbook/${lang}/ch-gigs.html`];
     const at = gigs.indexOf('id="art-create-a-gig"');
     const section = gigs.slice(at, gigs.indexOf('<h3', at + 10));
     expect(section).toContain(`Step 1 of ${steps}`);
-    expect(section).not.toMatch(/Step 3|three steps|tre passi|steps 2 and 3|passi 2 e 3/);
+    expect(section).not.toMatch(/Step 1 of 2|two steps|due passi|two-step/);
+    expect(section).toContain(`Step ${steps} · Check and create`.replace('Step', lang === 'it' ? 'Passo' : 'Step'));
   });
 });
