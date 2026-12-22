@@ -481,8 +481,8 @@ export interface ListRowProps {
   className?: string;
 }
 
-/** Figma "List Row" (Navigation / Value / Toggle). */
-export const ListRow: React.FC<ListRowProps> = ({ title, subtitle, icon, trailing, onClick, className }) => {
+/** Figma "List Row" (Navigation / Value / Toggle). data-* attributes go on the row itself (a spot, src/lib/spotlight.ts). */
+export const ListRow: React.FC<ListRowProps> = ({ title, subtitle, icon, trailing, onClick, className, ...marks }) => {
   const body = (
     <>
       {icon && (
@@ -499,11 +499,11 @@ export const ListRow: React.FC<ListRowProps> = ({ title, subtitle, icon, trailin
   );
   const cls = cn('w-full flex items-center gap-3 p-4 rounded-[16px] bg-card text-foreground', className);
   return onClick ? (
-    <button type="button" onClick={onClick} className={cn(cls, 'active:scale-[0.99] transition-transform')}>
+    <button type="button" onClick={onClick} className={cn(cls, 'active:scale-[0.99] transition-transform')} {...marks}>
       {body}
     </button>
   ) : (
-    <div className={cls}>{body}</div>
+    <div className={cls} {...marks}>{body}</div>
   );
 };
 

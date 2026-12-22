@@ -13,7 +13,7 @@ import { BwSheet, Card, IconButton, ListRow } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, SectionHeader, Metric } from '@/app/components/bw';
 import { useConfirm } from '@/app/components/bw/Sheets';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
-import { createTransaction, deleteTransaction, updateTransaction } from '@/lib/services/transactions';
+import { createTransaction, deleteTransaction, getTransaction, updateTransaction } from '@/lib/services/transactions';
 import type { LedgerOtherTotals, Transaction } from '@/lib/services/transactions';
 import { todayLocal } from '../../../../lib/dates';
 import { parseLocalDate } from '@/lib/dates';
@@ -25,6 +25,7 @@ import { newLocalId } from '@/lib/sessionUser';
 import { ActionError, SaveStatus } from '@/app/components/bw/SaveStatus';
 import { UserError } from '@/lib/userError';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
+import { askSpot, spot, spotGone, useSpotAsk, useSpotLoaded } from '@/lib/spotlight';
 
 interface FinanceExpandedProps {
   bandId: string;
@@ -82,6 +83,8 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   const sheetSeq = useRef(0);
   /** The new movement's row id: Try again after a lost answer finds the row, never a second one (audit of #754, M2). */
   const newTxId = useRef(newLocalId());
+  const onRefetchRef = useRef(onRefetch);
+  onRefetchRef.current = onRefetch;
   /** What that id was last tried with: another opening of the sheet, or another band, keeps it only for the same movement. */
   const tried = useRef<{ seq: number; bandId: string; fields: string } | null>(null);
   /** Review M5 (180): a gig's expense in its gig's currency; any other movement in the band's. */
@@ -363,11 +366,82 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     setTxCategory(type === 'income' ? 'GIG' : 'EQUIPMENT');
   };
 
+  // ── The entry a notification is about ("Payment received"), lit in the list ──
+  const ask = useSpotAsk('transaction');
+  const [wanted, setWanted] = useState<{ id: string; at: number } | null>(null);
+  /** It is older than the ones listed: read by itself and shown with them (the totals don't move). */
+  const [older, setOlder] = useState<Transaction | null>(null);
+  const olderRef = useRef(older);
+  olderRef.current = older?.band_id === bandId ? older : null;
+  /** The ask whose entry was just read: only then is it lit (the list may be from this morning, the entry deleted since). */
+  const [readFor, setReadFor] = useState(0);
+  const [askFailed, setAskFailed] = useState(false);
+  const refreshedFor = useRef(0);
+  const askNow = useRef({ showAddTransaction, dirty, closeSheet, error });
+  askNow.current = { showAddTransaction, dirty, closeSheet, error };
+  useEffect(() => {
+    if (!ask?.id) return;
+    setWanted({ id: ask.id, at: ask.at });
+    setAskFailed(false);
+    // An entry open over the list, with nothing typed, makes way for it.
+    const now = askNow.current;
+    if (now.showAddTransaction && !now.dirty) now.closeSheet();
+    // The page's last read failed, maybe hours ago: read again now, then the entry.
+    if (now.error) {
+      refreshedFor.current = ask.at;
+      onRefetchRef.current?.();
+    }
+  }, [ask?.id, ask?.at]);
+  // The wait goes on until this screen finds it or knows it is gone (spotGone, below).
+  useSpotLoaded('transaction', false);
+  const inList = wanted ? realTransactions?.find((tr) => tr.id === wanted.id) : undefined;
+  const settled = !!inList && readFor === wanted?.at;
+  useEffect(() => {
+    if (!wanted || settled || loading || error || !realTransactions) return;
+    let live = true;
+    void getTransaction(bandId, wanted.id).then(({ data, error: failed }) => {
+      if (!live) return;
+      const listed = realTransactions.find((tr) => tr.id === wanted.id);
+      if (failed) {
+        // Not read: the one on the page is lit as it was; one not there says so, with Try again.
+        if (listed || olderRef.current?.id === wanted.id) setReadFor(wanted.at);
+        else setAskFailed(true);
+        return;
+      }
+      setAskFailed(false);
+      setOlder(data);
+      const last = realTransactions[realTransactions.length - 1];
+      // Deleted, corrected or added since this list was read: the page is read again, once.
+      const outOfDate = data
+        ? listed
+          ? (['title', 'type', 'category', 'date', 'updated_at'] as const).some((k) => listed[k] !== data[k]) || Number(listed.amount) !== Number(data.amount)
+          : !last || data.date >= last.date
+        : !!listed;
+      if (outOfDate && refreshedFor.current !== wanted.at) {
+        refreshedFor.current = wanted.at;
+        onRefetchRef.current?.();
+      }
+      if (data) setReadFor(wanted.at);
+      else {
+        setWanted(null);
+        spotGone('transaction');
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [wanted, settled, loading, error, realTransactions, bandId]);
+
   const stats = financialStats || { totalIncome: 0, totalExpenses: 0, netProfit: 0 };
 
+  const shown = [...(realTransactions ?? [])];
+  if (older && wanted?.id === older.id && older.band_id === bandId && !inList) {
+    const at = shown.findIndex((tr) => tr.date < older.date);
+    shown.splice(at < 0 ? shown.length : at, 0, older);
+  }
   const displayTransactions =
-    realTransactions && realTransactions.length > 0
-      ? realTransactions.map((tr) => ({
+    shown.length > 0
+      ? shown.map((tr) => ({
           id:
             uuidToNumericId(tr.id),
           row: tr,
@@ -414,7 +488,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
       />
 
       <div
-        className="flex-1 flex flex-col gap-8 px-4 pt-2 max-w-[700px] w-full mx-auto bg-background text-foreground"
+        className="bw-clear-deck-bar flex-1 flex flex-col gap-8 px-4 pt-2 max-w-[700px] w-full mx-auto bg-background text-foreground"
         style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}
       >
         {loadFailedNothing && <LoadFailed message={t('Couldn’t load your numbers')} onRetry={onRefetch} />}
@@ -425,7 +499,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8 gap-y-8"
+          className="bw-totals-on-display content-start grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8 gap-y-8"
         >
           <Metric
             label={t('Net profit')}
@@ -463,6 +537,9 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
         {/* Recent activity */}
         <section className="flex flex-col gap-4">
           <SectionHeader title={t('Recent activity')} />
+          {askFailed && !readFailed && !loading && wanted && !inList && (
+            <LoadFailed compact message={t('Couldn’t open this entry')} onRetry={() => askSpot({ kind: 'transaction', id: wanted.id })} />
+          )}
           {displayTransactions.length === 0 ? (
             <Card className="items-center text-center py-8 gap-1">
               <h3 className="bw-h3">{t('No transactions yet')}</h3>
@@ -472,8 +549,9 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
             <div className="flex flex-col gap-2">
               {displayTransactions.map((tx, i) => (
                 <motion.div
-                  key={tx.id}
-                  initial={{ opacity: 0, y: 8 }}
+                  // Asked for by a notification: drawn anew, all there at once, not faded in while it is lit.
+                  key={tx.row.id === wanted?.id ? `${tx.id}:${wanted.at}` : tx.id}
+                  initial={tx.row.id === wanted?.id ? false : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.3 + i * 0.03 }}
                 >
@@ -482,6 +560,8 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
                     title={tx.title}
                     subtitle={`${categoryLabel[tx.tag] ?? tx.tag} · ${tx.date}`}
                     onClick={() => openEdit(tx.row)}
+                    // The one asked for, once it was read (with no connection, as it was).
+                    {...(!loading && tx.row.id === wanted?.id && (readFor === wanted.at || readFailed) ? spot('transaction', tx.row.id) : {})}
                     trailing={
                       <span className={tx.type === 'income' ? 'bw-label-md shrink-0' : 'bw-label-md shrink-0 text-muted-foreground'}>
                         {tx.amount}
