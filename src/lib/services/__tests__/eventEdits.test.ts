@@ -17,13 +17,13 @@ vi.mock('@/lib/supabase', () => {
     maybeSingle: async () => ({ data: { title: 'Wedding', event_date: '2026-12-05', start_time: '20:30:00', venue_name: 'Villa Rosa' }, error: null }),
     then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => Promise.resolve(existing).then(res, rej),
   };
-  return { supabase: { from: (table: string) => { calls.push(['from', table]); return chain; }, rpc: async () => ({ data: [], error: null }) } };
+  return { supabase: { from: (table: string) => { calls.push(['from', table]); return chain; } } };
 });
 
 const updateEvent = vi.fn(async (..._a: unknown[]) => ({ data: {}, error: null as unknown }));
 vi.mock('../events', () => ({ updateEvent: (...a: unknown[]) => updateEvent(...a) }));
 const saveEventLineup = vi.fn(async (..._a: unknown[]) => ({ error: null }));
-vi.mock('../eventMemberMoney', () => ({ saveEventLineup: (...a: unknown[]) => saveEventLineup(...a) }));
+vi.mock('../eventMemberMoney', () => ({ saveEventLineup: (...a: unknown[]) => saveEventLineup(...a), getEventMemberMoney: async () => ({ data: [], error: null }) }));
 const notifyEventMembersCreated = vi.fn(async (..._a: unknown[]) => undefined);
 const notifyEventMembersRemoved = vi.fn(async (..._a: unknown[]) => undefined);
 vi.mock('../notifications', () => ({
