@@ -1470,10 +1470,10 @@ export const useExpandedEventsData = (bandId: string | null, statusFilter?: stri
   return { events, loading, error, refetch: fetchEvents };
 };
 
-export const useExpandedQuotesData = (bandId: string | null) => {
-  const { isAuthenticated, user } = useAuth();
-  const [quotes, setQuotes] = useState<quotesService.Quote[]>([]);
-  const [stats, setStats] = useState<{
+type QuotesData = {
+  /** Null until the band's quotes were read (or a copy of them was on the device). */
+  quotes: quotesService.Quote[] | null;
+  stats: {
     totalQuotes: number;
     pendingQuotes: number;
     acceptedQuotes: number;
@@ -1484,7 +1484,17 @@ export const useExpandedQuotesData = (bandId: string | null) => {
     accepted?: PipelineTotal[];
     /** The currency of totalPipeline and acceptedRevenue (absent in caches from before). */
     currency?: string | null;
-  } | null>(null);
+  } | null;
+};
+const NO_QUOTES: QuotesData = { quotes: null, stats: null };
+
+/**
+ * The band's quotes. A read that failed is said (`error`), and `quotes` stays null when there is
+ * nothing to show: never "no quotes" (audit of #754, M1). Kept by band, as useExpandedFinanceData:
+ * the old band's quotes go the moment the band changes.
+ */
+export const useExpandedQuotesData = (bandId: string | null) => {
+  const { isAuthenticated, user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const cacheKey = getCacheKey(user?.id, bandId, 'expanded_quotes_data');
@@ -1492,14 +1502,25 @@ export const useExpandedQuotesData = (bandId: string | null) => {
   // The band shown now: answers for a band the user switched away from are dropped.
   const bandRef = useRef(bandId);
   bandRef.current = bandId;
+  const [loaded, setLoaded] = useState<{ key: string; data: QuotesData }>({ key: cacheKey, data: NO_QUOTES });
+  const data = loaded.key === cacheKey ? loaded.data : NO_QUOTES;
+  const dataRef = useRef(data);
+  dataRef.current = data;
+
+  // The band `loading` and `error` speak of: until the effects have run for a new one, the old one's.
+  const [statusKey, setStatusKey] = useState(cacheKey);
+  const sameKey = statusKey === cacheKey;
+  useEffect(() => {
+    setStatusKey(cacheKey);
+    setError(null);
+  }, [cacheKey]);
 
   useEffect(() => {
     let isMounted = true;
     if (bandId) {
-      getOfflineItem<{ quotes: quotesService.Quote[]; stats: typeof stats }>(cacheKey).then((cached) => {
+      getOfflineItem<QuotesData>(cacheKey).then((cached) => {
         if (isMounted && freshKey.current !== cacheKey && cached && (cached.quotes?.length || cached.stats)) {
-          setQuotes(cached.quotes || []);
-          setStats(cached.stats || null);
+          setLoaded({ key: cacheKey, data: { quotes: cached.quotes || [], stats: cached.stats || null } });
           setLoading(false);
         }
       }).catch(() => {});
@@ -1519,14 +1540,18 @@ export const useExpandedQuotesData = (bandId: string | null) => {
       ]);
       if (bandRef.current !== bandId) return;
 
-      if (!quotesRes.error && !statsRes.error) {
-        const freshQuotes = quotesRes.data || [];
-        const freshStats = statsRes.data || null;
-
-        setQuotes(freshQuotes);
-        setStats(freshStats);
+      if (quotesRes.error) {
+        setError(quotesRes.error);
+      } else {
+        // The totals failing alone never hides the quotes that did load.
+        const fresh: QuotesData = {
+          quotes: quotesRes.data || [],
+          stats: statsRes.error ? dataRef.current.stats : statsRes.data || null,
+        };
+        setLoaded({ key: cacheKey, data: fresh });
+        setError(null);
         freshKey.current = cacheKey;
-        setOfflineItem(cacheKey, { quotes: freshQuotes, stats: freshStats }).catch(() => {});
+        setOfflineItem(cacheKey, fresh).catch(() => {});
       }
     } catch (err: any) {
       if (bandRef.current === bandId) setError(err);
@@ -1541,7 +1566,7 @@ export const useExpandedQuotesData = (bandId: string | null) => {
 
   useRefetchOnRoleChange(fetchData);
 
-  return { quotes, stats, loading, error, refetch: fetchData };
+  return { quotes: data.quotes, stats: data.stats, loading: sameKey ? loading : true, error: sameKey ? error : null, refetch: fetchData };
 };
 
 // ============================================
