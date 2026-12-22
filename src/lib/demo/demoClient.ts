@@ -441,12 +441,13 @@ const demoReadFault = (table: string): 'fail' | 'empty' | 'slow' | null => {
  * { gear_items: 'fail' | 'refuse' | 'zero' }. 'fail': a server error;
  * 'refuse': a row-level security refusal (42501, as a real insert answers);
  * 'zero': no error and no row changed (how a real update answers a quiet
- * refusal, Dec 20 feedback 219). Nothing is written.
+ * refusal, Dec 20 feedback 219); 'keep': an update answers the row as it
+ * was (the server kept the detail, 276). Nothing is written.
  */
-const demoWriteFault = (table: string): 'fail' | 'refuse' | 'zero' | null => {
+const demoWriteFault = (table: string): 'fail' | 'refuse' | 'zero' | 'keep' | null => {
   if (!import.meta.env.DEV || typeof window === 'undefined') return null;
   const f = (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites?.[table];
-  return f === 'fail' || f === 'refuse' || f === 'zero' ? f : null;
+  return f === 'fail' || f === 'refuse' || f === 'zero' || f === 'keep' ? f : null;
 };
 
 /** PostgREST answers at most this many rows a request (max-rows), whatever range is asked (case 88). */
@@ -738,7 +739,12 @@ class DemoQuery implements PromiseLike<Result> {
         setTimeout(() => r({ data: null, error: { message: 'TypeError: Failed to fetch', code: '' }, status: 0, statusText: '' }), 40),
       ).then(onFulfilled, onRejected);
     }
-    const writeFault = this.op === 'select' ? null : demoWriteFault(this.name);
+    let writeFault = this.op === 'select' ? null : demoWriteFault(this.name);
+    if (writeFault === 'keep') {
+      // The update becomes a read of the same rows: they come back unchanged.
+      if (this.op === 'update') this.op = 'select';
+      writeFault = null;
+    }
     if (writeFault) {
       const out: Result =
         writeFault === 'zero'
