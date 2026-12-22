@@ -988,7 +988,9 @@ Deno.serve(async (req: Request) => {
           .from('notifications')
           .select('id', { count: 'exact', head: true })
           .eq('user_id', uid)
-          .eq('read', false);
+          .eq('read', false)
+          // Opened, its answer still missing: not in the number (the app's getUnreadCount).
+          .is('read_at', null);
         if (!error) badgeByUser.set(uid, Math.max(1, count ?? 1));
       }));
     }

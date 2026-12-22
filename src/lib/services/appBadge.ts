@@ -31,6 +31,11 @@ export function syncAppBadge(count: number): void {
   lastCount = n;
 }
 
+/** Opened just now: off the icon at once, also with no signal. The server's count follows. */
+export function lowerAppBadge(by: number): void {
+  if (by > 0 && lastCount !== null) syncAppBadge(lastCount - by);
+}
+
 /** Re-applies the last count (the app came back to the foreground). */
 export function resyncAppBadge(): void {
   if (lastCount !== null) syncAppBadge(lastCount);

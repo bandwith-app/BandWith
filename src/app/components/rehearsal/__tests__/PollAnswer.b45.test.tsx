@@ -21,13 +21,16 @@ const svc = vi.hoisted(() => ({
 vi.mock('@/lib/services/rehearsalPolls', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/rehearsalPolls')>()),
   getRehearsalPoll: vi.fn(async () => ({ data: svc.poll, error: null })),
+  declineProposal: vi.fn(async () => ({ declined: false, error: null })),
   deletePoll: vi.fn(async () => ({ error: svc.deleteError })),
   markPollUnavailable: vi.fn(async () => ({ stored: !svc.noneError, error: svc.noneError })),
   setPollVote: vi.fn(async () => ({ error: null })),
 }));
 
+import type { Notification } from '@/lib/services/notifications';
 import { APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
-import { deletePoll, markPollUnavailable } from '@/lib/services/rehearsalPolls';
+import { settledPollNoticeIds } from '@/lib/pollAsks';
+import { declineProposal, deletePoll, getRehearsalPoll, markPollUnavailable, setPollVote } from '@/lib/services/rehearsalPolls';
 import { RehearsalPollCard } from '../RehearsalPollCard';
 import { RehearsalPollVoteSheet } from '../RehearsalPollVoteSheet';
 
@@ -194,5 +197,81 @@ describe('84: "Vote now" in the Calendar opens the vote sheet', () => {
     render(<RehearsalPollCard poll={p} currentUserId="me" isAdmin={false} onOpenVote={open} />);
     fireEvent.click(screen.getByRole('button', { name: 'Vote now' }));
     expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
+  });
+});
+
+// Owner, Dec 22: opened is not answered. What a poll's notification still asks is read from the
+// poll as the server has it, never from a tap not saved (pollAsks.ts).
+describe('the notification that asked for the vote', () => {
+  const notice = { id: 'n-poll', user_id: 'me', type: 'rehearsal_poll', title: 'Vote on rehearsal times', read: false, created_at: '2026-11-20T10:00:00Z', data: { poll_id: 'p1' } } as Notification;
+  const unanswered = () => ({ ...poll(), options: poll().options!.map((o) => ({ ...o, has_voted: false })) });
+  const settledBy = (read: ReturnType<typeof vi.fn>) => read.mock.calls.map(([id, p]) => settledPollNoticeIds([notice], id as string, p as RehearsalPoll | null, 'me')).flat();
+
+  it.each([['not voted', false, []], ['voted before', true, ['n-poll']]])('%s', async (_name, voted, ids) => {
+    svc.poll = voted ? poll() : unanswered();
+    const read = vi.fn();
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} onPollRead={read} />);
+    await act(async () => {});
+    fireEvent.click(screen.getAllByRole('button', { name: 'Done' })[0]);
+    expect(settledBy(read)).toEqual(ids);
+  });
+
+  it('gone (declined, expired, deleted): nothing left to answer; not read: it still asks', async () => {
+    const read = vi.fn();
+    svc.poll = null;
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} onPollRead={read} />);
+    await act(async () => {});
+    expect(settledBy(read)).toEqual(['n-poll']);
+    cleanup();
+    read.mockClear();
+    vi.mocked(getRehearsalPoll).mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} onPollRead={read} />);
+    await act(async () => {});
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('Decline on a proposal another admin has just published: my vote is still asked for', async () => {
+    svc.poll = { ...unanswered(), status: 'proposed' };
+    const read = vi.fn();
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin isAdminOfBand={() => true} onClose={() => {}} onPollRead={read} />);
+    await act(async () => {});
+    svc.poll = unanswered();
+    fireEvent.click(screen.getAllByRole('button', { name: /^Decline/ })[0]);
+    await act(async () => {});
+    const send = screen.getAllByRole('button', { name: /^Decline/ });
+    fireEvent.click(send[send.length - 1]);
+    await act(async () => {});
+    expect(vi.mocked(declineProposal)).toHaveBeenCalled();
+    expect(read.mock.calls.length).toBeGreaterThan(1);
+    expect(settledBy(read)).toEqual([]);
+  });
+
+  it('a date tapped on and off again: nothing voted, so it still asks', async () => {
+    svc.poll = unanswered();
+    const read = vi.fn();
+    render(<RehearsalPollVoteSheet notification={notice} currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} onPollRead={read} />);
+    await act(async () => {});
+    const date = () => document.querySelectorAll<HTMLElement>('[aria-pressed]')[0];
+    fireEvent.click(date());
+    fireEvent.click(date());
+    await act(async () => {});
+    expect(vi.mocked(setPollVote)).toHaveBeenCalled();
+    expect(read.mock.calls.length).toBeGreaterThan(1); // read again once saved
+    expect(settledBy(read)).toEqual([]);
+  });
+
+  it('"None work" then Done at once, and the save fails: the poll still needs an answer', async () => {
+    svc.poll = unanswered();
+    let fail = () => {};
+    vi.mocked(markPollUnavailable).mockImplementationOnce(() => new Promise((ok) => { fail = () => ok({ stored: false, error: new Error('offline') } as never); }));
+    const read = vi.fn();
+    const updated = vi.fn();
+    render(<RehearsalPollVoteSheet notification={notice} currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} onPollRead={read} onPollUpdated={updated} />);
+    await act(async () => {});
+    fireEvent.click(screen.getAllByRole('button', { name: 'None work' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Done' })[0]);
+    await act(async () => fail());
+    expect(updated).not.toHaveBeenCalled();
+    expect(settledBy(read)).toEqual([]);
   });
 });

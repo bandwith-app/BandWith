@@ -1,0 +1,180 @@
+/**
+ * Owner, Dec 22: the bell's number stayed after the notification was opened.
+ * A fake server with the two columns: opening an invite writes read_at alone,
+ * so no number holds it and it still waits for its answer, here, on another
+ * device and after a reload; a save that failed goes again with the next list.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import sendPush from '../../../../supabase/functions/send-push/index.ts?raw';
+
+type Row = { id: string; user_id: string; type: string; title: string; data: Record<string, unknown>; read: boolean; read_at: string | null; created_at: string };
+const srv = vi.hoisted(() => ({ rows: [] as Record<string, any>[], fail: false, hold: null as Promise<void> | null, patches: [] as [Record<string, unknown>, string[]][] }));
+
+vi.mock('@/lib/supabase', () => {
+  const from = () => {
+    const tests: ((r: Record<string, any>) => boolean)[] = [];
+    let patch: Record<string, unknown> | null = null;
+    let head = false;
+    const q: any = {
+      select: (_c: string, o?: { head?: boolean }) => { head = !!o?.head; return q; },
+      update: (p: Record<string, unknown>) => { patch = p; return q; },
+      eq: (c: string, v: unknown) => { tests.push((r) => r[c] === v); return q; },
+      neq: (c: string, v: unknown) => { tests.push((r) => r[c] !== v); return q; },
+      is: (c: string, v: unknown) => { tests.push((r) => (r[c] ?? null) === v); return q; },
+      in: (c: string, v: unknown[]) => { tests.push((r) => v.includes(r[c])); return q; },
+      not: (c: string, _op: string, v: string) => { const list = v.slice(1, -1).split(','); tests.push((r) => !list.includes(r[c])); return q; },
+      order: () => q,
+      limit: () => q,
+      then: (ok: (v: unknown) => unknown) => {
+        const hits = srv.rows.filter((r) => tests.every((t) => t(r)));
+        if (patch) {
+          if (srv.fail) return Promise.resolve({ data: null, error: new Error('Failed to fetch') }).then(ok);
+          srv.patches.push([patch, hits.map((r) => r.id)]);
+          hits.forEach((r) => Object.assign(r, patch));
+          return Promise.resolve({ data: null, error: null }).then(ok);
+        }
+        const answer = { data: head ? null : hits.map((r) => ({ ...r })), count: hits.length, error: null };
+        return (srv.hold ?? Promise.resolve()).then(() => answer).then(ok);
+      },
+    };
+    return q;
+  };
+  return { supabase: { from }, getSafeUser: async () => ({ data: { user: { id: 'me' } } }) };
+});
+
+import { getNotifications, getUnreadCount, markAsRead, markSeen } from '../notifications';
+import { __resetInboxSeenForTest } from '@/lib/inboxSeen';
+import { clearAllSplit, isNew, needsYourAnswer } from '@/lib/inboxClear';
+
+const row = (id: string, type: string, over: Partial<Row> = {}): Row =>
+  ({ id, user_id: 'me', type, title: id, data: { event_id: `e-${id}` }, read: false, read_at: null, created_at: '2026-12-22T15:00:00Z', ...over });
+const list = async () => (await getNotifications({ limit: 20, excludeChat: true })).data!;
+const get = async (id: string) => (await list()).find((n) => n.id === id)!;
+const count = async () => (await getUnreadCount()).data;
+/** The app closed and opened again (what it saved on the phone is read back). */
+const reload = () => __resetInboxSeenForTest();
+const otherDevice = () => { localStorage.clear(); __resetInboxSeenForTest(); };
+
+beforeEach(() => {
+  otherDevice();
+  Object.assign(srv, { rows: [], fail: false, hold: null, patches: [] });
+});
+
+describe('opened is not answered', () => {
+  it.each([
+    ['an invite', 'event_invite', {}],
+    ['a poll', 'rehearsal_poll', { poll_id: 'p1' }],
+    ['a new date to answer', 'event_update', { requires_rsvp: true }],
+  ])('%s opened: no number holds it, and it still waits for the answer, on every device', async (_n, type, data) => {
+    srv.rows = [row('a', type, { data })];
+    expect(await count()).toBe(1);
+    await markSeen([{ id: 'a', asks: true }], 'opened');
+    // App versions from before look at `read` alone: for them it is unread, as it was.
+    expect(srv.rows[0].read).toBe(false);
+    expect(srv.rows[0].read_at).toBeTruthy();
+    for (const again of [() => {}, reload, otherDevice]) {
+      again();
+      const n = await get('a');
+      expect([isNew(n), needsYourAnswer(n), clearAllSplit([n]).clear]).toEqual([false, true, []]);
+      expect(await count()).toBe(0);
+    }
+    await markAsRead('a');
+    expect(needsYourAnswer(await get('a'))).toBe(false);
+  });
+
+  it('news opened: read', async () => {
+    srv.rows = [row('a', 'event_update')];
+    await markSeen([{ id: 'a', asks: false }], 'opened');
+    expect(srv.rows[0].read).toBe(true);
+    expect(await count()).toBe(0);
+  });
+
+  it('opened by its push before the list had it: the row says whether it asks for an answer', async () => {
+    srv.rows = [row('news', 'event_update'), row('invite', 'event_invite')];
+    await markSeen([{ id: 'news' }], 'opened');
+    await markSeen([{ id: 'invite' }], 'opened');
+    expect(srv.rows.map((r) => r.read)).toEqual([true, false]);
+    expect(await count()).toBe(0);
+  });
+
+  it('an invite sent twice: a new copy brings the number back, both opened take it away', async () => {
+    const data = { event_id: 'gig' };
+    srv.rows = [row('new', 'event_invite', { data }), row('first', 'event_invite', { data, read_at: '2026-12-22T14:00:00Z' })];
+    expect(isNew((await list())[0])).toBe(true);
+    await markSeen([{ id: 'new', asks: true }, { id: 'first', asks: true }], 'opened');
+    expect((await list()).map((n) => [isNew(n), needsYourAnswer(n)])).toEqual([[false, true]]);
+  });
+
+  it('the push puts the same number on the icon', () => {
+    const at = sendPush.indexOf('const badgeByUser');
+    expect(sendPush.slice(at, at + 700)).toContain(".is('read_at', null)");
+  });
+});
+
+describe('the tap stands', () => {
+  it('against a list and a count read before it was saved', async () => {
+    srv.rows = [row('a', 'event_update')];
+    let answer = () => {};
+    srv.hold = new Promise((ok) => { answer = ok; });
+    const early = list();
+    await Promise.resolve();
+    srv.hold = null;
+    await markSeen([{ id: 'a', asks: false }], 'opened');
+    answer();
+    expect((await early).every((n) => !isNew(n))).toBe(true);
+  });
+
+  it('when its save fails: still opened here, also after a reload, and saved with the next list', async () => {
+    srv.rows = [row('news', 'event_update'), row('invite', 'event_invite')];
+    srv.fail = true;
+    expect((await markSeen([{ id: 'news', asks: false }, { id: 'invite', asks: true }], 'opened')).error).toBeTruthy();
+    reload();
+    expect((await list()).map(isNew)).toEqual([false, false]);
+    expect(await count()).toBe(0);
+    expect(srv.rows.map((r) => r.read_at)).toEqual([null, null]);
+    srv.fail = false;
+    await list();
+    await vi.waitFor(() => expect(srv.rows.every((r) => r.read_at)).toBe(true));
+    expect(srv.rows.map((r) => r.read)).toEqual([true, false]);
+    // Saved: nothing is sent again.
+    await list();
+    const sent = srv.patches.length;
+    await list();
+    expect(srv.patches).toHaveLength(sent);
+    otherDevice();
+    expect(await count()).toBe(0);
+  });
+
+  it('an answer whose save failed is not lost to a later look', async () => {
+    srv.rows = [row('a', 'event_invite')];
+    srv.fail = true;
+    await markAsRead('a');
+    await markSeen([{ id: 'a', asks: true }], 'opened');
+    srv.fail = false;
+    expect(needsYourAnswer(await get('a'))).toBe(false);
+    await vi.waitFor(() => expect(srv.rows[0].read).toBe(true));
+  });
+});
+
+describe('two tabs on one computer', () => {
+  it("one tab's save leaves the other's unsaved tap on the device", async () => {
+    srv.rows = [row('a', 'event_update'), row('b', 'event_update')];
+    await list(); // this tab has read what the device holds
+    // The other tab: opened 'a', its save failed.
+    localStorage.setItem('bw.inboxSeen.me', JSON.stringify([['a', { how: 'opened', at: '2026-12-22T15:01:00Z', asks: false }]]));
+    await markSeen([{ id: 'b', asks: false }], 'opened');
+    reload();
+    expect(isNew(await get('a'))).toBe(false);
+    await list();
+    expect(srv.rows.every((r) => r.read)).toBe(true);
+  });
+
+  it("answered in one tab and not saved: the other tab's opening doesn't take it off the device", async () => {
+    srv.rows = [row('i', 'event_invite')];
+    await list();
+    localStorage.setItem('bw.inboxSeen.me', JSON.stringify([['i', { how: 'done', at: '2026-12-22T15:01:00Z', asks: true }]]));
+    await markSeen([{ id: 'i', asks: true }], 'opened');
+    reload();
+    expect(needsYourAnswer(await get('i'))).toBe(false);
+  });
+});

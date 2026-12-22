@@ -1,5 +1,7 @@
 import { isFlagOn } from '@/lib/appFlags';
 import { englishClock } from '@/lib/noticeText';
+import { asksAnswer, foldSeen, type InboxRow, type Seen } from '@/lib/inboxClear';
+import { forgetSaved, markSaved, noteSeen, seenIds, unsavedSeen, withSeen } from '@/lib/inboxSeen';
 import { inviteKey, inviteRowId } from '@/lib/inviteIds';
 import { supabase, getSafeUser } from '../supabase';
 import { parseLocalDate } from '@/lib/dates';
@@ -102,6 +104,7 @@ export interface Notification {
   data?: Record<string, unknown>;
   
   read: boolean;
+  /** On a row still unread: opened, its answer still missing (src/lib/inboxClear.ts). */
   read_at?: string;
   archived?: boolean;
   /** This device only: the copies of this invite the list hides (opening the bell marks them all read too). */
@@ -235,6 +238,9 @@ export const getNotifications = async (options?: {
   try {
     const { data: { user } } = await getSafeUser();
     if (!user) throw new Error('Not authenticated');
+    const asked = Date.now();
+    // Opened with no signal, or its save failed: sent again now.
+    void saveSeen(user.id);
 
     let query = supabase
       .from('notifications')
@@ -288,10 +294,14 @@ export const getNotifications = async (options?: {
       }
     }
 
+    // This list may have been read before a tap was saved: the tap stands.
+    data = withSeen(user.id, data as Notification[]);
+    forgetSaved(user.id, asked);
+
     // Deduplicate notifications (e.g. if push edge function and app both inserted an invite for the same event)
     // A hidden copy still counts in the badge: the one shown carries every
-    // copy's id, shows unread while any copy is, and opening the bell marks
-    // them all read (Codex review #291 r3, r4).
+    // copy's id, is new while any copy is, and opening it opens them all
+    // (Codex review #291 r3, r4).
     const deduped: Notification[] = [];
     const seenEventInvites = new Map<string, Notification>();
 
@@ -301,7 +311,7 @@ export const getNotifications = async (options?: {
         const kept = seenEventInvites.get(invite);
         if (kept) {
           kept.duplicate_ids = [...(kept.duplicate_ids ?? []), notif.id];
-          if (!notif.read) kept.read = false;
+          Object.assign(kept, foldSeen(kept, notif));
           continue;
         }
         const own = { ...notif };
@@ -327,7 +337,12 @@ export const getUnreadCount = async (): Promise<{ data: number | null; error: Er
       .from('notifications')
       .select('*', { count: 'exact', head: true })
       .eq('user_id', user.id)
-      .eq('read', false);
+      .eq('read', false)
+      // Opened, still to answer: under "Needs your answer", not in the number.
+      .is('read_at', null);
+    // Opened here a moment ago: the server may not have it yet.
+    const opened = seenIds(user.id);
+    if (opened.length) query = query.not('id', 'in', `(${opened.join(',')})`);
     if (!isFlagOn('live_pack')) query = query.neq('type', 'live_pack_ready');
     const { count, error } = await query;
 
@@ -339,29 +354,68 @@ export const getUnreadCount = async (): Promise<{ data: number | null; error: Er
   }
 };
 
-export const markAsRead = async (notificationId: string): Promise<{ error: Error | null }> => {
-  try {
-    console.log('[Notifications] Marking as read:', notificationId);
-    const { error } = await supabase
-      .from('notifications')
-      .update({
-        read: true,
-        read_at: new Date().toISOString(),
-      })
-      .eq('id', notificationId);
-
-    if (error) {
-      console.error('[Notifications] Mark as read error:', error);
-      throw error;
+/**
+ * Saves what this phone opened or dealt with (src/lib/inboxSeen.ts), what
+ * failed before too. The first error, if any: the rest waits for the next list.
+ */
+const saveSeen = async (userId: string): Promise<{ error: Error | null }> => {
+  const waiting = unsavedSeen(userId);
+  if (!waiting.length) return { error: null };
+  let failed: Error | null = null;
+  const attempt = async (run: () => Promise<void>) => {
+    try {
+      await run();
+    } catch (error: any) {
+      failed = failed ?? error;
     }
+  };
+  /** One moment for all of them: when they were opened matters only as "opened". */
+  const at = new Date().toISOString();
+  const read = (ids: string[], how: Seen) => attempt(async () => {
+    if (!ids.length) return;
+    const { error } = await supabase.from('notifications').update({ read: true, read_at: at }).eq('user_id', userId).in('id', ids);
+    if (error) throw error;
+    markSaved(userId, ids, how);
+  });
+  const ids = (list: typeof waiting) => list.map((e) => e.id);
+  await Promise.all([
+    read(ids(waiting.filter((e) => e.how === 'done')), 'done'),
+    attempt(async () => {
+      const opened = waiting.filter((e) => e.how === 'opened');
+      // Opened by its push before the list had it: the row says whether it asks for an answer.
+      const unknown = ids(opened.filter((e) => e.asks === undefined));
+      const asking = new Set(ids(opened.filter((e) => e.asks)));
+      if (unknown.length) {
+        const { data, error } = await supabase.from('notifications').select('id, type, data').eq('user_id', userId).in('id', unknown);
+        if (error) throw error;
+        for (const n of (data ?? []) as InboxRow[]) if (asksAnswer(n)) asking.add(n.id);
+      }
+      await read(ids(opened.filter((e) => !asking.has(e.id))), 'opened');
+      if (!asking.size) return;
+      // Opened, still to answer: `read` stays false (inboxClear.ts).
+      const { error } = await supabase.from('notifications').update({ read_at: at })
+        .eq('user_id', userId).eq('read', false).is('read_at', null).in('id', [...asking]);
+      if (error) throw error;
+      markSaved(userId, [...asking], 'opened');
+    }),
+  ]);
+  return { error: failed };
+};
 
-    console.log('[Notifications] Marked as read successfully');
-    return { error: null };
+/** These were opened ('opened'), or need nothing more ('done': answered, "Mark all read"). Kept on this phone until saved. */
+export const markSeen = async (rows: { id: string; asks?: boolean }[], how: Seen): Promise<{ error: Error | null }> => {
+  try {
+    if (!rows.length) return { error: null };
+    const { data: { user } } = await getSafeUser();
+    if (!user) throw new Error('Not authenticated');
+    noteSeen(user.id, rows, how);
+    return await saveSeen(user.id);
   } catch (error: any) {
-    console.error('[Notifications] Mark as read exception:', error);
     return { error };
   }
 };
+
+export const markAsRead = (notificationId: string): Promise<{ error: Error | null }> => markSeen([{ id: notificationId }], 'done');
 
 /** Unread inbox items (not chat rows) among those loaded: what opening the bell shows. */
 export const unreadInboxIds = (list: Array<{ id: string; type: string; read: boolean; duplicate_ids?: string[] }>): string[] =>
@@ -369,27 +423,8 @@ export const unreadInboxIds = (list: Array<{ id: string; type: string; read: boo
     .filter((n) => !n.read && !isChatNotificationType(n.type))
     .flatMap((n) => [n.id, ...(n.duplicate_ids ?? [])]))];
 
-/**
- * Marks these notifications read (the ones the bell just showed). Opening
- * the bell used to mark every unread row, also those it never showed
- * (audit 07 #10).
- */
-export const markIdsAsRead = async (ids: string[]): Promise<{ error: Error | null }> => {
-  try {
-    if (ids.length === 0) return { error: null };
-    const { data: { user } } = await getSafeUser();
-    if (!user) throw new Error('Not authenticated');
-    const { error } = await supabase
-      .from('notifications')
-      .update({ read: true, read_at: new Date().toISOString() })
-      .eq('user_id', user.id)
-      .in('id', ids);
-    if (error) throw error;
-    return { error: null };
-  } catch (error: any) {
-    return { error };
-  }
-};
+/** Marks these notifications read, and only these (audit 07 #10). */
+export const markIdsAsRead = (ids: string[]): Promise<{ error: Error | null }> => markSeen(ids.map((id) => ({ id })), 'done');
 
 /**
  * The bell's "mark all as read". Chat rows are not in the bell: they stay

@@ -698,9 +698,9 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Tippe oben rechts auf Start auf die Glocke. Der Posteingang (**Posteingang**, **Aktivität & Updates**) öffnet sich.",
-            "Wechsle zwischen **Alle** und **Ungelesen**. Ungelesene Einträge haben einen roten Punkt. Das Öffnen der Glocke markiert nichts als gelesen: Ein Eintrag gilt als gelesen, sobald du ihn öffnest.",
-            "Gig-Einladungen und Probenumfragen, die du noch nicht beantwortet hast, bleiben oben unter **Wartet auf deine Antwort**, ungelesen, bis du antwortest.",
-            "Tippe auf einen Eintrag. Eine Gig-Einladung öffnet zuerst ihre Detailseite; die meisten anderen Einträge öffnen direkt ihren Bildschirm (einen Chat, einen Termin, eine Umfrage, ein Angebot). Der Eintrag bleibt in der Glocke, gelesen.",
+            "Wechsle zwischen **Alle** und **Ungelesen**. Ungelesene Einträge haben einen roten Punkt. Das Öffnen der Glocke markiert nichts als gelesen: Öffnest du einen Eintrag, zählt er nicht mehr mit.",
+            "Gig-Einladungen und Probenumfragen, die du noch nicht beantwortet hast, bleiben oben unter **Wartet auf deine Antwort**, bis du antwortest, auch wenn du sie schon geöffnet hast.",
+            "Tippe auf einen Eintrag. Eine Gig-Einladung öffnet zuerst ihre Detailseite; die meisten anderen Einträge öffnen direkt ihren Bildschirm (einen Chat, einen Termin, eine Umfrage, ein Angebot). Der Eintrag bleibt in der Glocke, aber nicht mehr als ungelesen.",
             "Wische einen Eintrag nach links und tippe auf **Löschen**, um ihn zu entfernen.",
             "Tippe auf **Alle gelesen**, um alles als gelesen zu markieren, außer dem, was noch auf deine Antwort wartet. Oder tippe auf **Löschen** und dann **Alle löschen**: Alles geht weg außer Gig-Einladungen und Umfragen, die noch auf deine Antwort warten, und die Liste sagt, was passiert ist, zum Beispiel **Gelöscht: 3. 2 warten noch auf deine Antwort.**",
           ],

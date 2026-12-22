@@ -36,6 +36,7 @@ vi.mock('@/lib/supabase', () => {
 });
 
 import { getNotifications, markIdsAsRead, unreadInboxIds } from '../notifications';
+import { __resetInboxSeenForTest } from '@/lib/inboxSeen';
 
 const at = (i: number) => new Date(Date.UTC(2026, 10, 21, 12, 0) - i * 60_000).toISOString();
 const row = (i: number, read = false, type = 'event_update') => ({ id: `n${i}`, type, title: `Item ${i}`, read, created_at: at(i), data: {} });
@@ -43,6 +44,8 @@ const row = (i: number, read = false, type = 'event_update') => ({ id: `n${i}`, 
 beforeEach(() => {
   h.chains.length = 0;
   h.pages.length = 0;
+  localStorage.clear();
+  __resetInboxSeenForTest();
 });
 
 describe('bell: unread items it would not show', () => {

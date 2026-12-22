@@ -37,7 +37,7 @@ import { SwipeRow } from '@/app/components/bw/SwipeRow';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { haptic } from '@/lib/haptics';
 import { inviteWhen, isResidencyInvite, movedSinceNotice, type InviteWhen } from '@/lib/inviteWhen';
-import { clearAllSplit, needsYourAnswer } from '@/lib/inboxClear';
+import { clearAllSplit, isNew, needsYourAnswer } from '@/lib/inboxClear';
 import { useSystemBack } from '@/lib/backStack';
 import { t, useT, intlLocale, getLocale } from '@/lib/i18n';
 import { localizePushLabel, pushLanguage } from '@/lib/pushLabels';
@@ -77,6 +77,7 @@ export interface NotificationData {
   band_id?: string;
   created_at: string;
   read: boolean;
+  read_at?: string | null;
 }
 
 interface NotificationDetailModalProps {
@@ -84,7 +85,8 @@ interface NotificationDetailModalProps {
   onClose: () => void;
   notification: NotificationData | null;
   notifications?: NotificationData[];
-  onMarkAsRead?: (id?: string) => void;
+  /** Opened; `answered`: its question needs nothing more. */
+  onMarkAsRead?: (id?: string, answered?: boolean) => void;
   onMarkAllAsRead?: () => void;
   onDelete?: (id?: string) => void;
   onAction?: (action: string, notificationId?: string) => void;
@@ -379,13 +381,13 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
 
   // Filtered notifications
   const displayedNotifications = filter === 'unread'
-    ? allNotifications.filter(n => !n.read)
+    ? allNotifications.filter(isNew)
     : allNotifications;
 
-  const unreadCount = allNotifications.filter(n => !n.read).length;
+  const unreadCount = allNotifications.filter(isNew).length;
 
   const isPollNotif = (n: NotificationData) => n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal';
-  // UX audit B-16: unanswered invites and polls stay unread until answered,
+  // UX audit B-16: unanswered invites and polls stay, opened or not (opening takes them off the number),
   // pinned on top under "Needs your answer". "Mark all read" and "Clear all" (#229) leave them.
   // Case 298: an invite whose answer waits on this phone is sending, not still to answer:
   // "Clear all" leaves it too, and doesn't count it as one to answer.
@@ -397,7 +399,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const pinned = displayedNotifications.filter(needsAnswer);
   const sending = displayedNotifications.filter((n) => !needsAnswer(n) && !!waitingOf(n));
   const others = displayedNotifications.filter((n) => !needsAnswer(n) && !waitingOf(n));
-  const markableCount = allNotifications.filter((n) => !n.read && !needsAnswer(n)).length;
+  const markableCount = allNotifications.filter((n) => isNew(n) && !needsAnswer(n)).length;
   const firstDetail = displayedNotifications.find((n) => !(isPollNotif(n) && onOpenPoll));
   const autoIndex = split && !behind && viewingIndex === null && firstDetail ? allNotifications.indexOf(firstDetail) : null;
 
@@ -484,12 +486,12 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     if (!isOpen) markedReadRef.current.clear();
   }, [isOpen]);
   useEffect(() => {
-    // An invite is read once answered (the RSVP sheet or Accept / Decline marks it), not when looked at.
-    if (isOpen && autoIndex === null && detailNotif && !detailNotif.read && detailNotif.type !== 'event_invite' && onMarkAsRead && !markedReadRef.current.has(detailNotif.id)) {
+    // An invite too: out of the number, still under "Needs your answer" (the app tells opened from answered).
+    if (isOpen && autoIndex === null && detailNotif && isNew(detailNotif) && onMarkAsRead && !markedReadRef.current.has(detailNotif.id)) {
       markedReadRef.current.add(detailNotif.id);
       onMarkAsRead(detailNotif.id);
     }
-  }, [isOpen, autoIndex, detailNotif?.id, detailNotif?.read, onMarkAsRead]);
+  }, [isOpen, autoIndex, detailNotif?.id, detailNotif?.read, detailNotif?.read_at, onMarkAsRead]);
 
   const handleClose = () => {
     setViewingId(null);
@@ -681,7 +683,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                                   : null;
                         const waiting = waitingOf(notif);
                         const memberNote = answerNote(notif.data);
-                        const isRead = notif.read;
+                        const isRead = !isNew(notif);
                         const meta = getNotificationMeta(notif.type, notif.data);
                         const IconComponent = meta.icon;
                         const subtitle = subtitleOf(notif.data);
@@ -1064,7 +1066,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                       onClick={() => {
                         // Only an answer already "no" is just read: unknown or pending again, it is given.
                         if (onOpenRSVP && myInviteAnswer !== 'out') return openSheet(detailNotif, 'declined');
-                        onMarkAsRead?.(detailNotif.id);
+                        onMarkAsRead?.(detailNotif.id, true);
                         backToListOrClose();
                       }}
                     >

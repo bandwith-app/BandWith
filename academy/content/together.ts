@@ -1001,7 +1001,7 @@ const together: AreaModule = {
           type: 'list',
           items: [
             'Tapping a poll notification opens the vote sheet; a rehearsal notification opens the rehearsal; a chat notification opens the chat.',
-            'When you open the app with an unread poll or proposal, BandWith shows it once in a small pop-up.',
+            'When you open the app with a poll or proposal you haven\'t answered, BandWith shows it once in a small pop-up.',
             'No push arrives for a chat you have open on screen. Opening a chat marks its notifications as read.',
             'To quiet one busy chat, open it, tap **Options** and **Mute this chat**: its messages still reach the bell, but your phone doesn\'t ring, except when someone mentions you. **Unmute this chat** turns it back on.',
             'If the notification belongs to another of your bands, the app asks whether to switch band first.',

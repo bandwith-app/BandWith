@@ -8,6 +8,7 @@
 import { describe, it, expect } from 'vitest';
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
 import dataSource from '@/app/hooks/useData.ts?raw';
+import { isNew, needsYourAnswer } from '../inboxClear';
 import { collapseInbox, rowIds, withInserted, withoutRows, type InboxRow } from '../inboxDuplicates';
 
 const row = (id: string, over: Partial<InboxRow> = {}): InboxRow => ({
@@ -89,6 +90,23 @@ describe('inbox duplicates', () => {
     expect(withInserted(list, row('z', { title: 'Other' })).map((n) => n.id)).toEqual(['z', 'a']);
   });
 
+  // Owner, Dec 22: opening takes a row off the number; an invite sent again is news.
+  it('an invite sent again after the first was opened brings the number back, live and in the list', () => {
+    const first = row('a', { type: 'event_invite', read_at: '2026-12-22T14:00:00Z' });
+    const again = row('b', { type: 'event_invite' });
+    for (const [n] of [withInserted([first], again), collapseInbox([again, first]), collapseInbox([first, again])]) {
+      expect([isNew(n), needsYourAnswer(n)]).toEqual([true, true]);
+    }
+  });
+
+  it('copies all opened: out of the number, still to answer; one answered, one not: still to answer', () => {
+    const at = { type: 'event_invite', read_at: '2026-12-22T14:00:00Z' };
+    const [open] = collapseInbox([row('a', at), row('b', at)]);
+    expect([isNew(open), needsYourAnswer(open)]).toEqual([false, true]);
+    const [half] = collapseInbox([row('a', { ...at, read: true }), row('b', at)]);
+    expect([isNew(half), needsYourAnswer(half)]).toEqual([false, true]);
+  });
+
   it('the app uses them everywhere a notification is shown, removed or marked read', () => {
     // One key, in one place: no inline copy of the old dedupe.
     expect(appSource).not.toMatch(/\$\{n\.type\}-\$\{n\.title\}-\$\{n\.body\}/);
@@ -97,8 +115,8 @@ describe('inbox duplicates', () => {
     expect(appSource).toMatch(/return collapseInbox\(inboxNotifications\)/);
     // removeNotifications (Delete, Clear all, open actions, push actions) widens every id to its copies.
     expect(appSource).toMatch(/const removeNotifications = useCallback\(\(ids: string\[\]\) => \{\s*const unique = rowIds\(/);
-    // Marking one item read marks its copies too.
-    expect(appSource).toMatch(/markIdsAsRead\(rowIds\(/);
+    // Opening or answering one item does it for its copies too.
+    expect(appSource).toMatch(/const markRows = useCallback\(\(ids: string\[\], how: Seen\) => \{\s*const unique = rowIds\(/);
     // The hook's live inserts keep re-sent invites as copies.
     expect(dataSource).toMatch(/setNotifications\(prev => withInserted\(prev, notification\)\)/);
   });
