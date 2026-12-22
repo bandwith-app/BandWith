@@ -23,8 +23,6 @@ interface Row {
   says: RegExp;
   /** Only a member of the band gets it (the demo person is its admin otherwise). */
   member?: true;
-  /** From the Inbox the notice's own page comes first (an invitation, a note with an answer): its button. */
-  through?: RegExp;
   /** What the spot is for, done right there. */
   act?: (app: App, spot: Locator) => Promise<void>;
 }
@@ -56,9 +54,10 @@ const SPOTS: Record<Exclude<SpotKind, 'readiness'>, Row[]> = {
   ],
   answer: [
     {
-      name: 'an invitation', says: /./, through: /open|answer/i, notice: (i) => ({ type: 'event_invite', data: { event_id: i.jazz } }),
+      name: 'an invitation', says: /can.t make it|not free/i, notice: (i) => ({ type: 'event_invite', data: { event_id: i.jazz } }),
       act: async (app, spot) => {
-        await spot.getByRole('button', { name: /^(accept|i.m in|going|yes|i can play)/i }).first().click();
+        // From the Inbox it is answered on the invitation's own page.
+        await spot.getByRole('button', { name: /^(accept|going)/i }).first().click();
         const i = await idsOf(app);
         await expect.poll(async () => (await app.readDb()).event_members.find((m) => m.event_id === i.jazz && m.user_id === i.me)?.status).toBe('confirmed');
       },
@@ -118,6 +117,9 @@ const seedSpots = (app: App) =>
       body: 'Take the ending slower', scope: 'band', status: 'open', marked_at_s: null, created_by: me, ok_by: null, ok_at: null, created_at: at, updated_at: at,
     }];
     db.rehearsal_note_assignees = [];
+    // The seed's own invitation and poll open their pop-up over any page: they have a case of their own below.
+    db.seed_notifications = db.notifications;
+    db.notifications = [];
   });
 
 const idsOf = async (app: App): Promise<Ids> => {
@@ -171,7 +173,6 @@ for (const row of ROWS)
 
       await seedNotice(app, n);
       await tapInbox(app, n);
-      if (row.through) await app.page.getByRole('button', { name: row.through }).filter({ visible: true }).last().click();
       await expectSpot(app, spotOf(app, row), 'from the Inbox');
       // Its action works at once, also once the light is off.
       await row.act?.(app, spotOf(app, row).or(app.page.locator(`[data-spot="${row.kind}"]`).filter({ hasText: row.says, visible: true })).last());
@@ -309,6 +310,18 @@ test('@smoke a to-do deleted meanwhile: one line says so, its section is lit', a
   await tapPush(app, n);
   await expect(app.page.getByText(/is no longer there/).filter({ visible: true }).first()).toBeVisible();
   await expect(app.page.locator('[data-spotlight]').first()).toBeVisible();
+});
+
+test('an invitation still to answer never comes over the spot just opened', async ({ app }) => {
+  await app.page.removeLocatorHandler(app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }));
+  await seedSpots(app);
+  const i = await idsOf(app);
+  await app.editDb((db) => { db.notifications = db.seed_notifications; });
+  await tapPush(app, withBand(SPOTS.transaction[0].notice(i), i));
+  await expectSpot(app, spotOf(app, SPOTS.transaction[0]), 'the spot');
+  await expect(app.page.locator('[data-spotlight]'), 'lit to the end').toHaveCount(0, { timeout: 5000 });
+  await app.page.waitForTimeout(1500);
+  await expect(app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }), 'no pop-up over what was opened').toHaveCount(0);
 });
 
 test('two taps, the first still loading: only the second is lit, and Back works', async ({ app }) => {
