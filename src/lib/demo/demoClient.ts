@@ -3400,6 +3400,19 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_review_song_suggestion':
       ({ data, error } = reviewSuggestion(args));
       break;
+    // 304: nothing accepted over a text of the song that changed since the admin opened it.
+    case 'bw_review_song_suggestion_seen': {
+      const g = table('song_suggestions').find((r) => r.id === args.p_id);
+      const song = g && g.status === 'pending' && isDemoAdmin(g.band_id) ? table('songs').find((s) => s.id === g.song_id) : undefined;
+      const seen = (args.p_decision === 'accept' && args.p_seen) || {};
+      const now: Row = { lyrics: song?.lyrics ?? null, chord_chart: song?.chord_chart ?? null, notes: song?.notes ?? null };
+      if (song && Object.keys(seen).some((k) => k in now && JSON.stringify(seen[k] || null) !== JSON.stringify(now[k] || null))) {
+        data = { conflict: true, current: now };
+        break;
+      }
+      ({ data, error } = reviewSuggestion(args));
+      break;
+    }
     case 'bw_withdraw_song_suggestion':
       ({ data, error } = withdrawSuggestion(args));
       break;

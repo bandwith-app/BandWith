@@ -4,8 +4,10 @@
  * copied must be in the target band's folder; a new row with everything the
  * band shares (never My notes), added by me, never played; a suggested or
  * archived song arrives as learning; voice parts keep only singers who are
- * active members of the target band, and so does who starts the song; the
- * tempo map and the track's sections follow the copied recording.
+ * active members of the target band (with their labels, order and lines
+ * given by name), and so does who starts the song; the tempo map and the
+ * track's sections follow the copied recording. Sent again with the same
+ * p_new_id: the copy already made.
  */
 import type { Row } from './seed';
 
@@ -25,6 +27,9 @@ export function demoCopySong(args: Row, ctx: DemoCopyCtx): Out {
   const src = ctx.table('songs').find((s) => s.id === args.p_song_id);
   if (!src || !ctx.isAdmin(String(src.band_id)) || !ctx.isAdmin(band)) return refused('Only an admin of both bands can copy a song', '42501');
   if (src.band_id === band) return refused('The song is already in this band', '22023');
+  const again = args.p_new_id ? ctx.table('songs').find((s) => s.id === args.p_new_id) : undefined;
+  if (again)
+    return again.band_id === band && again.added_by === ctx.uid ? { data: again.id, error: null } : refused('duplicate key value violates unique constraint', '23505');
   const folder = `sb://song-files/${band}/`;
   for (const ref of [args.p_audio_url, args.p_chart_url]) {
     if (ref == null) continue;
@@ -37,8 +42,13 @@ export function demoCopySong(args: Row, ctx: DemoCopyCtx): Out {
   );
   let parts: Row | null = null;
   if (src.vocal_parts && typeof src.vocal_parts === 'object' && !Array.isArray(src.vocal_parts)) {
-    for (const [part, ids] of Object.entries(src.vocal_parts as Row)) {
-      const kept = Array.isArray(ids) ? ids.filter((x) => members.has(String(x))) : [];
+    for (const [part, v] of Object.entries(src.vocal_parts as Row)) {
+      if (part === 'lines') {
+        const kept = Object.entries(v && typeof v === 'object' && !Array.isArray(v) ? (v as Row) : {}).filter(([, who]) => who === 'all' || members.has(String(who)));
+        if (kept.length) (parts ??= {}).lines = Object.fromEntries(kept);
+        continue;
+      }
+      const kept = Array.isArray(v) ? v.filter((x) => members.has(String(part === 'singers' ? (x as Row | null)?.id : x))) : [];
       if (kept.length) (parts ??= {})[part] = kept;
     }
   }
@@ -56,7 +66,7 @@ export function demoCopySong(args: Row, ctx: DemoCopyCtx): Out {
   const stored = (v: unknown) => typeof v === 'string' && (v.startsWith('sb://') || v.includes('/storage/v1/object/'));
   const audioUrl = args.p_audio_url ?? (stored(src.audio_url) ? null : src.audio_url ?? null);
   const now = new Date().toISOString();
-  const id = ctx.uuid();
+  const id = args.p_new_id ? String(args.p_new_id) : ctx.uuid();
   ctx.table('songs').push({
     ...src,
     id,

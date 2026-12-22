@@ -17,7 +17,10 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
-vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
+vi.mock('@/lib/supabase', () => ({
+  supabase: { storage: { from: () => ({ createSignedUrl: async (path: string) => ({ data: { signedUrl: `https://files.example/${path}` }, error: null }) }) } },
+  isDemoMode: false,
+}));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: 'band-1', members: [] }, isAdmin: true }), useBand: () => ({}) }));
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
@@ -225,20 +228,32 @@ describe('68 the strip counts at the tempo the song starts at', () => {
 
 describe('46 the score is a view like the others', () => {
   it('a song with an uploaded chart (PDF) offers Score, and shows the file in the reader', async () => {
-    expect(availableViews({ lyrics: LYRICS, score: 'https://example.com/ferry-chart.pdf' })).toContain('score');
+    expect(availableViews({ lyrics: LYRICS, score: 'sb://song-files/band-1/chart/ferry-chart.pdf' })).toContain('score');
     expect(availableViews({ lyrics: LYRICS })).not.toContain('score');
     render(<LyricsViewer />);
-    act(() => openLyrics(doc({}, { score: 'https://example.com/ferry-chart.pdf' })));
+    act(() => openLyrics(doc({}, { score: 'sb://song-files/band-1/chart/ferry-chart.pdf' })));
     fireEvent.click(within(reader()).getByRole('tab', { name: 'Score' }));
     const view = await within(reader()).findByTestId('score-view');
     await waitFor(() => expect(view.querySelector('iframe, img, object')?.getAttribute('src') ?? view.querySelector('object')?.getAttribute('data')).toContain('ferry-chart.pdf'));
   });
 });
 
+describe('a score that is a link to another site (audit of #725, L2)', () => {
+  it('is never drawn in the page: it opens outside, one tap away', async () => {
+    render(<LyricsViewer />);
+    act(() => openLyrics(doc({}, { score: 'https://example.com/scores/ferry-chart' })));
+    fireEvent.click(within(reader()).getByRole('tab', { name: 'Score' }));
+    const view = await within(reader()).findByTestId('score-view');
+    expect(await within(view).findByText('This score is a link to another site.')).toBeTruthy();
+    expect(view.querySelector('iframe')).toBeNull();
+    expect(within(view).getByRole('button', { name: 'Open the score' })).toBeTruthy();
+  });
+});
+
 describe('46 (review M3) a PDF score always has the phone’s own viewer one tap away', () => {
   it('the file in the page, and Open the score under it', async () => {
     render(<LyricsViewer />);
-    act(() => openLyrics(doc({}, { score: 'https://example.com/ferry-chart.pdf' })));
+    act(() => openLyrics(doc({}, { score: 'sb://song-files/band-1/chart/ferry-chart.pdf' })));
     fireEvent.click(within(reader()).getByRole('tab', { name: 'Score' }));
     const view = await within(reader()).findByTestId('score-view');
     await waitFor(() => expect(view.querySelector('iframe')).not.toBeNull());

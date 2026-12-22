@@ -41,12 +41,13 @@ import { asSongChart } from '@/lib/ireal';
 import { cn } from '@/app/components/ui/utils';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
+import { newLocalId } from '@/lib/sessionUser';
 import { CHART_OFFLINE_MISSING, openBandChart } from '@/lib/bandChartOpen';
 import { openChordEditor, SONG_SAVED } from '@/app/components/songs/ChordEditor';
 import {
   getSong, getSongs, createSong, deleteSong, updateSong,
   getSetlists, getSetlist, createSetlist, deleteSetlist,
-  replaceSetlistSongs, bulkCreateSongs, deleteSongs,
+  replaceSetlistSongs, bulkCreateSongs, deleteSongs, songsThere,
   getSongUsage, getUpcomingGigsForSetlists,
 } from '@/lib/services/songs';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
@@ -185,6 +186,13 @@ const SongStatusDot: React.FC<{ status?: string | null; label: string }> = ({ st
     <span className="sr-only">{label}</span>
   </span>
 );
+
+/**
+ * Songs of an imported list sent with no answer, by band, title and artist → the id made for each: the
+ * same file picked again after Cancel asks for the same songs, never a second copy (audit of #725, M3).
+ */
+const importTried = new Map<string, string>();
+const triedKey = (bandId: string, s: { title: string; artist?: string | null }) => JSON.stringify([bandId, s.title, s.artist ?? '']);
 
 export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand }) => {
   const t = useT();
@@ -607,7 +615,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   // Song list from CSV/TXT (Excel, Numbers, Sheets, Notes) → a preview first
   // (partner 12-02: a .txt made ~120 songs named "a", "b"… straight away).
-  const [importPreview, setImportPreview] = useState<{ fileName: string; list: AnalyzedSongList } | null>(null);
+  const [importPreview, setImportPreview] = useState<{ fileName: string; bandId: string; list: AnalyzedSongList; ids: string[] } | null>(null);
   /** The import of the ticked songs failed: said in the preview, which stays (case 65). */
   const [importError, setImportError] = useState<string | null>(null);
   // Imported songs come in as Learning, to be checked; "Ready to play" is the band saying they already play them.
@@ -639,7 +647,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       setNotice(null);
       setImportAsReady(false);
       setImportError(null);
-      setImportPreview({ fileName: file.name, list });
+      const bandId = selectedBand.id;
+      const ids = list.songs.map((s) => {
+        const tried = importTried.get(triedKey(bandId, s));
+        if (tried && !songs.some((x) => x.id === tried)) return tried;
+        // That song is here, renamed since: this one is another song (and Undo must not touch that one).
+        importTried.delete(triedKey(bandId, s));
+        return newLocalId();
+      });
+      setImportPreview({ fileName: file.name, bandId, list, ids });
     } catch (err) {
       setImportStatus(errorText(err, t('Could not read that file')), true);
     } finally {
@@ -649,12 +665,20 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   /** "Add n songs" in the preview: only the ticked ones, then Undo in the notice. */
   const confirmImport = async (ids: string[]) => {
-    if (!importPreview || !selectedBand?.id) return;
-    const picked = ids.map((id) => importPreview.list.songs[Number(id)]).filter(Boolean);
+    if (!importPreview) return;
+    // The band the file was picked for, whatever band is open now.
+    const { bandId } = importPreview;
+    const picked = ids.map(Number).filter((i) => importPreview.list.songs[i]);
+    const pickedIds = picked.map((i) => importPreview.ids[i]);
+    // Sent before with no answer, from this file (here, or in a preview closed since): they may be in already.
+    const keys = importPreview.list.songs.map((s) => triedKey(bandId, s));
+    const triedIds = keys.map((k) => importTried.get(k)).filter((x): x is string => !!x);
+    picked.forEach((i) => importTried.set(keys[i], importPreview.ids[i]));
     setBulkBusy(true);
     const { data, error } = await bulkCreateSongs(
-      selectedBand.id,
-      picked.map((p) => ({
+      bandId,
+      picked.map((i) => importPreview.list.songs[i]).map((p, n) => ({
+        id: pickedIds[n],
         title: p.title,
         artist: p.artist,
         key: p.key,
@@ -665,6 +689,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         status: importAsReady ? ('ready' as const) : ('learning' as const),
         priority: 'medium' as const,
       })) as Parameters<typeof bulkCreateSongs>[1],
+      triedIds.length > 0,
     );
     setBulkBusy(false);
     if (error) {
@@ -674,8 +699,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
     setImportError(null);
     setImportPreview(null);
-    const created = (data ?? []).map((s) => s.id).filter(Boolean);
-    const count = picked.length;
+    // After a retry, what is really in: the first try may have gone in, with what was ticked then. All of it is counted and undone.
+    const sentIds = [...new Set([...triedIds, ...pickedIds])];
+    const created = triedIds.length ? (await songsThere(sentIds)) ?? pickedIds : pickedIds;
+    keys.forEach((k) => importTried.delete(k));
+    const count = created.length;
     setNotice({
       text: count === 1 ? t('Imported {count} song.', { count }) : t('Imported {count} songs.', { count }),
       action: created.length
@@ -1654,7 +1682,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       />
       <SongChecklistSheet
         open={!!importPreview}
-        onClose={() => !bulkBusy && setImportPreview(null)}
+        onClose={() => {
+          if (bulkBusy) return;
+          setImportPreview(null);
+          // A failed import may have gone in: the list shows it (the same file picked again keeps its ids, importTried).
+          if (importError) void fetchData();
+        }}
         title={t('Import song list')}
         overline={importPreview?.fileName}
         rows={(importPreview?.list.songs ?? []).map((p, i) => ({ id: String(i), title: p.title, detail: [p.artist, p.key].filter(Boolean).join(' · ') || null }))}
