@@ -553,6 +553,42 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
       expect(JSON.stringify(updateBand.mock.calls)).not.toContain('hudson-new');
     });
 
+    it('back on the first band while its save still runs: what is typed now stays', async () => {
+      const slow = later<{ data: unknown; error: null }>();
+      updateBand.mockImplementationOnce(() => slow.promise as never);
+      const view = renderHub();
+      openEdit();
+      fireEvent.change(field(), { target: { value: 'Hudson Line NYC' } });
+      save();
+      await waitFor(() => expect(updateBand).toHaveBeenCalledTimes(1));
+      // No picture can be picked while it saves: the form closes with it.
+      expect(screen.getByRole('button', { name: 'Change' })).toBeDisabled();
+      toOther(view);
+      state.bandId = 'b1';
+      view.rerender(hub());
+      openEdit();
+      fireEvent.change(field(), { target: { value: 'Hudson Line Trio' } });
+      // The first save reaches the band: its new tagline comes in, my name stays.
+      state.description = 'Soul from Hoboken';
+      view.rerender(hub());
+      await act(async () => { slow.done({ data: null, error: null }); });
+      await act(async () => { await new Promise((r) => setTimeout(r, 900)); });
+      expect(field()).toHaveValue('Hudson Line Trio');
+    });
+
+    it('Your bands, Save in the question: saved to the band it was typed for, then the other one opens', async () => {
+      renderHub();
+      openEdit();
+      fireEvent.change(field(), { target: { value: 'Hudson Line NYC' } });
+      fireEvent.click(screen.getByRole('button', { name: /Velvet Static/ }));
+      const question = await screen.findByRole('dialog');
+      fireEvent.click(within(question).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(pickBand).toHaveBeenCalledWith(OTHER));
+      expect(updateBand.mock.calls).toHaveLength(1);
+      expect(updateBand.mock.calls[0][0]).toBe('b1');
+      expect(updateBand.mock.calls[0][1]).toMatchObject({ name: 'Hudson Line NYC' });
+    });
+
     it('another band tapped in Your bands: asks first when something is typed', async () => {
       renderHub();
       openEdit();

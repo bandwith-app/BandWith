@@ -258,9 +258,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   const bandFormBase = useRef(serverBandDetails);
   const editingBandRef = useRef(isEditingBandDetails);
   editingBandRef.current = isEditingBandDetails;
-  /** The band whose save is running. */
-  const savingBandRef = useRef<string | null>(null);
-  // Counts the times the form opened, closed or changed band: a logo still on its way belongs to one only.
+  /** The save running: its band, and the form (bandFormTurn) it was sent from. */
+  const savingBandRef = useRef<{ id: string | null; turn: number } | null>(null);
+  // Counts the times the form opened, closed or changed band: a save or a logo on its way belongs to one only.
   const bandFormTurn = useRef(0);
   /** Which details another admin changed while the form was open. */
   const [bandChangedElsewhere, setBandChangedElsewhere] = useState<Array<'name' | 'description' | 'city' | 'logo'>>([]);
@@ -270,7 +270,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     const base = bandFormBase.current;
     bandFormBase.current = server;
     const sameBand = base.id === server.id;
-    const saving = !!server.id && savingBandRef.current === server.id;
+    const saving = !!server.id && savingBandRef.current?.id === server.id && savingBandRef.current.turn === bandFormTurn.current;
     if (sameBand && editingBandRef.current && !saving) {
       // Typing while another admin saved (277): the form stays open; a detail
       // I left alone takes their value, one I changed keeps mine.
@@ -330,8 +330,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   const writeBandIdentity = async () => {
     const trimmedName = editBandName.trim();
     if (!trimmedName) throw new UserError(t('Give the band a name.'));
-    const savedId = activeBandDetails?.id ?? null;
-    savingBandRef.current = savedId;
+    const mine = { id: activeBandDetails?.id ?? null, turn: bandFormTurn.current };
+    savingBandRef.current = mine;
     try {
       if (activeBandDetails?.id) {
         // The quotes' copy of the logo and home base changes only with them: a new name
@@ -438,7 +438,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
         onBandUpdated?.();
       }
     } finally {
-      if (savingBandRef.current === savedId) savingBandRef.current = null;
+      if (savingBandRef.current === mine) savingBandRef.current = null;
     }
   };
   // The error stays by Save with Try again; "Saved" as the toast once the form closes.
@@ -970,6 +970,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                             fullWidth={false}
                             onClick={() => bandLogoInputRef.current?.click()}
                             loading={uploadingBandLogo}
+                            // The save closes the form: a picture picked now would be lost.
+                            disabled={savingBandDetails}
                             icon={<Upload aria-hidden className="w-3.5 h-3.5" />}
                           >
                             {editBandLogoUrl ? t('Change') : t('Upload')}
