@@ -7,6 +7,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, RotateCcw, X } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
+import { UserError, userMessage } from '@/lib/userError';
 import { haptic } from '@/lib/haptics';
 import {
   dismissDeleteFailure,
@@ -80,8 +81,9 @@ export const UndoDeleteToast: React.FC = () => {
         >
           <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />
           <span className="flex-1 min-w-0 bw-label-md line-clamp-3 [overflow-wrap:anywhere]">
-            {t('Couldn’t delete “{name}”. It’s back.', { name: failure.label })}{' '}
-            <span className="text-white/80">{failure.message}</span>
+            {failure.error instanceof UserError
+              ? `${t('Couldn’t delete “{name}”. It’s back.', { name: failure.label })} ${failure.error.message}`
+              : userMessage(failure.error, t('Couldn’t delete “{name}”. It’s back.', { name: failure.label }))}
           </span>
           <button
             type="button"

@@ -12,6 +12,9 @@ export const ERROR_SURFACES = [
   'bg-accent', 'bg-accent-gig', 'bg-primary',
 ] as const;
 
+/** Backgrounds that change in the dark theme only, on top of a light one. */
+export const DARK_ONLY_SURFACES = ['dark:bg-card', 'dark:bg-background', 'dark:bg-sheet', 'dark:bg-white/[0.06]', 'dark:bg-white'] as const;
+
 /** Tints laid over the page or a card. */
 export const ERROR_TINTS = ['bg-destructive/15', 'bg-foreground/[0.06]', 'bg-foreground/[0.08]'] as const;
 

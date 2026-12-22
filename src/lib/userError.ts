@@ -14,6 +14,9 @@ export class UserError extends Error {
 
 const isUserError = (e: unknown): e is UserError => !!e && typeof e === 'object' && (e as { userFacing?: unknown }).userFacing === true;
 
+/** A last sentence that only says "Try again.", in the app's languages. */
+const OWN_RETRY = /(?<=[.!?…]) (Please try again|Try again|Riprova|Inténtalo de nuevo|Réessa(ie|yez)|Versuch es noch (ein)?mal|Tente (de novo|novamente))\.$/;
+
 /** `[known reason]` or the fallback, translated. */
 export function userMessage(error: unknown, fallback: string): string {
   if (!error) return fallback;
@@ -23,6 +26,8 @@ export function userMessage(error: unknown, fallback: string): string {
   const code = String(e.code ?? '');
   const status = Number(e.status ?? e.statusCode ?? 0);
   if (msg) console.warn('[BandWith]', msg);
+  // The reason below ends with what to do: a fallback's own "Try again." would say it twice (312).
+  fallback = fallback.replace(OWN_RETRY, '');
   // "Could not delete the song" → "Could not delete the song. <reason>"
   fallback = /[.!?…]$/.test(fallback) ? fallback : `${fallback}.`;
   // Paid plans (161): the band's plan has no room; the plan prompt explains the rest.

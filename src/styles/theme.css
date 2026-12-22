@@ -368,6 +368,13 @@ html.is-native:not(.is-android)[data-keyboard="open"][data-keyboard-covers] {
 :is(.bg-white, .bg-sheet-foreground, .bg-accent, .bg-accent-gig, .bg-primary) {
   --bw-pill-danger: #C41414;
 }
+/* A surface with another background in the dark theme (`bg-white dark:bg-card`). */
+.dark :is(.dark\:bg-card, .dark\:bg-background, .dark\:bg-sheet, .dark\:bg-white\/\[0\.06\]) {
+  --bw-pill-danger: var(--destructive);
+}
+.dark .dark\:bg-white {
+  --bw-pill-danger: #C41414;
+}
 /* Muted, and tints over the page or a card (a tint in a dark sheet keeps the sheet's). */
 :is(.bg-muted, .bg-secondary),
 :is(.bg-destructive\/15, .bg-foreground\/\[0\.06\], .bg-foreground\/\[0\.08\]):not(:where(.bg-sheet, .bg-black, .bg-surface-inverse, .bg-foreground) *) {

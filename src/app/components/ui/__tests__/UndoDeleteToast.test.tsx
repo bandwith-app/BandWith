@@ -58,7 +58,8 @@ describe('UndoDeleteToast (U2.5)', () => {
     });
     expect(d.restore).toHaveBeenCalledTimes(1);
     const alert = screen.getByRole('alert');
-    expect(alert.textContent).toContain('Couldn’t delete “Paper Boats”. It’s back.');
+    // In words, never the server's own text (316).
+    expect(alert.textContent).toBe('Couldn’t delete “Paper Boats”. It’s back. Check your connection and try again.');
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     gone(() => screen.queryByRole('alert'));
   });
