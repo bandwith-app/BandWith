@@ -36,12 +36,14 @@ vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 const svc = vi.hoisted(() => ({
   fetchSong: async (): Promise<Record<string, unknown>> => ({}),
   save: vi.fn(async (..._a: unknown[]) => ({ error: null })),
+  fetchRow: async (): Promise<Record<string, unknown>> => ({}),
+  saveRow: vi.fn(async (..._a: unknown[]) => ({ error: null })),
 }));
 vi.mock('@/lib/services/vocalParts', () => ({
   fetchSongVocalParts: () => svc.fetchSong(),
-  fetchSetlistVocalParts: async () => ({}),
+  fetchSetlistVocalParts: () => svc.fetchRow(),
   saveSongVocalParts: (...a: unknown[]) => svc.save(...a),
-  saveSetlistVocalParts: async () => ({ error: null }),
+  saveSetlistVocalParts: (...a: unknown[]) => svc.saveRow(...a),
 }));
 
 import { VoiceAssignmentScope, WhoSingsWhatSheet, clearVocalPartsCache } from '../WhoSingsWhat';
@@ -53,6 +55,7 @@ import { runGuarded } from '@/lib/unsavedGuard';
 const LYRICS = ['# Chorus', '[C]Hold the rail and sing it', '{v2}Hold the rail and sing it home{/v2}', '{bv}All the way back home{/bv}'].join('\n');
 
 beforeEach(() => {
+  svc.fetchRow = async () => ({});
   localStorage.clear();
   clearVocalPartsCache();
 });
@@ -322,6 +325,63 @@ describe('review M2 / M8: what is saved, and a read that failed', () => {
       expect(saveOff()).toBe(true);
       await answer({ 'song-1': REAL });
       await showsAndSavesReal();
+    });
+
+    it('a gig with its own singers, read while the sheet is open: Save changes that gig, not every gig', async () => {
+      svc.save.mockClear();
+      svc.saveRow.mockClear();
+      svc.fetchSong = async () => ({ 'song-1': { lead: [LEO] } });
+      let answer: (r: Record<string, unknown>) => void = () => undefined;
+      svc.fetchRow = () => new Promise((resolve) => (answer = resolve));
+      render(
+        <VoiceAssignmentScope songId="song-1" setlistSongId="row-1" songTitle="Ferry Lights" lyrics={LYRICS}>
+          <LyricsText lyrics={LYRICS} size={20} />
+        </VoiceAssignmentScope>,
+      );
+      fireEvent.click(await screen.findByRole('button', { name: 'Who sings what' }));
+      expect(saveOff()).toBe(true);
+      await act(async () => answer({ 'row-1': REAL }));
+      expect(screen.getByRole('button', { name: 'This gig only' }).getAttribute('aria-pressed')).toBe('true');
+      expect(screen.getByRole('group', { name: 'Singers' })).toHaveTextContent('Lead tonight');
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+      expect(svc.saveRow).toHaveBeenCalledTimes(1);
+      expect(svc.save).not.toHaveBeenCalled();
+    });
+
+    it('a live pack’s copy is not what Save starts from', async () => {
+      const answer = later();
+      svc.save.mockClear();
+      render(
+        <VoiceAssignmentScope songId="song-1" songTitle="Ferry Lights" lyrics={LYRICS} songParts={{ lead: [LEO] }}>
+          <LyricsText lyrics={LYRICS} size={20} />
+        </VoiceAssignmentScope>,
+      );
+      fireEvent.click(await screen.findByRole('button', { name: 'Who sings what' }));
+      expect(saveOff()).toBe(true);
+      await answer({ 'song-1': REAL });
+      await showsAndSavesReal();
+    });
+
+    it('a practiced setlist goes to its next song under the sheet: Save is still for the song it was opened on', async () => {
+      svc.save.mockClear();
+      svc.fetchSong = async () => ({ 'song-1': null, 'song-2': REAL });
+      const scope = (id: string, title: string) => (
+        <VoiceAssignmentScope songId={id} songTitle={title} lyrics={LYRICS}>
+          <LyricsText lyrics={LYRICS} size={20} />
+        </VoiceAssignmentScope>
+      );
+      const view = render(scope('song-1', 'Ferry Lights'));
+      fireEvent.click(await screen.findByRole('button', { name: 'Who sings what' }));
+      await waitFor(() => expect(saveOff()).toBe(false));
+      const singers = screen.getByRole('group', { name: 'Singers' });
+      fireEvent.click(within(singers).getByRole('button', { name: /^Leo/ }));
+      fireEvent.click(screen.getByRole('button', { name: /All the way back home$/, pressed: false }));
+      view.rerender(scope('song-2', 'Paper Boats'));
+      await act(async () => undefined);
+      expect(screen.getByText('Ferry Lights')).toBeTruthy();
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+      expect(svc.save).toHaveBeenCalledTimes(1);
+      expect(svc.save.mock.calls[0][0]).toBe('song-1');
     });
 
     it('nobody assigned yet: once read, the instruments fill it in, as before', async () => {

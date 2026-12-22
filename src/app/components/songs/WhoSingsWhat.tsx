@@ -146,40 +146,53 @@ export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ song
   const enabled = voicesOn && !!songId;
   const held = React.useMemo(() => ({ song: songParts, setlist: setlistSongId ? setlistParts : undefined }), [songParts, setlistParts, setlistSongId]);
   const stored = useStoredParts(songId, setlistSongId, enabled, held);
-  const [open, setOpen] = React.useState(false);
+  // The song it was opened on, kept: a practiced setlist goes to its next song under the sheet.
+  const [open, setOpen] = React.useState<AssignTarget | null>(null);
   const isAdmin = !!band?.isAdmin;
   const value = React.useMemo(
-    () => ({ parts: effectiveVocalParts(stored.song, stored.setlist), onAssign: isAdmin && enabled ? () => setOpen(true) : undefined, live }),
-    [stored.song, stored.setlist, isAdmin, enabled, live],
+    () => ({ parts: effectiveVocalParts(stored.song, stored.setlist), onAssign: isAdmin && enabled && songId ? () => setOpen({ songId, setlistSongId, songTitle, lyrics, savedLyrics, parts: used }) : undefined, live }),
+    [stored.song, stored.setlist, isAdmin, enabled, live, songId, setlistSongId, songTitle, lyrics, savedLyrics, used],
   );
   return (
     <VoiceAssignmentProvider value={enabled ? value : null}>
       {children}
-      {open && enabled && songId && (
-        <WhoSingsWhatSheet
-          songTitle={songTitle}
-          parts={used}
-          lyrics={lyrics}
-          savedLyrics={savedLyrics}
-          song={stored.song}
-          setlist={setlistSongId ? stored.setlist : undefined}
-          unread={stored.unread}
-          loading={stored.loading}
-          onRetry={stored.retry}
-          onClose={() => setOpen(false)}
-          onSave={async (next, scope) => {
-            if (scope === 'gig' && setlistSongId) {
-              const { error } = await saveSetlistVocalParts(setlistSongId, next);
-              if (!error) put(`r:${setlistSongId}`, next);
-              return error;
-            }
-            const { error } = await saveSongVocalParts(songId, next);
-            if (!error) put(`s:${songId}`, next);
-            return error;
-          }}
-        />
-      )}
+      {open && enabled && <AssignSheet {...open} onClose={() => setOpen(null)} />}
     </VoiceAssignmentProvider>
+  );
+};
+
+interface AssignTarget {
+  songId: string;
+  setlistSongId?: string;
+  songTitle?: string;
+  lyrics?: string | null;
+  savedLyrics?: string | null;
+  parts: VoicePart[];
+}
+
+/** The sheet on the assignment as stored: never on a live pack's copy, which can be older than what Save would replace. */
+const AssignSheet: React.FC<AssignTarget & { onClose: () => void }> = ({ songId, setlistSongId, onClose, ...rest }) => {
+  const stored = useStoredParts(songId, setlistSongId, true);
+  return (
+    <WhoSingsWhatSheet
+      {...rest}
+      song={stored.song}
+      setlist={setlistSongId ? stored.setlist : undefined}
+      unread={stored.unread}
+      loading={stored.loading}
+      onRetry={stored.retry}
+      onClose={onClose}
+      onSave={async (next, scope) => {
+        if (scope === 'gig' && setlistSongId) {
+          const { error } = await saveSetlistVocalParts(setlistSongId, next);
+          if (!error) put(`r:${setlistSongId}`, next);
+          return error;
+        }
+        const { error } = await saveSongVocalParts(songId, next);
+        if (!error) put(`s:${songId}`, next);
+        return error;
+      }}
+    />
   );
 };
 
@@ -229,7 +242,9 @@ export const WhoSingsWhatSheet: React.FC<{
   const names = useMemberNames();
   const band = useOptionalBand();
   const gigable = setlist !== undefined;
-  const [scope, setScope] = React.useState<'song' | 'gig'>(gigable && setlist ? 'gig' : 'song');
+  const hasOwn = gigable && !!setlist;
+  const choseScope = React.useRef(false);
+  const [scope, setScope] = React.useState<'song' | 'gig'>(hasOwn ? 'gig' : 'song');
   // Nothing set yet: start from what the app already shows (each member's instrument).
   const fromInstruments = React.useMemo(() => {
     const out: VocalParts = {};
@@ -256,6 +271,10 @@ export const WhoSingsWhatSheet: React.FC<{
   const addingOne = !!adding?.id || !!adding?.label.trim();
   const shown = sameAs(singers, lines);
   const dirty = known && (shown !== opened || addingOne);
+  // This gig has its own singers, read while the sheet was open: change those, as when they are known at once.
+  React.useLayoutEffect(() => {
+    if (!choseScope.current && !dirty && !saving) setScope(hasOwn ? 'gig' : 'song');
+  }, [hasOwn]); // eslint-disable-line react-hooks/exhaustive-deps
   // The other scope, or the real assignment read while the sheet was open: show that, unless something
   // was changed here. Before the paint, so Save never holds what was there before it.
   const start = startFrom(scope);
@@ -377,7 +396,7 @@ export const WhoSingsWhatSheet: React.FC<{
         {gigable && (
           <div className="flex gap-2" role="group" aria-label={t('For')}>
             {(['song', 'gig'] as const).map((sc) => (
-              <button key={sc} type="button" aria-pressed={scope === sc} onClick={() => setScope(sc)} className={chip(scope === sc)}>
+              <button key={sc} type="button" aria-pressed={scope === sc} onClick={() => { choseScope.current = true; setScope(sc); }} className={chip(scope === sc)}>
                 {sc === 'song' ? t('Every gig') : t('This gig only')}
               </button>
             ))}
