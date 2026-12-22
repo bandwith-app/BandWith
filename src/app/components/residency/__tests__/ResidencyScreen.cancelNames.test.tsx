@@ -46,6 +46,7 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   listDeputyRequestsOf: (...a: unknown[]) => subs.of(...a),
   listDeputies: (...a: unknown[]) => subs.list(...a),
   emailedRequests: (...a: unknown[]) => subs.emailed(...a),
+  oldOffEmails: async () => new Map(),
   latestSubEmails: (...a: unknown[]) => subs.results(...a),
 }));
 

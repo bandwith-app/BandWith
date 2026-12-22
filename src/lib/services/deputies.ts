@@ -557,15 +557,32 @@ export const emailUrl = (email: string, subject: string, text: string) =>
  * 292 (review of #736, M3): of these withdrawn requests, those whose sub our
  * email goes to. The server never says why it does not (a limit, a changed
  * address, stopped). A failed read counts as "not emailed": the admin then
- * writes to them. `before`: the "off" email each already had (off, back on and
- * off again within 10 minutes sends no second one): that one is not this one.
+ * writes to them. `old` (oldOffEmails, read before the withdrawal): "off"
+ * emails that are not this one; null, unread: nobody counts as emailed.
  */
-export async function emailedRequests(requestIds: string[], before?: ReadonlyMap<string, string>): Promise<Set<string>> {
+export async function emailedRequests(requestIds: string[], old: OldOffEmails = new Map()): Promise<Set<string>> {
+  if (!old) return new Set();
   const rows = await latestSubEmails(requestIds, OFF_EMAILS);
-  return new Set([...(rows ?? [])].filter(([id, v]) => v.emailed && v.at !== before?.get(id)).map(([id]) => id));
+  return new Set([...(rows ?? [])].filter(([id, v]) => v.emailed && v.at !== old.get(id)).map(([id]) => id));
 }
 /** The emails that say a gig is off. */
-export const OFF_EMAILS = ['withdrawn', 'cancelled'];
+const OFF_EMAILS = ['withdrawn', 'cancelled'];
+
+/** By request: when we emailed "off" to a sub who has heard "on" from the admin since. Null: unread. */
+export type OldOffEmails = ReadonlyMap<string, string> | null;
+
+/**
+ * Read before a gig is called off (again) or a request withdrawn: off, back on
+ * and off again within 10 minutes sends no second "off". It matters only to a
+ * sub whose last change we refused to email (the admin wrote "it's on"); one
+ * whose "back on" never left still knows it is off.
+ */
+export async function oldOffEmails(requestIds: string[]): Promise<OldOffEmails> {
+  if (requestIds.length === 0) return new Map();
+  const [off, changed] = await Promise.all([latestSubEmails(requestIds, OFF_EMAILS), latestSubEmails(requestIds, ['changed'])]);
+  if (!off || !changed) return null;
+  return new Map([...off].filter(([id, v]) => v.emailed && changed.get(id)?.emailed === false).map(([id, v]) => [id, v.at]));
+}
 
 export type SubEmailResults = Map<string, { at: string; emailed: boolean }>;
 

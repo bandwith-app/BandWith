@@ -1,7 +1,7 @@
 import React from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
-import { deputyBackOnText, deputyReplyUrl, deputyUpdateText, deputyWithdrawnText, emailedRequests, latestSubEmails, listDeputies, OFF_EMAILS, type Deputy, type DeputyRequest } from '@/lib/services/deputies';
+import { deputyBackOnText, deputyReplyUrl, deputyUpdateText, deputyWithdrawnText, emailedRequests, listDeputies, oldOffEmails, type Deputy, type DeputyRequest } from '@/lib/services/deputies';
 import { intlLocale, useT } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
@@ -14,8 +14,8 @@ export interface SubToTell {
   request: DeputyRequest;
   /** Several nights called off together (End a residency early): one message names them all. */
   gigs?: { title: string; dateLabel: string }[];
-  /** When we last emailed them that this gig is off, before it is called off now. */
-  offBefore?: string;
+  /** An "off" email of theirs that is not about this time (oldOffEmails). Null: unread. */
+  offBefore?: string | null;
 }
 
 const CHANGE_KEY = /date|time|venue|address|city|location/i;
@@ -60,9 +60,9 @@ export async function subsToTell(
     else byEmail.push({ deputy, request });
   }
   if (byEmail.length > 0) {
-    const before = await latestSubEmails(byEmail.map((s) => s.request.id), OFF_EMAILS);
-    if (!before) return { data: [], linked, error: new Error('sub_emails_unread') };
-    for (const s of byEmail) s.offBefore = before.get(s.request.id)?.at;
+    // Unread never stops the gig from being called off: they are listed after it.
+    const old = await oldOffEmails(byEmail.map((s) => s.request.id));
+    for (const s of byEmail) s.offBefore = old ? old.get(s.request.id) : null;
   }
   return { data: out, linked, error: null, byEmail };
 }
@@ -73,8 +73,9 @@ export async function subsNotEmailed(subs: { data: SubToTell[]; byEmail?: SubToT
 }
 /** Of these, those our email about the gig just called off did not go to. */
 export async function notEmailed(subs: SubToTell[]): Promise<SubToTell[]> {
-  if (subs.length === 0) return [];
-  const told = await emailedRequests(subs.map((s) => s.request.id), new Map(subs.flatMap((s) => (s.offBefore ? [[s.request.id, s.offBefore] as const] : []))));
+  const ask = subs.filter((s) => s.offBefore !== null);
+  if (ask.length === 0) return subs;
+  const told = await emailedRequests(ask.map((s) => s.request.id), new Map(ask.flatMap((s) => (s.offBefore ? [[s.request.id, s.offBefore] as const] : []))));
   return subs.filter((s) => !told.has(s.request.id));
 }
 

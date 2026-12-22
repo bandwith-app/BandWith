@@ -9,12 +9,14 @@ const emailed = vi.fn();
 const requests = vi.fn();
 const list = vi.fn();
 const results = vi.fn();
+const oldOff = vi.fn();
 vi.mock('@/lib/services/deputies', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/deputies')>()),
   emailedRequests: (...a: unknown[]) => emailed(...a),
   listDeputyRequests: (...a: unknown[]) => requests(...a),
   listDeputies: (...a: unknown[]) => list(...a),
   latestSubEmails: (...a: unknown[]) => results(...a),
+  oldOffEmails: (...a: unknown[]) => oldOff(...a),
 }));
 
 import { TellAfterDeleteHost, armTellAfterDelete, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeCancel, subsOfNightsOff } from '../TellAfterDelete';
@@ -27,6 +29,7 @@ const sub = (id: string, name: string) =>
 beforeEach(() => {
   emailed.mockReset();
   results.mockReset().mockResolvedValue(new Map());
+  oldOff.mockReset().mockResolvedValue(new Map());
 });
 
 describe('M3: deleting a gig', () => {
@@ -90,13 +93,13 @@ describe('cancelling a gig', () => {
   // server sends no second "off", and the first one read as if it had gone now.
   it('off again right after: the email of the first time is not this one', async () => {
     booked();
-    results.mockResolvedValue(new Map([['r2', { at: '1', emailed: true }]]));
+    oldOff.mockResolvedValue(new Map([['r2', '1']]));
     emailed.mockResolvedValue(new Set(['r2']));
     await (await readSubsBeforeCancel(ctx))();
     expect(emailed).toHaveBeenCalledWith(['r2'], new Map([['r2', '1']]));
-    // Unread, never "emailed".
-    results.mockResolvedValue(null);
-    expect(await (await readSubsBeforeCancel(ctx))()).toBe('unread');
+    // Unread (or 292 not there yet): the gig is still called off, its subs listed.
+    oldOff.mockResolvedValue(null);
+    expect(await (await readSubsBeforeCancel(ctx))()).toBe('asked');
   });
 
   it('everyone reached: no sheet, so the toast has its Undo; unread is never "nobody to tell"', async () => {

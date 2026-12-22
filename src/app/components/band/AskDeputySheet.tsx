@@ -7,6 +7,7 @@ import { openExternal } from '@/lib/nativeFiles';
 import {
   cancelDeputyRequest,
   emailedRequests,
+  oldOffEmails,
   deputiesUnavailable,
   deputyRecapText,
   deputyReplyUrl,
@@ -28,6 +29,7 @@ import {
   whatsappUrl,
   type Deputy,
   type DeputyRequest,
+  type OldOffEmails,
   type DeputyRequestStatus,
 } from '@/lib/services/deputies';
 import { intlLocale, useT } from '@/lib/i18n';
@@ -345,8 +347,12 @@ export const AskDeputySheet: React.FC<{
     if (!e) onRequestsChange?.();
   };
 
+  /** The sub's older "off" emails, read before the request is withdrawn. */
+  const oldOff = React.useRef<OldOffEmails>(new Map());
   const doCancel = async (r: DeputyRequest): Promise<boolean> => {
     setBusy(r.deputy_id);
+    const d = (deputies || []).find((x) => x.id === r.deputy_id);
+    oldOff.current = d?.email && !d.user_id ? await oldOffEmails([r.id]) : new Map();
     const { error: e } = await cancelDeputyRequest(r.id);
     setBusy(null);
     if (e) setError(t('Could not cancel the request. Try again.'));
@@ -373,7 +379,7 @@ export const AskDeputySheet: React.FC<{
     const d = (deputies || []).find((x) => x.id === r.deputy_id);
     if (!d || d.user_id || !(d.email || d.phone)) return;
     // With an email, ask the server whether ours goes to them.
-    if (d.email && (await emailedRequests([r.id])).has(r.id)) return;
+    if (d.email && (await emailedRequests([r.id], oldOff.current)).has(r.id)) return;
     setTellAfter({
       deputy: d,
       text: deputyWithdrawnText({ deputyName: d.name, bandName: ctx.bandName, gigs: [{ title: ctx.eventTitle, dateLabel: ctx.dateLabel }] }),
