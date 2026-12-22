@@ -68,6 +68,7 @@ globalThis.ResizeObserver = class {
 
 import { BandMembersView } from '../BandMembersView';
 import { requestDeleteBandSheet } from '@/app/components/notifications/InviteNoticeActions';
+import { AlreadyInBandError } from '@/lib/services/invitations';
 
 const setRoster = (rows: Row[]) => {
   ctx.server = rows;
@@ -124,15 +125,89 @@ describe('Band members: invites say what happened (H3)', () => {
     await openSheet();
     await type('ana@example.com');
     fireEvent.click(await screen.findByRole('button', { name: 'Invite ana@example.com' }));
-    expect(await screen.findByText(/We couldn’t send the invite/)).toBeTruthy();
+    expect(await screen.findByText('We couldn’t send the invite. Try again.')).toBeTruthy();
     expect(screen.queryByText(/non-2xx/)).toBeNull();
+  });
+
+  // Re-review N1: invite-member's refusals are worded, in the shapes inviteToBand throws
+  // (AlreadyInBandError, or a plain {message, status, code, hint}).
+  it.each([
+    ['already in the band', new AlreadyInBandError(), 'ana@example.com is already in this band'],
+    ['not an admin (403)', { message: 'Forbidden', status: 403 }, 'We couldn’t send the invite. Only band admins can do this.'],
+    [
+      'the caller’s account being deleted (409)',
+      { message: 'Your account is being deleted.', status: 409, code: 'account_being_deleted', hint: 'account_being_deleted' },
+      'We couldn’t send the invite. Your account is being deleted.',
+    ],
+  ])('an invite refused: %s says why', async (_why, refusal, message) => {
+    svc.inviteToBand.mockRejectedValue(refusal);
+    render(<BandMembersView onClose={() => {}} />);
+    await openSheet();
+    await type('ana@example.com');
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite ana@example.com' }));
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^See / })).toBeNull();
+  });
+
+  // 207: someone on the list: their name and the way to their page.
+  it('an invite for a member says who, with "See Sam"', async () => {
+    svc.inviteToBand.mockRejectedValue(new AlreadyInBandError());
+    render(<BandMembersView onClose={() => {}} />);
+    await screen.findByText('Sam Lee');
+    await openSheet();
+    await type('sam@example.com');
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite sam@example.com' }));
+    expect(await screen.findByText('Sam Lee is already in this band')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'See Sam' })).toBeTruthy();
+  });
+
+  // Re-review N4: a second invite within 10 minutes: the first email went.
+  it('an email sent minutes ago says so, not "Email not sent"', async () => {
+    svc.inviteToBand.mockResolvedValue({ kind: 'invited', token: 'tok-ana', inviteUrl: 'https://app.bandwith.fun/?invite=tok-ana', emailSent: false, emailRecent: true });
+    render(<BandMembersView onClose={() => {}} />);
+    await openSheet();
+    await type('ana@example.com');
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite ana@example.com' }));
+    expect(await screen.findByText('Email already sent to ana@example.com a few minutes ago.')).toBeTruthy();
+    expect(screen.queryByText(/Email not sent/)).toBeNull();
   });
 
   it('216 from Settings: asked to delete the band, Band members opens the Delete sheet', async () => {
     setRoster([me]);
-    requestDeleteBandSheet();
+    requestDeleteBandSheet('b1');
     render(<BandMembersView onClose={() => {}} />);
     expect(await screen.findByText('Delete Velvet Static?')).toBeTruthy();
+  });
+
+  // Re-review N2: the request is for one band and for the next Band members only.
+  it('a Delete request for another band opens nothing', async () => {
+    setRoster([me]);
+    requestDeleteBandSheet('b2');
+    render(<BandMembersView onClose={() => {}} />);
+    await screen.findByRole('button', { name: /^Actions for/ });
+    expect(screen.queryByText('Delete Velvet Static?')).toBeNull();
+  });
+
+  it('a Delete request that found two members is gone the next time', async () => {
+    requestDeleteBandSheet('b1');
+    const first = render(<BandMembersView onClose={() => {}} />);
+    await screen.findByText('Sam Lee');
+    first.unmount();
+    setRoster([me]);
+    render(<BandMembersView onClose={() => {}} />);
+    await screen.findByRole('button', { name: /^Actions for/ });
+    expect(screen.queryByText('Delete Velvet Static?')).toBeNull();
+  });
+
+  it('a Delete request left waiting (the leave was cancelled) lapses', async () => {
+    setRoster([me]);
+    requestDeleteBandSheet('b1');
+    const later = Date.now() + 60_000;
+    const now = vi.spyOn(Date, 'now').mockReturnValue(later);
+    render(<BandMembersView onClose={() => {}} />);
+    await screen.findByRole('button', { name: /^Actions for/ });
+    expect(screen.queryByText('Delete Velvet Static?')).toBeNull();
+    now.mockRestore();
   });
 
   it('199: the email did not go, so the sheet says so and keeps the code to share', async () => {

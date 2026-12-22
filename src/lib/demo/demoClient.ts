@@ -8,6 +8,7 @@
  */
 import { buildSeed, DEMO_USER, type DemoDB, type Row } from './seed';
 import { demoInvoke } from './demoFunctions';
+import { demoInvitationRpc } from './demoInvitations';
 import { voicesKey } from '@/lib/voicesKey';
 import { toLocalDateString } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
@@ -875,6 +876,8 @@ const makeSession = () => ({
 });
 
 const isSignedIn = () => readLS(SESSION_KEY) === '1';
+// e2e only: a person who never gave a name (a new account made from an invite, 220).
+if (import.meta.env.DEV && readLS('bw-e2e-no-name') === '1') DEMO_USER.user_metadata.full_name = '';
 const emit = (event: string) => {
   const s = isSignedIn() ? makeSession() : null;
   listeners.forEach((cb) => {
@@ -1873,9 +1876,6 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       });
       break;
     }
-    case 'bw_my_pending_invitations':
-      data = [];
-      break;
     // Calendar sync (165): a fixed link per demo session; rotate makes a new one.
     case 'bw_my_calendar_token': {
       if (args.p_rotate || !demoCalendarToken) {
@@ -2071,14 +2071,16 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = v ? { min_version: v.min_version ?? null, latest_version: v.latest_version ?? null, store_url: v.store_url ?? null } : null;
       break;
     }
-    // No invite links in the demo: no row, as the server answers a link that isn't valid any more (053).
+    // The invitee's side of the invites (demoInvitations.ts).
     case 'bw_preview_invitation':
-      data = [];
-      break;
+    case 'bw_my_pending_invitations':
     case 'bw_accept_invitation':
     case 'bw_decline_invitation':
-      error = { message: 'Invitations are not available in demo mode', code: 'DEMO' };
+    case 'bw_request_join_with_invite':
+    case 'bw_invite_details': {
+      ({ data, error } = demoInvitationRpc(fn, args, { table, persist, uuid, me: DEMO_USER.id, email: DEMO_USER.email }));
       break;
+    }
     case 'bw_search_invitable_users': {
       const q = String(args.p_query ?? '').trim().toLowerCase();
       const members = new Set(table('band_members').filter((r) => r.band_id === args.p_band_id).map((r) => r.user_id));
