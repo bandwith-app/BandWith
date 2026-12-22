@@ -9,6 +9,7 @@ vi.mock('@/lib/supabase', () => ({
   supabase: { from: () => ({ select: () => ({ eq: async () => ({ data: server.error ? null : server.rows, error: server.error }) }) }) },
 }));
 
+import { setDeviceAccount } from '@/lib/deviceAccount';
 import { lineupRetry, type LineupRetry } from '@/lib/lineupRetry';
 import { clearUnsavedPartsForTests, keepUnsavedParts, unsavedParts } from '@/lib/unsavedEventParts';
 
@@ -101,5 +102,17 @@ describe('lineupRetry', () => {
     const { done, write } = run({ before: null, loaded: ['me', 'declined'], removed: ['declined'] });
     expect(await done).toBe(true);
     expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it('its account leaves during a step: the next step is not run as whoever came in', async () => {
+    setDeviceAccount('me');
+    const first = run();
+    setDeviceAccount('other');
+    expect(await first.done).toBe(false);
+    expect(first.write).not.toHaveBeenCalled();
+    setDeviceAccount('me');
+    const second = run({ write: async () => { setDeviceAccount('other'); return true; } });
+    expect(await second.done).toBe(false);
+    expect(second.after).not.toHaveBeenCalled();
   });
 });

@@ -55,7 +55,35 @@ export const onDeviceAccountLeaves = (close: () => void): (() => void) =>
     if (before) close();
   });
 
+/** The band each account had open last. Every account that used this device has one: a sign-out leaves it. */
+export const LAST_BAND_PREFIX = 'bw-last-band:';
+
+/** No other account has ever opened a band on this device: what it holds with no name on it is theirs. */
+export function onlyAccountHere(userId: string): boolean {
+  let mine = false;
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key?.startsWith(LAST_BAND_PREFIX)) continue;
+    if (key !== LAST_BAND_PREFIX + userId) return false;
+    mine = true;
+  }
+  return mine;
+}
+
+/** What an account has not saved yet, by key: `<prefix><user id>`, then `:` and more for a rehearsal's session. */
+export const REHEARSAL_SESSION_PREFIX = 'bw-rehearsal-session:';
+export const POLL_SONGS_PREFIX = 'bw-poll-songs-v1:';
+
+/** Whose it is; null: not one of these, or a rehearsal's session of a version that did not say. */
+export function unsavedOwner(key: string): string | null {
+  if (key.startsWith(POLL_SONGS_PREFIX)) return key.slice(POLL_SONGS_PREFIX.length) || null;
+  if (!key.startsWith(REHEARSAL_SESSION_PREFIX)) return null;
+  const [owner, rest] = key.slice(REHEARSAL_SESSION_PREFIX.length).split(':');
+  return rest ? owner : null;
+}
+
 /** Test helper: back to "not known yet". */
 export const __resetDeviceAccount = () => {
   account = undefined;
+  epoch = 0;
 };

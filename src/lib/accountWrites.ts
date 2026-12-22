@@ -8,6 +8,7 @@
  * send that was answered meanwhile.
  * Other accounts' changes on a shared device stay.
  */
+import { unsavedOwner } from './deviceAccount';
 import { listOfflineKeys, removeOfflineItem } from './offline/storage';
 
 export async function discardAccountWrites(userId: string | null | undefined): Promise<void> {
@@ -22,6 +23,12 @@ export async function discardAccountWrites(userId: string | null | undefined): P
   try {
     const mine = (await listOfflineKeys('bw:')).filter((k) => k.endsWith(`:${userId}`));
     await Promise.all(mine.map((k) => removeOfflineItem(k)));
+  } catch {
+    /* storage blocked */
+  }
+  try {
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? '');
+    keys.filter((k) => unsavedOwner(k) === userId).forEach((k) => localStorage.removeItem(k));
   } catch {
     /* storage blocked */
   }

@@ -25,6 +25,7 @@
  * that left may still be running.
  */
 import * as storage from './offline/storage';
+import { unsavedOwner } from './deviceAccount';
 import { PRIVACY_CHOICE_KEYS } from './privacyChoices';
 import { settleRefusedNotes } from './rehearsalNotesOutbox';
 import { markSignOutWipe } from './signOutWipeState';
@@ -75,6 +76,8 @@ const kept = (k: string) =>
   k.startsWith(PUSH_KEYS) ||
   PRIVACY_KEYS.includes(k) ||
   accountQueue(k) ||
+  // A rehearsal's session, a poll's songs: not saved yet, for their account's next sign-in.
+  unsavedOwner(k) !== null ||
   PENDING_KEYS.some((p) => k.startsWith(p)) ||
   keptOnSignOut().some((p) => k.startsWith(p));
 
