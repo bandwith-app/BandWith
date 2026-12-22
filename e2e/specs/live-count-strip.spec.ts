@@ -121,7 +121,10 @@ const look = (page: Page) =>
         const q = e.getBoundingClientRect();
         if (!q.width || !q.height || q.right <= box.left + 1 || q.left >= box.right - 1 || q.top >= box.bottom - 2 || q.bottom <= box.bottom + 2) return false;
         if (getComputedStyle(e).visibility === 'hidden' || !(e.matches('button') || Array.from(e.childNodes).some((n) => n.nodeType === 3 && n.textContent?.trim()))) return false;
-        return q.height < 120;
+        if (q.height >= 120) return false;
+        // The part under the strip is really seen (not behind the Duo's fold layout).
+        const seen = document.elementFromPoint((Math.max(q.left, box.left) + Math.min(q.right, box.right)) / 2, (box.bottom + q.bottom) / 2);
+        return !!seen && (e.contains(seen) || seen.contains(e));
       })
       .map((e) => `${e.tagName} "${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 24)}"`);
     // Hidden with a cut row though it was whole under the strip (the panel above the song on an iPad).
@@ -258,8 +261,9 @@ test('@smoke Live as it was before (one Count in button): the same strip over th
     expect(line.y, 'the first line is under the strip').toBeGreaterThanOrEqual(box.y + box.height);
     expect(line.y + line.height, 'and above the fold').toBeLessThanOrEqual(fold.top);
     const stop = app.page.getByRole('button', { name: app.t('Stop the count-in'), exact: true }).filter({ visible: true });
-    await expect(stop).toHaveCount(1);
-    await stop.click({ trial: true });
+    // The Deck's (Stage mode's own is behind the wedge); none in the strip.
+    await stop.last().click({ trial: true });
+    await expect(strip(app.page, app).getByRole('button')).toHaveCount(0);
   } else await expectReadable(app.page, app, 'leader');
   await shot(app.page, 'before-leader');
 });
