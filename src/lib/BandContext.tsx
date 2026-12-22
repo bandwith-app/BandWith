@@ -78,6 +78,12 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const hasLoadedCacheRef = useRef(false);
+  /**
+   * Account whose band list the server has given (a failed request doesn't
+   * count). The copy saved on the device, if read after that, is older: it
+   * must not bring back a band the user is no longer in.
+   */
+  const serverAnsweredForRef = useRef<string | null>(null);
   const bandsRef = useRef(bands);
   bandsRef.current = bands;
   /**
@@ -99,7 +105,7 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
       getOfflineItem<BandWithMembers[]>(bandsCacheKey),
       getOfflineItem<string>(selectedBandCacheKey),
     ]).then(([cachedBands, cachedSelectedId]) => {
-      if (!isMounted || !cachedBands?.length) return;
+      if (!isMounted || !cachedBands?.length || serverAnsweredForRef.current === user.id) return;
       hasLoadedCacheRef.current = true;
       setBands(prev => (prev.length > 0 ? prev : cachedBands));
       setSelectedBand(prev => {
@@ -168,7 +174,7 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
         // Offline / network fallback: preserve cached or current bands instead of wiping to []
         const cachedBands = await getOfflineItem<BandWithMembers[]>(bandsCacheKey);
         const cachedSelectedId = (await getOfflineItem<string>(selectedBandCacheKey)) || readLastBand(user.id);
-        if (cachedBands && cachedBands.length > 0) {
+        if (cachedBands && cachedBands.length > 0 && serverAnsweredForRef.current !== user.id) {
           setBands(prev => (prev.length > 0 ? prev : cachedBands));
           setSelectedBand(prev => {
             if (prev) return prev;
@@ -186,6 +192,7 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
       }
 
       const fetchedBands = data || [];
+      serverAnsweredForRef.current = user.id;
       // The cached data was read for the roles of the last band list: a role
       // changed (member made admin, admin made member) drops it, and the data
       // hooks fetch again (offline/storage.ts syncCachedRoles).
@@ -261,6 +268,7 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
     // A new account (or the same one after signing out and in): start clean
     // so nothing from the previous session decides what it sees.
     hasLoadedCacheRef.current = false;
+    serverAnsweredForRef.current = null;
     setError(null);
     if (isAuthenticated) {
       fetchBands();

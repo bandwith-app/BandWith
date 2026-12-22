@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useWayBack } from '@/app/hooks/useAfterClose';
 import { motion, AnimatePresence } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
@@ -375,6 +376,22 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     onFocusConsumed?.();
   }, [focusQuoteId, quotes, onFocusConsumed, isCreating, editingQuote?.id, loading, realQuotes, checkMissing]);
 
+  // 183: back from Pricing to the quote that opened it. A gig from a notification over
+  // Pricing takes this page off screen, and Back draws it anew with no quote open: the
+  // quote opens again first, then what it brings back (its balance sheet).
+  const [afterReturn, setAfterReturn] = useState<(() => void) | null>(null);
+  const returnToQuote = useWayBack<{ quote: Quote; then?: () => void }>(`quotes:${currentBandId ?? bandId}`, ({ quote, then }) => {
+    // Another quote opened in the meantime (its notification) stays.
+    if (selectedQuote && selectedQuote.id !== quote.id) return;
+    if (!selectedQuote) setSelectedQuote(quotes.find((q) => q.id === quote.id) ?? quote);
+    setAfterReturn(() => then ?? null);
+  });
+  useEffect(() => {
+    if (!afterReturn || !selectedQuote) return;
+    setAfterReturn(null);
+    afterReturn();
+  }, [afterReturn, selectedQuote]);
+
   // Chart interaction
   const [activeChartId, setActiveChartId] = useState<string | null>(null);
 
@@ -593,6 +610,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         setQuotes(prev => prev.map(q => (q.id === existing.id ? saved : q)));
         setIsCreating(false);
         setEditingQuote(null);
+        // 12-20 case 7: saved, the quote shows again, updated (not the list).
+        setSelectedQuote(saved);
         if (hold.error) {
           console.warn('[quotes] date on hold not updated:', hold.error);
           notify(t('Quote updated, but its calendar event was not. Save the quote again to update it.'), 'error');
@@ -1333,9 +1352,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 // 12-20 #293: one editor per quote: another quote never reuses this one's fields.
                 key={`quote-wizard-${editingQuote?.id ?? 'new'}-${wizardKey}`}
                 onClose={() => {
+                  // A copy never saved goes with its editor: there is no quote to go back to.
+                  const back = editingQuote?.id === unsavedCopyRef.current ? null : editingQuote;
                   discardUnsavedCopy();
                   setIsCreating(false);
                   setEditingQuote(null);
+                  // 12-20 case 7: Cancel on an edit goes back to that quote.
+                  if (back?.id) setSelectedQuote(quotes.find((q) => q.id === back.id) ?? back);
                 }}
                 onCreate={handleCreateQuote}
                 initialData={editingQuote || undefined}
@@ -1409,7 +1432,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                     ? () => undoOutcome(selectedQuote.id, answerSteps[selectedQuote.id]!.undo!)
                     : undefined
                 }
-                onOpenBandSettings={onOpenBandSettings}
+                onOpenBandSettings={onOpenBandSettings ? (then) => onOpenBandSettings(() => returnToQuote({ quote: selectedQuote, then })) : undefined}
                 // The client opened, answered or wrote: the list and this quote follow.
                 onClientStatus={(q, status) => void handleClientStatus(q, status)}
                 onCreateGig={handleCreateGig}

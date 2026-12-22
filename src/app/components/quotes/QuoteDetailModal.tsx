@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useWayBack } from '@/app/hooks/useAfterClose';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { DepositReceivedSheet } from '@/app/components/quotes/DepositReceivedSheet';
 import { motion } from 'motion/react';
@@ -26,6 +27,7 @@ import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { clockRange } from '@/lib/clock';
 import { useQuoteTaxLabel } from '@/app/components/quotes/useQuoteTaxLabel';
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
+import { useSystemBack } from '@/lib/backStack';
 
 interface QuoteDetailModalProps {
   quote: Quote;
@@ -128,7 +130,15 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const [isBalanceOpen, setIsBalanceOpen] = useState(false);
   // 183, review M2: a new value only when the balance sheet opens again on the way back from Pricing.
   const [balanceResume, setBalanceResume] = useState(0);
+  const reopenBalance = useWayBack(`balance:quote:${quote.id}`, () => {
+    setBalanceResume((n) => n + 1);
+    setIsBalanceOpen(true);
+  });
   const [isDepositOpen, setIsDepositOpen] = useState(false);
+  // System Back and Escape close the quote, back to the list it was opened
+  // from (12-20 case 8), not the whole Quotes page. Its own sheets, opened
+  // later, take Back first.
+  useSystemBack(true, onClose);
   // Editable until the client accepts or declines; a sent quote's edit is a new version of the client's page.
   const canEdit = ['DRAFT', 'SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status);
   // 12-20 #144: why Edit is off, and the way to change it.
@@ -558,10 +568,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
               ? () => {
                   setIsBalanceOpen(false);
                   // 183: back from Pricing the balance sheet opens again with the new details.
-                  onOpenBandSettings(() => {
-                    setBalanceResume((n) => n + 1);
-                    setIsBalanceOpen(true);
-                  });
+                  onOpenBandSettings(reopenBalance);
                 }
               : undefined
           }

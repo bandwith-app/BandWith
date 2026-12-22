@@ -10,32 +10,51 @@ import { useEffect, useRef } from 'react';
  */
 type BackHandler = () => boolean;
 
-const stack: BackHandler[] = [];
+// Each handler with its registration number. Numbers only grow, so a floor
+// taken when a page opened still means "registered since" after handlers
+// beneath it went away (review M2: an index shifted with every removal).
+const stack: Array<{ n: number; run: BackHandler; always?: boolean }> = [];
+let registered = 0;
 
-/** Runs the topmost handler. True if a screen handled the back press. */
-export const handleBackFromStack = (): boolean => {
+/**
+ * Runs the topmost handler. True if a screen handled the back press.
+ * `floor`: only handlers registered since that mark are asked (the screens
+ * of the page in front, not of a page hidden beneath it, 29).
+ */
+export const handleBackFromStack = (floor = 0): boolean => {
   for (let i = stack.length - 1; i >= 0; i--) {
-    if (stack[i]()) return true;
+    // Beneath the page in front: only a layer that is always in front (the tour).
+    if (stack[i].n < floor && !stack[i].always) continue;
+    if (stack[i].run()) return true;
   }
   return false;
 };
+
+/** The mark of the next handler to register: the floor of a page about to open. */
+export const backDepth = (): number => registered;
 
 /**
  * Registers `onBack` while `active` is true. Return true from it when it handled
  * the press (return false to let the next screen / the app handle it).
  */
-export const useSystemBack = (active: boolean, onBack: () => boolean | void) => {
+export const useSystemBack = (
+  active: boolean,
+  onBack: () => boolean | void,
+  /** `always`: a layer drawn over every page (the guided tour), asked whatever opened after it. */
+  opts?: { always?: boolean },
+) => {
+  const always = !!opts?.always;
   const ref = useRef(onBack);
   ref.current = onBack;
   useEffect(() => {
     if (!active) return;
-    const handler: BackHandler = () => ref.current() !== false;
+    const handler = { n: registered++, run: () => ref.current() !== false, always };
     stack.push(handler);
     return () => {
       const i = stack.lastIndexOf(handler);
       if (i >= 0) stack.splice(i, 1);
     };
-  }, [active]);
+  }, [active, always]);
 };
 
 /**

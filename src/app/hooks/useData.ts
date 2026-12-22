@@ -1544,6 +1544,7 @@ export const useChats = (bandId?: string) => {
   const [error, setError] = useState<Error | null>(null);
   // Last list on this device (per account), shown offline and while loading.
   const cacheKey = getCacheKey(user?.id, bandId, 'chats_list');
+  const freshKey = useFreshKey();
   // The band shown now: answers for a band the user switched away from are dropped.
   const bandRef = useRef(bandId);
   bandRef.current = bandId;
@@ -1551,7 +1552,7 @@ export const useChats = (bandId?: string) => {
   useEffect(() => {
     let isMounted = true;
     getOfflineItem<chatsService.ChatWithDetails[]>(cacheKey).then((cached) => {
-      if (isMounted && cached?.length) {
+      if (isMounted && freshKey.current !== cacheKey && cached?.length) {
         setChats((prev) => (prev.length ? prev : cached));
         setLoading(false);
       }
@@ -1568,6 +1569,7 @@ export const useChats = (bandId?: string) => {
     // A failed refetch (offline, network blip) keeps the list on screen.
     if (data) {
       setChats(data);
+      freshKey.current = cacheKey;
       setOfflineItem(cacheKey, data).catch(() => {});
     }
     // "Not sent" messages for a chat this account can no longer use go
