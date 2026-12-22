@@ -128,7 +128,7 @@ const people: AreaText = {
           type: 'steps',
           title: 'Você é novo no BandWith',
           items: [
-            'Abra o link do convite na mensagem ou no e-mail. Ou, na tela de boas-vindas, toque em **Tenho um código de convite**, cole o código ou o link em **Código ou link de convite** e toque em **Entrar**.',
+            'Abra o link do convite na mensagem ou no e-mail. Ou, na tela de boas-vindas, toque em **Entrar na minha banda (convite ou email)**, cole o código ou o link em **Código ou link de convite** e toque em **Entrar**.',
             'Confira o cartão da banda e toque em **Aceitar e continuar** (ou **Recusar convite**).',
             'Crie a sua conta ou entre com o endereço de e-mail para o qual o convite foi enviado. Você entra na banda assim que a conta estiver pronta.',
           ],

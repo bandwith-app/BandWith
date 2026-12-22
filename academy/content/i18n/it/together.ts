@@ -269,7 +269,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Ci sarai?**: la scheda per rispondere, per i membri invitati (vedi [[answer-a-rehearsal-invite]]).",
-            "**Apri Live**, il pulsante play in alto a destra (nella barra laterale su un dispositivo a doppio schermo), sulle prove in programma (il giorno della prova è invece il grande pulsante in basso): i brani da provare con testo, accordi e click, con l’admin che guida. Vedi [[stage-mode]].",
+            "**Apri Live**, il pulsante play in alto a destra (nella barra laterale su un dispositivo a doppio schermo), sulle prove in programma (il giorno della prova è invece il grande pulsante in basso): i brani da provare con testo, accordi e la luce del tempo, con l’admin che guida. Vedi [[stage-mode]].",
             "Riquadri degli orari: **INIZIO**, **FINE** e **DURATA** (quante ore). Il luogo è sotto il titolo, con **MAPPA**.",
             "**Regia**, sotto i brani da provare (admin): fai riprodurre a un membro l’audio dei brani e spostare lo schermo di tutti solo per questa prova. Vedi [[stage-manager]].",
             "**PRESENZE**: chi è invitato e cosa ha risposto.",

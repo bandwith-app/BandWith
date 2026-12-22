@@ -128,7 +128,7 @@ const people: AreaText = {
           type: "steps",
           title: "Tu es nouveau sur BandWith",
           items: [
-            "Ouvre le lien d’invitation reçu par message ou par e-mail. Ou, sur l’écran d’accueil, touche **J’ai un code d’invitation**, colle le code ou le lien dans **Code ou lien d’invitation** et touche **Rejoindre**.",
+            "Ouvre le lien d’invitation reçu par message ou par e-mail. Ou, sur l’écran d’accueil, touche **Rejoindre mon groupe (invitation ou e-mail)**, colle le code ou le lien dans **Code ou lien d’invitation** et touche **Rejoindre**.",
             "Vérifie la carte du groupe et touche **Accepter et continuer** (ou **Refuser l’invitation**).",
             "Crée ton compte ou connecte-toi avec l’adresse e-mail à laquelle l’invitation a été envoyée. Tu es dans le groupe dès que le compte est prêt.",
           ],

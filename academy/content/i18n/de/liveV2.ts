@@ -101,7 +101,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Nächsten Akkord zeigen**", "**Aus**, **½ Schlag** oder **1 Schlag**: wie früh der nächste Akkord umrandet wird, auf diesem Gerät."],
           ["**Vereinfachte Akkorde**", "An, verschwinden Durchgangsakkorde (ein Schlag oder kürzer) aus dem Akkordchart und dem Text auf diesem Gerät; der Akkord davor klingt weiter. Am Anfang aus."],
           ["**Verbindung**", "**Internet** und **Bluetooth**: Ein leuchtender Punkt heißt, dass diese Verbindung zur Band gerade funktioniert."],
-          ["**Für Proben**", "**Klick** startet oder stoppt den Klick. **Einzählen** öffnet die Optionen zum Einzählen (siehe [[stage-click]] und [[count-in]])."],
+          ["**Für Proben**", "**Taktlicht** startet oder stoppt das Taktlicht. **Einzählen** öffnet die Optionen zum Einzählen (siehe [[stage-click]] und [[count-in]])."],
           ["**Während der Song läuft**", "**Wiederholen** und **Tap Tempo** des Leaders, sichtbar während die Band den Song spielt (siehe [[live-v2-lead-a-song]])."],
           ["Deine Notizen", "Der Schalter und die Tasten für deine eigenen Notizen zu diesem Song (siehe [[my-notes-and-files]])."],
           ["**Regie: Audio von hier**", "Admins und das für das Event als Regie gewählte Mitglied: macht dieses Gerät zu dem, das das Audio der Songs abspielt (siehe [[stage-manager]]). Sobald es spielt, sind seine Bedienelemente wieder auf dem Bildschirm."],
@@ -391,7 +391,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Ein Playback, dessen Tempo wechselt, braucht markierte Tempowechsel: wo die Musik beginnt und jedes Schneller- oder Langsamerwerden in der Datei. Damit folgen die Markierung, die Akkorde, der Klick und das Einzählen dem Playback Takt für Takt auf jedem Handy.",
+        text: "Ein Playback, dessen Tempo wechselt, braucht markierte Tempowechsel: wo die Musik beginnt und jedes Schneller- oder Langsamerwerden in der Datei. Damit folgen die Markierung, die Akkorde, das Taktlicht und das Einzählen dem Playback Takt für Takt auf jedem Handy.",
       },
       {
         type: "steps",
@@ -477,7 +477,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           ["**Tempo**", "Der Song hat ein BPM. Ohne kann Live ihm nicht folgen.", "„Setz das Tempo: tippe es ein oder nimm es aus der Aufnahme.“ öffnet das **BPM** unter **Profi** › **Timing**."],
           ["**Takt 1**", "Der Song hat keinen Track, oder Takt 1 ist in seinem Track gesetzt (siehe [[live-v2-tempo-map]]). Ohne können Track und Bildschirme um das Einzählen versetzt sein.", "„Leg fest, wo Takt 1 ist – unter Tempowechsel.“ öffnet **Tempowechsel**. Die App kann ihn im Track finden."],
-          ["**Akkorde**", "Der Song hat ein Akkord-Chart, Akkorde über dem Text oder Akkordzeilen (siehe [[live-v2-chords-on-the-beat]]). Mit nur dem Text zeigt Live den Text. Ist nichts geschrieben, ist das nur ein Hinweis: Live spielt trotzdem den Track und den Klick, und der Song zählt nicht als nicht bereit.", "Nichts zu beheben. Damit in Live Akkorde leuchten, schreib sie über den Text oder in Zeilen, oder importiere ein Akkord-Chart."],
+          ["**Akkorde**", "Der Song hat ein Akkord-Chart, Akkorde über dem Text oder Akkordzeilen (siehe [[live-v2-chords-on-the-beat]]). Mit nur dem Text zeigt Live den Text. Ist nichts geschrieben, ist das nur ein Hinweis: Live spielt trotzdem den Track und das Taktlicht, und der Song zählt nicht als nicht bereit.", "Nichts zu beheben. Damit in Live Akkorde leuchten, schreib sie über den Text oder in Zeilen, oder importiere ein Akkord-Chart."],
           ["**Text-Timing**", "Mit [[live-v2-sync-lines]] getimt oder aus der Länge des Songs geschätzt (nur zur Info). Änderst du den Text, bleibt das Timing jeder Zeile, die noch da ist (ein korrigiertes Wort behält alles); eine neue Zeile braucht ihren Einsatz neu: Das ist zu beheben, zum Beispiel „Zeile 9 · Tippe ihren Einsatz neu“.", "„Timing des Textes neu setzen – unter Text-Timing.“ öffnet **Text-Timing**."],
           ["**Track-Länge**", "Der Track ist nicht viel kürzer als der Text, oder die Songteile, die er spielt, sind markiert (siehe [[live-v2-track-sections]]). Sonst würde eine gekürzte Version, etwa ein Medley, den ganzen Text auf weniger Zeit verteilen.", "„Markiere die Songteile, die diese Spur spielt – unter Songteile auf der Aufnahme.“ öffnet **Songteile auf der Aufnahme**."],
         ],

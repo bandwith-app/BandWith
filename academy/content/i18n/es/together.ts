@@ -217,7 +217,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**¿Vienes?**: la tarjeta de respuesta para los miembros invitados (consulta [[answer-a-rehearsal-invite]]).",
-            "**Abrir Live**, el botón de reproducir arriba a la derecha (en la barra lateral en un dispositivo de doble pantalla), en los próximos ensayos (el día del ensayo es en cambio el botón grande de abajo): las canciones a ensayar con letra, acordes y clic, con el admin guiando. Consulta [[stage-mode]].",
+            "**Abrir Live**, el botón de reproducir arriba a la derecha (en la barra lateral en un dispositivo de doble pantalla), en los próximos ensayos (el día del ensayo es en cambio el botón grande de abajo): las canciones a ensayar con letra, acordes y la luz del pulso, con el admin guiando. Consulta [[stage-mode]].",
             "Las casillas de horarios: **INICIO**, **FIN** y **DURACIÓN** (cuántas horas). El lugar está bajo el título, con **MAPA**.",
             "**Cabina**, bajo las canciones a ensayar (admins): deja que un miembro reproduzca el audio de las canciones y mueva la pantalla de todos, solo en este ensayo. Consulta [[stage-manager]].",
             "**ASISTENCIA**: quién está invitado y qué ha respondido.",

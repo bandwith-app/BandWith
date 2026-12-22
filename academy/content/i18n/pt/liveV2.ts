@@ -101,7 +101,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Mostrar o próximo acorde**", "**Desativada**, **½ tempo** ou **1 tempo**: com quanta antecedência o próximo acorde ganha contorno, neste aparelho."],
           ["**Acordes simplificados**", "Ativada, os acordes de passagem (um tempo ou menos) saem da grade de acordes e da letra neste aparelho; o acorde anterior continua. Começa desativada."],
           ["**Conexão**", "**Internet** e **Bluetooth**: um ponto aceso quer dizer que essa ligação com a banda funciona agora."],
-          ["**Para ensaios**", "**Clique** liga ou desliga o clique. **Contagem** abre as opções da contagem (veja [[stage-click]] e [[count-in]])."],
+          ["**Para ensaios**", "**Luz do tempo** liga ou desliga a luz do tempo. **Contagem** abre as opções da contagem (veja [[stage-click]] e [[count-in]])."],
           ["**Enquanto a música toca**", "**Repetir** e **Tap tempo** do líder, mostrados enquanto a banda toca a música (veja [[live-v2-lead-a-song]])."],
           ["As suas notas", "A chave e os botões das suas notas sobre esta música (veja [[my-notes-and-files]])."],
           ["**Cabine: áudio daqui**", "Os admins, e o membro escolhido como cabine para o evento: faz deste aparelho o que toca o áudio das músicas (veja [[stage-manager]]). Quando ele toca, os controles voltam para a tela."],
@@ -391,7 +391,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Um playback cujo andamento muda precisa das mudanças de andamento marcadas: onde a música começa e cada aceleração ou desaceleração do arquivo. Com elas, o destaque, os acordes, o clique e a contagem seguem o playback compasso a compasso em todos os celulares.",
+        text: "Um playback cujo andamento muda precisa das mudanças de andamento marcadas: onde a música começa e cada aceleração ou desaceleração do arquivo. Com elas, o destaque, os acordes, a luz do tempo e a contagem seguem o playback compasso a compasso em todos os celulares.",
       },
       {
         type: "steps",
@@ -477,7 +477,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           ["**Andamento**", "A música tem um BPM. Sem ele, o Live não consegue acompanhá-la.", "“Defina o andamento: toque junto ou pegue da gravação.” abre o **BPM** em **Avançado** › **Tempos**."],
           ["**Compasso 1**", "A música não tem faixa, ou o compasso 1 está definido na faixa (veja [[live-v2-tempo-map]]). Sem ele, a faixa e as telas podem ficar defasadas pela contagem.", "“Defina onde fica o compasso 1, em Mudanças de andamento.” abre **Mudanças de andamento**. O app pode encontrá-lo na faixa."],
-          ["**Acordes**", "A música tem cifra, acordes sobre a letra ou linhas de acordes (veja [[live-v2-chords-on-the-beat]]). Só com a letra, o Live mostra a letra. Sem nada escrito, é só uma informação: o Live toca a faixa e o clique mesmo assim, e a música não conta como não pronta.", "Nada a corrigir. Para acender acordes no Live, escreva-os sobre a letra ou em linhas, ou importe uma cifra."],
+          ["**Acordes**", "A música tem cifra, acordes sobre a letra ou linhas de acordes (veja [[live-v2-chords-on-the-beat]]). Só com a letra, o Live mostra a letra. Sem nada escrito, é só uma informação: o Live toca a faixa e a luz do tempo mesmo assim, e a música não conta como não pronta.", "Nada a corrigir. Para acender acordes no Live, escreva-os sobre a letra ou em linhas, ou importe uma cifra."],
           ["**Tempo da letra**", "Sincronizadas com [[live-v2-sync-lines]], ou estimadas pela duração da música (só informação). Editar a letra mantém o tempo de cada linha que continua lá (uma palavra corrigida mantém tudo); uma linha nova precisa do tempo de novo: isso é para corrigir, por exemplo “Linha 9 · Toque o tempo dela de novo”.", "“Sincronize a letra de novo, em Tempo da letra.” abre **Tempo da letra**."],
           ["**Duração da faixa**", "A faixa não é muito mais curta que a letra, ou as partes da música que ela toca estão marcadas (veja [[live-v2-track-sections]]). Senão uma versão cortada, como um medley, espalharia toda a letra em menos tempo.", "“Marque as partes da música que esta faixa toca, em Partes da música na gravação.” abre **Partes da música na gravação**."],
         ],

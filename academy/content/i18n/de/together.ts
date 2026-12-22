@@ -269,7 +269,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Kommst du?**: die Antwortkarte für eingeladene Mitglieder (siehe [[answer-a-rehearsal-invite]]).",
-            "**Live öffnen**, der Play-Button oben rechts (in der Seitenleiste auf einem Gerät mit zwei Bildschirmen), bei kommenden Proben (am Probentag ist es stattdessen der große Button unten): die Fokus-Songs mit Songtext, Akkorden und Klick, der Admin leitet. Siehe [[stage-mode]].",
+            "**Live öffnen**, der Play-Button oben rechts (in der Seitenleiste auf einem Gerät mit zwei Bildschirmen), bei kommenden Proben (am Probentag ist es stattdessen der große Button unten): die Fokus-Songs mit Songtext, Akkorden und Taktlicht, der Admin leitet. Siehe [[stage-mode]].",
             "Zeitkacheln: **START**, **ENDE** und **DAUER** (wie viele Stunden). Der Ort steht unter dem Titel, mit **KARTE**.",
             "**Regie**, unter den Fokus-Songs (Admins): Lass ein Mitglied nur für diese Probe das Audio der Songs abspielen und die Bildschirme aller bewegen. Siehe [[stage-manager]].",
             "**ANWESENHEIT**: wer eingeladen ist und was geantwortet wurde.",

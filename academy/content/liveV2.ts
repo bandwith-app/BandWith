@@ -106,7 +106,7 @@ export const liveV2Articles: Article[] = [
           ["**Show the next chord**", "**Off**, **½ beat** or **1 beat**: how early the next chord is outlined, on this device."],
           ["**Simplified chords**", "On, the passing chords (a beat or shorter) leave the chord chart and the lyrics on this device; the chord before them rings on. Off to start with."],
           ["**Connection**", "**Internet** and **Bluetooth**: a lit dot means that link to the band works now."],
-          ["**For rehearsals**", "**Click** starts or stops the click. **Count-in** opens the count-in options (see [[stage-click]] and [[count-in]])."],
+          ["**For rehearsals**", "**Beat light** starts or stops the beat light. **Count-in** opens the count-in options (see [[stage-click]] and [[count-in]])."],
           ["**While the song plays**", "The leader's **Hold** and **Tap tempo**, shown while the band plays the song (see [[live-v2-lead-a-song]])."],
           ["Your notes", "The switch and the buttons for your own notes on this song (see [[my-notes-and-files]])."],
           ["**Stage manager: play audio here**", "Admins, and the member named stage manager for the event: makes this device the one that plays the songs' audio (see [[stage-manager]]). Once it plays, its controls are on the screen again."],
@@ -396,7 +396,7 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "A backing track whose tempo changes needs its tempo changes marked: where the music starts, and every speed-up or slow-down in the file. With them the highlight, the chords, the click and the count-in follow the track bar by bar on every phone.",
+        text: "A backing track whose tempo changes needs its tempo changes marked: where the music starts, and every speed-up or slow-down in the file. With them the highlight, the chords, the beat light and the count-in follow the track bar by bar on every phone.",
       },
       {
         type: "steps",
@@ -482,7 +482,7 @@ export const liveV2Articles: Article[] = [
         rows: [
           ["**Tempo**", "The song has a BPM. Without one, Live can't follow it.", "“Set the tempo: tap it or take it from the recording.” opens the **BPM** in **Expert** › **Timing**."],
           ["**Bar 1**", "The song has no track, or bar 1 is set in its track (see [[live-v2-tempo-map]]). Without it, the track and the screens can be off by the count-in.", "“Set where bar 1 is, under Tempo changes.” opens **Tempo changes**. The app can find it in the track."],
-          ["**Chords**", "The song has a chord chart, chords over the words or chord rows (see [[live-v2-chords-on-the-beat]]). With words only, Live shows the words. With nothing written, it's information only: Live still plays the track and the click, and the song isn't counted as not ready.", "Nothing to fix. To light chords in Live, write them over the words or in rows, or import a chord chart."],
+          ["**Chords**", "The song has a chord chart, chords over the words or chord rows (see [[live-v2-chords-on-the-beat]]). With words only, Live shows the words. With nothing written, it's information only: Live still plays the track and the beat light, and the song isn't counted as not ready.", "Nothing to fix. To light chords in Live, write them over the words or in rows, or import a chord chart."],
           ["**Lyrics timing**", "Timed with [[live-v2-sync-lines]], or estimated from the song's length (information only). Editing the words keeps the timing of every line still there (a word fixed keeps it all); a line that is new needs its time tapped again: that is a fix, for example “Line 9 · Tap its time again”.", "“Time the lyrics again, under Lyrics timing.” opens **Lyrics timing**."],
           ["**Track length**", "The track is not much shorter than the lyrics, or the song parts it plays are marked (see [[live-v2-track-sections]]). Otherwise a cut version, such as a medley, would spread the whole lyrics over less time.", "“Mark the song parts this track plays, under Song parts on the recording.” opens **Song parts on the recording**."],
         ],

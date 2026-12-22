@@ -276,7 +276,7 @@ const together: AreaModule = {
           type: 'list',
           items: [
             '**Are you coming?**: the answer card for invited members (see [[answer-a-rehearsal-invite]]).',
-            '**Open Live**, the play button at the top right (in the side rail on a dual-screen device), on upcoming rehearsals (on the rehearsal day it is the big button at the bottom instead): the focus songs with lyrics, chords and the click, the admin leading. See [[stage-mode]].',
+            '**Open Live**, the play button at the top right (in the side rail on a dual-screen device), on upcoming rehearsals (on the rehearsal day it is the big button at the bottom instead): the focus songs with lyrics, chords and the beat light, the admin leading. See [[stage-mode]].',
             'Time tiles: **START**, **END** and **LENGTH** (how many hours). The place is under the title, with **MAP**.',
             '**Stage manager**, under the focus songs (admins): let one member play the songs\' audio and move everyone\'s screen for this rehearsal only. See [[stage-manager]].',
             '**ATTENDANCE**: who is invited and what they answered.',

@@ -101,7 +101,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Mostrar el siguiente acorde**", "**Desactivada**, **½ tiempo** o **1 tiempo**: con cuánta antelación se marca el contorno del siguiente acorde, en este dispositivo."],
           ["**Acordes simplificados**", "Activada, los acordes de paso (un tiempo o menos) desaparecen del cuadro de acordes y de la letra en este dispositivo; el acorde anterior sigue sonando. Empieza desactivada."],
           ["**Conexión**", "**Internet** y **Bluetooth**: un punto encendido significa que ese enlace con la banda funciona ahora."],
-          ["**Para ensayos**", "**Clic** inicia o detiene el clic. **Cuenta** abre las opciones de la cuenta (ver [[stage-click]] y [[count-in]])."],
+          ["**Para ensayos**", "**Luz del pulso** inicia o detiene la luz del pulso. **Cuenta** abre las opciones de la cuenta (ver [[stage-click]] y [[count-in]])."],
           ["**Mientras suena la canción**", "**Repetir** y **Tap tempo** del líder, que se muestran mientras la banda toca la canción (ver [[live-v2-lead-a-song]])."],
           ["Tus notas", "El interruptor y los botones de tus notas sobre esta canción (ver [[my-notes-and-files]])."],
           ["**Cabina: audio desde aquí**", "Los admins, y el miembro elegido como cabina para el evento: hace que este dispositivo sea el que reproduce el audio de las canciones (ver [[stage-manager]]). Cuando reproduce, sus controles vuelven a la pantalla."],
@@ -391,7 +391,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Una pista de acompañamiento cuyo tempo cambia necesita marcar sus cambios de tempo: dónde empieza la música y cada aceleración o ralentización del archivo. Con ellos el resaltado, los acordes, el clic y la cuenta siguen la pista compás a compás en todos los teléfonos.",
+        text: "Una pista de acompañamiento cuyo tempo cambia necesita marcar sus cambios de tempo: dónde empieza la música y cada aceleración o ralentización del archivo. Con ellos el resaltado, los acordes, la luz del pulso y la cuenta siguen la pista compás a compás en todos los teléfonos.",
       },
       {
         type: "steps",
@@ -477,7 +477,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           ["**Tempo**", "La canción tiene un BPM. Sin él, Live no puede seguirla.", "«Fija el tempo: márcalo con toques o tómalo de la grabación.» abre el **BPM** en **Experto** › **Tiempos**."],
           ["**Compás 1**", "La canción no tiene pista, o el compás 1 está fijado en su pista (ver [[live-v2-tempo-map]]). Sin él, la pista y las pantallas pueden ir desfasadas por la cuenta.", "«Indica dónde está el compás 1, en Cambios de tempo.» abre **Cambios de tempo**. La app puede encontrarlo en la pista."],
-          ["**Acordes**", "La canción tiene una tabla de acordes, acordes sobre la letra o filas de acordes (ver [[live-v2-chords-on-the-beat]]). Con solo la letra, Live muestra la letra. Sin nada escrito es solo información: Live reproduce igualmente la pista y el clic, y la canción no cuenta como no lista.", "Nada que arreglar. Para encender acordes en Live, escríbelos sobre la letra o en filas, o importa una tabla de acordes."],
+          ["**Acordes**", "La canción tiene una tabla de acordes, acordes sobre la letra o filas de acordes (ver [[live-v2-chords-on-the-beat]]). Con solo la letra, Live muestra la letra. Sin nada escrito es solo información: Live reproduce igualmente la pista y la luz del pulso, y la canción no cuenta como no lista.", "Nada que arreglar. Para encender acordes en Live, escríbelos sobre la letra o en filas, o importa una tabla de acordes."],
           ["**Tiempos de la letra**", "Marcados con [[live-v2-sync-lines]], o estimados a partir de la duración de la canción (solo información). Editar la letra conserva el tiempo de cada línea que sigue ahí (una palabra corregida los conserva todos); una línea nueva hay que marcarla otra vez: eso hay que arreglarlo, por ejemplo “Línea 9 · Marca su tiempo de nuevo”.", "«Vuelve a sincronizar la letra, en Tiempos de la letra.» abre **Tiempos de la letra**."],
           ["**Duración de la pista**", "La pista no es mucho más corta que la letra, o las partes de la canción que reproduce están marcadas (ver [[live-v2-track-sections]]). Si no, una versión recortada, como un medley, repartiría toda la letra en menos tiempo.", "«Marca las partes de la canción que toca esta pista, en Partes de la canción en la grabación.» abre **Partes de la canción en la grabación**."],
         ],

@@ -134,7 +134,7 @@ const people: AreaModule = {
           type: 'steps',
           title: 'You are new to BandWith',
           items: [
-            'Open the invite link from the message or email. Or, on the welcome screen, tap **I have an invite code**, paste the code or link in **Invite code or link** and tap **Join**.',
+            'Open the invite link from the message or email. Or, on the welcome screen, tap **Join my band (invite or email)**, paste the code or link in **Invite code or link** and tap **Join**.',
             'Check the band card and tap **Accept & continue** (or **Decline invitation**).',
             'Create your account or sign in with the email address the invite was sent to. You are in the band as soon as the account is ready.',
           ],
