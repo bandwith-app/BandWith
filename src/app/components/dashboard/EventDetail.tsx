@@ -95,6 +95,7 @@ import { NoteSheetsHost, RehearsalNotesSection, useNoteSheets, type LiveNotes } 
 import { useRehearsalNotes } from '@/app/components/event/useRehearsalNotes';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { FromLastTimeSection, type EarlierNotes } from './FromLastTime';
+import { GigTabs } from './GigTabs';
 import { fromLastTime } from '@/lib/toPractise';
 import { useBandFlag } from '@/lib/flags';
 import { useLiveV2 } from '@/lib/liveV2';
@@ -2544,30 +2545,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {/* ─── iPad: gig workspace tabs ─── */}
               {tab && (
-                <div role="tablist" aria-label={t('Gig workspace')} className={cn('self-start flex flex-wrap gap-1 p-1 rounded-full bg-card', spanAll, tab === 'overview' && 'w-fit')}>
-                  {(
-                    [
-                      ['overview', t('OVERVIEW')],
-                      ['setlist', t('SETLIST')],
-                      ['rider', t('RIDER & STAGE')],
-                      ...(isAdmin ? [['money', t('MONEY')]] : []),
-                    ] as [typeof gigTab, string][]
-                  ).map(([k, label]) => (
-                    <button
-                      key={k}
-                      type="button"
-                      role="tab"
-                      aria-selected={tab === k}
-                      onClick={() => setGigTab(k)}
-                      className={cn(
-                        'h-10 px-5 rounded-full bw-label-sm cursor-pointer transition-colors',
-                        tab === k ? 'bg-black text-white dark:bg-white dark:text-black' : 'text-foreground hover:bg-foreground/[0.06]',
-                      )}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <GigTabs
+                  label={t('Gig workspace')}
+                  value={tab}
+                  onChange={setGigTab}
+                  className={cn(spanAll, tab === 'overview' && 'w-fit')}
+                  tabs={[
+                    ['overview', t('OVERVIEW')],
+                    ['setlist', t('SETLIST')],
+                    ['rider', t('RIDER & STAGE')],
+                    ...(isAdmin ? ([['money', t('MONEY')]] as [typeof gigTab, string][]) : []),
+                  ]}
+                />
               )}
 
               {tab === 'setlist' && (
