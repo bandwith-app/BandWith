@@ -300,7 +300,7 @@ case "$cmd" in
       # Its children too: one left behind would keep the step's output open.
       kids="$(pgrep -P "$pid")"
       kill -9 "$pid" $kids 2>/dev/null
-      [ "$id" = android ] || xcrun simctl shutdown "$dev" >/dev/null 2>&1 &
+      { [ "$id" = android ] || xcrun simctl shutdown "$dev"; } >/dev/null 2>&1 &
       break
     done
     wait "$pid" 2>/dev/null
