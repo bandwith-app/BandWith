@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import type { NotificationTarget } from '../../src/lib/notificationRouting';
-import { keepEditing, question, setWriteFaults } from '../support/b2';
+import { keepEditing, question, setReadFaults, setWriteFaults } from '../support/b2';
 import { escapeRe, eventDetail, openCreate, openEvent, openEventOptions, pickGigDate, SEED, systemBack, toGigCheckStep } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 import { FOCUS, liveDialog, openLive, openWithFocusSongs, type SeedNote } from '../support/live';
@@ -18,6 +18,8 @@ interface Ids { rooftop: string; wedding: string; chat: string; otherChat: strin
 interface Destination { detail: (i: Ids) => Record<string, unknown>; page: (app: App) => Locator; /** Backs to where the user was (1: the page; 2: a sheet or form over its own page). */ backs?: 1 | 2 }
 
 const NOTICE = 'We couldn’t email Noa B.';
+const LATE_QUOTE = 'Harbor Lights Gala';
+const LATE_QUOTE_ID = '100003e7-0000-4000-8000-000000000999';
 const vis = (l: Locator) => l.filter({ visible: true });
 const hub = (app: App, title: string) =>
   vis(app.page.locator('.bw-pane-hub, .bw-hub-shell').filter({ has: app.page.getByRole('heading', { name: app.t(title) }) })).last();
@@ -195,6 +197,28 @@ for (const [screen, open] of Object.entries(SCREENS))
       test.setTimeout(300_000);
       await everyNotification(app, screen, open);
     });
+
+/** A quote newer than the list is read first, then opens: a gig tapped meanwhile was left behind it. */
+for (const tag of ['', ' @duo-book'])
+  test(`a quote still loading never covers the gig tapped after it, and Back shows it${tag}`, async ({ app }) => {
+    const i = await idsOf(app);
+    const wedding = eventDetail(app).filter({ hasText: SEED.wedding });
+    const late = vis(app.page.locator('.bw-pane-detail')).filter({ hasText: LATE_QUOTE }).last();
+    await app.page.evaluate(({ from, id, name }) => {
+      const db = (window as unknown as { __bwDemoDb: () => { quotes: Array<Record<string, unknown>> } }).__bwDemoDb();
+      db.quotes.push({ ...db.quotes.find((q) => q.id === from)!, id, event_name: name, quote_number: 'Q-2026-0099' });
+    }, { from: i.quote, id: LATE_QUOTE_ID, name: LATE_QUOTE });
+    await setReadFaults(app, { quotes: 'slow' }); // its read takes 1.5 s
+    await push(app, { screen: 'quotes', quoteId: LATE_QUOTE_ID });
+    await expect(DESTINATIONS.quotes[0].page(app), 'the list, the quote not read yet').toBeVisible();
+    expect(await late.count(), 'the quote is not open yet').toBe(0);
+    await push(app, { screen: 'event', eventId: i.wedding });
+    await expect(wedding).toBeVisible();
+    await app.page.waitForTimeout(3000);
+    expect(await inFront(wedding), 'the quote is read: the gig is still in front').toBe(true);
+    await systemBack(app);
+    await expect.poll(() => inFront(late), { message: 'Back: the quote', timeout: 6000 }).toBe(true);
+  });
 
 /** One notification after another, and the ways to close what they opened (review 12-21). */
 for (const tag of ['', ' @duo-book'])

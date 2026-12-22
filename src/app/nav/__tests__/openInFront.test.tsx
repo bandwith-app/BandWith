@@ -238,6 +238,22 @@ describe('and what it covers waits beneath', () => {
     expect(at(null, 4)).toBe(false);
   });
 
+  it('a page asked for before the gig waits beneath it, however late it opens', () => {
+    const early = { over: 1 };
+    const { result, rerender } = renderHook(({ page, front, asked }: { page: string | null; front?: number; asked?: { over?: number } }) => useBeneath(page, front, asked), {
+      initialProps: { page: null, front: 2 } as { page: string | null; front?: number; asked?: { over?: number } },
+    });
+    const at = (page: string | null, front?: number, asked?: { over?: number }) => { rerender({ page, front, asked }); return result.current; };
+    expect(at('quote', 2, early)).toBe(true); // asked over gig 1, open once gig 2 is there
+    expect(at('quote', 1, early)).toBe(false); // Back
+    expect(at('quote', 2, early)).toBe(true);
+    expect(at('editor', 2, early)).toBe(false); // opened by hand over gig 2: that request is spent
+    expect(at('quote', 2, early)).toBe(false);
+    expect(at('editor again', 2, { over: 1 })).toBe(false); // an older request lands on it: still in front
+    expect(at('quote again', 2, { over: 2 })).toBe(false);
+    expect(at('quote again', 1, { over: 2 })).toBe(false); // an older gig comes back into view
+  });
+
   it('asked for again while a page drawn over it was in front, the tab is a step of its own', () => {
     const { result } = renderHook(() => useNavStore());
     act(() => result.current.openTab('Home', { again: true }));
