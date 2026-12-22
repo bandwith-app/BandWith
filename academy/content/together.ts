@@ -35,16 +35,17 @@ const together: AreaModule = {
           title: 'On a phone',
           items: [
             'Tap **Create** (the + button in the bottom bar) and choose **New rehearsal**. You can also open the **Calendar**, tap an empty day and choose **Rehearsal**.',
-            'Leave **Scheduling mode** on **Schedule directly**.',
+            'The wizard asks in the same order as a new gig: **What**, **When and where**, **Who and fees**, then **Check and create**.',
+            'On **What**, leave **Scheduling mode** on **Schedule directly**.',
             'Optionally type a **Rehearsal title (optional)**. Without one, the rehearsal is named after its session type, for example "Full Band Rehearsal".',
-            'Pick a **Session type**: **Full Band**, **Vocals**, **Rhythm**, **Acoustic** or **Other**. Vocals, Rhythm and Acoustic preselect the members whose instrument matches; Other opens the full roster.',
-            'Check the **Band roster**. Tap a member to add or remove them, or tap **Select all**. Tap **Next**.',
-            'Under **Search venue or studio…** type the place, or tap one of the places your band rehearsed at lately. Tap **Not booked yet** if you have not booked a room yet.',
+            'Pick a **Session type**: **Full Band**, **Vocals**, **Rhythm**, **Acoustic** or **Other**. Vocals, Rhythm and Acoustic preselect the members whose instrument matches; Other opens the full roster. Tap **Next**.',
+            'On **When and where**, under **Search venue or studio…** type the place, or tap one of the places your band rehearsed at lately. Tap **Not booked yet** if you have not booked a room yet.',
             'Set the **Rehearsal date**, **Start time** and **End time**.',
-            'Choose a **Recurrence**: **One time**, **Weekly**, **Biweekly** or **Monthly**.',
+            'Choose a **Recurrence**: **One time**, **Weekly**, **Biweekly** or **Monthly**. Tap **Next**.',
+            'On **Who and fees**, check the **Band roster**. Tap a member to add or remove them, or tap **Select all**. If nobody fits the session (no singer for Vocals, say), nobody is picked and the roster says so: pick people one by one.',
             'Under **Venue cost** choose **Free** or **Paid**. For a paid room, enter the **Total studio cost**: the card shows the amount **Per person**. Tap **Next**.',
-            'On **REVIEW & CONFIRM**, check the summary. Tap **Session & roster** or **Date & studio** to go back and change something.',
-            'Optionally add songs and prep tasks (see [[rehearsal-songs-and-prep-tasks]]).',
+            'On **Check and create**, optionally add songs and prep tasks (see [[rehearsal-songs-and-prep-tasks]]).',
+            'Last comes the summary. Tap **Band roster** or **Date & studio** to go back and change something.',
             'Above the button, a line says how many members get a notification. Tap **Create rehearsal**.',
           ],
         },
@@ -97,7 +98,7 @@ const together: AreaModule = {
       body: [
         {
           type: 'p',
-          text: 'Songs and tasks are added on the last wizard step (**REVIEW & CONFIRM**) or later from [[edit-a-rehearsal]]. The songs become the rehearsal setlist, which members see as **FOCUS SONGS** on the rehearsal page.',
+          text: 'Songs and tasks are added on the last wizard step (**Check and create**) or later from [[edit-a-rehearsal]]. The songs become the rehearsal setlist, which members see as **FOCUS SONGS** on the rehearsal page.',
         },
         {
           type: 'steps',
@@ -438,7 +439,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'Changed your mind? **Back** (at the top or bottom, or your phone\'s Back) returns to the rehearsal form, keeping the title, place, notes and the first date\'s day and times you typed (switching from the rehearsal form to the poll keeps them too). **Close** leaves the builder. If you changed anything, you are asked first (Back asks too when more dates, a room cost or members left out would be lost): **Discard this poll?** Tap **Keep editing** or **Discard**. With no changes it simply closes. Polls have no drafts.',
+          text: 'Started from **New rehearsal**? The poll keeps what you set there: the title, place, notes, the day and times (as the first slot), the people picked, the songs and the room cost. **Already set** at the top lists them. Changed your mind? **Back** (at the top or bottom, or your phone\'s Back) returns to the rehearsal form with all of it, and with the tasks, repeat and session type you had set. **Close** leaves the builder. If you changed anything, you are asked first (Back asks too when more dates than the first would be lost): **Discard this poll?** Tap **Keep editing** or **Discard**. With no changes it simply closes. Polls have no drafts.',
         },
         {
           type: 'list',
@@ -513,7 +514,7 @@ const together: AreaModule = {
           type: 'steps',
           title: 'From the poll card',
           items: [
-            'On Home, under **Your turn**, tap **Pick a rehearsal date** (or its **Vote** button); or find the **Poll · Active** card in the **Calendar**. A badge says **Vote now**, **Voted** or **None work**.',
+            'On Home, under **Your turn**, tap **Pick a rehearsal date** (or its **Vote** button); or find the **Poll · Active** card in the **Calendar** and tap **Vote now**: the vote opens. A badge says **Voted** or **None work** once you answered.',
             'Tap each date pad that works for you. Tap it again to take the vote back. You can pick several dates.',
             'Tap **Details** to see every date with "{count}/{total} available", the **Top pick** and who voted. After you vote, the details close by themselves ("Closing in …s"); tap **Keep open** to stop that.',
             'If you voted and no date works after all, tap **None work** in the details.',
@@ -530,7 +531,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: '**None work** clears your votes and tells the admin that no date suits you: admins see "No date works for …". Voting for a date later replaces that answer.',
+          text: '**None work** clears your votes and tells the admin that no date suits you: admins see "No date works for …". Voting for a date later replaces that answer. If it can’t be sent, your votes stay as they were: "Not sent. Your votes are still here." with **Try again**.',
         },
         {
           type: 'list',
@@ -608,6 +609,7 @@ const together: AreaModule = {
             'Open the poll\'s **Details · Lock in**, or open it from its notification.',
             'Tap **Delete poll**.',
             'In **Delete rehearsal poll?**, tap **Delete poll** again, or **Cancel**.',
+            'If it can’t be deleted (no connection), nothing is lost: "Not deleted. Votes are safe." The dates and votes stay; try again.',
           ],
         },
         {

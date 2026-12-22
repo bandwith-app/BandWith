@@ -15,8 +15,10 @@ import { saveExistingGigSetlist, SetlistConflictError, type LoadedGigSetlist } f
 import { keepRefused, LIVE_REFUSED_EVENT } from '@/lib/liveOutbox';
 import { sessionUserId } from '@/lib/sessionUser';
 import { syncEventTasks, type EventTaskDraft } from '@/lib/services/eventTasks';
-import { saveEventLineup, type LineupRow } from '@/lib/services/eventMemberMoney';
+import { getEventMemberMoney, saveEventLineup, type LineupRow } from '@/lib/services/eventMemberMoney';
+import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { persistComposerStage, type ComposerStagePayload } from '@/lib/services/composerStage';
+import { sendQueuedInvite, type QueuedInvite } from './queuedInvite';
 
 export interface QueuedSetlist {
   bandId: string;
@@ -52,6 +54,8 @@ export interface QueuedEventExtras {
   lineupSheet?: { title?: string; symbol?: string; names?: { user_id: string; name: string }[] };
   /** iPad composer: stage and rider document. */
   stage?: { bandId: string; payload: ComposerStagePayload; gig: { title: string; date?: string; venue?: string; stageUnits?: StageUnits } };
+  /** The lineup's invites, sent once it is saved. */
+  invite?: QueuedInvite;
 }
 
 /** The extras in a queued payload, or null when there are none. */
@@ -105,6 +109,61 @@ export const takeOutRemoved = async (
     if (delErr) throw delErr;
   }
   return { before, removed };
+};
+
+/**
+ * The gig's total after a change made on a copy of its lineup: queued with the
+ * edit as a difference, worked out from the server's rows when it is sent.
+ */
+export interface QueuedFeeChange {
+  /** The change to the extra band fee. */
+  extra: number;
+  /** Set once worked out: a second try never moves the total twice. */
+  from?: number;
+  to?: number;
+}
+
+/**
+ * What the gig's total becomes (undefined: nothing to write). To be called
+ * before anyone is taken off: their fee on the server is what comes off.
+ * `lineup` and `base` are the queued ones (LineupChanges): a row in `base` was
+ * already on the lineup, the others are new; who is only in `base` leaves.
+ * Records `from` and `to` on `change`. Throws when it can't be read.
+ */
+export const feeAfterChange = async (
+  eventId: string,
+  { lineup, base }: { lineup: readonly LineupRow[]; base: readonly string[] },
+  change: QueuedFeeChange,
+): Promise<number | undefined> => {
+  const price = await getEventPrivate([eventId]);
+  if (price.error) throw price.error;
+  const row = price.data.find((r) => r.event_id === eventId);
+  if (!row) return undefined;
+  const current = Number(row.private.fee) || 0;
+  let delta: number;
+  if (change.to !== undefined) {
+    if (current === change.to) return undefined;
+    delta = change.to - (change.from ?? 0);
+  } else {
+    const money = await getEventMemberMoney([eventId]);
+    if (money.error) throw money.error;
+    const feeOf = new Map(money.data.map((m) => [m.user_id, Number(m.fee) || 0]));
+    const loaded = new Set(base);
+    const staying = new Set(lineup.map((r) => r.user_id));
+    delta = change.extra;
+    for (const r of lineup) {
+      // Changed here, removed meanwhile: not put back, so not counted.
+      if (loaded.has(r.user_id) && !feeOf.has(r.user_id)) continue;
+      delta += (Number(r.fee) || 0) - (feeOf.get(r.user_id) ?? 0);
+    }
+    for (const id of base) if (!staying.has(id)) delta -= feeOf.get(id) ?? 0;
+  }
+  const next = Math.max(0, Math.round((current + delta) * 100) / 100);
+  // Kept also when the total stays the same (a swap of two equal fees): a second
+  // try, with the lineup already changed, would count one of them again (1450 for 1200).
+  change.from = current;
+  change.to = next;
+  return next === current ? undefined : next;
 };
 
 /**
@@ -270,6 +329,11 @@ export async function replayEventExtras(eventId: string, extras: QueuedEventExtr
       });
     }
   }
+  // Last: only once the lineup is saved.
+  if (extras.invite) {
+    if (failed.includes('lineup')) failed.push('invite');
+    else await step('invite', () => sendQueuedInvite(eventId, extras.invite!));
+  }
   return Object.defineProperty(failed, 'error', { value: firstError, enumerable: false }) as ExtrasFailures;
 }
 
@@ -286,6 +350,7 @@ export const remainingExtras = (extras: QueuedEventExtras, failed: readonly stri
   // SETLIST_WAITING (#292): no room in the refused list, the setlist stays queued too.
   if ((failed.includes('setlist') || failed.includes(SETLIST_WAITING)) && extras.setlist) left.setlist = extras.setlist;
   if (failed.includes('tasks') && extras.tasks) left.tasks = extras.tasks;
+  if (failed.includes('invite') && extras.invite) left.invite = extras.invite;
   if (extras.stage && (failed.includes('stage') || failed.includes('rider'))) {
     left.stage = {
       ...extras.stage,
@@ -304,6 +369,10 @@ export const mergeExtras = (
   update: QueuedEventExtras | null,
 ): QueuedEventExtras | undefined => {
   if (!create && !update) return undefined;
-  const { lineup: _lineup, lineupBase: _base, lineupOnlyNew: _new, lineupSheet: _sheet, ...rest } = update || {};
-  return { ...(create || {}), ...rest };
+  const { lineup: _lineup, lineupBase: _base, lineupOnlyNew: _new, lineupSheet: _sheet, invite: later, ...rest } = update || {};
+  // A create's invite (no ids) is everyone on the lineup, the edited one too.
+  // Two edits: the people each added.
+  const first = create?.invite;
+  const invite = !first ? later : !later || !first.ids ? first : { ...later, ids: [...new Set([...first.ids, ...(later.ids ?? [])])] };
+  return { ...(create || {}), ...rest, ...(invite ? { invite } : {}) };
 };

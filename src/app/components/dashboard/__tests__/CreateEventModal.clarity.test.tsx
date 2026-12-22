@@ -122,25 +122,27 @@ describe('the review step', () => {
   });
 });
 
-describe('who’s playing (step 2)', () => {
+describe('what (step 1) and who and fees (step 3)', () => {
   it('plain words: event type chips, who is playing, what the extra fee is', () => {
-    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(1) as any} currentUserId="me" bandMembers={roster} />);
-    // Optional, folded: open them to read them.
-    fireEvent.click(screen.getByRole('button', { name: /Name, client & type/ }));
-    fireEvent.click(screen.getByRole('button', { name: /^Fees/ }));
+    // Step 1, What (Dec 20 feedback 96): the type and the client, in the open.
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(0, { wizard: 4 }) as any} currentUserId="me" bandMembers={roster} />);
     expect(screen.queryByText('Ceremony & reception')).toBeNull();
     expect(screen.getByRole('button', { name: 'Wedding' })).toBeTruthy();
+    expect(screen.getByPlaceholderText('e.g. Sarah Miller or Brooklyn Bowl')).toBeTruthy();
+    cleanup();
+    // Step 3, Who and fees: the fees are optional, folded: open them to read them.
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(2, { wizard: 4 }) as any} currentUserId="me" bandMembers={roster} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Fees/ }));
     expect(screen.getAllByText("Who’s playing").length).toBeGreaterThan(0);
     expect(screen.queryByText('Lineup preset')).toBeNull();
     expect(screen.getByText('Musicians · 1 of 3')).toBeTruthy();
-    expect(screen.getByPlaceholderText('e.g. Sarah Miller or Brooklyn Bowl')).toBeTruthy();
     expect(
       screen.getByText("On top of the musicians’ fees: what the band keeps for gear, travel or extras. Members don’t see it."),
     ).toBeTruthy();
   });
 });
 
-describe('when & where (step 1)', () => {
+describe('when and where (step 2)', () => {
   it('asks for the date and times before the venue', () => {
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(0) as any} currentUserId="me" bandMembers={roster} />);
     const date = screen.getByText('Event date');

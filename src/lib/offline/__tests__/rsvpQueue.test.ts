@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   readOwnAnswerRow: vi.fn(),
   getEventWhen: vi.fn(),
   getUserEventMembership: vi.fn(),
+  saveOwnAnswerNote: vi.fn(),
   createEvent: vi.fn(),
   updateEvent: vi.fn(),
   deleteEvent: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock('@/lib/services/events', () => ({
   readOwnAnswerRow: mocks.readOwnAnswerRow,
   getEventWhen: mocks.getEventWhen,
   getUserEventMembership: mocks.getUserEventMembership,
+  saveOwnAnswerNote: mocks.saveOwnAnswerNote,
   createEvent: mocks.createEvent,
   updateEvent: mocks.updateEvent,
   deleteEvent: mocks.deleteEvent,
@@ -833,5 +835,69 @@ describe('openedMembership', () => {
     expect(r.openedMembership('ev1', 'u1', { data: server, error: null }, lineup, []).membership).toBe(server);
     expect(r.openedMembership('ev1', 'u1', { data: null, error: null }, lineup, []).membership).toBeNull();
     expect(r.openedMembership('ev1', 'u1', offline, [], []).membership).toBeNull();
+  });
+});
+
+/**
+ * Case 116 (Dec 20 feedback): an answer given offline with a note kept the answer and lost the
+ * note. The note waits with the answer and is written with it once it is saved.
+ */
+describe('116: a note given offline goes with its answer', () => {
+  const inbox = { ...meta, date: '2099-06-12', startTime: '21:00', seenAt: null };
+  const rpc = (result: string) =>
+    mocks.answerOwnInvite.mockResolvedValue({ data: { result, member: { id: 'm1', status: 'confirmed' }, previous: 'pending' }, error: null });
+
+  it('kept with the answer, written once the answer is saved', async () => {
+    await r.queueOwnInviteAnswer({ owner: 'u1', status: 'confirmed', meta: { ...inbox, note: 'I can bring the PA' } });
+    expect(await r.pendingRsvps()).toEqual([expect.objectContaining({ eventId: 'ev1', note: 'I can bring the PA' })]);
+    rpc('saved');
+    mocks.saveOwnAnswerNote.mockResolvedValue({ error: null });
+    const res = await q.processSyncQueue();
+    expect(mocks.saveOwnAnswerNote).toHaveBeenCalledWith('ev1', 'u1', 'I can bring the PA');
+    expect(res.rsvpsSent).toEqual([expect.objectContaining({ eventId: 'ev1', status: 'confirmed' })]);
+    expect(await r.pendingRsvps()).toEqual([]);
+  });
+
+  it('no signal for the note: the answer stays queued and both go again', async () => {
+    await r.queueOwnInviteAnswer({ owner: 'u1', status: 'confirmed', meta: { ...inbox, note: 'Late by 10 min' } });
+    rpc('saved');
+    mocks.saveOwnAnswerNote.mockResolvedValue({ error: netError() });
+    await q.processSyncQueue();
+    expect(await r.pendingRsvps()).toEqual([expect.objectContaining({ note: 'Late by 10 min' })]);
+    rpc('unchanged');
+    mocks.saveOwnAnswerNote.mockResolvedValue({ error: null });
+    await q.processSyncQueue(undefined, { force: true });
+    expect(mocks.saveOwnAnswerNote).toHaveBeenLastCalledWith('ev1', 'u1', 'Late by 10 min');
+    expect(await r.pendingRsvps()).toEqual([]);
+  });
+
+  // Re-review of #734, medium 4: the answer unchanged, only the note new: the admins hear it too.
+  it('already the answer: reported for the notice because of the note', async () => {
+    await r.queueOwnInviteAnswer({ owner: 'u1', status: 'confirmed', meta: { ...inbox, note: 'I can only get there at 7' } });
+    rpc('unchanged');
+    mocks.saveOwnAnswerNote.mockResolvedValue({ error: null });
+    const res = await q.processSyncQueue();
+    expect(res.rsvpsSent).toEqual([expect.objectContaining({ eventId: 'ev1', status: 'confirmed', previousStatus: 'confirmed', note: 'I can only get there at 7' })]);
+  });
+
+  it('no note: nothing else is written', async () => {
+    await r.queueOwnInviteAnswer({ owner: 'u1', status: 'confirmed', meta: inbox });
+    rpc('saved');
+    await q.processSyncQueue();
+    expect(mocks.saveOwnAnswerNote).not.toHaveBeenCalled();
+  });
+});
+
+// Review of #734, M5 (case 298): the app reopened asked again for an answer still waiting.
+describe('298: after the app is reopened, a waiting answer is known', () => {
+  it('answered offline, then a fresh start reads the queue: it waits for that event only', async () => {
+    setOnline(false);
+    expect(await r.queueOwnInviteAnswer({ owner: 'u1', status: 'declined', meta })).toMatchObject({ kind: 'queued' });
+    vi.resetModules();
+    q = await import('../syncQueue');
+    r = await import('../rsvpQueue');
+    q.setOfflineQueueUser('u1'); // signed in again
+    expect(await r.answerWaits('ev1')).toBe(true);
+    expect(await r.answerWaits('ev2')).toBe(false);
   });
 });

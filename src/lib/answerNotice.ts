@@ -12,7 +12,9 @@ import {
   notifyAdminsOfAnswer,
   notifyMemberDeclined,
   notifyMemberDroppedOut,
+  notifyMemberNote,
 } from '@/lib/services/notifications';
+import type { QueuedRsvp } from '@/lib/offline/syncQueue';
 import { personFirstName } from '@/lib/personName';
 import { getOwnInviteStatus } from '@/lib/services/inviteResponse';
 
@@ -30,9 +32,16 @@ export interface AnswerNoticeInput {
   previousStatus?: string | null;
   /** The answer's request id (265): told once per admin, however often it is sent. */
   requestId?: string;
-  /** The member's note with a no (the RSVP sheet's), shown to the admins. */
+  /** The member's note (the RSVP sheet's), shown to the admins with the answer, or on its own. */
   note?: string;
 }
+
+/** The notice of an answer kept on this phone and sent now: its note goes with it (case 116). */
+export const answerNoticeInput = (r: QueuedRsvp, member: { name: string; userId: string; bandId?: string }): AnswerNoticeInput => ({
+  bandId: r.bandId || member.bandId || '', eventId: r.eventId, title: r.title || '', eventType: r.eventType || 'gig', date: r.date || '',
+  memberName: member.name, memberUserId: member.userId, status: r.status, previousStatus: r.previousStatus, requestId: r.requestId,
+  note: r.note,
+});
 
 /** 'told': the admins have it (or there is nobody to tell); 'none': nothing changed; 'failed': not told. */
 export type AnswerNoticeOutcome = { kind: 'told' | 'none' | 'failed' };
@@ -45,9 +54,14 @@ export async function sendAnswerNotice(r: AnswerNoticeInput, opts: { resend?: bo
   const late = new Promise<Sent>((res) => {
     timer = setTimeout(() => res({ kind: 'failed' }), NOTICE_TIMEOUT_MS);
   });
-  const sent = await Promise.race([sendOnce(r), late]);
+  // A note on an answer whose own notice never went: that notice goes now, with the note.
+  const untold = r.note?.trim() && r.previousStatus === r.status
+    ? readUntold(r.memberUserId).find((x) => x.eventId === r.eventId && x.status === r.status)
+    : undefined;
+  const input = untold ? { ...r, previousStatus: untold.previousStatus } : r;
+  const sent = await Promise.race([sendOnce(input), late]);
   clearTimeout(timer);
-  settleUntold(r, sent, !!opts.resend);
+  settleUntold(input, sent, !!opts.resend);
   return { kind: sent.kind };
 }
 
@@ -184,22 +198,25 @@ async function statusOrUnknown(eventId: string, memberUserId: string): Promise<s
 }
 
 async function sendOnce(r: AnswerNoticeInput): Promise<Sent> {
-  const once = { answerRequest: r.requestId };
+  const note = r.note?.trim() || undefined;
+  const once = { answerRequest: r.requestId, ...(note ? { note } : {}) };
   // No event: nobody to tell. (No band: answerRecipients tells the event's creator.)
   if (!r.eventId) return { kind: 'none' };
   try {
+    // The answer itself was told the first time: only a note written since is new (case 116).
+    if (r.previousStatus === r.status) {
+      if (!note) return { kind: 'none' };
+      const { error } = await notifyMemberNote(r.bandId, r.eventId, r.title, r.date || '', r.memberName, r.memberUserId, r.status, note, { answerRequest: r.requestId });
+      return error ? { kind: 'failed', error } : { kind: 'told' };
+    }
     if (r.status === 'confirmed') {
-      // Already going: the admins were told the first time.
-      if (r.previousStatus === 'confirmed') return { kind: 'none' };
       const { error } = await notifyAdminsOfAnswer(r.bandId, r.eventId, r.title, r.eventType || 'gig', r.memberName, r.memberUserId, 'confirmed', once);
       return error ? { kind: 'failed', error } : { kind: 'told' };
     }
-    // Already out: the admins were told the first time.
-    if (r.previousStatus === 'declined') return { kind: 'none' };
     // UX audit B-13: "dropped out" only after a Going; an invite never accepted is a calm decline.
     const { error } = declineNotice(r.previousStatus) === 'dropout'
       ? await notifyMemberDroppedOut(r.bandId, r.eventId, r.title, r.date || '', r.memberName, r.memberUserId, once)
-      : await notifyMemberDeclined(r.bandId, r.eventId, r.title, r.date || '', r.memberName, r.memberUserId, r.note, once);
+      : await notifyMemberDeclined(r.bandId, r.eventId, r.title, r.date || '', r.memberName, r.memberUserId, note, once);
     return error ? { kind: 'failed', error } : { kind: 'told' };
   } catch (error) {
     // No signal, a refused request: the answer is saved, the notice is not.

@@ -29,4 +29,10 @@ describe('AuthenticatedApp: no start time stays no start time', () => {
   it('the invitations pass no time', () => {
     expect(app).not.toMatch(/notifyEventMembersCreated\([^)]*time \|\| ["']20:00["']/);
   });
+  // Dec 20 feedback 72: a gig with no start time showed 7 PM on its page and
+  // to the sub it asked: the event list made one up.
+  it('the event list invents no start time (7 PM)', () => {
+    expect(app).not.toMatch(/time: eventStartTime\([^\n]*\|\| ["']19:00["']/);
+    expect(app).toMatch(/time: eventStartTime\([^\n]*\|\| ["']["'],/);
+  });
 });

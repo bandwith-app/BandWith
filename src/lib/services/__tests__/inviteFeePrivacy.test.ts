@@ -46,11 +46,20 @@ describe('gig invite: a member sees only their own fee', () => {
 });
 
 // Urgent 12-20 #73 (review LOW 2): no start time, no "at 20:00" in the invite.
+// Dec 20 feedback 72: it says the time is still to be set, like the gig page.
 describe('gig invite with no start time', () => {
-  it('says the day only, and keeps the time empty in the data', async () => {
+  it('says "time TBD", and keeps the time empty in the data', async () => {
     await notifyEventMembersCreated('b1', 'e1', 'Tech Summit Afterparty', '2026-12-13', null, 'gig', 'admin', 'Leo M.', ['m1']);
     const row = inserted.rows[0];
-    expect(row.body).toBe('Leo M. scheduled "Tech Summit Afterparty" for Sun, Dec 13. Confirm your availability.');
+    expect(row.body).toBe('Leo M. scheduled "Tech Summit Afterparty" for Sun, Dec 13 (time TBD). Confirm your availability.');
     expect(row.data.event_time).toBeNull();
+  });
+
+  it('a start time reads on the English clock, as the app shows it (8 PM, not 20:00)', async () => {
+    await notifyEventMembersCreated('b1', 'e1', 'Tech Summit Afterparty', '2026-12-13', '20:00', 'gig', 'admin', 'Leo M.', ['m1']);
+    expect(inserted.rows[0].body).toBe('Leo M. scheduled "Tech Summit Afterparty" for Sun, Dec 13 at 8 PM. Confirm your availability.');
+    expect(inserted.rows[0].data.event_time).toBe('20:00');
+    await notifyEventMembersCreated('b1', 'e1', 'Late set', '2026-12-13', '19:30', 'gig', 'admin', 'Leo M.', ['m1']);
+    expect(inserted.rows[0].body).toContain('for Sun, Dec 13 at 7:30 PM.');
   });
 });

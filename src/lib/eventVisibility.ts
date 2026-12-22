@@ -16,6 +16,8 @@ export interface VisibilityEvent {
   createdBy?: string;
   status?: string;
   eventType?: string;
+  /** Cancelled gig (review B1): never a quote, even with a quote_id. */
+  cancelled?: boolean;
 }
 
 export interface VisibilityContext {
@@ -27,6 +29,8 @@ export interface VisibilityContext {
 }
 
 export function isQuoteEvent(e: VisibilityEvent): boolean {
+  // A cancelled gig made from a quote is the gig (as bw_event_quote_private says).
+  if (e.cancelled) return false;
   const s = String(e.status || '');
   return s === 'QUOTE' || s === 'QUOTED' || e.eventType === 'quote';
 }

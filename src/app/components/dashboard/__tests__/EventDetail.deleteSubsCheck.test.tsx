@@ -35,9 +35,11 @@ vi.mock('@/lib/memberCalendar', async (orig) => ({
 }));
 vi.mock('@/lib/services/eventTasks', () => ({ useEventTasks: () => ({ tasks: [], toggle: vi.fn(), error: null }) }));
 const listRequests = vi.fn();
+const listSubs = vi.fn();
 vi.mock('@/lib/services/deputies', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/deputies')>()),
   listDeputyRequests: (...a: unknown[]) => listRequests(...a),
+  listDeputies: (...a: unknown[]) => listSubs(...a),
 }));
 
 globalThis.ResizeObserver = class {
@@ -97,5 +99,16 @@ describe('EventDetail · delete reads the subs first (N4)', () => {
     expect(onDelete).not.toHaveBeenCalled();
     release({ data: [], error: null });
     await waitFor(() => expect((within(ask).getByRole('button', { name: 'Confirm delete' }) as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  // Integration review L4: the subs' sheet replaced the question, and #74's sentence with it.
+  it('with a sub to tell by hand, their sheet still says what goes with the gig', async () => {
+    listSubs.mockResolvedValue({ data: [{ id: 'd1', name: 'Sam Okafor', email: null, phone: null, user_id: null }], error: null });
+    listRequests.mockResolvedValue({ data: [], error: null });
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} />);
+    await openDelete(() => listRequests.mockResolvedValueOnce({ data: [{ id: 'r1', deputy_id: 'd1', status: 'available', closed_reason: null, fee_offered: null, token: null, role: null }], error: null }));
+    const tell = await screen.findByRole('dialog', { name: 'Tell Sam Okafor' });
+    expect(within(tell).getByText('Lineup, payouts and notes go too. Nobody is told.')).toBeTruthy();
+    expect(within(tell).getByRole('button', { name: 'Confirm delete' })).toBeTruthy();
   });
 });

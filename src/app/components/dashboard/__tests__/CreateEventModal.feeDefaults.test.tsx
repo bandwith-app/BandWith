@@ -70,6 +70,7 @@ const roster = ['Leo M.', 'Marta C.', 'Jonah R.', 'Lena P.', 'Sam K.'].map((name
   initials: name.slice(0, 2).toUpperCase(),
   instrument: 'Guitar',
 }));
+// Wizard steps (Dec 20 feedback 96): 2 is Who and fees, 3 Check and create.
 const draftAt = (step: number) => ({
   id: 'draft-1',
   userId: 'me',
@@ -78,6 +79,7 @@ const draftAt = (step: number) => ({
   savedAt: '2099-01-01T00:00:00.000Z',
   state: {
     step,
+    wizard: 4,
     eventType: 'club',
     details: { title: 'Hudson Room Night', clientName: '', date: '2099-12-01', startTime: '20:00', endTime: '23:30', venue: 'Hudson Room' },
     titleManuallyEdited: true,
@@ -89,6 +91,8 @@ const pricingLoaded = async () => {
   await waitFor(() => expect(screen.getAllByText(/3 musicians/).length).toBeGreaterThan(0), { timeout: 5000 });
 };
 const sentWith = async (onCreate: ReturnType<typeof vi.fn>, button: string) => {
+  // From Who and fees, on to Check and create.
+  if (!screen.queryByText(button)) fireEvent.click(screen.getAllByRole('button', { name: /^Next/ }).slice(-1)[0]);
   fireEvent.click(screen.getByText(button));
   await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
   return (onCreate.mock.calls[0] as unknown[])[0] as { details: { pay: string }; members: { memberId: string; fee: string }[] };
@@ -102,7 +106,7 @@ afterEach(() => {
 describe('a new gig’s fees (final total audit #3)', () => {
   it('everyone on the core lineup gets the band’s core rate, you too', async () => {
     const onCreate = vi.fn(async () => true);
-    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draftAt(2) as any} currentUserId="me" bandMembers={roster} />);
+    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draftAt(3) as any} currentUserId="me" bandMembers={roster} />);
     await pricingLoaded();
     const sent = await sentWith(onCreate, 'Create gig');
     expect(sent.members.map((m) => [m.memberId, m.fee])).toEqual([['bm-me', '400'], ['bm-2', '400'], ['bm-3', '400']]);
@@ -111,7 +115,7 @@ describe('a new gig’s fees (final total audit #3)', () => {
 
   it('a fee set to 0 by hand stays 0 when someone else joins', async () => {
     const onCreate = vi.fn(async () => true);
-    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draftAt(1) as any} currentUserId="me" bandMembers={roster} />);
+    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draftAt(2) as any} currentUserId="me" bandMembers={roster} />);
     await pricingLoaded();
     fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Fee for Marta C.' }), { target: { value: '0' } });
@@ -132,7 +136,7 @@ describe('a new gig’s fees (final total audit #3)', () => {
 describe('a fee typed by hand survives a lineup preset (Codex final F1)', () => {
   it('Solo, then Duo: Marta comes back with her $325', async () => {
     const onCreate = vi.fn(async () => true);
-    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draftAt(1) as any} currentUserId="me" bandMembers={roster} />);
+    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draftAt(2) as any} currentUserId="me" bandMembers={roster} />);
     await pricingLoaded();
     fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Fee for Marta C.' }), { target: { value: '325' } });

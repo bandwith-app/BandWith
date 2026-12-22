@@ -5,6 +5,7 @@
  * stage tab.
  */
 import { getLocale, t } from '@/lib/i18n';
+import { supabase } from '@/lib/supabase';
 import type { StageData } from '../stagePlot';
 import { saveEventStage } from './eventStage';
 import { getBandTerms } from './bandStage';
@@ -23,17 +24,31 @@ export function composerStageOf(data: { _stage?: unknown; _createRider?: unknown
   return stage || createRider ? { stage, createRider } : null;
 }
 
-/** Saves what the composer set. Returns the first error message, or null. */
+/**
+ * Saves what the composer set. Returns the first error message, or null.
+ * What saved is taken off the payload, so trying again with it saves only
+ * the rest (a second rider was made otherwise).
+ */
 export async function persistComposerStage(
   eventId: string,
   bandId: string,
   payload: ComposerStagePayload,
   gig: { title: string; date?: string; venue?: string; stageUnits?: StageUnits },
+  /** Try again: what was made by hand since stays, no second one. */
+  options: { onlyIfNone?: boolean } = {},
 ): Promise<string | null> {
   let failed: string | null = null;
   if (payload.stage) {
-    const { error } = await saveEventStage(eventId, bandId, payload.stage);
+    const { error } = options.onlyIfNone
+      ? await saveEventStage(eventId, bandId, payload.stage, options)
+      : await saveEventStage(eventId, bandId, payload.stage);
     if (error) failed = error.message;
+    else payload.stage = null;
+  }
+  if (payload.createRider && options.onlyIfNone) {
+    const { data, error } = await supabase.from('contracts').select('id').eq('event_id', eventId).eq('type', 'rider').limit(1);
+    if (error) return failed ?? error.message;
+    if (Array.isArray(data) && data.length > 0) payload.createRider = false;
   }
   if (payload.createRider) {
     // The band's own hospitality & notes when its rider has them (plan R6).
@@ -48,7 +63,8 @@ export async function persistComposerStage(
       content: terms || standardTerms('rider', getLocale(), gig.stageUnits ?? 'metric'),
       eventId,
     });
-    if (error && !failed) failed = error.message;
+    if (!error) payload.createRider = false;
+    else if (!failed) failed = error.message;
   }
   return failed;
 }

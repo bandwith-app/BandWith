@@ -86,7 +86,7 @@ describe('EventRSVPSheet footer', () => {
   });
 
   it('can still send: choose an answer, then Send', async () => {
-    const onAccept = vi.fn(async () => {});
+    const onAccept = vi.fn(async (_note?: string, _at?: unknown) => {});
     // The day as the calendar has it (online, the notification's copy is never answered: Codex rev4 of #703 #3).
     const calendar = [{ id: 1, eventId: 'e1', title: 'Rooftop Session', status: 'CONFIRMED', date: '2026-12-05', time: '21:00', timeSet: true, band_id: 'b1' }];
     render(<EventRSVPSheet notification={invite} calendarEvents={calendar} onAccept={onAccept} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
@@ -98,13 +98,20 @@ describe('EventRSVPSheet footer', () => {
 
 describe('EventRSVPSheet offline (audit 12-15 C-15)', () => {
   afterEach(() => reportNetworkStatus(true));
-  it('the note says it needs internet and is off; the answer can still be sent', () => {
-    open();
+  // Case 116 (Dec 20 feedback): the note was off offline, and lost. It waits with the answer.
+  it('offline the note stays open and goes with the answer', async () => {
+    const onAccept = vi.fn(async (_note?: string, _at?: unknown) => {});
+    render(<EventRSVPSheet notification={invite} onAccept={onAccept} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
     act(() => reportNetworkStatus(false));
-    expect(screen.getByTestId('rsvp-note-offline').textContent).toBe('Notes need internet: you’re offline. Your answer is still sent when you’re back online.');
-    expect((screen.getByLabelText('Note for the band (optional)') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByTestId('rsvp-note-offline').textContent).toBe('You’re offline: your answer and your note are saved on this phone and sent together when you’re back online.');
+    const note = screen.getByLabelText('Note for the band (optional)') as HTMLInputElement;
+    expect(note.disabled).toBe(false);
+    fireEvent.change(note, { target: { value: 'I can bring the PA' } });
     fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
-    expect((screen.getByRole('button', { name: 'Send RSVP' }) as HTMLButtonElement).disabled).toBe(false);
+    const send = screen.getByRole('button', { name: 'Send RSVP' }) as HTMLButtonElement;
+    expect(send.disabled).toBe(false);
+    await act(async () => { fireEvent.click(send); });
+    expect(onAccept.mock.calls[0]?.[0]).toBe('I can bring the PA');
   });
 
   // Codex re-review 12-17 (#701 rev 2): a residency's answer is never kept

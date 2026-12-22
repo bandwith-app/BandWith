@@ -1143,7 +1143,7 @@ const basics: AreaText = {
           items: [
             "Toque em **+** no meio da barra de abas e depois em **Novo show** ([[create-a-gig]]).",
             "Em **Quando e onde**, defina a data, os horários e o **Nome do local**.",
-            "Em **Quem toca**, toque nos músicos que vão tocar em **Ajustar** e digite o **Cachê** de cada um, ou abra **Cachês** e marque **Cachê a definir** ([[gig-lineup-and-fees]]).",
+            "Em **Quem e cachês**, toque nos músicos que vão tocar em **Ajustar** e digite o **Cachê** de cada um, ou abra **Cachês** e marque **Cachê a definir** ([[gig-lineup-and-fees]]).",
             "Adicione músicas em **Setlist e músicas** ([[build-a-setlist]]) e toque em **Criar show**.",
           ],
         },
@@ -1309,7 +1309,7 @@ const basics: AreaText = {
           head: ["Tela", "Display (metade de cima)", "Deck (metade de baixo)"],
           rows: [
             ["Início: mesa da banda", "O próximo show como um cartaz (o próximo ensaio, se não houver show confirmado)", "Sua vez, como na tela Início (votos, pagamentos, confirmações), botões de criar, Ver estatísticas (admins), abas"],
-            ["Calendário: planejador", "O mês com um ponto por tipo de evento e as contagens do mês", "A agenda do dia selecionado, **+ Show** / **+ Ensaio**"],
+            ["Calendário: planejador", "O mês com um ponto por tipo de evento e as contagens do mês", "A agenda do dia selecionado, **+ Show** / **+ Ensaio** (membros: **Show pessoal** / **Propor ensaio**), **Neste dia não posso**, **Quem está livre**"],
             ["Enquete de ensaio: achar uma data", "Membros × dias candidatos, o melhor dia destacado, quantos votaram", "Os seus botões de dia e depois Fixar (admin) ou Pronto (membro)"],
             ["Live: retorno de palco", "Contador de músicas, título, tom, BPM, próxima música e tempo decorrido sobre fundo preto", "Botões grandes ANTERIOR / PRÓXIMA e o andamento do set"],
             ["Orçamento: mesa de orçamento", "O orçamento do jeito que o cliente lê", "Linhas com seletores de quantidade, desconto, impostos e Enviar"],

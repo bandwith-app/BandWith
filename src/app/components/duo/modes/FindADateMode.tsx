@@ -40,6 +40,11 @@ export interface FindADateModeProps {
   /** Admin: confirm the best option as the rehearsal. */
   onLock?: (optionId: string) => void;
   locking?: boolean;
+  /** "None work": the member can't make any date (Laptop pose: the sheet's own button is under the split). */
+  onNoneWork?: () => void;
+  noneWorkOn?: boolean;
+  /** A write that failed (273/274): said above the pads, with Try again. */
+  notice?: React.ReactNode;
   /** Member: finished voting. */
   onDone?: () => void;
   /** Closes the poll (admins, whose Deck shows Lock instead of Done). */
@@ -80,6 +85,9 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
   locking,
   onDone,
   onClose,
+  onNoneWork,
+  noneWorkOn,
+  notice,
   zIndex = 186,
 }) => {
   const t = useT();
@@ -201,6 +209,7 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
       <DeckHeading trailing={best ? <span className="bw-label-md">{t('Best: {day}', { day: dayLabel(best.proposed_date) })}</span> : undefined}>
         {votingClosed ? t('Voting closed') : t('Your vote')}
       </DeckHeading>
+      {notice}
       {!poll || options.length === 0 ? (
         <ModeEmpty title={loading ? t('Loading…') : t('Nothing to vote on')} className="py-2" />
       ) : (
@@ -223,6 +232,11 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
         </div>
       )}
       <div className="mt-auto flex flex-col gap-2">
+        {allowedToVote && !votingClosed && onNoneWork && (
+          <DeckButton tone="outline" aria-pressed={!!noneWorkOn} onClick={() => { haptic.selection(); onNoneWork(); }}>
+            {t('None work')}
+          </DeckButton>
+        )}
         {isAdmin && onLock ? (
           // The sheet's own X is under the split: Close sits next to Lock.
           <div className={cn('grid gap-2', onClose ? 'grid-cols-[2fr_3fr]' : 'grid-cols-1')}>

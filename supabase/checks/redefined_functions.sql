@@ -32,7 +32,7 @@
 -- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263,
 -- 253 → 264, 254 → 264, 255 → 264, 261 → 264, 262 → 264,
 -- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271, 210 → 300, 246 → 294, 268 → 294, 178 → 292, 270 → 292, 292 → 298,
--- 250 → 298, 253 → 298, 182 → 298, 258 → 298, 298 → 301, 182 → 301, 255 → 301.
+-- 250 → 298, 253 → 298, 182 → 298, 258 → 298, 298 → 301, 182 → 301, 255 → 301, 178 → 290, 298 → 290.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -114,9 +114,9 @@ FROM (VALUES
   -- 294 re-creates 246's acceptance trigger: the members' part moves to bw_quote_tell_date_confirmed,
   -- told only once the quote's gig is confirmed (246 → 294, hard).
   ('bw_trg_quote_accepted_notify', '294', '246', 'PERFORM public.bw_quote_tell_date_confirmed(NEW.id, v_actor);'),
-  -- 273 re-creates 090's text trigger: an invite with no start time gives the day only (090 is
-  -- live, no order to keep); the marker is 273's own.
-  ('bw_trg_app_notification_text', '273', '090', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), ''''), chr(1), '''');'),
+  -- 273 re-creates 090's text trigger: an invite with no start time gives the day only; 288 re-creates it again
+  -- with "(time TBD)" in the reader's language (090 is live, no order to keep: 273 → 288 soft); the marker is 288's own.
+  ('bw_trg_app_notification_text', '288', '090, 273', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), '' ('' || v_tbd || '')''), chr(1), '''');'),
   -- 269 re-creates 265's answer RPC: a cancelled event takes no answer (265 → 269, hard: its
   -- guard raises without 265); 265's lines stay, so the marker is 269's own.
   ('bw_answer_own_invite', '269', '265', 'RETURN jsonb_build_object(''result'', ''cancelled'', ''member'', public.bw_own_answer_row(m.id));'),
@@ -126,6 +126,10 @@ FROM (VALUES
   -- 300 re-creates 210's venue answer: the same answer again counts after the stage changed
   -- (210 → 300, hard: its guard raises without 210).
   ('bw_rider_answer', '300', '210', 'WHERE s.event_id = v_c.event_id AND s.agreed_reset_at > v_last.created_at) THEN'),
+  -- 290 re-creates 178's event trigger function (178 → 290, hard: its guard raises without 178's
+  -- bw_event_quote_private) and the subs trigger function (086 → 298 → 290: 290 goes after 298):
+  -- a past gig removed from the archive tells nobody, a cancelled gig put back is announced.
+  ('bw_trg_event_changed', '290', '178', 'v_over := NOT coalesce(OLD.is_recurring, false) AND public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date),'),
   -- 292 re-creates 178's request open: a sub's yes keeps its fee, part and spot (178 → 292, hard:
   -- its guard raises without 178's bw_event_deputy_hidden); 178's lines stay, so the marker is 292's own.
   ('bw_deputy_request_open', '292', '084, 086, 178', '292 (case 197): the sub said yes to this fee, part and spot: they stay.'),
@@ -200,8 +204,9 @@ FROM (VALUES
   -- 298 re-creates 253's extras reader with the gig's notes for a sub who said yes or maybe
   -- (253 → 298, hard: its guard raises without 253); 253's lines stay, so the marker is 298's own.
   ('bw_deputy_request_extras', '298', '253', 'b8 12-20 #280: the gig''s notes for a sub who said yes or maybe.'),
-  -- 298's holds 290's "back on" branch (#731) too: 290 comes after 298, without an older body of it.
-  ('bw_trg_deputy_gig_changed', '298', '086', 'IF coalesce(OLD.status, '''') NOT IN (''draft'', ''cancelled'', ''completed'')'),
+  -- 290 re-creates 298's sub change trigger (298 → 290, hard: its guard raises without 298's
+  -- bw_sub_email_back_on) with the show's own end for a delete; 298's lines stay, so the marker is 290's own.
+  ('bw_trg_deputy_gig_changed', '290', '086, 298', 'OR NOT public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time), OLD.end_time))'),
   -- 178 keeps 175's body (above): the marker 181 also looks for.
   ('bw_chat_scope_ok', '175', '178', 'bw:175-r4'),
   ('bw_chat_scope_ok', '175', '178', 'bw_is_event_participant'),

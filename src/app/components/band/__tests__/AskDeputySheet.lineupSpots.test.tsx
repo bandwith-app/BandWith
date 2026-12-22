@@ -15,6 +15,7 @@ const ping = vi.fn();
 const cancelReq = vi.fn();
 const moveReq = vi.fn();
 const emailed = vi.fn();
+const oldOff = vi.fn();
 vi.mock('@/lib/services/deputies', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/deputies')>()),
   listDeputies: (...a: unknown[]) => list(...a),
@@ -24,6 +25,7 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   cancelDeputyRequest: (...a: unknown[]) => cancelReq(...a),
   moveDeputyRequest: (...a: unknown[]) => moveReq(...a),
   emailedRequests: (...a: unknown[]) => emailed(...a),
+  oldOffEmails: (...a: unknown[]) => oldOff(...a),
   deputiesUnavailable: () => false,
   deputyRequestsUnavailable: () => false,
   getEventCurrency: async () => ({ data: 'USD', error: null }),
@@ -65,6 +67,8 @@ beforeEach(() => {
   cancelReq.mockReset().mockResolvedValue({ error: null });
   moveReq.mockReset().mockResolvedValue({ data: { id: 'r2', token: 'm'.repeat(64), status: 'pending' }, error: null });
   emailed.mockReset().mockResolvedValue(new Set());
+  // One had "off" already and was told "on" by hand since: read before, passed on after.
+  oldOff.mockReset().mockResolvedValue(new Map([['r1', '1']]));
   opened.urls.length = 0;
 });
 
@@ -124,7 +128,7 @@ describe('195: cancelling a booked sub asks first', () => {
     await act(async () => {
       fireEvent.click(within(ask).getByRole('button', { name: 'Cancel booking' }));
     });
-    await waitFor(() => expect(emailed).toHaveBeenCalledWith(['r1']));
+    await waitFor(() => expect(emailed).toHaveBeenCalledWith(['r1'], new Map([['r1', '1']])));
     expect(!!screen.queryByText('Booking cancelled. Nina Alvarez doesn’t know yet: send them a message.')).toBe(panel);
     expect(!!screen.queryByRole('group', { name: 'Message Nina Alvarez' })).toBe(panel);
   });

@@ -1143,7 +1143,7 @@ const basics: AreaText = {
           items: [
             "Tocca **+** al centro della barra delle schede, poi **Nuovo gig** ([[create-a-gig]]).",
             "In **Quando e dove**, imposta data, orari e **Nome del locale**.",
-            "In **Chi suona**, tocca i musicisti che suonano sotto **Modifica** e scrivi il **Compenso** di ciascuno, oppure apri **Compensi** e spunta **Compenso da definire** ([[gig-lineup-and-fees]]).",
+            "In **Chi e compensi**, tocca i musicisti che suonano sotto **Modifica** e scrivi il **Compenso** di ciascuno, oppure apri **Compensi** e spunta **Compenso da definire** ([[gig-lineup-and-fees]]).",
             "Aggiungi i brani sotto **Scaletta e brani** ([[build-a-setlist]]), poi tocca **Crea gig**.",
           ],
         },
@@ -1309,7 +1309,7 @@ const basics: AreaText = {
           head: ["Schermata", "Display (metà alta)", "Deck (metà bassa)"],
           rows: [
             ["Home: Scrivania della band", "Il prossimo gig come una locandina (la prossima prova se non c’è un gig confermato)", "Tocca a te, come nella Home (voti, pagamenti, risposte), i pulsanti per creare, Vedi statistiche (admin), le schede"],
-            ["Calendario: Planner", "Il mese con un pallino per tipo di evento e i conteggi del mese", "L’agenda del giorno selezionato, **+ Gig** / **+ Prova**"],
+            ["Calendario: Planner", "Il mese con un pallino per tipo di evento e i conteggi del mese", "L’agenda del giorno selezionato, **+ Gig** / **+ Prova** (membri: **Gig personale** / **Proponi prova**), **Questo giorno non ci sono**, **Chi è libero**"],
             ["Sondaggio prove: Trova una data", "Membri × giorni candidati, il giorno migliore evidenziato, quanti hanno votato", "I tuoi tasti per i giorni, poi Blocca (admin) o Fatto (membro)"],
             ["Live: Spia da palco", "Numero del brano, titolo, tonalità, BPM, brano successivo, tempo trascorso su sfondo nero", "Grandi tasti PREV / NEXT e l’avanzamento del set"],
             ["Preventivo: Banco preventivi", "Il preventivo come lo legge il cliente", "Righe con selettori di quantità, sconto, IVA e Invia"],
