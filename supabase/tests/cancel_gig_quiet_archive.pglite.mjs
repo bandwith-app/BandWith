@@ -102,6 +102,7 @@ CREATE FUNCTION public.bw_sub_email_undo_add(uuid, jsonb) RETURNS void LANGUAGE 
 
 // The functions as they are live before 290 (178's and 298's), and their triggers (046, 086).
 await db.exec(fnFrom('178_date_on_hold.sql', 'bw_trg_event_changed', '$function$;'));
+await db.exec(fnFrom('298_every_change_told_once.sql', 'bw_b8_event_over', '\n$f$;'));
 await db.exec(fnFrom('298_every_change_told_once.sql', 'bw_trg_deputy_gig_changed', '\n$$;'));
 await db.exec(`
 CREATE TRIGGER bw_event_changed_notify AFTER UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_changed();
