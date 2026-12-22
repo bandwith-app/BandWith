@@ -155,7 +155,7 @@ export async function subsOfNightsOff(
   const off = (s: SubToTell) => nightsOff.has(s.request.event_id);
   const byDeputy = new Map<string, SubToTell>();
   for (const s of await subsNotEmailed({ data: subs.data.filter(off), byEmail: subs.byEmail?.filter(off) })) {
-    const gig = { ...nightsOff.get(s.request.event_id)!, eventId: s.request.event_id };
+    const gig = { ...nightsOff.get(s.request.event_id)!, eventId: s.request.event_id, ...(s.rehearsals ? { rehearsals: true } : {}) };
     const seen = byDeputy.get(s.deputy.id);
     if (seen) seen.gigs!.push(gig);
     else byDeputy.set(s.deputy.id, { ...s, gigs: [gig] });

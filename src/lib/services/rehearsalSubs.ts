@@ -109,6 +109,13 @@ export async function inviteRehearsalSubs(eventId: string, deputyIds: string[]):
   return { data: Array.isArray(data) ? (data as InvitedSub[]) : [], error: null };
 }
 
+/** Who said no and can be asked again: the date or start changed since (deputy ids). */
+export async function listNewDateSubs(eventId: string): Promise<{ data: string[]; error: unknown }> {
+  const { data, error } = await supabase.rpc('bw_rehearsal_new_date_subs', { p_event_id: eventId });
+  if (error) return { data: [], error };
+  return { data: Array.isArray(data) ? (data as string[]) : [], error: null };
+}
+
 /** The rehearsals for a gig, with the subs asked to each. */
 export async function listGigRehearsals(gigId: string): Promise<{ data: GigRehearsal[]; error: unknown }> {
   const { data, error } = await supabase

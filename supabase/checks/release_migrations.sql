@@ -161,7 +161,8 @@
 -- put back tells its lineup and subs; a line of 178's event trigger and of 298's subs trigger it
 -- re-creates, and of its new bw_event_over; put back on another day, everyone is asked again: its
 -- table event_off_dates, trigger bw_event_00_back_on, and 258's trigger not for a gig that was off),
--- 291 (block 4-5 H1: rehearsals with subs; new functions only, none redefined later: a line of
+-- 291 (block 4-5 H1: rehearsals with subs; its own functions, and the sub page, calendars and list of 182 and 253,
+-- re-created for a repeating rehearsal: a line of
 -- the invite, the change trigger, the poll answer and the task notice, its columns and triggers,
 -- and bw_poll_subs_to_tell, which only the final version has),
 -- 284 (Dec 20 feedback case 55, Copy to my bands: a new function only, none redefined later; a line
@@ -402,7 +403,11 @@ marker(m, f, txt) AS (VALUES
   ('288', 'bw_trg_app_notification_text', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), '' ('' || v_tbd || '')''), chr(1), '''');'),
   ('288', 'bw_trg_app_notification_text', 'v_until := CASE WHEN nullif(d -> ''repeat'' ->> ''until'', '''') IS NOT NULL'),
   ('288', 'bw_trg_app_notification_text', 'v_every := CASE d -> ''repeat'' ->> ''every'''),
-  ('291', 'bw_rehearsal_invite_subs', 'v_channel := public.bw_sub_rehearsal_notify((v_one ->> ''request_id'')::uuid, ''rehearsal'');'),
+  ('291', 'bw_trg_gig_back_rehearsals', 'v_missed := v_missed || r;'),
+  ('291', 'bw_trg_gig_back_rehearsals_lock', 'WHERE q.event_id = NEW.id OR q.closed_with_gig = NEW.id ORDER BY q.id FOR UPDATE;'),
+  ('291', 'bw_trg_gig_back_rehearsals', 'e.event_date, e.date) > q.closed_gig_day, false)'),
+  ('291', 'bw_rehearsal_invite_subs', 'g.id = v_ev.for_event_id AND g.status IN (''cancelled'', ''draft'')'),
+  ('291', 'bw_rehearsal_invite_subs', 'v_channel := public.bw_sub_rehearsal_notify((v_one ->> ''request_id'')::uuid, ''rehearsal'', NULL,'),
   ('291', 'bw_trg_rehearsal_subs_changed', 'PERFORM public.bw_sub_rehearsal_date(r.id, v_day::date, NOT v_restoring, v_to);'),
   ('291', 'bw_trg_sub_rehearsal_heard', 'ON CONFLICT (request_id, day) DO UPDATE SET heard_off = EXCLUDED.heard_off WHERE NOT l.tell;'),
   ('291', 'bw_sub_rehearsal_date', 'AND (o.claimed_at > now() - interval ''10 minutes'' OR o.attempts BETWEEN 1 AND 4)'),

@@ -2908,8 +2908,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_gig_subs_for_rehearsal': {
       const deps = table('band_deputies');
       const seen = new Set<string>();
+      // 291: nobody while the gig is off.
+      const off = table('events').some((x) => x.id === args.p_gig_id && x.status === 'cancelled');
       data = table('deputy_requests')
-        .filter((r) => r.event_id === args.p_gig_id && r.status === 'available')
+        .filter((r) => !off && r.event_id === args.p_gig_id && r.status === 'available')
         .filter((r) => (seen.has(r.deputy_id) ? false : (seen.add(r.deputy_id), true)))
         .map((r) => {
           const d = deps.find((x) => x.id === r.deputy_id);
@@ -2939,6 +2941,11 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       }
       persist();
       data = out;
+      break;
+    }
+    // 291: nobody in the demo said no to a date that changed since.
+    case 'bw_rehearsal_new_date_subs': {
+      data = [];
       break;
     }
     // 191/285: what a sub reads on a rehearsal for a gig, and its poll.
