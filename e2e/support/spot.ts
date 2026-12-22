@@ -49,7 +49,7 @@ export async function tapInbox(app: App, n: Notice) {
 }
 
 /** What the person meets once the page has landed, read in one go: all of it must hold at the same moment. */
-export interface SpotState { inView: boolean; covered: string | null; lit: boolean; focused: boolean; onFold: boolean }
+export interface SpotState { inView: boolean; covered: string | null; lit: boolean; outlined: boolean; focused: boolean; onFold: boolean }
 
 export const spotState = (app: App, spot: Locator): Promise<SpotState | null> =>
   spot
@@ -65,9 +65,12 @@ export const spotState = (app: App, spot: Locator): Promise<SpotState | null> =>
           if (hit && !el.contains(hit) && !hit.contains(el)) covered ??= `${hit.tagName.toLowerCase()}.${String((hit as HTMLElement).className).split(' ')[0]}`;
         }
       const active = document.activeElement;
+      const lit = el.closest('[data-spotlight]') ?? el.querySelector('[data-spotlight]');
       return {
         inView, covered,
-        lit: !!el.closest('[data-spotlight]') || !!el.querySelector('[data-spotlight]'),
+        lit: !!lit,
+        // Its outline is drawn, not the tint alone: another rule may win over it.
+        outlined: !!lit && getComputedStyle(lit).outlineStyle === 'solid' && parseFloat(getComputedStyle(lit).outlineWidth) >= 3,
         focused: !!active && active !== document.body && (el.contains(active) || active.contains(el)),
         // A whole card may lie across the fold (its buttons may not: app.check).
         onFold: !!fold && r.height < 200 && top < fold.bottom - 1 && bottom > fold.top + 1,
@@ -76,11 +79,11 @@ export const spotState = (app: App, spot: Locator): Promise<SpotState | null> =>
     .catch(() => null);
 
 /**
- * In view, under nothing, lit, focused, off the fold, all at one moment. The light lasts ~2 s: read
+ * In view, under nothing, lit, outlined, focused, off the fold, all at one moment. The light lasts ~2 s: read
  * many times while it is on, and a miss says the best it saw ("never lit" when it wasn't there at all).
  */
 export async function expectSpot(app: App, spot: Locator, what: string) {
-  const want: SpotState = { inView: true, covered: null, lit: true, focused: true, onFold: false };
+  const want: SpotState = { inView: true, covered: null, lit: true, outlined: true, focused: true, onFold: false };
   const right = (s: SpotState) => (Object.keys(want) as Array<keyof SpotState>).filter((k) => s[k] === want[k]).length;
   let best: SpotState | null = null;
   const until = Date.now() + 8000;
