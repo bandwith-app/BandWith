@@ -56,9 +56,16 @@ The old APK on GitHub is closed since Dec 9: no new one is published.
    - The last two commits are the apps still in use: Dec 19 and Dec 15 (Google Play 1.0.33).
    - Once the first half is in, the file to run is `release-dry-run-second-half.sql`, built by the same command. Each file stops if the database is anywhere else.
    - It also prints the few new calls it can't check, because the app builds them while it runs. Read those in the code.
-2. **Backup.** The Supabase dashboard (Database › Backups) shows one from the last 24 hours. Then make a fresh one, right before step 1 and again right before step 5:
-   - **The workflow "Nightly DB backup"** in the private repository `BandWith-backups`, started by hand. It checks that the tables are there and encrypts the file. When this was written it was off, and the owner still had to add its secret (`SUPABASE_DB_URL`): do that days before, with one run downloaded and opened.
-   - Or by hand, on a computer with Docker or Podman running (the release Mac has neither):
+2. **Backup.** It runs by itself every night at 2:15 AM in New York (3:15 in summer). Make a fresh one right before step 1 and again right before step 5: run **Nightly DB backup** by hand, read "tables with data", then go. About 3 minutes:
+   ```sh
+   gh workflow run nightly-db-backup.yml -R bandwith-app/BandWith-backups
+   gh run list -R bandwith-app/BandWith-backups --limit 1
+   gh run watch <run id> -R bandwith-app/BandWith-backups --exit-status
+   gh run view <run id> -R bandwith-app/BandWith-backups --log | grep 'tables with data'
+   ```
+   - Good: the run is green and started after you asked for it, and the last line prints `tables with data: 157` or more (157 on Dec 22; it counts every table in the file, empty ones too). Fewer: stop. The run fails by itself if bands, songs, events, profiles or the accounts are missing.
+   - The file is encrypted and kept 90 days. The key and how to open it: that repository's README. The first file (Dec 22) was opened with it.
+   - If GitHub is down, by hand, on a computer with Docker or Podman running (the release Mac has neither):
    ```sh
    mkdir -p ~/bw-backup
    npx supabase db dump --remote=elvlzpowkohjbhxjasvd -f ~/bw-backup/schema.sql
@@ -86,7 +93,7 @@ bw_apply 288
 - **After each**, run `release_migrations.sql` again: its row turned `true`, and no other row changed.
 - An error saves nothing of that migration. Read it, don't skip to the next one.
 
-**How to deploy one function.** From the same worktree: `npx supabase functions deploy <name> --no-verify-jwt --project-ref elvlzpowkohjbhxjasvd`. Then `npx supabase functions list --project-ref elvlzpowkohjbhxjasvd` shows it with today's time, and its log in the dashboard has no new error.
+**How to deploy one function.** From the same worktree: `npx supabase functions deploy <name> --no-verify-jwt --yes --project-ref elvlzpowkohjbhxjasvd` (without `--yes` the CLI may refuse to change a hosted project). Then `npx supabase functions list --project-ref elvlzpowkohjbhxjasvd` shows it with today's time, and its log in the dashboard has no new error.
 
 ### Step 1 · The database, first half (the owner's first yes)
 
@@ -130,12 +137,12 @@ So whoever tries the new build uses a test band for these.
      ```
    - `dist/academy/index.html` is there (`vite build` alone leaves the apps without the Academy).
 2. **Android**: `scripts/release-play.sh <version>`. The version is above every one sent to Google Play (1.0.35 is the last). The code comes from the version (`scripts/android-version-code.sh`): 1.0.14 → 41001400, 1.0.14.1 → 41001401.
-3. **iPhone and iPad**: archive, and upload from the Xcode Organizer. The build number is above 202612210858.
+3. **iPhone and iPad**: archive, and upload from the Xcode Organizer. The version is typed on the archive command (`MARKETING_VERSION=1.0.1`): the project file still says 1.0. The build number is above 202612210858.
 
 ### Step 3 · To the stores, without going out
 
 1. **Google Play: turn Managed publishing on first** (Play Console › Publishing overview; it has been off since Dec 10). With it off, the update goes live by itself as soon as Google approves it. Then upload the bundle and send it for review.
-2. **TestFlight**: add the build to **Team BandWith** only. **Amici** gets it in step 5. If the iOS version is new (it is 1.0 today), Apple reviews its first build for Amici, which takes a day or more: send it for that review now, with automatic notification of testers off.
+2. **TestFlight**: add the build to **Team BandWith** only. **Amici** gets it in step 5. If the iOS version is new (TestFlight is on 1.0.1), Apple reviews its first build for Amici, which takes a day or more: send it for that review now, with automatic notification of testers off.
 3. The owner and the partner use it for real on their phones. The rest of the database is not in yet: see the list in step 1.
 
 **Way back**: Google Play, remove the change from Publishing overview. TestFlight, remove the build from the group.
@@ -263,7 +270,7 @@ ON CONFLICT (platform) DO UPDATE SET min_version = EXCLUDED.min_version, updated
 ```sh
 git worktree add /tmp/bw-fn-rollback <previous-release-commit>
 cd /tmp/bw-fn-rollback
-npx supabase functions deploy <name> --no-verify-jwt --project-ref elvlzpowkohjbhxjasvd
+npx supabase functions deploy <name> --no-verify-jwt --yes --project-ref elvlzpowkohjbhxjasvd
 ```
 
 - For this release the previous commit is `a096fadae` (Dec 21). Its `send-push`, `invite-member`, `deputy-calendar`, `delete-account` and `send-email` work on the new database. With its `send-email`, no email to a sub leaves and the Unsubscribe of those already sent stops working: to stop those emails, use the line above instead. With its `revenuecat-webhook`, a refunded store plan that starts again keeps the founding price.

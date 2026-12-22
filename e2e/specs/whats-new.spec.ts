@@ -1,11 +1,11 @@
 import { test, expect, type App } from '../fixtures';
-import { hubRow, openHub, openHubPage } from '../support/hub';
+import { openRepertoire } from '../support/songs';
 
 /**
  * What's new (Part N, src/lib/whatsNew.ts): the demo account dates from
  * January, so it is an account from before this release. Its cards come
- * once, never over the guided tour; the "New" badge on Settings › Help &
- * support › Show the tour again goes once the row is opened.
+ * once, never over the guided tour; the "New" badge on Repertoire › Add song
+ * goes once it is opened.
  *
  * On the demo backend What's new is off unless `bw-whats-new-demo` is set
  * (so the rest of the suite never meets it): every test here turns it on.
@@ -73,8 +73,9 @@ test('@smoke an account from before the release sees What’s new once, card by 
     }
     await press(app, app.t('Next'));
   }
-  expect(titles.length).toBeGreaterThan(1);
-  expect(titles[titles.length - 1]).toBe(app.t('A short tour of the app'));
+  expect(titles).toHaveLength(6);
+  expect(titles[0]).toBe(app.t('Songs and setlists with no signal'));
+  expect(titles[5]).toBe(app.t('Notifications open in front'));
   await expect(app.page.locator('[data-whats-new]')).toHaveCount(0);
 
   // Seen for this release: not again at the next launch.
@@ -97,23 +98,19 @@ test('@smoke the guided tour comes first; What’s new waits until it is closed'
   await expect(app.page.locator('[data-whats-new]')).toHaveCount(0);
 });
 
-test('the "New" badge on Show the tour again goes once the row is opened', async ({ app }) => {
+test('the "New" badge on Add song goes once it is opened', async ({ app }) => {
   await turnOn(app);
   await cardsUp(app);
   await press(app, app.t('Skip'));
-  // The Account hub (the Settings tab on phones) leads there: "New" on its
-  // Help & support row too (device pass 11-29: phones had no badge on the way).
-  await openHub(app);
-  await expect(hubRow(app, 'Help & support').locator('[data-new-badge]')).toBeVisible();
-  await hubRow(app, 'Help & support').click();
-  await app.settle();
-  const row = app.page.getByRole('button', { name: new RegExp(`^${app.t('Show the tour again')}`) }).first();
-  await expect(row.locator('[data-new-badge]')).toBeVisible();
-  await row.click();
-  // The tour starts (the fixture closes it); the badge is gone for good.
+  await openRepertoire(app);
+  const add = app.page.getByRole('button', { name: new RegExp(`^${app.t('Add song')}`) }).filter({ visible: true }).first();
+  await expect(add.locator('[data-new-badge]')).toBeVisible();
+  await add.click();
+  await expect(app.page.getByRole('dialog', { name: app.t('Add song', { context: 'title' }) }).filter({ visible: true })).toBeVisible();
+  // Gone for good, also at the next launch.
   await app.page.reload();
-  await openHubPage(app, 'Help & support');
-  await expect(app.page.getByRole('button', { name: new RegExp(`^${app.t('Show the tour again')}`) }).first()).toBeVisible();
+  await openRepertoire(app);
+  await expect(add).toBeVisible();
   await expect(app.page.locator('[data-new-badge]')).toHaveCount(0);
 });
 

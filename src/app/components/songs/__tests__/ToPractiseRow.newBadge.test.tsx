@@ -25,6 +25,17 @@ vi.mock('@/app/components/event/useBandNotes', () => ({
 const opened = vi.fn();
 vi.mock('@/lib/toPractisePage', () => ({ openToPractise: (...a: unknown[]) => opened(...a) }));
 
+// These places changed in the release before: their badge is checked on it.
+vi.mock('@/lib/whatsNew', async (original) => {
+  const m = await original<typeof import('@/lib/whatsNew')>();
+  const release = m.RELEASES.find((r) => r.id === '2026-12-live-v2')!;
+  return {
+    ...m,
+    badgeShown: (place: Parameters<typeof m.badgeShown>[0], a: Parameters<typeof m.badgeShown>[1]) => m.badgeShown(place, { ...a, release }),
+    markPlaceSeen: (userId: string | null | undefined, place: Parameters<typeof m.markPlaceSeen>[1]) => m.markPlaceSeen(userId, place, release),
+  };
+});
+
 import { ToPractiseRow } from '../ToPractiseRow';
 import { SHIPPED, badgeShown } from '@/lib/whatsNew';
 

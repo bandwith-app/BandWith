@@ -836,6 +836,33 @@ describe('openedMembership', () => {
     expect(r.openedMembership('ev1', 'u1', { data: null, error: null }, lineup, []).membership).toBeNull();
     expect(r.openedMembership('ev1', 'u1', offline, [], []).membership).toBeNull();
   });
+
+  it('no signal, back on the page: the row it showed, unless the lineup on the phone changed since', () => {
+    const shown = { id: 'm1', event_id: 'ev1', user_id: 'u1', status: 'confirmed' as const, created_at: '', responded_at: '2026-11-16T10:00:00Z' };
+    type Line = { userId: string; memberId?: string; status?: string; respondedAt?: string | null };
+    const mine = (status: string, respondedAt: string | null = null): Line[] => [{ userId: 'u1', memberId: 'm1', status, respondedAt }, { userId: 'u2', memberId: 'm2', status: 'confirmed' }];
+    const open = (cached: Line[] | undefined, news: boolean) => r.openedMembership('ev1', 'u1', offline, cached, [], shown, news).membership;
+    // An older lineup (the answer was given elsewhere, or just now): the page's row.
+    expect(open(undefined, false)).toBe(shown);
+    expect(open(mine('pending'), false)).toBe(shown);
+    expect(open(mine('confirmed'), true)).toBe(shown);
+    // Asked again on a new date (no answer, no time of it), taken off: never the old Going.
+    expect(open(mine('pending'), true)?.status).toBe('pending');
+    expect(open(mine('declined', '2026-11-16T11:00:00Z'), true)?.status).toBe('declined');
+    expect(open([{ userId: 'u2', status: 'confirmed' }], true)).toBeNull();
+    // Read: what was shown never stands in for it.
+    expect(r.openedMembership('ev1', 'u1', { data: null, error: null }, lineup, [], shown).membership).toBeNull();
+  });
+
+  it('knows when the lineup has another answer of the user\'s than before', () => {
+    const l = (status: string) => [{ userId: 'u1', status }, { userId: 'u2', status: 'pending' }];
+    expect(r.lineupAnswerChanged(l('confirmed'), l('pending'), 'u1')).toBe(true);
+    expect(r.lineupAnswerChanged(l('confirmed'), [{ userId: 'u2', status: 'pending' }], 'u1')).toBe(true);
+    expect(r.lineupAnswerChanged(l('confirmed'), undefined, 'u1')).toBe(true);
+    expect(r.lineupAnswerChanged(l('confirmed'), l('confirmed'), 'u1')).toBe(false);
+    // The first lineup this phone gets says nothing new.
+    expect(r.lineupAnswerChanged(undefined, l('pending'), 'u1')).toBe(false);
+  });
 });
 
 /**

@@ -121,6 +121,54 @@ export const MAX_LINES = 6;
  */
 export const RELEASES: WhatsNewRelease[] = [
   {
+    id: '2026-12-no-signal',
+    shippedAt: null,
+    items: [
+      {
+        id: 'no-signal',
+        title: 'Songs and setlists with no signal',
+        body: 'Add a song or create a setlist with no signal: it stays on your device as “Waiting to send” and reaches the band when you’re back online.',
+        article: 'offline-mode',
+        place: 'add-song',
+        bandOnly: true,
+      },
+      {
+        id: 'song-editor',
+        title: 'One editor for each song',
+        body: 'For admins: lyrics, chords and recording in one place, with one Save. Easy has the essentials, Expert has every field.',
+        article: 'edit-or-delete-a-song',
+        bandOnly: true,
+      },
+      {
+        id: 'one-tap-answer',
+        title: 'Answer a gig with one tap',
+        body: 'Tap Going and you’ve answered. The invitation stays open with your answer, so you can add a note or change it later.',
+        article: 'answer-a-gig-invitation',
+        bandOnly: true,
+      },
+      {
+        id: 'cancel-undo',
+        title: 'Cancel a gig, and undo it',
+        body: 'An admin can cancel a gig and keep its money and notes. Changed your mind? Tap Undo, or Put the gig back later.',
+        article: 'delete-a-gig',
+        bandOnly: true,
+      },
+      {
+        id: 'subs-rehearsals',
+        title: 'Subs join the rehearsals',
+        body: 'A sub booked for a gig sees that gig’s rehearsals and answers them, in the app or from their link.',
+        article: 'deputy-in-the-app',
+        bandOnly: true,
+      },
+      {
+        id: 'in-front',
+        title: 'Notifications open in front',
+        body: 'Tap a notification and its page opens in front of what you were doing; Back returns you there. Forms ask before losing what you typed.',
+        article: 'notifications-inbox',
+      },
+    ],
+  },
+  {
     id: '2026-12-live-v2',
     shippedAt: null,
     items: [
