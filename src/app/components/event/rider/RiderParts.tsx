@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronRight, ScrollText } from '@/app/components/i
 import { Tag } from '@/app/components/bw/Screen';
 import { cn } from '@/app/components/ui/utils';
 import { intlLocale, useT } from '@/lib/i18n';
+import { spot } from '@/lib/spotlight';
 import { channelLabel, playersOf, type InputChannel, type StageData, type StagePlot } from '@/lib/stagePlot';
 import type { EventRider } from '@/lib/services/eventStage';
 import { shareFile } from '@/lib/nativeFiles';
@@ -265,7 +266,7 @@ export const RiderStatusCard: React.FC<{
             {tile(t('SENT'), shortDate(rider.sentAt))}
           </div>
           {answerLine && (
-            <div role="group" aria-label={t("The venue's answer")} className="rounded-[12px] bg-white/[0.08] px-3 py-2.5 flex flex-col gap-1 min-w-0">
+            <div role="group" aria-label={t("The venue's answer")} {...spot('rider')} className="rounded-[12px] bg-white/[0.08] px-3 py-2.5 flex flex-col gap-1 min-w-0">
               <span className="bw-label-xs text-white/60">{t('VENUE')}</span>
               <span className="bw-body-sm font-medium break-words">{answerLine}</span>
               {answerNote && <span className="bw-body-sm text-white/70 break-words">{answerNote}</span>}

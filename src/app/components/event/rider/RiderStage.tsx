@@ -7,6 +7,7 @@ import { showAppToast } from '@/lib/appToast';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
+import { spot } from '@/lib/spotlight';
 import { springs } from '@/styles/motion';
 import {
   duplicatePlot,
@@ -396,7 +397,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         <span className="w-12 h-12 rounded-[12px] bg-black text-[var(--accent)] flex items-center justify-center shrink-0" aria-hidden>
           <ScrollText className="w-6 h-6" />
         </span>
-        <span className="flex-1 min-w-[160px] flex flex-col gap-1">
+        <span {...(rider?.answer || rider?.sentAt ? { ...spot('rider'), 'data-spot-around': '' } : {})} className="flex-1 min-w-[160px] flex flex-col gap-1">
           <span className="bw-h3 normal-case">
             {rider ? t('Technical rider · v{version}', { version: rider.version }) : t('Technical rider')}
           </span>

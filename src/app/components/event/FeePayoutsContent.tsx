@@ -8,6 +8,7 @@ import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { PaidBadge, memberRoleLabel, type ResolvedMember } from './parts';
 import { useT } from '@/lib/i18n';
+import { spot } from '@/lib/spotlight';
 import { differsFromAgreed, type AgreedAmount } from '@/lib/gigAmount';
 import type { GigExpense } from '@/lib/services/transactions';
 import type { SubFee } from '@/lib/services/deputies';
@@ -186,13 +187,13 @@ export const FeePayoutsContent: React.FC<{
       )}
 
       {ownPaidLine && (
-        <div className="flex flex-col gap-0.5 rounded-[20px] bg-foreground/[0.08] px-4 py-3" data-testid="own-payout">
+        <div className="flex flex-col gap-0.5 rounded-[20px] bg-foreground/[0.08] px-4 py-3" data-testid="own-payout" {...(viewerId ? spot('payout', viewerId) : {})}>
           <span className="bw-label-sm">{ownPaidLine}</span>
           {ownPayout?.paidNote && <span className="bw-body-sm text-muted-foreground break-words">{ownPayout.paidNote}</span>}
           {ownState === 'paid' && ownPayout?.closedByAdmin && <span className="bw-body-sm text-muted-foreground">{t('Closed by an admin, not confirmed')}</span>}
           {ownState === 'sent' && onConfirmReceived && (
             <div className="flex flex-col gap-2 pt-2">
-              <PillButton variant="primary" size="md" onClick={onConfirmReceived} loading={confirming} icon={<Check className="w-[18px] h-[18px]" />}>
+              <PillButton data-spot-focus variant="primary" size="md" onClick={onConfirmReceived} loading={confirming} icon={<Check className="w-[18px] h-[18px]" />}>
                 {t('Received')}
               </PillButton>
               <span className="bw-body-sm text-muted-foreground">{t('Tap when the money has arrived.')}</span>
@@ -242,7 +243,7 @@ export const FeePayoutsContent: React.FC<{
             // "Paid · Zelle · Dec 6" takes the badge's place: how and when say more than PAID.
             const paidLine = paidSupported ? payoutWords.line(m) : '';
             return (
-              <div key={m.userId || idx} className={cn('flex flex-col gap-2 bg-foreground/[0.08] pl-2 pr-2 py-2', paidLine ? 'rounded-[24px]' : 'rounded-full')}>
+              <div key={m.userId || idx} {...(m.userId ? { ...spot('payout', m.userId), role: 'group', 'aria-label': m.name } : {})} className={cn('flex flex-col gap-2 bg-foreground/[0.08] pl-2 pr-2 py-2', paidLine ? 'rounded-[24px]' : 'rounded-full')}>
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center bw-label-sm shrink-0">
@@ -282,7 +283,7 @@ export const FeePayoutsContent: React.FC<{
                     <span className="bw-label-md">{formatMoney(m.fee)}</span>
                     {paidSupported && !paidLine && !payButton && <PaidBadge paid={paid} ahead={gigAhead} />}
                     {ownSent && (
-                      <PillButton variant="primary" size="sm" fullWidth={false} onClick={onConfirmReceived} loading={confirming}>
+                      <PillButton data-spot-focus variant="primary" size="sm" fullWidth={false} onClick={onConfirmReceived} loading={confirming}>
                         {t('Received')}
                       </PillButton>
                     )}

@@ -386,6 +386,18 @@
 /* Event detail in Laptop pose ("same thing, new shape"): the event-colour
    hero fills the Display edge to edge, the rest (RSVP, times, lineup,
    actions) scrolls on its own on the Deck. Nothing crosses the fold. */
+/* What a notification lights: never flush with the top of the screen, its outline would be cut. */
+.bw-event-detail [data-spot] {
+  scroll-margin-top: calc(var(--safe-top) + 24px);
+}
+/* The lineup focused by the light on one of its rows: no second frame around the list. */
+.bw-event-detail [data-spot-quiet] {
+  outline: none !important;
+}
+/* The venue and its street sit 4px apart: the outline of one stays off the other. */
+.bw-event-detail [data-spotlight]:is([data-spot-part="venue"], [data-spot-part="address"]) {
+  outline-offset: 0 !important;
+}
 [data-bw-posture="tabletop"] .bw-event-detail {
   background-color: var(--color-background) !important;
 }
@@ -408,6 +420,9 @@
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-event-detail .bw-ed-answer-bar,
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-event-detail .bw-ed-primary-bar {
   padding-bottom: var(--content-bottom-clearance) !important;
+}
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-event-detail .bw-ed-answer-bar {
+  padding-bottom: calc(var(--content-bottom-clearance) - 16px) !important;
 }
 [data-bw-posture="tabletop"] .bw-event-detail .bw-ed-hero {
   position: absolute;
@@ -481,6 +496,10 @@
 [data-bw-posture="tabletop"] .bw-event-detail .bw-ed-answer-bar,
 [data-bw-posture="tabletop"] .bw-event-detail .bw-ed-primary-bar {
   padding-bottom: calc(var(--content-bottom-clearance) - 24px) !important;
+}
+/* The answers carry 16px of their own (what a notification lights). */
+[data-bw-posture="tabletop"] .bw-event-detail .bw-ed-answer-bar {
+  padding-bottom: calc(var(--content-bottom-clearance) - 40px) !important;
 }
 
 /* Chat in Laptop pose: header and messages on the Display, the composer at

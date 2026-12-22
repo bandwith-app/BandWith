@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useReload } from './useReload';
 import { supabase } from '@/lib/supabase';
 import { initialsOf, type ResolvedMember } from './parts';
 import { personName } from '@/lib/personName';
@@ -62,17 +63,18 @@ export function useEventMembers({
   const [markingPaid, setMarkingPaid] = useState(false);
   const [markError, setMarkError] = useState<string | null>(null);
   // Bumped to reload the lineup (someone changed it while it's open).
-  const [reloadKey, setReloadKey] = useState(0);
-  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  const { key: reloadKey, reload, ended } = useReload();
   const shownForRef = useRef<string | undefined>(undefined);
+  /** The lineup on screen is an old one: reading it again failed, and no read has landed since. */
+  const [stale, setStale] = useState(false);
   const [moneyFailed, setMoneyFailed] = useState(false);
   // The fees failed to load: try again once the device is back online.
   useEffect(() => {
     if (!moneyFailed) return;
-    const again = () => setReloadKey((k) => k + 1);
+    const again = () => void reload();
     window.addEventListener('online', again);
     return () => window.removeEventListener('online', again);
-  }, [moneyFailed]);
+  }, [moneyFailed, reload]);
 
   // The lineup failed to load (sim gate 12-18: "TypeError: Failed to fetch" stayed until a refresh):
   // it loads again when the connection comes back, and, online already, after a short wait
@@ -80,7 +82,7 @@ export function useEventMembers({
   const retries = useRef(0);
   useEffect(() => {
     if (!error) return;
-    const again = () => setReloadKey((k) => k + 1);
+    const again = () => void reload();
     window.addEventListener('online', again);
     const timer =
       typeof navigator === 'undefined' || navigator.onLine ? window.setTimeout(again, Math.min(30_000, 3_000 * 2 ** retries.current++)) : undefined;
@@ -89,16 +91,19 @@ export function useEventMembers({
       if (timer !== undefined) window.clearTimeout(timer);
     };
     // Each new failure (a load clears the error first) waits again, a little longer.
-  }, [error]);
+  }, [error, reload]);
 
   useEffect(() => {
     if (!eventId || disabled) {
       setMembers(null);
       shownForRef.current = undefined;
       setError(null);
+      setStale(false);
+      ended(false);
       return;
     }
     let cancelled = false;
+    let read = false;
     // Never the raw error ("TypeError: Failed to fetch"): what happened and what happens next.
     const failedText = () =>
       typeof navigator !== 'undefined' && !navigator.onLine
@@ -119,7 +124,9 @@ export function useEventMembers({
       if (cancelled) return;
       if (res.error) {
         setError(failedText());
-        setMembers(null);
+        setStale(true);
+        // Read again and failed: the lineup of this event stays on screen.
+        if (shownForRef.current !== eventId) setMembers(null);
         setLoading(false);
         return;
       }
@@ -189,18 +196,26 @@ export function useEventMembers({
       receiptsRef.current = !!money.receiptsSupported;
       setMembers(resolved);
       retries.current = 0;
+      setStale(false);
+      read = true;
       shownForRef.current = eventId;
       setLoading(false);
     };
-    load().catch((e) => {
-      if (cancelled) return;
-      setError(failedText());
-      setLoading(false);
-    });
+    void load()
+      .catch(() => {
+        if (cancelled) return;
+        setError(failedText());
+        setStale(true);
+        setLoading(false);
+      })
+      // Read again meanwhile: the later one ends it.
+      .then(() => {
+        if (!cancelled) ended(read);
+      });
     return () => {
       cancelled = true;
     };
-  }, [eventId, bandId, createdBy, currentUserId, disabled, bands, selectedBand, t, reloadKey]);
+  }, [eventId, bandId, createdBy, currentUserId, disabled, bands, selectedBand, t, reloadKey, ended]);
 
   // 221: a payout just sent waits for the member's "Received"; the payer's
   // own share is closed at once (nobody confirms to themselves).
@@ -352,6 +367,7 @@ export function useEventMembers({
     members,
     loading,
     error,
+    stale,
     paidSupported,
     payoutDetailsSupported,
     receiptsSupported,
