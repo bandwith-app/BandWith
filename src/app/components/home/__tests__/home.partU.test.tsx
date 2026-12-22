@@ -10,7 +10,7 @@ import { render, cleanup, screen, fireEvent, within } from '@testing-library/rea
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
-const readiness = vi.hoisted(() => ({ value: { done: 1, total: 5, next: null, items: [] as { key: string; done: boolean; count: { done: number; total: number } }[] } }));
+const readiness = vi.hoisted(() => ({ value: { done: 1, total: 5, next: null, skipped: [] as unknown[], items: [] as { key: string; done: boolean; count: { done: number; total: number } }[] } }));
 vi.mock('@/app/hooks/useGigReadiness', () => ({
   useGigReadiness: () => readiness.value,
 }));
