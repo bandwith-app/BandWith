@@ -27,7 +27,7 @@ const [BAND, ADMIN, NINA, SAM, DEPROW, DEPUSER] = [1, 2, 3, 4, 5, 6].map(id);
 /** One function, as its migration file writes it. */
 const fnFrom = (file, name, end) => {
   const src = readFileSync(`${REPO}/supabase/migrations/${file}`, 'utf8');
-  const s = src.indexOf(`CREATE OR REPLACE FUNCTION public.${name}()`);
+  const s = src.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
   const e = src.indexOf(end, s) + end.length;
   if (s < 0 || e < end.length) throw new Error(`${name} not found in ${file}`);
   return src.slice(s, e);
