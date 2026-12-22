@@ -334,7 +334,7 @@ const InviteSheet: React.FC<{
       setError(
         isOfflineError(err)
           ? t('We couldn’t send the invite. Check your connection and try again.')
-          : userMessage(err, t('We couldn’t send the invite. Try again.')),
+          : userMessage(err, t('We couldn’t send the invite.')),
       );
     } finally {
       setSending(false);
