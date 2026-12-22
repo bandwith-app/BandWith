@@ -325,7 +325,7 @@ export const GigSetlistEditor: React.FC<{
     setSavedOpen(false);
     const { data, error } = await getSetlist(sl.id);
     if (error) {
-      setTemplateError(t('Couldn’t load “{name}”. {error}', { name: sl.name, error: userMessage(error, t('Check your connection and try again.')) }));
+      setTemplateError(userMessage(error, t('Couldn’t load “{name}”. {error}', { name: sl.name, error: '' }).trim()));
       return;
     }
     // Read, and it really has no songs: said, the list stays as it was.

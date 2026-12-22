@@ -4390,7 +4390,7 @@ export default function AuthenticatedApp() {
   const rsvpNotLoaded = (): never => {
     const message = t('Could not load your answer. Check your connection.');
     setSaveToast({ message, type: 'error' });
-    throw new Error(message);
+    throw new UserError(message);
   };
 
   /** The gig's unread invites are answered now: read, so no pop-up asks again. */

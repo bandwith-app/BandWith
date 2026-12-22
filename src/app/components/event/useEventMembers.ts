@@ -8,6 +8,7 @@ import { showAppToast } from '@/lib/appToast';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import type { PayoutDetails } from '@/lib/payouts';
 import { useT } from '@/lib/i18n';
+import { userMessage } from '@/lib/userError';
 
 interface BandLike {
   id?: string;
@@ -211,7 +212,7 @@ export function useEventMembers({
     [currentUserId],
   );
   const refusal = useCallback(
-    (err: Error) => (isSharesLocked(err) ? t('The client has not paid this gig in full yet. The shares unlock when they have.') : err.message),
+    (err: Error) => (isSharesLocked(err) ? t('The client has not paid this gig in full yet. The shares unlock when they have.') : userMessage(err, t('Could not save the changes.'))),
     [t],
   );
 

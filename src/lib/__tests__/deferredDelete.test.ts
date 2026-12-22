@@ -108,7 +108,7 @@ describe('Undo instead of "Are you sure?" (U2.5, option A)', () => {
     scheduleDelete(d);
     await vi.advanceTimersByTimeAsync(UNDO_MS);
     expect(d.restore).toHaveBeenCalledTimes(1);
-    expect(deleteFailure()).toEqual({ key: 'a', label: 'Song a', message: 'Failed to fetch' });
+    expect(deleteFailure()).toEqual({ key: 'a', label: 'Song a', error: new Error('Failed to fetch') });
     dismissDeleteFailure();
     expect(deleteFailure()).toBeNull();
   });
@@ -118,7 +118,7 @@ describe('Undo instead of "Are you sure?" (U2.5, option A)', () => {
     scheduleDelete(d);
     await flushDeletes();
     expect(d.restore).toHaveBeenCalledTimes(1);
-    expect(deleteFailure()?.message).toBe('boom');
+    expect(deleteFailure()?.error).toEqual(new Error('boom'));
   });
 
   it('a restore that throws (its screen is gone) still reports the failure', async () => {
