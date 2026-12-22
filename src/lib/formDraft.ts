@@ -93,6 +93,8 @@ export function moveFormDraft(from: string, to: string): boolean {
     const raw = localStorage.getItem(PREFIX + from);
     if (raw === null) return false;
     localStorage.setItem(PREFIX + to, raw);
+    // An earlier one the device could not store there would hide it.
+    unstored.delete(to);
     localStorage.removeItem(PREFIX + from);
   } catch {
     return false;

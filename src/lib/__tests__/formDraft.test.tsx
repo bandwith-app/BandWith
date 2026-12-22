@@ -125,6 +125,16 @@ describe('the device can’t store the draft', () => {
     expect(readFormDraft('chat:u1:c9')).toBeNull();
   });
 
+  it('a draft moved where an unstored one waited is the one read', () => {
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    writeFormDraft('contract:u1:c1:older', 'old');
+    full.mockRestore();
+    writeFormDraft('contract:u1:c1', 'new');
+    expect(moveFormDraft('contract:u1:c1', 'contract:u1:c1:older')).toBe(true);
+    expect(readFormDraft('contract:u1:c1:older')?.value).toBe('new');
+    clearFormDraft('contract:u1:c1:older');
+  });
+
   it('no key (the account is not known yet): not stored either', () => {
     expect(writeFormDraft(null, 'x')).toBe(false);
   });

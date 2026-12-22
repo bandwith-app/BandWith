@@ -122,8 +122,23 @@ const WEDDING = quote(3, { status: 'accepted', client_name: 'Emma Parker', event
 const LYON = quote(4, { status: 'sent', client_name: 'Festival Lyon', event_name: 'Festival Lyon', currency: 'EUR', event_date: `${Y}-12-05`, sent_at: `${Y}-10-30T15:00:00Z`, total: 1000 });
 const ALL = [DRAFT, GALA, WEDDING, LYON];
 
+/** As the app opens it: the quote to focus is let go once it is open (left on, it is opened again behind the editor). */
+const OpenedQuotes = ({ focusQuoteId, onFocusConsumed, ...props }: React.ComponentProps<typeof QuotesExpanded>) => {
+  const [focus, setFocus] = React.useState(focusQuoteId);
+  return (
+    <QuotesExpanded
+      {...props}
+      focusQuoteId={focus}
+      onFocusConsumed={() => {
+        setFocus(undefined);
+        onFocusConsumed?.();
+      }}
+    />
+  );
+};
+
 const renderList = (realQuotes: DbQuote[], extra: Record<string, unknown> = {}) =>
-  render(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={realQuotes} onShowToast={vi.fn()} {...extra} />);
+  render(<OpenedQuotes bandId={BAND} onClose={vi.fn()} realQuotes={realQuotes} onShowToast={vi.fn()} {...extra} />);
 
 /** Clicks, then lets the lazy wizard module load. */
 const clickAndSettle = async (el: HTMLElement) => {
@@ -487,7 +502,7 @@ describe('review 2 L3-L5: a copy and the lineup retry', () => {
     await clickAndSettle(screen.getByText('wizard close'));
     expect(mocks.deleteQuote).toHaveBeenCalledTimes(1);
     // The list refetches and still has the copy (the delete never reached the server): it is not shown.
-    view.rerender(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[COPY, GALA]} onShowToast={vi.fn()} />);
+    view.rerender(<OpenedQuotes bandId={BAND} onClose={vi.fn()} realQuotes={[COPY, GALA]} onShowToast={vi.fn()} />);
     expect(screen.queryByText('Year-End Gala (copy)')).toBeNull();
     expect(within(screen.getByTestId('quotes-pipeline-USD')).getByLabelText(/^Pipeline/).getAttribute('aria-label')).toBe('Pipeline $4,700');
     mocks.deleteQuote.mockResolvedValue({ error: null, eventError: null });
@@ -517,11 +532,12 @@ describe('review 2 L3-L5: a copy and the lineup retry', () => {
   it('the editor of a copy closed without saving goes back to the list, never to the copy it deleted', async () => {
     const view = await duplicate();
     // The notification that opened the original is let go, as the app does.
-    view.rerender(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[COPY, GALA]} onShowToast={vi.fn()} />);
+    view.rerender(<OpenedQuotes bandId={BAND} onClose={vi.fn()} realQuotes={[COPY, GALA]} onShowToast={vi.fn()} />);
     await clickAndSettle(screen.getByText('wizard close'));
     expect(mocks.deleteQuote).toHaveBeenCalledWith(COPY.id);
-    // Under load the page takes longer than a fixed wait to settle.
-    await waitFor(() => expect(screen.queryByText('detail edit')).toBeNull(), { timeout: 5_000 });
+    await waitFor(() => expect(screen.queryByText('wizard close')).toBeNull());
+    await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
+    expect(screen.queryByText('detail edit')).toBeNull();
   });
 
   it('leaving Quotes with the copy still in the editor deletes it', async () => {
@@ -808,7 +824,7 @@ describe('review 3 M3 + L5', () => {
     expect(await screen.findByText(/Year-End Gala/)).toBeTruthy();
     fireEvent.click(screen.getByText(/Year-End Gala/));
     expect(await screen.findByText('detail duplicate')).toBeTruthy();
-    view.rerender(<QuotesExpanded bandId="b-other" onClose={vi.fn()} realQuotes={null} loadFailed onRetryLoad={vi.fn()} onShowToast={vi.fn()} />);
+    view.rerender(<OpenedQuotes bandId="b-other" onClose={vi.fn()} realQuotes={null} loadFailed onRetryLoad={vi.fn()} onShowToast={vi.fn()} />);
     await waitFor(() => expect(screen.queryByText('detail duplicate')).toBeNull());
     expect(screen.queryByText(/Year-End Gala/)).toBeNull();
     expect(screen.getByText('Couldn’t load your quotes')).toBeTruthy();

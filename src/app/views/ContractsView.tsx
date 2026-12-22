@@ -355,8 +355,12 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     let notMoved: typeof draft = null;
     if (key && olderKey && draft && !sameVersion) {
       if (sameForm({ ...EMPTY_FORM, ...draft.value }, loaded)) clearFormDraft(key);
-      // A device that can't store drafts: offered from memory.
-      else if (!moveFormDraft(key, olderKey)) notMoved = draft;
+      else if (!moveFormDraft(key, olderKey)) {
+        // Storage full or blocked: its own place is freed first, then it is kept (in memory at worst).
+        clearFormDraft(key);
+        writeFormDraft(olderKey, draft.value);
+        notMoved = draft;
+      }
     }
     setOfferedDraft(notMoved ?? readFormDraft<DocDraft>(olderKey));
     persist.reset();
