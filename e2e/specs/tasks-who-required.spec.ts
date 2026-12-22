@@ -241,24 +241,26 @@ test('to-do lists: with the phone\'s text at 200% every word is whole @smoke', a
 });
 
 test('writing a to-do with the on-screen keyboard: Open Live steps aside, and comes back @smoke', async ({ app }) => {
-  // The Duo's Laptop pose has Open Live among its own buttons: there the bar of a gig with something missing.
-  await openEvent(app, test.info().project.name === 'duo-laptop' ? SEED.wedding : SEED.gigToday);
+  // The Duo has Open Live among the page's own buttons: there the bar of a gig with something missing.
+  await openEvent(app, test.info().project.name.startsWith('duo') ? SEED.wedding : SEED.gigToday);
   const bar = eventDetail(app).getByTestId('ed-primary-bar');
   await expect(bar).toBeVisible();
   const field = todosOf(app).getByRole('textbox', { name: app.t('Add a to-do') });
   // A keyboard of its own: the field has the focus, nothing covers the page.
   await field.click();
   await expect(bar).toBeVisible();
-  // On an iPad its strip of keys still says "keyboard": the bar stays, and what is typed next is above it.
-  const strip = await showKeyboard(app, field, { height: 55 });
-  await expect(bar).toBeVisible();
-  for (const title of ['Tune the piano', 'Pack the cables']) {
-    await field.fill(title);
-    await field.press('Enter');
-    await expect(taskRow(app, title)).toBeVisible();
-    await expect.poll(async () => (await focusedField(app))?.shows).toBe(true);
+  // On an iPad its strip of keys still says "keyboard" (Android tells only of one on screen): the bar stays, and what is typed next is above it.
+  if (test.info().project.name !== 'android') {
+    const strip = await showKeyboard(app, field, { height: 55 });
+    await expect(bar).toBeVisible();
+    for (const title of ['Tune the piano', 'Pack the cables']) {
+      await field.fill(title);
+      await field.press('Enter');
+      await expect(taskRow(app, title)).toBeVisible();
+      await expect.poll(async () => (await focusedField(app))?.shows).toBe(true);
+    }
+    await strip.hide();
   }
-  await strip.hide();
   // A phone on its side has a lower keyboard.
   const keys = await showKeyboard(app, field, { height: (app.page.viewportSize()?.height ?? 0) > 500 ? 300 : 190 });
   await expect(bar).toBeHidden();
