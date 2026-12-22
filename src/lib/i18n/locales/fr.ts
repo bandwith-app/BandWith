@@ -5464,6 +5464,7 @@ const dict: Dictionary = {
   "Deposit recorded as received": "Acompte enregistré comme reçu",
   "The client has not accepted this quote yet: the balance comes after the yes.": "Le client n’a pas encore accepté ce devis : le solde vient après le oui.",
   "The gig is cancelled: there is no balance to ask.": "Le concert est annulé : il n’y a pas de solde à demander.",
+  "The gig is cancelled: there is no balance to ask. The deposit still counts as received: if you gave it back, tap Change.": "Le concert est annulé : il n’y a pas de solde à demander. L’acompte compte toujours comme reçu : si tu l’as rendu, touche Changer.",
   "The deposit of {amount} is not recorded as received, so the whole total is asked.": "L’acompte de {amount} n’est pas enregistré comme reçu : le total entier est demandé.",
   "Mark deposit received": "Marquer l’acompte reçu",
   "Asking from the gig fee ({fee}), not the accepted quote ({total}).": "Calculé sur le cachet du concert ({fee}), pas sur le devis accepté ({total}).",

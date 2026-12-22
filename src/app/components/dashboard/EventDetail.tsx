@@ -661,11 +661,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Lineup and fee edits start from the saved lineup: only once it has loaded.
   const lineupReady = !!dbMembers && !membersError;
   const [editCard, setEditCard] = useState<EditCard | null>(null);
+  // Cancelled by someone else while a sheet is open: the sheet stays, with what was typed.
+  const [openKind, setOpenKind] = useState<EditKind | null>(editKind);
+  if (openKind !== editKind && (editKind || !editCard)) setOpenKind(editKind);
+  const sheetKind = editKind ?? (editCard ? openKind : null);
   // Another card's editor asked for while one is open: the open one asks first.
   const [switchTo, setSwitchTo] = useState<EditCard | null>(null);
   const editApi = useOverviewEdit({
     event,
-    kind: editKind ?? 'gig',
+    kind: sheetKind ?? 'gig',
     currentUserId,
     onPatched: (p) => setPatched((prev) => ({ ...prev, ...p })),
     onSaved: onEventUpdated,
@@ -4127,7 +4131,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       {confirmNode}
 
       {/* Card editors (admins, band gigs and rehearsals): sheets on <body>. */}
-      {canEditOverview && editKind && (
+      {isAdmin && !!event.eventId && !!event.band_id && sheetKind && (
         <OverviewEditSheets
           card={editCard}
           onClose={() => {
@@ -4137,7 +4141,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           switchTo={switchTo}
           onSwitch={onEditSwitch}
           event={sheetEvent}
-          kind={editKind}
+          kind={sheetKind}
           api={editApi}
           lineup={sheetLineup}
           tasks={eventTasks}

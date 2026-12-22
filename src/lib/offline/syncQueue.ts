@@ -482,8 +482,10 @@ export const enqueueMutation = async (
         m.type === 'rsvp' && (opts.keepOthers ? !!payload?.requestId && m.payload?.requestId === payload.requestId : rsvpKey(m.payload) === rsvpKey(payload));
       current = current.filter((m) => !replaced(m));
     }
-    if (opts.first) current.push({ ...opts.first, id: newOfflineId(), timestamp: Date.now(), retryCount: 0 });
-    current.push(newMutation);
+    // A form opened on a gig made offline, sent since: kept with its real id (the map of the two is
+    // lost when the app closes).
+    if (opts.first) current.push(withRealEventId({ ...opts.first, id: newOfflineId(), timestamp: Date.now(), retryCount: 0 }));
+    current.push(withRealEventId(newMutation));
     // Nothing stored (storage full, write aborted): the caller must not say
     // "Saved offline" (Codex review 12-13 A2).
     if (!(await setOfflineItem(key, current))) throw new Error(OFFLINE_SAVE_FAILED);
@@ -766,7 +768,11 @@ const extrasOnlyMutation = (from: OfflineMutation, left: ExtrasLeft): OfflineMut
   id: from.type === 'update_event' && from.payload?.extrasOnly ? from.id : `extras_${from.id}`,
   type: 'update_event',
   timestamp: from.timestamp,
-  payload: { eventId: left.eventId, updates: {}, extrasOnly: true, extras: left.extras },
+  // A lineup still to write asks again whether the gig is off: nobody is invited to a cancelled one.
+  payload: {
+    eventId: left.eventId, updates: {}, extrasOnly: true, extras: left.extras,
+    ...(from.payload?.editedAs && left.extras?.lineup ? { editedAs: from.payload.editedAs } : {}),
+  },
   retryCount: 0,
 });
 

@@ -125,6 +125,8 @@ describe('a later save of the same gig goes behind the one still waiting', () =>
     await q.processSyncQueue();
     expect(await queued()).toEqual([]);
     expect(await edits.saveEventFields('offline_ev_1', { title: 'Newer' }, 'New gig')).toMatchObject({ error: null, offline: true });
+    // Kept with the real id: the app may close before it is sent (review 3).
+    expect((await queued()).map((p) => p.eventId)).toEqual(['real-1']);
     expect(await edits.saveEventFees('offline_ev_1', { fee: 1200 }, 'New gig', { expectedFee: 1000, members: [] })).toMatchObject({ error: null, offline: true });
     expect((await q.waitingFees('offline_ev_1'))?.gig).toBe(1200);
     await q.processSyncQueue();

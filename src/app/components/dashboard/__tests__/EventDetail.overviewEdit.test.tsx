@@ -116,6 +116,18 @@ const sheet = async (title: string) => {
 };
 
 describe('EventDetail: one overview to edit the event', () => {
+  it('cancelled by another admin while a sheet is open: the sheet stays, with what was typed (review 3)', async () => {
+    const props = { onClose: vi.fn(), onEdit: vi.fn(), onChat: vi.fn(), isAdmin: true, currentUserId: 'u-1' };
+    const { rerender } = render(<EventDetail event={gig} {...props} />);
+    await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
+    fireEvent.click(editActions().find((b) => /LINEUP/.test(b.getAttribute('aria-label') || ''))!);
+    const bo = () => screen.getByRole('checkbox', { name: 'Bo Bass' });
+    const before = bo().getAttribute('aria-checked');
+    fireEvent.click(bo());
+    rerender(<EventDetail event={{ ...gig, status: 'DRAFT', cancelled: true } as EventData} {...props} />);
+    expect(bo().getAttribute('aria-checked')).not.toBe(before);
+  });
+
   it('admin: every card has its EDIT, none opens the Edit page, and there is no Edit button at the bottom', async () => {
     const onEdit = vi.fn();
     render(<EventDetail event={gig} onClose={vi.fn()} onEdit={onEdit} onChat={vi.fn()} isAdmin currentUserId="u-1" />);

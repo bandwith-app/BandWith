@@ -36,6 +36,7 @@ vi.mock('@/lib/services/quoteLinks', async (orig) => ({
 vi.setConfig({ testTimeout: 60_000 });
 
 import { BalanceRequestSheet } from '../BalanceRequestSheet';
+import { getBalanceGig } from '@/lib/services/quoteLinks';
 import { clearQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
 
 const quote = {
@@ -76,5 +77,18 @@ describe('BalanceRequestSheet · the embedded deposit step', () => {
     expect(await screen.findByText('Deposit recorded. The gig was not confirmed.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Open gig' })).toBeNull();
     expect(screen.queryByText(/open it to see why/)).toBeNull();
+  });
+
+  it('a cancelled gig whose deposit still counts: it says so, and Change opens the deposit (review 3)', async () => {
+    const at = (deposit_paid: boolean) => ({ data: { id: 'evt-1', status: 'cancelled', currency: 'USD', event_date: '2099-06-12', fee: 3000, deposit_amount: 900, deposit_paid, payment_status: deposit_paid ? 'partial' : 'pending' }, error: null }) as never;
+    vi.mocked(getBalanceGig).mockResolvedValue(at(true));
+    const { unmount } = render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    expect(await screen.findByText(/The deposit still counts as received: if you gave it back, tap Change/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+    expect(await screen.findByRole('button', { name: 'Mark as not received' })).toBeTruthy();
+    unmount();
+    vi.mocked(getBalanceGig).mockResolvedValue(at(false));
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    expect(await screen.findByText('The gig is cancelled: there is no balance to ask.')).toBeTruthy();
   });
 });

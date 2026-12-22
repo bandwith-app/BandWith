@@ -140,7 +140,7 @@ test.describe('Final balance as admin', () => {
     await expect(sheet.getByText(app.t('Balance received')).first()).toBeVisible();
     await checkWholeScreen(app, 'balance of a paid gig cancelled later');
     await sheet.getByRole('button', { name: app.t('Undo') }).click();
-    await expect(sheet.getByText(app.t('The gig is cancelled: there is no balance to ask.'))).toBeVisible();
+    await expect(sheet.getByText(app.t('The gig is cancelled: there is no balance to ask. The deposit still counts as received: if you gave it back, tap Change.'))).toBeVisible();
     expect(await gig(app)).toMatchObject({ status: 'cancelled', payment_status: 'partial', deposit_paid: true });
   });
 

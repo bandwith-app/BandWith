@@ -44,6 +44,7 @@ import {
   type VenueCardValues,
 } from '@/lib/eventOverviewEdit';
 import type { OverviewEditApi } from './useOverviewEdit';
+import { editedAs } from '@/lib/services/cancelledMeanwhile';
 import { newUuid } from '@/lib/uuid';
 import { asksLineupAgain } from '@/lib/dateReask';
 import { localToday } from '@/lib/audioPrefetch';
@@ -655,8 +656,11 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
   const openedIds = useRef<string[]>(initial.ids);
   // 12-20 #118(b): and the fees it opened with: a fee changed here is saved only over that one.
   const openedFees = useRef<Record<string, string>>(initial.fees);
+  // And what the event was: cancelled by someone else while the sheet is open, the save is refused.
+  const openedAs = useRef(editedAs(event));
   useEffect(() => {
     if (!open) return;
+    openedAs.current = editedAs(event);
     openedIds.current = initial.ids;
     openedFees.current = initial.fees;
     setSelected(initial.ids);
@@ -790,7 +794,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
           api.saveLineup(wanted, null, tbd, openedIds.current, save, () => {
             // The fees went in, adding or taking someone off failed: Save again starts from them.
             openedFees.current = { ...openedFees.current, ...Object.fromEntries(changed.map((f) => [f.user_id, String(f.fee)])) };
-          }),
+          }, openedAs.current),
         );
       }}
     >

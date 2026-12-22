@@ -108,6 +108,18 @@ describe('the gig was cancelled meanwhile', () => {
     expect(outbox.readRefusedLiveOps('u1')).toMatchObject([{ kind: 'eventChange', title: 'Friday at The Loft', reason: 'cancelled' }]);
   });
 
+  it('cancelled between the save and the retry of its lineup: nobody is invited (review 3)', async () => {
+    mocks.replayExtras.mockResolvedValueOnce(Object.assign(['lineup'], { error: { message: 'TypeError: Failed to fetch', code: '' } }));
+    await edit({ updates: { title: 'Friday at The Loft', _isPendingSync: true }, editedAs: 'gig', extras: lineup });
+    await q.processSyncQueue();
+    expect(mocks.replayExtras).toHaveBeenCalledTimes(1);
+    expect((await q.getPendingMutations()).map((m) => m.payload)).toMatchObject([{ extrasOnly: true, editedAs: 'gig' }]);
+    mocks.row.status = 'cancelled';
+    await q.processSyncQueue();
+    expect(mocks.replayExtras).toHaveBeenCalledTimes(1);
+    expect(await q.getPendingMutations()).toEqual([]);
+  });
+
   it('the status could not be read: it waits, nothing is written', async () => {
     mocks.readError = { message: 'TypeError: Failed to fetch', code: '' };
     await edit({ updates: { title: 'x', _isPendingSync: true }, editedAs: 'gig' });
