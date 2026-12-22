@@ -152,21 +152,20 @@ async function residency(app: App): Promise<string[]> {
   return [0, 1, 2, 3, 4].map((i) => `e2e00000-0000-4000-8000-0000000b307${i}`);
 }
 
-/** Its next night, Nov 20, from the residency's own page. */
+/** Its next night, Nov 20: from the residency's own page, or from the Planner, which has no residency card. */
 async function openNextNight(app: App, profile: string): Promise<void> {
   await app.tab('Calendar');
   await app.settle();
   if (profile === 'duo-laptop') {
-    // The Planner has no residency card: any of its nights leads to its page.
     await openEvent(app, 'Blue Note');
-    await eventDetail(app).getByTestId('event-residency-row').click();
   } else {
     const card = app.page.getByTestId('series-card').filter({ visible: true, hasText: 'Blue Note' });
     await card.scrollIntoViewIfNeeded();
     await card.click();
+    await app.page.getByTestId('residency-screen').getByTestId('residency-night').filter({ hasText: 'Nov 20' }).getByRole('button').first().click();
   }
-  await app.page.getByTestId('residency-screen').getByTestId('residency-night').filter({ hasText: 'Nov 20' }).getByRole('button').first().click();
   await app.settle();
+  await expect(eventDetail(app)).toContainText(/Nov(ember)? 20/i);
 }
 
 test('a residency: Skip asks this night or all upcoming nights, and Undo takes back the same ones @smoke', async ({ app }, info) => {
