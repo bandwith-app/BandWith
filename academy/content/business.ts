@@ -38,7 +38,7 @@ const business: AreaModule = {
             'Check the lineup under **Lineup formation package**. The musicians and their fees come from your [[pricing-sheet|pricing sheet]]; tap **Customize** to change who plays and each fee.',
             'Add any **Extra sets & add-ons (optional)** chips, or tap **Custom request** for something your catalog doesn’t have (a name, a price and a quantity, for this quote only), and the **Client email** and **Client phone** if you have them. The email is needed later to send the quote by email.',
             'Tap **Next**. In step 2, **DATE & VENUE**, search the **Venue / location** or tap one of your band’s recent venues (from its gigs and quotes, latest first) or **TBD**, pick the **Event date**, the **Start** and **End** times, the **Number of sets** and **Mins per set**, and the **Guest count (optional)**.',
-            'Tap **Next**. Step 3, **REVIEW & CONFIRM**, shows the summary and the **Breakdown**. Open **Billing, discounts, sales tax & deposit** (outside the US, **VAT** instead of sales tax), **Production & travel** or **Multi-option proposal & terms** to fine-tune them.',
+            'Tap **Next**. Step 3, **REVIEW & CONFIRM**, shows the summary and the **Breakdown**. Open **Billing, discounts, sales tax & deposit** (outside the US, VAT instead of sales tax), **Production & travel** or **Multi-option proposal & terms** to fine-tune them.',
             'Tap **Preview & send**. The **Preview** shows every page of the PDF as the client gets it. Tap **Send to client** to save the quote and email the client its link with the PDF, or **Other ways** to save it and pick a channel. The quote gets its number (for example Q-2026-0014), see [[share-a-quote]].',
           ],
         },
@@ -110,7 +110,7 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Billing',
           items: [
-            'In step 3, open **Billing, discounts, sales tax & deposit**. Outside the US the app says **VAT** instead of sales tax, here and in the fields below.',
+            'In step 3, open **Billing, discounts, sales tax & deposit**. Outside the US the app says VAT instead of sales tax, here and in the fields below.',
             'Under **Package discount** choose **None**, **% off** or **{currency} off**, then type the **Discount value**.',
             'Change the **Sales tax rate** if this quote needs a different one, or turn on **Sales tax exempt** ("Quote at 0% sales tax").',
             'Set the **Deposit** (**Booking deposit**) percentage, or **None**.',
