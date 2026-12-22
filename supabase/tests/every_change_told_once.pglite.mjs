@@ -301,8 +301,8 @@ await db.exec(readFileSync(MIG, 'utf8'));
   ok(!r.error, `the gig is cancelled (${r.error ?? 'ok'})`);
   ok((await notices(EMMA, ev, 'event_cancelled')).length === 1, '300: Emma (admin, not playing) is told');
   const sam = await queue(samReq);
-  ok(sam.length === 1 && sam[0]?.kind === 'cancelled' && new Date(sam[0]?.send_after) <= new Date(Date.now() + 1000),
-     `281: Sam (no account) gets a cancel email at once (${JSON.stringify(sam.map((s) => s.kind ?? s.error))})`);
+  ok(sam.length === 1 && sam[0]?.kind === 'cancelled' && sam[0]?.send_after,
+     `281: Sam (no account) gets a cancel email (${JSON.stringify(sam.map((s) => s.kind ?? s.error))})`);
   ok(sam[0]?.payload?.subject === 'A gig you were asked to play is cancelled' && /cancelled Rooftop Session/.test(sam[0]?.payload?.gigs?.[0]?.intro ?? ''),
      `"${sam[0]?.payload?.subject}" / "${sam[0]?.payload?.gigs?.[0]?.intro}"`);
 
@@ -617,7 +617,7 @@ await db.exec(readFileSync(MIG, 'utf8'));
   const claim = async (rowId) => q('SELECT * FROM bw_sub_email_claim($1)', [rowId]);
   const sentFor = async (rowId) => q(`SELECT type FROM test_emails WHERE data ->> 'outboxId' = $1`, [rowId]);
 
-  // Deleted: one email, asked for at once, still claimed when gig and request are gone.
+  // Deleted (no Undo there): one email, asked for at once, still claimed when gig and request are gone.
   const ev = await gig();
   const samReq = await req(ev, SAM_D);
   await as(JONAH, 'DELETE FROM events WHERE id = $1', [ev]);
@@ -631,6 +631,7 @@ await db.exec(readFileSync(MIG, 'utf8'));
   const ev2 = await gig();
   await samSaid(ev2, 'pending');
   await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [ev2]);
+  await q('UPDATE sub_email_outbox SET send_after = now() WHERE request_id = $1', [await req(ev2, SAM_D)]); // its two minutes are over
   const off = await queue(await req(ev2, SAM_D));
   ok(off.length === 1 && (await claim(off[0]?.id)).length === 1, `281: not answered, cancelled: one email that goes (${off.map((x) => x.kind).join()})`);
   // Deleted a moment later: no second email.
@@ -685,6 +686,7 @@ await db.exec(readFileSync(MIG, 'utf8'));
   ok(new Set(gigsOf(off[0]).map((g) => g.date)).size === 8 && gigsOf(off[0]).every((g) => /^Night \d$/.test(g.title) && /Feb/.test(g.when) && g.venue),
      '… each with its own name, date and place');
   ok(off[0]?.payload?.many_subject === 'Gigs you were asked to play are cancelled' && off[0]?.payload?.many_more === 'and {n} more', '… and the words for a list');
+  await q('UPDATE sub_email_outbox SET send_after = now() WHERE id = $1', [off[0]?.id]);
   ok((await q('SELECT 1 FROM bw_sub_email_claim($1)', [off[0]?.id])).length === 1, '… which goes');
 
   // Changed together, then one of them again: it joins the email still waiting.
@@ -737,6 +739,113 @@ await db.exec(readFileSync(MIG, 'utf8'));
   await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [full]);
   const refused = await q(`SELECT kind, reason FROM sub_email_outbox WHERE request_id = $1 AND reason IS NOT NULL`, [fullReq]);
   ok(refused.length === 1 && refused[0]?.kind === 'cancelled' && refused[0]?.reason === 'cap', `the 11th in 7 days is refused, reminders counted (${JSON.stringify(refused)})`);
+}
+
+// "Cancel gig" with Undo, and "Put the gig back" (290, #731): off, then on again.
+{
+  const status = (ev, st) => as(JONAH, `UPDATE events SET status = '${st}' WHERE id = $1`, [ev]);
+  const gigOf = (row, r) => (row?.payload?.gigs ?? []).find((g) => g.request_id === r);
+  const send = (rowId) => q('UPDATE sub_email_outbox SET claimed_at = now(), attempts = 1, sent_at = now() WHERE id = $1', [rowId]);
+  const kinds = (rows) => rows.map((o) => `${o.kind}:${JSON.stringify(o.payload?.gigs?.[0]?.changes)}`).join(' ');
+
+  // Undo before the email went: Sam hears nothing. With an account: 290's push.
+  const ev = await gig();
+  const samReq = await req(ev, SAM_D);
+  await status(ev, 'cancelled');
+  const off = await queue(samReq);
+  ok(off.length === 1 && off[0]?.kind === 'cancelled' && new Date(off[0]?.send_after) > new Date(Date.now() + 60_000), `a cancel waits two minutes, for Undo (${off[0]?.send_after})`);
+  await status(ev, 'confirmed');
+  ok((await queue(samReq)).length === 0, `undone in time: no email at all (${kinds(await queue(samReq))})`);
+  const back = async (u, d) => (await notices(u, await req(ev, d))).map((n) => n.type);
+  ok((await back(NINA_U, NINA_D)).length === 2 && (await back(OLLIE_U, OLLIE_D)).length === 2, `subs with an account hear it is on again (${await back(NINA_U, NINA_D)} / ${await back(OLLIE_U, OLLIE_D)})`);
+
+  // A new time was waiting when the gig was called off: Undo does not lose it.
+  const ev2 = await gig();
+  const req2 = await req(ev2, SAM_D);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev2]);
+  await status(ev2, 'cancelled');
+  ok(kinds(await queue(req2)) === 'cancelled:[]', `called off: only the cancel waits (${kinds(await queue(req2))})`);
+  await status(ev2, 'confirmed');
+  ok(kinds(await queue(req2)) === 'changed:["time"]', `undone: the new time is told after all (${kinds(await queue(req2))})`);
+
+  // It went: Sam is told the gig is on again; a change right after joins it.
+  const ev3 = await gig();
+  const req3 = await req(ev3, SAM_D);
+  await status(ev3, 'cancelled');
+  await send((await queue(req3))[0]?.id);
+  await status(ev3, 'confirmed');
+  let on = (await queue(req3)).at(-1);
+  ok(on?.kind === 'changed' && on?.payload?.subject === 'A gig you were asked to play is back on' && gigOf(on, req3)?.headline === 'Back on.', `sent, then put back: "${on?.payload?.subject}"`);
+  ok(/^Rooftop Session on Thu, Jan 22 · 8 PM is back on/.test(gigOf(on, req3)?.intro ?? ''), `… "${gigOf(on, req3)?.intro}"`);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [ev3]);
+  on = (await queue(req3)).at(-1);
+  ok((await queue(req3)).length === 2 && /9 PM is back on/.test(gigOf(on, req3)?.intro ?? '') && /Also new: time\.$/.test(gigOf(on, req3)?.intro ?? ''), `… then a new time: the same email says both ("${gigOf(on, req3)?.intro}")`);
+  // Off again at once: they heard "cancelled" last, and that is right again.
+  await status(ev3, 'cancelled');
+  ok((await queue(req3)).map((o) => o.kind).join() === 'cancelled', `off again: the "back on" is not sent (${kinds(await queue(req3))})`);
+  await status(ev3, 'confirmed');
+  ok((await queue(req3)).map((o) => o.kind).join() === 'cancelled,changed', 'and on again: told');
+
+  // Being sent right now, then the send fails: "back on" goes, the cancel is not tried again.
+  const ev4 = await gig();
+  const req4 = await req(ev4, SAM_D);
+  await status(ev4, 'cancelled');
+  const [sending] = await queue(req4);
+  await q('UPDATE sub_email_outbox SET claimed_at = now(), attempts = 1 WHERE id = $1', [sending?.id]);
+  await status(ev4, 'confirmed');
+  await q('SELECT bw_sub_email_release($1)', [sending?.id]);
+  ok(kinds(await queue(req4)) === 'changed:["back_on"]', `in flight: only "back on" is left to send (${kinds(await queue(req4))})`);
+  // It failed, and waits for another try: nobody read it, so nothing to correct.
+  const ev5 = await gig();
+  const req5 = await req(ev5, SAM_D);
+  await status(ev5, 'cancelled');
+  const [failed] = await queue(req5);
+  await q('UPDATE sub_email_outbox SET claimed_at = now(), attempts = 1 WHERE id = $1', [failed?.id]);
+  await q('SELECT bw_sub_email_release($1)', [failed?.id]);
+  await status(ev5, 'confirmed');
+  ok((await queue(req5)).length === 0, `failed, then put back: nothing to send (${kinds(await queue(req5))})`);
+
+  // Refused (stopped): the admin wrote by hand, so "back on" is tried, and its refusal is there to list.
+  const ev6 = await gig();
+  const req6 = await req(ev6, SAM_D);
+  const token = (await q(`SELECT stop_token FROM sub_email_outbox WHERE stop_token IS NOT NULL LIMIT 1`))[0]?.stop_token;
+  await q('SELECT bw_sub_email_stop($1)', [token]);
+  await status(ev6, 'cancelled');
+  await status(ev6, 'confirmed');
+  const no = await q('SELECT kind, reason FROM sub_email_outbox WHERE request_id = $1 AND replaced_at IS NULL ORDER BY created_at, kind', [req6]);
+  ok(no.map((o) => `${o.kind}:${o.reason}`).sort().join() === 'cancelled:stopped,changed:stopped', `refused both times, both listed (${JSON.stringify(no)})`);
+  await q('SELECT bw_sub_email_stop($1, false)', [token]);
+
+  // A residency called off and put back in one save each; one night only.
+  const a = await gig(); const b = await gig();
+  await db.query('DELETE FROM sub_email_outbox');
+  const reqs = [await req(a, SAM_D), await req(b, SAM_D)];
+  await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id IN ('${a}', '${b}')`);
+  await status(a, 'confirmed');
+  let rows = await q('SELECT * FROM sub_email_outbox WHERE replaced_at IS NULL');
+  ok(rows.length === 1 && rows[0]?.request_id === reqs[1] && rows[0]?.payload?.gigs?.length === 1, `two off, one put back: the cancel names only the other (${rows[0]?.payload?.gigs?.length})`);
+  await status(a, 'cancelled');
+  await q('UPDATE sub_email_outbox SET claimed_at = now(), attempts = 1, sent_at = now() WHERE replaced_at IS NULL');
+  await as(JONAH, `UPDATE events SET status = 'confirmed' WHERE id IN ('${a}', '${b}')`);
+  rows = await q(`SELECT * FROM sub_email_outbox WHERE replaced_at IS NULL AND kind = 'changed'`);
+  ok(rows.length === 1 && rows[0]?.payload?.gigs?.length === 2 && rows[0].payload.gigs.every((g) => g.note === 'back on'), `both put back: one email, both "back on" (${JSON.stringify(rows[0]?.payload?.gigs?.map((g) => g.note))})`);
+
+  // Sam joined BandWith meanwhile: the waiting email goes, the app tells him.
+  const ev7 = await gig();
+  const req7 = await req(ev7, SAM_D);
+  await status(ev7, 'cancelled');
+  await db.exec(`ALTER TABLE band_deputies DISABLE TRIGGER USER; UPDATE band_deputies SET user_id = '${KIM_U}' WHERE id = '${SAM_D}'; ALTER TABLE band_deputies ENABLE TRIGGER USER;`);
+  await status(ev7, 'confirmed');
+  ok((await queue(req7)).length === 0, `joined meanwhile: no "cancelled" for a gig that is on (${kinds(await queue(req7))})`);
+  await db.exec(`ALTER TABLE band_deputies DISABLE TRIGGER USER; UPDATE band_deputies SET user_id = NULL WHERE id = '${SAM_D}'; ALTER TABLE band_deputies ENABLE TRIGGER USER;`);
+
+  // A gig already played, put back: nobody is told.
+  const ev8 = await gig();
+  await db.query(`UPDATE events SET event_date = '2020-01-06', status = 'cancelled' WHERE id = $1`, [ev8]);
+  const req8 = await req(ev8, NINA_D);
+  await db.query('DELETE FROM notifications WHERE reference_id = $1', [req8]);
+  await status(ev8, 'confirmed');
+  ok((await notices(NINA_U, req8)).length === 0, 'a past gig put back tells no sub');
 }
 
 // 284: one date of a repeating rehearsal skipped, moved or put back: a sub with

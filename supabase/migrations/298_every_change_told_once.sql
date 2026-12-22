@@ -25,7 +25,8 @@
 --      yes or maybe; a sub without an account reads them on their link
 --      (253's bw_deputy_request_extras gives the notes to a sub who said yes
 --      or maybe).
--- 281  A gig cancelled or deleted: subs without an account get an email.
+-- 281  A gig cancelled or deleted: subs without an account get an email (a
+--      cancel after two minutes: undone by then, none; put back later, "back on").
 --      (iPhone off when the push fires: send-push now gives Apple time to
 --      deliver it later, apns-expiration; edge function, not here.)
 -- 284  One date of a repeating rehearsal skipped, moved or put back: subs
@@ -40,7 +41,7 @@
 -- Texts in the reader's language (en, it, es, fr, de, pt): bw_b8_text.
 -- Additive: no table, new functions, four new triggers; redefines
 -- bw_event_recipient_ids (175), bw_notify (046),
--- bw_trg_deputy_gig_changed (086) and bw_deputy_request_extras (253) with
+-- bw_trg_deputy_gig_changed (086, with 290's "back on" branch) and bw_deputy_request_extras (253) with
 -- their old behaviour kept. Nothing past is touched. Safe to run more than once.
 -- Needs 046, 086, 175, 178, 250 (bw_series_lang, bw_series_date),
 -- 182 (bw_calendar_next_occurrence), 216 (bw_band_time_zone), 253,
@@ -111,6 +112,13 @@ DECLARE
     "mail.cancelled.kicker": "Gig cancelled",
     "mail.cancelled.headline": "Cancelled.",
     "mail.cancelled.intro": "{band} cancelled {title} on {when}. You don’t need to keep the date free.",
+    "mail.back.subject": "A gig you were asked to play is back on",
+    "mail.back.kicker": "Gig back on",
+    "mail.back.headline": "Back on.",
+    "mail.back.intro": "{title} on {when} is back on: {band} had cancelled it. Open your page to see it and tell them if it still works for you.",
+    "mail.rehearsal.back.subject": "A rehearsal you were asked to play is back on",
+    "mail.rehearsal.back.kicker": "Rehearsal back on",
+    "mail.many.back": "back on",
     "mail.reminder.subject": "Reminder for tomorrow",
     "mail.reminder.kicker": "Tomorrow",
     "mail.reminder.headline": "{title}",
@@ -164,6 +172,13 @@ DECLARE
     "mail.cancelled.kicker": "Gig annullato",
     "mail.cancelled.headline": "Annullato.",
     "mail.cancelled.intro": "{band} ha annullato {title} di {when}. Non serve più tenere libera la data.",
+    "mail.back.subject": "Un gig per cui ti hanno chiesto di suonare si fa di nuovo",
+    "mail.back.kicker": "Gig di nuovo in calendario",
+    "mail.back.headline": "Si fa di nuovo.",
+    "mail.back.intro": "{title} di {when} si fa di nuovo: {band} lo aveva annullato. Apri la tua pagina per vederlo e dire se ti va ancora bene.",
+    "mail.rehearsal.back.subject": "Una prova per cui ti hanno chiesto di suonare si fa di nuovo",
+    "mail.rehearsal.back.kicker": "Prova di nuovo in calendario",
+    "mail.many.back": "si fa di nuovo",
     "mail.reminder.subject": "Promemoria per domani",
     "mail.reminder.kicker": "Domani",
     "mail.reminder.headline": "{title}",
@@ -217,6 +232,13 @@ DECLARE
     "mail.cancelled.kicker": "Gig cancelado",
     "mail.cancelled.headline": "Cancelado.",
     "mail.cancelled.intro": "{band} canceló {title} del {when}. Ya no hace falta reservar la fecha.",
+    "mail.back.subject": "Un gig en el que te pidieron tocar vuelve a estar en pie",
+    "mail.back.kicker": "Gig de nuevo en pie",
+    "mail.back.headline": "De nuevo en pie.",
+    "mail.back.intro": "{title} del {when} vuelve a estar en pie: {band} lo había cancelado. Abre tu página para verlo y decirles si te sigue yendo bien.",
+    "mail.rehearsal.back.subject": "Un ensayo en el que te pidieron tocar vuelve a estar en pie",
+    "mail.rehearsal.back.kicker": "Ensayo de nuevo en pie",
+    "mail.many.back": "de nuevo en pie",
     "mail.reminder.subject": "Recordatorio para mañana",
     "mail.reminder.kicker": "Mañana",
     "mail.reminder.headline": "{title}",
@@ -270,6 +292,13 @@ DECLARE
     "mail.cancelled.kicker": "Gig annulé",
     "mail.cancelled.headline": "Annulé.",
     "mail.cancelled.intro": "{band} a annulé {title} du {when}. Tu n’as plus besoin de garder la date libre.",
+    "mail.back.subject": "Un gig où on t’a demandé de jouer est finalement maintenu",
+    "mail.back.kicker": "Gig maintenu",
+    "mail.back.headline": "Finalement maintenu.",
+    "mail.back.intro": "{title} du {when} est finalement maintenu : {band} l’avait annulé. Ouvre ta page pour le voir et leur dire si c’est toujours bon pour toi.",
+    "mail.rehearsal.back.subject": "Une répétition où on t’a demandé de jouer est finalement maintenue",
+    "mail.rehearsal.back.kicker": "Répétition maintenue",
+    "mail.many.back": "finalement maintenu",
     "mail.reminder.subject": "Rappel pour demain",
     "mail.reminder.kicker": "Demain",
     "mail.reminder.headline": "{title}",
@@ -323,6 +352,13 @@ DECLARE
     "mail.cancelled.kicker": "Gig abgesagt",
     "mail.cancelled.headline": "Abgesagt.",
     "mail.cancelled.intro": "{band} hat {title} am {when} abgesagt. Du musst dir den Termin nicht mehr freihalten.",
+    "mail.back.subject": "Ein Gig, für den du angefragt wurdest, findet doch statt",
+    "mail.back.kicker": "Gig findet doch statt",
+    "mail.back.headline": "Findet doch statt.",
+    "mail.back.intro": "{title} am {when} findet doch statt: {band} hatte abgesagt. Öffne deine Seite, um es zu sehen und zu sagen, ob es noch passt.",
+    "mail.rehearsal.back.subject": "Eine Probe, für die du angefragt wurdest, findet doch statt",
+    "mail.rehearsal.back.kicker": "Probe findet doch statt",
+    "mail.many.back": "findet doch statt",
     "mail.reminder.subject": "Erinnerung für morgen",
     "mail.reminder.kicker": "Morgen",
     "mail.reminder.headline": "{title}",
@@ -376,6 +412,13 @@ DECLARE
     "mail.cancelled.kicker": "Gig cancelado",
     "mail.cancelled.headline": "Cancelado.",
     "mail.cancelled.intro": "{band} cancelou {title} de {when}. Você não precisa mais reservar a data.",
+    "mail.back.subject": "Um gig em que pediram para você tocar está de pé de novo",
+    "mail.back.kicker": "Gig de pé de novo",
+    "mail.back.headline": "De pé de novo.",
+    "mail.back.intro": "{title} de {when} está de pé de novo: {band} tinha cancelado. Abra sua página para ver e dizer se ainda dá para você.",
+    "mail.rehearsal.back.subject": "Um ensaio em que pediram para você tocar está de pé de novo",
+    "mail.rehearsal.back.kicker": "Ensaio de pé de novo",
+    "mail.many.back": "de pé de novo",
     "mail.reminder.subject": "Lembrete para amanhã",
     "mail.reminder.kicker": "Amanhã",
     "mail.reminder.headline": "{title}",
@@ -443,7 +486,7 @@ RETURNS jsonb LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $f$
             FROM jsonb_array_elements_text(
                    CASE WHEN jsonb_typeof(p_a) = 'array' THEN p_a ELSE '[]'::jsonb END
                 || CASE WHEN jsonb_typeof(p_b) = 'array' THEN p_b ELSE '[]'::jsonb END) AS x) s,
-         (SELECT ARRAY['date', 'time', 'load-in / soundcheck', 'venue', 'address', 'title', 'notes'] AS known) k
+         (SELECT ARRAY['back_on', 'date', 'time', 'load-in / soundcheck', 'venue', 'address', 'title', 'notes'] AS known) k
    WHERE c = ANY (k.known)
 $f$;
 REVOKE ALL ON FUNCTION public.bw_b8_change_union(jsonb, jsonb) FROM PUBLIC, anon, authenticated;
@@ -453,6 +496,7 @@ RETURNS text LANGUAGE sql IMMUTABLE SET search_path TO 'public' AS $f$
   SELECT string_agg(public.bw_b8_text('c.' || c, p_lang), ', ' ORDER BY o)
     FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(p_changes) = 'array' THEN p_changes ELSE '[]'::jsonb END)
          WITH ORDINALITY AS x(c, o)
+   WHERE c <> 'back_on' -- the gig is on again (290): not a thing that changed; the email has its own words
 $f$;
 REVOKE ALL ON FUNCTION public.bw_b8_change_words(jsonb, text) FROM PUBLIC, anon, authenticated;
 
@@ -980,11 +1024,14 @@ DECLARE
   v_dates_line text;
   v_only_dates boolean;
   v_words text;
-  v_send_after timestamptz := CASE WHEN p_kind = 'changed' THEN now() + interval '2 minutes' ELSE now() END;
+  v_new text;
+  v_back boolean := p_kind = 'changed' AND 'back_on' = ANY (coalesce(p_changes, '{}'::text[]));
+  v_undo jsonb;
+  v_send_after timestamptz := now();
   v_gig jsonb;
   v_payload jsonb;
 BEGIN
-  SELECT q.status, q.event_id, q.band_id, q.created_by, lower(coalesce(e.event_type::text, '')) = 'rehearsal' AS rehearsal, d.user_id AS deputy_user, b.name AS band_name, e.title,
+  SELECT q.status, q.event_id, q.band_id, q.created_by, e.status::text AS event_status, lower(coalesce(e.event_type::text, '')) = 'rehearsal' AS rehearsal, d.user_id AS deputy_user, b.name AS band_name, e.title,
          -- A repeating event: its next date, not the series' first.
          coalesce(p_day,
                   CASE WHEN coalesce(e.is_recurring, false) AND e.recurrence_rule IS NOT NULL AND coalesce(e.event_date, e.date) IS NOT NULL
@@ -1008,6 +1055,11 @@ BEGIN
   IF public.bw_event_deputy_hidden(r.event_id) THEN RETURN; END IF;
   IF p_kind IN ('changed', 'cancelled') AND r.status NOT IN ('pending', 'available', 'maybe') THEN RETURN; END IF;
   IF p_kind = 'reminder' AND r.status <> 'available' THEN RETURN; END IF;
+  -- A change waits for the next one; "Cancel gig" (290) for its Undo. A gig
+  -- deleted (its status is not 'cancelled' yet) has none: at once.
+  IF p_kind = 'changed' OR (p_kind = 'cancelled' AND lower(coalesce(r.event_status, '')) = 'cancelled') THEN
+    v_send_after := now() + interval '2 minutes';
+  END IF;
 
   v_lang := CASE WHEN r.created_by IS NULL THEN 'en' ELSE coalesce(nullif(public.bw_series_lang(r.created_by), ''), 'en') END;
   v_title := coalesce(nullif(public.bw_sub_email_text(r.title, 80), ''), 'Gig');
@@ -1019,7 +1071,7 @@ BEGIN
   -- What every gig of the email shares; "many": gigs changed or cancelled
   -- together (a residency) are one email with a list.
   v_vars := jsonb_build_object('band', v_band);
-  v_words := CASE WHEN r.rehearsal AND p_kind IN ('changed', 'cancelled') THEN 'mail.rehearsal.' ELSE 'mail.' END || p_kind;
+  v_words := CASE WHEN r.rehearsal AND p_kind IN ('changed', 'cancelled') THEN 'mail.rehearsal.' ELSE 'mail.' END || CASE WHEN v_back THEN 'back' ELSE p_kind END;
   v_payload := jsonb_build_object(
     'lang', v_lang, 'band', v_band,
     'subject', public.bw_b8_text(v_words || '.subject', v_lang),
@@ -1043,6 +1095,13 @@ BEGIN
     SELECT g -> 'changes', g -> 'dates' INTO v_before, v_dates_before FROM jsonb_array_elements(v_waits -> 'gigs') g WHERE g ->> 'request_id' = p_request::text LIMIT 1;
   END IF;
 
+  -- Called off: what was still to be told is kept with the cancel, for Undo.
+  IF p_kind = 'cancelled' THEN
+    SELECT jsonb_strip_nulls(jsonb_build_object('changes', g -> 'changes', 'dates', g -> 'dates')) INTO v_undo
+      FROM public.bw_sub_email_waiting(p_request, 'changed') w, jsonb_array_elements(w.payload -> 'gigs') g
+     WHERE g ->> 'request_id' = p_request::text LIMIT 1;
+  END IF;
+
   FOR pass IN 1 .. 2 LOOP
     CONTINUE WHEN pass = 1 AND v_waiting IS NULL;
     v_changes := public.bw_b8_change_union(CASE WHEN pass = 1 THEN v_before END, to_jsonb(coalesce(p_changes, '{}'::text[])));
@@ -1058,7 +1117,9 @@ BEGIN
       CONTINUE;
     END IF;
     -- No date left: a new time says nothing any more, the dates do.
-    v_only_dates := v_dates <> '{}'::jsonb AND (jsonb_array_length(v_changes) = 0 OR r.over);
+    v_back := p_kind = 'changed' AND v_changes ? 'back_on';
+    v_new := public.bw_b8_change_words(v_changes, v_lang);
+    v_only_dates := v_dates <> '{}'::jsonb AND (jsonb_array_length(v_changes) = 0 OR r.over) AND NOT v_back;
     v_dates_text := public.bw_b8_date_words(v_dates, v_lang);
     v_dates_line := upper(left(v_dates_text, 1)) || substr(v_dates_text, 2) || '.';
     IF v_dates <> '{}'::jsonb THEN
@@ -1076,24 +1137,28 @@ BEGIN
         FROM jsonb_each(v_dates);
     END IF;
     v_vars := jsonb_build_object('band', v_band, 'title', v_title, 'when', v_when, 'dates', v_dates_text,
-      'changes', public.bw_b8_change_words(v_changes, v_lang),
+      'changes', v_new,
       'details', concat_ws(' · ',
         CASE WHEN r.load_in_time IS NOT NULL THEN public.bw_b8_text('remind.loadin', v_lang, jsonb_build_object('t', public.bw_b8_time(r.load_in_time, v_lang))) END,
         CASE WHEN r.start IS NOT NULL THEN public.bw_b8_text('remind.start', v_lang, jsonb_build_object('t', public.bw_b8_time(r.start, v_lang))) END,
         v_place));
     v_gig := jsonb_build_object('request_id', p_request, 'title', v_title, 'date', r.day, 'venue', v_place, 'when', v_when,
-      'headline', CASE WHEN NOT v_only_dates THEN public.bw_b8_text('mail.' || p_kind || '.headline', v_lang, v_vars)
+      'headline', CASE WHEN NOT v_only_dates THEN public.bw_b8_text('mail.' || CASE WHEN v_back THEN 'back' ELSE p_kind END || '.headline', v_lang, v_vars)
                        WHEN length(v_dates_line) <= 60 THEN v_dates_line
                        ELSE public.bw_b8_text('mail.dates.headline', v_lang) END,
       'intro', CASE WHEN v_only_dates THEN concat_ws(' ', public.bw_b8_text('mail.dates.intro', v_lang, v_vars),
                                                        CASE WHEN NOT r.over THEN public.bw_b8_text('mail.dates.rest', v_lang) END)
+                    WHEN v_back THEN concat_ws(' ', public.bw_b8_text('mail.back.intro', v_lang, v_vars),
+                                               CASE WHEN v_new IS NOT NULL THEN public.bw_b8_text('also', v_lang, v_vars) END, v_dates_line)
                     ELSE concat_ws(' ', public.bw_b8_text('mail.' || p_kind || '.intro', v_lang, v_vars), v_dates_line) END,
       'why', public.bw_b8_text('mail.why', v_lang, v_vars),
       'changes', v_changes, 'note', nullif(concat_ws(' · ',
-        CASE WHEN jsonb_array_length(v_changes) > 0 AND NOT v_only_dates THEN public.bw_b8_text('mail.many.note', v_lang, v_vars) END,
+        CASE WHEN v_back THEN public.bw_b8_text('mail.many.back', v_lang) END,
+        CASE WHEN v_new IS NOT NULL AND NOT v_only_dates THEN public.bw_b8_text('mail.many.note', v_lang, v_vars) END,
         -- Several dates: the line's day says it already.
         CASE WHEN NOT v_only_dates OR (SELECT count(*) FROM jsonb_object_keys(v_dates)) = 1 THEN v_dates_text END), ''))
-      || CASE WHEN v_dates = '{}'::jsonb THEN '{}'::jsonb ELSE jsonb_build_object('dates', v_dates) END;
+      || CASE WHEN v_dates = '{}'::jsonb THEN '{}'::jsonb ELSE jsonb_build_object('dates', v_dates) END
+      || CASE WHEN v_undo IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('undo', v_undo) END;
     IF pass = 1 THEN
       -- False: it went out a moment ago, so this change gets its own.
       IF public.bw_sub_email_update(v_waiting, jsonb_set(v_waits, '{gigs}', (
@@ -1122,6 +1187,48 @@ EXCEPTION WHEN others THEN
 END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_sub_email_enqueue(uuid, text, text[], date, jsonb) FROM PUBLIC, anon, authenticated;
+
+-- A cancelled gig is on again (290: Undo, "Put the gig back"). Its cancel not
+-- sent yet does not go, and what it had replaced is told after all. A cancel
+-- they read (or being sent now, or refused: the admin wrote by hand) gets a
+-- "back on" email, with the limits of any other. p_changes: moved in the same save.
+CREATE OR REPLACE FUNCTION public.bw_sub_email_back_on(p_request uuid, p_changes text[] DEFAULT NULL)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $f$
+DECLARE
+  o public.sub_email_outbox;
+  v_undo jsonb;
+  v_changes text[] := coalesce(p_changes, '{}'::text[]);
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('bw_sub_email_outbox'));
+  SELECT x.* INTO o FROM public.sub_email_outbox x
+   WHERE x.kind = 'cancelled' AND x.replaced_at IS NULL
+     AND (x.request_id = p_request OR x.payload -> 'gigs' @> jsonb_build_array(jsonb_build_object('request_id', p_request)))
+   ORDER BY x.created_at DESC, x.id LIMIT 1 FOR UPDATE;
+  IF o.id IS NOT NULL THEN
+    SELECT g -> 'undo' INTO v_undo FROM jsonb_array_elements(coalesce(o.payload -> 'gigs', '[]'::jsonb)) g
+     WHERE g ->> 'request_id' = p_request::text LIMIT 1;
+    v_changes := v_changes || ARRAY(SELECT jsonb_array_elements_text(coalesce(v_undo -> 'changes', '[]'::jsonb)));
+    -- A failed send gives claimed_at back (bw_sub_email_release): nobody read it.
+    IF o.sent_at IS NOT NULL OR o.reason IS NOT NULL OR o.told_at IS NOT NULL OR o.claimed_at IS NOT NULL THEN
+      v_changes := 'back_on'::text || v_changes;
+    END IF;
+    -- Not (or not again) for this gig. Tried already: 292 drops only a row at
+    -- its first try, so it reads as one for this step.
+    IF o.sent_at IS NULL AND o.reason IS NULL THEN
+      UPDATE public.sub_email_outbox SET attempts = 0 WHERE id = o.id;
+      PERFORM public.bw_sub_email_drop_gig(p_request, 'cancelled');
+      UPDATE public.sub_email_outbox SET attempts = o.attempts WHERE id = o.id;
+    END IF;
+  END IF;
+  IF cardinality(v_changes) > 0 OR v_undo ? 'dates' THEN
+    PERFORM public.bw_sub_email_enqueue(p_request, 'changed', v_changes, NULL, v_undo -> 'dates');
+  END IF;
+EXCEPTION WHEN others THEN
+  IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
+  RAISE WARNING 'bw_sub_email_back_on: %', SQLERRM;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_sub_email_back_on(uuid, text[]) FROM PUBLIC, anon, authenticated;
 
 -- 284: one date of a repeating event skipped, moved ("only this date") or put
 -- back (195): the subs with no account, by email. The others have a push (291,
@@ -1194,7 +1301,7 @@ CREATE TRIGGER bw_event_dates_sub_email
   EXECUTE FUNCTION public.bw_trg_event_dates_sub_email();
 
 -- ── 5. Subs: who is told (278, 280, 281) ────────────────────────────────────
--- 086's trigger, plus: a sub with an account who has not answered yet hears of
+-- 086's trigger with 290's "back on", plus: a sub with an account who has not answered yet hears of
 -- a change too; a sub without an account gets an email (changes, cancel,
 -- delete); a new title or notes are a quiet inbox line to the subs who said
 -- yes or maybe.
@@ -1286,6 +1393,22 @@ BEGIN
     v_changes := array_append(v_changes, 'venue'::text);
   END IF;
   v_address := NEW.venue_address IS DISTINCT FROM OLD.venue_address;
+
+  -- 290 (Dec 20 feedback #75): the gig is back on after "Cancel gig": a sub
+  -- who said yes is confirmed again, one still asked is asked again. By email
+  -- without an account; the waiting "cancelled" of one who joined since stops too.
+  IF coalesce(OLD.status, '') = 'cancelled' AND coalesce(NEW.status, '') <> 'cancelled' THEN
+    FOR r IN SELECT q.id, q.status, d.user_id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
+              WHERE q.event_id = NEW.id AND q.status IN ('pending', 'available', 'maybe') ORDER BY q.id LOOP
+      PERFORM public.bw_sub_email_back_on(r.id, CASE WHEN v_address AND r.status = 'available' AND NOT ('venue' = ANY (v_changes))
+                                                     THEN array_append(v_changes, 'address'::text) ELSE v_changes END);
+      IF r.user_id IS NOT NULL THEN
+        PERFORM public.bw_deputy_notify(r.id, CASE WHEN r.status = 'available' THEN 'recap' ELSE 'request' END);
+      END IF;
+    END LOOP;
+    RETURN NEW;
+  END IF;
+
   IF NEW.title IS DISTINCT FROM OLD.title THEN v_details := array_append(v_details, 'title'::text); END IF;
   IF NEW.notes IS DISTINCT FROM OLD.notes AND nullif(btrim(coalesce(NEW.notes, '')), '') IS NOT NULL THEN
     v_details := array_append(v_details, 'notes'::text);
