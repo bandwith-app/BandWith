@@ -334,6 +334,7 @@
   var STEP = 100; // ms between samples
   var REST = 1000; // ms without moving (and the keyboard up) = at rest
   var LIMIT = 8000; // ms to come to rest
+  var STRIP = 64; // px at most: a keyboard's suggestion strip, not a keyboard
   var follow = null;
   var verdict = function (f) {
     var el = f.el;
@@ -371,7 +372,14 @@
       if (d > 0) down += d;
       else up -= d;
     }
-    if (Math.min(up, down) > 24) why.push(name + ' jumped (top ' + path.slice(0, 12).join(' > ') + ')');
+    // The keyboard's own height can change under the field: from an email to a
+    // password Android's drops its suggestion strip (40 px). A page scrolled to
+    // its end comes down with the view, by as much; before or after the field
+    // moves, as it happens (the gate of 12-21 and 12-22). That much is no jump.
+    var heights = f.samples.map(function (x) { return x.h; });
+    var strip = Math.max.apply(null, heights) - Math.min.apply(null, heights);
+    var spare = strip > 0 && strip <= STRIP && f.samples.every(function (x) { return x.k === 1; }) ? strip + 4 : 0;
+    if (Math.min(up, down) > Math.max(24, spare)) why.push(name + ' jumped (top ' + path.slice(0, 12).join(' > ') + ')');
     say(why.length ? 'bw-kb fail: ' + why.join('; ') : 'bw-kb ok (top ' + path.slice(0, 12).join(' > ') + ')');
   };
   var tick = function () {

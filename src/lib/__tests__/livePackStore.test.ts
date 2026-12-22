@@ -373,6 +373,18 @@ describe('refreshPack', () => {
     expect(selects[2]).not.toMatch(/time_signature|count_in_bars/);
   });
 
+  it('the signal gone for a moment, in the phone’s language: the next pack still has the meter and the voice parts', async () => {
+    let lost = true;
+    answers.setlist_songs = (q) =>
+      lost
+        ? { data: null, error: { message: 'TypeError: La connessione di rete è stata persa.', code: '', details: '', hint: '' } }
+        : { data: [{ ...row('ss1', 'song1', 'Paper Boats'), song: { title: 'Paper Boats', ...(q.select.includes('time_signature') ? { time_signature: '6/8' } : {}) } }], error: null };
+    expect((await fetchSetlistRows('s1')).rows).toBeNull();
+    lost = false;
+    const p = await refreshPack({ userId: me, event: gig() });
+    expect(p?.songs[0]).toMatchObject({ title: 'Paper Boats', timeSignature: '6/8' });
+  });
+
   it('tells the admins the full pack is on this device', async () => {
     answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null });
     const p = await refreshPack({ userId: me, event: gig() });

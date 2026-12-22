@@ -5,7 +5,7 @@ import {
   removeOfflineItem,
   LEGACY_MUTATION_QUEUE_KEY,
 } from './storage';
-import { isOfflineError, isServerUnreachable } from './networkErrors';
+import { causeOf, isAnsweredLate, isNoAnswer, isOfflineError, isServerUnreachable } from './networkErrors';
 import { extrasOf, mergeExtras, remainingExtras, lineupDiff, replayEventExtras, sendPageMoney, SETLIST_WAITING, takeOutRemoved, type PageMoney, type QueuedEventExtras } from './eventExtras';
 import * as eventsService from '@/lib/services/events';
 import { afterGivenUp, FEE_COLUMNS, sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
@@ -17,7 +17,7 @@ import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { occursOn } from '@/lib/recurrenceSkips';
 import type { SeriesSeen } from '@/lib/inviteWhen';
-import { keepRefused, LIVE_REFUSED_EVENT, readRefusedLiveOps, refusedId, removeRefusedLiveOp } from '@/lib/liveOutbox';
+import { isStuck, keepRefused, LIVE_REFUSED_EVENT, readRefusedLiveOps, refusedId, removeRefusedLiveOp } from '@/lib/liveOutbox';
 import { newOfflineId } from '@/lib/uuid';
 import { takePass } from './oneTabPass';
 import { requestSync } from './syncNow';
@@ -57,6 +57,8 @@ export interface OfflineMutation {
   lastError?: string;
   /** Epoch ms before which automatic passes leave this mutation alone (set after a rejection). */
   nextRetryAt?: number;
+  /** Tries the server answered too late (isAnsweredLate), and when the first was. Not in retryCount. */
+  late?: { tries: number; since: number };
   /** Bumped each time its payload is changed in place (changeQueuedMutation): a pass that sent an older one keeps it. */
   rev?: number;
 }
@@ -768,8 +770,9 @@ const isDuplicateKeyError = (err: any): boolean => errorCode(err) === '23505';
  * load). Anything else (RLS 42501, constraint / type errors, 4xx) counts
  * towards MAX_RETRIES.
  */
-export const isTransientSyncError = (err: any): boolean => {
+export const isTransientSyncError = (error: any): boolean => {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  const err = causeOf(error);
   const code = errorCode(err);
   const msg = errorMessage(err).toLowerCase();
   if (code === 'PGRST301' || msg.includes('jwt') || msg.includes('not authenticated') || msg.includes('authentication is required')) {
@@ -780,12 +783,18 @@ export const isTransientSyncError = (err: any): boolean => {
     return /^(08|40|53|57)/.test(code);
   }
   // PostgREST could not reach its database: the server's outage, not a refusal.
-  if (isServerUnreachable(err)) return true;
+  if (isServerUnreachable(err) || isAnsweredLate(err)) return true;
   if (code && code.startsWith('PGRST')) return false;
   const status = Number(err?.status);
   if (status === 401 || status === 408 || status === 429 || status >= 500) return true;
-  return isOfflineError(err);
+  return isOfflineError(error) || isNoAnswer(error);
 };
+
+/** One more try the server answered too late, or undefined when that is not what happened. */
+const lateTry = (m: OfflineMutation, error: unknown): OfflineMutation['late'] =>
+  isAnsweredLate(error) && (typeof navigator === 'undefined' || navigator.onLine)
+    ? { tries: (m.late?.tries ?? 0) + 1, since: m.late?.since ?? Date.now() }
+    : undefined;
 
 /** Extras still to save for an event whose row is on the server now. */
 interface ExtrasLeft {
@@ -1521,6 +1530,7 @@ export const processSyncQueue = async (
       ...m,
       payload: { eventId: m.payload?.eventId, updates: {}, extrasOnly: true, extras },
       retryCount: 0,
+      late: undefined,
       lastError: undefined,
       nextRetryAt: Date.now() + retryDelayMs(1),
     });
@@ -1619,10 +1629,12 @@ export const processSyncQueue = async (
           followUps.set(mutation.id, follow);
           extrasPending.add(outcome.extrasLeft.eventId);
           if (carriesFees(follow)) feesPending.add(outcome.extrasLeft.eventId);
-          if (isTransientSyncError(outcome.extrasLeft.error)) break;
+          const late = lateTry(follow, outcome.extrasLeft.error);
+          if (!late && isTransientSyncError(outcome.extrasLeft.error)) break;
           // A setlist waiting for room in the refused list (#292) is never
           // counted towards MAX_RETRIES.
-          follow.retryCount = outcome.extrasLeft.waiting ? 0 : 1;
+          follow.retryCount = outcome.extrasLeft.waiting || late ? 0 : 1;
+          if (late) follow.late = late;
           follow.lastError = outcome.extrasLeft.waiting ? 'BW_REFUSED_FULL' : errorMessage(outcome.extrasLeft.error);
           follow.nextRetryAt = Date.now() + retryDelayMs(1);
         }
@@ -1689,28 +1701,37 @@ export const processSyncQueue = async (
         continue;
       }
 
-      if (outcome.noAnswer || isTransientSyncError(outcome.error) || (repertoire && isRepertoireTransient(outcome.error))) {
+      // Answered, too late: it is tried again, and what is behind it goes on.
+      const late = outcome.noAnswer ? undefined : lateTry(mutation, outcome.error);
+      if (!late && (outcome.noAnswer || isTransientSyncError(outcome.error) || (repertoire && isRepertoireTransient(outcome.error)))) {
         // Connectivity/auth problem: keep this and everything after it as-is and stop.
         if (narrowed !== mutation) updated.set(mutation.id, narrowed);
         break;
       }
 
-      if (bandGig && (await surelyNotThere(mutation).catch(() => false))) notThere.add(mutation.id);
+      if (mutation.type === 'create_event' && (await surelyNotThere(mutation).catch(() => false))) notThere.add(mutation.id);
       // Only a setlist waiting for room in the refused list (#292): tried
       // again later, never dropped.
       const waiting = !!outcome.extrasLeft?.waiting;
       const retried: OfflineMutation = {
         ...narrowed,
-        retryCount: waiting ? mutation.retryCount || 0 : (mutation.retryCount || 0) + 1,
+        retryCount: waiting || late ? mutation.retryCount || 0 : (mutation.retryCount || 0) + 1,
+        ...(late ? { late } : {}),
         lastError: waiting ? 'BW_REFUSED_FULL' : message,
       };
-      retried.nextRetryAt = Date.now() + retryDelayMs(retried.retryCount);
-      if (target && retried.retryCount < MAX_RETRIES) {
+      retried.nextRetryAt = Date.now() + retryDelayMs(late ? late.tries : retried.retryCount);
+      // Never given up: a gig that may be on the server (typed again, there would be two). Nor, answered
+      // too late, an answer to an invite (it has no place in "Not saved").
+      const maybeSaved = mutation.type === 'create_event' && !notThere.has(mutation.id);
+      const over = late
+        ? !maybeSaved && mutation.type !== 'rsvp' && late.tries >= MAX_RETRIES && isStuck(late.tries, Date.now() - late.since)
+        : !maybeSaved && retried.retryCount >= MAX_RETRIES;
+      if (target && !over) {
         if (feeQueued(retried)) extrasPending.add(target);
         if (retried.type === 'update_event') rowsPending.add(target);
         if (carriesFees(retried)) feesPending.add(target);
       }
-      if (retried.retryCount >= MAX_RETRIES) {
+      if (over) {
         if (repertoire && !fileRefused(mutation, outcome.error)) {
           updated.set(mutation.id, { ...retried, retryCount: mutation.retryCount || 0, lastError: 'BW_REFUSED_FULL' });
           continue;
@@ -1779,14 +1800,14 @@ export const processSyncQueue = async (
         // A song already on the server then gets those values written on it (`edited`).
         if (newer(m)) {
           const u = updated.get(m.id);
-          const retry = u ? { retryCount: u.retryCount, lastError: u.lastError, nextRetryAt: u.nextRetryAt } : {};
+          const retry = u ? { retryCount: u.retryCount, late: u.late, lastError: u.lastError, nextRetryAt: u.nextRetryAt } : {};
           return [{ ...m, ...retry, ...(m.type === 'create_song' && processed.has(m.id) ? { payload: { ...m.payload, edited: true } } : {}) }];
         }
         if (followUps.has(m.id) || processed.has(m.id)) return leftOf(m);
         if (m.type === 'create_event') {
           // Not there yet: as it is stored (keepAsSent; later edits apart), with its tries.
           const tried = updated.get(m.id);
-          return [{ ...real(m), ...(notThere.has(m.id) ? { payload: { ...real(m).payload, sent: false } } : {}), ...(tried ? { retryCount: tried.retryCount, lastError: tried.lastError, nextRetryAt: tried.nextRetryAt } : {}) }];
+          return [{ ...real(m), ...(notThere.has(m.id) ? { payload: { ...real(m).payload, sent: false } } : {}), ...(tried ? { retryCount: tried.retryCount, late: tried.late, lastError: tried.lastError, nextRetryAt: tried.nextRetryAt } : {}) }];
         }
         // Made while this pass ran, behind fees it gave up.
         const late = snapshotRev.has(m.id) ? m : givenUp.reduce(rebase, m);

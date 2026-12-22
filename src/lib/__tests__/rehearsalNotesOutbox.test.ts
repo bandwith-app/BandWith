@@ -145,6 +145,7 @@ describe('audit 06 #5: a server error never throws a note away', () => {
       { error: { message: 'Too Many Requests' }, status: 429 },
       { error: { code: '57014', message: 'canceling statement due to statement timeout' }, status: 500 },
       { error: { message: 'Bad Gateway', status: 502 } },
+      { error: { message: '<html><head><title>502 Bad Gateway</title></head><body></body></html>' } },
     ]) {
       localStorage.clear();
       clearNoteBackoff();
@@ -245,6 +246,23 @@ describe('audit 06 #5: a server error never throws a note away', () => {
     const api = apiWith(async () => ({ error: { message: 'Failed to fetch' } }));
     expect(await flushOutbox(ME, api)).toEqual({ sent: 0, dropped: 0, left: 2 });
     expect(api.save).toHaveBeenCalledTimes(1);
+  });
+
+  it('no signal in the phone’s own language (an iPhone in Italian) stops it the same: nothing refused, no mark or delete lost', async () => {
+    const ops: NoteOp[] = [
+      { kind: 'delete', id: 'gone' },
+      { kind: 'practised', id: 'p', userId: ME, value: true },
+      { kind: 'save', note: note('a'), before: [] },
+    ];
+    const lost = async () => ({ error: { message: 'TypeError: La connessione di rete è stata persa.', code: '', details: '', hint: '' }, status: 0 });
+    for (const op of ops) {
+      localStorage.clear();
+      clearNoteBackoff();
+      writeOutbox(ME, [op]);
+      expect(await flushOutbox(ME, { save: lost, remove: lost, practised: lost, ok: lost })).toEqual({ sent: 0, dropped: 0, left: 1 });
+      expect(readOutbox(ME)).toEqual([op]);
+      expect(readRejected(ME)).toEqual([]);
+    }
   });
 });
 

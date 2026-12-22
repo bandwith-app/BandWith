@@ -268,14 +268,47 @@ case "$cmd" in
       [ "${#flows[@]}" -gt 0 ] 2>/dev/null || { echo "Shard $BW_SHARD of $id has no flows." >&2; exit 1; }
       log "Shard $BW_SHARD: ${flows[*]}"
     fi
+    # A simulator just booted starts hundreds of processes (load 300-500 on 5
+    # cores, the iPad's highest): Maestro on top of that froze the runner. Wait
+    # for it to calm down, 4 minutes at most.
+    if [ "$id" != android ]; then
+      from=$SECONDS
+      while [ $((SECONDS - from)) -lt "${BW_SETTLE_S:-240}" ] && [ "$(sysctl -n vm.loadavg | awk '{ print int($2) }')" -ge 50 ]; do sleep 5; done
+      log "Waited $((SECONDS - from)) s for the simulator to calm down (load $(sysctl -n vm.loadavg))"
+    fi
+    # A frozen machine (iPad 2/2 of run 51043377370) says nothing more, and the
+    # job then burns its whole limit and loses its log. Maestro writes a line per
+    # flow, and starts in up to 7 minutes: silent for BW_STALL_S (10 minutes),
+    # it is stopped, and the simulator with it, while the job can still report.
+    stall="${BW_STALL_S:-600}"
     set +e
+    : >"$out/maestro.log"
     maestro --device "$dev" test "${flows[@]}" \
       --test-output-dir "$out/output" --format junit --output "$out/junit.xml" \
-      -e APP_ID="$app" -e FORM="$form" -e SETUP= -e ROLE= "${tags[@]}" 2>&1 | tee "$out/maestro.log"
-    code=${PIPESTATUS[0]}
+      -e APP_ID="$app" -e FORM="$form" -e SETUP= -e ROLE= "${tags[@]}" > >(tee "$out/maestro.log") 2>&1 &
+    pid=$!
+    size=0 quiet=$SECONDS stalled=
+    while kill -0 "$pid" 2>/dev/null; do
+      sleep 1
+      now="$(wc -c <"$out/maestro.log")"
+      if [ "$now" != "$size" ]; then size="$now" quiet=$SECONDS; continue; fi
+      [ $((SECONDS - quiet)) -ge "$stall" ] || continue
+      kill -0 "$pid" 2>/dev/null || break
+      stalled=1
+      echo "::error::No line from Maestro for $stall s on $id ${BW_SHARD:-}: the device or the runner is stuck. Run this job again. Last line: $(tail -n 1 "$out/maestro.log")" >&2
+      tail -n 24 "$out/load.log" >&2 2>/dev/null
+      # Its children too: one left behind would keep the step's output open.
+      kids="$(pgrep -P "$pid")"
+      kill -9 "$pid" $kids 2>/dev/null
+      { [ "$id" = android ] || xcrun simctl shutdown "$dev"; } >/dev/null 2>&1 &
+      break
+    done
+    wait "$pid" 2>/dev/null
+    code=$?
+    [ -z "$stalled" ] || code=124
     set -e
     # Screenshots of every flow in one folder, like the local check.
-    mkdir -p "$out/screenshots"
+    mkdir -p "$out/screenshots" "$out/output"
     find "$out/output" -name '*.png' 2>/dev/null | while read -r f; do
       flow="$(echo "$f" | sed -E "s#^$out/output/[^/]+/([^/]+)/.*#\1#")"
       cp "$f" "$out/screenshots/$id--$flow--$(basename "$f")"

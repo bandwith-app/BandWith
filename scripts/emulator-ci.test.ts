@@ -55,6 +55,27 @@ describe('emulator-ci.sh flows: shard picker', () => {
     expect(all.sort()).toEqual(['a-inline', 'b-block', 'c-quoted']);
   });
 
+  it('a device that goes silent is stopped, with what ran kept in the log; a slow one is not', () => {
+    flow('a-inline', 'tags: [android]');
+    const maestro = (body: string) => writeFileSync(path.join(root, 'bin', 'maestro'), `#!/usr/bin/env bash\nwhile [ $# -gt 0 ]; do [ "$1" = --test-output-dir ] && mkdir -p "$2"; shift; done\n${body}\n`);
+    const run = () => spawnSync('bash', [CI, 'flows', 'android', 'emulator-5584', path.join(root, 'out')], {
+      cwd: root, encoding: 'utf8', timeout: 20_000,
+      env: { ...process.env, PATH: `${path.join(root, 'bin')}:${process.env.PATH}`, BW_SHARD: '1/1', BW_STALL_S: '3' },
+    });
+    maestro('echo "[Passed] a-inline (1s)"; sleep 60');
+    const stuck = run();
+    expect(stuck.status, stuck.stderr).toBe(124);
+    expect(stuck.stdout).toContain('[Passed] a-inline');
+    expect(stuck.stderr).toMatch(/No line from Maestro for 3 s/);
+    // Stuck before its first word, as a frozen start is.
+    writeFileSync(path.join(root, 'bin', 'maestro'), '#!/usr/bin/env bash\nsleep 60\n');
+    rmSync(path.join(root, 'out'), { recursive: true, force: true });
+    mkdirSync(path.join(root, 'out'));
+    expect(run().status).toBe(124);
+    maestro('for i in 1 2 3 4 5; do echo "flow $i"; sleep 1; done; exit 1');
+    expect(run().status).toBe(1);
+  }, 45_000);
+
   it('fails loudly on a tags key it cannot read', () => {
     flow('a-inline', 'tags: [android]');
     flow('b-odd', 'tags: android, ios');

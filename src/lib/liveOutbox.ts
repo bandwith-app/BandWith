@@ -7,7 +7,7 @@
  * Every change carries its own id, so sending one twice is harmless. Kept per
  * user under `bw:`, which logout wipes.
  */
-import { isOfflineError, isServerUnreachable } from './offline/networkErrors';
+import { isNoAnswer, isOfflineError, isServerUnreachable } from './offline/networkErrors';
 import type { NoteAnchor, PersonalNote } from './personalNotes';
 import { OUTBOX_EVENT, readOutbox, writeOutbox } from './rehearsalNotesOutbox';
 
@@ -406,11 +406,13 @@ export const isDefiniteRefusal = (error: unknown): boolean => {
 const STUCK_TRIES = 10;
 const STUCK_MIN_MS = 15 * 60_000;
 const STUCK_MAX_MS = 24 * 60 * 60_000;
+/** The same cap for the offline queue (syncQueue). `age`: since the first of these tries failed. */
+export const isStuck = (tries: number, age: number): boolean => (tries >= STUCK_TRIES && age >= STUCK_MIN_MS) || age >= STUCK_MAX_MS;
 function triedAgain(op: LiveOp, now = Date.now()): { op: LiveOp; stuck: boolean } {
   const failedTries = (op.failedTries ?? 0) + 1;
   const firstFailedAt = op.firstFailedAt ?? new Date(now).toISOString();
   const age = now - Date.parse(firstFailedAt);
-  return { op: { ...op, failedTries, firstFailedAt }, stuck: (failedTries >= STUCK_TRIES && age >= STUCK_MIN_MS) || age >= STUCK_MAX_MS };
+  return { op: { ...op, failedTries, firstFailedAt }, stuck: isStuck(failedTries, age) };
 }
 
 // After a server error: the next tries wait 5 s, 10 s, 20 s … up to 5 min
@@ -480,7 +482,7 @@ export function flushLiveOutbox(userId: string, api: LiveOutboxApi, opts?: { for
       for (let op = readLiveOutbox(userId)[0], n = 0; op && n < 500; op = readLiveOutbox(userId)[0], n++) {
         if (await notMine()) break;
         const { error } = await send(api, op, userId);
-        if (error && isOfflineError(error)) break;
+        if (error && (isOfflineError(error) || isNoAnswer(error))) break;
         // The server can't reach its database (every change would fail): waits,
         // like no signal, and never counts toward the stuck cap.
         if (error && isServerUnreachable(error)) {

@@ -41,6 +41,16 @@ describe('a refused offline gig change, kept (C-17)', () => {
     ).toBe('A gig or rehearsal · lineup, setlist or to-dos');
   });
 
+  it('to-dos: the ones added or renamed are there to copy, whole', () => {
+    const text = (extras: object) => eventChangeText(refusedEventChange(dropped('update_event', { eventId: 'e1', updates: {}, extras }), t, () => 'Friday at The Loft'), t);
+    const drafts = [{ id: 't1', title: 'Rent the PA and two monitors', was: { title: 'Rent PA' } }, { id: 't2', title: 'Book van', was: { title: 'Book van' } }, { title: 'Print setlists ' }, { title: ' ' }];
+    expect(text({ tasks: { drafts, originalIds: ['t1', 't2'] } })).toBe('Friday at The Loft · to-dos: Rent the PA and two monitors, Print setlists');
+    expect(text({ tasks: { drafts, originalIds: [] }, setlist: {} })).toBe('Friday at The Loft · to-dos: Rent the PA and two monitors, Print setlists · lineup, setlist or to-dos');
+    expect(text({ tasks: { drafts: [{ title: 'Print setlists' }], originalIds: ['t1'] } })).toBe('Friday at The Loft · to-dos: Print setlists · lineup, setlist or to-dos');
+    expect(text({ tasks: { drafts: [{ id: 't2', title: 'Book van', assigneeIds: ['leo'], was: { title: 'Book van', assigneeIds: ['ann'] } }, { title: 'Print setlists' }], originalIds: ['t2'] } })).toBe('Friday at The Loft · to-dos: Print setlists · lineup, setlist or to-dos');
+    expect(text({ tasks: { drafts: [], originalIds: ['t1'] } })).toBe('Friday at The Loft · lineup, setlist or to-dos');
+  });
+
   it('goes in the same "Not saved" list as Live, with its words to copy', () => {
     const op = refusedEventChange(dropped('update_event', { eventId: 'e1', updates: { title: 'Friday at The Loft', fee: 1200 } }), t, () => undefined);
     expect(keepRefused('u1', op, 'refused')).toBe(true);

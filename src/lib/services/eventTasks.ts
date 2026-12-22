@@ -53,6 +53,11 @@ export interface EventTaskDraft {
    * not add it twice (Codex #297).
    */
   clientId?: string;
+  /**
+   * What was changed while its gig waited to be sent: written also on the row an earlier try made,
+   * and only that (someone else may have changed the rest since).
+   */
+  edited?: ('title' | 'people' | 'required' | 'notes')[];
 }
 
 const newId = (): string =>
@@ -86,7 +91,8 @@ const withoutPeople = ({ assignee_ids: _people, required: _required, ...row }: R
 
 const asError = (err: unknown, fallback: string) => {
   // An account deletion's refusal in the app's words (180, round 7).
-  return new UserError(serverErrorText(err, fallback));
+  // The queue reads the cause: no signal is not a refusal.
+  return new UserError(serverErrorText(err, fallback), { cause: err });
 };
 
 const notAllowed = () => new Error(t("This change wasn't saved: you can't edit this event's tasks."));
@@ -243,6 +249,15 @@ export async function syncEventTasks(
     let { error } = await write(rows);
     if (before291(error)) ({ error } = await write(rows.map(withoutPeople)));
     if (error) return { error: asError(error, t('Could not save the tasks.')) };
+    for (const [i, { id, title, assignee_ids, assigned_to, required, notes }] of rows.entries()) {
+      const edited = added[i].edited ?? [];
+      const patch = Object.assign({}, ...edited.map((k) => ({ title: { title }, people: { assignee_ids, assigned_to }, required: { required }, notes: { notes } })[k]));
+      const put = async (r: Record<string, unknown>) =>
+        Object.keys(r).length > 0 ? await supabase.from('rehearsal_tasks').update(r).eq('id', id) : { error: null };
+      let { error: editError } = await put(patch);
+      if (before291(editError)) ({ error: editError } = await put(withoutPeople(patch)));
+      if (editError) return { error: asError(editError, t('Could not save the tasks.')) };
+    }
   }
   return { error: null };
 }

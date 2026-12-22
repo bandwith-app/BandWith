@@ -5,6 +5,7 @@
  * stage tab.
  */
 import { getLocale, t } from '@/lib/i18n';
+import { errorFrom } from '@/lib/offline/networkErrors';
 import { supabase } from '@/lib/supabase';
 import type { StageData } from '../stagePlot';
 import { saveEventStage } from './eventStage';
@@ -25,7 +26,7 @@ export function composerStageOf(data: { _stage?: unknown; _createRider?: unknown
 }
 
 /**
- * Saves what the composer set. Returns the first error message, or null.
+ * Saves what the composer set. Returns the first error, or null.
  * What saved is taken off the payload, so trying again with it saves only
  * the rest (a second rider was made otherwise).
  */
@@ -36,18 +37,18 @@ export async function persistComposerStage(
   gig: { title: string; date?: string; venue?: string; stageUnits?: StageUnits },
   /** Try again: what was made by hand since stays, no second one. */
   options: { onlyIfNone?: boolean } = {},
-): Promise<string | null> {
-  let failed: string | null = null;
+): Promise<Error | null> {
+  let failed: Error | null = null;
   if (payload.stage) {
     const { error } = options.onlyIfNone
       ? await saveEventStage(eventId, bandId, payload.stage, options)
       : await saveEventStage(eventId, bandId, payload.stage);
-    if (error) failed = error.message;
+    if (error) failed = error;
     else payload.stage = null;
   }
   if (payload.createRider && options.onlyIfNone) {
     const { data, error } = await supabase.from('contracts').select('id').eq('event_id', eventId).eq('type', 'rider').limit(1);
-    if (error) return failed ?? error.message;
+    if (error) return failed ?? errorFrom(error);
     if (Array.isArray(data) && data.length > 0) payload.createRider = false;
   }
   if (payload.createRider) {
@@ -64,7 +65,7 @@ export async function persistComposerStage(
       eventId,
     });
     if (!error) payload.createRider = false;
-    else if (!failed) failed = error.message;
+    else if (!failed) failed = error;
   }
   return failed;
 }

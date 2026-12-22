@@ -5,8 +5,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 type Row = { user_id: string; status: string; role: string | null };
-const db = vi.hoisted(() => ({ rows: [] as Row[], loseDelete: false, refuseDelete: false, readsDown: false, refuseAdd: false }));
-const LOST = { message: 'TypeError: Failed to fetch', code: '' };
+const db = vi.hoisted(() => ({ rows: [] as Row[], loseDelete: false, refuseDelete: false, readsDown: false, refuseAdd: false, said: 'Failed to fetch' }));
+const LOST = { get message() { return `TypeError: ${db.said}`; }, code: '' };
 
 vi.mock('@/lib/supabase', () => ({
   supabase: {
@@ -70,7 +70,7 @@ const wanted = [{ user_id: 'admin', fee: 300 }, { user_id: 'sam', role: 'Sax', f
 const told = () => [...new Set(removedNotice.mock.calls.flatMap((c) => (c[7] as string[]).map((id) => `${id}:${c[8]}`)))];
 
 beforeEach(() => {
-  Object.assign(db, { rows: [{ user_id: 'admin', status: 'confirmed', role: 'Guitar' }, { ...LEO }], loseDelete: false, refuseDelete: false, readsDown: false, refuseAdd: false });
+  Object.assign(db, { rows: [{ user_id: 'admin', status: 'confirmed', role: 'Guitar' }, { ...LEO }], loseDelete: false, refuseDelete: false, readsDown: false, refuseAdd: false, said: 'Failed to fetch' });
   [invited, removedNotice, enqueue].forEach((m) => m.mockClear());
 });
 
@@ -93,7 +93,8 @@ describe('who the Lineup sheet takes off is told', () => {
     expect(told()).toEqual([`leo:${ctx.leaving!.noticeId}`]);
   });
 
-  it('and nothing can be read either: the queue tells them, under the same notice id, and the next save too', async () => {
+  it.each(['Failed to fetch', 'La connessione di rete è stata persa.'])('and nothing can be read either (%s): the queue tells them, under the same notice id, and the next save too', async (said) => {
+    db.said = said;
     const ctx = sheet();
     db.loseDelete = true;
     const lineup = db.rows;

@@ -16,7 +16,7 @@ import { supabase, isDemoMode } from './supabase';
 import { forgetPackStatus, reportPackStatus } from './livePackStatus';
 import { isFlagOn } from './appFlags';
 import { getCacheKey, getOfflineItem, listOfflineKeys, removeOfflineItem, setOfflineItem, getOfflineItemStrict } from './offline/storage';
-import { isOfflineError } from './offline/networkErrors';
+import { isNoAnswer, isOfflineError } from './offline/networkErrors';
 import {
   BASE_SONG_COLUMNS,
   bandChartFile,
@@ -746,7 +746,8 @@ export async function fetchSetlistRows(setlistId: string): Promise<{ rows: any[]
     const extras = EXTRA_COLUMNS.filter((c) => !missingExtras.has(c));
     const { data, error } = await ask(extras.length ? `${BASE_SONG_COLUMNS}, ${extras.join(', ')}` : BASE_SONG_COLUMNS);
     if (!error) return { rows: data ?? [], error: null };
-    if (isOfflineError(error) || !extras.length) return { rows: null, error };
+    // No signal says nothing about the columns: the next pack asks for all of them.
+    if (isOfflineError(error) || isNoAnswer(error) || !extras.length) return { rows: null, error };
     const named = missingColumn(error);
     if (named && extras.includes(named)) missingExtras.add(named);
     else for (const c of extras) missingExtras.add(c);

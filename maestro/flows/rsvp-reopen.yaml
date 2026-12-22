@@ -1,5 +1,6 @@
-# #180: a member answers a gig invitation (ACCEPT), then opens an event at
-# once: it stays open while the answer syncs in the background.
+# #180: a member answers a gig invitation (ACCEPT). The gig stays open on the
+# answer (Dec 20 feedback, case 77). Then Back, and the gig opened again at once
+# stays open while the answer syncs; the lineup counts it.
 appId: ${APP_ID}
 # Android: read the WebView through Chrome DevTools (the accessibility tree
 # lags behind layers that open); needs the debug build (CAP_DEBUG).
@@ -17,7 +18,14 @@ tags: [ios, android]
     env:
       TITLE: hudson valley wedding
 - tapOn: "ACCEPT"
-- assertVisible: "(?i)you're confirmed!?"
+# What stays on the page, not the toast ("You're in"): a read of the WebView can
+# take longer than the toast lasts.
+- extendedWaitUntil:
+    visible: "(?i)your answer"
+    timeout: 20000
+- assertNotVisible: "ACCEPT"
+- takeScreenshot: rsvp-reopen-answered
+- tapOn: "Back"
 - runFlow:
     file: ../subflows/open-event.yaml
     env:
@@ -30,3 +38,7 @@ tags: [ios, android]
 - assertVisible: "Back"
 - assertVisible: "(?i)hudson valley wedding"
 - takeScreenshot: rsvp-reopen-still-open
+- scrollUntilVisible:
+    element: "Lineup · 5 of 5 confirmed.*"
+    centerElement: true
+    timeout: 60000

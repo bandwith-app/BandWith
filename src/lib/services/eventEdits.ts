@@ -22,7 +22,7 @@ import { enqueueMutation, eventChangeWaiting, isOfflineEventId, rereadSyncQueue,
 import { requestSync } from '@/lib/offline/syncNow';
 import { madeOnWaiting, newFeeSave, sendFeeSave, splitFeePatch, type FeeSave, type FeeSheetSave } from './eventFees';
 import { addedAgain, lineupLeavers, newLineupLeaving, type LineupLeaving } from './editPageSave';
-import { isOfflineError } from '@/lib/offline/networkErrors';
+import { isNoAnswer, isOfflineError } from '@/lib/offline/networkErrors';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { lineupDiff, otherFees, type QueuedEventExtras } from '@/lib/offline/eventExtras';
 import { newQueuedRemoval } from '@/lib/offline/queuedRemoval';
@@ -271,7 +271,7 @@ export async function saveLineupEdit(
     // Nobody was asked to leave: it was the lineup that could not be read.
     if (isOfflineError(err) && !leavers.unsettled()) return { ...(await queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued(), undefined, undefined, ctx.editedAs)), ...none };
     // Refused, they are still on it. No answer, they may have left.
-    await tellLeft(isOfflineError(err));
+    await tellLeft(isOfflineError(err) || isNoAnswer(err));
     return { error: new Error((err as { message?: string } | null)?.message), ...none, ...saved };
   }
   const statusOf = new Map(existing.map((r) => [r.user_id, r.status]));
@@ -341,6 +341,6 @@ export async function saveTasksEdit(
   const off = await cancelledSince(eventId, openedAs);
   if (off) return { error: off };
   const { error } = await syncEventTasks(eventId, drafts, eventDate, originalIds);
-  if (error && isOfflineError(error)) return queue();
+  if (error && (isOfflineError(error) || isNoAnswer(error))) return queue();
   return { error };
 }

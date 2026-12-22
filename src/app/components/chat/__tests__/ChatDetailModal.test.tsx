@@ -946,10 +946,10 @@ describe('ChatDetailModal offline: who may write', () => {
     expect(screen.getByText(bandRule)).toBeTruthy();
   });
 
-  it('offline with nothing kept: the composer shows, the message waits, the server says no later', async () => {
+  it.each([new Error('Failed to fetch'), { message: 'TypeError: La connessione di rete è stata persa.', code: '', details: '', hint: '' }])('offline with nothing kept: the composer shows, the message waits, the server says no later (%#)', async (lost) => {
     bandChat();
     offline();
-    svc.sendMessage.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    svc.sendMessage.mockResolvedValueOnce({ data: null, error: lost });
     render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
     await settle();
     const input = composer();

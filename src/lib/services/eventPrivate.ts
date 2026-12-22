@@ -7,6 +7,7 @@
  * the events table itself is read with EVENT_PUBLIC_COLUMNS, so step 2 can
  * revoke the rest. A member's own fee stays in event_members (071).
  */
+import { errorFrom } from '@/lib/offline/networkErrors';
 import { supabase } from '@/lib/supabase';
 import { readInChunks } from '@/lib/services/allPages';
 
@@ -43,13 +44,13 @@ export async function getEventPrivate(
       .from('events')
       .select(`id, ${EVENT_PRIVATE_COLUMNS.join(', ')}`)
       .in('id', ids);
-    if (legacy.error) return { data: [], error: new Error(legacy.error.message) };
+    if (legacy.error) return { data: [], error: errorFrom(legacy.error) };
     return {
       data: (legacy.data || []).map(({ id, ...rest }: any) => ({ event_id: id, private: rest })),
       error: null,
     };
   }
-  if (error) return { data: [], error: new Error((error as { message?: string }).message) };
+  if (error) return { data: [], error: errorFrom(error as { message?: string }) };
   return {
     data: (Array.isArray(data) ? data : []).map((r: any) => ({
       event_id: r.event_id,

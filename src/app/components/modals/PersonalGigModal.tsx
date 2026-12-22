@@ -14,6 +14,7 @@ import { createPersonalGig, savePersonalGigFee, type Event } from '@/lib/service
 import { enqueueMutation, eventChangeWaiting, OFFLINE_SAVE_FAILED } from '@/lib/offline/syncQueue';
 import { requestSync } from '@/lib/offline/syncNow';
 import { isOfflineError, reportNetworkStatus, getIsNetworkOnline } from '@/lib/offline/useNetworkStatus';
+import { isNoAnswer } from '@/lib/offline/networkErrors';
 import { todayLocal } from '../../../lib/dates';
 import { newOfflineId, newUuid } from '@/lib/uuid';
 import { useT } from '@/lib/i18n';
@@ -362,7 +363,8 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
         }));
 
         if (createErr) {
-          if (isOfflineError(createErr)) {
+          // It may be on the server: kept under the same id, never sent again as another gig.
+          if (isOfflineError(createErr) || isNoAnswer(createErr)) {
             await savePersonalGigOffline();
             return;
           }
