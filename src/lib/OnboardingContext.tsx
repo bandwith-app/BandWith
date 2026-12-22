@@ -606,9 +606,12 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
   }, [user, sendInvite]);
 
   const inviteNow = useCallback(
-    async (invite: MemberInvite): Promise<SentInvite> => {
+    async (asked: MemberInvite): Promise<SentInvite> => {
       const s = stateRef.current;
       if (!s.bandId) throw new Error('No band yet');
+      // The last screen asks only for the address: someone invited in the step before
+      // keeps the role, name and instrument chosen there (an admin invite stays one).
+      const invite = s.invites.find((i) => i.email.toLowerCase() === asked.email.toLowerCase()) ?? asked;
       const sent = await sendInvite(s.bandId, invite);
       setMine((prev) =>
         prev.invites.some((i) => i.email === invite.email) ? prev : { ...prev, invites: [...prev.invites, invite] },

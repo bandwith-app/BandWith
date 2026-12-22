@@ -4,8 +4,8 @@
  * first email went: the row keeps "Invite sent" and the sheet says so.
  */
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('../AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u1', email: 'leo@example.com' }, refreshProfile: vi.fn().mockResolvedValue(undefined) }),
@@ -34,6 +34,7 @@ vi.mock('../services/invitations', () => ({
 vi.mock('../systemBars', () => ({ setStatusBarTone: vi.fn() }));
 
 import { OnboardingProvider, useOnboarding } from '../OnboardingContext';
+import { UserError } from '../userError';
 import { CompletionScreen } from '@/app/components/onboarding/CompletionScreen';
 
 let ob: ReturnType<typeof useOnboarding>;
@@ -50,26 +51,35 @@ const sendFromSheet = async (address: string) => {
   });
 };
 
+const bandSaved = async () => {
+  render(
+    <OnboardingProvider>
+      <Screen />
+    </OnboardingProvider>,
+  );
+  await act(async () => {
+    ob.startOnboarding('creator');
+    ob.setBandData({ name: 'The Lines' });
+    ob.setProfileData({ fullName: 'Leo M.', instruments: ['guitar'] });
+  });
+  await act(async () => {
+    await ob.saveBand({ name: 'The Lines' });
+  });
+};
+const openSheet = () => fireEvent.click(screen.getByRole('button', { name: /^Invite (your bandmates|another bandmate)$/ }));
+
+beforeEach(() => {
+  cleanup();
+  invite.mockReset();
+});
+
 describe('Ready to rock: inviting the same address again', () => {
   it('keeps "Invite sent" and says the email already went', async () => {
     invite
       .mockResolvedValueOnce({ kind: 'invited', token: 'tok', inviteUrl: url, emailSent: true })
       .mockResolvedValueOnce({ kind: 'invited', token: 'tok', inviteUrl: url, emailSent: false, emailRecent: true });
-    render(
-      <OnboardingProvider>
-        <Screen />
-      </OnboardingProvider>,
-    );
-    await act(async () => {
-      ob.startOnboarding('creator');
-      ob.setBandData({ name: 'The Lines' });
-      ob.setProfileData({ fullName: 'Leo M.', instruments: ['guitar'] });
-    });
-    await act(async () => {
-      await ob.saveBand({ name: 'The Lines' });
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Invite your bandmates' }));
+    await bandSaved();
+    openSheet();
     await sendFromSheet('marta@example.com');
     expect(screen.getByText('Invite sent to marta@example.com.')).toBeTruthy();
     await sendFromSheet('marta@example.com');
@@ -78,5 +88,32 @@ describe('Ready to rock: inviting the same address again', () => {
     expect(screen.getByText('Email already sent to marta@example.com a few minutes ago.')).toBeTruthy();
     expect(screen.queryByText(/Email not sent/)).toBeNull();
     expect(screen.getByText('Invite sent')).toBeTruthy();
+  });
+
+  it('an admin invited in the step before stays an admin, with the name and instrument typed there', async () => {
+    invite
+      .mockResolvedValueOnce({ kind: 'invited', token: 'tok', inviteUrl: url, emailSent: true })
+      .mockResolvedValueOnce({ kind: 'invited', token: 'tok', inviteUrl: url, emailSent: false, emailRecent: true });
+    await bandSaved();
+    await act(async () => {
+      await ob.inviteNow({ email: 'marta@example.com', name: 'Marta Ruiz', instruments: ['vocals'], permission: 'admin' });
+    });
+    openSheet();
+    await sendFromSheet('Marta@example.com');
+    expect(invite.mock.calls.map(([i]) => i.role)).toEqual(['admin', 'admin']);
+    expect(invite.mock.calls[1][0]).toMatchObject({ inviteeName: 'Marta Ruiz', inviteeInstrument: 'vocals' });
+    await sendFromSheet('jonah@example.com');
+    expect(invite.mock.calls[2]?.[0].role).toBe('member');
+  });
+
+  it('a refused invite says why; only no signal is said as a connection problem', async () => {
+    invite.mockRejectedValueOnce(new UserError('Already in this band')).mockRejectedValueOnce(new Error('Failed to fetch'));
+    await bandSaved();
+    openSheet();
+    await sendFromSheet('leo@example.com');
+    expect(screen.getByText('Already in this band')).toBeTruthy();
+    expect(screen.queryByText(/Check your connection/)).toBeNull();
+    await sendFromSheet('sam@example.com');
+    expect(screen.getByText('We couldn’t send the invite. Check your connection and try again.')).toBeTruthy();
   });
 });

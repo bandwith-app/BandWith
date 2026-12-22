@@ -116,6 +116,7 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
         setOpenId(null);
         setNotSent(null);
         setError(t('{name} is already in this band', { name: whoOf(inv) }));
+        await load();
       } else {
         setError(t('We couldn’t send the invite. Try again.'));
       }
@@ -167,7 +168,7 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
     }
   };
 
-  if (invites.length === 0 && !notice && !notSent) return null;
+  if (invites.length === 0 && !notice && !notSent && !error) return null;
 
   return (
     <section aria-labelledby="pending-invites-title" className="flex flex-col gap-3 pt-2">

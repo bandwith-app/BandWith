@@ -13,6 +13,8 @@ import { useCloseOnBack } from '@/lib/overlayBack';
 import { Metric } from '@/app/components/bw/Metric';
 import { setStatusBarTone } from '@/lib/systemBars';
 import { useT } from '@/lib/i18n';
+import { isOfflineError } from '@/lib/offline/useNetworkStatus';
+import { userMessage } from '@/lib/userError';
 import { wizardTotal } from './onboardingSteps';
 
 interface CompletionScreenProps {
@@ -327,8 +329,13 @@ const InviteSheet: React.FC<{
       const result = await onInvite(address);
       setSent({ email: address, url: result.inviteUrl, emailSent: result.emailSent, emailRecent: result.emailRecent });
       setEmail('');
-    } catch {
-      setError(t('We couldn’t send the invite. Check your connection and try again.'));
+    } catch (err) {
+      // Refused (already in the band, not allowed) is not a connection problem.
+      setError(
+        isOfflineError(err)
+          ? t('We couldn’t send the invite. Check your connection and try again.')
+          : userMessage(err, t('We couldn’t send the invite. Try again.')),
+      );
     } finally {
       setSending(false);
     }

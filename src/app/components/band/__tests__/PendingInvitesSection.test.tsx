@@ -61,6 +61,18 @@ describe('PendingInvitesSection', () => {
     expect(screen.queryByRole('menuitem', { name: /Send again/ })).toBeNull();
   });
 
+  it('who joined meanwhile leaves the list at once, and the message stays', async () => {
+    const { AlreadyInBandError } = await import('@/lib/services/invitations');
+    list.mockResolvedValueOnce({ invites: [waiting], unavailable: false }).mockResolvedValue({ invites: [], unavailable: false });
+    invite.mockRejectedValue(new AlreadyInBandError());
+    render(<PendingInvitesSection bandId="b1" />);
+    await screen.findByText('salvo@example.com');
+    openMenu('salvo@example.com');
+    fireEvent.click(screen.getByRole('menuitem', { name: /Send again/ }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Actions for salvo@example.com' })).toBeNull());
+    expect(screen.getByText('salvo@example.com is already in this band')).toBeTruthy();
+  });
+
   it('lists who is waiting and who expired', async () => {
     list.mockResolvedValue({ invites: [waiting, expired], unavailable: false });
     render(<PendingInvitesSection bandId="b1" />);
