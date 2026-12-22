@@ -6,7 +6,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
 type Row = Record<string, unknown>;
-const s = vi.hoisted(() => ({ t: {} as Record<string, Record<string, unknown>[]>, lose: [] as string[], refuse: [] as string[], invites: [] as unknown[] }));
+const s = vi.hoisted(() => ({ t: {} as Record<string, Record<string, unknown>[]>, lose: [] as string[], refuse: [] as string[], left: [] as string[], invites: [] as unknown[] }));
 vi.mock('@/lib/supabase', () => {
   const same = (t: string, a: Row, b: Row) => (t === 'event_members' ? a.event_id === b.event_id && a.user_id === b.user_id : t === 'setlist_songs' ? false : a.id === b.id);
   let clock = 0;
@@ -21,6 +21,8 @@ vi.mock('@/lib/supabase', () => {
       let error: unknown = null;
       if (st.op === 'insert' || st.op === 'upsert') {
         const list = ([] as Row[]).concat(st.v as Row | Row[]);
+        // 231: only members of the band.
+        if (t === 'event_members' && list.some((r) => s.left.includes(String(r.user_id)))) return { data: null, error: { code: '42501', message: 'new row violates row-level security policy' } };
         const dup = list.filter((r) => rows().some((x) => same(t, x, r)));
         if (dup.length && st.op === 'insert') error = { code: '23505', message: `duplicate key value violates unique constraint "${t}_pkey"` };
         else {
@@ -127,7 +129,7 @@ const gig = () => (s.t.events ?? []).find((e) => e.id === GIG) as Row;
 
 beforeEach(async () => {
   localStorage.clear();
-  Object.assign(s, { t: {}, lose: [], refuse: [], invites: [] });
+  Object.assign(s, { t: {}, lose: [], refuse: [], left: [], invites: [] });
   vi.resetModules();
   q = await import('../syncQueue');
   q.setOfflineQueueUser('u1');
@@ -489,4 +491,42 @@ it('given up, the app closed before that was stored, then edited: "Not saved" ha
   await edit({ title: 'Loft late' });
   await pass();
   expect(await refused()).toMatchObject([{ action: 'create', title: 'Loft late' }]);
+});
+
+// Third review.
+it.each(['never arrived', 'only the gig arrived', 'queued by an older app'])('someone who left the band, taken off while it waited: the gig is made with the others (%s)', async (first) => {
+  await newGig({ invite: INVITE });
+  if (first === 'queued by an older app') {
+    localStorage.setItem(KEY, JSON.stringify(stored().map(({ payload: { sent: _sent, ...payload }, ...m }) => ({ ...m, payload }))));
+    await reopen();
+  } else {
+    s.lose = ['events.insert'];
+    await pass();
+    if (first === 'never arrived') s.t = {};
+  }
+  s.left = ['leo'];
+  await edit({}, { lineup: [{ user_id: 'ann', fee: 90 }], lineupBase: ['leo', 'ann'], lineupOnlyNew: true });
+  await pass();
+  await pass();
+  expect(gig()).toBeTruthy();
+  expect(lineup()).toEqual(['ann']);
+  expect(s.invites).toEqual([['ann']]);
+  expect(await refused()).toEqual([]);
+  expect(await q.getPendingMutations()).toEqual([]);
+});
+
+it('sent with no answer, then refused and not there: the edit that corrects it goes in it', async () => {
+  await newGig();
+  s.lose = ['events.insert'];
+  await pass();
+  s.t = {};
+  s.refuse = ['events.insert'];
+  await pass();
+  await edit({ title: 'Loft late' });
+  s.refuse = [];
+  // Only an insert: the corrected values, not the first ones and then a change.
+  s.lose = ['events.update'];
+  await pass();
+  expect(gig().title).toBe('Loft late');
+  expect(await q.getPendingMutations()).toEqual([]);
 });

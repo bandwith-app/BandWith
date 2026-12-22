@@ -271,7 +271,7 @@ export function keepRefused(
   const again = op.kind === 'eventChange' && op.entry ? list.findIndex((o) => o.kind === 'eventChange' && o.entry === op.entry) : -1;
   if (again < 0 && list.length >= REFUSED_LIMIT) return false;
   const kept = { ...withoutTries(op as LiveOpTries & typeof op), rid: newRid(), ...(why ? { why } : {}), ...(reason ? { reason } : {}) } as RefusedLiveOp;
-  if (again >= 0) return writeRefused(userId, list.map((o, i) => (i === again ? kept : o)), op.kind);
+  if (again >= 0) return writeRefused(userId, list.map((o, i) => (i === again ? { ...kept, rid: refusedId(o) } : o)), op.kind);
   return writeRefused(userId, [...list, kept], op.kind) && readRefusedLiveOps(userId).length === list.length + 1;
 }
 /** The person copied what they needed: this one goes (by its id). */

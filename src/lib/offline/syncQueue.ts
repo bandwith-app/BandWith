@@ -1030,9 +1030,16 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
         lineup.push({ event_id: clientId, user_id: personalGigInput.userId, role: 'solo', fee, status: 'confirmed' });
       }
       if (lineup.length > 0) {
-        const { error: lineupErr } = await supabase
+        const put = (rows: typeof lineup) => supabase
           .from('event_members')
-          .upsert(lineup, { onConflict: 'event_id,user_id', ignoreDuplicates: true });
+          .upsert(rows, { onConflict: 'event_id,user_id', ignoreDuplicates: true });
+        let { error: lineupErr } = await put(lineup);
+        if (lineupErr && made && !isTransientSyncError(lineupErr)) {
+          // One who left the band meanwhile is refused, and everyone with them: without who the edits took off.
+          const stay = new Set((mutation.payload?.memberIds ?? []).map((m: any) => m.user_id || m.id));
+          const rest = lineup.filter((r) => stay.has(r.user_id));
+          if (rest.length < lineup.length) lineupErr = rest.length > 0 ? (await put(rest)).error : null;
+        }
         if (lineupErr) {
           console.warn('[syncQueue] lineup after duplicate create:', lineupErr);
           // Signal lost again: the create stays queued and the next pass
@@ -1390,8 +1397,7 @@ export const processSyncQueue = async (
      */
     const fileChange = (d: DroppedMutation): boolean =>
       keepRefused(userId, { ...refusedEventChange(d, t, eventTitleOf), entry: d.mutation.id }, 'refused', refusedReason(d));
-    /** Creates sent for the first time in this pass: refused, they are not on the server, and later edits go in them again. */
-    const firstSend = new Set<string>();
+    /** Creates refused, and not on the server: their edits go in them again, one of them may be what makes them pass. */
     const notThere = new Set<string>();
     /** Gigs that were on the server, or are now, with edits still to go: the edits, then what goes with the gig. */
     const landed = new Map<string, OfflineMutation[]>();
@@ -1487,7 +1493,6 @@ export const processSyncQueue = async (
       if (bandGig && !maybeThere(mutation)) {
         mutation.payload = { ...mutation.payload, sent: true };
         if (!(await keepAsSent(mutation, foldedInto.get(mutation.id)?.edits ?? [], key).catch(() => false))) continue;
-        firstSend.add(mutation.id);
         if (currentUserId !== userId) break;
       }
       let outcome: ExecOutcome;
@@ -1609,7 +1614,7 @@ export const processSyncQueue = async (
         break;
       }
 
-      if (firstSend.has(mutation.id) && (await surelyNotThere(mutation).catch(() => false))) notThere.add(mutation.id);
+      if (bandGig && (await surelyNotThere(mutation).catch(() => false))) notThere.add(mutation.id);
       // Only a setlist waiting for room in the refused list (#292): tried
       // again later, never dropped.
       const waiting = !!outcome.extrasLeft?.waiting;
