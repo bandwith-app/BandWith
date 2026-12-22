@@ -399,6 +399,7 @@ marker(m, f, txt) AS (VALUES
   -- 288 re-creates 273's text trigger (the no-time line); 273's marker is its time line, which stays.
   ('273', 'bw_trg_app_notification_text', 'v_time := left(coalesce(nullif(d ->> ''event_time'', ''''), to_char(v_ev_start, ''HH24:MI'')), 5);'),
   ('288', 'bw_trg_app_notification_text', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), '' ('' || v_tbd || '')''), chr(1), '''');'),
+  ('291', 'bw_trg_gig_back_rehearsals_lock', 'WHERE q.event_id = NEW.id OR q.closed_with_gig = NEW.id ORDER BY q.id FOR UPDATE;'),
   ('291', 'bw_rehearsal_invite_subs', 'v_channel := public.bw_sub_rehearsal_notify((v_one ->> ''request_id'')::uuid, ''rehearsal'', NULL,'),
   ('291', 'bw_trg_rehearsal_subs_changed', 'PERFORM public.bw_sub_rehearsal_date(r.id, v_day::date, NOT v_restoring, v_to);'),
   ('291', 'bw_trg_sub_rehearsal_heard', 'ON CONFLICT (request_id, day) DO UPDATE SET heard_off = EXCLUDED.heard_off WHERE NOT l.tell;'),
