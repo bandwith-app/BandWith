@@ -215,7 +215,7 @@ export const QuoteOptionsComparison: React.FC<QuoteOptionsComparisonProps> = ({
         )}
       </div>
 
-      {options.length > 0 && (
+      {options.length > 1 && (
         <figure className="flex flex-col gap-2 m-0" aria-label={t('What the client sees')}>
           <figcaption className="flex flex-col gap-0.5">
             <span className="bw-label-sm text-foreground">{t('What the client sees')}</span>

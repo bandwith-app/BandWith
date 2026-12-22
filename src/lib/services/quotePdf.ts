@@ -287,9 +287,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const netTotal = optionOverride ? optionOverride.netSubtotal : quoteTotals.net;
   const vatAmount = optionOverride ? optionOverride.vatAmount : quoteTotals.vat;
   const total = optionOverride ? optionOverride.totalWithVat : quoteTotals.total;
-  const quoteDeposit = quoteDepositPercent(quote, settings.default_deposit_rate);
-  // An option with no percentage of its own asks the quote's (as on the client's page).
-  const depositPct = Number.isFinite(optionOverride?.depositPercentage) ? roundPercent(optionOverride!.depositPercentage, 2) : quoteDeposit;
+  const depositPct = optionOverride ? optionOverride.depositPercentage : quoteDepositPercent(quote, settings.default_deposit_rate);
   const depositAmount = calculateDepositAmount(total, depositPct);
   const hasDeposit = quote.depositRequired !== false && depositPct > 0 && depositAmount > 0;
   // A US band says "Sales tax"; everyone else keeps VAT / IVA (quoteTax.ts).
@@ -1052,10 +1050,10 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet[] =
       label: tr('Live Performance:'),
       value: setsLabel,
     },
-    {
-      label: tr('Audio & Production:'),
-      value: tr('High-end sound system for up to {guests} guests and stage lighting', { guests: guestsLabel }),
-    },
+    // Only when the quote has it: never promised on a quote without production.
+    ...(hasProductionLine(quote)
+      ? [{ label: tr('Audio & Production:'), value: tr('High-end sound system for up to {guests} guests and stage lighting', { guests: guestsLabel }) }]
+      : []),
     { label: tr('Logistics & Travel:'), value: travelSummary },
     { label: tr('Payment Terms:'), value: paymentTerms },
     // 12-20 #127: cancellation, how to pay and the hotel the band chose.
@@ -1168,7 +1166,11 @@ export async function generateQuotePdf(
 
   const sheets: Sheet[] = [];
   // Codex loop r3 #2: the rates as kept and the amounts from them (as the client's page).
-  const options = quote.quoteOptions && quote.quoteOptions.length > 0 ? quote.quoteOptions.map(normalizedQuoteOption) : [];
+  // An option with no deposit of its own asks the quote's, as on that page.
+  const quoteDeposit = quoteDepositPercent(quote, settings.default_deposit_rate);
+  const options = (quote.quoteOptions ?? []).map((o) =>
+    normalizedQuoteOption({ ...o, depositPercentage: Number.isFinite(o.depositPercentage) ? o.depositPercentage : quoteDeposit }),
+  );
 
   if (offersOptions(quote)) {
     // One quote per package option, then the summary that compares them.

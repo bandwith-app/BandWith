@@ -60,11 +60,16 @@ const quote = (options: QuotePackageOption[], more: Record<string, unknown> = {}
 });
 
 /** Edit the client's name, then Back → Save (the editor's save path). */
-const saveEdited = async (options: QuotePackageOption[], more: Record<string, unknown> = {}) => {
+const saveEdited = async (options: QuotePackageOption[], more: Record<string, unknown> = {}, edit?: () => void) => {
   const onCreate = vi.fn();
   render(<QuoteCreationWizard initialData={quote(options, more) as never} onClose={vi.fn()} onCreate={onCreate} />);
   await screen.findByText('Editing', undefined, { timeout: 10_000 });
   fireEvent.change(await screen.findByDisplayValue('Maya Chen'), { target: { value: 'Maya Chen-Park' } });
+  if (edit) {
+    if (!screen.queryByText('Add option C')) fireEvent.click(screen.getByText('Proposal options & terms'));
+    await screen.findByText('Add option C');
+    edit();
+  }
   act(() => {
     handleBackFromStack();
   });
@@ -109,5 +114,26 @@ describe('the band size and the sets saved are the ones the client reads (Dec 22
     const saved = onCreate.mock.calls[0][0] as { musicianCount: number; quoteOptions: QuotePackageOption[] };
     expect(saved.musicianCount).toBe(6);
     expect(saved.quoteOptions.map((o) => [o.setsCount, o.setDurationMinutes])).toEqual([[2, 60], [2, 60]]);
+  }, 20_000);
+
+  it('the options the app makes start from the quote’s count', async () => {
+    const onCreate = await saveEdited([{ ...option('opt-1', 2000), auto: true, autoStep: 0 }, { ...option('opt-2', 2500), auto: true, autoStep: 1 }],
+      { musicianCount: 6, musicians: [], baseFee: 2000 }, () => fireEvent.click(screen.getAllByRole('button', { name: /add option/i })[0]));
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
+    const saved = onCreate.mock.calls[0][0] as { quoteOptions: QuotePackageOption[] };
+    expect(saved.quoteOptions[2]).toMatchObject({ musiciansCount: 8, name: '8pc Lineup' });
+  }, 20_000);
+
+  it('an option’s size changed by hand: the words the app wrote follow, the band’s own stay', async () => {
+    const own = (id: string, name: string, words: string) => ({ ...option(id, 2000), name, label: name, instrumentsText: words, instrumentsDetail: words, instrumentsSummary: words });
+    const onCreate = await saveEdited([own('opt-1', '5pc Lineup', '5 Musicians (+ Guest / Horn)'), own('opt-2', '5th Avenue set', '5 Musicians and a DJ')], {}, () => {
+      for (const field of screen.getAllByDisplayValue('5')) fireEvent.change(field, { target: { value: '8' } });
+    });
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
+    const saved = onCreate.mock.calls[0][0] as { quoteOptions: QuotePackageOption[] };
+    expect(saved.quoteOptions.map((o) => [o.musiciansCount, o.name, o.instrumentsText])).toEqual([
+      [8, '8pc Lineup', '8 Musicians (+ Guest / Horn)'],
+      [8, '5th Avenue set', '5 Musicians and a DJ'],
+    ]);
   }, 20_000);
 });

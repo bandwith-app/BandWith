@@ -2086,7 +2086,7 @@ const QuoteWizardForm: React.FC<
         autoStep: i,
       };
     }
-    const count = Math.max(2, allMusicians.length || pricingSettings.core_members_count || 4) + i;
+    const count = Math.max(2, bandSize) + i;
     const base = Math.round(totals.subtotal) || optionStepFee;
     return {
       ...computePackageOption(
@@ -2144,8 +2144,7 @@ const QuoteWizardForm: React.FC<
   const optionBasis = pricingLoaded
     ? JSON.stringify([
         Math.round(totals.subtotal),
-        allMusicians.length,
-        pricingSettings.core_members_count,
+        bandSize,
         optionStepFee,
         optionDiscount,
         pricingSettings.pricing_mode,
@@ -2189,6 +2188,15 @@ const QuoteWizardForm: React.FC<
       prev.map(opt => {
         if (opt.id !== id) return opt;
         const merged = { ...opt, ...patch };
+        // A new size: the words the app wrote with the old one follow ("5pc Lineup", "5 Musicians (+ Guest / Horn)").
+        if (patch.musiciansCount && patch.musiciansCount !== opt.musiciansCount) {
+          const size = String(patch.musiciansCount);
+          const resize = (words: string | undefined) => (words ?? '').replace(/^\d+(?=pc Lineup$| Musicians( \(\+ (Guest \/ Horn|Full Section)\))?$)/, size);
+          merged.name = resize(merged.name);
+          merged.label = resize(merged.label);
+          merged.instrumentsText = resize(merged.instrumentsText);
+          merged.instrumentsDetail = resize(merged.instrumentsDetail);
+        }
         // 128: changed by hand: it stays as typed from now on. Review L6: only its words
         // (name, lineup words) typed: its fee still follows the quote.
         const moneyByHand = (['grossFee', 'musiciansCount', 'discountPercent'] as const).some(
@@ -4239,9 +4247,7 @@ const QuoteWizardForm: React.FC<
         stepNumber="03"
         title={t('Lineup & extra sets')}
         summary={`${
-          selectedMusicians.length === 1
-            ? t('{count} musician', { count: selectedMusicians.length })
-            : t('{count} musicians', { count: selectedMusicians.length })
+          bandSize === 1 ? t('{count} musician', { count: bandSize }) : t('{count} musicians', { count: bandSize })
         } · ${
           customItems.length === 1 ? t('{count} extra', { count: customItems.length }) : t('{count} extras', { count: customItems.length })
         } · ${currencySymbol}${(lineupBaseAmount + setsAndExtrasAmount).toLocaleString(intlLocale())}`}
@@ -4282,7 +4288,7 @@ const QuoteWizardForm: React.FC<
   // Live quote estimate strip (Figma: black "Total estimate" bar above the actions)
   const estimateSubtitle =
     !isEditing && step === 0
-      ? `${lineupCount === 1 ? t('{count} musician', { count: lineupCount }) : t('{count} musicians', { count: lineupCount })}${
+      ? `${bandSize === 1 ? t('{count} musician', { count: bandSize }) : t('{count} musicians', { count: bandSize })}${
           customItems.length > 0
             ? ` + ${customItems.length === 1 ? t('{count} add-on', { count: customItems.length }) : t('{count} add-ons', { count: customItems.length })}`
             : ''

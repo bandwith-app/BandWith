@@ -119,6 +119,15 @@ describe('the page and the PDF say the same other facts', () => {
     expect(pdf.join(' ')).not.toContain('€');
   });
 
+  it('the comparison: the quote’s deposit where an option has none, and no sound promised without production', async () => {
+    const bare = (id: string, size: number, fee: number) => option(id, size, fee, { depositPercentage: undefined, depositAmount: 0 } as unknown as Partial<QuotePackageOption>);
+    const { page, pdf } = await both({ ...base, includeProposalSummary: true, quoteOptions: [bare('opt-1', 4, 3000), bare('opt-2', 6, 4200)] });
+    expect(page.options?.map((o) => o.choice?.deposit?.amount)).toEqual([900, 1260]);
+    const row = pdf.indexOf('Advance Deposit (30%)');
+    expect(pdf.slice(row + 1, row + 3)).toEqual(['$900', '$1,260']);
+    expect(pdf.join(' ')).not.toMatch(/sound system|Audio & Production/);
+  });
+
   it('production that is neither included nor priced is not a line', async () => {
     const { page, pdf } = await both({ ...base, productionTier: 'standard', soundIncluded: false, soundFee: 0, lightsFee: 0 });
     expect(page.items).toHaveLength(1);

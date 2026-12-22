@@ -4270,6 +4270,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             isExternal: false,
             isAvailable: true,
           })),
+          currency: eventCurrency,
           baseFee: bandFeeNum,
           subtotal: bandFeeNum,
           netAmount: bandFeeNum,
