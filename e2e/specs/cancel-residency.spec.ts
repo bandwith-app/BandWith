@@ -236,7 +236,7 @@ test('#114 the date is deleted but its quote is not: said, with Try again and Op
   await expect.poll(async () => (await app.readDb()).quotes.some((x) => x.status === 'negotiating')).toBe(false);
 });
 
-test('#118 edit quote saved over another admin’s addition keeps it @smoke', async ({ app }) => {
+for (const change of ['nothing', 'the notes'] as const) test(`#118 edit quote saved over another admin’s addition keeps it, ${change} changed @smoke`, async ({ app }) => {
   await app.editDb((db) => {
     db.event_members = db.event_members.filter((m) => !(m.event_id === JAZZ && m.user_id === SAM));
   });
@@ -246,6 +246,11 @@ test('#118 edit quote saved over another admin’s addition keeps it @smoke', as
   const save = app.page.getByRole('button', { name: new RegExp(`^${app.t('Save changes')}$`, 'i') }).filter({ visible: true }).last();
   await expect(save).toBeVisible();
   await app.settle();
+  if (change === 'the notes') {
+    const notes = app.page.locator('#event-band-notes').filter({ visible: true }).last();
+    if (!(await notes.count())) await app.page.getByRole('button', { name: new RegExp(app.t('Notes'), 'i') }).filter({ visible: true }).last().click();
+    await notes.fill('Trio, no drums');
+  }
   // Meanwhile another admin adds Sam to the date (the demo's own data, no reload).
   await app.page.evaluate(
     ({ id, sam }) => {
@@ -256,8 +261,17 @@ test('#118 edit quote saved over another admin’s addition keeps it @smoke', as
     { id: JAZZ, sam: SAM },
   );
   await save.click();
-  await expect.poll(async () => (await app.readDb()).event_members.some((m) => m.event_id === JAZZ && m.user_id === SAM), { timeout: 10_000 }).toBe(true);
-  await shot(app, '118-saved');
+  await expect(save).toBeHidden();
+  await expect(app.page.getByText(app.t('Saved. {name} was added meanwhile and stays on the lineup.', { name: 'Sam O.' }))).toBeVisible();
+  await app.settle();
+  // The demo's live data. Its stored copy is only refreshed by a write, and nothing changed writes nothing.
+  expect((await jazz(app)).fees[SAM]).toBe(250);
+  if (change === 'the notes') {
+    const stored = await app.readDb();
+    expect(stored.events.find((e) => e.id === JAZZ)?.notes).toBe('Trio, no drums');
+    expect(stored.event_members.some((m) => m.event_id === JAZZ && m.user_id === SAM)).toBe(true);
+  }
+  await shot(app, `118-saved-${change.split(' ').pop()}`);
 });
 
 // Review B1: the wedding gig was made from a quote (events.quote_id is set).
@@ -366,9 +380,28 @@ const jazz = (app: App) =>
     return {
       fees: Object.fromEntries(db.event_members.filter((x) => x.event_id === id).map((x) => [String(x.user_id), Number(x.fee)])),
       total: Number(e.fee),
-      stamp: String(e.updated_at),
     };
   }, JAZZ);
+
+/** The changes this device still has to send. */
+const waitingEdits = (app: App) =>
+  app.page.evaluate(async () => {
+    const all = await new Promise<unknown[]>((resolve, reject) => {
+      const open = indexedDB.open('bandwith_offline_db');
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const store = open.result.transaction('keyval').objectStore('keyval');
+        const keys = store.getAllKeys();
+        const values = store.getAll();
+        values.onerror = () => reject(values.error);
+        values.onsuccess = () => {
+          open.result.close();
+          resolve(values.result.filter((_, i) => String(keys.result[i]).startsWith('bw:offline_queue:')).flat());
+        };
+      };
+    });
+    return all.length;
+  });
 
 for (const offline of [false, true]) {
   for (const change of ['the lineup untouched', 'add a person', 'take a person off'] as const) {
@@ -425,9 +458,13 @@ for (const offline of [false, true]) {
       if (offline) await app.page.context().setOffline(true);
       await save.click();
       await expect(save).toBeHidden();
-      if (offline) await app.page.context().setOffline(false);
-      // The event row is written (now, or when the queue is sent), then its lineup.
-      await expect.poll(async () => (await jazz(app)).stamp, { timeout: 20_000 }).not.toBe(before.stamp);
+      if (offline) {
+        expect(await waitingEdits(app)).toBeGreaterThan(0);
+        await app.page.context().setOffline(false);
+      }
+      // Saved: online the page says so (nothing changed writes nothing); with no signal, once the queue is sent.
+      if (offline) await expect.poll(() => waitingEdits(app), { timeout: 20_000 }).toBe(0);
+      else await expect(app.page.getByText(app.t('Event updated!'))).toBeVisible();
       await app.page.waitForTimeout(1500);
       await app.settle();
       const after = await jazz(app);
