@@ -126,6 +126,7 @@ export const forgetPushAccount = async (): Promise<void> => {
   if (!isNative() || (!owner && !cachedToken)) {
     pushUserId = null;
     savedToken = null;
+    iconToTell = null;
     pushSession += 1;
     if (!isNative()) return;
     await clearNativePushUser();
@@ -316,6 +317,7 @@ const watchTokenChanges = () => {
 
 /** How long ago this device's token was last confirmed to the server. */
 let toldIcon: { token: string; n: number } | null = null;
+let iconToTell: { n: number; at: number } | null = null;
 let tellIcon: ReturnType<typeof setTimeout> | undefined;
 /**
  * iPhone: tells the server the number now on this phone's icon, so it can be lowered when
@@ -324,15 +326,24 @@ let tellIcon: ReturnType<typeof setTimeout> | undefined;
 export function tellIconNumber(n: number, again = false): void {
   if (Capacitor.getPlatform() !== 'ios') return;
   if (again) toldIcon = null;
+  iconToTell = { n, at: Date.now() };
   clearTimeout(tellIcon);
-  tellIcon = setTimeout(() => {
-    const token = savedToken;
-    if (!token || !pushUserId || (toldIcon?.token === token && toldIcon.n === n)) return;
-    void supabase.rpc('bw_my_icon_number', { p_token: token, p_n: n }).then(({ error }) => {
-      // Not said (no signal, a server from before): with the next number.
-      if (!error) toldIcon = { token, n };
-    });
-  }, 1500);
+  tellIcon = setTimeout(sayIconNumber, 1500);
+}
+
+/** Now, without waiting: the app is leaving the front, or this phone was just registered. */
+export function sayIconNumber(): void {
+  clearTimeout(tellIcon);
+  const token = savedToken;
+  const said = iconToTell;
+  // Not registered yet: it stays, and goes as soon as it is.
+  if (!said || !token || !pushUserId) return;
+  iconToTell = null;
+  if (toldIcon?.token === token && toldIcon.n === said.n) return;
+  void supabase.rpc('bw_my_icon_number', { p_token: token, p_n: said.n, p_age_ms: Date.now() - said.at }).then(({ error }) => {
+    // Not said (no signal, a server from before): with the next number.
+    if (!error) toldIcon = { token, n: said.n };
+  });
 }
 
 export const pushTokenAge = (): number => (savedToken ? Date.now() - savedAt : Infinity);
@@ -558,6 +569,7 @@ const afterSave = async (userId: string, token: string, stamp: string | null, se
   registrationGen += 1;
   savedToken = token;
   savedAt = Date.now();
+  sayIconNumber();
   forgetRevocation(revokeStore(), token);
   let registeredAt: string | null = stamp;
   if (!registeredAt) {
@@ -677,6 +689,7 @@ export const unregisterPushToken = async (
   const owner = userId ?? pushUserId ?? '';
   pushUserId = null;
   savedToken = null;
+  iconToTell = null;
   pushSession += 1;
   // A registration after this one makes everything late here a no-op (B3).
   const gen = registrationGen;

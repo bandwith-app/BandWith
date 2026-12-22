@@ -78,9 +78,13 @@ LANGUAGE sql
 STABLE SECURITY DEFINER
 SET search_path = public
 AS $$
-  WITH mine AS (
-    SELECT c.id, c.type::text AS type, c.event_id,
-           greatest(coalesce(cp.last_read_at, '-infinity'), coalesce(cp.cleared_at, '-infinity')) AS since
+  WITH mine AS MATERIALIZED (
+    SELECT c.id,
+           greatest(coalesce(cp.last_read_at, '-infinity'), coalesce(cp.cleared_at, '-infinity')) AS since,
+           -- What was written while the gig was a private quote: only for who runs the band.
+           (SELECT h.private_periods FROM public.events e JOIN public.event_date_holds h ON h.event_id = e.id
+             WHERE c.type::text = 'event' AND e.id = c.event_id AND e.band_id IS NOT NULL
+               AND NOT coalesce(public.bw_is_band_admin(e.band_id, p_user), false)) AS hidden
       FROM public.chat_participants cp
       JOIN public.chats c ON c.id = cp.chat_id
      WHERE cp.user_id = p_user
@@ -102,16 +106,15 @@ AS $$
              ELSE true
            END
   )
-  SELECT count(*)::integer
+  -- Chat by chat, so it always goes through each chat's own index.
+  SELECT coalesce(sum(u.n), 0)::integer
     FROM mine
-    JOIN public.messages m ON m.chat_id = mine.id
-   WHERE m.sender_id IS DISTINCT FROM p_user
-     AND m.created_at > mine.since
-     AND NOT (mine.type = 'event' AND EXISTS (
-       SELECT 1 FROM public.events e JOIN public.event_date_holds h ON h.event_id = e.id
-        WHERE e.id = mine.event_id AND e.band_id IS NOT NULL
-          AND m.created_at <@ h.private_periods
-          AND NOT public.bw_is_band_admin(e.band_id, p_user)))
+   CROSS JOIN LATERAL (
+     SELECT count(*) AS n FROM public.messages m
+      WHERE m.chat_id = mine.id
+        AND m.sender_id IS DISTINCT FROM p_user
+        AND m.created_at > mine.since
+        AND NOT coalesce(m.created_at <@ mine.hidden, false)) u
 $$;
 REVOKE ALL ON FUNCTION public.bw_icon_unread(uuid, uuid) FROM PUBLIC, anon, authenticated;
 
@@ -186,22 +189,22 @@ $$;
 REVOKE ALL ON FUNCTION public.bw_icon_number_put(jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.bw_icon_number_put(jsonb) TO service_role;
 
--- The app: the number it just put on the icon of this phone. Only the caller's own.
-CREATE OR REPLACE FUNCTION public.bw_my_icon_number(p_token text, p_n integer)
+-- The app: the number it put on the icon of this phone, p_age_ms ago. Only the caller's own.
+CREATE OR REPLACE FUNCTION public.bw_my_icon_number(p_token text, p_n integer, p_age_ms integer DEFAULT 0)
 RETURNS void
 LANGUAGE sql
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  INSERT INTO public.icon_numbers (token_id, n, at)
-  SELECT k.id, least(greatest(p_n, 0), 100000), clock_timestamp()
+  INSERT INTO public.icon_numbers AS i (token_id, n, at)
+  SELECT k.id, least(greatest(p_n, 0), 100000), clock_timestamp() - make_interval(secs => least(greatest(coalesce(p_age_ms, 0), 0), 3600000) / 1000.0)
     FROM public.push_tokens k
    WHERE k.token = p_token AND k.user_id = auth.uid() AND k.platform = 'ios' AND p_n IS NOT NULL
    ORDER BY k.id
-  ON CONFLICT (token_id) DO UPDATE SET n = EXCLUDED.n, at = EXCLUDED.at
+  ON CONFLICT (token_id) DO UPDATE SET n = EXCLUDED.n, at = EXCLUDED.at WHERE i.at <= EXCLUDED.at
 $$;
-REVOKE ALL ON FUNCTION public.bw_my_icon_number(text, integer) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.bw_my_icon_number(text, integer) TO authenticated;
+REVOKE ALL ON FUNCTION public.bw_my_icon_number(text, integer, integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_my_icon_number(text, integer, integer) TO authenticated;
 
 -- The iPhones of this person that show more than there is, counted now.
 CREATE OR REPLACE FUNCTION public.bw_icon_number_due(p_user uuid)
@@ -249,7 +252,9 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.push_tokens k WHERE k.user_id = OLD.user_id AND k.is_active) THEN RETURN NULL; END IF;
   IF TG_TABLE_NAME = 'notifications' THEN
     INSERT INTO public.icon_number_changes (user_id, notice_id, message_id) VALUES (OLD.user_id, OLD.id, nullif(OLD.data ->> 'message_id', ''));
-  ELSE
+  ELSIF EXISTS (SELECT 1 FROM public.messages m WHERE m.chat_id = OLD.chat_id AND m.sender_id IS DISTINCT FROM OLD.user_id
+                   AND m.created_at > greatest(coalesce(OLD.last_read_at, '-infinity'), coalesce(OLD.cleared_at, '-infinity'))) THEN
+    -- Opened with nothing new in it: nothing to take down.
     INSERT INTO public.icon_number_changes (user_id, chat_id) VALUES (OLD.user_id, OLD.chat_id);
   END IF;
   RETURN NULL;
