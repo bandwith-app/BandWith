@@ -112,6 +112,8 @@ const arrow = () => iconNode('arrowUpRight', { className: 'arrow' });
 
 // ---------------------------------------------------------------- formatting
 
+/** A gig's show; a rehearsal has only its time. */
+const timeLabel = (v: Pick<View, 'event_type'>) => (v.event_type === 'rehearsal' ? S.rhTime : S.show);
 const hhmm = (v?: string | null) => (v ? v.slice(0, 5) : '');
 const longDate = (v?: string | null) => {
   if (!v) return '';
@@ -188,7 +190,7 @@ function detailRows(v: View) {
   if (v.repeats) rows.push([S.repeats, repeatsText(S, v.repeats, longDate), null]);
   if (v.load_in_time) rows.push([S.loadIn, hhmm(v.load_in_time), 'load_in']);
   if (v.soundcheck_time) rows.push([S.soundcheck, hhmm(v.soundcheck_time), 'soundcheck']);
-  if (v.start_time) rows.push([S.show, `${hhmm(v.start_time)}${v.end_time ? `–${hhmm(v.end_time)}` : ''}`, 'start']);
+  if (v.start_time) rows.push([timeLabel(v), `${hhmm(v.start_time)}${v.end_time ? `–${hhmm(v.end_time)}` : ''}`, 'start']);
   if (v.venue_name) rows.push([S.venue, v.venue_name, 'venue']);
   if (v.venue_city) rows.push([S.city, v.venue_city, 'city']);
   if (v.venue_address) rows.push([S.address, v.venue_address, 'address']);
@@ -228,7 +230,7 @@ function gigCard(v: View) {
 function changesCard(v: View) {
   const dl = h('dl');
   const label: Record<ChangeKey, string> = {
-    date: S.date, load_in: S.loadIn, soundcheck: S.soundcheck, start: S.show, end: S.show, venue: S.venue, city: S.city, address: S.address,
+    date: S.date, load_in: S.loadIn, soundcheck: S.soundcheck, start: timeLabel(v), end: timeLabel(v), venue: S.venue, city: S.city, address: S.address,
   };
   const now: Record<ChangeKey, string> = {
     date: longDate(v.event_date), load_in: hhmm(v.load_in_time), soundcheck: hhmm(v.soundcheck_time), start: hhmm(v.start_time),
@@ -421,7 +423,7 @@ function calendarCard(v: View) {
       { class: 'stack' },
       file ? h('a', { class: 'btn', href: file }, S.calApple, arrow()) : null,
       // A one-date Google entry would miss the other dates: the subscription has them.
-      v.repeats ? null : h('a', { class: 'btn light', href: googleCalendarUrl(gig, { loadIn: S.loadIn, soundcheck: S.soundcheck, show: S.show, role: S.role }), target: '_blank', rel: 'noopener' }, S.calGoogle, arrow()),
+      v.repeats ? null : h('a', { class: 'btn light', href: googleCalendarUrl(gig, { loadIn: S.loadIn, soundcheck: S.soundcheck, show: timeLabel(v), role: S.role }), target: '_blank', rel: 'noopener' }, S.calGoogle, arrow()),
       webcal ? h('a', { class: 'btn lime', href: webcal }, S.calSubscribe, arrow()) : null,
     ),
     webcal

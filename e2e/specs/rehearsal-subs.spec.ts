@@ -275,5 +275,8 @@ test('the sub’s page says a rehearsal repeats and that it is a new date (#743)
   await expect(app.page.getByText(/^Every week until /)).toBeVisible();
   await expect(app.page.getByText('This is a new date. Can you make this one?')).toBeVisible();
   await expect(app.page.getByRole('button', { name: "I'll be there" })).toBeVisible();
+  // A rehearsal has a time, not a show.
+  await expect(app.page.getByText('Time', { exact: true })).toBeVisible();
+  await expect(app.page.getByText('Show', { exact: true })).toHaveCount(0);
   await shot(app, 'h1-sub-page');
 });
