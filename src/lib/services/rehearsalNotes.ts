@@ -4,7 +4,8 @@
  * idempotent upserts by the note's own id, so the offline outbox can replay.
  */
 import { supabase } from '@/lib/supabase';
-import { fromNoteRow, toNoteRow, type RehearsalNote } from '@/lib/rehearsalNotes';
+import { assignedTo, changedNoteFields, EDITABLE_NOTE_FIELDS, fromNoteRow, noteField, toNoteRow, type NoteField, type RehearsalNote } from '@/lib/rehearsalNotes';
+import type { NoteEdit } from '@/lib/rehearsalNotesOutbox';
 
 /** Must match the SELECT grants in 132 + 167 (rehearsalNotesMigration.test.ts). */
 export const NOTE_COLUMNS =
@@ -43,37 +44,13 @@ export async function fetchOpenBandNotes(bandId: string): Promise<RehearsalNote[
 type WriteResult = { error: unknown; status?: number };
 const result = (r: { error: unknown; status?: number }): WriteResult => ({ error: r.error, status: r.status });
 
-/**
- * Save a note and its assignees. `before` = the assignees saved until now
- * (removed ones are deleted, new ones added). Same call twice = no change.
- */
-export async function saveNote(note: RehearsalNote, before: string[]): Promise<WriteResult> {
-  // Update first, insert when it isn't there yet: an upsert would run the
-  // insert guard on a note that is already OK (132 refuses a new OK note).
-  const row = toNoteRow(note);
-  const changes: Partial<typeof row> = { ...row };
-  delete changes.id;
-  delete changes.band_id;
-  delete changes.event_id;
-  delete changes.occurrence_date;
-  const update = () => supabase.from('rehearsal_notes').update(changes).eq('id', note.id).select('id');
-  const upd = await update();
-  if (upd.error) return result(upd);
-  if (!upd.data?.length) {
-    const ins = await supabase.from('rehearsal_notes').insert(row);
-    if (ins.error && (ins.error as { code?: string }).code === '23505') {
-      // Already there. Saved meanwhile by this same change from another tab (both replayed
-      // it, #296 round 8): the update now finds it, a success. Still no row it may change:
-      // this account may no longer edit it (admin rights gone meanwhile, someone else's
-      // note), a refusal for good: the outbox keeps its text in the refused list (round 5).
-      const again = await update();
-      if (again.error) return result(again);
-      if (!again.data?.length) return { error: { code: '42501', message: 'rehearsal_note_not_editable' }, status: 403 };
-    } else if (ins.error) return result(ins);
-  }
-  const want = note.scope === 'members' ? note.assignees.map((a) => a.userId) : [];
-  const gone = before.filter((u) => !want.includes(u));
-  const added = want.filter((u) => !before.includes(u));
+const notEditable = (message: string): WriteResult => ({ error: { code: '42501', message }, status: 403 });
+
+/** Its people, once the note is there. `people`: added or taken off by an earlier version, on the server or not: set as they are now. */
+async function saveAssignees(note: RehearsalNote, before: string[], people: string[] = []): Promise<WriteResult> {
+  const want = assignedTo(note);
+  const gone = [...new Set([...before, ...people])].filter((u) => !want.includes(u));
+  const added = want.filter((u) => !before.includes(u) || people.includes(u));
   if (gone.length) {
     const del = await supabase.from('rehearsal_note_assignees').delete().eq('note_id', note.id).in('user_id', gone);
     if (del.error) return result(del);
@@ -85,6 +62,114 @@ export async function saveNote(note: RehearsalNote, before: string[]): Promise<W
     if (add.error) return result(add);
   }
   return { error: null };
+}
+
+/** A new note is never OK yet: its OK, if any, waits behind it (132 refuses a new OK note). */
+const insertNote = (note: RehearsalNote) => {
+  const row = toNoteRow(note);
+  return supabase.from('rehearsal_notes').insert({ ...row, status: row.status === 'ok' ? 'open' : row.status });
+};
+const alreadyThere = (error: unknown) => (error as { code?: string } | null)?.code === '23505';
+
+/** Written, a mark becomes a note. Only a mark: one an admin marked OK meanwhile stays OK. */
+const openMark = async (id: string): Promise<WriteResult> =>
+  result(await supabase.from('rehearsal_notes').update({ status: 'open' }).eq('id', id).eq('status', 'marked'));
+
+/**
+ * Save a note and its assignees. `before` = the assignees saved until now
+ * (removed ones are deleted, new ones added). `edit`: what it was made on;
+ * only what it changed is sent, so what someone else did meanwhile stays
+ * (final audit M6). Same call twice = no change.
+ */
+export async function saveNote(note: RehearsalNote, before: string[], edit: NoteEdit = {}): Promise<WriteResult> {
+  if (edit.isNew) return saveNewNote(note, edit);
+  if (edit.was) return saveEdit(note, before, edit.was, edit.tried);
+  return saveWhole(note, before, edit.tried?.people);
+}
+
+async function saveNewNote(note: RehearsalNote, { was, tried }: NoteEdit): Promise<WriteResult> {
+  const ins = await insertNote(note);
+  if (!ins.error) return saveAssignees(note, []);
+  if (!alreadyThere(ins.error)) return result(ins);
+  // An earlier send of it landed, its answer lost: the band may have worked on it since.
+  // Only what changed here after its first version is written.
+  const first = was ?? note;
+  const got = await supabase.from('rehearsal_notes').select(`${EDITABLE_NOTE_FIELDS.join(', ')}, rehearsal_note_assignees(user_id)`).eq('id', note.id);
+  if (got.error) return result(got);
+  const there = got.data?.[0] as unknown as (Partial<Record<NoteField, unknown>> & { rehearsal_note_assignees?: unknown[] }) | undefined;
+  if (!there) return notEditable('rehearsal_note_not_editable');
+  // Neither what it said first nor anything I wrote since: someone else changed the same thing.
+  // Theirs stays, mine goes to the refused list with its words.
+  const theirs = fieldsToSend(note, first, tried).some(
+    (k) => ![noteField(first, k), noteField(note, k), ...(tried?.values?.[k] ?? [])].includes(there[k] ?? null),
+  );
+  if (theirs) return notEditable('rehearsal_note_changed');
+  // For members, with nobody on it: only the note had landed, its people hadn't.
+  const people = there.scope === 'members' && !there.rehearsal_note_assignees?.length ? [] : assignedTo(first);
+  return saveEdit(note, people, first, tried);
+}
+
+/** What this edit changed, or an earlier version of it did. */
+const fieldsToSend = (note: RehearsalNote, was: RehearsalNote, tried: NoteEdit['tried']): NoteField[] => {
+  const changed = changedNoteFields(note, was);
+  return EDITABLE_NOTE_FIELDS.filter((k) => changed.includes(k) || tried?.fields.includes(k));
+};
+
+async function saveEdit(note: RehearsalNote, before: string[], was: RehearsalNote, tried: NoteEdit['tried']): Promise<WriteResult> {
+  const row = toNoteRow(note);
+  const fields = fieldsToSend(note, was, tried);
+  // Who it is for is one choice. Made for the whole band meanwhile, and I changed its people: it is for
+  // all of mine again, put there first (sent again after a lost answer, it still finds it for the band).
+  const now = assignedTo(note);
+  const then = assignedTo(was);
+  if (!fields.includes('scope') && (now.length !== then.length || now.some((u) => !then.includes(u)))) {
+    const got = await supabase.from('rehearsal_notes').select('scope').eq('id', note.id);
+    if (got.error) return result(got);
+    if ((got.data?.[0] as { scope?: string } | undefined)?.scope === 'band') {
+      const all = await saveAssignees(note, [], [...before, ...(tried?.people ?? [])]);
+      if (all.error) return all;
+      fields.push('scope');
+    }
+  }
+  // Nothing but its people changed: the note itself is written as it is (it must be there, and mine to change).
+  const changes = fields.length ? Object.fromEntries(fields.map((k) => [k, row[k] ?? null])) : { id: note.id };
+  const upd = await supabase.from('rehearsal_notes').update(changes as Partial<typeof row>).eq('id', note.id).select('id');
+  if (upd.error) return result(upd);
+  // Deleted meanwhile, or no longer mine to change: never made again; the outbox keeps its words in the refused list.
+  if (!upd.data?.length) return notEditable('rehearsal_note_not_editable');
+  if (note.status !== 'marked' && was.status === 'marked') {
+    const open = await openMark(note.id);
+    if (open.error) return open;
+  }
+  return saveAssignees(note, before, tried?.people);
+}
+
+/** Queued by an older build, which didn't say what the edit was made on: the whole note. */
+async function saveWhole(note: RehearsalNote, before: string[], people?: string[]): Promise<WriteResult> {
+  const row = toNoteRow(note);
+  const changes = Object.fromEntries(EDITABLE_NOTE_FIELDS.filter((k) => k in row).map((k) => [k, row[k]])) as Partial<typeof row>;
+  const update = () => supabase.from('rehearsal_notes').update(changes).eq('id', note.id).select('id');
+  const upd = await update();
+  if (upd.error) return result(upd);
+  let there = !!upd.data?.length;
+  if (!there) {
+    const ins = await insertNote(note);
+    if (alreadyThere(ins.error)) {
+      // Already there. Saved meanwhile by this same change from another tab (both replayed
+      // it, #296 round 8): the update now finds it, a success. Still no row it may change:
+      // this account may no longer edit it (admin rights gone meanwhile, someone else's
+      // note), a refusal for good: the outbox keeps its text in the refused list (round 5).
+      const again = await update();
+      if (again.error) return result(again);
+      if (!again.data?.length) return notEditable('rehearsal_note_not_editable');
+      there = true;
+    } else if (ins.error) return result(ins);
+  }
+  if (there && note.status !== 'marked') {
+    const open = await openMark(note.id);
+    if (open.error) return open;
+  }
+  return saveAssignees(note, before, people);
 }
 
 export async function deleteNote(id: string): Promise<WriteResult> {

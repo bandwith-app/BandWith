@@ -107,7 +107,7 @@ describe('useRehearsalNotes (A2)', () => {
     await waitFor(() => expect(result.current.loaded).toBe(true));
     let id = '';
     act(() => {
-      id = result.current.mark({ songId: 's1', songTitle: 'Paper Boats', markedAtS: 10 })!.id;
+      id = (result.current.mark({ songId: 's1', songTitle: 'Paper Boats', markedAtS: 10 }) as { id: string }).id;
     });
     const marked = result.current.notes.find((n) => n.id === id)!;
     act(() => result.current.save({ ...marked, preset: 'tempo' }));
@@ -187,5 +187,61 @@ describe('useRehearsalNotes: not read', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+// Final audit M7: the device full. What it can't keep is sent now, or said as not saved.
+describe('useRehearsalNotes: device full', () => {
+  const fullDevice = () => {
+    const real = localStorage;
+    vi.stubGlobal('localStorage', { getItem: (k: string) => real.getItem(k), removeItem: (k: string) => real.removeItem(k), setItem: () => { throw new DOMException('full', 'QuotaExceededError'); } });
+  };
+  const toasts: string[] = [];
+  const onToast = (e: Event) => toasts.push((e as CustomEvent<{ message: string }>).detail.message);
+  beforeEach(() => {
+    toasts.length = 0;
+    window.addEventListener('bw:toast', onToast);
+  });
+  afterEach(() => {
+    window.removeEventListener('bw:toast', onToast);
+    vi.unstubAllGlobals();
+  });
+
+  it('no signal: a note is not saved and the caller hears it; a mark says so', async () => {
+    offline = true;
+    const { result } = renderHook(() => useRehearsalNotes(opts));
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    fullDevice();
+    let kept: unknown;
+    await act(async () => {
+      kept = await result.current.save(result.current.draft({ body: 'Bridge rushes' })!);
+    });
+    expect(kept).toBe(false);
+    let marked: unknown;
+    await act(async () => {
+      marked = await result.current.mark({ songId: 's1', songTitle: 'Paper Boats', markedAtS: 10 });
+    });
+    expect(marked).toBeNull();
+    await waitFor(() => expect(toasts).toHaveLength(1));
+    expect(toasts[0]).toMatch(/^Not saved/);
+  });
+
+  it('with signal: sent at once and shown', async () => {
+    const { result } = renderHook(() => useRehearsalNotes(opts));
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    fullDevice();
+    let kept: unknown;
+    await act(async () => {
+      kept = await result.current.save(result.current.draft({ body: 'Bridge rushes' })!);
+    });
+    expect(kept).toBe(true);
+    await waitFor(() => expect(result.current.notes.map((n) => n.body)).toEqual(['Bridge rushes']));
+    expect(toasts).toEqual([]);
+    // A mark too, and the caller hears it ("Marked").
+    let marked: unknown;
+    await act(async () => {
+      marked = await result.current.mark({ songId: 's1', songTitle: 'Paper Boats', markedAtS: 10 });
+    });
+    expect(marked).toMatchObject({ status: 'marked', markedAtS: 10 });
   });
 });

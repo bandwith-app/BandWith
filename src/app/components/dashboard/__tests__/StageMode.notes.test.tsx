@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { rejectedKey } from '@/lib/rehearsalNotesOutbox';
-import { render, screen, cleanup, fireEvent, within, waitFor } from '@testing-library/react';
+import { act, render, screen, cleanup, fireEvent, within, waitFor } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -60,7 +60,7 @@ const controls = (notes: RehearsalNote[], over: Partial<RehearsalNotesControls> 
     waiting: 0,
     userId,
     isAdmin: true,
-    mark: vi.fn(() => null),
+    mark: vi.fn(() => note()),
     save: vi.fn(),
     remove: vi.fn(),
     practised: vi.fn(),
@@ -133,7 +133,7 @@ describe('Live mode on a rehearsal: notes (A2)', () => {
     const editor = sheet(/Edit note/);
     fireEvent.click(within(editor).getByRole('button', { name: 'Tempo' }));
     fireEvent.click(within(editor).getByRole('button', { name: 'Save note' }));
-    expect(c.save).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1', preset: 'tempo', status: 'open', scope: 'band' }));
+    expect(c.save).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1', preset: 'tempo', status: 'open', scope: 'band' }), expect.objectContaining({ status: 'marked' }));
   });
 
   it('"Repeat a section" only when the song has structure, then its sections', () => {
@@ -151,7 +151,40 @@ describe('Live mode on a rehearsal: notes (A2)', () => {
     expect(c.save).not.toHaveBeenCalled();
     fireEvent.click(within(editor).getByRole('button', { name: 'Chorus' }));
     fireEvent.click(within(editor).getByRole('button', { name: 'Save note' }));
-    expect(c.save).toHaveBeenCalledWith(expect.objectContaining({ songId: 's1', preset: 'repeat_section', section: 'Chorus' }));
+    expect(c.save).toHaveBeenCalledWith(expect.objectContaining({ songId: 's1', preset: 'repeat_section', section: 'Chorus' }), expect.objectContaining({ status: 'marked' }));
+  });
+
+  it('Mark with the device full: "Marked" once it is sent, never when it is lost', async () => {
+    let done: (n: RehearsalNote | null) => void = () => {};
+    const c = controls([], { mark: vi.fn(() => new Promise<RehearsalNote | null>((r) => (done = r))) });
+    renderLive(c, session(startSession(T0)));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark' }));
+    expect(screen.queryByText('Marked')).toBeNull();
+    await act(async () => done(null));
+    expect(screen.queryByText('Marked')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mark' }));
+    await act(async () => done(note()));
+    expect(screen.getByText('Marked')).toBeInTheDocument();
+  });
+
+  // Final audit M7: neither kept (device full) nor sent.
+  it('a note that could not be kept: the editor stays with the words and says so; tried again it is the same note', async () => {
+    const save = vi.fn(() => Promise.resolve(false)) as unknown as RehearsalNotesControls['save'];
+    const c = controls([], { save });
+    renderLive(c, session(pauseSession(startSession(T0), T0 + 60_000)));
+    fireEvent.click(screen.getByRole('button', { name: /^Notes · 0/ }));
+    fireEvent.click(within(sheet(/Notes · 0/)).getByRole('button', { name: /New note|Add note|Add a note/ }));
+    const editor = sheet(/New note/);
+    fireEvent.change(within(editor).getByRole('textbox'), { target: { value: 'Learn the bridge' } });
+    fireEvent.click(within(editor).getByRole('button', { name: 'Save note' }));
+    expect(await screen.findByText(/^Not saved: .*Keep this open, or copy your text\.$/)).toBeInTheDocument();
+    expect(within(sheet(/New note/)).getByRole('textbox')).toHaveValue('Learn the bridge');
+    vi.mocked(save).mockImplementation(() => Promise.resolve(true));
+    fireEvent.click(within(sheet(/New note/)).getByRole('button', { name: 'Save note' }));
+    await waitFor(() => expect(screen.queryByDisplayValue('Learn the bridge')).toBeNull());
+    const ids = vi.mocked(save).mock.calls.map(([n]) => n.id);
+    expect(ids[0]).toBeTruthy();
+    expect(ids[1]).toBe(ids[0]);
   });
 
   it('a member writes for the band or for themselves only (Q-A1)', () => {

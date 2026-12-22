@@ -32,4 +32,15 @@ describe('demo: a second insert with the same row id is refused like the databas
     const { data } = await client.from('setlists').select('id').eq('id', ID);
     expect(data).toHaveLength(1);
   });
+
+  // Final audit M6: a new note is inserted first, so one sent twice must meet itself.
+  it('rehearsal notes', async () => {
+    const client = createDemoClient() as any;
+    const { data: events } = await client.from('events').select('id, band_id, date').eq('event_type', 'rehearsal');
+    const row = { id: ID, band_id: events[0].band_id, event_id: events[0].id, occurrence_date: events[0].date, body: 'Slower intro', scope: 'band', status: 'open' };
+    expect((await client.from('rehearsal_notes').insert(row)).error).toBeNull();
+    expect((await client.from('rehearsal_notes').insert(row)).error?.code).toBe('23505');
+    const { data } = await client.from('rehearsal_notes').select('id').eq('id', ID);
+    expect(data).toHaveLength(1);
+  });
 });

@@ -57,7 +57,7 @@ export interface QueuedSetlist {
   expected?: SetlistState;
   /** The name before (a rename is told to the band). */
   previousName?: string;
-  /** Earlier versions of this save, maybe already sent: met on the server, they count as mine. */
+  /** Earlier versions of it (a save, or a new setlist changed while it waited), maybe already sent: met on the server, they count as mine. */
   mine?: Array<{ name: string; songs: { song_id: string; set_number: number }[] }>;
 }
 
@@ -129,14 +129,47 @@ export async function replayRepertoire(type: RepertoireMutationType, payload: un
   // A song of it the server refused isn't there: the setlist goes without it (the song is in the not-saved list).
   const gone = refusedSongIds(owner);
   const songs = sendable(p.songs.filter((s) => !gone.has(s.song_id)));
+  const changed = (): ReplayOutcome => ({ ok: false, error: Object.assign(new Error('BW_SETLIST_CHANGED'), { code: 'BW_SETLIST_CHANGED' }), refused: true, reason: 'changed' });
+  // A version of mine as it may have been sent: with its songs, or without the ones refused since.
+  const isMine = (stored: SetlistState, v: { name: string; songs: { song_id: string; set_number: number }[] }) =>
+    sameOrder(stored, v) || sameOrder(stored, { name: v.name, songs: v.songs.filter((s) => !gone.has(s.song_id)) });
   if (type === 'create_setlist') {
     const made = await createSetlist({ id: p.setlistId, band_id: p.bandId, name: p.name, is_template: false } as never);
     if (made.error && !isDuplicate(made.error, 'setlists')) return fail(made.error);
-    // Its songs and name in one go (188): sent again, the same.
-    const res = await replaceSetlistSongs(p.setlistId, songs, { name: p.name });
-    if (res.error) return fail(res.error);
-    void notifySetlistSaved({ setlistId: p.setlistId, change: diffSetlist([], entriesFromRows(songs.map((s, i) => ({ ...s, position: i + 1 })))) });
-    return { ok: true };
+    const tellBand = () => {
+      if (songs.length) void notifySetlistSaved({ setlistId: p.setlistId, change: diffSetlist([], entriesFromRows(songs.map((s, i) => ({ ...s, position: i + 1 })))) });
+    };
+    if (!made.error) {
+      // Its songs and name in one go (188).
+      const res = await replaceSetlistSongs(p.setlistId, songs, { name: p.name });
+      if (res.error) return fail(res.error);
+      tellBand();
+      return { ok: true };
+    }
+    // Already on the server (a reply lost): the band may have worked on it since (final audit H3).
+    // Written only while it is as this phone left it: empty, or a version sent from here.
+    const mine = p.mine ?? [];
+    // Made empty and never changed here: nothing more to send.
+    if (!p.songs.length && !mine.length) return { ok: true };
+    const names = new Set([...mine.map((v) => v.name), p.name]);
+    let name: string | undefined = p.name;
+    let expected: SetlistState = { name: mine[0]?.name ?? p.name, songs: [] };
+    // The second time over what the first one found; changed again in between, it is refused.
+    for (let i = 0; i < 2; i++) {
+      const res = await replaceSetlistSongs(p.setlistId, songs, { ...(name ? { name } : {}), expected });
+      if (res.error) return fail(res.error);
+      const stored = res.conflict;
+      if (!stored || sameOrder(stored, { name: p.name, songs })) {
+        tellBand();
+        return { ok: true };
+      }
+      // Still empty but renamed by someone: my songs go in, their name stays (unless I renamed it too).
+      const renamedByThem = !stored.songs.length && !names.has(stored.name);
+      if (renamedByThem ? names.size > 1 : stored.songs.length > 0 && ![...mine, p].some((v) => isMine(stored, v))) return changed();
+      name = renamedByThem ? undefined : p.name;
+      expected = stored;
+    }
+    return changed();
   }
 
   // An existing setlist: only over the setlist as it was loaded.
@@ -146,12 +179,12 @@ export async function replayRepertoire(type: RepertoireMutationType, payload: un
     // It is already this (the first try went through, its reply lost).
     if (sameOrder(res.conflict, target)) return { ok: true };
     // An earlier version of this same save went through: this one goes over it.
-    if ((p.mine ?? []).some((v) => sameOrder(res.conflict!, v))) {
+    if ((p.mine ?? []).some((v) => isMine(res.conflict!, v))) {
       res = await replaceSetlistSongs(p.setlistId, songs, { name: p.name, expected: res.conflict });
-      if (!res.error && res.conflict) return { ok: false, error: Object.assign(new Error('BW_SETLIST_CHANGED'), { code: 'BW_SETLIST_CHANGED' }), refused: true, reason: 'changed' };
+      if (!res.error && res.conflict) return changed();
     } else {
       // Someone else changed it meanwhile: never written over (kept as not saved, with its words).
-      return { ok: false, error: Object.assign(new Error('BW_SETLIST_CHANGED'), { code: 'BW_SETLIST_CHANGED' }), refused: true, reason: 'changed' };
+      return changed();
     }
   }
   if (res.error) return fail(res.error);

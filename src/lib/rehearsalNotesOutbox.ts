@@ -5,11 +5,24 @@
  * harmless. Kept per user under `bw:`.
  */
 import { isOfflineError, isServerUnreachable } from './offline/networkErrors';
-import type { RehearsalNote } from './rehearsalNotes';
+import { assignedTo, changedNoteFields, EDITABLE_NOTE_FIELDS, noteField, type NoteField, type RehearsalNote } from './rehearsalNotes';
+
+/** What an edit is made on (final audit M6): only what it changed is sent. */
+export interface NoteEdit {
+  /** The note as it was before the edit; for a new note changed while it waited, its first version. */
+  was?: RehearsalNote;
+  /** A new note (neither this nor `was`: queued by an older build, sent whole). */
+  isNew?: true;
+  /** Changed by earlier versions of this save, maybe already sent with the answer lost: sent as they are now. */
+  tried?: { people: string[]; fields: NoteField[]; values?: Partial<Record<NoteField, unknown[]>> };
+}
 
 export type NoteOp =
-  /** `refused`: refused for good, but the device had no room to keep its text apart: kept here, never sent again (#296 round 4). */
-  | { kind: 'save'; note: RehearsalNote; before: string[]; refused?: true }
+  /**
+   * `before`: who it was for before the edit.
+   * `refused`: refused for good, but the device had no room to keep its text apart: kept here, never sent again (#296 round 4).
+   */
+  | ({ kind: 'save'; note: RehearsalNote; before: string[]; refused?: true } & NoteEdit)
   | { kind: 'delete'; id: string }
   | { kind: 'practised'; id: string; userId: string; value: boolean }
   | { kind: 'ok'; id: string; value: boolean }
@@ -19,16 +32,37 @@ export type NoteOp =
 /** A hide is mine alone: it never waits behind (or holds up) the note's own changes. */
 const opId = (op: NoteOp) => (op.kind === 'save' ? op.note.id : op.kind === 'hide' ? `hide:${op.id}` : op.id);
 
+type SaveOp = Extract<NoteOp, { kind: 'save' }>;
+const union = <T>(...lists: (T[] | undefined)[]): T[] => [...new Set(lists.flatMap((l) => l ?? []))];
+/** A newer version of a waiting save: made on what the first one was made on, knowing what they changed meanwhile. */
+function mergeSave(prev: SaveOp, next: SaveOp): SaveOp {
+  const was = prev.was ?? (prev.isNew ? prev.note : undefined);
+  const base = prev.isNew && was ? assignedTo(was) : prev.before;
+  const sent = assignedTo(prev.note);
+  const people = union(prev.tried?.people, next.tried?.people, sent.filter((u) => !base.includes(u)), base.filter((u) => !sent.includes(u)));
+  const fields = union(prev.tried?.fields, next.tried?.fields, was ? changedNoteFields(prev.note, was) : []);
+  // What they said there, and what I had in front of me when I changed it: on the server, one of
+  // these is mine to change, anything else is someone else's.
+  const values = Object.fromEntries(
+    EDITABLE_NOTE_FIELDS.map((k) => [
+      k,
+      union(prev.tried?.values?.[k], next.tried?.values?.[k], fields.includes(k) ? [noteField(prev.note, k)] : [], next.was ? [noteField(next.was, k)] : []),
+    ]).filter(([, v]) => v.length),
+  );
+  const { was: _was, tried: _tried, isNew: _new, ...op } = next;
+  return { ...op, before: prev.before, ...(was ? { was } : {}), ...(prev.isNew ? { isNew: true as const } : {}), ...(people.length || fields.length || Object.keys(values).length ? { tried: { people, fields, values } } : {}) };
+}
+
 /** Queue a change: it replaces a waiting one of the same kind; a delete drops all of that note's. */
 export function addOp(ops: NoteOp[], op: NoteOp): NoteOp[] {
   const id = opId(op);
   // A refused note kept here (no room elsewhere) is never replaced: its words stay (#296 round 5).
-  const kept = ops.filter((o) => opId(o) !== id || (o.kind === 'save' && !!o.refused) || (op.kind !== 'delete' && o.kind !== op.kind));
   if (op.kind === 'save') {
-    // Keep the assignees the server had before the first waiting save.
-    const prev = ops.find((o) => o.kind === 'save' && o.note.id === id && !o.refused);
-    if (prev && prev.kind === 'save') return [...kept, { ...op, before: prev.before }];
+    // In its place: a mark of it (Practiced, OK) waiting behind it still finds the note there (final audit M6).
+    const at = ops.findIndex((o) => o.kind === 'save' && o.note.id === id && !o.refused);
+    if (at >= 0) return ops.map((o, i) => (i === at ? mergeSave(o as SaveOp, op) : o));
   }
+  const kept = ops.filter((o) => opId(o) !== id || (o.kind === 'save' && !!o.refused) || (op.kind !== 'delete' && o.kind !== op.kind));
   return [...kept, op];
 }
 
@@ -100,10 +134,24 @@ export function writeOutbox(userId: string, ops: NoteOp[]): boolean {
   return ok;
 }
 
-export function queueNoteOp(userId: string, op: NoteOp) {
+/**
+ * Saves neither kept nor sent, as far as this device knows: one may have landed
+ * with its answer lost. Saved again, the note goes knowing what was tried.
+ */
+const unkept = new Map<string, SaveOp>();
+const unkeptKey = (userId: string, id: string) => `${userId}:${id}`;
+const onTried = (userId: string, op: NoteOp): NoteOp => {
+  const prev = op.kind === 'save' ? unkept.get(unkeptKey(userId, op.note.id)) : undefined;
+  return prev && op.kind === 'save' ? mergeSave(prev, op) : op;
+};
+
+/** False when the device could not keep it (full or blocked): then sendUnkept, or say so (final audit M7). */
+export function queueNoteOp(userId: string, op: NoteOp): boolean {
   const all = readAllOps(userId);
   // Refused ones stay as they are; the new change goes out on its own.
-  writeOutbox(userId, [...all.filter((o) => isRefused(userId, o)), ...addOp(all.filter((o) => !isRefused(userId, o)), op)]);
+  const kept = writeOutbox(userId, [...all.filter((o) => isRefused(userId, o)), ...addOp(all.filter((o) => !isRefused(userId, o)), onTried(userId, op))]);
+  if (kept) unkept.delete(unkeptKey(userId, noteOf(op)));
+  return kept;
 }
 
 /**
@@ -212,7 +260,7 @@ export function isRetryableWriteError(error: unknown, status?: number): boolean 
 /** `status`: the HTTP status of the failed call, when known (a 503 is not a refusal). */
 type Res = Promise<{ error: unknown; status?: number }>;
 export interface OutboxApi {
-  save: (note: RehearsalNote, before: string[]) => Res;
+  save: (note: RehearsalNote, before: string[], edit?: NoteEdit) => Res;
   remove: (id: string) => Res;
   practised: (id: string, userId: string, value: boolean) => Res;
   ok: (id: string, value: boolean) => Res;
@@ -223,7 +271,7 @@ export interface OutboxApi {
 const send = (api: OutboxApi, op: NoteOp): Res => {
   switch (op.kind) {
     case 'save':
-      return api.save(op.note, op.before);
+      return api.save(op.note, op.before, { was: op.was, tried: op.tried, isNew: op.isNew });
     case 'delete':
       return api.remove(op.id);
     case 'practised':
@@ -325,6 +373,10 @@ const failedAgain = (userId: string, id: string) => {
 /** Tests: forget every note's wait. */
 export const clearNoteBackoff = () => backoff.clear();
 
+type Pass = { sent: number; dropped: number; left: number };
+/** The passes in `flushing` that send one change only (sendUnkept). */
+const direct = new WeakSet<Promise<Pass>>();
+
 /**
  * Send the waiting changes in order. Offline or a passing server problem:
  * stop and keep the rest (tried again later). Refused for good (no longer
@@ -332,8 +384,10 @@ export const clearNoteBackoff = () => backoff.clear();
  * and a refused note's text is kept to show (readRejected). Changes queued
  * meanwhile stay queued.
  */
-export function flushOutbox(userId: string, api: OutboxApi) {
+export function flushOutbox(userId: string, api: OutboxApi): Promise<Pass> {
   const inFlight = flushing.get(userId);
+  // One change being sent on its own (sendUnkept): the others go right after it.
+  if (inFlight && direct.has(inFlight)) return inFlight.then(() => flushOutbox(userId, api));
   if (inFlight) return inFlight;
   const run = (async () => {
     let sent = 0;
@@ -346,8 +400,11 @@ export function flushOutbox(userId: string, api: OutboxApi) {
     // (Bounded: storage that can't be written would hand back the same change.)
     for (let n = 0; n < 500; n++) {
       // Refused notes kept in the outbox (no room elsewhere) are never sent again.
-      const op = readOutbox(userId).find((o) => !held.has(opId(o)));
-      if (!op) break;
+      const ops = readOutbox(userId);
+      const next = ops.find((o) => !held.has(opId(o)));
+      if (!next) break;
+      // A mark an older build put ahead of its note goes after it: it would find nothing there.
+      const op = (next.kind === 'practised' || next.kind === 'ok') ? ops.find((o) => o.kind === 'save' && o.note.id === next.id && !held.has(opId(o))) ?? next : next;
       const id = opId(op);
       if (waitingOut(userId, id) || (op.kind === 'hide' && !api.hide)) {
         held.add(id);
@@ -363,6 +420,8 @@ export function flushOutbox(userId: string, api: OutboxApi) {
       }
       backoff.delete(backoffKey(userId, id));
       const same = JSON.stringify(op);
+      // Tried on its own before (sendUnkept): settled now, nothing to remember.
+      if (op.kind === 'save' && JSON.stringify(unkept.get(unkeptKey(userId, op.note.id))) === same) unkept.delete(unkeptKey(userId, op.note.id));
       if (error) {
         dropped++;
         if (op.kind === 'save') {
@@ -382,4 +441,44 @@ export function flushOutbox(userId: string, api: OutboxApi) {
   });
   flushing.set(userId, run);
   return run;
+}
+
+const noteOf = (op: NoteOp) => (op.kind === 'save' ? op.note.id : op.id);
+/**
+ * A change the device had no room to keep (queueNoteOp said false), sent right
+ * now with what waits for the same note, in order. True only once the server
+ * has it; nothing is kept otherwise, and the caller says so (final audit M7).
+ */
+export async function sendUnkept(userId: string, op: NoteOp, api: OutboxApi): Promise<boolean> {
+  // One at a time with the passes: one starting meanwhile would send the older version after this one.
+  while (flushing.has(userId)) await flushing.get(userId)!.catch(() => undefined);
+  const work = (async () => {
+    const waiting = readOutbox(userId).filter((o) => noteOf(o) === noteOf(op));
+    const ops = addOp(waiting, onTried(userId, op));
+    // The note first: a mark an older build put ahead of it would find nothing there.
+    const order = [...ops.filter((o) => o.kind === 'save'), ...ops.filter((o) => o.kind !== 'save')];
+    let mine = false;
+    for (const next of order) {
+      if (next.kind === 'hide' && !api.hide) return mine;
+      const { error } = await send(api, next).catch((e: unknown) => ({ error: e ?? new Error('not sent') }));
+      if (error) {
+        if (next.kind === 'save') unkept.set(unkeptKey(userId, next.note.id), next);
+        // What's left was waiting on this device, and still is.
+        return mine;
+      }
+      if (next.kind === op.kind) mine = true;
+      if (next.kind === 'save') unkept.delete(unkeptKey(userId, next.note.id));
+      // Sent: the version of it that waited goes, never to be sent after this one.
+      const old = new Set(waiting.filter((o) => next.kind === 'delete' || o.kind === next.kind).map((o) => JSON.stringify(o)));
+      if (old.size) writeOutbox(userId, readAllOps(userId).filter((o) => !old.has(JSON.stringify(o))));
+    }
+    return mine;
+  })();
+  const pass = work.then(() => ({ sent: 0, dropped: 0, left: readOutbox(userId).length })).finally(() => {
+    if (flushing.get(userId) === pass) flushing.delete(userId);
+  });
+  direct.add(pass);
+  flushing.set(userId, pass);
+  await pass.catch(() => undefined);
+  return work;
 }

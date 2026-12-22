@@ -4,6 +4,8 @@ import { supabase } from '@/lib/supabase';
 import { deleteNote, fetchOccurrenceNotes, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
 import { canMarkOk, type RehearsalNote } from '@/lib/rehearsalNotes';
 import { occurrenceNotesFromPack } from '@/lib/livePackStore';
+import { showAppToast } from '@/lib/appToast';
+import { notKeptText } from '@/lib/notKept';
 import {
   applyOps,
   dismissRejected as dismissRejectedNote,
@@ -12,6 +14,7 @@ import {
   queueNoteOp,
   readOutbox,
   readRejected,
+  sendUnkept,
   type NoteOp,
   type RejectedNote,
   type OutboxApi,
@@ -24,10 +27,15 @@ const SETTLE_MS = 300;
 /** Waiting changes are tried again this often (and when back online). */
 const RETRY_MS = 20_000;
 
-const newId = () =>
+export const newNoteId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => ((Math.random() * 16) | 0).toString(16));
+
+/** A tap that could be neither kept nor sent: said, as nothing else on screen would. */
+export const tellIfLost = (kept: Kept) => {
+  if (kept !== true) void kept.then((ok) => ok || showAppToast(notKeptText(), 'error'));
+};
 
 interface Options {
   /** Band rehearsal with the `rehearsal_notes` flag on. */
@@ -45,6 +53,14 @@ export interface MarkInput {
   songTitle: string | null;
   markedAtS: number | null;
 }
+
+/**
+ * True: kept on this device (and on its way). A promise: the device had no
+ * room, so it is being sent now; false when that failed too: nothing is
+ * saved, and the screen keeps the words (final audit M7).
+ */
+export type Marked = RehearsalNote | null | Promise<RehearsalNote | null>;
+export type Kept = true | Promise<boolean>;
 
 export interface RehearsalNotesControls {
   enabled: boolean;
@@ -66,11 +82,12 @@ export interface RehearsalNotesControls {
   dismissRejected?: (id: string) => void;
   userId?: string;
   isAdmin: boolean;
-  /** "Mark now, write later": one tap, the song and the minute. */
-  mark: (m: MarkInput) => RehearsalNote | null;
-  /** A new note (no id yet) or an edited one. */
-  save: (note: RehearsalNote) => void;
-  remove: (id: string) => void;
+  /** "Mark now, write later": one tap, the song and the minute. Null: the device couldn't keep it (it is tried at once, or said). */
+  /** null: not kept, and it said so. A promise: the device is full, it is being sent now. */
+  mark: (m: MarkInput) => Marked;
+  /** A new note (no id yet) or an edited one. `opened`: the note as the editor opened it (only what changed since is sent). */
+  save: (note: RehearsalNote, opened?: RehearsalNote | null) => Kept;
+  remove: (id: string) => Kept;
   practised: (id: string, value: boolean) => void;
   ok: (id: string, value: boolean) => void;
   /** A blank note for this rehearsal (the composer fills it). */
@@ -188,12 +205,18 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
   notesRef.current = notes;
 
   const queue = useCallback(
-    (op: NoteOp) => {
-      if (!on) return;
-      queueNoteOp(userId!, op);
-      void flush();
+    (op: NoteOp): Kept => {
+      if (!on) return Promise.resolve(false);
+      if (queueNoteOp(userId!, op)) {
+        void flush();
+        return true;
+      }
+      return sendUnkept(userId!, op, api).then((sent) => {
+        if (sent) void reload();
+        return sent;
+      });
     },
-    [on, userId, flush],
+    [on, userId, flush, reload],
   );
 
   const draft = useCallback(
@@ -226,17 +249,18 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
   );
 
   const save = useCallback(
-    (note: RehearsalNote) => {
+    (note: RehearsalNote, opened?: RehearsalNote | null) => {
       const prev = notesRef.current.find((n) => n.id === note.id);
-      const before = saved.find((n) => n.id === note.id)?.assignees.map((a) => a.userId) ?? [];
+      const was = note.id ? (opened?.id === note.id ? opened : saved.find((n) => n.id === note.id)) : undefined;
+      const before = was?.assignees.map((a) => a.userId) ?? [];
       const next: RehearsalNote = {
         ...note,
-        id: note.id || newId(),
+        id: note.id || newNoteId(),
         // Writing a mark makes it a note.
         status: note.status === 'marked' && (note.preset || note.body?.trim()) ? 'open' : note.status,
         createdAt: prev?.createdAt ?? note.createdAt,
       };
-      queue({ kind: 'save', note: next, before });
+      return queue({ kind: 'save', note: next, before, ...(was ? { was } : prev ? {} : { isNew: true as const }) });
     },
     [queue, saved],
   );
@@ -245,9 +269,10 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
     (m: MarkInput) => {
       const n = draft({ ...m, status: 'marked' });
       if (!n) return null;
-      const note = { ...n, id: newId() };
-      queue({ kind: 'save', note, before: [] });
-      return note;
+      const note = { ...n, id: newNoteId() };
+      const kept = queue({ kind: 'save', note, before: [], isNew: true });
+      tellIfLost(kept);
+      return kept === true ? note : kept.then((sent) => (sent ? note : null));
     },
     [draft, queue],
   );
@@ -255,14 +280,14 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
   const remove = useCallback((id: string) => queue({ kind: 'delete', id }), [queue]);
   const practised = useCallback(
     (id: string, value: boolean) => {
-      if (userId) queue({ kind: 'practised', id, userId, value });
+      if (userId) tellIfLost(queue({ kind: 'practised', id, userId, value }));
     },
     [queue, userId],
   );
   const ok = useCallback(
     (id: string, value: boolean) => {
       const n = notesRef.current.find((x) => x.id === id);
-      if (n && canMarkOk(n, userId, isAdmin)) queue({ kind: 'ok', id, value });
+      if (n && canMarkOk(n, userId, isAdmin)) tellIfLost(queue({ kind: 'ok', id, value }));
     },
     [queue, userId, isAdmin],
   );

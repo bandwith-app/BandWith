@@ -8,6 +8,7 @@ vi.mock('@/lib/services/songSuggestions', async (orig) => {
 });
 
 import { SuggestSongChangeSheet } from '../SuggestSongChangeSheet';
+import { wordsNotKeptError } from '@/lib/notKept';
 import { openSuggestChange, closeSuggestChange } from '@/lib/services/songSuggestions';
 
 const song = { id: 's1', band_id: 'b1', title: 'Empire State of Mind', lyrics: '[C]Avenue lights', start: 'note' as const };
@@ -42,5 +43,14 @@ describe('"Note for the band" with no signal', () => {
     const s = screen.getByRole('status');
     expect(s).toHaveTextContent('Saved on this phone. It goes to the admin when you’re back online.');
     expect(s.textContent).not.toMatch(/Sent to the admin|sync/i);
+  });
+
+  // Final audit M7: no signal and the device full.
+  it('not kept either: says not saved, and the words stay', async () => {
+    m.result = { data: null, error: wordsNotKeptError() };
+    await sendNote();
+    expect(screen.getByText(/^Not saved: /)).toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toHaveValue('Count in 4 on the second verse');
+    expect(screen.queryByText(/Saved on this phone/)).toBeNull();
   });
 });

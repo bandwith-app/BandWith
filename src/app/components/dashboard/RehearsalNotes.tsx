@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BwSheet, PillButton, Selector, FormError } from '@/app/components/bw';
 import { Check, Pencil, Plus, StickyNote, Trash2 } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
@@ -25,7 +25,8 @@ import {
   type NotePreset,
   type RehearsalNote,
 } from '@/lib/rehearsalNotes';
-import type { RehearsalNotesControls } from '@/app/components/event/useRehearsalNotes';
+import { newNoteId, tellIfLost, type RehearsalNotesControls } from '@/app/components/event/useRehearsalNotes';
+import { notKeptError, wordsNotKeptText } from '@/lib/notKept';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { dismissRejected, OUTBOX_EVENT, readRejected, rejectedKey, type RejectedNote } from '@/lib/rehearsalNotesOutbox';
 import type { EarlierNotes } from './FromLastTime';
@@ -104,6 +105,13 @@ const stateLabel = (n: RehearsalNote, userId: string | undefined, t: T) => {
  * structure, text, and who it's for. Members write for the band or for
  * themselves; admins assign anyone (plan §5 Q-A1).
  */
+/** A note still being sent after this long no longer holds its sheet open. */
+const SLOW_SEND_MS = 10_000;
+/** "Marked" only once it is: at once when kept on this device, else when it is sent. */
+const whenMarked = (m: unknown, flash: () => void) => {
+  if (m instanceof Promise) void m.then((note) => note && flash());
+  else if (m !== null) flash();
+};
 /** What the editor can change on a note: two equal shapes mean nothing to save. */
 const noteShape = (n: RehearsalNote) =>
   JSON.stringify([n.songId, n.preset, n.section, n.line ?? null, (n.body ?? '').trim(), n.scope, n.assignees.map((a) => a.userId).sort()]);
@@ -119,6 +127,14 @@ export const NoteEditorSheet: React.FC<{
   const t = useT();
   const [draft, setDraft] = useState<RehearsalNote | null>(note);
   const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notKept, setNotKept] = useState(false);
+  // Sending for long (a very weak signal): the sheet can be left all the same.
+  const [slow, setSlow] = useState(false);
+  // A new note's id, the same at each try (one whose answer was lost is still one note).
+  const newIdRef = useRef('');
+  const sending = useRef<Promise<boolean> | null>(null);
+  const opening = useRef(0);
   /** Closing with something changed (case 62): asked first. */
   // Kill switch voice_parts (docs/flags.md): off, the line picker shows plain lines.
   const voicesOn = useFlag('voice_parts');
@@ -126,7 +142,14 @@ export const NoteEditorSheet: React.FC<{
     if (open) {
       setDraft(note);
       setTried(false);
+      setNotKept(false);
+      newIdRef.current = '';
     }
+    // What was still being sent belongs to the note it was opened with: it closes and says nothing here.
+    opening.current += 1;
+    sending.current = null;
+    setBusy(false);
+    setSlow(false);
   }, [open, note]);
 
   const songOptions = useMemo(() => {
@@ -158,18 +181,42 @@ export const NoteEditorSheet: React.FC<{
     if (!assigneesAllowed(controls.isAdmin, me ?? '', next)) return;
     set({ assignees: next.map((u) => draft.assignees.find((a) => a.userId === u) ?? { userId: u, practisedAt: null }) });
   };
-  const commit = () => {
+  const commit = (): true | Promise<boolean> => {
+    if (sending.current) return sending.current;
+    if (!draft.id) newIdRef.current ||= newNoteId();
     // "For members" with nobody picked is a note for the band.
     const scope = draft.scope === 'members' && assigned.length > 0 ? 'members' : 'band';
-    haptic.confirm();
-    controls.save({ ...writing, scope, assignees: scope === 'band' ? [] : draft.assignees });
+    const next: RehearsalNote = { ...writing, id: draft.id || newIdRef.current, scope, assignees: scope === 'band' ? [] : draft.assignees };
+    // An edited note goes with the one opened here: only what changed since is sent.
+    const kept = note?.id ? controls.save(next, note) : controls.save(next);
+    setNotKept(false);
+    if (!(kept instanceof Promise)) {
+      haptic.confirm();
+      return true;
+    }
+    // No room on this device: it is being sent now. Not sent either, the editor stays with the words (final audit M7).
+    setBusy(true);
+    const mine = opening.current;
+    const timer = window.setTimeout(() => opening.current === mine && setSlow(true), SLOW_SEND_MS);
+    sending.current = kept.then((sent) => {
+      window.clearTimeout(timer);
+      if (opening.current !== mine) return sent;
+      sending.current = null;
+      setBusy(false);
+      setSlow(false);
+      setNotKept(!sent);
+      if (sent) haptic.confirm();
+      return sent;
+    });
+    return sending.current;
   };
-  const save = (): boolean => {
+  const save = () => {
     setTried(true);
-    if (problem) return false;
-    commit();
-    onClose();
-    return true;
+    if (problem || busy) return;
+    const mine = opening.current;
+    const done = commit();
+    if (done === true) onClose();
+    else void done.then((sent) => sent && opening.current === mine && onClose());
   };
   // X, a tap outside, a swipe or Back with something changed: the question
   // first (case 62, Dec 20 feedback 23). One question, the shared one
@@ -187,10 +234,11 @@ export const NoteEditorSheet: React.FC<{
       label: noteHeadline(note ?? draft, t, lyrics),
       message: t('Note deleted'),
       run: async () => {
-        controls.remove(id);
+        const gone = await controls.remove(id);
         // The waiting delete hides it from here on; refused, it shows again (review 12-21 M2).
         setTimeout(() => hideNote(id, false), 1000);
-        return { error: null };
+        // Neither kept nor sent: the note is still there (final audit M7).
+        return { error: gone === false ? notKeptError() : null };
       },
       restore: () => hideNote(id, false),
     });
@@ -212,7 +260,7 @@ export const NoteEditorSheet: React.FC<{
       open={open}
       onClose={close}
       closeLabel={t('Close sheet')}
-      leaveGuard={{ dirty, onSave: problem ? undefined : commit }}
+      leaveGuard={{ dirty, busy: busy && !slow, onSave: problem || slow ? undefined : commit, saveError: notKept ? wordsNotKeptText() : null }}
       overline={draft.status === 'marked' && draft.markedAtS != null ? t('Marked at {time}', { time: formatClock(draft.markedAtS) }) : t('Rehearsal note')}
       title={draft.id ? t('Edit note') : t('New note')}
       footer={
@@ -222,16 +270,19 @@ export const NoteEditorSheet: React.FC<{
               variant="outline"
               icon={<Trash2 className="w-4 h-4" />}
               onClick={remove}
+              disabled={busy}
             >
               {t('Delete')}
             </PillButton>
           )}
-          <PillButton icon={<Check className="w-4 h-4" />} onClick={() => void save()} disabled={tried && !!problem}>
+          <PillButton icon={<Check className="w-4 h-4" />} onClick={save} disabled={tried && !!problem} loading={busy}>
             {t('Save note')}
           </PillButton>
         </div>
       }
     >
+      {/* Being sent: what is typed now would not go with it. */}
+      <fieldset disabled={busy} className="contents">
       <div className="dark flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <span className="bw-label-sm text-muted-foreground">{t('Song')}</span>
@@ -364,7 +415,9 @@ export const NoteEditorSheet: React.FC<{
           </div>
         </div>
         {tried && problemText && <FormError>{problemText}</FormError>}
+        {notKept && !problem && <FormError>{wordsNotKeptText()}</FormError>}
       </div>
+      </fieldset>
     </BwSheet>
   );
 };
@@ -685,7 +738,8 @@ const notSavedStatus = (c: RehearsalNotesControls, t: T) =>
 export const RehearsalNotesBar: React.FC<{
   controls: RehearsalNotesControls;
   sheets: NoteSheets;
-  onMark: () => void;
+  /** Null: this device had no room for it (it isn't said as marked). */
+  onMark: () => unknown;
   accentColor: string;
   paused?: boolean;
   className?: string;
@@ -705,8 +759,7 @@ export const RehearsalNotesBar: React.FC<{
         type="button"
         onClick={() => {
           haptic.confirm();
-          onMark();
-          setFlash(true);
+          whenMarked(onMark(), () => setFlash(true));
         }}
         className={cn(pill, 'border border-white text-white')}
       >
@@ -739,7 +792,7 @@ export const WedgeNotesPad: React.FC<{
   controls: RehearsalNotesControls;
   sheets: NoteSheets;
   song: NoteSong | null;
-  onMark: () => void;
+  onMark: () => unknown;
 }> = ({ controls, sheets, song, onMark }) => {
   const t = useT();
   const [flash, setFlash] = useState<string | null>(null);
@@ -758,8 +811,7 @@ export const WedgeNotesPad: React.FC<{
           type="button"
           onClick={() => {
             haptic.confirm();
-            onMark();
-            setFlash(t('Marked'));
+            whenMarked(onMark(), () => setFlash(t('Marked')));
           }}
           className={cn(chip, 'bg-white text-black border-white')}
         >
@@ -775,8 +827,11 @@ export const WedgeNotesPad: React.FC<{
                 const d = controls.draft({ songId: song.songId!, songTitle: song.title, preset: p });
                 if (!d) return;
                 haptic.confirm();
-                controls.save(d);
-                setFlash(t('Saved: {what}', { what: presetLabel(p, t) }));
+                const kept = controls.save(d);
+                const say = () => setFlash(t('Saved: {what}', { what: presetLabel(p, t) }));
+                if (!(kept instanceof Promise)) return say();
+                tellIfLost(kept);
+                void kept.then((sent) => sent && say());
               }}
             >
               {presetLabel(p, t)}
