@@ -1709,7 +1709,7 @@ export const processSyncQueue = async (
         break;
       }
 
-      if (bandGig && (await surelyNotThere(mutation).catch(() => false))) notThere.add(mutation.id);
+      if ((bandGig || (late && mutation.type === 'create_event')) && (await surelyNotThere(mutation).catch(() => false))) notThere.add(mutation.id);
       // Only a setlist waiting for room in the refused list (#292): tried
       // again later, never dropped.
       const waiting = !!outcome.extrasLeft?.waiting;
@@ -1720,8 +1720,10 @@ export const processSyncQueue = async (
         lastError: waiting ? 'BW_REFUSED_FULL' : message,
       };
       retried.nextRetryAt = Date.now() + retryDelayMs(late ? late.tries : retried.retryCount);
-      // An answer to an invite has no place in "Not saved": it goes on waiting.
-      const over = late ? mutation.type !== 'rsvp' && isStuck(late.tries, Date.now() - late.since) : retried.retryCount >= MAX_RETRIES;
+      // Not given up: an answer to an invite (it has no place in "Not saved"), and a gig that may be on
+      // the server (typed again, there would be two).
+      const keeps = mutation.type === 'rsvp' || (mutation.type === 'create_event' && !notThere.has(mutation.id));
+      const over = late ? !keeps && late.tries >= MAX_RETRIES && isStuck(late.tries, Date.now() - late.since) : retried.retryCount >= MAX_RETRIES;
       if (target && !over) {
         if (feeQueued(retried)) extrasPending.add(target);
         if (retried.type === 'update_event') rowsPending.add(target);

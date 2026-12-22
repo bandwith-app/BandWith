@@ -241,8 +241,8 @@ it('five tries on a Wi-Fi with no internet: the to-dos still wait, and are saved
   expect(s.t.rehearsal_tasks.map((x) => x.title)).toEqual(['Rent the PA']);
 });
 
-it.each([0, 1, 2])('to-dos saved online, the signal gone at request %i with the phone still saying online: they wait in the queue', async (cut) => {
-  s.error = outages['no signal'];
+it.each([0, 1, 2].flatMap((cut) => ['no signal', 'no signal, as an iPhone says it'].map((said) => [cut, said] as const)))('to-dos saved online, the signal gone at request %i (%s) with the phone still saying online: they wait in the queue', async (cut, said) => {
+  s.error = outages[said];
   await start('a gig deleted');
   await q.clearOfflineQueue('u1');
   const { saveTasksEdit } = await import('@/lib/services/eventEdits');
@@ -294,13 +294,35 @@ describe('a change the server always times out on', () => {
     await start(kind);
     // One entry each: an edit goes in the gig that waits.
     const queued = 1;
-    s.slow = kind === 'an answer to an invite' ? 'bw_answer' : kind === 'the fees' ? 'bw_save_event_fees' : kind.includes('song') ? 'songs' : kind.includes('new setlist') ? 'setlists' : kind.includes('setlist') ? 'bw_save_setlist' : 'events';
+    s.slow = kind === 'an answer to an invite' ? 'bw_answer' : kind === 'the fees' ? 'bw_save_event_fees' : kind.includes('song') ? 'songs' : kind.includes('new setlist') ? 'setlists' : kind.includes('setlist') ? 'bw_save_setlist' : (await q.getPendingMutations())[0].type === 'create_event' ? 'events.insert' : 'events';
     await tries(9, 2 * MINUTE);
     expect([(await q.getPendingMutations()).length, (await refused()).length]).toEqual([queued, 0]);
     await tries(2, 2 * MINUTE);
     // An answer to an invite has no place in "Not saved": it goes on waiting, and holds nothing.
     const answer = kind === 'an answer to an invite';
     expect([(await q.getPendingMutations()).length, (await refused()).length]).toEqual(answer ? [1, 0] : [0, 1]);
+  });
+
+  it.each(['a new gig with everything', 'a solo gig'])('%s that is on the server already: never "Not saved" (it would be typed again), and it holds nothing', async (kind) => {
+    await start(kind);
+    s.t.events = [{ id: GIG, title: 'Loft' }];
+    await kinds['a new song']();
+    s.slow = 'events.insert';
+    await tries(12, 3 * MINUTE);
+    expect([(await q.getPendingMutations()).map((m) => m.type), (await refused()).length, s.t.songs.length]).toEqual([['create_event'], 0, 1]);
+    s.slow = '';
+    await pass();
+    expect(await q.getPendingMutations()).toEqual([]);
+    expect(s.t.events).toHaveLength(1);
+  });
+
+  it('two timeouts a day apart are not enough to give up', async () => {
+    await start('only the to-dos');
+    s.slow = 'rehearsal_tasks';
+    await tries(4, 25 * 60 * MINUTE);
+    expect([(await q.getPendingMutations()).length, (await refused()).length]).toEqual([1, 0]);
+    await tries(1, 0);
+    expect([(await q.getPendingMutations()).length, (await refused()).length]).toEqual([0, 1]);
   });
 
   it.each(Object.keys(kinds))('%s: no signal for three days is never counted', async (kind) => {

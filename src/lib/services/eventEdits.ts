@@ -22,7 +22,7 @@ import { enqueueMutation, eventChangeWaiting, isOfflineEventId, rereadSyncQueue,
 import { requestSync } from '@/lib/offline/syncNow';
 import { madeOnWaiting, newFeeSave, sendFeeSave, splitFeePatch, type FeeSave, type FeeSheetSave } from './eventFees';
 import { addedAgain, lineupLeavers, newLineupLeaving, type LineupLeaving } from './editPageSave';
-import { isOfflineError } from '@/lib/offline/networkErrors';
+import { isNoAnswer, isOfflineError } from '@/lib/offline/networkErrors';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { lineupDiff, otherFees, type QueuedEventExtras } from '@/lib/offline/eventExtras';
 import { newQueuedRemoval } from '@/lib/offline/queuedRemoval';
@@ -341,6 +341,6 @@ export async function saveTasksEdit(
   const off = await cancelledSince(eventId, openedAs);
   if (off) return { error: off };
   const { error } = await syncEventTasks(eventId, drafts, eventDate, originalIds);
-  if (error && isOfflineError(error)) return queue();
+  if (error && (isOfflineError(error) || isNoAnswer(error))) return queue();
   return { error };
 }
