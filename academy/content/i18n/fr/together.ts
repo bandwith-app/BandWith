@@ -75,7 +75,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Crée, modifie et supprime les répétitions." },
             { role: "member", text: "Ne peut pas créer de répétition. Le même menu **Créer** propose **Proposer une répétition** à la place : voir [[propose-a-rehearsal]]." },
-            { role: "deputy", text: "Les remplaçants ne sont pas membres du groupe et ne voient jamais l’assistant de répétition." },
+            { role: "deputy", text: "Les remplaçants ne sont pas membres du groupe et ne voient jamais l’assistant de répétition. Ceux réservés pour un concert sont invités depuis celui-ci : **Pour un concert (facultatif)** et **Remplaçants**." },
           ],
         },
       ],
@@ -175,13 +175,13 @@ const together: AreaText = {
           items: [
             "Ouvre la répétition.",
             "Touche **Options** (le bouton … en haut), puis **Supprimer cette répétition**.",
-            "Touche **Oui, supprimer**, ou **Annuler** pour la garder. Une répétition qui se répète demande à la place quelles dates : **Supprimer cette date** retire seulement la date que tu as ouverte, **Supprimer toute la série** retire toutes les dates avec leurs notes.",
+            "Touche **Oui, supprimer**, ou **Annuler** pour la garder. Une répétition qui se répète demande à la place quelles dates : **Supprimer cette date** retire seulement la date que tu as ouverte, **Supprimer toute la série** retire toutes les dates avec leurs notes. Les remplaçants sans compte invités à cette date qui ne reçoivent pas d’e-mail à ce sujet sont listés tout de suite, avec le message prêt à envoyer.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "La suppression d’une répétition ou de toute une série est irréversible. Une seule date supprimée peut revenir : un admin ouvre la série et touche **RÉTABLIR** à côté d’elle, sous **Dates supprimées**.",
+          text: "La suppression d’une répétition ou de toute une série est irréversible. Une seule date supprimée peut revenir : un admin ouvre la série et touche **RÉTABLIR** à côté d’elle, sous **Dates supprimées**. Les remplaçants qui la savaient annulée sont alors prévenus qu’elle est de nouveau prévue, ou sont listés avec le message prêt.",
         },
         {
           type: "p",
@@ -285,7 +285,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Voit tout ce qui précède, y compris **COÛT DU STUDIO**, et peut modifier ou supprimer la répétition." },
             { role: "member", text: "Ne voit la répétition que si l’admin l’a mis dans l’effectif. Voit les horaires, la salle, les présences, les morceaux à travailler, les notes et les tâches. La section du coût du studio n’est pas montrée aux membres. Pour se retirer, c’est dans **Options**." },
-            { role: "deputy", text: "Les remplaçants sont sollicités pour des concerts, pas pour des répétitions, et ne voient pas les répétitions du groupe." },
+            { role: "deputy", text: "Un remplaçant réservé pour le concert voit les répétitions faites pour lui : l’invitation, une nouvelle date, heure ou lieu et l’annulation, dans l’appli ou par e-mail. Les morceaux sont sur sa page ; les nouveaux morceaux arrivent aux remplaçants sur BandWith en notification, sans e-mail. Il répond **Je serai là** ou **Je ne peux pas**. Les autres répétitions du groupe restent cachées." },
           ],
         },
         {
@@ -418,7 +418,7 @@ const together: AreaText = {
           items: [
             "Touche **Créer** et choisis **Répétition**, puis passe **Mode de planification** sur **Sondage**. Le créateur de **Sondage de dispos** s’ouvre.",
             "Saisis un **Titre du sondage** : le champ est vide au départ et affiche en gris un titre suggéré, et le :check: à sa droite l’utilise. Laissé vide, le sondage prend le titre suggéré. Si tu veux, ajoute un **Objectif / notes (facultatif)**.",
-            "Sous **Qui vote**, touche un membre pour l’exclure. Tu votes toujours.",
+            "Sous **Qui vote**, touche un membre pour l’exclure. Tu votes toujours. Si la répétition prépare un concert, choisis-le dans **Pour un concert (facultatif)** : on demande aussi leurs dates aux remplaçants réservés.",
             "Sous **Lieu, coût et morceaux**, remplis **Lieu / studio** (tape quelques lettres et choisis une suggestion, ou garde ce que tu as tapé), le **Coût de la salle** (le **Partage** montre la part de chacun) et les **Morceaux à travailler** (touche **Ajouter**).",
             "Ajoute des dates. Avec **Jours d’une semaine**, choisis **Cette semaine** ou **Semaine pro** : les jours du lundi au jeudi encore à venir sont choisis au départ (s’il en reste moins de deux, le créateur s’ouvre sur la semaine pro). Change les **Jours inclus**, règle **Début** et **Fin**, et touche **Ajouter les jours choisis au sondage**. Chaque jour indique combien de membres sont libres. Avec **Une date**, choisis une **Date proposée**, un **Début** et une **Fin**, puis touche **Ajouter le créneau au sondage**.",
             "Vérifie les **Créneaux proposés**. Retires-en un avec **Retirer le créneau**, ou touche **Tout effacer**.",
@@ -576,7 +576,7 @@ const together: AreaText = {
           items: [
             "Une répétition confirmée est créée à cette date et à cette heure, avec le titre, le lieu et la note du sondage.",
             "Le coût de la salle devient le coût du studio de la répétition, et les morceaux à travailler deviennent sa setlist. Si les morceaux n’ont pas pu être enregistrés, la page de la répétition dit combien il en manque, avec **Réessayer**.",
-            "Les membres invités sont mis sur la répétition. Ceux qui ont voté pour la date choisie sont déjà marqués présents et on ne leur repose pas la question ; les autres répondent comme d’habitude ([[answer-a-rehearsal-invite]]). Tu es marqué présent.",
+            "Les membres invités sont mis sur la répétition. Ceux qui ont voté pour la date choisie sont déjà marqués présents et on ne leur repose pas la question ; les autres répondent comme d’habitude ([[answer-a-rehearsal-invite]]). Tu es marqué présent. Si le sondage était pour un concert, la répétition est pour ce concert et ses remplaçants réservés sont invités.",
             "Le sondage est fermé et quitte l’accueil et le Calendrier. Toutes les personnes de la répétition reçoivent une notification « Répétition confirmée » et un push.",
           ],
         },

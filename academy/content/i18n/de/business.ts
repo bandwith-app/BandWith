@@ -1263,7 +1263,7 @@ const business: AreaText = {
           type: "list",
           items: [
             "**To-do-Listen durchsuchen** nach Name oder Beschreibung.",
-            "Eine Karte pro Liste mit Kategorie-Tag (**Hochzeit**, **Firmenevent**, **Festival**, **Privatfeier**, **Probe**, **Sonstiges**), Zahl der Aufgaben und Beschreibung. Startlisten tragen **Standard**.",
+            "Eine Karte pro Liste mit Kategorie-Tag (**Hochzeit**, **Firmenevent**, **Festival**, **Privatfeier**, **Probe**, **Sonstiges**), Zahl der Aufgaben und Beschreibung. Startlisten tragen **Standardliste**: Sie lassen sich nicht löschen, und ein Admin öffnet eine und tippt auf **Kopie bearbeiten**, um eine Kopie zu ändern.",
             "Tippe auf eine Liste, um ihre **Aufgaben ({count})** mit Fälligkeiten und **Pflicht**-Tags zu sehen, und **Liste verwenden**.",
             "**⋯** auf einer Karte: **Duplizieren**, **Ändern** und **Löschen** (Startlisten lassen sich nicht löschen).",
             "Ohne Listen: **Neue To-do-Liste** oder **Startlisten hinzufügen** (Checkliste Hochzeits-Gig, Firmenevent, Festival-Set, Probe).",
@@ -1273,7 +1273,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Erstellt, bearbeitet, dupliziert, löscht und nutzt Listen und bearbeitet die Aufgaben in Terminen." },
-            { role: "member", text: "Öffnet die To-do-Listen über das Konto und liest sie, ohne **+**, **⋯** oder **Liste verwenden**. In Terminen kann es Aufgaben abhaken, aber nicht hinzufügen, umbenennen oder löschen." },
+            { role: "member", text: "Öffnet die To-do-Listen über das Konto und liest sie, ohne **+**, **⋯** oder **Liste verwenden**: Eine Zeile unter der Liste sagt, dass Admins Listen zu Gigs hinzufügen. In Terminen kann es Aufgaben abhaken, aber nicht hinzufügen, umbenennen oder löschen." },
             { role: "deputy", text: "Keine To-do-Listen." },
           ],
         },
@@ -1302,7 +1302,7 @@ const business: AreaText = {
             "Tippe auf **Liste erstellen ({count} Aufgaben)**.",
           ],
         },
-        { type: "p", text: "Eine Aufgabe, die beim Speichern noch im Feld steht, wird mitgespeichert. Um eine Liste zu ändern, tippe auf **⋯** > **Ändern** und dann auf **Änderungen sichern**. **⋯** > **Duplizieren** kopiert sie." },
+        { type: "p", text: "Eine Aufgabe, die beim Speichern noch im Feld steht, wird mitgespeichert. Um eine Liste zu ändern, tippe auf **⋯** > **Ändern** (oder öffne sie und tippe auf **Ändern**): Tippe auf den Text einer Aufgabe, um ihn zu korrigieren, halte eine Aufgabe gedrückt und ziehe sie, um die Reihenfolge zu ändern (oder fokussiere ihren Griff und nutze die Pfeiltasten), dann **Änderungen sichern**. **⋯** > **Duplizieren** kopiert sie." },
         { type: "note", tone: "warning", text: "**Löschen** entfernt die Liste für die ganze Band. „Bereits erstellte Termine behalten ihre Aufgaben.“" },
         { type: "p", text: "Schließt du eine Liste mit ungespeicherten Änderungen, fragt die App zuerst: **Diese Liste speichern?** bei einer neuen, **Änderungen speichern?** bei einer, die du bearbeitest." },
       ],
@@ -1346,13 +1346,13 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Öffne den Gig oder die Probe.",
-            "Scroll zu **AUFGABEN**: Dort steht „{done} von {total} erledigt“ und jede Aufgabe mit „Fällig {date}“.",
+            "Scroll zu **AUFGABEN**: Dort steht „{done} von {total} erledigt“ und jede Aufgabe mit wer sie macht und „Fällig {date}“. Eine Aufgabe aus einer To-do-Liste mit **Pflicht** zeigt das und bleibt oben, bis sie erledigt ist.",
             "Tippe auf eine Aufgabe, um sie abzuhaken; tippe noch einmal, um den Haken zu entfernen.",
           ],
         },
         { type: "p", text: "Alle im Termin sehen dieselbe Liste, und die Haken aktualisieren sich für alle. Offene Aufgaben zählen in der Show-Bereitschaft des Gigs, und das Konto zählt Aufgaben, die diese Woche fällig oder überfällig sind." },
         { type: "p", text: "Um Aufgaben hinzuzufügen, umzubenennen oder zu entfernen, bearbeitet ein Admin den Termin und ändert dort die Aufgaben, siehe [[create-a-gig]]." },
-        { type: "p", text: "Gig-Aufgaben gelten für die ganze Besetzung. Nur Probenaufgaben lassen sich im Probenformular einem oder mehreren Mitgliedern zuweisen." },
+        { type: "p", text: "Jede Aufgabe, bei einem Gig oder einer Probe, lässt sich mit **Wer macht es?** unter der Aufgabe einem oder mehreren Mitgliedern geben, im Formular für einen neuen Gig oder eine neue Probe oder unter **ÄNDERN** bei **AUFGABEN**. Sie werden benachrichtigt und sehen ihren Namen an der Aufgabe." },
         {
           type: "roles",
           rows: [

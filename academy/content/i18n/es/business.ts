@@ -1255,7 +1255,7 @@ const business: AreaText = {
           type: "list",
           items: [
             "**Buscar listas de tareas** por nombre o descripción.",
-            "Una tarjeta por lista con su etiqueta de categoría (**Boda**, **Empresa**, **Festival**, **Fiesta privada**, **Ensayo**, **Otro**), el número de tareas y la descripción. Las listas iniciales llevan **Predefinida**.",
+            "Una tarjeta por lista con su etiqueta de categoría (**Boda**, **Empresa**, **Festival**, **Fiesta privada**, **Ensayo**, **Otro**), el número de tareas y la descripción. Las listas iniciales llevan **Lista predefinida**: no se pueden eliminar, y un admin abre una y toca **Editar una copia** para cambiar una copia.",
             "Toca una lista para ver sus **Tareas ({count})** con sus plazos y las etiquetas **Obligatoria**, y **Usar esta lista**.",
             "**⋯** en una tarjeta: **Duplicar**, **Editar** y **Eliminar** (las listas iniciales no se pueden eliminar).",
             "Si aún no hay listas: **Nueva lista de tareas** o **Añadir listas iniciales** (checklist de boda, evento de empresa, set de festival, sesión de ensayo).",
@@ -1265,7 +1265,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crea, edita, duplica, elimina y usa listas, y edita las tareas de los eventos." },
-            { role: "member", text: "Abre las listas de tareas desde su perfil y las lee, sin **+**, **⋯** ni **Usar esta lista**. En los eventos puede marcar tareas, pero no añadirlas, renombrarlas ni eliminarlas." },
+            { role: "member", text: "Abre las listas de tareas desde su perfil y las lee, sin **+**, **⋯** ni **Usar esta lista**: una línea bajo la lista dice que los admins añaden las listas a los conciertos. En los eventos puede marcar tareas, pero no añadirlas, renombrarlas ni eliminarlas." },
             { role: "deputy", text: "Sin listas de tareas." },
           ],
         },
@@ -1294,7 +1294,7 @@ const business: AreaText = {
             "Toca **Crear lista ({count} tareas)**.",
           ],
         },
-        { type: "p", text: "Una tarea que siga en el campo al guardar también se guarda. Para cambiar una lista, toca **⋯** > **Editar** y **Guardar cambios**. **⋯** > **Duplicar** la copia." },
+        { type: "p", text: "Una tarea que siga en el campo al guardar también se guarda. Para cambiar una lista, toca **⋯** > **Editar** (o ábrela y toca **Editar**): toca el texto de una tarea para corregirlo, mantén pulsada una tarea y arrástrala para cambiar el orden (o enfoca su asa y usa las flechas) y luego **Guardar cambios**. **⋯** > **Duplicar** la copia." },
         { type: "note", tone: "warning", text: "**Eliminar** quita la lista para toda la banda. «Los eventos ya creados conservan sus tareas.»" },
         { type: "p", text: "Cerrar una lista con cambios sin guardar pregunta antes: **¿Guardar esta lista?** si es nueva, **¿Guardar los cambios?** si la estás editando." },
       ],
@@ -1338,13 +1338,13 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Abre el concierto o el ensayo.",
-            "Baja hasta **TAREAS**: dice «{done} de {total} hechas» y muestra cada tarea con «Vence el {date}».",
+            "Baja hasta **TAREAS**: dice «{done} de {total} hechas» y muestra cada tarea con quién la hace y «Vence el {date}». Una tarea de una lista marcada como **Obligatoria** lo dice y queda arriba hasta que se hace.",
             "Toca una tarea para marcarla; tócala otra vez para desmarcarla.",
           ],
         },
         { type: "p", text: "Todos los del evento ven la misma lista y las marcas se actualizan para todos. Las tareas abiertas cuentan en la preparación del show del concierto, y tu perfil cuenta las tareas que vencen esta semana y las atrasadas." },
         { type: "p", text: "Para añadir, renombrar o quitar tareas, un admin edita el evento y cambia allí sus tareas; consulta [[create-a-gig]]." },
-        { type: "p", text: "Las tareas de un concierto son para toda la formación. Solo las tareas de los ensayos se pueden asignar a uno o varios miembros, en el formulario del ensayo." },
+        { type: "p", text: "Cualquier tarea, de un concierto o de un ensayo, se puede dar a uno o varios miembros con **¿Quién la hace?** bajo la tarea, en el formulario del nuevo concierto o ensayo o en **EDITAR** en **TAREAS**. Reciben un aviso y ven su nombre en la tarea." },
         {
           type: "roles",
           rows: [

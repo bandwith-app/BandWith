@@ -75,7 +75,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Crea, modifica ed elimina le prove." },
             { role: "member", text: "Non può creare una prova. Lo stesso menu **Crea** mostra invece **Proponi prova**: vedi [[propose-a-rehearsal]]." },
-            { role: "deputy", text: "I sostituti non sono membri della band e non vedono mai la procedura delle prove." },
+            { role: "deputy", text: "I sostituti non sono membri della band e non vedono mai la procedura delle prove. Quelli prenotati per un gig vengono invitati da lì: **Per un gig (facoltativo)** e **Sostituti**." },
           ],
         },
       ],
@@ -175,13 +175,13 @@ const together: AreaText = {
           items: [
             "Apri la prova.",
             "Tocca **Opzioni** (il pulsante … in alto), poi **Elimina questa prova**.",
-            "Tocca **Sì, elimina**, oppure **Annulla** per tenerla. Una prova che si ripete chiede invece quali date: **Elimina questa data** toglie solo la data che hai aperto, **Elimina tutta la serie** toglie tutte le date con le loro note.",
+            "Tocca **Sì, elimina**, oppure **Annulla** per tenerla. Una prova che si ripete chiede invece quali date: **Elimina questa data** toglie solo la data che hai aperto, **Elimina tutta la serie** toglie tutte le date con le loro note. I sostituti senza account invitati a quella data che non ricevono un’email in merito compaiono subito in un elenco, con il messaggio pronto da inviare.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "L’eliminazione di una prova o di tutta una serie non si può annullare. Una singola data eliminata può tornare: un admin apre la serie e tocca **RIPRISTINA** accanto alla data, sotto **Date eliminate**.",
+          text: "L’eliminazione di una prova o di tutta una serie non si può annullare. Una singola data eliminata può tornare: un admin apre la serie e tocca **RIPRISTINA** accanto alla data, sotto **Date eliminate**. I sostituti che sapevano che era saltata vengono poi avvisati che si fa di nuovo, oppure compaiono in elenco con il messaggio pronto.",
         },
         {
           type: "p",
@@ -285,7 +285,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Vede tutto quello che c’è sopra, compreso il **COSTO SALA**, e può modificare o eliminare la prova." },
             { role: "member", text: "Vede la prova solo se l’admin l’ha messo nell’organico. Vede orari, sala, presenze, brani da provare, note e compiti. La sezione del costo della sala non viene mostrata ai membri. Per ritirarsi c’è **Opzioni**." },
-            { role: "deputy", text: "Ai sostituti si chiedono gig, non prove, e non vedono le prove della band." },
+            { role: "deputy", text: "Un sostituto prenotato per il gig vede le prove fatte per quel gig: invito, nuova data, ora o luogo e annullamento, nell’app o per email. I brani sono sulla sua pagina; i brani nuovi arrivano ai sostituti su BandWith come notifica, senza email. Risponde **Ci sono** o **Non posso**. Le altre prove della band restano nascoste." },
           ],
         },
         {
@@ -418,7 +418,7 @@ const together: AreaText = {
           items: [
             "Tocca **Crea** e scegli **Nuova prova**, poi passa **Modalità di programmazione** su **Sondaggio**. Si apre il **Sondaggio disponibilità**.",
             "Scrivi un **Titolo del sondaggio**: il campo parte vuoto e mostra in grigio un titolo suggerito, e il :check: alla sua destra lo usa. Lasciato vuoto, il sondaggio prende il titolo suggerito. Se vuoi, aggiungi un **Obiettivo / note (facoltativo)**.",
-            "Sotto **Chi vota**, tocca un membro per escluderlo. Tu voti sempre.",
+            "Sotto **Chi vota**, tocca un membro per escluderlo. Tu voti sempre. Se la prova è per un gig, sceglilo in **Per un gig (facoltativo)**: anche i sostituti prenotati ricevono la richiesta delle date.",
             "Sotto **Luogo, costo e brani**, compila **Luogo / sala** (scrivi qualche lettera e scegli un suggerimento, oppure tieni quello che hai scritto), il **Costo sala** (la **Divisione** mostra la quota di ciascuno) e i **Brani su cui lavorare** (tocca **Aggiungi**).",
             "Aggiungi le date. Con **Giorni di una settimana**, scegli **Questa settimana** o **Prossima settimana**: partono scelti i giorni da lunedì a giovedì ancora da venire (se ne restano meno di due, si apre sulla prossima settimana). Cambia i **Giorni inclusi**, imposta **Inizio** e **Fine** e tocca **Aggiungi i giorni scelti al sondaggio**. Ogni giorno mostra quanti membri sono liberi. Con **Una data**, scegli una **Data proposta**, **Inizio** e **Fine**, e tocca **Aggiungi orario al sondaggio**.",
             "Controlla gli **Orari proposti**. Toglierne uno con **Rimuovi orario**, oppure tocca **Svuota**.",
@@ -576,7 +576,7 @@ const together: AreaText = {
           items: [
             "Viene creata una prova confermata in quella data e a quell’ora, con titolo, luogo e nota del sondaggio.",
             "Il costo della sala diventa il costo sala della prova, e i brani su cui lavorare diventano la sua scaletta. Se i brani non si sono salvati, la pagina della prova dice quanti ne mancano, con **Riprova**.",
-            "I membri invitati vengono messi nella prova. Chi ha votato per la data scelta risulta già presente e non riceve di nuovo la domanda; gli altri rispondono come al solito ([[answer-a-rehearsal-invite]]). Tu risulti presente.",
+            "I membri invitati vengono messi nella prova. Chi ha votato per la data scelta risulta già presente e non riceve di nuovo la domanda; gli altri rispondono come al solito ([[answer-a-rehearsal-invite]]). Tu risulti presente. Se il sondaggio era per un gig, la prova è per quel gig e i suoi sostituti prenotati vengono invitati.",
             "Il sondaggio viene chiuso ed esce dalla Home e dal Calendario. Tutti quelli nella prova ricevono una notifica “Prova confermata!” e una push.",
           ],
         },

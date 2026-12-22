@@ -1264,7 +1264,7 @@ const business: AreaText = {
           type: "list",
           items: [
             "**Rechercher des listes** par nom ou description.",
-            "Une carte par liste avec son étiquette de catégorie (**Mariage**, **Entreprise**, **Festival**, **Soirée privée**, **Répétition**, **Autre**), le nombre de tâches et la description. Les listes types portent **Par défaut**.",
+            "Une carte par liste avec son étiquette de catégorie (**Mariage**, **Entreprise**, **Festival**, **Soirée privée**, **Répétition**, **Autre**), le nombre de tâches et la description. Les listes types portent **Liste par défaut** : elles ne peuvent pas être supprimées, et un admin en ouvre une et touche **Modifier une copie** pour en changer une copie.",
             "Touche une liste pour voir ses **Tâches ({count})** avec leurs échéances et les étiquettes **Obligatoire**, ainsi que **Utiliser cette liste**.",
             "**⋯** sur une carte : **Dupliquer**, **Modifier** et **Supprimer** (les listes types ne peuvent pas être supprimées).",
             "Sans liste pour l’instant : **Nouvelle liste de tâches** ou **Ajouter des listes types** (checklist mariage, événement d’entreprise, set de festival, séance de répétition).",
@@ -1274,7 +1274,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crée, modifie, duplique, supprime et utilise les listes, et modifie les tâches des événements." },
-            { role: "member", text: "Ouvre les listes de tâches depuis son profil et les consulte, sans **+**, **⋯** ni **Utiliser cette liste**. Sur ses événements, il peut cocher les tâches, mais pas en ajouter, en renommer ni en supprimer." },
+            { role: "member", text: "Ouvre les listes de tâches depuis son profil et les consulte, sans **+**, **⋯** ni **Utiliser cette liste** : une ligne sous la liste indique que ce sont les admins qui ajoutent les listes aux concerts. Sur ses événements, il peut cocher les tâches, mais pas en ajouter, en renommer ni en supprimer." },
             { role: "deputy", text: "Pas de listes de tâches." },
           ],
         },
@@ -1303,7 +1303,7 @@ const business: AreaText = {
             "Touche **Créer la liste ({count} tâches)**.",
           ],
         },
-        { type: "p", text: "Une tâche encore dans le champ au moment de l’enregistrement est enregistrée aussi. Pour modifier une liste, touche **⋯** > **Modifier** puis **Enregistrer les modifications**. **⋯** > **Dupliquer** la copie." },
+        { type: "p", text: "Une tâche encore dans le champ au moment de l’enregistrement est enregistrée aussi. Pour modifier une liste, touche **⋯** > **Modifier** (ou ouvre-la et touche **Modifier**) : touche le texte d’une tâche pour le corriger, appuie longuement sur une tâche et fais-la glisser pour changer l’ordre (ou place le focus sur sa poignée et utilise les flèches), puis **Enregistrer les modifications**. **⋯** > **Dupliquer** la copie." },
         { type: "note", tone: "warning", text: "**Supprimer** retire la liste pour tout le groupe. « Les événements déjà créés gardent leurs tâches. »" },
         { type: "p", text: "Fermer une liste sans enregistrer demande d’abord : **Enregistrer cette liste ?** pour une nouvelle, **Enregistrer les modifications ?** pour une liste que tu modifies." },
       ],
@@ -1347,13 +1347,13 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Ouvre le concert ou la répétition.",
-            "Fais défiler jusqu’à **TÂCHES** : la section indique « {done} sur {total} faites » et liste chaque tâche avec « Échéance {date} ».",
+            "Fais défiler jusqu’à **TÂCHES** : la section indique « {done} sur {total} faites » et liste chaque tâche avec qui s’en charge et « Échéance {date} ». Une tâche d’une liste marquée **Obligatoire** l’indique et reste en haut tant qu’elle n’est pas faite.",
             "Touche une tâche pour la cocher ; touche-la de nouveau pour la décocher.",
           ],
         },
         { type: "p", text: "Toutes les personnes de l’événement voient la même liste et les coches se mettent à jour pour tous. Les tâches ouvertes comptent dans la préparation du show du concert, et le profil compte les tâches dues cette semaine et en retard." },
         { type: "p", text: "Pour ajouter, renommer ou retirer des tâches, un admin modifie l’événement et change ses tâches à cet endroit, voir [[create-a-gig]]." },
-        { type: "p", text: "Les tâches d’un concert concernent tout le line-up. Seules les tâches de répétition peuvent être attribuées à un ou plusieurs membres, dans le formulaire de répétition." },
+        { type: "p", text: "Toute tâche, d’un concert ou d’une répétition, peut être confiée à un ou plusieurs membres avec **Qui s’en charge ?** sous la tâche, dans le formulaire du nouveau concert ou de la nouvelle répétition ou dans **MODIFIER** sur **TÂCHES**. Ils sont prévenus et voient leur nom sur la tâche." },
         {
           type: "roles",
           rows: [
