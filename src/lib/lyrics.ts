@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { SongChart } from './ireal';
+import { lyricHeading } from './lyricHeading';
 import type { PracticeSong } from './practiceFollow';
 
 /**
@@ -88,12 +89,12 @@ export function parseLyrics(raw: string | null | undefined): LyricsSection[] {
     if (cur.name || cur.lines.length) sections.push(cur);
   };
   for (const line of text.split(/\r?\n/)) {
-    const h = line.match(/^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/) || line.match(/^\s*\[([^\]]{1,40})\]\s*$/);
+    const h = lyricHeading(line) || line.match(/^\s*\[([^\]]{1,40})\]\s*$/);
     if (h) {
       push();
       cur = { name: h[1].trim(), lines: [] };
     } else if (line.trim() || cur.lines.length) {
-      cur.lines.push(line.replace(/\s+$/, ''));
+      cur.lines.push(line.trimEnd());
     }
   }
   push();
@@ -275,7 +276,7 @@ export interface LyricsDoc {
   /** songs.chord_chart: the reader can switch between lyrics and chords. */
   chart?: SongChart | null;
   /** Which view to open on (default: the person's own, see useSongViewPreference). */
-  view?: 'lyrics' | 'chords' | 'structure';
+  view?: 'lyrics' | 'chords' | 'structure' | 'score';
   /** songs.key: the reader's Transpose control shows the moved key. */
   songKey?: string | null;
   /** songs.notes: the band's notes on the song (accepted "Note for the band" suggestions), read-only. */
@@ -285,9 +286,28 @@ export interface LyricsDoc {
    * or its BPM (practiceFollow.ts). Absent: the reader as it was, no follow.
    */
   practice?: PracticeSong | null;
+  /** songs.chart_url: the score uploaded to the song, a view of its own (case 46). */
+  score?: string | null;
+  /** songs.youtube_url: played as a small visible video next to the lyrics (case 49). */
+  video?: string | null;
+  /** A Spotify track (songs.spotify_id or a link): its own player, no lyrics follow (case 50). */
+  spotify?: string | null;
+  /** Practising a setlist (cases 51, 52): where this song is in it. */
+  queue?: { index: number; total: number; name: string; next?: string | null } | null;
+  /** Opened by the setlist's next song coming in by itself: start it at once (case 52). */
+  autoStart?: boolean;
+  /** The copy saved on this device, opened with no signal (case 57). */
+  offline?: boolean;
+  /** Opening from "To practice": the song is being read (case 57). */
+  loading?: boolean;
+  /** …and couldn't be: why, said in the reader (never closed silently), with Try again. */
+  failed?: string | null;
+  retry?: () => void;
 }
 
 let current: LyricsDoc | null = null;
+/** The reader's song now (null: closed), outside React. */
+export const currentLyricsDoc = (): LyricsDoc | null => current;
 const listeners = new Set<() => void>();
 export const openLyrics = (doc: LyricsDoc) => {
   current = doc;

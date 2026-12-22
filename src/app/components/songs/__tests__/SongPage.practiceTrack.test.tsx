@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/BandContext', () => ({
@@ -54,8 +54,8 @@ describe('Practice and the recording in the mini player', () => {
     loaded.status = 'error';
     const p = props();
     render(<SongPage {...p} />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Audio & files' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Play the recording' }));
+    // Block 3: the recording is a row of the page's Files, with its own Play.
+    fireEvent.click(within(screen.getByRole('list', { name: 'Files' })).getByRole('button', { name: /^Play · / }));
     expect(p.onPlay).toHaveBeenCalledWith(song);
     loaded.status = 'playing';
   });

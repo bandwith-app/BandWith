@@ -98,23 +98,60 @@ function scrollerOf(el: HTMLElement): HTMLElement {
 
 const isPage = (s: HTMLElement) => s === document.scrollingElement || s === document.documentElement;
 
+/** A scroller's children as laid out: a `display: contents` wrapper (the song editor) gives its own. */
+function laidOutChildren(parent: Element): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  for (const child of Array.from(parent.children) as HTMLElement[]) {
+    if (getComputedStyle(child).display === 'contents') out.push(...laidOutChildren(child));
+    else out.push(child);
+  }
+  return out;
+}
+
 /**
- * The part of a scroller that shows, below a header pinned at its top, and
- * the pinned headers that cut it.
+ * The part of a scroller that shows: below a header pinned at its top, above
+ * a bar pinned at its foot (a sticky Save), and the pinned headers that cut it.
  */
 function clipOf(scroller: HTMLElement, field: HTMLElement): Span & { heads: HTMLElement[] } {
   const r = isPage(scroller) ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect();
   let top = Math.max(0, r.top);
+  let bottom = Math.min(window.innerHeight, r.bottom);
   const heads: HTMLElement[] = [];
-  for (const child of Array.from(scroller.children) as HTMLElement[]) {
-    if (child.contains(field) || getComputedStyle(child).position !== 'sticky') continue;
+  const pinned = laidOutChildren(scroller).filter((child) => !child.contains(field) && getComputedStyle(child).position === 'sticky');
+  for (const child of pinned) {
     const c = child.getBoundingClientRect();
     if (c.height > 0 && c.top <= top + 1) {
       top = Math.max(top, c.bottom);
       heads.push(child);
     }
   }
-  return { top, bottom: Math.min(window.innerHeight, r.bottom), heads };
+  for (const child of pinned) {
+    if (heads.includes(child)) continue;
+    const c = child.getBoundingClientRect();
+    // A bar resting on the visible foot (Save above the keyboard) covers what scrolls under it.
+    if (c.height > 0 && c.top > top && c.bottom >= bottom - 1) bottom = Math.min(bottom, c.top);
+  }
+  return { top, bottom, heads };
+}
+
+/**
+ * Scrolls `el` clear of a bar pinned at the foot (`foot`: the chord picker over
+ * Save) and of the pinned headers, by as little as it takes; nothing when it
+ * already shows whole. For a tap that opens the bar over what was tapped.
+ * `now`: without the glide, for a field that takes the focus at the same time
+ * (on some screens Chromium then drops the smooth scroll, and nothing moves).
+ */
+export function showAboveFoot(el: HTMLElement, foot: HTMLElement, now = false): void {
+  const scroller = scrollerOf(el);
+  const clip = clipOf(scroller, el);
+  const bottom = Math.min(clip.bottom, foot.getBoundingClientRect().top);
+  const r = el.getBoundingClientRect();
+  const gap = Math.max(0, Math.min(12, (bottom - clip.top - (r.bottom - r.top)) / 2));
+  const delta = r.bottom + gap > bottom ? r.bottom + gap - bottom : r.top - gap < clip.top ? r.top - gap - clip.top : 0;
+  if (Math.abs(delta) < 1) return;
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  // To a place, not by a distance: a second scrollBy during the first one's smooth scroll adds to it and goes too far.
+  scroller.scrollTo?.({ top: scroller.scrollTop + delta, behavior: calm || now ? 'auto' : 'smooth' });
 }
 
 /**
@@ -261,12 +298,39 @@ export function installKeyboardInsets(): void {
     scrolledFrom.forEach((top, scroller) => { scroller.scrollTop = top; });
     scrolledFrom.clear();
   };
+  // The song editor's head lets go by itself while typing (index.css) and takes
+  // the Display again when the keyboard closes: the field comes down clear of
+  // it. Only the field typed in last, and only if it showed until then: a page
+  // scrolled away from it stays where it is.
+  let typedIn: HTMLElement | null = null;
+  const shownField = (): HTMLElement | null => {
+    const el = typedIn;
+    typedIn = null;
+    if (!el?.isConnected || getPosture().posture !== 'tabletop') return null;
+    const r = fieldBox(el).getBoundingClientRect();
+    const clip = clipOf(scrollerOf(el), el);
+    return r.bottom > clip.top && r.top < clip.bottom ? el : null;
+  };
+  const clearOfHead = (el: HTMLElement) => {
+    const scroller = scrollerOf(el);
+    const clip = clipOf(scroller, el);
+    if (!clip.heads.length) return;
+    const r = fieldBox(el).getBoundingClientRect();
+    // The foot of the page as it will be: the view has its height back only after this.
+    const bars = laidOutChildren(scroller).filter((c) => !clip.heads.includes(c) && !c.contains(el) && getComputedStyle(c).position === 'sticky');
+    const foot = freeH - bars.reduce((h, c) => h + c.getBoundingClientRect().height, 0);
+    // A box taller than the room left keeps its end in sight, where the person types.
+    const down = Math.min(clip.top + GAP - r.top, Math.max(clip.top + GAP, foot - GAP) - r.bottom);
+    if (down > 0) scroller.scrollTop -= down;
+  };
   const close = () => {
     webViewWait?.stop();
+    const shown = shownField();
     root.removeAttribute('data-keyboard');
     root.removeAttribute('data-keyboard-covers');
     unpad();
     repin();
+    if (shown) clearOfHead(shown);
     tell(false);
   };
   // Laptop pose: the field rests on the strip of the Deck above the keyboard
@@ -303,6 +367,7 @@ export function installKeyboardInsets(): void {
   const reveal = (early = false) => {
     const el = document.activeElement as HTMLElement | null;
     if (!el || !(el.matches(FIELD) || el.isContentEditable)) return;
+    typedIn = el;
     // Measure only once fixed layers sit where they will be painted
     // (fixedLayoutStale); the next frame usually has them.
     if (fixedLayoutStale()) {

@@ -222,17 +222,19 @@ test.describe('navigation model', () => {
     await app.settle();
     await visible(app, /^Rooftop set/).click();
     await app.settle();
-    await expect(app.page.locator('input[value="Rooftop set"]').filter({ visible: true })).toHaveCount(1);
+    // It opens for reading (12-20 case 51): Practice setlist is its button.
+    const setlist = app.page.getByRole('button', { name: app.t('Practice setlist'), exact: true }).filter({ visible: true });
+    await expect(setlist).toHaveCount(1);
     // Sideways the rail (with its tabs) folds while the setlist is open.
     const back = app.page.getByTestId('section-back');
     if (await back.isVisible()) await back.click();
     await tab('Songs').click();
     await app.settle();
-    await expect(app.page.locator('input[value="Rooftop set"]').filter({ visible: true })).toHaveCount(0);
+    await expect(setlist).toHaveCount(0);
     await app.page.getByTestId('rep-song-row').filter({ hasText: 'Harbor Lights', visible: true }).first().click();
     await app.settle();
     await expect(app.page.getByTestId('song-page').filter({ visible: true })).toHaveCount(1);
-    await expect(app.page.locator('input[value="Rooftop set"]').filter({ visible: true })).toHaveCount(0);
+    await expect(setlist).toHaveCount(0);
   });
   const openQuote = async (app: App) => {
     await visible(app, /^ACTIVE QUOTES/i).click();
@@ -368,12 +370,16 @@ test.describe('navigation model', () => {
     await app.page.getByTestId('rep-song-row').filter({ hasText: 'Ferry Lights', visible: true }).first().click();
     await app.settle();
     await app.page.getByTestId('song-page').getByRole('button', { name: new RegExp(app.t('Practice')) }).filter({ visible: true }).first().click();
-    await expect(app.page.getByRole('region', { name: app.t('Now playing') })).toBeVisible({ timeout: 15_000 });
+    // In Practice the player is in the page (12-20 case 47)…
+    await expect(app.page.getByRole('region', { name: app.t('Practice player') })).toBeVisible({ timeout: 15_000 });
     await app.settle();
     const chat = ((await app.readDb()).chats as Array<{ id: string }>)[0].id;
     await push(app.page, { screen: 'chat', chatId: chat });
     await app.settle();
     await expect(app.page.locator('.bw-chat-detail').last()).toBeVisible();
+    // …the reader doesn't stay over the chat, and the player floats there, the music going on.
+    await expect(app.page.getByRole('region', { name: app.t('Practice player') })).toHaveCount(0);
+    await expect(app.page.getByRole('region', { name: app.t('Now playing') })).toBeVisible();
     expect(await coveredByPlayer(app.page, '.bw-chat-detail')).toEqual([]);
     await systemBack(app);
     await push(app.page, { screen: 'songSuggestions' });

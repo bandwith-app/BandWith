@@ -356,5 +356,12 @@ export async function findDuplicateNearby(userId: string | null | undefined, ban
   return hit ? hit.title : null;
 }
 
+/** The same song among the ones waiting on this phone (the server can't know them yet). */
+export async function findWaitingDuplicate(userId: string | null | undefined, bandId: string, title: string, artist: string): Promise<string | null> {
+  const wanted = songIdentity(title, artist);
+  const { songs } = await pendingRepertoire(bandId, userId).catch(() => emptyPending());
+  return songs.find((s) => songIdentity(s.title, s.artist) === wanted)?.title ?? null;
+}
+
 /** The id of a song or setlist waiting to be sent (not on the server yet). */
 export const isWaitingId = (pending: PendingRepertoire, id: string | null | undefined) => !!id && pending.waiting.has(id);

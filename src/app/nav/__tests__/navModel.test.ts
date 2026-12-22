@@ -263,6 +263,17 @@ describe('navigation model: the cases', () => {
     expect(topOf(run(s, { type: 'close', id: 'members' })).detail?.arg).toBe('a');
   });
 
+  it('the same hub again, from a gig over it: in front, and Back returns to the gig (12-20 case 248)', () => {
+    const gig = run(initialNav('Home'), { type: 'openHub', id: 'repertoire' }, { type: 'openDetail', id: 'event', arg: 'gig' });
+    const again = run(gig, { type: 'openHub', id: 'repertoire', again: true });
+    expect(topOf(again)).toMatchObject({ hub: { id: 'repertoire' }, detail: null });
+    expect(topOf(run(again, { type: 'back' })).detail?.arg).toBe('gig');
+    expect(topOf(run(again, { type: 'close', id: 'repertoire' })).detail?.arg).toBe('gig');
+    // Nothing over it: it is already there, no second copy to go back through.
+    const alone = run(initialNav('Home'), { type: 'openHub', id: 'repertoire' });
+    expect(run(alone, { type: 'openHub', id: 'repertoire', again: true })).toBe(alone);
+  });
+
   it('update changes the data of an open layer everywhere it shows', () => {
     const s = run(
       initialNav('Events'),

@@ -43,6 +43,11 @@ export const setReceivedChart = (c: SongChart | null) => {
 
 export const receivedFileProblem = () => problem;
 
+// e2e (DEV builds only): a chart "opened with BandWith" from another app.
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  (window as unknown as { __bwReceiveChart?: typeof setReceivedChart }).__bwReceiveChart = setReceivedChart;
+}
+
 export const setReceivedFileProblem = (p: ReceivedFileProblem | null) => {
   problem = p;
   emit();

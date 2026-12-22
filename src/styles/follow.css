@@ -110,3 +110,38 @@
 [data-chord-passing='word'] > .bw-chord {
   visibility: hidden;
 }
+
+/* Practice counting in (case 48): the first line to sing is lit before bar 1,
+   as the line being sung will be. */
+[data-practice-first] {
+  color: inherit;
+  background-color: color-mix(in srgb, var(--accent-gig, #d5fb46) 22%, transparent);
+  box-shadow: -3px 0 0 0 var(--accent-gig, #d5fb46);
+  border-radius: 0 4px 4px 0;
+}
+
+/* A short landscape screen (phone on its side, the Duo closed): a YouTube video
+   (200 px at least) would leave no room for the words under it, so it stands
+   beside them, on the left, and everything else in the reader sits to its right (case 49).
+   The video's column is at most 42% of the screen: the words keep their room on the Duo closed. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .bw-fold-reader:has(.bw-practice-embed[data-youtube]) > :not(.bw-practice-embed),
+  .bw-fold-reader:has(.bw-practice-embed[data-youtube]) .bw-reader-controls > :not(.bw-practice-embed) {
+    margin-left: min(388px, 42vw);
+  }
+  .bw-fold-reader .bw-practice-embed[data-youtube] {
+    position: absolute;
+    left: 0;
+    top: calc(var(--safe-top) + 8px);
+    width: min(388px, 42vw);
+  }
+}
+/* Narrower still (the Duo closed sideways): the buttons would leave the title no room, so it has its own line. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 740px) {
+  .bw-fold-reader:has(.bw-practice-embed[data-youtube]) [data-testid='reader-header'] {
+    flex-wrap: wrap;
+  }
+  .bw-fold-reader:has(.bw-practice-embed[data-youtube]) [data-testid='reader-header'] > button:first-child {
+    flex-basis: 100%;
+  }
+}

@@ -9,6 +9,7 @@ import { chordLabel, type ChartSection, type SongChart } from './ireal';
 import { chordRow, chordRowText, isChordToken, parseJsonLyrics, parseLyrics, withRowChords, type ChordRowPart, type LyricsSection } from './lyrics';
 import { foldSemitones, parseKey, pitchClass, transposeLyrics, prefersFlats } from './transpose';
 import { instrumentKeys } from './instruments';
+import { lyricHeading } from './lyricHeading';
 import { chordTokenSymbol } from './musicSymbols';
 import { hasVoiceMarkers, normalizeVoiceLines } from './voiceParts';
 
@@ -96,6 +97,8 @@ export interface SectionName {
  */
 export function parseSectionName(name: string, opts: { letters?: boolean } = {}): SectionName {
   const raw = name.trim();
+  // A line this long is no section name, and the patterns below would take seconds on it.
+  if (raw.length > 200) return { kind: null, number: null, suffix: '', raw };
   // Repeat marks and notes after the name stay as written.
   const sm = raw.match(/^(.*?)(\s+(?:x\s?\d+|\d+\s?x|\(.*\)|[-–—].*))$/i);
   const head = (sm ? sm[1] : raw).trim();
@@ -213,16 +216,16 @@ export function mergeChordLine(chords: string, lyric: string): string {
   });
   out += lyric.slice(last);
   if (after.length) out += ` ${after.map((c) => `[${c}]`).join(' ')}`;
-  return out.replace(/\s+$/, '');
+  return out.trimEnd();
 }
 
 /** "[Am] word" → "[Am]word": a chord before a space belongs to the next word. Chord-only lines stay. */
 export function attachChords(line: string): string {
   const words = line.replace(BRACKET, (all, c: string) => (isChordToken(c) ? '' : all)).trim();
-  if (!words) return line.replace(/\s+$/, '');
+  if (!words) return line.trimEnd();
   return line
     .replace(/\[([^\]\s]{1,16})\]\s+(?=[^\s[])/g, (all, c: string) => (isChordToken(c) ? `[${c}]` : all))
-    .replace(/\s+$/, '');
+    .trimEnd();
 }
 
 /** Every chord in the text, in order of first appearance. */
@@ -394,7 +397,7 @@ export function jsonLyricsAsText(raw: string | null | undefined): string | null 
   const sections = parseJsonLyrics(raw);
   if (!sections) return null;
   return sections
-    .map((s) => [...(s.name ? [`# ${s.name}`] : []), ...s.lines.map((l) => l.replace(/\s+$/, ''))].join('\n'))
+    .map((s) => [...(s.name ? [`# ${s.name}`] : []), ...s.lines.map((l) => l.trimEnd())].join('\n'))
     .join('\n\n');
 }
 
@@ -420,8 +423,8 @@ export function normalizeLyrics(raw: string | null | undefined): string {
   const lines = text.split('\n');
   const out: string[] = [];
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].replace(/\s+$/, '');
-    const h = line.match(/^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/) || (line.match(/^\s*\[([^\]]{1,40})\]\s*$/) as RegExpMatchArray | null);
+    const line = lines[i].trimEnd();
+    const h = lyricHeading(line) || line.match(/^\s*\[([^\]]{1,40})\]\s*$/);
     if (h && !(line.trim().startsWith('[') && isChordToken(h[1]))) {
       out.push(`# ${canonicalSectionName(h[1])}`);
       continue;
@@ -435,7 +438,7 @@ export function normalizeLyrics(raw: string | null | undefined): string {
     if (isBareChordLine(line)) {
       const next = lines[i + 1];
       if (next !== undefined && next.trim() && !isBareChordLine(next) && !isHeading(next) && !/\[[^\]]+\]/.test(next)) {
-        out.push(mergeChordLine(line, next.replace(/\s+$/, '')));
+        out.push(mergeChordLine(line, next.trimEnd()));
         i++;
       } else {
         out.push(
@@ -582,8 +585,8 @@ export function serializeLine(model: LineModel): string {
     }
     out += s + w.text.slice(last) + w.after;
   });
-  if (model.tail.length) out = `${out.replace(/\s+$/, '')}${model.words.length ? ' ' : ''}${model.tail.map((c) => `[${c}]`).join(' ')}`;
-  return out.replace(/\s+$/, '');
+  if (model.tail.length) out = `${out.trimEnd()}${model.words.length ? ' ' : ''}${model.tail.map((c) => `[${c}]`).join(' ')}`;
+  return out.trimEnd();
 }
 
 /** One chord on one word (replacing the ones it had); null removes them. */
@@ -652,7 +655,7 @@ export function textSections(lyrics: string): TextSection[] {
   const out: TextSection[] = [];
   let cur: TextSection = { name: null, heading: -1, lines: [] };
   lines.forEach((line, i) => {
-    const h = line.match(/^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/) || line.match(/^\s*\[([^\]]{1,40})\]\s*$/);
+    const h = lyricHeading(line) || line.match(/^\s*\[([^\]]{1,40})\]\s*$/);
     if (h && !isChordToken(h[1])) {
       if (cur.name != null || cur.lines.length) out.push(cur);
       cur = { name: h[1].trim(), heading: i, lines: [] };
@@ -740,8 +743,13 @@ export function proposeChordsFromChart(lyrics: string, section: TextSection, cha
 
 // ── Views ──────────────────────────────────────────────────────────────────
 
-/** Lyrics only · lyrics with chords · score / structure. */
-export type SongView = 'lyrics' | 'chords' | 'structure';
+/**
+ * Lyrics only · lyrics with chords · chord chart (structure) · the score
+ * uploaded to the song (songs.chart_url, a PDF or a picture; case 46).
+ * SONG_VIEWS are the ones every song's content can have; 'score' only a song
+ * with a file.
+ */
+export type SongView = 'lyrics' | 'chords' | 'structure' | 'score';
 export const SONG_VIEWS: SongView[] = ['lyrics', 'chords', 'structure'];
 
 /**
@@ -759,6 +767,8 @@ export function defaultSongView(instrument: string | null | undefined): SongView
 export interface SongContent {
   lyrics?: string | null;
   chart?: SongChart | null;
+  /** songs.chart_url: the score uploaded to the song (stored file ref or https link). */
+  score?: string | null;
 }
 
 /** Which views a song can show. */
@@ -770,6 +780,7 @@ export function availableViews(song: SongContent): SongView[] {
     ...(words ? (['lyrics'] as const) : []),
     ...(inline || song.chart ? (['chords'] as const) : []),
     ...(song.chart || sectionsWithChords ? (['structure'] as const) : []),
+    ...(song.score ? (['score'] as const) : []),
   ];
 }
 
@@ -778,9 +789,10 @@ export function resolveView(want: SongView, song: SongContent): SongView | null 
   const views = availableViews(song);
   if (views.includes(want)) return want;
   const order: Record<SongView, SongView[]> = {
-    lyrics: ['chords', 'structure'],
-    chords: ['structure', 'lyrics'],
-    structure: ['chords', 'lyrics'],
+    lyrics: ['chords', 'structure', 'score'],
+    chords: ['structure', 'lyrics', 'score'],
+    structure: ['chords', 'lyrics', 'score'],
+    score: ['lyrics', 'chords', 'structure'],
   };
   return order[want].find((v) => views.includes(v)) ?? null;
 }

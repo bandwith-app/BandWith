@@ -4,8 +4,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 /*
  * Chord Analyzer prototype (12-15), behind a local dev flag: chords from the
  * musician's own recording, every unclear beat decided by them, applied to
- * the Lyrics & chords sheet, undone in one tap, and saved only over the chart
- * the sheet opened with (compare-and-swap on updated_at). Made-up song (NY).
+ * the song editor's Structure tab (block 3: it replaced the Lyrics & chords
+ * sheet), undone in one tap, and saved by the editor's one Save, only over the
+ * song it opened (saveSongDraft, guarded on updated_at). Made-up song (NY).
  */
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/BandContext', () => ({
@@ -13,18 +14,20 @@ vi.mock('@/lib/BandContext', () => ({
   useOptionalBand: () => ({ selectedBand: { id: 'band-1' }, isAdmin: true }),
 }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
+vi.mock('@/lib/services/songs', async (orig) => ({ ...(await orig<typeof import('@/lib/services/songs')>()), getBandGenres: vi.fn(async () => []) }));
 const edit = vi.hoisted(() => ({ save: vi.fn() }));
-vi.mock('@/lib/songEdit', async (orig) => ({ ...(await orig<typeof import('@/lib/songEdit')>()), saveSongEdit: edit.save }));
+vi.mock('@/lib/songDraftSave', () => ({ saveSongDraft: edit.save }));
 const az = vi.hoisted(() => ({ load: vi.fn(), run: vi.fn() }));
 vi.mock('@/lib/chordAnalyzer/load', async (orig) => ({ ...(await orig<typeof import('@/lib/chordAnalyzer/load')>()), loadForAnalysis: az.load }));
 vi.mock('@/lib/chordAnalyzer/runAnalysis', () => ({ runAnalysis: az.run }));
 
-import { SongLyricsSheet } from '../SongSectionSheets';
+import { SongEditor } from '../SongEditor';
+import type { SongDraft } from '@/lib/songDraft';
 import { CHORD_ANALYZER_KEY } from '@/lib/chordAnalyzer/flag';
 import type { Song } from '@/lib/services/songs';
 
 const oldChart = { v: 1, source: 'ireal', title: 'Houston Street', time: '4/4', sections: [{ label: 'A', bars: [{ chords: ['D-7'] }] }] };
-const song = { id: 's1', band_id: 'band-1', title: 'Houston Street', bpm: 120, time_signature: '4/4', key: 'C', lyrics: 'Down on Houston', chord_chart: oldChart, status: 'ready' } as unknown as Song;
+const song = { id: 's1', band_id: 'band-1', title: 'Houston Street', bpm: 120, time_signature: '4/4', key: 'C', lyrics: 'Down on Houston', chord_chart: oldChart, status: 'ready', updated_at: 't1' } as unknown as Song;
 
 // 8 s at 120 BPM from 0: four bars, sixteen beats.
 const cells = Array.from({ length: 16 }, (_, i) => ({
@@ -43,7 +46,9 @@ afterEach(() => {
   az.run.mockReset();
 });
 
-const openSheet = () => render(<SongLyricsSheet song={song} open onClose={vi.fn()} onSaved={vi.fn()} />);
+const openEditor = (s: Song = song, onDone = vi.fn(), onSaved = vi.fn()) =>
+  render(<SongEditor song={s} pane={false} step="structure" onDone={onDone} onSaved={onSaved} onSetStatus={vi.fn()} liveV2={false} />);
+const openSheet = () => openEditor();
 
 describe('Analyze audio (local dev flag)', () => {
   it('is not there unless the developer option is on', () => {
@@ -51,7 +56,7 @@ describe('Analyze audio (local dev flag)', () => {
     expect(screen.queryByRole('button', { name: 'Analyze audio' })).toBeNull();
   });
 
-  it('own file → tempo and downbeat → every unclear beat decided → saved over the chart the sheet opened with', async () => {
+  it('own file → tempo and downbeat → every unclear beat decided → saved by the editor over the song it opened', async () => {
     localStorage.setItem(CHORD_ANALYZER_KEY, '1');
     az.load.mockResolvedValue({ ok: true, samples: new Float32Array(8 * 11025), durationMs: 8000 });
     az.run.mockResolvedValue(cells);
@@ -80,20 +85,20 @@ describe('Analyze audio (local dev flag)', () => {
     // The sheet had a chart: replacing it asks first.
     fireEvent.click(await screen.findByRole('button', { name: 'Replace the chord chart' }));
 
-    const sheet = screen.getByTestId('song-lyrics-sheet');
+    const sheet = screen.getByTestId('song-editor');
     await waitFor(() => expect(within(sheet).getByText('New chords from your recording. Save to keep them.')).toBeTruthy());
     expect(within(sheet).getByText('Source: chords found in a recording, checked by hand')).toBeTruthy();
 
-    // Save: the chart only, written over the chart stored when the sheet opened.
+    // Save: the chart only changed, written over the song as the editor opened it.
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(edit.save).toHaveBeenCalled());
-    const [, patch, opts] = edit.save.mock.calls[0];
-    expect(patch.chordChart.value).toMatchObject({ v: 1, source: 'audio-analysis', time: '4/4', bpm: 120 });
-    expect(patch.chordChart.value.sections[0].bars[1].chords).toEqual(['C', '/', '/', '/']);
-    expect(patch.chordChart.value.sections[0].bars[2].chords).toEqual(['A-', 'N.C.', 'A-', '/']);
-    expect(patch).not.toHaveProperty('lyrics');
-    expect(patch).not.toHaveProperty('bpm');
-    expect(opts.chartBase).toEqual(oldChart);
+    const [base, draft] = edit.save.mock.calls[0] as [Song, SongDraft];
+    expect(base).toMatchObject({ updated_at: 't1', chord_chart: oldChart });
+    expect(draft.chart).toMatchObject({ v: 1, source: 'audio-analysis', time: '4/4', bpm: 120 });
+    expect(draft.chart!.sections[0].bars[1].chords).toEqual(['C', '/', '/', '/']);
+    expect(draft.chart!.sections[0].bars[2].chords).toEqual(['A-', 'N.C.', 'A-', '/']);
+    expect(draft.lyrics).toBe('Down on Houston');
+    expect(draft.bpm).toBe('120');
   });
 
   it('the chord choices are drawn in the dark sheet’s colors (they were dark on dark in the iOS WebView)', async () => {
@@ -118,24 +123,26 @@ describe('Analyze audio (local dev flag)', () => {
     expect(chip('C')).toContain('text-sheet');
   });
 
-  it('someone changed the song meanwhile: nothing saved, the sheet stays open and says so', async () => {
+  it('someone changed the chart meanwhile: nothing saved, the editor stays open and asks which to keep', async () => {
     localStorage.setItem(CHORD_ANALYZER_KEY, '1');
     az.load.mockResolvedValue({ ok: true, samples: new Float32Array(8 * 11025), durationMs: 8000 });
     az.run.mockResolvedValue(cells.map((c) => ({ ...c, state: 'candidate', token: c.token ?? 'G' })));
-    edit.save.mockResolvedValue({ stale: true });
+    edit.save.mockImplementation(async (_b: Song, d: SongDraft) => ({
+      conflict: { theirs: { ...song, updated_at: 't2' }, draft: d, by: null, conflicts: [{ field: 'chart', mine: d.chart, theirs: oldChart }] },
+    }));
     const onSaved = vi.fn();
     const onClose = vi.fn();
-    render(<SongLyricsSheet song={song} open onClose={onClose} onSaved={onSaved} />);
+    openEditor(song, onClose, onSaved);
     fireEvent.click(screen.getByRole('button', { name: 'Analyze audio' }));
     const flow = await screen.findByTestId('analyze-audio');
     fireEvent.change(flow.querySelector('[data-analyze-input]') as HTMLInputElement, { target: { files: [new File(['x'], 'a.m4a', { type: 'audio/mp4' })] } });
     fireEvent.click(await screen.findByRole('button', { name: 'Find the chords' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Apply to draft' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Replace the chord chart' }));
-    const sheet = screen.getByTestId('song-lyrics-sheet');
+    const sheet = screen.getByTestId('song-editor');
     await within(sheet).findByText('New chords from your recording. Save to keep them.');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect((await screen.findAllByText(/Someone changed this song while you were editing/)).length).toBeGreaterThan(0);
+    expect(await screen.findByRole('dialog', { name: 'Someone changed this song' })).toBeTruthy();
     expect(onSaved).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -151,12 +158,12 @@ describe('Analyze audio (local dev flag)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Find the chords' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Apply to draft' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Replace the chord chart' }));
-    const sheet = screen.getByTestId('song-lyrics-sheet');
+    const sheet = screen.getByTestId('song-editor');
     fireEvent.click(await within(sheet).findByRole('button', { name: 'Undo: put the previous chart back' }));
     expect(within(sheet).getByText('Source: iReal Pro forum')).toBeTruthy();
     cleanup();
 
-    render(<SongLyricsSheet song={{ ...song, time_signature: '6/8' } as Song} open onClose={vi.fn()} onSaved={vi.fn()} />);
+    openEditor({ ...song, time_signature: '6/8' } as Song);
     fireEvent.click(screen.getByRole('button', { name: 'Analyze audio' }));
     expect(await screen.findByText('For now this works on songs in 4/4 only.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Choose a recording' })).toBeNull();

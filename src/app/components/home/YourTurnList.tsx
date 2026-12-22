@@ -31,7 +31,7 @@ export interface YourTurnHandlers {
   onVote: (pollId: string) => void;
   onBuildPoll: (pollId: string) => void;
   onFollowUp: (quoteId: string) => void;
-  onPractise: (songId: string) => void;
+  onPractise: (songId: string, title?: string | null) => void;
   /** 246: an accepted quote, to make its gig (admins). */
   onOpenQuote?: (quoteId: string) => void;
   /** 246: "Got it" on a confirmed date (members). */
@@ -260,7 +260,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         ].join(' · '),
         tone: 'rehearsal',
         action: t('Open', { context: 'verb' }),
-        onAction: () => h.onPractise(item.songId),
+        onAction: () => h.onPractise(item.songId, item.title),
       };
   }
 }

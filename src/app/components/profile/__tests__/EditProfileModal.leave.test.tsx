@@ -74,7 +74,7 @@ describe('Edit profile: Saved only when saved (270)', () => {
     typeName();
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('Your profile was not saved. Try again.');
+    expect(alert.textContent).toBe('Your profile was not saved.Try again');
     expect(screen.queryByText('Saved')).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Full name')).toHaveValue('Leo Martin');

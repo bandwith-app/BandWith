@@ -98,8 +98,9 @@ test.describe('desktop, three columns', () => {
     await inboxLeavesForSettings(app);
   });
 
-  test('the mini player stays whole above the song in the right column', async ({ app }) => {
-    const player = app.page.getByRole('region', { name: app.t('Now playing') });
+  test('the player stays whole above the song in the right column', async ({ app }) => {
+    // Practice has its player in the reader (case 47).
+    const player = app.page.getByRole('region', { name: app.t('Practice player') });
     await openRepertoire(app);
     await openSong(app, 'Ferry Lights');
     await songPage(app).getByRole('button', { name: new RegExp(app.t('Practice')) }).filter({ visible: true }).first().click();
@@ -119,7 +120,7 @@ test.describe('desktop, three columns', () => {
     const vp = app.page.viewportSize()!;
     const box = (await player.boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(vp.width);
-    await player.getByRole('button', { name: app.t('Stop') }).click();
+    await player.getByRole('button', { name: app.t('Close the player') }).click();
     await expect(player).toHaveCount(0);
   });
 });

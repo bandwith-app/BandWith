@@ -372,7 +372,7 @@ describe('llms.txt', () => {
     expect(full).toContain('BandWith is on its way to the App Store.');
     expect(full).not.toContain('Install BandWith from the App Store, then sign up in the app.');
     // What the release added.
-    for (const words of ['Moving highlight', 'taps Play', 'next 7 days', 'Highlight my part', 'Possible gig – keep the date free', 'Send crash reports', 'Delete this date']) {
+    for (const words of ['Moving highlight', 'taps Play', 'next 7 days', 'with My part', 'Possible gig – keep the date free', 'Send crash reports', 'Delete this date']) {
       expect(full, words).toContain(words);
     }
   }, 60_000); // every page is built here: slow on a busy runner

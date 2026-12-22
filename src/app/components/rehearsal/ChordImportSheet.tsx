@@ -1,34 +1,27 @@
 import React from 'react';
 import { Capacitor } from '@capacitor/core';
-import { ArrowUpRight, FileMusic, FileText, Globe, Loader2, Search, X } from '@/app/components/icons';
-import { BwSheet, PillButton, PillField } from '@/app/components/bw';
+import { ArrowUpRight, FileMusic, FileText, Loader2 } from '@/app/components/icons';
+import { BwSheet, PillButton } from '@/app/components/bw';
 import { chartSummary } from '@/app/components/ui/ChordChart';
 import { LyricsText } from '@/app/components/ui/LyricsViewer';
 import { cn } from '@/app/components/ui/utils';
-import { chartBarCount, parseIrealLink, type SongChart } from '@/lib/ireal';
-import { browseIrealForum, canBrowseForumInApp, closeForumWindow, irealLinkFrom, IREAL_FORUM_URL } from '@/lib/irealForum';
+import { chartBarCount, type SongChart } from '@/lib/ireal';
+import { IREAL_FORUM_URL } from '@/lib/irealForum';
 import { pastedLyrics, readSongFile, songFileTooLarge, SONG_FILE_ACCEPT, type ImportedSong, type SongFileError } from '@/lib/songImport';
 import { openExternal } from '@/lib/nativeFiles';
 import { takeReceivedChart, receivedChartName } from '@/lib/chartInbox';
 import { useT } from '@/lib/i18n';
-
-const norm = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/^the\s+/, '')
-    .trim();
-
-const LIST_MAX = 60;
+import { IrealForumImport } from './IrealForumImport';
 
 export type ImportTab = 'forum' | 'file' | 'lyrics';
 
 /**
  * "Import chords and lyrics" for a song:
- * - From the forum: tap a song or a playlist link of the iReal Pro forum (in
- *   the app it opens inside it; on the web in a window beside it, and the
- *   link comes back by Paste link, a paste in the field, or a drag).
+ * - From the forum: the forum opens on its search for the title; tap a song
+ *   or a playlist link there (in the app it opens inside it; on the web in a
+ *   window beside it, and the link comes back by a drag or a paste). A
+ *   playlist opens whole (IrealForumImport); with `onPickMany` several of its
+ *   songs come in together.
  * - From file: MusicXML (chords, and lyrics when the score has them),
  *   ChordPro or plain text.
  * - Lyrics: paste from the clipboard.
@@ -39,26 +32,26 @@ export const ChordImportSheet: React.FC<{
   open: boolean;
   onClose: () => void;
   onPick: (song: ImportedSong) => void;
-  /** The song's title: preselects the matching songs of a playlist. */
+  /** The song's title: the forum opens on its search; adding songs, a playlist's songs named like it come ticked. */
   title: string;
+  /** Adding songs: tick one or more songs of a playlist and import them together (case 44). */
+  onPickMany?: (charts: SongChart[]) => void;
   /** The song already has lyrics: the preview says they will be replaced. */
   hasLyrics?: boolean;
   initialTab?: ImportTab;
   /** Above the song form (z-100). */
   zIndex?: number;
-}> = ({ open, onClose, onPick, title, hasLyrics, initialTab = 'forum', zIndex = 120 }) => {
+}> = ({ open, onClose, onPick, onPickMany, title, hasLyrics, initialTab = 'forum', zIndex = 120 }) => {
   const t = useT();
-  const inApp = canBrowseForumInApp();
   const [tab, setTab] = React.useState<ImportTab>(initialTab);
-  const [text, setText] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
-  const [list, setList] = React.useState<{ name: string | null; songs: SongChart[] } | null>(null);
-  const [filter, setFilter] = React.useState('');
+  /** What the forum opens on: the title, refined here if the forum names it otherwise. */
+  const [query, setQuery] = React.useState(title);
+  /** Remounts the forum part (a fresh paste box and list) on a tab change. */
+  const [forumKey, setForumKey] = React.useState(0);
   const [busy, setBusy] = React.useState(false);
   const [received, setReceived] = React.useState<string | null>(null);
   const [pasted, setPasted] = React.useState('');
-  /** Web: a link is being dragged over the forum tab. */
-  const [dragging, setDragging] = React.useState(false);
   const [preview, setPreview] = React.useState<ImportedSong | null>(null);
   /** Closing with lyrics not used yet: the sheet asks first (partner, 12-11: they were dropped without a word). */
   const [leaving, setLeaving] = React.useState<ImportedSong | null>(null);
@@ -77,13 +70,13 @@ export const ChordImportSheet: React.FC<{
     const name = receivedChartName();
     setReceived(name);
     setTab(name && initialTab !== 'lyrics' ? 'file' : initialTab);
+    setQuery(title);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the title as it is when the sheet opens
   }, [open, initialTab]);
 
   const reset = () => {
-    setText('');
     setError(null);
-    setList(null);
-    setFilter('');
+    setForumKey((k) => k + 1);
     setBusy(false);
     setPreview(null);
   };
@@ -115,73 +108,6 @@ export const ChordImportSheet: React.FC<{
       setPreview(song);
     } else pick(song);
   };
-
-  const readLink = (value: string) => {
-    setText(value);
-    setList(null);
-    if (!value.trim()) return setError(null);
-    try {
-      const pl = parseIrealLink(value);
-      setError(null);
-      // Web: the forum window opened from here has done its job.
-      if (!inApp) closeForumWindow();
-      if (pl.songs.length === 1) pick({ chart: pl.songs[0] });
-      else {
-        setList(pl);
-        setFilter(title.trim());
-      }
-    } catch {
-      setError(t('This is not an iReal Pro link.'));
-    }
-  };
-
-  const browse = async () => {
-    setError(null);
-    try {
-      const link = await browseIrealForum(t('iReal Pro forum'), { close: t('Close'), back: t('Back') });
-      if (link) readLink(link);
-    } catch (e) {
-      setError(
-        !inApp && (e as Error)?.message === 'blocked'
-          ? t('Your browser blocked the forum window. Allow pop-ups for BandWith and try again.')
-          : t('Could not open the forum. Try again.'),
-      );
-    }
-  };
-
-  /** Web: the link copied in the forum window, read on the tap (browsers ask once). */
-  const pasteLink = async () => {
-    setError(null);
-    try {
-      const value = await navigator.clipboard.readText();
-      const link = irealLinkFrom({ getData: () => value });
-      if (link) readLink(link);
-      else setError(t('The clipboard has no iReal Pro link: copy one in the forum first.'));
-    } catch {
-      setError(t('Could not read the clipboard: paste into the box below.'));
-    }
-  };
-
-  /** Web: a link dragged from the forum window onto the forum tab. */
-  const dropProps = inApp
-    ? {}
-    : {
-        onDragOver: (e: React.DragEvent) => {
-          e.preventDefault();
-          e.dataTransfer.dropEffect = 'copy';
-          if (!dragging) setDragging(true);
-        },
-        onDragLeave: (e: React.DragEvent) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
-        },
-        onDrop: (e: React.DragEvent) => {
-          e.preventDefault();
-          setDragging(false);
-          const link = irealLinkFrom(e.dataTransfer);
-          if (link) readLink(link);
-          else setError(t('This is not an iReal Pro link.'));
-        },
-      };
 
   const fileErrors: Record<SongFileError, string> = {
     unsupported: t('Choose a MusicXML, ChordPro or text file.'),
@@ -239,39 +165,11 @@ export const ChordImportSheet: React.FC<{
     }
   };
 
-  const matches = React.useMemo(() => {
-    if (!list) return [];
-    const q = norm(filter);
-    return q ? list.songs.filter((s) => norm(s.title).includes(q) || norm(s.composer || '').includes(q)) : list.songs;
-  }, [list, filter]);
-
   const tabs: { id: ImportTab; label: string }[] = [
     { id: 'forum', label: t('From the forum') },
     { id: 'file', label: t('From file') },
     { id: 'lyrics', label: t('Lyrics') },
   ];
-
-  const pasteField = (
-    <PillField
-      tone="sheet"
-      label={t('iReal Pro link')}
-      value={text.length > 200 ? `${text.slice(0, 200)}…` : text}
-      // A long pasted link shows shortened: editing it starts over.
-      onChange={(e) => readLink(text.length > 200 ? '' : e.target.value)}
-      onPaste={(e) => {
-        const v = e.clipboardData.getData('text');
-        if (v) {
-          e.preventDefault();
-          readLink(v);
-        }
-      }}
-      placeholder="irealb://…"
-      autoComplete="off"
-      autoCorrect="off"
-      autoCapitalize="off"
-      spellCheck={false}
-    />
-  );
 
   return (
     <BwSheet open={open} onClose={requestClose} overline={title.trim() || undefined} title={t('Import chords and lyrics')} zIndex={zIndex} portal>
@@ -343,90 +241,23 @@ export const ChordImportSheet: React.FC<{
               ))}
             </div>
 
-            {tab === 'forum' && !list && (
-              <div
-                role="tabpanel"
-                {...dropProps}
-                className={cn(
-                  'flex flex-col gap-4',
-                  !inApp && '-m-2 p-2 rounded-[20px] outline-2 outline-dashed outline-transparent transition-[outline-color]',
-                  dragging && 'outline-sheet-foreground/60 bg-sheet-foreground/[0.06]',
-                )}
-              >
-                <p className="bw-body-md text-sheet-foreground/85">
-                  {inApp
-                    ? t('Browse the iReal Pro forum and tap a song or a playlist: its chords come straight here.')
-                    : t('The forum opens in its own window. Right-click a song or a playlist, choose Copy Link and tap Paste link here, or drag the link onto this box.')}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <PillButton variant="white" size="md" fullWidth={false} icon={<Globe className="w-4 h-4" />} onClick={() => void browse()}>
-                    {inApp ? t('Browse the iReal Pro forum') : t('Open the iReal Pro forum')}
-                  </PillButton>
-                  {!inApp && (
-                    <PillButton variant="ghost" size="md" fullWidth={false} className="text-sheet-foreground" icon={<FileText className="w-4 h-4" />} onClick={() => void pasteLink()}>
-                      {t('Paste link')}
-                    </PillButton>
-                  )}
-                </div>
-                {dragging && <p className="bw-label-sm text-sheet-foreground" aria-live="polite">{t('Drop the link here')}</p>}
-                {inApp && (
-                  <div role="separator" className="flex items-center gap-3 text-sheet-foreground/60">
-                    <span className="flex-1 h-px bg-sheet-foreground/20" />
-                    <span className="bw-label-sm">{t('or paste a link')}</span>
-                    <span className="flex-1 h-px bg-sheet-foreground/20" />
-                  </div>
-                )}
-                {pasteField}
-              </div>
-            )}
-
-            {tab === 'forum' && list && (
-              <div role="tabpanel" className="flex flex-col gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="flex-1 min-w-0 bw-label-sm text-sheet-foreground/80 truncate">
-                    {t('{name} · {count} songs', { name: list.name || t('Playlist'), count: list.songs.length })}
-                  </span>
-                  <button type="button" onClick={reset} className="shrink-0 min-h-9 px-2 bw-label-sm text-sheet-foreground/80 underline underline-offset-2">
-                    {t('Change')}
-                  </button>
-                </div>
-                <PillField
-                  tone="sheet"
-                  label={t('Find a song')}
-                  hideLabel
-                  icon={<Search className="w-5 h-5" />}
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
-                  placeholder={t('Find a song')}
-                  trailing={
-                    filter ? (
-                      <button type="button" onClick={() => setFilter('')} aria-label={t('Clear search')} className="-m-2 p-2 shrink-0 text-sheet-foreground/70">
-                        <X className="w-4 h-4" />
-                      </button>
-                    ) : undefined
+            {tab === 'forum' && (
+              <div role="tabpanel" className="flex flex-col gap-4">
+                <IrealForumImport
+                  key={forumKey}
+                  query={query}
+                  onQuery={setQuery}
+                  editableQuery
+                  onPick={(chart) => pick({ chart })}
+                  onPickMany={
+                    onPickMany
+                      ? (charts) => {
+                          onPickMany(charts);
+                          close();
+                        }
+                      : undefined
                   }
                 />
-                {matches.length === 0 ? (
-                  <p className="bw-body-sm text-sheet-foreground/75">{t('No songs match.')}</p>
-                ) : (
-                  <ul className="@container grid grid-cols-1 gap-1 -mx-2">
-                    {matches.slice(0, LIST_MAX).map((s, i) => (
-                      <li key={`${s.title}-${i}`}>
-                        <button
-                          type="button"
-                          onClick={() => pick({ chart: s })}
-                          className="w-full min-h-12 px-3 py-2 rounded-2xl text-left flex flex-col hover:bg-sheet-foreground/[0.06] active:bg-sheet-foreground/[0.12]"
-                        >
-                          <span className="bw-label-md truncate">{s.title}</span>
-                          <span className="bw-body-sm text-sheet-foreground/70 truncate">{[s.composer, chartSummary(s)].filter(Boolean).join(' · ')}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {matches.length > LIST_MAX && (
-                  <p className="bw-body-sm text-sheet-foreground/75">{t('Showing {shown} of {count}: type to narrow the list.', { shown: LIST_MAX, count: matches.length })}</p>
-                )}
               </div>
             )}
 

@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import { escapeRe } from '../support/flows';
-import { editSongSection, openLiveSteps, openRepertoire, openSong, saveSongSection, songPage } from '../support/songs';
+import { openLiveSteps, openRepertoire, openSong, openSongEditor, saveSongSection, songPage } from '../support/songs';
 
 /**
  * Live-ready songs, part 4 (docs/plans/live-ready-songs.md §6): suggestions
@@ -82,7 +82,7 @@ async function fitsScreen(app: App, el: Locator, what: string) {
 /** Back to Home with the app read again (a song page or the form may still be open on a phone). */
 const home = (app: App) => app.editDb(() => {});
 
-/** Repertoire → the song's page → Get ready for Live, where the steps on the recording are (song editor, 12-15). */
+/** Repertoire → the song's page → its Editor on Timing, where the steps on the recording are (block 3). */
 async function editDetails(app: App, title: string) {
   await openRepertoire(app);
   await openLiveSteps(app, title);
@@ -120,15 +120,15 @@ test('a recording picked for a song with no BPM: one is proposed, marked estimat
     Object.assign(db.songs.find((s) => s.title === 'Paper Boats')!, { bpm: null });
   });
   await openRepertoire(app);
-  // Song editor (12-15): the recording is picked in Audio & files.
-  const sheet = await editSongSection(app, 'Paper Boats', 'files');
+  // Block 3: the recording is picked in the editor (Easy has it, and proposes the tempo).
+  const sheet = await openSongEditor(app, 'Paper Boats', 'Easy');
   await sheet.locator('input[data-files-input]').setInputFiles({ name: 'paper-boats-take.wav', mimeType: 'audio/wav', buffer: clickTrack() });
   await app.settle();
   const proposal = app.page.locator('[data-bpm-proposal]').filter({ visible: true });
   await expect(proposal).toContainText(/\d+ BPM/, { timeout: 20_000 });
   const found = Number(/(\d+) BPM/.exec((await proposal.textContent()) ?? '')![1]);
   expect(found).toBe(120);
-  await app.check('Audio & files: BPM from the recording proposed');
+  await app.check('Editor: BPM from the recording proposed');
   await proposal.getByRole('button', { name: app.t('Use {bpm} BPM', { bpm: found }) }).click();
   await expect(app.page.getByText(app.t('Estimated from the recording: check it by tapping along.'))).toBeVisible();
   await saveSongSection(app);
@@ -149,7 +149,7 @@ test('@smoke a cut track: its parts marked on the song page, Ready for Live chec
   const before = dialog(app, 'Ready for Live');
   await expect(before).toContainText(app.t('The track looks much shorter than the lyrics (a cut version?).'));
   await expect(before).toContainText(app.t('Mark the song parts this track plays, under Song parts on the recording.'));
-  // The fix opens its exact step on the song page.
+  // The fix opens its exact step in the song's editor.
   await before.getByRole('button', { name: app.t('Mark the song parts this track plays, under Song parts on the recording.') }).click();
   await app.settle();
   await expect(songPage(app).locator('[data-live-step="parts"][data-focused]')).toBeVisible();

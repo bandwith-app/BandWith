@@ -438,12 +438,12 @@ const rows: Record<string, Record<Locale, string>> = {
     de: 'Sag einmal Ja, und die Setlists deiner nächsten 7 Tage bleiben auf dem Handy, bereit, wenn kein Netz da ist.',
     pt: 'Diga sim uma vez e os setlists dos seus próximos 7 dias ficam no celular, prontos quando não há sinal.',
   },
-  'Highlight my part dims the lines you don’t sing': {
-    it: 'Evidenzia la mia parte attenua le righe che non canti',
-    es: 'Resaltar mi parte atenúa las líneas que no cantas',
-    fr: 'Mettre ma partie en avant estompe les lignes que vous ne chantez pas',
-    de: 'Meine Stimme hervorheben blendet Zeilen ab, die du nicht singst',
-    pt: 'Destacar a minha parte apaga as linhas que você não canta',
+  'My part dims the lines you don’t sing': {
+    it: 'La mia parte attenua le righe che non canti',
+    es: 'Mi parte atenúa las líneas que no cantas',
+    fr: 'Ma partie estompe les lignes que vous ne chantez pas',
+    de: 'Meine Stimme blendet Zeilen ab, die du nicht singst',
+    pt: 'Minha parte esmaece as linhas que você não canta',
   },
   'Change it in Settings › Offline & live': {
     it: 'Puoi cambiarlo in Impostazioni › Offline e live',

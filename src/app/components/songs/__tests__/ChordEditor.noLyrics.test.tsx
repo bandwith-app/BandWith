@@ -59,20 +59,25 @@ afterEach(() => {
 });
 
 describe('ChordEditor: a song with no lyrics', () => {
-  it('opens the song’s Lyrics & chords sheet, and closes', async () => {
+  it('opens the song page’s editor on the lyrics, and closes', async () => {
     server.songs = { s1: { title: 'Queens Bridge', lyrics: null } };
     const asked = vi.fn();
+    // The page answers the lyrics step only (its editor); Chords stays here (no page behind).
     const on = (e: Event) => {
+      if ((e as CustomEvent<{ step?: string }>).detail?.step !== 'lyrics') return;
       asked((e as CustomEvent).detail);
       e.preventDefault();
     };
     window.addEventListener(OPEN_SONG_SECTION, on);
-    render(<ChordEditor />);
-    act(() => openChordEditor('s1'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Add the lyrics' }));
-    expect(asked).toHaveBeenCalledWith({ id: 's1', section: 'lyrics' });
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Add the lyrics' })).toBeNull());
-    window.removeEventListener(OPEN_SONG_SECTION, on);
+    try {
+      render(<ChordEditor />);
+      act(() => openChordEditor('s1'));
+      fireEvent.click(await screen.findByRole('button', { name: 'Add the lyrics' }, { timeout: 5000 }));
+      expect(asked).toHaveBeenCalledWith({ id: 's1', step: 'lyrics' });
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Add the lyrics' })).toBeNull(), { timeout: 5000 });
+    } finally {
+      window.removeEventListener(OPEN_SONG_SECTION, on);
+    }
   });
 
   it('no song page open: says where the lyrics go, never "Edit song"', async () => {
@@ -80,7 +85,7 @@ describe('ChordEditor: a song with no lyrics', () => {
     render(<ChordEditor />);
     act(() => openChordEditor('s2'));
     fireEvent.click(await screen.findByRole('button', { name: 'Add the lyrics' }));
-    expect(screen.getByText('Add them on the song’s page, under Lyrics & chords, then come back for the chords.')).toBeTruthy();
+    expect(screen.getByText('Add them on the song’s page, in its Editor, then come back for the chords.')).toBeTruthy();
     expect(screen.queryByText(/Edit song/)).toBeNull();
   });
 });

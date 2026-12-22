@@ -1,14 +1,15 @@
 import { test, expect } from '../fixtures';
-import { editSongSection, openRepertoire, openSong, saveSongSection, songPage } from '../support/songs';
+import { openRepertoire, openSong, openSongEditor, saveSongSection, songPage } from '../support/songs';
 import { escapeRe } from '../support/flows';
 
 /**
  * Part U · U2.4 the song page (design a/16 phone, a/17 iPad, a/19 Duo book).
  * Tapping a song opens its page: who it is by and in how many setlists, the
- * chips (key, tempo, length, status), the sections (Lyrics & chords, Audio &
- * files, Get ready for Live, Band notes, Just for you), each with its pencil
- * (song editor, 12-15), and one pinned bar with Practise (lime) and Options. On a phone
- * it fills the screen; on a tablet or the Duo book it opens beside the list.
+ * chips (key, tempo, length, status), its views (Lyrics · Chords · Chart ·
+ * Score, those it has), the band's note, its Files, Just for you, and one
+ * pinned bar with Practise (lime), the Editor (admins, block 3: it replaced the
+ * 12-15 pencils) and Options. On a phone it fills the screen; on a tablet or
+ * the Duo book it opens beside the list.
  */
 
 test('@smoke @duo-book a song opens its page: chips, tabs, Practice and Options', async ({ app }) => {
@@ -22,17 +23,13 @@ test('@smoke @duo-book a song opens its page: chips, tabs, Practice and Options'
   for (const c of ['C', '96 BPM', '3:34']) await expect(chips).toContainText(c);
   await expect(chips).toContainText(app.t('Ready'));
 
-  const tabs = page.getByRole('tab');
-  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tab', { name: app.t('Band notes'), exact: true })).toBeVisible();
-  await expect(page.getByRole('tab', { name: app.t('Just for you'), exact: true })).toBeVisible();
-  await expect(page.getByRole('tab', { name: app.t('Audio & files'), exact: true })).toBeVisible();
-  // Editing is on the page, not hidden under Options.
-  await expect(page.getByRole('button', { name: app.t('Edit song info'), exact: true })).toBeVisible();
-  // The band's note sits above the lyrics, and has its own tab.
-  await expect(page).toContainText('Capo 2 on acoustic.');
-  await page.getByRole('tab', { name: app.t('Band notes'), exact: true }).click();
-  await expect(page.getByRole('tabpanel')).toContainText('Capo 2 on acoustic.');
+  const views = page.getByRole('tablist', { name: app.t('Song view') });
+  await expect(views.locator('[role="tab"][aria-selected="true"]')).toHaveCount(1);
+  // Editing is the Editor, on the page, not hidden under Options.
+  await expect(page.getByRole('button', { name: app.t('Editor'), exact: true })).toBeVisible();
+  // The band's note sits above the song; Just for you is on the page.
+  await expect(page.getByRole('region', { name: app.t('Band notes') })).toContainText('Capo 2 on acoustic.');
+  await expect(page.getByTestId('just-for-you')).toBeVisible();
 
   // One pinned bar: Practise is the primary, Options holds the rest.
   const practise = page.getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) });
@@ -81,13 +78,12 @@ test('@smoke Practice opens the song full screen', async ({ app }) => {
   await expect(reader).toContainText('Hold the');
 });
 
-test('@smoke the Chart view moves the key too, like Lyrics & chords', async ({ app }) => {
+test('@smoke the Chart view moves the key too, like Chords', async ({ app }) => {
   await openRepertoire(app);
   await openSong(app, 'Paper Boats');
   const page = songPage(app);
-  const panel = page.getByRole('tabpanel');
-  await panel.getByRole('group', { name: app.t('Song view') }).getByRole('button', { name: app.t('Chart'), exact: true }).click();
-  const transpose = panel.getByRole('group', { name: app.t('Transpose') });
+  await page.getByRole('tablist', { name: app.t('Song view') }).getByRole('tab', { name: app.t('Chart'), exact: true }).click();
+  const transpose = page.getByRole('group', { name: app.t('Transpose') });
   await expect(transpose).toBeVisible();
   // C → D: the key on the control and the structure's chords move together.
   await transpose.getByRole('button', { name: app.t('Transpose up a semitone') }).click();
@@ -98,12 +94,14 @@ test('@smoke the Chart view moves the key too, like Lyrics & chords', async ({ a
   await transpose.getByRole('button', { name: app.t('Back to the original key') }).click();
 });
 
-test('@smoke a section saves on its own: Song info, then the page and the list show it', async ({ app }) => {
+test('@smoke the Editor saves tempo and key in one Save; the page and the list show it', async ({ app }) => {
   await openRepertoire(app);
-  const sheet = await editSongSection(app, 'Paper Boats', 'info');
-  await sheet.getByRole('textbox', { name: app.t('BPM'), exact: true }).fill('104');
-  await sheet.getByLabel(app.t('Key'), { exact: true }).selectOption('Bb');
-  await app.check('Song info sheet');
+  let editor = await openSongEditor(app, 'Paper Boats', 'Timing');
+  await editor.getByRole('textbox', { name: app.t('BPM'), exact: true }).fill('104');
+  await editor.getByRole('tablist', { name: app.t('Editor sections') }).getByRole('tab', { name: app.t('Chords'), exact: true }).click();
+  editor = songPage(app).getByTestId('song-editor');
+  await editor.getByLabel(app.t('Key'), { exact: true }).selectOption('Bb');
+  await app.check('Song editor, Chords');
   await saveSongSection(app);
   await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Paper Boats')).toMatchObject({ bpm: 104, key: 'Bb' });
   const chips = songPage(app).getByRole('list', { name: app.t('Song details') });
@@ -112,18 +110,15 @@ test('@smoke a section saves on its own: Song info, then the page and the list s
   await expect(chips.getByText('Bb', { exact: true })).toBeVisible();
 });
 
-test('@smoke Audio & files: what the song has is listed, empty slots are one tap away', async ({ app }) => {
+test('@smoke Files: what the song has is listed with its use; Add a file opens the editor on its files', async ({ app }) => {
   await openRepertoire(app);
   await openSong(app, 'Paper Boats');
   const page = songPage(app);
-  await page.getByRole('tab', { name: app.t('Audio & files'), exact: true }).click();
-  await expect(page.getByRole('list', { name: app.t('Audio & files') })).toBeVisible();
-  await app.check('Audio & files section');
-  const empty = page.locator('[data-empty-slot]').first();
-  if (await empty.count()) {
-    await empty.click();
-    await app.settle();
-    await expect(app.page.getByTestId('song-files-sheet').filter({ visible: true })).toBeVisible();
-    await app.check('Audio & files sheet');
-  }
+  await expect(page.getByRole('heading', { name: app.t('Files'), exact: true })).toBeVisible();
+  await app.check('Files on the song page');
+  await page.getByRole('button', { name: app.t('Add a file'), exact: true }).click();
+  await app.settle();
+  const editor = page.getByTestId('song-editor');
+  await expect(editor.getByTestId('slot-score')).toBeVisible();
+  await app.check('Editor on the files');
 });
