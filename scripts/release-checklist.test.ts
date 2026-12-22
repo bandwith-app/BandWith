@@ -17,6 +17,12 @@ const read = (p: string) => fs.readFileSync(`${process.cwd()}/${p}`, 'utf8');
 const existsSync = (p: string) => fs.existsSync(`${process.cwd()}/${p}`);
 const readdirSync = (p: string) => fs.readdirSync(`${process.cwd()}/${p}`);
 const checklist = read('docs/release-checklist.md');
+/** Why each migration is where it is; the order itself is release-sources.txt. */
+const orderDoc = read('docs/migration-order.md');
+/** release-sources.txt: the release before this one, then this release's two halves. */
+const sourceParts = read('supabase/checks/release-sources.txt')
+  .split(/^# == (?:first|second) half.*$/m)
+  .map((part) => [...part.matchAll(/^(\d{3})\s+#/gm)].map((m) => m[1]));
 const check = read('supabase/checks/release_migrations.sql');
 const checkSql = check.replace(/--.*$/gm, '');
 const section = (from: RegExp, to: RegExp) => {
@@ -26,15 +32,15 @@ const section = (from: RegExp, to: RegExp) => {
   const end = checklist.slice(body).search(to);
   return checklist.slice(start, end < 0 ? undefined : body + end);
 };
-const applyStep = section(/^2\. \*\*Additive migrations\*\*/m, /^3\. \*\*Builds for stage 1/m);
-const stage3 = section(/^### Stage 3/m, /^## 4 /m);
+const applyStep = section(/^## 2 · Release/m, /^## 3 /m);
+const step = (n: number) => section(new RegExp(`^### Step ${n} ·`, 'm'), /^### |^## /m);
 const sunset = section(/^### Sunset list/m, /^## |(?![\s\S])/m);
 
 describe('release migrations: checked by their objects', () => {
   it('the check file has a row for every migration of the release order', () => {
     const rows = [...checkSql.matchAll(/^\s*\('(\d{3})', (?!')/gm)].map((m) => m[1]);
-    // docs/release-checklist.md step 2 (no 179), and 177 (sunset list, expected false).
-    const order = ['170', '198', '171', '172', '173', '174', '175', '176', '177', '178', '180', '181', '182', '183', '184', '185', '186', '187', '188', '189', '190', '191', '192', '193', '194', '195', '196', '197'];
+    // 172 was live before the release that had 173; 177 waits in the sunset list (expected false).
+    const order = [...sourceParts.flat(), '172', '177'];
     for (const n of order) expect(rows, n).toContain(n);
     expect(new Set(rows).size).toBe(rows.length);
   });
@@ -69,15 +75,8 @@ describe('release checklist, round 6 (review #278)', () => {
     expect(checklist).toMatch(/never reset or drop anything on prod/);
   });
 
-  it('one Android publisher at a time, and latest is re-checked after publishing', () => {
-    expect(checklist).toMatch(/One publisher at a time/);
-    expect(checklist).toMatch(/android-latest-flag\.sh --fix-latest/);
-  });
-
-  it('the Android code encodes the version (no minute-based codes for new releases)', () => {
+  it('the Android code encodes the version', () => {
     expect(checklist).toMatch(/1\.0\.14 → 41001400, 1\.0\.14\.1 → 41001401/);
-    expect(checklist).toMatch(/never as 1\.0\.12\.x or 1\.0\.13\.x/);
-    expect(checklist).not.toMatch(/The code is minute-based/);
   });
 
   it('170 is frozen (main\'s file, one version): its objects; this round (partial, newer-only guard, keep) is 198 (Codex round 2)', () => {
@@ -98,14 +97,18 @@ describe('release checklist, round 6 (review #278)', () => {
 });
 
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
-  // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
-  // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '288', '293', '280', '281', '299', '300', '303', '282', '294', '295', '297', '284', '285', '304', '289', '292', '291', '298', '301', '290', '302'];
+  it('the checklist lists the release’s two halves as release-sources.txt has them, once each', () => {
+    const [, first, second] = sourceParts;
+    expect(sourceParts).toHaveLength(3);
+    const list = (text: string, title: string) => text.split('\n').find((l) => l.includes(`**${title}**`))?.match(/\d{3}/g) ?? [];
+    expect(list(step(1), 'First half')).toEqual(first);
+    expect(list(step(5), 'Second half of the database')).toEqual(second);
+    const all = sourceParts.flat();
+    expect(new Set(all).size).toBe(all.length);
+  });
 
-  it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
-    const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
-    const listed = [...line.matchAll(/(?:^|\D)(1[789]\d|2\d\d|3\d\d)(?=\D|$)/g)].map((m) => m[1]);
-    expect(listed).toEqual(sequence);
+  it('the order keeps the dependencies', () => {
+    const listed = sourceParts.flat();
     const before = (a: string, b: string) => expect(listed.indexOf(a), `${a} before ${b}`).toBeLessThan(listed.indexOf(b));
     before('175', '178');
     before('178', '193');
@@ -143,17 +146,17 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('211', '212');
     // 213's bw_set_w9_on_file calls 211's bw_money_today (213 stops without it).
     before('211', '213');
-    expect(checklist).toMatch(/\*\*211 → 213\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*211 → 213\*\*, \*\*hard\*\*/);
     // 215 re-creates the bw_live_pack_song trigger with 203's tempo_map in it (it raises without it).
     before('203', '215');
-    expect(checklist).toMatch(/\*\*203 → 215\*\*, \*\*hard\*\*/);
-    expect(checklist).toMatch(/\*\*211 → 212\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*203 → 215\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*211 → 212\*\*, \*\*hard\*\*/);
     // 221 widens 207's paid_method check and follows its payout columns (it stops without 207).
     before('207', '221');
-    expect(checklist).toMatch(/\*\*207 → 221\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*207 → 221\*\*, \*\*hard\*\*/);
     // 217's bw_client_sends (plain SQL) reads 183's quote_link_retired (it raises without it).
     before('183', '217');
-    expect(checklist).toMatch(/\*\*183 → 217\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*183 → 217\*\*, \*\*hard\*\*/);
     // 218 re-creates 217's counts without the unlimited keys (soft: 217 after 218 would leave them counted).
     before('217', '218');
     // 219 re-creates 190's and 191's Live functions for the gig's stage manager (soft: before them, theirs would win).
@@ -161,23 +164,23 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('191', '219');
     // ... and 180's guard on events with its new column (soft: without 180 it leaves the trigger alone).
     before('180', '219');
-    expect(checklist).toMatch(/\*\*190 → 219\*\* and \*\*191 → 219\*\*, soft/);
+    expect(orderDoc).toMatch(/\*\*190 → 219\*\* and \*\*191 → 219\*\*, soft/);
     // 223's bw_member_stats is plain SQL over 178's bw_event_quote_private and 221's payout_receipts (it raises without either).
     before('178', '223');
     before('221', '223');
-    expect(checklist).toMatch(/\*\*178 → 223\*\* and \*\*221 → 223\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*178 → 223\*\* and \*\*221 → 223\*\*, \*\*hard\*\*/);
     // 229's rows go into 173's app_flags and bw_store_banner is plain SQL over it
     // (173 is step 1, before the list: the checklist line says so).
-    expect(checklist).toMatch(/\*\*173 → 229\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*173 → 229\*\*, \*\*hard\*\*/);
     // 240 builds on 224/225 (live): no order here, but its webhook goes out in the same session and the owner says yes first.
-    expect(checklist).toMatch(/\*\*240\*\*[^\n]*owner's OK[^\n]*`paddle-webhook` and `paddle-portal` are deployed right after it/);
+    expect(orderDoc).toMatch(/\*\*240\*\*[^\n]*owner's OK[^\n]*`paddle-webhook` and `paddle-portal` are deployed right after it/);
     // 242 re-creates 217's send guards (soft) and changes a rule: the owner says yes first.
-    expect(checklist).toMatch(/\*\*217 → 242\*\*, soft[^\n]*owner's OK/);
+    expect(orderDoc).toMatch(/\*\*217 → 242\*\*, soft[^\n]*owner's OK/);
     // 231 re-creates 221's bw_event_payout_prefs, plain SQL over 221's member_payout_prefs.
     before('221', '231');
-    expect(checklist).toMatch(/\*\*221 → 231\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*221 → 231\*\*, \*\*hard\*\*/);
     // 232 masks the Invited list's addresses: invite-member (Send again by id) goes out first.
-    expect(checklist).toMatch(/\*\*232 after `invite-member`\*\*/);
+    expect(orderDoc).toMatch(/\*\*232 after `invite-member`\*\*/);
     // 233's lineup update policy calls 178's bw_event_quote_hidden; it re-creates 182's and 210's readers.
     before('178', '233');
     before('182', '233');
@@ -185,53 +188,53 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('178', '246');
     before('178', '248');
     before('221', '254');
-    expect(checklist).toMatch(/\*\*221 → 254\*\*, \*\*hard\*\*/);
-    expect(checklist).toMatch(/\*\*178 → 233\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*221 → 254\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*178 → 233\*\*, \*\*hard\*\*/);
     // 235 marks 198's partial column, and goes in with the builds that carry the apps' half.
-    expect(checklist).toMatch(/\*\*198 → 235\*\*, \*\*hard\*\*[^\n]*goes in with the release/);
+    expect(orderDoc).toMatch(/\*\*198 → 235\*\*, \*\*hard\*\*[^\n]*goes in with the release/);
     // 241 builds on 240's writer and needs the owner's yes too.
-    expect(checklist).toMatch(/\*\*240 → 241\*\*[^\n]*owner's OK/);
+    expect(orderDoc).toMatch(/\*\*240 → 241\*\*[^\n]*owner's OK/);
     // 243 builds on 241's writer; its webhook goes out right after it.
-    expect(checklist).toMatch(/\*\*241 → 243\*\*[^\n]*owner's OK[^\n]*`revenuecat-webhook` is deployed right after it/);
+    expect(orderDoc).toMatch(/\*\*241 → 243\*\*[^\n]*owner's OK[^\n]*`revenuecat-webhook` is deployed right after it/);
     // 244 builds on 243's writer and 241's job; its webhook and portal go out right after it.
-    expect(checklist).toMatch(/\*\*243 → 244\*\* and \*\*241 → 244\*\*[^\n]*owner's OK[^\n]*`paddle-webhook` and `paddle-portal` are deployed right after it/);
+    expect(orderDoc).toMatch(/\*\*243 → 244\*\* and \*\*241 → 244\*\*[^\n]*owner's OK[^\n]*`paddle-webhook` and `paddle-portal` are deployed right after it/);
     // 246 needs 178's hold helpers (and 168's bw_quote_gig_id, already live): its guard raises.
-    expect(checklist).toMatch(/\*\*178 → 246\*\*, \*\*hard\*\*[^\n]*bw_quote_gig_id/);
+    expect(orderDoc).toMatch(/\*\*178 → 246\*\*, \*\*hard\*\*[^\n]*bw_quote_gig_id/);
     // 248 re-creates 178's free slots (its hold rule kept) with the days members marked busy.
-    expect(checklist).toMatch(/\*\*178 → 248\*\*, \*\*hard\*\*[^\n]*owner's OK/);
+    expect(orderDoc).toMatch(/\*\*178 → 248\*\*, \*\*hard\*\*[^\n]*owner's OK/);
     // 250 needs nothing of this release; its quiet trigger acts inside its own RPCs only.
-    expect(checklist).toMatch(/\*\*250\*\*, on its own[^\n]*only acts inside its own RPCs/);
+    expect(orderDoc).toMatch(/\*\*250\*\*, on its own[^\n]*only acts inside its own RPCs/);
     // 253 re-creates 233's sub reply and reads 182's view (audit 12-15 D-13 D-16).
     before('233', '253');
     before('182', '253');
-    expect(checklist).toMatch(/\*\*233 → 253\*\* and \*\*182 → 253\*\*, soft/);
+    expect(orderDoc).toMatch(/\*\*233 → 253\*\* and \*\*182 → 253\*\*, soft/);
     // 265's guard needs 258's bw_reask_skips (and 178, 182, 216, 250, all before 258).
     before('258', '265');
-    expect(checklist).toMatch(/\*\*258 → 265\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*258 → 265\*\*, \*\*hard\*\*/);
     // 268 re-creates 246's reminder RPC (final audit 12-18 #10): its guard raises without 246.
     before('246', '268');
-    expect(checklist).toMatch(/\*\*246 → 268\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*246 → 268\*\*, \*\*hard\*\*/);
     // 269 re-creates 265's answer RPC (final total audit 12-18 #9): its guard raises without 265.
     before('265', '269');
-    expect(checklist).toMatch(/\*\*265 → 269\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*265 → 269\*\*, \*\*hard\*\*/);
     // 270 re-creates 253's sub reply (urgent 12-20 #296): its guard raises without 253.
     before('253', '270');
-    expect(checklist).toMatch(/\*\*253 → 270\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*253 → 270\*\*, \*\*hard\*\*/);
     // 271 re-creates 185's lineup save (urgent 12-20 #294): its guard raises without 185.
     before('185', '271');
-    expect(checklist).toMatch(/\*\*185 → 271\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*185 → 271\*\*, \*\*hard\*\*/);
     // 280 re-creates 244's billing functions and 241's Bandleader sync (12-20 #174): soft, owner's OK.
     before('244', '280');
     before('241', '280');
-    expect(checklist).toMatch(/\*\*244 → 280\*\* and \*\*241 → 280\*\*, soft[^\n]*owner's OK/);
+    expect(orderDoc).toMatch(/\*\*244 → 280\*\* and \*\*241 → 280\*\*, soft[^\n]*owner's OK/);
     // 281 adds the member's undo of "Received" over 221's receipts (12-20 #176): its guard raises without 221.
     before('221', '281');
-    expect(checklist).toMatch(/\*\*221 → 281\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*221 → 281\*\*, \*\*hard\*\*/);
     // 300 re-creates 210's venue answer (block 8, 259): its guard raises without 210.
     before('210', '300');
-    expect(checklist).toMatch(/\*\*210 → 300\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*210 → 300\*\*, \*\*hard\*\*/);
     // 210 run again after 300 would bring its six-argument bw_rider_answer back next to the new one.
-    expect(checklist).toMatch(/never run 210 again alone\*\* after 300/);
+    expect(orderDoc).toMatch(/never run 210 again alone\*\* after 300/);
     expect(read('supabase/checks/redefined_functions.sql')).toMatch(/\('bw_rider_answer', '300', '210', /);
     // 290 re-creates 178's event trigger function (Dec 20 feedback #74, #75): its guard raises without 178.
     before('178', '290');
@@ -239,89 +242,87 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('298', '290');
     // 302 re-creates 183's deposit received: its guard raises without 183.
     before('183', '302');
-    expect(checklist).toMatch(/\*\*183 → 302\*\*, \*\*hard\*\*/);
-    expect(checklist).toMatch(/\*\*178 → 290\*\* and \*\*298 → 290\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*183 → 302\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*178 → 290\*\* and \*\*298 → 290\*\*, \*\*hard\*\*/);
     expect(read('supabase/checks/redefined_functions.sql')).toMatch(/\('bw_rider_answer_view', '300', '210', /);
     // 303 (audit of block 8): who may join a chat whose creator is gone; 104 is live.
     expect(read('supabase/checks/redefined_functions.sql')).toMatch(/\('bw_can_add_chat_participant', '303', '104', /);
-    expect(checklist).toMatch(/\*\*104 → 303\*\*, soft \(no order to keep: 104 is live\)/);
+    expect(orderDoc).toMatch(/\*\*104 → 303\*\*, soft \(no order to keep: 104 is live\)/);
     // 294 re-creates 246's acceptance trigger and 268's reminder RPC (12-20 #142): its guard raises without them.
     before('246', '294');
     before('268', '294');
-    expect(checklist).toMatch(/\*\*246 → 294\*\* and \*\*268 → 294\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*246 → 294\*\* and \*\*268 → 294\*\*, \*\*hard\*\*/);
     // 295 takes back a quote's email send recorded by 242's bw_quote_link_mark_sent (12-20 #139): its guard raises without 242.
     before('242', '295');
-    expect(checklist).toMatch(/\*\*242 → 295\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*242 → 295\*\*, \*\*hard\*\*/);
     // 297 adds contracts.gig_date_kept ("Keep this date", 12-20 review M3): soft, 006 is live.
-    expect(checklist).toMatch(/\*\*006 → 297\*\*, soft \(no order to keep: 006 is live\)/);
+    expect(orderDoc).toMatch(/\*\*006 → 297\*\*, soft \(no order to keep: 006 is live\)/);
     // 282 adds the fee sheet's guarded save over live tables (12-20 #118(b)): hard, both live.
-    expect(checklist).toMatch(/\*\*events, event_members → 282\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*events, event_members → 282\*\*, \*\*hard\*\*/);
     // 292 re-creates 178's request open and needs 270's delete trigger (block 5 H2): its guard raises without them.
     before('178', '292');
     before('182', '292');
     before('270', '292');
-    expect(checklist).toMatch(/\*\*270 → 292\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*270 → 292\*\*, \*\*hard\*\*/);
     // 298 and 301 (b8 12-20): 298's guard raises without 250, 301's without 298, 182 and 255's table.
     before('250', '298');
     before('253', '298');
     before('292', '298');
-    expect(checklist).toMatch(/\*\*292 → 298\*\*, \*\*hard\*\*/);
-    expect(checklist).toMatch(/\*\*253 → 298\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*292 → 298\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*253 → 298\*\*, \*\*hard\*\*/);
     before('182', '298');
     before('258', '298');
-    expect(checklist).toMatch(/\*\*182 → 298\*\* and \*\*258 → 298\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*182 → 298\*\* and \*\*258 → 298\*\*, \*\*hard\*\*/);
     before('298', '301');
     before('182', '301');
     before('255', '301');
-    expect(checklist).toMatch(/\*\*250 → 298\*\*, \*\*hard\*\*/);
-    expect(checklist).toMatch(/\*\*298 → 301\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*250 → 298\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*298 → 301\*\*, \*\*hard\*\*/);
   });
 
   // Security review of #736, M5: 292's emails carry a "Stop these emails" link to a page the web app serves.
-  // Re-review M1: in stage 3 with the web app, never with the earlier send-email deploys.
-  it('the sub emails, in stage 3: 292, 291, 298, 301 and 290, then the web app, then send-email again', () => {
-    const line = checklist.split('\n').find((l) => l.includes('**The sub emails (292)**')) ?? '';
-    const at = ['292', '291', '298', '301', '290', 'web app', 'send-email'].map((w) => line.indexOf(w, line.indexOf('this order')));
-    expect(at.every((i) => i > 0)).toBe(true);
+  // Final audit 12-22 (B2, B4, B6): each function in one step, and send-email only there.
+  it('release day: the second half, the check files, the web app, then the last functions, then the stores', () => {
+    const day = step(5);
+    const at = ['**Second half of the database**', 'release_migrations.sql', 'redefined_functions.sql', 'bw-sub-email-flush', 'bw-event-reminders', 'scripts/deploy-web.sh', '**Functions**: `send-email`, `deputy-calendar`, `send-push`', 'Publish changes', '**Amici**'].map((w) => day.indexOf(w));
+    expect(at.every((x) => x >= 0), String(at)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    expect(line).toMatch(/not applied with the others\*\*\. In stage 3, in one sitting/);
     // Audit 12-21: 292 again brings back two triggers 298 dropped, so every cancel would send two emails.
-    expect(line).toMatch(/\*\*Never run 292 again alone\*\*[^.]*run 298 again right after it/);
-    const early = checklist.split('\n').filter((l) => /right after 187: deploy `send-email`|^- \*\*187 → 245\*\*|^- 187 → `send-email`/.test(l));
-    expect(early).toHaveLength(3);
-    for (const l of early) expect(l).toMatch(/in stage 3, after (the web app|292, 291, 298, 301, 290 and the web app)/);
+    expect(day).toMatch(/\*\*Never run 292 again alone\*\*[^\n]*run 298 again right after it, then 290/);
+    expect(day).toMatch(/every row is `true` but 177/);
+    expect(day).toMatch(/every row `ok = true`/);
+    expect(step(1)).toMatch(/\*\*Not `send-email`, not now\.\*\*/);
   });
 
-  // Review of the #743 fixes, low 8: 291 changes the subs' calendar feed too, so
-  // the steps followed on the day name deputy-calendar next to send-email.
-  it('stage 3 and the sub emails list deploy deputy-calendar again with send-email', () => {
-    const line = checklist.split('\n').find((l) => l.includes('**The sub emails (292)**')) ?? '';
-    expect(line).toContain('then `send-email` and `deputy-calendar` again');
-    const web = stage3.slice(stage3.indexOf('**Web**'), stage3.indexOf('**Product site**'));
-    expect(web).toContain('then deploy `send-email` and `deputy-calendar` again');
+  it('the first half has its functions, each after its migration, and goes in before the builds go to the stores', () => {
+    const half = step(1);
+    for (const [n, fn] of [['293', 'invite-member'], ['280', 'revenuecat-webhook'], ['299', 'delete-account']]) {
+      expect(half).toContain(`after ${n}: \`${fn}\``);
+      expect(sourceParts[1], fn).toContain(n);
+    }
+    expect(checklist.indexOf('### Step 1 ·')).toBeLessThan(checklist.indexOf('### Step 3 · To the stores'));
+    expect(step(3)).toMatch(/Managed publishing on first/);
   });
 
-  // Third review of #736, M-a: the steps themselves name the sitting, and the earlier check doesn't undo it.
-  it('stage 3’s web step has the sub emails: the migrations before the deploy, send-email and the checks after', () => {
-    const web = stage3.slice(stage3.indexOf('**Web**'), stage3.indexOf('**Product site**'));
-    const at = ['292', '291', '298', '301', '290', 'scripts/deploy-web.sh', 'send-email', 'release_migrations.sql', 'redefined_functions.sql'].map((w) => web.indexOf(w));
-    expect(at.every((x) => x >= 0)).toBe(true);
-    expect([...at].sort((a, b) => a - b)).toEqual(at);
-    const early = checklist.split('\n').find((l) => l.includes('**After the last one**')) ?? '';
-    const later = [...read('supabase/checks/redefined_functions.sql').matchAll(/^\s*\('(\w+)', '(?:292|291|298|301|290)',/gm)].map((m) => m[1]);
-    expect(later.length).toBeGreaterThan(0);
-    for (const fn of later) expect(early).toContain(`\`${fn}\``);
-    expect(early).toMatch(/stay `false` until stage 3/);
+  it('nothing goes out alone, and only on the owner’s word: before the first half, and on release day', () => {
+    expect(checklist).toMatch(/\*\*The owner says yes twice\*\*/);
+    expect(checklist).toMatch(/\*\*Web, Google Play and TestFlight go out together\.\*\*/);
+    expect(step(0)).toMatch(/scripts\/release-dry-run\.mjs/);
+    expect(step(0)).toMatch(/\*\*Backup\.\*\*/);
+    expect(step(0)).toMatch(/SET LOCAL lock_timeout = '3s'/);
   });
 
-  it('177 is not applied in this release: not in the apply step nor in stage 3, but in the sunset list', () => {
-    expect(applyStep).toMatch(/\*\*Not 177\*\*/);
-    expect(applyStep).not.toMatch(/stage 3, after the web deploy/);
-    expect(stage3).not.toMatch(/177/);
+  it('nothing of the Nov 22 release is left to run again (final audit B1: it turned the live pack off for everybody)', () => {
+    for (const old of [/live_pack/, /170_live_pack/, /172/, /`?quote-pdf/, /--prerelease/, /android-promote-check/]) expect(checklist).not.toMatch(old);
+  });
+
+  it('177 is not applied in this release: not in its steps, but in the sunset list', () => {
+    expect(sourceParts.flat()).not.toContain('177');
+    expect(checkSql).toMatch(/^\s*\('177', /m);
     expect(sunset).toMatch(/177/);
     expect(sunset).toMatch(/min_version/);
     expect(sunset).toMatch(/Update the app to share quote PDFs\./);
-    expect(checklist.split('## 6')[0]).not.toMatch(/Update the app to share quote PDFs/);
+    expect(checklist.split('## 5')[0]).not.toMatch(/Update the app to share quote PDFs/);
   });
 
   it('each new migration has its proof row', () => {
@@ -493,7 +494,7 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     expect(checkSql).toMatch(/\('284', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_copy_song_to_band' AND strpos\(src, 'Copy to my bands \(case 55\)'\) > 0\)/);
     // 304 (audit of #725, M5): a suggestion never accepted over changes the admin hasn't seen; 267 stays the reviewer.
     expect(markers.some((k) => k.m === '304' && k.fn === 'bw_review_song_suggestion_seen')).toBe(true);
-    expect(checklist).toMatch(/\*\*267 → 304\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*267 → 304\*\*, \*\*hard\*\*/);
     // 285 (12-20 feedback #251): who saved a song last, written by its trigger.
     expect(markers.some((k) => k.m === '285' && k.fn === 'bw_trg_song_updated_by')).toBe(true);
     expect(checkSql).toMatch(/tg\.tgname = 'bw_song_updated_by' AND tg\.tgrelid = to_regclass\('public\.songs'\)/);
@@ -576,91 +577,16 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // r10: a page with no total (or, taxed, no rate) is behind.
     expect(checkSql).toMatch(/n = 'bw_quote_link_respond' AND strpos\(src, 'Codex r10 #2'\) > 0/);
     expect(checkSql).toMatch(/n = 'bw_quote_link_respond' AND strpos\(src, 'Codex r10 #3'\) > 0/);
-    expect(checklist).toMatch(/and `bw_event_unconfirm_gig`/);
-    expect(checklist).toMatch(/264 goes before the web build that calls `bw_event_confirm_as_gig`/);
+    expect(orderDoc).toMatch(/and `bw_event_unconfirm_gig`/);
+    expect(orderDoc).toMatch(/264 goes before the web build that calls `bw_event_confirm_as_gig`/);
     // 266 (final audit #1): 264's respond with the page's date and times checked against the quote.
     expect(markers.some((k) => k.m === '266' && k.fn === 'bw_quote_link_respond')).toBe(true);
     expect(checkSql).toMatch(/\('266', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos\(src, 'final audit #1'\) > 0\)/);
     // Re-audit #1 (round 3): and stale while the quote's gig disagrees with it.
     expect(checkSql).toMatch(/strpos\(src, 'coalesce\(e\.event_date, e\.date\) <> q\.event_date'\) > 0/);
-    expect(checklist).toMatch(/\*\*264 → 266\*\*, \*\*hard\*\*/);
+    expect(orderDoc).toMatch(/\*\*264 → 266\*\*, \*\*hard\*\*/);
   });
 
-  it('after the release: the catalogue clean-up, COMMIT only once #340 is on every surface (owner, 11-29)', () => {
-    const after = checklist.split(/^## 6 · After$/m)[1]?.split(/^### /m)[0] ?? '';
-    const step = after.split('\n').filter((l) => /catalog-cleanup/.test(l)).join(' ');
-    expect(step).toMatch(/archive\.sql/);
-    expect(step).toMatch(/COMMIT/);
-    expect(step).toMatch(/#340/);
-    expect(step).toMatch(/web.*TestFlight.*APK|TestFlight.*APK.*web/);
-    expect(step).toMatch(/check-after\.sql/);
-  });
-});
-
-describe('edge functions that wait for, or go before, a migration (main, 11-22)', () => {
-  const step1 = section(/^1\. \*\*Edge functions/m, /^2\. \*\*Additive migrations\*\*/m);
-  const waits = section(/^\s+- \*\*Functions that wait for their migration\*\*/m, /^\s+- \*\*Not 172\*\*/m);
-
-  it('member-calendar and deputy-calendar go in step 1, before 182, with a proof', () => {
-    expect(step1).toMatch(/`deputy-calendar` and `member-calendar`[^\n]*before 182/);
-    expect(step1).toMatch(/182's row is still `false`/);
-  });
-
-  it('delete-account and send-push are not deployed in step 1', () => {
-    expect(step1).toMatch(/\*\*Not here\*\*: `delete-account` and `send-push`/);
-    expect(checklist).not.toMatch(/deploying it in step 1 is safe/);
-  });
-
-  // Every function that imports _shared/auth.ts: #281's auth.ts sends to
-  // nobody without 175's bw_chat_recipient_ids, and the released one reads
-  // the roster 175 keeps for people who left. So they go right after 175.
-  const authUsers = () =>
-    fs
-      .readdirSync(`${process.cwd()}/supabase/functions`)
-      .filter((d) => !d.startsWith('_'))
-      .filter((d) => {
-        try {
-          return /_shared\/auth\.ts/.test(read(`supabase/functions/${d}/index.ts`));
-        } catch {
-          return false;
-        }
-      });
-  const after = (n: string) => {
-    const at = waits.search(new RegExp(`right after ${n}\\b`));
-    if (at < 0) return '';
-    const next = waits.slice(at + 1).search(/\n\s+- right after \d{3}/);
-    return waits.slice(at, next < 0 ? undefined : at + 1 + next);
-  };
-
-  it('right after 175: send-push and every other function that imports _shared/auth.ts, with its proof and the ex-member push test', () => {
-    const step = after('175');
-    expect(step).toMatch(/rows of \*\*194, 184 and 175\*\* are all `true`/);
-    expect(step).toMatch(/`send-push`/);
-    for (const fn of authUsers().filter((f) => f !== 'delete-account' && f !== 'quote-pdf')) expect(step, fn).toContain(`\`${fn}\``);
-    expect(step).toMatch(/_shared\/auth\.ts/);
-    expect(step).toMatch(/ex-member[\s\S]*must not reach/);
-    expect(step).toMatch(/only with \*\*194 and 184 already in\*\*/);
-    expect(waits).not.toMatch(/right after 194/);
-  });
-
-  it('delete-account after 180 (its 503 guard), quote-pdf after 176 (its RPC): the auth.ts users that wait longer', () => {
-    expect(after('176')).toMatch(/`quote-pdf`[\s\S]*176's row is `true`/);
-    const del = after('180');
-    expect(del).toMatch(/`delete-account`/);
-    expect(del).toMatch(/--no-verify-jwt/);
-    expect(del).toMatch(/clean worktree/);
-    expect(del).toMatch(/180's row is `true`/);
-    expect(del).toMatch(/cron\.job[\s\S]*bw-finish-account-deletions/);
-    // 299: delete-account again, it removes the chat files left behind.
-    const files = after('299');
-    expect(files).toMatch(/`delete-account` again/);
-    expect(files).toMatch(/cron\.job[\s\S]*bw-chat-files-cleanup/);
-    expect(files).toMatch(/299's row is `true`/);
-    expect(waits.indexOf('right after 180')).toBeLessThan(waits.indexOf('right after 299'));
-    expect(waits.indexOf('right after 175')).toBeLessThan(waits.indexOf('right after 176'));
-    expect(waits.indexOf('right after 176')).toBeLessThan(waits.indexOf('right after 180'));
-    expect(waits).toMatch(/supabase functions list/);
-  });
 });
 
 // ── Codex round (review #278, 11-22) ────────────────────────────────────────
@@ -686,11 +612,8 @@ const definedFns = (sql: string) => definedFunctions(sql) as Map<string, { how: 
 const unquote = (s: string) => s.replace(/''/g, "'");
 /** marker(m, fn, txt) rows of release_migrations.sql. */
 const markers = [...checkSql.matchAll(/^\s*\('(\d{3})', '(\w+)', '((?:[^']|'')*)'\)/gm)].map((m) => ({ m: m[1], fn: m[2], txt: unquote(m[3]) }));
-// The apply order of section 2 (173, then 170 + 198, then step 4).
-const releaseOrder = () => {
-  const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
-  return ['173', '170', '198', ...[...line.matchAll(/(?:^|\D)(1[789]\d|2\d\d|3\d\d)(?=\D|$)/g)].map((m) => m[1])];
-};
+// The apply order: 173, then 170 + 198 in one transaction, then the rest one at a time.
+const releaseOrder = () => sourceParts.flat();
 
 describe('every proof takes a marker from the final body (Codex, review #278)', () => {
   it('each migration with a function is proven by at least one body marker, not by its objects alone', () => {
@@ -899,14 +822,7 @@ END $do$;`;
 });
 
 describe('checklist, Codex round (review #278)', () => {
-  const rollback = section(/^### Android: stop it spreading/m, /^### iOS/m);
   const candidate = section(/^## 1 · Candidate ready/m, /^## 2 /m);
-
-  it('the Android rollback moves latest with --fix-latest (highest stable release not withdrawn), never to a fixed version', () => {
-    expect(rollback).toMatch(/scripts\/android-latest-flag\.sh --fix-latest/);
-    expect(rollback).not.toMatch(/gh release edit android-v1\.0\.13 [^\n]*--latest/);
-    expect(rollback).toMatch(/not withdrawn/);
-  });
 
   it('177 waits for the strict check in its own header (#281): no live link of any status created or shared before :t', () => {
     expect(sunset).toMatch(/177_quotes_bucket_private\.sql/);
@@ -946,23 +862,9 @@ describe('checklist, Codex round (review #278)', () => {
 });
 
 describe('170 + 198: one transaction, so 170 never runs without the switch (Codex round 2, #273)', () => {
-  it('step 3 applies 170 and 198 together, their own BEGIN/COMMIT replaced by one', () => {
-    expect(applyStep).toMatch(/3\. `170_live_pack` and `198_live_pack_flags`, in \*\*one transaction\*\*/);
-    expect(applyStep).toMatch(/sed '\/\^BEGIN;\$\/d; \/\^COMMIT;\$\/d' supabase\/migrations\/170_live_pack\.sql supabase\/migrations\/198_live_pack_flags\.sql/);
-    expect(applyStep).not.toMatch(/170 reads the switch itself/);
-    expect(applyStep).toMatch(/198 reads the switch/);
-  });
-
   it('the integration run applies them the same way', () => {
     const suite = read('supabase/tests/integration-chain.pglite.mjs');
     expect(suite).toMatch(/oneTransaction\(/);
-  });
-});
-
-describe('send-push after 175, with 194 and 184 in (Claude review #278)', () => {
-  it('the rule in full, and the proofs of the rows it depends on', () => {
-    expect(applyStep).toMatch(/`send-push` goes out \*\*right after 175\*\*, and only with \*\*194 and 184 already in\*\*/);
-    expect(applyStep).toMatch(/Proof: the rows of \*\*194, 184 and 175\*\* are all `true` before the deploy/);
   });
 });
 
@@ -1013,7 +915,7 @@ describe('release sources: the PR and branch behind each migration (main, 11-22)
 
 
 describe('constraints: stated once, kept by the order and by the SQL checks (main, 11-22)', () => {
-  const constraints = section(/^### Constraints/m, /^## |^### /m);
+  const constraints = orderDoc;
   const pairs = [...constraints.matchAll(/^\s*- \*\*(hard)?\*?\*?\s*([\d →]+)\*\*/gm)];
   const chains = constraints
     .split('\n')
@@ -1103,34 +1005,12 @@ describe('Codex review of 72ce8148', () => {
   });
 });
 
-describe('old builds (383f15b): what the release notes and the Academy must say', () => {
-  it('names the stale Stage Bluetooth key and the quote "Update BandWith"', () => {
-    const after = read('docs/release-checklist.md').split('## 6 · After')[1]?.split('### Sunset list')[0] ?? '';
-    expect(after).toMatch(/383f15b[\s\S]*Stage Bluetooth key[\s\S]*until[^\n]*(updates|update)[^\n]*sign(s)? out/);
-    expect(after).toMatch(/without a PDF[^\n]*"Update BandWith"/);
-    expect(after).toMatch(/release notes[\s\S]*Academy/);
-  });
-});
-
-describe('send-email is deployed again after 297 (12-20 review M1: the contract email)', () => {
-  const doc = read('docs/release-checklist.md');
-  it('right after 297, with its proof, and the order is a constraint', () => {
-    expect(doc).toMatch(/^\s+- right after 297: deploy `send-email` again[^\n]*`contract` type[^\n]*contracts\.emailed_at[^\n]*Proof: 297's row is `true`/m);
-    expect(doc).toMatch(/^- 297 → `send-email`/m);
-    expect(doc).toMatch(/\/contract\.html/);
-  });
-});
-
-describe('send-email waits for 187 (Claude review of 8a83933e)', () => {
-  const doc = read('docs/release-checklist.md');
-  it('is deployed right after 187, not with the 175 group, and the order is a constraint', () => {
-    const after175 = doc.split('\n').find((l) => /^\s+- right after 175: deploy/.test(l)) ?? '';
-    const deployed = after175.match(/deploy (.*?): every function/)?.[1] ?? '';
-    expect(deployed).toMatch(/`send-push`/);
-    expect(deployed).not.toMatch(/`send-email`/);
-    expect(after175).toMatch(/`send-email` \(after 187\)/);
-    expect(doc).toMatch(/^\s+- right after 187: deploy `send-email`[^\n]*recipient_email[^\n]*balance_version/m);
-    expect(doc).toMatch(/^- 187 → `send-email`/m);
+describe('send-email waits for the last of what it reads', () => {
+  it('187, 297 and 292 are constraints of its deploy, and the web app goes first', () => {
+    expect(orderDoc).toMatch(/^- 187 → `send-email`[^\n]*recipient_email[^\n]*balance_version/m);
+    expect(orderDoc).toMatch(/^- 297 → `send-email`[^\n]*`contract` type[^\n]*292 → `send-email`, after the web app/m);
+    for (const [n, fn] of [['293', 'invite-member'], ['280', 'revenuecat-webhook'], ['291', 'deputy-calendar'], ['299', 'delete-account']]) expect(orderDoc).toMatch(new RegExp(`^- ${n} → \`${fn}\``, 'm'));
+    expect(checklist).toMatch(/\/contract\.html/);
   });
 });
 

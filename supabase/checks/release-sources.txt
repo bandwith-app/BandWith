@@ -1,4 +1,5 @@
-# The release's migrations in apply order (docs/release-checklist.md, section 2):
+# The release's migrations in apply order (docs/release-checklist.md, section 2;
+# the reasons are in docs/migration-order.md):
 # number, the PR that owns the file, its branch, and the branch head its
 # proofs were checked at (scripts/fn-redefinitions.mjs warns when the file
 # changed on its branch since). A merged file is read from
@@ -90,6 +91,7 @@
 270 #718 fix/urgent-1220 bc719d8d
 271 #718 fix/urgent-1220 d2b2d160
 273 #718 fix/urgent-1220 c99bf709
+# == first half: before the builds go to the stores (checklist, step 1)
 288 #768 b8-train-3 708f82e3
 293 #756 b45/h3-invite-e2e ef05d533
 280 #720 block7-money 949eef7d
@@ -105,6 +107,13 @@
 285 #725 b3-editor 31ece690
 304 #765 b3-audit-fixes 7aea3749
 289 #734 b45/e2-answer b9e93a4a
+# == second half: release day (checklist, step 5)
+# Until this half is in, the new app doesn't find these and copes (scripts/release-dry-run.mjs
+# stops if anything else is missing half way, or anything at all at the end):
+# until then: col events.for_event_id, col rehearsal_polls.for_event_id, col rehearsal_tasks.assignee_ids, col rehearsal_tasks.required
+# until then: rpc bw_deputy_poll_answer, rpc bw_deputy_polls, rpc bw_deputy_request_move, rpc bw_deputy_request_rehearsal, rpc bw_gig_hidden_from_subs
+# until then: rpc bw_gig_subs_for_rehearsal, rpc bw_poll_sub_answers, rpc bw_poll_subs_to_tell, rpc bw_rehearsal_date_to_tell
+# until then: rpc bw_rehearsal_invite_subs, rpc bw_rehearsal_new_date_subs, rpc bw_sub_email_results
 292 #736 b45/h2-lineup d25502bc
 291 #768 b8-train-3 960b806a
 298 #767 b8-audit-fixes 7b1d4244

@@ -13,6 +13,9 @@ import { fetchSetlistRows } from '../livePackStore';
  * - the sub reads the gig a rehearsal is for and its songs
  *   (bw_deputy_request_rehearsal), and answers the rehearsal poll for the gig.
  * Reads never turn an error into an empty list: callers show "Try again".
+ * The one exception is a database still without 291 (the days before a
+ * release, while the stores review the build): there nothing exists yet, so
+ * there is nothing to show and nobody to ask.
  * ───────────────────────────────────────────────────────────────────────── */
 
 export interface UpcomingGig {
@@ -70,6 +73,12 @@ export interface PollSubAnswer {
   answered: boolean;
 }
 
+/** The function or column is not there: a database without 291. By name, so an error inside it stays an error. */
+const before291 = (error: unknown, what: string): boolean => {
+  const e = (error ?? {}) as { code?: string; message?: string };
+  return ['PGRST202', 'PGRST204', '42703'].includes(e.code ?? '') && new RegExp(`\\b${what}\\b`).test(e.message ?? '');
+};
+
 const dayOf = (row: { event_date?: string | null; date?: string | null }) => String(row.event_date || row.date || '').slice(0, 10);
 
 /** The band's gigs from today on, soonest first (New rehearsal: "For a gig"). */
@@ -95,6 +104,7 @@ export async function listUpcomingGigs(bandId: string): Promise<{ data: Upcoming
 /** The subs booked for the gig (admins only; no fee, no contact). */
 export async function listGigSubsForRehearsal(gigId: string): Promise<{ data: GigSub[]; error: unknown }> {
   const { data, error } = await supabase.rpc('bw_gig_subs_for_rehearsal', { p_gig_id: gigId });
+  if (before291(error, 'bw_gig_subs_for_rehearsal')) return { data: [], error: null };
   if (error) return { data: [], error };
   return { data: Array.isArray(data) ? (data as GigSub[]) : [], error: null };
 }
@@ -124,6 +134,7 @@ export async function listGigRehearsals(gigId: string): Promise<{ data: GigRehea
     .eq('for_event_id', gigId)
     .eq('event_type', 'rehearsal')
     .order('event_date', { ascending: true });
+  if (before291(error, 'for_event_id')) return { data: [], error: null };
   if (error) return { data: [], error };
   const rows = ((data ?? []) as {
     id: string;
@@ -212,6 +223,7 @@ export async function answerSubPoll(token: string, pollId: string, optionIds: st
 /** The subs' answers to a poll for a gig (band members). */
 export async function listPollSubAnswers(pollId: string): Promise<{ data: PollSubAnswer[]; error: unknown }> {
   const { data, error } = await supabase.rpc('bw_poll_sub_answers', { p_poll_id: pollId });
+  if (before291(error, 'bw_poll_sub_answers')) return { data: [], error: null };
   if (error) return { data: [], error };
   return { data: Array.isArray(data) ? (data as PollSubAnswer[]) : [], error: null };
 }
@@ -271,6 +283,7 @@ export async function readPollGig(pollId: string): Promise<string | null> {
  */
 export async function linkPollToGig(pollId: string, gigId: string): Promise<{ error: unknown }> {
   const { data, error } = await supabase.from('rehearsal_polls').update({ for_event_id: gigId }).eq('id', pollId).select('id');
+  if (before291(error, 'for_event_id')) return { error: null };
   if (error) return { error };
   return { error: Array.isArray(data) && data.length > 0 ? null : new Error('refused') };
 }
