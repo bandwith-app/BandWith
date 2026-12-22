@@ -265,6 +265,92 @@ const rows: Record<string, Record<Locale, string>> = {
     de: "Einstellungen › Hilfe & Support › Tour erneut ansehen: ein paar Schritte, die auf die wichtigsten Bedienelemente zeigen.",
     pt: "Ajustes › Ajuda e suporte › Ver o tour outra vez: alguns passos que mostram os controles principais.",
   },
+
+  // December 2026: no signal, one song editor, one-tap answers
+  'Songs and setlists with no signal': {
+    it: 'Brani e scalette anche senza rete',
+    es: 'Canciones y setlists sin conexión',
+    fr: 'Morceaux et setlists sans réseau',
+    de: 'Songs und Setlists auch ohne Netz',
+    pt: 'Músicas e setlists sem internet',
+  },
+  'Add a song or create a setlist with no signal: it stays on your device as “Waiting to send” and reaches the band when you’re back online.': {
+    it: 'Aggiungi un brano o crea una scaletta senza rete: resta sul dispositivo come “In attesa di invio” e arriva alla band appena torni online.',
+    es: 'Añade una canción o crea una setlist sin conexión: se queda en tu dispositivo como “Pendiente de envío” y llega a la banda cuando vuelves a tener red.',
+    fr: 'Ajoute un morceau ou crée une setlist sans réseau : tout reste sur ton appareil, « En attente d’envoi », et rejoint le groupe dès ton retour en ligne.',
+    de: 'Füge ohne Netz einen Song hinzu oder erstelle eine Setlist: Auf deinem Gerät steht „Wartet auf Senden“, und sobald du wieder online bist, geht alles an die Band.',
+    pt: 'Adicione uma música ou crie uma setlist sem internet: ela fica no seu aparelho como “Aguardando envio” e chega à banda quando a conexão volta.',
+  },
+  'One editor for each song': {
+    it: 'Un solo editor per ogni brano',
+    es: 'Un solo editor para cada canción',
+    fr: 'Un seul éditeur par morceau',
+    de: 'Ein Editor für jeden Song',
+    pt: 'Um só editor para cada música',
+  },
+  'For admins: lyrics, chords and recording in one place, with one Save. Easy has the essentials, Expert has every field.': {
+    it: 'Per gli admin: testo, accordi e registrazione in un posto solo, con un solo Salva. Facile ha l’essenziale, Esperto ha tutti i campi.',
+    es: 'Para admins: letra, acordes y grabación en un solo sitio, con un solo Guardar. Fácil tiene lo esencial; Experto, todos los campos.',
+    fr: 'Pour les admins : paroles, accords et enregistrement au même endroit, avec un seul bouton Enregistrer. Simple a l’essentiel, Expert a tous les champs.',
+    de: 'Für Admins: Text, Akkorde und Aufnahme an einem Ort, mit einem Speichern. Einfach hat das Wichtigste, Profi hat alle Felder.',
+    pt: 'Para admins: letra, acordes e gravação em um só lugar, com um só Salvar. Fácil tem o essencial, Avançado tem todos os campos.',
+  },
+  'Answer a gig with one tap': {
+    it: 'Rispondi a un gig con un tocco',
+    es: 'Responde a un concierto con un toque',
+    fr: 'Réponds à un concert d’un geste',
+    de: 'Gigs mit einem Tipp beantworten',
+    pt: 'Responda a um show com um toque',
+  },
+  'Tap Going and you’ve answered. The invitation stays open with your answer, so you can add a note or change it later.': {
+    it: 'Tocca Ci sono e hai risposto. L’invito resta aperto con la tua risposta: puoi aggiungere una nota o cambiarla dopo.',
+    es: 'Toca Voy y ya has respondido. La invitación sigue abierta con tu respuesta: puedes añadir una nota o cambiarla después.',
+    fr: 'Touche Présent et c’est répondu. L’invitation reste ouverte avec ta réponse : tu peux ajouter une note ou la modifier plus tard.',
+    de: 'Tippe auf Dabei, und du hast geantwortet. Die Einladung bleibt mit deiner Antwort offen: Du kannst eine Notiz hinzufügen oder sie später ändern.',
+    pt: 'Toque em Vou e pronto, você respondeu. O convite continua aberto com sua resposta: dá para adicionar uma nota ou mudar depois.',
+  },
+  'Cancel a gig, and undo it': {
+    it: 'Annulla un gig e ripristinalo',
+    es: 'Cancela un concierto y deshazlo',
+    fr: 'Annule un concert, puis rétablis-le',
+    de: 'Gig absagen und rückgängig machen',
+    pt: 'Cancele um show e desfaça',
+  },
+  'An admin can cancel a gig and keep its money and notes. Changed your mind? Tap Undo, or Put the gig back later.': {
+    it: 'Un admin può annullare un gig e tenere soldi e note. Hai cambiato idea? Tocca Annulla nel messaggio, oppure Rimetti il gig più tardi.',
+    es: 'Un admin puede cancelar un concierto y conservar el dinero y las notas. ¿Has cambiado de idea? Toca Deshacer, o Recuperar el concierto más tarde.',
+    fr: 'Un admin peut annuler un concert et garder l’argent et les notes. Tu changes d’avis ? Touche Annuler dans le message, ou Rétablir le concert plus tard.',
+    de: 'Ein Admin kann einen Gig absagen und Geld und Notizen behalten. Anders überlegt? Tippe auf Rückgängig oder später auf Gig wieder ansetzen.',
+    pt: 'Um admin pode cancelar um show e manter o dinheiro e as notas. Mudou de ideia? Toque em Desfazer, ou em Retomar o show mais tarde.',
+  },
+  'Subs join the rehearsals': {
+    it: 'I sostituti alle prove',
+    es: 'Los sustitutos, también en los ensayos',
+    fr: 'Les remplaçants aux répétitions',
+    de: 'Vertretungen auch bei den Proben',
+    pt: 'Substitutos também nos ensaios',
+  },
+  'A sub booked for a gig sees that gig’s rehearsals and answers them, in the app or from their link.': {
+    it: 'Un sostituto confermato per un gig vede le prove di quel gig e risponde, nell’app o dal suo link.',
+    es: 'Un sustituto confirmado para un concierto ve los ensayos de ese concierto y responde, en la app o desde su enlace.',
+    fr: 'Un remplaçant confirmé pour un concert voit les répétitions de ce concert et y répond, dans l’app ou depuis son lien.',
+    de: 'Eine für einen Gig gebuchte Vertretung sieht die Proben zu diesem Gig und antwortet, in der App oder über ihren Link.',
+    pt: 'Um substituto confirmado para um show vê os ensaios desse show e responde, no app ou pelo link dele.',
+  },
+  'Notifications open in front': {
+    it: 'Le notifiche si aprono davanti',
+    es: 'Las notificaciones se abren delante',
+    fr: 'Les notifications s’ouvrent devant',
+    de: 'Mitteilungen öffnen sich ganz vorn',
+    pt: 'As notificações abrem na frente',
+  },
+  'Tap a notification and its page opens in front of what you were doing; Back returns you there. Forms ask before losing what you typed.': {
+    it: 'Tocca una notifica e la sua pagina si apre davanti a quello che stavi facendo; Indietro ti riporta lì. I moduli chiedono prima di perdere ciò che hai scritto.',
+    es: 'Toca una notificación y su página se abre delante de lo que hacías; Atrás te devuelve allí. Los formularios preguntan antes de perder lo que escribiste.',
+    fr: 'Touche une notification et sa page s’ouvre devant ce que tu faisais ; Retour t’y ramène. Les formulaires demandent avant de perdre ce que tu as écrit.',
+    de: 'Tippe auf eine Mitteilung, und ihre Seite öffnet sich vor dem, was du gerade machst; Zurück bringt dich wieder dorthin. Formulare fragen nach, bevor Getipptes verloren geht.',
+    pt: 'Toque em uma notificação e a página dela abre na frente do que você estava fazendo; Voltar leva você de volta. Os formulários perguntam antes de perder o que você digitou.',
+  },
 };
 
 export const WHATS_NEW_STRINGS: Record<Locale, Dictionary> = {
