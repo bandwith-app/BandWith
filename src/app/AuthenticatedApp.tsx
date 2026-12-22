@@ -3,7 +3,7 @@ import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack'
 import { TellAfterDeleteHost, fireTellAfterDelete } from '@/app/components/band/TellAfterDelete';
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
-import { runGuarded, type Guard } from '@/lib/unsavedGuard';
+import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { NavProvider, emitNavigate, useLayerFlag, useLayerValue, useNavStore } from '@/app/nav/useNav';
 import { layerIn, topOf } from '@/app/nav/navModel';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
@@ -1907,8 +1907,10 @@ export default function AuthenticatedApp() {
         } else setActiveTab("Home");
       } else if (d.screen === "notice" && d.noticeId) {
         // "We couldn't email Sam" (292): the notice holds the message ready to send.
+        const stopListening = askAgainIfTyped(answered);
         const { data: row, error } = await supabase.from("notifications").select("*").eq("id", String(d.noticeId)).maybeSingle();
-        // Again after the read: a form may have been started meanwhile (not the one just answered, still fading out).
+        stopListening();
+        // Again after the read: a form may have been started meanwhile (not the one just answered, still fading out, unless it is typed in again).
         if (row || error) await new Promise<void>((resolve) => runGuarded(resolve, undefined, answered));
         if (row) {
           // On the Inbox, as a page of its own: a sheet closes and a page drawn over the app

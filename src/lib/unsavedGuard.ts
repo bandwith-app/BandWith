@@ -48,6 +48,17 @@ export function runGuarded(action: () => void, onCancel?: () => void, answered?:
   runFrom([...guards].reverse(), 0, action, onCancel ?? (() => {}), answered);
 }
 
+/**
+ * While a move reads something after its first question: anything typed makes the
+ * answers given so far void, so a form that stayed open is asked again. Returns the
+ * function that stops listening.
+ */
+export function askAgainIfTyped(answered: Set<Guard>): () => void {
+  const typed = () => answered.clear();
+  document.addEventListener('input', typed, true);
+  return () => document.removeEventListener('input', typed, true);
+}
+
 // Newest first; once a guard lets go (Save or Discard), the older ones still
 // with changes ask in turn (a dirty sheet over a dirty page asks for both).
 function runFrom(list: Guard[], start: number, action: () => void, cancel: () => void, answered?: Set<Guard>): void {

@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { registerUnsavedGuard, runGuarded, type Guard } from '@/lib/unsavedGuard';
+import { askAgainIfTyped, registerUnsavedGuard, runGuarded, type Guard } from '@/lib/unsavedGuard';
 
 describe('runGuarded', () => {
   it('runs the action at once when no screen has unsaved changes', () => {
@@ -58,5 +59,25 @@ describe('runGuarded', () => {
     runGuarded(() => {});
     expect(asked).toEqual(['wizard', 'other', 'wizard']);
     wizard();
+  });
+
+  it('typed in again while the move reads: the form that stayed open is asked again', () => {
+    const asked = vi.fn();
+    const form = registerUnsavedGuard((proceed) => { asked(); proceed(); return true; });
+    const field = document.body.appendChild(document.createElement('input'));
+    const answered = new Set<Guard>();
+    runGuarded(() => {}, undefined, answered);
+    const stop = askAgainIfTyped(answered);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    stop();
+    runGuarded(() => {}, undefined, answered);
+    expect(asked).toHaveBeenCalledTimes(2);
+
+    // Typed after the read: that answer was given to the question just asked.
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    runGuarded(() => {}, undefined, answered);
+    expect(asked).toHaveBeenCalledTimes(2);
+    form();
+    field.remove();
   });
 });
