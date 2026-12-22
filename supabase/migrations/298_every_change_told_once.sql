@@ -1178,9 +1178,6 @@ DECLARE
   v_send_after timestamptz := now();
   v_gig jsonb;
   v_payload jsonb;
-  -- Where the gig was before the waiting email's first change.
-  v_mark jsonb;
-  v_was jsonb;
 BEGIN
   SELECT q.status, q.event_id, q.band_id, q.created_by, e.status::text AS event_status, lower(coalesce(e.event_type::text, '')) = 'rehearsal' AS rehearsal, d.user_id AS deputy_user, b.name AS band_name, e.title,
          -- A repeating event: its next date, not the series' first.
@@ -1241,11 +1238,9 @@ BEGIN
   IF p_kind = 'changed' THEN
     SELECT w.id, w.payload INTO v_waiting, v_waits FROM public.bw_sub_email_waiting(p_request, 'changed') w LIMIT 1;
     IF v_waiting IS NOT NULL THEN
-      SELECT g -> 'changes', g -> 'dates', g -> 'was' INTO v_before, v_dates_before, v_was FROM jsonb_array_elements(v_waits -> 'gigs') g WHERE g ->> 'request_id' = p_request::text LIMIT 1;
+      SELECT g -> 'changes', g -> 'dates' INTO v_before, v_dates_before FROM jsonb_array_elements(v_waits -> 'gigs') g WHERE g ->> 'request_id' = p_request::text LIMIT 1;
     END IF;
   END IF;
-
-  IF p_kind = 'changed' AND p_changes IS NOT NULL THEN v_mark := public.bw_b8_event_mark(r.event_id::text); END IF;
 
   FOR pass IN 1 .. 2 LOOP
     CONTINUE WHEN pass = 1 AND v_waiting IS NULL;
@@ -1256,20 +1251,8 @@ BEGIN
       v_before := v_undo -> 'changes';
       v_dates_before := v_undo -> 'dates';
       v_stopped := (v_undo ->> 'stopped')::boolean;
-      v_was := NULL;
     END IF;
     v_changes := public.bw_b8_change_union(v_before, to_jsonb(coalesce(p_changes, '{}'::text[])));
-    -- Put back before the email went: no longer a change. Known only when every
-    -- change it tells began with this email, none in one they may have read.
-    IF pass = 1 AND jsonb_typeof(v_was) = 'object' AND v_mark IS NOT NULL AND NOT v_changes ? 'back_on' THEN
-      IF (v_was ->> 'day') IS NOT DISTINCT FROM (v_mark ->> 'new_day') THEN v_changes := v_changes - 'date'; END IF;
-      IF (v_was ->> 'start') IS NOT DISTINCT FROM (v_mark ->> 'new_start')
-         AND (v_was ->> 'end') IS NOT DISTINCT FROM (v_mark ->> 'new_end') THEN v_changes := v_changes - 'time'; END IF;
-    ELSIF pass = 2 AND NOT v_stopped AND v_mark IS NOT NULL
-          AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(v_changes) c
-                           WHERE c = 'back_on' OR (c IN ('date', 'time') AND NOT (v_mark -> 'changes') ? c)) THEN
-      v_was := jsonb_build_object('day', v_mark -> 'old_day', 'start', v_mark -> 'old_start', 'end', v_mark -> 'old_end');
-    END IF;
     -- 284: single dates of a series. One undone before its email went is not named.
     SELECT coalesce(jsonb_object_agg(x.d, x.v), '{}'::jsonb) INTO v_dates
       FROM (SELECT coalesce(n.key, b.key) AS d,
@@ -1280,7 +1263,7 @@ BEGIN
              WHERE coalesce(b.value ? 's', false)
                 OR (NOT (coalesce(b.value ->> 'k', '') IN ('off', 'moved') AND coalesce(n.value ->> 'k', '') = 'back')
                     AND NOT (coalesce(b.value ->> 'k', '') = 'back' AND coalesce(n.value ->> 'k', '') = 'off'))) x;
-    IF (p_dates IS NOT NULL OR (pass = 1 AND v_was IS NOT NULL)) AND v_dates = '{}'::jsonb AND jsonb_array_length(v_changes) = 0 THEN
+    IF p_dates IS NOT NULL AND v_dates = '{}'::jsonb AND jsonb_array_length(v_changes) = 0 THEN
       IF pass = 2 THEN RETURN; END IF;
       IF public.bw_sub_email_drop_gig(p_request, 'changed') THEN RETURN; END IF;
       CONTINUE;
@@ -1326,8 +1309,7 @@ BEGIN
         CASE WHEN v_new IS NOT NULL AND NOT v_only_dates THEN public.bw_b8_text('mail.many.note', v_lang, v_vars) END,
         -- Several dates: the line's day says it already.
         CASE WHEN NOT v_only_dates OR (SELECT count(*) FROM jsonb_object_keys(v_dates)) = 1 THEN v_dates_text END), ''))
-      || CASE WHEN v_dates = '{}'::jsonb THEN '{}'::jsonb ELSE jsonb_build_object('dates', v_dates) END
-      || CASE WHEN v_was IS NULL OR p_kind <> 'changed' THEN '{}'::jsonb ELSE jsonb_build_object('was', v_was) END;
+      || CASE WHEN v_dates = '{}'::jsonb THEN '{}'::jsonb ELSE jsonb_build_object('dates', v_dates) END;
     IF pass = 1 THEN
       -- False: it went out a moment ago, so this change gets its own.
       IF public.bw_sub_email_update(v_waiting, jsonb_set(v_waits, '{gigs}', (
