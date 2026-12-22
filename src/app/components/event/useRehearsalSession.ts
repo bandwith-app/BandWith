@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { deviceAccount, onDeviceAccountChange, onlyAccountHere } from '@/lib/deviceAccount';
+import { deviceAccount, onDeviceAccountChange, onlyAccountHere, REHEARSAL_SESSION_PREFIX } from '@/lib/deviceAccount';
 import {
   endSession,
   fromRow,
@@ -68,14 +68,14 @@ const newerRev = (theirs: unknown, ours: Rev): boolean => {
 };
 
 /** With the account in it: what one admin has not sent yet is never read, or sent, by the next one on this device. */
-const storeKey = (account: string, eventId: string, date: string) => `bw-rehearsal-session:${account}:${eventId}|${date}`;
+const storeKey = (account: string, eventId: string, date: string) => `${REHEARSAL_SESSION_PREFIX}${account}:${eventId}|${date}`;
 /**
  * The copy of a version of the app that did not say whose it was: theirs only if nobody else
  * ever used this device. Otherwise nobody can tell: neither sent nor deleted.
  */
 const takeOldCopy = (key: string, account: string, eventId: string, date: string) => {
   try {
-    const old = `bw-rehearsal-session:${eventId}|${date}`;
+    const old = `${REHEARSAL_SESSION_PREFIX}${eventId}|${date}`;
     const raw = localStorage.getItem(old);
     if (raw === null || !onlyAccountHere(account)) return;
     if (localStorage.getItem(key) === null) localStorage.setItem(key, raw);

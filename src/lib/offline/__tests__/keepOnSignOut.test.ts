@@ -49,6 +49,15 @@ describe('KEEP_ON_SIGN_OUT_PREFIXES', () => {
     });
   }
 
+  it('a rehearsal and a poll not saved yet are erased with their account; others, and a copy nobody owns, stay', async () => {
+    const mine = [`bw-rehearsal-session:${UID}:e1|2026-11-19`, `bw-poll-songs-v1:${UID}`];
+    const others = [`bw-rehearsal-session:${OTHER}:e1|2026-11-19`, `bw-poll-songs-v1:${OTHER}`, 'bw-rehearsal-session:e1|2026-11-19'];
+    for (const k of [...mine, ...others]) localStorage.setItem(k, '{}');
+    await discardAccountWrites(UID);
+    expect(mine.filter((k) => localStorage.getItem(k) !== null)).toEqual([]);
+    expect(others.filter((k) => localStorage.getItem(k) === null)).toEqual([]);
+  });
+
   // The chat outbox (#291): `bw:chat_outbox:<uid>` = [{ chatId, clientId, body, createdAt }].
   it('readChatOutboxCount counts the queued messages; bad JSON or no key counts 0, never throws', async () => {
     const msg = (n: number) => ({ chatId: 'c1', clientId: `m${n}`, body: 'Load-in at 6 in Brooklyn', createdAt: '2026-11-22T18:00:00Z' });

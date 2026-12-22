@@ -70,6 +70,18 @@ export function onlyAccountHere(userId: string): boolean {
   return mine;
 }
 
+/** What an account has not saved yet, by key: `<prefix><user id>`, then `:` and more for a rehearsal's session. */
+export const REHEARSAL_SESSION_PREFIX = 'bw-rehearsal-session:';
+export const POLL_SONGS_PREFIX = 'bw-poll-songs-v1:';
+
+/** Whose it is; null: not one of these, or a rehearsal's session of a version that did not say. */
+export function unsavedOwner(key: string): string | null {
+  if (key.startsWith(POLL_SONGS_PREFIX)) return key.slice(POLL_SONGS_PREFIX.length) || null;
+  if (!key.startsWith(REHEARSAL_SESSION_PREFIX)) return null;
+  const [owner, rest] = key.slice(REHEARSAL_SESSION_PREFIX.length).split(':');
+  return rest ? owner : null;
+}
+
 /** Test helper: back to "not known yet". */
 export const __resetDeviceAccount = () => {
   account = undefined;

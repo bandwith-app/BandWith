@@ -216,6 +216,8 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
       // Same bands and rosters as on screen: keep the objects, so a refresh
       // (picker opened, app back in front) doesn't redraw or refetch anything.
       if (openBand && bandsUnchanged(bandsRef.current, fetchedBands)) {
+        // The first answer since the launch may be this one, after a load that failed.
+        rememberLastBand(user.id, openBand.id);
         // Written again in case a role change just dropped the cache.
         void rolesSynced.then((dropped) => { if (dropped) setOfflineItem(bandsCacheKey, fetchedBands).catch(() => {}); });
         setError(null);

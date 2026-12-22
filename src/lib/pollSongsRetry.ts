@@ -9,7 +9,7 @@
  * Kept for the account that locked it in: another one on this device never sees them.
  */
 import { useSyncExternalStore } from 'react';
-import { deviceAccount, onDeviceAccountChange } from '@/lib/deviceAccount';
+import { deviceAccount, onDeviceAccountChange, POLL_SONGS_PREFIX } from '@/lib/deviceAccount';
 import { supabase } from '@/lib/supabase';
 import { createSetlist, deleteSetlist } from '@/lib/services/songs';
 import { t } from '@/lib/i18n';
@@ -22,7 +22,7 @@ export interface PollSongs {
 }
 
 type Account = ReturnType<typeof deviceAccount>;
-const keyOf = (account: string) => `bw-poll-songs-v1:${account}`;
+const keyOf = (account: string) => `${POLL_SONGS_PREFIX}${account}`;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const cache = new Map<string, Record<string, PollSongs>>();
