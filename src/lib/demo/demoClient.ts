@@ -1094,7 +1094,8 @@ function reaskLineup(before: Row, ev: Row) {
  * As 258's "Only this date" trigger: the series skips a date right after its
  * one-off copy was made (rehearsalSkip's step-by-step move): the copy's
  * lineup is asked again when its day or start differs from the date it
- * replaces. A date deleted (no fresh copy): nothing.
+ * replaces. A date deleted (no fresh copy): nothing. The copy keeps which
+ * date it replaces (demo only), so 291's "moved" can be said.
  */
 function reaskMovedDate(before: Row, series: Row) {
   const skips = (e: Row): string[] => (Array.isArray(e.recurrence_rule?.skip_dates) ? e.recurrence_rule.skip_dates : []);
@@ -1104,6 +1105,7 @@ function reaskMovedDate(before: Row, series: Row) {
   const copy = table('events')
     .filter((e) => e.parent_event_id === series.id && (!e.created_at || Date.parse(String(e.created_at)) >= fresh))
     .pop();
+  if (copy && !copy.moved_from) copy.moved_from = added[0];
   if (!copy || reaskLeftAlone(copy)) return;
   if (reaskDay(copy) === added[0] && reaskStart(copy) === reaskStart(series)) return;
   resetLineupAnswers(copy);
@@ -1715,12 +1717,18 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       break;
     // 291: a date off or back on; subs with no address are the admin's to tell.
     case 'bw_rehearsal_date_to_tell': {
-      const rule = table('events').find((e) => e.id === args.p_event_id)?.recurrence_rule as { skip_dates?: string[] } | null | undefined;
+      const series = table('events').find((e) => e.id === args.p_event_id);
+      const rule = series?.recurrence_rule as { skip_dates?: string[] } | null | undefined;
       const off = !!rule?.skip_dates?.includes(String(args.p_date));
+      // Moved with "only this date": where to, as 291 says it (place only if different).
+      const copy = off ? table('events').find((e) => e.parent_event_id === args.p_event_id && e.moved_from === args.p_date) : undefined;
+      const movedTo = copy
+        ? { day: reaskDay(copy), time: String(copy.start_time ?? '').slice(0, 5) || undefined, place: copy.venue && copy.venue !== series?.venue ? String(copy.venue) : undefined }
+        : null;
       data = table('deputy_requests')
         .filter((r) => r.event_id === args.p_event_id && ['pending', 'available', 'maybe'].includes(String(r.status)))
         .filter((r) => table('band_deputies').some((d) => d.id === r.deputy_id && !d.user_id && !d.email))
-        .map((r) => ({ request_id: r.id, deputy_id: r.deputy_id, name: r.deputy_name, token: r.token, off, moved_to: null }));
+        .map((r) => ({ request_id: r.id, deputy_id: r.deputy_id, name: r.deputy_name, token: r.token, off, moved_to: movedTo }));
       break;
     }
     // 292: whether our email goes to the sub of a withdrawn request (they have an address).
