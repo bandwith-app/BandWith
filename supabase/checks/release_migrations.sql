@@ -406,6 +406,8 @@ marker(m, f, txt) AS (VALUES
   ('291', 'bw_trg_gig_back_rehearsals', 'v_missed := v_missed || r;'),
   ('291', 'bw_trg_gig_back_rehearsals_lock', 'WHERE q.event_id = NEW.id OR q.closed_with_gig = NEW.id ORDER BY q.id FOR UPDATE;'),
   ('291', 'bw_trg_gig_back_rehearsals', 'e.event_date, e.date) > q.closed_gig_day, false)'),
+  ('291', 'bw_trg_gig_back_rehearsals', 'IF public.bw_event_deputy_hidden(NEW.id) THEN RETURN NEW; END IF;'),
+  ('291', 'bw_trg_poll_ask_subs', 'g.id = NEW.for_event_id AND g.status IN (''cancelled'', ''draft'')'),
   ('291', 'bw_rehearsal_invite_subs', 'g.id = v_ev.for_event_id AND g.status IN (''cancelled'', ''draft'')'),
   ('291', 'bw_rehearsal_invite_subs', 'v_channel := public.bw_sub_rehearsal_notify((v_one ->> ''request_id'')::uuid, ''rehearsal'', NULL,'),
   ('291', 'bw_trg_rehearsal_subs_changed', 'PERFORM public.bw_sub_rehearsal_date(r.id, v_day::date, NOT v_restoring, v_to);'),
