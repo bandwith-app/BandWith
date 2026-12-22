@@ -599,6 +599,17 @@ export async function oldOffEmails(requestIds: string[]): Promise<OldOffEmails> 
   return new Map([...off].filter(([id, v]) => v.emailed && changed.get(id)?.emailed === false).map(([id, v]) => [id, v.at]));
 }
 
+/** When the server last saved this gig (its clock, not this device's). Null: unread. */
+export async function gigSavedAt(eventId: string): Promise<number | null> {
+  try {
+    const { data, error } = await supabase.from('events').select('updated_at').eq('id', eventId).maybeSingle();
+    const at = error ? NaN : Date.parse(String((data as { updated_at?: string } | null)?.updated_at ?? ''));
+    return Number.isNaN(at) ? null : at;
+  } catch {
+    return null;
+  }
+}
+
 export type SubEmailResults = Map<string, { at: string; emailed: boolean }>;
 
 /** The latest email of these kinds asked for each request, sent or refused. Null: they could not be read. */

@@ -89,7 +89,7 @@ const deputy = (id: string, name: string, email: string | null) => ({ id, name, 
 beforeEach(() => {
   mocks.requests.mockReset().mockResolvedValue({ data: [request('r1', 'd1'), request('r2', 'd2')], error: null });
   mocks.list.mockReset().mockResolvedValue({ data: [deputy('d1', 'Sam Okafor', null), deputy('d2', 'Nina Alvarez', 'nina@example.com')], error: null });
-  mocks.latest.mockReset().mockResolvedValue(new Map([['r2', { emailed: true, kind: 'changed' }]]));
+  mocks.latest.mockReset().mockResolvedValue(new Map([['r2', { emailed: true, at: new Date().toISOString() }]]));
   mocks.updateEvent.mockReset().mockResolvedValue({ data: {}, error: null });
   mocks.gig.mockReset().mockResolvedValue({ data: null, error: null });
   mocks.booked.mockReset();
@@ -138,8 +138,10 @@ describe('Rehearsal subs hear of a delete and a change (#743 H3)', () => {
       fireEvent.click(within(dialog).getByRole('button', { name: /^Save$/ }));
     });
     expect(await screen.findByText('We didn’t email Sam Okafor. Send them the change.')).toBeTruthy();
-    expect(screen.queryByText(/Nina Alvarez/)).toBeNull();
-    expect(mocks.latest).toHaveBeenCalledWith(['r1', 'r2'], ['changed']);
+    // Nina gets our email: said, not listed.
+    expect(screen.getByText('We’re emailing Nina Alvarez about the change.')).toBeTruthy();
+    expect(within(screen.getByRole('list', { name: 'Subs to tell' })).queryByText(/Nina Alvarez/)).toBeNull();
+    expect(mocks.latest).toHaveBeenCalledWith(['r2'], ['changed']);
   });
 });
 

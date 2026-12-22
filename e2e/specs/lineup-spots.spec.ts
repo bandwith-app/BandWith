@@ -23,6 +23,7 @@ const IDS = {
   marta: '10000002-0000-4000-8000-000000000002',
   jonah: '10000003-0000-4000-8000-000000000003',
   noa: '100007d1-0000-4000-8000-000000002001',
+  ivo: '100007d2-0000-4000-8000-000000002002',
 };
 
 /** The "after" screen of a case, on this device (uploaded by CI as e2e-shots-<shard>). */
@@ -142,6 +143,25 @@ test('194: a new date with a booked sub with no account: the message is ready @s
   // The save toast sits over the sheet for a few seconds: the screen without it.
   await expect(app.page.getByText(/^Saved\. \d+ (people|person) told$/)).toHaveCount(0, { timeout: 15_000 });
   await shot(app, '194');
+});
+
+test('298: a new date with Ivo booked, who we email: no message to send, the toast says it @smoke', async ({ app }) => {
+  await weddingWithNoa(app, { deputy_id: IDS.ivo, deputy_name: 'Ivo M.' });
+  await openEvent(app, SEED.wedding);
+  await eventOption(app, 'Edit title, date & times');
+  const sheet = editSheet(app, 'Title, date & times');
+  await expect(sheet).toBeVisible();
+  await app.settle();
+  await sheet.locator('#ovw-date').click();
+  await app.settle();
+  await app.page.getByRole('button', { name: app.t('Tomorrow'), exact: true }).filter({ visible: true }).last().click();
+  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Select {date}', { date: '' }).trim()}`) }).filter({ visible: true }).last().click();
+  await app.settle();
+  await saveSheet(app, sheet);
+  await expect(app.page.getByText(app.t('We’re emailing {name} about the change.', { name: 'Ivo M.' })).filter({ visible: true }).first()).toBeVisible();
+  await expect(app.page.getByRole('dialog', { name: app.t('Tell {name}', { name: 'Ivo M.' }) })).toHaveCount(0);
+  await app.check('gig moved: Ivo is emailed');
+  await shot(app, '298-emailed');
 });
 
 test('194: deleting a gig with Noa booked asks to tell Noa first @smoke', async ({ app }) => {
