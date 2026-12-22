@@ -1777,13 +1777,16 @@ export default function AuthenticatedApp() {
   // What the personal gig's form just saved: its page shows that at once.
   const savedPersonalGigRef = useRef<Event | null>(null);
   // A form opened from a gig goes back to it once the form is off the screen (111).
-  const handOver = useHandOver<{ id: string; date: string | null; saved?: Event | null }>(
+  const handOver = useHandOver<{ id: string; date: string | null; saved?: Event | null; token: number }>(
     ({ id, date, saved }) => void navigateToEvent(id, date, undefined, saved),
+    () => `${eventOpenSeqRef.current} ${nav.now().seq}`,
+    // The user went elsewhere: this gig is not on its way any more (another one has its own wait).
+    ({ token }) => { if (token === eventOpenSeqRef.current) eventPendingUntilRef.current = 0; },
   );
   const returnToEvent = (id: string, saved?: Event | null) => {
     // Its gig is on the way already: nothing else opens in its place meanwhile.
     eventPendingUntilRef.current = Date.now() + 8000;
-    handOver({ id, date: openDateFor(id, null, editReturnRef.current), saved });
+    handOver({ id, date: openDateFor(id, null, editReturnRef.current), saved, token: eventOpenSeqRef.current });
   };
 
   // Closing a gig returns where it was opened from: the stack does that

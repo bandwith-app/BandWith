@@ -324,6 +324,50 @@ describe('M5 a draft from before the document changed', () => {
     expect(field('Notes & terms').value).toBe('Two sets of 45 minutes. Parking for 2 vans.');
   });
 
+  it('a second draft put aside keeps the first one behind it: both come back', async () => {
+    await keepDraft();
+    elsewhere('c-1', { content: 'Two sets, May 29.' });
+    await show();
+    await openEdit();
+    // The first draft is on offer, untouched, when the document changes again under a new text.
+    type('Notes & terms', 'Three sets, load-in at 3 PM.');
+    elsewhere('c-1', { content: 'Two sets, June 5.' });
+    save();
+    fireEvent.click(await screen.findByRole('button', { name: 'Load the latest version' }));
+    expect(field('Notes & terms').value).toBe('Two sets, June 5.');
+    cleanup();
+    await show();
+    await openEdit();
+    const offer = () => within(screen.getByTestId('contract-draft-offered'));
+    fireEvent.click(offer().getByRole('button', { name: 'Open it' }));
+    expect(field('Notes & terms').value).toBe('Three sets, load-in at 3 PM.');
+    fireEvent.click(offer().getByRole('button', { name: 'Open it' }));
+    expect(field('Notes & terms').value).toBe('Two sets of 45 minutes. Parking for 2 vans.');
+    // The one typed in between is on offer again, not gone.
+    fireEvent.click(offer().getByRole('button', { name: 'Open it' }));
+    expect(field('Notes & terms').value).toBe('Three sets, load-in at 3 PM.');
+  });
+
+  it('a second draft gone stale: the first one stays behind it, and Discard drops only the one shown', async () => {
+    await keepDraft();
+    elsewhere('c-1', { content: 'Two sets, May 29.' });
+    await show();
+    await openEdit();
+    type('Notes & terms', 'Three sets, load-in at 3 PM.');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    await formGone();
+    cleanup();
+    elsewhere('c-1', { content: 'Two sets, June 5.' });
+    await show();
+    await openEdit();
+    const offer = () => within(screen.getByTestId('contract-draft-offered'));
+    fireEvent.click(offer().getByRole('button', { name: 'Discard' }));
+    fireEvent.click(offer().getByRole('button', { name: 'Open it' }));
+    expect(field('Notes & terms').value).toBe('Two sets of 45 minutes. Parking for 2 vans.');
+    expect(screen.queryByTestId('contract-draft-offered')).toBeNull();
+  });
+
   it('Discard drops the older draft for good', async () => {
     await keepDraft();
     elsewhere('c-1', { content: 'Two sets, May 29.' });

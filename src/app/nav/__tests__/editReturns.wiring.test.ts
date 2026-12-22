@@ -41,6 +41,8 @@ describe('an edit returns to what was edited', () => {
   it('the way back waits for the form to be gone, then opens the gig on its date (111)', () => {
     const back = block(app, 'const handOver = useHandOver', 'const closeSelectedEventRef');
     expect(back).toMatch(/=> void navigateToEvent\(id, date, undefined, saved\)/);
-    expect(back).toMatch(/handOver\(\{ id, date: openDateFor\(id, null, editReturnRef\.current\), saved \}\)/);
+    expect(back).toMatch(/handOver\(\{ id, date: openDateFor\(id, null, editReturnRef\.current\), saved, token: eventOpenSeqRef\.current \}\)/);
+    // Somewhere else by then (a notification tapped over the form): not taken back.
+    expect(back).toMatch(/eventOpenSeqRef\.current\} \$\{nav\.now\(\)\.seq\}/);
   });
 });

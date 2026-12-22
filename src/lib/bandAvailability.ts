@@ -79,6 +79,8 @@ export function useBandFreeDays(
 ): Map<string, FreeCount> | null {
   const { bandId, from, to, start, end, excludeEventId, enabled = true } = q;
   const [rows, setRows] = useState<FreeSlotRow[] | null>(null);
+  // Whose rows they are: another band's counts never show for this one while its own load.
+  const [rowsBand, setRowsBand] = useState<string | null>(null);
   const win = windowSpan(start, end);
   const key = bandId && from && to ? keyOf({ bandId, from, to, start: win ? start : null, end: win ? end : null, excludeEventId }) : '';
 
@@ -86,7 +88,11 @@ export function useBandFreeDays(
     if (!enabled || !key || !bandId || !from || !to) return;
     let alive = true;
     fetchBandFreeSlots({ bandId, from, to, start: win ? start : null, end: win ? end : null, excludeEventId })
-      .then(r => alive && setRows(r))
+      .then(r => {
+        if (!alive) return;
+        setRows(r);
+        setRowsBand(bandId);
+      })
       .catch(() => alive && setRows(null));
     return () => {
       alive = false;
@@ -95,14 +101,14 @@ export function useBandFreeDays(
   }, [key, enabled]);
 
   return useMemo(() => {
-    if (!rows || !rows.length || rows[0].total < 2) return null;
+    if (rowsBand !== bandId || !rows || !rows.length || rows[0].total < 2) return null;
     const map = new Map<string, FreeCount>();
     rows.forEach(r => {
       if (r.slotStart == null || win) map.set(r.day, { free: r.free, total: r.total });
     });
     return map;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows]);
+  }, [rows, rowsBand, bandId]);
 }
 
 /** Slot counts for one day (hour bars), or null while loading. */

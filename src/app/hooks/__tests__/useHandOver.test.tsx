@@ -65,4 +65,21 @@ describe('going back to the gig a form was opened from (111)', () => {
     act(() => go('g1'));
     expect(run.mock.calls).toEqual([['g1'], ['g1']]);
   });
+
+  it('a notification tapped over the form, changes discarded: the gig tapped stays, nobody is taken back', async () => {
+    const opened: string[] = [];
+    let at = 0;
+    const open = (id: string) => { at++; opened.push(id); };
+    const passed = vi.fn();
+    const Screen: React.FC = () => {
+      const [form, setForm] = useState(true);
+      const back = useHandOver<string>(open, () => String(at), passed);
+      return form ? <Form onClose={() => { setForm(false); back('edited'); }} /> : null;
+    };
+    render(<Screen />);
+    act(() => runGuarded(() => open('tapped')));
+    fireEvent.click(await screen.findByRole('button', { name: /^Discard/ }));
+    expect(opened).toEqual(['tapped']);
+    expect(passed).toHaveBeenCalledWith('edited');
+  });
 });
