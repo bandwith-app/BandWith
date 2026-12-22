@@ -70,6 +70,21 @@ vi.mock('@/lib/supabase', () => {
             else rows.push({ ...r, event_id: a.p_event_id });
           }
         }
+        if (name === 'bw_save_event_fees') {
+          // 282: only over the fees it was made on, each request once.
+          const b = a as unknown as { p_event_id: string; p_request: string; p_save: { expected_fee?: number; fee?: number; members: { user_id: string; expected: number; fee: number }[] } };
+          const done = (s.t.fee_saves ??= []);
+          if (done.some((x) => x.id === b.p_request)) return { data: 2, error: null, status: 200 };
+          const event = (s.t.events ?? []).find((x) => x.id === b.p_event_id);
+          const row = (id: string) => (s.t.event_members ?? []).find((x) => x.event_id === b.p_event_id && x.user_id === id);
+          const { expected_fee, fee, members } = b.p_save;
+          if (!event || (expected_fee !== undefined && Number(event.fee ?? 0) !== expected_fee)) return { data: 0, error: null, status: 200 };
+          if (members.some((x) => !row(x.user_id) || Number(row(x.user_id)!.fee ?? 0) !== x.expected)) return { data: 0, error: null, status: 200 };
+          if (fee !== undefined) event.fee = fee;
+          members.forEach((x) => Object.assign(row(x.user_id)!, { fee: x.fee }));
+          done.push({ id: b.p_request });
+          return { data: 1, error: null, status: 200 };
+        }
         if (name === 'bw_save_setlist_songs') {
           const b = a as { p_setlist_id: string; p_songs: Row[]; p_expected?: { songs: Row[] } };
           const now = (s.t.setlist_songs ?? []).filter((x) => x.setlist_id === b.p_setlist_id);
@@ -374,4 +389,104 @@ it('songs changed twice, the app closed after they were sent: the third list goe
   await pass();
   expect(played()).toEqual(['a', 'b', 'c']);
   expect(await refused()).toEqual([]);
+});
+
+const fees = (requestId: string, expectedFee: number, fee: number, members: { user_id: string; expected: number; fee: number }[]) =>
+  q.enqueueMutation('update_event', { eventId: TEMP, updates: { fee }, feeSave: { requestId, expectedFee, members } });
+const pay = () => (s.t.event_members ?? []).map((m) => [m.user_id, m.fee]);
+const reopen = async () => {
+  vi.resetModules();
+  q = await import('../syncQueue');
+  q.setOfflineQueueUser('u1');
+};
+const KEY = 'bw:offline_queue:u1';
+const stored = (): { payload: Row }[] => JSON.parse(localStorage.getItem(KEY) ?? '[]');
+
+// Second review of the fix (12-22).
+it.each(['never arrived', 'only the gig arrived', 'all arrived'])('fees changed for someone taken off after: the others get theirs (%s)', async (first) => {
+  await newGig();
+  s.lose = ['events.insert'];
+  await pass();
+  if (first === 'never arrived') s.t = {};
+  if (first === 'all arrived') s.t.event_members = [{ event_id: GIG, user_id: 'leo', fee: 100 }, { event_id: GIG, user_id: 'ann', fee: 90 }];
+  await fees('r1', 0, 250, [{ user_id: 'leo', expected: 100, fee: 150 }, { user_id: 'ann', expected: 90, fee: 100 }]);
+  await edit({}, { lineup: [{ user_id: 'ann', fee: 100 }], lineupBase: ['leo', 'ann'], lineupOnlyNew: true });
+  await pass();
+  await pass();
+  expect([gig().fee, pay()]).toEqual([250, [['ann', 100]]]);
+  expect(await refused()).toEqual([]);
+});
+
+it('a fee typed on a waiting gig, the first answer lost: saved once, nobody blamed', async () => {
+  await newGig();
+  await fees('r1', 0, 240, [{ user_id: 'leo', expected: 100, fee: 150 }]);
+  s.lose = ['events.insert'];
+  await pass();
+  await pass();
+  expect([gig().fee, pay()]).toEqual([240, [['leo', 150], ['ann', 90]]]);
+  expect(await refused()).toEqual([]);
+});
+
+it.each(['events.insert', 'event_members.upsert'])('queued by an older app, there already: two lost answers (%s) and its edit is still made', async (lost) => {
+  await landed();
+  localStorage.setItem(KEY, JSON.stringify(stored().map(({ payload: { sent: _sent, ...payload }, ...m }) => ({ ...m, payload }))));
+  await reopen();
+  await edit({ start_time: '21:30' });
+  s.lose = [lost];
+  await pass();
+  await pass();
+  expect(gig().start_time).toBe('21:30');
+  expect(await q.getPendingMutations()).toEqual([]);
+});
+
+it('the lineup refused and the gig still there: it counts as sent, so a later edit is not lost with an answer', async () => {
+  await newGig();
+  s.refuse = ['event_members.insert', 'events.delete'];
+  await pass();
+  expect(gig()).toBeTruthy();
+  s.refuse = [];
+  await edit({ start_time: '21:30' });
+  s.lose = ['events.insert'];
+  await pass();
+  await pass();
+  expect(gig().start_time).toBe('21:30');
+});
+
+it('no room to note that it is being sent: it is not sent, and goes with its edits once there is', async () => {
+  await newGig();
+  await edit({ start_time: '21:30' });
+  const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+  await pass();
+  full.mockRestore();
+  expect(s.t.events ?? []).toEqual([]);
+  expect(await q.getPendingMutations()).toHaveLength(2);
+  await pass();
+  expect(gig().start_time).toBe('21:30');
+});
+
+it('another account signs in while it is being noted: not sent as theirs', async () => {
+  await newGig();
+  const original = localStorage.setItem.bind(localStorage);
+  const spy = vi.spyOn(localStorage, 'setItem').mockImplementation((k: string, v: string) => {
+    if (k === KEY && v.includes('"sent":true')) q.setOfflineQueueUser('u2');
+    original(k, v);
+  });
+  await pass();
+  spy.mockRestore();
+  expect(s.t.events ?? []).toEqual([]);
+});
+
+it('given up, the app closed before that was stored, then edited: "Not saved" has the edit', async () => {
+  await newGig();
+  s.refuse = ['events.insert'];
+  await pass();
+  localStorage.setItem(KEY, JSON.stringify(stored().map((m) => ({ ...m, retryCount: q.MAX_RETRIES - 1 }))));
+  const before = localStorage.getItem(KEY)!;
+  await pass();
+  expect(await refused()).toHaveLength(1);
+  localStorage.setItem(KEY, before);
+  await reopen();
+  await edit({ title: 'Loft late' });
+  await pass();
+  expect(await refused()).toMatchObject([{ action: 'create', title: 'Loft late' }]);
 });

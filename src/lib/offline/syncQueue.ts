@@ -483,7 +483,7 @@ export const enqueueMutation = async (
     id,
     type,
     timestamp: Date.now(),
-    payload: withSetlistClientId(type === 'create_event' ? withClientId(payload) : payload),
+    payload: withSetlistClientId(type === 'create_event' ? { sent: false, ...withClientId(payload) } : payload),
     retryCount: 0,
   };
 
@@ -972,12 +972,8 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
   }
   if (mutation.type === 'create_event') {
     // Sent before with no answer: sent the same again, so what the server has is known; its edits go after it.
-    const editsAfter = !!made?.payload?.sent;
-    const { eventData, isPersonalGig, personalGigInput, clientId } = (editsAfter ? made : mutation)?.payload || {};
-    const stay = new Set((Array.isArray(mutation.payload?.memberIds) ? mutation.payload.memberIds : []).map((m: any) => m.user_id || m.id));
-    // Who the edits took off is never put on: nobody hears of a gig they are not on.
-    const firstOnes = (made?.payload?.memberIds ?? []).filter((m: any) => stay.has(m.user_id || m.id));
-    const memberIds = editsAfter ? firstOnes : mutation.payload?.memberIds;
+    const editsAfter = !!made && maybeThere(made);
+    const { eventData, memberIds, isPersonalGig, personalGigInput, clientId } = (editsAfter ? made : mutation).payload || {};
     let result: { data: any; error: any };
     if (isPersonalGig && personalGigInput) {
       const input = (clientId ? { ...personalGigInput, id: clientId } : personalGigInput) as eventsService.CreatePersonalGigInput;
@@ -1017,7 +1013,7 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       // to the first insert left the gig without its earnings).
       // Edited while it waited: the rest as first queued (the edits, sent on their own after this, are
       // made on that).
-      const first = made ? firstOnes : memberIds;
+      const first = made ? made.payload?.memberIds : memberIds;
       const lineup = !isPersonalGig && Array.isArray(first)
         ? first
             .map((m: any) => ({
@@ -1195,9 +1191,16 @@ const foldUpdateIntoCreate = (create: OfflineMutation, update: OfflineMutation):
 /**
  * A band gig's create, as stored, and the edits made while it waited. The first time it is sent they
  * are put in it and it is stored like that, marked `sent` (keepAsSent): with no answer, the server has
- * exactly that or nothing. The edits made after stay apart, and go on it once it is there.
+ * exactly that or nothing. The edits made after stay apart, and go on it once it is there. One queued
+ * by an older app has no mark: nobody knows if it was sent, so it counts as sent.
  */
 interface FoldedCreate { create: OfflineMutation; edits: OfflineMutation[] }
+const maybeThere = (create: OfflineMutation): boolean => create.payload?.sent !== false;
+/** The server refused it: is it surely not there? (The gig may have gone in, and only its lineup been refused.) */
+const surelyNotThere = async (create: OfflineMutation): Promise<boolean> => {
+  const { data, error } = await supabase.from('events').select('id').eq('id', create.payload?.clientId).maybeSingle();
+  return !error && !data;
+};
 
 /**
  * The create met its own gig on the server (sent before, its answer lost): that one has the values it
@@ -1222,16 +1225,16 @@ const editsOfLanded = ({ create, edits }: FoldedCreate, realId: string): Offline
   return out;
 };
 
-/** Stores a create as it is about to be sent (FoldedCreate). An edit changed meanwhile stays. */
-const keepAsSent = (create: OfflineMutation, edits: OfflineMutation[], key: string) =>
+/** Stores a create as it is about to be sent (FoldedCreate). False: not stored (no room, or taken out meanwhile), so it is not sent. */
+const keepAsSent = (create: OfflineMutation, edits: OfflineMutation[], key: string): Promise<boolean> =>
   withQueueLock(async () => {
     const stored = await readQueue(key);
-    if (!stored?.some((m) => m.id === create.id)) return;
+    if (!stored?.some((m) => m.id === create.id)) return false;
     const inIt = new Map(edits.map((e) => [e.id, e.rev ?? 0]));
     const next = stored
       .filter((m) => !inIt.has(m.id) || (m.rev ?? 0) > inIt.get(m.id)!)
       .map((m) => (m.id === create.id ? { ...m, payload: create.payload } : m));
-    if (!(await setOfflineItem(key, next))) console.warn('[SyncQueue] could not mark the gig as sent', create.id);
+    return setOfflineItem(key, next);
   });
 
 /** The gigs made offline that still wait, by the id they have here, each with its edits so far in it. */
@@ -1479,15 +1482,16 @@ export const processSyncQueue = async (
           continue;
         }
       }
+      const bandGig = mutation.type === 'create_event' && !mutation.payload?.isPersonalGig;
+      const made = bandGig ? foldedInto.get(mutation.id)?.create : undefined;
+      if (bandGig && !maybeThere(mutation)) {
+        mutation.payload = { ...mutation.payload, sent: true };
+        if (!(await keepAsSent(mutation, foldedInto.get(mutation.id)?.edits ?? [], key).catch(() => false))) continue;
+        firstSend.add(mutation.id);
+        if (currentUserId !== userId) break;
+      }
       let outcome: ExecOutcome;
       try {
-        const bandGig = mutation.type === 'create_event' && !mutation.payload?.isPersonalGig;
-        const made = bandGig ? foldedInto.get(mutation.id)?.create : undefined;
-        if (bandGig && !mutation.payload?.sent) {
-          firstSend.add(mutation.id);
-          mutation.payload = { ...mutation.payload, sent: true };
-          await keepAsSent(mutation, foldedInto.get(mutation.id)?.edits ?? [], key);
-        }
         outcome = await executeMutation(mutation, userId, result.droppedMutations, made);
       } catch (err) {
         console.warn(`[SyncQueue] Error executing mutation ${mutation.id}:`, err);
@@ -1605,7 +1609,7 @@ export const processSyncQueue = async (
         break;
       }
 
-      if (firstSend.has(mutation.id)) notThere.add(mutation.id);
+      if (firstSend.has(mutation.id) && (await surelyNotThere(mutation).catch(() => false))) notThere.add(mutation.id);
       // Only a setlist waiting for room in the refused list (#292): tried
       // again later, never dropped.
       const waiting = !!outcome.extrasLeft?.waiting;
@@ -1694,8 +1698,7 @@ export const processSyncQueue = async (
         if (m.type === 'create_event') {
           // Not there yet: as it is stored (keepAsSent; later edits apart), with its tries.
           const tried = updated.get(m.id);
-          const { sent: _sent, ...payload } = m.payload ?? {};
-          return [{ ...m, ...(notThere.has(m.id) ? { payload } : {}), ...(tried ? { retryCount: tried.retryCount, lastError: tried.lastError, nextRetryAt: tried.nextRetryAt } : {}) }];
+          return [{ ...m, ...(notThere.has(m.id) ? { payload: { ...m.payload, sent: false } } : {}), ...(tried ? { retryCount: tried.retryCount, lastError: tried.lastError, nextRetryAt: tried.nextRetryAt } : {}) }];
         }
         // Made while this pass ran, behind fees it gave up.
         const late = snapshotRev.has(m.id) ? m : givenUp.reduce(rebase, m);

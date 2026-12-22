@@ -26,6 +26,8 @@ vi.mock('../eventExtras', async (importOriginal) => ({
 
 vi.mock('@/lib/supabase', () => ({
   supabase: {
+    // A refused create is looked for: not there.
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }),
     auth: {
       onAuthStateChange: (cb: (event: string, session: any) => void) => {
         mocks.authCallbacks.push(cb);
@@ -98,7 +100,7 @@ describe('fix 1: updates to offline-created events', () => {
     expect(queue.map((m: any) => m.type)).toEqual(['create_event']);
     expect(queue[0].payload.eventData.title).toBe('New title');
     // The server answered no: it isn't there, and a later edit goes in it again.
-    expect(queue[0].payload.sent).toBeUndefined();
+    expect(queue[0].payload.sent).toBe(false);
     expect(queue[0].retryCount).toBe(1);
   });
 
