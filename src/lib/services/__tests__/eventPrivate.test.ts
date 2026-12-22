@@ -38,6 +38,8 @@ const PRODUCTION_COLUMNS = [
   'estimated_guests', 'performance_minutes',
   // 250 (residencies): the series a night belongs to; every member reads it.
   'series_id',
+  // 307: the checks a gig goes without; every member reads it.
+  'not_needed',
 ];
 
 beforeEach(() => {
