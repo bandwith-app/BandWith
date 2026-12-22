@@ -153,13 +153,13 @@ const ORIGIN: Record<string, (app: App) => Locator> = {
 
 const leaveLive = (app: App) => app.page.getByRole('dialog', { name: app.t('Leave Live?') }).last();
 
-async function everyNotification(app: App, screen: string, open: Open) {
+async function everyNotification(app: App, screen: string, open: Open, rows: typeof ROWS) {
   await withNotice(app);
   if (screen === 'To practice') await openWithFocusSongs(app, undefined, NOTES);
   const i = await idsOf(app);
   const behind: string[] = [];
   const lost: string[] = [];
-  for (const row of ROWS) {
+  for (const row of rows) {
     const detail = { screen: row.screen, ...row.detail(i) };
     await app.page.reload();
     await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
@@ -191,12 +191,16 @@ async function everyNotification(app: App, screen: string, open: Open) {
 
 /** The book Duo: the screens that lie over its two columns, or use both (the others are the same page as on a tablet). */
 const BOOK = ['a gig', 'a gig over that same page', 'a chat over that same page', 'the Settings hub', 'a quote', 'Live', 'Band files', 'To practice'];
+/** Two tests a screen: each row starts the app again, and all of them over Live took five minutes on a slow runner (CI 12-21). */
+const HALF = Math.ceil(ROWS.length / 2);
+const HALVES = { 'first half': ROWS.slice(0, HALF), 'second half': ROWS.slice(HALF) };
 for (const [screen, open] of Object.entries(SCREENS))
-  for (const tag of BOOK.includes(screen) ? ['', ' @duo-book'] : [''])
-    test(`every notification opens in front of ${screen}, and Back returns there${tag}`, async ({ app }) => {
-      test.setTimeout(300_000);
-      await everyNotification(app, screen, open);
-    });
+  for (const [half, rows] of Object.entries(HALVES))
+    for (const tag of BOOK.includes(screen) ? ['', ' @duo-book'] : [''])
+      test(`every notification opens in front of ${screen}, and Back returns there (${half})${tag}`, async ({ app }) => {
+        test.setTimeout(300_000);
+        await everyNotification(app, screen, open, rows);
+      });
 
 /** A quote newer than the list is read first, then opens: a gig tapped meanwhile was left behind it. */
 for (const tag of ['', ' @duo-book'])

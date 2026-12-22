@@ -299,6 +299,9 @@ test('@smoke 91 Missing info opens the missing field', async ({ app }) => {
   await card.getByRole('button', { name: /^\d+ details missing$/ }).click();
   const pop = app.page.getByTestId('missing-info').filter({ visible: true }).first();
   await expect(pop).toBeVisible();
+  // At rest first: a click that finds it still sliding in three times scrolls the page
+  // itself, under the sticky header, and a scroll closes the pop-over (CI 12-21).
+  await app.settle();
   await pop.getByRole('button', { name: /Missing venue/ }).click();
   const sheet = editSheet(app, 'Venue & location');
   await expect(sheet).toBeVisible();
