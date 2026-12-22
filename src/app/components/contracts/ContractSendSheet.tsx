@@ -463,7 +463,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
                 </p>
               )}
               {!!changed?.length && (
-                <ChangedCard light={false} title={t('The gig says something else now.')} lines={changed}>
+                <ChangedCard light={false} title={t('This contract doesn’t match its gig.')} lines={changed}>
                   <PillButton size="md" variant="outline" fullWidth={false} className="border-sheet-foreground text-sheet-foreground h-auto min-h-11 py-2 whitespace-normal" onClick={onSeeChanges} disabled={!!busy}>
                     {t('See the contract')}
                   </PillButton>

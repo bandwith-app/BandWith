@@ -43,15 +43,17 @@ vi.setConfig({ testTimeout: 20000 });
 
 import { ContractsView } from '../ContractsView';
 import { standardTerms } from '@/lib/services/contracts';
+import { writeFormDraft } from '@/lib/formDraft';
 
 const gig = (id: string, title: string, over: Record<string, unknown> = {}) => ({ id, title, event_date: '2027-01-16', client_name: 'Emma Parker', client_email: 'emma@example.com', venue_name: null, ...over });
 const doc = (over: Record<string, unknown> = {}) => ({
   id: 'c-1', band_id: 'b-1', event_id: 'g-has', title: 'Wedding agreement', type: 'contract', status: 'sent', client_name: 'Emma Parker', content: 'Two sets.', event_date: '2027-02-20',
   sent_at: '2026-11-10T15:00:00Z', version: 1, created_at: '2026-11-01T10:00:00Z', ...over,
 });
-const TERMS = { fee: '$3,600', deposit: '30% · $1,080', whenWhere: 'Jan 16 · Glenwood Manor', cancellation: 'As in the quote', notes: 'Fee & payment: the fee is $3,600.' };
+const TERMS = { fee: '$3,600', deposit: '30% · $1,080', whenWhere: 'Jan 16, 2027 · Glenwood Manor', cancellation: 'As in the quote', notes: 'Fee & payment: the fee is $3,600.' };
 
 beforeEach(() => {
+  toasts.length = 0;
   localStorage.clear();
   twoPane.on = false;
   h.rows = [doc()];
@@ -79,6 +81,8 @@ describe('A new contract starts from its gig', () => {
     expect(within(form).getByTestId('contract-paper').textContent).toContain('the fee is $3,600');
     fireEvent.click(within(form).getByRole('button', { name: 'Send' }));
     expect(await screen.findByTestId('contract-send')).toBeTruthy();
+    // The send screen says it was saved: no notice over it.
+    expect(toasts.map((x) => x.message)).not.toContain('Contract created');
     expect(h.create).toHaveBeenCalledTimes(1);
     expect(h.create.mock.calls[0][0]).toMatchObject({ eventId: 'g-quoted', type: 'contract', title: 'Performance agreement · Hudson Valley Wedding', clientName: 'Emma Parker', clientEmail: 'emma@example.com', eventDate: '2027-01-16', content: TERMS.notes });
   });
@@ -102,6 +106,7 @@ describe('A new contract starts from its gig', () => {
     // Saved, not sent.
     await waitFor(() => expect(screen.queryByTestId('contract-form')).toBeNull(), { timeout: 4000 });
     expect(screen.queryByTestId('contract-send')).toBeNull();
+    expect(toasts.map((x) => x.message)).toContain('Contract created');
   });
 
   it('a gig that has its contract opens it, not a second one', async () => {
@@ -119,7 +124,7 @@ describe('A new contract starts from its gig', () => {
     const picker = await openPicker();
     expect(await within(picker).findByText('Couldn’t load your gigs')).toBeTruthy();
     expect(within(picker).queryByRole('button', { name: /Hudson Valley/ })).toBeNull();
-    fireEvent.click(within(picker).getByRole('button', { name: 'No gig' }));
+    fireEvent.click(within(picker).getByRole('button', { name: 'Without a gig' }));
     expect(await screen.findByLabelText('Event name')).toBeTruthy();
     expect(screen.getByLabelText('Event date')).toBeTruthy();
   });
@@ -140,7 +145,7 @@ describe('A new contract starts from its gig', () => {
   it('a contract with no gig left unfinished waits at the top of the list', async () => {
     show();
     await openPicker();
-    fireEvent.click(await screen.findByRole('button', { name: 'No gig' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Without a gig' }));
     fireEvent.change(await screen.findByLabelText('Client / venue *'), { target: { value: 'Pier 17' } });
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
@@ -201,6 +206,34 @@ describe('A new contract starts from its gig', () => {
     expect(screen.queryByTestId('contract-send')).toBeNull();
     fireEvent.click(within(form).getByRole('button', { name: 'Send' }));
     expect(await screen.findByTestId('contract-send')).toBeTruthy();
+    // The same document at both tries: a first one whose answer was lost is found, not made again.
+    const ids = h.create.mock.calls.map((c) => (c[0] as { id: string }).id);
+    expect(ids[0]).toBeTruthy();
+    expect(ids[1]).toBe(ids[0]);
+  });
+
+  it('nothing to read: Send asks for the text, where it goes; Save for later keeps it as it is', async () => {
+    show();
+    fireEvent.click(await within(await openPicker()).findByRole('button', { name: /Hudson Valley/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit the text' }));
+    const text = await screen.findByLabelText('Notes & terms');
+    fireEvent.change(text, { target: { value: '  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Write the text first');
+    await waitFor(() => expect(document.activeElement).toBe(text));
+    expect(text.getAttribute('aria-describedby')).toBe('contract-notes-error');
+    expect(h.create).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
+    await waitFor(() => expect(h.create).toHaveBeenCalledTimes(1));
+  });
+
+  it('a saved draft with no text: Send opens it, on the text', async () => {
+    h.rows = [doc({ status: 'draft', sent_at: null, content: null })];
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for Wedding agreement' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Send to client' }));
+    expect((await within(await screen.findByTestId('contract-form')).findByRole('alert')).textContent).toContain('Write the text first');
+    expect(screen.queryByTestId('contract-send')).toBeNull();
   });
 
   it('nine gigs or more: a search finds one', async () => {
@@ -217,7 +250,9 @@ describe('A new contract starts from its gig', () => {
 describe('Where a contract stands, in words, and one thing to do next', () => {
   const cases: [string, Record<string, unknown>, string, string | null][] = [
     ['draft', { status: 'draft', sent_at: null }, 'Not sent yet', 'Send'],
-    ['sent', {}, 'Sent Nov 10 · not opened yet', 'Mark as signed'],
+    // With its link, which tells when it is opened: not opened, so not signed yet either.
+    ['sent', { view_token: 'a'.repeat(64) }, 'Sent Nov 10 · not opened yet', 'Resend'],
+    ['sent before it had a link', {}, 'Sent Nov 10 · not opened yet', 'Mark as signed'],
     ['viewed', { status: 'viewed', viewed_at: '2026-11-14T15:00:00Z' }, 'Viewed Nov 14 · not signed yet', 'Mark as signed'],
     ['signed', { status: 'signed', signed_at: '2026-11-20T15:00:00Z' }, 'Marked as signed Nov 20 · no signed copy yet', 'Attach the signed copy'],
     ['signed with its copy', { status: 'signed', signed_at: '2026-11-20T15:00:00Z', file_url: 'sb://x' }, 'Marked as signed Nov 20 · signed copy saved', null],
@@ -391,7 +426,7 @@ describe('After the review', () => {
     const view = show();
     (await screen.findByRole('button', { name: 'New contract' })).focus();
     await openPicker();
-    fireEvent.click(await screen.findByRole('button', { name: 'No gig' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Without a gig' }));
     const client = await screen.findByLabelText('Client / venue *');
     await new Promise((r) => setTimeout(r, 50));
     client.focus();
@@ -436,7 +471,7 @@ describe('After the review', () => {
     twoPane.on = true;
     show();
     await openPicker();
-    fireEvent.click(await screen.findByRole('button', { name: 'No gig' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Without a gig' }));
     fireEvent.change(await screen.findByLabelText('Client / venue *'), { target: { value: 'Pier 17' } });
     fireEvent.click(screen.getByText('Wedding agreement'));
     expect(screen.queryByTestId('doc-actions')).toBeNull();
@@ -474,8 +509,17 @@ describe('Another contract for the same gig', () => {
 
 describe('What the client gets, before Send', () => {
   const live = (over: Record<string, unknown> = {}) => ({ title: 'Hudson Valley Wedding', event_date: '2027-01-16', client_name: 'Emma Parker', client_email: 'emma@example.com', venue_name: 'Glenwood Manor', ...over });
-  const NOTES = 'When and where: Jan 16 · Glenwood Manor.\n\nFee & payment: the fee is $3,600.';
+  const NOTES = 'When and where: Jan 16 · Glenwood Manor.\n\nFee & payment: the fee is $3,600. A deposit of 30% ($1,080) confirms the booking.';
   const draft = (over: Record<string, unknown> = {}) => doc({ id: 'c-d', event_id: 'g-quoted', title: 'Hudson agreement', status: 'draft', sent_at: null, event_date: '2027-01-16', client_email: 'emma@example.com', content: `${NOTES}\n\nOur own words.`, ...over });
+  /** What its gig said when it was written, as this device kept it. */
+  const wrote = (over: Record<string, unknown> = {}) =>
+    writeFormDraft('contract-over:me:b-1:c-d', { date: '2027-01-16', venue: 'Glenwood Manor', client: 'Emma Parker', email: 'emma@example.com', fee: '$3,600', deposit: '30% · $1,080', ...over });
+  const edit = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for Hudson agreement' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    return screen.findByTestId('contract-form');
+  };
+  const settled = () => act(() => new Promise<void>((r) => setTimeout(r, 60)));
 
   it('fee, date, venue and email in view with Details closed; what the text doesn’t say is said', async () => {
     h.gigs.mockResolvedValue([gig('g-plain', 'Rooftop Session', { venue_name: 'Pier 17' })]);
@@ -488,8 +532,10 @@ describe('What the client gets, before Send', () => {
     expect(card.textContent).toContain('FeeNot in the text');
     expect(card.textContent).toContain('Pier 17, not in the text');
     fireEvent.click(within(card).getByRole('button', { name: 'Add the venue to the text' }));
-    expect(screen.getByTestId('contract-paper').textContent).toContain('When and where: Jan 16 · Pier 17.');
-    expect(card.textContent).not.toContain('not in the text');
+    // In full, with the year.
+    expect(screen.getByTestId('contract-paper').textContent).toContain('When and where: Jan 16, 2027 · Pier 17.');
+    expect(card.textContent).not.toContain('Pier 17, not in the text');
+    expect(within(card).queryByRole('button', { name: 'Add the venue to the text' })).toBeNull();
   });
   it('the send screen says them too, over the ways to send it', async () => {
     h.rows = [draft()];
@@ -500,26 +546,86 @@ describe('What the client gets, before Send', () => {
     const line = await screen.findByTestId('send-gets');
     await waitFor(() => expect(line.textContent).toContain('$3,600 · Jan 16, 2027 · Glenwood Manor'));
     expect(line.textContent).toContain('Email goes to emma@example.com');
+    // A language is named with what is written on it.
+    expect(screen.getByRole('button', { name: 'IT Italiano' }).textContent).toBe('IT');
     expect(screen.queryByTestId('gig-changed')).toBeNull();
+  });
+  it('a deposit the text doesn’t have is marked, never shown as if the client got it', async () => {
+    h.rows = [draft({ content: NOTES.replace('30% ($1,080)', '50% ($1,800)') })];
+    h.gig.mockResolvedValue(live());
+    show();
+    fireEvent.click(await screen.findByText('Hudson agreement'));
+    expect((await screen.findByTestId('gig-changed')).textContent).toContain('Deposit: 30% · $1,080 in the quote, not in the text');
+    fireEvent.click(screen.getByRole('button', { name: 'Review and update' }));
+    await waitFor(() => expect(screen.getByTestId('client-gets').textContent).toContain('30% · $1,080 in the quote, not in the text'));
+    expect(screen.getByTestId('client-gets').textContent).not.toContain('Cancellation');
   });
   it('the gig moved to another place: a draft says so, and updates only that; own words stay, and Undo puts it back', async () => {
     h.rows = [draft()];
+    wrote();
     h.gig.mockResolvedValue(live({ venue_name: 'Pier 17 Loft', client_email: 'emma.new@example.com' }));
     show();
     fireEvent.click(await screen.findByText('Hudson agreement'));
     const said = await screen.findByTestId('gig-changed');
-    expect(said.textContent).toContain('Venue: Pier 17 Loft (was Glenwood Manor)');
-    expect(said.textContent).toContain('Email: emma.new@example.com (was emma@example.com)');
+    expect(said.textContent).toContain('The gig changed since this text was written.');
+    expect(said.textContent).toContain('Venue: Pier 17 Loft in the gig, Glenwood Manor here');
+    expect(said.textContent).toContain('Email: emma.new@example.com in the gig, emma@example.com here');
     fireEvent.click(within(said).getByRole('button', { name: 'Review and update' }));
     const form = await screen.findByTestId('contract-form');
     fireEvent.click(await within(form).findByRole('button', { name: 'Update the draft' }));
     const text = within(form).getByLabelText('Notes & terms') as HTMLTextAreaElement;
-    expect(text.value).toBe('When and where: Jan 16 · Pier 17 Loft.\n\nFee & payment: the fee is $3,600.\n\nOur own words.');
+    expect(text.value).toBe(`${NOTES.replace('Glenwood Manor', 'Pier 17 Loft')}\n\nOur own words.`);
     expect((within(form).getByLabelText('Client email') as HTMLInputElement).value).toBe('emma.new@example.com');
     expect(within(form).queryByTestId('gig-changed')).toBeNull();
     act(() => toasts[toasts.length - 1].action!.onClick());
     expect(text.value).toContain('Glenwood Manor');
     expect(within(form).getByTestId('gig-changed')).toBeTruthy();
+  });
+  it('typed after the update: Undo leaves those words where they are, and says so', async () => {
+    h.rows = [draft()];
+    wrote();
+    h.gig.mockResolvedValue(live({ venue_name: 'Pier 17 Loft' }));
+    show();
+    const form = await edit();
+    fireEvent.click(await within(form).findByRole('button', { name: 'Update the draft' }));
+    const text = within(form).getByLabelText('Notes & terms') as HTMLTextAreaElement;
+    fireEvent.change(text, { target: { value: `${text.value}\n\nOne more line.` } });
+    act(() => toasts[toasts.length - 1].action!.onClick());
+    expect(text.value).toContain('One more line.');
+    expect(text.value).toContain('Pier 17 Loft');
+    expect(toasts[toasts.length - 1].message).toBe('You changed the text since, so it stays as it is.');
+  });
+  it('a client or an email the band chose is no change of the gig', async () => {
+    h.rows = [draft({ client_name: 'Emma Parker (planner)', client_email: 'booker@example.com' })];
+    h.gig.mockResolvedValue(live());
+    show();
+    fireEvent.click(await screen.findByText('Hudson agreement'));
+    await screen.findByTestId('doc-actions');
+    await settled();
+    expect(screen.queryByTestId('gig-changed')).toBeNull();
+    cleanup();
+    wrote();
+    show();
+    const form = await edit();
+    await settled();
+    expect(within(form).queryByTestId('gig-changed')).toBeNull();
+  });
+  it('another gig picked: none of the first one’s money in the summary, and its date and fee in the text are said', async () => {
+    h.rows = [draft()];
+    h.gigs.mockResolvedValue([gig('g-quoted', 'Hudson Valley Wedding'), gig('g-plain', 'Rooftop Session', { event_date: '2027-03-05', client_name: 'Aurora Events', venue_name: 'Pier 17' })]);
+    h.gig.mockImplementation(async (id: string) => (id === 'g-plain' ? live({ title: 'Rooftop Session', event_date: '2027-03-05', client_name: 'Aurora Events', venue_name: 'Pier 17' }) : live()));
+    show();
+    const form = await edit();
+    await waitFor(() => expect(within(form).getByTestId('from-quote').textContent).toContain('$3,600'));
+    fireEvent.click(await within(form).findByRole('button', { name: /Rooftop Session/ }));
+    await waitFor(() => expect(within(form).queryByTestId('from-quote')).toBeNull());
+    expect(within(form).getByTestId('client-gets').textContent).not.toContain('$3,600 in the quote');
+    expect(within(form).getByTestId('other-fee').textContent).toContain('$3,600');
+    const said = await within(form).findByTestId('gig-changed');
+    expect(said.textContent).toContain('Date: Mar 5, 2027 in the gig, Jan 16, 2027 here');
+    expect(said.textContent).toContain('Venue: Pier 17 in the gig, Glenwood Manor here');
+    fireEvent.click(within(said).getByRole('button', { name: 'Update the draft' }));
+    expect((within(form).getByLabelText('Notes & terms') as HTMLTextAreaElement).value).toContain('When and where: Mar 5 · Pier 17.');
   });
   it('the quote asks another fee: the text is replaced only after a yes', async () => {
     h.rows = [draft()];
@@ -527,7 +633,9 @@ describe('What the client gets, before Send', () => {
     h.terms.mockResolvedValue({ 'g-quoted': { ...TERMS, fee: '$4,000', notes: 'Fee & payment: the fee is $4,000.' } });
     show();
     fireEvent.click(await screen.findByText('Hudson agreement'));
-    fireEvent.click(within(await screen.findByTestId('gig-changed')).getByRole('button', { name: 'Review and update' }));
+    const said = await screen.findByTestId('gig-changed');
+    expect(said.textContent).toContain('Fee: $4,000 in the quote, not in the text');
+    fireEvent.click(within(said).getByRole('button', { name: 'Review and update' }));
     const form = await screen.findByTestId('contract-form');
     await within(form).findByTestId('terms-apart');
     const text = within(form).getByLabelText('Notes & terms') as HTMLTextAreaElement;
@@ -537,7 +645,7 @@ describe('What the client gets, before Send', () => {
     await waitFor(() => expect(text.value).toContain('the fee is $4,000'));
     expect(text.value).not.toContain('Our own words.');
   });
-  it('sent: the change is said, and nothing offers to rewrite it', async () => {
+  it('sent: the change is said, and nothing offers to rewrite it, also with a draft kept from before it went', async () => {
     h.rows = [draft({ status: 'sent', sent_at: '2026-11-10T15:00:00Z' })];
     h.gig.mockResolvedValue(live({ venue_name: 'Pier 17 Loft' }));
     show();
@@ -545,8 +653,17 @@ describe('What the client gets, before Send', () => {
     const said = await screen.findByTestId('gig-changed');
     expect(said.textContent).toContain('The client still has it as you sent it.');
     expect(within(said).queryByRole('button')).toBeNull();
+    cleanup();
+    const base = { type: 'contract', title: 'Hudson agreement', eventName: '', clientName: 'Emma Parker', clientEmail: 'emma@example.com', eventDate: '2027-01-16', validUntil: '', notes: `${NOTES}\n\nOur own words.`, eventId: 'g-quoted' };
+    const over = { date: '2027-01-16', venue: 'Glenwood Manor', client: 'Emma Parker', email: 'emma@example.com' };
+    writeFormDraft('contract:me:b-1:c-d', { ...base, notes: `${base.notes} And more.`, base, over });
+    show();
+    const form = await edit();
+    expect((within(form).getByLabelText('Notes & terms') as HTMLTextAreaElement).value).toContain('And more.');
+    await settled();
+    expect(within(form).queryByRole('button', { name: 'Update the draft' })).toBeNull();
   });
-  it('Keep it as it is: not said again, until the gig changes again', async () => {
+  it('Keep it as it is: not said again, until the gig changes again; and no second place is added to the text', async () => {
     h.rows = [draft()];
     h.gig.mockResolvedValue(live({ venue_name: 'Pier 17 Loft' }));
     show();
@@ -554,6 +671,13 @@ describe('What the client gets, before Send', () => {
     fireEvent.click(within(await screen.findByTestId('gig-changed')).getByRole('button', { name: 'Keep it as it is' }));
     await waitFor(() => expect(screen.queryByTestId('gig-changed')).toBeNull());
     cleanup();
+    show();
+    const form = await edit();
+    await settled();
+    expect(within(form).queryByTestId('gig-changed')).toBeNull();
+    expect(within(form).queryByRole('button', { name: 'Add the venue to the text' })).toBeNull();
+    cleanup();
+    localStorage.removeItem('bw:form-draft:v1:contract:me:b-1:c-d');
     h.gig.mockResolvedValue(live({ venue_name: 'Bell House' }));
     show();
     fireEvent.click(await screen.findByText('Hudson agreement'));
@@ -564,7 +688,7 @@ describe('What the client gets, before Send', () => {
     show();
     fireEvent.click(await screen.findByText('Hudson agreement'));
     await screen.findByTestId('doc-actions');
-    await new Promise((r) => setTimeout(r, 50));
+    await settled();
     expect(screen.queryByTestId('gig-changed')).toBeNull();
   });
 });

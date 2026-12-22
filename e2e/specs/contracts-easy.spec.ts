@@ -163,7 +163,9 @@ test('@smoke @desktop Contracts: where each one stands, and the next thing to do
   await doc(app, 'Year-end gala agreement').click();
   await app.settle();
   const next = () => app.page.getByTestId('doc-next').filter({ visible: true }).last().locator('[data-variant="primary"]');
-  await expect(next()).toHaveText(app.t('Mark as signed'));
+  // Its link hasn't been opened: not signed yet either, so the main button sends it again.
+  await expect(next()).toHaveText(app.t('Resend'));
+  await expect(app.page.getByTestId('doc-actions').filter({ visible: true }).last().getByRole('button', { name: app.t('Mark as signed') })).toBeVisible();
   await app.check('a sent contract');
   await shot(app, 'c6-sent');
   await targets(app, 'doc-actions');
@@ -192,6 +194,7 @@ test('@smoke @desktop Contracts: the gig changed after the draft, and another co
     for (const e of db.events as Row[]) if (e.title === QUOTED) e.venue_name = 'Brooklyn Navy Yard';
   });
   const title = `${app.t('Performance agreement')} · ${QUOTED}`;
+  await openHubPage(app, 'Contracts & docs');
   if (!(await app.page.getByTestId('doc-next').filter({ visible: true }).count())) await doc(app, title).click();
   const changed = () => app.page.getByTestId('gig-changed').filter({ visible: true }).last();
   await expect(changed()).toContainText('Brooklyn Navy Yard');
@@ -226,6 +229,16 @@ test('@smoke @desktop Contracts: the gig changed after the draft, and another co
   expect(both.every((c) => String(c.content).includes('Brooklyn Navy Yard'))).toBe(true);
 });
 
+test('@desktop Contracts: on a computer the gigs line up with the title over them', async ({ app }) => {
+  test.skip(test.info().project.name !== 'desktop', 'the wide pane only');
+  await seed(app);
+  await open(app);
+  const x = (el: Element) => el.getBoundingClientRect().left;
+  const title = await picker(app).getByRole('heading', { level: 1 }).evaluate(x);
+  const row = await picker(app).getByRole('listitem').first().evaluate(x);
+  expect(Math.abs(title - row), `title at ${title}, list at ${row}`).toBeLessThan(2);
+});
+
 test('@smoke @desktop Contracts: no contracts yet, and the gigs that can’t be read', async ({ app }) => {
   await seed(app, { empty: true });
   await openHubPage(app, 'Contracts & docs');
@@ -236,7 +249,7 @@ test('@smoke @desktop Contracts: no contracts yet, and the gigs that can’t be 
   await btn(app, 'New contract').click();
   await expect(picker(app).getByText(app.t('Couldn’t load your gigs'))).toBeVisible();
   await setReadFaults(app, {});
-  await picker(app).getByRole('button', { name: app.t('No gig'), exact: true }).click();
+  await picker(app).getByRole('button', { name: app.t('Without a gig'), exact: true }).click();
   await expect(app.page.getByLabel(app.t('Event name'))).toBeVisible();
   await app.settle();
   await targets(app, 'contract-form');

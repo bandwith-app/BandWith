@@ -49,7 +49,10 @@ export const nextStep = (c: Contract, today: string): NextStep => {
   const s = effectiveStatus(c, today);
   if (s === 'signed') return c.file_url ? null : 'attach';
   if (s === 'expired') return 'edit';
-  return s === 'draft' ? 'send' : 'sign';
+  if (s === 'draft') return 'send';
+  // Dec 22: sent with its link (which records the opening) and not opened yet: not signed yet either, so send it
+  // again. Without a link (sent before it had one), whether it was opened isn't known: as before.
+  return s === 'sent' && c.view_token ? 'send' : 'sign';
 };
 
 /** Sent, viewed, signed with their dates, and one sentence on what comes next. Contracts only. */

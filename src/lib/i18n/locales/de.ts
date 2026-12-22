@@ -7707,7 +7707,6 @@ const dict: Dictionary = {
   "This document has no text.": "Dieses Dokument hat keinen Text.",
   "Draft updated": "Entwurf aktualisiert",
   "Update the draft": "Entwurf aktualisieren",
-  "The gig says something else now.": "Im Gig steht jetzt etwas anderes.",
   "The client still has it as you sent it. To change it, tap Edit, then send it again.": "Der Kunde hat noch die Version, die du gesendet hast. Zum Ändern auf Bearbeiten tippen, dann erneut senden.",
   "Review and update": "Prüfen und aktualisieren",
   "Keep it as it is": "So lassen",
@@ -7724,12 +7723,18 @@ const dict: Dictionary = {
   "No email yet. A link works too.": "Noch keine E-Mail. Ein Link geht auch.",
   "What the client gets": "Was der Kunde bekommt",
   "Add the venue to the text": "Location in den Text einfügen",
-  "{now} (was {was})": "{now} (vorher {was})",
   "Email goes to {email}": "E-Mail geht an {email}",
   "See the contract": "Vertrag ansehen",
   "Marked as signed {date}": "Als signiert markiert am {date}",
   "Marked as signed by the band on {date}. The signed copy is kept here, for the band’s admins only.": "Von der Band am {date} als signiert markiert. Die unterschriebene Kopie bleibt hier, nur für die Admins der Band.",
   "Marked as signed by the band on {date}. Attach the copy the client signed, to keep it here.": "Von der Band am {date} als signiert markiert. Häng die vom Kunden unterschriebene Kopie an, damit sie hier aufbewahrt wird.",
+  "Without a gig": "Ohne Gig",
+  "Write the text first: it is what the client gets.": "Schreib zuerst den Text: Das bekommt der Kunde.",
+  "You changed the text since, so it stays as it is.": "Du hast den Text inzwischen geändert, deshalb bleibt er so.",
+  "This contract doesn’t match its gig.": "Dieser Vertrag passt nicht zum Gig.",
+  "{now} in the gig, {here} here": "{now} im Gig, {here} hier",
+  "{now} in the gig": "{now} im Gig",
+  "The text still has the fee of the other gig, {fee}. Change it before you send.": "Im Text steht noch die Gage des anderen Gigs, {fee}. Ändere sie vor dem Senden.",
 };
 
 export default dict;

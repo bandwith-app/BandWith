@@ -7707,7 +7707,6 @@ const dict: Dictionary = {
   "This document has no text.": "Ce document n’a pas de texte.",
   "Draft updated": "Brouillon mis à jour",
   "Update the draft": "Mettre à jour le brouillon",
-  "The gig says something else now.": "Le concert indique autre chose maintenant.",
   "The client still has it as you sent it. To change it, tap Edit, then send it again.": "Le client a toujours la version que tu as envoyée. Pour la changer, touche Modifier, puis renvoie-la.",
   "Review and update": "Vérifier et mettre à jour",
   "Keep it as it is": "Laisser comme ça",
@@ -7724,12 +7723,18 @@ const dict: Dictionary = {
   "No email yet. A link works too.": "Pas encore d’e-mail. Un lien marche aussi.",
   "What the client gets": "Ce que reçoit le client",
   "Add the venue to the text": "Ajouter la salle au texte",
-  "{now} (was {was})": "{now} (avant : {was})",
   "Email goes to {email}": "L’e-mail part à {email}",
   "See the contract": "Voir le contrat",
   "Marked as signed {date}": "Marqué comme signé le {date}",
   "Marked as signed by the band on {date}. The signed copy is kept here, for the band’s admins only.": "Marqué comme signé par le groupe le {date}. La copie signée est conservée ici, pour les admins du groupe uniquement.",
   "Marked as signed by the band on {date}. Attach the copy the client signed, to keep it here.": "Marqué comme signé par le groupe le {date}. Joins la copie signée par le client, pour la conserver ici.",
+  "Without a gig": "Sans concert",
+  "Write the text first: it is what the client gets.": "Écris d’abord le texte : c’est ce que reçoit le client.",
+  "You changed the text since, so it stays as it is.": "Tu as modifié le texte depuis, il reste donc tel quel.",
+  "This contract doesn’t match its gig.": "Ce contrat ne correspond pas à son concert.",
+  "{now} in the gig, {here} here": "{now} dans le concert, {here} ici",
+  "{now} in the gig": "{now} dans le concert",
+  "The text still has the fee of the other gig, {fee}. Change it before you send.": "Le texte a encore le cachet de l’autre concert, {fee}. Change-le avant d’envoyer.",
 };
 
 export default dict;

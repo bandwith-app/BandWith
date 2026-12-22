@@ -7707,7 +7707,6 @@ const dict: Dictionary = {
   "This document has no text.": "Este documento não tem texto.",
   "Draft updated": "Rascunho atualizado",
   "Update the draft": "Atualizar o rascunho",
-  "The gig says something else now.": "Agora o show diz outra coisa.",
   "The client still has it as you sent it. To change it, tap Edit, then send it again.": "O cliente ainda tem o que você enviou. Para mudar, toque em Editar e envie de novo.",
   "Review and update": "Revisar e atualizar",
   "Keep it as it is": "Deixar como está",
@@ -7724,12 +7723,18 @@ const dict: Dictionary = {
   "No email yet. A link works too.": "Ainda sem e-mail. Um link também serve.",
   "What the client gets": "O que o cliente recebe",
   "Add the venue to the text": "Adicionar o local ao texto",
-  "{now} (was {was})": "{now} (antes {was})",
   "Email goes to {email}": "O e-mail vai para {email}",
   "See the contract": "Ver o contrato",
   "Marked as signed {date}": "Marcado como assinado em {date}",
   "Marked as signed by the band on {date}. The signed copy is kept here, for the band’s admins only.": "Marcado como assinado pela banda em {date}. A cópia assinada fica guardada aqui, só para os admins da banda.",
   "Marked as signed by the band on {date}. Attach the copy the client signed, to keep it here.": "Marcado como assinado pela banda em {date}. Anexe a cópia assinada pelo cliente, para guardá-la aqui.",
+  "Without a gig": "Sem show",
+  "Write the text first: it is what the client gets.": "Escreva o texto primeiro: é o que o cliente recebe.",
+  "You changed the text since, so it stays as it is.": "Você mudou o texto depois, então ele fica como está.",
+  "This contract doesn’t match its gig.": "Este contrato não corresponde ao show.",
+  "{now} in the gig, {here} here": "{now} no show, {here} aqui",
+  "{now} in the gig": "{now} no show",
+  "The text still has the fee of the other gig, {fee}. Change it before you send.": "O texto ainda tem o cachê do outro show, {fee}. Mude antes de enviar.",
 };
 
 export default dict;

@@ -733,7 +733,7 @@ const business: AreaText = {
           items: [
             "Tippe in **Verträge & Docs** auf **Neuer Vertrag** und wähle dann einen anstehenden Gig. Ein Dokument, das du getippt und liegen gelassen hast, ist mit **Nicht fertig** markiert.",
             "Ein Gig mit dem Etikett **Aus dem Angebot** übernimmt, was der Kunde angenommen hat. Einer mit dem Etikett **Hat schon einen Vertrag** öffnet diesen Vertrag, statt einen neuen anzulegen; wie du bewusst einen zweiten machst, steht unten.",
-            "Kein passender Gig? Tippe auf **Kein Gig** oder auf **Leeres Dokument**, um selbst eins zu schreiben. Ab neun Gigs hilft dir eine Suche beim Finden.",
+            "Kein passender Gig? Tippe auf **Ohne Gig** oder auf **Leeres Dokument**, um selbst eins zu schreiben. Ab neun Gigs hilft dir eine Suche beim Finden.",
             "Fülle unter **Lesen, dann senden** nur aus, was oben gefragt wird, etwa den Kunden und **E-Mail des Kunden** (ohne Gig auch Name und Datum des Events; bei einem leeren Dokument den Titel). Der Rest steht unter **Details**, mit **Gültig bis**.",
             "Lies den Vertrag so, wie der Kunde ihn sieht. Um den Text zu ändern, tippe auf **Text bearbeiten** und dann auf **Fertig**.",
             "Tippe auf **Senden**: Der Vertrag wird gespeichert und **An {client} senden** öffnet sich sofort. Fehlt etwas, steht es beim Feld.",
@@ -741,7 +741,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Aus einem angenommenen Angebot führt **Vertrag vorbereiten** direkt zu dieser Seite, ausgefüllt mit Gig, Kunde, E-Mail und Datum, mit dem Titel „Auftrittsvertrag · {event}“. **Was der Kunde bekommt · Aus dem Angebot** zeigt die **Gage**, die **Anzahlung**, das **Datum**, die **Location** und die **Stornierung**, die der Kunde angenommen hat, und die **Notizen & Bedingungen** bauen darauf auf: die Anzahlung aus dem Angebot selbst (der bereits beim Gig erfasste Betrag, wenn du ihn als erhalten markiert hast) und dessen Stornierung, nie die Standardwerte. Ohne angenommenes Angebot nutzt er den Standardtext und weist darauf hin, dass eure Gage nicht drinsteht: Ergänze sie vor dem Senden." },
-        { type: "p", text: "**Was der Kunde bekommt** bleibt über dem Text sichtbar, auch wenn **Details** zu ist: Kunde, E-Mail, Gage, Datum und Location. Was nicht im Text steht, ist markiert, zum Beispiel **Nicht im Text**. **Location in den Text einfügen** ergänzt die Location." },
+        { type: "p", text: "**Was der Kunde bekommt** bleibt über dem Text sichtbar, auch wenn **Details** zu ist: Gage, Datum, Location und E-Mail. Was nicht im Text steht, ist markiert, zum Beispiel **Nicht im Text**. **Location in den Text einfügen** ergänzt die Location." },
         { type: "p", text: "Ändern sich Datum, Location, Kunde oder E-Mail des Gigs vor dem Senden, sagt der Entwurf das und listet die Änderungen auf. Tippe auf **Entwurf aktualisieren**: Nur das ändert sich, deine eigenen Worte bleiben. Stehen die Bedingungen aus dem Angebot nicht in deinem Text, fragt die App, bevor sie ihn ersetzen. **Rückgängig** stellt alles wieder her; **So lassen** ändert nichts. Ein Vertrag, den der Kunde schon hat, wird nie umgeschrieben: Die App sagt dir nur, was sich geändert hat." },
         { type: "p", text: "Abgelehnt, abgelaufen oder ein zweites Dokument für denselben Gig? Tippe beim Vertrag des Gigs auf **⋯** > **Weiterer Vertrag für diesen Gig**. Der erste bleibt, wie er ist." },
         { type: "p", text: "Von einem Gig aus öffnet die Zeile **Noch kein Vertrag** in der Show-Bereitschaft direkt dieselbe Seite für diesen Gig ([[show-readiness]]); **Vertrag unterschrieben** oder **Vertrag noch nicht unterschrieben** öffnet den Vertrag dieses Gigs. Zurück, von dieser Seite oder aus **Verträge & Docs**, führt zurück zum Gig. Hat der Gig schon einen Vertrag, sagt die Seite das, mit einem Button, um ihn zu öffnen." },
@@ -814,7 +814,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Tippe im Tab **Rider** auf **Neuer Rider** oder auf **Neuer Vertrag** und dann auf **Rider**.",
-            "Wähle den Gig, damit der Rider Bühnenplan, Kanalliste und „Wer bringt was“ dieses Gigs enthält, oder tippe auf **Kein Gig**.",
+            "Wähle den Gig, damit der Rider Bühnenplan, Kanalliste und „Wer bringt was“ dieses Gigs enthält, oder tippe auf **Ohne Gig**.",
             "Lies ihn: Er beginnt als Standard-Rider. Um den Text zu ändern, tippe auf **Text bearbeiten** und dann auf **Fertig**.",
             "Tippe auf **Senden**, um ihn zu speichern und den Sende-Bildschirm zu öffnen.",
             "Noch nicht fertig? Tippe auf **Für später speichern**. Bei einem gespeicherten Rider teilt **Web-Link** (**⋯** > **Web-Link teilen**) eine Seite für die Location, die sie nur lesen kann.",
@@ -839,7 +839,7 @@ const business: AreaText = {
           head: ["Status", "Bedeutung"],
           rows: [
             ["**Entwurf**", "Gespeichert, nicht gesendet. Auf der Karte steht „Noch nicht gesendet“."],
-            ["**Gesendet**", "Mit dem Kunden geteilt. Auf der Karte steht zum Beispiel „Gesendet am 10. Nov · noch nicht geöffnet“."],
+            ["**Gesendet**", "Mit dem Kunden geteilt. Auf der Karte steht zum Beispiel „Gesendet am 10. Nov · noch nicht geöffnet“. Bis der Kunde ihn öffnet, ist der Hauptbutton **Erneut senden**, danach **Als signiert markieren**."],
             ["**Angesehen**", "Der Kunde hat den Link zum Vertrag geöffnet. Nur bei Verträgen: Ein Rider bleibt auf **Gesendet**. Auf der Karte steht „Angesehen am 14. Nov · noch nicht signiert“."],
             ["**Als signiert markiert**", "Du hast auf **Als signiert markieren** getippt: Das ist ein Vermerk der Band, keine Unterschrift des Kunden in BandWith. Endgültig: Er lässt sich ansehen, herunterladen oder löschen, aber nicht bearbeiten. Auf der Karte steht „Als signiert markiert am 20. Nov · unterschriebene Kopie fehlt“ oder „unterschriebene Kopie gespeichert“."],
             ["**Abgelaufen**", "Wird angezeigt, wenn das Datum **Gültig bis** überschritten ist oder das Eventdatum vorbei ist, während er noch nicht unterschrieben war. Am Dokument ändert sich nichts; es ist nur die Anzeige. Auf der Karte steht „Abgelaufen · nie signiert“."],

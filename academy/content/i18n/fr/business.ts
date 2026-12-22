@@ -733,7 +733,7 @@ const business: AreaText = {
           items: [
             "Dans **Contrats & docs**, touche **Nouveau contrat**, puis choisis un concert à venir. Un document que tu as saisi puis laissé est marqué **À terminer**.",
             "Un concert marqué **Du devis** reprend ce que le client a accepté. Un concert marqué **A déjà un contrat** ouvre ce contrat au lieu d’en créer un autre ; pour en faire un deuxième exprès, voir plus bas.",
-            "Aucun concert à choisir ? Touche **Aucun concert**, ou **Document vierge** pour écrire le tien. À partir de neuf concerts, une recherche t’aide à en trouver un.",
+            "Aucun concert à choisir ? Touche **Sans concert**, ou **Document vierge** pour écrire le tien. À partir de neuf concerts, une recherche t’aide à en trouver un.",
             "Sur **Relis, puis envoie**, remplis seulement ce qui est demandé en haut, comme le client et l’**E-mail du client** (sans concert, aussi le nom et la date de l’événement ; sur un document vierge, le titre). Le reste est dans **Détails**, avec **Valable jusqu’au**.",
             "Lis le contrat comme le client le verra. Pour changer le texte, touche **Modifier le texte**, puis **OK**.",
             "Touche **Envoyer** : le contrat est enregistré et **Envoyer à {client}** s’ouvre aussitôt. S’il manque quelque chose, c’est indiqué près du champ.",
@@ -741,7 +741,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Depuis un devis accepté, **Préparer le contrat** mène directement à cette page, remplie avec le concert, le client, l’e-mail et la date, intitulé « Contrat de prestation · {event} ». **Ce que reçoit le client · Du devis** montre le **Cachet**, l’**Acompte**, la **Date**, la **Salle** et l’**Annulation** que le client a acceptés, et les **Notes & conditions** partent de là : l’acompte du devis (le montant déjà enregistré sur le concert, si tu l’as marqué comme reçu) et son annulation, jamais ceux par défaut. Sans devis accepté, il utilise les conditions standard et signale que ton cachet n’y figure pas : ajoute-le avant d’envoyer." },
-        { type: "p", text: "**Ce que reçoit le client** reste visible au-dessus du texte, même avec **Détails** fermé : client, e-mail, cachet, date et salle. Ce que le texte ne dit pas est signalé, par exemple **Pas dans le texte**. **Ajouter la salle au texte** y met la salle." },
+        { type: "p", text: "**Ce que reçoit le client** reste visible au-dessus du texte, même avec **Détails** fermé : cachet, date, salle et e-mail. Ce que le texte ne dit pas est signalé, par exemple **Pas dans le texte**. **Ajouter la salle au texte** y met la salle." },
         { type: "p", text: "Si la date, la salle, le client ou l’e-mail du concert change avant l’envoi, le brouillon le dit et liste ce qui a changé. Touche **Mettre à jour le brouillon** : seul cela change, tes mots restent. Si les conditions du devis ne sont pas dans ton texte, l’app demande avant de les mettre à sa place. **Annuler** remet tout comme avant ; **Laisser comme ça** ne touche pas au brouillon. Un contrat que le client a déjà n’est jamais réécrit : l’app te dit seulement ce qui a changé." },
         { type: "p", text: "Refusé, expiré, ou besoin d’un deuxième document pour le même concert ? Sur le contrat du concert, touche **⋯** > **Un autre contrat pour ce concert**. Le premier reste tel quel." },
         { type: "p", text: "Depuis un concert, la ligne **Pas encore de contrat** de la préparation du show mène directement à la même page pour ce concert ([[show-readiness]]) ; **Contrat signé** ou **Contrat pas encore signé** ouvre le contrat de ce concert. Retour, depuis cette page ou depuis **Contrats & docs**, ramène au concert. Si le concert a déjà un contrat, la page le dit, avec un bouton pour l’ouvrir." },
@@ -814,7 +814,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Touche **Nouvelle fiche technique** dans l’onglet **Fiches techniques**, ou **Nouveau contrat** puis **Fiche technique**.",
-            "Choisis le concert, pour que la fiche technique reprenne le plan de scène, le patch et qui apporte quoi de ce concert, ou touche **Aucun concert**.",
+            "Choisis le concert, pour que la fiche technique reprenne le plan de scène, le patch et qui apporte quoi de ce concert, ou touche **Sans concert**.",
             "Relis-la : elle part de la fiche type. Pour changer le texte, touche **Modifier le texte**, puis **OK**.",
             "Touche **Envoyer** pour l’enregistrer et ouvrir l’écran d’envoi.",
             "Pas prête ? Touche **Enregistrer pour plus tard**. Sur une fiche technique enregistrée, **Lien web** (**⋯** > **Partager le lien web**) partage une page en lecture seule pour la salle.",
@@ -839,7 +839,7 @@ const business: AreaText = {
           head: ["État", "Signification"],
           rows: [
             ["**Brouillon**", "Enregistré, pas envoyé. La carte affiche « Pas encore envoyé »."],
-            ["**Envoyé**", "Partagé avec le client. La carte affiche, par exemple, « Envoyé le 10 nov · pas encore ouvert »."],
+            ["**Envoyé**", "Partagé avec le client. La carte affiche, par exemple, « Envoyé le 10 nov · pas encore ouvert ». Tant que le client ne l’a pas ouvert, le bouton principal est **Renvoyer** ; ensuite, **Marquer comme signé**."],
             ["**Vu**", "Le client a ouvert le lien du contrat. Seulement pour les contrats : une fiche technique reste sur **Envoyé**. La carte affiche « Vu le 14 nov · pas encore signé »."],
             ["**Marqué comme signé**", "Tu as touché **Marquer comme signé** : c’est une note du groupe, pas une signature faite par le client dans BandWith. Définitif : il peut être consulté, téléchargé ou supprimé, pas modifié. La carte affiche « Marqué comme signé le 20 nov · copie signée manquante », ou « copie signée enregistrée »."],
             ["**Expiré**", "Affiché quand la date **Valable jusqu’au** est passée, ou quand la date de l’événement est passée alors qu’il n’était pas signé. Rien ne change dans le document ; c’est seulement son affichage. La carte affiche « Expiré · jamais signé »."],

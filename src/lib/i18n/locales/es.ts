@@ -7707,7 +7707,6 @@ const dict: Dictionary = {
   "This document has no text.": "Este documento no tiene texto.",
   "Draft updated": "Borrador actualizado",
   "Update the draft": "Actualizar el borrador",
-  "The gig says something else now.": "Ahora el concierto dice otra cosa.",
   "The client still has it as you sent it. To change it, tap Edit, then send it again.": "El cliente sigue teniendo lo que le enviaste. Para cambiarlo, toca Editar y envíalo de nuevo.",
   "Review and update": "Revisar y actualizar",
   "Keep it as it is": "Dejarlo como está",
@@ -7724,12 +7723,18 @@ const dict: Dictionary = {
   "No email yet. A link works too.": "Aún no hay email. También sirve un enlace.",
   "What the client gets": "Lo que recibe el cliente",
   "Add the venue to the text": "Añadir la sala al texto",
-  "{now} (was {was})": "{now} (antes {was})",
   "Email goes to {email}": "El email va a {email}",
   "See the contract": "Ver el contrato",
   "Marked as signed {date}": "Marcado como firmado el {date}",
   "Marked as signed by the band on {date}. The signed copy is kept here, for the band’s admins only.": "Marcado como firmado por la banda el {date}. La copia firmada queda aquí, solo para los administradores de la banda.",
   "Marked as signed by the band on {date}. Attach the copy the client signed, to keep it here.": "Marcado como firmado por la banda el {date}. Adjunta la copia que firmó el cliente, para guardarla aquí.",
+  "Without a gig": "Sin concierto",
+  "Write the text first: it is what the client gets.": "Escribe primero el texto: es lo que recibe el cliente.",
+  "You changed the text since, so it stays as it is.": "Cambiaste el texto después, así que se queda como está.",
+  "This contract doesn’t match its gig.": "Este contrato no coincide con su concierto.",
+  "{now} in the gig, {here} here": "{now} en el concierto, {here} aquí",
+  "{now} in the gig": "{now} en el concierto",
+  "The text still has the fee of the other gig, {fee}. Change it before you send.": "En el texto sigue el caché del otro concierto, {fee}. Cámbialo antes de enviar.",
 };
 
 export default dict;

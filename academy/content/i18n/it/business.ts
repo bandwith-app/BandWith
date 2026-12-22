@@ -733,7 +733,7 @@ const business: AreaText = {
           items: [
             "In **Contratti & doc**, tocca **Nuovo contratto**, poi scegli un gig in arrivo. Un documento che hai scritto e lasciato è segnato **Da finire**.",
             "Un gig con l’etichetta **Dal preventivo** inserisce ciò che il cliente ha accettato. Uno con l’etichetta **Ha già un contratto** apre quel contratto invece di crearne un altro; per farne un secondo di proposito, vedi sotto.",
-            "Nessun gig da scegliere? Tocca **Nessun gig**, oppure **Documento vuoto** per scriverne uno tuo. Da nove gig in su, una ricerca ti aiuta a trovarlo.",
+            "Nessun gig da scegliere? Tocca **Senza gig**, oppure **Documento vuoto** per scriverne uno tuo. Da nove gig in su, una ricerca ti aiuta a trovarlo.",
             "In **Leggilo, poi invialo**, compila solo ciò che è chiesto in alto, come il cliente e l’**Email del cliente** (senza gig, anche nome e data dell’evento; in un documento vuoto, il titolo). Il resto è in **Dettagli**, con **Valido fino al**.",
             "Leggi il contratto come lo leggerà il cliente. Per cambiare il testo, tocca **Modifica il testo**, poi **Fatto**.",
             "Tocca **Invia**: il contratto viene salvato e si apre subito **Invia a {client}**. Se manca qualcosa, lo dice accanto al campo.",
@@ -741,7 +741,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Da un preventivo accettato, **Prepara il contratto** porta direttamente a quella pagina, compilata con gig, cliente, email e data, intitolato “Contratto di esibizione · {event}”. **Cosa riceve il cliente · Dal preventivo** mostra il **Compenso**, l’**Acconto**, la **Data**, il **Locale** e la **Cancellazione** accettati dal cliente, e le **Note e condizioni** partono da questi: l’acconto del preventivo (l’importo già registrato sul gig, se lo hai segnato come ricevuto) e la sua cancellazione, mai quelli standard. Senza un preventivo accettato usa le condizioni tipo e avvisa che non riportano il tuo compenso: aggiungilo prima di inviare." },
-        { type: "p", text: "**Cosa riceve il cliente** resta in vista sopra il testo, anche con **Dettagli** chiuso: cliente, email, compenso, data e locale. Ciò che il testo non dice è segnalato, per esempio **Non è nel testo**. **Aggiungi il locale al testo** inserisce il locale." },
+        { type: "p", text: "**Cosa riceve il cliente** resta in vista sopra il testo, anche con **Dettagli** chiuso: compenso, data, locale ed email. Ciò che il testo non dice è segnalato, per esempio **Non è nel testo**. **Aggiungi il locale al testo** inserisce il locale." },
         { type: "p", text: "Se data, locale, cliente o email del gig cambiano prima dell’invio, la bozza lo dice ed elenca cosa è cambiato. Tocca **Aggiorna la bozza**: cambia solo quello, le tue parole restano. Se le condizioni del preventivo non sono nel testo, l’app chiede prima di metterle al suo posto. **Annulla** rimette tutto com’era; **Lascia così** non tocca la bozza. Un contratto che il cliente ha già non viene mai riscritto: l’app ti dice solo cosa è cambiato." },
         { type: "p", text: "Rifiutato, scaduto, o serve un secondo documento per lo stesso gig? Sul contratto del gig tocca **⋯** > **Altro contratto per questo gig**. Il primo resta com’è." },
         { type: "p", text: "Da un gig, la riga **Ancora nessun contratto** della preparazione allo show porta direttamente alla stessa pagina per quel gig ([[show-readiness]]); **Contratto firmato** o **Contratto non ancora firmato** apre il contratto di quel gig. Indietro, da quella pagina o da **Contratti & doc**, torna al gig. Se il gig ha già un contratto, la pagina lo dice, con un pulsante per aprirlo." },
@@ -814,7 +814,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Tocca **Nuovo rider** nella scheda **Rider**, oppure **Nuovo contratto** e poi **Rider**.",
-            "Scegli il gig, così il rider porta con sé la pianta del palco, l’input list e chi porta cosa di quel gig, oppure tocca **Nessun gig**.",
+            "Scegli il gig, così il rider porta con sé la pianta del palco, l’input list e chi porta cosa di quel gig, oppure tocca **Senza gig**.",
             "Leggilo: parte dal rider standard. Per cambiare il testo, tocca **Modifica il testo**, poi **Fatto**.",
             "Tocca **Invia** per salvarlo e aprire la schermata di invio.",
             "Non è pronto? Tocca **Salva per dopo**. In un rider salvato, **Link web** (**⋯** > **Condividi link web**) condivide una pagina in sola lettura per il locale.",
@@ -839,7 +839,7 @@ const business: AreaText = {
           head: ["Stato", "Significato"],
           rows: [
             ["**Bozza**", "Salvato, non inviato. La scheda dice “Non ancora inviato”."],
-            ["**Inviato**", "Condiviso con il cliente. La scheda dice, per esempio, “Inviato il 10 nov · non ancora aperto”."],
+            ["**Inviato**", "Condiviso con il cliente. La scheda dice, per esempio, “Inviato il 10 nov · non ancora aperto”. Finché il cliente non lo apre, il pulsante principale è **Reinvia**; poi diventa **Segna come firmato**."],
             ["**Visualizzato**", "Il cliente ha aperto il link del contratto. Solo per i contratti: un rider resta su **Inviato**. La scheda dice “Visualizzato il 14 nov · non ancora firmato”."],
             ["**Segnato come firmato**", "Hai toccato **Segna come firmato**: è una nota della band, non una firma fatta dal cliente in BandWith. Definitivo: si può vedere, scaricare o eliminare, non modificare. La scheda dice “Segnato come firmato il 20 nov · manca la copia firmata”, oppure “copia firmata salvata”."],
             ["**Scaduto**", "Compare quando la data **Valido fino al** è passata, oppure quando è passata la data dell’evento mentre il documento non era ancora firmato. Il documento non cambia; cambia solo come viene mostrato. La scheda dice “Scaduto · mai firmato”."],

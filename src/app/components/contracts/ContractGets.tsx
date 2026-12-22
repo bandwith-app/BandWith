@@ -3,7 +3,7 @@ import { AlertTriangle, Plus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { t as translateNow, intlLocale, useT } from '@/lib/i18n';
 import { formatContractDate } from '@/lib/services/contracts';
-import { placeNamed, saysAmount, saysPlace, saysSomeAmount, type GigChange } from '@/lib/contractFacts';
+import { placeNamed, saysAmount, saysDeposit, saysPlace, saysSomeAmount, type GigChange } from '@/lib/contractFacts';
 import type { QuoteTerms } from '@/lib/contractForm';
 import { FACT_LABEL, FACT_ROW, FACT_VALUE } from './ContractDocument';
 
@@ -18,6 +18,10 @@ export interface Gets {
   fee: { value: string; missing: boolean };
   date: { value: string; missing: boolean };
   venue: { value: string; missing: boolean };
+  /** With a quote. */
+  deposit?: { value: string; missing: boolean };
+  /** With a quote, when the text has its clause. */
+  cancellation?: string;
 }
 
 export const whatClientGets = (t: T, d: { text: string; date: string; venue: string; terms: QuoteTerms | null | undefined }): Gets => {
@@ -38,7 +42,14 @@ export const whatClientGets = (t: T, d: { text: string; date: string; venue: str
       ? { value: named, missing: false }
       : none;
   const date = d.date ? { value: formatContractDate(d.date, intlLocale()), missing: false } : { value: t('Not set'), missing: true };
-  return { fee, date, venue };
+  const { deposit, cancellation, cancelClause } = d.terms ?? {};
+  return {
+    fee,
+    date,
+    venue,
+    ...(deposit ? { deposit: saysDeposit(d.text, deposit) ? { value: deposit, missing: false } : { value: t('{value} in the quote, not in the text', { value: deposit }), missing: true } } : {}),
+    ...(cancellation && cancelClause && d.text.includes(cancelClause) ? { cancellation } : {}),
+  };
 };
 
 /** On the send screen: one line, over the ways to send it. */
@@ -47,22 +58,20 @@ export const getsLine = (t: T, g: Gets): string =>
 
 export const GetsCard: React.FC<{
   gets: Gets;
-  client: string;
   email: string;
   terms: QuoteTerms | null;
   /** Puts the venue in the text; left out when there is nothing to add. */
   onAddPlace?: () => void;
   children?: React.ReactNode;
-}> = ({ gets, client, email, terms, onAddPlace, children }) => {
+}> = ({ gets, email, terms, onAddPlace, children }) => {
   const t = useT();
   const rows: { label: string; value: string; missing?: boolean }[] = [
-    { label: t('Client'), value: client.trim() || t('Not set'), missing: !client.trim() },
-    { label: t('Email'), value: email.trim() || t('No email yet. A link works too.') },
     { label: t('Fee'), ...gets.fee },
-    ...(terms ? [{ label: t('Deposit'), value: terms.deposit }] : []),
+    ...(gets.deposit ? [{ label: t('Deposit'), ...gets.deposit }] : []),
     { label: t('Date'), ...gets.date },
     { label: t('Venue'), ...gets.venue },
-    ...(terms ? [{ label: t('Cancellation'), value: terms.cancellation }] : []),
+    ...(gets.cancellation ? [{ label: t('Cancellation'), value: gets.cancellation }] : []),
+    { label: t('Email'), value: email.trim() || t('No email yet. A link works too.') },
   ];
   return (
     <section aria-label={t('What the client gets')} data-testid="client-gets" className="flex flex-col gap-2 p-4 rounded-[24px] bg-card text-card-foreground min-w-0">
@@ -92,13 +101,15 @@ export const GetsCard: React.FC<{
   );
 };
 
-/** "Venue: Glenwood Manor (was Pier 17 Loft)". */
-export const changeWords = (c: GigChange | { what: 'fee'; was: string; now: string }, t: T = translateNow as T): string => {
-  const label = { date: t('Date'), venue: t('Venue'), client: t('Client'), email: t('Email'), fee: t('Fee') }[c.what];
+/** "Venue: Bell House in the gig, Pier 17 Loft here". */
+export const changeWords = (c: GigChange, t: T = translateNow as T): string => {
+  const label = { date: t('Date'), venue: t('Venue'), client: t('Client'), email: t('Email') }[c.what];
   const show = (v: string) => (c.what === 'date' ? formatContractDate(v, intlLocale()) : v);
-  const value = c.was ? t('{now} (was {was})', { now: show(c.now), was: show(c.was) }) : show(c.now);
-  return `${label}: ${value}`;
+  return `${label}: ${c.was ? t('{now} in the gig, {here} here', { now: show(c.now), here: show(c.was) }) : t('{now} in the gig', { now: show(c.now) })}`;
 };
+/** "Fee: $4,000 in the quote, not in the text". */
+export const moneyWords = (what: 'fee' | 'deposit', value: string, t: T = translateNow as T): string =>
+  `${what === 'fee' ? t('Fee') : t('Deposit')}: ${t('{value} in the quote, not in the text', { value })}`;
 
 /** The gig (or its quote) says something else than the text: what, and what can be done about it. */
 export const ChangedCard: React.FC<{ title: string; lines: string[]; note?: string; light: boolean; children?: React.ReactNode }> = ({ title, lines, note, light, children }) => (
@@ -118,20 +129,3 @@ export const ChangedCard: React.FC<{ title: string; lines: string[]; note?: stri
     {children && <div className="flex flex-wrap gap-2">{children}</div>}
   </section>
 );
-
-const asIsKey = (id: string) => `bw-contract-as-is:${id}`;
-/** "Keep it as it is" on a saved draft, for what the gig says now; the gig changing again says it again. */
-export const keptAsIs = (id: string, lines: string[]): boolean => {
-  try {
-    return localStorage.getItem(asIsKey(id)) === JSON.stringify(lines);
-  } catch {
-    return false;
-  }
-};
-export const keepAsIs = (id: string, lines: string[]): void => {
-  try {
-    localStorage.setItem(asIsKey(id), JSON.stringify(lines));
-  } catch {
-    /* said again next time */
-  }
-};

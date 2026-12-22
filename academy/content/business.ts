@@ -741,7 +741,7 @@ const business: AreaModule = {
           items: [
             'In **Contracts & docs**, tap **New contract**, then pick an upcoming gig. A document you typed and left is marked **Not finished**.',
             'A gig tagged **From the quote** puts in what the client accepted. One tagged **Has a contract** opens that contract instead of making another; for a second one on purpose, see below.',
-            'No gig to pick? Tap **No gig**, or **Blank document** to write your own. From nine gigs on, a search helps you find one.',
+            'No gig to pick? Tap **Without a gig**, or **Blank document** to write your own. From nine gigs on, a search helps you find one.',
             'On **Read it, then send it**, fill in only what is asked on top, such as the client and **Client email** (with no gig, the event name and date too; on a blank document, the title). The rest is in **Details**, with **Valid until**.',
             'Read the contract as the client will. To change the text, tap **Edit the text**, then **Done**.',
             'Tap **Send**: the contract is saved and **Send to {client}** opens at once. If something is missing, it says so by the field.',
@@ -749,7 +749,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'From an accepted quote, **Prepare contract** goes straight to that page, filled with the gig, client, email and date, titled "Performance agreement · {event}". **What the client gets · From the quote** shows the **Fee**, the **Deposit**, the **Date**, the **Venue** and the **Cancellation** the client accepted, and **Notes & terms** start from them: the quote\'s own deposit (the amount already recorded on the gig, if you marked it received) and cancellation, never the standard ones. With no accepted quote it uses the standard terms and says they don\'t state your fee: add it before you send.' },
-        { type: 'p', text: '**What the client gets** stays in view above the text, even with **Details** closed: client, email, fee, date and venue. Whatever the text doesn\'t say is marked, for example **Not in the text**. **Add the venue to the text** puts the venue in.' },
+        { type: 'p', text: '**What the client gets** stays in view above the text, even with **Details** closed: fee, date, venue and email. Whatever the text doesn\'t say is marked, for example **Not in the text**. **Add the venue to the text** puts the venue in.' },
         { type: 'p', text: 'If the gig\'s date, venue, client or email changes before you send, the draft says so and lists what changed. Tap **Update the draft**: only that changes, your own words stay. If the quote\'s terms aren\'t in your text, the app asks before they take its place. **Undo** puts everything back; **Keep it as it is** leaves the draft alone. A contract the client already has is never rewritten: the app only tells you what changed.' },
         { type: 'p', text: 'Turned down, expired, or a second document for the same gig? On the contract the gig has, tap **⋯** > **Another contract for this gig**. The first one stays as it is.' },
         { type: 'p', text: 'From a gig, the readiness line **No contract yet** goes straight to the same page for that gig ([[show-readiness]]); **Contract signed** or **Contract not signed yet** opens that gig\'s contract. Back, from that page or from **Contracts & docs**, returns to the gig. If the gig already has a contract, the page says so, with a button to open it.' },
@@ -822,7 +822,7 @@ const business: AreaModule = {
           type: 'steps',
           items: [
             'Tap **New rider** on the **Riders** tab, or **New contract** and then **Rider**.',
-            'Pick the gig, so the rider carries that gig’s stage plot, input list and who brings what, or tap **No gig**.',
+            'Pick the gig, so the rider carries that gig’s stage plot, input list and who brings what, or tap **Without a gig**.',
             'Read it: it starts as the standard rider. To change the text, tap **Edit the text**, then **Done**.',
             'Tap **Send** to save it and open the send screen.',
             'Not ready? Tap **Save for later**. On a saved rider, **Web link** (**⋯** > **Share web link**) shares a read-only page for the venue.',
@@ -847,7 +847,7 @@ const business: AreaModule = {
           head: ['Status', 'Meaning'],
           rows: [
             ['**Draft**', 'Saved, not sent. The card says “Not sent yet”.'],
-            ['**Sent**', 'Shared with the client. The card says, for example, “Sent Nov 10 · not opened yet”.'],
+            ['**Sent**', 'Shared with the client. The card says, for example, “Sent Nov 10 · not opened yet”. Until the client opens it, the main button is **Resend**; after that, **Mark as signed**.'],
             ['**Viewed**', 'The client opened the contract’s link. Contracts only: a rider stays on **Sent**. The card says “Viewed Nov 14 · not signed yet”.'],
             ['**Marked as signed**', 'You tapped **Mark as signed**: it is the band\'s own note, not a signature the client made in BandWith. Final: it can be viewed, downloaded or deleted, not edited. The card says “Marked as signed Nov 20 · no signed copy yet”, or “signed copy saved”.'],
             ['**Expired**', 'Shown when the **Valid until** date has passed, or the event date has passed while it was still unsigned. Nothing is changed in the document; it is only how it is shown. The card says “Expired · never signed”.'],

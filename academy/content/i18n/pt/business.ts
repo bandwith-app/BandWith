@@ -733,7 +733,7 @@ const business: AreaText = {
           items: [
             "Em **Contratos e docs**, toque em **Novo contrato** e escolha um show que vem aí. Um documento que você digitou e deixou fica marcado como **Não terminado**.",
             "Um show com a etiqueta **Do orçamento** traz o que o cliente aceitou. Um com a etiqueta **Já tem contrato** abre esse contrato em vez de criar outro; para fazer um segundo de propósito, veja abaixo.",
-            "Não há show para escolher? Toque em **Nenhum show**, ou em **Documento em branco** para escrever o seu. A partir de nove shows, uma busca ajuda você a achar.",
+            "Não há show para escolher? Toque em **Sem show**, ou em **Documento em branco** para escrever o seu. A partir de nove shows, uma busca ajuda você a achar.",
             "Em **Leia e depois envie**, preencha só o que é pedido no topo, como o cliente e o **E-mail do cliente** (sem show, também o nome e a data do evento; num documento em branco, o título). O resto fica em **Detalhes**, com **Válido até**.",
             "Leia o contrato como o cliente vai ler. Para mudar o texto, toque em **Editar o texto** e depois em **Pronto**.",
             "Toque em **Enviar**: o contrato é salvo e **Enviar para {client}** abre na hora. Se faltar algo, ele avisa junto ao campo.",
@@ -741,7 +741,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "A partir de um orçamento aceito, **Preparar contrato** leva direto a essa página, preenchida com o show, o cliente, o e-mail e a data, com o título “Contrato de apresentação · {event}”. **O que o cliente recebe · Do orçamento** mostra o **Cachê**, o **Sinal**, a **Data**, o **Local** e o **Cancelamento** que o cliente aceitou, e as **Notas e condições** partem deles: o sinal do próprio orçamento (o valor já registrado no show, se você o marcou como recebido) e o seu cancelamento, nunca os padrão. Sem um orçamento aceito, usa os termos padrão e avisa que o seu cachê não está neles: adicione antes de enviar." },
-        { type: "p", text: "**O que o cliente recebe** fica à vista acima do texto, mesmo com **Detalhes** fechado: cliente, e-mail, cachê, data e local. O que o texto não diz é sinalizado, por exemplo **Não está no texto**. **Adicionar o local ao texto** inclui o local." },
+        { type: "p", text: "**O que o cliente recebe** fica à vista acima do texto, mesmo com **Detalhes** fechado: cachê, data, local e e-mail. O que o texto não diz é sinalizado, por exemplo **Não está no texto**. **Adicionar o local ao texto** inclui o local." },
         { type: "p", text: "Se a data, o local, o cliente ou o e-mail do show mudar antes do envio, o rascunho avisa e lista o que mudou. Toque em **Atualizar o rascunho**: só isso muda, as suas palavras ficam. Se as condições do orçamento não estiverem no texto, o app pergunta antes de colocá-las no lugar dele. **Desfazer** volta tudo ao que era; **Deixar como está** não mexe no rascunho. Um contrato que o cliente já tem nunca é reescrito: o app só diz o que mudou." },
         { type: "p", text: "Recusado, expirado, ou precisa de um segundo documento para o mesmo show? No contrato do show, toque em **⋯** > **Outro contrato para este show**. O primeiro fica como está." },
         { type: "p", text: "A partir de um show, a linha **Ainda não há contrato** da preparação do show leva direto à mesma página para esse show ([[show-readiness]]); **Contrato assinado** ou **Contrato ainda não assinado** abre o contrato daquele show. O Voltar, dessa página ou de **Contratos e docs**, retorna ao show. Se o show já tem um contrato, a página avisa, com um botão para abri-lo." },
@@ -814,7 +814,7 @@ const business: AreaText = {
           type: "steps",
           items: [
             "Toque em **Novo rider** na aba **Riders**, ou em **Novo contrato** e depois em **Rider**.",
-            "Escolha o show, para que o rider leve o mapa de palco, a lista de canais e o quem leva o quê desse show, ou toque em **Nenhum show**.",
+            "Escolha o show, para que o rider leve o mapa de palco, a lista de canais e o quem leva o quê desse show, ou toque em **Sem show**.",
             "Leia: ele começa como o rider padrão. Para mudar o texto, toque em **Editar o texto** e depois em **Pronto**.",
             "Toque em **Enviar** para salvar e abrir a tela de envio.",
             "Ainda não está pronto? Toque em **Salvar para depois**. Num rider salvo, **Link web** (**⋯** > **Compartilhar link web**) compartilha uma página só de leitura para o local.",
@@ -839,7 +839,7 @@ const business: AreaText = {
           head: ["Status", "Significado"],
           rows: [
             ["**Rascunho**", "Salvo, não enviado. O cartão diz “Ainda não enviado”."],
-            ["**Enviado**", "Compartilhado com o cliente. O cartão diz, por exemplo, “Enviado em 10 de nov · ainda não aberto”."],
+            ["**Enviado**", "Compartilhado com o cliente. O cartão diz, por exemplo, “Enviado em 10 de nov · ainda não aberto”. Até o cliente abrir, o botão principal é **Reenviar**; depois, **Marcar como assinado**."],
             ["**Visualizado**", "O cliente abriu o link do contrato. Só em contratos: um rider continua em **Enviado**. O cartão diz “Visualizado em 14 de nov · ainda não assinado”."],
             ["**Marcado como assinado**", "Você tocou em **Marcar como assinado**: é uma nota da banda, não uma assinatura feita pelo cliente no BandWith. Definitivo: pode ser visto, baixado ou excluído, não editado. O cartão diz “Marcado como assinado em 20 de nov · falta a cópia assinada”, ou “cópia assinada guardada”."],
             ["**Expirado**", "Aparece quando a data de **Válido até** já passou, ou quando a data do evento passou com o documento ainda sem assinatura. Nada muda no documento; é só como ele aparece. O cartão diz “Expirado · nunca assinado”."],

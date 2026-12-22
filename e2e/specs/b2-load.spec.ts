@@ -78,7 +78,7 @@ test.describe('a read fails when the page opens', () => {
     await tryAgain(app, box);
     // No gig to pick; a contract with no gig can still be written.
     await expect(app.page.getByTestId('contract-gig-picker').getByRole('listitem')).toHaveCount(0);
-    await expect(app.page.getByRole('button', { name: app.t('No gig'), exact: true }).filter({ visible: true })).toBeVisible();
+    await expect(app.page.getByRole('button', { name: app.t('Without a gig'), exact: true }).filter({ visible: true })).toBeVisible();
     await shot(app, '172-contract-gigs-load-failed');
   });
 

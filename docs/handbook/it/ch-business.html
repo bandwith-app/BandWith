@@ -403,14 +403,14 @@
   <ol class="steps">
     <li>In <b class="ui">Contracts &amp; docs</b> toccare <b class="ui">New contract</b>, poi scegliere un gig in arrivo. Un documento scritto e lasciato a metà è segnato <b class="ui">Not finished</b>.</li>
     <li>Un gig con l’etichetta <b class="ui">From the quote</b> riporta quanto accettato dal cliente. Con <b class="ui">Has a contract</b> si apre quel contratto, senza crearne un altro; per farne un secondo di proposito, vedere sotto.</li>
-    <li>Nessun gig da scegliere? Toccare <b class="ui">No gig</b>, oppure <b class="ui">Blank document</b> per scrivere da zero. Da nove gig in su c’è anche la ricerca.</li>
+    <li>Nessun gig da scegliere? Toccare <b class="ui">Without a gig</b>, oppure <b class="ui">Blank document</b> per scrivere da zero. Da nove gig in su c’è anche la ricerca.</li>
     <li>In <b class="ui">Read it, then send it</b> compilare solo ciò che viene chiesto in alto, per esempio il cliente e la <b class="ui">Client email</b> (senza gig anche nome e data dell’evento; in un documento vuoto il titolo). Il resto è in <b class="ui">Details</b>, con <b class="ui">Valid until</b>.</li>
     <li>Leggere il contratto come lo leggerà il cliente. Per cambiare il testo toccare <b class="ui">Edit the text</b>, poi <b class="ui">Done</b>.</li>
     <li>Toccare <b class="ui">Send</b>: il contratto viene salvato e si apre subito <b class="ui">Send to {client}</b>. Se manca qualcosa, lo dice accanto al campo.</li>
     <li>Non è il momento di inviarlo? Toccare <b class="ui">Save for later</b>: resta una bozza.</li>
   </ol>
   <p>Da un preventivo accettato, <b class="ui">Prepare contract</b> porta direttamente a quella pagina, compilata con gig, cliente, email e data, con il titolo <b class="ui">Performance agreement · {event}</b>. <b class="ui">What the client gets · From the quote</b> mostra <b class="ui">Fee</b>, <b class="ui">Deposit</b>, <b class="ui">Date</b>, <b class="ui">Venue</b> e <b class="ui">Cancellation</b> accettati dal cliente, e le <b class="ui">Notes &amp; terms</b> partono da lì: acconto del preventivo (la cifra già registrata sul gig, se è stato segnato come ricevuto) e cancellazione del preventivo, mai quelli standard. Senza un preventivo accettato usa le condizioni standard e avvisa che il compenso non c’è: va aggiunto prima di inviare.</p>
-  <p><b class="ui">What the client gets</b> resta in vista sopra il testo, anche con <b class="ui">Details</b> chiuso: cliente, email, compenso, data e locale. Ciò che il testo non dice è segnalato, per esempio <b class="ui">Not in the text</b>. <b class="ui">Add the venue to the text</b> inserisce il locale.</p>
+  <p><b class="ui">What the client gets</b> resta in vista sopra il testo, anche con <b class="ui">Details</b> chiuso: compenso, data, locale ed email. Ciò che il testo non dice è segnalato, per esempio <b class="ui">Not in the text</b>. <b class="ui">Add the venue to the text</b> inserisce il locale.</p>
   <p>Se data, locale, cliente o email del gig cambiano prima dell’invio, la bozza lo dice ed elenca cosa è cambiato. <b class="ui">Update the draft</b> cambia solo quello e lascia le parole della band. Se le condizioni del preventivo non sono nel testo, l’app chiede prima di metterle al suo posto. <b class="ui">Undo</b> rimette tutto com’era; <b class="ui">Keep it as it is</b> non tocca la bozza. Un contratto che il cliente ha già non viene mai riscritto: l’app dice solo cosa è cambiato.</p>
   <p>Rifiutato, scaduto, o serve un secondo documento per lo stesso gig? Sul contratto del gig toccare <b class="ui">⋯</b> &gt; <b class="ui">Another contract for this gig</b>. Il primo resta com’è.</p>
   <p>Da un gig, la riga di preparazione <b class="ui">No contract yet</b> porta direttamente alla stessa pagina per quel gig (<a data-ref="show-readiness">preparazione dello spettacolo</a>); <b class="ui">Contract signed</b> o <b class="ui">Contract not signed yet</b> apre il contratto di quel gig. Indietro, da quella pagina o da <b class="ui">Contracts &amp; docs</b>, riporta al gig. Se il gig ha già un contratto, la pagina lo dice, con un pulsante per aprirlo.</p>
@@ -451,7 +451,7 @@
   <p>I rider tecnici si conservano insieme ai contratti, si condividono come link web e se ne inviano nuove versioni.</p>
   <ol class="steps">
     <li>Toccare <b class="ui">New rider</b> nella scheda <b class="ui">Riders</b>, oppure <b class="ui">New contract</b> e poi <b class="ui">Rider</b>.</li>
-    <li>Scegliere il gig, così il rider riporta stage plot, lista input e chi porta cosa di quel gig, oppure toccare <b class="ui">No gig</b>.</li>
+    <li>Scegliere il gig, così il rider riporta stage plot, lista input e chi porta cosa di quel gig, oppure toccare <b class="ui">Without a gig</b>.</li>
     <li>Leggerlo: parte dal rider standard. Per cambiare il testo toccare <b class="ui">Edit the text</b>, poi <b class="ui">Done</b>.</li>
     <li>Toccare <b class="ui">Send</b> per salvarlo e aprire la schermata di invio.</li>
     <li>Non è pronto? Toccare <b class="ui">Save for later</b>. Su un rider salvato, <b class="ui">Web link</b> (<b class="ui">⋯</b> &gt; <b class="ui">Share web link</b>) condivide una pagina in sola lettura per il locale.</li>
@@ -465,7 +465,7 @@
     <thead><tr><th>Stato</th><th>Significato</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">Draft</b></td><td>Salvato, non inviato. La scheda dice <b class="ui">Not sent yet</b>.</td></tr>
-      <tr><td><b class="ui">Sent</b></td><td>Condiviso con il cliente. La scheda dice, per esempio, <b class="ui">Sent Nov 10 · not opened yet</b>.</td></tr>
+      <tr><td><b class="ui">Sent</b></td><td>Condiviso con il cliente. La scheda dice, per esempio, <b class="ui">Sent Nov 10 · not opened yet</b>. Finché il cliente non lo apre, il pulsante principale è <b class="ui">Resend</b>; poi diventa <b class="ui">Mark as signed</b>.</td></tr>
       <tr><td><b class="ui">Viewed</b></td><td>Il cliente ha aperto il link del contratto. Solo contratti: un rider resta <b class="ui">Sent</b>. La scheda dice <b class="ui">Viewed Nov 14 · not signed yet</b>.</td></tr>
       <tr><td><b class="ui">Marked as signed</b></td><td>È stato toccato <b class="ui">Mark as signed</b>: è una nota della band, non una firma fatta dal cliente in BandWith. Definitivo: si può visualizzare, scaricare o eliminare, non modificare. La scheda dice <b class="ui">Marked as signed Nov 20 · no signed copy yet</b>, oppure <b class="ui">signed copy saved</b>.</td></tr>
       <tr><td><b class="ui">Expired</b></td><td>Mostrato quando la data <b class="ui">Valid until</b> è passata, o quando è passata la data dell'evento senza firma. Il documento non viene modificato: cambia solo come è mostrato. La scheda dice <b class="ui">Expired · never signed</b>.</td></tr>

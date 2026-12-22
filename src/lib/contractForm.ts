@@ -73,6 +73,8 @@ export interface QuoteTerms {
   deposit: string;
   whenWhere: string;
   cancellation: string;
+  /** The clause the text gets for it. Left out by a draft kept from before it was here. */
+  cancelClause?: string;
   /** The contract's "Notes & terms": the quote's money and cancellation, then the standard clauses that don't touch them. */
   notes: string;
 }
@@ -87,10 +89,11 @@ const CLAUSES_BESIDE_QUOTE = [
   'Force majeure: neither party is liable for cancellations caused by events beyond their control.',
 ];
 
-export const shortDate = (value?: string | null): string => {
+/** Dec 22: a contract says its dates in full, with the year. New texts only: a saved one is never rewritten for it. */
+export const fullDate = (value?: string | null): string => {
   if (!value) return '';
   const d = parseLocalDate(value.slice(0, 10));
-  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(intlLocale(), { year: 'numeric', month: 'short', day: 'numeric' });
 };
 
 const cancellationClause = (q: Pick<Quote, 'cancellationPolicy' | 'cancellationTerms'>): { label: string; clause: string } => {
@@ -143,11 +146,11 @@ export const quoteContractTerms = (q: Partial<Quote>, recordedDeposit?: number |
   const fee = money(total);
   const deposit = dp > 0 ? `${dp}% · ${money(depositAmount)}` : t('No deposit');
   const venue = q.venueName || q.venueCity || '';
-  const date = shortDate(q.eventDate);
+  const date = fullDate(q.eventDate);
   const time = clockRange(q.eventTimeStart, q.eventTimeEnd);
   const whenWhere = [date, time, venue].filter(Boolean).join(' · ');
   const cancel = cancellationClause({ cancellationPolicy: q.cancellationPolicy ?? 'moderate', cancellationTerms: q.cancellationTerms });
-  const balanceDue = shortDate(q.balanceDueDate);
+  const balanceDue = fullDate(q.balanceDueDate);
   const payment =
     dp > 0
       ? balanceDue
@@ -171,7 +174,7 @@ export const quoteContractTerms = (q: Partial<Quote>, recordedDeposit?: number |
     cancel.clause,
     ...CLAUSES_BESIDE_QUOTE.map((line) => t(line)),
   ].filter(Boolean);
-  return { fee, deposit, whenWhere, cancellation: cancel.label, notes: lines.join('\n\n') };
+  return { fee, deposit, whenWhere, cancellation: cancel.label, cancelClause: cancel.clause, notes: lines.join('\n\n') };
 };
 
 // ───────────────────────────── #168 changed after sending ─────────────────────────────

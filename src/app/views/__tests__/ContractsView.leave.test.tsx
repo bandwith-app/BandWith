@@ -129,7 +129,7 @@ describe('Contracts: leaving the form (164)', () => {
       if (!screen.queryByTestId('contract-gig-picker')) fireEvent.click(await screen.findByRole('button', { name: 'New contract' }));
       const rider = screen.queryByRole('button', { name: 'Rider' });
       if (rider) fireEvent.click(rider);
-      fireEvent.click(await screen.findByRole('button', { name: 'No gig' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Without a gig' }));
       await screen.findByLabelText('Client / venue *');
     };
     await openRider();

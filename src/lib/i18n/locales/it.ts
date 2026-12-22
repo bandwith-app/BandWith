@@ -7707,7 +7707,6 @@ const dict: Dictionary = {
   "This document has no text.": "Questo documento non ha testo.",
   "Draft updated": "Bozza aggiornata",
   "Update the draft": "Aggiorna la bozza",
-  "The gig says something else now.": "Ora il gig dice altro.",
   "The client still has it as you sent it. To change it, tap Edit, then send it again.": "Il cliente ha ancora quello che gli hai inviato. Per cambiarlo tocca Modifica, poi invialo di nuovo.",
   "Review and update": "Controlla e aggiorna",
   "Keep it as it is": "Lascia così",
@@ -7724,12 +7723,18 @@ const dict: Dictionary = {
   "No email yet. A link works too.": "Ancora nessuna email. Va bene anche un link.",
   "What the client gets": "Cosa riceve il cliente",
   "Add the venue to the text": "Aggiungi il locale al testo",
-  "{now} (was {was})": "{now} (prima {was})",
   "Email goes to {email}": "L’email va a {email}",
   "See the contract": "Vedi il contratto",
   "Marked as signed {date}": "Segnato come firmato il {date}",
   "Marked as signed by the band on {date}. The signed copy is kept here, for the band’s admins only.": "Segnato come firmato dalla band il {date}. La copia firmata resta qui, visibile solo agli admin della band.",
   "Marked as signed by the band on {date}. Attach the copy the client signed, to keep it here.": "Segnato come firmato dalla band il {date}. Allega la copia firmata dal cliente, per conservarla qui.",
+  "Without a gig": "Senza gig",
+  "Write the text first: it is what the client gets.": "Scrivi prima il testo: è ciò che riceve il cliente.",
+  "You changed the text since, so it stays as it is.": "Hai cambiato il testo nel frattempo, quindi resta com’è.",
+  "This contract doesn’t match its gig.": "Questo contratto non corrisponde al suo gig.",
+  "{now} in the gig, {here} here": "{now} nel gig, {here} qui",
+  "{now} in the gig": "{now} nel gig",
+  "The text still has the fee of the other gig, {fee}. Change it before you send.": "Nel testo c’è ancora il compenso dell’altro gig, {fee}. Cambialo prima di inviare.",
 };
 
 export default dict;

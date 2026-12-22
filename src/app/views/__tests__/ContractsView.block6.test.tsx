@@ -257,6 +257,7 @@ describe('Contracts & docs · block 6', () => {
 
   it('#170 the gig moved: the contract says so and offers Update and send again', async () => {
     h.gigDates = { 'e-9': '2026-11-28' };
+    h.rows = [{ ...wedding, content: 'Two sets.' }];
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     fireEvent.click(await screen.findByText('Wedding agreement'));
     const moved = await screen.findByTestId('gig-moved');

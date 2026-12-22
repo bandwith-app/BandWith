@@ -1,3 +1,4 @@
+import { splitPlace } from '@/lib/contractPlace';
 import { supabase } from '../supabase';
 import { attachEventPrivate } from './eventPrivate';
 import { parseLocalDate, toLocalDateString, todayLocal } from '../dates';
@@ -134,7 +135,12 @@ export async function listContracts(bandId: string): Promise<Result<Contract[]>>
   return { data: (data || []) as Contract[], error: null };
 }
 
-export async function createContract(input: NewContractInput): Promise<Result<Contract>> {
+/**
+ * `id`: made on the device for this new document. A second try after a lost answer finds the first one instead of
+ * making another: the same words, and it is that document; other words, and they are saved on it while it is still
+ * an untouched draft. Sent or signed meanwhile, it is left alone and these words get a document of their own.
+ */
+export async function createContract(input: NewContractInput & { id?: string }): Promise<Result<Contract>> {
   const title = input.title.trim();
   const clientName = input.clientName.trim();
   if (!title || !clientName) return { data: null, error: new Error(t('Add a title and a client.')) };
@@ -144,6 +150,7 @@ export async function createContract(input: NewContractInput): Promise<Result<Co
   const { data, error } = await supabase
     .from('contracts')
     .insert({
+      ...(input.id ? { id: input.id } : {}),
       band_id: input.bandId,
       type: input.type,
       status: 'draft',
@@ -158,6 +165,14 @@ export async function createContract(input: NewContractInput): Promise<Result<Co
     })
     .select()
     .single();
+  if (error && input.id && (error as { code?: string }).code === '23505') {
+    const first = await fetchContract(input.id);
+    if (!first.data) return first;
+    const { id: _id, bandId: _band, ...fields } = input;
+    if (first.data.status === 'draft' && !first.data.sent_at) return saveContractEdits(input.id, fields, first.data);
+    const same = sameDocument(first.data, { ...first.data, type: input.type, title, client_name: clientName, client_email: email, event_name: input.eventName, event_date: input.eventDate, expires_at: input.expiresOn, content: input.content, event_id: input.eventId || null } as Contract);
+    return same ? first : createContract({ ...input, id: undefined });
+  }
   if (error) return { data: null, error: asError(error, t('Could not create the document.')) };
   if (!data) return { data: null, error: new RefusedError(noRowsMessage()) };
   return { data: data as Contract, error: null };
@@ -405,12 +420,24 @@ export const standardTerms = (type: ContractType, lang: Locale = 'en', units: St
  * that is exactly the standard terms (in any language) is written in `lang`;
  * anything the band edited stays as typed.
  */
-export const contentInLanguage = (content: string | null | undefined, type: ContractType, lang: Locale): string => {
+export const contentInLanguage = (content: string | null | undefined, type: ContractType, lang: Locale, eventDate?: string | null): string => {
   const text = (content ?? '').trim();
   if (!text) return text;
   const norm = (v: string) => v.replace(/\r\n/g, '\n').trim();
   for (const units of ['metric', 'imperial'] as const) {
     if (LANGUAGES.some((l) => norm(standardTerms(type, l.id, units)) === norm(text))) return standardTerms(type, lang, units);
+  }
+  // The standard terms under the app's own "When and where" line: both in the client's language.
+  const placed = splitPlace(text);
+  if (placed?.rest) {
+    const rest = contentInLanguage(placed.rest, type, lang);
+    if (rest !== placed.rest || norm(rest) === norm(standardTerms(type, lang)) || norm(rest) === norm(standardTerms(type, lang, 'imperial'))) {
+      const [first, ...others] = placed.details.split(' · ');
+      const plain = (v: string) => v.replace(/[\u00a0\u202f]/g, ' ');
+      const isDate = !!eventDate && LANGUAGES.some((l) => plain(formatContractDate(eventDate, intlLocale(l.id))) === first);
+      const details = [isDate ? formatContractDate(eventDate, intlLocale(lang)) : first, ...others].join(' · ');
+      return `${translate(lang, 'When and where: {details}.', { details })}\n\n${rest}`;
+    }
   }
   return text;
 };
@@ -1335,7 +1362,7 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
   }
 
   // Notes & terms (standard terms in the document's language, 08 #12).
-  const content = contentInLanguage(c.content, rider ? 'rider' : 'contract', lang);
+  const content = contentInLanguage(c.content, rider ? 'rider' : 'contract', lang, c.event_date);
   if (content) {
     if (rider) {
       // Terms and hospitality after the tech pack, from page 2 on (plan R3).

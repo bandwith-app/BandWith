@@ -108,7 +108,7 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
     >
       <ScreenHeader pane onBack={onBack} overline={rider ? t('New rider') : t('New contract')} title={heading} titleSize="h1" />
 
-      <div className="flex-1 overflow-y-auto px-4 pt-4 pb-8 max-w-xl mx-auto w-full flex flex-col gap-5">
+      <div className="flex-1 overflow-y-auto px-4 pt-4 pb-8 max-w-xl w-full flex flex-col gap-5">
         {drafts.length > 0 && (
           <section aria-label={t('Not finished')} className="flex flex-col gap-2">
             <h2 className="bw-label-sm text-muted-foreground">{t('Not finished')}</h2>
@@ -159,9 +159,9 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
       </div>
 
       <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-        <div className="max-w-[544px] mx-auto w-full flex flex-wrap gap-2">
+        <div className="max-w-[544px] w-full flex flex-wrap gap-2">
           <PillButton size="md" variant="outline" fullWidth={false} className={OTHER} data-pick={rider ? 'rider' : 'nogig'} onClick={onNoGig}>
-            {t('No gig')}
+            {t('Without a gig')}
           </PillButton>
           {!rider && (
             <>
