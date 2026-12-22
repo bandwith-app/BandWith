@@ -1667,7 +1667,11 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                             key={item.label}
                             type="button"
                             role="menuitem"
-                            onClick={item.run}
+                            onClick={() => {
+                              // The item goes with its menu: what opens from it gives the focus back to the card.
+                              menuAnchor?.focus({ preventScroll: true });
+                              item.run();
+                            }}
                             className={cn(
                               'w-full h-11 px-3 flex items-center gap-3 rounded-[12px] bw-body-sm font-medium text-left hover:bg-foreground/[0.06]',
                               'danger' in item && item.danger ? 'text-destructive' : 'text-foreground',

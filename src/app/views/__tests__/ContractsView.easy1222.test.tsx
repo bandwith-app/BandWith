@@ -397,6 +397,37 @@ describe('After the review', () => {
     expect(document.activeElement).toBe(client);
   });
 
+  it('unfolded, folded again and closed: the focus goes back to New contract', async () => {
+    const view = show();
+    const open = await screen.findByRole('button', { name: 'New contract' });
+    open.focus();
+    const picker = await openPicker();
+    const row = await within(picker).findByRole('button', { name: /Rooftop/ });
+    await new Promise((r) => setTimeout(r, 50));
+    row.focus();
+    for (const on of [true, false]) {
+      twoPane.on = on;
+      view.rerender(<ContractsView onBack={() => {}} bandId="b-1" />);
+      await new Promise((r) => setTimeout(r, 50));
+      expect(document.activeElement).toBe(row);
+    }
+    fireEvent.click(within(picker).getAllByRole('button', { name: 'Back' })[0]);
+    await waitFor(() => expect(screen.queryByTestId('contract-gig-picker')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'New contract' })));
+  });
+  it('Edit from a card’s menu, then Back: the focus goes back to that card’s menu button', async () => {
+    show();
+    const more = await screen.findByRole('button', { name: 'Actions for Wedding agreement' });
+    fireEvent.click(more);
+    const edit = await screen.findByRole('menuitem', { name: 'Edit' });
+    edit.focus();
+    fireEvent.click(edit);
+    const form = await screen.findByTestId('contract-form');
+    await waitFor(() => expect(form.contains(document.activeElement)).toBe(true));
+    fireEvent.click(within(form).getAllByRole('button', { name: 'Back' })[0]);
+    await waitFor(() => expect(document.activeElement).toBe(more), { timeout: 3000 });
+  });
+
   it('two pages: a document tapped in the list while one is being written asks first', async () => {
     twoPane.on = true;
     show();
