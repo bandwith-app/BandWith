@@ -91,7 +91,7 @@ describe('Home: the RSVP item opens the date it shows', () => {
     expect(opened).toMatchObject({ eventId: 'r1', date: '2099-01-14', seriesDate: '2099-01-07' });
     // Home's onSelectEvent is navigateToEvent, which opens through those two.
     expect(appSrc).toMatch(/onSelectEvent=\{navigateToEvent\}/);
-    expect(appSrc).toMatch(/const navigateToEvent = useCallback\(async \(eventDbId: string, asked\?: string \| null\) => \{\s*const date = openDateFor\(eventDbId, asked, editReturnRef\.current\);/);
+    expect(appSrc).toMatch(/const navigateToEvent = useCallback\(async \(eventDbId: string, asked\?: string \| null, saved\?: Event \| null\) => \{\s*const date = openDateFor\(eventDbId, asked, editReturnRef\.current\);/);
     expect(appSrc).toMatch(/occurrenceOn\(item, date\)/);
   });
 });
