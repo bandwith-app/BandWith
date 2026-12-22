@@ -47,6 +47,9 @@ test('190: the wedding lists its rehearsal and Add a rehearsal starts one filled
   await app.settle();
   // Phones: the gig and its subs are with who is coming.
   const next = app.button('Next', { exact: true }).last();
+  const forGig = app.page.getByLabel(app.t('For a gig (optional)')).filter({ visible: true }).first();
+  // The wizard is up (isVisible does not wait).
+  await expect(next.or(forGig).first()).toBeVisible();
   if (await next.isVisible()) {
     await next.click();
     await app.settle();
@@ -54,7 +57,6 @@ test('190: the wedding lists its rehearsal and Add a rehearsal starts one filled
     await app.button('Next', { exact: true }).last().click();
     await app.settle();
   }
-  const forGig = app.page.getByLabel(app.t('For a gig (optional)')).filter({ visible: true }).first();
   await expect(forGig).toHaveValue(/.+/);
   // The pill's own look, not WebKit's square select.
   await expect(forGig).toHaveCSS('appearance', 'none');
