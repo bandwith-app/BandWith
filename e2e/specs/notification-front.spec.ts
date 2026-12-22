@@ -202,26 +202,76 @@ for (const [screen, open] of Object.entries(SCREENS))
         await everyNotification(app, screen, open, rows);
       });
 
+/** A notification about a quote newer than the list: the list opens, and the quote only once it is read, when the test says (`land`). */
+async function askForLateQuote(app: App, i: Ids): Promise<{ land: () => Promise<void> }> {
+  // The demo's slow answer is a timer of 1.5 s: a slow runner would lose a race with it.
+  await app.page.evaluate(() => {
+    const w = window as unknown as { __land?: () => void; __asked?: () => boolean };
+    const real = window.setTimeout.bind(window) as (...a: unknown[]) => number;
+    const clear = window.clearTimeout.bind(window);
+    let held: Map<number, () => void> | null = new Map();
+    w.__asked = () => !!held?.size;
+    w.__land = () => { const go = [...(held ?? [])]; held = null; go.forEach(([id, f]) => { clear(id); f(); }); };
+    window.setTimeout = ((fn: () => void, ms?: number, ...rest: unknown[]) => {
+      if (ms !== 1500 || !held) return real(fn, ms, ...rest);
+      const id = real(() => undefined, 600_000);
+      held.set(id, fn);
+      return id;
+    }) as unknown as typeof window.setTimeout;
+    // Another timer of 1.5 s cancelled meanwhile stays cancelled.
+    window.clearTimeout = ((id?: number) => { if (id !== undefined) held?.delete(id); clear(id); }) as typeof window.clearTimeout;
+  });
+  await app.page.evaluate(({ from, id, name }) => {
+    const db = (window as unknown as { __bwDemoDb: () => { quotes: Array<Record<string, unknown>> } }).__bwDemoDb();
+    db.quotes.push({ ...db.quotes.find((q) => q.id === from)!, id, event_name: name, quote_number: 'Q-2026-0099' });
+  }, { from: i.quote, id: LATE_QUOTE_ID, name: LATE_QUOTE });
+  await setReadFaults(app, { quotes: 'slow' });
+  await push(app, { screen: 'quotes', quoteId: LATE_QUOTE_ID });
+  await expect(DESTINATIONS.quotes[0].page(app), 'the list, the quote not read yet').toBeVisible();
+  // Asked for before it is let go: a read made after that would take its 1.5 s.
+  await app.page.waitForFunction(() => (window as unknown as { __asked: () => boolean }).__asked());
+  return { land: () => app.page.evaluate(() => (window as unknown as { __land: () => void }).__land()) };
+}
+
 /** A quote newer than the list is read first, then opens: a gig tapped meanwhile was left behind it. */
 for (const tag of ['', ' @duo-book'])
   test(`a quote still loading never covers the gig tapped after it, and Back shows it${tag}`, async ({ app }) => {
     const i = await idsOf(app);
     const wedding = eventDetail(app).filter({ hasText: SEED.wedding });
     const late = vis(app.page.locator('.bw-pane-detail')).filter({ hasText: LATE_QUOTE }).last();
-    await app.page.evaluate(({ from, id, name }) => {
-      const db = (window as unknown as { __bwDemoDb: () => { quotes: Array<Record<string, unknown>> } }).__bwDemoDb();
-      db.quotes.push({ ...db.quotes.find((q) => q.id === from)!, id, event_name: name, quote_number: 'Q-2026-0099' });
-    }, { from: i.quote, id: LATE_QUOTE_ID, name: LATE_QUOTE });
-    await setReadFaults(app, { quotes: 'slow' }); // its read takes 1.5 s
-    await push(app, { screen: 'quotes', quoteId: LATE_QUOTE_ID });
-    await expect(DESTINATIONS.quotes[0].page(app), 'the list, the quote not read yet').toBeVisible();
+    const { land } = await askForLateQuote(app, i);
     expect(await late.count(), 'the quote is not open yet').toBe(0);
     await push(app, { screen: 'event', eventId: i.wedding });
     await expect(wedding).toBeVisible();
+    await land();
     await app.page.waitForTimeout(3000);
     expect(await inFront(wedding), 'the quote is read: the gig is still in front').toBe(true);
     await systemBack(app);
     await expect.poll(() => inFront(late), { message: 'Back: the quote', timeout: 6000 }).toBe(true);
+  });
+
+/** The same slow quote, with a new quote started while it is read: it opened over the form, without a word. */
+for (const tag of ['', ' @duo-book'])
+  test(`a quote still loading never covers a new quote started meanwhile: the app asks${tag}`, async ({ app }) => {
+    const i = await idsOf(app);
+    const form = vis(app.page.locator('[data-wizard-type=quote]')).last();
+    const late = vis(app.page.locator('.bw-pane-detail')).filter({ hasText: LATE_QUOTE }).last();
+    const ask = app.page.getByRole('dialog', { name: app.t('Open another quote?') });
+    const { land } = await askForLateQuote(app, i);
+    // In the list's header; on the Duo, in the rail.
+    await vis(app.page.getByRole('button', { name: app.t('New quote'), exact: true })).first().click();
+    await expect(form).toBeVisible();
+    expect(await late.count(), 'the quote is not open yet').toBe(0);
+    const title = form.getByLabel(app.t('Event title')).first();
+    await title.fill('Pier 40 Holiday Party');
+    await land();
+    await expect(ask, 'the quote is read: the app asks').toBeVisible();
+    await app.settle();
+    await ask.getByRole('button', { name: app.t('Keep editing'), exact: true }).click();
+    await expect(ask).toBeHidden();
+    await app.settle();
+    expect(await inFront(form), 'the form is still in front').toBe(true);
+    await expect(title).toHaveValue('Pier 40 Holiday Party');
   });
 
 /** One notification after another, and the ways to close what they opened (review 12-21). */

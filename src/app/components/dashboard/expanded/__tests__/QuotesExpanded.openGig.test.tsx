@@ -41,7 +41,14 @@ vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({ selectedBand: { id: BAND, name: 'Velvet Static' }, bands: [] }),
   useOptionalBand: () => null,
 }));
-vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({ QuoteCreationWizard: () => <div data-testid="editor" /> }));
+vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({ QuoteCreationWizard: (p: { onCreate: (q: unknown) => void }) => (
+    <div data-testid="editor">
+      <button type="button" onClick={() => void p.onCreate({ eventName: 'Pier 40 Holiday Party' })}>
+        Save new
+      </button>
+    </div>
+  ),
+}));
 vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
   QuoteDetailModal: (p: { quote: any; onSend: (q: any) => void; onCreateGig?: (q: any) => void; onOpenGig?: (q: any, id?: string) => void }) => (
     <div data-testid="detail" data-status={p.quote.status}>
@@ -60,7 +67,15 @@ vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
     </div>
   ),
 }));
-vi.mock('@/app/components/quotes/QuoteShareModal', () => ({ QuoteShareModal: () => null }));
+vi.mock('@/app/components/quotes/QuoteShareModal', () => ({
+  QuoteShareModal: (p: { onClose: () => void }) => (
+    <div data-testid="share">
+      <button type="button" onClick={p.onClose}>
+        Close share
+      </button>
+    </div>
+  ),
+}));
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -199,5 +214,142 @@ describe('A gig from a notification over an open quote', () => {
     rerender(view(1, [], null));
     await screen.findByTestId('detail');
     expect(pageInFrontRef.current).toBe(QUOTE);
+  });
+
+  // The read is on its way; meanwhile the user starts a new quote.
+  const readWithNewQuote = async () => {
+    let answer: (v: unknown) => void = () => {};
+    mocks.getQuote.mockReturnValue(new Promise((r) => { answer = r; }));
+    // Its save: closes the editor when it ends.
+    let saved: () => void = () => {};
+    let shares = false;
+    const onCreateNew = vi.fn((q: unknown, _o: unknown, close: () => void, share: (q: unknown, send: boolean) => void) => new Promise<boolean>((r) => {
+      saved = () => { close(); if (shares) share(q, false); r(true); };
+    }));
+    const pageInFrontRef: { current: boolean | string; left?: number } = { current: false };
+    const view = (frontKey: number, realQuotes: DbQuote[], focusQuoteId: string | null = QUOTE) => (
+      <QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={realQuotes} onShowToast={vi.fn()} frontKey={frontKey} pageInFrontRef={pageInFrontRef} focusQuoteId={focusQuoteId} focusAskedAt={1} onFocusConsumed={vi.fn()} onCreateNew={onCreateNew as never} />
+    );
+    const { rerender } = render(view(1, []));
+    await waitFor(() => expect(mocks.getQuote).toHaveBeenCalledWith(QUOTE));
+    rerender(view(1, [], null));
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'New quote' })[0]);
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await screen.findByTestId('editor');
+    return {
+      rerender, view, pageInFrontRef,
+      land: () => act(async () => answer({ data: row, error: null })),
+      save: () => fireEvent.click(screen.getByRole('button', { name: 'Save new' })),
+      saveEnds: (opts?: { share: boolean }) => act(async () => { shares = !!opts?.share; saved(); }),
+    };
+  };
+
+  it('a quote read on its own never covers the new quote started during the read: the app asks', async () => {
+    const { land } = await readWithNewQuote();
+    await land();
+    await screen.findByText('Open another quote?');
+    expect(screen.queryByTestId('detail')).toBeNull();
+    expect(screen.getByTestId('editor')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(screen.queryByText('Open another quote?')).toBeNull(), { timeout: 5000 });
+    expect(screen.queryByTestId('detail')).toBeNull();
+    expect(screen.getByTestId('editor')).toBeTruthy();
+  });
+
+  it('discarded there, the new quote gives way to the one asked for', async () => {
+    const { land } = await readWithNewQuote();
+    await land();
+    await screen.findByText('Open another quote?');
+    fireEvent.click(screen.getByRole('button', { name: /^Discard/ }));
+    await screen.findByTestId('detail');
+    await waitFor(() => expect(screen.queryByTestId('editor')).toBeNull(), { timeout: 5000 });
+  });
+
+  it('with a gig opened over that new quote, the question waits for Back', async () => {
+    const { rerender, view, land } = await readWithNewQuote();
+    rerender(view(2, [], null));
+    await land();
+    expect(screen.queryByText('Open another quote?')).toBeNull();
+    expect(screen.queryByTestId('detail')).toBeNull();
+    rerender(view(1, [], null));
+    await screen.findByText('Open another quote?');
+    expect(screen.getByTestId('editor')).toBeTruthy();
+  });
+
+  it('saved while the app asks: nothing left to ask, the quote asked for opens', async () => {
+    const { land, save, saveEnds } = await readWithNewQuote();
+    save();
+    await land();
+    await screen.findByText('Open another quote?');
+    await saveEnds();
+    await screen.findByTestId('detail');
+    await waitFor(() => expect(screen.queryByText('Open another quote?')).toBeNull(), { timeout: 5000 });
+    expect(screen.queryByTestId('editor')).toBeNull();
+  });
+
+  it('saved beneath a gig: the quote asked for waits beneath it too, with no question', async () => {
+    const { rerender, view, land, save, saveEnds, pageInFrontRef } = await readWithNewQuote();
+    save();
+    rerender(view(2, [], null));
+    await land();
+    await saveEnds();
+    expect(screen.queryByText('Open another quote?')).toBeNull();
+    expect(screen.queryByTestId('detail')).toBeNull();
+    expect(pageInFrontRef.current).toBe(false);
+    rerender(view(1, [], null));
+    await screen.findByTestId('detail');
+    expect(screen.queryByText('Open another quote?')).toBeNull();
+  });
+
+  it('saved and shared while the app asks: the quote asked for waits for the share sheet to close', async () => {
+    const { rerender, view, land, save, saveEnds, pageInFrontRef } = await readWithNewQuote();
+    save();
+    await land();
+    await screen.findByText('Open another quote?');
+    await saveEnds({ share: true });
+    await screen.findByTestId('share');
+    await waitFor(() => expect(screen.queryByText('Open another quote?')).toBeNull(), { timeout: 5000 });
+    expect(screen.queryByTestId('detail')).toBeNull();
+    // A gig opened meanwhile stays in front of it.
+    rerender(view(2, [], null));
+    fireEvent.click(screen.getByRole('button', { name: 'Close share' }));
+    await waitFor(() => expect(screen.queryByTestId('share')).toBeNull(), { timeout: 5000 });
+    expect(screen.queryByTestId('detail')).toBeNull();
+    expect(pageInFrontRef.current).toBe(false);
+    rerender(view(1, [], null));
+    await screen.findByTestId('detail');
+  });
+
+  it('a quote read while the share sheet is open waits for it too', async () => {
+    const { land, save, saveEnds } = await readWithNewQuote();
+    save();
+    await saveEnds({ share: true });
+    await screen.findByTestId('share');
+    await land();
+    expect(screen.queryByTestId('detail')).toBeNull();
+    expect(screen.queryByText('Open another quote?')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close share' }));
+    await screen.findByTestId('detail');
+  });
+
+  it('something else chosen while it waits: the quote asked for does not come any more', async () => {
+    const { rerender, view, land, save, saveEnds } = await readWithNewQuote();
+    save();
+    await saveEnds({ share: true });
+    await screen.findByTestId('share');
+    await land();
+    // Two panes: the list stays beside the sheet. A new quote started from it is asked nothing.
+    fireEvent.click(screen.getAllByRole('button', { name: 'New quote' })[0]);
+    await screen.findByTestId('editor');
+    expect(screen.queryByText('Open another quote?')).toBeNull();
+    save();
+    await saveEnds();
+    await waitFor(() => expect(screen.queryByTestId('editor')).toBeNull(), { timeout: 5000 });
+    fireEvent.click(screen.getByRole('button', { name: 'Close share' }));
+    await waitFor(() => expect(screen.queryByTestId('share')).toBeNull(), { timeout: 5000 });
+    rerender(view(1, [], null));
+    expect(screen.queryByTestId('detail')).toBeNull();
   });
 });
