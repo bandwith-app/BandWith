@@ -7437,6 +7437,8 @@ const dict: Dictionary = {
   '{repeats} until {day}': '{repeats} jusqu’au {day}',
   'This is a new date. Can you make this one?': 'C’est une nouvelle date. Tu peux cette fois ?',
   "Couldn’t ask {name}. Try again.": "Impossible de demander à {name}. Réessaie.",
+  "{name} wasn’t asked: the gig or the rehearsal is off, over or still a draft.": "{name} n’a pas reçu la demande : le concert ou la répétition est annulé, passé ou encore en brouillon.",
+  "The subs weren’t asked: the gig or the rehearsal is off, over or still a draft.": "Les remplaçants n’ont pas reçu la demande : le concert ou la répétition est annulé, passé ou encore en brouillon.",
   "Asked {name}": "Demande envoyée à {name}",
   "Ask {name}": "Demander à {name}",
   "Ask": "Demander",

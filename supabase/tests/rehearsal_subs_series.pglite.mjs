@@ -573,6 +573,42 @@ for (const withRehearsals of [1, 2]) {
   await root();
   ok(!!no.error && offered.length === 0, `b7 round 2 low 2: Ask is refused while the gig is a draft (${no.error?.message}, ${offered.length} offered)`);
 }
+for (const st of ['quote', 'tentative']) {
+  // Train 3 review, medium: a cancelled gig back as a private quote is not back
+  // on for its subs (178). What the cancel closed waits for the confirm.
+  const { G, R } = await cancelledWith(1);
+  await reply((await one(`SELECT token FROM deputy_requests WHERE event_id = $1 AND deputy_id = $2`, [G, SUE])).token, 'available');
+  await setStatus([G], 'confirmed');
+  await reply((await invite(R[0], [SUE]))[SUE].token, 'available');
+  await reply((await reqRow(R[0], MEL)).token, 'available');
+  await clear();
+  await setStatus([G], 'cancelled');
+  await clear();
+  await setStatus([G], st);
+  ok((await one(`SELECT bw_event_deputy_hidden($1) AS h`, [G])).h === true, `t3 medium ${st}: the gig is hidden from its subs`);
+  const rows = async () => (await Promise.all([SUE, MEL].map((d) => reqRow(R[0], d))));
+  ok((await rows()).every((r) => r.status === 'cancelled' && r.closed_with_gig === G), `t3 medium ${st}: both still wait (${(await rows()).map((r) => [r.status, r.closed_with_gig === G]).join(' | ')})`);
+  ok(count(await toSue(), /./) === 0 && (await mail('rehearsal')).length === 0, `t3 medium ${st}: nobody hears about a private quote (${JSON.stringify((await toSue()).map((n) => n.title))})`);
+  // Off again and back as a quote: still waiting.
+  await setStatus([G], 'cancelled');
+  await setStatus([G], st);
+  await clear();
+  await setStatus([G], 'confirmed');
+  ok((await rows()).every((r) => r.status === 'pending' && r.closed_with_gig === null), `t3 medium ${st}: at the confirm both are asked again (${(await rows()).map((r) => r.status)})`);
+  ok(count(await toSue(), /Rehearsal back on/) === 1 && (await mail('rehearsal')).filter((r) => !r.reason).length === 1, `t3 medium ${st}: each told once (${JSON.stringify((await toSue()).map((n) => n.title))})`);
+}
+for (const st of ['draft', 'cancelled', 'confirmed']) {
+  // Train 3 review, low 4: a poll for a draft gig asks nobody, as at lock-in.
+  await wipe();
+  const G = await gig(30);
+  await ask(G, SUE);
+  await ask(G, MEL);
+  await quietly(`UPDATE events SET status = $2 WHERE id = $1`, [G, st]);
+  await clear();
+  await q(`INSERT INTO rehearsal_polls (id, band_id, created_by, creator_role, title, status, for_event_id) VALUES ($1, $2, $3, 'admin', 'When can you play?', 'polling', $4)`, [nid(), BAND, ADMIN, G]);
+  const told = (await toSue()).filter((n) => n.data?.kind === 'poll').length + (await mail('rehearsal')).filter((r) => r.payload?.what === 'poll').length;
+  ok(told === (st === 'confirmed' ? 2 : 0), `t3 low 4: a poll for a ${st} gig asks ${st === 'confirmed' ? 'both subs' : 'nobody'} (${told})`);
+}
 {
   // C: put back on a day before a rehearsal: nobody rehearses after the gig.
   await wipe();

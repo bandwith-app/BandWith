@@ -1323,7 +1323,7 @@ CREATE TRIGGER bw_event_rehearsal_subs_gig_back_lock BEFORE UPDATE OF status ON 
   EXECUTE FUNCTION public.bw_trg_gig_back_rehearsals_lock();
 
 -- What that cancel closed is asked again, once, whenever the gig comes back on
--- (also through a draft). This name sorts after 086/290's trigger: the gig's
+-- (also through a draft or a quote). This name sorts after 086/290's trigger: the gig's
 -- "back on" goes first.
 CREATE OR REPLACE FUNCTION public.bw_trg_gig_back_rehearsals()
 RETURNS trigger
@@ -1339,6 +1339,8 @@ DECLARE
   v_row uuid;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.deputy_requests q WHERE q.closed_with_gig = NEW.id) THEN RETURN NEW; END IF;
+  -- Back as a private quote (178): not on for its subs. The marks wait for the confirm.
+  IF public.bw_event_deputy_hidden(NEW.id) THEN RETURN NEW; END IF;
   -- Only a rehearsal still coming for this gig, for a sub still on the gig and
   -- not asked anew meanwhile.
   SELECT array_agg(q.id ORDER BY q.id) INTO v_ids
@@ -1767,7 +1769,7 @@ DECLARE
   r record;
 BEGIN
   IF NEW.status <> 'polling' OR NEW.for_event_id IS NULL OR public.bw_event_deputy_hidden(NEW.for_event_id)
-     OR EXISTS (SELECT 1 FROM public.events g WHERE g.id = NEW.for_event_id AND g.status = 'cancelled') THEN RETURN NEW; END IF;
+     OR EXISTS (SELECT 1 FROM public.events g WHERE g.id = NEW.for_event_id AND g.status IN ('cancelled', 'draft')) THEN RETURN NEW; END IF;
   IF TG_OP = 'UPDATE' AND OLD.status = 'polling' AND OLD.for_event_id IS NOT DISTINCT FROM NEW.for_event_id THEN RETURN NEW; END IF;
   FOR r IN SELECT q.id FROM public.deputy_requests q JOIN public.events g ON g.id = q.event_id
             WHERE q.event_id = NEW.for_event_id AND g.band_id = NEW.band_id AND q.status = 'available' AND q.deputy_id IS NOT NULL LOOP

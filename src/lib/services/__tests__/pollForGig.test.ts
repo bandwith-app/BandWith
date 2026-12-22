@@ -13,6 +13,7 @@ const db = vi.hoisted(() => ({
   gig: null as string | null,
   gigError: null as null | { code?: string; message: string },
   inviteFails: 0,
+  inviteOff: false,
   asked: [] as { event: string; subs: string[] }[],
 }));
 
@@ -61,6 +62,7 @@ vi.mock('@/lib/supabase', () => {
   const rpc = async (fn: string, args: any) => {
     if (fn === 'bw_gig_subs_for_rehearsal') return { data: [{ deputy_id: 'd-nina', name: 'Nina Alvarez' }, { deputy_id: 'd-sam', name: 'Sam Okafor' }], error: null };
     if (fn === 'bw_rehearsal_invite_subs') {
+      if (db.inviteOff) return { data: null, error: { code: '22023', message: 'This rehearsal is off or over' } };
       if (db.inviteFails > 0) { db.inviteFails--; return { data: null, error: { message: 'network' } }; }
       db.asked.push({ event: args.p_event_id, subs: args.p_deputy_ids });
       return { data: [
@@ -92,7 +94,7 @@ const publish = (forEventId?: string | null) =>
 const lockIn = () => finalizePollIntoRehearsal({ pollId: 'p1', winningOptionId: 'o1', bandId: 'b1', adminId: 'admin' });
 
 beforeEach(() => {
-  Object.assign(db, { log: [], linked: [], linkRefused: false, gig: null, gigError: null, inviteFails: 0, asked: [] });
+  Object.assign(db, { log: [], linked: [], linkRefused: false, gig: null, gigError: null, inviteFails: 0, inviteOff: false, asked: [] });
   vi.clearAllMocks();
   createEvent.mockResolvedValue({ data: { id: 'ev-new' }, error: null });
   clearUnsavedPartsForTests();
@@ -130,6 +132,17 @@ describe('285: a date is locked in', () => {
     expect(unsaved?.subs).toBeUndefined();
     await vi.waitFor(() => expect(currentRehearsalTell()).toMatchObject({ what: 'invite', gigTitle: 'Summer Wedding', whenLabel: 'Tue, Jan 12 · 7 PM' }));
     expect(currentRehearsalTell()?.subs.map((s) => s.name)).toEqual(['Sam Okafor']);
+  });
+
+  // Train 3 review, low 3: the gig was called off meanwhile. Try again can never work, so it goes, in words.
+  it('refused for good: Try again says why and the part leaves', async () => {
+    db.gig = 'gig-1';
+    db.inviteOff = true;
+    await lockIn();
+    expect(unsavedParts('ev-new').map((p) => p.key)).toEqual(['subs']);
+    await expect(retryUnsavedParts('ev-new')).rejects.toThrow('The subs weren’t asked: the gig or the rehearsal is off, over or still a draft.');
+    expect(unsavedParts('ev-new')).toEqual([]);
+    expect(db.asked).toEqual([]);
   });
 
   it('a poll without a gig asks nobody else', async () => {
