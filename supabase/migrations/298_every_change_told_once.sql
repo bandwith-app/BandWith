@@ -977,8 +977,8 @@ DROP TRIGGER IF EXISTS bw_event_called_off_sub_email ON public.events;
 -- The emails of a kind about this gig that have not gone are not sent, tried
 -- already or not (a failed one would come later, after what is true now).
 -- Another gig in the same email stays. Answers what they were to say:
--- {"changes": [...], "dates": {...}, "flying": true | false}. One being sent
--- at this moment ("flying") may still arrive: this try is its last, and a
+-- {"changes": [...], "dates": {...}, "stopped": true | false}. One being sent
+-- at this moment may still arrive: this try is its last, and a
 -- failure is no news for the admins (told_at); it stays counted by the limits,
 -- and its dates are marked "s": maybe read, so never undone in silence.
 CREATE OR REPLACE FUNCTION public.bw_sub_email_stop_gig(p_request uuid, p_kind text)
@@ -988,7 +988,7 @@ DECLARE
   v_gig jsonb;
   v_changes jsonb := '[]'::jsonb;
   v_dates jsonb := '{}'::jsonb;
-  v_flying boolean := false;
+  v_stopped boolean := false;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('bw_sub_email_outbox'));
   FOR o IN SELECT x.* FROM public.sub_email_outbox x
@@ -997,7 +997,7 @@ BEGIN
             ORDER BY x.created_at DESC, x.id FOR UPDATE LOOP
     v_gig := (SELECT g FROM jsonb_array_elements(coalesce(o.payload -> 'gigs', '[]'::jsonb)) g WHERE g ->> 'request_id' = p_request::text LIMIT 1);
     v_changes := public.bw_b8_change_union(v_gig -> 'changes', v_changes);
-    v_flying := v_flying OR o.claimed_at IS NOT NULL;
+    v_stopped := true;
     -- The newest email's word for each date.
     SELECT coalesce(jsonb_object_agg(coalesce(n.key, b.key), coalesce(n.value, b.value)
                       || CASE WHEN b.value ? 's' OR (b.key IS NOT NULL AND o.claimed_at IS NOT NULL) THEN '{"s":true}'::jsonb ELSE '{}'::jsonb END), '{}'::jsonb)
@@ -1013,7 +1013,7 @@ BEGIN
       UPDATE public.sub_email_outbox SET attempts = o.attempts WHERE id = o.id;
     END IF;
   END LOOP;
-  RETURN jsonb_build_object('changes', v_changes, 'dates', v_dates, 'flying', v_flying);
+  RETURN jsonb_build_object('changes', v_changes, 'dates', v_dates, 'stopped', v_stopped);
 END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_sub_email_stop_gig(uuid, text) FROM PUBLIC, anon, authenticated;
@@ -1029,7 +1029,11 @@ BEGIN
      SET payload = jsonb_set(o.payload, '{gigs}', (
            SELECT jsonb_agg(CASE WHEN g ->> 'request_id' = p_request::text THEN g || jsonb_build_object('undo', jsonb_build_object(
                                    'changes', public.bw_b8_change_union(g -> 'undo' -> 'changes', p_undo -> 'changes'),
-                                   'dates', coalesce(g -> 'undo' -> 'dates', '{}'::jsonb) || coalesce(p_undo -> 'dates', '{}'::jsonb)))
+                                   -- The new word for a date; "s" (maybe read) stays.
+                                   'dates', (SELECT coalesce(jsonb_object_agg(coalesce(n2.key, b.key), coalesce(n2.value, b.value)
+                                                      || CASE WHEN b.value ? 's' THEN '{"s":true}'::jsonb ELSE '{}'::jsonb END), '{}'::jsonb)
+                                               FROM jsonb_each(coalesce(g -> 'undo' -> 'dates', '{}'::jsonb)) b
+                                               FULL JOIN jsonb_each(coalesce(p_undo -> 'dates', '{}'::jsonb)) n2 ON n2.key = b.key)))
                                  ELSE g END ORDER BY n)
              FROM jsonb_array_elements(o.payload -> 'gigs') WITH ORDINALITY AS x(g, n)))
    WHERE o.id = (SELECT x.id FROM public.sub_email_outbox x
@@ -1107,7 +1111,7 @@ DECLARE
   v_new text;
   v_back boolean := p_kind = 'changed' AND 'back_on' = ANY (coalesce(p_changes, '{}'::text[]));
   v_undo jsonb;
-  v_flying boolean := false;
+  v_stopped boolean := false;
   v_res jsonb;
   v_send_after timestamptz := now();
   v_gig jsonb;
@@ -1184,7 +1188,7 @@ BEGIN
       v_undo := public.bw_sub_email_stop_gig(p_request, 'changed');
       v_before := v_undo -> 'changes';
       v_dates_before := v_undo -> 'dates';
-      v_flying := (v_undo ->> 'flying')::boolean;
+      v_stopped := (v_undo ->> 'stopped')::boolean;
     END IF;
     v_changes := public.bw_b8_change_union(v_before, to_jsonb(coalesce(p_changes, '{}'::text[])));
     -- 284: single dates of a series. One undone before its email went is not named.
@@ -1280,8 +1284,8 @@ BEGIN
     v_res := public.bw_sub_email_reserve_gig(p_request, p_kind, v_gig, v_payload, v_send_after);
   END IF;
   -- Refused, and they may go on believing it is off, or miss what the email
-  -- stopped on its way said: the admins write.
-  IF p_kind = 'changed' AND v_res ->> 'reason' IS NOT NULL AND (v_back OR v_flying) THEN
+  -- it replaces was still to say: the admins write.
+  IF p_kind = 'changed' AND v_res ->> 'reason' IS NOT NULL AND (v_back OR v_stopped) THEN
     PERFORM public.bw_sub_email_tell_refused(p_request, 'changed');
   END IF;
   -- Called off: what was still to be told is kept, for the day it is back on.

@@ -474,7 +474,7 @@ marker(m, f, txt) AS (VALUES
   ('298', 'bw_sub_email_enqueue', 'v_only_dates := v_dates <> ''{}''::jsonb AND (jsonb_array_length(v_changes) = 0 OR r.over) AND NOT v_back;'),
   ('298', 'bw_sub_email_back_on', 'PERFORM public.bw_sub_email_stop_gig(p_request, ''cancelled'');'),
   ('298', 'bw_sub_email_stop_gig', 'UPDATE public.sub_email_outbox SET attempts = 5, told_at = now() WHERE id = o.id;'),
-  ('298', 'bw_sub_email_enqueue', 'IF p_kind = ''changed'' AND v_res ->> ''reason'' IS NOT NULL AND (v_back OR v_flying) THEN'),
+  ('298', 'bw_sub_email_enqueue', 'IF p_kind = ''changed'' AND v_res ->> ''reason'' IS NOT NULL AND (v_back OR v_stopped) THEN'),
   ('298', 'bw_sub_email_tell_refused', 'y.reason NOT IN (''obsolete'', ''past'', ''hidden'')'),
   ('298', 'bw_sub_email_drop_waiting', 'PERFORM public.bw_sub_email_stop_gig(p_request, ''changed'');'),
   ('298', 'bw_trg_event_dates_sub_email', 'PERFORM public.bw_sub_email_enqueue(r.id, ''changed'', NULL, NULL, v_dates);'),

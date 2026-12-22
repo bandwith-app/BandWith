@@ -994,6 +994,17 @@ await db.exec(readFileSync(MIG, 'utf8'));
     const told = await q(`SELECT 1 FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed' AND data ->> 'request_id' = $1`, [r]);
     ok(goes === 'changed' || told.length === 2, `"back on" lost on the way: they are emailed, or the admins are told (${goes || 'no email'}, ${told.length})`);
     await db.query(`DELETE FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed'`);
+    // A new time whose email keeps failing, then an edit over the limit: the admins are told.
+    const others = [await gig(), await gig(), await gig()]; // each empties the outbox
+    const e3 = await gig(); const r3 = await req(e3, SAM_D);
+    await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e3]);
+    await fail((await queue(r3))[0]?.id); await older(r3, 61);
+    for (const x of others) { await as(JONAH, `UPDATE events SET start_time = '20:30' WHERE id = $1`, [x]); await send((await queue(await req(x, SAM_D)))[0]?.id); }
+    await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [e3]);
+    const lost = await q(`SELECT reason FROM sub_email_outbox WHERE request_id = $1 AND reason IS NOT NULL`, [r3]);
+    const told3 = await q(`SELECT 1 FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed' AND data ->> 'request_id' = $1`, [r3]);
+    ok(lost[0]?.reason === 'cap' && told3.length === 2, `a failed change replaced by a refused one: both admins are told (${lost[0]?.reason}, ${told3.length})`);
+    await db.query(`DELETE FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed'`);
     // "Back on" failed, then a new time: one email, its subject says it is back on.
     const e2 = await gig(); const r2 = await req(e2, SAM_D);
     await db.query(`UPDATE sub_email_outbox SET created_at = created_at - interval '8 days'`);
@@ -1067,6 +1078,16 @@ await db.exec(readFileSync(MIG, 'utf8'));
     await skips(x.ev, [d1]);
     const again = (await queue(x.samReq)).at(-1);
     ok(again?.attempts === 0 && again?.payload?.gigs?.[0]?.dates?.[d1]?.k === 'off', `off, on, off while the first is being sent: "off" is told (${JSON.stringify(again?.payload?.gigs?.[0]?.dates)})`);
+    // … also when the date came back while the whole rehearsal was off.
+    const w = await weekly();
+    await skips(w.ev, [d1]);
+    await q(`UPDATE sub_email_outbox SET claimed_at = now(), attempts = 1 WHERE request_id = $1`, [w.samReq]);
+    await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [w.ev]);
+    await skips(w.ev, [], 'on');
+    await as(JONAH, `UPDATE events SET status = 'confirmed' WHERE id = $1`, [w.ev]);
+    await skips(w.ev, [d1]);
+    const off = (await queue(w.samReq)).at(-1);
+    ok(off?.kind === 'changed' && off?.attempts === 0 && off?.payload?.gigs?.[0]?.dates?.[d1]?.k === 'off', `back while it was off, then off again: told (${off?.kind} ${JSON.stringify(off?.payload?.gigs?.[0]?.dates)})`);
     // The try before failed: they read nothing, so nothing is told.
     const y = await weekly();
     await skips(y.ev, [d1]);
