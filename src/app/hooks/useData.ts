@@ -205,6 +205,11 @@ export const useEvents = (
   const cacheKey = getCacheKey(user?.id, bandKey || 'all', `events_${optionsKey}`);
   const fallbackCacheKey = getCacheKey(user?.id, 'global', `events_fallback_${optionsKey}`);
 
+  // What is asked for now: an answer for another list of bands (none yet, say) that comes late is dropped.
+  const askedFor = `${cacheKey} ${noBands}`;
+  const askedForRef = useRef(askedFor);
+  askedForRef.current = askedFor;
+
   const mergePendingEvents = useCallback(async (baseEvents: eventsService.Event[]) => {
     try {
       const mutations = await getPendingMutations();
@@ -301,6 +306,7 @@ export const useEvents = (
       ...options,
       userId: resolvedUser?.id,
     });
+    if (askedForRef.current !== askedFor) return;
 
     if (!fetchError && data) {
       // Guard against overwriting cached band events when bandId is temporarily [] while bands load or offline
@@ -343,7 +349,7 @@ export const useEvents = (
       }
     }
     setLoading(false);
-  }, [bandId, user, optionsKey, cacheKey, fallbackCacheKey, mergePendingEvents, noBands]);
+  }, [bandId, user, optionsKey, cacheKey, fallbackCacheKey, mergePendingEvents, noBands, askedFor]);
 
   useEffect(() => {
     fetchEvents();

@@ -75,13 +75,14 @@ async function commit(key: string): Promise<void> {
   } catch (e) {
     error = e instanceof Error ? e : new Error(String(e));
   }
-  // Its account left meanwhile: what failed is not the next one's to read.
-  if (!error || asked !== accountEpoch()) return;
+  if (!error) return;
   try {
     entry.restore();
   } catch {
     // Its screen has gone: the row reappears on the next load (it was never deleted).
   }
+  // Its account left meanwhile: what failed is not the next one's to read.
+  if (asked !== accountEpoch()) return;
   failure = { key: entry.key, label: entry.label, error };
   emit();
 }
@@ -113,8 +114,8 @@ export function flushDeletes(): Promise<void> {
 
 /**
  * The account left with deletes still waiting (its session ended by itself; the
- * sign-out button runs them first): never run as somebody else. The items are
- * still there, and nothing keeps them hidden.
+ * sign-out button runs them first): never run as somebody else, and nothing
+ * keeps their items hidden.
  */
 onDeviceAccountLeaves(() => {
   const waiting = [...entries.values()];

@@ -66,15 +66,17 @@ describe('pages kept outside React, when the account leaves', () => {
     expect(pendingDeletes()).toEqual([]);
   });
 
-  it('a delete that fails after its account left says nothing to B', async () => {
+  it('a delete that fails after its account left says nothing to B, and its item is not left hidden', async () => {
+    const restore = vi.fn();
     let fail: (v: { error: Error }) => void = () => {};
-    scheduleDelete({ key: 'song:1', label: 'Paper Boats', run: () => new Promise((r) => { fail = r; }), restore: vi.fn() });
+    scheduleDelete({ key: 'song:1', label: 'Paper Boats', run: () => new Promise((r) => { fail = r; }), restore });
     const run = flushDeletes();
     setDeviceAccount(null);
     setDeviceAccount('B');
     fail({ error: new Error('no session') });
     await run;
     expect(deleteFailure()).toBeNull();
+    expect(restore).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -86,7 +88,7 @@ const NOT_PERSONAL: Record<string, string> = {
   'src/app/components/duo/companion.tsx': 'mounted screens',
   'src/app/components/event/hiddenNotes.ts': 'ids, shown again when their delete is dropped',
   'src/app/components/layout/SigningOutScreen.tsx': 'the sign-out itself',
-  'src/app/components/songs/PersonalLayer.tsx': 'sheetOwner and savedOwner: only for the account that opened it',
+  'src/app/components/songs/PersonalLayer.tsx': 'sheetOwner and savedOwner: only for the account that opened it; hidden ids are shown again when their delete is dropped',
   'src/app/components/ui/ErrorState.tsx': 'online or not',
   'src/lib/androidUpdate.ts': 'app version',
   'src/lib/appAnalytics.ts': 'device consent',
