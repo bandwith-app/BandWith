@@ -11,6 +11,9 @@ const playTrack = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('../audioPlayer', () => ({
   playTrack,
   stopPlayer: vi.fn(),
+  restartPlayer: vi.fn(),
+  togglePlay: vi.fn(),
+  onPlayerChange: () => () => undefined,
   playerState: () => ({ track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null }),
   onPlayerEnded: (l: (trackId: string) => void) => {
     ended.listener = l;

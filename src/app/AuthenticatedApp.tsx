@@ -7364,7 +7364,7 @@ export default function AuthenticatedApp() {
       </AnimatePresence>
 
       <LeadingCompanionSlot />
-      <MiniPlayer />
+      <MiniPlayer bandName={selectedBand?.name} />
       <LyricsViewer />
       <SongSuggestionsView frontKey={frontKey} pageInFrontRef={suggestionsInFrontRef} />
       <ToPractisePage />

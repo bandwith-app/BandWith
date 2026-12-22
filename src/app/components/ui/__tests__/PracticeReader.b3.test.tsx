@@ -205,6 +205,20 @@ describe('52 (review L3) a song that came on by itself starts once', () => {
   });
 });
 
+describe('Practice setlist (review of #775) gone back to a song that came on by itself', () => {
+  it('it starts again', async () => {
+    render(<LyricsViewer />);
+    const run = () => document.querySelector('[data-practice-tempo="stop"]');
+    const d = doc({ audio: null }, { autoStart: true });
+    act(() => openLyrics(d));
+    await waitFor(() => expect(run()).not.toBeNull());
+    act(() => openLyrics({ ...doc(), songId: 'song-2' }));
+    await waitFor(() => expect(run()).toBeNull());
+    act(() => openLyrics({ ...d }));
+    await waitFor(() => expect(run()).not.toBeNull());
+  });
+});
+
 describe('68 the strip counts at the tempo the song starts at', () => {
   it('an intro marked "= 60" left out of the order: 120 BPM, not 60', async () => {
     const chart: SongChart = {

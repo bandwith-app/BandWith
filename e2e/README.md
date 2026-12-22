@@ -89,6 +89,7 @@ traces and screenshots of failed tests to `e2e/.results/`.
 | `duo-book` | 951×669, fold x 455–495 | WebKit | `@smoke` + `@duo-book` |
 | `duo-laptop` | 669×951, fold y 455–495 | WebKit | `@smoke` + `@laptop` |
 | `duo-open` | 669×951 | WebKit | `@smoke` |
+| `desktop` | 1440×900 | Chromium | `@desktop` |
 
 The iPhone Duo postures are emulated through the same contract the native shell uses
 (`window.__bwApplyRegions`, the `bwregions` event and the `--bw-*` CSS variables), so the
@@ -102,6 +103,7 @@ Tags in test titles:
 - `@smoke`: runs on every profile. Layout and privacy checks of the main screens.
 - `@laptop`: runs only on `duo-laptop` (nothing may sit on the fold).
 - `@duo-book`: runs only on `duo-book` (lifecycle paths that need its two panes).
+- `@desktop`: runs also on `desktop`, a computer's screen (what the browser and its media controls do there).
 - no tag: the full flow set, on `phone-portrait` and `ipad-landscape`.
 
 ## What every test gets (`fixtures.ts`)
