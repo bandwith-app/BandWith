@@ -41,6 +41,7 @@ import { transposeChord } from '@/lib/transpose';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from './StageClick';
 import { FollowArea, FollowChordReadout, FollowStrip, FollowTempoSwitch, useFollowTempo, type StageFollowPlayhead } from './StageFollow';
 import { CountInButton, CountInSheet, CountInSheetButton, StageCountInOverlay, useBandCountInStyle, useCountInUi, type StageCountInControls } from './StageCountIn';
+import { countInCover } from './countInRoom';
 import { useKeepAwake } from '@/lib/posture';
 import type { StageSaveState } from '@/app/components/event/useStageLive';
 import type { StageBleStatus } from '@/app/components/event/useStageBle';
@@ -616,6 +617,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   };
   const sectionRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
+    // Opened by a count-in: the song has just put its first line clear of the strip (useCountInRoom).
+    if (countInCover(0)) return;
     lyricsRef.current?.scrollTo?.({ top: 0 });
     sectionRef.current?.scrollTo?.({ top: 0 });
   }, [lyricsSong?.id, lyricsSong?.title, showLyrics, shownView]);
@@ -728,6 +731,20 @@ export const StageMode: React.FC<StageModeProps> = ({
   const countSong = live?.countIn?.state?.on ? songs.find((s) => !!s.id && s.id === live.countIn!.state!.songId) : undefined;
   const countFirstRaw = live?.v2 && countSong ? (resolveStartCue(countSong.startCue, countSong.setlistStartCue)?.first ?? (countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline) : undefined)) : undefined;
   const countFirst = countFirstRaw ? chordLabel(countSong === lyricsSong ? transposeChord(countFirstRaw, semitones) : countFirstRaw) : null;
+  // The count starts while the setlist is up here: the song opens, its first line lit, there is
+  // about a bar to find it (owner 12-22). Once per count: back to the setlist by hand stays. Not for
+  // whoever is on their own, nor the stage manager running the songs from the list.
+  const countState = live?.countIn?.state;
+  const withBand = !!live && (live.isLeader || (live.followMode ? live.followMode === 'following' : live.following));
+  const opensSong = countUi.counting && withBand && !regiaOn && hasText(countSong) && countSong === currentSong;
+  const openedFor = useRef<number | null>(null);
+  useEffect(() => {
+    if (!opensSong || !countState || openedFor.current === countState.seq) return;
+    openedFor.current = countState.seq;
+    if (view === 'song') return;
+    if (songOpen === undefined) setOwnView('song');
+    else songOpenChange.current?.(true);
+  }, [opensSong, countState, view, songOpen]);
   const regiaBar =
     regia && live && songs.length > 0 ? (
       <RegiaBar
@@ -1973,7 +1990,9 @@ export const StageMode: React.FC<StageModeProps> = ({
           accent={accentColor}
           canStop={live.countIn.mine}
           onStop={countUi.stop}
-          big={laptop}
+          // No lyrics or chart to read, or the floor wedge showing "Chorus in 4" instead of them.
+          roomy={(!!countSong && !hasText(countSong)) || (laptop && !live.v2 && !regiaFull && (follow.active || !showLyrics))}
+          over={songOnly && !laptop && !regiaFull ? '.bw-song-only > div' : undefined}
           firstChord={countFirst}
         />
       )}
@@ -2056,7 +2075,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         cancelLabel={t('Stay')}
         onConfirm={leaveLive}
         onCancel={stayInLive}
-        // Over the count-in's full screen (186), which hid it (243); under 190, where Back would no longer be the sheet's.
+        // Over the count-in (243) and the offline bar (187); under 190, where Back would no longer be the sheet's.
         zIndex={188}
       />
       {regiaFull && live && (
@@ -2144,6 +2163,9 @@ export const StageMode: React.FC<StageModeProps> = ({
     </motion.div>
   );
 };
+
+/** Something to read while the song is counted in: lyrics, a chart or a score. */
+const hasText = (s: StageSong | undefined) => !!s && (!!s.lyrics?.trim() || !!s.chart || !!s.score);
 
 const saveLabel = (state: StageSaveState, t: ReturnType<typeof useT>) =>
   state === 'saving'

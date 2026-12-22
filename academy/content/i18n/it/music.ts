@@ -1777,7 +1777,7 @@ const music: AreaText = {
           items: [
             "In Live, vai al brano.",
             "Tocca **Play**, il pulsante centrale in basso. Sotto leggi il tempo del conteggio, per esempio “Conteggio · 100 BPM”.",
-            "Dopo 1,5 secondi, ogni telefono in Live mostra un conto alla rovescia a tutto schermo nel tempo del brano: un numero grande a ogni movimento e un anello che si riempie battuta dopo battuta.",
+            "Dopo 1,5 secondi, ogni telefono in Live conta nel tempo del brano, in una striscia in alto: un numero grande a ogni movimento e una linea che si riempie battuta dopo battuta. Sotto, il brano resta leggibile, con la prima riga già accesa. Se non c’è testo né griglia da leggere, il numero è ancora più grande.",
             "La band entra sul **VIA**. Sull’ultimo movimento lo schermo mostra **Primo accordo** con l’accordo da cui partire. Il conto alla rovescia sparisce da solo e ogni schermo segue il brano dalla battuta 1.",
             "Per fermarlo prima della fine, tocca **Ferma il conteggio**. Si ferma su tutti i telefoni.",
           ],
@@ -1842,6 +1842,7 @@ const music: AreaText = {
             "Passare a un altro brano, o chiudere Live, ferma su tutti i telefoni un conteggio ancora in corso.",
             "I telefoni restano a tempo entro circa 20–40 ms.",
             "Un membro può chiudere il conto alla rovescia sul proprio schermo con **Nascondi su questo telefono**.",
+            "Un telefono che mostra la scaletta quando parte il conto passa da solo al brano. Chi è per conto suo resta dov’è, e la regia tiene la scaletta.",
           ],
         },
         {
@@ -1851,7 +1852,7 @@ const music: AreaText = {
             { role: "member", text: "Lo vede sul telefono, può nasconderlo lì, e sceglie la vibrazione o un click in cuffia per il proprio dispositivo." },
           ],
         },
-        { type: "shot", id: "stage-count-in", caption: "Il conteggio su ogni telefono: il numero del movimento, l’anello e il pulsante che lo ferma." },
+        { type: "shot", id: "stage-count-in", caption: "Il conteggio su ogni telefono: in alto il numero del movimento con il pulsante che lo ferma, sotto il brano con la prima riga accesa." },
       ],
     },
     {

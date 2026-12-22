@@ -1773,7 +1773,7 @@ const music: AreaText = {
           items: [
             "Dans le Live, va sur le morceau.",
             "Touche **Play**, le bouton du milieu en bas. En dessous, tu lis le tempo du décompte, par exemple « Décompte · 100 BPM ».",
-            "Après 1,5 seconde, chaque téléphone dans le Live affiche un compte à rebours plein écran au tempo du morceau : un grand chiffre à chaque temps et un anneau qui se remplit mesure par mesure.",
+            "Après 1,5 seconde, chaque téléphone dans le Live compte au tempo du morceau, dans un bandeau en haut : un grand chiffre à chaque temps et une ligne qui se remplit mesure par mesure. En dessous, le morceau reste lisible, avec sa première ligne déjà allumée. Sans paroles ni grille à lire, le chiffre est encore plus grand.",
             "Le groupe entre sur **TOP**. Sur le dernier temps, l’écran affiche **Premier accord** avec l’accord de départ. Le compte à rebours disparaît tout seul et chaque écran suit le morceau à partir de la mesure 1.",
             "Pour l’arrêter avant la fin, touche **Arrêter le décompte**. Il s’arrête sur tous les téléphones.",
           ],
@@ -1838,6 +1838,7 @@ const music: AreaText = {
             "Passer à un autre morceau, ou fermer le Live, arrête sur tous les téléphones un décompte encore en cours.",
             "Les téléphones restent synchronisés à environ 20–40 ms près.",
             "Un membre peut fermer le compte à rebours sur son propre écran avec **Masquer sur ce téléphone**.",
+            "Un téléphone qui affiche la setlist quand le décompte démarre passe tout seul au morceau. Un membre qui suit de son côté reste où il est, et la régie garde la setlist.",
           ],
         },
         {
@@ -1847,7 +1848,7 @@ const music: AreaText = {
             { role: "member", text: "Le voit sur son téléphone, peut le masquer là, et choisit la vibration ou un clic au casque pour son propre appareil." },
           ],
         },
-        { type: "shot", id: "stage-count-in", caption: "Le décompte sur chaque téléphone : le numéro du temps, l’anneau et le bouton qui l’arrête." },
+        { type: "shot", id: "stage-count-in", caption: "Le décompte sur chaque téléphone : en haut, le numéro du temps avec le bouton qui l’arrête ; en dessous, le morceau avec sa première ligne allumée." },
       ],
     },
     {

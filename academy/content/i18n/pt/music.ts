@@ -1773,7 +1773,7 @@ const music: AreaText = {
           items: [
             "No Live, vá até a música.",
             "Toque em **Play**, o botão do meio, embaixo. Abaixo dele você lê o andamento da contagem, por exemplo “Contagem · 100 BPM”.",
-            "Depois de 1,5 segundo, todos os celulares no Live mostram uma contagem regressiva em tela cheia no andamento da música: um número grande a cada tempo e um anel que se enche compasso a compasso.",
+            "Depois de 1,5 segundo, todos os celulares no Live contam no andamento da música, em uma faixa no topo: um número grande a cada tempo e uma linha que se enche compasso a compasso. Embaixo, a música continua legível, com a primeira linha já acesa. Sem letra nem cifra para ler, o número é ainda maior.",
             "A banda entra no **JÁ**. No último tempo, a tela mostra **Primeiro acorde** com o acorde de entrada. A contagem some sozinha e todas as telas seguem a música a partir do compasso 1.",
             "Para parar antes do fim, toque em **Parar a contagem**. Ela para em todos os celulares.",
           ],
@@ -1838,6 +1838,7 @@ const music: AreaText = {
             "Passar para outra música, ou fechar o Live, encerra em todos os celulares uma contagem ainda em andamento.",
             "Os celulares ficam no tempo com cerca de 20–40 ms de diferença.",
             "Um membro pode fechar a contagem na própria tela com **Ocultar neste celular**.",
+            "Um celular que mostra a setlist quando a contagem começa vai sozinho para a música. Quem está por conta própria fica onde está, e a cabine continua na setlist.",
           ],
         },
         {
@@ -1847,7 +1848,7 @@ const music: AreaText = {
             { role: "member", text: "Vê a contagem no celular, pode ocultá-la ali, e escolhe vibração ou um clique nos fones para o próprio aparelho." },
           ],
         },
-        { type: "shot", id: "stage-count-in", caption: "A contagem em todos os celulares: o número do tempo, o anel e o botão que a para." },
+        { type: "shot", id: "stage-count-in", caption: "A contagem em todos os celulares: no topo, o número do tempo com o botão que a para; embaixo, a música com a primeira linha acesa." },
       ],
     },
     {

@@ -1709,7 +1709,7 @@ const music: AreaText = {
           items: [
             "En el Live, ve a la canción.",
             "Toca **Play**, el botón del centro, abajo. Debajo lees el tempo de la cuenta, por ejemplo «Cuenta · 100 BPM».",
-            "Tras 1,5 segundos, todos los teléfonos en el Live muestran una cuenta atrás a pantalla completa al tempo de la canción: un número grande en cada tiempo y un anillo que se llena compás a compás.",
+            "Tras 1,5 segundos, todos los teléfonos en el Live cuentan al tempo de la canción, en una franja arriba: un número grande en cada tiempo y una línea que se llena compás a compás. Debajo, la canción sigue legible, con la primera línea ya iluminada. Si no hay letra ni cifrado que leer, el número es aún más grande.",
             "La banda entra en **YA**. En el último tiempo la pantalla muestra **Primer acorde** con el acorde con el que empezar. La cuenta atrás desaparece sola y todas las pantallas siguen la canción desde el compás 1.",
             "Para pararla antes del final, toca **Detener la cuenta**. Se para en todos los teléfonos.",
           ],
@@ -1774,6 +1774,7 @@ const music: AreaText = {
             "Pasar a otra canción, o cerrar el Live, detiene en todos los teléfonos una cuenta que aún está en marcha.",
             "Los teléfonos se mantienen sincronizados con unos 20–40 ms de margen.",
             "Un miembro puede cerrar la cuenta atrás en su propia pantalla con **Ocultar en este teléfono**.",
+            "Un teléfono que muestra la setlist cuando empieza la cuenta pasa solo a la canción. Quien va por su cuenta se queda donde está, y la cabina conserva la setlist.",
           ],
         },
         {
@@ -1783,7 +1784,7 @@ const music: AreaText = {
             { role: "member", text: "La ve en su teléfono, puede ocultarla ahí, y elige vibración o un clic en auriculares para su propio dispositivo." },
           ],
         },
-        { type: "shot", id: "stage-count-in", caption: "La cuenta de entrada en todos los teléfonos: el número del tiempo, el anillo y el botón que la detiene." },
+        { type: "shot", id: "stage-count-in", caption: "La cuenta de entrada en todos los teléfonos: arriba, el número del tiempo con el botón que la detiene; debajo, la canción con la primera línea iluminada." },
       ],
     },
     {

@@ -1773,7 +1773,7 @@ const music: AreaText = {
           items: [
             "Geh in Live zum Song.",
             "Tippe auf **Play**, die mittlere Taste unten. Darunter liest du das Tempo des Einzählens, zum Beispiel „Einzählen · 100 BPM“.",
-            "Nach 1,5 Sekunden zeigt jedes Handy in Live einen Countdown im Vollbild, im Tempo des Songs: eine große Zahl auf jedem Schlag und einen Ring, der sich Takt für Takt füllt.",
+            "Nach 1,5 Sekunden zählt jedes Handy in Live im Tempo des Songs ein, in einem Streifen oben: eine große Zahl auf jedem Schlag und eine Linie, die sich Takt für Takt füllt. Darunter bleibt der Song lesbar, die erste Zeile leuchtet schon. Gibt es weder Text noch Akkordschema zu lesen, ist die Zahl noch größer.",
             "Die Band setzt bei **LOS** ein. Auf dem letzten Schlag zeigt der Bildschirm **Erster Akkord** mit dem Akkord, mit dem es losgeht. Der Countdown verschwindet von selbst, und jeder Bildschirm folgt dem Song ab Takt 1.",
             "Um ihn vor dem Ende zu stoppen, tippe auf **Einzählen stoppen**. Er stoppt auf jedem Handy.",
           ],
@@ -1838,6 +1838,7 @@ const music: AreaText = {
             "Ein Wechsel zu einem anderen Song oder das Schließen Live beendet ein noch laufendes Einzählen auf jedem Handy.",
             "Die Handys bleiben auf etwa 20–40 ms genau im Takt.",
             "Ein Mitglied kann den Countdown auf dem eigenen Bildschirm mit **Auf diesem Telefon ausblenden** schließen.",
+            "Ein Handy, das beim Start des Einzählens die Setlist zeigt, wechselt von selbst zum Song. Wer für sich unterwegs ist, bleibt, wo er ist, und die Regie behält die Setlist.",
           ],
         },
         {
@@ -1847,7 +1848,7 @@ const music: AreaText = {
             { role: "member", text: "Sieht es auf dem eigenen Handy, kann es dort ausblenden und wählt Vibration oder einen Klick im Kopfhörer für das eigene Gerät." },
           ],
         },
-        { type: "shot", id: "stage-count-in", caption: "Das Einzählen auf jedem Handy: die Zahl des Schlags, der Ring und der Button, der es stoppt." },
+        { type: "shot", id: "stage-count-in", caption: "Das Einzählen auf jedem Handy: oben die Zahl des Schlags mit dem Button, der es stoppt, darunter der Song mit leuchtender erster Zeile." },
       ],
     },
     {

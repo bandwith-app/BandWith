@@ -1774,7 +1774,7 @@ const music: AreaModule = {
           items: [
             "In Live, go to the song.",
             "Tap **Play**, the middle button at the bottom. Under it you read the tempo of the count-in, for example “Count-in · 100 BPM”.",
-            "After 1.5 seconds, every phone in Live shows a full-screen countdown in the song's tempo: a big number on each beat and a ring that fills bar by bar.",
+            "After 1.5 seconds, every phone in Live counts in the song's tempo, in a strip at the top: a big number on each beat and a line that fills bar by bar. The song stays readable under it, with its first line already lit. With no lyrics or chart to read, the number is bigger still.",
             "The band comes in on **GO**. On the last beat the screen shows **First chord** with the chord to start on. The countdown goes away by itself and every screen follows the song from bar 1.",
             "To stop it before the end, tap **Stop the count-in**. It stops on every phone.",
           ],
@@ -1839,6 +1839,7 @@ const music: AreaModule = {
             "Moving to another song, or closing Live, ends a count still running, on every phone.",
             "Phones keep in time to about 20–40 ms.",
             "A member can close the countdown on their own screen with **Hide on this phone**.",
+            "A phone that shows the setlist when the count starts goes to the song by itself. A member on their own stays where they are, and the stage manager keeps the setlist.",
           ],
         },
         {
@@ -1848,7 +1849,7 @@ const music: AreaModule = {
             { role: "member", text: "Sees it on their phone, can hide it there, and chooses vibration or a click in headphones for their own device." },
           ],
         },
-        { type: "shot", id: "stage-count-in", caption: "The count-in on every phone: the beat number, the ring and the button that stops it." },
+        { type: "shot", id: "stage-count-in", caption: "The count-in on every phone: the beat number at the top with the button that stops it, and the song under it with its first line lit." },
       ],
     },
     {

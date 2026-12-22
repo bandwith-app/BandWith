@@ -90,94 +90,180 @@
   padding-right: 0;
 }
 
-/* Count-in (StageCountIn): the eighths inside a 6/8 or 7/8 count. */
+/* ── Count-in (StageCountIn): a strip on top of Live ─────────────────────
+   Owner 12-22: in rehearsals and gigs as in Practice, the count never covers
+   the song. The number is read from a music stand: sized on the strip's own
+   width and the screen's height, twice as big when there is nothing to read
+   under it (data-roomy). Its height never changes with the count. */
+.bw-countin {
+  --countin-num: min(25vw, 19vh, 144px);
+  container-type: inline-size;
+  background: #161616;
+  border-radius: 0 0 24px 24px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+  padding-top: calc(var(--safe-top, 0px) + 8px);
+  /* Clear of a notch, the Duo's clock block and its rail: the row's insets, the bar line runs the full width. */
+  --countin-l: max(var(--safe-left, 0px), var(--bw-status-clear-left, 0px));
+  --countin-r: max(var(--safe-right, 0px), var(--bw-status-clear-x, 0px));
+}
+.bw-countin[data-roomy] {
+  --countin-num: min(52vw, 38vh, 340px);
+}
+.bw-countin-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 4px calc(var(--countin-r) + 16px) 12px calc(var(--countin-l) + 16px);
+}
+.bw-countin-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  min-width: calc(var(--countin-num) * 0.9);
+}
+.bw-countin-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--countin-num) * 0.86);
+  font-size: var(--countin-num);
+  white-space: nowrap;
+}
+/* The eighths inside a 6/8 or 7/8 count; their row is always there. */
+.bw-countin-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 10px;
+}
 .bw-countin-dot {
-  width: 2.2cqmin;
-  height: 2.2cqmin;
-  min-width: 8px;
-  min-height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.25);
 }
 .bw-countin-dot[data-on='1'] {
   background: #fff;
 }
-
-/* The countdown covers everything but the Duo rail (z 190), which stays
-   usable: clear of it on its edge, and of the rail laid along the Deck's
-   bottom in Laptop pose; with the side bar hidden there is no rail. */
-/* Sized to the pane it sits on (cqmin), not the whole screen: on a Duo
-   the countdown is one pane wide. */
-.bw-countin {
-  container-type: size;
+.bw-countin-words {
+  container-type: inline-size;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
-.bw-countin,
+/* Longer than the number's box, the chord would grow the strip: one line, its label beside it. */
+.bw-countin-first:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 2px;
+}
+.bw-countin-first > :last-child {
+  /* A long one (F#m7b5/C#) fits the room up to the button. */
+  font-size: min(calc(var(--countin-num) * 0.38), calc(100cqi / (var(--countin-chars, 1) * 0.66)));
+}
+.bw-countin-button {
+  flex: none;
+  min-width: 64px;
+  min-height: 56px;
+  padding: 0 12px;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+/* How far into the bar: a line along the strip's foot. */
+.bw-countin-bar {
+  position: relative;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.bw-countin-bar > div {
+  height: 100%;
+  transform-origin: left;
+}
+/* Nothing to read below: the number stands alone, the words and the button under it. */
+.bw-countin[data-roomy] .bw-countin-row {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+.bw-countin[data-roomy] .bw-countin-count {
+  flex: 1 0 100%;
+}
+/* A short screen on its side: one row, or the transport would be under it. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .bw-countin[data-roomy] .bw-countin-row {
+    flex-wrap: nowrap;
+  }
+  .bw-countin[data-roomy] .bw-countin-count {
+    flex: none;
+  }
+}
+
+/* The strip and the options sheet leave the Duo rail (z 190) usable, on its
+   edge or along the Deck's bottom; with the side bar hidden there is none. */
 .bw-countin-sheet {
   padding-top: calc(var(--safe-top, 0px) + 12px);
   padding-bottom: calc(var(--safe-bottom, 0px) + 16px);
   padding-left: max(var(--safe-left, 0px), var(--bw-status-clear-left, 0px));
   padding-right: max(var(--safe-right, 0px), var(--bw-status-clear-x, 0px));
 }
-:root[data-bw-rail][data-bw-rail-edge="right"]:not([data-bw-stage-full]) :is(.bw-countin, .bw-countin-sheet) {
+:root[data-bw-rail][data-bw-rail-edge="right"]:not([data-bw-stage-full]) .bw-countin {
+  --countin-l: 0px;
+  --countin-r: var(--bw-rail-w);
+}
+:root[data-bw-rail][data-bw-rail-edge="left"]:not([data-bw-stage-full]) .bw-countin {
+  --countin-l: var(--bw-rail-w);
+  --countin-r: 0px;
+}
+:root[data-bw-rail][data-bw-rail-edge="right"]:not([data-bw-stage-full]) .bw-countin-sheet {
   padding-left: 0;
   padding-right: var(--bw-rail-w);
 }
-:root[data-bw-rail][data-bw-rail-edge="left"]:not([data-bw-stage-full]) :is(.bw-countin, .bw-countin-sheet) {
+:root[data-bw-rail][data-bw-rail-edge="left"]:not([data-bw-stage-full]) .bw-countin-sheet {
   padding-left: var(--bw-rail-w);
   padding-right: 0;
 }
-:root[data-bw-rail-host]:not([data-bw-stage-full]) :is(.bw-countin, .bw-countin-sheet) {
+:root[data-bw-rail-host]:not([data-bw-stage-full]) .bw-countin-sheet {
   padding-bottom: var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px));
 }
-/* iPhone Duo open or in book posture: never across the fold. The countdown
-   and its sheet sit on the trailing pane, where Stage mode is (with the side
-   bar hidden Stage covers both: the leading pane stays black). */
-:root[data-bw-rail][data-bw-two-pane]:not([data-bw-stage-full]) :is(.bw-countin, .bw-countin-sheet) {
+/* Two panes (iPhone Duo open or as a book, a tablet with a list beside Live):
+   on the trailing pane, where the song is, never across the fold. */
+:root[data-bw-rail][data-bw-two-pane]:not([data-bw-stage-full]) .bw-countin-sheet,
+:root[data-bw-two-pane] .bw-countin {
   left: var(--bw-pane-trailing-x, 0px);
 }
-:root[data-bw-two-pane][data-bw-stage-full] .bw-countin {
-  padding-left: var(--bw-pane-trailing-x, 0px);
-}
-/* Laptop pose: nothing on the fold. The countdown (song, ring, number,
-   "half time") is whole on the Display and sized to it (.bw-countin-pane is
-   the size container there); the black layer still covers both halves, and
-   Stop sits on the Deck, where the hands are, above the rail. With the clock
-   as a corner block the Display starts at the block's top (below the offline
-   bar while it shows, as the wedge does): the song's name stays clear of the
-   clock, the ring is narrower than the space beside it. */
+/* Laptop pose: on the Display, whole, from the clock block's top (below the
+   offline bar while it shows, as the wedge); the Deck and the fold stay free.
+   With nothing to read (the floor wedge) it fills the Display. */
 :root[data-bw-posture="tabletop"] .bw-countin {
-  container-type: normal;
-  justify-content: flex-start;
-  padding-top: 0;
+  --countin-num: calc(var(--bw-display-h) * 0.26);
+  max-height: var(--bw-display-h);
+  padding-top: calc(var(--bw-stage-display-top, var(--safe-top, 0px)) + 8px);
 }
-:root[data-bw-posture="tabletop"] .bw-countin-pane {
+:root[data-bw-posture="tabletop"] .bw-countin[data-roomy] {
+  --countin-num: calc(var(--bw-display-h) * 0.58);
+  height: var(--bw-display-h);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  box-sizing: border-box;
-  width: 100%;
-  height: var(--bw-display-h);
-  padding-top: calc(var(--bw-stage-display-top, var(--safe-top, 0px)) + 12px);
-  padding-bottom: 12px;
-  /* The band at the fold stays empty. */
-  margin-bottom: calc(var(--bw-deck-top) - var(--bw-display-h));
-  container-type: size;
 }
-:root[data-bw-posture="tabletop"][data-bw-status-block] .bw-countin-pane > p {
-  max-width: calc(100cqw - 2 * var(--bw-display-head-x, 0px));
-}
-:root[data-bw-posture="tabletop"] .bw-countin > button {
-  margin-block: auto;
+:root[data-bw-posture="tabletop"] .bw-countin[data-roomy] .bw-countin-row {
+  flex: 1 1 0;
+  align-content: center;
 }
 
 /* ── No signal in Stage mode (OfflineBanner) ─────────────────────────────
    Stage mode and its layers all start below the offline bar (--safe-top
    carries its height), so the bar is drawn above them: Stage itself (z 120,
    the bar's own level, later in the page), the floor wedge (125), Song only
-   and the stage manager's player (130), the count-in sheet (140) and the
-   countdown (186). It says what waits for signal and holds Send now. Still
+   and the stage manager's player (130), the count-in strip (135) and its
+   sheet (140). It says what waits for signal and holds Send now. Still
    under the Duo rail (190), which it clears anyway. */
 :root:has(.bw-stage) .bw-offline-bar {
   z-index: 187;

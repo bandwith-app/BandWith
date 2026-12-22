@@ -111,12 +111,13 @@
   visibility: hidden;
 }
 
-/* Practice counting in (case 48): the first line to sing is lit before bar 1,
+/* Counting in, in Practice (case 48) and in Live (countInRoom.tsx): the first line to sing is lit before bar 1,
    as the line being sung will be. */
-[data-practice-first] {
+[data-practice-first],
+[data-count-first] {
   color: inherit;
-  background-color: color-mix(in srgb, var(--accent-gig, #d5fb46) 22%, transparent);
-  box-shadow: -3px 0 0 0 var(--accent-gig, #d5fb46);
+  background-color: color-mix(in srgb, var(--bw-follow, var(--accent-gig, #d5fb46)) 22%, transparent);
+  box-shadow: -3px 0 0 0 var(--bw-follow, var(--accent-gig, #d5fb46));
   border-radius: 0 4px 4px 0;
 }
 
