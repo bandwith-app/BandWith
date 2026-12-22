@@ -1034,18 +1034,21 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     return await buildContractPdfReady(contract, { bandName, lang, stage, stageUnits, bandWith, times });
   };
 
-  const checkSend = async (contract: Contract): Promise<SendCheck> => {
+  const checkSend = async (contract: Contract, typedEmail?: string): Promise<SendCheck> => {
     // Audit of #764 (C1, C3, C4): only what is on the screen goes out. Changed or signed since: said, with the
     // document as it is now. Not read (no connection): nothing goes out unseen.
-    const now = (await fetchContract(contract.id)).data;
+    const { data: now, error } = await fetchContract(contract.id);
+    // Deleted, or no longer an admin: trying again won't help, so its own words.
+    if (error && isRefusal(error)) return { changed: error.message };
     if (!now) throw new Error('not read');
-    if (!sameDocument(contract, now)) {
-      replaceContract(now);
-      return { changed: new ContractChangedError(now).message };
-    }
+    replaceContract(now);
+    // The address typed here is on it already: this send's own first try, whose answer was lost.
+    const shown = sameText(now.client_email, typedEmail) ? { ...contract, client_email: now.client_email } : contract;
+    // Signed is never sent again, also on a second tap, when the screen shows it signed.
+    if (now.status === 'signed' || !sameDocument(shown, now)) return { changed: new ContractChangedError(now).message };
     // F11 (12-13): the month's client-event limit, checked before the PDF goes out.
     const check = await checkContractSend(contract.id);
-    if (!check.error) return 'ok';
+    if (!check.error) return { now };
     if (planLimitHit(check.error)) return 'limit';
     throw new Error('check failed');
   };
@@ -1054,6 +1057,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     const { data, error } = await markContractSent(contract.id, email, undefined, went?.shown);
     if (error || !data) {
       if (takeFresh(error)) return went?.out ? `${t('Shared, but not marked as sent.')} ${error!.message}` : error!.message;
+      // The link goes out only once this is recorded: nothing was shared.
+      if (went && !went.out) return error?.message ?? t('Could not update the document.');
       return t('The document was shared, but its status couldn\'t be updated. {message}', { message: error?.message ?? '' }).trim();
     }
     replaceContract(data);

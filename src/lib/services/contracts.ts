@@ -431,6 +431,8 @@ export async function checkContractSend(id: string): Promise<{ error: unknown | 
  */
 export async function markContractSent(id: string, clientEmail?: string | null, now = new Date(), shown?: Contract | null): Promise<Result<Contract>> {
   if (shown?.updated_at) {
+    // Signed on the screen too: Signed never goes back to Sent, whichever tap this is.
+    if (shown.status === 'signed') return { data: null, error: new ContractChangedError(shown, t('This contract is signed, so it isn’t marked as sent.')) };
     const patch: Partial<Contract> = { status: 'sent', sent_at: now.toISOString(), ...(clientEmail ? { client_email: clientEmail.trim() } : {}) };
     const res = await updateContract(id, patch, shown);
     // Sent already, but by someone else and in another version.

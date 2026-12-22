@@ -159,11 +159,13 @@ const sameColumn = (key: string, a: unknown, b: unknown): boolean => {
 /**
  * `opened`: the values the edit was made over. It is written only while the row still has them; changed by
  * someone else since, nothing is written and `changed` is the row as it is now (audit of #764, C2).
+ * `mine`: what a first try with no answer may have written: that is not someone else's change.
  */
 export const updateTransaction = async (
   transactionId: string,
   updates: Partial<Transaction>,
   opened?: Partial<Transaction>,
+  mine?: Partial<Transaction>,
 ): Promise<{ data: Transaction | null; error: Error | null; changed?: Transaction }> => {
   try {
     if (opened) {
@@ -180,6 +182,10 @@ export const updateTransaction = async (
       if (has(updates)) return { data: now as Transaction, error: null };
       // Gone, or not writable any more: no row, as below.
       if (!now || has(opened)) return { data: null, error: null };
+      if (mine && has({ ...opened, ...mine })) {
+        const asStored = Object.keys(mine).map((key) => [key, (now as Record<string, unknown>)[key]]);
+        return await updateTransaction(transactionId, updates, { ...opened, ...Object.fromEntries(asStored) });
+      }
       return { data: null, error: null, changed: now as Transaction };
     }
     const { data, error } = await supabase

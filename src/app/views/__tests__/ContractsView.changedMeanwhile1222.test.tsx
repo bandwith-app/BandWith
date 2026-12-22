@@ -677,4 +677,79 @@ describe('C1 a send from an older copy', () => {
     expect(await within(sheet).findByText(/Couldn't share the document/)).toBeTruthy();
     expect(db.email).not.toHaveBeenCalled();
   });
+
+  it.each(['WhatsApp', 'Copy link', 'Email'])('signed meanwhile: %s tapped twice leaves it Signed, and nothing goes out', async (way) => {
+    db.email = vi.fn(async () => ({ data: { success: true, marked: true }, error: null }));
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    await show();
+    const sheet = await openSend();
+    fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'other@example.com' } });
+    elsewhere('c-1', { status: 'signed', signed_at: '2026-12-20T09:00:00Z' });
+    for (let tap = 0; tap < 2; tap++) {
+      fireEvent.click(within(sheet).getByRole('button', { name: way }));
+      expect(await within(sheet).findByText(/signed meanwhile/)).toBeTruthy();
+      await waitFor(() => expect(within(sheet).getByRole('button', { name: way })).not.toBeDisabled());
+    }
+    expect(row()).toMatchObject({ status: 'signed', client_email: 'emma@example.com' });
+    expect(writeText).not.toHaveBeenCalled();
+    expect(files.external).not.toHaveBeenCalled();
+    expect(db.email).not.toHaveBeenCalled();
+  });
+
+  it('a signed row given as the shown one is not marked either', async () => {
+    elsewhere('c-1', { status: 'signed' });
+    expect((await markContractSent('c-1', null, undefined, { ...row() } as unknown as Contract)).error).toBeInstanceOf(ContractChangedError);
+    expect(row().status).toBe('signed');
+  });
+
+  it('a phone: the mark is written but its answer is lost, with an address typed: trying again is not "changed"', async () => {
+    const sheet = await showRider();
+    Object.assign(navigator, { share: vi.fn(), canShare: () => true });
+    try {
+      files.share.mockResolvedValue('shared');
+      fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'sound@example.com' } });
+      db.loseAnswer = true;
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+      expect(await within(sheet).findByText(/status couldn't be updated/)).toBeTruthy();
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+      await waitFor(() => expect(toasts.some((x) => x.message === 'Marked as sent')).toBe(true));
+      expect(row()).toMatchObject({ status: 'sent', client_email: 'sound@example.com' });
+    } finally {
+      delete (navigator as unknown as Record<string, unknown>).share;
+      delete (navigator as unknown as Record<string, unknown>).canShare;
+    }
+  });
+
+  it('the answer to saving the address is lost: Email again goes out', async () => {
+    await show();
+    const sheet = await openSend();
+    fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'new@example.com' } });
+    db.loseAnswer = true;
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    expect(await within(sheet).findByText(/could not be sent/)).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    await waitFor(() => expect(toasts.some((x) => x.message === 'Email sent to new@example.com')).toBe(true));
+  });
+
+  it('Copy link whose mark got no answer: nothing was shared, and it does not say so', async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    await show();
+    const sheet = await openSend();
+    db.loseAnswer = true;
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Copy link' }));
+    await within(sheet).findByRole('alert');
+    expect(within(sheet).queryByText(/was shared/)).toBeNull();
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('deleted meanwhile: says it in its own words, not "try again"', async () => {
+    const sheet = await showRider();
+    db.rows = [];
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    const said = await within(sheet).findByRole('alert');
+    expect(said.textContent).not.toContain('Something went wrong');
+    expect(files.share).not.toHaveBeenCalled();
+  });
 });

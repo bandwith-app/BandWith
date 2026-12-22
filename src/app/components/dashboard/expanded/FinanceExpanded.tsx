@@ -20,7 +20,7 @@ import { parseLocalDate } from '@/lib/dates';
 import { currencySymbol, getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { useT, intlLocale, localDecimal } from '@/lib/i18n';
 import { parseAmount } from '@/lib/amount';
-import { requireWritten, useSaveAction } from '@/lib/saveAction';
+import { isRefusal, requireWritten, useSaveAction } from '@/lib/saveAction';
 import { newLocalId } from '@/lib/sessionUser';
 import { ActionError, SaveStatus } from '@/app/components/bw/SaveStatus';
 import { UserError } from '@/lib/userError';
@@ -150,6 +150,8 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     setShowAddTransaction(true);
   };
 
+  /** What a save with no answer tried to write on this row: it may be in. */
+  const unanswered = useRef<{ row: Transaction; values: Partial<Transaction> } | null>(null);
   /** The opened row was just replaced by a newer one, under what is typed: the message about it stays. */
   const rebased = useRef(false);
   /**
@@ -161,15 +163,17 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     const row = fieldsOf(now);
     rebased.current = true;
     setEditing(now);
-    if (txType === was.type) setTxType(row.type);
-    if (txTitle === was.title) setTxTitle(row.title);
-    if (txAmount === was.amount) setTxAmount(row.amount);
-    if (txCategory === was.category) setTxCategory(row.category);
-    if (txDate === was.date) setTxDate(row.date);
+    // As the fields are now: they can be typed in while the save runs.
+    setTxType((v) => (v === was.type ? row.type : v));
+    setTxTitle((v) => (v === was.title ? row.title : v));
+    setTxAmount((v) => (v === was.amount ? row.amount : v));
+    setTxCategory((v) => (v === was.category ? row.category : v));
+    setTxDate((v) => (v === was.date ? row.date : v));
   };
   const describe = (tr: Transaction) =>
     [
       tr.title,
+      categoryLabel[fieldsOf(tr).category] ?? categoryLabel[fieldsOf(tr).category.toUpperCase()] ?? fieldsOf(tr).category,
       `${tr.type === 'income' ? '+' : '-'}${symOf(tr)}${Math.abs(Number(tr.amount) || 0).toFixed(2)}`,
       parseLocalDate(tr.date).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric', year: 'numeric' }),
     ].join(' · ');
@@ -201,7 +205,10 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
         // Only what was changed here, and only over what the row had when it was opened (audit of #764, C2):
         // a description fixed never puts back an amount another admin has changed since.
         const row = fieldsOf(editing);
+        const mine = unanswered.current?.row === editing ? unanswered.current.values : undefined;
         const changed: Partial<Transaction> = {
+          // Typed back to what it was after a save with no answer: written again, or that save would stay.
+          ...(mine ? (Object.fromEntries(Object.keys(mine).map((key) => [key, fields[key as keyof typeof fields]])) as Partial<Transaction>) : {}),
           ...(fields.title !== row.title.trim() ? { title: fields.title } : {}),
           ...(amount !== Number(row.amount) ? { amount } : {}),
           ...(fields.type !== row.type ? { type: fields.type } : {}),
@@ -216,7 +223,9 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
             editing.id,
             dropDistance ? ({ ...changed, distance: null, distance_unit: null, distance_rate: null, description: null } as unknown as Partial<Transaction>) : changed,
             Object.fromEntries([...over].map((key) => [key, editing[key] ?? null])) as Partial<Transaction>,
+            mine,
           );
+          unanswered.current = res.error && !isRefusal(res.error) ? { row: editing, values: { ...mine, ...changed } } : null;
           if (res.changed) {
             const now = { ...editing, ...res.changed };
             if (seq === sheetSeq.current) takeNewer(editing, now);

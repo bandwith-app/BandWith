@@ -73,4 +73,12 @@ describe('updateTransaction over the opened values', () => {
     db.rows = [];
     expect(await updateTransaction('t1', { amount: 110 }, { amount: 100 })).toEqual({ data: null, error: null });
   });
+
+  it('a first try with no answer had been written, and the amount was typed again: not someone else\'s change', async () => {
+    db.rows[0].amount = 110;
+    const res = await updateTransaction('t1', { amount: 115 }, { amount: 100, type: 'expense' }, { amount: 110 });
+    expect(res.data).toMatchObject({ amount: 115 });
+    db.rows[0].amount = 120;
+    expect((await updateTransaction('t1', { amount: 116 }, { amount: 100, type: 'expense' }, { amount: 110 })).changed).toMatchObject({ amount: 120 });
+  });
 });

@@ -8,12 +8,13 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 
 // 158: a save returns the row it wrote (no row back is a refusal, not "Saved").
 const createTransaction = vi.fn(async (_row: Record<string, unknown>) => ({ data: { id: 'new' }, error: null }));
-type Written = { data: Record<string, unknown> | null; error: null; changed?: Record<string, unknown> };
-const updateTransaction = vi.fn(async (id: string, _u: Record<string, unknown>, _opened?: Record<string, unknown>): Promise<Written> => ({ data: { id }, error: null }));
+type Written = { data: Record<string, unknown> | null; error: Error | null; changed?: Record<string, unknown> };
+const updateTransaction = vi.fn(async (id: string, _u: Record<string, unknown>, _opened?: Record<string, unknown>, _mine?: Record<string, unknown>): Promise<Written> => ({ data: { id }, error: null }));
 const deleteTransaction = vi.fn(async (_id: string): Promise<{ error: (Error & { refused?: boolean }) | null }> => ({ error: null }));
 vi.mock('@/lib/services/transactions', () => ({
   createTransaction: (row: Record<string, unknown>) => createTransaction(row),
-  updateTransaction: (id: string, u: Record<string, unknown>, opened?: Record<string, unknown>) => updateTransaction(id, u, opened),
+  updateTransaction: (id: string, u: Record<string, unknown>, opened?: Record<string, unknown>, mine?: Record<string, unknown>) =>
+    mine ? updateTransaction(id, u, opened, mine) : updateTransaction(id, u, opened),
   deleteTransaction: (id: string) => deleteTransaction(id),
 }));
 
@@ -202,7 +203,7 @@ describe('Money: two admins edit the same movement', () => {
     fireEvent.change(field(sheet, /^Amount/), { target: { value: '45' } });
     save(sheet);
     const said = await within(sheet).findByText(/Someone else changed this transaction meanwhile/);
-    expect(said.textContent).toMatch(/Guitar strings · -\S60\.00 · Nov 12, 2026/);
+    expect(said.textContent).toMatch(/Guitar strings · equipment · -\S60\.00 · Nov 12, 2026/i);
     expect(field(sheet, /^Amount/).value).toBe('45');
     // What was not changed here shows theirs.
     expect(field(sheet, 'Description').value).toBe('Guitar strings');
@@ -216,5 +217,29 @@ describe('Money: two admins edit the same movement', () => {
     save(sheet);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit transaction' })).toBeNull(), { timeout: 5000 });
     expect(updateTransaction).not.toHaveBeenCalled();
+  });
+
+  it('typed while the save was running: it stays when the answer is "changed"', async () => {
+    let answer: (w: Written) => void = () => {};
+    updateTransaction.mockImplementationOnce(() => new Promise<Written>((r) => (answer = r)));
+    const { sheet } = await open();
+    fireEvent.change(field(sheet, /^Amount/), { target: { value: '45' } });
+    save(sheet);
+    await waitFor(() => expect(updateTransaction).toHaveBeenCalled());
+    fireEvent.change(field(sheet, 'Description'), { target: { value: 'Bass strings' } });
+    answer({ data: null, error: null, changed: { ...strings, title: 'Guitar strings', amount: 60 } });
+    await within(sheet).findByText(/Someone else changed this transaction meanwhile/);
+    expect(field(sheet, 'Description').value).toBe('Bass strings');
+  });
+
+  it('a save with no answer, then typed back: written again, over either value', async () => {
+    updateTransaction.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    const { sheet } = await open();
+    fireEvent.change(field(sheet, /^Amount/), { target: { value: '45' } });
+    save(sheet);
+    await within(sheet).findByText(/Could not save the transaction/);
+    fireEvent.change(field(sheet, /^Amount/), { target: { value: '4500' } });
+    save(sheet);
+    await waitFor(() => expect(updateTransaction).toHaveBeenLastCalledWith(strings.id, { amount: 4500 }, { amount: 4500, type: 'expense' }, { amount: 45 }));
   });
 });

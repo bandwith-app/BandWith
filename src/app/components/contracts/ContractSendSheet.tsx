@@ -42,7 +42,7 @@ export interface ContractSendSheetProps {
   /** The PDF in the client's language. */
   makePdf: (contract: Contract, lang: Locale) => Promise<Blob>;
   /** F11: may it go now? false when the plan refused (its sheet opens by itself) or on an error already shown. */
-  checkSend: (contract: Contract) => Promise<SendCheck>;
+  checkSend: (contract: Contract, typedEmail?: string) => Promise<SendCheck>;
   /**
    * Records the send; resolves to an error to show, or null. `went.shown`: the version that goes out, the only one
    * marked (C1); `went.out`: it has gone already.
@@ -58,8 +58,11 @@ export interface ContractSendSheetProps {
   emailedAndMarked?: (contract: Contract) => void;
 }
 
-/** `changed`: the document isn't the one on the screen any more: why, in words. */
-export type SendCheck = 'ok' | 'limit' | 'error' | { changed: string };
+/**
+ * `now`: fine to send, and the document as the server has it: what goes out, and what is marked.
+ * `changed`: it can't go out as it is on the screen: why, in words.
+ */
+export type SendCheck = 'ok' | 'limit' | 'error' | { now: Contract } | { changed: string };
 
 /** Starts a clipboard write inside the tap (iOS keeps it only there) for a text that comes later. */
 const copyLater = (text: Promise<string>): Promise<void> => {
@@ -179,16 +182,17 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
       }
     }
     try {
-      const allowed = await checkSend(contract);
-      if (allowed !== 'ok') {
+      const allowed = await checkSend(contract, to);
+      if (allowed !== 'ok' && !(typeof allowed === 'object' && 'now' in allowed)) {
         pending?.close();
         if (typeof allowed === 'object') setError(allowed.changed);
         return;
       }
+      const shown = allowed === 'ok' ? contract : allowed.now;
       if (to && isValidEmail(to)) rememberDocLanguage(to, lang);
       await loadLocale(lang);
       // Review L1: only a valid address goes into the PDF (WhatsApp needs none).
-      const c = { ...contract, client_email: isValidEmail(to) ? to : contract.client_email };
+      const c = { ...shown, client_email: isValidEmail(to) ? to : shown.client_email };
       const { subject, body } = buildSendMessage(c, bandName, lang);
       const blob = await makePdf(c, lang);
       const name = contractFileName(c);
@@ -197,7 +201,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
         const result = await shareFile(blob, name, { title: subject, text: body, dialogTitle: t('Send to client') });
         if (result === 'cancelled') return;
         if (result === 'shared') {
-          await finish(c, channel === 'email' ? to : null, { shown: contract, out: true });
+          await finish(c, channel === 'email' ? to : null, { shown, out: true });
           return;
         }
       } else {
@@ -211,7 +215,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
         if (pending) pending.location.href = wa;
         else await openExternal(wa);
       }
-      handedOver.current = contract;
+      handedOver.current = shown;
       setHandedTo(channel);
     } catch (err) {
       pending?.close();
@@ -259,22 +263,23 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
     copied?.catch(() => undefined);
     let delivered = false;
     try {
-      const allowed = await checkSend(contract);
-      if (allowed !== 'ok') {
+      const allowed = await checkSend(contract, to);
+      if (allowed !== 'ok' && !(typeof allowed === 'object' && 'now' in allowed)) {
         if (typeof allowed === 'object') setError(allowed.changed);
         return;
       }
+      const shown = allowed === 'ok' ? contract : allowed.now;
       if (isValidEmail(to)) rememberDocLanguage(to, lang);
       await loadLocale(lang);
-      const link = await contractLink(contract, lang);
+      const link = await contractLink(shown, lang);
       if (link.error || !link.data) {
         setError(`${t('Could not create the link.')} ${t('Check your connection and try again.')}`);
         return;
       }
-      const c = { ...contract, client_email: isValidEmail(to) ? to : contract.client_email };
+      const c = { ...shown, client_email: isValidEmail(to) ? to : shown.client_email };
       if (channel === 'email') {
         // The contract as it is saved: the address goes on it first when it changed.
-        const res = await emailContract(contract, to, lang);
+        const res = await emailContract(shown, to, lang);
         if (!res.ok) {
           // Review 3, L2: the plan's client allowance is the plan prompt (as the check before the send), not "Share the link instead".
           if (res.code === 'plan_limit') {
@@ -318,7 +323,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
         return;
       }
       // F11: recorded (Sent) before the client gets the link.
-      if (!(await finish(c, null, { shown: contract, out: false }))) return;
+      if (!(await finish(c, null, { shown, out: false }))) return;
       const { body } = buildLinkMessage(c, bandName, lang, link.data);
       delivered = true;
       if (channel === 'copy') {
