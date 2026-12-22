@@ -138,7 +138,7 @@ describe('192: removing a member shows the gigs that lose them', () => {
     await act(async () => {
       fireEvent.click(removeButton);
     });
-    expect(await screen.findByText('Could not remove the member. Try again.')).toBeTruthy();
+    expect(await screen.findByText(/is still in the band\. Not removed\. Only band admins can do this\./)).toBeTruthy();
     expect(screen.queryByText(/row-level security/)).toBeNull();
   });
 });

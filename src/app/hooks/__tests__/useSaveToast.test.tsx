@@ -40,4 +40,21 @@ describe('useSaveToast', () => {
     act(() => vi.advanceTimersByTime(1));
     expect(result.current[0]).toBeNull();
   });
+
+  // Dec 20 feedback 271: a refused save's message was gone after 5 s.
+  it('271: an error stays until it is closed or replaced', () => {
+    const { result } = renderHook(() => useSaveToast());
+    act(() => result.current[1]({ message: 'Not saved.', type: 'error' }));
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(result.current[0]?.message).toBe('Not saved.');
+    act(() => result.current[1]({ message: 'Saved', type: 'success' }));
+    expect(result.current[0]?.message).toBe('Saved');
+  });
+
+  it('an error that gives its own time still goes after it', () => {
+    const { result } = renderHook(() => useSaveToast());
+    act(() => result.current[1]({ message: 'Offline', type: 'error', duration: 6000 }));
+    act(() => vi.advanceTimersByTime(6000));
+    expect(result.current[0]).toBeNull();
+  });
 });

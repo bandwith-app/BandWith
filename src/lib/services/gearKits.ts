@@ -1,6 +1,6 @@
 import { supabase } from '../supabase';
 import { t } from '@/lib/i18n';
-import { serverErrorText } from '@/lib/deletionRefusal';
+import { UserError, userMessage } from '@/lib/userError';
 import { todayLocal } from '@/lib/dates';
 import { diffKitItems, validateKitName, type EventGearKit, type GearKit, type GearKitItemLink, type KitGig } from '@/lib/gearKits';
 import { INVENTORY_COLUMNS, type InventoryItem } from './inventory';
@@ -19,12 +19,13 @@ const USE_COLUMNS = 'event_id, kit_id, band_id, created_at';
 
 const adminOnly = () => t('Only band admins can change gear kits.');
 
-const asError = (err: unknown, fallback: string) => new Error(serverErrorText(err, fallback));
+// Dec 20 feedback 316: written for people, never the server's own text.
+const asError = (err: unknown, fallback: string) => new UserError(userMessage(err, fallback));
 
 const nameError = (raw: string): Error | null => {
   const { error } = validateKitName(raw);
-  if (error === 'empty') return new Error(t('Give the kit a name.'));
-  if (error === 'long') return new Error(t('Keep the kit name under 80 characters.'));
+  if (error === 'empty') return new UserError(t('Give the kit a name.'));
+  if (error === 'long') return new UserError(t('Keep the kit name under 80 characters.'));
   return null;
 };
 
@@ -75,7 +76,7 @@ async function insertLinks(kitId: string, bandId: string, itemIds: string[], fro
   const rows = itemIds.map((inventory_id, i) => ({ kit_id: kitId, inventory_id, band_id: bandId, position: from + i }));
   const { data, error } = await supabase.from('gear_kit_items').insert(rows).select('kit_id');
   if (error) return asError(error, t('Could not save the kit items.'));
-  if (!data || (Array.isArray(data) && data.length === 0)) return new Error(adminOnly());
+  if (!data || (Array.isArray(data) && data.length === 0)) return new UserError(adminOnly());
   return null;
 }
 
@@ -88,7 +89,7 @@ export async function createKit(bandId: string, name: string, notes: string, ite
     .select(KIT_COLUMNS)
     .single();
   if (error) return { data: null, error: asError(error, t('Could not create the kit.')) };
-  if (!data) return { data: null, error: new Error(adminOnly()) };
+  if (!data) return { data: null, error: new UserError(adminOnly()) };
   const kit = data as GearKit;
   const linkError = await insertLinks(kit.id, bandId, itemIds);
   if (linkError) return { data: kit, error: linkError };
@@ -106,7 +107,7 @@ export async function updateKit(kit: GearKit, name: string, notes: string, prevI
     .select(KIT_COLUMNS);
   if (error) return { data: null, error: asError(error, t('Could not save the kit.')) };
   const updated = (Array.isArray(data) ? data[0] : data) as GearKit | undefined;
-  if (!updated) return { data: null, error: new Error(adminOnly()) };
+  if (!updated) return { data: null, error: new UserError(adminOnly()) };
 
   const { add, remove } = diffKitItems(prevItemIds, itemIds);
   if (remove.length > 0) {
@@ -127,7 +128,7 @@ export async function updateKit(kit: GearKit, name: string, notes: string, prevI
 export async function deleteKit(kitId: string): Promise<{ error: Error | null }> {
   const { data, error } = await supabase.from('gear_kits').delete().eq('id', kitId).select('id');
   if (error) return { error: asError(error, t('Could not delete the kit.')) };
-  if (!data || (Array.isArray(data) && data.length === 0)) return { error: new Error(adminOnly()) };
+  if (!data || (Array.isArray(data) && data.length === 0)) return { error: new UserError(adminOnly()) };
   return { error: null };
 }
 
@@ -139,14 +140,14 @@ export async function addKitToGig(kitId: string, eventId: string): Promise<{ err
     if ((error as { code?: string }).code === '23505') return { error: null };
     return { error: asError(error, t('Could not add the kit to the gig.')) };
   }
-  if (!data || (Array.isArray(data) && data.length === 0)) return { error: new Error(adminOnly()) };
+  if (!data || (Array.isArray(data) && data.length === 0)) return { error: new UserError(adminOnly()) };
   return { error: null };
 }
 
 export async function removeKitFromGig(kitId: string, eventId: string): Promise<{ error: Error | null }> {
   const { data, error } = await supabase.from('event_gear_kits').delete().eq('kit_id', kitId).eq('event_id', eventId).select('event_id');
   if (error) return { error: asError(error, t('Could not remove the kit from the gig.')) };
-  if (!data || (Array.isArray(data) && data.length === 0)) return { error: new Error(adminOnly()) };
+  if (!data || (Array.isArray(data) && data.length === 0)) return { error: new UserError(adminOnly()) };
   return { error: null };
 }
 

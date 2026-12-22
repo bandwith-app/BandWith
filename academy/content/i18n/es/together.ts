@@ -551,7 +551,7 @@ const together: AreaText = {
             "Cada banda en la que estás tiene su chat de la banda en la lista desde el principio, incluso antes de que alguien escriba («Saluda a la banda»): tócalo para abrirlo.",
             "Si estás en dos o más bandas, la fila también muestra a qué banda pertenece.",
             "Un punto verde en un chat directo indica que esa persona está en línea.",
-            "Escribe al menos dos letras en **Buscar chats…** para encontrar chats, personas y palabras de los mensajes: los resultados se agrupan en **CHATS**, **PERSONAS** y **MENSAJES**. Toca **Borrar búsqueda** para volver.",
+            "Escribe al menos dos letras en **Buscar chats…** para encontrar chats, personas y palabras de los mensajes: los resultados se agrupan en **CHATS**, **PERSONAS** y **MENSAJES**. Toca un mensaje para abrir su chat en ese mensaje, resaltado, aunque esté muy atrás. Toca **Borrar búsqueda** para volver.",
             "Desliza un chat hacia la izquierda y toca **Quitar** para sacarlo de tu lista. Los demás conservan la conversación ([[delete-a-chat]]).",
             "Empieza un chat nuevo con el + (**Nuevo chat**) de arriba ([[start-a-chat]]).",
           ],
@@ -602,7 +602,7 @@ const together: AreaText = {
       summary: "Escribe mensajes, responde a un mensaje concreto, menciona a alguien y lee mensajes antiguos.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["enviar mensaje", "responder", "citar", "mencionar", "@", "mensajes antiguos", "sin conexión"],
+      keywords: ["enviar mensaje", "responder", "citar", "mencionar", "@", "mensajes antiguos", "sin conexión", "archivo", "adjunto", "pdf", "enlace"],
       related: ["message-receipts-and-online-status", "the-chat-inbox"],
       body: [
         {
@@ -611,6 +611,16 @@ const together: AreaText = {
           items: [
             "Abre un chat y toca **Escribe un mensaje…** abajo.",
             "Escribe el mensaje y toca **Enviar mensaje**. El campo crece mientras escribes y conserva los saltos de línea, así que una dirección o un repertorio pegados quedan tal cual. En un teclado, Intro envía y Mayús+Intro empieza una línea nueva; en una pantalla táctil, Intro empieza una línea nueva.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Enviar un archivo o un enlace",
+          items: [
+            "Toca **Adjuntar un archivo** (el clip junto al cuadro del mensaje) y elige un PDF, Word, Excel, PowerPoint o archivo de texto, una imagen, una grabación o un video. Los documentos pueden llegar a 5 MB, el audio y el video a 25 MB.",
+            "El mensaje muestra el archivo con su nombre, su tamaño y **Abrir** (**Reproducir** para audio y video). Tócalo: el archivo se abre dentro de la app, sobre el chat, y **Cerrar** te devuelve al mismo mensaje. Un PDF muestra sus páginas ahí mismo; en muchos teléfonos y tabletas, **Ampliar** y **Reducir** cambian su tamaño. Donde en cambio veas el botón **Abrir**, se abre en una vista previa. Los archivos de Word, Excel y PowerPoint se abren en una vista previa o en la app que los lee; en un navegador, toca **Descargar**.",
+            "Un archivo demasiado grande lo dice antes de que se envíe nada, por ejemplo “Stage plan.pptx pesa 8 MB. El límite es 5 MB.” Toca **Envía un enlace** y pega un enlace al archivo (Dropbox, Google Drive…).",
+            "Un enlace que empieza por https:// en un mensaje se puede tocar: en un teléfono o tableta se abre dentro de la app, y al cerrarlo vuelves aquí; en un ordenador, en una pestaña nueva. Los enlaces de mapas, de WhatsApp y de pago se abren en su propia app.",
           ],
         },
         {
@@ -635,7 +645,7 @@ const together: AreaText = {
           items: [
             "En los chats de banda y de evento, cada mensaje muestra el nombre de quien lo envía, con « · Admin» para los admins.",
             "El chat carga los últimos 50 mensajes. Desplázate hacia arriba y toca **Cargar mensajes anteriores** para ver más.",
-            "Los mensajes son texto: todavía no hay adjuntos, reacciones ni edición. Para borrar un mensaje tuyo para todos, mantenlo pulsado (con un ratón, pasa el puntero por encima y haz clic en el botón …), toca **Eliminar para todos** y confirma. Entonces todos ven **Mensaje eliminado** en su lugar.",
+            "Todavía no hay reacciones ni edición. Para borrar un mensaje tuyo para todos, mantenlo pulsado (con un ratón, pasa el puntero por encima y haz clic en el botón …), toca **Eliminar para todos** y confirma. Entonces todos ven **Mensaje eliminado** en su lugar.",
             "Sin conexión, el mensaje se queda en el chat marcado como **Esperando conexión** y se envía solo cuando vuelves a estar en línea, también si cierras el chat. Un mensaje que no se pudo enviar dice **No enviado**: toca **Reintentar** o **Eliminar**.",
             "La persona que mencionas recibe una notificación «{name} te ha mencionado».",
           ],
@@ -843,7 +853,7 @@ const together: AreaText = {
     },
     {
       q: "¿Puedo editar o borrar un mensaje, o enviar una foto?",
-      a: "Puedes borrar tus propios mensajes para todos: mantén pulsado el mensaje y toca Eliminar para todos. Editar y enviar fotos no es posible: los mensajes del chat son solo texto.",
+      a: "Puedes borrar tus propios mensajes para todos: mantén pulsado el mensaje y toca Eliminar para todos. Para enviar una foto u otro archivo, toca **Adjuntar un archivo** (el clip junto al cuadro del mensaje). Editar un mensaje no es posible.",
     },
     {
       q: "Si quito un chat de mi lista, ¿los demás pierden la conversación?",

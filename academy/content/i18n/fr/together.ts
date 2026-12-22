@@ -682,7 +682,7 @@ const together: AreaText = {
             "Chaque groupe dont tu fais partie a sa discussion de groupe dans la liste dès le départ, même avant que quelqu’un écrive (« Dis bonjour au groupe ») : touche-la pour l’ouvrir.",
             "Si tu fais partie de deux groupes ou plus, une ligne indique aussi à quel groupe elle appartient.",
             "Un point vert sur une discussion privée veut dire que la personne est en ligne.",
-            "Saisis au moins deux lettres dans **Rechercher…** pour trouver des discussions, des personnes et des mots dans les messages : les résultats sont regroupés en **DISCUSSIONS**, **PERSONNES** et **MESSAGES**. Touche **Effacer la recherche** pour revenir.",
+            "Saisis au moins deux lettres dans **Rechercher…** pour trouver des discussions, des personnes et des mots dans les messages : les résultats sont regroupés en **DISCUSSIONS**, **PERSONNES** et **MESSAGES**. Touche un message pour ouvrir sa discussion à ce message, mis en évidence, même s’il est loin. Touche **Effacer la recherche** pour revenir.",
             "Fais glisser une discussion vers la gauche et touche **Retirer** pour l’enlever de ta liste. Les autres gardent la conversation ([[delete-a-chat]]).",
             "Lance une nouvelle discussion avec le + (**Nouvelle discussion**) en haut ([[start-a-chat]]).",
           ],
@@ -743,7 +743,7 @@ const together: AreaText = {
       summary: "Écris des messages, réponds à un message précis, mentionne quelqu’un et lis les anciens messages.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["envoyer un message", "répondre", "citer", "mention", "@", "anciens messages", "hors ligne"],
+      keywords: ["envoyer un message", "répondre", "citer", "mention", "@", "anciens messages", "hors ligne", "fichier", "pièce jointe", "pdf", "lien"],
       related: ["message-receipts-and-online-status", "the-chat-inbox"],
       body: [
         {
@@ -752,6 +752,16 @@ const together: AreaText = {
           items: [
             "Ouvre une discussion et touche **Écris un message…** en bas.",
             "Écris ton message et touche **Envoyer le message**. Le champ s’agrandit pendant que tu écris et garde les retours à la ligne : une adresse ou une setlist collée reste telle quelle. Sur un clavier, Entrée envoie et Maj+Entrée passe à la ligne ; sur un écran tactile, Entrée passe à la ligne.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Envoyer un fichier ou un lien",
+          items: [
+            "Touche **Joindre un fichier** (le trombone à côté du champ du message) et choisis un PDF, un Word, un Excel, un PowerPoint ou un fichier texte, une image, un enregistrement ou une vidéo. Les documents peuvent aller jusqu’à 5 MB, l’audio et la vidéo jusqu’à 25 MB.",
+            "Le message montre le fichier avec son nom, sa taille et **Ouvrir** (**Lire** pour l’audio et la vidéo). Touche-le : le fichier s’ouvre dans l’app, par-dessus la discussion, et **Fermer** te ramène au même message. Un PDF affiche ses pages sur place ; sur beaucoup de téléphones et de tablettes, **Zoom avant** et **Zoom arrière** changent leur taille. Là où tu vois plutôt un bouton **Ouvrir**, il s’ouvre dans un aperçu. Les fichiers Word, Excel et PowerPoint s’ouvrent dans un aperçu ou dans l’app qui les lit ; dans un navigateur, touche **Télécharger**.",
+            "Un fichier trop lourd le dit avant que rien ne parte, par exemple « Stage plan.pptx fait 8 MB. La limite est de 5 MB. » Touche **Envoyer un lien** et colle un lien vers le fichier (Dropbox, Google Drive…).",
+            "Un lien qui commence par https:// dans un message se touche : sur un téléphone ou une tablette, il s’ouvre dans l’app, et le fermer te ramène ici ; sur un ordinateur, dans un nouvel onglet. Les liens de cartes, de WhatsApp et de paiement s’ouvrent dans leur propre app.",
           ],
         },
         {
@@ -776,7 +786,7 @@ const together: AreaText = {
           items: [
             "Dans les discussions de groupe et d’événement, chaque message affiche le nom de l’expéditeur, avec « · Admin » pour les admins.",
             "La discussion charge les 50 derniers messages. Remonte et touche **Charger les messages précédents** pour en voir plus.",
-            "Les messages sont du texte : pas encore de pièces jointes, de réactions ni de modification. Pour supprimer un de tes messages pour tout le monde, maintiens-le (à la souris, survole-le et clique sur le bouton …), touche **Supprimer pour tout le monde** et confirme. Tout le monde voit alors **Message supprimé** à sa place.",
+            "Pas encore de réactions ni de modification. Pour supprimer un de tes messages pour tout le monde, maintiens-le (à la souris, survole-le et clique sur le bouton …), touche **Supprimer pour tout le monde** et confirme. Tout le monde voit alors **Message supprimé** à sa place.",
             "Sans connexion, le message reste dans la discussion avec la mention **En attente de connexion** et part tout seul quand tu es de nouveau en ligne, même si tu fermes la discussion. Un message qui n’a pas pu partir indique **Non envoyé** : touche **Réessayer** ou **Supprimer**.",
             "La personne que tu mentionnes reçoit une notification « {name} t’a mentionné ».",
           ],
@@ -1025,7 +1035,7 @@ const together: AreaText = {
     },
     {
       q: "Puis-je modifier ou supprimer un message, ou envoyer une photo ?",
-      a: "Tu peux supprimer tes propres messages pour tout le monde : maintiens le message, puis touche Supprimer pour tout le monde. Modifier et envoyer des photos n’est pas possible : les messages sont uniquement du texte.",
+      a: "Tu peux supprimer tes propres messages pour tout le monde : maintiens le message, puis touche Supprimer pour tout le monde. Pour envoyer une photo ou un autre fichier, touche **Joindre un fichier** (le trombone à côté du champ du message). Modifier un message n’est pas possible.",
     },
     {
       q: "Si je retire une discussion de ma liste, les autres perdent-ils la conversation ?",

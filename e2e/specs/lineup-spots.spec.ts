@@ -252,6 +252,44 @@ test('"We couldn’t email Noa": the notice can’t be read, the Inbox opens and
   await shot(app, 'sub-not-emailed-offline');
 });
 
+// Fifth check of #736: the app was left on the Inbox, or on something opened from it.
+async function openInbox(app: App) {
+  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Notifications'))}, \\d`) }).filter({ visible: true }).first().click();
+  await app.settle();
+}
+const noaMessage = (app: App) => app.page.getByRole('group', { name: app.t('Message {name}', { name: 'Noa B.' }) }).filter({ visible: true });
+
+test('"We couldn’t email Noa": the push opens the notice over the open Inbox @smoke', async ({ app }) => {
+  await noaNotEmailed(app);
+  await openInbox(app);
+  await tapPush(app);
+  // A trial click: nothing is drawn over it.
+  await noaMessage(app).getByRole('button', { name: 'WhatsApp' }).click({ trial: true });
+  await shot(app, 'sub-not-emailed-over-inbox');
+});
+
+test('"We couldn’t email Noa": the push opens the notice over a page opened from the Inbox @smoke', async ({ app }) => {
+  await noaNotEmailed(app);
+  await openInbox(app);
+  await app.page.getByText(/Lyrics correction/i).filter({ visible: true }).first().click();
+  await expect(app.page.getByRole('dialog', { name: app.t('Suggestions'), exact: true })).toBeVisible();
+  await tapPush(app);
+  await noaMessage(app).getByRole('button', { name: 'WhatsApp' }).click({ trial: true });
+  await shot(app, 'sub-not-emailed-over-page');
+});
+
+test('"We couldn’t email Noa": no signal on a page opened from the Inbox, the Inbox comes to the front @smoke', async ({ app }) => {
+  await noaNotEmailed(app);
+  await openInbox(app);
+  await app.page.getByText(/Lyrics correction/i).filter({ visible: true }).first().click();
+  await expect(app.page.getByRole('dialog', { name: app.t('Suggestions'), exact: true })).toBeVisible();
+  await app.page.evaluate(() => {
+    (window as unknown as { __bwDemoReads?: Record<string, string> }).__bwDemoReads = { notifications: 'fail' };
+  });
+  await tapPush(app);
+  await app.page.getByText('We couldn’t email Noa B.').filter({ visible: true }).first().click({ trial: true });
+});
+
 // Review of #736 (b45-H2-GATE.md, 7): "Stop these emails" opens a page that
 // changes nothing by itself; one button stops, and it can be turned back on.
 test('"Stop these emails": nothing until the button, and it can be turned back on @smoke', async ({ app }) => {

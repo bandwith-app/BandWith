@@ -69,6 +69,9 @@ export const SuggestSongChangeSheet: React.FC = () => {
   const details = React.useMemo(() => (song ? detailsChanges(song, { key, bpm, durationSeconds: duration }) : null), [song, key, bpm, duration]);
   const detailsText = React.useMemo(() => (song && details ? detailsLines(t, song, details) : ''), [song, details, t]);
   const canSend = mode === 'text' ? !!kind : mode === 'details' ? !!details : note.trim().length > 0;
+  // Dec 20 feedback 23: something typed (a correction, new values, a note or
+  // a message) and every way out asks first; untouched, it closes at once.
+  const dirty = !!song && !sent && (!!kind || !!details || note !== (song.note ?? '') || message.trim() !== '');
 
   const close = () => {
     if (busy) return;
@@ -111,6 +114,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
       closeLabel={t('Close')}
       zIndex={160}
       portal
+      leaveGuard={{ dirty, busy }}
       footer={
         sent ? (
           <p className="flex items-center justify-center gap-2 bw-label-md min-h-14 text-center" role="status">

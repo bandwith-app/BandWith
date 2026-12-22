@@ -20,7 +20,7 @@ test('Create gig → "Gig created" → Open shows the new gig', async ({ app }) 
   await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Create gig')), 'i') }).filter({ visible: true }).last().click();
   const toast = app.page.getByText(app.t('Gig created'), { exact: true });
   await expect(toast).toBeVisible();
-  await expect(app.page.getByText(app.t('Event created!'), { exact: true })).toHaveCount(0);
+  await expect(app.page.getByText(app.t('Event created'), { exact: true })).toHaveCount(0);
   await app.check('gig created toast');
 
   await app.page.getByRole('button', { name: app.t('OPEN'), exact: true }).filter({ visible: true }).last().click();

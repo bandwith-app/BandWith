@@ -682,7 +682,7 @@ const together: AreaText = {
             "Jede Band, in der du bist, hat ihren Bandchat von Anfang an in der Liste, auch bevor jemand schreibt („Sag der Band hallo“): Tippe darauf, um ihn zu öffnen.",
             "Bist du in zwei oder mehr Bands, zeigt eine Zeile auch, zu welcher Band sie gehört.",
             "Ein grüner Punkt bei einem Direktchat heißt, dass die Person online ist.",
-            "Gib mindestens zwei Buchstaben in **Chats durchsuchen…** ein, um Chats, Personen und Wörter in Nachrichten zu finden: Die Ergebnisse sind nach **CHATS**, **PERSONEN** und **NACHRICHTEN** gruppiert. Tippe auf **Suche löschen**, um zurückzugehen.",
+            "Gib mindestens zwei Buchstaben in **Chats durchsuchen…** ein, um Chats, Personen und Wörter in Nachrichten zu finden: Die Ergebnisse sind nach **CHATS**, **PERSONEN** und **NACHRICHTEN** gruppiert. Tippe auf eine Nachricht, um ihren Chat bei dieser Nachricht zu öffnen, hervorgehoben, auch wenn sie weit zurückliegt. Tippe auf **Suche löschen**, um zurückzugehen.",
             "Wisch einen Chat nach links und tippe auf **Entfernen**, um ihn aus deiner Liste zu nehmen. Alle anderen behalten die Unterhaltung ([[delete-a-chat]]).",
             "Starte einen neuen Chat mit dem + (**Neuer Chat**) oben ([[start-a-chat]]).",
           ],
@@ -743,7 +743,7 @@ const together: AreaText = {
       summary: "Schreib Nachrichten, antworte auf eine bestimmte Nachricht, erwähne jemanden und lies ältere Nachrichten.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["Nachricht senden", "antworten", "zitieren", "erwähnen", "@", "ältere Nachrichten", "offline"],
+      keywords: ["Nachricht senden", "antworten", "zitieren", "erwähnen", "@", "ältere Nachrichten", "offline", "Datei", "Anhang", "PDF", "Link"],
       related: ["message-receipts-and-online-status", "the-chat-inbox"],
       body: [
         {
@@ -752,6 +752,16 @@ const together: AreaText = {
           items: [
             "Öffne einen Chat und tippe unten auf **Nachricht schreiben…**.",
             "Schreib deine Nachricht und tippe auf **Nachricht senden**. Das Feld wächst beim Schreiben mit und behält Zeilenumbrüche, sodass eine eingefügte Adresse oder Setlist so bleibt, wie sie ist. Auf einer Tastatur sendet die Eingabetaste und Umschalt+Eingabetaste beginnt eine neue Zeile; auf einem Touchscreen beginnt die Eingabetaste eine neue Zeile.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Eine Datei oder einen Link senden",
+          items: [
+            "Tippe auf **Datei anhängen** (die Büroklammer neben dem Nachrichtenfeld) und wähle eine PDF-, Word-, Excel-, PowerPoint- oder Textdatei, ein Bild, eine Aufnahme oder ein Video. Dokumente dürfen bis zu 5 MB groß sein, Audio und Video bis zu 25 MB.",
+            "Die Nachricht zeigt die Datei mit Namen, Größe und **Öffnen** (**Abspielen** bei Audio und Video). Tippe darauf: Die Datei öffnet sich in der App, über dem Chat, und **Schließen** bringt dich zur selben Nachricht zurück. Ein PDF zeigt seine Seiten direkt dort; auf vielen Telefonen und Tablets ändern **Vergrößern** und **Verkleinern** die Größe. Wo du stattdessen **Öffnen** siehst, öffnet es sich in einer Vorschau. Word-, Excel- und PowerPoint-Dateien öffnen sich in einer Vorschau oder in der App, die sie liest; im Browser tippst du auf **Herunterladen**.",
+            "Eine zu große Datei sagt es, bevor etwas gesendet wird, zum Beispiel „Stage plan.pptx ist 8 MB groß. Die Grenze liegt bei 5 MB.“ Tippe auf **Stattdessen einen Link senden** und füge einen Link zur Datei ein (Dropbox, Google Drive…).",
+            "Ein Link in einer Nachricht, der mit https:// beginnt, lässt sich antippen: Auf einem Telefon oder Tablet öffnet er sich in der App, und schließt du die Seite, bist du wieder hier; auf einem Computer in einem neuen Tab. Karten-, WhatsApp- und Zahlungslinks öffnen sich in ihrer eigenen App.",
           ],
         },
         {
@@ -776,7 +786,7 @@ const together: AreaText = {
           items: [
             "In Band- und Event-Chats zeigt jede Nachricht den Namen des Absenders, bei Admins mit „ · Admin“.",
             "Der Chat lädt die letzten 50 Nachrichten. Scroll nach oben und tippe auf **Frühere Nachrichten laden**, um mehr zu sehen.",
-            "Nachrichten sind Text: Anhänge, Reaktionen und Bearbeiten gibt es noch nicht. Um eine eigene Nachricht für alle zu löschen, halte sie gedrückt (mit der Maus fährst du darüber und klickst auf den …-Button), tippe auf **Für alle löschen** und bestätige. Danach sehen alle an ihrer Stelle **Nachricht gelöscht**.",
+            "Reaktionen und Bearbeiten gibt es noch nicht. Um eine eigene Nachricht für alle zu löschen, halte sie gedrückt (mit der Maus fährst du darüber und klickst auf den …-Button), tippe auf **Für alle löschen** und bestätige. Danach sehen alle an ihrer Stelle **Nachricht gelöscht**.",
             "Ohne Verbindung bleibt die Nachricht im Chat mit dem Hinweis **Warte auf Verbindung** und wird von selbst gesendet, sobald du wieder online bist, auch wenn du den Chat schließt. Eine Nachricht, die nicht gesendet werden konnte, zeigt **Nicht gesendet**: Tippe auf **Erneut versuchen** oder **Löschen**.",
             "Die erwähnte Person bekommt eine Mitteilung „{name} hat dich erwähnt“.",
           ],
@@ -1025,7 +1035,7 @@ const together: AreaText = {
     },
     {
       q: "Kann ich eine einzelne Nachricht bearbeiten oder löschen oder ein Foto schicken?",
-      a: "Du kannst deine eigenen Nachrichten für alle löschen: Halte die Nachricht gedrückt und tippe auf Für alle löschen. Bearbeiten und Fotos gibt es nicht: Chatnachrichten sind nur Text.",
+      a: "Du kannst deine eigenen Nachrichten für alle löschen: Halte die Nachricht gedrückt und tippe auf Für alle löschen. Um ein Foto oder eine andere Datei zu schicken, tippe auf **Datei anhängen** (die Büroklammer neben dem Nachrichtenfeld). Nachrichten bearbeiten geht nicht.",
     },
     {
       q: "Wenn ich einen Chat aus meiner Liste entferne, verlieren die anderen dann die Unterhaltung?",
