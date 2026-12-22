@@ -257,7 +257,7 @@ export const getNotifications = async (options?: {
    * the bell counts them all (audit 07 #10).
    */
   withOlderUnread?: number;
-}): Promise<{ data: Notification[] | null; error: Error | null }> => {
+}): Promise<{ data: Notification[] | null; error: Error | null; incomplete?: boolean }> => {
   try {
     const { data: { user } } = await getSafeUser();
     if (!user) throw new Error('Not authenticated');
@@ -297,6 +297,7 @@ export const getNotifications = async (options?: {
     if (error) throw error;
 
     let data = page || [];
+    let incomplete = false;
     const oldest = data[data.length - 1]?.created_at;
     if (options?.withOlderUnread && options.limit && !options.offset && !options.unreadOnly && data.length >= options.limit && oldest) {
       let older = supabase
@@ -310,7 +311,8 @@ export const getNotifications = async (options?: {
         .order('created_at', { ascending: false })
         .limit(options.withOlderUnread);
       if (options.excludeChat) older = older.not('type', 'in', CHAT_TYPES_FILTER);
-      const { data: unreadOlder } = await older;
+      const { data: unreadOlder, error: olderError } = await older;
+      incomplete = !!olderError;
       if (unreadOlder?.length) {
         const have = new Set(data.map((n: Notification) => n.id));
         data = [...data, ...unreadOlder.filter((n: Notification) => !have.has(n.id))];
@@ -325,7 +327,8 @@ export const getNotifications = async (options?: {
     // A hidden copy still counts in the badge: the one shown carries every
     // copy's id, is new while any copy is, and opening it opens them all
     // (Codex review #291 r3, r4).
-    return { data: foldInvites(data || []), error: null };
+    // incomplete: the older unread ones could not be read, so there may be more new than these.
+    return { data: foldInvites(data || []), error: null, ...(incomplete ? { incomplete } : {}) };
   } catch (error: any) {
     return { data: null, error };
   }

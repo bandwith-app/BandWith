@@ -855,11 +855,11 @@ export const useNotifications = (options?: {
     }
     const turn = ++askedRef.current;
     const askedAt = Date.now();
-    const { data, error } = await notificationsService.getNotifications(options);
+    const { data, error, incomplete } = await notificationsService.getNotifications(options);
     if (turn < shownRef.current) return;
     if (data) {
       shownRef.current = turn;
-      readAtRef.current = askedAt;
+      if (!incomplete) readAtRef.current = askedAt;
       setNotifications(data);
       hasLoadedOnce.current = true;
     }
@@ -1604,6 +1604,9 @@ export const useChats = (bandId?: string) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const shownRef = useRef(chats);
+  const triedAgain = useRef(false);
+  const againRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(againRef.current), []);
   shownRef.current = chats;
   // Last list on this device (per account), shown offline and while loading.
   const cacheKey = getCacheKey(user?.id, bandId, 'chats_list');
@@ -1641,6 +1644,13 @@ export const useChats = (bandId?: string) => {
     if (data) {
       setChats(data);
       if (known) readAtRef.current = Math.max(readAtRef.current, askedAt);
+      // Once more in a moment: nothing else asks for them again while the connection holds.
+      clearTimeout(againRef.current);
+      if (known) triedAgain.current = false;
+      else if (!triedAgain.current) {
+        triedAgain.current = true;
+        againRef.current = setTimeout(() => { void fetchChats(); }, 4000);
+      }
       freshKey.current = cacheKey;
       setOfflineItem(cacheKey, data).catch(() => {});
     }
