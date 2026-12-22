@@ -2870,6 +2870,7 @@ const dict: Dictionary = {
   // Repertoire & setlists
   "Try again.": "Inténtalo de nuevo.",
   "Could not load your songs and setlists": "No se pudieron cargar tus canciones y setlists",
+  "Could not load this song.": "No se pudo cargar esta canción.",
   "Could not create the setlist": "No se pudo crear la setlist",
   "Could not delete the song": "No se pudo eliminar la canción",
   "Could not update the song": "No se pudo actualizar la canción",
