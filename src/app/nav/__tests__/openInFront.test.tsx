@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { HUB_IDS, placeKey, topOf } from '../navModel';
+import { HUB_IDS, layerIn, placeKey, topOf } from '../navModel';
 import { useBeneath } from '../useBeneath';
-import { useLayerFlag, useLayerValue, useNavStore } from '../useNav';
+import { closeEveryCopy, useLayerFlag, useLayerValue, useNavStore } from '../useNav';
 
 /**
  * A page asked for while it is already open, with a gig or a chat in front of
@@ -120,6 +120,27 @@ describe('and what it covers waits beneath', () => {
     expect(placeKey(topOf(nav.now()))).not.toBe(placeKey(before));
     act(() => void nav.back());
     expect(topOf(nav.now())).toBe(before);
+  });
+
+  it('a page over the gig (its residency, the band prices), that gig from a notification: in front, and Back returns to the page', () => {
+    for (const own of [false, true]) {
+      const { result } = renderHook(() => {
+        const nav = useNavStore();
+        return { nav, gig: useLayerValue<string>(nav, 'event') };
+      });
+      const { nav } = result.current;
+      act(() => nav.inFront(() => result.current.gig[1]('one'), { own }));
+      act(() => nav.openHub('residency', { seriesId: 's' }, { over: true }));
+      act(() => nav.inFront(() => result.current.gig[1]('one')));
+      expect(result.current.nav.top.over).toBeFalsy();
+      expect(result.current.nav.top).toMatchObject({ detail: { id: 'event', arg: 'one' } });
+      act(() => void nav.back());
+      expect(result.current.nav.top.over?.id).toBe('residency');
+      // Deleted: closed until no copy of it is left.
+      act(() => nav.inFront(() => result.current.gig[1]('one')));
+      act(() => closeEveryCopy(nav, 'event', (g) => g === 'one'));
+      expect(nav.now().stack.some((p) => layerIn(p, 'event'))).toBe(false);
+    }
   });
 
   it('two columns: a hub beside a gig stays; behind a chat drawn over both it comes in front', () => {

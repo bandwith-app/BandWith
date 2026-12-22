@@ -390,24 +390,26 @@ describe('spotlight', () => {
   describe("the Duo's Laptop pose, a page that scrolls across the fold", () => {
     const FOLD = 300, END = 320;
     /** Where an item of this height, drawn at `at`, is once lit. */
-    const litAt = async (at: number, height: number) => {
+    const litAt = async (at: number, height: number, { end = 4000, head = 0 } = {}) => {
       let y = 500;
       const root = document.documentElement;
       root.dataset.bwPosture = 'tabletop';
       root.style.setProperty('--bw-fold-top', `${FOLD}px`);
       root.style.setProperty('--bw-fold-height', `${END - FOLD}px`);
-      render(<div id="scroller" style={{ overflowY: 'auto' }}><b id="item" {...spot('todo', 'a')}>a</b></div>);
+      render(<div id="scroller" style={{ overflowY: 'auto' }}><i id="bar" style={{ position: 'sticky' }} /><b id="item" {...spot('todo', 'a')}>a</b></div>);
       const item = document.getElementById('item')!;
       const scroller = document.getElementById('scroller')!;
       Object.defineProperties(scroller, {
         scrollHeight: { value: 4000 },
         clientHeight: { value: window.innerHeight },
-        scrollTop: { get: () => y, set: (v: number) => { y = Math.max(0, v); } },
+        scrollTop: { get: () => y, set: (v: number) => { y = Math.min(end, Math.max(0, v)); } },
       });
       scroller.getBoundingClientRect = () => new DOMRect(0, 0, 400, window.innerHeight);
       item.getBoundingClientRect = () => new DOMRect(0, at + 500 - y, 400, height);
       const doc = document as { elementFromPoint?: unknown };
-      doc.elementFromPoint = () => item;
+      const bar = document.getElementById('bar')!;
+      bar.getBoundingClientRect = () => new DOMRect(0, 0, 400, head);
+      doc.elementFromPoint = (_x: number, py: number) => (py < head ? bar : item);
       try {
         act(() => askSpot({ kind: 'todo', id: 'a' }));
         await wait(700);
@@ -431,6 +433,17 @@ describe('spotlight', () => {
       const r = await litAt(200, 320);
       expect(r.top).toBeGreaterThanOrEqual(END);
       expect(r.bottom).toBeLessThanOrEqual(window.innerHeight);
+    });
+
+    it('goes below it when the page is at its end and cannot go up', async () => {
+      const r = await litAt(290, 60, { end: 505 });
+      expect(r.top).toBeGreaterThanOrEqual(END);
+    });
+
+    it('never goes under the head of the page: it stays across the fold instead', async () => {
+      // It would fit above the fold, were it not for the head; and there is no room below for it.
+      const r = await litAt(150, 270, { head: 80 });
+      expect(r.top).toBeGreaterThanOrEqual(80);
     });
 
     it('stays where it is when it is taller than both sides, or off the fold already', async () => {

@@ -12,8 +12,8 @@ describe('handleEventDelete closes only the event it deleted', () => {
   it('every close goes through the check that it is still the open one', () => {
     expect(start).toBeGreaterThan(0);
     expect(body).toMatch(/const deletedId = selectedEvent\.eventId;/);
-    expect(body).toMatch(/if \(!isOpenEvent\(deletedId\)\) return;\s+setSelectedEvent\(null\);/);
-    expect(body.match(/setSelectedEvent\(null\)/g)).toHaveLength(1);
+    expect(body).toMatch(/if \(!isOpenEvent\(deletedId\)\) return;\s+closeEveryCopy\(nav, 'event', \(e\) => \(e as EventData\)\.eventId === deletedId\);/);
+    expect(body).not.toMatch(/setSelectedEvent\(null\)/);
     expect(body.match(/closeDeleted\(\);/g)).toHaveLength(3);
   });
 });

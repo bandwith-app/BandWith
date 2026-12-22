@@ -427,17 +427,23 @@ function bringIntoView(el: HTMLElement) {
     const below = over.filter((c) => !high(c)).sort((a, b) => a.top - b.top);
     return { r, top, bottom, above: above[0], below: below[0] };
   };
-  // A page that scrolls across the Duo's Laptop fold: whole on one side of it, above when it fits there.
+  // A page that scrolls across the Duo's Laptop fold: whole on one side of it, above first. Where it
+  // would not be all in view (the page's end, a head over it), it stays as it was.
   const offFold = () => {
     const root = document.documentElement;
     if (!scroller || root.dataset.bwPosture !== 'tabletop') return;
     const css = getComputedStyle(root);
     const fold = parseFloat(css.getPropertyValue('--bw-fold-top'));
     const end = fold + parseFloat(css.getPropertyValue('--bw-fold-height'));
-    const { r, top, bottom, above } = covers();
+    const { r } = covers();
     if (!(end > fold) || r.bottom <= fold || r.top >= end) return;
-    if (r.height + GAP <= fold - Math.max(above?.bottom ?? 0, top)) scroller.scrollTop += r.bottom - (fold - GAP / 2);
-    else if (r.height + GAP <= bottom - end) scroller.scrollTop -= end + GAP - r.top;
+    const start = scroller.scrollTop;
+    for (const by of [r.bottom - (fold - GAP / 2), r.top - (end + GAP)]) {
+      scroller.scrollTop = start + by;
+      const c = covers();
+      if (!c.above && !c.below && c.r.top >= c.top && c.r.bottom <= c.bottom && (c.r.bottom <= fold || c.r.top >= end)) return;
+    }
+    scroller.scrollTop = start;
   };
   const now = covers();
   const { top, bottom } = now;

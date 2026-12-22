@@ -11,7 +11,7 @@ import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { askToLeaveLive } from '@/lib/liveAsk';
 import { useHandOver } from '@/app/hooks/useHandOver';
 import { savedOverList } from '@/lib/savedOverList';
-import { NavProvider, emitNavigate, useCloseOnNavigate, useLayerFlag, useLayerValue, useNavStore, useWaitsBehind } from '@/app/nav/useNav';
+import { NavProvider, closeEveryCopy, emitNavigate, useCloseOnNavigate, useLayerFlag, useLayerValue, useNavStore, useWaitsBehind } from '@/app/nav/useNav';
 import { layerIn, openedSince, placeKey, topOf } from '@/app/nav/navModel';
 import { useNoticeInFront } from '@/app/nav/useNoticeInFront';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
@@ -4284,7 +4284,7 @@ export default function AuthenticatedApp() {
     const deletedId = selectedEvent.eventId;
     const closeDeleted = () => {
       if (!isOpenEvent(deletedId)) return;
-      setSelectedEvent(null);
+      closeEveryCopy(nav, 'event', (e) => (e as EventData).eventId === deletedId);
     };
     haptic.delete();
     try {
