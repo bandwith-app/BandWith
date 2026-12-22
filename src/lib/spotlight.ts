@@ -403,12 +403,15 @@ function bringIntoView(el: HTMLElement) {
   const GAP = 16;
   const covers = () => {
     const r = el.getBoundingClientRect();
-    const x = r.left + r.width / 2;
-    return {
-      r,
-      above: coverAt(el, x, Math.max(r.top, 0) + 2),
-      below: coverAt(el, x, Math.min(r.bottom, window.innerHeight) - 2),
-    };
+    // The middle and both ends, at its top and its bottom: a player in a corner covers only one of them.
+    const over = [Math.max(r.top, 0) + 2, Math.min(r.bottom, window.innerHeight) - 2]
+      .flatMap((y) => [0.5, 0.06, 0.94].map((x) => coverAt(el, r.left + r.width * x, y)))
+      .filter((c) => c !== null);
+    // A bar as tall as the row covers both: which side it is on is the bar's own place on screen.
+    const high = (c: DOMRect) => c.top + c.bottom < window.innerHeight;
+    const above = over.filter(high).sort((a, b) => b.bottom - a.bottom);
+    const below = over.filter((c) => !high(c)).sort((a, b) => a.top - b.top);
+    return { r, above: above[0], below: below[0] };
   };
   const now = covers();
   if (now.r.top >= 0 && now.r.bottom <= window.innerHeight && !now.above && !now.below) return;
