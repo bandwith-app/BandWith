@@ -58,6 +58,7 @@ describe('Maestro keyboard probe: jumps', () => {
     expect(follow([{ top: 480, h: 520 }, { top: 288, h: 520 }, { top: 328, h: 520 }])).toMatch(/^bw-kb fail: "Your password" jumped/);
   });
   it('further back than the strip is tall: a jump', () => {
+    expect(follow([{ top: 480, h: 520 }, { top: 288, h: 520 }, { top: 350, h: 560 }])).toMatch(/jumped/);
     expect(follow([{ top: 480, h: 520 }, { top: 288, h: 520 }, { top: 388, h: 560 }])).toMatch(/jumped/);
   });
   it('a keyboard that goes away and comes back, or is only coming up, excuses nothing', () => {

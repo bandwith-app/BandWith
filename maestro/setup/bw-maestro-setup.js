@@ -378,8 +378,8 @@
     // moves, as it happens (the gate of 12-21 and 12-22). That much is no jump.
     var heights = f.samples.map(function (x) { return x.h; });
     var strip = Math.max.apply(null, heights) - Math.min.apply(null, heights);
-    var spare = strip <= STRIP && f.samples.every(function (x) { return x.k === 1; }) ? strip : 0;
-    if (Math.min(up, down) > 24 + spare) why.push(name + ' jumped (top ' + path.slice(0, 12).join(' > ') + ')');
+    var spare = strip > 0 && strip <= STRIP && f.samples.every(function (x) { return x.k === 1; }) ? strip + 4 : 0;
+    if (Math.min(up, down) > Math.max(24, spare)) why.push(name + ' jumped (top ' + path.slice(0, 12).join(' > ') + ')');
     say(why.length ? 'bw-kb fail: ' + why.join('; ') : 'bw-kb ok (top ' + path.slice(0, 12).join(' > ') + ')');
   };
   var tick = function () {

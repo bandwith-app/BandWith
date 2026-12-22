@@ -1,6 +1,6 @@
 # #180: a member answers a gig invitation (ACCEPT). The gig stays open on the
-# answer (Dec 20 feedback, case 77), which counts in the lineup at once. Then
-# Back, and the gig opened again at once stays open while the answer syncs.
+# answer (Dec 20 feedback, case 77). Then Back, and the gig opened again at once
+# stays open while the answer syncs; the lineup counts it.
 appId: ${APP_ID}
 # Android: read the WebView through Chrome DevTools (the accessibility tree
 # lags behind layers that open); needs the debug build (CAP_DEBUG).
@@ -24,10 +24,6 @@ tags: [ios, android]
     visible: "(?i)your answer"
     timeout: 20000
 - assertNotVisible: "ACCEPT"
-- scrollUntilVisible:
-    element: "Lineup · 5 of 5 confirmed.*"
-    centerElement: true
-    timeout: 60000
 - takeScreenshot: rsvp-reopen-answered
 - tapOn: "Back"
 - runFlow:
@@ -42,3 +38,7 @@ tags: [ios, android]
 - assertVisible: "Back"
 - assertVisible: "(?i)hudson valley wedding"
 - takeScreenshot: rsvp-reopen-still-open
+- scrollUntilVisible:
+    element: "Lineup · 5 of 5 confirmed.*"
+    centerElement: true
+    timeout: 60000

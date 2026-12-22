@@ -77,6 +77,17 @@ describe('EventDetail: my yes counts in the lineup at once', () => {
     await waitFor(() => expect(count()).toBe('Lineup · 2 of 2 confirmed'));
   });
 
+  it('GOING in place of an old "maybe" counts too', async () => {
+    lineup.rows = people('maybe');
+    const onRespond = vi.fn(async () => {});
+    const { rerender } = render(page({ userResponse: 'maybe', onRespond }));
+    await waitFor(() => expect(count()).toBe('Lineup · 1 of 2 confirmed'));
+    fireEvent.click(within(screen.getByTestId('ed-answer-bar')).getByText(/^going$/i));
+    await waitFor(() => expect(onRespond).toHaveBeenCalledWith('confirmed'));
+    rerender(page({ userResponse: 'accepted', onRespond }));
+    await waitFor(() => expect(count()).toBe('Lineup · 2 of 2 confirmed'));
+  });
+
   it('a yes waiting for the signal, or refused, is not counted', async () => {
     const show = await accept();
     show({ userResponse: 'accepted', rsvpWaiting: 'confirmed' });

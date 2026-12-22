@@ -228,7 +228,7 @@ screenshots at its key steps.
   it: `data-keyboard="open"`), then checks its centre is inside the web view
   (which ends at the keyboard) and nothing covers it, and that it got there in
   one move: a field that goes one way and then back by more than 24 px
-  jumped (plus what the keyboard itself changed in height, 64 px at most: Android
+  jumped (or by more than the keyboard itself changed in height, 64 px at most: Android
   drops its suggestion strip from an email to a password).
   A failure names the field, why, and the field's path (`top 388 > 422 > …`).
   One flow per screen, so one bug doesn't hide the others.
