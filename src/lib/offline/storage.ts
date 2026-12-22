@@ -2,6 +2,8 @@
  * IndexedDB storage engine with localStorage fallback for BandWith offline data.
  */
 
+import { isDeviceAccount } from '../deviceAccount';
+
 const DB_NAME = 'bandwith_offline_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'keyval';
@@ -194,6 +196,20 @@ function dropFallback(key: string): void {
 }
 
 /**
+ * May this key be written now? `bw:<account>:…` (getCacheKey) holds what the server
+ * answered that account: only the account signed in on the device
+ * may add to it. An answer asked for before a sign-out would put that
+ * account's data back after the clean-up, and rows kept for "anonymous"
+ * would be read by the next person. The changes waiting to be sent have
+ * their own keys (`bw:offline_queue:<account>`…) and are never refused here.
+ */
+const CACHE_OWNER = /^bw:(anonymous|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):/i;
+const ownerIsHere = (key: string): boolean => {
+  const owner = CACHE_OWNER.exec(key)?.[1];
+  return !owner || isDeviceAccount(owner === 'anonymous' ? null : owner);
+};
+
+/**
  * Save an item to IndexedDB with fallback to localStorage.
  *
  * Resolves true only once the value is stored: for IndexedDB when its
@@ -213,7 +229,8 @@ const writeChains = new Map<string, Promise<unknown>>();
  * localStorage fallback): false, nothing is written (false returned).
  */
 export const setOfflineItem = <T>(key: string, value: T, ok: () => boolean = () => true): Promise<boolean> => {
-  const run = (writeChains.get(key) ?? Promise.resolve()).then(() => writeOfflineItem(key, value, ok));
+  const allowed = () => ownerIsHere(key) && ok();
+  const run = (writeChains.get(key) ?? Promise.resolve()).then(() => writeOfflineItem(key, value, allowed));
   const settled = run.catch(() => {});
   writeChains.set(key, settled);
   void settled.then(() => {
@@ -531,6 +548,8 @@ export const clearOfflineCache = async (
     keepPendingWrites?: boolean;
     /** A deleted account: its own unsent changes go, never anyone else's. */
     discardPendingWritesOf?: string | null;
+    /** The account signed in again already: what is its own stays, everything else goes. */
+    exceptOf?: string | null;
   },
 ): Promise<void> => {
   if (prefix === 'bw:') {
@@ -538,8 +557,9 @@ export const clearOfflineCache = async (
   }
   const keep = opts?.keepPendingWrites === true;
   const gone = opts?.discardPendingWritesOf?.toLowerCase() ?? null;
+  const except = opts?.exceptOf?.toLowerCase() ?? null;
   await removeOfflineItemsWhere(
-    (k) => k.startsWith(prefix) && !(keep && isPendingWriteKey(k) && pendingWriteAccount(k) !== gone),
+    (k) => k.startsWith(prefix) && !(except && k.toLowerCase().split(':').includes(except)) && !(keep && isPendingWriteKey(k) && pendingWriteAccount(k) !== gone),
   );
 };
 
