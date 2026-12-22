@@ -14,4 +14,8 @@ describe('Residency page: a night opens by its id', () => {
     expect(handler).toMatch(/navigateToEvent\(eventId\)/);
     expect(handler).not.toMatch(/calendarEvents/);
   });
+
+  it('the night it was opened from waits beneath it: the page closes and shows it', () => {
+    expect(handler).toMatch(/if \(openEventLayer\?\.eventId === eventId\) \{ setOpenResidency\(null\); return; \}/);
+  });
 });

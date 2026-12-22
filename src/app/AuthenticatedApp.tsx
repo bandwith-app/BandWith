@@ -6654,6 +6654,8 @@ export default function AuthenticatedApp() {
               onOpenNight={(eventId) => {
                 // By its id, whatever the calendar's filter shows (final total audit 12-18 #12).
                 // In front of the residency, which closing the night shows again (10).
+                // The night this page was opened from waits beneath it: closing the page shows it.
+                if (openEventLayer?.eventId === eventId) { setOpenResidency(null); return; }
                 void navigateToEvent(eventId);
               }}
               onNotify={(m, action) => {

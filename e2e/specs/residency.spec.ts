@@ -120,6 +120,32 @@ test('residency: one card in the calendar, its page with every night @smoke', as
   }
 });
 
+test('residency: the night its page was opened from, tapped in the list, comes back in front', async ({ app }, info) => {
+  await seedResidency(app);
+  if (info.project.name === 'duo-laptop') {
+    await openEvent(app, 'Blue Note');
+    await eventDetail(app).getByTestId('event-residency-row').click();
+  } else {
+    await app.tab('Calendar');
+    await app.settle();
+    await app.page.getByTestId('series-card').filter({ visible: true, hasText: 'Blue Note' }).click();
+  }
+  const residency = app.page.getByTestId('residency-screen').filter({ visible: true });
+  const secondNight = residency.getByTestId('residency-night').nth(1).getByRole('button').first();
+  const row = eventDetail(app).getByTestId('event-residency-row');
+  await app.settle();
+  await secondNight.click();
+  await app.settle();
+  await row.click();
+  await expect(residency).toBeVisible();
+  await app.settle();
+  await secondNight.click();
+  await app.settle();
+  // Its own row takes a tap again: the page over it is gone.
+  await row.click({ trial: true });
+  await expect(eventDetail(app)).toBeVisible();
+});
+
 test('residency: created from the gig wizard, every night in one tap @smoke', async ({ app }, info) => {
   const shot = async (step: string) => {
     if (process.env.RES_SHOTS) await app.page.screenshot({ path: `${process.env.RES_SHOTS}/${info.project.name}-create-${step}.png` });
