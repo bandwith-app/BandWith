@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SPOT_GRACE_MS, SPOT_LIT_MS, SPOT_LOADING_MS, SPOT_WAIT_MS, askSpot, clearSpot, lightSpot, onSpotGone, spot, spotGone, spotScope, useSpotAsk, useSpotLoaded, useSpotRead } from '../spotlight';
 import { setDeviceAccount } from '../deviceAccount';
@@ -280,6 +280,22 @@ describe('spotlight', () => {
     render(<Todos ids={['a']} />);
     act(() => lightSpot(document.querySelector<HTMLElement>('[data-spot-id="a"]')!));
     await ends();
+  });
+
+  it('one frame: the button with the focus shows its own only from the first key used', () => {
+    render(<Todos ids={['a', 'b']} />);
+    const row = document.querySelector<HTMLElement>('[data-spot-id="a"]')!;
+    act(() => lightSpot(row));
+    const quiet = document.activeElement!;
+    expect(row.contains(quiet) || quiet.contains(row)).toBe(true);
+    expect(quiet.hasAttribute('data-spot-quiet')).toBe(true);
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(quiet.hasAttribute('data-spot-quiet')).toBe(true);
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    expect(quiet.hasAttribute('data-spot-quiet')).toBe(false);
+    act(() => lightSpot(row));
+    act(() => (document.activeElement as HTMLElement).blur());
+    expect(document.querySelector('[data-spot-quiet]')).toBeNull();
   });
 
   it('a page that lights its own spot leaves the focus in an open pop-up until it is closed', async () => {

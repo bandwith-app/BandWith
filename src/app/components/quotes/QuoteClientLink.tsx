@@ -690,7 +690,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       </div>
 
       {/* Sent → Viewed → Discussing → Accepted / Declined */}
-      <ol className="grid grid-cols-4 gap-1.5" aria-label={t('Client confirmation')} {...spotAt('steps', answer)}>
+      <ol className="grid grid-cols-4 gap-1.5" aria-label={t('Client confirmation')} data-spot-around="" {...spotAt('steps', answer)}>
         {steps.map((s) => (
           <li key={s.key} className="flex flex-col gap-1.5 min-w-0" aria-current={s.current ? 'step' : undefined}>
             <span

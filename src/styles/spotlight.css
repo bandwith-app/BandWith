@@ -23,3 +23,12 @@
 .bw-event-detail [data-spotlight]:is([data-spot-part="title"], [data-spot-part="venue"], [data-spot-part="address"], [data-spot-part="date"]) {
   outline-color: currentColor !important;
 }
+/* What has the focus, on it or inside it: no second frame until a key is used. */
+[data-spot-quiet]:not([data-spotlight]),
+[data-spot-quiet]::after {
+  outline: none !important;
+}
+/* A tall card of a quote: never flush with the top of the screen. */
+[data-spot="quote"] {
+  scroll-margin-top: calc(var(--safe-top, 0px) + 24px);
+}
