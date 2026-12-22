@@ -11,7 +11,8 @@ vi.mock('@/lib/supabase', () => ({
       const run = () => {
         if (op === 'insert') {
           if (h.rows.some((r) => r.id === body.id)) return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "contracts_pkey"' } };
-          const row = { id: `made-${h.rows.length}`, updated_at: `t${++h.tick}`, sent_at: null, ...body };
+          const now = `t${++h.tick}`;
+          const row = { id: `made-${h.rows.length}`, created_at: now, updated_at: now, sent_at: null, ...body };
           h.rows.push(row);
           return { data: row, error: null };
         }
@@ -55,6 +56,13 @@ describe('createContract with an id made on the device', () => {
     expect(changed.error).toBeNull();
     expect(h.rows).toHaveLength(1);
     expect(h.rows[0].content).toBe('Three sets.');
+  });
+  it('edited meanwhile: those words stay, these get a contract of their own', async () => {
+    await createContract(input());
+    Object.assign(h.rows[0], { content: 'Edited since.', updated_at: 'later' });
+    const other = await createContract(input({ content: 'The old draft.' }));
+    expect(other.data?.id).not.toBe('device-1');
+    expect(h.rows.map((r) => r.content)).toEqual(['Edited since.', 'The old draft.']);
   });
   it('sent meanwhile: left as it went; other words get a contract of their own', async () => {
     await createContract(input());

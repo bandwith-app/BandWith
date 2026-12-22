@@ -13,15 +13,18 @@ const h = vi.hoisted(() => ({
   terms: vi.fn(),
   create: vi.fn(),
   gig: vi.fn(),
+  dates: vi.fn(),
+  save: vi.fn(),
 }));
 
 vi.mock('@/lib/services/contracts', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/contracts')>()),
   listContracts: vi.fn(async () => ({ data: h.rows, error: null })),
   listLinkableEvents: h.gigs,
-  linkedGigDates: vi.fn(async () => ({})),
+  linkedGigDates: h.dates,
   linkedGig: h.gig,
   createContract: h.create,
+  saveContractEdits: h.save,
   fetchBandName: vi.fn(async () => 'Velvet Static'),
 }));
 vi.mock('@/lib/services/contractStart', () => ({ quoteTermsByGig: h.terms }));
@@ -60,6 +63,8 @@ beforeEach(() => {
   h.gigs.mockReset().mockResolvedValue([gig('g-quoted', 'Hudson Valley Wedding'), gig('g-plain', 'Rooftop Session', { client_name: null, client_email: null }), gig('g-has', 'Year-end Gala')]);
   h.terms.mockReset().mockResolvedValue({ 'g-quoted': TERMS });
   h.gig.mockReset().mockResolvedValue(null);
+  h.save.mockReset();
+  h.dates.mockReset().mockResolvedValue({});
   h.create.mockReset().mockImplementation(async (f: Record<string, unknown>) => ({ data: doc({ id: 'c-new', event_id: f.eventId, title: f.title, client_name: f.clientName, client_email: f.clientEmail, content: f.content, status: 'draft', sent_at: null }), error: null }));
 });
 afterEach(cleanup);
@@ -513,7 +518,7 @@ describe('What the client gets, before Send', () => {
   const draft = (over: Record<string, unknown> = {}) => doc({ id: 'c-d', event_id: 'g-quoted', title: 'Hudson agreement', status: 'draft', sent_at: null, event_date: '2027-01-16', client_email: 'emma@example.com', content: `${NOTES}\n\nOur own words.`, ...over });
   /** What its gig said when it was written, as this device kept it. */
   const wrote = (over: Record<string, unknown> = {}) =>
-    writeFormDraft('contract-over:me:b-1:c-d', { date: '2027-01-16', venue: 'Glenwood Manor', client: 'Emma Parker', email: 'emma@example.com', fee: '$3,600', deposit: '30% · $1,080', ...over });
+    localStorage.setItem('bw:contract-over:v1:b-1:c-d:me', JSON.stringify({ gig: 'g-quoted', date: '2027-01-16', venue: 'Glenwood Manor', client: 'Emma Parker', email: 'emma@example.com', fee: '$3,600', deposit: '30% · $1,080', ...over }));
   const edit = async () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Hudson agreement' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
@@ -626,6 +631,82 @@ describe('What the client gets, before Send', () => {
     expect(said.textContent).toContain('Venue: Pier 17 in the gig, Glenwood Manor here');
     fireEvent.click(within(said).getByRole('button', { name: 'Update the draft' }));
     expect((within(form).getByLabelText('Notes & terms') as HTMLTextAreaElement).value).toContain('When and where: Mar 5 · Pier 17.');
+  });
+  it('a third gig picked, then saved as it is: the first one’s date and fee are still said, in the form and on the page', async () => {
+    h.rows = [draft()];
+    wrote();
+    h.gigs.mockResolvedValue([gig('g-quoted', 'Hudson Valley Wedding'), gig('g-b', 'Rooftop Session', { event_date: '2027-03-05' }), gig('g-c', 'Spring Market', { event_date: '2027-04-10' })]);
+    h.gig.mockImplementation(async (id: string) => live({ event_date: id === 'g-c' ? '2027-04-10' : id === 'g-b' ? '2027-03-05' : '2027-01-16' }));
+    h.save.mockImplementation(async (_id: string, x: Record<string, unknown>) => ({ data: draft({ event_id: x.eventId, event_date: x.eventDate, content: x.content }), error: null }));
+    show();
+    const form = await edit();
+    await waitFor(() => expect(within(form).getByTestId('from-quote')).toBeTruthy());
+    fireEvent.click(await within(form).findByRole('button', { name: /Rooftop Session/ }));
+    fireEvent.click(await within(form).findByRole('button', { name: /Spring Market/ }));
+    const said = await within(form).findByTestId('gig-changed');
+    expect(said.textContent).toContain('This contract doesn’t match its gig.');
+    expect(said.textContent).toContain('Date: Apr 10, 2027 in the gig, Jan 16, 2027 here');
+    expect(within(form).getByTestId('other-fee').textContent).toContain('$3,600');
+    fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(h.save).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByTestId('contract-form')).toBeNull(), { timeout: 4000 });
+    const page = await screen.findByTestId('gig-changed');
+    expect(page.textContent).toContain('Date: Apr 10, 2027 in the gig, Jan 16, 2027 here');
+    expect(page.textContent).toContain('the fee of the other gig, $3,600');
+    fireEvent.click(within(page).getByRole('button', { name: 'Keep it as it is' }));
+    await waitFor(() => expect(screen.queryByTestId('gig-changed')).toBeNull());
+  });
+  it('kept as it is with its date too: no second notice about the date', async () => {
+    h.rows = [draft()];
+    wrote();
+    h.gig.mockResolvedValue(live({ venue_name: 'Pier 17 Loft', event_date: '2027-01-23' }));
+    h.dates.mockResolvedValue({ 'g-quoted': '2027-01-23' });
+    show();
+    fireEvent.click(await screen.findByText('Hudson agreement'));
+    fireEvent.click(within(await screen.findByTestId('gig-changed')).getByRole('button', { name: 'Keep it as it is' }));
+    await waitFor(() => expect(screen.queryByTestId('gig-changed')).toBeNull());
+    expect(screen.queryByTestId('gig-moved')).toBeNull();
+  });
+  it('months later the device still knows what the gig said then', async () => {
+    h.rows = [draft()];
+    wrote();
+    h.gig.mockResolvedValue(live({ client_email: 'emma.new@example.com' }));
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 90 * 24 * 3600 * 1000);
+    try {
+      show();
+      fireEvent.click(await screen.findByText('Hudson agreement'));
+      expect((await screen.findByTestId('gig-changed')).textContent).toContain('Email: emma.new@example.com in the gig, emma@example.com here');
+    } finally {
+      now.mockRestore();
+    }
+  });
+  it('a venue with a hyphen or other signs in its name opens like any other', async () => {
+    h.gigs.mockResolvedValue([gig('g-plain', 'Rooftop Session', { venue_name: 'Ritz-Carlton (NYC) + Co. / 2nd [A]' })]);
+    show();
+    fireEvent.click(await within(await openPicker()).findByRole('button', { name: /Rooftop/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add the venue to the text' }));
+    expect(screen.getByTestId('contract-paper').textContent).toContain('Ritz-Carlton (NYC) + Co. / 2nd [A]');
+    expect(screen.getByTestId('client-gets').textContent).not.toContain('not in the text, ');
+    expect(screen.queryByRole('button', { name: 'Add the venue to the text' })).toBeNull();
+  });
+  it('two drafts of one gig are two contracts: each keeps its own id, whichever is opened', async () => {
+    const base = { type: 'contract', title: 'Performance agreement · Rooftop Session', eventName: 'Rooftop Session', clientName: 'Pier 17', clientEmail: '', eventDate: '2027-01-16', validUntil: '', notes: 'Another text it was typed over.', eventId: 'g-plain' };
+    writeFormDraft('contract:me:b-1:quote-g-plain', { ...base, notes: 'OLDER DRAFT WORDS', base });
+    show();
+    fireEvent.click(await within(await openPicker()).findByRole('button', { name: /Rooftop/ }));
+    const form = await screen.findByTestId('contract-form');
+    fireEvent.click(within(form).getByRole('button', { name: 'Edit the text' }));
+    fireEvent.change(await screen.findByLabelText('Notes & terms'), { target: { value: 'NEW WORDS' } });
+    fireEvent.change(screen.getByLabelText('Client / venue *'), { target: { value: 'Pier 17' } });
+    // There and back.
+    fireEvent.click(within(form).getByRole('button', { name: 'Open it' }));
+    fireEvent.click(within(form).getByRole('button', { name: 'Open it' }));
+    fireEvent.click(within(form).getByRole('button', { name: 'Save for later' }));
+    await waitFor(() => expect(h.create).toHaveBeenCalledTimes(1));
+    expect(h.create.mock.calls[0][0]).toMatchObject({ content: 'NEW WORDS' });
+    const left = JSON.parse(localStorage.getItem('bw:form-draft:v1:contract:me:b-1:quote-g-plain:older')!).value as { notes: string; rowId?: string };
+    expect(left.notes).toBe('OLDER DRAFT WORDS');
+    expect(left.rowId).not.toBe((h.create.mock.calls[0][0] as { id: string }).id);
   });
   it('the quote asks another fee: the text is replaced only after a yes', async () => {
     h.rows = [draft()];

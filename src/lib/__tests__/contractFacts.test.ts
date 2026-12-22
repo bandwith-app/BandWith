@@ -58,6 +58,7 @@ describe('contractFacts', () => {
     const terms = standardTerms('contract');
     for (const place of ['Stage', 'The Stage', 'Hall', 'Vent']) expect(saysPlace(`${terms} We shall, at the event.`, place), place).toBe(false);
     expect(saysPlace('We play at Pier 17 (NYC).', 'Pier 17')).toBe(true);
+    for (const place of ['Ritz-Carlton', 'Winston-Salem', 'St. Mary’s [Hall] (A+B) / C|D \\ $1 ^ {2}?*']) expect(saysPlace(`We play at ${place}.`, place), place).toBe(true);
     expect(sameVenue('Pier 17 Loft', 'Pier 17')).toBe(false);
     expect(sameVenue('Pier 17 Loft, Manhattan', 'Pier 17 Loft')).toBe(true);
     expect(factsOfDocument({ date: '', client: '', email: '', text: 'Our own words.' }).venue).toBe('');

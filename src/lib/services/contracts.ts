@@ -137,8 +137,8 @@ export async function listContracts(bandId: string): Promise<Result<Contract[]>>
 
 /**
  * `id`: made on the device for this new document. A second try after a lost answer finds the first one instead of
- * making another: the same words, and it is that document; other words, and they are saved on it while it is still
- * an untouched draft. Sent or signed meanwhile, it is left alone and these words get a document of their own.
+ * making another: the same words, and it is that document; other words, and they are saved on it while nobody has
+ * touched it since. Edited, sent or signed meanwhile, it is left alone and these words get a document of their own.
  */
 export async function createContract(input: NewContractInput & { id?: string }): Promise<Result<Contract>> {
   const title = input.title.trim();
@@ -169,9 +169,10 @@ export async function createContract(input: NewContractInput & { id?: string }):
     const first = await fetchContract(input.id);
     if (!first.data) return first;
     const { id: _id, bandId: _band, ...fields } = input;
-    if (first.data.status === 'draft' && !first.data.sent_at) return saveContractEdits(input.id, fields, first.data);
     const same = sameDocument(first.data, { ...first.data, type: input.type, title, client_name: clientName, client_email: email, event_name: input.eventName, event_date: input.eventDate, expires_at: input.expiresOn, content: input.content, event_id: input.eventId || null } as Contract);
-    return same ? first : createContract({ ...input, id: undefined });
+    if (same) return first;
+    const untouched = first.data.status === 'draft' && !first.data.sent_at && !!first.data.created_at && first.data.updated_at === first.data.created_at;
+    return untouched ? saveContractEdits(input.id, fields, first.data) : createContract({ ...input, id: undefined });
   }
   if (error) return { data: null, error: asError(error, t('Could not create the document.')) };
   if (!data) return { data: null, error: new RefusedError(noRowsMessage()) };

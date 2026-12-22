@@ -25,8 +25,12 @@ export const factsOfGig = (gig: GigLike): Required<GigFacts> => ({
 export interface WrittenOver extends GigFacts {
   fee?: string;
   deposit?: string;
-  /** Another gig was picked since: the date its text still has. */
+  /** The gig all this is about. */
+  gig?: string | null;
+  /** Another gig was picked since, and the text wasn't updated: what it still has of the one before. */
+  relinked?: boolean;
   textDate?: string;
+  otherFee?: { gig: string | null; fee: string };
 }
 
 /** `was`: what the document says. */
@@ -41,16 +45,42 @@ export const sameVenue = (a: string, b: string): boolean => {
 
 /** `place` as words of its own, written as it is: "Stage" is not in "near the stage". The character before is captured (no lookbehind on older iPhones). */
 const placeRe = (place: string, flags: string) =>
-  new RegExp(`(^|[^\\p{L}\\p{N}])${place.trim().replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&').replace(/\s+/g, '\\s+')}(?![\\p{L}\\p{N}])`, flags);
+  new RegExp(`(^|[^\\p{L}\\p{N}])${place.trim().replace(/[.*+?^${}()|[\]\\/]/g, '\\$&').replace(/\s+/g, '\\s+')}(?![\\p{L}\\p{N}])`, flags);
 export const saysPlace = (text: string, place: string): boolean => !!place.trim() && placeRe(place, 'u').test(text);
 
+/** The date of the gig before, when the text still has it. */
+export const olderDateIn = (text: string, was?: WrittenOver | null): string | undefined =>
+  was?.textDate && moveDateInTextChecked(text, was.textDate, was.textDate).found ? was.textDate : undefined;
+/** The fee of the gig before, when the text still has it and it isn't this gig's too. */
+export const otherFeeIn = (text: string, was: WrittenOver | null, gig: string | null, terms?: Pick<QuoteTerms, 'fee'> | null): string | null => {
+  const other = was?.otherFee;
+  return other && other.gig !== gig && saysAmount(text, other.fee) && !(terms && saysAmount(terms.fee, other.fee)) ? other.fee : null;
+};
+
 /** What the document itself says; the venue only when its text names it. */
-export const factsOfDocument = (doc: { date: string; client: string; email: string; text: string }, was?: GigFacts | null): Required<GigFacts> => ({
-  date: doc.date,
+export const factsOfDocument = (doc: { date: string; client: string; email: string; text: string }, was?: WrittenOver | null): Required<GigFacts> => ({
+  date: olderDateIn(doc.text, was) ?? doc.date,
   venue: placeNamed(doc.text) || (was?.venue && saysPlace(doc.text, was.venue) ? was.venue : ''),
   client: doc.client.trim(),
   email: doc.email.trim(),
 });
+
+/**
+ * Another gig picked for a text already written: the date, the place and the money in it are still the gig's before,
+ * however many are picked in a row. `gig` null: none.
+ */
+export const relinkOver = (
+  was: WrittenOver | null,
+  before: { gig: string | null; date: string; text: string; fee?: string },
+  next: { gig: string | null; date: string; client: string; email: string },
+): WrittenOver => {
+  const older = olderDateIn(before.text, was) ?? (before.date && moveDateInTextChecked(before.text, before.date, before.date).found ? before.date : undefined);
+  const textDate = older && older !== next.date ? older : undefined;
+  const { venue } = factsOfDocument({ date: '', client: '', email: '', text: before.text }, was);
+  const fee = [before.fee, was?.fee].find((x) => x && saysAmount(before.text, x));
+  const otherFee = was?.otherFee && saysAmount(before.text, was.otherFee.fee) ? was.otherFee : fee ? { gig: before.gig, fee } : undefined;
+  return { gig: next.gig, relinked: true, ...(next.gig ? { date: textDate ?? next.date, client: next.client, email: next.email } : {}), ...(venue ? { venue } : {}), ...(textDate ? { textDate } : {}), ...(otherFee ? { otherFee } : {}) };
+};
 
 /**
  * What changed on the gig since the text was written, and the document doesn't say yet. A value the band chose for

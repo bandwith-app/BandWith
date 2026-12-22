@@ -46,6 +46,8 @@ const doc = (app: App, title: string) => app.page.getByRole('heading', { name: t
 
 /** Every control in the layer is a 44 px target, inside the screen. */
 async function targets(app: App, testId: string) {
+  // Not while a sheet is still opening: it is drawn a little smaller then.
+  await app.settle();
   const bad = await app.page.getByTestId(testId).filter({ visible: true }).last().evaluate((root) =>
     [...root.querySelectorAll<HTMLElement>('button, a[href], input, textarea, select, [role="button"]')]
       .filter((el) => el.offsetParent !== null && !(el as HTMLInputElement).hidden)
