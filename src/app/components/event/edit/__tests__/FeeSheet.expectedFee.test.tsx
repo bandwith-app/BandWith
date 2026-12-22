@@ -56,6 +56,7 @@ const Harness = () => {
   const [event, set] = useState(loaded);
   setEvent = set;
   const api = useOverviewEdit({
+    openedAs: null,
     event,
     kind: 'gig',
     onPatched: (p) => set((prev: any) => ({ ...prev, ...p })),

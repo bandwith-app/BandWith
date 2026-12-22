@@ -105,6 +105,28 @@ describe('saveEventFields', () => {
   });
 });
 
+describe('cancelled by another admin while a card was open (review 4)', () => {
+  const said = 'This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.';
+  it('a new date, a fee and the to-dos are not saved: the lineup hears nothing of a gig that is off', async () => {
+    status.now = 'cancelled';
+    expect((await saveEventFields('e1', { event_date: '2026-12-06' }, 'Wedding', 'gig')).error?.message).toBe(said);
+    expect((await saveEventFees('e1', { fee: 900 }, 'Wedding', { expectedFee: 800, members: [] }, 'gig')).error?.message).toBe(said);
+    expect((await saveTasksEdit('e1', [], null, ['t1'], 'Wedding', 'gig')).error?.message).toBe(said);
+    expect(updateEvent).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(syncEventTasks).not.toHaveBeenCalled();
+    // Open as cancelled already: edited as before.
+    expect((await saveEventFields('e1', { notes: 'x' }, 'Wedding', null)).error).toBeNull();
+  });
+
+  it('kept with no signal: the date and the fee are checked when they are sent', async () => {
+    setOnline(false);
+    await saveEventFields('e1', { event_date: '2026-12-06' }, 'Wedding', 'gig');
+    await saveEventFees('e1', { fee: 900 }, 'Wedding', { expectedFee: 800, members: [] }, 'gig');
+    expect(enqueueMutation.mock.calls.map((c) => (c[1] as { editedAs?: string }).editedAs)).toEqual(['gig', 'gig']);
+  });
+});
+
 describe('saveLineupEdit', () => {
   const wanted = [{ user_id: 'admin', fee: 300, status: 'confirmed' as const }, { user_id: 'leo', role: 'Sax', fee: 250, status: 'pending' as const }];
   it('cancelled by another admin meanwhile: nobody is added or invited, and it says so', async () => {

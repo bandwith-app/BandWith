@@ -7,7 +7,7 @@ import { personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
 import { eventDataPatch, type EditKind } from '@/lib/eventOverviewEdit';
 import { saveEventFees, saveEventFields, saveLineupEdit, saveTasksEdit, isStaleFeeError } from '@/lib/services/eventEdits';
-import { editedAs, type EditedAs } from '@/lib/services/cancelledMeanwhile';
+import type { EditedAs } from '@/lib/services/cancelledMeanwhile';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { moveRehearsalDateOnly } from '@/lib/services/rehearsalSkip';
 import type { LineupRow } from '@/lib/services/eventMemberMoney';
@@ -27,8 +27,7 @@ export interface OverviewEditApi {
   /**
    * The whole lineup after the edit. `loadedIds`: the lineup the sheet showed (only the change from
    * it is saved, A3). `fees`: a gig's fees changed in the sheet, refused if changed elsewhere;
-   * `onFeesSaved`: they went in, but a later step failed. `openedAs`: what the event was when the
-   * sheet opened (cancelled meanwhile, the lineup is refused).
+   * `onFeesSaved`: they went in, but a later step failed.
    */
   saveLineup: (
     wanted: LineupRow[],
@@ -37,7 +36,6 @@ export interface OverviewEditApi {
     loadedIds?: string[],
     fees?: FeeSheetSave,
     onFeesSaved?: () => void,
-    openedAs?: EditedAs | null,
   ) => Promise<string | null>;
   saveTasks: (drafts: EventTaskDraft[], originalIds: string[]) => Promise<string | null>;
   /** One later date of a series to a new date, that date only (Claude #297 round 3). */
@@ -53,6 +51,8 @@ export function useOverviewEdit(opts: {
   event: EventData;
   kind: EditKind;
   currentUserId?: string;
+  /** What the event was when the card opened: cancelled by someone else since, its save is refused. */
+  openedAs: EditedAs | null;
   onPatched: (patch: Partial<EventData>) => void;
   onSaved?: () => void;
   /**
@@ -65,7 +65,7 @@ export function useOverviewEdit(opts: {
   reloadMembers: () => void;
   reloadTasks: () => void;
 }): OverviewEditApi {
-  const { event, kind, currentUserId, onPatched, onSaved, onFieldsSaved, onToast, reloadMembers, reloadTasks } = opts;
+  const { event, kind, currentUserId, openedAs, onPatched, onSaved, onFieldsSaved, onToast, reloadMembers, reloadTasks } = opts;
   const t = useT();
   const auth = useOptionalAuth();
 
@@ -103,7 +103,7 @@ export function useOverviewEdit(opts: {
       if (!patch) return null;
       if (!event.eventId) return t('Could not save the event. Please try again.');
       try {
-        const res = await saveEventFields(event.eventId, patch, event.title);
+        const res = await saveEventFields(event.eventId, patch, event.title, openedAs);
         if (res.error) return userMessage(res.error, t('Could not save the event. Please try again.'));
         onPatched(eventDataPatch(patch, event) as Partial<EventData>);
         // Kept offline: nobody is told yet, so nobody is counted.
@@ -114,14 +114,14 @@ export function useOverviewEdit(opts: {
         return userMessage(err, t('Could not save the event. Please try again.'));
       }
     },
-    [event, onPatched, onFieldsSaved, done, t],
+    [event, openedAs, onPatched, onFieldsSaved, done, t],
   );
 
   const saveFees = useCallback<OverviewEditApi['saveFees']>(
     async (patch, sheet) => {
       if (!event.eventId) return t('Could not save the event. Please try again.');
       try {
-        const res = await saveEventFees(event.eventId, patch, event.title, sheet);
+        const res = await saveEventFees(event.eventId, patch, event.title, sheet, openedAs);
         if (res.error) {
           if (isStaleFeeError(res.error)) await refreshFee();
           return userMessage(res.error, t('Could not save the event. Please try again.'));
@@ -134,11 +134,11 @@ export function useOverviewEdit(opts: {
         return userMessage(err, t('Could not save the event. Please try again.'));
       }
     },
-    [event, onPatched, reloadMembers, done, refreshFee, t],
+    [event, openedAs, onPatched, reloadMembers, done, refreshFee, t],
   );
 
   const saveLineup = useCallback<OverviewEditApi['saveLineup']>(
-    async (wanted, eventPatch, feeTbd, loadedIds, fees, onFeesSaved, openedAs) => {
+    async (wanted, eventPatch, feeTbd, loadedIds, fees, onFeesSaved) => {
       if (!event.eventId || !event.band_id) return t('Could not save the lineup.');
       const user = auth?.user;
       const actorId = currentUserId || user?.id || '';
@@ -161,7 +161,7 @@ export function useOverviewEdit(opts: {
             feeTbd,
             loadedIds,
             fees,
-            editedAs: openedAs === undefined ? editedAs(event) : openedAs,
+            editedAs: openedAs,
           },
           wanted,
           eventPatch,
@@ -179,14 +179,14 @@ export function useOverviewEdit(opts: {
         return userMessage(err, t('Could not save the lineup.'));
       }
     },
-    [event, kind, auth, currentUserId, onPatched, reloadMembers, done, refreshFee, t],
+    [event, kind, openedAs, auth, currentUserId, onPatched, reloadMembers, done, refreshFee, t],
   );
 
   const saveTasks = useCallback<OverviewEditApi['saveTasks']>(
     async (drafts, originalIds) => {
       if (!event.eventId) return t('Could not save the tasks.');
       try {
-        const res = await saveTasksEdit(event.eventId, drafts, event.date || null, originalIds, event.title);
+        const res = await saveTasksEdit(event.eventId, drafts, event.date || null, originalIds, event.title, openedAs);
         if (res.error) return userMessage(res.error, t('Could not save the tasks.'));
         reloadTasks();
         done(res.offline);
@@ -195,7 +195,7 @@ export function useOverviewEdit(opts: {
         return userMessage(err, t('Could not save the tasks.'));
       }
     },
-    [event, reloadTasks, done, t],
+    [event, openedAs, reloadTasks, done, t],
   );
 
   const moveDateOnly = useCallback<NonNullable<OverviewEditApi['moveDateOnly']>>(

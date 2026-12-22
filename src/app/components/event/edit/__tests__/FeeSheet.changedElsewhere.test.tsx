@@ -44,6 +44,7 @@ const toasts: string[] = [];
 const Harness = () => {
   const [event, setEvent] = useState(loaded);
   const api = useOverviewEdit({
+    openedAs: null,
     event,
     kind: 'gig',
     onPatched: (p) => setEvent((prev: any) => ({ ...prev, ...p })),

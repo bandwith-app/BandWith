@@ -1304,7 +1304,13 @@ export const processSyncQueue = async (
         }
         const code = errorCode(outcome.error);
         const changed = code === EVENT_CANCELLED ? 'cancelled' as const : code === FEE_CHANGED && !mutation.payload?.feeSave?.afterGivenUp ? 'fee' as const : null;
-        const dropped: DroppedMutation = { mutation, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed } : {}), ...(repertoire ? { kept: true } : {}) };
+        // Cancelled before the retry of its lineup: only the lineup is refused, the setlist and the
+        // to-dos left with it stay to send.
+        const left = mutation.payload?.extrasOnly && changed === 'cancelled' ? extrasOf(mutation.payload) : undefined;
+        const part = (ofLineup: boolean) => Object.fromEntries(Object.entries(left ?? {}).filter(([k]) => k.startsWith('lineup') === ofLineup)) as QueuedEventExtras;
+        const rest = left?.lineup && Object.keys(part(false)).length > 0 ? part(false) : null;
+        const gone: OfflineMutation = rest ? { ...mutation, id: `${mutation.id}_lineup`, payload: { ...mutation.payload, extras: part(true) } } : mutation;
+        const dropped: DroppedMutation = { mutation: gone, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed } : {}), ...(repertoire ? { kept: true } : {}) };
         if (typedFees(mutation)) {
           if (!fileFees(dropped)) {
             sayFull(mutation);
@@ -1315,8 +1321,14 @@ export const processSyncQueue = async (
           }
           dropped.kept = true;
         }
-        processed.add(mutation.id);
-        updated.delete(mutation.id);
+        if (rest) {
+          const { editedAs: _as, ...payload } = mutation.payload;
+          updated.set(mutation.id, { ...mutation, payload: { ...payload, extras: rest }, retryCount: 0, nextRetryAt: Date.now() + retryDelayMs(1) });
+          if (target) extrasPending.add(target);
+        } else {
+          processed.add(mutation.id);
+          updated.delete(mutation.id);
+        }
         if (mutation.type === 'create_song') songsWaiting.delete(mutation.payload?.clientId);
         result.droppedMutations.push(dropped);
         giveUpFees(mutation);

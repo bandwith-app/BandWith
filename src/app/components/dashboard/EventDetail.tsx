@@ -162,6 +162,7 @@ import { useWaitingFees } from '@/app/hooks/useWaitingFees';
 import { withWaitingFees } from '@/lib/services/eventFees';
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
 import type { EditCard, EditKind } from '@/lib/eventOverviewEdit';
+import { editedAs } from '@/lib/services/cancelledMeanwhile';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { durationLabel } from '@/lib/gigDuration';
 
@@ -661,16 +662,19 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Lineup and fee edits start from the saved lineup: only once it has loaded.
   const lineupReady = !!dbMembers && !membersError;
   const [editCard, setEditCard] = useState<EditCard | null>(null);
-  // Cancelled by someone else while a sheet is open: the sheet stays, with what was typed.
-  const [openKind, setOpenKind] = useState<EditKind | null>(editKind);
-  if (openKind !== editKind && (editKind || !editCard)) setOpenKind(editKind);
-  const sheetKind = editKind ?? (editCard ? openKind : null);
+  // What the event was before a sheet opened. Cancelled by someone else while it is open: the sheet
+  // stays, with what was typed, and its save is refused.
+  const nowAs = editedAs(event);
+  const [opened, setOpened] = useState({ kind: editKind, as: nowAs });
+  if (!editCard && (opened.kind !== editKind || opened.as !== nowAs)) setOpened({ kind: editKind, as: nowAs });
+  const sheetKind = editKind ?? (editCard ? opened.kind : null);
   // Another card's editor asked for while one is open: the open one asks first.
   const [switchTo, setSwitchTo] = useState<EditCard | null>(null);
   const editApi = useOverviewEdit({
     event,
     kind: sheetKind ?? 'gig',
     currentUserId,
+    openedAs: opened.as,
     onPatched: (p) => setPatched((prev) => ({ ...prev, ...p })),
     onSaved: onEventUpdated,
     onFieldsSaved: (patch) => {

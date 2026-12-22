@@ -49,16 +49,6 @@ describe('a sheet saves the change from the lineup it opened with', () => {
     expect(wanted.map((r) => r.user_id)).toEqual(['u1']);
   });
 
-  it('lineup: cancelled by someone else while it was open, it is still saved as the gig it opened as (so refused)', () => {
-    const a = api();
-    const props = { onClose: () => {}, kind: 'gig' as const, api: a as any, tasks: [], lineup: two };
-    const { rerender } = render(<OverviewEditSheets card="lineup" {...props} event={gig} />);
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Sam R.' }));
-    rerender(<OverviewEditSheets card="lineup" {...props} event={{ ...gig, status: 'DRAFT', cancelled: true }} />);
-    fireEvent.click(save());
-    expect((a.saveLineup.mock.calls[0] as unknown[])[6]).toBe('gig');
-  });
-
   it('fee: the drummer added while it was open keeps his fee and is not sent', () => {
     const a = api();
     const props = { onClose: () => {}, event: gig, kind: 'gig' as const, api: a as any, tasks: [] };

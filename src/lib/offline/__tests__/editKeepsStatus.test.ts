@@ -120,6 +120,20 @@ describe('the gig was cancelled meanwhile', () => {
     expect(await q.getPendingMutations()).toEqual([]);
   });
 
+  it('only the lineup is refused then: the setlist and the to-dos left with it are still sent (review 4)', async () => {
+    const extras = { ...lineup, setlist: { bandId: 'b1', name: 'Set', songs: [] }, tasks: { drafts: [{ title: 'Bring the PA' }], originalIds: [], eventDate: null } };
+    mocks.replayExtras.mockResolvedValueOnce(Object.assign(['lineup', 'setlist', 'tasks'], { error: { message: 'TypeError: Failed to fetch', code: '' } }));
+    await edit({ updates: { title: 'Friday at The Loft', _isPendingSync: true }, editedAs: 'gig', extras });
+    await q.processSyncQueue();
+    mocks.row.status = 'cancelled';
+    const res = await q.processSyncQueue();
+    expect(res.droppedMutations).toMatchObject([{ changed: 'cancelled', mutation: { payload: { extras: lineup } } }]);
+    await q.processSyncQueue(undefined, { force: true });
+    expect(mocks.replayExtras).toHaveBeenCalledTimes(2);
+    expect(Object.keys(mocks.replayExtras.mock.calls[1][1] as object).sort()).toEqual(['setlist', 'tasks']);
+    expect(await q.getPendingMutations()).toEqual([]);
+  });
+
   it('the status could not be read: it waits, nothing is written', async () => {
     mocks.readError = { message: 'TypeError: Failed to fetch', code: '' };
     await edit({ updates: { title: 'x', _isPendingSync: true }, editedAs: 'gig' });
