@@ -1,0 +1,119 @@
+import { test, expect, type App } from '../fixtures';
+import { setReadFaults, setWriteFaults } from '../support/b2';
+import { SEED, systemBack } from '../support/flows';
+
+/**
+ * Owner, Dec 22: "when I tap the new notification the number must disappear,
+ * because I read it; instead sometimes it stays there". Opening takes any
+ * notification off the bell's number, an invitation and a poll too, and only
+ * an answer takes those off "Needs your answer". It holds after a reload,
+ * against a list asked for before the tap, and when the save fails.
+ */
+
+test.use({ role: 'admin' });
+
+const INVITE = `Gig invitation: ${SEED.wedding}`;
+const POLL = 'Vote on rehearsal dates';
+const NEWS = 'Load-in moved to 5 PM';
+
+const vis = (app: App, name: string) => app.page.getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true });
+const bell = (app: App) => app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}(,|$)`) }).filter({ visible: true }).first();
+/** The number on the bell, as its name says it. */
+const number = async (app: App) => Number(/\d+/.exec((await bell(app).getAttribute('aria-label')) ?? '')?.[0] ?? 0);
+const row = (app: App, title: string) => app.page.getByRole('listitem').getByRole('button').filter({ hasText: title }).filter({ visible: true }).first();
+
+async function withThree(app: App) {
+  await app.editDb((db, { me }) => {
+    const wedding = db.events.find((e) => e.title === 'Hudson Valley Wedding')!;
+    for (const m of db.event_members) if (m.event_id === wedding.id && m.user_id === me) { m.status = 'pending'; m.responded_at = null; }
+    const poll = (db.rehearsal_polls as Array<{ id: string }>)[0];
+    const add = (n: number, type: string, title: string, data: Record<string, unknown>) => ({
+      id: `e2eb0000-0000-4000-8000-00000000000${n}`, user_id: me, band_id: wedding.band_id, type, title, body: '', data, read: false, priority: 'normal',
+      reference_id: null, reference_type: null, created_at: new Date(Date.now() - n * 60_000).toISOString(), archived: false, read_at: null,
+    });
+    db.notifications = [
+      ...db.notifications.filter((n) => n.user_id !== me),
+      add(1, 'event_update', 'Load-in moved to 5 PM', { event_id: wedding.id }),
+      add(2, 'event_invite', 'Gig invitation: Hudson Valley Wedding', { event_id: wedding.id, event_title: wedding.title, event_type: 'gig', requires_rsvp: true }),
+      add(3, 'rehearsal_poll', 'Vote on rehearsal dates', { poll_id: poll.id }),
+    ];
+  });
+  await expect.poll(() => number(app)).toBe(3);
+}
+
+async function openInbox(app: App) {
+  await bell(app).click();
+  await expect(vis(app, 'Close notifications').first()).toBeVisible();
+  await app.settle();
+}
+
+/** Back, as many times as this screen needs, until the bell shows its number again. */
+async function backToTheBell(app: App) {
+  for (let i = 0; i < 4 && (await vis(app, 'Close notifications').count() || !(await bell(app).isVisible()) || i === 0); i++) {
+    await systemBack(app);
+    await app.settle();
+  }
+  await expect(bell(app)).toBeVisible();
+}
+
+test('@smoke opening takes an invitation, a poll and news off the number; the unanswered ones stay under "Needs your answer"', async ({ app }) => {
+  await withThree(app);
+  let left = 3;
+  for (const title of [INVITE, POLL, NEWS]) {
+    await openInbox(app);
+    await row(app, title).click();
+    await app.settle();
+    await backToTheBell(app);
+    left -= 1;
+    await expect.poll(() => number(app), { message: `after opening "${title}"` }).toBe(left);
+  }
+  for (const again of [false, true]) {
+    if (again) {
+      await app.page.reload();
+      await app.open();
+      await expect(bell(app)).toBeVisible();
+      await expect.poll(() => number(app), { message: 'after a reload' }).toBe(0);
+    }
+    await openInbox(app);
+    await expect(app.page.getByText(app.t('Needs your answer'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect(row(app, INVITE)).toBeVisible();
+    await expect(row(app, POLL)).toBeVisible();
+    if (!again) await app.page.screenshot({ path: `e2e/.results/shots/bell-opened-${test.info().project.name}.png` });
+    // Nothing is unread.
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Unread')}`) }).filter({ visible: true }).first().click();
+    await expect(app.page.getByText(app.t('All caught up'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await backToTheBell(app);
+  }
+});
+
+test('a list asked for before the tap, and answered after it, does not bring the number back', async ({ app }) => {
+  await withThree(app);
+  await openInbox(app);
+  await setReadFaults(app, { notifications: 'slow' });
+  // Back online: everything on screen is asked for again, slowly.
+  await app.page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await setReadFaults(app, {});
+  await row(app, NEWS).click();
+  await app.settle();
+  await backToTheBell(app);
+  await expect.poll(() => number(app)).toBe(2);
+  await app.page.waitForTimeout(2500);
+  expect(await number(app)).toBe(2);
+});
+
+test('a save that fails does not bring the number back, and goes again later', async ({ app }) => {
+  await withThree(app);
+  await setWriteFaults(app, { 'notifications.update': 'fail' });
+  await openInbox(app);
+  await row(app, NEWS).click();
+  await app.settle();
+  await backToTheBell(app);
+  await expect.poll(() => number(app)).toBe(2);
+  await app.page.waitForTimeout(1000);
+  expect(await number(app)).toBe(2);
+  // A reload: the server works again and gets what it missed.
+  await app.page.reload();
+  await app.open();
+  await expect.poll(() => number(app)).toBe(2);
+  await expect.poll(async () => (await app.readDb()).notifications.find((n) => n.title === NEWS)?.read).toBe(true);
+});
