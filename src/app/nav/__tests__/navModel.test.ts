@@ -274,6 +274,14 @@ describe('navigation model: the cases', () => {
     expect(run(alone, { type: 'openHub', id: 'repertoire', again: true })).toBe(alone);
   });
 
+  it('another page of the same hub takes its place, or is a step of its own when a notification opens it over a quote', () => {
+    const quotes = run(initialNav('Home'), { type: 'openHub', id: 'card', arg: 'quotes' });
+    expect(run(quotes, { type: 'openHub', id: 'card', arg: 'finance', again: true }).stack).toHaveLength(quotes.stack.length);
+    const money = run(quotes, { type: 'openHub', id: 'card', arg: 'finance', again: true, step: true });
+    expect(topOf(money).hub?.arg).toBe('finance');
+    expect(topOf(run(money, { type: 'back' })).hub?.arg).toBe('quotes');
+  });
+
   it('update changes the data of an open layer everywhere it shows', () => {
     const s = run(
       initialNav('Events'),

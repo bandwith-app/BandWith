@@ -1975,7 +1975,8 @@ export default function AuthenticatedApp() {
       } else if (d.screen === "finance") {
         if (isAdminRef.current) {
           closeLayersFor("card");
-          setExpandedCard("finance");
+          // From a quote: Quotes and Money flow are pages of the same hub, and Back returns to that quote.
+          nav.inFront(() => setExpandedCard("finance"), { again: !!reopen });
         } else openHome();
       } else if (d.screen === "notice" && d.noticeId) {
         // "We couldn't email Sam" (292): the notice holds the message ready to send.

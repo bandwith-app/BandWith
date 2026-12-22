@@ -48,7 +48,7 @@ export interface Nav {
   /** A tab in front of the place on screen (a notification): Back returns there. */
   openTab: (tab: TabName, opts?: { again?: boolean; carries?: CarriedPage }) => void;
   /** `over`: in front of the place on screen, which stays mounted beneath (a plan over a quote). */
-  openHub: (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean }) => void;
+  openHub: (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean; step?: boolean }) => void;
   openDetail: (id: DetailId, arg?: unknown, from?: 'list' | 'detail', opts?: { again?: boolean; own?: boolean }) => void;
   close: (id: LayerId) => void;
   /** One step back; false when there is nowhere to go. */
@@ -136,7 +136,7 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
     [dispatch],
   );
   const openHub = useCallback(
-    (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean }) => dispatch({ type: 'openHub', id, arg, over: opts?.over, again: opts?.again }),
+    (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean; step?: boolean }) => dispatch({ type: 'openHub', id, arg, over: opts?.over, again: opts?.again, step: opts?.step }),
     [dispatch],
   );
   const openDetail = useCallback(
@@ -296,7 +296,7 @@ export function useLayerValue<T>(
         return;
       }
       // Over the gig or chat on screen, also when this hub waits beneath it (12-21).
-      if (isHubId(id)) nav.openHub(id, v, { again: true });
+      if (isHubId(id)) nav.openHub(id, v, { again: true, step: nav.isInFront() === 'again' });
       else nav.openDetail(id, v, optsRef.current.from?.(top));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nav's functions are stable

@@ -527,7 +527,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       if (recorded.pending) await markQuoteBalanceSent(quoteId, kindSent, 'email', version, false);
       const state = await getQuoteLinkState(quoteId);
       if (state.data?.link) setLink(state.data.link);
-      setUntouched(null);
+      // As it was at the tap: what was typed while it went out is still to send.
+      setUntouched(typedNow);
       say(
         plan.mode === 'remind'
           ? t('Reminder sent to {email}', { email: quote.clientEmail })
@@ -570,7 +571,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         async () => {
           const r = await job;
           if (r?.pending) await markQuoteBalanceSent(quoteId, plan.mode === 'remind' ? 'reminded' : 'sent', 'copy', r.version, false);
-          setUntouched(null);
+          setUntouched(typedNow);
           say(t('Balance link copied'));
         },
         async () => {
@@ -625,7 +626,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         }
         pending.location.href = url;
       } else await openExternal(url);
-      setUntouched(null);
+      setUntouched(typedNow);
       say(plan.mode === 'remind' ? t('Reminder sent') : t('Balance request shared'));
     }).finally(() => setBusy(null));
   };
