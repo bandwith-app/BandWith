@@ -259,13 +259,17 @@ async function openInbox(app: App) {
   await app.settle();
 }
 const noaMessage = (app: App) => app.page.getByRole('group', { name: app.t('Message {name}', { name: 'Noa B.' }) }).filter({ visible: true });
+/** The notice is in front: one of it (on two panes the Inbox's own page fades out first), with nothing drawn over it. */
+async function noaInFront(app: App) {
+  await expect(noaMessage(app)).toHaveCount(1);
+  await noaMessage(app).getByRole('button', { name: 'WhatsApp' }).click({ trial: true });
+}
 
 test('"We couldn’t email Noa": the push opens the notice over the open Inbox @smoke', async ({ app }) => {
   await noaNotEmailed(app);
   await openInbox(app);
   await tapPush(app);
-  // A trial click: nothing is drawn over it.
-  await noaMessage(app).getByRole('button', { name: 'WhatsApp' }).click({ trial: true });
+  await noaInFront(app);
   await shot(app, 'sub-not-emailed-over-inbox');
 });
 
@@ -275,7 +279,7 @@ test('"We couldn’t email Noa": the push opens the notice over a page opened fr
   await app.page.getByText(/Lyrics correction/i).filter({ visible: true }).first().click();
   await expect(app.page.getByRole('dialog', { name: app.t('Suggestions'), exact: true })).toBeVisible();
   await tapPush(app);
-  await noaMessage(app).getByRole('button', { name: 'WhatsApp' }).click({ trial: true });
+  await noaInFront(app);
   await shot(app, 'sub-not-emailed-over-page');
 });
 
@@ -291,7 +295,7 @@ test.describe('from To practice', () => {
     const practice = app.page.getByRole('dialog', { name: app.t('To practice'), exact: true });
     await expect(practice).toBeVisible();
     await tapPush(app);
-    await noaMessage(app).getByRole('button', { name: 'WhatsApp' }).click({ trial: true });
+    await noaInFront(app);
     await expect(practice).toBeHidden();
     await shot(app, 'sub-not-emailed-over-practice');
     await systemBack(app);
