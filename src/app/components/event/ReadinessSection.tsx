@@ -6,6 +6,7 @@ import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { canSkip, readinessName, type Readiness, type ReadinessItem, type ReadinessKey } from '@/lib/readiness';
+import { spot, useSpotAsk } from '@/lib/spotlight';
 import { SectionTitle } from './parts';
 
 type T = ReturnType<typeof useT>;
@@ -71,9 +72,7 @@ export const ReadinessSection: React.FC<{
   onOpen?: Partial<Record<ReadinessKey, () => void>>;
   /** Admins: a check this gig goes without (false), or asks for again (true). False when it wasn't saved. */
   onNeeded?: (key: ReadinessKey, needed: boolean) => Promise<boolean>;
-  /** A notice is about this check: if it is under the closed line, the line opens (its row is [data-readiness]). */
-  reveal?: ReadinessKey | null;
-}> = ({ readiness, onOpen, onNeeded, reveal }) => {
+}> = ({ readiness, onOpen, onNeeded }) => {
   const t = useT();
   const [showSkipped, setShowSkipped] = useState(false);
   // Skipped since the page was opened: still in their place.
@@ -84,7 +83,9 @@ export const ReadinessSection: React.FC<{
   const rows = readiness.all.filter((item) => !isSkipped(item) || justSkipped.includes(item.key));
   const folded = readiness.skipped.filter((item) => !justSkipped.includes(item.key));
 
-  const revealed = !!reveal && folded.some((item) => item.key === reveal);
+  // A notice about one of them (spotlight.ts): the closed line opens, and the row is lit there.
+  const asked = useSpotAsk('readiness')?.id;
+  const revealed = !!asked && folded.some((item) => item.key === asked);
   useEffect(() => {
     if (revealed) setShowSkipped(true);
   }, [revealed]);
@@ -103,7 +104,7 @@ export const ReadinessSection: React.FC<{
   };
 
   return (
-    <section className="flex flex-col gap-6" aria-label={t('Show readiness')}>
+    <section {...spot('readiness')} className="flex flex-col gap-6" aria-label={t('Show readiness')}>
       <SectionTitle
         title={t('SHOW READINESS · {done}/{total}', { done: readiness.done, total: readiness.total })}
         meta={readiness.skipped.length > 0 ? t('{count} not needed', { count: readiness.skipped.length }) : undefined}
@@ -150,7 +151,7 @@ export const ReadinessSection: React.FC<{
             </>
           );
           return (
-            <li key={item.key} data-readiness={item.key} data-state={skipped ? 'not-needed' : item.done ? 'done' : 'to-do'} className={cn('flex items-center gap-3', i > 0 && 'border-t border-border')}>
+            <li key={item.key} {...spot('readiness', item.key)} data-readiness={item.key} data-state={skipped ? 'not-needed' : item.done ? 'done' : 'to-do'} className={cn('flex items-center gap-3', i > 0 && 'border-t border-border')}>
               {open ? (
                 <button type="button" onClick={open} className="flex-1 min-w-0 flex items-center gap-3 py-3 text-left cursor-pointer">
                   {content}
@@ -184,11 +185,10 @@ export const ReadinessSection: React.FC<{
               <span className="flex-1 min-w-0 bw-body-sm">{t('Not needed for this gig · {count}', { count: folded.length })}</span>
               <ChevronDown className={cn('w-4 h-4 shrink-0 transition-transform motion-reduce:transition-none', showSkipped && 'rotate-180')} aria-hidden />
             </button>
-            {/* A notice about one of these opens the line and lights its row (data-readiness). */}
             <ul id={lineId} hidden={!showSkipped} className={cn(showSkipped && 'flex flex-col pb-2')}>
               {showSkipped &&
                 folded.map((item) => (
-                  <li key={item.key} data-readiness={item.key} data-state="not-needed" className="flex items-center gap-3 min-h-11">
+                  <li key={item.key} {...spot('readiness', item.key)} data-readiness={item.key} data-state="not-needed" className="flex items-center gap-3 min-h-11">
                     <span className="flex-1 min-w-0 bw-body-md text-muted-foreground [overflow-wrap:anywhere]">{readinessName(item.key, t)}</span>
                     {onNeeded && (
                       <button type="button" onClick={() => needed(item, true)} className={READINESS_ROW_ACTION} aria-label={`${t('Bring back')}: ${readinessName(item.key, t)}`}>
