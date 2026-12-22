@@ -1,11 +1,10 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import src from '../AuthenticatedApp.tsx?raw';
 
 /**
  * Review of #743, R3-3: a whole series is deleted after its subs are read, so the admin may have
  * opened another event by then. The delete closes the page of the event it deleted, never another.
  */
-const src = readFileSync('src/app/AuthenticatedApp.tsx', 'utf8');
 const start = src.indexOf('const handleEventDelete = async');
 const body = src.slice(start, src.indexOf('\n  };\n', start));
 
