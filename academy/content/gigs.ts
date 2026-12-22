@@ -53,7 +53,7 @@ const gigs: AreaModule = {
             'The band name, when you are in more than one band.',
             'Date, start time, venue and address.',
             'Two meters. Left: **LINEUP** (gigs and quotes) or **GOING** (rehearsals). Right: **FEE** for admins, **YOUR FEE** for members, **QUOTE** on quotes, or **LENGTH** on rehearsals.',
-            'A warning button such as **2 details missing** when the venue, date or fee is missing. Tap it to see the list under **Missing info**, then **Edit** to open the event. Admins also see hints such as **No end time**, **No client info** or **No team assigned**.',
+            'A warning button such as **2 details missing** when the venue, date or fee is missing. Tap it to see the list under **Missing info**. Admins tap a line to open the event with that field ready to fill in (for example **Missing venue** opens **Venue & location**); **Edit** opens the event. Admins also see hints such as **No start time yet**, **No end time**, **No client info** or **No team assigned**.',
             '**Sync**, with a turning arrow, on an event saved offline that has not reached the server yet. See [[live-updates-and-offline]].',
           ],
         },
@@ -138,7 +138,7 @@ const gigs: AreaModule = {
     {
       id: 'add-from-a-free-day',
       title: 'Open a day or add an event from the grid',
-      summary: 'Tap a day to open its event, pick one of several events, or start a gig, rehearsal or quote on a free day.',
+      summary: 'Tap a day to see its events and what you can add on it: a gig, rehearsal or quote, a personal gig, a rehearsal to propose.',
       roles: ['admin', 'member'],
       kind: 'task',
       keywords: ['tap day', 'free day', 'add on date', 'day view', 'several events'],
@@ -148,9 +148,9 @@ const gigs: AreaModule = {
           type: 'steps',
           items: [
             'On **Calendar**, tap a day in the month grid.',
-            'A day with one event opens that event.',
-            'A day with several events opens a panel under the grid with **{count} events**. Tap the event you want, or **Close day** to close the panel.',
-            'A day with nothing on it opens a **Free day** panel. Admins see **Nothing scheduled yet. Add something for the band:** and three tiles: **Gig**, **Rehearsal** and **Quote**. Tap one to start it on that date. With one band shown, the tag reads how many members are free that day, for example 4 of 5 free. Any member can tap **I can\'t make this day**: the tag reads **You\'re busy**, the day is crossed out for you (legend **you\'re busy**), and it counts as busy all day in the band\'s free counts, in date pickers and polls too. **I\'m free after all** takes it back. With one band shown, **Who\'s free** under the legend opens one week of members × days: a dot when they are free, a crossed circle on a day they marked busy, and the band\'s own gigs and rehearsals. Other calendars never show per person; they only count toward the totals.',
+            'A day with events opens a panel under the grid with its events on top (**1 event** or **{count} events**). Tap the one you want, or **Close day** to close the panel.',
+            'Under them, admins tap **Add an event** for the **Gig**, **Rehearsal** and **Quote** tiles; members see **Personal gig** and **Propose rehearsal**. Anyone can tap **I can\'t make this day**.',
+            'A day with nothing on it opens a **Free day** panel. Admins see **Nothing scheduled yet. Add something for the band:** and three tiles: **Gig**, **Rehearsal** and **Quote**. Tap one to start it on that date. Members see **Personal gig** and **Propose rehearsal** instead: the personal gig opens on that date, the proposal with that weekday picked. With one band shown, the tag reads how many members are free that day, for example 4 of 5 free. Any member can tap **I can\'t make this day**: the tag reads **You\'re busy**, the day is crossed out for you (legend **you\'re busy**), and it counts as busy all day in the band\'s free counts, in date pickers and polls too. **I\'m free after all** takes it back. **Who\'s free** under the legend opens one week of members × days (with **All bands** shown, chips at the top switch band): a dot when they are free, a crossed circle on a day they marked busy, and the band\'s own gigs and rehearsals. Other calendars never show per person; they only count toward the totals. Tap a day there to see how many are free (for example **Thu, Nov 19 · 5 free**); admins of that band get **New rehearsal** and **New gig** on it.',
             'Tap **Dismiss date selection** (the X) or the same day again to close the panel.',
           ],
         },
@@ -158,7 +158,7 @@ const gigs: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'The tiles start the gig wizard ([[create-a-gig]]), the rehearsal wizard ([[create-a-rehearsal]]) or the quote wizard ([[create-a-quote]]) with the date already filled in.' },
-            { role: 'member', text: 'A free day shows **Nothing scheduled on this day.** with no tiles. To add your own date, use **Create** and **Add personal gig** ([[personal-gigs]]).' },
+            { role: 'member', text: 'A free day shows **Nothing scheduled on this day.**, then **Personal gig** ([[personal-gigs]]) and **Propose rehearsal**, both on that date.' },
           ],
         },
         { type: 'note', tone: 'tip', text: 'A dashed, faded day is one of your saved drafts. Tapping it opens the draft, not a new event. See [[gig-drafts]].' },
@@ -219,7 +219,7 @@ const gigs: AreaModule = {
     {
       id: 'create-a-gig',
       title: 'Create a gig',
-      summary: 'Use the two-step gig wizard: when and where, then who’s playing, with the extras optional.',
+      summary: 'Use the four-step gig wizard: what, when and where, who and fees, then check and create.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['new gig', 'add gig', 'book gig', 'gig wizard', 'schedule gig', 'create event'],
@@ -231,13 +231,21 @@ const gigs: AreaModule = {
           title: 'Start the wizard',
           items: [
             'Tap **Create** (the + button in the bottom bar) and pick **New gig**. You can also tap a free day in the calendar and choose **Gig**, or tap **Gig** on an empty calendar.',
-            'The wizard opens on **Step 1 of 2 · When & where**. The two segments at the top show where you are: tap a segment to jump to a step you have already reached.',
+            'The wizard asks in the same order as a new rehearsal: **What**, **When and where**, **Who and fees**, then **Check and create**. It opens on **Step 1 of 4 · What**. The four segments at the top show where you are: tap a segment to jump to a step you have already reached.',
           ],
         },
-        { type: 'shot', id: 'gig-wizard-step1', caption: 'Step 1 of the gig wizard: date, times and venue.' },
         {
           type: 'steps',
-          title: 'Step 1 · When & where',
+          title: 'Step 1 · What',
+          items: [
+            'Pick **One night** or **Residency** (a residency books the same venue every week in one go: see [[gig-residency]]).',
+            'Type an **Event title** (left empty, the app builds one: "Wedding - Emma Parker" from the type and the client, "Gig at Blue Lantern" from the venue, or "Club Gig"), the **Client / promoter** and the **Event type** (**Club** to start with). All three are optional. Tap **Next**.',
+          ],
+        },
+        { type: 'shot', id: 'gig-wizard-step1', caption: 'Step 1 of the gig wizard: the title, the client and the kind of event.' },
+        {
+          type: 'steps',
+          title: 'Step 2 · When and where',
           items: [
             'Pick the **Event date**: the calendar is open with no day picked, so tap the gig’s day. It is the only field this step needs; **Next** without it says so. Under the date, the picked day shows how many members are free ([[free-slots-and-conflicts]]).',
             'Set **Start time** and **End time** (8 PM and 11:30 PM to start with). The length shows next to **End time**.',
@@ -248,16 +256,21 @@ const gigs: AreaModule = {
         },
         {
           type: 'steps',
-          title: 'Step 2 · Who’s playing',
+          title: 'Step 3 · Who and fees',
           items: [
             'The lineup starts as the band’s usual one: the lineup of the last gig you created, or else the band’s core lineup. Under **Who’s playing**, pick **Solo**, **Duo**, **Trio** or **Full band**. The Musicians card shows who is on the lineup: tap **Customize** to tick musicians one by one and check each one’s fee next to their name, and **Done** to fold it.',
-            'Check the summary card: title, date and times, venue and lineup. Tap **Edit date & venue** to go back.',
-            'Everything below is optional and folded. Open **Name, client & type** to type an **Event title** (left empty, the app builds one: "Wedding - Emma Parker" from the type and the client, "Gig at Blue Lantern" from the venue, or "Club Gig"), the **Client / promoter** and the **Event type** (**Club** to start with).',
-            'Open **Fees** to turn on **Fee to be discussed (TBD)**, or to add an **Extra band fee / services** for what the band keeps on top of the musicians’ fees: members don’t see it. See [[gig-lineup-and-fees]].',
-            'Open **Setlist & songs** to add songs. Tap **Start from a saved setlist**, or **Add songs** to pick from your library. **New set** adds another set, with its own **Add songs to Set …**. See [[build-a-setlist]].',
+            'Open **Fees** to turn on **Fee to be discussed (TBD)**, or to add an **Extra band fee / services** for what the band keeps on top of the musicians’ fees: members don’t see it. See [[gig-lineup-and-fees]]. Tap **Next**.',
+          ],
+        },
+        {
+          type: 'steps',
+          title: 'Step 4 · Check and create',
+          items: [
+            'Everything here is optional and folded. Open **Setlist & songs** to add songs. Tap **Start from a saved setlist**, or **Add songs** to pick from your library. **New set** adds another set, with its own **Add songs to Set …**. See [[build-a-setlist]].',
             'Open **Logistics, guests & setting**: **Setting** (**Indoor** or **Outdoor**), **Estimated guests** and **Performance duration**.',
             'Open **Tasks & band notes**: load a list under **Load a to-do list**, type tasks and tap **Add**, and write **Band notes** for directions or details.',
-            'Read the line under the summary card: it says who gets a notification and is asked if they’re in, and that each musician sees only their own fee. Then tap **Create gig**.',
+            'Last comes the summary card, the gig as it will be saved: title, date and times, venue and lineup. Tap **Edit date & venue** to go back.',
+            'Read the line under it: it says who gets a notification and is asked if they’re in, and that each musician sees only their own fee. Then tap **Create gig**.',
           ],
         },
         {
@@ -275,8 +288,8 @@ const gigs: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'A new gig opens as a one-screen composer with a live preview instead of the two steps. See [[create-a-gig-on-ipad]].' },
-            { devices: ['duoBook', 'duoLand'], text: 'On step 1 the left page shows the gig as the band will see it, filling in as you type. On step 2 the calendar stays on the left page.' },
+            { devices: ['tablet'], text: 'A new gig opens as a one-screen composer with a live preview instead of the four steps. See [[create-a-gig-on-ipad]].' },
+            { devices: ['duoBook', 'duoLand'], text: 'On steps 1 and 2 the left page shows the gig as the band will see it, filling in as you type. On steps 3 and 4 the calendar stays on the left page.' },
             { devices: ['duoClosed'], text: '**Close gig wizard** sits in the rail, under the clock.' },
             { devices: ['android'], text: 'The back gesture closes the open song picker first, then asks to save a draft.' },
           ],
@@ -1748,7 +1761,7 @@ const gigs: AreaModule = {
           type: 'devices',
           rows: [
             { devices: ['tablet'], text: 'The calendar and the open event sit side by side; the open event is outlined in the list. Gigs get the **OVERVIEW / SETLIST / RIDER & STAGE / MONEY** tabs. **New gig** opens the composer.' },
-            { devices: ['duoLaptop'], text: 'The calendar turns into the Planner. Top half: the month with a dot per kind of event and the counts **Gigs**, **Rehearsals**, **Fees** (admins only) and **Free weekends**. Bottom half: the filters, the selected day’s **Agenda** with **Previous day** and **Next day**, and **+ Gig** / **+ Rehearsal** for admins. Days with nothing read **Nothing on this day.**' },
+            { devices: ['duoLaptop'], text: 'The calendar turns into the Planner. Top half: the month with a dot per kind of event and the counts **Gigs**, **Rehearsals**, **Fees** (admins only) and **Free weekends**. Bottom half: the filters, the selected day’s **Agenda** with **Previous day** and **Next day**, and **+ Gig** / **+ Rehearsal** for admins, **Personal gig** and **Propose rehearsal** for members, then **I can’t make this day** and **Who’s free**. Days with nothing read **Nothing on this day.**' },
             { devices: ['duoBook', 'duoLand'], text: 'The calendar is on the left page and the event you open on the right page. Search keeps its results on the left. In the gig wizard the left page shows a live preview on step 1.' },
             { devices: ['duoClosed'], text: 'Back, **Search**, **Close gig wizard**, **Open Live** and **Options** live in the side rail instead of each screen.' },
           ],
@@ -1812,7 +1825,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'gig-wizard-step1',
-      how: 'Open the web demo. Tap **Create** (the + in the bottom bar), then **New gig**. Type "Emma Parker" in **Client / promoter**, pick **Wedding**, tap **Full band**, and keep the roster open so the fees show.',
+      how: 'Open the web demo. Tap **Create** (the + in the bottom bar), then **New gig**. Type "Emma Parker" in **Client / promoter**, and pick **Wedding**: step 1 of the wizard.',
       role: 'admin',
       viewport: 'phone',
     },

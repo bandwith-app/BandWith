@@ -53,8 +53,9 @@ afterEach(() => cleanup());
 
 const next = () => fireEvent.click(screen.getAllByRole('button', { name: /^Next/ }).slice(-1)[0]);
 const toDateStep = () => {
-  // When & where is the first step.
+  // When and where is the second step, after What (Dec 20 feedback 96).
   render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} currentUserId="me" bandMembers={roster} />);
+  next();
 };
 
 describe('a new gig’s date', () => {
@@ -69,7 +70,7 @@ describe('a new gig’s date', () => {
     toDateStep();
     next();
     expect(screen.getByRole('alert')).toHaveTextContent('Pick the gig’s date to go on.');
-    expect(screen.getByText('Step 1 of 2')).toBeInTheDocument();
+    expect(screen.getByText('Step 2 of 4')).toBeInTheDocument();
   });
 
   it('picking a day clears the note and Next goes on', () => {
@@ -79,6 +80,6 @@ describe('a new gig’s date', () => {
     fireEvent.click(today);
     expect(screen.queryByRole('alert')).toBeNull();
     next();
-    expect(screen.getByText('Step 2 of 2')).toBeInTheDocument();
+    expect(screen.getByText('Step 3 of 4')).toBeInTheDocument();
   });
 });

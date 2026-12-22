@@ -413,8 +413,10 @@ const RECIPES = {
   'contracts-list': ['click:Contracts', 'wait:1200'],
   // Show readiness › No contract yet: Create contract, filled in for the gig.
   'contracts-new-for-gig': ['click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', 'clickin:[aria-label="Show readiness"]|No contract yet', 'wait:2000'],
-  // Emma Parker, Wedding, Full band: the roster with each member's fee.
-  'gig-wizard-step1': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'click:Full band', 'wait:800', SCROLL_TOP],
+  // Step 1, What: Emma Parker, Wedding.
+  'gig-wizard-step1': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'wait:800', SCROLL_TOP],
+  'gig-wizard-step1@duoLaptop': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'wait:800', SCROLL_TOP],
+  'gig-wizard-step1@duoBook': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'wait:800', SCROLL_TOP],
   // Tablet and web: one composer, no steps.
   'gig-wizard-step1@wide': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'click:Full band', 'wait:800', SCROLL_TOP],
   // The iPad composer: Club, a day next week (the month turns when it has to), Full band.

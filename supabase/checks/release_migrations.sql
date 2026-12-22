@@ -126,6 +126,8 @@
 -- 271 (urgent 12-20 #294: a quote's lineup has nobody twice; a line of 185's lineup save it re-creates),
 -- 273 (urgent 12-20 #73: an invite with no start time gives the day only in every language, not
 -- 20:00; a line of 090's text trigger it re-creates),
+-- 288 (Dec 20 feedback 72 and 104: that invite says "(time TBD)" in the reader's language; a line of
+-- 273's text trigger it re-creates; the column rehearsal_polls.carry),
 -- 280 (12-20 #174: a founding band subscribes at the founding price during its free months; a line
 -- of each function it re-creates from 222, 241 and 244, which keep their lines, and its three new helpers),
 -- 281 (12-20 #176: a member undoes their own "Received" right after the tap; a line of its new
@@ -356,7 +358,9 @@ marker(m, f, txt) AS (VALUES
   ('265', 'bw_trg_event_invite_refresh', 'AND NOT (coalesce(n.data ->> ''residency'', '''') = ''true'' OR n.data ? ''event_ids'')'),
   ('266', 'bw_quote_link_respond', '266: the page''s date and times must still be the quote''s.'),
   ('267', 'bw_review_song_suggestion', 'IF p_applied = ''{}''::jsonb THEN'),
-  ('273', 'bw_trg_app_notification_text', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), ''''), chr(1), '''');'),
+  -- 288 re-creates 273's text trigger (the no-time line); 273's marker is its time line, which stays.
+  ('273', 'bw_trg_app_notification_text', 'v_time := left(coalesce(nullif(d ->> ''event_time'', ''''), to_char(v_ev_start, ''HH24:MI'')), 5);'),
+  ('288', 'bw_trg_app_notification_text', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), '' ('' || v_tbd || '')''), chr(1), '''');'),
   ('299', 'bw_trg_message_file', 'IF coalesce(NEW.deleted, false) OR coalesce(OLD.deleted, false) THEN'),
   ('299', 'bw_chat_files_orphans', 'OR NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id::text = split_part(o.name, ''/'', 2))'),
   ('299', 'bw_chat_files_cleanup_dispatch', 'IF NOT EXISTS (SELECT 1 FROM public.bw_chat_files_orphans(1)) THEN'),
@@ -494,6 +498,7 @@ source(m, pr) AS (VALUES
   ('256', '#639'),
   ('262', '#691'),
   ('273', '#718'),
+  ('288', '#742'),
   ('293', '#737'),
   ('259', '#682'),
   ('260', '#684'),
@@ -919,6 +924,13 @@ FROM (VALUES
   -- 273 (urgent 12-20 #73): an invite with no start time is not announced at 20:00 (the proof is its line, markers above).
   ('273', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_app_notification_text' AND strpos(src, 'urgent 12-20 #73') > 0),
           'bw_trg_app_notification_text: no start time gives the day only, not 20:00'),
+  -- 288 (Dec 20 feedback 72, 104): the no-time invite says "(time TBD)" (its line is a marker above), and a poll keeps
+  -- what New rehearsal set that it has no column for.
+  ('288', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_app_notification_text' AND strpos(src, 'v_tbd := CASE v_lang') > 0)
+          AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'rehearsal_polls'
+                        AND c.column_name = 'carry' AND c.data_type = 'jsonb')
+          AND has_column_privilege('authenticated', 'public.rehearsal_polls', 'carry', 'SELECT'),
+          'bw_trg_app_notification_text: no start time says "(time TBD)" in the reader''s language; column rehearsal_polls.carry, readable by authenticated'),
   -- 293 (Dec 20 feedback, block 5 H3): a declined invite tells who sent it, a role change tells the
   -- person, the invite's name and instrument are kept (the proof is its triggers and columns, markers above).
   ('293', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_invite_declined_notify' AND tg.tgrelid = to_regclass('public.band_invitations'))

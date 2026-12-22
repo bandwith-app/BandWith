@@ -100,7 +100,7 @@ describe('release checklist, round 6 (review #278)', () => {
 describe('release order with 192–197, 177 out of this release (main, 11-22)', () => {
   // 194 and 184 before 175 (main, 11-22): send-push goes out once, right
   // after 175, with both of them already in, so neither fallback runs.
-  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '293', '280', '281', '299', '300', '292'];
+  const sequence = ['171', '174', '194', '184', '175', '176', '178', '180', '192', '193', '181', '182', '183', '185', '186', '187', '188', '189', '190', '191', '195', '196', '197', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '215', '221', '217', '218', '219', '223', '229', '240', '242', '231', '232', '233', '235', '241', '243', '244', '245', '246', '247', '248', '250', '253', '254', '255', '257', '258', '252', '256', '262', '259', '260', '261', '263', '264', '265', '266', '267', '268', '269', '270', '271', '273', '288', '293', '280', '281', '299', '300', '292'];
 
   it('the apply step lists every migration once, in an order that keeps the dependencies', () => {
     const line = applyStep.split('\n').find((l) => /^\s+4\. /.test(l)) ?? '';
@@ -418,6 +418,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 273 (urgent 12-20 #73): 090's text trigger re-created, an invite with no start time gives the day only.
     expect(markers.some((k) => k.m === '273' && k.fn === 'bw_trg_app_notification_text')).toBe(true);
     expect(checkSql).toMatch(/\('273', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_trg_app_notification_text' AND strpos\(src, 'urgent 12-20 #73'\) > 0\)/);
+    // 288 (Dec 20 feedback 72, 104): the same trigger says "(time TBD)"; rehearsal_polls.carry for the poll's tasks and repeat.
+    expect(markers.some((k) => k.m === '288' && k.fn === 'bw_trg_app_notification_text')).toBe(true);
+    expect(checkSql).toMatch(/\('288', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_trg_app_notification_text' AND strpos\(src, 'v_tbd := CASE v_lang'\) > 0\)/);
+    expect(checkSql).toMatch(/c\.table_name = 'rehearsal_polls'\s+AND c\.column_name = 'carry'/);
     // 281 (12-20 #176): the member's undo of their own "Received", signed-in users only.
     expect(markers.some((k) => k.m === '281' && k.fn === 'bw_undo_payout_received')).toBe(true);
     expect(checkSql).toMatch(/\('281', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_undo_payout_received' AND strpos\(src, '12-20 #176'\) > 0\)/);

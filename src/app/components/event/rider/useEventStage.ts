@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { stageSavedByHand } from '@/lib/unsavedEventParts';
 import { getLocale, useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { asStageData, starterStage, isStageEmpty, toStageRow, type LineupPlayer, type StageData } from '@/lib/stagePlot';
@@ -325,6 +326,8 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
         setSaved(true);
         if (res.agreedResetAt !== undefined) setAgreedResetAt(res.agreedResetAt);
         setConflict(null);
+        // The wizard's stage waiting for Try again is not to be written over it (79).
+        stageSavedByHand(eventId);
         return true;
       }
       if (res.status === 'conflict') {
@@ -344,6 +347,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
           setSaved(true);
           setAgreedResetAt(res.agreedResetAt);
           setConflict(null);
+          stageSavedByHand(eventId);
           return true;
         }
         // The screen shows what is stored now; mine waits in the question.

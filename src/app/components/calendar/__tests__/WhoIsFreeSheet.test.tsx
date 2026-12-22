@@ -61,3 +61,36 @@ describe("Who's free", () => {
     await waitFor(() => expect(calls[1]?.slice(0, 2)).toEqual(['2026-12-21', '2026-12-27']));
   });
 });
+
+describe("Who's free: a day tapped (Dec 20 feedback 110)", () => {
+  it('a day opens what can be done on it: the free count, the bands, a new rehearsal or gig there', async () => {
+    const onCreate = vi.fn();
+    const onPickBand = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <WhoIsFreeSheet
+        open
+        onClose={onClose}
+        bandId="b1"
+        bandName="Hudson Line"
+        members={members}
+        events={events}
+        startDay="2026-12-17"
+        today="2026-12-15"
+        currentUserId="me"
+        bandChoices={[{ id: 'b1', name: 'Hudson Line' }, { id: 'b2', name: 'Brooklyn Brass' }]}
+        onPickBand={onPickBand}
+        onCreate={onCreate}
+      />,
+    );
+    await waitFor(() => expect(calls).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: /^Thu, Dec 17/ }));
+    const day = await screen.findByTestId('who-is-free-day');
+    expect(day.textContent).toContain('Thu, Dec 17 · 3 free');
+    fireEvent.click(within(day).getByRole('button', { name: 'Brooklyn Brass' }));
+    expect(onPickBand).toHaveBeenCalledWith('b2');
+    fireEvent.click(within(day).getByRole('button', { name: 'New rehearsal' }));
+    expect(onClose).toHaveBeenCalled();
+    expect(onCreate).toHaveBeenCalledWith('rehearsal', '2026-12-17', 'b1');
+  });
+});

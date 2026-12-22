@@ -106,6 +106,15 @@ describe('Edit rehearsal page: what its save may replace (233)', () => {
     expect(sent._setlistExpected).toEqual({ id: 'sl-weekly', songs: [] });
   });
 
+  // #742 R1: without it, a lineup not saved with the signal lost read as changed by someone else.
+  it('sends who was on it when it opened', async () => {
+    const onCreate = vi.fn(async () => true);
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} editingEvent={{ ...editing, memberUserIds: ['me', 'sam'] }} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Save rehearsal' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect((onCreate.mock.calls[0] as unknown[])[0]).toMatchObject({ _loadedMemberIds: ['me', 'sam'] });
+  });
+
   it('a rehearsal with no setlist: none expected (a new one is made)', async () => {
     const onCreate = vi.fn(async () => true);
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} editingEvent={{ ...editing, setlistId: undefined }} />);

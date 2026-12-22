@@ -11,6 +11,10 @@ import { pollNotifyTargets } from '@/lib/pollPermissions';
 import { isProposalExpired } from '@/lib/proposalExpiry';
 import { newUuid } from '@/lib/uuid';
 import { showAppToast } from '@/lib/appToast';
+import { mergeRecurrenceRule } from '@/lib/recurrenceSkips';
+import { withSeriesEnd, type SeriesEnd } from '@/lib/seriesEnds';
+import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from './eventTasks';
+import { putUnsavedPart } from '@/lib/unsavedEventParts';
 
 export interface RehearsalPollOption {
   id: string;
@@ -331,11 +335,11 @@ export const offerToTellAgain = (unsent: UnsentNotices, message: string): void =
  * `done` only when everything went.
  */
 export const sayLockedIn = (
-  { unsaved, unsent }: { unsaved?: { songs: number; link: boolean }; unsent?: UnsentNotices | null },
+  { unsaved, unsent }: { unsaved?: { songs: number; link: boolean; tasks?: number }; unsent?: UnsentNotices | null },
   done: string,
   onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void,
 ): void => {
-  const missing = !!unsaved && (unsaved.songs > 0 || unsaved.link);
+  const missing = !!unsaved && (unsaved.songs > 0 || unsaved.link || !!unsaved.tasks);
   const said = lockedInMessage(unsaved);
   if (unsent) {
     offerToTellAgain(unsent, missing ? `${said.text} ${t('The band wasn’t told.')}` : t('Rehearsal scheduled. The band wasn’t told.'));
@@ -458,6 +462,34 @@ export const createMemberRehearsalProposal = async ({
   }
 };
 
+/**
+ * What "New rehearsal" set that a poll has no column for (Dec 20 feedback 104,
+ * rehearsal_polls.carry, migration 288): the to-dos and the repeat with its
+ * end. Stored with the published poll, put back on the rehearsal when the
+ * date is locked in.
+ */
+export interface PollCarry {
+  tasks?: { title: string; dueOffset?: number; assignedTo?: string | null; notes?: string | null }[];
+  recurrence?: 'weekly' | 'biweekly' | 'monthly' | 'custom';
+  seriesEnd?: SeriesEnd;
+}
+
+/**
+ * The poll's carry; null when it has none (or the database is before 288). A
+ * read that fails throws: never a rehearsal without its to-dos and repeat in
+ * silence.
+ */
+async function readPollCarry(pollId: string): Promise<PollCarry | null> {
+  const { data, error } = await supabase.from('rehearsal_polls').select('carry').eq('id', pollId).maybeSingle();
+  if (error) {
+    const code = (error as { code?: string }).code;
+    if (code === '42703' || code === 'PGRST204') return null;
+    throw error;
+  }
+  const carry = (data as { carry?: unknown } | null)?.carry;
+  return carry && typeof carry === 'object' && !Array.isArray(carry) ? (carry as PollCarry) : null;
+}
+
 /** Another admin published (or declined) this proposal while the form was open. */
 export const POLL_ALREADY_PUBLISHED = 'poll_already_published';
 const alreadyPublishedError = (status?: string | null) =>
@@ -575,6 +607,7 @@ export const createOrPublishAdminPoll = async ({
   focusSongIds,
   invitedUserIds,
   voteByTime,
+  carry,
   clientId,
 }: {
   pollId?: string;
@@ -593,6 +626,8 @@ export const createOrPublishAdminPoll = async ({
   /** 098: members asked to vote; empty = everyone. The admin is always added. */
   invitedUserIds?: string[];
   voteByTime?: string | null;
+  /** 288: the to-dos and the repeat set in New rehearsal, kept for the lock-in. Left out when none. */
+  carry?: PollCarry | null;
   timeSlots: Array<{ proposed_date: string; start_time: string; end_time?: string | null }>;
 }): Promise<{ data: RehearsalPoll | null; error: Error | null }> => {
   try {
@@ -609,6 +644,7 @@ export const createOrPublishAdminPoll = async ({
       ...(focusSongIds !== undefined ? { focus_song_ids: focusSongIds } : {}),
       ...(invitedUserIds !== undefined ? { invited_user_ids: invitees } : {}),
       ...(voteByTime !== undefined ? { vote_by_time: voteBy && voteByTime ? voteByTime : null } : {}),
+      ...(carry ? { carry } : {}),
     };
 
     /** The band whose members are told: a proposal's own band, never the selected one (audit 05 #1). */
@@ -1023,7 +1059,7 @@ export const finalizePollIntoRehearsal = async ({
   location?: string;
   notes?: string;
   adminId: string;
-}): Promise<{ data: any | null; error: Error | null; unsent?: UnsentNotices; unsaved?: { songs: number; link: boolean } }> => {
+}): Promise<{ data: any | null; error: Error | null; unsent?: UnsentNotices; unsaved?: { songs: number; link: boolean; tasks?: number } }> => {
   try {
     // 1. Fetch winning option
     const { data: option, error: optError } = await supabase
@@ -1084,6 +1120,10 @@ export const finalizePollIntoRehearsal = async ({
       status: bm.user_id === adminId ? 'confirmed' : 'pending',
     }));
 
+    // Dec 20 feedback 104: the to-dos and the repeat set in New rehearsal come
+    // back now. Read before the claim: unreadable, nothing is made.
+    const carried = await readPollCarry(pollId);
+
     // 4. Claim the poll before creating anything: two admins (or two devices)
     // locking it in at once must not create two rehearsals. Only one update
     // finds it still open.
@@ -1127,6 +1167,17 @@ export const finalizePollIntoRehearsal = async ({
       }
       setlistId = sl?.id || null;
     }
+    const cadence = carried?.recurrence;
+    const repeatRule = cadence
+      ? (() => {
+          const base = mergeRecurrenceRule(null, { frequency: cadence === 'biweekly' ? 'weekly' : cadence, interval: cadence === 'biweekly' ? 2 : 1 });
+          if (!base) return null;
+          if (!carried?.seriesEnd) return base;
+          const ruled: Record<string, unknown> = withSeriesEnd(base, carried.seriesEnd, String(option.proposed_date).slice(0, 10));
+          for (const k of ['until', 'count']) if (ruled[k] == null) delete ruled[k];
+          return ruled;
+        })()
+      : null;
     // No filler note: the rehearsal's notes are the band's own or none.
     const finalNotes = notes?.trim() || poll.notes?.trim() || undefined;
 
@@ -1144,7 +1195,8 @@ export const finalizePollIntoRehearsal = async ({
         notes: finalNotes,
         ...(roomCost > 0 ? { fee: roomCost } : {}),
         ...(setlistId ? { setlist_id: setlistId } : {}),
-      },
+        ...(repeatRule ? { is_recurring: true, recurrence_rule: repeatRule } : {}),
+      } as Parameters<typeof createEvent>[0],
       roster
     );
 
@@ -1155,6 +1207,22 @@ export const finalizePollIntoRehearsal = async ({
     }
 
     if (songsNotSaved > 0) keepPollSongs(newEvent.id, { bandId, name: setlistName, songIds: focusIds });
+
+    const carriedTasks: EventTaskDraft[] = (carried?.tasks ?? [])
+      .filter((x) => x && typeof x.title === 'string' && x.title.trim())
+      .map((x) => ({ title: x.title, dueOffset: x.dueOffset, assignedTo: x.assignedTo ?? null, notes: x.notes ?? null }));
+    let tasksNotSaved = 0;
+    if (carriedTasks.length > 0) {
+      // Ids chosen now: a try again never adds them twice.
+      const drafts = withTaskClientIds(carriedTasks);
+      const save = () => syncEventTasks(newEvent.id, drafts, option.proposed_date, []);
+      const { error: taskErr } = await save();
+      if (taskErr) {
+        console.warn('Failed to put the poll\'s tasks on the rehearsal:', taskErr);
+        tasksNotSaved = drafts.length;
+        putUnsavedPart(newEvent.id, { key: 'tasks', count: drafts.length, titles: drafts.map((d) => d.title), retry: async () => !(await save()).error });
+      }
+    }
 
     // 6. Link the rehearsal to the (already confirmed) poll. 0 rows back = refused (119).
     const { data: linked, error: updatePollError } = await supabase
@@ -1196,7 +1264,7 @@ export const finalizePollIntoRehearsal = async ({
       console.warn('Failed to send finalization notifications:', notifErr);
     }
 
-    return { data: newEvent, error: null, unsaved: { songs: songsNotSaved, link: linkFailed }, ...(unsent ? { unsent } : {}) };
+    return { data: newEvent, error: null, unsaved: { songs: songsNotSaved, link: linkFailed, ...(tasksNotSaved > 0 ? { tasks: tasksNotSaved } : {}) }, ...(unsent ? { unsent } : {}) };
   } catch (error: any) {
     console.error('Failed to finalize poll into rehearsal:', error);
     return { data: null, error };

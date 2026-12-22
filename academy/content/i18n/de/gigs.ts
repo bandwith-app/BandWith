@@ -44,7 +44,7 @@ const gigs: AreaText = {
             "Den Bandnamen, wenn du in mehr als einer Band bist.",
             "Datum, Beginn, Location und Adresse.",
             "Zwei Anzeigen. Links: **BESETZUNG** (Gigs und Angebote) oder **DABEI** (Proben). Rechts: **GAGE** für Admins, **DEINE GAGE** für Mitglieder, **ANGEBOT** bei Angeboten oder **DAUER** bei Proben.",
-            "Einen Warnbutton wie **2 Angaben fehlen**, wenn Location, Datum oder Gage fehlen. Tippe darauf, um die Liste unter **Fehlende Angaben** zu sehen, und dann auf **Ändern**, um den Termin zu öffnen. Admins sehen außerdem Hinweise wie **Keine Endzeit**, **Keine Kundendaten** oder **Kein Team zugewiesen**.",
+            "Einen Warnbutton wie **2 Angaben fehlen**, wenn Location, Datum oder Gage fehlen. Tippe darauf, um die Liste unter **Fehlende Angaben** zu sehen. Admins tippen auf eine Zeile, um den Termin mit diesem Feld zum Ausfüllen zu öffnen (zum Beispiel öffnet **Location fehlt** **Location & Adresse**); **Ändern** öffnet den Termin. Admins sehen außerdem Hinweise wie **Noch keine Startzeit**, **Keine Endzeit**, **Keine Kundendaten** oder **Kein Team zugewiesen**.",
             "**Sync** mit einem drehenden Pfeil bei einem offline gespeicherten Termin, der den Server noch nicht erreicht hat. Siehe [[live-updates-and-offline]].",
           ],
         },
@@ -129,7 +129,7 @@ const gigs: AreaText = {
     {
       id: "add-from-a-free-day",
       title: "Einen Tag öffnen oder im Raster einen Termin anlegen",
-      summary: "Tippe auf einen Tag, um seinen Termin zu öffnen, wähle einen von mehreren Terminen oder starte an einem freien Tag einen Gig, eine Probe oder ein Angebot.",
+      summary: "Tippe auf einen Tag, um seine Termine zu sehen und was du hinzufügen kannst: einen Gig, eine Probe oder ein Angebot, einen privaten Gig, eine Probe zum Vorschlagen.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["Tag antippen", "freier Tag", "an Datum hinzufügen", "Tagesansicht", "mehrere Termine"],
@@ -139,9 +139,9 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "Tippe im **Kalender** auf einen Tag im Monatsraster.",
-            "Ein Tag mit einem Termin öffnet diesen Termin.",
-            "Ein Tag mit mehreren Terminen öffnet unter dem Raster ein Feld mit **{count} Termine**. Tippe auf den gewünschten Termin oder auf **Tag schließen**, um das Feld zu schließen.",
-            "Ein Tag ohne Termine öffnet das Feld **Freier Tag**. Admins sehen **Noch nichts geplant. Füge etwas für die Band hinzu:** und drei Kacheln: **Gig**, **Probe** und **Angebot**. Tippe auf eine, um sie an diesem Datum zu starten. Ist nur eine Band zu sehen, zeigt das Etikett, wie viele Mitglieder an dem Tag frei sind, zum Beispiel 4 von 5 frei. Jedes Mitglied kann auf **An dem Tag kann ich nicht** tippen: Das Etikett zeigt **Du hast keine Zeit**, der Tag erscheint für dich durchgestrichen (Legende **du hast keine Zeit**) und zählt den ganzen Tag als belegt in den Frei-Zählungen der Band, auch in Datumsauswahl und Umfragen. **Ich kann doch** nimmt es zurück. Ist nur eine Band zu sehen, öffnet **Wer Zeit hat** unter der Legende eine Woche Mitglieder × Tage: ein Punkt, wenn sie frei sind, ein durchgestrichener Kreis an Tagen, die sie als belegt markiert haben, und die Gigs und Proben der Band. Andere Kalender erscheinen nie pro Person; sie zählen nur bei den Summen mit.",
+            "Ein Tag mit Terminen öffnet unter dem Raster ein Feld mit seinen Terminen oben (**1 Termin** oder **{count} Termine**). Tippe auf den gewünschten oder auf **Tag schließen**, um das Feld zu schließen.",
+            "Darunter tippen Admins auf **Termin hinzufügen** für die Kacheln **Gig**, **Probe** und **Angebot**; Mitglieder sehen **Privater Gig** und **Probe vorschlagen**. Alle können auf **An dem Tag kann ich nicht** tippen.",
+            "Ein Tag ohne Termine öffnet das Feld **Freier Tag**. Admins sehen **Noch nichts geplant. Füge etwas für die Band hinzu:** und drei Kacheln: **Gig**, **Probe** und **Angebot**. Tippe auf eine, um sie an diesem Datum zu starten. Mitglieder sehen stattdessen **Privater Gig** und **Probe vorschlagen**: Der private Gig öffnet sich an diesem Datum, der Vorschlag mit diesem Wochentag schon gewählt. Ist nur eine Band zu sehen, zeigt das Etikett, wie viele Mitglieder an dem Tag frei sind, zum Beispiel 4 von 5 frei. Jedes Mitglied kann auf **An dem Tag kann ich nicht** tippen: Das Etikett zeigt **Du hast keine Zeit**, der Tag erscheint für dich durchgestrichen (Legende **du hast keine Zeit**) und zählt den ganzen Tag als belegt in den Frei-Zählungen der Band, auch in Datumsauswahl und Umfragen. **Ich kann doch** nimmt es zurück. **Wer Zeit hat** öffnet unter der Legende eine Woche Mitglieder × Tage (bei **Alle Bands** wechseln die Chips oben die Band): ein Punkt, wenn sie frei sind, ein durchgestrichener Kreis an Tagen, die sie als belegt markiert haben, und die Gigs und Proben der Band. Andere Kalender erscheinen nie pro Person; sie zählen nur bei den Summen mit. Tippe dort auf einen Tag, um zu sehen, wie viele frei sind (zum Beispiel **Do., 19. Nov. · 5 frei**); Admins dieser Band bekommen **Neue Probe** und **Neuer Gig** an dem Tag.",
             "Tippe auf **Datumsauswahl schließen** (das X) oder noch einmal auf denselben Tag, um das Feld zu schließen.",
           ],
         },
@@ -149,7 +149,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Die Kacheln starten den Gig-Assistenten ([[create-a-gig]]), den Proben-Assistenten ([[create-a-rehearsal]]) oder den Angebots-Assistenten ([[create-a-quote]]) mit bereits eingetragenem Datum." },
-            { role: "member", text: "Ein freier Tag zeigt **An diesem Tag ist nichts geplant.** ohne Kacheln. Für einen eigenen Termin nutze **Erstellen** und **Privaten Gig hinzufügen** ([[personal-gigs]])." },
+            { role: "member", text: "Ein freier Tag zeigt **An diesem Tag ist nichts geplant.**, dann **Privater Gig** ([[personal-gigs]]) und **Probe vorschlagen**, beide an diesem Datum." },
           ],
         },
         { type: "note", tone: "tip", text: "Ein gestrichelter, blasser Tag ist einer deiner gespeicherten Entwürfe. Ein Tipp darauf öffnet den Entwurf, keinen neuen Termin. Siehe [[gig-drafts]]." },
@@ -210,7 +210,7 @@ const gigs: AreaText = {
     {
       id: "create-a-gig",
       title: "Einen Gig erstellen",
-      summary: "Nutze den Gig-Assistenten in zwei Schritten: wann und wo, dann wer spielt, die Extras optional.",
+      summary: "Nutze den Gig-Assistenten in vier Schritten: was, wann und wo, wer und Gagen, dann prüfen und erstellen.",
       roles: ["admin"],
       kind: "task",
       keywords: ["neuer Gig", "Gig hinzufügen", "Gig buchen", "Gig-Assistent", "Gig planen", "Termin erstellen", "Auftritt"],
@@ -222,13 +222,21 @@ const gigs: AreaText = {
           title: "Den Assistenten starten",
           items: [
             "Tippe auf **Erstellen** (den +-Button in der unteren Leiste) und wähle **Neuer Gig**. Du kannst auch im Kalender auf einen freien Tag tippen und **Gig** wählen oder in einem leeren Kalender auf **Gig** tippen.",
-            "Der Assistent öffnet sich bei **Schritt 1 von 2 · Wann & wo**. Die zwei Segmente oben zeigen, wo du bist: Tippe auf ein Segment, um zu einem Schritt zu springen, den du schon erreicht hast.",
+            "Der Assistent fragt in derselben Reihenfolge wie bei einer neuen Probe: **Was**, **Wann und wo**, **Wer und Gagen**, dann **Prüfen und erstellen**. Er öffnet sich bei **Schritt 1 von 4 · Was**. Die vier Segmente oben zeigen, wo du bist: Tippe auf ein Segment, um zu einem Schritt zu springen, den du schon erreicht hast.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Schritt 1 des Gig-Assistenten: Datum, Zeiten und Location." },
         {
           type: "steps",
-          title: "Schritt 1 · Wann & wo",
+          title: "Schritt 1 · Was",
+          items: [
+            "Wähle **Ein Abend** oder **Residency** (eine Residency bucht dieselbe Location jede Woche in einem Schritt: siehe [[gig-residency]]).",
+            "Gib einen **Eventtitel** ein (leer gelassen, bildet die App einen: „Hochzeit - Emma Parker“ aus Typ und Kunde, „Gig im Blue Lantern“ aus der Location oder „Club-Gig“), den **Kunde / Veranstalter** und den **Eventtyp** (anfangs **Club**). Alle drei sind optional. Tippe auf **Weiter**.",
+          ],
+        },
+        { type: "shot", id: "gig-wizard-step1", caption: "Schritt 1 des Gig-Assistenten: der Titel, der Kunde und die Art der Veranstaltung." },
+        {
+          type: "steps",
+          title: "Schritt 2 · Wann und wo",
           items: [
             "Wähle das **Eventdatum**: Der Kalender ist offen, ohne gewählten Tag, also tippe auf den Tag des Gigs. Es ist das einzige Pflichtfeld in diesem Schritt; **Weiter** ohne Datum weist darauf hin. Unter dem Datum zeigt der gewählte Tag, wie viele Mitglieder frei sind ([[free-slots-and-conflicts]]).",
             "Lege **Beginn** und **Ende** fest (anfangs 20:00 und 23:30). Die Dauer steht neben **Ende**.",
@@ -239,15 +247,20 @@ const gigs: AreaText = {
         },
         {
           type: "steps",
-          title: "Schritt 2 · Wer spielt",
+          title: "Schritt 3 · Wer und Gagen",
           items: [
             "Die Besetzung startet mit der üblichen der Band: der Besetzung des letzten Gigs, den du erstellt hast, sonst der Stammbesetzung. Wähle unter **Wer spielt** **Solo**, **Duo**, **Trio** oder **Ganze Band**. Die Musiker-Karte zeigt, wer in der Besetzung ist: Tippe auf **Anpassen**, um die Musiker einzeln anzuhaken und die Gage jedes Musikers neben seinem Namen zu prüfen, und auf **Fertig**, um sie zuzuklappen.",
-            "Prüfe die Übersichtskarte: Titel, Datum und Zeiten, Location und Besetzung. Tippe auf **Datum & Location**, um zurückzugehen.",
-            "Alles Weitere ist optional und zugeklappt. Öffne **Name, Kunde & Art**, um einen **Eventtitel** einzugeben (leer gelassen, bildet die App einen: „Hochzeit - Kunde A“ aus Typ und Kunde, „Gig im Blue Lantern“ aus der Location oder „Club-Gig“), den **Kunde / Veranstalter** und den **Eventtyp** (anfangs **Club**).",
-            "Öffne **Gagen**, um **Gage noch offen** einzuschalten oder einen **Band-Zuschlag / Leistungen** zu ergänzen, für das, was die Band zusätzlich zu den Gagen der Musiker behält: Mitglieder sehen es nicht. Siehe [[gig-lineup-and-fees]].",
-            "Öffne **Setlist & Songs**, um Songs hinzuzufügen. Tippe auf **Mit einer gespeicherten Setlist starten** oder auf **Songs hinzufügen**, um aus deiner Bibliothek zu wählen. **Neues Set** fügt ein weiteres Set hinzu, mit eigenem **Songs zu Set … hinzufügen**. Siehe [[build-a-setlist]].",
+            "Öffne **Gagen**, um **Gage noch offen** einzuschalten oder einen **Band-Zuschlag / Leistungen** zu ergänzen, für das, was die Band zusätzlich zu den Gagen der Musiker behält: Mitglieder sehen es nicht. Siehe [[gig-lineup-and-fees]]. Tippe auf **Weiter**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Schritt 4 · Prüfen und erstellen",
+          items: [
+            "Hier ist alles optional und zugeklappt. Öffne **Setlist & Songs**, um Songs hinzuzufügen. Tippe auf **Mit einer gespeicherten Setlist starten** oder auf **Songs hinzufügen**, um aus deiner Bibliothek zu wählen. **Neues Set** fügt ein weiteres Set hinzu, mit eigenem **Songs zu Set … hinzufügen**. Siehe [[build-a-setlist]].",
             "Öffne **Logistik, Gäste & Ort**: **Ort** (**Drinnen** oder **Draußen**), **Geschätzte Gäste** und **Spieldauer**.",
             "Öffne **Aufgaben & Band-Notizen**: Lade eine Liste über **To-do-Liste laden**, tippe Aufgaben ein und tippe auf **Hinzufügen**, und schreib **Band-Notizen** für Anfahrt oder Details.",
+            "Zuletzt kommt die Übersichtskarte, der Gig so, wie er gespeichert wird: Titel, Datum und Zeiten, Location und Besetzung. Tippe auf **Datum & Location**, um zurückzugehen.",
             "Lies die Zeile unter der Übersichtskarte: Sie sagt, wer benachrichtigt und gefragt wird, ob er dabei ist, und dass jeder Musiker nur die eigene Gage sieht. Tippe dann auf **Gig erstellen**.",
           ],
         },
@@ -266,8 +279,8 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Ein neuer Gig öffnet sich statt der zwei Schritte als Editor auf einem Bildschirm mit Live-Vorschau. Siehe [[create-a-gig-on-ipad]]." },
-            { devices: ["duoBook", "duoLand"], text: "In Schritt 1 zeigt die linke Seite den Gig so, wie die Band ihn sieht, und füllt sich beim Tippen. In Schritt 2 bleibt der Kalender auf der linken Seite." },
+            { devices: ["tablet"], text: "Ein neuer Gig öffnet sich statt der vier Schritte als Editor auf einem Bildschirm mit Live-Vorschau. Siehe [[create-a-gig-on-ipad]]." },
+            { devices: ["duoBook", "duoLand"], text: "In den Schritten 1 und 2 zeigt die linke Seite den Gig so, wie die Band ihn sieht, und füllt sich beim Tippen. In den Schritten 3 und 4 bleibt der Kalender auf der linken Seite." },
             { devices: ["duoClosed"], text: "**Gig-Assistent schließen** sitzt in der Leiste unter der Uhr." },
             { devices: ["android"], text: "Die Zurück-Geste schließt zuerst die offene Songauswahl und fragt dann, ob ein Entwurf gespeichert werden soll." },
           ],
@@ -1734,7 +1747,7 @@ const gigs: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Kalender und geöffneter Termin stehen nebeneinander; der geöffnete Termin ist in der Liste umrandet. Gigs bekommen die Tabs **ÜBERSICHT / SETLIST / RIDER & BÜHNE / GELD**. **Neuer Gig** öffnet den Editor." },
-            { devices: ["duoLaptop"], text: "Der Kalender wird zum Planer. Obere Hälfte: der Monat mit einem Punkt pro Terminart und den Zahlen **Gigs**, **Proben**, **Gagen** (nur Admins) und **Freie Wochenenden**. Untere Hälfte: die Filter, die **Agenda** des gewählten Tages mit **Vorheriger Tag** und **Nächster Tag** sowie **+ Gig** / **+ Probe** für Admins. Tage ohne Termine zeigen **An diesem Tag nichts.**" },
+            { devices: ["duoLaptop"], text: "Der Kalender wird zum Planer. Obere Hälfte: der Monat mit einem Punkt pro Terminart und den Zahlen **Gigs**, **Proben**, **Gagen** (nur Admins) und **Freie Wochenenden**. Untere Hälfte: die Filter, die **Agenda** des gewählten Tages mit **Vorheriger Tag** und **Nächster Tag**, **+ Gig** / **+ Probe** für Admins, **Privater Gig** und **Probe vorschlagen** für Mitglieder, dazu **An dem Tag kann ich nicht** und **Wer Zeit hat**. Tage ohne Termine zeigen **An diesem Tag nichts.**" },
             { devices: ["duoBook", "duoLand"], text: "Der Kalender steht auf der linken Seite, der geöffnete Termin auf der rechten. Die Suche behält ihre Ergebnisse links. Im Gig-Assistenten zeigt die linke Seite in Schritt 1 eine Live-Vorschau." },
             { devices: ["duoClosed"], text: "Zurück, **Suchen**, **Gig-Assistent schließen**, **Live öffnen** und **Optionen** sitzen in der seitlichen Leiste statt auf jedem Bildschirm." },
           ],

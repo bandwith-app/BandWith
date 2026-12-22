@@ -44,7 +44,7 @@ const gigs: AreaText = {
             "O nome da banda, quando você está em mais de uma banda.",
             "Data, horário de início, local e endereço.",
             "Dois indicadores. À esquerda: **FORMAÇÃO** (shows e orçamentos) ou **VOU** (ensaios). À direita: **CACHÊ** para admins, **SEU CACHÊ** para membros, **ORÇAMENTO** nos orçamentos ou **DURAÇÃO** nos ensaios.",
-            "Um botão de alerta como **2 dados faltando** quando falta o local, a data ou o cachê. Toque nele para ver a lista em **Dados faltando** e depois em **Editar** para abrir o evento. Os admins também veem dicas como **Sem horário de término**, **Sem dados do cliente** ou **Nenhuma equipe atribuída**.",
+            "Um botão de alerta como **2 dados faltando** quando falta o local, a data ou o cachê. Toque nele para ver a lista em **Dados faltando**. Os admins tocam numa linha para abrir o evento com esse campo pronto para preencher (por exemplo **Falta o local** abre **Local e endereço**); **Editar** abre o evento. Os admins também veem dicas como **Ainda sem horário de início**, **Sem horário de término**, **Sem dados do cliente** ou **Nenhuma equipe atribuída**.",
             "**Sinc.**, com uma seta girando, num evento salvo offline que ainda não chegou ao servidor. Veja [[live-updates-and-offline]].",
           ],
         },
@@ -129,7 +129,7 @@ const gigs: AreaText = {
     {
       id: "add-from-a-free-day",
       title: "Abrir um dia ou adicionar um evento pela grade",
-      summary: "Toque num dia para abrir o evento, escolha entre vários eventos ou comece um show, ensaio ou orçamento num dia livre.",
+      summary: "Toque num dia para ver os eventos e o que pode adicionar: um show, ensaio ou orçamento, um show pessoal, um ensaio para propor.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["tocar no dia", "dia livre", "adicionar na data", "visão do dia", "vários eventos"],
@@ -139,9 +139,9 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "Em **Calendário**, toque num dia da grade do mês.",
-            "Um dia com um evento abre esse evento.",
-            "Um dia com vários eventos abre um painel abaixo da grade com **{count} eventos**. Toque no evento que você quer, ou em **Fechar dia** para fechar o painel.",
-            "Um dia sem nada abre um painel **Dia livre**. Os admins veem **Nada agendado ainda. Adicione algo para a banda:** e três blocos: **Show**, **Ensaio** e **Orçamento**. Toque em um para começar nessa data. Com uma só banda à vista, a etiqueta diz quantos membros estão livres nesse dia, por exemplo 4 de 5 livres. Qualquer membro pode tocar em **Neste dia não posso**: a etiqueta vira **Você está ocupado**, o dia aparece riscado para você (legenda **você está ocupado**) e conta como ocupado o dia todo nas contagens de livres da banda, também nos seletores de data e nas enquetes. **No fim, posso** desfaz. Com uma só banda na tela, **Quem está livre** abaixo da legenda abre uma semana de membros × dias: um ponto quando estão livres, um círculo com um X nos dias que marcaram como ocupados, e os shows e ensaios da banda. Os outros calendários nunca aparecem por pessoa: só contam nos totais.",
+            "Um dia com eventos abre um painel abaixo da grade com os eventos em cima (**1 evento** ou **{count} eventos**). Toque no que você quer, ou em **Fechar dia** para fechar o painel.",
+            "Embaixo, os admins tocam em **Adicionar um evento** para os blocos **Show**, **Ensaio** e **Orçamento**; os membros veem **Show pessoal** e **Propor ensaio**. Qualquer um pode tocar em **Neste dia não posso**.",
+            "Um dia sem nada abre um painel **Dia livre**. Os admins veem **Nada agendado ainda. Adicione algo para a banda:** e três blocos: **Show**, **Ensaio** e **Orçamento**. Toque em um para começar nessa data. Os membros veem **Show pessoal** e **Propor ensaio**: o show pessoal abre nessa data, e a proposta com esse dia da semana já escolhido. Com uma só banda à vista, a etiqueta diz quantos membros estão livres nesse dia, por exemplo 4 de 5 livres. Qualquer membro pode tocar em **Neste dia não posso**: a etiqueta vira **Você está ocupado**, o dia aparece riscado para você (legenda **você está ocupado**) e conta como ocupado o dia todo nas contagens de livres da banda, também nos seletores de data e nas enquetes. **No fim, posso** desfaz. **Quem está livre** abaixo da legenda abre uma semana de membros × dias (com **Todas as bandas** na tela, os chips no topo trocam de banda): um ponto quando estão livres, um círculo com um X nos dias que marcaram como ocupados, e os shows e ensaios da banda. Os outros calendários nunca aparecem por pessoa: só contam nos totais. Toque num dia ali para ver quantos estão livres (por exemplo **qui., 19 nov. · 5 livres**); os admins dessa banda têm **Novo ensaio** e **Novo show** nesse dia.",
             "Toque em **Descartar data selecionada** (o X) ou no mesmo dia de novo para fechar o painel.",
           ],
         },
@@ -149,7 +149,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Os blocos abrem o assistente de show ([[create-a-gig]]), de ensaio ([[create-a-rehearsal]]) ou de orçamento ([[create-a-quote]]) com a data já preenchida." },
-            { role: "member", text: "Um dia livre mostra **Nada agendado neste dia.** sem blocos. Para adicionar uma data sua, use **Criar** e **Adicionar show pessoal** ([[personal-gigs]])." },
+            { role: "member", text: "Um dia livre mostra **Nada agendado neste dia.**, depois **Show pessoal** ([[personal-gigs]]) e **Propor ensaio**, ambos nessa data." },
           ],
         },
         { type: "note", tone: "tip", text: "Um dia tracejado e apagado é um dos seus rascunhos salvos. Tocar nele abre o rascunho, não um novo evento. Veja [[gig-drafts]]." },
@@ -210,7 +210,7 @@ const gigs: AreaText = {
     {
       id: "create-a-gig",
       title: "Criar um show",
-      summary: "Use o assistente de show em duas etapas: quando e onde, e depois quem toca, com os extras opcionais.",
+      summary: "Use o assistente de show em quatro etapas: o quê, quando e onde, quem e cachês, e depois revisar e criar.",
       roles: ["admin"],
       kind: "task",
       keywords: ["novo show", "adicionar show", "marcar show", "assistente de show", "agendar show", "criar evento"],
@@ -222,13 +222,21 @@ const gigs: AreaText = {
           title: "Abrir o assistente",
           items: [
             "Toque em **Criar** (o botão + na barra de baixo) e escolha **Novo show**. Você também pode tocar num dia livre do calendário e escolher **Show**, ou tocar em **Show** num calendário vazio.",
-            "O assistente abre em **Etapa 1 de 2 · Quando e onde**. Os dois segmentos no alto mostram onde você está: toque num segmento para pular para uma etapa que você já alcançou.",
+            "O assistente pergunta na mesma ordem de um ensaio novo: **O quê**, **Quando e onde**, **Quem e cachês** e depois **Revisar e criar**. Ele abre em **Etapa 1 de 4 · O quê**. Os quatro segmentos no alto mostram onde você está: toque num segmento para pular para uma etapa que você já alcançou.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Etapa 1 do assistente de show: data, horários e local." },
         {
           type: "steps",
-          title: "Etapa 1 · Quando e onde",
+          title: "Etapa 1 · O quê",
+          items: [
+            "Escolha **Uma noite** ou **Residência** (uma residência reserva o mesmo local toda semana de uma vez: veja [[gig-residency]]).",
+            "Digite um **Título do evento** (se ficar vazio, o app cria um: “Casamento - Emma Parker” a partir do tipo e do cliente, “Show no Blue Lantern” a partir do local, ou “Show em clube”), o **Cliente / produtor** e o **Tipo de evento** (**Clube** no início). Os três são opcionais. Toque em **Próximo**.",
+          ],
+        },
+        { type: "shot", id: "gig-wizard-step1", caption: "Etapa 1 do assistente de show: o título, o cliente e o tipo de evento." },
+        {
+          type: "steps",
+          title: "Etapa 2 · Quando e onde",
           items: [
             "Escolha a **Data do evento**: o calendário está aberto sem dia escolhido, então toque no dia do show. É o único campo obrigatório desta etapa; **Próximo** sem data avisa. Abaixo da data, o dia escolhido mostra quantos membros estão livres ([[free-slots-and-conflicts]]).",
             "Defina **Início** e **Fim** (20:00 e 23:30 de início). A duração aparece ao lado de **Fim**.",
@@ -239,15 +247,20 @@ const gigs: AreaText = {
         },
         {
           type: "steps",
-          title: "Etapa 2 · Quem toca",
+          title: "Etapa 3 · Quem e cachês",
           items: [
             "A formação começa com a de sempre da banda: a do último show que você criou, ou então a formação base da banda. Em **Quem toca**, escolha **Solo**, **Duo**, **Trio** ou **Banda completa**. O cartão Músicos mostra quem está na formação: toque em **Ajustar** para marcar os músicos um a um e conferir o cachê de cada um ao lado do nome, e em **Pronto** para recolhê-lo.",
-            "Confira o cartão de resumo: título, data e horários, local e formação. Toque em **Editar data e local** para voltar.",
-            "Tudo o que vem abaixo é opcional e fica recolhido. Abra **Nome, cliente e tipo** para digitar um **Título do evento** (deixando em branco, o app monta um: “Casamento - Emma Parker” a partir do tipo e do cliente, “Show no Blue Lantern” a partir do local, ou “Show em clube”), o **Cliente / produtor** e o **Tipo de evento** (de início, **Clube**).",
-            "Abra **Cachês** para ativar **Cachê a definir**, ou para adicionar um **Extra da banda / serviços** para o que fica com a banda além dos cachês dos músicos: os membros não veem. Veja [[gig-lineup-and-fees]].",
-            "Abra **Setlist e músicas** para adicionar músicas. Toque em **Começar de um setlist salvo**, ou em **Adicionar músicas** para escolher na sua biblioteca. **Novo set** acrescenta outro set, com o seu próprio **Adicionar músicas ao Set …**. Veja [[build-a-setlist]].",
+            "Abra **Cachês** para ativar **Cachê a definir**, ou para adicionar um **Extra da banda / serviços** para o que fica com a banda além dos cachês dos músicos: os membros não veem. Veja [[gig-lineup-and-fees]]. Toque em **Próximo**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Etapa 4 · Revisar e criar",
+          items: [
+            "Aqui tudo é opcional e fica recolhido. Abra **Setlist e músicas** para adicionar músicas. Toque em **Começar de um setlist salvo**, ou em **Adicionar músicas** para escolher na sua biblioteca. **Novo set** acrescenta outro set, com o seu próprio **Adicionar músicas ao Set …**. Veja [[build-a-setlist]].",
             "Abra **Logística, convidados e ambiente**: **Ambiente** (**Interno** ou **Externo**), **Convidados estimados** e **Duração da apresentação**.",
             "Abra **Tarefas e notas para a banda**: carregue uma lista em **Carregar uma lista de tarefas**, digite tarefas e toque em **Adicionar**, e escreva **Notas para a banda** com indicações ou detalhes.",
+            "Por último vem o cartão de resumo, o show do jeito que vai ser salvo: título, data e horários, local e formação. Toque em **Editar data e local** para voltar.",
             "Leia a linha abaixo do cartão de resumo: ela diz quem recebe uma notificação e precisa dizer se topa, e que cada músico vê só o próprio cachê. Depois toque em **Criar show**.",
           ],
         },
@@ -266,8 +279,8 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Um novo show abre numa tela só, com prévia ao vivo, em vez das duas etapas. Veja [[create-a-gig-on-ipad]]." },
-            { devices: ["duoBook", "duoLand"], text: "Na etapa 1, a página da esquerda mostra o show do jeito que a banda vai ver, sendo preenchido enquanto você digita. Na etapa 2, o calendário fica na página da esquerda." },
+            { devices: ["tablet"], text: "Um novo show abre numa tela só, com prévia ao vivo, em vez das quatro etapas. Veja [[create-a-gig-on-ipad]]." },
+            { devices: ["duoBook", "duoLand"], text: "Nas etapas 1 e 2, a página da esquerda mostra o show do jeito que a banda vai ver, sendo preenchido enquanto você digita. Nas etapas 3 e 4, o calendário fica na página da esquerda." },
             { devices: ["duoClosed"], text: "**Fechar assistente de show** fica na barra lateral, abaixo do relógio." },
             { devices: ["android"], text: "O gesto de voltar fecha primeiro o seletor de músicas aberto e depois pergunta se você quer salvar um rascunho." },
           ],
@@ -1739,7 +1752,7 @@ const gigs: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "O calendário e o evento aberto ficam lado a lado; o evento aberto fica destacado na lista. Os shows ganham as abas **VISÃO GERAL / SETLIST / RIDER E PALCO / DINHEIRO**. **Novo show** abre a tela de criação." },
-            { devices: ["duoLaptop"], text: "O calendário vira o planejador. Metade de cima: o mês com um ponto por tipo de evento e as contagens **Shows**, **Ensaios**, **Cachês** (só admins) e **Fins de semana livres**. Metade de baixo: os filtros, a **Agenda** do dia selecionado com **Dia anterior** e **Próximo dia**, e **+ Show** / **+ Ensaio** para os admins. Os dias sem nada dizem **Nada neste dia.**" },
+            { devices: ["duoLaptop"], text: "O calendário vira o planejador. Metade de cima: o mês com um ponto por tipo de evento e as contagens **Shows**, **Ensaios**, **Cachês** (só admins) e **Fins de semana livres**. Metade de baixo: os filtros, a **Agenda** do dia selecionado com **Dia anterior** e **Próximo dia**, e **+ Show** / **+ Ensaio** para os admins, **Show pessoal** e **Propor ensaio** para os membros, e também **Neste dia não posso** e **Quem está livre**. Os dias sem nada dizem **Nada neste dia.**" },
             { devices: ["duoBook", "duoLand"], text: "O calendário fica na página da esquerda e o evento que você abre, na da direita. A busca mantém os resultados à esquerda. No assistente de show, a página da esquerda mostra uma prévia ao vivo na etapa 1." },
             { devices: ["duoClosed"], text: "Voltar, **Buscar**, **Fechar assistente de show**, **Abrir o Live** e **Opções** ficam na barra lateral em vez de em cada tela." },
           ],

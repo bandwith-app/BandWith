@@ -44,7 +44,7 @@ const gigs: AreaText = {
             "Il nome della band, se fai parte di più band.",
             "Data, orario di inizio, locale e indirizzo.",
             "Due indicatori. A sinistra: **FORMAZIONE** (gig e preventivi) o **CI SONO** (prove). A destra: **COMPENSO** per gli admin, **IL TUO COMPENSO** per i membri, **PREVENTIVO** sui preventivi o **DURATA** sulle prove.",
-            "Un pulsante di avviso come **2 dati mancanti** quando manca il locale, la data o il compenso. Toccalo per vedere l’elenco sotto **Dati mancanti**, poi **Modifica** per aprire l’evento. Gli admin vedono anche suggerimenti come **Nessun orario di fine**, **Nessun dato cliente** o **Nessun team assegnato**.",
+            "Un pulsante di avviso come **2 dati mancanti** quando manca il locale, la data o il compenso. Toccalo per vedere l’elenco sotto **Dati mancanti**. Gli admin toccano una riga per aprire l’evento con quel campo pronto da compilare (per esempio **Manca il locale** apre **Locale e indirizzo**); **Modifica** apre l’evento. Gli admin vedono anche suggerimenti come **Orario di inizio da definire**, **Nessun orario di fine**, **Nessun dato cliente** o **Nessun team assegnato**.",
             "**Sincr.**, con una freccia che gira, su un evento salvato offline che non ha ancora raggiunto il server. Vedi [[live-updates-and-offline]].",
           ],
         },
@@ -129,7 +129,7 @@ const gigs: AreaText = {
     {
       id: "add-from-a-free-day",
       title: "Apri un giorno o aggiungi un evento dalla griglia",
-      summary: "Tocca un giorno per aprire il suo evento, scegline uno tra più eventi, oppure inizia un gig, una prova o un preventivo in un giorno libero.",
+      summary: "Tocca un giorno per vedere i suoi eventi e cosa puoi aggiungere: un gig, una prova o un preventivo, un gig personale, una prova da proporre.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["toccare un giorno", "giorno libero", "aggiungere in una data", "vista giorno", "più eventi"],
@@ -139,9 +139,9 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "In **Calendario**, tocca un giorno nella griglia del mese.",
-            "Un giorno con un solo evento apre quell’evento.",
-            "Un giorno con più eventi apre un pannello sotto la griglia con **{count} eventi**. Tocca l’evento che ti interessa, oppure **Chiudi giorno** per chiudere il pannello.",
-            "Un giorno senza niente apre un pannello **Giorno libero**. Gli admin vedono **Ancora niente in programma. Aggiungi qualcosa per la band:** e tre riquadri: **Gig**, **Prova** e **Preventivo**. Toccane uno per iniziarlo in quella data. Con una sola band mostrata, l’etichetta dice quanti membri sono liberi quel giorno, per esempio 4 su 5 liberi. Ogni membro può toccare **Questo giorno non ci sono**: l’etichetta diventa **Sei occupato**, il giorno appare barrato per te (legenda **sei occupato**) e conta occupato tutto il giorno nei conteggi dei liberi della band, anche nei selettori di data e nei sondaggi. **Alla fine ci sono** lo annulla. Con una sola band mostrata, **Chi è libero** sotto la legenda apre una settimana di membri × giorni: un punto se sono liberi, un cerchio barrato nei giorni che hanno segnato occupati, e i concerti e le prove della band. Gli altri calendari non si vedono mai per persona: contano solo nei totali.",
+            "Un giorno con eventi apre un pannello sotto la griglia con i suoi eventi in alto (**1 evento** o **{count} eventi**). Tocca quello che ti interessa, oppure **Chiudi giorno** per chiudere il pannello.",
+            "Sotto, gli admin toccano **Aggiungi un evento** per i riquadri **Gig**, **Prova** e **Preventivo**; i membri vedono **Gig personale** e **Proponi prova**. Chiunque può toccare **Questo giorno non ci sono**.",
+            "Un giorno senza niente apre un pannello **Giorno libero**. Gli admin vedono **Ancora niente in programma. Aggiungi qualcosa per la band:** e tre riquadri: **Gig**, **Prova** e **Preventivo**. Toccane uno per iniziarlo in quella data. I membri vedono invece **Gig personale** e **Proponi prova**: il gig personale si apre in quella data, la proposta con quel giorno della settimana già scelto. Con una sola band mostrata, l’etichetta dice quanti membri sono liberi quel giorno, per esempio 4 su 5 liberi. Ogni membro può toccare **Questo giorno non ci sono**: l’etichetta diventa **Sei occupato**, il giorno appare barrato per te (legenda **sei occupato**) e conta occupato tutto il giorno nei conteggi dei liberi della band, anche nei selettori di data e nei sondaggi. **Alla fine ci sono** lo annulla. **Chi è libero** sotto la legenda apre una settimana di membri × giorni (con **Tutte le band** mostrate, i chip in alto cambiano band): un punto se sono liberi, un cerchio barrato nei giorni che hanno segnato occupati, e i concerti e le prove della band. Gli altri calendari non si vedono mai per persona: contano solo nei totali. Tocca un giorno lì per vedere quanti sono liberi (per esempio **gio 19 nov · 5 liberi**); gli admin di quella band hanno **Nuova prova** e **Nuovo gig** in quel giorno.",
             "Tocca **Annulla selezione data** (la X) o di nuovo lo stesso giorno per chiudere il pannello.",
           ],
         },
@@ -149,7 +149,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "I riquadri avviano la procedura del gig ([[create-a-gig]]), della prova ([[create-a-rehearsal]]) o del preventivo ([[create-a-quote]]) con la data già compilata." },
-            { role: "member", text: "Un giorno libero mostra **Niente in programma questo giorno.** senza riquadri. Per aggiungere una tua data, usa **Crea** e **Aggiungi gig personale** ([[personal-gigs]])." },
+            { role: "member", text: "Un giorno libero mostra **Niente in programma questo giorno.**, poi **Gig personale** ([[personal-gigs]]) e **Proponi prova**, entrambi in quella data." },
           ],
         },
         { type: "note", tone: "tip", text: "Un giorno tratteggiato e sbiadito è una delle tue bozze salvate. Toccandolo si apre la bozza, non un nuovo evento. Vedi [[gig-drafts]]." },
@@ -210,7 +210,7 @@ const gigs: AreaText = {
     {
       id: "create-a-gig",
       title: "Crea un gig",
-      summary: "Usa la procedura del gig in due passaggi: quando e dove, poi chi suona, con gli extra facoltativi.",
+      summary: "Usa la procedura del gig in quattro passaggi: cosa, quando e dove, chi e compensi, poi controlla e crea.",
       roles: ["admin"],
       kind: "task",
       keywords: ["nuovo gig", "aggiungere gig", "fissare un gig", "procedura gig", "programmare gig", "creare evento", "concerto"],
@@ -222,13 +222,21 @@ const gigs: AreaText = {
           title: "Avvia la procedura",
           items: [
             "Tocca **Crea** (il pulsante + nella barra in basso) e scegli **Nuovo gig**. Puoi anche toccare un giorno libero nel calendario e scegliere **Gig**, oppure toccare **Gig** su un calendario vuoto.",
-            "La procedura si apre su **Passo 1 di 2 · Quando e dove**. I due segmenti in alto mostrano dove sei: tocca un segmento per saltare a un passaggio che hai già raggiunto.",
+            "La procedura chiede nello stesso ordine di una nuova prova: **Cosa**, **Quando e dove**, **Chi e compensi**, poi **Controlla e crea**. Si apre su **Passo 1 di 4 · Cosa**. I quattro segmenti in alto mostrano dove sei: tocca un segmento per saltare a un passaggio che hai già raggiunto.",
           ],
         },
-        { type: "shot", id: "gig-wizard-step1", caption: "Passo 1 della procedura del gig: data, orari e locale." },
         {
           type: "steps",
-          title: "Passo 1 · Quando e dove",
+          title: "Passo 1 · Cosa",
+          items: [
+            "Scegli **Una serata** o **Serate fisse** (le serate fisse prenotano lo stesso locale ogni settimana in un colpo solo: vedi [[gig-residency]]).",
+            "Scrivi un **Titolo dell’evento** (se lo lasci vuoto, l’app ne crea uno: «Matrimonio - Emma Parker» da tipo e cliente, «Gig al Blue Lantern» dal locale, oppure «Gig in club»), il **Cliente / promoter** e il **Tipo di evento** (all’inizio **Club**). Sono tutti e tre facoltativi. Tocca **Avanti**.",
+          ],
+        },
+        { type: "shot", id: "gig-wizard-step1", caption: "Passo 1 della procedura del gig: il titolo, il cliente e il tipo di evento." },
+        {
+          type: "steps",
+          title: "Passo 2 · Quando e dove",
           items: [
             "Scegli la **Data dell’evento**: il calendario è aperto senza giorni scelti, quindi tocca il giorno del gig. È l’unico campo obbligatorio di questo passaggio; **Avanti** senza data lo ricorda. Sotto la data, il giorno scelto mostra quanti membri sono liberi ([[free-slots-and-conflicts]]).",
             "Imposta **Inizio** e **Fine** (all’inizio 20:00 e 23:30). La durata compare accanto a **Fine**.",
@@ -239,15 +247,20 @@ const gigs: AreaText = {
         },
         {
           type: "steps",
-          title: "Passo 2 · Chi suona",
+          title: "Passo 3 · Chi e compensi",
           items: [
             "La formazione parte da quella abituale della band: quella dell’ultimo gig che hai creato, altrimenti la formazione base della band. Sotto **Chi suona**, scegli **Solo**, **Duo**, **Trio** o **Band al completo**. La scheda Musicisti mostra chi è in formazione: tocca **Modifica** per spuntare i musicisti uno per uno e controllare il compenso di ognuno accanto al suo nome, e **Fatto** per richiuderla.",
-            "Controlla la scheda di riepilogo: titolo, data e orari, locale e formazione. Tocca **Data e locale** per tornare indietro.",
-            "Tutto quello che segue è facoltativo e richiuso. Apri **Nome, cliente e tipo** per scrivere un **Titolo dell’evento** (se lo lasci vuoto, l’app ne crea uno: “Matrimonio - Emma Parker” dal tipo e dal cliente, “Gig al Blue Lantern” dal locale, o “Club Gig”), il **Cliente / promoter** e il **Tipo di evento** (all’inizio **Club**).",
-            "Apri **Compensi** per attivare **Compenso da definire**, oppure per aggiungere **Extra band / servizi** per quello che resta alla band oltre ai compensi dei musicisti: i membri non lo vedono. Vedi [[gig-lineup-and-fees]].",
-            "Apri **Scaletta e brani** per aggiungere brani. Tocca **Parti da una scaletta salvata**, oppure **Aggiungi brani** per sceglierli dalla tua libreria. **Nuovo set** aggiunge un altro set, con il suo **Aggiungi brani al Set …**. Vedi [[build-a-setlist]].",
+            "Apri **Compensi** per attivare **Compenso da definire**, oppure per aggiungere **Extra band / servizi** per quello che resta alla band oltre ai compensi dei musicisti: i membri non lo vedono. Vedi [[gig-lineup-and-fees]]. Tocca **Avanti**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Passo 4 · Controlla e crea",
+          items: [
+            "Qui è tutto facoltativo e richiuso. Apri **Scaletta e brani** per aggiungere brani. Tocca **Parti da una scaletta salvata**, oppure **Aggiungi brani** per sceglierli dalla tua libreria. **Nuovo set** aggiunge un altro set, con il suo **Aggiungi brani al Set …**. Vedi [[build-a-setlist]].",
             "Apri **Logistica, ospiti e ambiente**: **Ambiente** (**Interno** o **Esterno**), **Ospiti stimati** e **Durata dell’esibizione**.",
             "Apri **Attività e note per la band**: carica una lista da **Carica una lista di attività**, scrivi le attività e tocca **Aggiungi**, e scrivi le **Note per la band** con indicazioni o dettagli.",
+            "Per ultima viene la scheda di riepilogo, il gig così come verrà salvato: titolo, data e orari, locale e formazione. Tocca **Data e locale** per tornare indietro.",
             "Leggi la riga sotto la scheda di riepilogo: dice chi riceve una notifica e deve dire se c’è, e che ogni musicista vede solo il proprio compenso. Poi tocca **Crea gig**.",
           ],
         },
@@ -266,8 +279,8 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Un nuovo gig si apre come composer a schermata unica con anteprima dal vivo, invece dei due passaggi. Vedi [[create-a-gig-on-ipad]]." },
-            { devices: ["duoBook", "duoLand"], text: "Al passo 1 la pagina sinistra mostra il gig come lo vedrà la band, e si riempie mentre scrivi. Al passo 2 il calendario resta sulla pagina sinistra." },
+            { devices: ["tablet"], text: "Un nuovo gig si apre come composer a schermata unica con anteprima dal vivo, invece dei quattro passaggi. Vedi [[create-a-gig-on-ipad]]." },
+            { devices: ["duoBook", "duoLand"], text: "Ai passi 1 e 2 la pagina sinistra mostra il gig come lo vedrà la band, e si riempie mentre scrivi. Ai passi 3 e 4 il calendario resta sulla pagina sinistra." },
             { devices: ["duoClosed"], text: "**Chiudi creazione gig** si trova nella barra laterale, sotto l’orologio." },
             { devices: ["android"], text: "Il gesto indietro chiude prima il selettore di brani aperto, poi chiede se salvare una bozza." },
           ],
@@ -1739,7 +1752,7 @@ const gigs: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Il calendario e l’evento aperto stanno affiancati; l’evento aperto è evidenziato nell’elenco. I gig hanno le schede **PANORAMICA / SCALETTA / RIDER & PALCO / SOLDI**. **Nuovo gig** apre il composer." },
-            { devices: ["duoLaptop"], text: "Il calendario diventa il Planner. Metà alta: il mese con un pallino per tipo di evento e i conteggi **Gig**, **Prove**, **Compensi** (solo admin) e **Weekend liberi**. Metà bassa: i filtri, l’**Agenda** del giorno selezionato con **Giorno precedente** e **Giorno successivo**, e **+ Gig** / **+ Prova** per gli admin. I giorni vuoti dicono **Niente in questo giorno.**" },
+            { devices: ["duoLaptop"], text: "Il calendario diventa il Planner. Metà alta: il mese con un pallino per tipo di evento e i conteggi **Gig**, **Prove**, **Compensi** (solo admin) e **Weekend liberi**. Metà bassa: i filtri, l’**Agenda** del giorno selezionato con **Giorno precedente** e **Giorno successivo**, e **+ Gig** / **+ Prova** per gli admin, **Gig personale** e **Proponi prova** per i membri, poi **Questo giorno non ci sono** e **Chi è libero**. I giorni vuoti dicono **Niente in questo giorno.**" },
             { devices: ["duoBook", "duoLand"], text: "Il calendario è sulla pagina sinistra e l’evento che apri sulla pagina destra. La ricerca tiene i risultati a sinistra. Nella procedura del gig, al passo 1, la pagina sinistra mostra un’anteprima dal vivo." },
             { devices: ["duoClosed"], text: "Indietro, **Cerca**, **Chiudi creazione gig**, **Apri Live** e **Opzioni** stanno nella barra laterale invece che in ogni schermata." },
           ],

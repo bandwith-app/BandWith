@@ -28,16 +28,17 @@ const together: AreaText = {
           title: "Auf dem Handy",
           items: [
             "Tippe auf **Erstellen** (den +-Button in der unteren Leiste) und wähle **Neue Probe**. Du kannst auch den **Kalender** öffnen, auf einen leeren Tag tippen und **Probe** wählen.",
-            "Lass **Planungsmodus** auf **Direkt planen**.",
+            "Der Assistent fragt in derselben Reihenfolge wie bei einem neuen Gig: **Was**, **Wann und wo**, **Wer und Gagen**, dann **Prüfen und erstellen**.",
+            "Lass bei **Was** den **Planungsmodus** auf **Direkt planen**.",
             "Gib, wenn du magst, einen **Probentitel (optional)** ein. Ohne Titel wird die Probe nach ihrem Session-Typ benannt, zum Beispiel „Probe · Ganze Band“.",
-            "Wähle einen **Session-Typ**: **Ganze Band**, **Gesang**, **Rhythmus**, **Akustik** oder **Sonstiges**. Gesang, Rhythmus und Akustik wählen die Mitglieder mit passendem Instrument vor; Sonstiges öffnet die ganze Besetzung.",
-            "Prüfe die **Besetzung**. Tippe auf ein Mitglied, um es hinzuzufügen oder zu entfernen, oder tippe auf **Alle wählen**. Tippe auf **Weiter**.",
-            "Tippe unter **Location oder Studio suchen…** den Ort ein oder tippe auf einen der Orte, an denen deine Band zuletzt geprobt hat. Tippe auf **Noch nicht gebucht**, wenn du noch keinen Raum gebucht hast.",
+            "Wähle einen **Session-Typ**: **Ganze Band**, **Gesang**, **Rhythmus**, **Akustik** oder **Sonstiges**. Gesang, Rhythmus und Akustik wählen die Mitglieder mit passendem Instrument vor; Sonstiges öffnet die ganze Besetzung. Tippe auf **Weiter**.",
+            "Tippe bei **Wann und wo** unter **Location oder Studio suchen…** den Ort ein oder tippe auf einen der Orte, an denen deine Band zuletzt geprobt hat. Tippe auf **Noch nicht gebucht**, wenn du noch keinen Raum gebucht hast.",
             "Lege **Probendatum**, **Beginn** und **Ende** fest.",
-            "Wähle eine **Wiederholung**: **Einmalig**, **Je Woche**, **14-tägig** oder **Monatlich**.",
+            "Wähle eine **Wiederholung**: **Einmalig**, **Je Woche**, **14-tägig** oder **Monatlich**. Tippe auf **Weiter**.",
+            "Prüfe bei **Wer und Gagen** die **Besetzung**. Tippe auf ein Mitglied, um es hinzuzufügen oder zu entfernen, oder tippe auf **Alle wählen**. Passt niemand zur Session (für Gesang singt niemand, zum Beispiel), wird niemand gewählt und die Besetzung sagt es: Wähle die Leute einzeln aus.",
             "Wähle unter **Location-Kosten** **Kostenlos** oder **Bezahlt**. Gib bei einem bezahlten Raum die **Studiokosten gesamt** ein: Die Karte zeigt den Betrag **Pro Person**. Tippe auf **Weiter**.",
-            "Prüfe bei **PRÜFEN & BESTÄTIGEN** die Übersicht. Tippe auf **Session & Besetzung** oder **Datum & Studio**, um zurückzugehen und etwas zu ändern.",
-            "Füge, wenn du magst, Songs und Vorbereitungsaufgaben hinzu (siehe [[rehearsal-songs-and-prep-tasks]]).",
+            "Füge bei **Prüfen und erstellen**, wenn du magst, Songs und Vorbereitungsaufgaben hinzu (siehe [[rehearsal-songs-and-prep-tasks]]).",
+            "Zuletzt kommt die Übersicht. Tippe auf **Besetzung** oder **Datum & Studio**, um zurückzugehen und etwas zu ändern.",
             "Über dem Button sagt eine Zeile, wie viele Mitglieder eine Benachrichtigung bekommen. Tippe auf **Probe erstellen**.",
           ],
         },
@@ -90,7 +91,7 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Songs und Aufgaben fügst du im letzten Schritt des Assistenten hinzu (**PRÜFEN & BESTÄTIGEN**) oder später über [[edit-a-rehearsal]]. Die Songs werden zur Setlist der Probe, die Mitglieder auf der Probenseite als **FOKUS-SONGS** sehen.",
+          text: "Songs und Aufgaben fügst du im letzten Schritt des Assistenten hinzu (**Prüfen und erstellen**) oder später über [[edit-a-rehearsal]]. Die Songs werden zur Setlist der Probe, die Mitglieder auf der Probenseite als **FOKUS-SONGS** sehen.",
         },
         {
           type: "steps",
@@ -431,7 +432,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Doch anders entschieden? **Zurück** (oben oder unten, oder die Zurück-Taste des Telefons) führt zum Probenformular zurück, mit Titel, Ort, Notizen sowie Tag und Uhrzeiten des ersten Termins, die du eingegeben hast (auch beim Wechsel von der Probe zur Umfrage bleiben sie erhalten). **Schließen** verlässt die Umfrage. Hast du etwas geändert, wirst du vorher gefragt (auch Zurück fragt, wenn weitere Termine, die Raumkosten oder ausgeschlossene Mitglieder verloren gingen): **Diese Umfrage verwerfen?** Tippe auf **Weiter bearbeiten** oder **Verwerfen**. Ohne Änderungen schließt sie sich einfach. Umfragen haben keine Entwürfe.",
+          text: "Von **Neue Probe** aus gestartet? Die Umfrage behält, was du dort festgelegt hast: Titel, Ort, Notizen, Tag und Uhrzeiten (als ersten Termin), die gewählten Leute, die Songs und die Raumkosten. **Schon festgelegt** oben listet sie auf. Doch anders entschieden? **Zurück** (oben oder unten, oder die Zurück-Taste des Telefons) führt mit all dem zum Probenformular zurück, dazu mit den Aufgaben, der Wiederholung und dem Session-Typ, die du festgelegt hattest. **Schließen** verlässt die Umfrage. Hast du etwas geändert, wirst du vorher gefragt (auch Zurück fragt, wenn mehr Termine als der erste verloren gingen): **Diese Umfrage verwerfen?** Tippe auf **Weiter bearbeiten** oder **Verwerfen**. Ohne Änderungen schließt sie sich einfach. Umfragen haben keine Entwürfe.",
         },
         {
           type: "list",
