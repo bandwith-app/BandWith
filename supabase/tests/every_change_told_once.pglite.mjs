@@ -1306,6 +1306,18 @@ ok((await q(`SELECT to_regprocedure('public.bw_b8_event_past(uuid, date, boolean
       await status(e, 'confirmed');
       const on = await told(e);
       ok((await answers(e)).includes('Leo=confirmed') && of(on, 'Nina').length === 1 && of(on, 'Nina')[0].data?.kind === 'recap', `760-M1 draft and back as it was: answers stay, the subs hear it is on (${line(on)})`);
+      // Review M2, round 2: published on another day in the same save. The lineup is
+      // asked, and a sub's yes was for the old day too: not "You're confirmed".
+      for (const via of ['draft', 'tentative']) {
+        const m = await gig();
+        await invited(m);
+        await status(m, 'cancelled');
+        await status(m, via);
+        await clear(m);
+        await change(m, `status = 'confirmed', event_date = '2099-01-29'`);
+        const nina = of(await told(m), 'Nina');
+        ok(nina.length === 1 && nina[0].data?.kind === 'changed' && /Still OK\?/.test(`${nina[0].title} ${nina[0].body}`), `760-M1 ${via}, then a gig on another day in one save: the sub is asked (${line(nina)})`);
+      }
       // A draft that was never a gig: nobody was told it was off.
       const d = await gig();
       await db.query(`UPDATE events SET status = 'draft' WHERE id = $1`, [d]);

@@ -352,7 +352,11 @@ BEGIN
   -- Moved again in the save that takes it out of a draft: 258 asks.
   IF NOT public.bw_event_status_cancelled(OLD.status::text)
      AND ((v_now -> 'day') IS DISTINCT FROM to_jsonb(coalesce(OLD.event_date, OLD.date))
-          OR coalesce(NEW.start_time, NEW."time") IS DISTINCT FROM coalesce(OLD.start_time, OLD."time")) THEN RETURN NULL; END IF;
+          OR coalesce(NEW.start_time, NEW."time") IS DISTINCT FROM coalesce(OLD.start_time, OLD."time")) THEN
+    -- Its subs are told the new date too (bw_trg_deputy_gig_changed).
+    PERFORM set_config('bw.back_on', (current_setting('bw.back_on', true)::jsonb || jsonb_build_object('off:' || NEW.id::text, 'moved'))::text, true);
+    RETURN NULL;
+  END IF;
 
   -- The next date of a repeating one; a day already past is only the archive set right.
   v_today := (now() AT TIME ZONE public.bw_band_time_zone(NEW.band_id))::date;
@@ -866,6 +870,11 @@ BEGIN
                    'b8_title', v_words ->> 'title', 'b8_body', v_words ->> 'body'),
                  false, r.id, 'deputy_request'
             FROM public.bands b WHERE b.id = NEW.band_id AND r.user_id IS DISTINCT FROM auth.uid();
+        ELSIF v_on IS NULL AND r.status IN ('available', 'maybe')
+              AND nullif(current_setting('bw.back_on', true), '')::jsonb ->> ('off:' || NEW.id::text) = 'moved' THEN
+          -- Out of a draft and moved in the same save: 258 asks the lineup, and
+          -- these subs didn't say yes to that date either.
+          PERFORM public.bw_deputy_notify(r.id, 'changed', v_changes);
         ELSE
           PERFORM public.bw_deputy_notify(r.id, CASE WHEN r.status = 'available' THEN 'recap' ELSE 'request' END);
         END IF;

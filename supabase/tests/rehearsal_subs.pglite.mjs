@@ -682,6 +682,7 @@ await db.exec(fnFrom('216_plans_bandleader_band_tz.sql', 'bw_is_time_zone'));
 await db.exec(fnFrom('216_plans_bandleader_band_tz.sql', 'bw_band_time_zone'));
 await db.exec(fnFrom('250_gig_residency.sql', 'bw_series_lang'));
 await db.exec(fnFrom('250_gig_residency.sql', 'bw_series_date'));
+await db.exec(fnFrom('182_calendar_link_tokens.sql', 'bw_event_status_cancelled')); // 290
 await db.exec(fnFrom('046_server_notifications_and_push.sql', 'bw_notify'));
 await db.exec(fnFrom('046_server_notifications_and_push.sql', 'bw_active_band_member_ids'));
 await db.exec(fnFrom('175_security_audit_access.sql', 'bw_event_recipient_ids'));
