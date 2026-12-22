@@ -7,15 +7,24 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, RotateCcw, X } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
+import { UserError, userMessage } from '@/lib/userError';
 import { haptic } from '@/lib/haptics';
 import {
   dismissDeleteFailure,
+  type DeleteFailure,
   installDeleteFlush,
   undoDelete,
   useDeferredDeletes,
 } from '@/lib/deferredDelete';
 
 const FAILURE_MS = 8_000;
+
+/** "Couldn’t delete “X”. It’s back." and why. A service that worded its error keeps the server's as its cause, so it isn't said twice. */
+const deleteFailureText = ({ label, error }: DeleteFailure, t: ReturnType<typeof useT>): string => {
+  const back = t('Couldn’t delete “{name}”. It’s back.', { name: label });
+  if (!(error instanceof UserError)) return userMessage(error, back);
+  return error.cause ? userMessage(error.cause, back) : `${back} ${error.message}`;
+};
 
 export const UndoDeleteToast: React.FC = () => {
   const t = useT();
@@ -80,8 +89,7 @@ export const UndoDeleteToast: React.FC = () => {
         >
           <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />
           <span className="flex-1 min-w-0 bw-label-md line-clamp-3 [overflow-wrap:anywhere]">
-            {t('Couldn’t delete “{name}”. It’s back.', { name: failure.label })}{' '}
-            <span className="text-white/80">{failure.message}</span>
+            {deleteFailureText(failure, t)}
           </span>
           <button
             type="button"

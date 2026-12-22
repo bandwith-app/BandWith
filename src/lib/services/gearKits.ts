@@ -20,7 +20,7 @@ const USE_COLUMNS = 'event_id, kit_id, band_id, created_at';
 const adminOnly = () => t('Only band admins can change gear kits.');
 
 // Dec 20 feedback 316: written for people, never the server's own text.
-const asError = (err: unknown, fallback: string) => new UserError(userMessage(err, fallback));
+const asError = (err: unknown, fallback: string) => new UserError(userMessage(err, fallback), { cause: err });
 
 const nameError = (raw: string): Error | null => {
   const { error } = validateKitName(raw);

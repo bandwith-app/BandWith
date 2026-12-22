@@ -78,7 +78,7 @@ import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
 import { receiptFor, removeChatFromList, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
 import { createdToast } from "@/lib/createdToast";
-import { userMessage } from "@/lib/userError";
+import { UserError, userMessage } from "@/lib/userError";
 import { ToastText } from "@/app/components/bw/ToastText";
 import { deleteNotification as deleteNotificationService, createNotification, getUnreadCount } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
@@ -4308,7 +4308,7 @@ export default function AuthenticatedApp() {
   const rsvpNotLoaded = (): never => {
     const message = t('Could not load your answer. Check your connection.');
     setSaveToast({ message, type: 'error' });
-    throw new Error(message);
+    throw new UserError(message);
   };
 
   /** The gig's unread invites are answered now: read, so no pop-up asks again. */
