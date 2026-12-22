@@ -199,6 +199,7 @@ for (const [screen, open] of Object.entries(SCREENS))
 for (const tag of ['', ' @duo-book'])
   test(`notifications one after the other: nothing stays behind, and closing returns to where the user was${tag}`, async ({ app }) => {
     test.setTimeout(300_000);
+    await withNotice(app);
     await openWithFocusSongs(app, undefined, NOTES);
     const i = await idsOf(app);
     const wedding = eventDetail(app).filter({ hasText: SEED.wedding });
@@ -214,7 +215,8 @@ for (const tag of ['', ' @duo-book'])
     const gig = { screen: 'event', eventId: i.wedding };
 
     await start('a quote');
-    await tap(gig, wedding, 'a gig over a quote');
+    await tap({ ...gig, notificationId: i.notice }, wedding, 'a gig over a quote');
+    await expect.poll(async () => ((await app.readDb()).notifications as Array<{ id: string; read: boolean }>).find((n) => n.id === i.notice)!.read, { message: 'read once its gig is open' }).toBe(true);
     await tap({ screen: 'quotes', quoteId: i.quote }, quote.page(app), 'that quote again');
 
     await start();
@@ -232,7 +234,7 @@ for (const tag of ['', ' @duo-book'])
     await front(wedding, 'Back: the gig');
     await systemBack(app);
     await front(ORIGIN['To practice'](app), 'Back: To practice');
-    await tap({ screen: 'finance' }, DESTINATIONS.finance[0].page(app), 'Money flow over To practice');
+    await tap({ screen: 'event' }, calendar(app), 'the calendar over To practice');
     await app.tab('Home');
     await app.page.waitForTimeout(1000);
     await expect(ORIGIN['To practice'](app), 'the menu opens Home, not To practice').toHaveCount(0);

@@ -1679,7 +1679,7 @@ export default function AuthenticatedApp() {
    * next date still on, never on a deleted or long-past first date, so
    * "Delete this date" deletes the date on screen (Codex #297 B1).
    */
-  const navigateToEvent = useCallback(async (eventDbId: string, asked?: string | null, inFront?: { again: boolean; ask: (go: () => void) => void }) => {
+  const navigateToEvent = useCallback(async (eventDbId: string, asked?: string | null, inFront?: { again: boolean; ask: (go: () => boolean) => void }) => {
     const date = openDateFor(eventDbId, asked, editReturnRef.current);
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -1700,11 +1700,13 @@ export default function AuthenticatedApp() {
       const open = () => handleEventCardClickRef.current((date ? occurrenceOn(item, date) : occurrenceOn(item, null, today)) ?? item);
       const show = () => {
         // Asked first (text typed meanwhile): something else may be open by the answer.
-        if (!isCurrent()) return;
+        if (!isCurrent()) return false;
         // Home showed a gig on this visit: closing it doesn't bring Home's next one.
         homeAutoDetailRef.current = true;
         if (inFront) nav.inFront(open, { again: inFront.again });
         else open();
+        unreadGigRef.current = null;
+        return true;
       };
       if (inFront) inFront.ask(show);
       else show();
@@ -1873,6 +1875,8 @@ export default function AuthenticatedApp() {
   /** The song suggestions are on screen, over the song or gig beside the Repertoire. */
   const suggestionsInFrontRef = useRef(false);
   const reopensRef = useRef<Array<{ depth: number; place: string; goes: number; left: boolean; open: () => void }>>([]);
+  /** Marks the notification of a gig still loading as read, for when it can't open. */
+  const unreadGigRef = useRef<(() => void) | null>(null);
   /** Stops watching for text typed while the last gig asked for loads. */
   const stopAskingRef = useRef<() => void>(() => {});
   const closeLayersFor = useCallback((target?: "chat" | "card" | "view" | "sheet") => closeFrontsRef.current(target === "sheet"), []);
@@ -1882,6 +1886,7 @@ export default function AuthenticatedApp() {
     const handler = async (ev: globalThis.Event) => {
       const d = (ev as CustomEvent).detail;
       const tap = ++notificationTapRef.current;
+      unreadGigRef.current = null;
       // UX audit B-16: an inbox row is marked read once its screen is open
       // (never deleted: Clear and swipe do that); unread when the user cancels.
       const done = () => { if (d.notificationId) markRowsReadRef.current([d.notificationId]); };
@@ -1931,9 +1936,10 @@ export default function AuthenticatedApp() {
         stopAskingRef.current();
         const stopAsking = askAgainIfTyped(answered);
         stopAskingRef.current = stopAsking;
-        const ask = (go: () => void) => {
+        const ask = (go: () => boolean) => {
           stopAsking();
-          runGuarded(() => askToLeaveLive(go), undefined, answered);
+          // Keep editing: the gig stays closed, its notification unread, and nothing waits for a Back.
+          runGuarded(() => askToLeaveLive(() => { if (go()) done(); }), () => { if (reopen && tap === notificationTapRef.current) reopensRef.current.pop(); }, answered);
         };
         // After it: a deleted event is named from this notification.
         await navigateToEvent(d.eventId, typeof d.date === 'string' ? d.date : null, { again, ask });
@@ -2034,7 +2040,9 @@ export default function AuthenticatedApp() {
       // A gig still loads: the page comes back also when it can't open. Nothing opened over that place: nothing to come back from.
       if (reopen && d.screen !== "poll" && (left || (d.screen === "event" && d.eventId)))
         reopensRef.current.push({ depth: from.stack.length, place: placeKey(topOf(from)), goes, left, open: reopen });
-      done();
+      // A gig is read once it opens (ask, above), or its message says why it can't.
+      if (d.screen === "event" && d.eventId) unreadGigRef.current = done;
+      else done();
     };
     window.addEventListener("push-navigate", handler);
     return () => window.removeEventListener("push-navigate", handler);
@@ -4333,10 +4341,18 @@ export default function AuthenticatedApp() {
     : toPractise
       ? () => openToPractise(toPractise.filter, toPractise.bandId)
       : null;
+  // The gig of a notification can't open: its message has been seen, so the notification is read.
+  useEffect(() => {
+    if (!eventLoadError) return;
+    unreadGigRef.current?.();
+    unreadGigRef.current = null;
+  }, [eventLoadError]);
   // Closed (its own ←, a form's Cancel, Back): the tab that only carried it goes too,
   // and the user is where they were. Before the next effect, which may bring it back.
   useEffect(() => {
     const { top } = nav;
+    // A page opened since, not drawn yet: this place is no longer the one on screen.
+    if (nav.now() !== nav.state) return;
     if (!top.carries || top.hub || top.over || (top.detail && !top.detail.own)) return;
     if (top.carries === 'bandFiles' ? bandFiles : isCreateEventOpen) return;
     const waiting = reopensRef.current[reopensRef.current.length - 1];
@@ -4355,7 +4371,7 @@ export default function AuthenticatedApp() {
       }
       const here = stack.length === r.depth && r.goes === nav.goes.current && placeKey(topOf(nav.state)) === r.place;
       // Still loading: or it could not open, and its message is closed.
-      if (here && !r.left && (eventLoadError || Date.now() < eventPendingUntilRef.current)) return;
+      if (here && !r.left && (eventLoadError || eventPendingUntilRef.current !== 0)) return;
       list.pop();
       if (here) {
         r.open();
