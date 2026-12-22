@@ -929,8 +929,9 @@ await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${SAM_D}']::uuid[]) AS v`,
 ok((await q(`SELECT 1 FROM deputy_requests WHERE event_id = $1 AND deputy_id = '${SAM_D}'`, [s.reh])).length === 0, 'M1: and its rehearsal asks nobody new');
 const nTok = (await q(`SELECT token FROM deputy_requests WHERE event_id = $1 AND deputy_id = '${NINA_D}'`, [s.reh]))[0].token;
 const view = (await as(null, `SELECT bw_deputy_request_rehearsal($1) AS v`, [nTok])).rows[0]?.v;
+await act(`UPDATE events SET start_time = '18:15', time = '18:15' WHERE id = $1`, [s.reh]);
 h = await heard();
-ok(view && view.for_title == null && view.for_date == null && h.nina.every((b) => !/Rooftop/.test(`${b.title} ${b.body}`)),
+ok(view && view.for_title == null && view.for_date == null && h.nina.length === 1 && h.nina.every((b) => !/Rooftop/.test(`${b.title} ${b.body}`)),
   `M1: nor does the rehearsal name it (${JSON.stringify([view?.for_title, view?.for_date])} ${JSON.stringify(h.nina.map((b) => b.body))})`);
 
 // M3 · the rehearsal follows who covers the gig.
