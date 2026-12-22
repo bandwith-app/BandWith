@@ -39,7 +39,8 @@ export interface PendingDelete {
 export interface DeleteFailure {
   key: string;
   label: string;
-  message: string;
+  /** Why, for `userMessage`: never shown as it is (316). */
+  error: Error;
 }
 
 interface Entry extends DeferredDelete {
@@ -78,7 +79,7 @@ async function commit(key: string): Promise<void> {
   } catch {
     // Its screen has gone: the row reappears on the next load (it was never deleted).
   }
-  failure = { key: entry.key, label: entry.label, message: error.message };
+  failure = { key: entry.key, label: entry.label, error };
   emit();
 }
 

@@ -8,7 +8,8 @@ import { DotText } from '@/app/components/bw';
 import { Tag } from '@/app/components/bw/Screen';
 import { KeyValueRow, SectionTitle } from './parts';
 import { daysUntil, formatStampShort } from './format';
-import { useT, intlLocale } from '@/lib/i18n';
+import { t, useT, intlLocale } from '@/lib/i18n';
+import { userMessage } from '@/lib/userError';
 import { builtinText } from '@/lib/i18n/builtins';
 import { useBand } from '@/lib/BandContext';
 import { useQuoteTaxLabel } from '@/app/components/quotes/useQuoteTaxLabel';
@@ -35,7 +36,8 @@ export function useLinkedQuote(eventId: string | undefined, quoteId: string | un
       if (cancelled) return;
       setLoading(false);
       if (qErr) {
-        setError(qErr.message);
+        // In words, never the server's own text (316).
+        setError(userMessage(qErr, t('Couldn’t load the quote')));
         return;
       }
       setQuote(data?.[0] ? dbQuoteToAppQuote(data[0] as any) : null);
@@ -140,7 +142,7 @@ export const QuoteSummaryCard: React.FC<{
       {loading ? (
         <p className="bw-label-xs text-sheet-foreground/70">{t('LOADING QUOTE…')}</p>
       ) : error ? (
-        <p role="alert" className="bw-body-sm text-destructive">{t('Could not load the quote: {error}', { error })}</p>
+        <p role="alert" className="bw-body-sm text-destructive">{error}</p>
       ) : sentLine ? (
         <p className="bw-body-sm text-sheet-foreground/80 [overflow-wrap:anywhere]">{sentLine}</p>
       ) : null}

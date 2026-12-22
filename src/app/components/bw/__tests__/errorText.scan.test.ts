@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ERROR_SURFACES, NOT_FOR_ERRORS } from '@/test/errorSurfaces';
+import { DARK_ONLY_SURFACES, ERROR_SURFACES, NOT_FOR_ERRORS } from '@/test/errorSurfaces';
 
 /**
  * 12-21 (owner feedback follow-up): the light theme's red was written on the
@@ -19,7 +19,7 @@ const hits = (re: RegExp) =>
 
 describe('error text', () => {
   it('uses text-destructive: no fixed red, no fill red, no faded red', () => {
-    expect(hits(/text-destructive-solid|text-destructive\/\d|(?<!bg-red-100 )\btext-red-\d|text-\[(color:)?var\(--(sheet-)?destructive(-solid)?\)|text-sheet-destructive/)).toEqual([]);
+    expect(hits(/text-destructive-solid|text-destructive\/\d|(?<!bg-red-100 )\btext-(red|rose)-\d|text-\[#(C41414|E02A2A|FF8080|FF6B6B)|text-\[(color:)?var\(--(sheet-)?destructive(-solid)?\)|text-sheet-destructive/)).toEqual([]);
   });
 
   it('every opaque background is one the red knows, or one no error is written on', () => {
@@ -32,10 +32,28 @@ describe('error text', () => {
     expect([...found].filter((c) => !known.has(c) && !other.test(c))).toEqual([]);
   });
 
+  it('a background for the dark theme only is one the red knows too', () => {
+    // Outside the shadcn primitives; colors of the bar, the toast and faint veils hold no error.
+    const unknown = Object.entries(SOURCES)
+      .filter(([file]) => !/components\/ui\//.test(file))
+      .flatMap(([file, text]) => [...text.matchAll(/dark:bg-[^\s'"`]+/g)].map((m) => `${file} ${m[0]}`))
+      .filter((h) => !DARK_ONLY_SURFACES.some((d) => h.endsWith(` ${d}`)) && !/dark:bg-(\[#1[eE]1[eE]1[eE]\]|\[#1c1c1c\]\/\[0\.86\]|zinc-\d+\/?\d*|black\/\d+)$/.test(h));
+    expect(unknown).toEqual([]);
+  });
+
   it('is never the server\'s own words: they go through userMessage (188, 316)', () => {
-    // These print messages their service already wrote and translated.
-    const WORDED = /ContractsView|TaskTemplatesView|useGigExpenses|residencyErrorText|instanceof (InviteError|UserError)|=== 'InviteError'|useEventStage|eventTasks\.ts|OFFLINE_SAVE_FAILED/;
-    const raw = hits(/(set\w*(Error|Err)|showAppToast|onToast|setSaveToast|setFlash)\(.*\b(e|err|error|upErr|\w+\.error)\??\.message|isSharesLocked\(err\) \?.*err\.message/);
-    expect(raw.filter((h) => !WORDED.test(h))).toEqual([]);
+    // Each of these prints a message its service already wrote and translated.
+    const WORDED = [
+      /residencyErrorText\(/, /instanceof (InviteError|UserError)/, /=== 'InviteError'/, /OFFLINE_SAVE_FAILED/,
+      // contracts.ts, taskTemplates.ts and eventTasks.ts word every error (asError).
+      /views\/ContractsView\.tsx/, /views\/TaskTemplatesView\.tsx/, /services\/eventTasks\.ts/, /rider\/useEventStage\.ts/,
+      /err\.refused \? err\.message/, /closed \? error\.message/,
+      /JoinRequestsPrompt\.tsx:\d+ onToast\?\.\(e\.message, 'info'\)/, // narrowed to InviteError on the line above
+      /useGigExpenses\.ts:\d+ setError\(err \? err\.message : null\)/, // never shown
+    ];
+    // The screens; the services' own results are theirs to word or the screen's to replace.
+    const screens = (h: string) => h.startsWith('/src/app/');
+    const raw = hits(/(set\w*(Error|Err)|showAppToast|on(Show)?Toast|setSaveToast|setFlash)(\?\.)?\(.*\b(\w*[eE]rr(or)?|e)\??\.message|\b(error|message): \w*[eE]rr(or)?\??\.message|isSharesLocked\(err\) \?.*err\.message/);
+    expect(raw.filter(screens).filter((h) => !WORDED.some((ok) => ok.test(h)))).toEqual([]);
   });
 });

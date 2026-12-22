@@ -1560,7 +1560,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const loadSavedSetlist = async (sl: Setlist) => {
     const { data, error } = await getSetlist(sl.id);
     if (error) {
-      setLibraryError(userMessage(error, t('Could not load this setlist')));
+      setLibraryError(userMessage(error, t('Couldn’t load “{name}”. {error}', { name: sl.name, error: '' }).trim()));
       return;
     }
     setLibraryError(null);

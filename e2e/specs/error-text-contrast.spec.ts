@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { ERROR_SURFACES, ERROR_TINTS } from '../../src/test/errorSurfaces';
+import { DARK_ONLY_SURFACES, ERROR_SURFACES, ERROR_TINTS } from '../../src/test/errorSurfaces';
 
 /**
  * 12-21: errors were written in the light theme's red on the dark sheets
@@ -12,6 +12,7 @@ const STACKS: string[][] = [
   ...ERROR_TINTS.flatMap((t) => [['bg-background', t], ['bg-card', t]]),
   ['bg-sheet', 'bg-sheet-foreground/[0.08]'],
   ['bg-sheet', 'bg-destructive/15'],
+  ...DARK_ONLY_SURFACES.flatMap((d) => [['bg-background', `${d === 'dark:bg-white' ? 'bg-black' : 'bg-white'} ${d}`], ['bg-background', `bg-card ${d}`]]),
   ['bg-card', 'bg-sheet'],
   ['bg-surface-inverse', 'bg-card'],
 ];
