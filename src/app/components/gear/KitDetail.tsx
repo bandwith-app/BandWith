@@ -18,8 +18,8 @@ import { useFocusTrap } from '@/lib/focusTrap';
 import { KitItemRow, kitGigLine } from './KitParts';
 
 const Stat: React.FC<{ label: string; value: number; inverse?: boolean }> = ({ label, value, inverse }) => (
-  <div className={cn('flex-1 min-w-0 flex flex-col gap-2 px-4 py-3 rounded-[20px]', inverse ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground')}>
-    <span className="bw-label-xs truncate">{label}</span>
+  <div className={cn('flex-1 min-w-min flex flex-col gap-2 px-4 py-3 rounded-[20px]', inverse ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground')}>
+    <span className="bw-label-xs">{label}</span>
     <DotText text={value} size={24} label={`${label}: ${value}`} />
   </div>
 );
@@ -74,7 +74,7 @@ export const KitDetail: React.FC<{
         <ScreenHeader pane onBack={onBack} backLabel={t('Back to kits')} overline={t('Kit · from inventory')} title={kit.name} />
 
         <div className="flex flex-col gap-4 px-4 pt-4 pb-6 max-w-2xl mx-auto w-full">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Stat label={t('Items')} value={summary.total} inverse />
             <Stat label={t('Cases')} value={summary.cases} />
             <Stat label={t('Ready', { context: 'kit' })} value={summary.ready} />
@@ -100,7 +100,7 @@ export const KitDetail: React.FC<{
               <Calendar className="w-5 h-5 shrink-0" />
               <span className="flex-1 min-w-0 flex flex-col gap-1">
                 <span className="bw-label-xs">{t('Next gig with this kit')}</span>
-                <span className="bw-body-md font-semibold leading-tight truncate">{kitGigLine(next)}</span>
+                <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">{kitGigLine(next)}</span>
               </span>
               {onOpenGig && <ArrowUpRight className="w-5 h-5 shrink-0" />}
             </button>
@@ -127,11 +127,11 @@ export const KitDetail: React.FC<{
 
       {canEdit && (
         <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-          <div className="flex gap-3 max-w-2xl mx-auto w-full">
-            <PillButton variant="outline" icon={<Pencil className="w-4 h-4" />} onClick={onEdit} className="flex-1">
+          <div className="flex flex-wrap gap-3 max-w-2xl mx-auto w-full">
+            <PillButton variant="outline" icon={<Pencil className="w-4 h-4" />} onClick={onEdit} className="flex-1 min-w-min">
               {t('Edit')}
             </PillButton>
-            <PillButton icon={<Calendar className="w-4 h-4" />} onClick={onUseForGig} className="flex-1">
+            <PillButton icon={<Calendar className="w-4 h-4" />} onClick={onUseForGig} className="flex-1 min-w-min">
               {t('Use for a gig')}
             </PillButton>
           </div>

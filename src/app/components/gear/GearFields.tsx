@@ -23,14 +23,14 @@ const Chip: React.FC<{ selected: boolean; onClick: () => void; children: React.R
     aria-pressed={selected}
     onClick={onClick}
     className={cn(
-      "relative inline-flex items-center h-9 px-4 rounded-full bw-label-sm whitespace-nowrap max-w-full after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
+      "relative inline-flex items-center min-h-9 px-4 py-1.5 rounded-[20px] bw-label-sm text-left max-w-full after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
       'active:scale-[var(--press-scale,0.97)] transition-[transform,background-color]',
       light
         ? selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border border-foreground/50 text-foreground'
         : selected ? 'bg-sheet-foreground text-sheet' : 'border border-sheet-foreground/50 text-sheet-foreground',
     )}
   >
-    <span className="truncate min-w-0 inline-flex items-center">{children}</span>
+    <span className="min-w-0 inline-flex items-center [overflow-wrap:anywhere]">{children}</span>
   </button>
 );
 
@@ -164,7 +164,7 @@ export const GearFields: React.FC<{
                 value={form.quantity}
                 onChange={(e) => set('quantity', Math.max(minQuantity, parseInt(e.target.value) || minQuantity))}
                 className={cn(
-                  'w-20 h-[52px] rounded-full text-center bw-num outline-none focus:border-2',
+                  'w-20 h-[52px] px-1 rounded-full text-center bw-num outline-none focus:border-2',
                   light ? 'bg-card border border-border text-foreground focus:border-foreground' : 'bg-white/10 border border-white/20 text-sheet-foreground focus:border-white',
                   '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
                 )}

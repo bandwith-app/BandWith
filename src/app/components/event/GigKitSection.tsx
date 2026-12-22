@@ -263,16 +263,16 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
                     aria-checked={on}
                     disabled={!!busyId}
                     onClick={() => toggle(kit.id)}
-                    className="w-full flex items-center gap-3 py-3 text-left disabled:opacity-60"
+                    className="w-full flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-left disabled:opacity-60"
                   >
-                    <span className="flex-1 min-w-0 flex flex-col gap-1">
-                      <span className="bw-body-md font-semibold leading-tight truncate">{kit.name}</span>
+                    <span className="grow basis-[9rem] min-w-0 flex flex-col gap-1">
+                      <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">{kit.name}</span>
                       <span className="bw-label-xs opacity-60">{kitCountsLine(s)} · {t('{ready}/{total} ready', { ready: s.ready, total: s.total })}</span>
                     </span>
                     {busyId === kit.id ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
                     ) : (
-                      <span className={cn('h-8 px-3 rounded-full inline-flex items-center gap-1.5 bw-label-xs shrink-0', on ? 'bg-white text-black' : 'border border-white/40')}>
+                      <span className={cn('min-h-8 px-3 py-1 rounded-full inline-flex items-center gap-1.5 bw-label-xs shrink-0', on ? 'bg-white text-black' : 'border border-white/40')}>
                         {on && <Check className="w-3.5 h-3.5" />}
                         {on ? t('Kit added') : t('Add kit')}
                       </span>

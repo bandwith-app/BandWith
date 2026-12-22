@@ -13,7 +13,7 @@ import type { GearKit, KitGig } from '@/lib/gearKits';
 import { asTyped, parseGearLine, type GearLine } from '@/lib/gearGuess';
 import { useT } from '@/lib/i18n';
 import { useAddGearError } from './useAddGear';
-import { GearStatus, gearCategoryLabel, kitGigDate } from './KitParts';
+import { GearRowText, gearCategoryLabel, kitGigDate } from './KitParts';
 
 /* ───────────────────────────── Create / edit ──────────────────────────── */
 
@@ -346,14 +346,13 @@ export const KitEditorSheet: React.FC<{
                       <li key={item.id}>
                         <button type="button" role="checkbox" aria-checked={on} onClick={() => { toggle(item.id); setLooking(true); if (item === match) setAgain(null); }} className="w-full min-h-14 flex items-center gap-3 py-3 text-left">
                           <DotCheckbox checked={on} activeColor="#fff" checkColor="#000" inactiveColor="rgba(255,255,255,0.5)" />
-                          <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                          <GearRowText status={item.status}>
                             <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">
                               {item.name}
                               {Number(item.quantity) > 1 && <span className="opacity-70 font-normal"> ×{item.quantity}</span>}
                             </span>
                             <span className="bw-label-xs opacity-70 [overflow-wrap:anywhere]">{[gearCategoryLabel(item.category), item.location].filter(Boolean).join(' · ')}</span>
-                          </span>
-                          {item.status !== 'available' && <GearStatus status={item.status} />}
+                          </GearRowText>
                         </button>
                       </li>
                     );
@@ -445,16 +444,16 @@ export const UseKitSheet: React.FC<{
                     aria-checked={on}
                     disabled={!!busyId}
                     onClick={() => onToggle(gig)}
-                    className="w-full flex items-center gap-3 py-3 text-left disabled:opacity-60"
+                    className="w-full flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-left disabled:opacity-60"
                   >
-                    <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                      <span className="bw-body-md font-semibold leading-tight truncate">{gig.title}</span>
+                    <span className="grow basis-[9rem] min-w-0 flex flex-col gap-0.5">
+                      <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">{gig.title}</span>
                       <span className="bw-label-xs opacity-60">{kitGigDate(gig.date) || t('Date to be set')}</span>
                     </span>
                     {busyId === gig.id ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
                     ) : (
-                      <span className={cn('h-8 px-3 rounded-full inline-flex items-center gap-1.5 bw-label-xs shrink-0', on ? 'bg-white text-black' : 'border border-white/40')}>
+                      <span className={cn('min-h-8 px-3 py-1 rounded-full inline-flex items-center gap-1.5 bw-label-xs shrink-0', on ? 'bg-white text-black' : 'border border-white/40')}>
                         {on && <Check className="w-3.5 h-3.5" />}
                         {on ? t('Kit added') : t('Add kit')}
                       </span>

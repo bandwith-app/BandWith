@@ -6,7 +6,7 @@
 import React, { useRef, useState } from 'react';
 import { cn } from '@/app/components/ui/utils';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
-import { GearStatus, KitItemRow, KitReadyMeter, kitCountsLine } from '@/app/components/gear/KitParts';
+import { GearRowText, KitItemRow, KitReadyMeter, kitCountsLine } from '@/app/components/gear/KitParts';
 import { isItemReady, type KitSummary } from '@/lib/gearKits';
 import type { InventoryItem } from '@/lib/services/inventory';
 import { intlLocale, useT } from '@/lib/i18n';
@@ -84,14 +84,13 @@ export const GigPackingList: React.FC<{ name: string; summary: KitSummary; packi
               <li key={item.id}>
                 <button type="button" role="checkbox" aria-checked={mark.packed} onClick={() => toggle(item.id)} className="w-full min-h-14 flex items-center gap-3 py-2.5 text-left">
                   <DotCheckbox checked={mark.packed} activeColor="var(--surface-inverse)" inactiveColor="var(--muted-fg)" />
-                  <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                  <GearRowText status={item.status}>
                     <span className={cn('bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]', mark.packed && 'text-muted-foreground')}>
                       {item.name}
                       {Number(item.quantity) > 1 && <span className="font-normal"> ×{item.quantity}</span>}
                     </span>
                     {said && <span className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere]">{said}</span>}
-                  </span>
-                  {item.status !== 'available' && <GearStatus status={item.status} />}
+                  </GearRowText>
                 </button>
               </li>
             );

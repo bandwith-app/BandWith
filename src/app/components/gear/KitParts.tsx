@@ -45,6 +45,14 @@ export const GearStatus: React.FC<{ status: string; className?: string }> = ({ s
   </span>
 );
 
+/** A row's words and, beside them, its status: under them when there is no room (larger text, a long language). */
+export const GearRowText: React.FC<{ status: string; children: React.ReactNode }> = ({ status, children }) => (
+  <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1">
+    <span className="grow basis-[6.5rem] min-w-0 flex flex-col gap-0.5">{children}</span>
+    {status !== 'available' && <GearStatus status={status} />}
+  </span>
+);
+
 /** "Sat 12 Dec" in the app language; '' when the date isn't set. */
 export const kitGigDate = (date: string, withMonth = true): string => {
   if (!date) return '';
@@ -113,7 +121,7 @@ export const RepairTag: React.FC<{ count: number }> = ({ count }) => {
   const t = useT();
   if (count <= 0) return null;
   return (
-    <span className="inline-flex items-center h-5 px-2 rounded-full bg-destructive text-white bw-label-xs shrink-0">
+    <span className="inline-flex items-center min-h-5 px-2 rounded-full bg-destructive text-white bw-label-xs shrink-0">
       {t('{count} repair', { count })}
     </span>
   );
@@ -139,10 +147,10 @@ export const KitCard: React.FC<{ name: string; summary: KitSummary; selected?: b
             <span className="bw-label-md min-w-0 [overflow-wrap:anywhere]">{name}</span>
             <RepairTag count={summary.repair} />
           </span>
-          <span className="bw-body-sm text-muted-foreground truncate">{kitCountsLine(summary)}</span>
+          <span className="bw-body-sm text-muted-foreground">{kitCountsLine(summary)}</span>
           <span className="flex items-center gap-1.5 bw-body-sm min-w-0">
             <Calendar className="w-4 h-4 shrink-0" />
-            <span className="truncate">{summary.nextGig ? t('Next: {gig}', { gig: kitGigLine(summary.nextGig, false) }) : t('Not booked')}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{summary.nextGig ? t('Next: {gig}', { gig: kitGigLine(summary.nextGig, false) }) : t('Not booked')}</span>
           </span>
           <KitReadyMeter items={summary.items} ready={summary.ready} total={summary.total} className="mt-1" />
         </span>
@@ -177,7 +185,7 @@ export const KitTile: React.FC<{ name: string; summary: KitSummary; selected?: b
         <span className="bw-label-xs opacity-85">{kitCountsLine(summary)}</span>
         <span className="flex items-center gap-1.5 bw-body-sm min-w-0">
           <Calendar className="w-4 h-4 shrink-0" />
-          <span className="truncate">{summary.nextGig ? kitGigLine(summary.nextGig, false) : t('Not booked')}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{summary.nextGig ? kitGigLine(summary.nextGig, false) : t('Not booked')}</span>
         </span>
         <KitReadyMeter items={summary.items} ready={summary.ready} total={summary.total} inverse={selected} />
       </button>
@@ -192,14 +200,13 @@ export const KitItemRow: React.FC<{ item: InventoryItem; compact?: boolean; onOp
   return (
     <li className={cn('relative flex items-center gap-3 min-w-0', compact ? 'py-2.5' : 'py-3')}>
       {onOpen && <button type="button" onClick={onOpen} aria-label={t('Open {name}', { name: item.name })} className="absolute inset-0 rounded-[12px]" />}
-      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-        <span className="bw-body-md font-semibold leading-tight truncate">
+      <GearRowText status={item.status}>
+        <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">
           {item.name}
           {qty > 1 && <span className="text-muted-foreground font-normal"> ×{qty}</span>}
         </span>
-        <span className="bw-label-xs text-muted-foreground truncate">{[gearCategoryLabel(item.category), item.location].filter(Boolean).join(' · ')}</span>
-      </span>
-      {item.status !== 'available' && <GearStatus status={item.status} />}
+        <span className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere]">{[gearCategoryLabel(item.category), item.location].filter(Boolean).join(' · ')}</span>
+      </GearRowText>
       {onOpen && <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />}
     </li>
   );
