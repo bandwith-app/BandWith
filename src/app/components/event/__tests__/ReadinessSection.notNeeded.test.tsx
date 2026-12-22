@@ -5,12 +5,13 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), confirm: vi.fn() } }));
 
 import { computeReadiness, type ReadinessInput, type ReadinessKey } from '@/lib/readiness';
+import { askSpot, clearSpot } from '@/lib/spotlight';
 import { ReadinessSection } from '../ReadinessSection';
 
 // Owner, Dec 22: "if some items can be skipped on purpose, how can I do it, and how does the app say it?"
 const bar: ReadinessInput = { timeSet: true, venueSet: true, lineup: [{ status: 'confirmed' }], setlistSongs: 11, lyricsCovered: 11, rider: null, contract: null, tasks: [] };
 
-function Gig({ start = [], admin = true, saves = true, reveal }: { start?: ReadinessKey[]; admin?: boolean; saves?: boolean; reveal?: ReadinessKey }) {
+function Gig({ start = [], admin = true, saves = true }: { start?: ReadinessKey[]; admin?: boolean; saves?: boolean }) {
   const [out, setOut] = useState<ReadinessKey[]>(start);
   const onNeeded = async (key: ReadinessKey, needed: boolean) => {
     const was = out;
@@ -19,7 +20,7 @@ function Gig({ start = [], admin = true, saves = true, reveal }: { start?: Readi
     if (!saves) setOut(was);
     return saves;
   };
-  return <ReadinessSection readiness={computeReadiness({ ...bar, notNeeded: out })} onNeeded={admin ? onNeeded : undefined} reveal={reveal} />;
+  return <ReadinessSection readiness={computeReadiness({ ...bar, notNeeded: out })} onNeeded={admin ? onNeeded : undefined} />;
 }
 const row = (key: string) => document.querySelector(`[data-readiness="${key}"]`) as HTMLElement;
 const tap = async (name: string | RegExp) => act(async () => void fireEvent.click(screen.getByRole('button', { name })));
@@ -75,8 +76,11 @@ describe('Skip on a check', () => {
   });
 
   it('a notice about one of them opens the line', () => {
-    render(<Gig start={['rider']} reveal="rider" />);
+    render(<Gig start={['rider']} />);
+    expect(row('rider')).toBeNull();
+    act(() => void askSpot({ kind: 'readiness', id: 'rider' }));
     expect(row('rider')).toBeTruthy();
+    act(() => clearSpot());
   });
 
   it('only what is not there yet can be skipped: never the lineup or a done row', () => {
