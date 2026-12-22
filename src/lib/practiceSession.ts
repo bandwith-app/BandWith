@@ -132,6 +132,8 @@ let moving = false;
 let byItself: 1 | -1 | null = null;
 /** The first of the recordings failing in a row. */
 let failedFrom: number | null = null;
+/** Gone back to that one, no other plays: if it starts and fails again it stays there (else round and round, nobody there). */
+let retried = false;
 /** The player before its last change: a recording paused, then failing, starts nothing. */
 let wasPaused = false;
 let unsubscribe: (() => void)[] = [];
@@ -149,9 +151,9 @@ function listen() {
       wasPaused = status === 'paused' || (status === 'error' && paused);
       if (status === 'playing') {
         // It plays: if it fails later, the setlist goes on forward.
-        byItself = 1;
+        if (!retried) byItself = 1;
         failedFrom = null;
-      }
+      } else if (status === 'error' && readerOnSession()) failedFrom = null;
       if (!session?.name || moving) return;
       const song = session.songs[session.index];
       // Another song was played, or the player closed (its X, the system's stop, Stage's own audio): the setlist ends.
@@ -188,6 +190,7 @@ function passOver(delta: 1 | -1) {
     return;
   }
   byItself = null;
+  retried = true;
   session = { ...session, index: first, done: false };
   emit();
   show({ reader: false });
@@ -252,6 +255,7 @@ export function startPractice(
   if (!songs.length) return;
   byItself = null;
   failedFrom = null;
+  retried = false;
   session = { songs, index: Math.max(0, Math.min(songs.length - 1, index)), name: opts.name ?? null, setlistId: opts.setlistId ?? null, view: opts.view };
   if (session.name) listen();
   emit();
@@ -276,6 +280,7 @@ export function practiceStep(delta: 1 | -1, opts: { auto?: boolean } = {}): bool
   }
   byItself = opts.auto ? delta : null;
   if (!opts.auto) failedFrom = null;
+  retried = false;
   session = { ...session, index: next, done: false };
   emit();
   show({ auto: opts.auto, reader });
@@ -296,6 +301,7 @@ export function updatePractice(setlistId: string, songs: PracticeSongRow[], name
   if (!at.length) return;
   // In the setlist more than once: the one nearest to where it was.
   const index = at.reduce((a, b) => (Math.abs(b - s.index) < Math.abs(a - s.index) ? b : a));
+  failedFrom = null;
   session = { ...s, songs, name, index };
   emit();
 }
@@ -311,6 +317,7 @@ export function resumePractice(): void {
   else if (playerState().track?.id !== song.id || playerState().status === 'error') {
     // Failed, or given a recording since the setlist stopped on it.
     byItself = null;
+    retried = false;
     playSong(song);
   }
   else togglePlay();

@@ -203,6 +203,25 @@ describe('a setlist practiced with the lyrics closed', () => {
     expect(practiceSession()).toMatchObject({ index: 3, done: false });
   });
 
+  it('a recording that starts and fails, none of the next plays: tried once more, never round and round', async () => {
+    start([FERRY, VALERIE, BROKEN]);
+    await arrives();
+    closeLyrics();
+    let started = 0;
+    const off = onPlayerChange(() => {
+      const p = playerState();
+      if (p.track?.title !== 'Valerie' || p.status !== 'playing' || started > 8) return;
+      started++;
+      setTimeout(() => audio.dispatchEvent(new Event('error')), 1);
+    });
+    ends();
+    await new Promise((r) => setTimeout(r, 200));
+    off();
+    expect(started).toBe(2);
+    expect(practiceSession()).toMatchObject({ index: 1, done: false });
+    expect(playerState()).toMatchObject({ track: { title: 'Valerie' }, status: 'error' });
+  });
+
   it('gone back to a song, then it fails while it plays: on to the next, not further back', async () => {
     start([FERRY, VALERIE, song('s4', 'Paper Boats')], 2);
     await arrives();

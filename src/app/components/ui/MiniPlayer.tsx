@@ -187,7 +187,7 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
                 {sides && <IconButton label={tr('Next song')} variant="sheet" size="sm" icon={<SkipForward />} disabled={!sides.next} onClick={() => step(1)} />}
                 {!silent && stopButton}
                 <span className="flex-1 min-w-0 bw-label-sm text-right tabular-nums truncate text-sheet-foreground/70">
-                  {silent ? tr('No recording') : p.status === 'error' ? null : busy ? tr('Loading…') : p.duration > 0 ? `${clock(p.position)} / ${clock(p.duration)}` : null}
+                  {silent ? (silent.audio_url ? null : tr('No recording')) : p.status === 'error' ? null : busy ? tr('Loading…') : p.duration > 0 ? `${clock(p.position)} / ${clock(p.duration)}` : null}
                 </span>
               </div>
             )}
