@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures';
+import { escapeRe } from '../support/flows';
 import { openHub } from '../support/hub';
 
 /**
@@ -20,7 +21,7 @@ test.describe('Add song suggests songs from our list', () => {
     await app.settle();
     // Dec 20 feedback case 43: an admin first chooses how to start.
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Write it')}`) }).filter({ visible: true }).first().click();
-    const title = app.page.getByLabel(new RegExp(app.t('Song title *').replace(/[*]/g, '\\*'), 'i')).filter({ visible: true }).first();
+    const title = app.page.getByLabel(new RegExp(escapeRe(app.t('Song title *')), 'i')).filter({ visible: true }).first();
     await title.fill('brights');
     const list = app.page.getByTestId('catalog-suggestions').filter({ visible: true }).first();
     const pick = list.getByRole('button', { name: 'Mr. Brightside by The Killers' });

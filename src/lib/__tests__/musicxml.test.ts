@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { harmonyToken, parseMusicXml, readMusicXml, unzip } from '../musicxml';
 import { chordLabel } from '../ireal';
+import { parseXmlData } from '../xmlData';
 
 // A made-up lead sheet (no real song): pick-up, two sections, repeat with
 // endings, segno/coda, an empty bar, a melody note with a lyric.
@@ -123,11 +124,7 @@ describe('musicxml', () => {
   });
 
   it('labels the chords like iReal ones', () => {
-    const doc = new DOMParser().parseFromString(
-      `<x>${harmony('Ab', 'major-minor')}${harmony('C', 'diminished-seventh')}</x>`,
-      'application/xml',
-    );
-    const [h1, h2] = Array.from(doc.getElementsByTagName('harmony'));
+    const [h1, h2] = parseXmlData(`<x>${harmony('Ab', 'major-minor')}${harmony('C', 'diminished-seventh')}</x>`).getElementsByTagName('harmony');
     expect(chordLabel(harmonyToken(h1)!)).toBe('A♭m(maj7)');
     expect(chordLabel(harmonyToken(h2)!)).toBe('Cdim7');
   });

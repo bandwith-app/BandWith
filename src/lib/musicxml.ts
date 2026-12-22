@@ -10,6 +10,7 @@
  * musician imports a score that has them (e.g. a MuseScore export).
  */
 import { chordLabel, type ChartBar, type ChartSection, type SongChart } from './ireal';
+import { parseXmlData, type XmlElement } from './xmlData';
 
 export type MusicXmlError = 'not-musicxml' | 'no-chords' | 'too-large';
 
@@ -98,8 +99,11 @@ async function mxlScore(buf: Uint8Array): Promise<string> {
   const container = files.get('META-INF/container.xml');
   let path: string | null = null;
   if (container) {
-    const doc = new DOMParser().parseFromString(dec.decode(container), 'application/xml');
-    path = doc.getElementsByTagName('rootfile')[0]?.getAttribute('full-path') ?? null;
+    try {
+      path = parseXmlData(dec.decode(container)).getElementsByTagName('rootfile')[0]?.getAttribute('full-path') ?? null;
+    } catch {
+      // Unreadable: the first score in the file, below.
+    }
   }
   const score =
     (path && files.get(path)) ||
@@ -139,7 +143,7 @@ const KIND: Record<string, string> = {
   pedal: '',
 };
 
-const text = (el: Element | null | undefined, tag: string) => el?.getElementsByTagName(tag)[0]?.textContent?.trim() ?? '';
+const text = (el: XmlElement | null | undefined, tag: string) => el?.getElementsByTagName(tag)[0]?.textContent?.trim() ?? '';
 
 const alterSign = (alter: string) => {
   const n = Math.round(Number(alter) || 0);
@@ -149,7 +153,7 @@ const alterSign = (alter: string) => {
 const note = (step: string, alter: string) => (/^[A-G]$/i.test(step) ? step.toUpperCase() + alterSign(alter) : null);
 
 /** A <harmony> → an iReal-style chord token ("C^7", "A-7", "Bb7b9/D"), "N.C." or null. */
-export function harmonyToken(h: Element): string | null {
+export function harmonyToken(h: XmlElement): string | null {
   const kindEl = h.getElementsByTagName('kind')[0];
   const kind = kindEl?.textContent?.trim() ?? '';
   if (kind === 'none') return 'N.C.';
@@ -174,7 +178,7 @@ const MAJOR_KEYS = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A',
 const MINOR_KEYS = ['Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#'];
 
 /** <key> → iReal key text ("Eb", "C-"). */
-const keyName = (k: Element): string | undefined => {
+const keyName = (k: XmlElement): string | undefined => {
   const fifths = Number(text(k, 'fifths'));
   if (!Number.isInteger(fifths) || fifths < -7 || fifths > 7) return undefined;
   return text(k, 'mode') === 'minor' ? `${MINOR_KEYS[fifths + 7]}-` : MAJOR_KEYS[fifths + 7];
@@ -184,13 +188,22 @@ const keyName = (k: Element): string | undefined => {
 
 const clip = (s: string) => (s.length > MAX_TEXT ? `${s.slice(0, MAX_TEXT - 1)}…` : s);
 
-/** A MusicXML score (partwise) → a chord chart. Throws 'not-musicxml' or 'no-chords'. */
-export function parseMusicXml(xml: string, fileName?: string): SongChart {
-  const doc = new DOMParser().parseFromString(xml, 'application/xml');
-  const score = doc.documentElement;
-  if (!score || score.nodeName !== 'score-partwise' || doc.getElementsByTagName('parsererror').length) {
-    throw new Error('not-musicxml');
+/** The file's score, as plain data (xmlData.ts). Throws 'not-musicxml'. */
+export function readScore(xml: string): XmlElement {
+  let score: XmlElement | null = null;
+  try {
+    score = parseXmlData(xml);
+  } catch {
+    // Not XML at all.
   }
+  if (score?.nodeName !== 'score-partwise') throw new Error('not-musicxml');
+  return score;
+}
+
+/** A MusicXML score (partwise) → a chord chart. Throws 'not-musicxml' or 'no-chords'. */
+export const parseMusicXml = (xml: string, fileName?: string): SongChart => scoreChart(readScore(xml), fileName);
+
+function scoreChart(score: XmlElement, fileName?: string): SongChart {
   const parts = Array.from(score.getElementsByTagName('part'));
   const part = parts.find((p) => p.getElementsByTagName('harmony').length > 0);
   if (!part) throw new Error('no-chords');
@@ -287,10 +300,10 @@ export function parseMusicXml(xml: string, fileName?: string): SongChart {
   if (current.bars.length) sections.push(current);
   if (!sections.some((s) => s.bars.some((b) => b.chords.some((c) => c !== '%')))) throw new Error('no-chords');
 
-  const creator = Array.from(doc.getElementsByTagName('creator')).find((c) => c.getAttribute('type') === 'composer');
+  const creator = score.getElementsByTagName('creator').find((c) => c.getAttribute('type') === 'composer');
   const title =
-    text(doc.documentElement, 'work-title') ||
-    text(doc.documentElement, 'movement-title') ||
+    text(score, 'work-title') ||
+    text(score, 'movement-title') ||
     (fileName ? fileName.replace(/\.(musicxml|mxl|xml)$/i, '') : '');
   return {
     v: 1,
@@ -341,8 +354,8 @@ export interface LyricSectionNames {
  * verses follow as their own blocks. Lines break where the score starts a
  * new system, or every 4 measures. Returns '' when the score has no lyrics.
  */
-export function musicXmlLyrics(doc: Document, names: LyricSectionNames): string {
-  const parts = Array.from(doc.getElementsByTagName('part'));
+export function musicXmlLyrics(score: XmlElement, names: LyricSectionNames): string {
+  const parts = score.getElementsByTagName('part');
   const part = parts.find((p) => p.getElementsByTagName('lyric').length > 0);
   if (!part) return '';
   const measures = Array.from(part.children).filter((c) => c.nodeName === 'measure');
@@ -474,17 +487,17 @@ export async function parseMusicXmlSong(
 ): Promise<{ chart?: SongChart; lyrics?: string; title?: string; composer?: string }> {
   if (bytes.length > MAX_BYTES) throw new Error('too-large');
   const xml = isZip(bytes) ? await mxlScore(bytes) : new TextDecoder().decode(bytes);
+  const score = readScore(xml);
   let chart: SongChart | undefined;
   try {
-    chart = parseMusicXml(xml, fileName);
+    chart = scoreChart(score, fileName);
   } catch (e) {
     if ((e as Error).message !== 'no-chords') throw e;
   }
-  const doc = new DOMParser().parseFromString(xml, 'application/xml');
-  const lyrics = musicXmlLyrics(doc, names);
+  const lyrics = musicXmlLyrics(score, names);
   if (!chart && !lyrics) throw new Error('no-chords');
-  const creator = Array.from(doc.getElementsByTagName('creator')).find((c) => c.getAttribute('type') === 'composer');
-  const title = text(doc.documentElement, 'work-title') || text(doc.documentElement, 'movement-title') || fileName.replace(/\.(musicxml|mxl|xml)$/i, '');
+  const creator = score.getElementsByTagName('creator').find((c) => c.getAttribute('type') === 'composer');
+  const title = text(score, 'work-title') || text(score, 'movement-title') || fileName.replace(/\.(musicxml|mxl|xml)$/i, '');
   return {
     ...(chart ? { chart } : {}),
     ...(lyrics ? { lyrics } : {}),
