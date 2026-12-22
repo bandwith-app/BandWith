@@ -3,6 +3,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 const createResidency = vi.fn();
 vi.mock('@/lib/services/residency', () => ({ createResidency: (...a: unknown[]) => createResidency(...a) }));
+const setNightsNeeds = vi.fn();
+vi.mock('@/lib/services/nightsNeeds', () => ({ setNightsNeeds: (...a: unknown[]) => setNightsNeeds(...a) }));
 let online = true;
 vi.mock('@/lib/offline/useNetworkStatus', () => ({
   getIsNetworkOnline: () => online,
@@ -162,5 +164,22 @@ describe('ResidencyForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/must be in the band/));
     expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  it('307: what the nights don’t need is saved on every one of them; if not, the wizard is told', async () => {
+    createResidency.mockResolvedValue({ data: { series_id: 's', event_ids: ['n1', 'n2'], nights: 2, first: '', last: '' }, error: null });
+    setNightsNeeds.mockResolvedValueOnce({ changed: ['n1', 'n2'], failed: [] }).mockResolvedValueOnce({ changed: ['n1'], failed: ['n2'] });
+    const onCreated = vi.fn();
+    render(<ResidencyForm bandId="b1" members={members} onCreated={onCreated} notNeeded={['rider']} needs={<p>What does this gig need?</p>} leftOut={<p>Not needed: Rider & stage</p>} />);
+    expect(screen.getByText('What does this gig need?')).toBeTruthy();
+    expect(screen.getByText('Not needed: Rider & stage')).toBeTruthy();
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(setNightsNeeds).toHaveBeenCalledWith(['n1', 'n2'], ['rider']);
+    expect(onCreated.mock.calls[0][2]).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(2));
+    expect(onCreated.mock.calls[1][2]).toBe(true);
   });
 });

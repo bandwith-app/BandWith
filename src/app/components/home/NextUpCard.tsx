@@ -8,7 +8,7 @@ import { parseLocalDate } from '@/lib/dates';
 import { money } from '@/lib/currency';
 import { openMaps } from '@/app/components/ui/MapsLink';
 import { useGigReadiness } from '@/app/hooks/useGigReadiness';
-import { lineupPlaces } from '@/lib/readiness';
+import { leftOutCount, lineupPlaces } from '@/lib/readiness';
 import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 import { personInitials } from '@/lib/personName';
 import { clockLabel } from './homeFormat';
@@ -180,7 +180,7 @@ export const NextUpCard: React.FC<{
               {readiness.next && readiness.done < readiness.total
                 ? ` · ${readinessItemLabel(readiness.next, t)}`
                 : readiness.skipped.length > 0
-                  ? ` · ${t('{count} not needed', { count: readiness.skipped.length })}`
+                  ? ` · ${leftOutCount(readiness.skipped.length, t)}`
                   : ''}
             </span>
           )}

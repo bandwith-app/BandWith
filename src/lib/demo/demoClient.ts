@@ -280,7 +280,8 @@ const containsVal = (have: any, want: any): boolean => {
 const opPred = (col: string, op: string, val: any): Pred => {
   switch (op) {
     case 'eq':
-      return (r) => r[col] === coerce(val) || (r[col] != null && String(r[col]) === String(val));
+      // A text[] column is matched by its literal, "{rider,contract}".
+      return (r) => r[col] === coerce(val) || (r[col] != null && (Array.isArray(r[col]) ? `{${r[col]}}` : String(r[col])) === String(val));
     case 'neq':
       return (r) => r[col] !== coerce(val) && String(r[col]) !== String(val);
     case 'gt':
@@ -1094,7 +1095,8 @@ function copyBandStage(ev: Row) {
   const any = (v: unknown) => Array.isArray(v) && v.length > 0;
   if (!b || !(any(b.plots) || any(b.inputs) || any(b.band_brings) || any(b.venue_provides) || any(b.monitor_mixes))) return;
   if (table('event_stage').some((r) => r.event_id === ev.id)) return;
-  const now = new Date().toISOString();
+  // The gig's own time, as in the database (one transaction): that is how a copy is told from a stage made for the gig.
+  const now = String(ev.created_at ?? new Date().toISOString());
   table('event_stage').push(
     clone({
       event_id: ev.id, band_id: b.band_id, plots: b.plots ?? [], inputs: b.inputs ?? [], input_details: b.input_details ?? {},

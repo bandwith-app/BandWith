@@ -46,6 +46,7 @@ import { RehearsalCreationWizard } from '@/app/components/rehearsal/RehearsalCre
 import { useBand } from '@/lib/BandContext';
 import { TaskAssignees, bandTaskPeople } from '@/app/components/tasks/TaskAssignees';
 import { stageUnitsFor } from '@/lib/stageUnits';
+import { showAppToast } from '@/lib/appToast';
 import { FORM_NEEDS, knownNotNeeded, lastNotNeeded, rememberNotNeeded } from '@/lib/gigNeeds';
 import { notNeededOf, notNeededWords, readinessName, type ReadinessKey } from '@/lib/readiness';
 import { CREATE_WIZARD_LAYOUT, GIG_STEPS, gigStepOfDraft } from '@/lib/createWizardSteps';
@@ -1257,18 +1258,19 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // A rider being typed here is needed, whatever the last gig did: only a tap leaves it out.
   const riderTyped = draftStage.edited || draftStage.riderWanted;
   const notNeeded = needsPicked ?? (riderTyped ? needsLast.filter((k) => k !== 'rider') : needsLast);
-  // A residency has its own form and saves on its own: nothing is asked here, so nothing is left out.
+  // A residency asks the same in its own form (over this one), for every night: a rider typed here isn't theirs.
+  const seriesNotNeeded = needsPicked ?? needsLast;
   const needsShown = riderAllowed && !residencyPreview;
   const riderOff = needsShown && notNeeded.includes('rider');
-  const renderNeeds = () =>
-    needsShown && (
+  const renderNeeds = (shown = needsShown, out = notNeeded) =>
+    shown && (
       <div className="flex flex-col gap-2" data-testid="gig-needs">
         <FieldLabel>{t('What does this gig need?')}</FieldLabel>
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('What does this gig need?')}>
           {FORM_NEEDS.map((k) => {
-            const on = !notNeeded.includes(k);
+            const on = !out.includes(k);
             return (
-              <Selector key={k} size="md" selected={on} onClick={() => setNeedsPicked(on ? [...notNeeded, k] : notNeeded.filter((x) => x !== k))}>
+              <Selector key={k} size="md" selected={on} onClick={() => setNeedsPicked(on ? [...out, k] : out.filter((x) => x !== k))}>
                 {readinessName(k, t)}
               </Selector>
             );
@@ -1278,10 +1280,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       </div>
     );
   /** Right above Create: what was left out, in one line. */
-  const renderLeftOut = () =>
-    needsShown && notNeeded.length > 0 && (
+  const renderLeftOut = (shown = needsShown, out = notNeeded) =>
+    shown && out.length > 0 && (
       <p className="bw-body-sm text-muted-foreground" data-testid="gig-left-out">
-        {t('Not needed: {items}', { items: notNeededWords(notNeeded, t) })}
+        {t('Not needed: {items}', { items: notNeededWords(out, t) })}
       </p>
     );
   // The rider & stage as edited here (not the suggestion shown before any edit).
@@ -2348,13 +2350,18 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         initial={residencyValue}
         onChange={setResidencyValue}
         onSaving={setIsSaving}
-        onCreated={(c, lineup) => {
+        needs={renderNeeds(riderAllowed, seriesNotNeeded)}
+        leftOut={renderLeftOut(riderAllowed, seriesNotNeeded)}
+        notNeeded={riderAllowed && (needsPicked || seriesNotNeeded.length > 0) ? seriesNotNeeded : null}
+        onCreated={(c, lineup, needsNotSaved) => {
           // Like a one-night gig: the next one starts from this lineup (member ids).
           rememberGigLineup(
             selectedBand.id,
             lineup.map((u) => MEMBERS.find((m) => m.user_id === u)?.id).filter((id): id is string => !!id),
           );
+          if (riderAllowed) rememberNotNeeded(selectedBand.id, seriesNotNeeded);
           onResidencyCreated?.(c);
+          if (needsNotSaved) showAppToast(t('The nights are created, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.'), 'error');
           // Review: created, so its autosaved draft goes (no "Draft" left on Home).
           doneRef.current = true;
           deleteEventDraft(draftIdRef.current);

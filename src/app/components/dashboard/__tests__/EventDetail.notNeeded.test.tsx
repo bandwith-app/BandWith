@@ -1,0 +1,144 @@
+/**
+ * 307 (owner, Dec 22): the gig page folds Rider & stage when the gig goes
+ * without it, and never hides what this gig has: a stage made on it, or a rider
+ * the page could not read.
+ */
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { act, render, cleanup, screen, waitFor, fireEvent } from '@testing-library/react';
+
+type Reply = { data: unknown; error: { message: string } | null };
+const server = vi.hoisted(() => ({ stage: null as unknown, rider: null as unknown, down: false, hold: null as Promise<void> | null }));
+vi.mock('@/lib/supabase', () => {
+  const chain = (answer: () => Promise<Reply>) => {
+    const b: any = new Proxy(function () {}, {
+      get: (_t, prop) => (prop === 'then' ? (ok: any, no: any) => answer().then(ok, no) : b),
+      apply: () => b,
+    });
+    return b;
+  };
+  const reply = async (data: unknown): Promise<Reply> => {
+    await server.hold;
+    return server.down ? { data: null, error: { message: 'Failed to fetch' } } : { data, error: null };
+  };
+  const api: Record<string, unknown> = {
+    from: (table: string) => chain(() => (table === 'event_stage' ? reply(server.stage) : Promise.resolve({ data: null, error: null }))),
+    rpc: (fn: string) => chain(() => (fn === 'bw_event_rider' ? reply(server.rider) : Promise.resolve({ data: null, error: null }))),
+  };
+  const other = chain(() => Promise.resolve({ data: null, error: null }));
+  return { supabase: new Proxy(api, { get: (t, p) => (p in t ? t[p as string] : other) }), isDemoMode: false };
+});
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [] }), useOptionalBand: () => null }));
+vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
+vi.mock('@/app/components/event/useEventMembers', () => ({
+  useEventMembers: () => ({
+    members: [{ userId: 'u-1', name: 'Marcus Reed', initials: 'MR', role: 'Drums', fee: 450, status: 'confirmed', paidAt: null }],
+    loading: false, error: null, paidSupported: true, markAllPaid: vi.fn(), markingPaid: false, markError: null,
+  }),
+}));
+vi.mock('@/lib/services/eventTasks', () => ({ useEventTasks: () => ({ tasks: [], toggle: vi.fn(), error: null }) }));
+const save = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/services/eventEdits', async (real) => ({ ...(await real<object>()), saveEventFields: save }));
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { EventDetail } from '../EventDetail';
+import type { EventData } from '../EventCard';
+
+const MADE = '2026-11-02T10:00:00.123456+00:00';
+const gig = (notNeeded?: string[]): EventData => ({
+  id: 1, eventId: 'evt-1', eventType: 'gig', band_id: 'band-1', title: 'Harbor Lights', status: 'CONFIRMED', date: '2099-12-12', time: '21:00',
+  location: 'Harbor Lights Bar, Hoboken', price: '3000', members: [], color: '#000', createdAt: MADE, notNeeded,
+});
+const stage = (updated_at: string | null, revision = 0) => ({
+  plots: [{ id: 'a', name: 'Harbor plot', width_m: 7.3, depth_m: 4.9, items: [{ id: 'i', kind: 'player', code: 'DR', label: 'Drums', x: 0.5, y: 0.2 }] }],
+  inputs: [], input_details: {}, plot_extras: {}, monitor_mixes: [], show_info: {}, mixer: 'XR18', band_brings: [], venue_provides: [], venue_agreed: false,
+  revision, agreed_reset_at: null, updated_at,
+});
+const show = (notNeeded?: string[], isAdmin = true) => render(<EventDetail onClose={vi.fn()} isAdmin={isAdmin} currentUserId="u-1" event={gig(notNeeded)} />);
+const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 30))));
+const section = () => screen.queryByRole('heading', { name: 'RIDER & STAGE' });
+const folded = () => screen.queryByTestId('rider-folded');
+const check = () => document.querySelector<HTMLElement>('[data-readiness="rider"]');
+
+beforeEach(() => {
+  Object.assign(server, { stage: null, rider: null, down: false, hold: null });
+  save.mockReset().mockImplementation(async (_id: string, e: { updates: object }) => ({ error: null, row: e.updates }));
+});
+afterEach(cleanup);
+
+describe('Rider & stage on a gig that goes without', () => {
+  it('nothing of this gig’s in it: it folds after Skip', async () => {
+    show();
+    await settle();
+    expect(section()).not.toBeNull();
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: /^Skip: Rider & stage/ })));
+    await waitFor(() => expect(folded()).not.toBeNull());
+    expect(section()).toBeNull();
+  });
+
+  it('a stage plot made on this gig (its first save, revision 0) stays visible after Skip', async () => {
+    server.stage = stage('2026-11-05T18:00:00+00:00');
+    show();
+    await settle();
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: /^Skip: Rider & stage/ })));
+    await settle();
+    expect(check()?.dataset.state).toBe('not-needed');
+    expect(section()).not.toBeNull();
+    expect(folded()).toBeNull();
+  });
+
+  it('…and a member still sees it', async () => {
+    server.stage = stage('2026-11-05T18:00:00+00:00');
+    show(['rider'], false);
+    await settle();
+    expect(section()).not.toBeNull();
+  });
+
+  it('only the band rider’s copy, made with the gig: it folds', async () => {
+    server.stage = stage(MADE);
+    show(['rider']);
+    await settle();
+    expect(folded()).not.toBeNull();
+    expect(section()).toBeNull();
+  });
+
+  it('the copy changed since, or a time that can’t be told: it stays', async () => {
+    server.stage = stage(MADE, 1);
+    show(['rider']);
+    await settle();
+    expect(section()).not.toBeNull();
+    cleanup();
+    server.stage = stage(null);
+    show(['rider']);
+    await settle();
+    expect(section()).not.toBeNull();
+  });
+
+  it('no signal: a rider that may exist is never called "not needed", and the section stays', async () => {
+    server.down = true;
+    show(['rider']);
+    await settle();
+    expect(section()).not.toBeNull();
+    expect(folded()).toBeNull();
+    expect(screen.queryByText(/not needed/i)).toBeNull();
+    expect(check()).toBeNull();
+  });
+
+  it('while it loads neither shows, so nothing jumps', async () => {
+    let go!: () => void;
+    server.hold = new Promise((r) => (go = r));
+    show(['rider']);
+    expect([section(), folded()]).toEqual([null, null]);
+    await settle();
+    expect([section(), folded()]).toEqual([null, null]);
+    await act(async () => void go());
+    await waitFor(() => expect(folded()).not.toBeNull());
+  });
+});

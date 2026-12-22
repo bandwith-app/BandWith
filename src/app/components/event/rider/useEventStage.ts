@@ -17,6 +17,8 @@ import { stageChangedAfterAgreed } from '@/lib/readiness';
 
 interface Options {
   eventId?: string;
+  /** The gig's own creation time: a stage saved at that very moment is the band rider's copy. */
+  eventCreatedAt?: string | null;
   bandId?: string | null;
   eventTitle: string;
   eventDate?: string;
@@ -202,7 +204,7 @@ export function stageStart(
  * from the lineup until they save it), the linked rider and the actions on
  * them. `available` is false on databases without migrations 092 / 093.
  */
-export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueName, lineup, isAdmin, disabled, units = 'metric', times }: Options): EventStageShape {
+export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueName, lineup, eventCreatedAt, isAdmin, disabled, units = 'metric', times }: Options): EventStageShape {
   const t = useT();
   const [stage, setStage] = useState<StageData | null>(null);
   const [saved, setSaved] = useState(false);
@@ -220,8 +222,11 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   });
   const [available, setAvailable] = useState(true);
   const [rider, setRider] = useState<EventRider | null>(null);
-  // Changed since the gig got it (300 counts the changes): this gig's own stage.
-  const [edited, setEdited] = useState(false);
+  // When the stage was last saved, and whether anyone changed it since it was made (300 counts the changes).
+  const [touched, setTouched] = useState<{ at: string | null; changed: boolean }>({ at: null, changed: false });
+  // What was read: until then (or with no signal) nobody knows what this gig has.
+  const [stageRead, setStageRead] = useState(false);
+  const [riderRead, setRiderRead] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -246,7 +251,9 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       setAvailable(s.data !== null || !!s.error);
       setStage(s.data?.data ?? null);
       setSaved(!!s.data?.saved);
-      setEdited((s.data?.revision ?? 0) > 0);
+      setTouched({ at: s.data?.updatedAt ?? null, changed: (s.data?.revision ?? 0) > 0 });
+      setStageRead(!s.error);
+      setRiderRead(!r.error);
       known.current = { saved: !!s.data?.saved, revision: s.data?.revision ?? null, base: s.data?.saved ? s.data.data : null };
       setAgreedResetAt(s.data?.agreedResetAt ?? null);
       setRider(r.data);
@@ -275,6 +282,9 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     return { ...start.stage, ...(hasMixes && !start.stage.monitorMixes ? { monitorMixes: [] } : {}) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin, saved, lineupKey, units, t, band.rider, hasMixes]);
+  // The band rider's copy is made with the gig (208), so it has the gig's own time; a stage made or
+  // changed for this gig was saved later (its revision starts at 0 too, 300).
+  const edited = saved && (touched.changed || !touched.at || !eventCreatedAt || Date.parse(touched.at) !== Date.parse(eventCreatedAt));
   const shown: StageData | null = saved ? stage : stage && !isStageEmpty(stage) ? stage : suggestion ?? stage;
   const isSuggestion = !saved && !!suggestion && shown === suggestion;
   // A first save starts from what the screen showed (the suggestion): only
@@ -327,7 +337,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
         known.current = { saved: true, revision: res.revision, base: stored };
         setStage(stored);
         setSaved(true);
-        setEdited(true);
+        setTouched((v) => ({ ...v, changed: true }));
         if (res.agreedResetAt !== undefined) setAgreedResetAt(res.agreedResetAt);
         setConflict(null);
         // The wizard's stage waiting for Try again is not to be written over it (79).
@@ -571,6 +581,8 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     stage: shown,
     saved,
     edited,
+    stageRead,
+    riderRead,
     isSuggestion,
     suggestionFrom,
     bandRider,
@@ -601,8 +613,11 @@ export interface EventStageShape {
   lineup: LineupPlayer[];
   stage: StageData | null;
   saved: boolean;
-  /** Changed for this gig, not just copied from the band rider (300's revision). */
+  /** This gig's own stage, not just the band rider's copy. True too when it can't be told. */
   edited?: boolean;
+  /** The stage, and the rider, were read: false while loading and when it failed. */
+  stageRead?: boolean;
+  riderRead?: boolean;
   isSuggestion: boolean;
   suggestionFrom: 'band' | 'lineup';
   bandRider: GigBandRider | undefined;

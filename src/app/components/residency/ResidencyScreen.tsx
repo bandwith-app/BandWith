@@ -44,6 +44,7 @@ import {
   type ResidencyChanges,
   type ResidencyNightRow,
 } from '@/lib/services/residency';
+import { carryNightsNeeds } from '@/lib/services/nightsNeeds';
 import { listDeputyRequests, listDeputyRequestsOf } from '@/lib/services/deputies';
 import { sameAccount } from '@/lib/deviceAccount';
 import { subsNotToldBackOn, subsOfNightsOff, tellSubsNow } from '@/app/components/band/TellAfterDelete';
@@ -395,8 +396,14 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
               if (/plan_changed/.test(r.error.message)) await reload();
               return residencyErrorText(r.error.message);
             }
+            // 307: the new nights go without what the last one did.
+            const carried = await carryNightsNeeds(s.id, r.data?.event_ids ?? []).catch(() => false);
             setSheet(null);
-            onNotify?.(t('{n} nights added. The lineup gets one invite.', { n: r.data?.nights ?? 0 }));
+            onNotify?.(
+              carried
+                ? t('{n} nights added. The lineup gets one invite.', { n: r.data?.nights ?? 0 })
+                : t('The nights are added, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.'),
+            );
             await reload();
             return null;
           }}
