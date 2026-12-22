@@ -97,7 +97,8 @@ import { closeToPractise, openToPractise, useToPractisePage } from "@/lib/toPrac
 import { SuggestSongChangeSheet } from "@/app/components/songs/SuggestSongChangeSheet";
 import { ChordEditor, closeChordEditor } from "@/app/components/songs/ChordEditor";
 import { PersonalLayerSheets } from "@/app/components/songs/PersonalLayer";
-import { openSongSuggestions, closeSongSuggestions, closeSuggestChange, type SuggestionsScreen } from "@/lib/services/songSuggestions";
+import { openSongSuggestions, closeSongSuggestions, closeSuggestChange, songSuggestionsOpen, type SuggestionsScreen } from "@/lib/services/songSuggestions";
+import type { PageInFrontRef } from "@/app/nav/useBeneath";
 import { REPERTOIRE_LIST, openSongAt } from "@/lib/songEdit";
 import { closeLyrics } from "@/lib/lyrics";
 import { ReceivedChartSheet } from "@/app/components/rehearsal/ReceivedChartSheet";
@@ -1873,7 +1874,7 @@ export default function AuthenticatedApp() {
   // notification's page, Back from it opens them again. Set below, with their state.
   const pageInFrontRef = useRef<(() => void) | null>(null);
   /** A quote (its id) or a new quote's editor is on screen, over the gig beside Quotes: set by QuotesExpanded. */
-  const quotePageInFrontRef = useRef<boolean | string>(false);
+  const quotePageInFrontRef: PageInFrontRef<boolean | string> = useRef<boolean | string>(false);
   /** The song suggestions are on screen, over the song or gig beside the Repertoire. */
   const suggestionsInFrontRef = useRef<false | SuggestionsScreen>(false);
   const reopensRef = useRef<Array<{ depth: number; place: string; goes: number; left: boolean; open: () => void }>>([]);
@@ -1919,10 +1920,12 @@ export default function AuthenticatedApp() {
       }
       reopen = pageInFrontRef.current;
       // Another page takes Quotes or the Repertoire off screen: Back opens the quote, or the suggestions, again.
+      // One that only waited beneath is there as it was left.
+      const quotesLeft = quotePageInFrontRef.left;
       const quote = quotePageInFrontRef.current;
       const suggestions = suggestionsInFrontRef.current;
-      if (!reopen && typeof quote === "string") reopen = () => setQuoteFocus(quote);
-      if (!reopen && suggestions) reopen = () => openSongSuggestions(suggestions);
+      if (!reopen && typeof quote === "string") reopen = () => { if (quotePageInFrontRef.left !== quotesLeft) setQuoteFocus(quote); };
+      if (!reopen && suggestions) reopen = () => { if (!songSuggestionsOpen()) openSongSuggestions(suggestions); };
       /** A page drawn over the gig or chat beneath: the same one asked for comes in front of it as a step of its own. */
       const again = !!reopen || !!quote || !!suggestions;
       const from = nav.now();

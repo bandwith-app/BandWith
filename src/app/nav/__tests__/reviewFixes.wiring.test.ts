@@ -258,3 +258,14 @@ describe('merge with #720 and #741', () => {
     expect(row.indexOf("state === 'waiting'")).toBeLessThan(row.indexOf('editingSetlistId'));
   });
 });
+
+describe('a notification over a quote or the song suggestions', () => {
+  it('Back opens them again only when their page went off screen, never over what was picked meanwhile', () => {
+    expect(app).toContain('reopen = () => { if (quotePageInFrontRef.left !== quotesLeft) setQuoteFocus(quote); };');
+    expect(app).toContain('reopen = () => { if (!songSuggestionsOpen()) openSongSuggestions(suggestions); };');
+  });
+
+  it('Back closes the profile only when it is on top, not beneath the gig or chat opened from it', () => {
+    expect(app).toContain("if (s.showEditProfile && topOf(nav.now()).detail?.id === 'profile') {");
+  });
+});

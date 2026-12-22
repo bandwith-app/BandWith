@@ -237,6 +237,7 @@ export const closeSongSuggestions = () => {
   screen = null;
   emit();
 };
+export const songSuggestionsOpen = () => screen !== null;
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);

@@ -7,7 +7,7 @@
  */
 import React, { useState } from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({
   pricing: vi.fn(),
@@ -36,6 +36,7 @@ vi.mock('@/lib/services/quoteLinks', async (orig) => ({
 // Rendering the whole sheet is slow on a loaded machine.
 vi.setConfig({ testTimeout: 60_000 });
 
+import { hasUnsavedChanges, runGuarded } from '@/lib/unsavedGuard';
 import { BalanceRequestSheet } from '../BalanceRequestSheet';
 
 const quote = {
@@ -179,7 +180,47 @@ describe('BalanceRequestSheet: back from Pricing (183, review L1)', () => {
     const note = (await screen.findByLabelText('Note to the client (optional)')) as HTMLInputElement;
     fireEvent.change(note, { target: { value: 'Draft' } });
     fireEvent.click(screen.getAllByRole('button', { name: /close/i })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Open again' }));
     expect(((await screen.findByLabelText('Note to the client (optional)')) as HTMLInputElement).value).toBe('');
+  });
+});
+
+// A notification closes the gig's sheets on two columns: a note typed here went without a question (12-22).
+describe('BalanceRequestSheet: changes not sent yet', () => {
+  it('a notification asks first: Keep editing keeps the note, Discard closes the sheet and goes on', async () => {
+    mocks.pricing.mockResolvedValue(noBank);
+    mocks.linkState.mockResolvedValue({ data: { link, activity: [] }, error: null });
+    const onClose = vi.fn();
+    const go = vi.fn();
+    const kept = vi.fn();
+    render(<BalanceRequestSheet open onClose={onClose} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    const note = (await screen.findByLabelText('Note to the client (optional)')) as HTMLInputElement;
+    expect(hasUnsavedChanges()).toBe(false);
+    fireEvent.change(note, { target: { value: 'Pay by the end of the month, please.' } });
+    await waitFor(() => expect(hasUnsavedChanges()).toBe(true));
+
+    act(() => runGuarded(go, kept));
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(kept).toHaveBeenCalledTimes(1));
+    expect(go).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(note.value).toBe('Pay by the end of the month, please.');
+
+    act(() => runGuarded(go, kept));
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(1));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('put back as it was, nothing is asked', async () => {
+    mocks.pricing.mockResolvedValue(noBank);
+    mocks.linkState.mockResolvedValue({ data: { link, activity: [] }, error: null });
+    render(<BalanceRequestSheet open onClose={vi.fn()} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    const note = await screen.findByLabelText('Note to the client (optional)');
+    fireEvent.change(note, { target: { value: 'Draft' } });
+    await waitFor(() => expect(hasUnsavedChanges()).toBe(true));
+    fireEvent.change(note, { target: { value: '' } });
+    await waitFor(() => expect(hasUnsavedChanges()).toBe(false));
   });
 });

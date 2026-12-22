@@ -71,7 +71,7 @@ import { useBand } from '@/lib/BandContext';
 import { getActiveSymbol as sym, useCurrency, currencySymbol } from '@/lib/currency';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { useT, intlLocale, localDecimal } from '@/lib/i18n';
-import { useBeneath, usePageInFront } from '@/app/nav/useBeneath';
+import { useBeneath, usePageInFront, type PageInFrontRef } from '@/app/nav/useBeneath';
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { quoteErrorText } from '@/lib/quoteSaveError';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
@@ -115,7 +115,7 @@ interface QuotesExpandedProps {
   /** The gig or chat on screen (its key): one opened after a quote is in front of it. */
   frontKey?: number | null;
   /** The quote's id (true: a new one's editor) while it is what the user sees, else false. */
-  pageInFrontRef?: React.MutableRefObject<boolean | string>;
+  pageInFrontRef?: PageInFrontRef<boolean | string>;
   onFocusConsumed?: () => void;
   /**
    * 08 #10: a new quote takes the app's own save path (the tentative event

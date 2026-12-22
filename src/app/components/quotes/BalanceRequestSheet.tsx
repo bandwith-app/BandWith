@@ -132,6 +132,10 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const [ways, setWays] = useState<BalanceWay[]>([]);
   const [cashNote, setCashNote] = useState('');
   const [note, setNote] = useState('');
+  // What the sheet held before the first change (null: nothing changed since it opened or was sent).
+  const typedNow = JSON.stringify([basis, other, rule, customDate, ways, cashNote, note]);
+  const [untouched, setUntouched] = useState<string | null>(null);
+  const touch = () => setUntouched((was) => was ?? typedNow);
   const [busy, setBusy] = useState<string | null>(null);
   const [flash, setFlash] = useState<Flash | null>(null);
   const flashTimer = useRef<number | null>(null);
@@ -268,6 +272,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     // Nothing to keep (it never loaded, or this is not the way back from Pricing): read it all, other payments included.
     otherSeeded.current = false;
     awaitingLoad.current = true;
+    setUntouched(null);
     setLoaded(false);
     void load();
     // Only the sheet opening runs this; `loaded` is read as it was then.
@@ -522,6 +527,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       if (recorded.pending) await markQuoteBalanceSent(quoteId, kindSent, 'email', version, false);
       const state = await getQuoteLinkState(quoteId);
       if (state.data?.link) setLink(state.data.link);
+      setUntouched(null);
       say(
         plan.mode === 'remind'
           ? t('Reminder sent to {email}', { email: quote.clientEmail })
@@ -564,6 +570,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         async () => {
           const r = await job;
           if (r?.pending) await markQuoteBalanceSent(quoteId, plan.mode === 'remind' ? 'reminded' : 'sent', 'copy', r.version, false);
+          setUntouched(null);
           say(t('Balance link copied'));
         },
         async () => {
@@ -618,6 +625,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         }
         pending.location.href = url;
       } else await openExternal(url);
+      setUntouched(null);
       say(plan.mode === 'remind' ? t('Reminder sent') : t('Balance request shared'));
     }).finally(() => setBusy(null));
   };
@@ -693,7 +701,13 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   // "Deposit received" opens its own sheet (method, amount, gig confirmed).
   const [depositOpen, setDepositOpen] = useState(false);
 
-  const toggleWay = (w: BalanceWay, on: boolean) => setWays((prevWays) => (on ? [...new Set([...prevWays, w])] : prevWays.filter((x) => x !== w)));
+  const toggleWay = (w: BalanceWay, on: boolean) => {
+    touch();
+    setWays((prevWays) => (on ? [...new Set([...prevWays, w])] : prevWays.filter((x) => x !== w)));
+  };
+  // Changed and not sent: every way out asks first (a notification closes this sheet too).
+  const dirty = loaded && !loadError && !changed && plan.mode !== 'paid' && plan.mode !== 'blocked' && untouched !== null && untouched !== typedNow;
+  const sending = busy === 'email' || busy === 'whatsapp' || busy === 'copy';
 
   // ── Issues as the admin reads them, each with its action.
   const has = (code: BalanceIssue['code']) => plan.issues.some((i) => i.code === code);
@@ -722,7 +736,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
               : t('The gig fee ({fee}) is not the accepted quote total ({total}).', { fee: money(gigFee ?? 0), total: money(snapshot.total) }),
           action:
             gigFee != null ? (
-              <PillButton size="sm" variant="white" fullWidth={false} onClick={() => setBasis(basis === 'gig' ? 'quote' : 'gig')}>
+              <PillButton size="sm" variant="white" fullWidth={false} onClick={() => { touch(); setBasis(basis === 'gig' ? 'quote' : 'gig'); }}>
                 {basis === 'gig' ? t('Use the quote total') : t('Use the gig fee')}
               </PillButton>
             ) : undefined,
@@ -820,6 +834,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         closeLabel={t('Close sheet')}
         zIndex={zIndex}
         appear={appear}
+        // Changes made while a send runs wait for it; without changes the sheet closes as before.
+        leaveGuard={{ dirty, busy: dirty && sending }}
         overline={t('Admin only')}
         title={t('Final balance')}
         footer={footer}
@@ -863,7 +879,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                     inputMode="decimal"
                     placeholder="0"
                     value={other}
-                    onChange={(e) => setOther(amountKeys(e.target.value))}
+                    onChange={(e) => { touch(); setOther(amountKeys(e.target.value)); }}
                     error={otherField.invalid ? t('Enter an amount, like {example}.', { example: localDecimal('1250.50') }) : undefined}
                     trailing={<span className="bw-label-sm text-muted-foreground">{currency}</span>}
                   />
@@ -955,13 +971,13 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                     <div className="flex flex-wrap gap-2" role="group" aria-label={t('Due date')}>
                       {gigDate && (
                         <>
-                          <Selector size="md" selected={rule === 'event'} onClick={() => setRule('event')}>
+                          <Selector size="md" selected={rule === 'event'} onClick={() => { touch(); setRule('event'); }}>
                             {t('On the gig day')}
                           </Selector>
-                          <Selector size="md" selected={rule === 'after7'} onClick={() => setRule('after7')}>
+                          <Selector size="md" selected={rule === 'after7'} onClick={() => { touch(); setRule('after7'); }}>
                             {t('7 days after')}
                           </Selector>
-                          <Selector size="md" selected={rule === 'after14'} onClick={() => setRule('after14')}>
+                          <Selector size="md" selected={rule === 'after14'} onClick={() => { touch(); setRule('after14'); }}>
                             {t('14 days after')}
                           </Selector>
                         </>
@@ -970,6 +986,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                         size="md"
                         selected={rule === 'custom'}
                         onClick={() => {
+                          touch();
                           setRule('custom');
                           if (!customDate) setCustomDate(dueDate);
                         }}
@@ -978,7 +995,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                       </Selector>
                     </div>
                     {rule === 'custom' ? (
-                      <PillField label={t('Pay by')} type="date" value={customDate} onChange={(e) => setCustomDate(e.target.value)} />
+                      <PillField label={t('Pay by')} type="date" value={customDate} onChange={(e) => { touch(); setCustomDate(e.target.value); }} />
                     ) : (
                       <span className="bw-body-sm">{t('Pay by {date}', { date: longDate(dueDate) })}</span>
                     )}
@@ -1013,7 +1030,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                         placeholder={t('e.g. To the band leader after the soundcheck')}
                         maxLength={300}
                         value={cashNote}
-                        onChange={(e) => setCashNote(e.target.value)}
+                        onChange={(e) => { touch(); setCashNote(e.target.value); }}
                       />
                     )}
                     {(!setup.bank || !setup.stripe) && goPricing && !has('no_setup') && (
@@ -1023,7 +1040,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                     )}
                   </section>
 
-                  <PillField label={t('Note to the client (optional)')} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+                  <PillField label={t('Note to the client (optional)')} maxLength={1000} value={note} onChange={(e) => { touch(); setNote(e.target.value); }} />
 
                   <p className="bw-body-sm text-muted-foreground">
                     {t('The client gets the same quote page, in {language}, with the balance and how to pay it. BandWith never takes payments.', {

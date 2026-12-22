@@ -12,8 +12,11 @@ export function useBeneath(page: unknown, frontKey: number | null | undefined): 
   return page != null && frontKey != null && frontKey !== opened.current.over;
 }
 
+/** `left`: how many times its page went off screen (its hub closed), so whoever returns knows it starts anew. */
+export type PageInFrontRef<T> = MutableRefObject<T | false> & { left?: number };
+
 /** Keeps in `ref` the page drawn over the gig or chat beside its hub while it is what the user sees (else false). */
-export function usePageInFront<T>(ref: MutableRefObject<T | false> | undefined, shown: T | false): void {
+export function usePageInFront<T>(ref: PageInFrontRef<T> | undefined, shown: T | false): void {
   useEffect(() => {
     if (!ref) return;
     ref.current = shown;
@@ -21,4 +24,10 @@ export function usePageInFront<T>(ref: MutableRefObject<T | false> | undefined, 
       ref.current = false;
     };
   }, [ref, shown]);
+  useEffect(() => {
+    if (!ref) return;
+    return () => {
+      ref.left = (ref.left ?? 0) + 1;
+    };
+  }, [ref]);
 }
