@@ -5,6 +5,7 @@ import { IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { LineNotes, MyNotesBar, PersonalLayerScope, PickableLine, useLineRefs } from '@/app/components/songs/PersonalLayer';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
+import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { chordRow, closeLyrics, openLyrics, parseInline, parseLyrics, splitChords, useLyricsDoc, type ChordRowPart } from '@/lib/lyrics';
 import { useOptionalBand } from '@/lib/BandContext';
 import { useOptionalAuth } from '@/lib/AuthContext';
@@ -338,6 +339,9 @@ export const LyricsViewer: React.FC = () => {
     closeLyrics();
     return true;
   });
+  // A notification or a menu item opens its page in front, never behind the reader. The music
+  // goes on, in the mini player.
+  useCloseOnNavigate(!!doc, closeLyrics);
 
   const isThisTrack = !!doc?.songId && player.track?.id === doc.songId;
   // Admins fix the chords from the reader (the band song, the same for everyone).

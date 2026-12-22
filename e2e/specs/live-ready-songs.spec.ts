@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
-import { escapeRe, eventDetail, openEvent, SEED } from '../support/flows';
+import { escapeRe, eventDetail, openEvent, SEED, systemBack } from '../support/flows';
 import { openRepertoire, openSong, songPage, songEditor, saveSongSection } from '../support/songs';
 
 /**
@@ -130,6 +130,13 @@ test('@smoke 248: Open from a gig over the Repertoire brings the song on top, no
   // On top: a click reaches it (nothing over it).
   await songEditor(app).getByRole('textbox', { name: app.t('BPM'), exact: true }).click({ trial: true });
   await expect(eventDetail(app)).toBeHidden();
+  // Back, a step at a time (editor, song, list), returns to the gig it was opened from (navigation model).
+  for (let i = 0; i < 4 && !(await eventDetail(app).filter({ visible: true }).count()); i++) {
+    await systemBack(app);
+    await app.settle();
+  }
+  await expect(eventDetail(app).filter({ visible: true })).toHaveCount(1);
+  await expect(songPage(app).filter({ visible: true })).toHaveCount(0);
 });
 
 test('@smoke 248: Open on a gig of another band asks to switch, then opens that band’s song', async ({ app }) => {

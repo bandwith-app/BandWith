@@ -6184,7 +6184,8 @@ export default function AuthenticatedApp() {
                       if (selectedEvent.band_id && selectedEvent.band_id !== realBand?.id) await new Promise((r) => setTimeout(r, 150));
                       window.dispatchEvent(new Event('bw:close-event-search'));
                       closeLayersFor("view");
-                      setShowSetlistManager(true);
+                      // `again`: the gig may itself be over the Repertoire.
+                      nav.openHub('repertoire', undefined, { again: true });
                       openSongAt(target);
                     })
                 : undefined
