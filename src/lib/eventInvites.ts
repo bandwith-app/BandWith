@@ -4,6 +4,7 @@
  * created" or "Saved" alone while someone has not been told.
  */
 import { supabase } from '@/lib/supabase';
+import { isCancelledNow } from '@/lib/services/cancelledMeanwhile';
 import { getEventMemberMoney } from '@/lib/services/eventMemberMoney';
 import { dropUnsavedPart, putUnsavedPart, unsavedParts } from '@/lib/unsavedEventParts';
 
@@ -49,9 +50,15 @@ async function sent(send: SendInvites, ids: string[], now?: EventNow): Promise<b
 
 /**
  * Sends the invites to `ids` (none: the whole band, a rehearsal with no list).
- * Refused: kept for the event, and false.
+ * Refused: kept for the event, and false. Nobody is invited to an event that
+ * is cancelled (audit of #760): put back, the server asks who was added (290).
  */
 export async function sendOrKeepInvites(eventId: string, ids: string[], send: SendInvites, actorId: string, options: InviteOptions = {}): Promise<boolean> {
+  // Not readable: the invites meet the same and are kept.
+  if (await isCancelledNow(eventId).catch(() => false)) {
+    invitesSent(eventId, ids);
+    return true;
+  }
   if (await sent(send, ids)) {
     invitesSent(eventId, ids);
     return true;

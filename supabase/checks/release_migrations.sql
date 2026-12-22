@@ -399,6 +399,7 @@ marker(m, f, txt) AS (VALUES
   -- 288 re-creates 273's text trigger (the no-time line); 273's marker is its time line, which stays.
   ('273', 'bw_trg_app_notification_text', 'v_time := left(coalesce(nullif(d ->> ''event_time'', ''''), to_char(v_ev_start, ''HH24:MI'')), 5);'),
   ('288', 'bw_trg_app_notification_text', 'v_body := replace(regexp_replace(v_body, '' (alle|a las|à|um|às) '' || chr(1), '' ('' || v_tbd || '')''), chr(1), '''');'),
+  ('288', 'bw_trg_app_notification_text', 'v_every := CASE d -> ''repeat'' ->> ''every'''),
   ('291', 'bw_rehearsal_invite_subs', 'v_channel := public.bw_sub_rehearsal_notify((v_one ->> ''request_id'')::uuid, ''rehearsal'');'),
   ('291', 'bw_trg_rehearsal_subs_changed', 'PERFORM public.bw_sub_rehearsal_date(r.id, v_day::date, NOT v_restoring, v_to);'),
   ('291', 'bw_trg_sub_rehearsal_heard', 'ON CONFLICT (request_id, day) DO UPDATE SET heard_off = EXCLUDED.heard_off WHERE NOT l.tell;'),
@@ -1060,7 +1061,7 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema = 'public' AND c.table_name = 'rehearsal_polls'
                         AND c.column_name = 'carry' AND c.data_type = 'jsonb')
           AND has_column_privilege('authenticated', 'public.rehearsal_polls', 'carry', 'SELECT'),
-          'bw_trg_app_notification_text: no start time says "(time TBD)" in the reader''s language; column rehearsal_polls.carry, readable by authenticated'),
+          'bw_trg_app_notification_text: no start time says "(time TBD)" in the reader''s language, a repeating rehearsal locked in says so and asks; column rehearsal_polls.carry, readable by authenticated'),
   -- 293 (Dec 20 feedback, block 5 H3): a declined invite tells who sent it, a role change tells the
   -- person, the invite's name and instrument are kept (the proof is its triggers and columns, markers above).
   ('293', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_invite_declined_notify' AND tg.tgrelid = to_regclass('public.band_invitations'))

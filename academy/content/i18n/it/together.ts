@@ -529,6 +529,7 @@ const together: AreaText = {
           type: "list",
           title: "Cosa vedi mentre voti",
           items: [
+            "Se la prova si ripete, come: per esempio “Si ripete ogni settimana fino al 16 mar”. Il tuo voto vale solo per la prima data.",
             "Il luogo e la tua quota della sala (“Blackbox Studios · $12 a testa”) e i brani da provare.",
             "“{answered} di {total} hanno risposto”, e la scadenza del voto quando c’è.",
             "Sotto **Risposte**, chi ha votato quale data, appena qualcuno ha votato.",
@@ -576,6 +577,7 @@ const together: AreaText = {
             "Viene creata una prova confermata in quella data e a quell’ora, con titolo, luogo e nota del sondaggio.",
             "Il costo della sala diventa il costo sala della prova, e i brani su cui lavorare diventano la sua scaletta.",
             "I membri invitati vengono messi nella prova. Chi ha votato per la data scelta risulta già presente e non riceve di nuovo la domanda; gli altri rispondono come al solito ([[answer-a-rehearsal-invite]]). Tu risulti presente. Se il sondaggio era per un gig, la prova è per quel gig e i suoi sostituti prenotati vengono invitati.",
+            "Se la prova si ripete, un voto non è un sì per tutta la serie: a tutti tranne te viene chiesto una volta per tutte le date, e la notifica dice ogni quanto si ripete e fino a quando.",
             "Il sondaggio viene chiuso ed esce dalla Home e dal Calendario. Tutti quelli nella prova ricevono una notifica “Prova confermata!” e una push.",
           ],
         },

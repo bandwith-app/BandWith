@@ -170,6 +170,8 @@ interface CreateEventModalProps {
     setlistId?: string;
     title: string;
     status: string;
+    /** A cancelled gig (its `status` is then DRAFT). */
+    cancelled?: boolean;
     date: string;
     time: string;
     /** False for a gig with no start time: `time` is then only the app's placeholder. */

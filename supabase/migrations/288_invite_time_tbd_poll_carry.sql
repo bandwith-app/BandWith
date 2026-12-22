@@ -20,6 +20,10 @@
 -- rest of the poll (119's column GRANT: new columns go there); writes stay
 -- the poll's admin (RLS), as for the other columns.
 --
+-- The vote was for one date (audit of #760): the lock-in notice of a rehearsal
+-- that repeats says so ("Repeats every week until Mar 16. Can you make it?",
+-- from its row's data.repeat), in the reader's language.
+--
 -- Additive. No row is changed; no existing grant changes.
 -- ============================================================================
 BEGIN;
@@ -71,6 +75,8 @@ DECLARE
   v_artist text;
   v_head text;
   v_body text;
+  v_every text;
+  v_until text;
 BEGIN
   SELECT lower(left(btrim(p.preferred_language), 2)) INTO v_lang FROM public.profiles p WHERE p.id = NEW.user_id;
   IF v_lang IS NULL OR v_lang NOT IN ('it', 'es', 'fr', 'de', 'pt') THEN
@@ -185,6 +191,24 @@ BEGIN
       'when', public.bw_i18n_short_date(coalesce(nullif(d ->> 'date', '')::date, v_ev_date), v_lang),
       'time', left(coalesce(nullif(d ->> 'time', ''), to_char(v_ev_start, 'HH24:MI'), ''), 5),
       'venue', coalesce(' (' || v_ev_venue || ')', '')));
+    -- It repeats (audit of #760): the vote was for one date, so the notice says the series and asks.
+    v_every := CASE d -> 'repeat' ->> 'every'
+      WHEN 'weekly' THEN CASE v_lang WHEN 'it' THEN 'ogni settimana' WHEN 'es' THEN 'cada semana' WHEN 'fr' THEN 'chaque semaine'
+                                     WHEN 'de' THEN 'jede Woche' ELSE 'toda semana' END
+      WHEN 'biweekly' THEN CASE v_lang WHEN 'it' THEN 'ogni 2 settimane' WHEN 'es' THEN 'cada 2 semanas' WHEN 'fr' THEN 'toutes les 2 semaines'
+                                       WHEN 'de' THEN 'alle 2 Wochen' ELSE 'a cada 2 semanas' END
+      WHEN 'monthly' THEN CASE v_lang WHEN 'it' THEN 'ogni mese' WHEN 'es' THEN 'cada mes' WHEN 'fr' THEN 'chaque mois'
+                                      WHEN 'de' THEN 'jeden Monat' ELSE 'todo mês' END
+    END;
+    IF v_every IS NOT NULL THEN
+      v_until := public.bw_i18n_short_date(nullif(d -> 'repeat' ->> 'until', '')::date, v_lang);
+      v_body := v_body || CASE v_lang
+        WHEN 'it' THEN ' Si ripete ' || v_every || coalesce(' fino al ' || nullif(v_until, ''), '') || '. Ci sei?'
+        WHEN 'es' THEN ' Se repite ' || v_every || coalesce(' hasta el ' || nullif(v_until, ''), '') || '. ¿Puedes?'
+        WHEN 'fr' THEN ' Se répète ' || v_every || coalesce(' jusqu’au ' || nullif(v_until, ''), '') || '. Tu es disponible ?'
+        WHEN 'de' THEN ' Wiederholt sich ' || v_every || coalesce(' bis ' || nullif(v_until, ''), '') || '. Bist du dabei?'
+        ELSE ' Repete ' || v_every || coalesce(' até ' || nullif(v_until, ''), '') || '. Você pode?' END;
+    END IF;
 
   WHEN 'event_update' THEN
     v_who := split_part(coalesce(public.bw_display_name(nullif(d ->> 'conflict_user_id', '')::uuid), ''), ' ', 1);

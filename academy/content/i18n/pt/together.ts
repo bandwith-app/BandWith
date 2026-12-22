@@ -529,6 +529,7 @@ const together: AreaText = {
           type: "list",
           title: "O que você vê ao votar",
           items: [
+            "Se o ensaio se repete, como: por exemplo “Repete toda semana até 16 de mar.”. Seu voto vale só para a primeira data.",
             "O lugar e a sua parte da sala (“Blackbox Studios · $12 cada um”) e as músicas em foco.",
             "“{answered} de {total} responderam” e o prazo de votação, quando houver.",
             "Em **Respostas**, quem votou em qual data, assim que alguém tiver votado.",
@@ -576,6 +577,7 @@ const together: AreaText = {
             "É criado um ensaio confirmado nessa data e horário, com o título, o lugar e a nota da enquete.",
             "O custo da sala vira o custo do estúdio do ensaio, e as músicas em foco viram a setlist dele.",
             "Os membros convidados entram no ensaio. Quem votou na data escolhida já fica marcado como presente e não recebe a pergunta de novo; os outros respondem normalmente ([[answer-a-rehearsal-invite]]). Você fica marcado como presente. Se a enquete era para um show, o ensaio é para esse show e os substitutos reservados são convidados.",
+            "Se o ensaio se repete, um voto não é um sim para a série inteira: todos menos você são consultados uma vez para todas as datas, e a notificação diz com que frequência ele se repete e até quando.",
             "A enquete é fechada e sai da tela Início e do Calendário. Todos do ensaio recebem uma notificação “Ensaio confirmado!” e um push.",
           ],
         },

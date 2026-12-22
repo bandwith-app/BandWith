@@ -114,6 +114,30 @@ for (const [lang, want] of Object.entries(DAY_ONLY)) {
      'trigger function: one body, SECURITY DEFINER, search_path public, not executable by authenticated');
 }
 
+// 4b. The lock-in notice of a rehearsal that repeats (audit of #760).
+{
+  const lockedIn = async (user, repeat) => (await db.query(`INSERT INTO notifications (user_id, band_id, type, title, body, data)
+    VALUES ($1, $2, 'rehearsal_poll_finalized', 'Rehearsal Confirmed!', 'Rehearsal locked in for Mon, Dec 14 at 9 PM (Blackbox Studios).', $3) RETURNING body`,
+    [user, BAND, JSON.stringify({ event_id: GIG_21, date: '2026-12-14', time: '21:00', ...(repeat ? { repeat } : {}) })])).rows[0].body;
+  const ENDS = {
+    it: '. Si ripete ogni settimana fino al 16/03. Ci sei?',
+    es: '. Se repite cada semana hasta el 16/03. ¿Puedes?',
+    fr: '. Se répète chaque semaine jusqu’au 16/03. Tu es disponible ?',
+    de: '. Wiederholt sich jede Woche bis 16/03. Bist du dabei?',
+    pt: '. Repete toda semana até 16/03. Você pode?',
+  };
+  for (const [lang, end] of Object.entries(ENDS)) {
+    const body = await lockedIn(READERS[lang], { every: 'weekly', until: '2027-03-16' });
+    ok(body.endsWith(end), `760-M2 ${lang}: the notice says it repeats, and asks (${body})`);
+  }
+  const month = await lockedIn(READERS.it, { every: 'monthly' });
+  ok(month.endsWith('. Si ripete ogni mese. Ci sei?'), `760-M2 it: with no end (${month})`);
+  const two = await lockedIn(READERS.de, { every: 'biweekly' });
+  ok(two.endsWith('. Wiederholt sich alle 2 Wochen. Bist du dabei?'), `760-M2 de: every 2 weeks (${two})`);
+  const once = await lockedIn(READERS.it, null);
+  ok(once === 'Prova fissata per 14/12 alle 21:00.', `760-M2 it: one rehearsal, as before (${once})`);
+}
+
 // 5. The poll's carry (104).
 {
   const col = (await db.query(`SELECT data_type, is_nullable FROM information_schema.columns

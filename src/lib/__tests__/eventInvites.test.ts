@@ -61,6 +61,21 @@ describe('R2: one notification per event and person', () => {
   });
 });
 
+describe('audit of #760: a cancelled gig', () => {
+  it('who is added to it is not invited, and nothing is left to send', async () => {
+    Object.assign(server.db.tables.events[0], { status: 'cancelled' });
+    expect(await sendOrKeepInvites('e1', ['sam'], send, 'me')).toBe(true);
+    expect(told()).toEqual([]);
+    expect(unsavedParts('e1')).toHaveLength(0);
+  });
+
+  it('on again: invited as always', async () => {
+    Object.assign(server.db.tables.events[0], { status: 'confirmed' });
+    expect(await sendOrKeepInvites('e1', ['sam'], send, 'me')).toBe(true);
+    expect(told()).toEqual(['sam']);
+  });
+});
+
 describe('T3: a late invite names the fee as it is now', () => {
   const priced = (typed: Record<string, number>, tbd = false): SendInvites => (ids, now) =>
     notifyEventMembersCreated('b1', 'e1', 'Club night', '2099-12-01', '20:00', 'gig', 'me', 'Ada', ids, { ...inviteFees(typed, tbd, now), once: true });

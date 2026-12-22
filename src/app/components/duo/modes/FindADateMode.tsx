@@ -7,6 +7,7 @@ import { isPollVotingClosed, type RehearsalPoll, type RehearsalPollOption } from
 import { FoldSplit } from '../FoldSplit';
 import { DeckButton, DeckHeading, ModeEmpty, clockText, dayLabel, initialsOf } from './shared';
 import { personName } from '@/lib/personName';
+import { pollRepeatText } from '@/lib/pollRepeat';
 import { useT } from '@/lib/i18n';
 
 /**
@@ -131,6 +132,8 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
   // After the vote-by deadline (117) votes are closed; an admin can still lock in.
   const votingClosed = isOpen && isPollVotingClosed(poll);
 
+  const repeats = pollRepeatText(t, poll?.carry);
+
   const display = !poll ? (
     <div className="bw-fold-pad min-h-full flex items-center">
       <ModeEmpty title={loading ? t('Loading the poll…') : t('No open poll')} />
@@ -141,6 +144,7 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
         <div className="min-w-0">
           <p className="bw-label-sm uppercase text-muted-foreground">{t('Find a date')}</p>
           <h1 className="bw-h2 line-clamp-2 [overflow-wrap:anywhere]">{poll.title || t('Rehearsal')}</h1>
+          {repeats && <p className="bw-body-sm text-muted-foreground">{repeats}</p>}
         </div>
         <p className="bw-label-md shrink-0" aria-live="polite">
           {t('{voted} of {total} voted', { voted: voters, total })}

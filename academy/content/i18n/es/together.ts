@@ -430,6 +430,7 @@ const together: AreaText = {
           type: "list",
           title: "Qué ves mientras votas",
           items: [
+            "Si el ensayo se repite, cómo: por ejemplo «Se repite cada semana hasta el 16 mar». Tu voto vale solo para la primera fecha.",
             "El lugar y tu parte de la sala («Blackbox Studios · $12 cada uno») y las canciones a trabajar.",
             "«{answered} de {total} han respondido», y la fecha límite de votación si la hay.",
             "En **Respuestas**, quién ha votado qué fecha, en cuanto alguien vota.",
@@ -470,6 +471,7 @@ const together: AreaText = {
             "Se crea un ensayo confirmado en esa fecha y hora, con el título, el lugar y la nota de la encuesta.",
             "El coste de la sala pasa a ser el coste de sala del ensayo, y las canciones a trabajar pasan a ser su setlist.",
             "Los miembros invitados entran en el ensayo. Quien votó por la fecha elegida ya queda marcado como que va y no se le vuelve a preguntar; los demás responden como siempre ([[answer-a-rehearsal-invite]]). Tú quedas marcado como que vas. Si la encuesta era para un bolo, el ensayo es para ese bolo y se invita a sus suplentes reservados.",
+            "Si el ensayo se repite, un voto no es un sí para toda la serie: se pregunta a todos menos a ti una vez por todas las fechas, y la notificación dice cada cuánto se repite y hasta cuándo.",
             "La encuesta se cierra y sale de Inicio y del Calendario. Todas las personas del ensayo reciben una notificación de ensayo confirmado y una push.",
           ],
         },

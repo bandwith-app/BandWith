@@ -10,6 +10,7 @@ const db = vi.hoisted(() => ({
   inserted: [] as Record<string, unknown>[],
   carry: null as unknown,
   carryError: null as null | { code?: string; message: string },
+  votes: [] as { user_id: string }[],
 }));
 
 vi.mock('@/lib/supabase', () => {
@@ -28,6 +29,7 @@ vi.mock('@/lib/supabase', () => {
       }
       if (table === 'rehearsal_poll_options' && single) return { data: { id: 'o1', proposed_date: '2026-12-01', start_time: '19:00', end_time: '21:00' }, error: null };
       if (table === 'rehearsal_polls' && op === 'update') return { data: [{ id: 'p1' }], error: null };
+      if (table === 'rehearsal_poll_votes') return { data: db.votes, error: null };
       if (table === 'band_members') return { data: [{ user_id: 'admin', role: 'admin' }, { user_id: 'bass', role: 'member' }], error: null };
       return { data: [], error: null };
     };
@@ -49,7 +51,8 @@ vi.mock('@/lib/supabase', () => {
 const createEvent = vi.hoisted(() => vi.fn());
 vi.mock('../events', () => ({ createEvent: (...a: unknown[]) => createEvent(...a) }));
 vi.mock('../songs', () => ({ createSetlist: vi.fn(), deleteSetlist: vi.fn(async () => ({ error: null })) }));
-vi.mock('../notifications', () => ({ createBulkNotifications: vi.fn(async () => ({ error: null })), createNotification: vi.fn() }));
+const bulk = vi.hoisted(() => vi.fn(async (_rows: unknown) => ({ error: null })));
+vi.mock('../notifications', () => ({ createBulkNotifications: bulk, createNotification: vi.fn() }));
 vi.mock('../bandMemberFees', () => ({ attachMemberFees: async (rows: unknown[]) => rows }));
 const syncEventTasks = vi.hoisted(() => vi.fn(async () => ({ error: null })));
 vi.mock('../eventTasks', async (orig) => ({ ...(await orig<typeof import('../eventTasks')>()), syncEventTasks }));
@@ -68,6 +71,8 @@ beforeEach(() => {
   db.inserted.length = 0;
   db.carry = null;
   db.carryError = null;
+  db.votes = [];
+  bulk.mockClear();
   clearUnsavedPartsForTests();
   createEvent.mockReset();
   createEvent.mockResolvedValue({ data: { id: 'e1' }, error: null });
@@ -145,5 +150,40 @@ describe('the carry at lock-in: said when it does not arrive', () => {
     const res = await lockIn();
     expect(res.error).toBeNull();
     expect(createEvent).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Audit of #760, M2: a vote answers for the date voted, never for every week after it.
+describe('a rehearsal that repeats: who voted is asked for the series', () => {
+  const lockIn = () => finalizePollIntoRehearsal({ pollId: 'p1', winningOptionId: 'o1', bandId: 'b1', location: 'Studio', adminId: 'admin' });
+  const statusOf = (id: string) => (createEvent.mock.calls[0][1] as { user_id: string; status: string }[]).find((r) => r.user_id === id)?.status;
+  const notice = () => (bulk.mock.calls[0][0] as { user_id: string; body: string; data: Record<string, unknown> }[])[0];
+
+  it('the voter is not going by itself: one notice says the series and asks', async () => {
+    db.carry = CARRY;
+    db.votes = [{ user_id: 'bass' }];
+    await lockIn();
+    expect(statusOf('bass')).toBe('pending');
+    expect(statusOf('admin')).toBe('confirmed');
+    expect(bulk).toHaveBeenCalledTimes(1);
+    expect(notice().user_id).toBe('bass');
+    expect(notice().body).toMatch(/ Repeats every week until Tue, Dec 22\. Can you make it\?$/);
+    expect(notice().data.repeat).toEqual({ every: 'weekly', until: '2026-12-22' });
+  });
+
+  it('one rehearsal: a vote is a yes, as before', async () => {
+    db.votes = [{ user_id: 'bass' }];
+    await lockIn();
+    expect(statusOf('bass')).toBe('confirmed');
+    expect(notice().body).not.toContain('Repeats');
+    expect(notice().data).not.toHaveProperty('repeat');
+  });
+
+  it('a series that ends by the date picked is one rehearsal', async () => {
+    db.carry = { recurrence: 'weekly', seriesEnd: { mode: 'on', until: '2026-12-01' } };
+    db.votes = [{ user_id: 'bass' }];
+    await lockIn();
+    expect(statusOf('bass')).toBe('confirmed');
+    expect(notice().data).not.toHaveProperty('repeat');
   });
 });
