@@ -1679,7 +1679,7 @@ export default function AuthenticatedApp() {
    * next date still on, never on a deleted or long-past first date, so
    * "Delete this date" deletes the date on screen (Codex #297 B1).
    */
-  const navigateToEvent = useCallback(async (eventDbId: string, asked?: string | null, inFront = false) => {
+  const navigateToEvent = useCallback(async (eventDbId: string, asked?: string | null, inFront: false | 'front' | 'again' = false) => {
     const date = openDateFor(eventDbId, asked, editReturnRef.current);
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -1700,7 +1700,7 @@ export default function AuthenticatedApp() {
       // Home showed a gig on this visit: closing it doesn't bring Home's next one.
       homeAutoDetailRef.current = true;
       const open = () => handleEventCardClickRef.current((date ? occurrenceOn(item, date) : occurrenceOn(item, null, today)) ?? item);
-      if (inFront) nav.inFront(open);
+      if (inFront) nav.inFront(open, { again: inFront === 'again' });
       else open();
     };
     // The gig opens in front of the page on screen, which stays beneath it
@@ -1862,6 +1862,8 @@ export default function AuthenticatedApp() {
   // To practice and Band files are outside the model (src/app/nav): closed for a
   // notification's page, Back from it opens them again. Set below, with their state.
   const pageInFrontRef = useRef<(() => void) | null>(null);
+  /** A quote (or its editor) is on screen, over the gig beside Quotes: set by QuotesExpanded. */
+  const quotePageInFrontRef = useRef(false);
   const reopenRef = useRef<{ depth: number; place: string; left: boolean; open: () => void } | null>(null);
   const closeLayersFor = useCallback((target?: "chat" | "card" | "view" | "sheet") => closeFrontsRef.current(target === "sheet"), []);
   // Set below, with the Inbox: opens it with its list, as the bell does.
@@ -1898,13 +1900,15 @@ export default function AuthenticatedApp() {
         if (choice === "switch") await new Promise((r) => setTimeout(r, 150));
       }
       reopen = pageInFrontRef.current;
+      /** A page drawn over the gig or chat beneath: the same one asked for comes in front of it as a step of its own. */
+      const again = !!reopen || quotePageInFrontRef.current;
       const from = nav.now();
       eventOpenSeqRef.current += 1;
       if (d.screen === "chat" && d.chatId) {
         closeLayersFor("chat");
         // A chat already in the inbox opens with its real type and name; otherwise the chat screen looks it up.
         const known = convertedChatsRef.current.find((c) => c.uuid === String(d.chatId));
-        nav.inFront(() => setSelectedChat(known ? { ...known, unread: 0 } : { id: Date.now(), uuid: d.chatId, type: "direct", name: t("Chat"), initials: "CH", lastMessage: "", time: "now", unread: 0, status: "received" }));
+        nav.inFront(() => setSelectedChat(known ? { ...known, unread: 0 } : { id: Date.now(), uuid: d.chatId, type: "direct", name: t("Chat"), initials: "CH", lastMessage: "", time: "now", unread: 0, status: "received" }), { again });
       } else if (d.screen === "event" && d.eventId) {
         if (d.livePack && isFlagOn("live_pack")) {
           const id = String(d.eventId);
@@ -1913,7 +1917,7 @@ export default function AuthenticatedApp() {
         }
         closeLayersFor("view");
         // After it: a deleted event is named from this notification.
-        await navigateToEvent(d.eventId, typeof d.date === 'string' ? d.date : null, true);
+        await navigateToEvent(d.eventId, typeof d.date === 'string' ? d.date : null, again ? 'again' : 'front');
       } else if (d.screen === "poll" && d.pollId) {
         // A sheet: the page on screen stays beneath it.
         closeLayersFor("sheet");
@@ -1994,6 +1998,8 @@ export default function AuthenticatedApp() {
       } else if (d.screen === "bandFiles") {
         // New band files (b8 12-20 #292): that band's files, no band switch.
         closeLayersFor("view");
+        // The page is drawn over a tab: a gig, a chat or a hub on screen would cover it.
+        nav.openTab(topOf(nav.now()).tab, { again: !!reopen });
         openBandFiles(d.bandId ? String(d.bandId) : null);
       } else if (d.screen === "home") {
         openHome();
@@ -2444,12 +2450,12 @@ export default function AuthenticatedApp() {
   inboxNotificationsRef.current = inboxNotifications;
   // Set below, once the Inbox's list helpers exist (closeFrontsRef runs it).
   const keepInboxListRef = useRef<() => void>(() => {});
-  const handleOpenNotifications = useCallback(() => {
+  const openInbox = useCallback((again: boolean) => {
     // Identical rows show once, carrying the copies Delete and Clear all remove with them.
     const nonChatNotifs = collapseInbox(inboxNotifications || []);
     setSelectedNotifications(nonChatNotifs);
     // In front, also when it already waits beneath a page opened from it (Back returns to that page).
-    nav.openHub('inbox', undefined, { again: !nav.twoPane.current });
+    nav.openHub('inbox', undefined, { again });
     // After it: a notice kept beside the gig on screen would close with that gig.
     setSelectedNotification(null);
     // Read by Home's next-gig effect before this tap's render (homeAutoDetail).
@@ -2458,7 +2464,9 @@ export default function AuthenticatedApp() {
     // its detail is opened or acted on; unanswered invites and polls stay
     // unread (and pinned under "Needs your answer") until answered.
   }, [inboxNotifications]);
-  openInboxRef.current = handleOpenNotifications;
+  const handleOpenNotifications = useCallback(() => openInbox(!nav.twoPane.current), [openInbox]);
+  // A notice's push: always a step of its own, also on two columns (the gig opened over an earlier notice stays beneath).
+  openInboxRef.current = () => openInbox(true);
 
   // Computed values
   const notificationGroups = useMemo(() => {
@@ -5734,7 +5742,7 @@ export default function AuthenticatedApp() {
         <AnimatePresence>
           {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} financialStats={financeData.financialStats} transactions={financeData.recentTransactions} loading={financeLoading} error={financeError} savedAt={financeSavedAt} onRefetch={refetchFinance} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
           {expandedCard === "pending" && <PendingExpanded key="pending-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} eventFilter={eventFilter} setEventFilter={setEventFilter} events={pendingEvents} loading={pendingEventsLoading} />}
-          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key="quotes-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
+          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key="quotes-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} frontKey={nav.top.detail?.key} pageInFrontRef={quotePageInFrontRef} focusQuoteId={quoteFocus} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
           {expandedCard === "confirmed" && <ConfirmedExpanded key="confirmed-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} events={myConfirmedEvents} loading={confirmedEventsLoading} />}
           {expandedCard === "rehearsal" && currentRehearsal ? (
             <RehearsalExpanded key="rehearsal-expanded" upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} rehearsalIndex={rehearsalIndex} setRehearsalIndex={setRehearsalIndex} rehearsalViewMode={rehearsalViewMode} setRehearsalViewMode={setRehearsalViewMode} onGoLive={() => { const id = currentRehearsal.eventId; setExpandedCard(null); if (id) handleGoLive(id); }} onClose={() => setExpandedCard(null)} onDecline={handleRehearsalDecline} />
@@ -5932,7 +5940,7 @@ export default function AuthenticatedApp() {
             />
           )}
 
-          {showEditProfile && <EditProfileModal key="edit-profile" isOpen={showEditProfile} onClose={() => setShowEditProfile(false)} onDirtyChange={onProfileDirtyChange} />}
+          {showEditProfile && <EditProfileModal key="edit-profile" isOpen={showEditProfile && (!nav.top.detail || nav.top.detail.id === 'profile')} onClose={() => setShowEditProfile(false)} onDirtyChange={onProfileDirtyChange} />}
           {showPricingModal && isAdmin && (
             <BandPricingModal
               key="band-pricing"
@@ -6702,7 +6710,7 @@ export default function AuthenticatedApp() {
       <LeadingCompanionSlot />
       <MiniPlayer />
       <LyricsViewer />
-      <SongSuggestionsView />
+      <SongSuggestionsView frontKey={nav.top.detail?.key} />
       <ToPractisePage />
       {/* The band's shared files (audit 12-15 D-20): opened with openBandFiles(). */}
       <BandFilesPage />

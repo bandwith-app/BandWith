@@ -13,6 +13,7 @@ import { parseDetailsMessage } from '@/lib/songDetailsSuggestion';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
 import { useSystemBack } from '@/lib/backStack';
+import { useBeneath } from '@/app/nav/useBeneath';
 import { supabase } from '@/lib/supabase';
 import { intlLocale, useT } from '@/lib/i18n';
 import { personName } from '@/lib/personName';
@@ -64,13 +65,14 @@ const KIND_ICON: Record<SuggestionKind, React.ReactNode> = {
  * page beside the repertoire on the open Duo and iPad. Mounted once
  * (AuthenticatedApp), opened with openSongSuggestions().
  */
-export const SongSuggestionsView: React.FC = () => {
+export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its key): one opened after this page is in front of it. */ frontKey?: number | null }> = ({ frontKey }) => {
   const t = useT();
   const screen = useSongSuggestionsScreen();
   const { selectedBand, isAdmin } = useBand();
   const { user } = useAuth();
   const bandId = selectedBand?.id;
   const open = !!screen && !!bandId;
+  const shownNow = !useBeneath(open ? screen : null, frontKey) && open;
 
   const [tab, setTab] = React.useState<Tab>('pending');
   const [songs, setSongs] = React.useState<Record<string, SongRow>>({});
@@ -325,7 +327,7 @@ export const SongSuggestionsView: React.FC = () => {
     if (selected && detailLeave.current?.()) return;
     back();
   };
-  useSystemBack(open, () => {
+  useSystemBack(shownNow, () => {
     systemBack();
     return true;
   });
@@ -340,7 +342,7 @@ export const SongSuggestionsView: React.FC = () => {
 
   return createPortal(
     <AnimatePresence>
-      {open && (
+      {shownNow && (
         <motion.div
           key="song-suggestions"
           initial={{ x: '100%' }}

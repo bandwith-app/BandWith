@@ -15,13 +15,14 @@ import { openRepertoire, openSong, songPage } from '../support/songs';
  */
 
 interface Ids { rooftop: string; wedding: string; chat: string; otherChat: string; poll: string; quote: string; notice: string }
-interface Destination { detail: (i: Ids) => Record<string, unknown>; page: (app: App) => Locator; /** Backs to where the user was (1: the page; 2: a sheet or form over its own page). */ backs?: 1 | 2 }
+interface Destination { detail: (i: Ids) => Record<string, unknown>; page: (app: App) => Locator; /** Backs to where the user was (1: the page; 2: a sheet or form over its own page). */ backs?: 1 | 2; /** Two columns: Home shows its next gig beside this page, one more Back. */ nextGig?: true }
 
 const NOTICE = 'We couldn’t email Noa B.';
 const vis = (l: Locator) => l.filter({ visible: true });
 const hub = (app: App, title: string) =>
-  vis(app.page.locator('.bw-pane-hub').filter({ has: app.page.getByRole('heading', { name: app.t(title) }) })).last();
+  vis(app.page.locator('.bw-pane-hub, .bw-hub-shell').filter({ has: app.page.getByRole('heading', { name: app.t(title) }) })).last();
 const home = (app: App) => vis(app.page.locator('.bw-pane-main')).filter({ hasText: 'Velvet Static' }).last();
+const bandFiles = (app: App) => vis(app.page.getByRole('dialog', { name: app.t('Band files'), exact: true })).last();
 const calendar = (app: App) => vis(app.page.locator('.bw-pane-main').filter({ has: app.page.getByRole('heading', { name: app.t('Calendar') }) })).last();
 
 const DESTINATIONS: Record<NotificationTarget['screen'] | 'notice' | 'newGig', Destination[]> = {
@@ -32,19 +33,20 @@ const DESTINATIONS: Record<NotificationTarget['screen'] | 'notice' | 'newGig', D
   ],
   poll: [{ detail: (i) => ({ pollId: i.poll }), page: (app) => vis(app.page.getByRole('dialog')).filter({ hasText: SEED.poll }).last() }],
   quotes: [
-    { detail: () => ({}), page: (app) => hub(app, 'Quotes') },
+    { detail: () => ({}), page: (app) => hub(app, 'Quotes'), nextGig: true },
     { detail: (i) => ({ quoteId: i.quote }), page: (app) => vis(app.page.locator('.bw-pane-detail')).filter({ hasText: /40th birthday party/i }).last(), backs: 2 },
   ],
-  finance: [{ detail: () => ({}), page: (app) => hub(app, 'Money flow') }],
-  invites: [{ detail: () => ({}), page: home }],
-  bandMembers: [{ detail: () => ({}), page: (app) => vis(app.page.locator('.bw-pane-hub')).filter({ hasText: SEED.members[0] }).last() }],
+  finance: [{ detail: () => ({}), page: (app) => hub(app, 'Money flow'), nextGig: true }],
+  invites: [{ detail: () => ({}), page: home, nextGig: true }],
+  bandMembers: [{ detail: () => ({}), page: (app) => vis(app.page.locator('.bw-pane-hub, .bw-hub-shell')).filter({ hasText: SEED.members[0] }).last() }],
   repertoire: [{ detail: () => ({}), page: (app) => hub(app, 'Repertoire') }],
   songSuggestions: [{ detail: () => ({}), page: (app) => vis(app.page.getByRole('dialog', { name: app.t('Suggestions'), exact: true })).last(), backs: 2 }],
   deputyGigs: [{ detail: () => ({}), page: (app) => vis(app.page.getByRole('dialog', { name: app.t('Sub gigs'), exact: true })).last() }],
-  home: [{ detail: () => ({}), page: home }],
+  bandFiles: [{ detail: () => ({}), page: bandFiles, backs: 2, nextGig: true }],
+  home: [{ detail: () => ({}), page: home, nextGig: true }],
   notice: [{ detail: (i) => ({ noticeId: i.notice }), page: (app) => vis(app.page.locator('.bw-pane-detail')).filter({ hasText: NOTICE }).last(), backs: 2 }],
   // Not a notification: "Add a gig" in the quiet band email, same handler.
-  newGig: [{ detail: () => ({}), page: (app) => vis(app.page.locator('[data-wizard-type="gig"]')).last(), backs: 2 }],
+  newGig: [{ detail: () => ({}), page: (app) => vis(app.page.locator('[data-wizard-type="gig"]')).last(), backs: 2, nextGig: true }],
 };
 const ROWS = Object.entries(DESTINATIONS).flatMap(([screen, list]) =>
   list.map((d, n) => ({ ...d, screen, name: n ? `${screen} (${n + 1})` : screen })));
@@ -58,13 +60,16 @@ const idsOf = async (app: App): Promise<Ids> => {
   return { rooftop: event(SEED.gigToday), wedding: event(SEED.wedding), chat: db.chats[0].id, otherChat: db.chats[1].id, poll: db.rehearsal_polls[0].id, quote: db.quotes[0].id, notice: db.notifications[0].id };
 };
 
-/** What a finger meets in the middle of the screen belongs to the page. */
+/** What a finger meets belongs to the page: across the middle of it, so also a hub's list with a page open beside it. */
 const inFront = (page: Locator): Promise<boolean> =>
   page
     .evaluate((el) => {
       const r = el.getBoundingClientRect();
-      const hit = document.elementFromPoint((Math.max(0, r.left) + Math.min(innerWidth, r.right)) / 2, (Math.max(0, r.top) + Math.min(innerHeight, r.bottom)) / 2);
-      return !!hit && el.contains(hit);
+      const [left, right, top, bottom] = [Math.max(0, r.left), Math.min(innerWidth, r.right), Math.max(0, r.top), Math.min(innerHeight, r.bottom)];
+      return [0.5, 0.3, 0.15, 0.7, 0.85].some((x) => {
+        const hit = document.elementFromPoint(left + (right - left) * x, (top + bottom) / 2);
+        return !!hit && el.contains(hit);
+      });
     }, undefined, { timeout: 1500 })
     .catch(() => false);
 
@@ -122,6 +127,7 @@ const SCREENS: Record<string, Open> = {
     await app.page.getByRole('button', { name: app.t('Edit chords'), exact: true }).filter({ visible: true }).first().click();
     await app.settle();
   },
+  'a quote': async (app, i) => { await push(app, { screen: 'quotes', quoteId: i.quote }); await app.settle(); },
   'Band files': (app) => openHubPage(app, 'Band files'),
   'To practice': async (app) => {
     const more = app.page.getByTestId('your-turn').getByRole('button', { name: /^\d+ / }).filter({ hasText: /\d/ }).last();
@@ -136,8 +142,9 @@ const ORIGIN: Record<string, (app: App) => Locator> = {
   'a gig': (app) => eventDetail(app).filter({ hasText: SEED.wedding }),
   'a gig over that same page': (app) => eventDetail(app).filter({ hasText: SEED.wedding }),
   'a chat over that same page': (app) => vis(app.page.locator('.bw-chat-detail')).last(),
-  'Band files': (app) => vis(app.page.locator('.bw-pane-hub, .bw-pane-detail').filter({ has: app.page.getByRole('heading', { name: app.t('Band files') }) })).last(),
+  'Band files': bandFiles,
   'To practice': (app) => vis(app.page.locator('.bw-pane-hub, .bw-pane-detail').filter({ has: app.page.getByRole('heading', { name: app.t('To practice') }) })).last(),
+  'a quote': (app) => vis(app.page.locator('.bw-pane-detail')).filter({ hasText: /40th birthday party/i }).last(),
   Live: (app) => eventDetail(app).filter({ hasText: SEED.gigToday }),
 };
 
@@ -147,6 +154,7 @@ async function everyNotification(app: App, screen: string, open: Open) {
   await withNotice(app);
   if (screen === 'To practice') await openWithFocusSongs(app, undefined, NOTES);
   const i = await idsOf(app);
+  const twoColumns = await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'));
   const behind: string[] = [];
   const lost: string[] = [];
   for (const row of ROWS) {
@@ -166,8 +174,11 @@ async function everyNotification(app: App, screen: string, open: Open) {
     // Live: the gig is both the page asked for and where Back returns.
     if (!origin || (screen === 'Live' && row.name === 'event')) continue;
     await app.settle();
+    // Two columns: the page asked for was beside it, and both are on screen.
+    if (await inFront(origin)) continue;
     let back = false;
-    for (let n = 0; n < (row.backs ?? 1) && !back; n++) {
+    const backs = (row.backs ?? 1) + (row.nextGig && twoColumns ? 1 : 0);
+    for (let n = 0; n < backs && !back; n++) {
       await systemBack(app);
       back = await expect.poll(() => inFront(origin), { timeout: 2500 }).toBe(true).then(() => true, () => false);
     }
@@ -177,16 +188,14 @@ async function everyNotification(app: App, screen: string, open: Open) {
   expect({ behind, lost }, screen).toEqual({ behind: [], lost: [] });
 }
 
-for (const [screen, open] of Object.entries(SCREENS)) {
-  test(`every notification opens in front of ${screen}, and Back returns there`, async ({ app }) => {
-    test.setTimeout(300_000);
-    await everyNotification(app, screen, open);
-  });
-  test(`every notification opens in front of ${screen}, and Back returns there @duo-book`, async ({ app }) => {
-    test.setTimeout(300_000);
-    await everyNotification(app, screen, open);
-  });
-}
+/** The book Duo: the screens that lie over its two columns, or use both (the others are the same page as on a tablet). */
+const BOOK = ['a gig', 'a gig over that same page', 'a chat over that same page', 'the Settings hub', 'a quote', 'Live', 'Band files', 'To practice'];
+for (const [screen, open] of Object.entries(SCREENS))
+  for (const tag of BOOK.includes(screen) ? ['', ' @duo-book'] : [''])
+    test(`every notification opens in front of ${screen}, and Back returns there${tag}`, async ({ app }) => {
+      test.setTimeout(300_000);
+      await everyNotification(app, screen, open);
+    });
 
 test('Live: every notification asks; Stay keeps Live as it is and leaves it unread, Leave reads it', async ({ app }) => {
   test.setTimeout(120_000);

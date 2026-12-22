@@ -71,6 +71,7 @@ import { useBand } from '@/lib/BandContext';
 import { getActiveSymbol as sym, useCurrency, currencySymbol } from '@/lib/currency';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { useT, intlLocale, localDecimal } from '@/lib/i18n';
+import { useBeneath } from '@/app/nav/useBeneath';
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { quoteErrorText } from '@/lib/quoteSaveError';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
@@ -111,6 +112,10 @@ interface QuotesExpandedProps {
   onPrepareContract?: (prefill: ContractPrefill) => void;
   /** A quote to open right away (from a notification), then cleared. */
   focusQuoteId?: string | null;
+  /** The gig or chat on screen (its key): one opened after a quote is in front of it. */
+  frontKey?: number | null;
+  /** Kept true while a quote or its editor is what the user sees. */
+  pageInFrontRef?: React.MutableRefObject<boolean>;
   onFocusConsumed?: () => void;
   /**
    * 08 #10: a new quote takes the app's own save path (the tentative event
@@ -188,6 +193,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   onOpenEvent,
   onPrepareContract,
   focusQuoteId,
+  frontKey,
+  pageInFrontRef,
   onFocusConsumed,
   onCreateNew,
   onGigChanged,
@@ -301,6 +308,17 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const discardAfterSaveRef = useRef<string | null>(null);
   const editorOpenRef = useRef(false);
   editorOpenRef.current = isCreating;
+  // Picked again in the list while it waits beneath a gig: in front of it (a new page for useBeneath).
+  const [picks, setPicks] = useState(0);
+  const openPage = isCreating ? `editor:${picks}` : selectedQuote ? `${selectedQuote.id}:${picks}` : null;
+  const beneath = useBeneath(openPage, frontKey);
+  useEffect(() => {
+    if (!pageInFrontRef) return;
+    pageInFrontRef.current = openPage !== null && !beneath;
+    return () => {
+      pageInFrontRef.current = false;
+    };
+  }, [openPage, beneath, pageInFrontRef]);
   // Review 12-20 (2) L4: a save is running (the copy under it is not discarded).
   const savingRef = useRef(false);
   const duplicatingRef = useRef(false);
@@ -327,6 +345,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // editor on iPad and Duo, its Edit) goes through this one question. Review #6: the quote
   // already in the editor is no other quote: nothing to ask.
   const openQuote = (q: MockQuote) => {
+    setPicks((n) => n + 1);
     if (!isCreating) {
       setSelectedQuote(q);
       return;
@@ -1347,7 +1366,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
 
           {/* Quote Creation Wizard */}
           <AnimatePresence>
-            {isCreating && (
+            {isCreating && !beneath && (
               <QuoteCreationWizard
                 // 12-20 #293: one editor per quote: another quote never reuses this one's fields.
                 key={`quote-wizard-${editingQuote?.id ?? 'new'}-${wizardKey}`}
@@ -1414,7 +1433,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
 
           {/* Quote Detail Modal */}
           <AnimatePresence>
-            {selectedQuote && (
+            {selectedQuote && !beneath && (
               <QuoteDetailModal
                 quote={selectedQuote}
                 onClose={() => setSelectedQuote(null)}

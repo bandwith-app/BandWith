@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { HUB_IDS } from '../navModel';
+import { HUB_IDS, placeKey, topOf } from '../navModel';
+import { useBeneath } from '../useBeneath';
 import { useLayerFlag, useLayerValue, useNavStore } from '../useNav';
 
 /**
@@ -104,6 +105,58 @@ describe('and what it covers waits beneath', () => {
       act(() => void nav.back());
       expect(result.current.nav.top.detail?.arg).toBe('one');
     }
+  });
+
+  it('the gig already beneath a page drawn over it is a step of its own: Back returns to that page', () => {
+    const { result } = renderHook(() => {
+      const nav = useNavStore();
+      return { nav, gig: useLayerValue<string>(nav, 'event') };
+    });
+    const { nav } = result.current;
+    act(() => result.current.gig[1]('one'));
+    const before = topOf(nav.now());
+    act(() => nav.inFront(() => result.current.gig[1]('one'), { again: true }));
+    expect(result.current.nav.top.detail).toMatchObject({ id: 'event', arg: 'one' });
+    expect(placeKey(topOf(nav.now()))).not.toBe(placeKey(before));
+    act(() => void nav.back());
+    expect(topOf(nav.now())).toBe(before);
+  });
+
+  it('two columns: a hub beside a gig stays; behind a chat drawn over both it comes in front', () => {
+    const { result } = renderHook(() => {
+      const nav = useNavStore();
+      return { nav, card: useLayerValue<string>(nav, 'card'), chat: useLayerValue<string>(nav, 'chat') };
+    });
+    const { nav } = result.current;
+    nav.twoPane.current = true;
+    act(() => result.current.card[1]('quotes'));
+    act(() => result.current.chat[1]('c'));
+    const beside = nav.now();
+    act(() => result.current.card[1]('quotes'));
+    expect(nav.now()).toBe(beside);
+    document.documentElement.setAttribute('data-bw-chat-context', '');
+    try {
+      act(() => result.current.card[1]('quotes'));
+    } finally {
+      document.documentElement.removeAttribute('data-bw-chat-context');
+    }
+    expect(topOf(nav.now())).toMatchObject({ hub: { id: 'card' }, detail: null });
+    act(() => void nav.back());
+    expect(topOf(nav.now()).detail?.id).toBe('chat');
+  });
+
+  it('a page waits beneath only what opened after it', () => {
+    const { result, rerender } = renderHook(({ page, front }: { page: string | null; front?: number }) => useBeneath(page, front), {
+      initialProps: { page: null, front: 1 } as { page: string | null; front?: number },
+    });
+    const at = (page: string | null, front?: number) => { rerender({ page, front }); return result.current; };
+    expect(at('quote', 1)).toBe(false); // opened over the gig beside the list
+    expect(at('quote', 2)).toBe(true); // a notification's gig, after it
+    expect(at('quote', 1)).toBe(false); // Back
+    expect(at('quote', 3)).toBe(true);
+    expect(at('quote again', 3)).toBe(false); // picked in the list
+    expect(at('quote again')).toBe(false);
+    expect(at(null, 4)).toBe(false);
   });
 
   it('asked for again while a page drawn over it was in front, the tab is a step of its own', () => {

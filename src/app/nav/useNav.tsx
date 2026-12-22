@@ -48,7 +48,7 @@ export interface Nav {
   openTab: (tab: TabName, opts?: { again?: boolean }) => void;
   /** `over`: in front of the place on screen, which stays mounted beneath (a plan over a quote). */
   openHub: (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean }) => void;
-  openDetail: (id: DetailId, arg?: unknown, from?: 'list' | 'detail') => void;
+  openDetail: (id: DetailId, arg?: unknown, from?: 'list' | 'detail', opts?: { again?: boolean }) => void;
   close: (id: LayerId) => void;
   /** One step back; false when there is nowhere to go. */
   back: () => boolean;
@@ -60,8 +60,8 @@ export interface Nav {
   /** The back-handler depth of the page in front (see handleBackFromStack's floor). */
   backFloor: () => number;
   /** Runs `open` for a notification: the gig, chat or notice it opens never takes the place of the one on screen, so Back returns to it. */
-  inFront: (open: () => void) => void;
-  isInFront: () => boolean;
+  inFront: (open: () => void, opts?: { again?: boolean }) => void;
+  isInFront: () => false | 'front' | 'again';
   /** Two columns on screen: a hub beside its detail is in front already. AuthenticatedApp keeps it. */
   twoPane: MutableRefObject<boolean>;
 }
@@ -132,7 +132,7 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
     [dispatch],
   );
   const openDetail = useCallback(
-    (id: DetailId, arg?: unknown, from?: 'list' | 'detail') => dispatch({ type: 'openDetail', id, arg, from }),
+    (id: DetailId, arg?: unknown, from?: 'list' | 'detail', opts?: { again?: boolean }) => dispatch({ type: 'openDetail', id, arg, from, again: opts?.again }),
     [dispatch],
   );
   const close = useCallback((id: LayerId) => dispatch({ type: 'close', id }), [dispatch]);
@@ -147,9 +147,9 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
   );
   const now = useCallback(() => latest.current, []);
   const twoPane = useRef(false);
-  const front = useRef(false);
-  const inFront = useCallback((open: () => void) => {
-    front.current = true;
+  const front = useRef<false | 'front' | 'again'>(false);
+  const inFront = useCallback((open: () => void, opts?: { again?: boolean }) => {
+    front.current = opts?.again ? 'again' : 'front';
     try {
       open();
     } finally {
@@ -196,10 +196,17 @@ export function useNav(): Nav {
   return nav;
 }
 
-/** The open hub `id` is beneath something: a page over it, or the detail (beside it on two columns, unless that keeps another aside). */
+/** On the open Duo a gig's chat takes both columns, the thread and the gig's times (on a tablet it keeps the list beside it). */
+const chatOverBoth = () => {
+  const root = document.documentElement;
+  return root.hasAttribute('data-bw-chat-context') && !root.hasAttribute('data-bw-wide');
+};
+
+/** The open hub `id` is beneath something: a page over it, or the detail (beside it on two columns, unless that keeps another aside or is a chat over both). */
 function hubCovered(nav: Nav, top: Place, id: LayerId): boolean {
   if (top.over) return top.over.id !== id;
-  return top.hub?.id === id && !!top.detail && (!nav.twoPane.current || !!top.aside);
+  return top.hub?.id === id && !!top.detail
+    && (!nav.twoPane.current || !!top.aside || (top.detail.id === 'chat' && chatOverBoth()));
 }
 
 type SetState<T> = (v: T | ((prev: T) => T)) => void;
@@ -260,7 +267,9 @@ export function useLayerValue<T>(
       }
       if (nav.isInFront() && !isHubId(id)) {
         const shown = top.detail?.id === id ? (top.detail.arg as T) : null;
-        if (shown !== null && (v === shown || optsRef.current.same?.(shown, v))) nav.update(id, v);
+        const same = shown !== null && (v === shown || !!optsRef.current.same?.(shown, v));
+        if (same && nav.isInFront() === 'again') nav.openDetail(id, v, 'detail', { again: true });
+        else if (same) nav.update(id, v);
         else nav.openDetail(id, v, 'detail');
         return;
       }
