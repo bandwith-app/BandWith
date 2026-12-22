@@ -91,6 +91,7 @@ import { durationLabel, longerThanWindow, performanceMinutes, windowMinutes } fr
 import { getRecentVenues, type RecentVenue } from '@/lib/recentVenues';
 import { asksLineupAgain, reaskNote as reaskWords } from '@/lib/dateReask';
 import { newRowKey } from '@/lib/uuid';
+import { isOfflineEventId, waitingGigExtras } from '@/lib/offline/syncQueue';
 
 export interface BandMember {
   id: string;
@@ -910,7 +911,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const editingSetlistId: string | undefined = isEditing ? editingEvent?.setlistId : undefined;
   const savedSongCountRef = useRef(0);
   // Editing: the setlist as it loaded, so the save never overwrites a newer one (188).
-  const savedSetlistRef = useRef<{ id: string; songs: { song_id: string; set_number: number; id?: string }[] } | null>(null);
+  const savedSetlistRef = useRef<{ id: string | null; songs: { song_id: string; set_number: number; id?: string }[] } | null>(null);
   // Edit: what the form held once the saved setlist and to-dos loaded, to ask
   // before closing with changes (set below, after the snapshot).
   const editBaselineRef = useRef<string | null>(null);
@@ -925,7 +926,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // 'failed' shows why instead of the editor: songs added on top of a setlist
   // that had not loaded yet replaced it when saved (25 songs became 3).
   // 'none': a new gig, or a gig with no setlist, editable at once.
-  const setlistLoadStart = (): 'none' | 'loading' => (editingSetlistId && !Array.isArray(ds?.setlist) ? 'loading' : 'none');
+  // A gig made offline that still waits: its songs are in the queue with it (final audit H4).
+  const waitingGigId: string | undefined = isEditing && !editingSetlistId && isOfflineEventId(editingEvent?.eventId) ? editingEvent?.eventId : undefined;
+  const setlistLoadStart = (): 'none' | 'loading' => ((editingSetlistId || waitingGigId) && !Array.isArray(ds?.setlist) ? 'loading' : 'none');
   const [setlistLoad, setSetlistLoad] = useState<'none' | 'loading' | 'ready' | 'failed'>(setlistLoadStart);
   const setlistEditable = setlistLoad === 'none' || setlistLoad === 'ready';
   useEffect(() => {
@@ -936,8 +939,27 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     savedSongCountRef.current = 0;
     setSaveError(null);
     setSetlistLoad(setlistLoadStart());
-    if (!editingSetlistId || Array.isArray(ds?.setlist)) return;
+    if (Array.isArray(ds?.setlist)) return;
     let cancelled = false;
+    if (waitingGigId) {
+      const none = () => {
+        if (!cancelled) setSetlistLoad('none');
+      };
+      waitingGigExtras(waitingGigId).then(({ extras }) => {
+        const queued = extras?.setlist;
+        if (cancelled || !queued?.songs.length) return none();
+        savedSetlistRef.current = { id: queued.clientId ?? null, songs: setlistOrder(queued.songs) };
+        const sets = setsFromSetlistSongs(queued.songs.map((s) => ({ ...s, song: queued.names?.[s.song_id] ?? null })), (n) => t('Set {n}', { n }));
+        savedSongCountRef.current = setSongCount(sets);
+        rebaseEdit();
+        setSetlist(sets);
+        setSetlistLoad('ready');
+      }).catch(none);
+      return () => {
+        cancelled = true;
+      };
+    }
+    if (!editingSetlistId) return;
     const failed = () => {
       if (!cancelled) setSetlistLoad('failed');
     };
@@ -957,7 +979,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editingSetlistId]);
+  }, [editingSetlistId, waitingGigId]);
   const [tasks, setTasks] = useState<any[]>(() =>
     Array.isArray(ds?.tasks) ? ds!.tasks : (initialTasks || []).map((t, i) => ({
       uid: newRowKey('t-init'),
@@ -1280,7 +1302,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       // A setlist that never loaded is never "emptied": no songs leaves it as it is.
       _setlistCleared: isEditing && !setlistUnknown && savedSongCountRef.current > 0 && setSongCount(setlist) === 0,
       // No setlist when the gig was opened: a setlist someone adds meanwhile is never written over (B3).
-      _setlistExpected: isEditing ? (editingSetlistId ? savedSetlistRef.current : { id: null, songs: [] }) : null,
+      _setlistExpected: isEditing ? (editingSetlistId ? savedSetlistRef.current : savedSetlistRef.current ?? { id: null, songs: [] }) : null,
       // A task typed but not yet added with the button still counts.
       tasks: newTaskText.trim()
         ? [...tasks, { uid: `t-${Date.now()}`, title: newTaskText.trim(), completed: false }]

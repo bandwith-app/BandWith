@@ -36,11 +36,17 @@ export interface QueuedSetlist {
   loaded?: LoadedGigSetlist | null;
   /** The new setlist's row id, fixed when queued: a retry after a failed link finds it instead of making a second one (B9). */
   clientId?: string;
+  /** Titles and artists by song id, for a form opened on the gig while it waits. Never sent. */
+  names?: Record<string, { title: string; artist?: string }>;
+  /** Changed while the gig waited: the songs it was made with (they may be on the server already). */
+  earlier?: QueuedSetlist['songs'];
 }
+
+export interface QueuedTasks { drafts: EventTaskDraft[]; originalIds: string[]; eventDate: string | null }
 
 export interface QueuedEventExtras {
   setlist?: QueuedSetlist;
-  tasks?: { drafts: EventTaskDraft[]; originalIds: string[]; eventDate: string | null };
+  tasks?: QueuedTasks;
   /** Edit only: the lineup the admin set (a create carries it in memberIds). */
   lineup?: LineupRow[];
   /**
@@ -305,11 +311,13 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
     // setlist (the answer was lost): done, nothing to refuse (urgent 233
     // review, item 7). The link comes only once its songs are in (B9). The same for a gig opened with
     // no setlist (final audit M2: it was refused as someone else's).
-    if (!setlist.loaded?.id && setlist.clientId && existingId === setlist.clientId) return;
+    const own = !setlist.loaded?.id && !!setlist.clientId && existingId === setlist.clientId;
+    if (own && !setlist.earlier) return;
     // Songs and count in one transaction (188); the setlist keeps its name.
     const songs = setlist.songs.map(({ song_id, set_number }) => ({ song_id, set_number }));
     try {
-      await saveExistingGigSetlist(existingId, songs, setlist.loaded);
+      // Made by an earlier try, then changed while the rest of the gig waited (final audit H4).
+      await saveExistingGigSetlist(existingId, songs, own ? { id: existingId, songs: setlist.earlier! } : setlist.loaded);
     } catch (err) {
       // Someone else's setlist meanwhile: not written over it, and never
       // thrown away: kept in the refused list (Settings › Offline & live)
@@ -347,6 +355,9 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
   if (error && !madeBefore) throw error;
   const setlistId = madeBefore ? setlist.clientId : sl?.id;
   if (!setlistId) return;
+  if (madeBefore && setlist.earlier) {
+    await saveExistingGigSetlist(setlistId, setlist.songs.map(({ song_id, set_number }) => ({ song_id, set_number })), { id: setlistId, songs: setlist.earlier });
+  }
   const { error: linkErr } = await supabase.from('events').update({ setlist_id: setlistId }).eq('id', eventId);
   if (linkErr) throw linkErr;
 };
@@ -506,7 +517,47 @@ export const remainingExtras = (extras: QueuedEventExtras, failed: readonly stri
   return Object.keys(left).length > 0 ? left : null;
 };
 
-/** An update queued for a not-yet-synced create: its extras replace the create's. */
+/**
+ * To-dos edited on a gig still waiting (final audit H4: the edit's list replaced the one the gig was
+ * made with). `later.originalIds` are the ones its form showed, by the id they were given here: only
+ * those can be changed or taken out by it, the others stay.
+ */
+const mergeTasks = (first: QueuedTasks, later: QueuedTasks): QueuedTasks => {
+  const shown = new Set(later.originalIds);
+  const waiting = new Map(first.drafts.map((d) => [d.clientId ?? '', d]));
+  const edited = later.drafts.map((d) => {
+    const was = d.id ? waiting.get(d.id) : undefined;
+    if (!was) return d;
+    const { id, ...given } = d;
+    // What the form does not know (undefined) stays as it was.
+    return { ...was, ...Object.fromEntries(Object.entries(given).filter(([, v]) => v !== undefined)), clientId: id } as EventTaskDraft;
+  });
+  const again = new Set(edited.map((d) => d.clientId));
+  const drafts = [...first.drafts.filter((d) => !d.clientId || (!shown.has(d.clientId) && !again.has(d.clientId))), ...edited];
+  const kept = new Set(drafts.map((d) => d.clientId));
+  return {
+    drafts,
+    // Taken out: deleted, if an earlier try had saved them.
+    originalIds: [...new Set([...first.originalIds, ...later.originalIds])].filter((id) => !kept.has(id)),
+    eventDate: later.eventDate ?? first.eventDate,
+  };
+};
+
+/** The songs, the same way: a form that showed the waiting ones has them all, one that did not only adds. */
+const mergeSetlist = (first: QueuedSetlist, later: QueuedSetlist): QueuedSetlist => {
+  const shown = !!later.cleared || (later.loaded?.songs.length ?? 0) > 0;
+  const has = new Set(first.songs.map((s) => s.song_id));
+  const songs = shown ? later.songs : [...first.songs, ...later.songs.filter((s) => !has.has(s.song_id))];
+  return {
+    ...first,
+    songs: songs.map((s, position) => ({ ...s, position })),
+    ...(songs.length === 0 ? { cleared: true } : {}),
+    ...(first.names || later.names ? { names: { ...first.names, ...later.names } } : {}),
+    earlier: first.earlier ?? first.songs,
+  };
+};
+
+/** An update queued for a not-yet-synced create: its extras go into the create's. */
 export const mergeExtras = (
   create: QueuedEventExtras | null,
   update: QueuedEventExtras | null,
@@ -517,5 +568,7 @@ export const mergeExtras = (
   // Two edits: the people each added.
   const first = create?.invite;
   const invite = !first ? later : !later || !first.ids ? first : { ...later, ids: [...new Set([...first.ids, ...(later.ids ?? [])])] };
-  return { ...(create || {}), ...rest, ...(invite ? { invite } : {}) };
+  const tasks = create?.tasks && rest.tasks ? { tasks: mergeTasks(create.tasks, rest.tasks) } : {};
+  const setlist = create?.setlist && rest.setlist ? { setlist: mergeSetlist(create.setlist, rest.setlist) } : {};
+  return { ...(create || {}), ...rest, ...tasks, ...setlist, ...(invite ? { invite } : {}) };
 };

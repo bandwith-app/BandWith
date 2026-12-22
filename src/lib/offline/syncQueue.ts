@@ -1206,6 +1206,20 @@ const editsOfLanded = ({ create, edits }: FoldedCreate): OfflineMutation[] => {
   return out;
 };
 
+/**
+ * What goes with a gig made offline, with its edits so far, for a form or a page opened on it while it
+ * waits: the server can't be asked for it yet (final audit H4). `realId`: it has been sent since.
+ */
+export const waitingGigExtras = async (eventId: string): Promise<{ realId?: string; extras: QueuedEventExtras | null }> => {
+  let create: OfflineMutation | undefined;
+  for (const m of await getPendingMutations()) {
+    if (m.type === 'create_event' && tempIdsOf(m).includes(eventId)) create = m;
+    else if (create && m.type === 'update_event' && m.payload?.eventId === eventId) create = foldUpdateIntoCreate(create, m);
+  }
+  const realId = create ? undefined : tempIdMap.get(eventId);
+  return { ...(realId ? { realId } : {}), extras: extrasOf(create?.payload) };
+};
+
 let isProcessing = false;
 /** Ids a pass took off the queue (applied, folded, dropped): never handed back by the sign-out. */
 const removedByPass = new Set<string>();

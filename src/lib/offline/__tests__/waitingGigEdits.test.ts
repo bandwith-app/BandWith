@@ -2,12 +2,13 @@
 // Final audit of the offline queue (12-22), H1: a band gig's create reached the server, its answer was
 // lost, and the gig was edited while it waited. The edits were folded into the create, the create met
 // its own gig, and the queue said "synced" with none of the edits written.
+// H4: to-dos and songs added to a gig still waiting replaced the ones it was made with.
 import { beforeEach, expect, it, vi } from 'vitest';
 
 type Row = Record<string, unknown>;
 const s = vi.hoisted(() => ({ t: {} as Record<string, Record<string, unknown>[]>, lose: [] as string[], refuse: [] as string[], invites: [] as unknown[] }));
 vi.mock('@/lib/supabase', () => {
-  const same = (t: string, a: Row, b: Row) => (t === 'event_members' ? a.event_id === b.event_id && a.user_id === b.user_id : a.id === b.id);
+  const same = (t: string, a: Row, b: Row) => (t === 'event_members' ? a.event_id === b.event_id && a.user_id === b.user_id : t === 'setlist_songs' ? false : a.id === b.id);
   let clock = 0;
   const from = (t: string) => {
     const st: { op: string; v?: Row | Row[]; f: ((r: Row) => boolean)[]; one?: boolean } = { op: 'select', f: [] };
@@ -68,6 +69,16 @@ vi.mock('@/lib/supabase', () => {
             if (was) Object.assign(was, r);
             else rows.push({ ...r, event_id: a.p_event_id });
           }
+        }
+        if (name === 'bw_save_setlist_songs') {
+          const b = a as { p_setlist_id: string; p_songs: Row[]; p_expected?: { songs: Row[] } };
+          const now = (s.t.setlist_songs ?? []).filter((x) => x.setlist_id === b.p_setlist_id);
+          const key = (l: Row[]) => l.map((x) => `${x.song_id}/${x.set_number}`).join();
+          if (b.p_expected && key(now) !== key(b.p_expected.songs)) {
+            return { data: { conflict: true, current: { name: '', songs: now } }, error: null, status: 200 };
+          }
+          s.t.setlist_songs = [...(s.t.setlist_songs ?? []).filter((x) => !now.includes(x)), ...b.p_songs.map((x) => ({ ...x, setlist_id: b.p_setlist_id }))];
+          return { data: { previous: now }, error: null, status: 200 };
         }
         return { data: [], error: null, status: 200 };
       },
@@ -186,4 +197,72 @@ it('refused for good: one entry given up, with the edits in it, and nothing left
   expect(last.droppedMutations).toHaveLength(1);
   expect(last.droppedMutations[0].mutation.payload.eventData.start_time).toBe('21:30');
   expect(await q.getPendingMutations()).toEqual([]);
+});
+
+const todos = (titles: string[], originalIds: string[] = [], kept: { id: string; title: string }[] = []) => ({
+  tasks: { drafts: [...kept, ...titles.map((title) => ({ title }))], originalIds, eventDate: '2027-01-23' },
+});
+const saved = () => (s.t.rehearsal_tasks ?? []).map((x) => x.title);
+const songs = (...ids: string[]) => ids.map((song_id, position) => ({ song_id, position, set_number: 1 }));
+const set = (ids: string[], more: object = {}) => ({ setlist: { bandId: BAND, name: 'Loft setlist', songs: songs(...ids), ...more } });
+const played = () => (s.t.setlist_songs ?? []).map((x) => x.song_id);
+const refused = async () => (await import('@/lib/liveOutbox')).readRefusedLiveOps('u1');
+
+it('H4: to-dos added by a form that did not show the first ones: all are saved', async () => {
+  await newGig(todos(['Rent PA', 'Book van']));
+  await edit({}, todos(['Print setlists']));
+  await edit({}, todos(['Call the venue']));
+  await pass();
+  expect(saved()).toEqual(['Rent PA', 'Book van', 'Print setlists', 'Call the venue']);
+});
+
+it('H4: a page opened on the waiting gig shows its to-dos; one renamed, one taken out, one added', async () => {
+  const { listEventTasks } = await import('@/lib/services/eventTasks');
+  await newGig({ tasks: { drafts: [{ title: 'Rent PA', clientId: 'c1', dueOffset: -2 }, { title: 'Book van', clientId: 'c2' }], originalIds: [], eventDate: '2027-01-23' } });
+  const shown = (await listEventTasks(TEMP)).data;
+  expect(shown.map((x) => [x.id, x.title, x.due_date])).toEqual([['c1', 'Rent PA', '2027-01-21'], ['c2', 'Book van', null]]);
+  await edit({}, todos(['Print setlists'], ['c1', 'c2'], [{ id: 'c1', title: 'Rent the PA' }]));
+  expect((await listEventTasks(TEMP)).data.map((x) => x.title)).toEqual(['Rent the PA', 'Print setlists']);
+  await pass();
+  expect((s.t.rehearsal_tasks ?? []).map((x) => [x.title, x.due_date])).toEqual([['Rent the PA', '2027-01-21'], ['Print setlists', null]]);
+});
+
+it('H4: songs added by a form that did not show the first ones go after them', async () => {
+  await newGig(set(['a', 'b']));
+  await edit({}, set(['b', 'c'], { loaded: { id: null, songs: [] } }));
+  await pass();
+  expect(played()).toEqual(['a', 'b', 'c']);
+  expect(s.t.setlists).toHaveLength(1);
+  expect(gig().setlist_id).toBe(s.t.setlists[0].id);
+});
+
+it('H4: a form that showed them: its list is the setlist, also when it is emptied', async () => {
+  await newGig(set(['a', 'b'], { clientId: 'sl1' }));
+  await edit({}, set(['c', 'a'], { loaded: { id: 'sl1', songs: songs('a', 'b') } }));
+  await pass();
+  expect(played()).toEqual(['c', 'a']);
+});
+
+it('H4: every song taken out while it waited: no setlist is made', async () => {
+  await newGig(set(['a', 'b'], { clientId: 'sl1' }));
+  await edit({}, set([], { cleared: true, loaded: { id: 'sl1', songs: songs('a', 'b') } }));
+  await pass();
+  expect(s.t.setlists ?? []).toEqual([]);
+  expect(await q.getPendingMutations()).toEqual([]);
+});
+
+it('H4: closed in the middle of the first send: the setlist is there already, the change goes over it', async () => {
+  await newGig(set(['a', 'b'], { clientId: 'sl1' }));
+  const waiting = localStorage.getItem('bw:offline_queue:u1')!;
+  await pass();
+  expect(played()).toEqual(['a', 'b']);
+  // The app was closed before the queue was written.
+  localStorage.setItem('bw:offline_queue:u1', waiting);
+  vi.resetModules();
+  q = await import('../syncQueue');
+  q.setOfflineQueueUser('u1');
+  await edit({}, set(['b', 'c'], { loaded: { id: 'sl1', songs: songs('a', 'b') } }));
+  await pass();
+  expect(played()).toEqual(['b', 'c']);
+  expect(await refused()).toEqual([]);
 });

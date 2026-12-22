@@ -5387,6 +5387,12 @@ export default function AuthenticatedApp() {
         }
         return songs;
       };
+      /** For a form opened on the gig while it waits offline. */
+      const songNames = (): NonNullable<QueuedEventExtras['setlist']>['names'] => Object.fromEntries(
+        [...(data.setlistSnapshotFinal?.songs || []), ...(Array.isArray(data.setlist) ? data.setlist : []).flatMap((set: any) => set?.songs || [set])]
+          .filter((s: any) => (s?.songId || s?.id) && s.title)
+          .map((s: any) => [s.songId || s.id, { title: String(s.title), ...(s.artist ? { artist: String(s.artist) } : {}) }]),
+      );
       const setlistName = title
         ? t('{title} setlist', { title })
         : isRehearsalWizard ? t('Rehearsal setlist') : t('Event setlist');
@@ -5466,7 +5472,7 @@ export default function AuthenticatedApp() {
         if (!setlistSaved && !setlistConflict && !eventData.setlist_id) {
           const songs = setlistSongs();
           const cleared = !!(isEdit && data._setlistCleared);
-          if (songs.length > 0 || cleared) extras.setlist = { bandId: realBand.id, name: setlistName, songs, cleared, loaded: data._setlistExpected ?? null };
+          if (songs.length > 0 || cleared) extras.setlist = { bandId: realBand.id, name: setlistName, songs, names: songNames(), cleared, loaded: data._setlistExpected ?? null };
         }
         const drafts = taskDrafts();
         if (drafts.length > 0 || originalTaskIds.length > 0) {
