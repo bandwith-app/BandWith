@@ -234,8 +234,6 @@ const otherBand = async (app: App) => {
     db.events.find((e) => e.title === 'Hudson Valley Wedding')!.band_id = OTHER;
     db.notifications = [];
   });
-  await app.page.reload();
-  await app.settle();
 };
 for (const choice of ['Switch to Hudson Horns', 'Just view'])
   test(`another band’s gig, ${choice}: asked first, then the spot is lit`, async ({ app }) => {
