@@ -155,7 +155,8 @@
 -- save sent twice writes once: its table event_fee_saves; three lines of its new bw_save_event_fees),
 -- 292 (block 5 H2, lineup spots: a sub's yes keeps its fee, a line of 178's request open it
 -- re-creates; the move, the leaver's trigger and the sub email gate with its cron job are its own),
--- 306 (final audit S1: a task is brought into an event only by who runs that event; a line of 071's guard, last here),
+-- 306 (final audit S1: a task is brought into an event only by who runs that event; a line of 071's guard, last here;
+-- and S7: 009's send_push_notification is only the server's),
 -- 302 (follow-up of 12-20 #118: a deposit given back after the gig was cancelled can be marked as not
 -- received; a line of 183's deposit function it re-creates),
 -- 290 (Dec 20 feedback #74, #75: a past gig removed from the archive tells nobody, a cancelled gig
@@ -1265,8 +1266,10 @@ FROM (VALUES
           'bw_quote_deposit_received: on a cancelled gig a deposit can be marked as not received, none recorded; signed-in users only'),
   -- 306 (final audit S1): the proof is its line in 071's guard, whose trigger stays.
   ('306', EXISTS (SELECT 1 FROM body WHERE n = 'bw_guard_rehearsal_task_update' AND strpos(src, '306: a task comes into an event only by who runs that event.') > 0)
-          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_guard_rehearsal_task_update' AND tg.tgrelid = to_regclass('public.rehearsal_tasks')),
-          'bw_guard_rehearsal_task_update: a task is moved into an event only by who runs it; its trigger on rehearsal_tasks'),
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_guard_rehearsal_task_update' AND tg.tgrelid = to_regclass('public.rehearsal_tasks'))
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.send_push_notification(uuid, text, text, jsonb)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.send_push_notification(uuid, text, text, jsonb)'), 'EXECUTE'), false),
+          'bw_guard_rehearsal_task_update: a task is moved into an event only by who runs it; its trigger on rehearsal_tasks; send_push_notification, if there, not callable by anon or signed-in users'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

@@ -25,7 +25,7 @@ const sql071 = readFileSync(`${REPO}/supabase/migrations/071_member_permissions.
 const cut = (from, to) => { const a = sql071.indexOf(from); const b = sql071.indexOf(to, a); if (a < 0 || b < 0) throw new Error(`071: ${from}`); return sql071.slice(a, b + to.length); };
 
 await db.exec(`
-CREATE ROLE anon; CREATE ROLE authenticated;
+CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
 CREATE SCHEMA auth;
 GRANT USAGE ON SCHEMA public, auth TO authenticated, anon;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
@@ -56,6 +56,11 @@ INSERT INTO public.rehearsal_tasks (id, event_id, title) VALUES ('${TASK}', '${R
 await db.exec(cut('CREATE OR REPLACE FUNCTION public.bw_guard_rehearsal_task_update()', '$$;'));
 await db.exec(`CREATE TRIGGER bw_guard_rehearsal_task_update BEFORE UPDATE ON public.rehearsal_tasks FOR EACH ROW EXECUTE FUNCTION public.bw_guard_rehearsal_task_update();`);
 const mig = readFileSync(MIG, 'utf8');
+await db.exec(mig); // a database without 009's send_push_notification: nothing to close
+const push = readFileSync(MIG.replace('306_task_stays_in_its_band', '009_push_tokens'), 'utf8');
+await db.exec(push.slice(push.indexOf('CREATE OR REPLACE FUNCTION send_push_notification('), push.indexOf('$$ LANGUAGE', push.indexOf('CREATE OR REPLACE FUNCTION send_push_notification(')))
+  + '$$ LANGUAGE plpgsql SECURITY DEFINER;');
+await db.exec('GRANT EXECUTE ON FUNCTION public.send_push_notification(uuid, text, text, jsonb) TO anon, authenticated, service_role;');
 await db.exec(mig);
 await db.exec(mig); // twice: idempotent
 
@@ -83,6 +88,11 @@ ok((await as(LEO, `UPDATE public.rehearsal_tasks SET is_completed = true WHERE i
 ok(!!(await as(LEO, `UPDATE public.rehearsal_tasks SET title = 'x' WHERE id = '${TASK}'`)).error, 'and still cannot rename it');
 const server = await db.query(`UPDATE public.rehearsal_tasks SET event_id = '${REH2}' WHERE id = '${TASK}'`).then((r) => r.affectedRows, (e) => e.message);
 ok(server === 1, 'the server itself is not held back');
+
+const canPush = async (r) => (await db.query(`SELECT has_function_privilege('${r}', 'public.send_push_notification(uuid, text, text, jsonb)', 'EXECUTE') AS ok`)).rows[0].ok;
+ok(!(await canPush('anon')), 'S7: a stranger cannot call send_push_notification (it fills the notification log)');
+ok(!(await canPush('authenticated')), 'S7: nor a signed-in person');
+ok(await canPush('service_role'), 'the server still can');
 
 console.log(fails ? `${fails} FAILED` : 'ALL OK');
 process.exit(fails ? 1 : 0);

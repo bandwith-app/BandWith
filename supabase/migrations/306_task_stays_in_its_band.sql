@@ -11,7 +11,13 @@
 -- between events.
 --
 -- 071's body with one check before it; same trigger, so nothing else changes.
--- No table, column, policy, grant or row. Needs only 071 (live); idempotent.
+--
+-- S7 of the same audit: 009's send_push_notification (security definer) could be
+-- called by anyone, signed in or not. It sends nothing, it only adds a row to
+-- notification_logs, so a stranger could fill that table. Neither the app nor the
+-- edge functions call it: only the server keeps it. Not dropped.
+--
+-- No table, column, policy or row. Needs only 071 (live); idempotent.
 -- ============================================================================
 
 BEGIN;
@@ -45,5 +51,12 @@ BEGIN
   RETURN NEW; -- is_completed, status, completed_at, updated_at
 END;
 $$;
+
+DO $$
+BEGIN
+  IF to_regprocedure('public.send_push_notification(uuid, text, text, jsonb)') IS NOT NULL THEN
+    REVOKE EXECUTE ON FUNCTION public.send_push_notification(uuid, text, text, jsonb) FROM PUBLIC, anon, authenticated;
+  END IF;
+END $$;
 
 COMMIT;
