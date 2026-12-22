@@ -7656,11 +7656,21 @@ const dict: Dictionary = {
   "Turn off what you don’t use. You can add it later.": "Spegni quello che non usi. Puoi aggiungerlo dopo.",
   "Not needed: {items}": "Non servono: {items}",
   "Rider & stage · not needed": "Rider & palco · non serve",
+  "1 not needed": "1 non serve",
   "{count} not needed": "{count} non servono",
   "Not needed for this gig": "Non serve per questo gig",
   "Not needed for this gig · {count}": "Non servono per questo gig · {count}",
   "We won’t ask for it or count it.": "Non te lo chiederemo più e non conta nel totale.",
   "Skip: {item}. Not needed for this gig": "Salta: {item}. Non serve per questo gig",
+  "This night": "Questa serata",
+  "All upcoming nights": "Tutte le prossime serate",
+  "This one and every night still to come.": "Questa e tutte le serate che devono ancora venire.",
+  "Needs an internet connection.": "Serve una connessione internet.",
+  "Not needed on all upcoming nights": "Non serve per tutte le prossime serate",
+  "Not saved on {n} of {total} nights.": "Non salvato su {n} serate su {total}.",
+  "Saved on every night.": "Salvato su tutte le serate.",
+  "The nights are created, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "Le serate sono create, ma quello che non serve non è stato salvato. Apri una serata e tocca Salta, poi “Tutte le prossime serate”.",
+  "The nights are added, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "Le serate sono aggiunte, ma quello che non serve non è stato salvato. Apri una serata e tocca Salta, poi “Tutte le prossime serate”.",
 };
 
 export default dict;

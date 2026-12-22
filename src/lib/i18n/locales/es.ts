@@ -7656,11 +7656,21 @@ const dict: Dictionary = {
   "Turn off what you don’t use. You can add it later.": "Desactiva lo que no uses. Puedes añadirlo después.",
   "Not needed: {items}": "No hace falta: {items}",
   "Rider & stage · not needed": "Rider y escenario · no hace falta",
+  "1 not needed": "1 no hace falta",
   "{count} not needed": "{count} no hacen falta",
   "Not needed for this gig": "No hace falta para este concierto",
   "Not needed for this gig · {count}": "No hacen falta para este concierto · {count}",
   "We won’t ask for it or count it.": "No te lo pediremos ni contará.",
   "Skip: {item}. Not needed for this gig": "Omitir: {item}. No hace falta para este concierto",
+  "This night": "Esta noche",
+  "All upcoming nights": "Todas las próximas noches",
+  "This one and every night still to come.": "Esta y todas las noches que faltan.",
+  "Needs an internet connection.": "Hace falta conexión a internet.",
+  "Not needed on all upcoming nights": "No hace falta en ninguna de las próximas noches",
+  "Not saved on {n} of {total} nights.": "No se guardó en {n} de {total} noches.",
+  "Saved on every night.": "Guardado en todas las noches.",
+  "The nights are created, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "Las noches están creadas, pero no se guardó lo que no hace falta. Abre una noche y toca Omitir, luego «Todas las próximas noches».",
+  "The nights are added, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "Las noches están añadidas, pero no se guardó lo que no hace falta. Abre una noche y toca Omitir, luego «Todas las próximas noches».",
 };
 
 export default dict;

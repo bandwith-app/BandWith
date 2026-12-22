@@ -680,6 +680,7 @@ const gigs: AreaText = {
         },
         { type: "p", text: "Un gig può fare a meno di qualcosa. Su **Ancora nessun rider**, **Ancora nessun contratto**, **Ancora nessuna scaletta** o sulla riga dei testi ancora aperta, gli admin toccano **Salta**: la riga resta lì con **Non serve per questo gig** e **Annulla**, e il conteggio non la considera più. Quando riapri il gig la trovi sotto **Non servono per questo gig · {count}**, dove **Rimetti** la fa tornare tra le cose da fare. Anche la Home e il pulsante principale del gig smettono di nominarla." },
         { type: "p", text: "Si può saltare solo quello che non c’è ancora. Un rider o un contratto che esiste resta sempre nella lista, e così l’orario, il locale, la formazione, le attività e l’acconto." },
+        { type: "p", text: "In una delle serate fisse, **Salta** e **Rimetti** chiedono dove: **Questa serata** o **Tutte le prossime serate**. Le serate già suonate restano come sono." },
         {
           type: "roles",
           rows: [
@@ -1472,6 +1473,7 @@ const gigs: AreaText = {
             "Inizia un nuovo gig ([[create-a-gig]]) e scegli **Serate fisse** in cima al primo passo (**Una serata** è un gig singolo).",
             "Cerca il **Locale**, scegli i giorni (per esempio venerdì e sabato) e imposta l’orario di inizio e di fine.",
             "La prima serata parte da oggi; cambia **Dal** se serve. Poi scegli quando finiscono: **Un'ultima data** o **Un numero di serate**.",
+            "In **Di cosa ha bisogno questo gig?**, spegni **Rider & palco** o **Contratto** se per le serate non servono. Vale per tutte le serate, anche per quelle che aggiungi dopo con **Prolunga**.",
             "La formazione parte da quella abituale della band, come per un nuovo gig; spunta chi suona e controlla il compenso a serata di ogni musicista. Gli admin possono indicare anche quanto paga il locale a serata.",
             "Controlla il riepilogo, per esempio “29 serate · ogni ven e sab · 19 dic – 27 mar · Blue Note”, e tocca il pulsante che crea tutte le serate.",
           ],

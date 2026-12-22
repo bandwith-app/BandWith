@@ -680,6 +680,7 @@ const gigs: AreaText = {
         },
         { type: "p", text: "Um show pode dispensar algumas coisas. Em **Ainda não há rider**, **Ainda não há contrato**, **Ainda sem setlist** ou na linha de letras ainda em aberto, os admins tocam em **Pular**: a linha fica ali com **Não precisa neste show** e **Desfazer**, e a contagem deixa de incluí-la. Ao abrir o show de novo, ela está em **Não precisam neste show · {count}**, onde **Trazer de volta** volta a pedi-la. A tela Início e o botão principal do show também param de citá-la." },
         { type: "p", text: "Só dá para pular o que ainda não existe. Um rider ou um contrato que já existe continua sempre na lista, assim como o horário, o local, a formação, as tarefas e o sinal." },
+        { type: "p", text: "Numa noite de uma residência, **Pular** e **Trazer de volta** perguntam onde: **Esta noite** ou **Todas as próximas noites**. As noites já tocadas ficam como estão." },
         {
           type: "roles",
           rows: [
@@ -1472,6 +1473,7 @@ const gigs: AreaText = {
             "Comece um show novo ([[create-a-gig]]) e escolha **Residência** no topo do primeiro passo (**Uma noite** é um show avulso).",
             "Busque o **Local**, escolha os dias (por exemplo sexta e sábado) e defina o horário de início e de fim.",
             "A primeira noite começa hoje; mude **De** se precisar. Depois escolha quando termina: **Uma última data** ou **Um número de noites**.",
+            "Em **Do que este show precisa?**, desligue **Rider e palco** ou **Contrato** se as noites não precisarem. Vale para todas as noites, também para as que você adicionar depois com **Prolongar**.",
             "A formação começa pela habitual da banda, como num novo gig; marque quem toca e confira o cachê por noite de cada músico. Os admins também podem indicar quanto o local paga por noite.",
             "Confira o resumo, por exemplo “29 noites · toda sex e sáb · 19 dez – 27 mar · Blue Note”, e toque no botão que cria todas as noites.",
           ],

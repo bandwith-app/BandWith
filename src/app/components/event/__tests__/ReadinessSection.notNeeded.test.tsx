@@ -7,6 +7,10 @@ vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), confirm: vi.fn() } }))
 import { computeReadiness, type ReadinessInput, type ReadinessKey } from '@/lib/readiness';
 import { askSpot, clearSpot } from '@/lib/spotlight';
 import { ReadinessSection } from '../ReadinessSection';
+import type { NeededOn, NeededSaved } from '../edit/useOverviewEdit';
+
+let online = true;
+vi.mock('@/lib/offline/useNetworkStatus', async (real) => ({ ...(await real<object>()), getIsNetworkOnline: () => online }));
 
 // Owner, Dec 22: "if some items can be skipped on purpose, how can I do it, and how does the app say it?"
 const bar: ReadinessInput = { timeSet: true, venueSet: true, lineup: [{ status: 'confirmed' }], setlistSongs: 11, lyricsCovered: 11, rider: null, contract: null, tasks: [] };
@@ -87,4 +91,88 @@ describe('Skip on a check', () => {
     render(<Gig />);
     expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Skip: Rider & stage. Not needed for this gig', 'Skip: Contract. Not needed for this gig']);
   });
+});
+
+describe('a night of a residency', () => {
+  const Night = ({ answer = true, calls = [], start = [] }: { answer?: NeededSaved; calls?: unknown[][]; start?: ReadinessKey[] }) => {
+    const [out, setOut] = useState<ReadinessKey[]>(start);
+    const onNeeded = async (key: ReadinessKey, needed: boolean, on?: NeededOn) => {
+      calls.push([key, needed, on]);
+      if (answer) setOut((v) => (needed ? v.filter((k) => k !== key) : [...v, key]));
+      return answer;
+    };
+    return <ReadinessSection residencyNight readiness={computeReadiness({ ...bar, notNeeded: out })} onNeeded={onNeeded} />;
+  };
+
+  it('asks which nights, and Undo takes back the same ones without asking', async () => {
+    const calls: unknown[][] = [];
+    render(<Night calls={calls} />);
+    await tap(/^Skip: Rider/);
+    expect(calls).toEqual([]);
+    expect(screen.getByRole('dialog', { name: 'Skip: Rider & stage' })).toBeTruthy();
+    await tap(/^All upcoming nights/);
+    expect(calls).toEqual([['rider', false, 'upcoming']]);
+    expect(row('rider').textContent).toContain('Not needed on all upcoming nights');
+    await tap(/^Undo/);
+    expect(calls[1]).toEqual(['rider', true, 'undo']);
+    expect(row('rider').dataset.state).toBe('to-do');
+  });
+
+  it('this night only: the words and Undo are about this night', async () => {
+    const calls: unknown[][] = [];
+    render(<Night calls={calls} />);
+    await tap(/^Skip: Rider/);
+    await tap('This night');
+    expect(row('rider').textContent).toContain('Not needed for this gig');
+    await tap(/^Undo/);
+    expect(calls).toEqual([['rider', false, 'this'], ['rider', true, 'this']]);
+  });
+
+  it('some nights were not saved: it never says "all"', async () => {
+    render(<Night answer="some" />);
+    await tap(/^Skip: Rider/);
+    await tap(/^All upcoming nights/);
+    expect(row('rider').textContent).toContain('Not needed for this gig');
+    expect(row('rider').textContent).not.toContain('all upcoming');
+  });
+
+  it('this night was not saved: it is to do again', async () => {
+    render(<Night answer={false} />);
+    await tap(/^Skip: Rider/);
+    await tap(/^All upcoming nights/);
+    expect(row('rider').dataset.state).toBe('to-do');
+  });
+
+  it('no signal: all nights can’t be picked, and it says why', async () => {
+    online = false;
+    render(<Night start={['rider']} />);
+    await tap('Not needed for this gig · 1');
+    await tap('Bring back: Rider & stage');
+    const all = screen.getByRole('button', { name: /^All upcoming nights/ }) as HTMLButtonElement;
+    expect(all.disabled).toBe(true);
+    expect(all.textContent).toContain('Needs an internet connection.');
+    online = true;
+  });
+});
+
+it('Bring back: the focus goes on to the check’s own button, never lost', async () => {
+  render(<Gig start={['rider']} />);
+  await tap('Not needed for this gig · 1');
+  screen.getByRole('button', { name: 'Bring back: Rider & stage' }).focus();
+  await tap('Bring back: Rider & stage');
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Skip: Rider & stage. Not needed for this gig');
+});
+
+it('an Undo that can’t be saved keeps its row and its button', async () => {
+  let ok = true;
+  const Flaky = () => {
+    const [out, setOut] = useState<ReadinessKey[]>([]);
+    return <ReadinessSection readiness={computeReadiness({ ...bar, notNeeded: out })} onNeeded={async (k, n) => (ok ? (setOut(n ? [] : [k]), true) : false)} />;
+  };
+  render(<Flaky />);
+  await tap(/^Skip: Rider/);
+  ok = false;
+  await tap(/^Undo/);
+  expect(row('rider').dataset.state).toBe('not-needed');
+  expect(screen.getByRole('button', { name: 'Undo: Rider & stage' })).toBeTruthy();
 });

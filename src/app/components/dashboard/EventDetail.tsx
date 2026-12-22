@@ -1155,6 +1155,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     eventDate: event.date,
     venueName: event.venueName || event.location?.split(',')[0]?.trim(),
     lineup: stageLineup,
+    eventCreatedAt: event.createdAt,
     isAdmin,
     disabled: !hasRiderStage,
     units: stageUnitsFor(bands?.find((b) => String(b.id) === String(event.band_id)) ?? selectedBand),
@@ -1162,9 +1163,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   });
   const showRiderStage = hasRiderStage && riderStage.available;
   // 307: what the admins said this gig goes without. The section folds only while there is
-  // nothing of this gig's in it: no rider, and the stage still as it came from the band's.
+  // nothing of this gig's in it: no rider, and the stage still as it came from the band's. Not known
+  // (no signal): it shows. Not known yet: neither shows, so nothing jumps.
   const notNeeded = notNeededOf(event.notNeeded);
-  const riderFolded = showRiderStage && !riderStage.loading && notNeeded.includes('rider') && !riderStage.rider && !riderStage.edited;
+  const riderLeftOut = showRiderStage && notNeeded.includes('rider');
+  const riderFolded = riderLeftOut && !!riderStage.stageRead && !!riderStage.riderRead && !riderStage.rider && !riderStage.edited;
+  const riderPending = riderLeftOut && !riderStage.stageRead && !riderStage.error;
+  const riderHidden = riderFolded || riderPending;
   // Show readiness: the gig's contract (contracts are admin-only).
   const [gigContract, setGigContract] = useState<{ signed: boolean } | null | undefined>(undefined);
   useEffect(() => {
@@ -2128,7 +2133,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // iPad gig workspace (Figma "iPad · 03"): Overview · Setlist · Rider & stage
   // · Money (admins). Tablets only; phones and the Duo keep one scroll.
   const gigTabs = wide && !rail && hasRiderStage && !isQuote;
-  const tab = gigTabs ? ((gigTab === 'money' && !isAdmin) || (gigTab === 'rider' && riderFolded) ? 'overview' : gigTab) : null;
+  const tab = gigTabs ? ((gigTab === 'money' && !isAdmin) || (gigTab === 'rider' && riderHidden) ? 'overview' : gigTab) : null;
   const inOverview = !tab || tab === 'overview';
   const spanAll = tab === 'overview' ? '[column-span:all]' : '';
   // A full-width row under the two columns: the gap of the last card above it is lost at the
@@ -2151,7 +2156,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     coveredIds: canFindDeputy ? coveredByDeputies(deputyRequests) : undefined,
     setlistSongs: setlistSongs.length,
     lyricsCovered: setlistSongs.filter((s) => hasLyricsOrChart(s.lyrics, s.chart)).length,
-    rider: showRiderStage ? riderReadinessInput(riderStage.rider, !!riderStage.changedAfterAgreed) : undefined,
+    // Not read (no signal): the check stays out rather than say "No rider yet".
+    rider: showRiderStage && riderStage.riderRead ? riderReadinessInput(riderStage.rider, !!riderStage.changedAfterAgreed) : undefined,
     contract: isAdmin && hasRiderStage ? gigContract : undefined,
     tasks: eventTasks,
     // The deposit is the band's money: admins only.
@@ -2469,7 +2475,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           { key: 'overview', label: t('OVERVIEW') },
           // The band's money: admins only (members see their own fee in the overview).
           ...(isAdmin ? [{ key: 'money' as const, label: t('MONEY') }] : []),
-          ...(showRiderStage && !riderFolded ? [{ key: 'rider' as const, label: t('RIDER & STAGE') }] : []),
+          ...(showRiderStage && !riderHidden ? [{ key: 'rider' as const, label: t('RIDER & STAGE') }] : []),
           { key: 'setlist', label: t('SETLIST') },
         ]
       : [];
@@ -2872,7 +2878,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   tabs={[
                     ['overview', t('OVERVIEW')],
                     ['setlist', t('SETLIST')],
-                    ...(riderFolded ? [] : ([['rider', t('RIDER & STAGE')]] as [typeof gigTab, string][])),
+                    ...(riderHidden ? [] : ([['rider', t('RIDER & STAGE')]] as [typeof gigTab, string][])),
                     ...(isAdmin ? ([['money', t('MONEY')]] as [typeof gigTab, string][]) : []),
                   ]}
                 />
@@ -2991,6 +2997,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   readiness={readiness}
                   onOpen={primaryOpen}
                   onNeeded={canEditOverview ? editApi.saveNeeded : undefined}
+                  residencyNight={!!event.seriesId}
                 />
               )}
               {/* Tablets (gig workspace tabs): offline readiness sits in the overview too. */}
@@ -2999,7 +3006,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {tab === 'overview' && stageManagerRow}
 
               {/* ─── GEAR KIT (094; self-contained) ─── */}
-              {(tab ? tab === (riderFolded ? 'overview' : 'rider') : true) && !isPersonalGig && !isRehearsal && !isQuote && !!event.band_id && !!event.eventId && (
+              {(tab ? tab === (riderHidden ? 'overview' : 'rider') : true) && !isPersonalGig && !isRehearsal && !isQuote && !!event.band_id && !!event.eventId && (
                 <GigKitSection eventId={event.eventId} bandId={event.band_id} canEdit={isAdmin && !isPast} />
               )}
 
@@ -3229,7 +3236,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   </button>
                 </div>
               )}
-              {!tab && showRiderStage && !riderFolded && (
+              {!tab && showRiderStage && !riderHidden && (
                 <section
                   ref={(el) => {
                     jumpRefs.current.rider = el;

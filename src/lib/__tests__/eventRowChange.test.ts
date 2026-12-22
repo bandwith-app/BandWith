@@ -108,3 +108,8 @@ describe('not needed for this gig', () => {
     expect(compareRow(edit({ not_needed: ['rider', 'contract'] }, was), { ...was, title: 'New title' })).toEqual({ write: { not_needed: ['rider', 'contract'] }, clashes: [] });
   });
 });
+
+it('307: a check a later version added stays on the gig', () => {
+  const res = compareRow({ opened: { not_needed: [] }, updates: { not_needed: ['rider'] } }, { not_needed: ['parking'] });
+  expect(res.write.not_needed).toEqual(['rider', 'parking']);
+});

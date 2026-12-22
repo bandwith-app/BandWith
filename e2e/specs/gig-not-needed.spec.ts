@@ -130,3 +130,88 @@ test('New gig: what is turned off is said before Create, saved with the gig, and
   await expect(chip('Rider & stage')).toHaveAttribute('aria-pressed', 'false');
   await expect(chip('Contract')).toHaveAttribute('aria-pressed', 'false');
 });
+
+/** Four Fridays at the Blue Note from tomorrow on, and one already played. */
+async function residency(app: App): Promise<string[]> {
+  await app.open();
+  await app.editDb((db, { me }) => {
+    const day = (n: number) => {
+      const d = new Date();
+      d.setHours(12, 0, 0, 0);
+      d.setDate(d.getDate() + n);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const band = db.band_members.find((m) => m.user_id === me && m.role === 'admin')!.band_id as string;
+    const now = new Date().toISOString();
+    const sid = 'e2e00000-0000-4000-8000-0000000a0307';
+    db.gig_series = db.gig_series ?? [];
+    db.gig_series_members = db.gig_series_members ?? [];
+    db.gig_series.push({ id: sid, band_id: band, title: 'Blue Note', venue_name: 'Blue Note', venue_address: '131 W 3rd St', venue_city: 'New York', weekdays: [5], start_time: '21:00', end_time: '23:30', start_date: day(-6), end_date: day(22), night_fee: 800, currency: 'USD', notes: null, status: 'active', created_by: me, created_at: now, updated_at: now });
+    db.gig_series_members.push({ series_id: sid, user_id: me, role: null, fee: 200, created_at: now });
+    [1, 8, 15, 22, -6].forEach((n, i) => {
+      const id = `e2e00000-0000-4000-8000-0000000b307${i}`;
+      db.events.push({ id, band_id: band, title: 'Blue Note', event_type: 'gig', status: 'confirmed', event_date: day(n), date: day(n), start_time: '21:00', end_time: '23:30', venue: 'Blue Note', venue_name: 'Blue Note', venue_address: '131 W 3rd St', venue_city: 'New York', fee: 800, price: 0, currency: 'USD', notes: null, series_id: sid, created_by: me, created_at: now, updated_at: now, payment_status: 'pending', not_needed: n === 15 ? ['contract'] : null });
+      db.event_members.push({ id: `e2e00000-0000-4000-8000-0000000c307${i}`, created_at: now, event_id: id, user_id: me, role: null, fee: 200, status: 'confirmed', responded_at: now });
+    });
+  });
+  return [0, 1, 2, 3, 4].map((i) => `e2e00000-0000-4000-8000-0000000b307${i}`);
+}
+
+test('a residency: Skip asks this night or all upcoming nights, and Undo takes back the same ones', async ({ app }) => {
+  const ids = await residency(app);
+  const nights = async () => {
+    const db = await app.readDb();
+    return ids.map((id) => [...((db.events.find((e) => e.id === id)!.not_needed as string[] | null) ?? [])].sort().join());
+  };
+  await openEvent(app, 'Blue Note');
+  await row(app, 'rider').getByRole('button', { name: /^Skip/ }).click();
+  await app.check('which nights');
+  const sheet = app.page.getByRole('dialog', { name: 'Skip: Rider & stage' });
+  await sheet.getByRole('button', { name: /^All upcoming nights/ }).click();
+  await expect(row(app, 'rider')).toContainText('Not needed on all upcoming nights');
+  // The night already played stays as it is.
+  await expect.poll(nights).toEqual(['rider', 'rider', 'contract,rider', 'rider', '']);
+  await row(app, 'rider').getByRole('button', { name: /^Undo/ }).click();
+  await expect.poll(nights).toEqual(['', '', 'contract', '', '']);
+
+  await row(app, 'contract').getByRole('button', { name: /^Skip/ }).click();
+  await app.page.getByRole('dialog', { name: 'Skip: Contract' }).getByRole('button', { name: 'This night', exact: true }).click();
+  await expect(row(app, 'contract')).toContainText('Not needed for this gig');
+  await expect.poll(nights).toEqual(['contract', '', 'contract', '', '']);
+});
+
+test('a new residency asks what its nights need, and saves it on every one', async ({ app }) => {
+  await app.open();
+  await openCreate(app, 'New gig');
+  await app.page.getByTestId('residency-entry').filter({ visible: true }).getByRole('radio', { name: app.t('Residency') }).click();
+  const layer = app.page.getByTestId('residency-layer');
+  await layer.locator('#residency-venue').fill('Blue Note');
+  await layer.getByRole('button', { name: 'Fri', exact: true }).click();
+  await layer.getByRole('radio', { name: app.t('A number of nights') }).click();
+  await layer.getByPlaceholder('e.g. 12').fill('3');
+  const chip = layer.getByTestId('gig-needs').getByRole('button', { name: 'Rider & stage', exact: true });
+  await chip.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'false');
+  await app.check('a residency and what it needs');
+  await expect(layer.getByTestId('gig-left-out')).toHaveText('Not needed: Rider & stage');
+  const before = (await app.readDb()).events.map((e) => e.id);
+  await layer.getByRole('button', { name: 'Create 3 nights' }).click();
+  await expect.poll(async () => (await app.readDb()).events.filter((e) => !before.includes(e.id)).map((e) => e.not_needed)).toEqual([['rider'], ['rider'], ['rider']]);
+});
+
+test('a stage plot made for this gig stays on the page after Skip', async ({ app }) => {
+  await barGig(app);
+  await app.editDb((db) => {
+    const e = db.events.find((x) => x.title === 'Friday at Harbor Bar')!;
+    const made = db.event_stage[0];
+    db.event_stage = db.event_stage.filter((s) => s.event_id !== e.id);
+    // Its first save: the count of changes is still 0.
+    db.event_stage.push({ ...made, event_id: e.id, band_id: e.band_id, revision: 0, created_at: '2026-11-05T18:00:00+00:00', updated_at: '2026-11-05T18:00:00+00:00' });
+  });
+  await app.page.reload();
+  await openEvent(app, TITLE);
+  await row(app, 'rider').getByRole('button', { name: /^Skip/ }).click();
+  await expect(row(app, 'rider')).toHaveAttribute('data-state', 'not-needed');
+  await expect(eventDetail(app).getByTestId('rider-folded')).toHaveCount(0);
+  await expect(eventDetail(app).getByText('RIDER & STAGE').first()).toBeAttached();
+});
