@@ -3,6 +3,7 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 
 const getChats = vi.fn();
 const store = new Map<string, unknown>();
+let cacheDelay = 0;
 const rt = vi.hoisted(() => ({ onStatus: null as null | ((s: string) => void) }));
 
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true, user: { id: 'me' } }) }));
@@ -18,7 +19,12 @@ vi.mock('@/lib/offline/storage', async (importOriginal) => ({
   // The chat outbox helpers (#292's block) stay real.
   ...(await importOriginal<typeof import('@/lib/offline/storage')>()),
   getCacheKey: (u: string, b: string | undefined, k: string) => `bw:${u}:${b || 'global'}:${k}`,
-  getOfflineItem: async (k: string) => store.get(k) ?? null,
+  // A slow device: the value is read now, the answer arrives `cacheDelay` ms later.
+  getOfflineItem: async (k: string) => {
+    const value = store.get(k) ?? null;
+    if (cacheDelay) await new Promise((r) => setTimeout(r, cacheDelay));
+    return value;
+  },
   setOfflineItem: async (k: string, v: unknown) => { store.set(k, v); },
   onCachedRolesChanged: () => () => {},
 }));
@@ -30,6 +36,7 @@ const chat = (id: string) => ({ id, type: 'direct', participants: [] }) as any;
 
 beforeEach(() => {
   store.clear();
+  cacheDelay = 0;
   try { localStorage.clear(); } catch { /* none */ }
   getChats.mockReset();
   rt.onStatus = null;
@@ -50,6 +57,25 @@ describe('useChats', () => {
     store.set('bw:me:global:chats_list', [chat('c9')]);
     getChats.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
     const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats.map((c) => c.id)).toEqual(['c9']));
+  });
+
+  it('no chat on the server, then a slow read of the saved list: the old chat stays away', async () => {
+    store.set('bw:me:global:chats_list', [chat('left')]);
+    cacheDelay = 40;
+    getChats.mockResolvedValue({ data: [], error: null });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => { await new Promise((r) => setTimeout(r, 120)); });
+    expect(result.current.chats).toEqual([]);
+  });
+
+  it('a request that failed before the slow read is no answer: the saved list still shows', async () => {
+    store.set('bw:me:global:chats_list', [chat('c9')]);
+    cacheDelay = 40;
+    getChats.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.error).toBeTruthy());
     await waitFor(() => expect(result.current.chats.map((c) => c.id)).toEqual(['c9']));
   });
 

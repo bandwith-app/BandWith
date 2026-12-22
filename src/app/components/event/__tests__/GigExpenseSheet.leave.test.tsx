@@ -61,7 +61,7 @@ describe('gig expense: leaving and saving', () => {
     await waitFor(() => expect(screen.getByText('sheet closed')).toBeTruthy());
   });
 
-  it('a refused save stays by the button in words, with Try again; the amount is kept', async () => {
+  it('a refused save stays by the button in words, with Ask an admin; the amount is kept', async () => {
     addGigExpense.mockResolvedValueOnce({ error: { message: 'new row violates row-level security policy', code: '42501' } });
     render(<Host />);
     fireEvent.click(screen.getByRole('button', { name: 'Parking & tolls' }));
@@ -72,8 +72,9 @@ describe('gig expense: leaving and saving', () => {
     expect(alert.textContent).not.toMatch(/row-level/);
     expect(screen.getByText('sheet open')).toBeTruthy();
     expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('40');
-    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(screen.getByText('sheet closed')).toBeTruthy());
+    // Hub review of 316: a permission refusal offers Ask an admin; retrying it never helps.
+    expect(within(alert).getByRole('button', { name: 'Ask an admin' })).toBeTruthy();
+    expect(within(alert).queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
   it('a tap outside while it saves neither closes nor writes twice (review 2, M1)', async () => {

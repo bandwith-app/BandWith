@@ -281,8 +281,9 @@ describe('task templates', () => {
 
   it('surfaces create, delete and load errors', async () => {
     handler = () => ({ error: { message: 'boom' } });
-    expect((await createTemplate('b1', { name: 'A', category: 'other', tasks: [] })).error?.message).toBe('boom');
-    expect((await listTemplates('b1')).error?.message).toBe('boom');
+    // Dec 20 feedback 316: the app's words, never the server's text.
+    expect((await createTemplate('b1', { name: 'A', category: 'other', tasks: [] })).error?.message).toMatch(/^Could not save the template\./);
+    expect((await listTemplates('b1')).error?.message).toMatch(/^Could not load templates\./);
     handler = () => ({ data: [] });
     expect((await deleteTemplate('t1')).error).not.toBeNull();
   });

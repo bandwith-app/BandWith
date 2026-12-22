@@ -12,20 +12,36 @@ export type RehearsalSetlistSong = {
   duration?: string;
 };
 
-/** The songs of a rehearsal's saved setlist, in set order ([] without one). */
+/**
+ * The songs of a rehearsal's saved setlist, in set order ([] without one).
+ * Dec 20 feedback 232: `failed` when the setlist could not be read (never
+ * shown as "No setlist yet"), with `retry` to read it again.
+ */
 export const useRehearsalSetlist = (setlistId: string | undefined) => {
   const t = useT();
   const [setlist, setSetlist] = useState<RehearsalSetlistSong[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(!!setlistId);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    setFailed(false);
     if (!setlistId) {
       setSetlist([]);
+      setLoading(false);
       return;
     }
+    setLoading(true);
     let cancelled = false;
-    getSetlist(setlistId).then(({ data }) => {
+    getSetlist(setlistId).then(({ data, error }) => {
       if (cancelled) return;
+      setLoading(false);
+      if (error || !data) {
+        setSetlist([]);
+        setFailed(true);
+        return;
+      }
       setSetlist(
-        (data?.songs || []).map((row: any) => {
+        (data.songs || []).map((row: any) => {
           const secs = row.song?.duration_seconds;
           return {
             id: row.id,
@@ -37,10 +53,15 @@ export const useRehearsalSetlist = (setlistId: string | undefined) => {
           };
         }),
       );
+    }, () => {
+      if (!cancelled) {
+        setLoading(false);
+        setFailed(true);
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [setlistId, t]);
-  return setlist;
+  }, [setlistId, t, attempt]);
+  return { songs: setlist, failed, loading, retry: () => setAttempt((n) => n + 1) };
 };

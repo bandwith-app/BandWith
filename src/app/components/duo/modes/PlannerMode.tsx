@@ -51,6 +51,9 @@ export interface PlannerModeProps {
   filters?: React.ReactNode;
   /** Shown at the end of the Deck (e.g. the past events archive link). */
   footer?: React.ReactNode;
+  /** The events could not be read (Dec 20 feedback 87): shown in place of the
+   * day's "Free", and the month's counts (all 0) are left out. */
+  unloaded?: React.ReactNode;
 }
 
 /** Mon…Sun in the app language (English: 'Mon', 'Tue'…). 2024-01-01 is a Monday. */
@@ -129,6 +132,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   zIndex,
   filters,
   footer,
+  unloaded,
 }) => {
   const t = useT();
   const { code: bandCurrency } = useCurrency();
@@ -188,7 +192,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
     <div className="bw-fold-pad h-full min-h-fit flex flex-col gap-2 pt-3 pb-3">
       <h1 className="bw-h1 truncate">{month.toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' })}</h1>
       <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        {counts.map((c) => (
+        {!unloaded && counts.map((c) => (
           <div key={c.label} className="flex items-baseline gap-1.5 min-w-0">
             {/* Review L11: "Fees" in 2-3 currencies wraps on a narrow fold instead of overflowing. */}
             <dd className="bw-h3 tabular-nums min-w-0 [overflow-wrap:anywhere]">{c.value}</dd>
@@ -274,7 +278,9 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
       </div>
       <section aria-label={t('Agenda')} className="flex-1 flex flex-col gap-2">
         <DeckHeading>{t('Agenda')}</DeckHeading>
-        {agenda.length === 0 ? (
+        {agenda.length === 0 && unloaded ? (
+          unloaded
+        ) : agenda.length === 0 ? (
           <ModeEmpty title={t('Free', { context: 'day' })} detail={t('Nothing on this day.')} className="py-2" />
         ) : (
           <ul className="flex flex-col gap-1.5">

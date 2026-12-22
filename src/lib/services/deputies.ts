@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { instrumentKeys } from '@/lib/instruments';
+import { requireWritten } from '@/lib/saveAction';
 import { APP_URL } from '../appUrl';
 
 /**
@@ -58,18 +59,30 @@ export async function getDeputy(id: string) {
   return { data: (data ?? null) as Deputy | null, error };
 }
 
-export async function saveDeputy(bandId: string, input: DeputyInput, id?: string) {
+// Dec 20 feedback 219: a demoted admin's write touches 0 rows with no error;
+// the rows come back, and 0 rows is "Not saved", never "Saved".
+const notAdminAnyMore = () => t('Not saved: you’re not an admin anymore.');
+
+export async function saveDeputy(bandId: string, input: DeputyInput, id?: string): Promise<{ error: unknown }> {
   const row = clean(input);
   const q = id
     ? supabase.from('band_deputies').update({ ...row, updated_at: new Date().toISOString() }).eq('id', id)
     : supabase.from('band_deputies').insert({ ...row, band_id: bandId });
-  const { error } = await q;
-  return { error };
+  try {
+    requireWritten(await q.select('id'), notAdminAnyMore());
+    return { error: null };
+  } catch (error) {
+    return { error };
+  }
 }
 
-export async function deleteDeputy(id: string) {
-  const { error } = await supabase.from('band_deputies').delete().eq('id', id);
-  return { error };
+export async function deleteDeputy(id: string): Promise<{ error: unknown }> {
+  try {
+    requireWritten(await supabase.from('band_deputies').delete().eq('id', id).select('id'), notAdminAnyMore());
+    return { error: null };
+  } catch (error) {
+    return { error };
+  }
 }
 
 /** Same instrument first ("Bass" matches "Bass · Backing vocals"). */

@@ -1,5 +1,6 @@
 import { supabase, getSafeUser } from '../supabase';
 import { t } from '@/lib/i18n';
+import { UserError } from '@/lib/userError';
 import { bandCurrencyIfActive } from '@/lib/currency';
 import { gigOtherCurrency } from '@/lib/moneyOverview';
 
@@ -183,7 +184,7 @@ export const deleteTransaction = async (transactionId: string): Promise<{ error:
 
     if (error) throw error;
     if (!data || (Array.isArray(data) && data.length === 0)) {
-      return { error: Object.assign(new Error(t('Not deleted: only band admins can delete this, or it was already deleted.')), { refused: true }) };
+      return { error: Object.assign(new UserError(t('Not deleted: only band admins can delete this, or it was already deleted.')), { refused: true }) };
     }
 
     return { error: null };

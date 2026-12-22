@@ -10,6 +10,8 @@ import wizard from '@/app/components/rehearsal/RehearsalCreationWizard.tsx?raw';
 import skipService from '@/lib/services/rehearsalSkip.ts?raw';
 import pollService from '@/lib/services/rehearsalPolls.ts?raw';
 import app from '@/app/AuthenticatedApp.tsx?raw';
+import personalGig from '@/app/components/modals/PersonalGigModal.tsx?raw';
+import syncQueue from '@/lib/offline/syncQueue.ts?raw';
 
 const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const real = globalThis.crypto;
@@ -48,6 +50,29 @@ describe('newUuid', () => {
       expect(src, f).toMatch(/from ['"]@\/lib\/uuid['"]/);
       expect(src, f).not.toMatch(/\$\{Date\.now\(\)\}-\$\{Math\.random\(\)\}/);
       expect(src, f).not.toMatch(/xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx/);
+    }
+  });
+});
+
+describe('newOfflineId (CodeQL js/insecure-randomness on #744)', () => {
+  it.each([
+    ['randomUUID', { randomUUID: vi.fn(() => '11111111-1111-4111-8111-111111111111') }],
+    ['getRandomValues only (old WebViews)', { getRandomValues: vi.fn((a: Uint8Array) => a.fill(0xab)) }],
+  ])('comes from crypto.%s, never from Math.random', async (_name, crypto) => {
+    Object.defineProperty(globalThis, 'crypto', { value: crypto, configurable: true, writable: true });
+    const random = vi.spyOn(Math, 'random');
+    const { newOfflineId } = await import('../uuid');
+    // The prefix is how the app and the queue know a row that is not on the server yet.
+    expect(newOfflineId('offline_ev_')).toMatch(/^offline_ev_[0-9a-f-]{32,36}$/);
+    expect(newOfflineId()).toMatch(/^offline_[0-9a-f-]{32,36}$/);
+    expect(random).not.toHaveBeenCalled();
+    random.mockRestore();
+  });
+
+  it('every offline id is made there', () => {
+    for (const [f, src] of Object.entries({ app, personalGig, syncQueue })) {
+      expect(src, f).not.toMatch(/`offline_[^`]*Math\.random/);
+      expect(src, f).toMatch(/newOfflineId\(/);
     }
   });
 });

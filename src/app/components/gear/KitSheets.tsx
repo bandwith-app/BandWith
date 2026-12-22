@@ -5,9 +5,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Loader2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BwSheet, PillButton, PillField, FormError, SearchField } from '@/app/components/bw';
+import { ActionError } from '@/app/components/bw/SaveStatus';
 import type { InventoryItem } from '@/lib/services/inventory';
 import type { GearKit, KitGig } from '@/lib/gearKits';
 import { useT } from '@/lib/i18n';
+import { runGuarded } from '@/lib/unsavedGuard';
 import { GearStatus, gearCategoryLabel, kitGigDate } from './KitParts';
 
 /* ───────────────────────────── Create / edit ──────────────────────────── */
@@ -27,7 +29,8 @@ export const KitEditorSheet: React.FC<{
   deleting?: boolean;
   error: string | null;
   onClose: () => void;
-  onSave: (value: KitEditorValue) => void;
+  /** Resolves true when saved (the leave question's Save waits for it). */
+  onSave: (value: KitEditorValue) => void | Promise<boolean>;
   /**
    * Delete kit. The question (which gigs use it) and the Undo belong to the caller (12-20 feedback
    * case 268); without `deleteAsks`, a second tap confirms here as before.
@@ -67,6 +70,15 @@ export const KitEditorSheet: React.FC<{
 
   const busy = saving || !!deleting;
   const close = () => !busy && onClose();
+  // Dec 20 feedback 23: a typed name, notes or a changed item list ask before
+  // they are lost (X, a tap outside, Back); unchanged, the sheet just closes.
+  const initialIds = initialItemIds.join(',');
+  const dirty =
+    open && (name !== (kit?.name ?? '') || notes !== (kit?.notes ?? '') || itemIds.join(',') !== initialIds);
+  const canSave = !!name.trim();
+  const submit = () => {
+    if (!busy && canSave) void onSave({ name, notes, itemIds });
+  };
 
   return (
     <BwSheet
@@ -76,8 +88,17 @@ export const KitEditorSheet: React.FC<{
       overline={t('Gear kit')}
       title={kit ? t('Edit kit') : t('New kit')}
       zIndex={zIndex}
+      leaveGuard={{
+        dirty,
+        busy,
+        onSave: canSave ? async () => (await onSave({ name, notes, itemIds })) !== false : undefined,
+        saveError: error,
+        title: kit ? t('Save {name}?', { name: kit.name }) : undefined,
+      }}
       footer={
         <div className="flex flex-col gap-2">
+          {/* Dec 20 feedback 270: a refusal stays by the button, in words, with Try again. */}
+          {error && <ActionError message={error} onRetry={confirmDelete && onDelete ? onDelete : submit} />}
           <PillButton type="submit" form="kit-form" loading={saving} disabled={!name.trim() || busy}>
             {kit ? t('Save changes') : t('Create kit')}
           </PillButton>
@@ -94,10 +115,9 @@ export const KitEditorSheet: React.FC<{
         className="flex flex-col gap-6"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!busy && name.trim()) onSave({ name, notes, itemIds });
+          submit();
         }}
       >
-        {error && <FormError>{error}</FormError>}
         <PillField tone="sheet" label={t('Kit name')} required maxLength={80} placeholder={t('Club PA, acoustic duo…')} value={name} onChange={(e) => setName(e.target.value)} />
         <div className="flex flex-col gap-2">
           <label htmlFor="kit-notes" className="bw-label-sm text-sheet-foreground/70">
@@ -131,8 +151,9 @@ export const KitEditorSheet: React.FC<{
           ) : inventory.length === 0 ? (
             <div className="flex flex-col items-start gap-3">
               <p className="bw-body-sm text-sheet-foreground/70">{t('Add items to your gear list first, then bundle them into a kit.')}</p>
+              {/* A name already typed asks first, like every other way out (12-20 feedback case 23). */}
               {onAddItems && (
-                <PillButton size="md" variant="white" fullWidth={false} onClick={onAddItems}>
+                <PillButton size="md" variant="white" fullWidth={false} onClick={() => runGuarded(onAddItems)}>
                   {t('Add items')}
                 </PillButton>
               )}

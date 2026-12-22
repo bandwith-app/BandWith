@@ -7,9 +7,13 @@ import {
   checkMemberProposalEligibility,
   createMemberRehearsalProposal,
   type ProposalEligibility,
+  type UnsentNotices,
 } from '@/lib/services/rehearsalPolls';
 import { useT, intlLocale, shortWeekday } from '@/lib/i18n';
-import { serverErrorText } from '@/lib/deletionRefusal';
+import { userMessage } from '@/lib/userError';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import { ActionError } from '@/app/components/bw/SaveStatus';
+import { useSystemBack } from '@/lib/backStack';
 
 const DAYS_OF_WEEK = [
   { key: 'Mon', label: 'Mon' },
@@ -53,6 +57,36 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const isSubmittingRef = React.useRef(false);
   const [error, setError] = useState<string | null>(null);
+  // Dec 20 feedback 272: the proposal is saved but the admin wasn't told.
+  const [unsent, setUnsent] = useState<UnsentNotices | null>(null);
+  const [resending, setResending] = useState(false);
+
+  // Dec 20 feedback 107: X and Back ask before what was typed is lost.
+  const dirty = isOpen && !unsent && (title.trim() !== '' || selectedDays.length > 0 || notes.trim() !== '');
+  const guard = useLeaveGuard({ dirty, busy: submitting, onLeave: onClose });
+  const close = () => guard.leave(onClose);
+  useSystemBack(isOpen, () => {
+    close();
+    return true;
+  });
+
+  const sent = () => {
+    onShowToast?.(t('Proposal sent to band admin.'), 'success');
+    setTitle('');
+    setSelectedDays([]);
+    setNotes('');
+    setUnsent(null);
+    onSuccess?.();
+    onClose();
+  };
+
+  const sendAgain = async () => {
+    if (!unsent || resending) return;
+    setResending(true);
+    const ok = await unsent.retry().catch(() => false);
+    setResending(false);
+    if (ok) sent();
+  };
 
   // Check eligibility on open
   useEffect(() => {
@@ -100,7 +134,7 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
     setError(null);
 
     try {
-      const { error: submitErr } = await createMemberRehearsalProposal({
+      const { error: submitErr, unsent: notTold } = await createMemberRehearsalProposal({
         bandId,
         userId,
         title: title.trim(),
@@ -109,16 +143,19 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
       });
 
       if (submitErr) {
-        setError(serverErrorText(submitErr, t('Failed to submit proposal. Please try again.')));
+        // Dec 20 feedback 316: in words, never the server's own text.
+        setError(userMessage(submitErr, t('Failed to submit proposal. Please try again.')));
+        return;
+      }
+      // Saved, nobody told: never "Proposal sent" (Dec 20 feedback 272).
+      if (notTold) {
+        setUnsent(notTold);
+        // The proposal exists: the parent reads the list again.
+        onSuccess?.();
         return;
       }
 
-      onShowToast?.(t('Proposal sent to band admin.'), 'success');
-      setTitle('');
-      setSelectedDays([]);
-      setNotes('');
-      onSuccess?.();
-      onClose();
+      sent();
     } finally {
       isSubmittingRef.current = false;
       setSubmitting(false);
@@ -128,6 +165,7 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
   if (!isOpen) return null;
 
   return (
+    <>
     <AnimatePresence>
       <motion.div
         key="propose-rehearsal"
@@ -148,7 +186,7 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
           <div className="flex items-center gap-3 min-h-11">
             <p className="flex-1 min-w-0 bw-label-sm truncate">{bandName ? t('For {band}', { band: bandName }) : t('Member request')}</p>
             <RailCover pane />
-            <HeaderAction pane label={t('Close')} icon={<X />} variant="sheet" onClick={onClose} />
+            <HeaderAction pane label={t('Close')} icon={<X />} variant="sheet" onClick={close} />
           </div>
           <h1 id="propose-rehearsal-title" className="bw-display-lg [overflow-wrap:anywhere]">
             {t('Propose rehearsal')}
@@ -206,7 +244,6 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
           ) : (
             // PROPOSAL FORM
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              {error && <FormError>{error}</FormError>}
 
               {/* Topic / Purpose */}
               <PillField
@@ -255,19 +292,31 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
                 </p>
               </div>
 
-              {/* Submit */}
-              <PillButton
-                type="submit"
-                loading={submitting}
-                icon={<Send className="w-[18px] h-[18px]" />}
-                className="mt-5"
-              >
-                {submitting ? t('Submitting…') : t('Submit to admin')}
-              </PillButton>
+              {/* Submit; its error right above it (Dec 20 feedback 271). */}
+              {error && <FormError className="mt-5">{error}</FormError>}
+              {unsent ? (
+                <ActionError
+                  className="mt-5"
+                  message={t('Proposal saved. The admin wasn’t told.')}
+                  action={{ label: t('Send it again'), onClick: () => void sendAgain() }}
+                  retrying={resending}
+                />
+              ) : (
+                <PillButton
+                  type="submit"
+                  loading={submitting}
+                  icon={<Send className="w-[18px] h-[18px]" />}
+                  className="mt-5"
+                >
+                  {submitting ? t('Submitting…') : t('Submit to admin')}
+                </PillButton>
+              )}
             </form>
           )}
         </div>
       </motion.div>
     </AnimatePresence>
+    {guard.sheet}
+    </>
   );
 };

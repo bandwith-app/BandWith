@@ -5,9 +5,13 @@ import { PillButton } from '@/app/components/bw';
 import { FormError, PillField } from '@/app/components/bw/Form';
 import { BwSheet, Card, ScreenHeader } from '@/app/components/bw/Screen';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
+import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
+import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { FileText, Folder, Pencil, Trash2, Upload } from '@/app/components/icons';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useT } from '@/lib/i18n';
+import { lastSyncedAt } from '@/lib/lastSynced';
+import { useSaveAction } from '@/lib/saveAction';
 import { useSystemBack } from '@/lib/backStack';
 import { raiseAboveOpenPanes } from '@/lib/raiseLayer';
 import { useOptionalAuth } from '@/lib/AuthContext';
@@ -65,7 +69,10 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
   const online = useOnline();
   const [files, setFiles] = useState<BandFile[]>([]);
   const [loaded, setLoaded] = useState(false);
+  // The last list read failed (Dec 20 feedback 252): a list on screen is a
+  // saved copy, and with none the page says it couldn't load, never "No files yet".
   const [cached, setCached] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [renaming, setRenaming] = useState<BandFile | null>(null);
@@ -119,9 +126,14 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
     // changed since (an upload from a screen closed before; re-review 23).
     else setFiles((x) => withDeviceChanges(bandId, userId, x));
     shown.current = key;
-    setCached(!!r.error);
+    setCached(r.error !== null);
     setLoaded(true);
   }, [bandId, userId, readList]);
+  const retry = async () => {
+    setRetrying(true);
+    await load();
+    if (alive.current) setRetrying(false);
+  };
   useEffect(() => {
     void load();
   }, [load, online]);
@@ -186,22 +198,30 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
     if (!(await openSongResource(f.ref))) setError(t('{name} didn’t open. Check your connection and try again.', { name: f.name }));
   };
 
-  const saveName = async () => {
+  // Dec 20 feedback 254: a rename that fails says so inside the sheet, by
+  // its Save, in words, with Try again (not on the page behind the sheet).
+  const writeName = async () => {
     if (!renaming) return;
-    setBusy(true);
-    const r = await renameBandFile(renaming.id, newName, bandId ? { bandId, userId } : undefined);
-    setBusy(false);
-    if (r.error) {
-      setError(t('The new name wasn’t saved. Check your connection and try again.'));
-      return;
-    }
     const id = renaming.id;
     const name = newName.trim();
+    const r = await renameBandFile(id, name, bandId ? { bandId, userId } : undefined);
+    if (r.error) throw new Error(r.error);
     const rename = (list: BandFile[]) => list.map((f) => (f.id === id ? { ...f, name } : f));
     changes.current.push(rename);
     setFiles(rename);
-    setRenaming(null);
   };
+  const persistName = useSaveAction(writeName, { fallback: t('Not renamed'), saved: false, onSaved: () => setRenaming(null) });
+  // A new name, or another file: an old "Not renamed" no longer applies.
+  const { reset: resetName } = persistName;
+  useEffect(() => {
+    resetName();
+  }, [renaming, newName, resetName]);
+  const saveName = () => {
+    if (!newName.trim()) return;
+    void persistName.run();
+  };
+  // A typed name: every way out asks first (Dec 20 feedback 23).
+  const nameDirty = !!renaming && newName !== renaming.name;
 
   const remove = async () => {
     if (!deleting) return;
@@ -242,7 +262,7 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
             ? t('Files for the whole band: load-in sheets, stage plots, the W-9, press photos. Every member can open them; subs can’t.')
             : t('Files your admins shared with the band.')}
         </p>
-        {isAdmin && (
+        {isAdmin && !(cached && files.length === 0) && (
           <div className="flex flex-col gap-2">
             <input ref={input} type="file" multiple accept={BAND_FILE_ACCEPT} className="hidden" onChange={(e) => void pick(e.target.files)} data-testid="band-files-input" />
             <PillButton icon={<Upload className="w-4 h-4" />} onClick={() => input.current?.click()} disabled={!online || busy || !loaded} loading={busy && !renaming && !deleting}>
@@ -251,9 +271,10 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
           </div>
         )}
         {!online && <p className="bw-body-sm text-muted-foreground">{t('You’re offline. Files open and upload when you’re back online.')}</p>}
-        {cached && online && <p className="bw-body-sm text-muted-foreground">{t('Showing the last list on this phone.')}</p>}
+        {cached && files.length === 0 && <LoadFailed message={t('Couldn’t load your files')} onRetry={() => void retry()} retrying={retrying} />}
+        {cached && online && files.length > 0 && <StaleCopyNote savedAt={lastSyncedAt()} onRetry={() => void retry()} />}
         {error && <FormError>{error}</FormError>}
-        {loaded && files.length === 0 && (
+        {loaded && !cached && files.length === 0 && (
           <Card className="items-center text-center py-10 gap-3">
             <Folder className="w-9 h-9 text-muted-foreground" aria-hidden />
             <p className="bw-body-md text-muted-foreground max-w-sm">
@@ -315,10 +336,14 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
         onClose={() => setRenaming(null)}
         title={t('Rename file')}
         zIndex={180}
+        leaveGuard={{ dirty: nameDirty, busy: persistName.saving, onSave: newName.trim() ? () => persistName.run() : undefined, saveError: persistName.error }}
         footer={
-          <PillButton variant="primary" onClick={() => void saveName()} disabled={!newName.trim() || busy} loading={busy}>
-            {t('Save')}
-          </PillButton>
+          <div className="flex flex-col gap-2">
+            <SaveStatus save={persistName} />
+            <PillButton variant="primary" onClick={saveName} disabled={!newName.trim() || busy} loading={persistName.saving}>
+              {t('Save')}
+            </PillButton>
+          </div>
         }
       >
         <PillField tone="sheet" label={t('Name')} value={newName} maxLength={200} onChange={(e) => setNewName(e.target.value)} />

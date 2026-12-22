@@ -274,3 +274,45 @@ describe('review fixes', () => {
   });
 });
 
+
+// Review of 94: the question's own Save closes (unmounts) the form before it
+// resolves, as the edit gig page does. The navigation still goes on once saved,
+// and is cancelled if the save fails.
+describe('useLeaveGuard: Save closes the form before it answers', () => {
+  const Host = ({ result }: { result: boolean }) => {
+    const [open, setOpen] = useState(true);
+    const Inner = () => {
+      const g = useLeaveGuard({
+        dirty: true,
+        onSave: async () => {
+          setOpen(false);
+          await new Promise((r) => setTimeout(r, 10));
+          return result;
+        },
+      });
+      return <>{g.sheet}</>;
+    };
+    return open ? <Inner /> : <p>form closed</p>;
+  };
+
+  it('saved: the move goes on after the form is gone', async () => {
+    render(<Host result />);
+    const go = vi.fn();
+    const cancel = vi.fn();
+    act(() => runGuarded(go, cancel));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^Save/ }));
+    await waitFor(() => expect(go).toHaveBeenCalledTimes(1));
+    expect(cancel).not.toHaveBeenCalled();
+    expect(screen.getByText('form closed')).toBeTruthy();
+  });
+
+  it('not saved: the move is cancelled, never left hanging', async () => {
+    render(<Host result={false} />);
+    const go = vi.fn();
+    const cancel = vi.fn();
+    act(() => runGuarded(go, cancel));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^Save/ }));
+    await waitFor(() => expect(cancel).toHaveBeenCalledTimes(1));
+    expect(go).not.toHaveBeenCalled();
+  });
+});

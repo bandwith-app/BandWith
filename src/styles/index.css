@@ -261,6 +261,14 @@
   bottom: calc(var(--bw-display-bottom-inset) + 12px) !important;
 }
 
+/* An error stays until it is closed (Dec 20 feedback 271): over a gig's
+   "Are you in?" bar it sits above Accept / Decline, never on them. How far
+   up the bar reaches is measured (useAnswerBarHeight): a residency's or a rehearsal's is
+   taller, and a tablet's menu lies under it. */
+:root:not([data-bw-posture="tabletop"]):has([data-testid="ed-answer-bar"]) .bw-toast {
+  bottom: max(calc(var(--content-bottom-clearance) + 8px), calc(var(--bw-answer-bar-h, 120px) + 8px)) !important;
+}
+
 /* Duo in Laptop pose: the rail lies along the Deck's bottom edge (DuoRail),
    so no layer keeps an empty rail column. Headers still clear the clock on
    the Display; sheets keep their last row above the bar. */
@@ -724,18 +732,21 @@
   display: none;
 }
 
-/* The invite and join request cards (z 65/66) lie over a page's own split
-   (z 70) and over the two-pane gig beside Home (z 90), and stay under the tab
-   bar and the sheets (Dec 20 feedback 202/205: they were drawn under both). */
-:root[data-bw-posture="tabletop"]:has(.bw-fold-split) .bw-home-notice {
-  z-index: 75;
-}
-:root[data-bw-two-pane]:not(:has(.bw-sheet[role="dialog"], .bw-sheet-card)) .bw-home-notice {
-  z-index: 91;
-}
 /* "Ready to rock": the invite rows and Share link start on the Deck (200). */
 :root[data-bw-posture="tabletop"] .bw-finish-head {
   min-height: calc(var(--bw-deck-top) - var(--safe-top) - 122px);
+}
+
+/* The invite and join-request cards sit on the tab's page (z 65): in Laptop
+   pose that page is the split (70), which hid them (Dec 20 feedback 203).
+   Still under a hub, a detail (72+) and the tab bar (80). */
+:root[data-bw-posture="tabletop"]:not(:has(.bw-pane-hub)) .bw-tab-float {
+  z-index: 71;
+}
+/* On two panes they lie over the gig beside Home (z 90), which drew over them
+   (202/205), and stay under the sheets. */
+:root[data-bw-two-pane]:not(:has(.bw-sheet[role="dialog"], .bw-sheet-card)) .bw-tab-float {
+  z-index: 91;
 }
 
 /* FoldSplit (src/app/components/duo/FoldSplit.tsx). */
