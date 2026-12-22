@@ -37,7 +37,7 @@ export const isOfflineError = (err: any): boolean => {
 
 /**
  * The other ways a request ends with no answer, as Safari and the app on iPhone say them. Only for what
- * waits by itself (the queue): the screens word these their own way. The iPhone says them in its own
+ * waits by itself (the queue, the Live and rehearsal notes outboxes): the screens word these their own way. The iPhone says them in its own
  * language ("La connessione di rete è stata persa."), so by their shape too: supabase-js gives a request
  * that never got an answer as "TypeError: …" with an empty code (PostgrestBuilder). A service may have put
  * its own words before it ("Failed to add event members: TypeError: …").
@@ -62,5 +62,12 @@ export const isAnsweredLate = (err: any): boolean => /^(57014|40[0-9A-Z]{3})$/.t
  * error), 002 (schema cache loading), 003 (pool timeout). The server's outage,
  * not a refusal of the request (every other PGRST code is about the request),
  * and it often comes without an HTTP status.
+ *
+ * Or a gateway on the way answered for it with its own page (502, 503, 504, Cloudflare's 52x): supabase-js
+ * gives that as the page's text alone, with no code and no status, so the page's title tells.
  */
-export const isServerUnreachable = (err: any): boolean => /^PGRST00[0-3]$/.test(String(causeOf(err)?.code ?? ''));
+export const isServerUnreachable = (err: any): boolean => {
+  const e = causeOf(err);
+  if (e?.code) return /^PGRST00[0-3]$/.test(String(e.code));
+  return /<title>[^<]*\b5(0[234]|2\d)\b|(^|: )error code: 5(0[234]|2\d)\b/i.test(String(e?.message ?? ''));
+};

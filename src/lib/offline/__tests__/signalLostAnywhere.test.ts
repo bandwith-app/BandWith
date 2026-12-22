@@ -187,6 +187,8 @@ const outages: Record<string, Row> = {
   // The phone's own words, in its language (WebKit passes them on).
   'no signal, as an iPhone in Italian says it': { message: 'TypeError: La connessione di rete è stata persa.', code: '', details: '', hint: '' },
   'the server can’t reach its database': { message: 'Could not query the database for the schema cache. Retrying.', code: 'PGRST002' },
+  // supabase-js gives a page it can't read as { message: page }: no code, no status.
+  'a gateway answers with its own page': { message: '<!DOCTYPE html><html><head><title>example.com | 504: Gateway time-out</title></head><body><h1>Gateway time-out</h1></body></html>' },
 };
 
 const pass = async (cut = Infinity) => { s.calls = []; s.cut = cut; await q.processSyncQueue(undefined, { force: true }); };
@@ -247,6 +249,16 @@ it('no answer is told by its shape, not by its words; what the server refused, o
     new TypeError("Cannot read properties of undefined (reading 'id')"),
   ];
   for (const e of answered) expect([e.message, isNoAnswer(e), isTransientSyncError(e)]).toEqual([e.message, false, false]);
+});
+
+it('a gateway’s own page (502, 503, 504, 52x) is an outage; a page that refuses, or a code of the server’s, is not', async () => {
+  const { isServerUnreachable } = await import('../networkErrors');
+  const { isTransientSyncError } = await import('../syncQueue');
+  const page = (title: string) => `<html>\r\n<head><title>${title}</title></head>\r\n<body>Room 502, 11201 Brooklyn</body></html>`;
+  const down = [page('502 Bad Gateway'), page('503 Service Temporarily Unavailable'), page('api.example.com | 522: Connection timed out'), 'error code: 502', `Failed to add event members: ${page('502 Bad Gateway')}`];
+  for (const message of down) expect([message, isServerUnreachable({ message }), isTransientSyncError({ message })]).toEqual([message, true, true]);
+  const refused = [{ message: page('403 Forbidden') }, { message: page('413 Request Entity Too Large') }, { message: 'error code: 1020' }, { message: page('502 Bad Gateway'), code: '42501' }, { message: 'The fee can’t be over 502' }];
+  for (const e of refused) expect([e.message, isServerUnreachable(e), isTransientSyncError(e)]).toEqual([e.message, false, false]);
 });
 
 // What the person lost: about 43 minutes on a venue's Wi-Fi with no internet, or five quick "Try again".

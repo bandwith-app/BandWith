@@ -246,6 +246,23 @@ describe('audit 06 #5: a server error never throws a note away', () => {
     expect(await flushOutbox(ME, api)).toEqual({ sent: 0, dropped: 0, left: 2 });
     expect(api.save).toHaveBeenCalledTimes(1);
   });
+
+  it('no signal in the phone’s own language (an iPhone in Italian) stops it the same: nothing refused, no mark or delete lost', async () => {
+    const ops: NoteOp[] = [
+      { kind: 'delete', id: 'gone' },
+      { kind: 'practised', id: 'p', userId: ME, value: true },
+      { kind: 'save', note: note('a'), before: [] },
+    ];
+    const lost = async () => ({ error: { message: 'TypeError: La connessione di rete è stata persa.', code: '', details: '', hint: '' }, status: 0 });
+    for (const op of ops) {
+      localStorage.clear();
+      clearNoteBackoff();
+      writeOutbox(ME, [op]);
+      expect(await flushOutbox(ME, { save: lost, remove: lost, practised: lost, ok: lost })).toEqual({ sent: 0, dropped: 0, left: 1 });
+      expect(readOutbox(ME)).toEqual([op]);
+      expect(readRejected(ME)).toEqual([]);
+    }
+  });
 });
 
 describe('#296 round 5: the refused list and account deletion', () => {

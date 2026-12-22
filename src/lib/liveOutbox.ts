@@ -7,7 +7,7 @@
  * Every change carries its own id, so sending one twice is harmless. Kept per
  * user under `bw:`, which logout wipes.
  */
-import { isOfflineError, isServerUnreachable } from './offline/networkErrors';
+import { isNoAnswer, isOfflineError, isServerUnreachable } from './offline/networkErrors';
 import type { NoteAnchor, PersonalNote } from './personalNotes';
 import { OUTBOX_EVENT, readOutbox, writeOutbox } from './rehearsalNotesOutbox';
 
@@ -482,7 +482,7 @@ export function flushLiveOutbox(userId: string, api: LiveOutboxApi, opts?: { for
       for (let op = readLiveOutbox(userId)[0], n = 0; op && n < 500; op = readLiveOutbox(userId)[0], n++) {
         if (await notMine()) break;
         const { error } = await send(api, op, userId);
-        if (error && isOfflineError(error)) break;
+        if (error && (isOfflineError(error) || isNoAnswer(error))) break;
         // The server can't reach its database (every change would fail): waits,
         // like no signal, and never counts toward the stuck cap.
         if (error && isServerUnreachable(error)) {
