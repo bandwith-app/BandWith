@@ -589,6 +589,13 @@ for (const st of ['quote', 'tentative']) {
   const rows = async () => (await Promise.all([SUE, MEL].map((d) => reqRow(R[0], d))));
   ok((await rows()).every((r) => r.status === 'cancelled' && r.closed_with_gig === G), `t3 medium ${st}: both still wait (${(await rows()).map((r) => [r.status, r.closed_with_gig === G]).join(' | ')})`);
   ok(count(await toSue(), /./) === 0 && (await mail('rehearsal')).length === 0, `t3 medium ${st}: nobody hears about a private quote (${JSON.stringify((await toSue()).map((n) => n.title))})`);
+  // Round 4 low: no Ask either, it would name the quote.
+  await as(ADMIN);
+  const offered = (await one(`SELECT bw_gig_subs_for_rehearsal($1) AS x`, [G])).x;
+  const no = await tryRpc(`SELECT bw_rehearsal_invite_subs($1, $2::uuid[])`, [R[0], `{${SUE},${MEL}}`]);
+  await root();
+  ok(no.error?.code === '22023' && offered.length === 0 && (await toSue()).length === 0, `round 4 low ${st}: Ask is refused while the gig is a quote (${no.error?.message}, ${offered.length} offered)`);
+  if (!no.error) await quietly(`DELETE FROM deputy_requests WHERE event_id = $1 AND status = 'pending'`, [R[0]]);
   // Off again and back as a quote: still waiting.
   await setStatus([G], 'cancelled');
   await setStatus([G], st);

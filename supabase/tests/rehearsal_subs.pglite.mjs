@@ -911,6 +911,8 @@ ok(h.sam.length === 1, `M2: and emails once (${told(h)})`);
 
 // M1 · a gig that is a private quote is shown to no sub.
 s = await story({ ask: false });
+// Asked while the gig was on: the request outlives the quote.
+await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${NINA_D}']::uuid[]) AS v`, [s.reh]);
 await db.exec(`INSERT INTO quotes (id, converted_to_event_id, status) VALUES ('${id(90)}', null, 'sent'); UPDATE events SET quote_id = '${id(90)}', status = 'tentative' WHERE id = '${s.gig}'`);
 await reset(); await db.exec(`DELETE FROM sub_email_outbox`);
 const gigTok = (await q(`SELECT token FROM deputy_requests WHERE event_id = $1 AND deputy_id = '${SAM_D}'`, [s.gig]))[0].token;
@@ -923,7 +925,8 @@ const hidden = (await as(null, `SELECT bw_deputy_polls($1) AS v`, [gigTok])).row
 const voted = await as(null, `SELECT bw_deputy_poll_answer($1, $2, $3::uuid[]) AS v`, [gigTok, quotePoll, `{${opt}}`]);
 ok(h.nina.length === 0 && h.sam.length === 0 && Array.isArray(hidden) && hidden.length === 0 && !!voted.error,
   `M1: quote gig: the poll asks no sub, the link lists none, a vote is refused (${told(h)} ${JSON.stringify(hidden)} ${voted.error})`);
-await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${NINA_D}']::uuid[]) AS v`, [s.reh]);
+await act(`SELECT bw_rehearsal_invite_subs($1, ARRAY['${SAM_D}']::uuid[]) AS v`, [s.reh]);
+ok((await q(`SELECT 1 FROM deputy_requests WHERE event_id = $1 AND deputy_id = '${SAM_D}'`, [s.reh])).length === 0, 'M1: and its rehearsal asks nobody new');
 const nTok = (await q(`SELECT token FROM deputy_requests WHERE event_id = $1 AND deputy_id = '${NINA_D}'`, [s.reh]))[0].token;
 const view = (await as(null, `SELECT bw_deputy_request_rehearsal($1) AS v`, [nTok])).rows[0]?.v;
 h = await heard();

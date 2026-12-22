@@ -662,8 +662,8 @@ BEGIN
   IF v_band IS NULL OR NOT public.bw_is_band_admin(v_band) THEN
     RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501';
   END IF;
-  -- The gig is off or a draft: nobody to ask to rehearse for it, and no "Ask".
-  IF EXISTS (SELECT 1 FROM public.events e WHERE e.id = p_gig_id AND e.status IN ('cancelled', 'draft')) THEN RETURN '[]'::jsonb; END IF;
+  -- The gig is off, a draft or a private quote (178): nobody to ask to rehearse for it, and no "Ask".
+  IF public.bw_event_deputy_hidden(p_gig_id) OR EXISTS (SELECT 1 FROM public.events e WHERE e.id = p_gig_id AND e.status IN ('cancelled', 'draft')) THEN RETURN '[]'::jsonb; END IF;
   RETURN coalesce((
     SELECT jsonb_agg(jsonb_build_object(
              'deputy_id', x.deputy_id,
@@ -716,7 +716,7 @@ BEGIN
     RAISE EXCEPTION 'Subs are asked to a rehearsal here' USING ERRCODE = '22023';
   END IF;
   v_series := public.bw_sub_series(p_event_id);
-  IF EXISTS (SELECT 1 FROM public.events g WHERE g.id = v_ev.for_event_id AND g.status IN ('cancelled', 'draft'))
+  IF EXISTS (SELECT 1 FROM public.events g WHERE g.id = v_ev.for_event_id AND (g.status IN ('cancelled', 'draft') OR public.bw_event_deputy_hidden(g.id)))
      OR coalesce(v_ev.status, '') IN ('draft', 'cancelled', 'completed')
      OR (v_series IS NOT NULL AND v_series ->> 'next' IS NULL)
      OR (v_series IS NULL AND coalesce(v_ev.event_date, v_ev.date) < public.bw_sub_email_today(v_ev.band_id)) THEN
