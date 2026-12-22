@@ -763,14 +763,24 @@
   display: none;
 }
 
-/* FoldSplit (src/app/components/duo/FoldSplit.tsx). */
+/* "Ready to rock": the invite rows and Share link start on the Deck (200). */
+:root[data-bw-posture="tabletop"] .bw-finish-head {
+  min-height: calc(var(--bw-deck-top) - var(--safe-top) - 122px);
+}
+
 /* The invite and join-request cards sit on the tab's page (z 65): in Laptop
    pose that page is the split (70), which hid them (Dec 20 feedback 203).
    Still under a hub, a detail (72+) and the tab bar (80). */
 :root[data-bw-posture="tabletop"]:not(:has(.bw-pane-hub)) .bw-tab-float {
   z-index: 71;
 }
+/* On two panes they lie over the gig beside Home (z 90), which drew over them
+   (202/205), and stay under the sheets and an open chat (z 80). */
+:root[data-bw-two-pane]:not(:has(.bw-sheet[role="dialog"], .bw-sheet-card, .bw-chat-detail)) .bw-tab-float {
+  z-index: 91;
+}
 
+/* FoldSplit (src/app/components/duo/FoldSplit.tsx). */
 .bw-fold-split {
   position: fixed;
   top: 0;

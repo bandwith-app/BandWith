@@ -129,7 +129,7 @@ export default function InviteLinkNotice({ token, onDone, onSignOut }: InviteLin
           {state.kind === 'other-account' ? (
             <div className="flex flex-col gap-2">
               <PillButton size="md" onClick={() => void askToJoin()} loading={asking}>
-                {t('Ask to join with this account')}
+                {t('Ask to join with this email')}
               </PillButton>
               <div className="flex gap-2">
                 <PillButton variant="outline" size="md" onClick={onDone} disabled={asking} className="flex-1 border-sheet-foreground text-sheet-foreground">

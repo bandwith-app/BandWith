@@ -564,7 +564,9 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       // too (it still sees the invite in the app; the link is there to share).
       const sent: SentInvite = {
         inviteUrl: result.inviteUrl,
-        emailSent: result.emailSent,
+        // Refused as sent minutes ago: that email went (review M2).
+        emailSent: result.emailSent || !!result.emailRecent,
+        ...(result.emailRecent ? { emailRecent: true } : {}),
         ...(result.detailsSaved === false ? { detailsSaved: false } : {}),
       };
       if (userId && !isDeviceAccount(userId)) return sent;
@@ -604,9 +606,12 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
   }, [user, sendInvite]);
 
   const inviteNow = useCallback(
-    async (invite: MemberInvite): Promise<SentInvite> => {
+    async (asked: MemberInvite): Promise<SentInvite> => {
       const s = stateRef.current;
       if (!s.bandId) throw new Error('No band yet');
+      // The last screen asks only for the address: someone invited in the step before
+      // keeps the role, name and instrument chosen there (an admin invite stays one).
+      const invite = s.invites.find((i) => i.email.toLowerCase() === asked.email.toLowerCase()) ?? asked;
       const sent = await sendInvite(s.bandId, invite);
       setMine((prev) =>
         prev.invites.some((i) => i.email === invite.email) ? prev : { ...prev, invites: [...prev.invites, invite] },
