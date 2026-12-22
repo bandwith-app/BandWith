@@ -278,11 +278,18 @@ test('"We couldn’t email Noa": the push opens the notice over a page opened fr
   await shot(app, 'sub-not-emailed-over-page');
 });
 
-test('"We couldn’t email Noa": no signal on a page opened from the Inbox, the Inbox comes to the front @smoke', async ({ app }) => {
+test('"We couldn’t email Noa": no signal on a gig opened from the Inbox, the Inbox comes to the front @smoke', async ({ app }) => {
   await noaNotEmailed(app);
+  await app.editDb((db) => {
+    const rows = db.notifications ?? [];
+    rows.unshift({
+      ...rows[0], id: '1000ab09-0000-4000-8000-000000000010', type: 'event_update', title: 'Hudson Valley Wedding: new load-in', body: 'Load-in is now at 2 PM.',
+      data: { event_id: EVENT_IDS.wedding }, reference_id: EVENT_IDS.wedding, reference_type: 'event', created_at: new Date().toISOString(),
+    });
+  });
   await openInbox(app);
-  await app.page.getByText(/Lyrics correction/i).filter({ visible: true }).first().click();
-  await expect(app.page.getByRole('dialog', { name: app.t('Suggestions'), exact: true })).toBeVisible();
+  await app.page.getByText('Hudson Valley Wedding: new load-in').filter({ visible: true }).first().click();
+  await expect(eventDetail(app)).toContainText('Hudson Valley Wedding');
   await app.page.evaluate(() => {
     (window as unknown as { __bwDemoReads?: Record<string, string> }).__bwDemoReads = { notifications: 'fail' };
   });

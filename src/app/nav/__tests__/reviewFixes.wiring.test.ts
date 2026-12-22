@@ -163,6 +163,8 @@ describe('local e2e 12-21', () => {
     // But one notice opened by its push (292) is in front wherever it was tapped.
     expect(app).toMatch(/const isNotificationsOpen = inboxOpen \|\| nav\.top\.detail\?\.id === 'notification'\s*\|\| \(!inboxInStack && \(!!selectedNotification \|\| selectedNotifications\.length > 0\)\);/);
     expect(app).toMatch(/behind=\{inboxPageInFront\}/);
+    // Its push closes the sheets in front and opens on the Inbox: nothing covers it.
+    expect(app).toMatch(/if \(row\) \{[^}]*closeLayersFor\("view"\);\s*openInboxRef\.current\(\);\s*setSelectedNotification\(row\);/);
     expect(app).toMatch(/isOpen=\{isNotificationsOpen\}/);
   });
   it('12: on the iPhone Duo the guide sits under the rail, so a menu item stays a tap away', async () => {

@@ -1857,9 +1857,15 @@ export default function AuthenticatedApp() {
       } else if (d.screen === "notice" && d.noticeId) {
         // "We couldn't email Sam" (292): the notice holds the message ready to send.
         const { data: row, error } = await supabase.from("notifications").select("*").eq("id", String(d.noticeId)).maybeSingle();
-        if (row) setSelectedNotification(row);
-        else if (error) {
+        if (row) {
+          // On the Inbox, as a page of its own: a sheet closes and a page drawn over the app
+          // (a lyrics correction) leaves with its section, so nothing covers the notice.
+          closeLayersFor("view");
+          openInboxRef.current();
+          setSelectedNotification(row);
+        } else if (error) {
           // Not read (no signal): the Inbox, as from the bell, where the notice waits unread.
+          closeLayersFor("view");
           openInboxRef.current();
           return;
         } else setActiveTab("Home");
