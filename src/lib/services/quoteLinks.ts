@@ -22,15 +22,13 @@ import {
   calculateTotalsFromSubtotal,
   normalizedQuoteOption,
   roundPercent,
-  DEFAULT_SET_MINUTES,
-  DEFAULT_SETS,
   DEFAULT_VAT_RATE,
   formatQuoteMoney,
   quoteDepositPercent,
   totalsForQuote,
 } from '@/lib/services/quoteMath';
 import { currencySymbol } from '@/lib/currency';
-import { getEventTypeLabel, type Quote } from '@/app/data/quotes';
+import { getEventTypeLabel, type Quote, type QuotePackageOption } from '@/app/data/quotes';
 import type { ClientBalance, ClientQuoteChoice, ClientQuoteItem, ClientQuoteOption, ClientQuotePay, ClientQuoteSnapshot, QuoteLinkStatus, ClientInvoice } from '@/quote/types';
 import type { AssignedInvoice } from '@/lib/invoice';
 import { bankDetailRows, hasBankAccount, type BandPricingSettings } from '@/lib/services/pricing';
@@ -40,6 +38,7 @@ import { madeWithMark } from '@/lib/planText';
 import { quoteBrandOf } from '@/lib/quoteBrand';
 import { quoteTaxLabel } from '@/lib/quoteTax';
 import { lineupName } from '@/lib/clientText';
+import { chosenOption, hasProductionLine, quoteBandSize, quoteSets } from '@/lib/quoteFacts';
 import { unpricedProposalOption } from '@/lib/quoteOptionFloor';
 import { quoteEmailWaitMs } from '../../../supabase/functions/_shared/quote-email-claim';
 
@@ -165,10 +164,15 @@ const clean = (v: unknown, max = 400) => {
  * moments, extras, travel, accommodation, meals), in `lang`. `amount: null`
  * is "Included".
  */
-export function clientQuoteItems(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefaults = {}): ClientQuoteItem[] {
+export function clientQuoteItems(
+  quote: Partial<Quote>,
+  lang: Locale,
+  defaults: SnapshotDefaults = {},
+  /** The option the rows are for: its size is on the band's row and the meals'. */
+  option: QuotePackageOption | undefined = chosenOption(quote),
+): ClientQuoteItem[] {
   const tr = (s: string, vars?: TranslateVars) => translate(lang, s, vars);
-  const musicians = quote.musicians || [];
-  const count = musicians.length > 0 ? musicians.length : quote.musicianCount || defaults.core_members_count || 6;
+  const count = quoteBandSize(quote, defaults.core_members_count, option);
   const mainFee = quote.baseFee && quote.baseFee > 0 ? quote.baseFee : quote.subtotal || 0;
 
   const items: ClientQuoteItem[] = [];
@@ -179,7 +183,7 @@ export function clientQuoteItems(quote: Partial<Quote>, lang: Locale, defaults: 
   });
 
   const prodTier = (quote as { productionTier?: string }).productionTier || 'standard';
-  if (prodTier !== 'none' && (quote.soundIncluded !== false || (quote.soundFee || 0) > 0 || (quote.lightsFee || 0) > 0)) {
+  if (hasProductionLine(quote)) {
     const included = quote.soundIncluded !== false && !quote.soundFee;
     items.push({
       label: tr('MUSICAL PRODUCTION'),
@@ -252,7 +256,8 @@ const withoutConditionsKey = (keyed: ClientQuoteSnapshot): ClientQuoteSnapshot =
 
 export function buildClientQuoteSnapshot(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefaults = {}): ClientQuoteSnapshot {
   const brand = quoteBrandOf(defaults);
-  const keyed = snapshotIn(quote, 'en', { ...defaults, country: undefined }, true);
+  // The chosen option's size and sets are no new version either: the client chose them.
+  const keyed = snapshotIn({ ...quote, acceptedOptionId: undefined }, 'en', { ...defaults, country: undefined }, true);
   return {
     ...snapshotIn(quote, lang, defaults),
     // The country only changes the tax wording ("Sales tax" in the US): kept
@@ -280,11 +285,8 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
   const sym = currencySymbol(currency);
   const money = (v: number) => formatQuoteMoney(v, sym, intlLocale(lang));
 
-  const musicians = quote.musicians || [];
-  const count = musicians.length > 0 ? musicians.length : quote.musicianCount || defaults.core_members_count || 6;
-  // The PDF's defaults when the quote has no sets.
-  const numSets = quote.numberOfSets || DEFAULT_SETS;
-  const setDur = quote.setDuration || DEFAULT_SET_MINUTES;
+  const count = quoteBandSize(quote, defaults.core_members_count);
+  const { count: numSets, minutes: setDur } = quoteSets(quote);
   const mainFee = quote.baseFee && quote.baseFee > 0 ? quote.baseFee : quote.subtotal || 0;
   const items = clientQuoteItems(quote, lang, defaults);
 
@@ -337,11 +339,12 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     const pct = Math.min(100, Math.max(0, roundPercent(n(o.discountPercent), 2)));
     const optVat = roundPercent(n(o.vatRate), 3);
     const t = calculateTotalsFromSubtotal(gross, { discountType: pct > 0 ? 'percentage' : 'none', discountValue: pct, vatRate: optVat });
-    const optLineup = lineupName(n(o.musiciansCount) || count, lang);
+    const optLineup = lineupName(quoteBandSize(quote, defaults.core_members_count, o), lang);
+    const optSets = quoteSets(quote, o);
     const mainShift = Math.round((mainFee + gross - totals.subtotal) * 100) / 100;
     const rows: ClientQuoteItem[] =
       mainShift >= 0 && items.length > 0
-        ? items.map((it, i) => (i === 0 ? { ...it, detail: optLineup, amount: mainShift } : it))
+        ? clientQuoteItems(quote, lang, defaults, o).map((it, i) => (i === 0 ? { ...it, amount: mainShift } : it))
         : [{ label: tr('MAIN BAND'), detail: optLineup, amount: gross }];
     const optDepositPct = roundPercent(typeof o.depositPercentage === 'number' && Number.isFinite(o.depositPercentage) ? o.depositPercentage : depositPct, 2);
     return {
@@ -356,7 +359,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
       totalLabel: money(t.total),
       deposit: optDepositPct > 0 ? { percent: optDepositPct, amount: calculateDepositAmount(t.total, optDepositPct), ...depositDue } : null,
       lineup: optLineup,
-      sets: setsText(n(o.setsCount) || numSets, n(o.setDurationMinutes) || setDur),
+      sets: setsText(optSets.count, optSets.minutes),
     };
   };
   // Codex loop r3 #2: each option with its rates as kept and its amounts from them (as the PDF and the stored quote).

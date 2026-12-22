@@ -79,6 +79,7 @@ import {
 import { useAlive } from '@/lib/useAlive';
 import { onTrialStarted, planLimitHit } from '@/lib/planLimit';
 import { notePlanUse } from '@/lib/planNudge';
+import { offersOptions, quoteBandSize } from '@/lib/quoteFacts';
 
 export interface QuoteShareModalProps {
   isOpen: boolean;
@@ -954,7 +955,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       tr('• Quote Ref: {ref}', { ref: quote.quoteNumber || 'EVT-QUOTE' }),
       tr('• Event Date: {date}', { date: eventDateStr }),
       tr('• Location: {place}', { place: venueLocation || tr('TBD', { context: 'doc' }) }),
-      tr('• Lineup: {count} Musicians', { count: quote.musicianCount || (quote.musicians || []).length || 1 }),
+      tr('• Lineup: {count} Musicians', { count: quoteBandSize(quote, settings.core_members_count) }),
       shareTotalLine(tr, quote, settings, amount),
       snap.deposit
         ? tr('• Booking Deposit ({percent}%): {amount}', {
@@ -1478,7 +1479,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
               <div className="w-full flex items-center gap-2">
                 <div className="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
                   {pdfResult.pageDataUrls.map((_, idx) => {
-                    const isSummaryPage = idx === pageCount - 1 && pageCount > 1 && quote.includeProposalSummary;
+                    const isSummaryPage = idx === pageCount - 1 && pageCount > 1 && offersOptions(quote);
                     return (
                       <Selector key={idx} selected={activePageIndex === idx} onClick={() => setActivePageIndex(idx)}>
                         {isSummaryPage ? t('Page {page} · Summary', { page: idx + 1 }) : t('Page {page}', { page: idx + 1 })}

@@ -25,6 +25,8 @@ import { clientQuoteItems, type QuoteMessageKind } from '@/lib/services/quoteLin
 import { QuoteClientLink } from './QuoteClientLink';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { clockRange } from '@/lib/clock';
+import { quoteBandSize } from '@/lib/quoteFacts';
+import { cachedBandPricing, getBandPricing, type BandPricingSettings } from '@/lib/services/pricing';
 import { useQuoteTaxLabel } from '@/app/components/quotes/useQuoteTaxLabel';
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { useSystemBack } from '@/lib/backStack';
@@ -154,6 +156,15 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
     setShareKind(kind);
     setIsShareOpen(true);
   };
+  // The band's usual size and deposit, where the quote says none: as its page and PDF read them.
+  const pricingBand = quote.bandId || selectedBand?.id;
+  const [pricing, setPricing] = useState<Partial<BandPricingSettings> | null>(() => cachedBandPricing(pricingBand));
+  useEffect(() => {
+    if (!pricingBand) return;
+    let live = true;
+    getBandPricing(pricingBand).then((p) => { if (live) setPricing(p); }).catch(() => {});
+    return () => { live = false; };
+  }, [pricingBand]);
   const sym = getCurrencySym(quote.currency);
   const money = (n: number) => formatQuoteMoney(n, sym, intlLocale());
 
@@ -205,7 +216,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           label: li.quantity > 1 ? `${builtinText(li.description)} × ${li.quantity}` : builtinText(li.description),
           amount: (li.unitPrice || 0) * (li.quantity || 1),
         }))
-      : clientQuoteItems(quote, getLocale()).map((it, i) => ({
+      : clientQuoteItems(quote, getLocale(), pricing ?? {}).map((it, i) => ({
           id: `i-${i}`,
           label: it.label,
           detail: it.detail,
@@ -216,7 +227,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   // The band's own word for it: Sales tax in the US, VAT elsewhere, no row without tax (quoteTax.ts).
   const taxLabel = useQuoteTaxLabel({ ...quote, vatRate }, quote.bandId || selectedBand?.id);
   // 0% or "no deposit" means no deposit (not the 30% it used to fall back to).
-  const dp = quoteDepositPercent(quote);
+  const dp = quoteDepositPercent(quote, pricing?.default_deposit_rate);
   const depositAmount = calculateDepositAmount(displayTotal, dp);
 
   // Validity: days left until validUntil.
@@ -258,7 +269,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
     { label: t('Guests'), value: quote.guestCount ? `~${quote.guestCount}` : t('TBD') },
     {
       label: t('Musicians'),
-      value: String(quote.musicians?.length || quote.musicianCount || 1),
+      value: String(quoteBandSize(quote, pricing?.core_members_count)),
     },
   ].filter(Boolean) as { label: string; value: string }[];
 

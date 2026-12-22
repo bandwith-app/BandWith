@@ -806,11 +806,16 @@ onDeviceAccountChange((next) => {
  * tax with it (quoteTax.ts). Null for members and before the first load.
  */
 export function cachedBandCountry(bandId: string | null | undefined): string | null {
+  const country = cachedBandPricing(bandId)?.country;
+  return typeof country === 'string' && country ? country : null;
+}
+
+/** The band's price list as its last load left it, without a round trip. Null for members and before the first load. */
+export function cachedBandPricing(bandId: string | null | undefined): Partial<BandPricingSettings> | null {
   if (!bandId) return null;
   try {
     const cached = localStorage.getItem(`${STORAGE_KEY_PREFIX}${bandId}`);
-    const country = cached ? (JSON.parse(cached) as Partial<BandPricingSettings>).country : null;
-    return typeof country === 'string' && country ? country : null;
+    return cached ? (JSON.parse(cached) as Partial<BandPricingSettings> | null) : null;
   } catch {
     return null;
   }

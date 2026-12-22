@@ -106,6 +106,7 @@ import { COUNTRY_TAX_PRESETS, countryName, currencySymbol as symbolOf, findCount
 import { clockRange } from '@/lib/clock';
 import { useDeckActionsHeight } from '@/app/hooks/useDeckActionsHeight';
 import { clientInstrument, lineupName } from '@/lib/clientText';
+import { quoteBandSize } from '@/lib/quoteFacts';
 
 /** The last look before sending: every page of the client's PDF (it brings the PDF code, so it loads on demand). */
 const QuoteSendPreview = lazyLayer(() => import('./QuoteSendPreview').then(m => ({ default: m.QuoteSendPreview })));
@@ -1375,6 +1376,12 @@ const QuoteWizardForm: React.FC<
     () => [...selectedMusicians, ...externalMusicians],
     [selectedMusicians, externalMusicians]
   );
+  /** The band's size as the client will read it. A count saved with nobody named stays the quote's own. */
+  const sizePackage = pricingSettings.pricing_mode === 'flat_packages' ? pricingSettings.lineup_packages?.find(p => p.id === selectedPackageId) : undefined;
+  const bandSize = quoteBandSize(
+    { musicians: allMusicians, musicianCount: sizePackage?.musiciansCount || (initialData?.musicians?.length ? undefined : initialData?.musicianCount) },
+    pricingSettings.core_members_count,
+  );
 
   // Sync per_person / per_km service quantities in customItems when lineup count or travel distance changes
   useEffect(() => {
@@ -2236,8 +2243,6 @@ const QuoteWizardForm: React.FC<
         instrumentsSummary: opt.instrumentsSummary,
         instrumentsDetail: opt.instrumentsDetail,
         instrumentsText: opt.instrumentsText,
-        setsCount: opt.setsCount,
-        setDurationMinutes: opt.setDurationMinutes,
       })),
     [quoteOptions, computePackageOption]
   );
@@ -2254,8 +2259,7 @@ const QuoteWizardForm: React.FC<
         ? pricingSettings.lineup_packages.find(p => p.id === selectedPackageId)
         : undefined;
 
-    const finalMusicianCount =
-      activePkg?.musiciansCount || allMusicians.length || pricingSettings.core_members_count || 1;
+    const finalMusicianCount = activePkg?.musiciansCount || bandSize;
 
     const depositAmt = depositRequired ? calculateDepositAmount(totals.total, depositPercentage) : 0;
 
@@ -4121,7 +4125,7 @@ const QuoteWizardForm: React.FC<
             {venueCity ? `, ${venueCity}` : ''}
           </p>
           <p>
-            {PERFORMANCE_LABEL[performanceType] || t('Lineup')} ({selectedMusicians.length || pricingSettings.core_members_count}) · {numberOfSets} ×{' '}
+            {PERFORMANCE_LABEL[performanceType] || t('Lineup')} ({bandSize}) · {numberOfSets} ×{' '}
             {setDuration} min
             {extrasNames.length > 0 ? ` · ${extrasNames.join(' · ')}` : ''}
           </p>
@@ -4449,7 +4453,6 @@ const QuoteWizardForm: React.FC<
 
   // Book layout (Figma "Duo · 06"): steps 1–2 show the live quote on the
   // leading page; step 3 already shows the same review on the trailing page.
-  const previewMusicians = selectedMusicians.length || pricingSettings.core_members_count;
   useLeadingCompanion(
     <LiveQuotePreview
       title={getEffectiveTitle()}
@@ -4461,7 +4464,7 @@ const QuoteWizardForm: React.FC<
       timeLabel={clockRange(eventTimeStart, eventTimeEnd) || null}
       venue={venueName}
       city={venueCity}
-      lineup={`${PERFORMANCE_LABEL[performanceType] || t('Lineup')} (${previewMusicians}) · ${numberOfSets} × ${setDuration} min`}
+      lineup={`${PERFORMANCE_LABEL[performanceType] || t('Lineup')} (${bandSize}) · ${numberOfSets} × ${setDuration} min`}
       lineupNames={selectedMusicians.map(m => m.name).filter(Boolean)}
       rows={[
         { label: t('Lineup base ({sets} × {minutes} min)', { sets: numberOfSets, minutes: setDuration }), value: formatQuoteMoney(lineupBaseAmount, currencySymbol, intlLocale()) },
@@ -4835,7 +4838,6 @@ const QuoteWizardForm: React.FC<
     const docTag = intlLocale(docLang);
     const money = (n: number) => formatQuoteMoney(n, currencySymbol, docTag);
     const appMoney = (n: number) => formatQuoteMoney(n, currencySymbol, intlLocale());
-    const musicians = selectedMusicians.length || pricingSettings.core_members_count || 1;
     const doneClient = !!eventType && !!clientName.trim();
     const doneLineup = lineupBaseAmount > 0 || selectedMusicians.length > 0;
     const doneDate = !!eventDate && !!venueName.trim();
@@ -4865,7 +4867,7 @@ const QuoteWizardForm: React.FC<
     const docLines: { label: string; detail?: string; value: string }[] = [
       {
         label: tr('MAIN BAND'),
-        detail: `${lineupName(musicians, docLang)} · ${numberOfSets} × ${setDuration} min`,
+        detail: `${lineupName(bandSize, docLang)} · ${numberOfSets} × ${setDuration} min`,
         value: money(lineupBaseAmount + legacyMomentsTotal),
       },
       ...(productionTier !== 'none'

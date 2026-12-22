@@ -4261,7 +4261,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           venueName: event.location,
           venueAddress: event.venueAddress,
           indoorOutdoor: event.indoorOutdoor || 'indoor',
-          musicianCount: activeMembers.length || 1,
+          musicianCount: activeMembers.length || undefined,
           musicians: activeMembers.map((m, idx) => ({
             id: m.userId || `m-${idx}`,
             name: m.name,

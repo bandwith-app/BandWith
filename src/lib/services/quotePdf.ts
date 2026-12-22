@@ -13,8 +13,6 @@ import {
   quoteDepositPercent,
   roundPercent,
   DEFAULT_DEPOSIT_RATE,
-  DEFAULT_SET_MINUTES,
-  DEFAULT_SETS,
   DEFAULT_VAT_RATE,
 } from '@/lib/services/quoteMath';
 import { ONLINE_DEPOSITS_ENABLED } from './pricing';
@@ -24,6 +22,8 @@ import { buildTaggedPdf, recordCanvasText, type PdfDocInfo, type PdfTextRun } fr
 import { BW_INK, BW_LIME, brandTheme, withAlpha } from '@/lib/quoteBrand';
 import { quoteTaxLabel } from '@/lib/quoteTax';
 import { formatClock } from '@/lib/clockFormat';
+import { currencySymbol } from '@/lib/currency';
+import { chosenOption, hasProductionLine, offersOptions, quoteBandSize, quoteLineupText, quoteSets } from '@/lib/quoteFacts';
 import { clientInstrument, clientInstruments, lineupName } from '@/lib/clientText';
 import { encodeQr } from '@/lib/qr';
 import { optionExtrasFloor } from '@/lib/quoteOptionFloor';
@@ -37,13 +37,6 @@ export interface QuotePdfGenerationResult {
 
 const CANVAS_W = 1654; // 200 DPI A4 width
 const CANVAS_H = 2339; // 200 DPI A4 height
-
-const getCurrencySymbol = (currency?: string): string => {
-  if (currency === 'USD') return '$';
-  if (currency === 'GBP') return '£';
-  if (currency === 'CHF') return 'CHF ';
-  return '€';
-};
 
 // Same formatting as the wizard (whole amounts without decimals, otherwise cents).
 // The document is written in the client's language (`lang`); English output is unchanged.
@@ -254,7 +247,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const { quote, bandName, settings, logoImg, signatureImg, optionOverride, lang, chosen } = params;
   const tr = trIn(lang);
   const formatMoney = moneyIn(lang);
-  const sym = getCurrencySymbol(quote.currency || settings.currency);
+  const sym = currencySymbol(quote.currency || settings.currency);
   const money = (n: number) => formatMoney(n, sym);
   const named = optionOverride ?? chosen;
   const theme = brandTheme(settings.brand_color);
@@ -262,8 +255,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
 
   // ---- the numbers: always the shared quote math (quoteMath.ts), as the app shows them
   const musiciansList = quote.musicians || [];
-  const musiciansCount =
-    named?.musiciansCount || (musiciansList.length > 0 ? musiciansList.length : settings.core_members_count || 6);
+  const musiciansCount = quoteBandSize(quote, settings.core_members_count, named);
   // An option's fee is all in: the extras listed under the band (production,
   // added items, travel) are part of it, so the band's line is the rest (245
   // does the same to the lineup fee when the client accepts it).
@@ -295,10 +287,10 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const netTotal = optionOverride ? optionOverride.netSubtotal : quoteTotals.net;
   const vatAmount = optionOverride ? optionOverride.vatAmount : quoteTotals.vat;
   const total = optionOverride ? optionOverride.totalWithVat : quoteTotals.total;
-  const depositPct = roundPercent(optionOverride
-    ? optionOverride.depositPercentage
-    : quote.depositPercentage ?? settings.default_deposit_rate ?? DEFAULT_DEPOSIT_RATE, 2);
-  const depositAmount = optionOverride ? optionOverride.depositAmount : calculateDepositAmount(total, depositPct);
+  const quoteDeposit = quoteDepositPercent(quote, settings.default_deposit_rate);
+  // An option with no percentage of its own asks the quote's (as on the client's page).
+  const depositPct = Number.isFinite(optionOverride?.depositPercentage) ? roundPercent(optionOverride!.depositPercentage, 2) : quoteDeposit;
+  const depositAmount = calculateDepositAmount(total, depositPct);
   const hasDeposit = quote.depositRequired !== false && depositPct > 0 && depositAmount > 0;
   // A US band says "Sales tax"; everyone else keeps VAT / IVA (quoteTax.ts).
   const taxLabel = quoteTaxLabel(lang, { vatExempt: quote.vatExempt, reverseCharge: quote.reverseCharge, vatRate, currency: quote.currency }, settings.country);
@@ -311,8 +303,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
   const items: Item[] = [];
   // Never a band role ('admin', 'member'): clientText.ts.
   const instruments = clientInstruments(musiciansList);
-  const numSets = quote.numberOfSets || DEFAULT_SETS;
-  const setDur = quote.setDuration || DEFAULT_SET_MINUTES;
+  const { count: numSets, minutes: setDur } = quoteSets(quote, named);
   const setsText = unwrap(
     numSets === 1
       ? tr('(Includes 1 set of {minutes} minutes or equivalent)', { minutes: setDur })
@@ -322,7 +313,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
     numSets === 1
       ? tr('1 set of {minutes} minutes, or equivalent', { minutes: setDur })
       : tr('{count} sets of {minutes} minutes, or equivalent', { count: numSets, minutes: setDur });
-  const lineup = named?.lineupLabel || lineupName(musiciansCount, lang);
+  const lineup = quoteLineupText(quote, lang, settings.core_members_count, named);
   items.push({
     title: tr('MAIN BAND'),
     detail: lines(
@@ -336,7 +327,7 @@ const renderQuoteSheets = (params: SingleQuotePageParams): Sheet[] => {
     amount: money(mainBandFee),
   });
   const prodTier = quote.productionTier || 'standard';
-  if (prodTier !== 'none') {
+  if (hasProductionLine(quote)) {
     const tierName = unwrap(prodTier === 'pro' ? tr('( Pro Production )') : prodTier === 'custom' ? tr('( Custom )') : tr('( Standard )'));
     const included = quote.soundIncluded !== false && (!quote.soundFee || quote.soundFee === 0);
     const guests = quote.guestCount || 150;
@@ -795,7 +786,7 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet[] =
   const sheet = newSheet();
   const { ctx } = sheet;
 
-  const sym = getCurrencySymbol(quote.currency || settings.currency);
+  const sym = currencySymbol(quote.currency || settings.currency);
   const leftMargin = 140;
   const rightMargin = CANVAS_W - 140;
   const tableWidth = rightMargin - leftMargin;
@@ -936,7 +927,7 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet[] =
 
   drawCompRow(
     tr('Band Lineup'),
-    options.map((o) => o.lineupLabel || lineupName(o.musiciansCount, lang)),
+    options.map((o) => quoteLineupText(quote, lang, settings.core_members_count, o)),
     { rowH: 52, labelBold: true }
   );
   drawCompRow(
@@ -1019,8 +1010,15 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet[] =
   ctx.fillText(tr('Included Services & Terms of Agreement'), leftMargin + 14, y + 14, tableWidth - 28);
   y += termsHeaderH;
 
-  const numSets = quote.numberOfSets || DEFAULT_SETS;
-  const setDur = quote.setDuration || DEFAULT_SET_MINUTES;
+  // Every option's sets, once when they are all the same.
+  const setsLabel = [
+    ...new Set(
+      options.map((o) => {
+        const { count, minutes } = quoteSets(quote, o);
+        return tr('{count} dynamic sets of {minutes} minutes (or custom equivalent schedule)', { count, minutes });
+      }),
+    ),
+  ].join(' / ');
   const guestsLabel = quote.guestCount || 150;
   const validityDays = quote.validityDays || settings.default_validity_days || 30;
   const bandTerms = quote.paymentTermsText || settings.default_payment_terms;
@@ -1052,7 +1050,7 @@ const renderProposalSummaryPage = (params: ProposalSummaryPageParams): Sheet[] =
   const termsRows = [
     {
       label: tr('Live Performance:'),
-      value: tr('{count} dynamic sets of {minutes} minutes (or custom equivalent schedule)', { count: numSets, minutes: setDur }),
+      value: setsLabel,
     },
     {
       label: tr('Audio & Production:'),
@@ -1172,7 +1170,7 @@ export async function generateQuotePdf(
   // Codex loop r3 #2: the rates as kept and the amounts from them (as the client's page).
   const options = quote.quoteOptions && quote.quoteOptions.length > 0 ? quote.quoteOptions.map(normalizedQuoteOption) : [];
 
-  if (quote.includeProposalSummary && options.length > 0) {
+  if (offersOptions(quote)) {
     // One quote per package option, then the summary that compares them.
     for (const opt of options) {
       sheets.push(...renderQuoteSheets({ quote, bandName, settings, logoImg, signatureImg, optionOverride: opt, lang }));
@@ -1180,7 +1178,7 @@ export async function generateQuotePdf(
     sheets.push(...renderProposalSummaryPage({ quote, bandName, settings, logoImg, options, lang }));
   } else {
     // 245: the option the client chose names the lineup (the quote's money is already that option's).
-    const chosen = quote.acceptedOptionId ? options.find((o) => o.id === quote.acceptedOptionId) : undefined;
+    const chosen = chosenOption(quote);
     sheets.push(...renderQuoteSheets({ quote, bandName, settings, logoImg, signatureImg, lang, chosen }));
   }
   drawFooters(sheets, bandName, settings, lang, mark);

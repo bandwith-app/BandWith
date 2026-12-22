@@ -50,19 +50,19 @@ const option = (id: string, grossFee: number): QuotePackageOption => ({
   totalWithVat: grossFee * 1.2, depositPercentage: 30, depositAmount: grossFee * 1.2 * 0.3,
 });
 
-const quote = (options: QuotePackageOption[]) => ({
+const quote = (options: QuotePackageOption[], more: Record<string, unknown> = {}) => ({
   id: 'q1', quoteNumber: 'Q-2026-0042', status: 'DRAFT' as const,
   clientName: 'Maya Chen', clientEmail: 'maya@example.com', eventName: 'Chen wedding', eventType: 'wedding' as const,
   eventDate: '2027-06-12', eventTimeStart: '19:00', venueName: 'The Loft, Brooklyn', venueCity: 'Brooklyn', guestCount: 120,
   // The quote now: VAT exempt, no deposit.
   vatRate: 20, vatExempt: true, depositRequired: false, depositPercentage: 30,
-  includeProposalSummary: true, quoteOptions: options,
+  includeProposalSummary: true, quoteOptions: options, ...more,
 });
 
 /** Edit the client's name, then Back → Save (the editor's save path). */
-const saveEdited = async (options: QuotePackageOption[]) => {
+const saveEdited = async (options: QuotePackageOption[], more: Record<string, unknown> = {}) => {
   const onCreate = vi.fn();
-  render(<QuoteCreationWizard initialData={quote(options) as never} onClose={vi.fn()} onCreate={onCreate} />);
+  render(<QuoteCreationWizard initialData={quote(options, more) as never} onClose={vi.fn()} onCreate={onCreate} />);
   await screen.findByText('Editing', undefined, { timeout: 10_000 });
   fireEvent.change(await screen.findByDisplayValue('Maya Chen'), { target: { value: 'Maya Chen-Park' } });
   act(() => {
@@ -96,5 +96,18 @@ describe('an option with no price is not saved (Codex delta 12-17 B1)', () => {
     expect(within(sheet).getByRole('button', { name: 'Try again' })).toBeTruthy();
     await new Promise((r) => setTimeout(r, 50));
     expect(onCreate).not.toHaveBeenCalled();
+  }, 20_000);
+});
+
+describe('the band size and the sets saved are the ones the client reads (Dec 22)', () => {
+  it('a count with nobody named is kept, never the band’s usual size; the options follow the quote’s sets', async () => {
+    const onCreate = await saveEdited(
+      [{ ...option('opt-1', 2000), setsCount: 3, setDurationMinutes: 45 }, option('opt-2', 2500)],
+      { musicianCount: 6, musicians: [], baseFee: 2000, numberOfSets: 2, setDuration: 60 },
+    );
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
+    const saved = onCreate.mock.calls[0][0] as { musicianCount: number; quoteOptions: QuotePackageOption[] };
+    expect(saved.musicianCount).toBe(6);
+    expect(saved.quoteOptions.map((o) => [o.setsCount, o.setDurationMinutes])).toEqual([[2, 60], [2, 60]]);
   }, 20_000);
 });
