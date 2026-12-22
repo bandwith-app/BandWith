@@ -63,6 +63,9 @@ let audio: HTMLAudioElement | null = null;
 /** The recording stopped to wait for data, at this time (null: it isn't waiting). */
 let waiting: { at: number } | null = null;
 let loadToken = 0;
+/** Its file isn't in the element yet; `held`: paused meanwhile, it waits when it comes. */
+let fetching = false;
+let held = false;
 
 const SHARE_DRIVE = () =>
   t("Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
@@ -192,6 +195,8 @@ export async function playTrack(track: PlayerTrack, ref: string): Promise<void> 
   }
   dropCopy();
   waiting = null;
+  fetching = true;
+  held = false;
   set({ track, ref, status: 'loading', position: 0, duration: 0, error: null, sourceUrl: null });
   const saved = await savedAudioUrl(ref);
   if (token !== loadToken) {
@@ -229,6 +234,8 @@ export async function playTrack(track: PlayerTrack, ref: string): Promise<void> 
 
 async function start(a: HTMLAudioElement, url: string, token: number): Promise<void> {
   a.src = url;
+  fetching = false;
+  if (held) return;
   try {
     await a.play();
   } catch (err) {
@@ -242,7 +249,12 @@ export function togglePlay(): void {
   const a = audio;
   // A recording that couldn't load has nothing to play (the error says why).
   if (!a || !state.track || state.status === 'error') return;
-  if (a.paused) void a.play().catch(() => set({ status: 'paused' }));
+  if (held) {
+    held = false;
+    if (fetching) return set({ status: 'loading' });
+  }
+  // Refused: paused. Its file can't play: the error stays.
+  if (a.paused) void a.play().catch(() => state.status !== 'error' && set({ status: 'paused' }));
   else a.pause();
 }
 
@@ -280,6 +292,16 @@ export function pausePlayer(): void {
   }
   audio?.pause();
   if (state.status === 'playing') set({ status: 'paused' });
+}
+
+/** Pause from the system's controls: a recording still on its way stays paused when it comes. */
+export function holdPlayer(): void {
+  if (state.status === 'playing') togglePlay();
+  else if (state.status === 'loading') {
+    held = true;
+    audio?.pause();
+    set({ status: 'paused' });
+  }
 }
 
 /**

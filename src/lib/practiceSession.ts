@@ -13,7 +13,9 @@
  * the system's own media controls (mediaControls.ts), and the reader never
  * opens again over what the person is doing. A song with no recording has
  * nothing to play then: Previous, Next and the end of a song pass over it.
- * With the reader open it is practiced at its BPM, as before.
+ * One whose recording can't play here (a Drive link in a browser, no internet) is passed over too
+ * when the setlist came to it by itself; chosen in the mini player, it says why.
+ * With the reader open both are practiced at their BPM, as before.
  *
  * Every Practice also carries the song's score (case 46), its YouTube video
  * (49) and Spotify track (50), so the reader can show them.
@@ -125,6 +127,10 @@ export function practiceSides(s: PracticeSession | null = session, doc: LyricsDo
 
 /** The setlist is changing song: the one before, pausing on its way out, is not another song being played. */
 let moving = false;
+/** Which way the setlist last moved by itself, or from the system's controls (null: by hand in the app). */
+let byItself: 1 | -1 | null = null;
+/** The player before its last change: a recording paused, then failing, starts nothing. */
+let wasPaused = false;
 let unsubscribe: (() => void)[] = [];
 /** While a setlist is practiced: its songs' ends, the player closed or given another song, the reader closed. */
 function listen() {
@@ -135,14 +141,19 @@ function listen() {
       if (session?.name && session.songs[session.index]?.id === trackId) practiceStep(1, { auto: true });
     }),
     onPlayerChange(() => {
+      const { track, status } = playerState();
+      const paused = wasPaused;
+      wasPaused = status === 'paused' || (status === 'error' && paused);
       if (!session?.name || moving) return;
       const song = session.songs[session.index];
-      const { track, status } = playerState();
       // Another song was played, or the player closed (its X, the system's stop, Stage's own audio): the setlist ends.
       if (track ? track.id !== song?.id : !!song?.audio_url) leave();
       else if (session.done && status === 'playing') {
         session = { ...session, done: false };
         emit();
+      } else if (status === 'error' && !paused && byItself && !readerOnSession()) {
+        // Nobody is there to press Next: a recording that can't play doesn't stop the setlist.
+        practiceStep(byItself, { auto: true });
       }
     }),
     onLyricsChange(() => {
@@ -209,6 +220,7 @@ export function startPractice(
   } = {},
 ): void {
   if (!songs.length) return;
+  byItself = null;
   session = { songs, index: Math.max(0, Math.min(songs.length - 1, index)), name: opts.name ?? null, setlistId: opts.setlistId ?? null, view: opts.view };
   if (session.name) listen();
   emit();
@@ -231,10 +243,29 @@ export function practiceStep(delta: 1 | -1, opts: { auto?: boolean } = {}): bool
     }
     return false;
   }
+  byItself = opts.auto ? delta : null;
   session = { ...session, index: next, done: false };
   emit();
   show({ auto: opts.auto, reader });
   return true;
+}
+
+/**
+ * The setlist practiced was changed and saved: it goes on in the new order, from the song it is on.
+ * A song taken out while it plays: the setlist stays as it was started.
+ */
+export function updatePractice(setlistId: string, songs: PracticeSongRow[], name: string): void {
+  const s = session;
+  if (!s?.name || s.setlistId !== setlistId) return;
+  const key = (list: PracticeSongRow[], n: string) => JSON.stringify([n, list.map((x) => [x.id, x.title, x.audio_url ?? null])]);
+  if (key(songs, name) === key(s.songs, s.name)) return;
+  const now = s.songs[s.index]?.id;
+  const at = songs.map((x, i) => (x.id === now ? i : -1)).filter((i) => i >= 0);
+  if (!at.length) return;
+  // In the setlist more than once: the one nearest to where it was.
+  const index = at.reduce((a, b) => (Math.abs(b - s.index) < Math.abs(a - s.index) ? b : a));
+  session = { ...s, songs, name, index };
+  emit();
 }
 
 /** The setlist's song in the reader again (the mini player's Lyrics): the music goes on. */
@@ -245,7 +276,10 @@ export function resumePractice(): void {
   const song = session?.songs[session.index];
   if (!song) return;
   if (!song.audio_url) openReader();
-  else if (playerState().status === 'error') playSong(song);
+  else if (playerState().status === 'error') {
+    byItself = null;
+    playSong(song);
+  }
   else togglePlay();
 }
 

@@ -16,12 +16,14 @@ import { playerState, playTrack, rewindPlayer, stopPlayer, togglePlay } from '..
 import { __resetDeviceAccount, setDeviceAccount } from '../deviceAccount';
 import { closeLyrics, currentLyricsDoc } from '../lyrics';
 import { startMediaControls } from '../mediaControls';
-import { __resetPracticeSession, endPractice, openPracticeReader, practiceSession, practiceSides, practiceStep, resumePractice, startPractice } from '../practiceSession';
+import { __resetPracticeSession, endPractice, openPracticeReader, practiceSession, practiceSides, practiceStep, resumePractice, startPractice, updatePractice } from '../practiceSession';
 
 const song = (id: string, title: string, audio = true) => ({ id, title, artist: 'Hudson Line', lyrics: `${title} words`, bpm: 100, audio_url: audio ? `${id}.m4a` : null });
 const FERRY = song('s1', 'Ferry Lights');
 const SILENT = song('s2', 'Superstition', false);
 const VALERIE = song('s3', 'Valerie');
+/** Its file can't be played here (a Drive link in a browser). */
+const BROKEN = song('broken', 'Lantern Street');
 const SET = [FERRY, SILENT, VALERIE];
 const start = (songs = SET, index = 0) => startPractice(songs, index, { name: 'Rooftop set', setlistId: 'sl' });
 
@@ -50,6 +52,10 @@ beforeEach(() => {
   vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => true);
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async function (this: HTMLMediaElement) {
     audio = this;
+    if (this.src.includes('broken')) {
+      this.dispatchEvent(new Event('error'));
+      throw new DOMException('no', 'NotSupportedError');
+    }
     paused = false;
     this.dispatchEvent(new Event('playing'));
   });
@@ -142,6 +148,47 @@ describe('a setlist practiced with the lyrics closed', () => {
     expect(practiceSession()).toBeNull();
   });
 
+  it('a recording that can’t play here is passed over when the setlist comes to it by itself, either way', async () => {
+    start([FERRY, BROKEN, VALERIE]);
+    await arrives();
+    closeLyrics();
+    ends();
+    await vi.waitFor(() => expect(playerState()).toMatchObject({ track: { title: 'Valerie' }, status: 'playing' }));
+    expect(practiceSession()?.index).toBe(2);
+    practiceStep(-1, { auto: true });
+    await vi.waitFor(() => expect(playerState()).toMatchObject({ track: { title: 'Ferry Lights' }, status: 'playing' }));
+    expect(currentLyricsDoc()).toBeNull();
+  });
+
+  it('chosen by hand it stays and says why; the last one that can’t play ends the setlist', async () => {
+    start([FERRY, BROKEN]);
+    await arrives();
+    closeLyrics();
+    practiceStep(1);
+    await vi.waitFor(() => expect(playerState().status).toBe('error'));
+    expect(practiceSession()).toMatchObject({ index: 1, done: false });
+    practiceStep(-1);
+    await arrives();
+    ends();
+    await vi.waitFor(() => expect(practiceSession()).toMatchObject({ index: 1, done: true }));
+    expect(playerState().status).toBe('error');
+  });
+
+  it('changed and saved while it plays: it goes on in the new order', async () => {
+    const boats = song('s4', 'Paper Boats');
+    start([FERRY, VALERIE]);
+    await arrives();
+    closeLyrics();
+    updatePractice('other', [boats], 'Other');
+    updatePractice('sl', [boats, VALERIE], 'Without the song that plays');
+    expect(practiceSession()).toMatchObject({ index: 0, name: 'Rooftop set' });
+    updatePractice('sl', [VALERIE, FERRY, boats], 'Late set');
+    expect(practiceSession()).toMatchObject({ index: 1, name: 'Late set' });
+    expect(playerState()).toMatchObject({ track: { title: 'Ferry Lights' }, status: 'playing' });
+    ends();
+    await vi.waitFor(() => expect(playerState().track?.title).toBe('Paper Boats'));
+  });
+
   it('the same song twice in a row plays twice', async () => {
     start([FERRY, FERRY]);
     await arrives();
@@ -228,6 +275,40 @@ describe('the system’s media controls', () => {
     expect(time).toBe(10);
     media.handlers.seekto!({ seekTime: 25 });
     expect(time).toBe(25);
+  });
+
+  it('Pause while the next song is on its way: it comes and waits; Play starts it', async () => {
+    start([FERRY, VALERIE]);
+    await arrives();
+    closeLyrics();
+    media.handlers.nexttrack!({});
+    expect(playerState().status).toBe('loading');
+    media.handlers.pause!({});
+    expect(media.playbackState).toBe('paused');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(playerState()).toMatchObject({ track: { title: 'Valerie' }, status: 'paused' });
+    media.handlers.play!({});
+    expect(playerState().status).toBe('playing');
+
+    // Paused and played again before it has come: it starts when it comes.
+    media.handlers.previoustrack!({});
+    media.handlers.pause!({});
+    media.handlers.play!({});
+    expect(playerState().status).toBe('loading');
+    await arrives();
+    expect(playerState().track?.title).toBe('Ferry Lights');
+  });
+
+  it('paused, then its recording fails: nothing starts by itself', async () => {
+    start([FERRY, BROKEN, VALERIE]);
+    await arrives();
+    closeLyrics();
+    media.handlers.nexttrack!({});
+    media.handlers.pause!({});
+    await new Promise((r) => setTimeout(r, 20));
+    media.handlers.play!({});
+    await new Promise((r) => setTimeout(r, 20));
+    expect(playerState()).toMatchObject({ track: { title: 'Lantern Street' }, status: 'error' });
   });
 
   it('the place is told when it jumps, not at every tick', async () => {

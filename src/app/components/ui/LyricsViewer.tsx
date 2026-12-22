@@ -402,6 +402,8 @@ export const LyricsViewer: React.FC = () => {
   const autoStarted = React.useRef<string | null>(null);
   const autoKey = `${doc?.songId ?? ''}:${doc?.queue?.index ?? ''}`;
   React.useEffect(() => {
+    // Another song since: gone back to, it starts again.
+    if (autoStarted.current !== autoKey) autoStarted.current = null;
     // Once per song that came on by itself: Stop, or the tempo being offered again, doesn't restart it.
     if (autoStart && offersTempo && autoStarted.current !== autoKey) {
       autoStarted.current = autoKey;

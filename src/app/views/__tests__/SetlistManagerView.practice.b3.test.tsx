@@ -18,8 +18,8 @@ vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) })
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
-const practice = vi.hoisted(() => ({ start: vi.fn(), resume: vi.fn(), toggle: vi.fn(), session: null as null | object, status: 'idle' }));
-vi.mock('@/lib/practiceSession', () => ({ startPractice: practice.start, resumePractice: practice.resume, usePracticeSession: () => practice.session }));
+const practice = vi.hoisted(() => ({ start: vi.fn(), resume: vi.fn(), update: vi.fn(), toggle: vi.fn(), session: null as null | object, status: 'idle' }));
+vi.mock('@/lib/practiceSession', () => ({ startPractice: practice.start, resumePractice: practice.resume, updatePractice: practice.update, usePracticeSession: () => practice.session }));
 vi.mock('@/lib/audioPlayer', () => ({ playTrack: vi.fn(), togglePlay: practice.toggle, usePlayerStatus: () => practice.status }));
 
 const songs = [
@@ -124,6 +124,12 @@ describe('the setlist being practiced', () => {
     expect(screen.getByTestId('practiced-row').parentElement?.textContent).toContain('Superstition');
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
     expect(practice.toggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('the page open on it hands over its songs and name, as last saved', async () => {
+    practice.session = session({ name: 'Old name' });
+    await show();
+    expect(practice.update).toHaveBeenLastCalledWith('sl-1', expect.arrayContaining([expect.objectContaining({ id: 's2' })]), 'Rooftop set');
   });
 
   it('paused: its button resumes it', async () => {

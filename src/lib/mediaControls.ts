@@ -13,7 +13,7 @@
  * (useStageRegia), and everything here goes with it. A webview with no Media
  * Session (Android's) is left as it is.
  */
-import { onPlayerChange, playerState, seekTo, stopPlayer, togglePlay } from './audioPlayer';
+import { holdPlayer, onPlayerChange, playerState, seekTo, stopPlayer, togglePlay } from './audioPlayer';
 import { onLyricsChange } from './lyrics';
 import { onPracticeChange, practiceSession, practiceSides, practiceStep } from './practiceSession';
 
@@ -106,11 +106,9 @@ export function startMediaControls(band: () => string | null | undefined): () =>
     const jump = (by: number) => (d: MediaSessionActionDetails) => seekTo(playerState().position + by * (d.seekOffset || JUMP_S));
     handle(`${songs}:${sides?.previous}:${sides?.next}`, {
       play: () => {
-        if (playerState().status !== 'playing') togglePlay();
+        if (playerState().status === 'paused') togglePlay();
       },
-      pause: () => {
-        if (playerState().status === 'playing') togglePlay();
-      },
+      pause: holdPlayer,
       stop: () => stopPlayer(),
       seekto: (d) => {
         if (d.seekTime != null) seekTo(d.seekTime);
