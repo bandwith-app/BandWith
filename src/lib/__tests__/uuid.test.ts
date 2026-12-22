@@ -12,6 +12,7 @@ import pollService from '@/lib/services/rehearsalPolls.ts?raw';
 import app from '@/app/AuthenticatedApp.tsx?raw';
 import personalGig from '@/app/components/modals/PersonalGigModal.tsx?raw';
 import gigForm from '@/app/components/dashboard/CreateEventModal.tsx?raw';
+import setlistSets from '@/lib/setlistSets.ts?raw';
 import syncQueue from '@/lib/offline/syncQueue.ts?raw';
 
 const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -81,5 +82,7 @@ describe('newOfflineId (CodeQL js/insecure-randomness on #744)', () => {
   it('the rows of the gig form get their keys there too', () => {
     expect(gigForm).not.toMatch(/Math\.random/);
     expect(gigForm.match(/newRowKey\(/g)).toHaveLength(3);
+    expect(setlistSets).not.toMatch(/Math\.random/);
+    expect(setlistSets).toMatch(/newRowKey\(/);
   });
 });
