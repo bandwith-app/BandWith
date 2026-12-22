@@ -201,8 +201,8 @@ export function useOverviewEdit(opts: {
         const here = !failed.includes(eventId);
         partly.current[key] = !here && !needed;
         // Said again when saved too: a refresh meanwhile may have shown what the server had before, or what
-        // another admin changed (that stays).
-        show(change(q.waiting ? q.list : notNeededOf(shownNow.current), here ? needed : !needed));
+        // another admin changed (that stays). With a later tap on its way (Undo), what that one asked for stays.
+        show(q.waiting ? (here ? q.list : change(q.list, !needed)) : change(notNeededOf(shownNow.current), here ? needed : !needed));
         if (failed.length > 0) {
           const text = ids.length === 0 ? t('Could not save the event. Please try again.') : t('Not saved on {n} of {total} nights.', { n: failed.length, total: ids.length });
           // This night is saved: the others can be sent again from here.
@@ -223,7 +223,7 @@ export function useOverviewEdit(opts: {
           onSaved?.();
         });
         q.last = run;
-        retries.set(retryKey, { tap: mine, ...retries.get(retryKey), running: run });
+        retries.set(retryKey, { tap: mine, ...retries.get(retryKey), running: run.catch(() => {}) });
         return run;
       };
       const save = async (): Promise<NeededSaved> => {
@@ -249,9 +249,11 @@ export function useOverviewEdit(opts: {
         done(res.offline, res.online, !res.offline);
         return true;
       };
-      // A "Try again" sent from this gig's page before it was closed lands first.
-      const run = Promise.all([q.last, running]).then(save);
+      // What this gig's page sent before it was closed lands first; one that never answers doesn't hold this one.
+      const before30s = running && Promise.race([running, new Promise((r) => setTimeout(r, 30_000))]);
+      const run = Promise.all([q.last, before30s]).then(save);
       q.last = run;
+      retries.set(retryKey, { tap: mine, ...retries.get(retryKey), running: run.catch(() => {}) });
       return run;
     },
     [event, onPatched, onSaved, onToast, done, t],
