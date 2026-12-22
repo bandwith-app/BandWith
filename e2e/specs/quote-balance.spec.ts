@@ -114,7 +114,14 @@ test.describe('Final balance as admin', () => {
     await app.page.getByRole('button', { name: app.t('Change'), exact: true }).filter({ visible: true }).first().click();
     const deposit = sheetTitled(app, app.t('Deposit received'));
     await expect(deposit.getByText(app.t('The gig is cancelled. If you gave the deposit back, mark it as not received: it leaves your money received.'))).toBeVisible();
-    await checkWholeScreen(app, 'deposit of a cancelled gig');
+    if (test.info().project.name === 'duo-laptop') {
+      // The page stays in view above the sheet, stopped wherever it was scrolled (a control of it may
+      // sit on the fold): here only the sheet counts, whole and on the lower half.
+      const box = (await deposit.boundingBox())!;
+      const { height } = app.page.viewportSize()!;
+      expect(box.y).toBeGreaterThanOrEqual(height / 2);
+      await expect(deposit.getByRole('button', { name: app.t('Mark as not received') })).toBeInViewport({ ratio: 1 });
+    } else await checkWholeScreen(app, 'deposit of a cancelled gig');
     await deposit.getByRole('button', { name: app.t('Mark as not received') }).click();
     await expect(deposit.getByText(app.t('Deposit marked as not received.'))).toBeVisible();
     expect(await gig(app)).toMatchObject({ status: 'cancelled', deposit_paid: false, payment_status: 'pending' });
