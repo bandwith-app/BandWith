@@ -237,11 +237,12 @@ await db.exec(readFileSync(MIG, 'utf8'));
   ok(!/token/.test(JSON.stringify(sam[0]?.payload ?? 'token')), 'the link to their page is not in the outbox');
   ok(new Date(sam[0]?.send_after) > new Date(Date.now() + 60_000), 'the email waits (a second change joins it)');
 
-  // It is going out right now: the next change gets its own email, with that change only.
+  // It is going out right now: the next change gets its own email. It names the first
+  // ones too: the send may still fail, and it is not tried again (Opus re-check 12-21).
   await q('UPDATE sub_email_outbox SET claimed_at = now(), attempts = 1 WHERE id = $1', [sam[0]?.id]);
   await as(JONAH, `UPDATE events SET load_in_time = '17:00' WHERE id = $1`, [ev]);
   const later = await queue(samReq);
-  ok(later.length === 2 && JSON.stringify(later[1]?.payload?.gigs?.[0]?.changes) === '["load-in / soundcheck"]' && JSON.stringify(later[0]?.payload?.gigs?.[0]?.changes) === '["time","venue"]',
+  ok(later.length === 2 && JSON.stringify(later[1]?.payload?.gigs?.[0]?.changes) === '["time","load-in / soundcheck","venue"]' && JSON.stringify(later[0]?.payload?.gigs?.[0]?.changes) === '["time","venue"]',
      `a change while the first is being sent: a second email (${JSON.stringify(later.map((s) => s.payload?.gigs?.[0]?.changes))})`);
   // The gig is called off: the change still waiting is not sent, the cancel is.
   await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [ev]);
@@ -947,6 +948,54 @@ await db.exec(readFileSync(MIG, 'utf8'));
     await status(e, 'cancelled'); await status(e, 'completed');
     ok((await queue(r)).length === 0, 'cancelled, then marked completed: no "cancelled" email');
   }
+
+  // Opus re-check 12-21: a sender that stops half way.
+  const fly = (rowId) => q(`UPDATE sub_email_outbox SET claimed_at = now(), attempts = 1, send_after = least(send_after, now()) WHERE id = $1`, [rowId]);
+  /** Later: a claim nobody finished is free again. */
+  const later = (r) => q(`UPDATE sub_email_outbox SET claimed_at = claimed_at - interval '11 minutes' WHERE request_id = $1 AND claimed_at IS NOT NULL AND sent_at IS NULL`, [r]);
+  {
+    // Off (being sent), Undo, the send fails, off again within ten minutes.
+    const e = await gig(); const r = await req(e, SAM_D);
+    await status(e, 'cancelled');
+    const [first] = await queue(r); await fly(first?.id);
+    await status(e, 'confirmed');
+    await q('SELECT bw_sub_email_release($1)', [first?.id]);
+    await status(e, 'cancelled');
+    ok((await retry(r)) === 'cancelled', 'the first cancel never went: the second does');
+  }
+  {
+    // 9 PM is being sent and its sender stops; the gig moves to 10 PM.
+    const e = await gig(); const r = await req(e, SAM_D);
+    await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e]);
+    await fly((await queue(r))[0]?.id);
+    await as(JONAH, `UPDATE events SET start_time = '22:00' WHERE id = $1`, [e]);
+    await later(r);
+    const rows = await queue(r);
+    ok((await retry(r)) === 'changed' && /10 PM/.test(gigOf(rows.at(-1), r)?.when ?? ''), 'an old time never goes after the new one, whatever happened to its sender');
+    // … the same with another gig in that email, which still goes.
+    const a = await gig(); const b = await gig(); const ra = await req(a, SAM_D); const rb = await req(b, SAM_D);
+    await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id IN ($1, $2)`, [a, b]);
+    const [both] = await q(`SELECT * FROM sub_email_outbox WHERE payload -> 'gigs' @> jsonb_build_array(jsonb_build_object('request_id', $1::uuid)) AND payload -> 'gigs' @> jsonb_build_array(jsonb_build_object('request_id', $2::uuid))`, [ra, rb]);
+    await fly(both?.id);
+    await as(JONAH, `UPDATE events SET start_time = '22:00' WHERE id = $1`, [a]);
+    const [left] = await q('SELECT * FROM sub_email_outbox WHERE id = $1', [both?.id]);
+    ok(both && !gigOf(left, ra) && !!gigOf(left, rb), 'two gigs in one email: only the one that moved again leaves it');
+  }
+  {
+    // A cancel refused (no address): the admins write themselves, once.
+    const told = async (r) => q(`SELECT data FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed' AND data ->> 'request_id' = $1`, [r]);
+    const [{ email }] = await q('SELECT email FROM band_deputies WHERE id = $1', [SAM_D]);
+    await q('UPDATE band_deputies SET email = NULL WHERE id = $1', [SAM_D]);
+    const e = await gig(); const r = await req(e, SAM_D);
+    await status(e, 'cancelled');
+    const first = await told(r);
+    ok(first.length === 2 && first[0]?.data?.email_kind === 'cancelled', `a cancel that can’t be emailed: both admins are told (${first.length})`);
+    // Deleted: the app asks the admin on the spot.
+    const e2 = await gig(); const r2 = await req(e2, SAM_D);
+    await as(JONAH, 'DELETE FROM events WHERE id = $1', [e2]);
+    ok((await told(r2)).length === 0, 'a gig deleted: no notice, the app has its own message');
+    await q('UPDATE band_deputies SET email = $2 WHERE id = $1', [SAM_D, email]);
+  }
   await db.query(`DELETE FROM notifications WHERE data ->> 'kind' = 'sub_not_emailed'`);
 }
 
@@ -982,6 +1031,29 @@ await db.exec(readFileSync(MIG, 'utf8'));
     const saved = await skips(x.ev, [d1]);
     ok((await q('SELECT n FROM test_seen'))[0]?.n === 1, `291 finds 298's email in the same save (${saved.error ?? 'ok'})`);
     await db.exec('DROP TRIGGER bw_event_rehearsal_subs_notify ON public.events; DROP FUNCTION test_291(); DROP TABLE test_seen;');
+  }
+
+  // Opus re-check 12-21: "nothing on the 28th" is being sent when the date comes back.
+  {
+    const x = await weekly();
+    await skips(x.ev, [d1]);
+    await q(`UPDATE sub_email_outbox SET claimed_at = now(), attempts = 1 WHERE request_id = $1`, [x.samReq]);
+    await skips(x.ev, [], 'on');
+    const last = (await queue(x.samReq)).at(-1);
+    ok(last?.attempts === 0 && last?.payload?.gigs?.[0]?.dates?.[d1]?.k === 'back', `"off" may have arrived: "back" is told (${JSON.stringify(last?.payload?.gigs?.[0]?.dates)})`);
+    // The try before failed: they read nothing, so nothing is told.
+    const y = await weekly();
+    await skips(y.ev, [d1]);
+    await q(`UPDATE sub_email_outbox SET attempts = 1 WHERE request_id = $1`, [y.samReq]);
+    await skips(y.ev, [], 'on');
+    ok((await queue(y.samReq)).length === 0, 'a failed "off", then back: no email');
+    // A date skipped while the whole rehearsal is off.
+    const z = await weekly();
+    await as(JONAH, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [z.ev]);
+    await skips(z.ev, [d2]);
+    await as(JONAH, `UPDATE events SET status = 'confirmed' WHERE id = $1`, [z.ev]);
+    const back = await queue(z.samReq);
+    ok(back.length === 1 && back[0]?.payload?.gigs?.[0]?.dates?.[d2]?.k === 'off', `a date skipped while it was off: told once it is on (${back.map((o) => o.kind)})`);
   }
 
   const a = await weekly();
@@ -1090,9 +1162,9 @@ await db.exec(readFileSync(MIG, 'utf8'));
 // Server only.
 {
   const r = await q(`SELECT p.proname FROM pg_proc p WHERE p.proname IN ('bw_sub_email_enqueue', 'bw_sub_email_drop_waiting', 'bw_b8_date_words', 'bw_trg_event_dates_sub_email',
-                        'bw_sub_email_back_on', 'bw_sub_email_stop_gig', 'bw_sub_email_undo_add')
+                        'bw_sub_email_back_on', 'bw_sub_email_stop_gig', 'bw_sub_email_undo_add', 'bw_sub_email_tell_refused')
                       AND NOT has_function_privilege('anon', p.oid, 'EXECUTE') AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')`);
-  ok(r.length === 7, `only the server queues or drops an email (${r.map((x) => x.proname ?? x.error).join(', ')})`);
+  ok(r.length === 8, `only the server queues or drops an email (${r.map((x) => x.proname ?? x.error).join(', ')})`);
   ok((await q(`SELECT 1 FROM pg_trigger WHERE tgname IN ('bw_event_deleted_sub_email', 'bw_event_called_off_sub_email')`)).length === 0, '292’s two triggers are gone');
 }
 
