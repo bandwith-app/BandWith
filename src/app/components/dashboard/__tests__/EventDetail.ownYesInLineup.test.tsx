@@ -53,6 +53,7 @@ const people = (mine: string) => [
   { userId: 'u-1', name: 'Leo Marsh', initials: 'LM', role: 'Guitar', fee: 0, status: mine },
   { userId: 'u-2', name: 'Emma Stone', initials: 'ES', role: 'Vocals', fee: 0, status: 'confirmed' },
 ];
+// A done row that opens says so to screen readers too (307): ". Done".
 const count = () => screen.getByText(/^Lineup · /).textContent;
 type Props = Partial<React.ComponentProps<typeof EventDetail>>;
 const page = (over: Props) => <EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" onDecline={vi.fn(async () => {})} event={ev} {...over} />;
@@ -74,7 +75,7 @@ describe('EventDetail: my yes counts in the lineup at once', () => {
   it('a yes given on the page: the lineup counts it, before it is read again', async () => {
     const show = await accept();
     show({ userResponse: 'accepted' });
-    await waitFor(() => expect(count()).toBe('Lineup · 2 of 2 confirmed'));
+    await waitFor(() => expect(count()).toBe('Lineup · 2 of 2 confirmed. Done'));
   });
 
   it('GOING in place of an old "maybe" counts too', async () => {
@@ -85,7 +86,7 @@ describe('EventDetail: my yes counts in the lineup at once', () => {
     fireEvent.click(within(screen.getByTestId('ed-answer-bar')).getByText(/^going$/i));
     await waitFor(() => expect(onRespond).toHaveBeenCalledWith('confirmed'));
     rerender(page({ userResponse: 'accepted', onRespond }));
-    await waitFor(() => expect(count()).toBe('Lineup · 2 of 2 confirmed'));
+    await waitFor(() => expect(count()).toBe('Lineup · 2 of 2 confirmed. Done'));
   });
 
   it('a yes waiting for the signal, or refused, is not counted', async () => {
@@ -99,7 +100,7 @@ describe('EventDetail: my yes counts in the lineup at once', () => {
   it('the lineup read again stands: asked again after a new date', async () => {
     const show = await accept();
     show({ userResponse: 'accepted' });
-    await waitFor(() => expect(count()).toBe('Lineup · 2 of 2 confirmed'));
+    await waitFor(() => expect(count()).toBe('Lineup · 2 of 2 confirmed. Done'));
     lineup.rows = people('pending');
     show({ userResponse: 'accepted' });
     expect(count()).toBe('Lineup · 1 of 2 confirmed');
