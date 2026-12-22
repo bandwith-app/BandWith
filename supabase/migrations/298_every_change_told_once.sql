@@ -828,6 +828,8 @@ RETURNS jsonb LANGUAGE sql STABLE SET search_path TO 'public' AS $f$
         AND x.created_at > now() - interval '2 minutes' AND x.created_at < now()
         AND (x.data ->> 'reask_day_was') IS NOT DISTINCT FROM (p_mark ->> 'new_day')
         AND (x.data ->> 'reask_time_was') IS NOT DISTINCT FROM (p_mark ->> 'new_start')
+        -- An older question left behind (answered no, then answered again) is not this one.
+        AND (x.data ->> 'burst_at')::timestamptz >= (public.bw_b8_burst_from(p_event, p_mark) ->> 'at')::timestamptz
       ORDER BY x.created_at DESC LIMIT 1),
     (SELECT a.v FROM (SELECT p_mark -> 'answers' -> p_user::text AS v) a, public.bw_b8_burst_from(p_event, p_mark) b
       WHERE a.v IS NOT NULL AND b IS NOT NULL
@@ -857,6 +859,7 @@ DECLARE
   v_ids jsonb;
   v_key text;
   v_n int;
+  v_end jsonb;
   d jsonb;
   r record;
 BEGIN
@@ -890,12 +893,16 @@ BEGIN
                 OR (x.type = 'event_update' AND jsonb_typeof(x.data -> 'changes') = 'array' AND coalesce(x.data ->> 'kind', '') <> 'details'))
         RETURNING x.id, x.created_at, x.data)
       SELECT jsonb_agg(g.id ORDER BY g.created_at), (array_agg(coalesce(g.data ->> 'push_key', g.id::text) ORDER BY g.created_at))[1],
-             (SELECT jsonb_agg(DISTINCT c) FROM gone h, jsonb_array_elements_text(coalesce(h.data -> 'also_changed', h.data -> 'changes', '[]'::jsonb)) c)
-        INTO v_ids, v_key, v_extra FROM gone g;
+             (SELECT jsonb_agg(DISTINCT c) FROM gone h, jsonb_array_elements_text(coalesce(h.data -> 'also_changed', h.data -> 'changes', '[]'::jsonb)) c),
+             (SELECT CASE WHEN h.data ? 'reask_day_was' THEN h.data -> 'reask_end_was' ELSE h.data -> 'end_was' END FROM gone h
+               WHERE h.data ? 'reask_day_was' OR h.data ? 'end_was' ORDER BY h.created_at LIMIT 1)
+        INTO v_ids, v_key, v_extra, v_end FROM gone g;
+      -- The end as they last knew it: it may have moved before the start did.
+      v_end := coalesce(v_end, b -> 'end_was');
       CONTINUE WHEN v_quiet OR r.user_id IS NOT DISTINCT FROM auth.uid();
       v_extra := public.bw_b8_change_union(v_extra, m -> 'changes') - 'date' - 'time';
       -- An end that did move is a change of its own.
-      IF (b ->> 'end_was') IS DISTINCT FROM (m ->> 'new_end') THEN
+      IF (v_end #>> '{}') IS DISTINCT FROM (m ->> 'new_end') THEN
         v_extra := public.bw_b8_change_union(v_extra, '["time"]'::jsonb);
       END IF;
       -- 258 asked (and we dropped it) who moved it: its quiet rule must not drop this too.
@@ -905,7 +912,7 @@ BEGIN
              'event_date', coalesce(NEW.event_date, NEW.date), 'subtitle', NEW.title, 'tag', 'event-' || NEW.id, 'server', true,
              'changes', v_extra, 'put_back', true, 'was_question', true, 'burst_at', b -> 'at',
              'day_was', m -> 'new_day', 'day_now', m -> 'new_day', 'day_next', coalesce(m ->> 'next_day', m ->> 'new_day'),
-             'time_was', m -> 'new_start', 'time_now', m -> 'new_start', 'end_was', b -> 'end_was', 'end_now', m -> 'new_end')
+             'time_was', m -> 'new_start', 'time_now', m -> 'new_start', 'end_was', v_end, 'end_now', m -> 'new_end')
            || CASE WHEN v_ids IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('replaces', v_ids, 'push_key', v_key) END;
       d := d || public.bw_b8_back_text(d, public.bw_series_lang(r.user_id));
       INSERT INTO public.notifications (user_id, band_id, type, title, body, data, read, reference_id, reference_type)
@@ -1120,9 +1127,11 @@ BEGIN
                   || CASE WHEN n.data ? 'time_was' THEN jsonb_build_object('time_was', n.data -> 'time_was') ELSE '{}'::jsonb END
                   || CASE WHEN n.data ? 'day_was' THEN jsonb_build_object('day_was', n.data -> 'day_was') ELSE '{}'::jsonb END
                   || CASE WHEN n.data ? 'end_was' THEN jsonb_build_object('end_was', n.data -> 'end_was') ELSE '{}'::jsonb END
-                  -- When the first day or time was left: not when, say, the place changed before.
-                  || jsonb_build_object('burst_at', CASE WHEN (n.data -> 'changes') ?| ARRAY['date', 'time']
-                                                         THEN coalesce(n.data -> 'burst_at', to_jsonb(n.created_at)) ELSE to_jsonb(now()) END)
+                  -- When the first day or time was left: not when, say, the place changed before or after.
+                  || jsonb_build_object('burst_at', CASE WHEN (d -> 'changes') ?| ARRAY['date', 'time'] AND NOT (n.data -> 'changes') ?| ARRAY['date', 'time']
+                                                              AND (n.data ->> 'day_was') IS NOT DISTINCT FROM (d ->> 'day_was')
+                                                              AND (n.data ->> 'time_was') IS NOT DISTINCT FROM (d ->> 'time_was')
+                                                         THEN to_jsonb(now()) ELSE coalesce(n.data -> 'burst_at', to_jsonb(n.created_at)) END)
                   -- The phone replaces the first notice of the burst with this one (send-push).
                   || jsonb_build_object('push_key', coalesce(n.data ->> 'push_key', n.id::text));
     -- The day or the time put back within the burst: no longer a change.

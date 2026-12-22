@@ -618,6 +618,35 @@ await db.exec(readFileSync(MIG, 'utf8'));
        `Leo's ${what}: the others have theirs, he is not told it counts (${await all(e)}, ${said(l)})`);
   }
 
+  // Review 12-21 r5: an answer given for 9 PM is never one for 8 PM, whatever changed before and after it.
+  const says = (e, u, st) => db.query(`UPDATE event_members SET status = '${st}', responded_at = now() WHERE event_id = $1 AND user_id = '${u}'`, [e]);
+  const e10 = await trio();
+  await as(JONAH, `UPDATE events SET venue_name = 'Union Pool' WHERE id = $1`, [e10]);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e10]);
+  await read(e10);
+  await new Promise((r) => setTimeout(r, 2));
+  await says(e10, JONAH, 'maybe');
+  await as(JONAH, `UPDATE events SET venue_name = 'Baby''s All Right' WHERE id = $1`, [e10]);
+  await as(EMMA, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [e10]);
+  ok((await rsvp(e10, JONAH)).status === 'pending' && (await notices(JONAH, e10)).some((n) => n.type === 'event_invite') && (await rsvp(e10, LEO)).status === 'confirmed',
+     `place, time, place, back: a maybe for 9 PM is asked again (${await all(e10)}, ${said(await notices(JONAH, e10))})`);
+  // The end moved first, then the start there and back: the new end is still told.
+  const e11 = await trio();
+  await as(JONAH, `UPDATE events SET end_time = '23:30' WHERE id = $1`, [e11]);
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e11]);
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [e11]);
+  const l11 = await notices(LEO, e11);
+  ok(l11.length === 1 && /still counts\. Also new: time\.$/.test(l11[0]?.body ?? '') && (await rsvp(e11, LEO)).status === 'confirmed', `a new end is not lost with the put-back (${said(l11)})`);
+  // Yes at 8, no at 9, maybe at 8 again: the maybe is the one that comes back.
+  const e12 = await trio();
+  await as(JONAH, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e12]);
+  await says(e12, EMMA, 'declined');
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [e12]);
+  await says(e12, EMMA, 'maybe');
+  await as(EMMA, `UPDATE events SET start_time = '21:00' WHERE id = $1`, [e12]);
+  await as(JONAH, `UPDATE events SET start_time = '20:00' WHERE id = $1`, [e12]);
+  ok((await rsvp(e12, EMMA)).status === 'maybe', `the last answer for 8 PM, not the first (${(await rsvp(e12, EMMA)).status})`);
+
   // The end alone, moved twice: a change like any other.
   const ev4 = await gig();
   await as(JONAH, `UPDATE events SET end_time = '23:30' WHERE id = $1`, [ev4]);
