@@ -80,7 +80,7 @@ export async function getPayoutReceipts(
   if (eventIds && eventIds.length === 0) return { data: [], error: null, supported: true };
   const { data, error } = await supabase.rpc('bw_payout_receipts', { p_event_ids: eventIds });
   if (error && isMissingRpc(error)) return { data: [], error: null, supported: false };
-  if (error) return { data: [], error: new Error(error.message), supported: true };
+  if (error) return { data: [], error: coded(error), supported: true };
   const rows: PayoutReceipt[] = [];
   for (const r of Array.isArray(data) ? (data as any[]) : []) {
     const got = receipt(r);
@@ -111,7 +111,7 @@ export async function getEventMemberPayouts(
     const old = await getEventMemberMoney(eventIds);
     return { data: old.data.map((r) => ({ ...r, ...noDetails, ...closedAsPaid(r) })), error: old.error, detailsSupported: false, receiptsSupported: false };
   }
-  if (error) return { data: [], error: new Error(error.message), detailsSupported: true, receiptsSupported: true };
+  if (error) return { data: [], error: coded(error), detailsSupported: true, receiptsSupported: true };
   if (receipts.error) return { data: [], error: receipts.error, detailsSupported: true, receiptsSupported: true };
   const receiptOf = new Map(receipts.data.map((r) => [receiptKey(r.event_id, r.user_id), r]));
   const rows = (Array.isArray(data) ? data : []).map((r: any) => {
@@ -150,11 +150,11 @@ export async function setMemberPayout(
   });
   if (error && isMissingRpc(error)) {
     const old = await supabase.rpc('bw_set_member_paid', { p_event_id: eventId, p_user_id: userId, p_paid: paid });
-    if (old.error) return { data: null, error: new Error(old.error.message) };
+    if (old.error) return { data: null, error: coded(old.error) };
     const r = (Array.isArray(old.data) ? old.data[0] : old.data) as any;
     return { data: r ? { ...stamp(r), ...noDetails } : null, error: null };
   }
-  if (error) return { data: null, error: new Error(error.message) };
+  if (error) return { data: null, error: coded(error) };
   const row = (Array.isArray(data) ? data[0] : data) as any;
   return { data: row ? stamp(row) : null, error: null };
 }
@@ -169,7 +169,7 @@ export async function markEventPayouts(
     const old = await markEventPaid(eventId);
     return { data: old.data.map((r) => ({ ...stamp(r), ...noDetails })), error: old.error };
   }
-  if (error) return { data: [], error: new Error(error.message) };
+  if (error) return { data: [], error: coded(error) };
   return { data: (Array.isArray(data) ? data : []).map(stamp), error: null };
 }
 
@@ -186,7 +186,7 @@ export async function getMemberStatement(
 ): Promise<{ data: StatementRow[]; error: Error | null; unavailable?: boolean }> {
   const { data, error } = await supabase.rpc('bw_member_statement', { p_band_id: bandId, p_user_id: userId, p_from: from, p_to: to });
   if (error && isMissingRpc(error)) return { data: [], error: null, unavailable: true };
-  if (error) return { data: [], error: new Error(error.message) };
+  if (error) return { data: [], error: coded(error) };
   // Paid = the member confirmed (221). An admin gets every receipt of the gigs they manage: keep this musician's.
   const paidIds = (Array.isArray(data) ? (data as any[]) : []).filter((r) => r?.paid_at && r?.event_id).map((r) => r.event_id as string);
   const receipts = await getPayoutReceipts(paidIds);
@@ -258,7 +258,7 @@ export async function payEventMembers(
 /** The member: "Received", for their own payout of this gig. Confirming twice changes nothing. */
 export async function confirmPayoutReceived(eventId: string): Promise<{ data: PayoutReceipt | null; error: Error | null }> {
   const { data, error } = await supabase.rpc('bw_confirm_payout_received', { p_event_id: eventId });
-  if (error) return { data: null, error: new Error(error.message) };
+  if (error) return { data: null, error: coded(error) };
   return { data: receipt(Array.isArray(data) ? data[0] : data), error: null };
 }
 
@@ -329,14 +329,14 @@ export const isMissingTable = (err: { code?: string; message?: string } | null):
 export async function getMyPayoutPref(userId: string): Promise<{ data: PayoutPref | null; error: Error | null; supported: boolean }> {
   const { data, error } = await supabase.from('member_payout_prefs').select('method, handle').eq('user_id', userId).maybeSingle();
   if (error && isMissingTable(error)) return { data: null, error: null, supported: false };
-  if (error) return { data: null, error: new Error(error.message), supported: true };
+  if (error) return { data: null, error: coded(error), supported: true };
   return { data: data ? pref(data) : null, error: null, supported: true };
 }
 
 /** Saves the signed-in person's preference; `null` removes it. */
 export async function setMyPayoutPref(next: PayoutPref | null): Promise<{ data: PayoutPref | null; error: Error | null }> {
   const { data, error } = await supabase.rpc('bw_set_my_payout_pref', { p_method: next?.method ?? null, p_handle: next?.handle ?? null });
-  if (error) return { data: null, error: new Error(error.message) };
+  if (error) return { data: null, error: coded(error) };
   const r = (Array.isArray(data) ? data[0] : data) as any;
   return { data: r ? pref(r) : null, error: null };
 }
@@ -348,7 +348,7 @@ export async function setMyPayoutPref(next: PayoutPref | null): Promise<{ data: 
 export async function getEventPayoutPrefs(eventId: string): Promise<{ data: Record<string, PayoutPref>; error: Error | null }> {
   const { data, error } = await supabase.rpc('bw_event_payout_prefs', { p_event_id: eventId });
   if (error && isMissingRpc(error)) return { data: {}, error: null };
-  if (error) return { data: {}, error: new Error(error.message) };
+  if (error) return { data: {}, error: coded(error) };
   const out: Record<string, PayoutPref> = {};
   for (const r of Array.isArray(data) ? (data as any[]) : []) {
     const p = pref(r);
@@ -378,7 +378,7 @@ export async function getPayoutNotes(eventIds: string[]): Promise<{ data: Payout
   if (eventIds.length === 0) return { data: [], error: null, supported: true };
   const { data, error } = await supabase.rpc('bw_payout_notes', { p_event_ids: eventIds });
   if (error && isMissingRpc(error)) return { data: [], error: null, supported: false };
-  if (error) return { data: [], error: new Error(error.message), supported: true };
+  if (error) return { data: [], error: coded(error), supported: true };
   const rows = (Array.isArray(data) ? (data as any[]) : [])
     .filter((r) => r?.event_id && r?.user_id)
     .map((r) => ({
@@ -395,6 +395,6 @@ export async function getPayoutNotes(eventIds: string[]): Promise<{ data: Payout
 /** "I haven't received this": the member's own payout of a gig already played; the admins are told. */
 export async function flagPayout(eventId: string, note?: string | null): Promise<{ flaggedAt: string | null; error: Error | null }> {
   const { data, error } = await supabase.rpc('bw_flag_payout', { p_event_id: eventId, p_note: (note || '').trim() || null });
-  if (error) return { flaggedAt: null, error: new Error(error.message) };
+  if (error) return { flaggedAt: null, error: coded(error) };
   return { flaggedAt: typeof data === 'string' ? data : new Date().toISOString(), error: null };
 }

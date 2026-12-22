@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Poll,
+  FileText,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { durations, easings } from '@/styles/motion';
@@ -218,7 +219,12 @@ function getNotificationMeta(type: string, data?: Record<string, unknown>): Noti
   if (kind === 'member_dropped_out') {
     return { label: t('Dropout alert'), icon: AlertTriangle, fill: 'bg-destructive-solid text-white', onDark: true };
   }
-  if (kind === 'rehearsal_poll') {
+  // b8 12-20 #292: new band files, one line for the band.
+  if (kind === 'band_files_added') {
+    return { label: t('Band files'), icon: FileText, fill: 'bg-surface-inverse text-surface-inverse-foreground', onDark: true };
+  }
+  // b8 12-20 #287: a poll gone while it was open.
+  if (kind === 'rehearsal_poll' || kind === 'rehearsal_poll_cancelled') {
     return { label: t('Poll'), icon: Poll, fill: 'bg-accent-rehearsal text-accent-rehearsal-foreground', onDark: true };
   }
   if (kind === 'rehearsal_proposal') {

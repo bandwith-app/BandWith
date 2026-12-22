@@ -575,8 +575,8 @@ const together: AreaText = {
           items: [
             "É criado um ensaio confirmado nessa data e horário, com o título, o lugar e a nota da enquete.",
             "O custo da sala vira o custo do estúdio do ensaio, e as músicas em foco viram a setlist dele.",
-            "Os membros convidados entram no ensaio e respondem normalmente ([[answer-a-rehearsal-invite]]). Você fica marcado como presente. Se a enquete era para um show, o ensaio é para esse show e os substitutos reservados são convidados.",
-            "A enquete é fechada e sai da tela Início e do Calendário. Os membros recebem uma notificação “Ensaio confirmado!” no sino (sem push).",
+            "Os membros convidados entram no ensaio. Quem votou na data escolhida já fica marcado como presente e não recebe a pergunta de novo; os outros respondem normalmente ([[answer-a-rehearsal-invite]]). Você fica marcado como presente. Se a enquete era para um show, o ensaio é para esse show e os substitutos reservados são convidados.",
+            "A enquete é fechada e sai da tela Início e do Calendário. Todos do ensaio recebem uma notificação “Ensaio confirmado!” e um push.",
           ],
         },
         {
@@ -592,7 +592,7 @@ const together: AreaText = {
       summary: "Remova uma enquete com todas as datas e votos.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["remover enquete", "cancelar enquete"],
+      keywords: ["remover enquete", "cancelar enquete", "enquete cancelada"],
       related: ["create-a-rehearsal-poll", "handle-a-rehearsal-proposal"],
       body: [
         {
@@ -607,7 +607,11 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Todas as datas propostas e os votos dos membros são apagados de vez. Não dá para desfazer, e os membros não são avisados.",
+          text: "Todas as datas propostas e os votos dos membros são apagados de vez. Não dá para desfazer.",
+        },
+        {
+          type: "p",
+          text: "Se a enquete ainda estava aberta, quem votou ou foi chamado a votar recebe um push “Enquete cancelada: {title}”, e a notificação antiga “Vote nos horários do ensaio” sai dos avisos.",
         },
         {
           type: "p",
@@ -963,7 +967,7 @@ const together: AreaText = {
       summary: "Quais ações avisam quem, e quais também enviam um push.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["push", "notificação", "alertas", "sino", "selo"],
+      keywords: ["push", "notificação", "alertas", "sino", "selo", "lembrete", "véspera", "enquete cancelada"],
       related: ["answer-a-rehearsal-invite", "vote-in-a-rehearsal-poll", "send-and-reply-to-messages"],
       body: [
         {
@@ -972,10 +976,12 @@ const together: AreaText = {
           rows: [
             ["Um membro propõe um ensaio", "Os admins da banda", "Sim"],
             ["Um admin publica uma enquete", "Os membros chamados a votar", "Sim"],
-            ["Uma data é fixada", "As pessoas incluídas no ensaio", "Não, só no sino"],
+            ["Uma data é fixada", "As pessoas incluídas no ensaio", "Sim"],
+            ["Uma enquete aberta é excluída", "Quem votou ou foi chamado a votar", "Sim"],
             ["Um ensaio é criado ou você é adicionado a um", "Os membros convidados", "Sim"],
             ["Muda a data, o horário ou o lugar", "As pessoas do ensaio", "Sim"],
             ["Um ensaio é excluído", "As pessoas do ensaio", "Sim"],
+            ["Na véspera, a partir das 10:00 no fuso horário da banda: “Ensaio amanhã: {title}” com horário de início e local", "Quem não disse não (sem elenco, a banda toda); num ensaio que se repete, para cada data", "Sim"],
             ["Um membro desiste ou responde", "O admin que o criou", "Sim, quando desiste"],
             ["Uma nova mensagem no chat", "Todos os outros da conversa", "Sim"],
           ],

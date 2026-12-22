@@ -17,6 +17,7 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
   listDeputyRequests: (...a: unknown[]) => subs.requests(...a),
   listDeputies: (...a: unknown[]) => subs.list(...a),
   emailedRequests: (...a: unknown[]) => subs.emailed(...a),
+  oldOffEmails: async () => new Map(),
 }));
 vi.mock('@/lib/services/residency', () => ({
   loadResidency: (...a: unknown[]) => svc.load(...a),
@@ -67,7 +68,7 @@ describe('cancelling a night: the subs our email did not reach', () => {
     const rows = await screen.findAllByTestId('residency-night');
     fireEvent.click(within(rows[0]).getByRole('button', { name: 'Cancel this night' }));
     fireEvent.click(within(await screen.findByRole('dialog', { name: /Cancel/ })).getByRole('button', { name: 'Cancel this night' }));
-    await waitFor(() => expect(subs.emailed).toHaveBeenCalledWith(['r1']));
+    await waitFor(() => expect(subs.emailed).toHaveBeenCalledWith(['r1'], new Map()));
   };
 
   it('not emailed: listed with the message ready', async () => {

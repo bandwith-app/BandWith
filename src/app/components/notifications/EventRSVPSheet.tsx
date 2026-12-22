@@ -29,6 +29,7 @@ import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { useT, intlLocale } from '@/lib/i18n';
+import { UserError } from '@/lib/userError';
 import { useOnline } from '@/lib/offline/useOnline';
 import { pendingRsvps } from '@/lib/offline/rsvpQueue';
 import { residencyOfflineRefusal } from '@/lib/residency';
@@ -441,7 +442,8 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
       else await onDecline(trimmed || undefined, at);
     } catch (err: any) {
       console.error('RSVP action error:', err);
-      setError(err?.message || t('Could not send your RSVP. Please try again.'));
+      // Only words written for people (188, 316): anything else is the server's own.
+      setError(err instanceof UserError ? err.message : t('Could not send your RSVP. Please try again.'));
     } finally {
       setIsSubmitting(false);
     }

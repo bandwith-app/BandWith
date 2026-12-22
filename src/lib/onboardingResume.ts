@@ -19,6 +19,8 @@ const MAX_AGE_MS = 30 * 86_400_000;
 export interface SentInvite {
   inviteUrl: string | null;
   emailSent: boolean;
+  /** Sent minutes ago: a second one is refused for 10 minutes (emailSent stays true). */
+  emailRecent?: boolean;
   /** 220: false when the name and instrument typed did not save with the invite. */
   detailsSaved?: boolean;
 }

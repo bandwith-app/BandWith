@@ -67,6 +67,7 @@ import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { usePosture, useLaptopPoseEnabled, setLaptopPoseEnabled } from '@/lib/posture';
 import { setDistanceUnit, useDistanceUnit } from '@/lib/units';
 import { useT, useLocalePref, setLocalePref, getLocale, deviceLocale, formatList, LANGUAGES } from '@/lib/i18n';
+import { userMessage } from '@/lib/userError';
 import { appLockSupported, authenticateDevice, setAppLockEnabled, useAppLockEnabled } from '@/lib/appLock';
 import { analyticsAvailable, setAnalyticsConsent, useAnalyticsConsent, useAnalyticsConsentSaveFailed } from '@/lib/appAnalytics';
 import { CARD, IconTile, ROW, RowText } from '@/app/components/settings/rows';
@@ -306,7 +307,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     try {
       await exportMyData();
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : t('Couldn’t export your data.'));
+      setExportError(userMessage(err, t('Couldn’t export your data.')));
     } finally {
       setExporting(false);
     }

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useIsPresent } from 'motion/react';
 
 /**
  * Leaving a form with something typed in it (Dec 20 feedback, cases 19-24,
@@ -38,18 +39,38 @@ export function hasUnsavedChanges(): boolean {
 /**
  * Runs `action` now, or hands it to the screen with unsaved changes to run
  * after it asks. `onCancel` runs if the user keeps editing.
+ *
+ * `answered`: for one move that asks twice (before and after it reads something):
+ * the same Set in both calls. A form already answered in this move is not asked
+ * again: it is still there while it fades out, and the question would leave with
+ * it, and the move with the question.
  */
-export function runGuarded(action: () => void, onCancel?: () => void): void {
-  runFrom([...guards].reverse(), 0, action, onCancel ?? (() => {}));
+export function runGuarded(action: () => void, onCancel?: () => void, answered?: Set<Guard>): void {
+  runFrom([...guards].reverse(), 0, action, onCancel ?? (() => {}), answered);
+}
+
+/**
+ * While a move reads something after its first question: anything typed makes the
+ * answers given so far void, so a form that stayed open is asked again. Returns the
+ * function that stops listening.
+ */
+export function askAgainIfTyped(answered: Set<Guard>): () => void {
+  const typed = () => answered.clear();
+  document.addEventListener('input', typed, true);
+  return () => document.removeEventListener('input', typed, true);
 }
 
 // Newest first; once a guard lets go (Save or Discard), the older ones still
 // with changes ask in turn (a dirty sheet over a dirty page asks for both).
-function runFrom(list: Guard[], start: number, action: () => void, cancel: () => void): void {
+function runFrom(list: Guard[], start: number, action: () => void, cancel: () => void, answered?: Set<Guard>): void {
   for (let i = start; i < list.length; i++) {
     const guard = list[i];
-    if (!guards.has(guard)) continue;
-    if (guard(() => runFrom(list, i + 1, action, cancel), cancel)) return;
+    if (!guards.has(guard) || answered?.has(guard)) continue;
+    const letGo = () => {
+      answered?.add(guard);
+      runFrom(list, i + 1, action, cancel, answered);
+    };
+    if (guard(letGo, cancel)) return;
   }
   action();
 }
@@ -72,15 +93,20 @@ export function confirmLeave(): Promise<boolean> {
  * While `dirty`, navigation through `runGuarded` calls `ask(proceed, cancel)`
  * instead of leaving; the screen shows its "Unsaved changes" sheet and calls
  * `proceed` after Save or Discard, `cancel` after Keep editing.
+ *
+ * A form fading out (saved or discarded, still mounted by its AnimatePresence)
+ * asks nothing: its question would leave with it, and the move with the
+ * question (a new gig saved in part never opened, #760).
  */
 export function useUnsavedGuard(dirty: boolean, ask: (proceed: () => void, cancel: () => void) => void): void {
   const askRef = useRef(ask);
   askRef.current = ask;
+  const present = useIsPresent();
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty || !present) return;
     return registerUnsavedGuard((proceed, cancel) => {
       askRef.current(proceed, cancel);
       return true;
     });
-  }, [dirty]);
+  }, [dirty, present]);
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 
 /**

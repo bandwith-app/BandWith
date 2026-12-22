@@ -23,7 +23,7 @@ async function dbEvent(app: App, title: string) {
 /** The quote's row in the Quotes list. */
 const quoteRow = (app: App) => app.page.getByRole('button', { name: new RegExp(`Rachel Kim ${escapeRe(EVENT)}`) }).filter({ visible: true }).first();
 
-/** Recording an answer closes the quote, back on the list: open it again, as a user would. */
+/** Marking it as sent closes the quote, back on the list: open it again, as a user would. */
 async function reopenQuote(app: App) {
   await app.settle();
   if (await quoteRow(app).isVisible()) {
@@ -62,7 +62,9 @@ export const quoteSteps = stepsFor(quote, {
       await app.check('quote declined');
     },
     accepted: async ({ app }) => {
-      await expect(btn(app, 'Create gig from quote')).toBeVisible();
+      // Next steps (148): the deposit it asks for comes first; the gig is made from its row.
+      await expect(btn(app, 'Mark deposit received')).toBeVisible();
+      await expect(btn(app, 'Create gig')).toBeVisible();
       await expect(btn(app, 'Prepare contract')).toBeVisible();
       expect((await dbQuote(app)).status).toBe('accepted');
       await app.check('quote accepted');
@@ -147,20 +149,23 @@ export const quoteSteps = stepsFor(quote, {
     },
     MARK_SENT: async ({ app }) => {
       await btn(app, 'Mark as sent').click();
-      await reopenQuote(app);
+      await app.settle();
     },
     CLIENT_DECLINES: async ({ app }) => {
       await btn(app, 'Declined').click();
-      await expect(app.page.getByText(app.t('Quote marked as declined'))).toBeVisible();
-      await reopenQuote(app);
+      await expect(app.page.getByText(app.t('Marked as declined'), { exact: true })).toBeVisible();
+      // The quote stays open, with the answer and its Undo (144).
+      await app.settle();
     },
     CLIENT_ACCEPTS: async ({ app }) => {
       await btn(app, 'Accepted').click();
-      await expect(app.page.getByText(app.t('Quote accepted. Open it to create the gig.'))).toBeVisible();
-      await reopenQuote(app);
+      // 12-20 #142: no gig yet, so none is said to be confirmed; the quote stays open on its answer.
+      await expect(app.page.getByText(app.t('Quote accepted. Next: create the gig.'))).toBeVisible();
+      // The quote stays open, with the answer and its Undo (144).
+      await app.settle();
     },
     CREATE_GIG: async ({ app }) => {
-      await btn(app, 'Create gig from quote').click();
+      await btn(app, 'Create gig').click();
       await expect(app.page.getByText(app.t('Gig created from the quote')).or(app.page.getByText(app.t('Gig confirmed'))).first()).toBeVisible();
       await app.settle();
     },

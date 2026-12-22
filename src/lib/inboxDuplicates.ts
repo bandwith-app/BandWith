@@ -66,12 +66,23 @@ export function withoutRows<T extends InboxRow>(list: readonly T[], ids: readonl
     .map((n) => (n.duplicate_ids?.some((d) => gone.has(d)) ? { ...n, duplicate_ids: n.duplicate_ids.filter((d) => !gone.has(d)) } : n));
 }
 
+/** The rows a notice replaces on the server (b8 12-20 #279, migrations 298 and 301: data.replaces). */
+export const replacedIds = (n: InboxRow): string[] => {
+  const r = n.data?.replaces;
+  return Array.isArray(r) ? r.filter((x): x is string => typeof x === 'string') : [];
+};
+
 /**
  * A row that arrived live. A re-sent invite for a gig already in the list
  * becomes a copy of it (it used to be dropped, so deleting the invite left it).
+ * A row that replaces older ones (a second change to a gig within two minutes,
+ * a poll cancelled, more band files) takes their place: the server deleted
+ * them, so they leave the list too.
  */
 export function withInserted<T extends InboxRow>(list: T[], n: T): T[] {
   if (list.some((m) => m.id === n.id || m.duplicate_ids?.includes(n.id))) return list;
+  const replaced = replacedIds(n);
+  if (replaced.length) list = withoutRows(list, replaced);
   const eventId = n.data?.event_id;
   if (n.type === 'event_invite' && eventId) {
     const i = list.findIndex((m) => m.type === 'event_invite' && m.data?.event_id === eventId);

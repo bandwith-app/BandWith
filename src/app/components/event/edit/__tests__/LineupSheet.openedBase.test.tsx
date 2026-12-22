@@ -32,7 +32,7 @@ const two = [
 ] as any;
 const three = [...two, { userId: 'dr', name: 'Kim D.', initials: 'KD', role: 'Drums', status: 'pending', fee: 500 }] as any;
 
-const api = () => ({ saveFields: vi.fn(async () => null), saveLineup: vi.fn(async () => null), saveTasks: vi.fn(), moveDateOnly: vi.fn() });
+const api = () => ({ saveFields: vi.fn(async () => null), saveFees: vi.fn(async () => null), saveLineup: vi.fn(async () => null), saveTasks: vi.fn(), moveDateOnly: vi.fn() });
 const save = () => screen.getAllByRole('button', { name: 'Save' }).slice(-1)[0] as HTMLButtonElement;
 
 describe('a sheet saves the change from the lineup it opened with', () => {
@@ -57,10 +57,11 @@ describe('a sheet saves the change from the lineup it opened with', () => {
     const leo = screen.getByLabelText('Fee for Leo M.') as HTMLInputElement;
     fireEvent.change(leo, { target: { value: '900' } });
     fireEvent.click(save());
-    expect(a.saveLineup).toHaveBeenCalledTimes(1);
-    const [wanted, , , loadedIds] = (a.saveLineup.mock.calls[0] as unknown) as [Array<{ user_id: string; fee: number }>, unknown, unknown, string[]];
-    expect(loadedIds).toEqual(['u1', 'u2']);
-    expect(wanted.map((r) => r.user_id)).toEqual(['u1', 'u2']);
-    expect(wanted.find((r) => r.user_id === 'u1')?.fee).toBe(900);
+    expect(a.saveLineup).not.toHaveBeenCalled();
+    const [, sheet] = (a.saveFees.mock.calls[0] as unknown) as [unknown, { members: unknown[] }];
+    expect(sheet.members).toEqual([
+      { user_id: 'u1', name: 'Leo M.', expected: 800, fee: 900 },
+      { user_id: 'u2', name: 'Sam R.', expected: 800, fee: 800 },
+    ]);
   });
 });

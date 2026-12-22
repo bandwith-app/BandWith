@@ -449,6 +449,26 @@ def band_nudge(variant="lime"):
     )
 
 
+# A sub without an account (migration 298, block 8 of the 12-20 plan): a gig
+# they were asked to play changed, was cancelled, or is tomorrow. Every word is
+# written by the database in the language of the admin who asked them
+# (292's sub_email_outbox.payload). The button opens their reply page; a deleted
+# gig has none. Lime: a band moment.
+def sub_notice(variant="lime"):
+    cta = only_if("LinkURL", gap(32) + button("{{CtaLabel}}", "{{LinkURL}}", "#FFFFFF", "#000000"))
+    return document(
+        "{{Subject}}",
+        "{{Intro}}",
+        [
+            hero(variant, "{{Kicker}} &middot; {{BandName}}", "{{Headline}}", "{{Intro}}", "", "", extra=cta),
+            info_card([only_if("GigList", info_block("{{GigListLabel}}", "{{GigList}}")),
+                       only_if("When", info_block("{{WhenLabel}}", "{{When}}")),
+                       only_if("Where", info_block("{{WhereLabel}}", "{{Where}}"))]),
+            footer("{{FooterReason}}", APP, unsubscribe="{{StopURL}}", unsubscribe_label="{{StopLabel}}"),
+        ],
+    )
+
+
 # ── Client quote emails (migration 099) ────────────────────────────────────
 # They go to the band's CLIENT, in the client's language, so every word is a
 # placeholder filled from supabase/functions/_shared/quote-email-strings.ts.
@@ -619,6 +639,28 @@ def quote_balance(variant="lime"):
     )
 
 
+# The client's contract (12-20 review M1, #167): the band's mark, the
+# contract's ticket with its event and date, the button to its page
+# (/contract.html, where the PDF is), what to do next. No attachment: the
+# page makes the PDF. The page's address comes in as QuoteURL (the ticket's
+# button), validated by send-email like the quote's.
+def contract_link(variant="lime"):
+    return document(
+        "{{Subject}}",
+        "{{Preheader}}",
+        [
+            band_mark(),
+            ticket("quote", ticket_rows([("{{EventLabel}}", "{{EventName}}"), ("{{DateLabel}}", "{{EventDate}}")]), ""),
+            info_card([
+                info_block("{{PdfTitle}}", "{{PdfText}}"),
+                info_block("{{NoteTitle}}", "{{NoteText}}"),
+                link_fallback("{{FallbackTitle}}", "{{FallbackText}}", "{{QuoteURL}}"),
+            ]),
+            footer("{{FooterReason}}", APP),
+        ],
+    )
+
+
 # A sub with no BandWith account (292): a request of theirs was withdrawn.
 # Lime: a band moment. English: the sub has no account, so no language.
 def sub_withdrawn(variant="lime"):
@@ -661,6 +703,7 @@ def sub_rehearsal(variant="lime"):
 
 TEMPLATES = {
     "quote-link": quote_link,
+    "contract-link": contract_link,
     "quote-balance": quote_balance,
     "quote-reply": quote_reply,
     "sub-withdrawn": sub_withdrawn,
@@ -668,6 +711,7 @@ TEMPLATES = {
     "product-update": product_update,
     "band-nudge": band_nudge,
     "sub-rehearsal": sub_rehearsal,
+    "sub-notice": sub_notice,
     "welcome": welcome,
     "invite-expired": invite_expired,
     "band-invite": band_invite,
@@ -721,9 +765,11 @@ APP_EMAILS = {
     "welcome": "Welcome to BandWith",
     "product-update": "What’s new in BandWith — {{IssueLabel}}",
     "band-nudge": "{{Subject}}",
+    "sub-notice": "{{Subject}}",
     "quote-link": "{{Subject}}",
     "quote-reply": "{{Subject}}",
     "quote-balance": "{{Subject}}",
+    "contract-link": "{{Subject}}",
     "sub-withdrawn": "{{Subject}}",
     "sub-rehearsal": "{{Subject}}",
 }

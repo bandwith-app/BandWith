@@ -575,8 +575,8 @@ const together: AreaText = {
           items: [
             "Eine bestätigte Probe wird an diesem Datum und zu dieser Uhrzeit erstellt, mit Titel, Ort und Notiz der Umfrage.",
             "Die Raumkosten werden zu den Studiokosten der Probe, die Fokus-Songs zu ihrer Setlist.",
-            "Die eingeladenen Mitglieder kommen in die Probe und antworten wie gewohnt ([[answer-a-rehearsal-invite]]). Du bist als dabei markiert. War die Umfrage für einen Gig, gehört die Probe zu diesem Gig und seine gebuchten Subs werden eingeladen.",
-            "Die Umfrage wird geschlossen und verschwindet von Start und aus dem Kalender. Mitglieder bekommen unter der Glocke die Mitteilung „Probe bestätigt!“ (ohne Push).",
+            "Die eingeladenen Mitglieder kommen in die Probe. Wer für den gewählten Termin gestimmt hat, ist schon als dabei markiert und wird nicht noch einmal gefragt; die anderen antworten wie gewohnt ([[answer-a-rehearsal-invite]]). Du bist als dabei markiert. War die Umfrage für einen Gig, gehört die Probe zu diesem Gig und seine gebuchten Subs werden eingeladen.",
+            "Die Umfrage wird geschlossen und verschwindet von Start und aus dem Kalender. Alle in der Probe bekommen die Mitteilung „Probe bestätigt!“ und einen Push.",
           ],
         },
         {
@@ -592,7 +592,7 @@ const together: AreaText = {
       summary: "Entferne eine Umfrage mit allen Terminen und Stimmen.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["Umfrage entfernen", "Umfrage abbrechen"],
+      keywords: ["Umfrage entfernen", "Umfrage abbrechen", "Umfrage abgesagt"],
       related: ["create-a-rehearsal-poll", "handle-a-rehearsal-proposal"],
       body: [
         {
@@ -607,7 +607,11 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Alle vorgeschlagenen Termine und Stimmen der Mitglieder werden endgültig gelöscht. Das lässt sich nicht rückgängig machen, und die Mitglieder werden nicht informiert.",
+          text: "Alle vorgeschlagenen Termine und Stimmen der Mitglieder werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+        },
+        {
+          type: "p",
+          text: "War die Umfrage noch offen, bekommen alle, die abgestimmt haben oder abstimmen sollten, den Push „Umfrage abgesagt: {title}“, und die alte Mitteilung „Stimm über die Probenzeiten ab“ verschwindet aus ihrem Posteingang.",
         },
         {
           type: "p",
@@ -963,7 +967,7 @@ const together: AreaText = {
       summary: "Welche Aktionen wen informieren und welche zusätzlich eine Push-Mitteilung senden.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["Push", "Mitteilung", "Benachrichtigung", "Glocke", "Abzeichen"],
+      keywords: ["Push", "Mitteilung", "Benachrichtigung", "Glocke", "Abzeichen", "Erinnerung", "Vortag", "Umfrage abgesagt"],
       related: ["answer-a-rehearsal-invite", "vote-in-a-rehearsal-poll", "send-and-reply-to-messages"],
       body: [
         {
@@ -972,10 +976,12 @@ const together: AreaText = {
           rows: [
             ["Ein Mitglied schlägt eine Probe vor", "Die Admins der Band", "Ja"],
             ["Ein Admin startet eine Umfrage", "Die Mitglieder, die abstimmen sollen", "Ja"],
-            ["Ein Termin wird festgelegt", "Die Personen, die in die Probe kommen", "Nein, nur Glocke"],
+            ["Ein Termin wird festgelegt", "Die Personen, die in die Probe kommen", "Ja"],
+            ["Eine offene Umfrage wird gelöscht", "Wer abgestimmt hat oder abstimmen sollte", "Ja"],
             ["Eine Probe wird erstellt oder du wirst hinzugefügt", "Die eingeladenen Mitglieder", "Ja"],
             ["Datum, Uhrzeit oder Ort ändern sich", "Die Personen in der Probe", "Ja"],
             ["Eine Probe wird gelöscht", "Die Personen in der Probe", "Ja"],
+            ["Am Vortag, ab 10:00 in der Zeitzone der Band: „Probe morgen: {title}“ mit Beginn und Ort", "Wer nicht abgesagt hat (ohne Besetzung die ganze Band); bei einer wiederkehrenden Probe für jeden Termin", "Ja"],
             ["Ein Mitglied steigt aus oder antwortet", "Der Admin, der sie erstellt hat", "Ja beim Aussteigen"],
             ["Eine neue Chatnachricht", "Alle anderen im Chat", "Ja"],
           ],

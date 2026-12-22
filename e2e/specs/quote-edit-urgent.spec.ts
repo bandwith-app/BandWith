@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, isWide, openCreate } from '../support/flows';
+import { escapeRe, isWide, openCreate, pickQuoteDate } from '../support/flows';
 
 /**
  * Urgent quote fixes (12-20): editing a saved quote never writes one quote's
@@ -97,10 +97,14 @@ test.describe('293: a notification about another quote while one is being edited
     await titleField(app).fill('My edited title');
 
     await notifyQuote(app, BIRTHDAY);
-    const ask = app.page.getByRole('dialog', { name: app.t('Open another quote?') });
+    // One question for every way out of a form (b2 leave guard): an edited quote's changes can be saved here too.
+    const ask = app.page.getByRole('dialog', { name: app.t('Save your changes?') });
     await expect(ask).toBeVisible();
     await app.settle();
-    // Both answers on screen, whole, on every device and pose (the sheet settled).
+    // Never a second question on top of it.
+    await expect(app.page.getByRole('dialog', { name: app.t('Open another quote?') })).toHaveCount(0);
+    await expectOnScreen(app, ask.getByRole('button', { name: app.t('Save'), exact: true }));
+    // The other answers on screen, whole, on every device and pose (the sheet settled).
     await expectOnScreen(app, ask.getByRole('button', { name: app.t('Keep editing') }).last());
     await expectOnScreen(app, ask.getByRole('button', { name: app.t('Discard') }));
     await app.page.screenshot({ path: test.info().outputPath('ask.png') });
@@ -134,13 +138,33 @@ test.describe('293: a notification about another quote while one is being edited
 });
 
 test.describe('293, review: every way to another quote goes through the same question', () => {
-  test('a notification about the quote already open leaves the editor as it is @smoke', async ({ app }) => {
+  test('Save in the question saves the open quote, then the other one opens with its own data', async ({ app }) => {
+    // The birthday is a draft: nothing to send to a client after the save.
+    await editQuote(app, BIRTHDAY);
+    await titleField(app).fill('My edited title');
+    await notifyQuote(app, GALA);
+    const ask = app.page.getByRole('dialog', { name: app.t('Save your changes?') });
+    await ask.getByRole('button', { name: app.t('Save'), exact: true }).click();
+    await expect(wizard(app)).toBeHidden();
+    await expect(app.page.getByText('Q-2026-0013').filter({ visible: true }).first()).toBeVisible();
+    const birthday = await quoteRow(app, BIRTHDAY);
+    expect([birthday.client_name, birthday.event_name, birthday.base_fee]).toEqual(['Rachel Kim', 'My edited title', 1600]);
+    const gala = await quoteRow(app, GALA);
+    expect([gala.client_name, gala.event_name, gala.base_fee]).toEqual(['Northwind Conferences', 'Year-end gala', 3800]);
+  });
+
+  test('a notification about the quote already open: Keep editing leaves the editor as it is @smoke', async ({ app }) => {
     await editQuote(app, GALA);
     await titleField(app).fill('My edited title');
     await notifyQuote(app, GALA);
+    const ask = app.page.getByRole('dialog', { name: app.t('Save your changes?') });
+    await expect(ask).toBeVisible();
     await app.settle();
+    await ask.getByRole('button', { name: app.t('Keep editing') }).last().click();
+    await expect(ask).toBeHidden();
     await expect(app.page.getByRole('dialog', { name: app.t('Open another quote?') })).toHaveCount(0);
     await expect(titleField(app)).toHaveValue('My edited title');
+    await expect(wizard(app)).toContainText('Q-2026-0013');
   });
 
   test('two panes: a tap on another quote in the list asks first @smoke', async ({ app }, testInfo) => {
@@ -332,6 +356,12 @@ test.describe('129: a fee typed by hand stays when the lineup changes', () => {
       } else await step(1).click();
       await app.settle();
     };
+    // Phone: step 3 opens once step 2 has a date (12-20 #121).
+    if (!wide) {
+      await step(2).click();
+      await app.settle();
+    }
+    await pickQuoteDate(app);
     await openFee();
     await fee().fill('3000');
     await closeFee();

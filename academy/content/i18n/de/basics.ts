@@ -545,7 +545,7 @@ const basics: AreaText = {
           head: ["Zeile", "Wer sie sieht", "Ihr Button"],
           rows: [
             ["**Angebot angenommen – Gig erstellen**", "Admins, wenn ein Kunde ein Angebot annimmt, bis der Gig erstellt ist", "**Gig erstellen** öffnet das Angebot"],
-            ["**Termin bestätigt**", "Mitglieder, wenn ein Kunde ein Angebot annimmt: Band, Tag, Uhrzeit und Ort", "**Verstanden** nimmt die Zeile weg, auf all deinen Geräten"],
+            ["**Termin bestätigt**", "Mitglieder außerhalb seiner Besetzung, wenn der Gig eines Angebots bestätigt ist: Band, Tag, Uhrzeit und Ort", "**Verstanden** nimmt die Zeile weg, auf all deinen Geräten"],
             ["**Bist du dabei?**", "Alle in der Besetzung, die noch nicht geantwortet haben", "**Antworten** öffnet den Gig oder die Probe"],
             ["**Möglicher Gig**", "Musiker, die sich einen Termin freihalten sollen und noch nicht geantwortet haben", "**Antworten** öffnet die Karte mit **Ich habe Zeit** und **Ich kann nicht**"],
             ["**Offene Auszahlungen**", "Admins, sobald der Kunde alles bezahlt hat", "**Bezahlen** öffnet Gage und Auszahlungen des Gigs"],
@@ -740,12 +740,12 @@ const basics: AreaText = {
       summary: "Was auf deinem Handy ankommt, das dringende Pop-up und wie du beides steuerst.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
-      keywords: ["Push", "Benachrichtigungen", "Mitteilungen", "Badge", "dringend", "Pop-up", "Mitteilungsberechtigung"],
+      keywords: ["Push", "Benachrichtigungen", "Mitteilungen", "Badge", "dringend", "Pop-up", "Mitteilungsberechtigung", "Erinnerung", "Telefon aus"],
       related: ["notifications-inbox", "notification-settings", "change-language"],
       body: [
-        { type: "p", text: "BandWith schickt Push-Mitteilungen zu Gig-Einladungen, Umfragen, Chatnachrichten, Zahlungen, Änderungen in der Band und, wenn eine Probe endet, den Songs zum Üben. Ein Tipp auf eine Push-Mitteilung öffnet denselben Bildschirm wie der passende Eintrag im Posteingang. Das App-Symbol zeigt ein Badge mit der Zahl der ungelesenen Einträge." },
+        { type: "p", text: "BandWith schickt Push-Mitteilungen zu Gig-Einladungen, Umfragen, Chatnachrichten, Zahlungen, Änderungen in der Band, einer Erinnerung am Tag vor einem Gig oder einer Probe und, wenn eine Probe endet, den Songs zum Üben. Ein Tipp auf eine Push-Mitteilung öffnet denselben Bildschirm wie der passende Eintrag im Posteingang. Das App-Symbol zeigt ein Badge mit der Zahl der ungelesenen Einträge." },
         { type: "p", text: "Dringendes (eine Gig-Einladung, eine Probenumfrage oder ein Probenvorschlag) erscheint zusätzlich als limettengrünes Pop-up oben auf dem Bildschirm, mit der Band, die fragt, dem Datum und der Location und einem Button: **Antworten**, **JETZT ABSTIMMEN** oder **ANSEHEN**. Der Tag **Dringend** erscheint nur bei einem Gig in den nächsten 7 Tagen. Bis du antwortest, kommt die Einladung beim nächsten Öffnen der App wieder im Pop-up. Tippe auf den abgedunkelten Bildschirm oder den Schließen-Button (**Hinweis schließen**), um es wegzulegen. Das Pop-up erscheint auch, wenn Push aus ist." },
-        { type: "p", text: "Push-Mitteilungen und E-Mails vom Server kommen in deiner App-Sprache an ([[change-language]]). Doppelte Einladungen zum selben Termin ersetzen sich gegenseitig; Chatnachrichten und Hinweise bleiben jeweils sichtbar." },
+        { type: "p", text: "Push-Mitteilungen und E-Mails vom Server kommen in deiner App-Sprache an ([[change-language]]). Doppelte Einladungen zum selben Termin ersetzen sich gegenseitig, ebenso zwei Änderungen am selben Gig innerhalb von zwei Minuten; Chatnachrichten und Hinweise bleiben jeweils sichtbar. Ein Telefon, das aus ist oder kein Netz hat, bekommt seine Push-Mitteilungen trotzdem, sobald es wieder da ist: bis zu drei Tage später, bei einer Erinnerung für morgen bis zu 12 Stunden." },
         { type: "p", text: "Beim ersten Mal fragt dein Handy, ob BandWith Mitteilungen senden darf. Hast du abgelehnt, zeigen die **Mitteilungen**-Einstellungen **Mitteilungen sind auf diesem Gerät aus** ([[notification-settings]]): Tippe darauf, um die Einstellungen des Telefons für BandWith zu öffnen und sie einzuschalten." },
         { type: "p", text: "Kommst du nach einer Weile im Hintergrund zurück in die App, holen Chatliste, Glocke und Badge sofort nach, was in der Zwischenzeit angekommen ist." },
         {

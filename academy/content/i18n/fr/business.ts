@@ -37,7 +37,8 @@ const business: AreaText = {
         { type: "shot", id: "quote-wizard-review", caption: "Étape 3 d’un nouveau devis : le résumé, le détail et les trois tiroirs." },
         { type: "p", text: "Le **Total estimé** en bas se met à jour pendant que tu tapes, à chaque étape. Touche une barre d’étape en haut, ou **Line-up** et **Salle** sur la carte de résumé, pour revenir en arrière. Tu ne peux pas aller à l’étape 3 avant d’avoir choisi un type d’événement et une date." },
         { type: "note", tone: "tip", text: "Les champs numériques (invités, sets, minutes par set, distance, remise, taux de taxe et musiciens de chaque option) ont une petite flèche vers le bas qui ouvre une liste de valeurs courantes. Tu peux toujours taper n’importe quel nombre." },
-        { type: "note", tone: "tip", text: "Pour garder un devis sans l’envoyer, ferme l’assistant avec :x: et choisis **Enregistrer le brouillon**. Voir [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Pour garder un devis sans l’envoyer, touche **Enregistrer le brouillon** en haut, à chaque étape, ou ferme l’assistant avec :x: et choisis **Enregistrer le brouillon**. Voir [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Dans **Plus de détails**, à l’étape 1, tu peux ajouter la **Société** du client, **Intérieur ou extérieur**, les **Demandes particulières**, les **Repas du groupe** (**Inclus**, **Frais à part** avec leur prix, ou **Fournis par le client**) et les **Notes internes**, que seuls les admins voient. À l’étape 2, le **Pays** est celui de ton groupe, sauf si tu choisis le lieu dans la recherche ou un autre pays." },
         { type: "note", tone: "warning", text: "Un devis a besoin d’une connexion pour être enregistré, car son numéro vient de la base de données. Hors ligne, rien n’est enregistré et l’app indique : « Tu es hors ligne. Les devis ont besoin d’une connexion : rien n’a été enregistré, réessaie une fois en ligne. »" },
         {
           type: "devices",
@@ -78,7 +79,7 @@ const business: AreaText = {
             ["Lignes personnalisées", "Étape 1, **Demande personnalisée** sous **Sets en plus et options** : saisis le **Nom de la demande**, le **Prix** et la **Quantité** et touche **Ajouter** ; touche la nouvelle pastille pour la changer ou **Retirer**. Ou dans le tiroir **Production et trajet**, **Sets choisis et lignes personnalisées** : touche **Ajouter une ligne**. La nouvelle ligne est vide, sans nom et avec un prix de 0 : saisis le **Nom de la ligne**, la **Quantité** et le **Prix**. **Retirer la ligne** la supprime."],
             ["Son et lumière", "Tiroir **Production et trajet**, **Production son et lumière** : **Inclus dans la base** ou **Frais à part**, niveau **Sono standard**, **Sono pro** ou **Sono client**, et les **Frais de production**."],
             ["Trajet", "L’étape 2 calcule la distance aller depuis ton point de départ quand tu choisis une salle ; la ligne en dessous indique **Depuis la base du groupe :** et le lieu, et **Changer** ouvre **Trajet et son** dans ta grille tarifaire pour la déplacer. **À déf.** efface la distance. Dans **Trajet et transport**, choisis **Inclus**, **Frais à part** ou **Par le client**, et ajuste la distance ou les **Frais de trajet**."],
-            ["Hébergement", "**Hôtel et hébergement** : **Inclus**, **Frais à part**, **Hôtel client** ou **Pas besoin**, avec les **Chambres**, les **Nuits** et les **Frais d’hébergement**."],
+            ["Hébergement", "**Hôtel et hébergement** : **Inclus**, **Frais à part**, **Hôtel client** ou **Pas besoin**, avec les **Chambres**, les **Nuits** et le prix **Par chambre et par nuit** : l’hôtel coûte chambres × nuits × ce prix (5 chambres × 3 nuits × 40 $ = 600 $). Avec **Inclus** ou **Hôtel client**, le devis l’indique."],
           ],
         },
         { type: "p", text: "La ligne « Cachets des musiciens » (ou « Cachet de la formule ») sous le line-up montre le total du line-up. Quand ta grille tarifaire ajoute une caisse du groupe, elle l’indique, par exemple « incl. +10% caisse »." },
@@ -105,7 +106,7 @@ const business: AreaText = {
             "Sous **Remise sur la formule**, choisis **Aucun**, **% remise** ou **{currency} remise**, puis saisis le **Montant de la remise**.",
             "Change le **Taux de TVA** si ce devis en demande un autre, ou active **Exonéré de TVA** (« Devis à 0 % de TVA »).",
             "Règle le pourcentage d’**Acompte** (**Acompte de réservation**), ou **Aucun**.",
-            "Choisis la **Validité** : le devis est valable ce nombre de jours à partir d’aujourd’hui, affiché « Valable jusqu’au {date} ».",
+            "Choisis la **Validité** : le devis est valable ce nombre de jours à partir d’aujourd’hui, affiché « Valable jusqu’au {date} ». La validité de ton groupe est dans la liste, marquée « · le tien », et un nouveau devis part de celle-ci.",
             "Laisse **Afficher les coordonnées bancaires sur le PDF** activé pour imprimer ton compte bancaire sur le PDF. S’il est indiqué « Ajoute ton compte bancaire dans Image et paiement », ajoute-le d’abord : voir [[branding-and-payment]].",
           ],
         },
@@ -114,7 +115,7 @@ const business: AreaText = {
           title: "Proposition et conditions",
           items: [
             "Ouvre **Proposition multi-options et conditions**.",
-            "Active **Comparaison d’options** pour proposer jusqu’à quatre line-ups ou formules côte à côte. L’app remplit les options A, B et C d’après tes formules ; chaque carte montre le prix final et combien elle coûte de plus ou de moins que A. Change pour chacune le nom, les **Musiciens**, la **Remise**, le **Cachet brut** et **Line-up / instruments**, touche la carte en pointillés **Ajouter une option** pour en ajouter une, ou retires-en une. Sous les cartes, **Ce que voit le client** montre le tableau comparatif de la page de synthèse du PDF. Sur la page du client, les options sont des cartes : le client en choisit une et l’accepte dans la même étape. Le devis devient cette option (totaux, line-up, TVA), le client reçoit le devis définitif par e-mail et toi une notification. La page de synthèse du PDF lui rappelle de choisir sur la page du devis. Le **Cachet brut** d’une option ne peut pas être inférieur aux extras du devis (déplacement, production et lignes ajoutées), que chaque option inclut : la carte indique **Au moins** ce montant, et le devis ne s’enregistre pas tant que tu ne l’augmentes pas.",
+            "Active **Comparaison d’options** pour proposer jusqu’à quatre line-ups ou formules côte à côte. L’app remplit les options A, B et C d’après tes formules ; chaque carte montre le prix final et combien elle coûte de plus ou de moins que A. Change pour chacune le nom, les **Musiciens**, la **Remise**, le **Cachet brut** et **Line-up / instruments**, touche la carte en pointillés **Ajouter une option** pour en ajouter une, ou retires-en une. Sous les cartes, **Ce que voit le client** montre le tableau comparatif de la page de synthèse du PDF. Sur la page du client, les options sont des cartes : le client en choisit une et l’accepte dans la même étape. Le devis devient cette option (totaux, line-up, TVA), le client reçoit le devis définitif par e-mail et toi une notification. La page de synthèse du PDF lui rappelle de choisir sur la page du devis. Le **Cachet brut** d’une option ne peut pas être inférieur aux extras du devis (déplacement, production et lignes ajoutées), que chaque option inclut : la carte indique **Au moins** ce montant, et le devis ne s’enregistre pas tant que tu ne l’augmentes pas. Les options créées par l’app suivent le devis : si tu changes le line-up ou le prix, elles sont recalculées. Si tu ne saisis que le nom d’une option ou les mots du line-up, son prix continue de suivre le devis ; une option dont tu changes toi-même le **Cachet brut**, les **Musiciens** ou la **Remise** reste telle que tu l’as saisie et indique **Saisi par toi**.",
             "Saisis un **Sous-titre du devis (facultatif)**, affiché sous le titre sur le PDF.",
             "Coche les **Moyens de paiement** acceptés : **Virement**, **Carte bancaire**, **Espèces** ou **PayPal**.",
             "Choisis les **Conditions d’annulation** : **Souple**, **Modérée** ou **Stricte**.",
@@ -122,7 +123,8 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Les totaux sont calculés de la même façon à l’écran, dans le PDF, sur la page du client et dans la base de données : sous-total, moins la remise, plus la TVA, puis l’acompte comme part du total." },
-        { type: "note", tone: "tip", text: "Quand le client accepte, sa page indique comment régler l’acompte : tes coordonnées bancaires avec des boutons pour les copier, une référence comme Q-2026-0014 · Acompte et ton propre lien de paiement Stripe, si tu l’as configuré (le PDF l’imprime aussi). Quand l’argent arrive, touche **Acompte reçu** sur le devis accepté et choisis comment il est arrivé : le concert est confirmé." },
+        { type: "p", text: "La page du client et le PDF listent les **Conditions de réservation** que tu as choisies : la politique d’annulation et ce qu’elle prévoit pour le remboursement, comment le client peut payer, et l’hébergement (inclus, à la charge du client ou réservé par le client)." },
+        { type: "note", tone: "tip", text: "Quand le client accepte, sa page indique comment régler l’acompte : tes coordonnées bancaires avec des boutons pour les copier, une référence comme Q-2026-0014 · Acompte et ton propre lien de paiement Stripe, si tu l’as configuré (le PDF l’imprime aussi). Sans coordonnées bancaires ni lien de paiement, la page dit plutôt que tu enverras les coordonnées de paiement. Quand l’argent arrive, touche **Marquer l’acompte reçu** sur le devis accepté et choisis comment il est arrivé. La fiche indique si le concert est confirmé ; s’il ne l’est pas encore, **Réessayer** le confirme. Le devis affiche ensuite l’acompte comme reçu, avec la date ; dans la fiche, **Changer** corrige le montant ou le marque comme non reçu." },
       ],
     },
     {
@@ -135,6 +137,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-to-gig", "quote-drafts"],
       body: [
         { type: "p", text: "Il n’y a rien à activer. Quand tu enregistres un nouveau devis avec une date, même en brouillon, chaque membre du groupe qui n’est pas admin est invité à garder cette date libre. L’étape 3 d’un nouveau devis le dit sous **Disponibilités du line-up**." },
+        { type: "p", text: "Un nouveau devis commence sans date. Tant que tu n’en choisis pas, personne n’est invité à garder un jour libre : « Le groupe n’est prévenu que quand tu choisis une date. »" },
         {
           type: "steps",
           title: "Répondre à une date en option (membres)",
@@ -191,8 +194,9 @@ const business: AreaText = {
             "Touche-le et utilise **Partager** quand il est prêt à partir.",
           ],
         },
-        { type: "p", text: "Sur une tablette, **Enregistrer le brouillon** se trouve dans l’en-tête de l’éditeur." },
-        { type: "note", tone: "privacy", text: "Un brouillon de devis n’est pas envoyé au client, et les membres ne peuvent pas l’ouvrir. Ils reçoivent seulement la carte qui leur demande de garder la date libre, avec le jour, l’heure et le lieu. Voir [[ask-lineup-availability]]." },
+        { type: "p", text: "Sur un téléphone, **Enregistrer le brouillon** est en haut de chaque étape ; sur une tablette, dans l’en-tête de l’éditeur. Les deux enregistrent le brouillon tout de suite." },
+        { type: "p", text: "Ce que tu saisis dans un nouveau devis est aussi gardé sur cet appareil, jusqu’à ce que tu l’enregistres ou l’abandonnes : si l’app se ferme, un simple **Nouveau devis** se rouvre comme tu l’as laissé, avec **Tu reprends ton brouillon du** jour et **Recommencer** pour en commencer un nouveau de zéro : l’ancien brouillon n’est pas supprimé, il attend avec les autres. Un devis commencé depuis un jour du calendrier, un client, un titre ou une liste de tâches ne s’ouvre jamais sur un ancien brouillon et n’en écrase aucun : si un brouillon attend déjà, le nouveau devis est gardé comme un autre brouillon. Un message nomme le brouillon en attente le plus récent (l’événement, sinon le client, sinon **Nouveau devis**) et dit **Tu as un brouillon non enregistré du** jour avec **L’ouvrir** ; s’il y en a d’autres, ils sont derrière un seul bouton, **Voir 2 de plus** (avec ton nombre) (si tu as saisi quelque chose, on te demande d’abord si tu veux l’enregistrer ou l’abandonner). Le brouillon s’ouvre comme tu l’as laissé, sans le jour ni la liste de tâches dont tu venais de partir. Un brouillon commencé avec sa propre liste de tâches la garde, et l’enregistrer ajoute la liste si le devis a une date. **Enregistrer le brouillon** et **Abandonner** ne concernent que le brouillon du devis à l’écran, et **Recommencer** ne supprime rien. Quitter un devis modifié pour un autre écran (une notification, le menu, la Boîte de réception) pose d’abord la même question." },
+        { type: "note", tone: "privacy", text: "Un brouillon de devis n’est pas envoyé au client, et les membres ne peuvent pas l’ouvrir. Un brouillon avec une date leur donne seulement la carte qui leur demande de garder la date libre, avec le jour, l’heure et le lieu ; un brouillon sans date ne prévient pas le groupe tant que tu n’en choisis pas une. Voir [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -205,13 +209,13 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
         { type: "p", text: "Ouvre-la depuis ton profil : touche ton avatar en haut de l’accueil, puis **Réglages du groupe** (elle s’ouvre sur **Image et paiement** ; touche **Line-up et tarifs** pour les tarifs). Depuis l’écran de partage d’un devis, **Image et paiement** l’ouvre aussi. La feuille s’appelle **Tarifs et services**, sous « Réglages du groupe »." },
-        { type: "p", text: "La bande sombre en haut, **Devis exemple en direct**, chiffre un concert type avec tes réglages actuels au fur et à mesure que tu les changes. Touche **Enregistrer** en bas pour garder tes changements." },
+        { type: "p", text: "La bande sombre en haut, **Devis exemple en direct**, chiffre un concert type avec tes réglages actuels au fur et à mesure que tu les changes. Touche **Enregistrer** en bas pour garder tes changements. Fermer avec des changements non enregistrés demande d’abord **Enregistrer les modifications ?**. Si quelqu’un d’autre enregistre les prix pendant que tu modifies, **Les prix ont changé ailleurs.** te le dit quand tu reviens dans l’app, et garde tes changements ; **Comparer** montre ce qui a changé." },
         {
           type: "table",
           head: ["Onglet", "Ce que tu règles"],
           rows: [
             ["**Line-up et tarifs**", "**1. Modèle de tarif de base** : **Tarif par musicien** (un **Cachet par défaut par musicien**, éventuellement **Utiliser le cachet de chaque membre** d’après le profil de chacun dans l’effectif, une **Taille du line-up par défaut**, et un **Tarif musicien externe / remplaçant** séparé) ou **Forfaits** (tes **Formules line-up** avec un prix chacune ; **Ajouter une formule**, masque-la ou retire-la). **2. Supplément en plus des musiciens** : **Aucun**, un montant **Fixe {symbol}** par concert ou un **Pourcentage des cachets des musiciens**."],
-            ["**Sets et extras**", "Le **Catalogue sets et extras** : les options qui apparaissent comme pastilles à toucher à l’étape 1 du devis. **Ajouter un extra** avec un **Nom du service**, un **Prix**, une **Catégorie** et une **Unité** (**Forfait**, **Par musicien**, **Par heure**, par km ou par mile). **Presets de départ rapides** ajoute des ensembles **Mariage**, **Club / Show** ou **Entreprise / AV**. Chaque élément peut être actif ou masqué dans l’assistant, ou supprimé."],
+            ["**Sets et extras**", "Le **Catalogue sets et extras** : les options qui apparaissent comme pastilles à toucher à l’étape 1 du devis. **Ajouter un extra** avec un **Nom du service**, un **Prix**, une **Catégorie** et une **Unité** (**Forfait**, **Par musicien**, **Par heure**, par km ou par mile). **Presets de départ rapides** ajoute des ensembles **Mariage**, **Club / Show** ou **Entreprise / AV**. Chaque élément peut être actif ou masqué dans l’assistant, ou supprimé. Touche un élément pour changer son **Nom du service**, sa **Description**, son **Prix**, son **Unité** et sa **Catégorie**, puis **Enregistrer**."],
             ["**Trajet et son**", "**1. Règles de trajet et kilométrage** : le **Point de départ du groupe**, la **Règle de trajet par défaut**, le **Calcul du trajet** (**Par véhicule**, **Par musicien**, forfait au km ou au mile), le **Nombre de véhicules**, le **Rayon local gratuit** et le tarif au km ou au mile, avec un exemple chiffré. **2. Formules son et lumière** : la **Règle de production par défaut** et les prix des formules standard et pro et d’une zone de son supplémentaire. **3. Fiche technique et scène** : les **Unités de la scène** du groupe ([[stage-units]])."],
             ["**Règles et taxes**", "**1. Pays et devise**, **2. Tarifs saisonniers** (majoration haute saison et remise basse saison), **3. Taxes, acompte et validité** (taux de TVA par défaut, **Acompte de réservation**, **Validité par défaut** en jours). **Rétablir les valeurs conseillées** demande confirmation avant de réinitialiser tous les tarifs et services ; la devise, les taxes, le paiement et les infos du groupe restent inchangés."],
             ["**Image et paiement**", "Logo, signataire et signature, compte bancaire, conditions de paiement, contact et infos légales, et la mention du PDF. Voir [[branding-and-payment]]."],
@@ -267,7 +271,7 @@ const business: AreaText = {
           type: "list",
           title: "Où le trouver",
           items: [
-            "L’écran de partage du devis (**PDF prêt**), sous l’aperçu du PDF. Le changer reconstruit le PDF dans la nouvelle langue.",
+            "L’écran d’envoi du devis (**Envoyer à {name}**), au-dessus des moyens d’envoi. Le changer reconstruit le PDF dans la nouvelle langue.",
             "L’éditeur de devis de la tablette, sous le **PDF en direct**.",
             "La feuille **Envoyer au client** des contrats et des fiches techniques.",
           ],
@@ -289,17 +293,19 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre l’écran de partage : **Autres moyens** dans l’aperçu de l’assistant, **Partager** sur le devis, ou **PARTAGER** sur son événement du calendrier.",
-            "Attends l’aperçu A4. Fais défiler les pages avec les pastilles de page ou les flèches ; touche :refresh: (**Régénérer l’aperçu du PDF**) après un changement.",
+            "Ouvre l’écran d’envoi (**Envoyer à {name}**) : **Autres moyens** dans l’aperçu de l’assistant, **Partager** sur le devis, ou **PARTAGER** sur son événement du calendrier. **Relancer le client** sur un devis envoyé ouvre le même écran, sous le titre **Rappeler à {name}**.",
             "Choisis la **Langue du client**.",
-            "Sous **Envoyer au client**, choisis comment le lien personnel part : **WhatsApp**, **SMS**, **E-mail** ou **Copier le message et le lien**. Chacun envoie un message tout prêt avec le lien, le total et ton nom.",
+            "Choisis comment le lien personnel part : **E-mail** (le bouton principal, avec le PDF), **WhatsApp**, **SMS** ou **Copier le message et le lien**. Chacun envoie un message tout prêt avec le lien, le total et ton nom.",
             "Ou, sous **PDF seul**, touche **Partager le PDF** (la feuille de partage du système) pour envoyer le fichier toi-même, ou **Ouvrir le PDF** pour le consulter, l’enregistrer ou l’imprimer.",
+            "Pour vérifier le PDF, descends jusqu’à **Aperçu du PDF**, sous les moyens d’envoi. Fais défiler les pages avec les pastilles de page ou les flèches ; touche :refresh: (**Régénérer l’aperçu du PDF**) après un changement.",
             "Touche **OK**.",
           ],
         },
-        { type: "shot", id: "quote-share", caption: "L’écran de partage : aperçu du PDF, langue du client, canaux pour le lien et PDF seul." },
+        { type: "shot", id: "quote-share", caption: "L’écran d’envoi : langue du client, moyens d’envoi, PDF seul, puis l’aperçu du PDF." },
         { type: "p", text: "« Un lien personnel où {name} peut accepter le devis, le refuser ou te poser des questions. Tu reçois une notification à chaque réponse. » WhatsApp et les SMS utilisent le téléphone du client indiqué sur le devis." },
-        { type: "p", text: "Un brouillon passe à **Envoyé** dès que quelque chose part vraiment : un message avec le lien, par n’importe quel canal, ou le PDF via **Partager le PDF**. **Ouvrir le PDF** seul ne change pas l’état." },
+        { type: "p", text: "Un brouillon passe à **Envoyé** dès que quelque chose part vraiment : un message avec le lien, par n’importe quel canal, ou le PDF via **Partager le PDF**. **Ouvrir le PDF** seul ne change pas l’état. Si le PDF est parti mais que le devis n’a pas pu être marqué, l’écran dit « Partagé, mais pas marqué comme envoyé. » avec **Marquer comme envoyé**." },
+        { type: "note", tone: "warning", text: "Un devis avec acompte et sans moyen de le régler (ni coordonnées bancaires ni lien de paiement) affiche **Aucune coordonnée de paiement sur ce devis** avant l’envoi : la page du client dira alors que tu lui enverras les coordonnées de paiement, au lieu de les promettre. Touche **Ajouter les coordonnées de paiement** pour les ajouter avant." },
+        { type: "note", tone: "tip", text: "Quand le forfait n’a plus de place pour un autre client ce mois-ci, rien ne part et la fiche du forfait s’ouvre. Après **Essayez Pro gratuitement pendant … jours**, l’écran d’envoi dit **Pro est activé** avec **Envoyer maintenant** : un geste l’envoie par le moyen que tu avais choisi." },
         { type: "note", tone: "tip", text: "Ouvrir l’écran de partage n’envoie rien. Si le lien client n’a pas pu être préparé, l’écran indique « Le lien client n’a pas pu être préparé. Vérifie ta connexion et rouvre cet écran. » et les canaux PDF fonctionnent toujours." },
         {
           type: "devices",
@@ -337,8 +343,8 @@ const business: AreaText = {
             "Touche **Aperçu et envoi**, vérifie le PDF, puis touche **Envoyer au client**. Le devis est enregistré, l’écran de partage s’ouvre et l’e-mail part tout seul dès que le lien et le PDF sont prêts.",
           ],
         },
-        { type: "p", text: "Dès que l’e-mail est parti, l’écran de partage affiche une grande coche et « Devis envoyé à {name} » avec les autres canaux sous **Partage-le aussi autrement**. Si BandWith ne peut pas l’envoyer, ton app de messagerie s’ouvre avec le même message et le même lien : « Ton app de messagerie s’est ouverte avec le message et le lien. » Le devis est marqué **Envoyé** dans les deux cas." },
-        { type: "note", tone: "warning", text: "Tu peux envoyer un e-mail par minute et par devis : « Un e-mail vient d’être envoyé. Attends une minute et réessaie. » Sans e-mail du client, **Envoyer au client** enregistre le devis et ouvre l’écran de partage, où les autres canaux restent disponibles." },
+        { type: "p", text: "Dès que l’e-mail est parti, l’écran d’envoi affiche une grande coche et « Devis envoyé à {name} » avec les autres canaux sous **Partage-le aussi autrement**. Si BandWith ne peut pas l’envoyer, l’écran dit **Nous n’avons pas pu envoyer l’e-mail** et un brouillon reste un brouillon : touche **Réessayer**, ou **L’envoyer depuis mon app de messagerie** pour ouvrir ton app de messagerie avec le même message et le même lien (le devis est alors marqué **Envoyé**). Si la réponse n’arrive jamais (la connexion a été coupée), il indique plutôt **Nous n’avons pas pu confirmer l’e-mail** : l’e-mail est peut-être parti, le devis reste donc **Envoyé**. Vérifie auprès du client ou touche **Renvoyer**." },
+        { type: "note", tone: "warning", text: "Tu peux envoyer un e-mail par minute et par devis. Si un e-mail vient de partir, l’écran d’envoi fait un compte à rebours (« Celui-ci part dans 40 s. Garde cet écran ouvert. ») et envoie l’e-mail tout seul à la fin. Si tu fermes l’écran avant, l’envoi est annulé : aucun e-mail ne part et le devis garde son statut. Sans e-mail du client, **Envoyer au client** enregistre le devis et ouvre l’écran de partage, où les autres canaux restent disponibles." },
       ],
     },
     {
@@ -405,7 +411,7 @@ const business: AreaText = {
           type: "list",
           title: "Autres actions",
           items: [
-            "**Relancer le client** : ouvre l’écran de partage avec un message de relance (tant que le client n’a pas répondu).",
+            "**Relancer le client** : ouvre l’écran de partage avec un message de relance (tant que le client n’a pas répondu). Après la date de validité, le devis affiche **Expiré** à la place, et **Envoyer avec une nouvelle date** l’ouvre pour choisir une nouvelle date avant de le renvoyer.",
             "**Envoyer la mise à jour** : apparaît après la modification d’un devis envoyé, car « La page du client affiche déjà la version {n}. Préviens-le. »",
             "**Aperçu de la page** : ouvre la page du client en mode aperçu.",
             "**Copier le lien** : copie le lien seul.",
@@ -435,8 +441,8 @@ const business: AreaText = {
             "Sous **Le client a répondu par téléphone ou en personne ?**, touche **Accepté** ou **Refusé**.",
           ],
         },
-        { type: "p", text: "**Accepté** confirme aussi l’événement du devis dans le calendrier comme concert : « Devis accepté. Le concert est confirmé. » Le line-up est prévenu. La page du client affiche alors le devis comme accepté et ne propose plus d’accepter ni de refuser. Tu ne reçois pas de notification, puisque c’est toi qui l’as fait ; les autres admins reçoivent **Devis accepté**, et les membres **Date confirmée** avec le jour, l’heure et le lieu (jamais le prix ni le client)." },
-        { type: "p", text: "Ces boutons apparaissent sur les devis **Envoyé**, **Vu** ou **En discussion**. Sur un **Brouillon**, utilise d’abord **Marquer comme envoyé** si tu l’as envoyé en dehors de l’app ; cela change seulement l’état, rien n’est envoyé." },
+        { type: "p", text: "**Accepté** confirme aussi l’événement du devis dans le calendrier comme concert. Chaque étape donne son résultat : « Devis accepté. Le concert est confirmé. » seulement quand c’est le cas ; si le concert n’a pas pu être confirmé (la date a été annulée entre-temps, par exemple), le devis affiche **Concert : Pas encore confirmé** avec **Réessayer**. La page du client affiche alors le devis comme accepté et ne propose plus d’accepter ou de refuser. Tu ne reçois pas de notification, puisque c’est toi ; les autres admins reçoivent **Devis accepté** et, une fois le concert confirmé, son line-up reçoit **Concert confirmé** et les autres membres **Date confirmée** avec le jour, l’heure et le lieu (jamais le prix ni le client) : une notification chacun. Tu as touché le mauvais ? Le message propose **Annuler**, et le devis aussi tant qu’il affiche cette réponse. Un devis qui a sa réponse ne se modifie pas : « Pour le modifier, annule ou fais-en une copie. » **Faire une copie** ouvre un nouveau devis avec les mêmes informations." },
+        { type: "p", text: "Ces boutons apparaissent sur les devis **Envoyé**, **Vu** ou **En discussion**. Sur un **Brouillon**, utilise d’abord **Marquer comme envoyé** si tu l’as envoyé en dehors de l’app ; cela change seulement l’état, rien n’est envoyé, et **Annuler** dans le message qui suit le remet en brouillon." },
       ],
     },
     {
@@ -453,7 +459,7 @@ const business: AreaText = {
           title: "Depuis le devis",
           items: [
             "Quand le client accepte sur la page, chaque admin reçoit une notification push et, sur l’Accueil, **À vous** affiche **Devis accepté – crée le concert** jusqu’à ce que le concert soit créé. Touche-la (ou **Créer le concert**) pour ouvrir le devis.",
-            "Dans la carte d’acceptation, touche **Créer le concert depuis le devis** (ou **Confirmer et ouvrir le concert** quand le devis a déjà son événement dans le calendrier).",
+            "Dans la carte d’acceptation, **Prochaines étapes** montre où en sont l’acompte, le concert et le solde. Touche **Créer le concert depuis le devis**, ou **Créer le concert** sur la ligne du concert quand l’acompte vient d’abord. Un concert pas encore confirmé affiche **Pas encore confirmé**, et **Confirmer et ouvrir le concert** le confirme et l’ouvre ; si la confirmation échoue, il passe en rouge avec **Réessayer** ; si le concert ne peut pas être confirmé (par exemple parce qu’il est annulé), la ligne propose **Ouvrir le concert** à la place.",
             "Le concert s’ouvre. Touche **Préparer le contrat** sur le devis si tu veux aussi un contrat : voir [[create-a-contract]].",
           ],
         },
@@ -466,7 +472,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "L’événement provisoire devient un concert confirmé. Si le devis n’avait pas d’événement (un ancien devis), un nouveau concert confirmé est créé avec la date, la salle, le client et le total, et les musiciens du devis deviennent son line-up avec leurs cachets. La personne qui le crée est confirmée ; les autres sont invités à répondre." },
-        { type: "note", tone: "tip", text: "Le oui du client sur la page ne confirme pas le concert tout seul : c’est toi qui décides quand, avec l’un des boutons ci-dessus. Enregistrer **Accepté** dans l’app, en revanche, le confirme tout de suite. Dans les deux cas, les membres reçoivent **Date confirmée** (jour, heure et lieu seulement) dès que le devis est accepté." },
+        { type: "note", tone: "tip", text: "Le oui du client sur la page ne confirme pas le concert tout seul : c’est toi qui décides quand, avec l’un des boutons ci-dessus. Enregistrer **Accepté** dans l’app, en revanche, le confirme tout de suite. Dans les deux cas, les musiciens ne l’apprennent qu’une fois le concert confirmé, jamais avant, et une seule fois : son line-up reçoit **Concert confirmé**, les autres membres **Date confirmée** (jour, heure et lieu seulement)." },
         { type: "note", tone: "warning", text: "Les musiciens saisis par leur nom sans compte BandWith ne peuvent pas être ajoutés à un concert. Si le line-up n’a pas pu être enregistré, l’app indique « Concert créé, mais la formation n’a pas été ajoutée. Ajoute les musiciens dans le concert. »" },
         {
           type: "roles",
@@ -487,7 +493,7 @@ const business: AreaText = {
       related: ["invoice-and-receipt", "quote-to-gig", "client-quote-page", "branding-and-payment", "money-overview", "what-members-see-of-money"],
       body: [
         { type: "steps", title: "Envoyer le solde", items: [
-          "Ouvrez le concert créé depuis le devis accepté et touchez **SOLDE FINAL** sur la carte du cachet (ou **Solde final** sur le devis accepté).",
+          "Ouvrez le concert créé depuis le devis accepté et touchez **SOLDE FINAL** sur la carte du cachet (ou, sur le devis accepté, **Demander le solde** ou **Ouvrir** sur la ligne du solde).",
           "Vérifiez le montant : le total accepté, moins l’acompte reçu, moins **Autres paiements reçus**. Si le cachet du concert diffère du devis, touchez **Utiliser le cachet du concert** ou **Utiliser le total du devis**.",
           "Choisissez l’échéance : **Le jour du concert**, **7 jours après**, **14 jours après** ou **Choisir une date**.",
           "Choisissez les moyens de paiement : **Virement**, **Carte · lien Stripe** et **Espèces**, avec une note facultative.",
@@ -587,7 +593,7 @@ const business: AreaText = {
             "Lis l’avertissement et touche **Repasser en devis**, ou **Garder le concert**.",
           ],
         },
-        { type: "p", text: "« Retour en devis : le concert quitte le calendrier des musiciens jusqu’à ce que tu le confirmes à nouveau. Leurs réponses sont gardées. » Le devis lié revient là où il en était avant le oui : **Vu** ou **Envoyé** si le client l’avait reçu, **Brouillon** s’il n’a jamais été partagé." },
+        { type: "p", text: "« Retour en devis : le concert quitte le calendrier des musiciens jusqu’à ce que tu le confirmes à nouveau. Leurs réponses sont gardées. » Si c’est toi qui as enregistré le oui, le devis lié revient là où il en était avant : **Vu** ou **Envoyé** si le client l’avait, **Brouillon** s’il n’a jamais été partagé. Si le client a dit oui sur sa page, son oui reste et la date est de nouveau en attente. Quand le retour est impossible, l’app dit pourquoi : « Impossible de revenir en arrière : l’acompte est déjà payé », le client a déjà tout payé, ou le concert a déjà été joué." },
         { type: "p", text: "Les répétitions et les concerts perso n’ont pas **Repasser en devis** : ils n’ont jamais été des devis, il n’y a donc rien vers quoi revenir. Un concert passé ne l’a pas non plus." },
         { type: "note", tone: "tip", text: "Un membre qui ouvre entre-temps un lien vers le concert voit « Pas encore confirmé » : le concert revient dans son calendrier dès que tu le confirmes à nouveau." },
       ],
@@ -611,10 +617,11 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Tu peux modifier les devis **Brouillon**, **Envoyé**, **Vu** ou **En discussion**. Si le client a déjà le lien, sa page passe à la nouvelle version : « La page du client affiche maintenant la version {n}. » Ensuite **Envoyer la mise à jour** s’ouvre tout seul : touche **Envoyer la mise à jour à {name} par e-mail** (l’e-mail dit que le devis a été mis à jour), ou envoie-la autrement. Si un e-mail vient de lui partir, l’écran dit quand celui-ci part et l’envoie tout seul. **Envoyer au client** sur la modification envoie la mise à jour par e-mail tout de suite." },
+        { type: "p", text: "Si le client choisit une option, accepte ou refuse pendant que tu modifies le devis, il te le dit, par exemple « Maya Chen a choisi Premium pendant que tu le modifiais. Le total est maintenant de $6,200. » **Recharger le devis** l’ouvre tel qu’il est maintenant (tes changements ne sont pas gardés) ; **Continuer à modifier** poursuit ta modification, avec une note qui prévient qu’en enregistrant, c’est ta version du devis qui reste, pas le choix du client. Si quelqu’un de ton groupe a marqué le devis comme accepté ou refusé, l’avis le dit au lieu de nommer le client." },
         {
           type: "steps",
           title: "Dupliquer",
-          items: ["Ouvre le devis et touche **Dupliquer** en bas. La copie est un nouveau **Brouillon** avec son propre numéro : « Devis dupliqué sous {number} ». Elle n’a pas encore de lien client."],
+          items: ["Ouvre le devis et touche **Dupliquer** en bas. La copie est un nouveau **Brouillon** avec son propre numéro (« Devis dupliqué sous {number} »), nommé « {name} (copie) ». Elle n’a pas encore de lien client.", "La copie s’ouvre tout de suite dans l’éditeur, sans date : choisis-en une dans **Date et salle** et touche **Enregistrer** (le groupe est invité à la garder libre). Elle est valable à partir d’aujourd’hui, pour la durée de validité du devis."],
         },
         {
           type: "steps",
@@ -633,12 +640,12 @@ const business: AreaText = {
       keywords: ["liste des devis", "pipeline", "affaires", "devis en cours", "tous les devis"],
       related: ["quote-statuses", "create-a-quote", "client-confirmation", "money-on-home"],
       body: [
-        { type: "p", text: "Sur l’accueil, touche **DEVIS EN COURS** pour ouvrir **Devis**. Le nombre sur l’accueil compte les événements de devis encore à venir." },
+        { type: "p", text: "Sur l’accueil, touche **DEVIS EN COURS** pour ouvrir **Devis**. Le nombre sur l’accueil compte les devis ouverts, selon la même règle que le **Potentiel en cours**." },
         {
           type: "list",
           items: [
-            "**Potentiel en cours** : la valeur de tous les devis ni refusés ni expirés. En dessous, une colonne de points par devis (jusqu’à sept) : plus elle est haute, plus le montant est élevé ; plus elle est vive, plus le oui est proche (un devis accepté prend la couleur d’accent). Touche une colonne pour voir son montant.",
-            "**Tous les devis** : une carte par devis avec son titre, son étiquette d’état, son nombre de lignes et sa date. Touche une carte pour l’ouvrir.",
+            "**Potentiel en cours** : la valeur des devis ouverts (brouillons, et devis envoyés, vus ou en discussion qui n’ont pas expiré ; un devis dont le jour du concert est passé est exclu), un total par devise avec son nombre de devis : dollars et euros ne s’additionnent jamais. En dessous, une colonne de points par devis ouvert (jusqu’à sept) : plus elle est haute, plus le montant est élevé ; plus elle est vive, plus le oui est proche. Touche une colonne pour voir son montant.",
+            "**Tous les devis** : cherche par client ou événement et affiche **Tout**, **Envoyé** (chez le client) ou **Accepté**. Une carte par devis avec son titre, son étiquette d’état, la date du concert et la date d’envoi. Touche une carte pour l’ouvrir. Sans devis, **Créer le devis** lance le premier.",
             "**+** (**Nouveau devis**) en haut à droite lance un devis.",
           ],
         },
@@ -726,18 +733,19 @@ const business: AreaText = {
           items: [
             "Dans **Contrats & docs**, touche **+** (**Créer un document**).",
             "Sous **Type de document**, garde **Contrat**.",
-            "Sous **Pour un événement du groupe**, touche l’un de tes concerts à venir, ou **Aucun**. Un concert « Remplit l’événement, la date et le client à partir du concert. »",
+            "Sous **Pour un événement du groupe**, touche l’un de tes concerts à venir, ou **Aucun**. Un concert « Remplit l’événement, la date et le client à partir du concert. » Choisir un autre concert remplace ce que le premier avait rempli, e-mail du client et titre compris ; un concert sans e-mail affiche « Pas dans le concert, ajoute-le ». Ce que tu as saisi toi-même reste.",
             "Vérifie le **Titre du document \\***, le **Nom de l’événement**, **Client / salle \\*** et l’**E-mail du client**.",
             "Indique la **Date de l’événement** et, si tu veux, **Valable jusqu’au**.",
             "Rédige les **Notes & conditions**, ou touche **Insérer les conditions** pour partir des clauses standard (prestation, cachet et paiement, annulation, salle, accueil, pauses, enregistrements, force majeure) et les modifier.",
-            "Touche **Créer un contrat**.",
+            "Touche **Créer un contrat**. « Contrat créé » : le nouveau contrat s’ouvre aussitôt, sous un onglet qui l’affiche.",
           ],
         },
-        { type: "p", text: "Depuis un devis accepté, **Préparer le contrat** ouvre ce formulaire déjà rempli avec le concert, le client, l’e-mail et la date, intitulé « Contrat de prestation · {event} »." },
-        { type: "p", text: "Depuis un concert, la ligne **Pas encore de contrat** de la préparation du show ouvre le même formulaire rempli pour ce concert ([[show-readiness]]). Retour, depuis le formulaire ou depuis **Contrats & docs**, ramène au concert." },
+        { type: "p", text: "Depuis un devis accepté, **Préparer le contrat** ouvre ce formulaire déjà rempli avec le concert, le client, l’e-mail et la date, intitulé « Contrat de prestation · {event} ». **Du devis** montre le **Cachet**, l’**Acompte**, **Quand et où** et l’**Annulation** que le client a acceptés, et les **Notes & conditions** partent de là : l’acompte du devis (le montant déjà enregistré sur le concert, si tu l’as marqué comme reçu) et son annulation, jamais ceux par défaut." },
+        { type: "p", text: "Depuis un concert, la ligne **Pas encore de contrat** de la préparation du show ouvre le même formulaire rempli pour ce concert ([[show-readiness]]) ; **Contrat signé** ou **Contrat pas encore signé** ouvre le contrat de ce concert. Retour, depuis le formulaire ou depuis **Contrats & docs**, ramène au concert." },
         { type: "shot", id: "contracts-new-for-gig", caption: "Créer un contrat ouvert depuis « Pas encore de contrat » sur un concert : titre, événement, client, e-mail et date déjà remplis." },
         { type: "p", text: "Pour modifier un document, touche-le puis **Modifier**, ou **⋯** > **Modifier**, et touche **Enregistrer les modifications**. Un contrat signé ne peut plus être modifié." },
-        { type: "note", tone: "tip", text: "Les conditions de paiement vont dans **Notes & conditions**. Le texte standard indique que l’acompte confirme la réservation et que le solde est dû le jour de l’événement : adapte-le à ce que tu as convenu dans le devis." },
+        { type: "note", tone: "tip", text: "Les conditions de paiement vont dans **Notes & conditions**. Sans devis, le texte standard indique que l’acompte confirme la réservation et que le solde est dû le jour de l’événement : adapte-le à ce que vous avez convenu." },
+        { type: "p", text: "Modifier un contrat que le client a déjà (Envoyé) le repasse en **Brouillon** : le contrat indique « Modifié après l’envoi : le client a encore la version envoyée avant. » et son bouton devient **Renvoyer**." },
         { type: "p", text: "Le PDF du contrat se termine par deux lignes de signature, « Pour {band} » et « Pour {client} », à signer sur papier ou dans l’outil du client. BandWith enregistre la date de signature quand tu touches **Marquer comme signé** ; l’app ne recueille pas elle-même les signatures." },
         {
           type: "devices",
@@ -751,7 +759,7 @@ const business: AreaText = {
     {
       id: "send-a-contract",
       title: "Envoyer, exporter et marquer un contrat comme signé",
-      summary: "Partage le PDF du contrat avec le client, télécharge-le et enregistre la date de signature.",
+      summary: "Envoie au client un lien vers le contrat, télécharge le PDF et enregistre la date de signature.",
       roles: ["admin"],
       kind: "task",
       keywords: ["envoyer le contrat", "exporter en pdf", "imprimer le contrat", "marquer comme signé", "renvoyer"],
@@ -761,13 +769,13 @@ const business: AreaText = {
           type: "steps",
           title: "Envoyer au client",
           items: [
-            "Touche le contrat, puis **Envoyer** (ou **⋯** > **Envoyer au client**).",
-            "Vérifie l’**E-mail du client** et choisis la **Langue du client**. Le **Message** montre le texte qui accompagne le PDF.",
-            "Touche **Partager le PDF**. La feuille de partage s’ouvre avec le PDF et le message : choisis Mail ou une autre app et envoie-le.",
-            "Le contrat est marqué **Envoyé** une fois partagé.",
+            "Touche le contrat, puis **Envoyer** (ou **⋯** > **Envoyer au client**). **Envoyer à {client}** s’ouvre sur les façons de l’envoyer : **E-mail**, **Copier le lien** et **WhatsApp**. **Aperçu du PDF** montre ce que reçoit le client.",
+            "Choisis la **Langue du client** : la page du contrat, son PDF et le message sont dans cette langue. Seul **E-mail** demande l’**E-mail du client**.",
+            "**E-mail** : BandWith envoie au client un e-mail avec le lien vers le contrat, depuis un téléphone, une tablette ou un ordinateur. Rien à joindre : le client ouvre la page du contrat et y télécharge le PDF. Sa réponse arrive sur ton e-mail, il peut donc te renvoyer la copie signée. « E-mail envoyé à {email} ».",
+            "**Copier le lien** copie le message avec le lien (« Lien copié ») ; **WhatsApp** s’ouvre avec le même message. Le contrat passe **Envoyé** dès qu’il part : « Marqué comme envoyé ».",
           ],
         },
-        { type: "p", text: "Sur un ordinateur, il n’y a pas de feuille de partage : le PDF est téléchargé et ton app de messagerie s’ouvre avec le message. Joins le PDF, envoie l’e-mail, puis touche **Marquer comme envoyé** (ou **Pas encore envoyé** pour le laisser tel quel)." },
+        { type: "p", text: "Le lien ouvre toujours le contrat tel qu’il est maintenant ; aucun compte n’est nécessaire. Quand le client l’ouvre, le contrat passe **Vu**. Si tu modifies un contrat après l’avoir envoyé, sa page indique que le groupe le met à jour jusqu’à ce que tu l’envoies à nouveau. Un e-mail par minute et par contrat : « Un e-mail vient d’être envoyé. Attends une minute et réessaie. » Un groupe peut envoyer au plus 30 contrats par e-mail par jour (« Le groupe a atteint la limite d’aujourd’hui pour les e-mails de contrat. Partage le lien ou réessaie demain. »), une personne peut en envoyer au maximum 60 par jour, tous groupes confondus (« Tu as atteint la limite d’aujourd’hui pour les e-mails de contrat. Partage le lien ou réessaie demain. »), et un contrat signé n’est pas renvoyé. Si tu envoies le contrat à une autre adresse, le lien reçu par la première adresse ne fonctionne plus. Quand BandWith l’a envoyé, un contrat en Brouillon passe tout seul à **Envoyé**, sauf si le groupe n’a plus d’événements client dans son offre ce mois-ci : l’e-mail part quand même, le contrat reste en Brouillon, l’écran de l’offre s’ouvre et **Marquer comme envoyé** reste disponible." },
         {
           type: "steps",
           title: "Exporter ou imprimer",
@@ -776,8 +784,12 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Enregistrer la signature",
-          items: ["Quand l’exemplaire signé revient, touche le contrat, puis **Marquer comme signé**. L’état passe à **Signé** avec la date du jour, et la modification et l’envoi sont désactivés."],
+          items: [
+            "Quand l’exemplaire signé revient, touche le contrat, puis **Marquer comme signé**. L’état passe à **Signé** avec la date du jour, et la modification et l’envoi sont désactivés. « Marqué comme signé » : touche **Annuler** sur le message pour revenir en arrière.",
+            "Touche **Joindre la copie signée** et choisis le PDF ou une photo de celui-ci. Elle est conservée avec le contrat (**Copie signée** > **Voir**, ou **Remplacer**), où seuls les admins du groupe peuvent l’ouvrir, et elle disparaît quand le contrat est supprimé.",
+          ],
         },
+        { type: "p", text: "Quand le concert change de jour, son contrat indique « Le concert a été déplacé au {date}. » Touche **Mettre à jour et renvoyer** : le contrat prend la nouvelle date et repasse en **Brouillon**, et l’écran d’envoi s’ouvre ; « Date mise à jour » propose **Annuler**. Un contrat signé demande d’abord confirmation (« Mettre à jour le contrat signé ? ») : il doit être signé à nouveau, et sa **Copie signée de la version précédente** est conservée. Une fiche technique passe à sa version suivante. Touche **Garder cette date** pour laisser le document tel quel : l’avertissement disparaît jusqu’à ce que le concert soit de nouveau déplacé. Si l’ancienne date n’est pas dans le texte, l’app indique « Vérifie la date dans Notes & conditions »." },
         {
           type: "steps",
           title: "Supprimer",
@@ -829,6 +841,7 @@ const business: AreaText = {
             ["**Expiré**", "Affiché quand la date **Valable jusqu’au** est passée, ou quand la date de l’événement est passée alors qu’il n’était pas signé. Rien ne change dans le document ; c’est seulement son affichage."],
           ],
         },
+        { type: "p", text: "**Modifié** : un contrat que tu as modifié après l’avoir envoyé. Le client a encore la version envoyée avant : touche **Renvoyer**. Le PDF du client n’affiche jamais l’état, seulement la date à laquelle il a été créé." },
         { type: "p", text: "Ton profil compte les documents encore à signer et les brouillons." },
       ],
     },
@@ -848,7 +861,7 @@ const business: AreaText = {
           head: ["Sur l’accueil", "Ce que ça compte"],
           rows: [
             ["**RECETTES** (admins)", "Les cachets de l’année des concerts confirmés et terminés du groupe. Tes concerts perso n’y sont pas : ils ont leur propre ligne sous les chiffres. Touche-le pour ouvrir **Trésorerie**."],
-            ["**DEVIS EN COURS** (admins)", "Les événements de devis encore à venir. Touche-le pour ouvrir les devis."],
+            ["**DEVIS EN COURS** (admins)", "Les devis encore ouverts : les brouillons et ceux envoyés au client qui n’ont pas expiré, selon la même règle que le **Potentiel en cours** dans Devis. Un devis dont le jour du concert est passé n’est pas compté. Touche-le pour ouvrir les devis."],
             ["**PAIE À VENIR** (membres)", "Tes propres cachets pour les concerts confirmés à venir. Touche-le pour ouvrir **Mon argent**."],
             ["**JOUÉ · {year}** (membres)", "Tes propres cachets pour les concerts du groupe joués cette année, payés ou non. Touche-le pour ouvrir **Mon argent**."],
           ],
@@ -1363,7 +1376,7 @@ const business: AreaText = {
     { q: "BandWith déclare-t-il un 1099 ou garde-t-il les formulaires W-9 ?", a: "Non. Il garde un oui ou un non pour « W-9 au dossier » et signale qui atteint ou dépasse le seuil 1099-NEC, comme rappel pour ta propre comptabilité. Ce n’est pas un conseil fiscal.", roles: ["admin"] },
     { q: "Un membre peut-il changer son propre cachet ?", a: "Non. Seuls les admins changent les cachets et les paiements.", roles: ["member"] },
     { q: "Pourquoi je ne peux pas repasser une répétition en devis ?", a: "Les répétitions et les concerts perso n’ont jamais été des devis : ils n’ont donc pas Repasser en devis.", roles: ["admin"] },
-    { q: "Les clients peuvent-ils payer l’acompte en ligne ?", a: "Avec ton propre lien de paiement Stripe, à configurer dans la grille tarifaire, sur Image et paiement : la page du client et le PDF l’affichent, et l’argent t’arrive directement. Quand il arrive, touche Acompte reçu sur le devis accepté.", roles: ["admin"] },
+    { q: "Les clients peuvent-ils payer l’acompte en ligne ?", a: "Avec ton propre lien de paiement Stripe, à configurer dans la grille tarifaire, sur Image et paiement : la page du client et le PDF l’affichent, et l’argent t’arrive directement. Quand il arrive, touche Marquer l’acompte reçu sur le devis accepté.", roles: ["admin"] },
     { q: "Les membres ne voient pas les contrats. Y a-t-il un problème ?", a: "Non. Les contrats contiennent le client et le prix du concert : seuls les admins peuvent les ouvrir.", roles: ["admin", "member"] },
   ],
 

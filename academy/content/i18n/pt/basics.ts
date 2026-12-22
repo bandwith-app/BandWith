@@ -545,7 +545,7 @@ const basics: AreaText = {
           head: ["Linha", "Quem vê", "O botão"],
           rows: [
             ["**Orçamento aceito – crie o show**", "Os admins, quando um cliente aceita um orçamento, até o show ser criado", "**Criar show** abre o orçamento"],
-            ["**Data confirmada**", "Os membros, quando um cliente aceita um orçamento: a banda, o dia, o horário e o local", "**Entendi** tira a linha, em todos os seus dispositivos"],
+            ["**Data confirmada**", "Os membros fora da formação dele, quando o show de um orçamento é confirmado: a banda, o dia, o horário e o local", "**Entendi** tira a linha, em todos os seus dispositivos"],
             ["**Você topa?**", "Quem está na formação e ainda não respondeu", "**Responder** abre o show ou o ensaio"],
             ["**Possível show**", "Os músicos a quem pediram para deixar uma data livre e que não responderam", "**Responder** abre o cartão com **Estou livre** e **Não posso**"],
             ["**Pagamentos pendentes**", "Admins, depois que o cliente pagou tudo", "**Pagar** abre o cachê e os pagamentos do show"],
@@ -740,12 +740,12 @@ const basics: AreaText = {
       summary: "O que chega ao seu celular, o alerta urgente e como controlar tudo isso.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
-      keywords: ["push", "alertas", "selo", "urgente", "pop-up", "permissão de notificações"],
+      keywords: ["push", "alertas", "selo", "urgente", "pop-up", "permissão de notificações", "lembrete", "telefone desligado"],
       related: ["notifications-inbox", "notification-settings", "change-language"],
       body: [
-        { type: "p", text: "O BandWith envia notificações push para convites de shows, enquetes, mensagens do chat, pagamentos, mudanças na banda e, quando um ensaio termina, as músicas para praticar. Tocar numa notificação push abre a mesma tela do item correspondente nos avisos. O ícone do app mostra um selo com o número de não lidas." },
+        { type: "p", text: "O BandWith envia notificações push para convites de shows, enquetes, mensagens do chat, pagamentos, mudanças na banda, um lembrete na véspera de um show ou ensaio e, quando um ensaio termina, as músicas para praticar. Tocar numa notificação push abre a mesma tela do item correspondente nos avisos. O ícone do app mostra um selo com o número de não lidas." },
         { type: "p", text: "Itens urgentes (um convite para show, uma enquete ou proposta de ensaio) também mostram um alerta verde-limão no alto da tela, com a banda que pede, a data e o local, e um botão: **Responder**, **VOTAR AGORA** ou **VER**. A etiqueta **Urgente** só aparece para um show nos próximos 7 dias. Até você responder, o convite volta no alerta na próxima vez que abrir o app. Toque na tela escurecida ou no botão de fechar (**Fechar alerta**) para dispensá-lo. O alerta aparece mesmo com o push desativado." },
-        { type: "p", text: "As notificações push e os e-mails do servidor chegam no idioma do app ([[change-language]]). Convites repetidos para o mesmo evento substituem uns aos outros; mensagens do chat e alertas continuam visíveis, cada um." },
+        { type: "p", text: "As notificações push e os e-mails do servidor chegam no idioma do app ([[change-language]]). Convites repetidos para o mesmo evento substituem uns aos outros, assim como duas mudanças no mesmo show em menos de dois minutos; mensagens do chat e alertas continuam visíveis, cada um. Um telefone desligado ou sem sinal recebe mesmo assim os pushes quando volta: até três dias depois, ou 12 horas para um lembrete sobre amanhã." },
         { type: "p", text: "Na primeira vez, o celular pergunta se o BandWith pode enviar notificações. Se você disse não, nos ajustes de **Notificações** aparece **As notificações estão desativadas neste dispositivo** ([[notification-settings]]): toque para abrir as configurações do celular para o BandWith e ativá-las." },
         { type: "p", text: "Quando você volta ao app depois de um tempo em segundo plano, a lista de chats, o sino e o selo se atualizam na hora com o que chegou nesse meio-tempo." },
         {

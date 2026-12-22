@@ -37,7 +37,8 @@ const business: AreaText = {
         { type: "shot", id: "quote-wizard-review", caption: "Schritt 3 eines neuen Angebots: Übersicht, Aufschlüsselung und die drei Bereiche zum Aufklappen." },
         { type: "p", text: "Die Summe **Geschätzt gesamt** unten aktualisiert sich bei jedem Schritt, während du tippst. Tippe oben auf eine Schrittleiste oder auf der Übersichtskarte auf **Besetzung** und **Location**, um zurückzuspringen. Zu Schritt 3 kommst du erst, wenn Eventtyp und Datum gesetzt sind." },
         { type: "note", tone: "tip", text: "Zahlenfelder (Gäste, Sets, Minuten pro Set, Entfernung, Rabatt, Steuersatz und Musiker jeder Option) haben einen kleinen Pfeil nach unten, der eine Liste gängiger Werte öffnet. Du kannst trotzdem jede Zahl eintippen." },
-        { type: "note", tone: "tip", text: "Um ein Angebot zu behalten, ohne es zu senden, schließ den Assistenten mit :x: und wähle **Entwurf speichern**. Siehe [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Um ein Angebot zu behalten, ohne es zu senden, tippe oben in jedem Schritt auf **Entwurf speichern** oder schließ den Assistenten mit :x: und wähle **Entwurf speichern**. Siehe [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Unter **Weitere Details** in Schritt 1 kannst du die **Firma** des Kunden, **Drinnen oder draußen**, **Besondere Wünsche**, **Essen für die Band** (**Inklusive**, **Separat** mit Preis oder **Stellt der Kunde**) und **Interne Notizen** eintragen, die nur Admins sehen. In Schritt 2 ist das **Land** das deiner Band, außer du wählst den Ort aus der Suche oder ein anderes Land." },
         { type: "note", tone: "warning", text: "Zum Speichern braucht ein Angebot eine Verbindung, weil die Nummer aus der Datenbank kommt. Offline wird nichts gespeichert und die App meldet: „Du bist offline. Angebote brauchen eine Verbindung: Es wurde nichts gespeichert, versuch es erneut, wenn du wieder online bist.“" },
         {
           type: "devices",
@@ -78,7 +79,7 @@ const business: AreaText = {
             ["Eigene Positionen", "Schritt 1, **Individueller Wunsch** unter **Extra-Sets & Add-ons**: Gib **Name des Wunsches**, **Preis** und **Menge** ein und tippe auf **Hinzufügen**; tippe auf den neuen Chip, um ihn zu ändern, oder auf **Entfernen**. Oder im Bereich **Produktion & Anfahrt**, **Gewählte Sets & eigene Posten**: Tippe auf **Posten hinzufügen**. Die neue Zeile ist leer, ohne Namen und mit Preis 0: Gib **Name des Postens**, **Menge** und **Preis** ein. **Posten entfernen** löscht ihn."],
             ["Ton & Licht", "Bereich **Produktion & Anfahrt**, **Ton- & Lichtproduktion**: **Im Grundpreis** oder **Separat**, Stufe **Standard-PA**, **Profi-PA** oder **Kunden-PA** und die **Produktionskosten**."],
             ["Anfahrt", "Schritt 2 berechnet die einfache Strecke von deiner Heimatbasis aus, sobald du eine Location wählst; die Zeile darunter zeigt **Ab Band-Basis:** und den Ort, und **Ändern** öffnet **Anfahrt & Ton** in deiner Preisliste, um sie zu verlegen. **Offen** löscht die Strecke. Wähle unter **Anfahrt & Transport** **Inklusive**, **Separat** oder **Durch Kunden** und pass Strecke oder **Fahrtkosten** an."],
-            ["Unterkunft", "**Hotel & Unterkunft**: **Inklusive**, **Separat**, **Kundenhotel** oder **Nicht nötig**, mit **Zimmer**, **Nächte** und **Unterkunftskosten**."],
+            ["Unterkunft", "**Hotel & Unterkunft**: **Inklusive**, **Separat**, **Kundenhotel** oder **Nicht nötig**, mit **Zimmer**, **Nächte** und dem Preis **Pro Zimmer und Nacht**: Das Hotel kostet Zimmer × Nächte × diesen Preis (5 Zimmer × 3 Nächte × 40 $ = 600 $). Bei **Inklusive** oder **Kundenhotel** steht das im Angebot."],
           ],
         },
         { type: "p", text: "Die Zeile „Musikergagen“ (oder „Paketgage“) unter der Besetzung zeigt die Summe der Besetzung. Schlägt dein Preisblatt etwas für die Bandkasse auf, steht das dabei, zum Beispiel „inkl. +10% Bandkasse“." },
@@ -105,7 +106,7 @@ const business: AreaText = {
             "Wähle unter **Paketrabatt** **Keiner**, **% Rabatt** oder **{currency} Rabatt** und gib den **Rabattwert** ein.",
             "Ändere den **MwSt.-Satz**, wenn dieses Angebot einen anderen braucht, oder schalte **MwSt.-befreit** ein („Angebot mit 0% MwSt.“).",
             "Lege den Prozentsatz für **Anzahlung** (**Anzahlung für die Buchung**) fest oder **Keiner**.",
-            "Wähle die **Gültigkeit**: Das Angebot gilt ab heute so viele Tage, angezeigt als „Gültig bis {date}“.",
+            "Wähle die **Gültigkeit**: Das Angebot gilt ab heute so viele Tage, angezeigt als „Gültig bis {date}“. Die Gültigkeit deiner Band steht in der Liste, markiert mit „· deins“, und ein neues Angebot beginnt damit.",
             "Lass **Bankdaten im PDF anzeigen** an, damit dein Bankkonto im PDF steht. Steht dort „Füge dein Bankkonto unter Branding & Zahlung hinzu“, ergänze es zuerst: siehe [[branding-and-payment]].",
           ],
         },
@@ -114,7 +115,7 @@ const business: AreaText = {
           title: "Angebot und Bedingungen",
           items: [
             "Öffne **Mehrfachangebot & Bedingungen**.",
-            "Schalte **Optionsvergleich** ein, um bis zu vier Besetzungen oder Pakete nebeneinander anzubieten. Die App füllt die Optionen A, B und C aus deinen Paketen; jede Karte zeigt den Endpreis und wie viel mehr oder weniger sie als A kostet. Ändere bei jeder den Namen, **Musiker**, **Rabatt**, **Bruttogage** und **Besetzung / Instrumente**, tippe auf die gestrichelte Karte **Option hinzufügen** für eine weitere oder entferne eine. Unter den Karten zeigt **Was der Kunde sieht** die Vergleichstabelle der Übersichtsseite im PDF. Auf der Seite des Kunden sind die Optionen Karten: Der Kunde wählt eine und nimmt sie im selben Schritt an. Das Angebot wird zu dieser Option (Summen, Besetzung, MwSt.), der Kunde bekommt das endgültige Angebot per E-Mail und du eine Benachrichtigung. Die Übersichtsseite im PDF erinnert ihn daran, auf der Angebotsseite zu wählen. Die **Bruttogage** einer Option darf nicht unter den Extras des Angebots liegen (Anfahrt, Produktion und hinzugefügte Posten), die jede Option enthält: Die Karte nennt **Mindestens** diesen Betrag, und das Angebot lässt sich erst speichern, wenn du sie erhöhst.",
+            "Schalte **Optionsvergleich** ein, um bis zu vier Besetzungen oder Pakete nebeneinander anzubieten. Die App füllt die Optionen A, B und C aus deinen Paketen; jede Karte zeigt den Endpreis und wie viel mehr oder weniger sie als A kostet. Ändere bei jeder den Namen, **Musiker**, **Rabatt**, **Bruttogage** und **Besetzung / Instrumente**, tippe auf die gestrichelte Karte **Option hinzufügen** für eine weitere oder entferne eine. Unter den Karten zeigt **Was der Kunde sieht** die Vergleichstabelle der Übersichtsseite im PDF. Auf der Seite des Kunden sind die Optionen Karten: Der Kunde wählt eine und nimmt sie im selben Schritt an. Das Angebot wird zu dieser Option (Summen, Besetzung, MwSt.), der Kunde bekommt das endgültige Angebot per E-Mail und du eine Benachrichtigung. Die Übersichtsseite im PDF erinnert ihn daran, auf der Angebotsseite zu wählen. Die **Bruttogage** einer Option darf nicht unter den Extras des Angebots liegen (Anfahrt, Produktion und hinzugefügte Posten), die jede Option enthält: Die Karte nennt **Mindestens** diesen Betrag, und das Angebot lässt sich erst speichern, wenn du sie erhöhst. Die Optionen, die die App anlegt, folgen dem Angebot: Änderst du Besetzung oder Preis, werden sie neu berechnet. Tippst du nur den Namen einer Option oder die Worte zur Besetzung, folgt ihr Preis weiter dem Angebot; eine Option, deren **Bruttogage**, **Musiker** oder **Rabatt** du selbst änderst, bleibt so, wie du sie eingegeben hast, und zeigt **Von dir eingegeben**.",
             "Gib einen **Untertitel des Angebots (optional)** ein; er steht im PDF unter dem Titel.",
             "Hak die **Zahlungsarten** an, die du akzeptierst: **Überweisung**, **Kreditkarte**, **Bar** oder **PayPal**.",
             "Wähle die **Stornobedingungen**: **Flexibel**, **Moderat** oder **Streng**.",
@@ -122,7 +123,8 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Die Summen werden auf dem Bildschirm, im PDF, auf der Kundenseite und in der Datenbank gleich berechnet: Zwischensumme, minus Rabatt, plus MwSt., dann die Anzahlung als Anteil an der Gesamtsumme." },
-        { type: "note", tone: "tip", text: "Sobald der Kunde annimmt, zeigt seine Seite, wie er die Anzahlung bezahlt: deine Bankverbindung mit Kopier-Buttons, einen Verwendungszweck wie Q-2026-0014 · Anzahlung und deinen eigenen Stripe-Zahlungslink, falls eingerichtet (auch im PDF). Wenn das Geld da ist, tippe beim angenommenen Angebot auf **Anzahlung erhalten** und wähle, wie es kam: Der Gig wird bestätigt." },
+        { type: "p", text: "Die Kundenseite und das PDF führen die **Buchungsbedingungen** auf, die du gewählt hast: die Stornobedingungen und was sie für eine Erstattung bedeuten, wie der Kunde zahlen kann, und die Unterkunft (inklusive, vom Kunden bezahlt oder vom Kunden gebucht)." },
+        { type: "note", tone: "tip", text: "Sobald der Kunde annimmt, zeigt seine Seite, wie er die Anzahlung bezahlt: deine Bankverbindung mit Kopier-Buttons, einen Verwendungszweck wie Q-2026-0014 · Anzahlung und deinen eigenen Stripe-Zahlungslink, falls eingerichtet (auch im PDF). Ohne Bankdaten und Zahlungslink sagt die Seite stattdessen, dass du die Zahlungsdaten schickst. Wenn das Geld da ist, tippe beim angenommenen Angebot auf **Anzahlung als erhalten markieren** und wähle, wie es kam. Das Fenster zeigt, ob der Gig bestätigt ist; wenn noch nicht, bestätigt ihn **Erneut versuchen**. Das Angebot zeigt die Anzahlung dann als erhalten, mit Datum; im Fenster korrigiert **Ändern** den Betrag oder markiert sie als nicht erhalten." },
       ],
     },
     {
@@ -135,6 +137,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-to-gig", "quote-drafts"],
       body: [
         { type: "p", text: "Es gibt nichts einzuschalten. Wenn du ein neues Angebot mit Datum speicherst, auch als Entwurf, wird jedes Mitglied der Band, das kein Admin ist, gebeten, sich diesen Termin freizuhalten. Schritt 3 eines neuen Angebots sagt das unter **Verfügbarkeit der Besetzung**." },
+        { type: "p", text: "Ein neues Angebot beginnt ohne Datum. Bis du eines wählst, wird niemand gebeten, sich einen Tag freizuhalten: „Die Band wird erst benachrichtigt, wenn du ein Datum wählst.“" },
         {
           type: "steps",
           title: "Auf einen freizuhaltenden Termin antworten (Mitglieder)",
@@ -191,8 +194,9 @@ const business: AreaText = {
             "Tippe darauf und nutze **Teilen**, wenn er fertig zum Versenden ist.",
           ],
         },
-        { type: "p", text: "Auf einem Tablet sitzt **Entwurf speichern** in der Kopfzeile des Editors." },
-        { type: "note", tone: "privacy", text: "Ein Angebotsentwurf wird nicht an den Kunden gesendet, und Mitglieder können ihn nicht öffnen. Sie bekommen nur die Karte mit der Bitte, sich den Termin freizuhalten, mit Tag, Uhrzeit und Ort. Siehe [[ask-lineup-availability]]." },
+        { type: "p", text: "Auf dem Telefon steht **Entwurf speichern** oben in jedem Schritt, auf dem Tablet in der Kopfzeile des Editors. Beide speichern den Entwurf sofort." },
+        { type: "p", text: "Was du in ein neues Angebot eingibst, bleibt auch auf diesem Gerät, bis du es speicherst oder verwirfst: Schließt sich die App, öffnet sich ein einfaches **Neues Angebot** wieder so, wie du es verlassen hast, mit **Du machst mit deinem Entwurf vom** Datum weiter und **Von vorn**, um bei null ein neues zu beginnen: Der alte Entwurf wird nicht gelöscht, er wartet bei den anderen. Ein Angebot, das von einem Kalendertag, einem Kunden, einem Titel oder einer Aufgabenliste aus gestartet wird, öffnet nie einen alten Entwurf und überschreibt auch keinen: Wartet schon ein Entwurf, wird das neue Angebot als weiterer Entwurf behalten. Ein Hinweis nennt den neuesten wartenden Entwurf (das Event, sonst den Kunden, sonst **Neues Angebot**) und sagt **Du hast einen nicht gespeicherten Entwurf vom** Datum mit **Öffnen**; warten noch mehr, stehen sie hinter einem einzigen Button, **2 weitere anzeigen** (mit deiner Zahl) (hast du etwas eingegeben, wirst du vorher gefragt, ob du es speichern oder verwerfen willst). Der Entwurf öffnet sich so, wie du ihn verlassen hast, ohne den Tag oder die Aufgabenliste, mit denen du gerade gestartet bist. Ein Entwurf, der mit einer eigenen Aufgabenliste begonnen wurde, behält sie, und beim Speichern wird die Liste hinzugefügt, wenn das Angebot ein Datum hat. **Entwurf speichern** und **Verwerfen** betreffen nur den Entwurf des Angebots auf dem Bildschirm, und **Von vorn** löscht nichts. Verlässt du ein geändertes Angebot für einen anderen Bildschirm (eine Benachrichtigung, das Menü, den Posteingang), kommt zuerst dieselbe Frage." },
+        { type: "note", tone: "privacy", text: "Ein Angebotsentwurf wird nicht an den Kunden gesendet, und Mitglieder können ihn nicht öffnen. Ein Entwurf mit Datum gibt ihnen nur die Karte mit der Bitte, sich den Termin freizuhalten, mit Tag, Uhrzeit und Ort; ein Entwurf ohne Datum sagt der Band nichts, bis du eines wählst. Siehe [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -205,13 +209,13 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
         { type: "p", text: "Du öffnest es über dein Konto: Tippe oben auf Start auf deinen Avatar und dann auf **Band-Einstellungen** (es öffnet sich bei **Branding & Zahlung**; tippe für die Preise auf **Besetzung & Preise**). Auch **Branding & Zahlung** im Teilen-Fenster eines Angebots öffnet es. Das Fenster heißt **Preise & Leistungen**, unter „Band-Einstellungen“." },
-        { type: "p", text: "Der dunkle Streifen oben, **Live-Beispielangebot**, kalkuliert einen Beispiel-Gig mit deinen aktuellen Einstellungen, während du sie änderst. Tippe unten auf **Änderungen sichern**, um deine Änderungen zu behalten." },
+        { type: "p", text: "Der dunkle Streifen oben, **Live-Beispielangebot**, kalkuliert einen Beispiel-Gig mit deinen aktuellen Einstellungen, während du sie änderst. Tippe unten auf **Änderungen sichern**, um deine Änderungen zu behalten. Schließt du mit ungesicherten Änderungen, fragt es zuerst **Änderungen speichern?**. Speichert jemand anderes die Preise, während du bearbeitest, sagt **Die Preise wurden anderswo geändert.** das, wenn du zur App zurückkommst, und behält deine Änderungen; **Vergleichen** zeigt, was sich geändert hat." },
         {
           type: "table",
           head: ["Tab", "Was du festlegst"],
           rows: [
             ["**Besetzung & Preise**", "**1. Grundpreismodell**: **Satz pro Musiker** (eine **Standardgage pro Musiker**, optional **Gagen einzelner Mitglieder nutzen** aus jedem Profil der Besetzung, eine **Standard-Besetzungsgröße** und ein eigener **Satz für Externe / Vertretung**) oder **Pauschalpakete** (deine **Besetzungspakete** mit je einem Preis; **Paket hinzufügen**, eines ausblenden oder entfernen). **2. Zuschlag zusätzlich zu den Musikern**: **Keiner**, ein Betrag **Fest {symbol}** pro Gig oder ein **Prozent der Gagen der Musiker**."],
-            ["**Sets & Extras**", "Der **Katalog Sets & Extras**: Extras, die in Schritt 1 des Angebots als Chips zum Antippen erscheinen. **Extra hinzufügen** mit **Name der Leistung**, **Preis**, **Kategorie** und **Einheit** (**Pauschale**, **Pro Musiker**, **Pro Stunde**, pro km oder Meile). **Startvorlagen schnell hinzufügen** fügt Sets für **Hochzeit**, **Club / Show** oder **Firmen / AV** hinzu. Jeder Posten kann im Assistenten aktiv oder ausgeblendet sein oder gelöscht werden."],
+            ["**Sets & Extras**", "Der **Katalog Sets & Extras**: Extras, die in Schritt 1 des Angebots als Chips zum Antippen erscheinen. **Extra hinzufügen** mit **Name der Leistung**, **Preis**, **Kategorie** und **Einheit** (**Pauschale**, **Pro Musiker**, **Pro Stunde**, pro km oder Meile). **Startvorlagen schnell hinzufügen** fügt Sets für **Hochzeit**, **Club / Show** oder **Firmen / AV** hinzu. Jeder Posten kann im Assistenten aktiv oder ausgeblendet sein oder gelöscht werden. Tippe auf einen Posten, um **Name der Leistung**, **Beschreibung**, **Preis**, **Einheit** und **Kategorie** zu ändern, dann auf **Speichern**."],
             ["**Anfahrt & Ton**", "**1. Regeln für Anfahrt & Kilometer**: die **Heimatbasis der Band**, der **Standard für Anfahrt**, die **Berechnung der Anfahrt** (**Pro Fahrzeug**, **Pro Musiker**, pauschal pro km oder Meile), die **Anzahl Fahrzeuge**, der **Kostenloser Umkreis** und der Satz pro km oder Meile, mit einem Rechenbeispiel. **2. Ton- & Lichtpakete**: der **Standard für Produktion** und die Preise des Standard- und des Profi-Pakets sowie einer zusätzlichen Beschallungszone. **3. Rider und Bühne**: die **Bühneneinheiten** der Band ([[stage-units]])."],
             ["**Regeln & Steuern**", "**1. Land & Währung**, **2. Saisonpreise** (Aufschlag in der Hauptsaison, Rabatt in der Nebensaison), **3. Steuer, Anzahlung & Gültigkeit** (Standard-MwSt.-Satz, **Anzahlung für die Buchung**, **Standard-Gültigkeit** in Tagen). **Auf Empfehlungen zurücksetzen** fragt nach, bevor alle Preise und Leistungen zurückgesetzt werden; Währung, Steuern, Zahlung und Banddaten bleiben unverändert."],
             ["**Branding & Zahlung**", "Logo, Unterzeichner und Unterschrift, Bankkonto, Zahlungsbedingungen, Kontakt und rechtliche Angaben sowie der Hinweis im PDF. Siehe [[branding-and-payment]]."],
@@ -267,7 +271,7 @@ const business: AreaText = {
           type: "list",
           title: "Wo du sie findest",
           items: [
-            "Im Teilen-Fenster des Angebots (**PDF bereit**) unter der PDF-Vorschau. Eine Änderung erstellt das PDF in der neuen Sprache neu.",
+            "Im Sendefenster des Angebots (**An {name} senden**) über den Wegen zum Senden. Eine Änderung erstellt das PDF in der neuen Sprache neu.",
             "Im Angebotseditor auf dem Tablet unter dem **Live-PDF**.",
             "Im Fenster **An Kunden senden** bei Verträgen und Ridern.",
           ],
@@ -289,17 +293,19 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne das Teilen-Fenster: **Andere Wege** in der Vorschau des Assistenten, **Teilen** im Angebot oder **TEILEN** an seinem Kalendertermin.",
-            "Warte auf die A4-Vorschau. Blättere mit den Seiten-Chips oder Pfeilen; tippe nach einer Änderung auf :refresh: (**PDF-Vorschau neu erstellen**).",
+            "Öffne das Sendefenster (**An {name} senden**): **Andere Wege** in der Vorschau des Assistenten, **Teilen** im Angebot oder **TEILEN** an seinem Kalendertermin. **Kunden erinnern** bei einem gesendeten Angebot öffnet dasselbe Fenster als **{name} erinnern**.",
             "Wähle die **Sprache des Kunden**.",
-            "Wähle unter **An Kunden senden**, wie der persönliche Link rausgeht: **WhatsApp**, **SMS**, **E-Mail** oder **Nachricht und Link kopieren**. Jeder Weg schickt eine fertige Nachricht mit Link, Summe und deinem Namen.",
+            "Wähle, wie der persönliche Link rausgeht: **E-Mail** (der Hauptbutton, mit dem PDF), **WhatsApp**, **SMS** oder **Nachricht und Link kopieren**. Jeder Weg schickt eine fertige Nachricht mit Link, Summe und deinem Namen.",
             "Oder tippe unter **Nur PDF** auf **PDF teilen** (das Teilen-Menü des Systems), um die Datei selbst zu verschicken, oder auf **PDF öffnen**, um sie anzusehen, zu speichern oder zu drucken.",
+            "Zum Prüfen des PDFs scroll zur **PDF-Vorschau** unter den Wegen zum Senden. Blättere mit den Seiten-Chips oder Pfeilen; tippe nach einer Änderung auf :refresh: (**PDF-Vorschau neu erstellen**).",
             "Tippe auf **Fertig**.",
           ],
         },
-        { type: "shot", id: "quote-share", caption: "Das Teilen-Fenster: PDF-Vorschau, Sprache des Kunden, Wege für den Link und nur PDF." },
+        { type: "shot", id: "quote-share", caption: "Das Sendefenster: Sprache des Kunden, Wege zum Senden, nur PDF und darunter die PDF-Vorschau." },
         { type: "p", text: "„Ein persönlicher Link, über den {name} das Angebot annehmen, ablehnen oder Fragen stellen kann. Du bekommst zu jeder Antwort eine Benachrichtigung.“ WhatsApp und SMS nutzen die Telefonnummer des Kunden aus dem Angebot." },
-        { type: "p", text: "Ein Entwurf wird zu **Gesendet**, sobald wirklich etwas rausgeht: eine Link-Nachricht über einen beliebigen Weg oder das PDF über **PDF teilen**. **PDF öffnen** allein ändert den Status nicht." },
+        { type: "p", text: "Ein Entwurf wird zu **Gesendet**, sobald wirklich etwas rausgeht: eine Link-Nachricht über einen beliebigen Weg oder das PDF über **PDF teilen**. **PDF öffnen** allein ändert den Status nicht. Ging das PDF raus, das Angebot konnte aber nicht markiert werden, sagt das Fenster „Geteilt, aber nicht als gesendet markiert.“ mit **Als gesendet markieren**." },
+        { type: "note", tone: "warning", text: "Ein Angebot mit Anzahlung, aber ohne Weg zum Bezahlen (keine Bankdaten, kein Zahlungslink) zeigt vor dem Senden **Keine Zahlungsdaten in diesem Angebot**: Die Kundenseite sagt dann, dass du die Zahlungsdaten schickst, statt sie zu versprechen. Tippe auf **Zahlungsdaten hinzufügen**, um sie vorher einzutragen." },
+        { type: "note", tone: "tip", text: "Hat der Tarif in diesem Monat keinen Platz für einen weiteren Kunden, geht nichts raus und das Tarif-Fenster öffnet sich. Nach **Pro … Tage kostenlos testen** sagt das Sendefenster **Pro ist aktiv** mit **Jetzt senden**: Ein Tipp sendet es auf dem Weg, den du gewählt hattest." },
         { type: "note", tone: "tip", text: "Das Öffnen des Teilen-Fensters verschickt nichts. Konnte der Kundenlink nicht vorbereitet werden, steht dort „Der Kundenlink konnte nicht vorbereitet werden. Prüfe die Verbindung und öffne diesen Bildschirm erneut.“, und die PDF-Wege funktionieren trotzdem." },
         {
           type: "devices",
@@ -337,8 +343,8 @@ const business: AreaText = {
             "Tippe auf **Vorschau & senden**, prüf das PDF und tippe dann auf **An Kunden senden**. Das Angebot wird gespeichert, das Teilen-Fenster öffnet sich und die E-Mail geht von selbst raus, sobald Link und PDF bereit sind.",
           ],
         },
-        { type: "p", text: "Sobald die E-Mail raus ist, zeigt das Teilen-Fenster ein großes Häkchen und „Angebot an {name} gesendet“ und darunter die anderen Wege unter **Teile es auch auf andere Weise**. Kann BandWith sie nicht senden, öffnet sich deine Mail-App mit derselben Nachricht und demselben Link: „Deine Mail-App wurde mit der Nachricht und dem Link geöffnet.“ Das Angebot wird in beiden Fällen als **Gesendet** markiert." },
-        { type: "note", tone: "warning", text: "Pro Angebot kannst du eine E-Mail pro Minute senden: „Gerade wurde eine E-Mail gesendet. Warte eine Minute und versuche es erneut.“ Ohne E-Mail des Kunden: **An Kunden senden** speichert das Angebot und öffnet das Teilen-Fenster, in dem die anderen Wege verfügbar bleiben." },
+        { type: "p", text: "Sobald die E-Mail raus ist, zeigt das Sendefenster ein großes Häkchen und „Angebot an {name} gesendet“ und darunter die anderen Wege unter **Teile es auch auf andere Weise**. Kann BandWith sie nicht senden, sagt das Fenster **Wir konnten die E-Mail nicht senden** und ein Entwurf bleibt ein Entwurf: Tippe auf **Erneut versuchen** oder auf **Aus meiner Mail-App senden**, um deine Mail-App mit derselben Nachricht und demselben Link zu öffnen (das Angebot ist dann als **Gesendet** markiert). Kommt nie eine Antwort (die Verbindung ist abgebrochen), steht dort stattdessen **Wir konnten die E-Mail nicht bestätigen**: Die E-Mail ist vielleicht rausgegangen, daher bleibt das Angebot **Gesendet**. Frag beim Kunden nach oder tippe auf **Erneut senden**." },
+        { type: "note", tone: "warning", text: "Pro Angebot kannst du eine E-Mail pro Minute senden. Ist gerade eine rausgegangen, zählt das Sende-Fenster herunter („Diese geht in 40 s raus. Lass diesen Bildschirm offen.“) und sendet die E-Mail am Ende selbst. Schließt du das Fenster vorher, wird der Versand zurückgenommen: Es geht keine E-Mail raus und das Angebot behält seinen Status. Ohne E-Mail des Kunden: **An Kunden senden** speichert das Angebot und öffnet das Teilen-Fenster, in dem die anderen Wege verfügbar bleiben." },
       ],
     },
     {
@@ -405,7 +411,7 @@ const business: AreaText = {
           type: "list",
           title: "Weitere Aktionen",
           items: [
-            "**Kunden erinnern**: öffnet das Teilen-Fenster mit einer Erinnerungsnachricht (bis der Kunde antwortet).",
+            "**Kunden erinnern**: öffnet das Teilen-Fenster mit einer Erinnerungsnachricht (bis der Kunde antwortet). Nach dem Gültigkeitsdatum zeigt das Angebot stattdessen **Abgelaufen**, und **Mit neuem Datum senden** öffnet es, um vor dem erneuten Senden ein neues Datum zu wählen.",
             "**Update senden**: erscheint, nachdem du ein verschicktes Angebot bearbeitet hast, denn „Die Kundenseite zeigt schon Version {n}. Sag dem Kunden Bescheid.“",
             "**Seite ansehen**: öffnet die Kundenseite im Vorschaumodus.",
             "**Link kopieren**: kopiert nur den Link.",
@@ -435,8 +441,8 @@ const business: AreaText = {
             "Tippe unter **Hat der Kunde telefonisch oder persönlich geantwortet?** auf **Angenommen** oder **Abgelehnt**.",
           ],
         },
-        { type: "p", text: "**Angenommen** bestätigt außerdem den Kalendertermin des Angebots als Gig: „Angebot angenommen. Der Gig ist bestätigt.“ Die Besetzung wird benachrichtigt. Die Kundenseite zeigt das Angebot dann als angenommen und bietet Annehmen und Ablehnen nicht mehr an. Du selbst bekommst keine Mitteilung, da du es ja eingetragen hast; die anderen Admins bekommen **Angebot angenommen**, die Mitglieder **Termin bestätigt** mit Tag, Uhrzeit und Ort (nie den Preis oder den Kunden)." },
-        { type: "p", text: "Diese Buttons erscheinen bei Angeboten mit dem Status **Gesendet**, **Angesehen** oder **In Klärung**. Bei einem **Entwurf** nutze zuerst **Als gesendet markieren**, wenn du ihn außerhalb der App verschickt hast; das ändert nur den Status und verschickt nichts." },
+        { type: "p", text: "**Angenommen** bestätigt außerdem den Kalendertermin des Angebots als Gig. Jeder Schritt sagt sein Ergebnis: „Angebot angenommen. Der Gig ist bestätigt.“ nur, wenn er es ist; konnte der Gig nicht bestätigt werden (etwa weil der Termin inzwischen abgesagt wurde), zeigt das Angebot **Gig: Noch nicht bestätigt** mit **Erneut versuchen**. Die Kundenseite zeigt das Angebot dann als angenommen und bietet Annehmen und Ablehnen nicht mehr an. Du bekommst keine Benachrichtigung, da du es selbst warst; die anderen Admins bekommen **Angebot angenommen**, und sobald der Gig bestätigt ist, bekommt seine Besetzung **Gig bestätigt** und die übrigen Mitglieder **Termin bestätigt** mit Tag, Uhrzeit und Ort (nie Preis oder Kunde): eine Nachricht pro Person. Falschen Button getippt? Die Meldung hat **Rückgängig**, und das Angebot auch, solange es diese Antwort zeigt. Ein beantwortetes Angebot lässt sich nicht bearbeiten: „Um es zu ändern, mach es rückgängig oder erstelle eine Kopie.“ **Kopie erstellen** öffnet ein neues Angebot mit denselben Angaben." },
+        { type: "p", text: "Diese Buttons erscheinen bei Angeboten mit dem Status **Gesendet**, **Angesehen** oder **In Klärung**. Bei einem **Entwurf** nutze zuerst **Als gesendet markieren**, wenn du ihn außerhalb der App verschickt hast; das ändert nur den Status und verschickt nichts, und **Rückgängig** in der folgenden Meldung macht es wieder zum Entwurf." },
       ],
     },
     {
@@ -453,7 +459,7 @@ const business: AreaText = {
           title: "Aus dem Angebot",
           items: [
             "Nimmt der Kunde auf der Seite an, bekommt jeder Admin eine Push-Nachricht, und auf der Startseite zeigt **Du bist dran** **Angebot angenommen – Gig erstellen**, bis der Gig erstellt ist. Tippe darauf (oder auf **Gig erstellen**), um das Angebot zu öffnen.",
-            "Tippe in der Karte für die Annahme auf **Gig aus dem Angebot erstellen** (oder **Bestätigen und Gig öffnen**, wenn das Angebot schon seinen Kalendertermin hat).",
+            "In der Karte für die Annahme zeigt **Nächste Schritte**, wo Anzahlung, Gig und Restbetrag stehen. Tippe auf **Gig aus dem Angebot erstellen**, oder in der Gig-Zeile auf **Gig erstellen**, wenn zuerst die Anzahlung kommt. Ein noch nicht bestätigter Gig zeigt **Noch nicht bestätigt**, und **Bestätigen und Gig öffnen** bestätigt und öffnet ihn; schlägt das Bestätigen fehl, wird er rot mit **Erneut versuchen**; lässt sich der Gig nicht bestätigen (etwa weil er abgesagt wurde), bietet die Zeile stattdessen **Gig öffnen** an.",
             "Der Gig öffnet sich. Tippe im Angebot auf **Vertrag vorbereiten**, wenn du auch einen Vertrag willst: siehe [[create-a-contract]].",
           ],
         },
@@ -466,7 +472,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Der vorläufige Termin wird zu einem bestätigten Gig. Hatte das Angebot keinen Termin (ein altes Angebot), wird ein neuer bestätigter Gig mit Datum, Location, Kunde und Summe erstellt, und die Musiker des Angebots werden mit ihren Gagen zu seiner Besetzung. Wer ihn erstellt, ist bestätigt; die anderen werden um eine Antwort gebeten." },
-        { type: "note", tone: "tip", text: "Eine Zusage des Kunden auf der Seite bestätigt den Gig nicht von selbst: Du entscheidest, wann, mit einem der Buttons oben. Trägst du dagegen in der App **Angenommen** ein, wird er sofort bestätigt. In beiden Fällen bekommen die Mitglieder **Termin bestätigt** (nur Tag, Uhrzeit und Ort), sobald das Angebot angenommen ist." },
+        { type: "note", tone: "tip", text: "Eine Zusage des Kunden auf der Seite bestätigt den Gig nicht von selbst: Du entscheidest, wann, mit einem der Buttons oben. Trägst du dagegen in der App **Angenommen** ein, wird er sofort bestätigt. In beiden Fällen erfahren es die Musiker erst, wenn der Gig bestätigt ist, nie vorher, und nur einmal: seine Besetzung bekommt **Gig bestätigt**, die übrigen Mitglieder **Termin bestätigt** (nur Tag, Uhrzeit und Ort)." },
         { type: "note", tone: "warning", text: "Musiker, die nur mit Namen und ohne BandWith-Konto eingetragen sind, lassen sich keinem Gig hinzufügen. Konnte die Besetzung nicht gespeichert werden, meldet die App „Gig angelegt, aber die Besetzung wurde nicht hinzugefügt. Füge die Musiker im Gig hinzu.“" },
         {
           type: "roles",
@@ -487,7 +493,7 @@ const business: AreaText = {
       related: ["invoice-and-receipt", "quote-to-gig", "client-quote-page", "branding-and-payment", "money-overview", "what-members-see-of-money"],
       body: [
         { type: "steps", title: "Restbetrag senden", items: [
-          "Öffne den Gig aus dem angenommenen Angebot und tippe auf der Gagen-Karte auf **RESTBETRAG** (oder im angenommenen Angebot auf **Restbetrag**).",
+          "Öffne den Gig aus dem angenommenen Angebot und tippe auf der Gagen-Karte auf **RESTBETRAG** (oder im angenommenen Angebot auf **Restbetrag anfordern** oder in der Restbetrag-Zeile auf **Öffnen**).",
           "Prüfe den Betrag: die angenommene Summe, minus die erhaltene Anzahlung, minus **Weitere erhaltene Zahlungen**. Weicht die Gage vom Angebot ab, tippe auf **Gage verwenden** oder **Angebotssumme verwenden**.",
           "Wähle die Fälligkeit: **Am Tag des Gigs**, **7 Tage danach**, **14 Tage danach** oder **Datum wählen**.",
           "Wähle die Zahlungswege: **Überweisung**, **Karte · Stripe-Link** und **Bar**, mit einem optionalen Hinweis.",
@@ -587,7 +593,7 @@ const business: AreaText = {
             "Lies die Warnung und tippe auf **Zurück zum Angebot** oder auf **Gig behalten**.",
           ],
         },
-        { type: "p", text: "„Zurück zum Angebot: Der Gig verschwindet aus den Kalendern der Musiker, bis du ihn wieder bestätigst. Ihre Antworten bleiben erhalten.“ Das verknüpfte Angebot springt auf den Stand vor der Zusage zurück: **Angesehen** oder **Gesendet**, wenn der Kunde es hatte, **Entwurf**, wenn es nie geteilt wurde." },
+        { type: "p", text: "„Zurück zum Angebot: Der Gig verschwindet aus den Kalendern der Musiker, bis du ihn wieder bestätigst. Ihre Antworten bleiben erhalten.“ Hast du die Zusage selbst eingetragen, springt das verknüpfte Angebot auf den Stand davor: **Angesehen** oder **Gesendet**, wenn der Kunde es hatte, **Entwurf**, wenn es nie geteilt wurde. Hat der Kunde auf seiner Seite zugesagt, bleibt seine Zusage und der Termin ist wieder vorgemerkt. Wenn es nicht zurückgeht, sagt die App warum: „Zurück geht nicht: Die Anzahlung ist schon bezahlt“, der Kunde hat schon alles bezahlt, oder der Gig wurde schon gespielt." },
         { type: "p", text: "Proben und private Gigs haben kein **Zurück zum Angebot**: Sie waren nie Angebote, es gibt also nichts, wohin sie zurückkönnten. Ein vergangener Gig hat es auch nicht." },
         { type: "note", tone: "tip", text: "Ein Mitglied, das in der Zwischenzeit einen Link zum Gig öffnet, sieht „Noch nicht bestätigt“: Der Gig kommt in seinen Kalender zurück, sobald du ihn wieder bestätigst." },
       ],
@@ -611,10 +617,11 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Bearbeiten kannst du Angebote mit dem Status **Entwurf**, **Gesendet**, **Angesehen** oder **In Klärung**. Hat der Kunde den Link schon, wechselt seine Seite auf die neue Version: „Die Kundenseite zeigt jetzt Version {n}.“ Danach öffnet sich **Update senden** von selbst: Tippe auf **Update per E-Mail an {name} senden** (die E-Mail sagt, dass das Angebot aktualisiert wurde) oder schick es anders. Ging gerade eine E-Mail an ihn, steht da, wann diese rausgeht, und sie geht von selbst. **An Kunden senden** beim Bearbeiten schickt das Update sofort per E-Mail." },
+        { type: "p", text: "Wählt der Kunde eine Option, nimmt an oder lehnt ab, während du bearbeitest, sagt das Angebot es dir, zum Beispiel „Maya Chen hat Premium gewählt, während du bearbeitet hast. Der Gesamtbetrag ist jetzt $6,200.“ **Angebot neu laden** öffnet es so, wie es jetzt ist (deine Änderungen bleiben nicht); **Weiter bearbeiten** macht mit deiner Bearbeitung weiter, mit einem Hinweis, dass beim Speichern deine Version des Angebots bleibt, nicht die Wahl des Kunden. Hat jemand aus deiner Band das Angebot als angenommen oder abgelehnt markiert, sagt die Meldung das, statt den Kunden zu nennen." },
         {
           type: "steps",
           title: "Duplizieren",
-          items: ["Öffne das Angebot und tippe unten auf **Duplizieren**. Die Kopie ist ein neuer **Entwurf** mit eigener Nummer: „Angebot dupliziert als {number}“. Einen Kundenlink hat sie noch nicht."],
+          items: ["Öffne das Angebot und tippe unten auf **Duplizieren**. Die Kopie ist ein neuer **Entwurf** mit eigener Nummer („Angebot dupliziert als {number}“) und heißt „{name} (Kopie)“. Einen Kundenlink hat sie noch nicht.", "Die Kopie öffnet sich sofort im Editor, ohne Datum: Wähle eines unter **Datum & Location** und tippe auf **Speichern** (die Band wird gebeten, es freizuhalten). Sie gilt ab heute, so lange wie das Angebot."],
         },
         {
           type: "steps",
@@ -633,12 +640,12 @@ const business: AreaText = {
       keywords: ["Angebotsliste", "Pipeline", "Deals", "offene Angebote", "alle Angebote"],
       related: ["quote-statuses", "create-a-quote", "client-confirmation", "money-on-home"],
       body: [
-        { type: "p", text: "Tippe auf Start auf **OFFENE ANGEBOTE**, um **Angebote** zu öffnen. Die Zahl auf Start zählt die Angebotstermine, die noch bevorstehen." },
+        { type: "p", text: "Tippe auf Start auf **OFFENE ANGEBOTE**, um **Angebote** zu öffnen. Die Zahl auf Start zählt die offenen Angebote, nach derselben Regel wie das **Pipeline-Potenzial**." },
         {
           type: "list",
           items: [
-            "**Pipeline-Potenzial**: der Wert aller Angebote, die nicht abgelehnt oder abgelaufen sind. Darunter eine Punktsäule pro Angebot (bis zu sieben): höher heißt größer, hell heißt näher an einer Zusage (angenommen ist in der Akzentfarbe). Tippe auf eine Säule, um ihren Betrag zu sehen.",
-            "**Alle Angebote**: eine Karte pro Angebot mit Titel, Status-Tag, Zahl der Positionen und Datum. Tippe auf eine Karte, um sie zu öffnen.",
+            "**Pipeline-Potenzial**: der Wert der offenen Angebote (Entwürfe sowie gesendete, gesehene oder besprochene Angebote, die nicht abgelaufen sind; ein Angebot, dessen Gig-Tag vorbei ist, bleibt außen vor), eine Summe pro Währung mit der Zahl der Angebote: Dollar und Euro werden nie zusammengezählt. Darunter eine Punktsäule pro offenem Angebot (bis zu sieben): höher heißt größer, hell heißt näher an einer Zusage. Tippe auf eine Säule, um ihren Betrag zu sehen.",
+            "**Alle Angebote**: Suche nach Kunde oder Event und zeige **Alle**, **Gesendet** (beim Kunden) oder **Angenommen**. Eine Karte pro Angebot mit Titel, Status-Tag, dem Datum des Gigs und wann es gesendet wurde. Tippe auf eine Karte, um sie zu öffnen. Ohne Angebote beginnt **Angebot erstellen** das erste.",
             "**+** (**Neues Angebot**) oben rechts beginnt ein Angebot.",
           ],
         },
@@ -726,18 +733,19 @@ const business: AreaText = {
           items: [
             "Tippe in **Verträge & Docs** auf **+** (**Dokument erstellen**).",
             "Lass unter **Dokumenttyp** **Vertrag** ausgewählt.",
-            "Tippe unter **Für ein Band-Event** auf einen deiner anstehenden Gigs oder auf **Keiner**. Ein Gig „Übernimmt Event, Datum und Kunde aus dem Gig.“",
+            "Tippe unter **Für ein Band-Event** auf einen deiner anstehenden Gigs oder auf **Keiner**. Ein Gig „Übernimmt Event, Datum und Kunde aus dem Gig.“ Wählst du einen anderen Gig, ersetzt er, was der erste ausgefüllt hat, auch die E-Mail des Kunden und den Titel; ein Gig ohne E-Mail zeigt „Nicht im Gig, füge sie hinzu“. Was du selbst eingetippt hast, bleibt.",
             "Prüfe **Dokumenttitel \\***, **Name des Events**, **Kunde / Location \\*** und **E-Mail des Kunden**.",
             "Lege das **Eventdatum** fest und, wenn du magst, **Gültig bis**.",
             "Schreib die **Notizen & Bedingungen** oder tippe auf **Standardtext einfügen**, um mit den Standardklauseln zu beginnen (Auftritt, Gage und Zahlung, Storno, Location, Verpflegung, Pausen, Aufnahmen, höhere Gewalt), und bearbeite sie.",
-            "Tippe auf **Vertrag erstellen**.",
+            "Tippe auf **Vertrag erstellen**. „Vertrag erstellt“: Der neue Vertrag öffnet sich sofort, unter einem Tab, der ihn anzeigt.",
           ],
         },
-        { type: "p", text: "Aus einem angenommenen Angebot öffnet **Vertrag vorbereiten** dieses Formular schon ausgefüllt mit Gig, Kunde, E-Mail und Datum, mit dem Titel „Auftrittsvertrag · {event}“." },
-        { type: "p", text: "Von einem Gig aus öffnet die Zeile **Noch kein Vertrag** in der Show-Bereitschaft dasselbe Formular, für diesen Gig ausgefüllt ([[show-readiness]]). Zurück, aus dem Formular oder aus **Verträge & Docs**, führt zurück zum Gig." },
+        { type: "p", text: "Aus einem angenommenen Angebot öffnet **Vertrag vorbereiten** dieses Formular schon ausgefüllt mit Gig, Kunde, E-Mail und Datum, mit dem Titel „Auftrittsvertrag · {event}“. **Aus dem Angebot** zeigt die **Gage**, die **Anzahlung**, **Wann und wo** und die **Stornierung**, die der Kunde angenommen hat, und die **Notizen & Bedingungen** bauen darauf auf: die Anzahlung aus dem Angebot selbst (der bereits beim Gig erfasste Betrag, wenn du ihn als erhalten markiert hast) und dessen Stornierung, nie die Standardwerte." },
+        { type: "p", text: "Von einem Gig aus öffnet die Zeile **Noch kein Vertrag** in der Show-Bereitschaft dasselbe Formular, für diesen Gig ausgefüllt ([[show-readiness]]); **Vertrag unterschrieben** oder **Vertrag noch nicht unterschrieben** öffnet den Vertrag dieses Gigs. Zurück, aus dem Formular oder aus **Verträge & Docs**, führt zurück zum Gig." },
         { type: "shot", id: "contracts-new-for-gig", caption: "Vertrag erstellen, geöffnet über „Noch kein Vertrag“ an einem Gig: Titel, Event, Kunde, E-Mail und Datum sind schon ausgefüllt." },
         { type: "p", text: "Um ein Dokument zu ändern, tippe darauf und dann auf **Ändern** oder auf **⋯** > **Ändern**, und tippe auf **Änderungen sichern**. Ein unterschriebener Vertrag lässt sich nicht mehr bearbeiten." },
-        { type: "note", tone: "tip", text: "Zahlungsbedingungen gehören in **Notizen & Bedingungen**. Der Standardtext sagt, dass die Anzahlung die Buchung bestätigt und der Rest am Eventtag fällig ist: Pass ihn an das an, was ihr im Angebot vereinbart habt." },
+        { type: "note", tone: "tip", text: "Zahlungsbedingungen gehören in **Notizen & Bedingungen**. Ohne Angebot sagt der Standardtext, dass die Anzahlung die Buchung bestätigt und der Rest am Eventtag fällig ist: Pass ihn an das an, was ihr vereinbart habt." },
+        { type: "p", text: "Änderst du einen Vertrag, den der Kunde schon hat (Gesendet), wird er wieder zum **Entwurf**: Der Vertrag zeigt „Nach dem Senden geändert: Der Kunde hat noch die zuvor gesendete Version.“ und sein Button wird zu **Erneut senden**." },
         { type: "p", text: "Das Vertrags-PDF endet mit zwei Unterschriftszeilen, „Für {band}“ und „Für {client}“, zum Unterschreiben auf Papier oder im eigenen Tool des Kunden. BandWith speichert das Datum der Unterschrift, wenn du auf **Als signiert markieren** tippst; Unterschriften selbst sammelt es nicht ein." },
         {
           type: "devices",
@@ -751,7 +759,7 @@ const business: AreaText = {
     {
       id: "send-a-contract",
       title: "Einen Vertrag senden, exportieren und als unterschrieben markieren",
-      summary: "Teile das Vertrags-PDF mit dem Kunden, lade es herunter und halte fest, wann es unterschrieben wurde.",
+      summary: "Schick dem Kunden einen Link zum Vertrag, lade das PDF herunter und halte fest, wann er unterschrieben wurde.",
       roles: ["admin"],
       kind: "task",
       keywords: ["Vertrag senden", "PDF exportieren", "Vertrag drucken", "als signiert markieren", "erneut senden", "unterschrieben"],
@@ -761,13 +769,13 @@ const business: AreaText = {
           type: "steps",
           title: "An den Kunden senden",
           items: [
-            "Tippe auf den Vertrag und dann auf **Senden** (oder **⋯** > **An Kunden senden**).",
-            "Prüfe die **E-Mail des Kunden** und wähle die **Sprache des Kunden**. Die **Nachricht** zeigt den Text, der mit dem PDF rausgeht.",
-            "Tippe auf **PDF teilen**. Das Teilen-Menü öffnet sich mit PDF und Nachricht: Wähle Mail oder eine andere App und schick es ab.",
-            "Sobald du ihn geteilt hast, ist der Vertrag als **Gesendet** markiert.",
+            "Tippe auf den Vertrag und dann auf **Senden** (oder **⋯** > **An Kunden senden**). **An {client} senden** öffnet sich mit den Wegen zum Senden: **E-Mail**, **Link kopieren** und **WhatsApp**. **PDF-Vorschau** zeigt, was der Kunde bekommt.",
+            "Wähle die **Sprache des Kunden**: Die Seite des Vertrags, sein PDF und die Nachricht sind in dieser Sprache. Nur **E-Mail** braucht die **E-Mail des Kunden**.",
+            "**E-Mail**: BandWith schickt dem Kunden eine E-Mail mit dem Link zum Vertrag, vom Handy, Tablet und Computer gleich. Nichts anzuhängen: Der Kunde öffnet die Seite des Vertrags und lädt dort das PDF herunter. Seine Antwort kommt an deine E-Mail, so kann er dir die unterschriebene Kopie zurückschicken. „E-Mail an {email} gesendet“.",
+            "**Link kopieren** kopiert die Nachricht mit dem Link („Link kopiert“); **WhatsApp** öffnet sich mit derselben Nachricht. Der Vertrag ist **Gesendet**, sobald er rausgeht: „Als gesendet markiert“.",
           ],
         },
-        { type: "p", text: "Am Computer gibt es kein Teilen-Menü: Das PDF wird heruntergeladen und deine Mail-App öffnet sich mit der Nachricht. Häng das PDF an, schick die E-Mail ab und tippe dann auf **Als gesendet markieren** (oder **Noch nicht gesendet**, um es so zu lassen)." },
+        { type: "p", text: "Der Link öffnet den Vertrag immer so, wie er jetzt ist; ein Konto braucht es nicht. Wenn der Kunde ihn öffnet, zeigt der Vertrag **Angesehen**. Änderst du einen Vertrag nach dem Senden, sagt seine Seite, dass die Band ihn aktualisiert, bis du ihn erneut sendest. Eine E-Mail pro Minute und Vertrag: „Gerade wurde eine E-Mail gesendet. Warte eine Minute und versuche es erneut.“ Eine Band kann höchstens 30 Verträge pro Tag per E-Mail senden („Die Band hat das heutige Limit für Vertrags-E-Mails erreicht. Teile stattdessen den Link oder versuche es morgen noch einmal.“); eine Person kann über alle ihre Bands hinweg höchstens 60 pro Tag senden („Du hast das heutige Limit für Vertrags-E-Mails erreicht. Teile stattdessen den Link oder versuche es morgen noch einmal.“); ein unterschriebener Vertrag wird nicht noch einmal gesendet. Sendest du den Vertrag an eine andere Adresse, funktioniert der Link der ersten Adresse nicht mehr. Hat BandWith ihn gesendet, wird ein Entwurf von selbst auf **Gesendet** gesetzt, es sei denn, die Band hat in diesem Monat keine Kundenevents mehr in ihrem Tarif: Dann geht die E-Mail trotzdem raus, der Vertrag bleibt Entwurf, der Tarif-Bildschirm öffnet sich und **Als gesendet markieren** bleibt verfügbar." },
         {
           type: "steps",
           title: "Exportieren oder drucken",
@@ -776,8 +784,12 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Die Unterschrift festhalten",
-          items: ["Kommt das unterschriebene Exemplar zurück, tippe auf den Vertrag und dann auf **Als signiert markieren**. Der Status wird zu **Signiert** mit dem heutigen Datum, Bearbeiten und Senden sind dann abgeschaltet."],
+          items: [
+            "Kommt das unterschriebene Exemplar zurück, tippe auf den Vertrag und dann auf **Als signiert markieren**. Der Status wird zu **Signiert** mit dem heutigen Datum, Bearbeiten und Senden sind dann abgeschaltet. „Als signiert markiert“: Tippe in der Meldung auf **Rückgängig**, um das zurückzunehmen.",
+            "Tippe auf **Unterschriebene Kopie anhängen** und wähle das PDF oder ein Foto davon. Sie wird beim Vertrag gespeichert (**Unterschriebene Kopie** > **Ansehen** oder **Ersetzen**), wo nur die Admins der Band sie öffnen können, und wird mit dem Vertrag gelöscht.",
+          ],
         },
+        { type: "p", text: "Wird der Gig auf einen anderen Tag verschoben, zeigt sein Vertrag „Der Gig wurde auf den {date} verschoben.“ Tippe auf **Aktualisieren und erneut senden**: Der Vertrag übernimmt das neue Datum und wird wieder zum **Entwurf**, und der Senden-Bildschirm öffnet sich; „Datum aktualisiert“ bietet **Rückgängig**. Bei einem unterschriebenen Vertrag wirst du zuerst gefragt („Unterschriebenen Vertrag aktualisieren?“): Er muss neu unterschrieben werden, und seine **Unterschriebene Kopie der früheren Version** bleibt erhalten. Ein Rider wird zu seiner nächsten Version. Tippe auf **Dieses Datum behalten**, um das Dokument so zu lassen: Die Warnung verschwindet, bis der Gig erneut verschoben wird. Steht das alte Datum nicht im Text, zeigt die App „Prüfe das Datum in Notizen & Bedingungen“." },
         {
           type: "steps",
           title: "Löschen",
@@ -829,6 +841,7 @@ const business: AreaText = {
             ["**Abgelaufen**", "Wird angezeigt, wenn das Datum **Gültig bis** überschritten ist oder das Eventdatum vorbei ist, während er noch nicht unterschrieben war. Am Dokument ändert sich nichts; es ist nur die Anzeige."],
           ],
         },
+        { type: "p", text: "**Geändert**: ein Vertrag, den du nach dem Senden bearbeitet hast. Der Kunde hat noch die zuvor gesendete Version: Tippe auf **Erneut senden**. Das PDF des Kunden zeigt nie den Status, nur das Datum, an dem es erstellt wurde." },
         { type: "p", text: "Dein Konto zählt die Dokumente, die noch unterschrieben werden müssen, und die Entwürfe." },
       ],
     },
@@ -848,7 +861,7 @@ const business: AreaText = {
           head: ["Auf Start", "Was es zählt"],
           rows: [
             ["**EINNAHMEN** (Admins)", "Die Gagen der bestätigten und abgeschlossenen Gigs der Band in diesem Jahr. Deine privaten Gigs sind nicht dabei: Sie bekommen eine eigene Zeile unter den Zahlen. Tippe darauf, um **Cashflow** zu öffnen."],
-            ["**OFFENE ANGEBOTE** (Admins)", "Angebotstermine, die noch bevorstehen. Tippe darauf, um Angebote zu öffnen."],
+            ["**OFFENE ANGEBOTE** (Admins)", "Die noch offenen Angebote: Entwürfe und beim Kunden liegende Angebote, die nicht abgelaufen sind, nach derselben Regel wie das **Pipeline-Potenzial** in Angebote. Ein Angebot, dessen Gig-Tag vorbei ist, zählt nicht. Tippe darauf, um Angebote zu öffnen."],
             ["**KOMMENDE GAGE** (Mitglieder)", "Deine eigenen Gagen für anstehende bestätigte Gigs. Tippe darauf, um **Mein Geld** zu öffnen."],
             ["**GESPIELT · {year}** (Mitglieder)", "Deine eigenen Gagen für die Gigs der Band, die dieses Jahr gespielt wurden, bezahlt oder nicht. Tippe darauf, um **Mein Geld** zu öffnen."],
           ],
@@ -1362,7 +1375,7 @@ const business: AreaText = {
     { q: "Reicht BandWith ein 1099 ein oder speichert es W-9-Formulare?", a: "Nein. Es speichert ein Ja oder Nein für „W-9 liegt vor“ und markiert, wer die 1099-NEC-Schwelle erreicht oder überschreitet, als Erinnerung für deine eigene Buchhaltung. Das ist keine Steuerberatung.", roles: ["admin"] },
     { q: "Kann ein Mitglied seine eigene Gage ändern?", a: "Nein. Nur Admins ändern Gagen und Auszahlungen.", roles: ["member"] },
     { q: "Warum kann ich eine Probe nicht in ein Angebot zurückverwandeln?", a: "Proben und private Gigs waren nie Angebote, deshalb haben sie kein Zurück zum Angebot.", roles: ["admin"] },
-    { q: "Können Kunden die Anzahlung online bezahlen?", a: "Über deinen eigenen Stripe-Zahlungslink, einzurichten in der Preisliste unter Branding & Zahlung: Kundenseite und PDF zeigen ihn, und das Geld geht direkt an dich. Wenn es da ist, tippe beim angenommenen Angebot auf Anzahlung erhalten.", roles: ["admin"] },
+    { q: "Können Kunden die Anzahlung online bezahlen?", a: "Über deinen eigenen Stripe-Zahlungslink, einzurichten in der Preisliste unter Branding & Zahlung: Kundenseite und PDF zeigen ihn, und das Geld geht direkt an dich. Wenn es da ist, tippe beim angenommenen Angebot auf Anzahlung als erhalten markieren.", roles: ["admin"] },
     { q: "Mitglieder sehen keine Verträge. Stimmt etwas nicht?", a: "Doch, alles in Ordnung. Verträge enthalten den Kunden und den Preis des Gigs, deshalb können nur Admins sie öffnen.", roles: ["admin", "member"] },
   ],
 

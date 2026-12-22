@@ -162,6 +162,8 @@ import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { OverviewEditSheets } from '@/app/components/event/edit/OverviewEditSheets';
+import { useWaitingFees } from '@/app/hooks/useWaitingFees';
+import { withWaitingFees } from '@/lib/services/eventFees';
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
 import { EDIT_CARDS, type EditCard, type EditKind } from '@/lib/eventOverviewEdit';
 import { subscribeEventEdit, takeEventEdit } from '@/lib/pendingEventEdit';
@@ -202,7 +204,7 @@ interface EventDetailProps {
   /** The gig's context for its subs: the ones our email doesn't reach are listed once it is off. */
   onCancelGig?: (subs: DeputyRequestContext) => Promise<void> | void;
   /** Admins: a cancelled gig back on ("Put the gig back"); the lineup is told. */
-  onRestoreGig?: () => Promise<void> | void;
+  onRestoreGig?: (subs: DeputyRequestContext) => Promise<void> | void;
   /**
    * Admins: put a date deleted on its own back in the series (the cancelled
    * date's banner and the series' "Deleted dates", Claude #297 r5 minor 5).
@@ -220,6 +222,8 @@ interface EventDetailProps {
   onShareQuote?: (event: EventData) => void;
   /** Opens Pricing; `afterClose` runs when it closes (183: back to the balance sheet). */
   onOpenBandSettings?: (afterClose?: () => void) => void;
+  /** Opens another gig (the balance sheet's deposit step may have made a new one). */
+  onOpenEvent?: (eventId: string) => void;
   /**
    * Show readiness "No contract yet" / "Contract not signed yet": opens
    * Contracts & docs, with a new contract for this gig when it has none.
@@ -436,6 +440,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   onRevertQuote,
   onShareQuote,
   onOpenBandSettings,
+  onOpenEvent,
   onOpenContract,
   allEvents,
   onNotifyConflict,
@@ -721,6 +726,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     reloadMembers,
     reloadTasks,
   });
+  // The fee and lineup sheets start from this person's own fees still waiting to be sent (282).
+  const feesWaiting = useWaitingFees(canEditOverview ? event.eventId : null, reloadMembers);
+  const sheetLineup = useMemo(() => withWaitingFees<ResolvedMember>(dbMembers || [], feesWaiting), [dbMembers, feesWaiting]);
+  const sheetEvent = useMemo(
+    () =>
+      feesWaiting
+        ? {
+            ...event,
+            ...(feesWaiting.gig !== undefined ? { price: feesWaiting.gig == null ? '' : String(feesWaiting.gig) } : {}),
+            ...(feesWaiting.paymentStatus ? { paymentStatus: feesWaiting.paymentStatus as typeof event.paymentStatus } : {}),
+          }
+        : event,
+    [event, feesWaiting],
+  );
   const openEdit = (card: EditCard) => {
     haptic.tap();
     setActiveSheet(null);
@@ -1469,6 +1488,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (event.eventId && deputyCtx) armTellAfterDelete({ eventId: event.eventId, ctx: deputyCtx, subs: emailSubs.current });
     onDelete?.();
   };
+  // Dec 20 feedback #74: what goes with it, and who hears of it. A past gig leaves
+  // the archive quietly (290); an upcoming one tells its lineup and its subs (292).
+  const deleteSentence =
+    eventType !== 'gig' || isPersonalGig
+      ? undefined
+      : isPastForBand || gigCancelled || toldCount + subsTold === 0
+        ? t('Lineup, payouts and notes go too. Nobody is told.')
+        : toldCount + subsTold === 1
+          ? t('Lineup, payouts and notes go too. 1 person is told.')
+          : t('Lineup, payouts and notes go too. {n} people are told.', { n: toldCount + subsTold });
   const askDelete = async () => {
     emailSubs.current = [];
     setSubsTold(0);
@@ -1500,7 +1529,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     });
   }
   if (isAdmin && gigCancelled && !isPast && onRestoreGig) {
-    optionActions.push({ key: 'restore', label: t('Put the gig back'), icon: <RotateCcw />, onSelect: () => void runGigStatus(onRestoreGig) });
+    optionActions.push({ key: 'restore', label: t('Put the gig back'), icon: <RotateCcw />, onSelect: () => void runGigStatus(() => onRestoreGig(deputyCtx)) });
   }
   if (canManage && onDelete) {
     optionActions.push({
@@ -1829,7 +1858,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       return {
         icon: <XCircle className="w-5 h-5" />,
         title: qs === 'expired' ? t('The quote expired') : t('The client said no'),
-        body: t('Members were told the date is free again. Edit it and share a new version, or delete the quote.'),
+        // 12-20 #144: an answered quote is not edited (Edit is off): a copy is quoted again.
+        body: t('Members were told the date is free again. To quote it again, open the quote and make a copy, or delete it.'),
       };
     return {
       icon: <Send className="w-5 h-5" />,
@@ -2635,7 +2665,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <h2 className="bw-h3">{t('This gig was cancelled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">{t('Its lineup, money and notes are kept.')}</p>
                   {isAdmin && !isPast && onRestoreGig && (
-                    <PillButton size="sm" fullWidth={false} variant="outline" disabled={gigStatusBusy} onClick={() => void runGigStatus(onRestoreGig)}>
+                    <PillButton size="sm" fullWidth={false} variant="outline" disabled={gigStatusBusy} onClick={() => void runGigStatus(() => onRestoreGig(deputyCtx))}>
                       <RotateCcw className="w-3.5 h-3.5" />
                       {t('Put the gig back')}
                     </PillButton>
@@ -4025,19 +4055,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <ConfirmSheet
             open={ask === 'delete'}
             title={t('Delete {name}?', { name: event.title })}
-            // Dec 20 feedback #74: what goes with it, and who hears of it. A past
-            // gig leaves the archive quietly (290); an upcoming one tells its lineup
-            // and its subs (292).
             body={
               deleteCheck === 'failed'
                 ? t('Couldn’t check the subs on this gig.')
-                : eventType === 'gig' && !isPersonalGig
-                  ? isPastForBand || gigCancelled || toldCount + subsTold === 0
-                    ? t('Lineup, payouts and notes go too. Nobody is told.')
-                    : toldCount + subsTold === 1
-                      ? t('Lineup, payouts and notes go too. 1 person is told.')
-                      : t('Lineup, payouts and notes go too. {n} people are told.', { n: toldCount + subsTold })
-                  : undefined
+                : deleteSentence
             }
             confirmLabel={deleteCheck === 'failed' ? t('Try again') : isPast ? t('Delete') : t('Confirm delete')}
             cancelLabel={isPast ? t('Keep it') : undefined}
@@ -4084,6 +4105,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           ctx={deputyCtx}
           subs={tellOff ?? []}
           reason="called_off"
+          note={deleteSentence}
           action={{
             label: t('Confirm delete'),
             danger: true,
@@ -4139,6 +4161,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           bandName={bands.find((b) => b.id === event.band_id)?.name || event.band_name || selectedBand?.name || ''}
           eventId={event.eventId}
           onChanged={onEventUpdated}
+          onOpenGig={(id) => {
+            // This page is the quote's gig: closing the sheet shows it. Another id opens that gig:
+            // the sheet stays until the unsaved-changes question lets the jump happen.
+            if (!id || id === event.eventId || !onOpenEvent) {
+              setIsBalanceOpen(false);
+              return;
+            }
+            guardUnsaved(() => {
+              setIsBalanceOpen(false);
+              onOpenEvent(id);
+            });
+          }}
           resume={balanceResume}
           onOpenPricing={
             onOpenBandSettings
@@ -4361,10 +4395,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           }}
           switchTo={switchTo}
           onSwitch={onEditSwitch}
-          event={event}
+          event={sheetEvent}
           kind={editKind}
           api={editApi}
-          lineup={resolvedMembers}
+          lineup={sheetLineup}
           tasks={eventTasks}
           allEvents={allEvents}
           currentUserId={currentUserId}

@@ -37,7 +37,8 @@ const business: AreaText = {
         { type: "shot", id: "quote-wizard-review", caption: "Etapa 3 de um novo orçamento: o resumo, o detalhamento e as três gavetas." },
         { type: "p", text: "O **Total estimado** na parte de baixo se atualiza enquanto você digita, em todas as etapas. Toque numa barra de etapa no alto, ou em **Formação** e **Local** no cartão de resumo, para voltar. Não dá para ir à etapa 3 antes de definir um tipo de evento e uma data." },
         { type: "note", tone: "tip", text: "Os campos numéricos (convidados, sets, minutos por set, distância, desconto, alíquota e músicos de cada opção) têm uma pequena seta para baixo que abre uma lista de valores comuns. Você ainda pode digitar qualquer número." },
-        { type: "note", tone: "tip", text: "Para salvar um orçamento sem enviar, feche o assistente com :x: e escolha **Salvar rascunho**. Veja [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Para salvar um orçamento sem enviar, toque em **Salvar rascunho** no topo, em cada etapa, ou feche o assistente com :x: e escolha **Salvar rascunho**. Veja [[quote-drafts]]." },
+        { type: "note", tone: "tip", text: "Em **Mais detalhes**, na etapa 1, você pode adicionar a **Empresa** do cliente, **Ambiente interno ou externo**, os **Pedidos especiais**, as **Refeições da banda** (**Incluído**, **Valor à parte** com o preço, ou **O cliente oferece**) e as **Notas internas**, que só os admins veem. Na etapa 2, o **País** é o da sua banda, a não ser que você escolha o local na busca ou outro país." },
         { type: "note", tone: "warning", text: "Um orçamento precisa de conexão para ser salvo, porque o número vem do banco de dados. Offline, nada é salvo e o app diz: “Você está offline. Orçamentos precisam de conexão: nada foi salvo, tente de novo quando estiver online.”" },
         {
           type: "devices",
@@ -78,7 +79,7 @@ const business: AreaText = {
             ["Itens personalizados", "Etapa 1, **Pedido personalizado** em **Sets extras e adicionais**: digite o **Nome do pedido**, o **Preço** e a **Quantidade** e toque em **Adicionar**; toque no novo atalho para mudá-lo ou em **Remover**. Ou na gaveta **Produção e viagem**, **Sets escolhidos e itens personalizados**: toque em **Adicionar item**. A nova linha começa vazia, sem nome e com preço 0: digite o **Nome do item**, a **Quantidade** e o **Preço**. **Remover item** o exclui."],
             ["Som e luz", "Gaveta **Produção e viagem**, **Produção de som e luz**: **Incluído na base** ou **Valor à parte**, nível **PA padrão**, **PA pro** ou **PA do cliente**, e o **Valor da produção**."],
             ["Viagem", "A etapa 2 calcula a distância de ida a partir da sua cidade-base quando você escolhe um local; a linha embaixo diz **Da sede da banda:** e o lugar, e **Trocar** abre **Viagem e som** na sua tabela de preços para mudá-la. **A def.** zera a distância. Em **Viagem e transporte**, escolha **Incluído**, **Valor à parte** ou **Pelo cliente**, e ajuste a distância ou o **Valor da viagem**."],
-            ["Hospedagem", "**Hotel e hospedagem**: **Incluído**, **Valor à parte**, **Hotel do cliente** ou **Não precisa**, com **Quartos**, **Noites** e o **Valor da hospedagem**."],
+            ["Hospedagem", "**Hotel e hospedagem**: **Incluído**, **Valor à parte**, **Hotel do cliente** ou **Não precisa**, com **Quartos**, **Noites** e o preço **Por quarto, por noite**: o hotel custa quartos × noites × esse preço (5 quartos × 3 noites × US$ 40 = US$ 600). Com **Incluído** ou **Hotel do cliente**, o orçamento diz isso."],
           ],
         },
         { type: "p", text: "A linha “Cachês dos músicos” (ou “Cachê do pacote”) abaixo da formação mostra o total da formação. Quando a sua tabela de preços acrescenta um caixa da banda, a linha avisa, por exemplo “incl. +10% caixa”." },
@@ -105,7 +106,7 @@ const business: AreaText = {
             "Em **Desconto do pacote**, escolha **Nenhum**, **% desc.** ou **{currency} desc.** e digite o **Valor do desconto**.",
             "Mude a **Taxa de IVA** se este orçamento precisar de outra, ou ative **Isento de IVA** (“Orçamento com IVA de 0%”).",
             "Defina a porcentagem do **Sinal** (**Sinal da reserva**), ou **Nenhum**.",
-            "Escolha a **Validade**: o orçamento vale por esse número de dias a partir de hoje, mostrado como “Válido até {date}”.",
+            "Escolha a **Validade**: o orçamento vale por esse número de dias a partir de hoje, mostrado como “Válido até {date}”. A validade da sua banda está na lista, marcada “· o seu”, e um novo orçamento começa com ela.",
             "Deixe **Mostrar dados bancários no PDF** ativado para imprimir a sua conta bancária no PDF. Se aparecer “Adicione sua conta bancária em Marca e pagamento”, adicione-a antes: veja [[branding-and-payment]].",
           ],
         },
@@ -114,7 +115,7 @@ const business: AreaText = {
           title: "Proposta e condições",
           items: [
             "Abra **Proposta com opções e condições**.",
-            "Ative **Comparação de opções** para oferecer até quatro formações ou pacotes lado a lado. O app preenche as opções A, B e C a partir dos seus pacotes; cada cartão mostra o preço final e quanto custa a mais ou a menos que A. Mude o nome, **Músicos**, **Desconto**, **Cachê bruto** e **Formação / instrumentos** de cada uma, toque no cartão tracejado **Adicionar opção** para criar outra, ou remova uma. Abaixo dos cartões, **O que o cliente vê** mostra a tabela comparativa da página de resumo do PDF. Na página do cliente as opções são cartões: o cliente escolhe uma e aceita no mesmo passo. O orçamento passa a ser essa opção (totais, formação, IVA), o cliente recebe por e-mail o orçamento final e você uma notificação. A página de resumo do PDF lembra o cliente de escolher na página do orçamento. O **Cachê bruto** de uma opção não pode ficar abaixo dos extras do orçamento (deslocamento, produção e itens adicionados), que toda opção inclui: o cartão indica **Pelo menos** esse valor, e o orçamento não é salvo até você aumentá-lo.",
+            "Ative **Comparação de opções** para oferecer até quatro formações ou pacotes lado a lado. O app preenche as opções A, B e C a partir dos seus pacotes; cada cartão mostra o preço final e quanto custa a mais ou a menos que A. Mude o nome, **Músicos**, **Desconto**, **Cachê bruto** e **Formação / instrumentos** de cada uma, toque no cartão tracejado **Adicionar opção** para criar outra, ou remova uma. Abaixo dos cartões, **O que o cliente vê** mostra a tabela comparativa da página de resumo do PDF. Na página do cliente as opções são cartões: o cliente escolhe uma e aceita no mesmo passo. O orçamento passa a ser essa opção (totais, formação, IVA), o cliente recebe por e-mail o orçamento final e você uma notificação. A página de resumo do PDF lembra o cliente de escolher na página do orçamento. O **Cachê bruto** de uma opção não pode ficar abaixo dos extras do orçamento (deslocamento, produção e itens adicionados), que toda opção inclui: o cartão indica **Pelo menos** esse valor, e o orçamento não é salvo até você aumentá-lo. As opções que o app cria acompanham o orçamento: se você muda a formação ou o preço, elas são recalculadas. Se você digita só o nome de uma opção ou as palavras da formação, o preço dela continua acompanhando o orçamento; uma opção em que você muda o **Cachê bruto**, os **Músicos** ou o **Desconto** fica como você digitou e mostra **Digitado por você**.",
             "Digite um **Subtítulo do orçamento (opcional)**, que aparece abaixo do título no PDF.",
             "Marque as **Formas de pagamento** que você aceita: **Transferência**, **Cartão**, **Dinheiro** ou **PayPal**.",
             "Escolha a **Política de cancelamento**: **Flexível**, **Moderada** ou **Rígida**.",
@@ -122,7 +123,8 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Os totais são calculados do mesmo jeito na tela, no PDF, na página do cliente e no banco de dados: subtotal, menos o desconto, mais o IVA, e depois o sinal como parte do total." },
-        { type: "note", tone: "tip", text: "Quando o cliente aceita, a página dele mostra como pagar o sinal: seus dados bancários com botões para copiar, uma referência como Q-2026-0014 · Sinal e o seu próprio link de pagamento do Stripe, se você configurou (o PDF também imprime). Quando o dinheiro chegar, toque em **Sinal recebido** no orçamento aceito e escolha como chegou: o show fica confirmado." },
+        { type: "p", text: "A página do cliente e o PDF listam as **Condições da reserva** que você escolheu: a política de cancelamento e o que ela significa para o reembolso, como o cliente pode pagar e a hospedagem (incluída, paga pelo cliente ou reservada pelo cliente)." },
+        { type: "note", tone: "tip", text: "Quando o cliente aceita, a página dele mostra como pagar o sinal: seus dados bancários com botões para copiar, uma referência como Q-2026-0014 · Sinal e o seu próprio link de pagamento do Stripe, se você configurou (o PDF também imprime). Sem dados bancários nem link de pagamento, a página diz que você enviará os dados de pagamento. Quando o dinheiro chegar, toque em **Marcar sinal recebido** no orçamento aceito e escolha como chegou. A janela diz se o show está confirmado; se ainda não estiver, **Tentar de novo** confirma. O orçamento passa a mostrar o sinal como recebido, com a data; na janela, **Trocar** corrige o valor ou marca como não recebido." },
       ],
     },
     {
@@ -135,6 +137,7 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-to-gig", "quote-drafts"],
       body: [
         { type: "p", text: "Não há nada para ativar. Quando você salva um novo orçamento com data, também como rascunho, cada membro da banda que não é admin é chamado a deixar essa data livre. A etapa 3 de um novo orçamento diz isso em **Disponibilidade da formação**." },
+        { type: "p", text: "Um novo orçamento começa sem data. Até você escolher uma, ninguém é chamado a deixar um dia livre: “A banda só é avisada quando você escolhe uma data.”" },
         {
           type: "steps",
           title: "Responder a uma data reservada (membros)",
@@ -191,8 +194,9 @@ const business: AreaText = {
             "Toque nele e use **Compartilhar** quando estiver pronto para enviar.",
           ],
         },
-        { type: "p", text: "No tablet, **Salvar rascunho** fica no cabeçalho da tela de criação." },
-        { type: "note", tone: "privacy", text: "Um rascunho de orçamento não é enviado ao cliente, e os membros não podem abri-lo. Eles só recebem o cartão pedindo para deixar a data livre, com o dia, a hora e o local. Veja [[ask-lineup-availability]]." },
+        { type: "p", text: "No celular, **Salvar rascunho** fica no topo de cada etapa; no tablet, no cabeçalho da tela de criação. Os dois salvam o rascunho na hora." },
+        { type: "p", text: "O que você digita num novo orçamento também fica neste aparelho, até você salvar ou descartar: se o app fechar, um **Novo orçamento** simples abre de novo como você deixou, com **Continuando seu rascunho de** dia e **Recomeçar** para começar um novo do zero: o rascunho antigo não é apagado, fica esperando com os outros. Um orçamento iniciado a partir de um dia do calendário, de um cliente, de um título ou de uma lista de tarefas nunca abre num rascunho antigo nem sobrescreve nenhum: se já houver um rascunho esperando, o novo orçamento é guardado como outro rascunho. Um aviso dá o nome do rascunho esperando mais recente (o evento; se não, o cliente; se não, **Novo orçamento**) e diz **Você tem um rascunho não salvo de** dia, com **Abrir**; se houver outros, eles ficam atrás de um só botão, **Mostrar mais 2** (com o seu número) (se você digitou algo, antes pergunta se quer salvar ou descartar). O rascunho abre como você o deixou, sem o dia nem a lista de tarefas com que você tinha acabado de começar. Um rascunho começado com sua própria lista de tarefas a mantém, e salvá-lo adiciona a lista se o orçamento tiver data. **Salvar rascunho** e **Descartar** afetam só o rascunho do orçamento na tela, e **Recomeçar** não apaga nada. Sair de um orçamento com mudanças para outra tela (uma notificação, o menu, a Caixa de entrada) faz a mesma pergunta antes." },
+        { type: "note", tone: "privacy", text: "Um rascunho de orçamento não é enviado ao cliente, e os membros não podem abri-lo. Um rascunho com data dá a eles só o cartão pedindo para deixar a data livre, com o dia, a hora e o local; um rascunho sem data não avisa a banda até você escolher uma. Veja [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -205,13 +209,13 @@ const business: AreaText = {
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
         { type: "p", text: "Abra pelo seu perfil e conta: toque no seu avatar no alto da tela Início e depois em **Ajustes da banda** (abre em **Marca e pagamento**; toque em **Formação e preços** para ver as tarifas). Na tela de compartilhamento de um orçamento, **Marca e pagamento** também a abre. A tabela se chama **Preços e serviços**, abaixo de “Ajustes da banda”." },
-        { type: "p", text: "A faixa escura no alto, **Orçamento de exemplo ao vivo**, calcula um show de exemplo com os ajustes atuais enquanto você os muda. Toque em **Salvar alterações** no final para salvar as mudanças." },
+        { type: "p", text: "A faixa escura no alto, **Orçamento de exemplo ao vivo**, calcula um show de exemplo com os ajustes atuais enquanto você os muda. Toque em **Salvar alterações** no final para salvar as mudanças. Fechar com alterações não salvas pergunta antes **Salvar as alterações?**. Se outra pessoa salvar os preços enquanto você edita, **Os preços mudaram em outro lugar.** avisa quando você volta ao app e mantém as suas alterações; **Comparar** mostra o que mudou." },
         {
           type: "table",
           head: ["Aba", "O que você define"],
           rows: [
             ["**Formação e preços**", "**1. Modelo de preço base**: **Valor por músico** (um **Cachê padrão por músico**, opcionalmente **Usar o cachê de cada membro** a partir do perfil de cada um no elenco, um **Tamanho padrão da formação** e um **Valor de músico externo / substituto** separado) ou **Pacotes fixos** (seus **Pacotes de formação**, cada um com um preço; **Adicionar pacote**, ocultar ou remover um). **2. Extra além dos músicos**: **Nenhum**, um valor **Fixo {symbol}** por show ou uma **Porcentagem dos cachês dos músicos**."],
-            ["**Sets e extras**", "O **Catálogo de sets e extras**: extras que aparecem como atalhos de um toque na etapa 1 do orçamento. **Adicionar extra** com **Nome do serviço**, **Preço**, **Categoria** e **Unidade** (**Valor fixo**, **Por músico**, **Por hora**, por km ou milha). **Presets iniciais rápidos** adiciona sets de **Casamento**, **Clube / Show** ou **Corporativo / AV**. Cada item pode ficar ativo ou oculto no assistente, ou ser excluído."],
+            ["**Sets e extras**", "O **Catálogo de sets e extras**: extras que aparecem como atalhos de um toque na etapa 1 do orçamento. **Adicionar extra** com **Nome do serviço**, **Preço**, **Categoria** e **Unidade** (**Valor fixo**, **Por músico**, **Por hora**, por km ou milha). **Presets iniciais rápidos** adiciona sets de **Casamento**, **Clube / Show** ou **Corporativo / AV**. Cada item pode ficar ativo ou oculto no assistente, ou ser excluído. Toque num item para mudar **Nome do serviço**, **Descrição**, **Preço**, **Unidade** e **Categoria**, e depois em **Salvar**."],
             ["**Viagem e som**", "**1. Regras de viagem e quilometragem**: a **Base da banda**, a **Regra de viagem padrão**, o **Cálculo da viagem** (**Por veículo**, **Por músico**, valor fixo por km ou milha), o **Número de veículos**, o **Raio local gratuito** e o valor por km ou milha, com um exemplo calculado. **2. Pacotes de som e luz**: a **Regra de produção padrão** e os preços dos pacotes padrão e pro e de uma zona de som extra. **3. Rider e palco**: as **Unidades do palco** da banda ([[stage-units]])."],
             ["**Regras e impostos**", "**1. País e moeda**, **2. Preços sazonais** (acréscimo na alta temporada e desconto na baixa), **3. Impostos, sinal e validade** (IVA padrão, **Sinal da reserva**, **Validade padrão** em dias). **Restaurar padrões recomendados** pede confirmação antes de redefinir todas as tarifas e serviços; moeda, impostos, pagamento e dados da banda continuam iguais."],
             ["**Marca e pagamento**", "Logo, signatário e assinatura, conta bancária, condições de pagamento, contato e dados legais, e o aviso do PDF. Veja [[branding-and-payment]]."],
@@ -267,7 +271,7 @@ const business: AreaText = {
           type: "list",
           title: "Onde encontrar",
           items: [
-            "Na tela de compartilhamento do orçamento (**PDF pronto**), abaixo da prévia do PDF. Mudar o idioma gera o PDF de novo no novo idioma.",
+            "Na tela de envio do orçamento (**Enviar para {name}**), acima das formas de envio. Mudar o idioma gera o PDF de novo no novo idioma.",
             "Na tela de criação de orçamentos do tablet, abaixo do **PDF ao vivo**.",
             "No painel **Enviar ao cliente** de contratos e riders.",
           ],
@@ -289,17 +293,19 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra a tela de compartilhamento: **Outras formas** na prévia do assistente, **Compartilhar** no orçamento ou **COMPARTILHAR** no evento dele no calendário.",
-            "Aguarde a prévia em A4. Passe as páginas com os botões de página ou as setas; toque em :refresh: (**Gerar de novo a prévia do PDF**) depois de uma mudança.",
+            "Abra a tela de envio (**Enviar para {name}**): **Outras formas** na prévia do assistente, **Compartilhar** no orçamento ou **COMPARTILHAR** no evento dele no calendário. **Lembrar o cliente** num orçamento enviado abre a mesma tela como **Lembrar {name}**.",
             "Escolha o **Idioma do cliente**.",
-            "Em **Enviar ao cliente**, escolha como o link pessoal vai sair: **WhatsApp**, **SMS**, **E-mail** ou **Copiar mensagem e link**. Cada um envia uma mensagem pronta com o link, o total e o seu nome.",
+            "Escolha como o link pessoal vai sair: **E-mail** (o botão principal, com o PDF), **WhatsApp**, **SMS** ou **Copiar mensagem e link**. Cada um envia uma mensagem pronta com o link, o total e o seu nome.",
             "Ou, em **Só o PDF**, toque em **Compartilhar o PDF** (o painel de compartilhamento do sistema) para enviar o arquivo você mesmo, ou em **Abrir PDF** para ver, salvar ou imprimir.",
+            "Para conferir o PDF, role até **Pré-visualização do PDF**, abaixo das formas de envio. Passe as páginas com os botões de página ou as setas; toque em :refresh: (**Gerar de novo a prévia do PDF**) depois de uma mudança.",
             "Toque em **Pronto**.",
           ],
         },
-        { type: "shot", id: "quote-share", caption: "A tela de compartilhamento: prévia do PDF, idioma do cliente, canais do link e só o PDF." },
+        { type: "shot", id: "quote-share", caption: "A tela de envio: idioma do cliente, formas de envio, só o PDF e depois a prévia do PDF." },
         { type: "p", text: "“Um link pessoal onde {name} pode aceitar o orçamento, recusar ou fazer perguntas. Você recebe uma notificação a cada resposta.” O WhatsApp e o SMS usam o telefone do cliente registrado no orçamento." },
-        { type: "p", text: "Um rascunho passa a **Enviado** assim que algo sai de fato: uma mensagem com o link por qualquer canal, ou o PDF por **Compartilhar o PDF**. Só **Abrir PDF** não muda o status." },
+        { type: "p", text: "Um rascunho passa a **Enviado** assim que algo sai de fato: uma mensagem com o link por qualquer canal, ou o PDF por **Compartilhar o PDF**. Só **Abrir PDF** não muda o status. Se o PDF saiu mas o orçamento não pôde ser marcado, a tela diz “Compartilhado, mas não marcado como enviado.” com **Marcar como enviado**." },
+        { type: "note", tone: "warning", text: "Um orçamento com sinal e sem forma de pagá-lo (sem dados bancários nem link de pagamento) mostra **Nenhum dado de pagamento neste orçamento** antes do envio: a página do cliente vai dizer que você enviará os dados de pagamento, em vez de prometê-los. Toque em **Adicionar dados de pagamento** para incluí-los antes." },
+        { type: "note", tone: "tip", text: "Quando o plano não tem espaço para outro cliente neste mês, nada é enviado e a folha do plano abre. Depois de **Experimente o Pro grátis por … dias**, a tela de envio diz **O Pro está ativo** com **Enviar agora**: um toque envia pela forma que você tinha escolhido." },
         { type: "note", tone: "tip", text: "Abrir a tela de compartilhamento não envia nada. Se o link do cliente não puder ser preparado, ela diz “Não foi possível preparar o link do cliente. Verifique a conexão e abra esta tela de novo.” e os canais do PDF continuam funcionando." },
         {
           type: "devices",
@@ -337,8 +343,8 @@ const business: AreaText = {
             "Toque em **Prévia e envio**, confira o PDF e toque em **Enviar ao cliente**. O orçamento é salvo, a tela de compartilhamento abre e o e-mail sai sozinho quando o link e o PDF ficam prontos.",
           ],
         },
-        { type: "p", text: "Assim que o e-mail sai, a tela de compartilhamento mostra uma grande marca de confirmação e “Orçamento enviado para {name}” com os outros canais em **Compartilhe também de outro jeito**. Se o BandWith não conseguir enviar, o seu app de e-mail abre com a mesma mensagem e o link: “Seu app de e-mail abriu com a mensagem e o link.” O orçamento fica marcado como **Enviado** de qualquer forma." },
-        { type: "note", tone: "warning", text: "Dá para enviar um e-mail por minuto por orçamento: “Um e-mail acabou de ser enviado. Espere um minuto e tente de novo.” Sem e-mail do cliente, **Enviar ao cliente** salva o orçamento e abre a tela de compartilhamento, onde os outros canais continuam disponíveis." },
+        { type: "p", text: "Assim que o e-mail sai, a tela de envio mostra uma grande marca de confirmação e “Orçamento enviado para {name}” com os outros canais em **Compartilhe também de outro jeito**. Se o BandWith não conseguir enviar, a tela diz **Não conseguimos enviar o e-mail** e um rascunho continua rascunho: toque em **Tentar de novo**, ou em **Enviar pelo meu app de e-mail** para abrir o seu app de e-mail com a mesma mensagem e o link (aí o orçamento fica marcado como **Enviado**). Se a resposta nunca chegar (a conexão caiu), ela diz **Não conseguimos confirmar o e-mail**: o e-mail pode ter saído, então o orçamento continua **Enviado**. Confirme com o cliente ou toque em **Enviar de novo**." },
+        { type: "note", tone: "warning", text: "Dá para enviar um e-mail por minuto por orçamento. Se um acabou de sair, a tela de envio faz uma contagem regressiva (“Este sai em 40 s. Mantenha esta tela aberta.”) e envia o e-mail sozinha no fim. Se você fechar a tela antes, o envio é desfeito: nenhum e-mail sai e o orçamento mantém o status. Sem e-mail do cliente, **Enviar ao cliente** salva o orçamento e abre a tela de compartilhamento, onde os outros canais continuam disponíveis." },
       ],
     },
     {
@@ -405,7 +411,7 @@ const business: AreaText = {
           type: "list",
           title: "Outras ações",
           items: [
-            "**Lembrar o cliente**: abre a tela de compartilhamento com uma mensagem de lembrete (até o cliente responder).",
+            "**Lembrar o cliente**: abre a tela de compartilhamento com uma mensagem de lembrete (até o cliente responder). Depois da data de validade, o orçamento mostra **Expirado** no lugar, e **Enviar com uma nova data** abre o orçamento para escolher uma nova data antes de enviá-lo de novo.",
             "**Enviar a atualização**: aparece depois que você edita um orçamento enviado, porque “A página do cliente já mostra a versão {n}. Avise o cliente.”",
             "**Ver a página**: abre a página do cliente em modo de prévia.",
             "**Copiar link**: copia só o link.",
@@ -435,8 +441,8 @@ const business: AreaText = {
             "Em **O cliente respondeu por telefone ou pessoalmente?**, toque em **Aceito** ou **Recusado**.",
           ],
         },
-        { type: "p", text: "**Aceito** também confirma como show o evento do orçamento no calendário: “Orçamento aceito. O show está confirmado.” A formação é avisada. A página do cliente passa a mostrar o orçamento como aceito e deixa de oferecer aceitar e recusar. Você não recebe notificação, já que foi você quem fez; os outros admins recebem **Orçamento aceito**, e os membros **Data confirmada** com o dia, o horário e o local (nunca o preço nem o cliente)." },
-        { type: "p", text: "Esses botões aparecem nos orçamentos **Enviado**, **Visualizado** ou **Em conversa**. Num **Rascunho**, use antes **Marcar como enviado** se você o enviou fora do app; isso só muda o status, não envia nada." },
+        { type: "p", text: "**Aceito** também confirma como show o evento do orçamento no calendário. Cada passo diz o seu resultado: “Orçamento aceito. O show está confirmado.” só quando está; se o show não pôde ser confirmado (a data foi cancelada nesse meio-tempo, por exemplo), o orçamento mostra **Show: Ainda não confirmado** com **Tentar de novo**. A página do cliente passa a mostrar o orçamento como aceito e deixa de oferecer aceitar e recusar. Você não recebe notificação, porque foi você; os outros admins recebem **Orçamento aceito** e, quando o show está confirmado, a formação dele recebe **Show confirmado** e os outros membros **Data confirmada** com o dia, o horário e o local (nunca o preço nem o cliente): um aviso por pessoa. Tocou no errado? A mensagem tem **Desfazer**, e o orçamento também enquanto mostra essa resposta. Um orçamento respondido não se edita: “Para mudar, desfaça ou faça uma cópia.” **Fazer uma cópia** abre um orçamento novo com os mesmos dados." },
+        { type: "p", text: "Esses botões aparecem nos orçamentos **Enviado**, **Visualizado** ou **Em conversa**. Num **Rascunho**, use antes **Marcar como enviado** se você o enviou fora do app; isso só muda o status, não envia nada, e **Desfazer** na mensagem que aparece volta para rascunho." },
       ],
     },
     {
@@ -453,7 +459,7 @@ const business: AreaText = {
           title: "Pelo orçamento",
           items: [
             "Quando o cliente aceita na página, cada admin recebe uma push e, no Início, **Sua vez** mostra **Orçamento aceito – crie o show** até o show ser criado. Toque nela (ou em **Criar show**) para abrir o orçamento.",
-            "No cartão de aceito, toque em **Criar show a partir do orçamento** (ou em **Confirmar e abrir o show** quando o orçamento já tem o evento no calendário).",
+            "No cartão de aceito, **Próximos passos** mostra em que ponto estão o sinal, o show e o saldo. Toque em **Criar show a partir do orçamento**, ou em **Criar show** na linha do show quando o sinal vem primeiro. Um show ainda não confirmado mostra **Ainda não confirmado**, e **Confirmar e abrir o show** confirma e abre o show; se a confirmação falhar, ele fica vermelho com **Tentar de novo**; se o show não puder ser confirmado (por exemplo, porque foi cancelado), a linha oferece **Abrir o show** no lugar.",
             "O show abre. Toque em **Preparar contrato** no orçamento se quiser também um contrato: veja [[create-a-contract]].",
           ],
         },
@@ -466,7 +472,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "O evento provisório vira um show confirmado. Se o orçamento não tinha evento (um orçamento antigo), é criado um novo show confirmado com a data, o local, o cliente e o total, e os músicos do orçamento viram a formação com os seus cachês. Quem criou fica confirmado; os outros recebem o pedido de resposta." },
-        { type: "note", tone: "tip", text: "O sim do cliente na página não confirma o show sozinho: você decide quando, com um dos botões acima. Já registrar **Aceito** no app confirma na hora. Nos dois casos os membros recebem **Data confirmada** (só dia, horário e local) assim que o orçamento é aceito." },
+        { type: "note", tone: "tip", text: "O sim do cliente na página não confirma o show sozinho: você decide quando, com um dos botões acima. Já registrar **Aceito** no app confirma na hora. Nos dois casos os músicos só ficam sabendo quando o show está confirmado, nunca antes, e uma vez só: a formação dele recebe **Show confirmado**, os outros membros **Data confirmada** (só dia, horário e local)." },
         { type: "note", tone: "warning", text: "Músicos digitados pelo nome, sem conta no BandWith, não podem ser adicionados a um show. Se a formação não puder ser salva, o app diz “Show criado, mas a formação não foi adicionada. Adicione os músicos no show.”" },
         {
           type: "roles",
@@ -487,7 +493,7 @@ const business: AreaText = {
       related: ["invoice-and-receipt", "quote-to-gig", "client-quote-page", "branding-and-payment", "money-overview", "what-members-see-of-money"],
       body: [
         { type: "steps", title: "Envie o saldo", items: [
-          "Abra o show criado a partir do orçamento aceito e toque em **SALDO FINAL** no cartão do cachê (ou em **Saldo final** no orçamento aceito).",
+          "Abra o show criado a partir do orçamento aceito e toque em **SALDO FINAL** no cartão do cachê (ou, no orçamento aceito, em **Pedir o saldo** ou em **Abrir** na linha do saldo).",
           "Confira o valor: o total aceito, menos o sinal recebido, menos **Outros pagamentos recebidos**. Se o cachê do show for diferente do orçamento, toque em **Usar o cachê do show** ou **Usar o total do orçamento**.",
           "Escolha a data limite: **No dia do show**, **7 dias depois**, **14 dias depois** ou **Escolher uma data**.",
           "Escolha as formas de pagamento: **Transferência**, **Cartão · link do Stripe** e **Dinheiro**, com uma nota opcional.",
@@ -587,7 +593,7 @@ const business: AreaText = {
             "Leia o aviso e toque em **Voltar a orçamento**, ou em **Manter o show**.",
           ],
         },
-        { type: "p", text: "“Volta a ser orçamento: o show sai do calendário dos músicos até você confirmar de novo. As respostas deles são mantidas.” O orçamento vinculado volta para onde estava antes do sim: **Visualizado** ou **Enviado** se o cliente o tinha recebido, **Rascunho** se nunca foi compartilhado." },
+        { type: "p", text: "“Volta a ser orçamento: o show sai do calendário dos músicos até você confirmar de novo. As respostas deles são mantidas.” Se o sim foi registrado por você, o orçamento vinculado volta para onde estava antes: **Visualizado** ou **Enviado** se o cliente o tinha, **Rascunho** se nunca foi compartilhado. Se o cliente disse sim na página dele, o sim continua e a data volta a ficar em espera. Quando não dá para voltar, o app diz por quê: “Não dá para voltar: o sinal já foi pago”, o cliente já pagou tudo, ou o show já foi tocado." },
         { type: "p", text: "Ensaios e shows pessoais não têm **Voltar a orçamento**: eles nunca foram orçamentos, então não há para onde voltar. Um show passado também não tem." },
         { type: "note", tone: "tip", text: "Um membro que abrir um link do show nesse meio-tempo vê “Ainda não confirmado”: o show volta ao calendário dele assim que você o confirmar de novo." },
       ],
@@ -611,10 +617,11 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Você pode editar orçamentos **Rascunho**, **Enviado**, **Visualizado** ou **Em conversa**. Se o cliente já tem o link, a página dele passa para a nova versão: “A página do cliente agora mostra a versão {n}.” Depois, **Enviar a atualização** abre sozinha: toque em **Enviar a atualização para {name} por email** (o email diz que o orçamento foi atualizado) ou envie de outro jeito. Se um email acabou de ir para ele, a tela diz quando este sai e envia sozinha. **Enviar ao cliente** na edição envia a atualização por email na hora." },
+        { type: "p", text: "Se o cliente escolher uma opção, aceitar ou recusar enquanto você edita, o orçamento avisa, por exemplo “Maya Chen escolheu Premium enquanto você editava. Agora o total é $6,200.” **Recarregar o orçamento** abre como está agora (suas mudanças não ficam); **Continuar editando** segue com a sua edição, com uma nota avisando que, ao salvar, fica a sua versão do orçamento, não a escolha do cliente. Se alguém da sua banda marcou o orçamento como aceito ou recusado, o aviso diz isso em vez de citar o cliente." },
         {
           type: "steps",
           title: "Duplicar",
-          items: ["Abra o orçamento e toque em **Duplicar** no final. A cópia é um novo **Rascunho** com número próprio: “Orçamento duplicado como {number}”. Ela ainda não tem link do cliente."],
+          items: ["Abra o orçamento e toque em **Duplicar** no final. A cópia é um novo **Rascunho** com número próprio (“Orçamento duplicado como {number}”), chamado “{name} (cópia)”. Ela ainda não tem link do cliente.", "A cópia abre na hora no editor, sem data: escolha uma em **Data e local** e toque em **Salvar** (a banda recebe o pedido de deixá-la livre). Ela vale a partir de hoje, pela validade do orçamento."],
         },
         {
           type: "steps",
@@ -633,12 +640,12 @@ const business: AreaText = {
       keywords: ["lista de orçamentos", "funil", "negócios", "orçamentos ativos", "todos os orçamentos"],
       related: ["quote-statuses", "create-a-quote", "client-confirmation", "money-on-home"],
       body: [
-        { type: "p", text: "Na tela Início, toque em **ORÇAMENTOS ATIVOS** para abrir **Orçamentos**. O número na tela Início conta os eventos de orçamento que ainda vão acontecer." },
+        { type: "p", text: "Na tela Início, toque em **ORÇAMENTOS ATIVOS** para abrir **Orçamentos**. O número na tela Início conta os orçamentos em aberto, pela mesma regra do **Potencial em aberto**." },
         {
           type: "list",
           items: [
-            "**Potencial em aberto**: o valor de todos os orçamentos não recusados nem expirados. Abaixo, uma coluna de pontos por orçamento (até sete): mais alta é maior, mais clara significa mais perto de um sim (os aceitos ficam na cor de destaque). Toque numa coluna para ver o valor.",
-            "**Todos os orçamentos**: um cartão por orçamento com título, etiqueta de status, número de itens e data. Toque num cartão para abri-lo.",
+            "**Potencial em aberto**: o valor dos orçamentos em aberto (rascunhos, e orçamentos enviados, vistos ou em conversa que não expiraram; um orçamento cujo dia do show já passou fica de fora), um total por moeda com o número de orçamentos: dólares e euros nunca se somam. Abaixo, uma coluna de pontos por orçamento em aberto (até sete): mais alta é maior, mais clara significa mais perto de um sim. Toque numa coluna para ver o valor.",
+            "**Todos os orçamentos**: busque por cliente ou evento e mostre **Tudo**, **Enviado** (para o cliente) ou **Aceito**. Um cartão por orçamento com título, etiqueta de status, a data do show e quando foi enviado. Toque num cartão para abri-lo. Sem orçamentos, **Criar orçamento** começa o primeiro.",
             "**+** (**Novo orçamento**), no canto superior direito, começa um orçamento.",
           ],
         },
@@ -726,18 +733,19 @@ const business: AreaText = {
           items: [
             "Em **Contratos e docs**, toque em **+** (**Criar documento**).",
             "Em **Tipo de documento**, mantenha **Contrato**.",
-            "Em **Para um evento da banda**, toque num dos seus próximos shows, ou em **Nenhum**. Um show “Preenche o evento, a data e o cliente a partir do show.”",
+            "Em **Para um evento da banda**, toque num dos seus próximos shows, ou em **Nenhum**. Um show “Preenche o evento, a data e o cliente a partir do show.” Escolher outro show substitui o que o primeiro tinha preenchido, inclusive o e-mail do cliente e o título; um show sem e-mail diz “Não está no show, adicione-o”. O que você mesmo digitou permanece.",
             "Confira o **Título do documento \\***, o **Nome do evento**, o **Cliente / local \\*** e o **E-mail do cliente**.",
             "Defina a **Data do evento** e, se quiser, **Válido até**.",
             "Escreva as **Notas e condições**, ou toque em **Usar termos padrão** para partir das cláusulas padrão (apresentação, cachê e pagamento, cancelamento, local, hospitalidade, intervalos, gravações, força maior) e editá-las.",
-            "Toque em **Criar contrato**.",
+            "Toque em **Criar contrato**. “Contrato criado”: o novo contrato abre na hora, numa aba que o mostra.",
           ],
         },
-        { type: "p", text: "A partir de um orçamento aceito, **Preparar contrato** abre este formulário já preenchido com o show, o cliente, o e-mail e a data, com o título “Contrato de apresentação · {event}”." },
-        { type: "p", text: "A partir de um show, a linha **Ainda não há contrato** da preparação do show abre o mesmo formulário preenchido para esse show ([[show-readiness]]). O Voltar, do formulário ou de **Contratos e docs**, retorna ao show." },
+        { type: "p", text: "A partir de um orçamento aceito, **Preparar contrato** abre este formulário já preenchido com o show, o cliente, o e-mail e a data, com o título “Contrato de apresentação · {event}”. **Do orçamento** mostra o **Cachê**, o **Sinal**, **Quando e onde** e o **Cancelamento** que o cliente aceitou, e as **Notas e condições** partem deles: o sinal do próprio orçamento (o valor já registrado no show, se você o marcou como recebido) e o seu cancelamento, nunca os padrão." },
+        { type: "p", text: "A partir de um show, a linha **Ainda não há contrato** da preparação do show abre o mesmo formulário preenchido para esse show ([[show-readiness]]); **Contrato assinado** ou **Contrato ainda não assinado** abre o contrato daquele show. O Voltar, do formulário ou de **Contratos e docs**, retorna ao show." },
         { type: "shot", id: "contracts-new-for-gig", caption: "Criar contrato aberto a partir de “Ainda não há contrato” num show: título, evento, cliente, e-mail e data já preenchidos." },
         { type: "p", text: "Para mudar um documento, toque nele e depois em **Editar**, ou em **⋯** > **Editar**, e toque em **Salvar alterações**. Um contrato assinado não pode mais ser editado." },
-        { type: "note", tone: "tip", text: "As condições de pagamento vão em **Notas e condições**. O texto padrão diz que o sinal confirma a reserva e que o restante vence na data do evento: ajuste para bater com o que você combinou no orçamento." },
+        { type: "note", tone: "tip", text: "As condições de pagamento vão em **Notas e condições**. Sem um orçamento, o texto padrão diz que o sinal confirma a reserva e que o restante vence na data do evento: ajuste para bater com o que vocês combinaram." },
+        { type: "p", text: "Mudar um contrato que o cliente já tem (Enviado) faz com que ele volte a **Rascunho**: o contrato diz “Alterado após o envio: o cliente ainda tem a versão enviada antes.” e o botão dele passa a ser **Enviar de novo**." },
         { type: "p", text: "O PDF do contrato termina com duas linhas de assinatura, “Para {band}” e “Para {client}”, para assinar no papel ou na ferramenta do próprio cliente. O BandWith registra a data da assinatura quando você toca em **Marcar como assinado**; ele mesmo não coleta assinaturas." },
         {
           type: "devices",
@@ -751,7 +759,7 @@ const business: AreaText = {
     {
       id: "send-a-contract",
       title: "Enviar, exportar e dar um contrato como assinado",
-      summary: "Compartilhe o PDF do contrato com o cliente, baixe-o e registre quando ele for assinado.",
+      summary: "Envie ao cliente um link para o contrato, baixe o PDF e registre quando ele for assinado.",
       roles: ["admin"],
       kind: "task",
       keywords: ["enviar contrato", "exportar pdf", "imprimir contrato", "marcar como assinado", "reenviar"],
@@ -761,13 +769,13 @@ const business: AreaText = {
           type: "steps",
           title: "Enviar ao cliente",
           items: [
-            "Toque no contrato e depois em **Enviar** (ou em **⋯** > **Enviar ao cliente**).",
-            "Confira o **E-mail do cliente** e escolha o **Idioma do cliente**. A **Mensagem** mostra o texto que vai junto com o PDF.",
-            "Toque em **Compartilhar PDF**. O painel de compartilhamento abre com o PDF e a mensagem: escolha o Mail ou qualquer app e envie.",
-            "O contrato fica marcado como **Enviado** assim que você o compartilha.",
+            "Toque no contrato e depois em **Enviar** (ou em **⋯** > **Enviar ao cliente**). **Enviar para {client}** abre nas formas de envio: **E-mail**, **Copiar link** e **WhatsApp**. **Pré-visualizar o PDF** mostra o que o cliente recebe.",
+            "Escolha o **Idioma do cliente**: a página do contrato, o PDF e a mensagem ficam nesse idioma. Só o **E-mail** precisa do **E-mail do cliente**.",
+            "**E-mail**: o BandWith envia ao cliente um e-mail com o link para o contrato, igual no celular, no tablet e no computador. Nada para anexar: o cliente abre a página do contrato e baixa o PDF ali. A resposta dele chega ao seu e-mail, então ele pode devolver a cópia assinada. “E-mail enviado para {email}”.",
+            "**Copiar link** copia a mensagem com o link (“Link copiado”); o **WhatsApp** abre com a mesma mensagem. O contrato fica **Enviado** assim que sai: “Marcado como enviado”.",
           ],
         },
-        { type: "p", text: "No computador não há painel de compartilhamento: o PDF é baixado e o seu app de e-mail abre com a mensagem. Anexe o PDF, envie o e-mail e toque em **Marcar como enviado** (ou em **Ainda não enviado** para deixar como está)." },
+        { type: "p", text: "O link sempre abre o contrato como ele está agora; não precisa de conta. Quando o cliente abre, o contrato fica **Visualizado**. Se você mudar um contrato depois de enviar, a página dele diz que a banda está atualizando até você enviar de novo. Um e-mail por minuto por contrato: “Um e-mail acabou de ser enviado. Espere um minuto e tente de novo.” Uma banda pode enviar no máximo 30 contratos por e-mail por dia (“A banda atingiu o limite de hoje de e-mails de contrato. Compartilhe o link ou tente novamente amanhã.”), uma pessoa pode enviar no máximo 60 por dia em todas as suas bandas (“Você atingiu o limite de hoje de e-mails de contrato. Compartilhe o link ou tente novamente amanhã.”), e um contrato assinado não é enviado de novo. Se você enviar o contrato para outro endereço, o link que o primeiro endereço recebeu deixa de funcionar. Quando o BandWith o envia, um contrato em Rascunho passa sozinho para **Enviado**, a menos que a banda não tenha mais eventos com clientes no plano naquele mês: nesse caso o e-mail sai mesmo assim, o contrato continua em Rascunho, a tela do plano abre e **Marcar como enviado** continua disponível." },
         {
           type: "steps",
           title: "Exportar ou imprimir",
@@ -776,8 +784,12 @@ const business: AreaText = {
         {
           type: "steps",
           title: "Registrar a assinatura",
-          items: ["Quando a cópia assinada voltar, toque no contrato e depois em **Marcar como assinado**. O status vira **Assinado** com a data de hoje, e a edição e o envio ficam desativados."],
+          items: [
+            "Quando a cópia assinada voltar, toque no contrato e depois em **Marcar como assinado**. O status vira **Assinado** com a data de hoje, e a edição e o envio ficam desativados. “Marcado como assinado”: toque em **Desfazer** na mensagem para voltar atrás.",
+            "Toque em **Anexar a cópia assinada** e escolha o PDF ou uma foto dele. Ela fica guardada com o contrato (**Cópia assinada** > **Ver**, ou **Substituir**), onde só os admins da banda podem abrir, e some quando o contrato é excluído.",
+          ],
         },
+        { type: "p", text: "Quando o show muda para outro dia, o contrato dele diz “O show foi mudado para {date}.” Toque em **Atualizar e enviar de novo**: o contrato assume a nova data e volta a **Rascunho**, e a tela de envio abre; “Data atualizada” tem **Desfazer**. Um contrato assinado pergunta antes (“Atualizar o contrato assinado?”): ele precisa ser assinado de novo, e a **Cópia assinada da versão anterior** fica guardada. Um rider vira a próxima versão. Toque em **Manter esta data** para deixar o documento como está: o aviso some até o show mudar de novo. Se a data antiga não está no texto, o app diz “Verifique a data em Notas e condições”." },
         {
           type: "steps",
           title: "Excluir",
@@ -829,6 +841,7 @@ const business: AreaText = {
             ["**Expirado**", "Aparece quando a data de **Válido até** já passou, ou quando a data do evento passou com o documento ainda sem assinatura. Nada muda no documento; é só como ele aparece."],
           ],
         },
+        { type: "p", text: "**Alterado**: um contrato que você mudou depois de enviar. O cliente ainda tem a versão enviada antes: toque em **Enviar de novo**. O PDF do cliente nunca mostra o status, só a data em que foi feito." },
         { type: "p", text: "O seu perfil e conta conta os documentos que ainda faltam assinar e os rascunhos." },
       ],
     },
@@ -848,7 +861,7 @@ const business: AreaText = {
           head: ["Na tela Início", "O que conta"],
           rows: [
             ["**RECEITA** (admins)", "Os cachês deste ano dos shows confirmados e concluídos da banda. Os seus shows pessoais não entram aqui: eles têm uma linha própria embaixo dos números. Toque para abrir **Fluxo de caixa**."],
-            ["**ORÇAMENTOS ATIVOS** (admins)", "Eventos de orçamento que ainda vão acontecer. Toque para abrir Orçamentos."],
+            ["**ORÇAMENTOS ATIVOS** (admins)", "Os orçamentos ainda em aberto: rascunhos e os enviados ao cliente que não venceram, pela mesma regra do **Potencial em aberto** em Orçamentos. Um orçamento cujo dia do show já passou não conta. Toque para abrir Orçamentos."],
             ["**PAGAMENTO A VIR** (membros)", "Os seus cachês dos próximos shows confirmados. Toque para abrir **Meu dinheiro**."],
             ["**TOCADO · {year}** (membros)", "Os seus cachês dos shows da banda tocados este ano, pagos ou não. Toque para abrir **Meu dinheiro**."],
           ],
@@ -1363,7 +1376,7 @@ const business: AreaText = {
     { q: "O BandWith envia um 1099 ou guarda formulários W-9?", a: "Não. Ele guarda um sim ou um não para “W-9 em arquivo” e marca quem está no limite do 1099-NEC ou acima dele, como lembrete para a sua própria contabilidade. Não é orientação fiscal.", roles: ["admin"] },
     { q: "Um membro pode mudar o próprio cachê?", a: "Não. Só os admins mudam cachês e pagamentos.", roles: ["member"] },
     { q: "Por que não consigo voltar um ensaio para orçamento?", a: "Ensaios e shows pessoais nunca foram orçamentos, então não têm Voltar a orçamento.", roles: ["admin"] },
-    { q: "Os clientes podem pagar o sinal online?", a: "Pelo seu próprio link de pagamento do Stripe, configurado na tabela de preços, em Marca e pagamento: a página do cliente e o PDF mostram o link, e o dinheiro vai direto para você. Quando chegar, toque em Sinal recebido no orçamento aceito.", roles: ["admin"] },
+    { q: "Os clientes podem pagar o sinal online?", a: "Pelo seu próprio link de pagamento do Stripe, configurado na tabela de preços, em Marca e pagamento: a página do cliente e o PDF mostram o link, e o dinheiro vai direto para você. Quando chegar, toque em Marcar sinal recebido no orçamento aceito.", roles: ["admin"] },
     { q: "Os membros não veem Contratos. Tem algo errado?", a: "Não. Os contratos têm o cliente e o preço do show, então só os admins podem abri-los.", roles: ["admin", "member"] },
   ],
 

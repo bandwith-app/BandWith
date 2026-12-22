@@ -71,7 +71,7 @@ import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 import { uuidToNumericId } from '@/lib/numericId';
 import { assetStatusParts, EMPTY_ASSET_STATUS, type AssetId, type AssetStatusCounts, statusPartText } from '@/lib/assetStatus';
 import { instrumentText } from '@/lib/instruments';
-import { UserError } from '@/lib/userError';
+import { UserError, userMessage } from '@/lib/userError';
 import { NotSavedError, useSaveAction } from '@/lib/saveAction';
 import { ActionError, SaveStatus } from '@/app/components/bw/SaveStatus';
 import { brandingImageError } from '@/lib/brandingImageError';
@@ -511,7 +511,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     try {
       await exportMyData();
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : t('Couldn’t export your data.'));
+      setExportError(userMessage(err, t('Couldn’t export your data.')));
     } finally {
       setExporting(false);
     }
@@ -1129,7 +1129,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                   variant="danger"
                   icon={<Trash2 aria-hidden className="w-[18px] h-[18px]" />}
                   onClick={() => {
-                    requestDeleteBandSheet();
+                    if (activeBandDetails) requestDeleteBandSheet(activeBandDetails.id);
                     onEditBand?.();
                   }}
                 >

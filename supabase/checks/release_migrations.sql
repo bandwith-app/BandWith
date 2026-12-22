@@ -139,13 +139,33 @@
 -- 300 (block 8, 259 + 260: "venue agreed" for that version only, a save only over the revision it
 -- read; a line of each of its three new functions and of 210's bw_rider_answer, which it
 -- re-creates; its two columns and two triggers),
+-- 294 (12-20 #142 #144 #161: Accepted / Declined as one server step with each result and an Undo,
+-- "Date confirmed" only for a confirmed gig, "Revert to quote" that says why not; a line of 246's
+-- trigger and 268's reminder RPC it re-creates, of its new trigger and of its three new RPCs, and its Undo's server-side table),
+-- 295 (12-20 #139: an email that did not go out takes back its send; a line of its new
+-- bw_quote_link_send_failed),
+-- 297 (12-20 review M3 and M1, block 6 #170 #167: a contract keeps its date when its gig moves, its
+-- column and grant; the client's contract link and its server-side guard, a line of each new function:
+-- bw_contract_share_link, bw_contract_view, bw_contract_email_begin, bw_contract_email_release,
+-- bw_contract_email_done, bw_plan_guard_core (161's guard without its role test) and the
+-- server-only columns' trigger function),
+-- 282 (12-20 #118(b): the fee and lineup sheets save the gig's and the musicians' fees only over the ones they loaded, and a
+-- save sent twice writes once: its table event_fee_saves; two lines of its new bw_save_event_fees),
 -- 292 (block 5 H2, lineup spots: a sub's yes keeps its fee, a line of 178's request open it
 -- re-creates; the move, the leaver's trigger and the sub email gate with its cron job are its own),
 -- 290 (Dec 20 feedback #74, #75: a past gig removed from the archive tells nobody, a cancelled gig
--- put back tells its lineup and subs; a line of 178's event trigger and of 086's subs trigger it
+-- put back tells its lineup and subs; a line of 178's event trigger and of 298's subs trigger it
 -- re-creates, and of its new bw_event_over),
 -- 291 (block 4-5 H1: rehearsals with subs; new functions only, none redefined later: a line of
 -- the invite, the change trigger, the poll answer and the task notice, and its columns and triggers),
+-- 298 (b8 12-20 #278 #279 #280 #281 #299 #300: every change told once; a line of its merge and text
+-- triggers, its sub email queue and its details notice, none redefined later; its triggers and table.
+-- It re-creates 046's bw_notify, 175's bw_event_recipient_ids, keeping 175's marker line, 086's
+-- bw_trg_deputy_gig_changed and 253's bw_deputy_request_extras, keeping 253's marker line:
+-- redefined_functions.sql checks their final bodies),
+-- 301 (b8 12-20 #283 #286 #287 #292: the day before, a poll's end, new band files; a line of its
+-- reminder sweep, poll trigger and band-files trigger, and the triggers; it re-creates 178's
+-- bw_trg_dispatch_push: redefined_functions.sql checks its final body),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -309,7 +329,7 @@ marker(m, f, txt) AS (VALUES
   ('244', 'bw_billing_reconcile', 'PERFORM public.bw_billing_attach_waiting(r.band_id);'),
   ('244', 'bw_checkout_offer', 'v_reason := ''nothing_to_cover'';'),
   ('245', 'bw_quote_link_respond', 'p_option => NULL::text);'),
-  ('246', 'bw_trg_quote_accepted_notify', 'SELECT u, NEW.id, NEW.band_id, now(), NULL FROM unnest(v_people) u'),
+  ('246', 'bw_trg_quote_accepted_notify', 'CROSS JOIN LATERAL (SELECT public.bw_quote_accept_lang(bm.user_id) AS lang) l'),
   ('246', 'bw_my_quote_reminders', 'AND (p.k <> ''create_gig'' OR coalesce(p.gstatus, '''') NOT IN (''confirmed'', ''completed''))'),
   ('248', 'bw_band_free_slots', 'JOIN public.member_busy_days d ON d.user_id = m.user_id AND d.day BETWEEN p_from AND p_to'),
   ('250', 'bw_create_gig_series', 'v_ids := public.bw_series_add_nights(v_id, v_dates);'),
@@ -414,6 +434,38 @@ marker(m, f, txt) AS (VALUES
   ('300', 'bw_trg_event_stage_revision', 'IF NEW.updated_by IS NOT NULL THEN'),
   ('300', 'bw_trg_rider_version_unmark', 'UPDATE public.event_stage s SET agreed_reset_at = NULL'),
   ('300', 'bw_rider_answer', 'WHERE s.event_id = v_c.event_id AND s.agreed_reset_at > v_last.created_at) THEN'),
+  ('294', 'bw_trg_quote_accepted_notify', 'PERFORM public.bw_quote_tell_date_confirmed(NEW.id, v_actor);'),
+  ('294', 'bw_my_quote_reminders', 'AND (p.k <> ''date_confirmed'' OR coalesce(p.gstatus, '''') IN (''confirmed'', ''completed''))'),
+  ('294', 'bw_trg_quote_gig_confirmed_notify', 'PERFORM public.bw_quote_tell_date_confirmed(r.id, auth.uid());'),
+  ('294', 'bw_quote_mark_outcome', 'RAISE EXCEPTION ''This quote was answered meanwhile'' USING ERRCODE = ''BWQ21'';'),
+  ('294', 'bw_quote_outcome_undo', 'RETURN jsonb_build_object(''undone'', false, ''reason'', ''changed'');'),
+  ('294', 'bw_quote_tell_date_confirmed', 'AND n.reference_type = ''date_hold'' AND n.type = ''date_hold_released'''),
+  ('294', 'bw_quote_outcome_undo', 'UPDATE public.event_date_holds h SET released_at = NULL, release_reason = NULL'),
+  ('294', 'bw_quote_tell_date_confirmed', 'AND n.created_at >= (SELECT h.announced_at FROM public.event_date_holds h WHERE h.event_id = v_gig));'),
+  ('294', 'bw_quote_mark_outcome', 'SELECT jsonb_build_object(''existed'', true, ''confirmed_once_at'', h.confirmed_once_at,'),
+  ('294', 'bw_quote_outcome_undo', 'IF now() - v_row.created_at > interval ''10 minutes'' THEN'),
+  ('294', 'bw_quote_outcome_undo', 'RETURN jsonb_build_object(''undone'', false, ''reason'', ''too_late'');'),
+  ('294', 'bw_quote_outcome_undo', 'p_undo := v_row.record;'),
+  ('294', 'bw_quote_outcome_undo', 'release_reason = ho ->> ''release_reason'','),
+  ('294', 'bw_quote_mark_outcome', 'VALUES (v_activity, p_quote_id, v_band, auth.uid(), v_now, v_rec);'),
+  ('294', 'bw_quote_outcome_undo', 'private_periods = nullif(ho ->> ''private_periods'', '''')::tstzmultirange'),
+  ('294', 'bw_quote_mark_outcome', 'DELETE FROM public.quote_outcome_undo u WHERE u.band_id = v_band AND u.created_at < v_now - interval ''1 hour'';'),
+  ('294', 'bw_event_revert_to_quote', 'RETURN jsonb_build_object(''event_id'', p_event_id, ''undone'', false, ''reason'', ''deposit_paid'');'),
+  ('295', 'bw_quote_link_send_failed', 'v_link.last_emailed_at >= v_act.created_at - interval ''5 seconds'' THEN'),
+  ('297', 'bw_contract_share_link', 'RAISE EXCEPTION ''A rider has its own web link'' USING ERRCODE = ''22023'';'),
+  ('297', 'bw_contract_view', 'IF v_c.status = ''draft'' AND v_c.sent_at IS NOT NULL THEN'),
+  ('297', 'bw_contract_email_begin', 'ON CONFLICT (band_id, day) DO UPDATE SET n = d.n + 1 WHERE d.n < v_cap'),
+  ('297', 'bw_contract_email_begin', 'ON CONFLICT (user_id, day) DO UPDATE SET n = u.n + 1 WHERE u.n < v_user_cap'),
+  ('297', 'bw_contract_email_begin', 'PERFORM public.bw_plan_guard_core(c.band_id, ''client_events_month'', 1 + v_inflight);'),
+  ('297', 'bw_contract_email_begin', 'SELECT count(DISTINCT COALESCE(o.event_id::text, ''contract:'' || o.id::text))::integer INTO v_inflight'),
+  ('297', 'bw_contract_email_release', 'WHERE id = p_contract_id AND emailed_at = p_at'),
+  ('297', 'bw_contract_email_release', 'WHEN view_token = p_token AND p_prev_token IS NOT NULL THEN p_prev_token ELSE view_token END'),
+  ('297', 'bw_contract_email_done', 'PERFORM public.bw_plan_guard_core(c.band_id, ''client_events_month'', 1);'),
+  ('297', 'bw_contract_email_done', 'RETURN jsonb_build_object(''ok'', false, ''code'', ''plan_limit'');'),
+  ('297', 'bw_plan_guard_core', 'IF p_band_id IS NULL THEN'),
+  ('297', 'bw_trg_contract_server_cols', 'IF current_user IN (''authenticated'', ''anon'') THEN'),
+  ('282', 'bw_save_event_fees', 'WHERE COALESCE(m.fee, 0) <> round(COALESCE(r.expected, 0), 2)) THEN'),
+  ('282', 'bw_save_event_fees', 'WHERE s.request_id = p_request AND s.event_id = p_event_id AND s.user_id = v_uid) THEN'),
   ('292', 'bw_deputy_request_open', '292 (case 197): the sub said yes to this fee, part and spot: they stay.'),
   ('292', 'bw_deputy_request_move', 'PERFORM set_config(''bw.deputy_moving'', ''1'', true);'),
   ('292', 'bw_trg_band_member_left_spots', '292 (cases 192, 289): their answers for the band''s events still to come'),
@@ -436,10 +488,23 @@ marker(m, f, txt) AS (VALUES
   ('292', 'bw_trg_event_off_sub_email', 'PERFORM public.bw_sub_email_withdrawn(r.id);'),
   ('292', 'bw_deputy_request_reply', 'PERFORM set_config(''bw.deputy_reply'', ''1'', true);'),
   ('292', 'bw_trg_deputy_answer_guard', 'An answer is written by the sub only'),
-  ('290', 'bw_trg_event_changed', 'v_over := public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date),'),
+  ('290', 'bw_trg_event_changed', 'v_over := NOT coalesce(OLD.is_recurring, false) AND public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date),'),
   ('290', 'bw_trg_event_changed', 'v_data || jsonb_build_object(''back_on'', true, ''restored'', true), NEW.id, ''event'');'),
-  ('290', 'bw_trg_deputy_gig_changed', 'PERFORM public.bw_deputy_notify(r.id, CASE WHEN r.status = ''available'' THEN ''recap'' ELSE ''request'' END);'),
+  ('290', 'bw_trg_deputy_gig_changed', 'OR NOT public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time), OLD.end_time))'),
   ('290', 'bw_event_over', 'THEN (p_day + 1) + p_end'),
+  ('298', 'bw_trg_notification_merge', 'AND x.created_at < now()'),
+  ('298', 'bw_trg_notification_b8_text', 'b8 12-20 #299: "New time" and merged changes in the reader''s language.'),
+  ('298', 'bw_sub_email_enqueue', 'v_only_dates := v_dates <> ''{}''::jsonb AND (jsonb_array_length(v_changes) = 0 OR r.over) AND NOT v_back;'),
+  ('298', 'bw_sub_email_back_on', 'PERFORM public.bw_sub_email_stop_gig(p_request, ''cancelled'');'),
+  ('298', 'bw_sub_email_stop_gig', 'UPDATE public.sub_email_outbox SET attempts = 5, told_at = now() WHERE id = o.id;'),
+  ('298', 'bw_sub_email_enqueue', 'IF p_kind = ''changed'' AND v_res ->> ''reason'' IS NOT NULL AND (v_back OR v_stopped) THEN'),
+  ('298', 'bw_sub_email_tell_refused', 'y.reason NOT IN (''obsolete'', ''past'', ''hidden'')'),
+  ('298', 'bw_sub_email_drop_waiting', 'PERFORM public.bw_sub_email_stop_gig(p_request, ''changed'');'),
+  ('298', 'bw_trg_event_dates_sub_email', 'PERFORM public.bw_sub_email_enqueue(r.id, ''changed'', NULL, NULL, v_dates);'),
+  ('298', 'bw_trg_event_details_notice', 'b8 12-20 #280: a title or notes change is a quiet inbox line.'),
+  ('301', 'bw_event_reminder_sweep', 'b8 12-20 #283: the day before, from 10 AM where the band is.'),
+  ('301', 'bw_trg_poll_gone', 'b8 12-20 #287: a poll gone while open tells who voted or was asked.'),
+  ('301', 'bw_trg_band_file_added', 'b8 12-20 #292: new band files, one inbox line.'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -518,7 +583,7 @@ source(m, pr) AS (VALUES
   ('262', '#691'),
   ('273', '#718'),
   ('288', '#742'),
-  ('293', '#737'),
+  ('293', '#756'),
   ('291', '#743'),
   ('259', '#682'),
   ('260', '#684'),
@@ -537,8 +602,14 @@ source(m, pr) AS (VALUES
   ('281', '#720'),
   ('299', '#726'),
   ('300', '#726'),
-  ('290', '#731'),
-  ('292', '#736')
+  ('294', '#754'),
+  ('295', '#754'),
+  ('297', '#754'),
+  ('282', '#754'),
+  ('292', '#736'),
+  ('298', '#740'),
+  ('301', '#740'),
+  ('290', '#731')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1020,6 +1091,54 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'event_stage_version' AND tg.tgrelid = to_regclass('public.event_stage'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_contracts_rider_version_unmark' AND tg.tgrelid = to_regclass('public.contracts')),
           'columns event_stage.revision and agreed_reset_at, trigger event_stage_version on event_stage, trigger bw_contracts_rider_version_unmark on contracts, function bw_save_event_stage'),
+  -- 294 (12-20 #142 #144 #161): the band's record of an answer in one step with an Undo, the members
+  -- told only for a confirmed gig, a revert that says why not (the proof is its lines, markers above).
+  ('294', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_mark_outcome' AND strpos(src, '12-20 #142 #144') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_outcome_undo' AND strpos(src, '12-20 #144') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_revert_to_quote' AND strpos(src, '12-20 #144 #161') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_zz_quote_gig_confirmed_notify' AND tg.tgrelid = to_regclass('public.events'))
+          AND NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_mark_outcome(uuid, text, text)'), 'EXECUTE')
+          -- review 4: the Undo's before-state table is the server's (RLS on, no grant for the app's roles)
+          AND to_regclass('public.quote_outcome_undo') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.quote_outcome_undo') AND c.relrowsecurity)
+          AND NOT has_table_privilege('anon', 'public.quote_outcome_undo', 'SELECT, INSERT, UPDATE, DELETE')
+          AND NOT has_table_privilege('authenticated', 'public.quote_outcome_undo', 'SELECT, INSERT, UPDATE, DELETE'),
+          'bw_quote_mark_outcome, bw_quote_outcome_undo, bw_event_revert_to_quote (signed-in users only); trigger bw_event_zz_quote_gig_confirmed_notify on events; table quote_outcome_undo (RLS on, closed to anon and signed-in users)'),
+  -- 295 (12-20 #139): an email that did not go out takes back its send (the proof is its line, markers above).
+  ('295', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_send_failed' AND strpos(src, '12-20 #139') > 0)
+          AND NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_link_send_failed(uuid,integer)'), 'EXECUTE'),
+          'bw_quote_link_send_failed: the caller''s own email send, its newest event, within 10 minutes; signed-in users only'),
+  -- 297 (12-20 review M3 and M1, block 6 #170 #167): "Keep this date" on a contract whose gig moved (its column and grant);
+  -- the client's contract link (its two functions, the page for anyone with the token, the link for admins; markers above).
+  ('297', EXISTS (SELECT 1 FROM col WHERE t = 'contracts' AND c = 'gig_date_kept')
+          AND has_column_privilege('authenticated', 'public.contracts', 'gig_date_kept', 'UPDATE')
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'contracts' AND c = 'emailed_at')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_contract_view' AND strpos(src, '12-20 review M1 (297)') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_contract_share_link' AND strpos(src, '12-20 review M1 (297)') > 0)
+          AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_contract_view(text,boolean)'), 'EXECUTE'), false)
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_contract_share_link(uuid)'), 'EXECUTE'), false)
+          AND EXISTS (SELECT 1 FROM col WHERE t = 'contracts' AND c = 'view_token_email')
+          AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'bw_contract_server_cols' AND tgrelid = to_regclass('public.contracts') AND NOT tgisinternal)
+          AND to_regclass('public.contract_email_daily') IS NOT NULL
+          AND coalesce(NOT has_table_privilege('authenticated', 'public.contract_email_daily', 'SELECT'), false)
+          AND to_regclass('public.contract_email_user_daily') IS NOT NULL
+          AND coalesce(NOT has_table_privilege('authenticated', 'public.contract_email_user_daily', 'SELECT'), false)
+          AND coalesce(NOT has_function_privilege('authenticated', to_regprocedure('public.bw_plan_guard_core(uuid,text,integer)'), 'EXECUTE'), false)
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_plan_guard_core(uuid,text,integer)'), 'EXECUTE'), false)
+          AND coalesce(NOT has_function_privilege('service_role', to_regprocedure('public.bw_plan_guard_core(uuid,text,integer)'), 'EXECUTE'), false)
+          AND to_regprocedure('public.bw_contract_email_release(uuid,timestamptz,timestamptz,text,text,text,uuid)') IS NOT NULL
+          AND coalesce(has_function_privilege('service_role', to_regprocedure('public.bw_contract_email_begin(uuid,uuid)'), 'EXECUTE'), false)
+          AND coalesce(NOT has_function_privilege('authenticated', to_regprocedure('public.bw_contract_email_begin(uuid,uuid)'), 'EXECUTE'), false)
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_contract_email_begin(uuid,uuid)'), 'EXECUTE'), false),
+          'column contracts.gig_date_kept, which signed-in users may write (075''s policies: admins only); contracts.emailed_at and view_token_email, written by the server only (trigger bw_contract_server_cols); bw_contract_view for anyone with the token, bw_contract_share_link for signed-in users (admins inside); bw_contract_email_begin, _release and _done for the service role only, with the per-band and per-person daily cap tables contract_email_daily and contract_email_user_daily (no access for signed-in users); bw_plan_guard_core, the plan check without 161''s role test, for nobody (internal)'),
+  -- 282 (12-20 #118(b)): fees are saved only over the ones the sheet loaded, a save sent twice writes once (markers above), its table closed to clients.
+  ('282', EXISTS (SELECT 1 FROM body WHERE n = 'bw_save_event_fees' AND strpos(src, '12-20 #118(b)') > 0)
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_save_event_fees(uuid,uuid,jsonb)'), 'EXECUTE'), false)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_save_event_fees(uuid,uuid,jsonb)'), 'EXECUTE'), false)
+          AND to_regclass('public.event_fee_saves') IS NOT NULL
+          AND coalesce(NOT has_table_privilege('authenticated', to_regclass('public.event_fee_saves'), 'SELECT, INSERT, UPDATE, DELETE'), false)
+          AND coalesce(NOT has_table_privilege('anon', to_regclass('public.event_fee_saves'), 'SELECT, INSERT, UPDATE, DELETE'), false),
+          'bw_save_event_fees: the gig''s and the musicians'' fees in one save, only over the ones the sheet loaded, once per request id (event_fee_saves, no access for clients); signed-in users only'),
   -- 292 (block 5 H2): who leaves the band frees their gigs to come and the admins are told; a sub's
   -- yes keeps its fee; a move is one step; a sub with no account is emailed (the proof is the objects
   -- and 178's request open with its line, markers above).
@@ -1027,8 +1146,10 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_policy pl WHERE pl.polname = 'notifications_select_own' AND pl.polrelid = to_regclass('public.notifications')
                       AND strpos(pg_get_expr(pl.polqual, pl.polrelid), 'sub_not_emailed') > 0)
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_deputy_withdrawn_email' AND tg.tgrelid = to_regclass('public.deputy_requests'))
-          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_deleted_sub_email' AND tg.tgrelid = to_regclass('public.events'))
-          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_called_off_sub_email' AND tg.tgrelid = to_regclass('public.events'))
+          -- 298 takes these two over and drops them.
+          AND (EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_0_merge' AND tg.tgrelid = to_regclass('public.notifications'))
+               OR (EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_deleted_sub_email' AND tg.tgrelid = to_regclass('public.events'))
+                   AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_called_off_sub_email' AND tg.tgrelid = to_regclass('public.events'))))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_deputy_answer_guard' AND tg.tgrelid = to_regclass('public.deputy_requests'))
           AND to_regclass('public.sub_email_outbox') IS NOT NULL
           AND to_regclass('public.sub_email_stops') IS NOT NULL
@@ -1039,14 +1160,27 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM cron.job j WHERE j.jobname = 'bw-sub-email-flush')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_deputy_request_move')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_open' AND strpos(src, '292 (case 197)') > 0),
-          'triggers bw_band_member_left_spots on band_members, bw_deputy_withdrawn_email on deputy_requests, bw_event_deleted_sub_email and bw_event_called_off_sub_email on events, bw_deputy_answer_guard on deputy_requests; tables sub_email_outbox and sub_email_stops; column deputy_requests.answered_email; the bw_sub_email_ functions; cron job bw-sub-email-flush; bw_deputy_request_move; bw_deputy_request_open: a yes keeps its fee'),
+          'triggers bw_band_member_left_spots on band_members, bw_deputy_withdrawn_email on deputy_requests, bw_event_deleted_sub_email and bw_event_called_off_sub_email on events (until 298 drops them), bw_deputy_answer_guard on deputy_requests; tables sub_email_outbox and sub_email_stops; column deputy_requests.answered_email; the bw_sub_email_ functions; cron job bw-sub-email-flush; bw_deputy_request_move; bw_deputy_request_open: a yes keeps its fee'),
+  -- 298 (b8 12-20): every change told once (the proof is its triggers, and 292's two emails taken over, markers above).
+  ('298', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_0_merge' AND tg.tgrelid = to_regclass('public.notifications'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_zz_b8_text' AND tg.tgrelid = to_regclass('public.notifications'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_details_notice' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_dates_sub_email' AND tg.tgrelid = to_regclass('public.events'))
+          AND NOT EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname IN ('bw_event_deleted_sub_email', 'bw_event_called_off_sub_email')),
+          'triggers bw_notifications_0_merge and bw_notifications_zz_b8_text on notifications, bw_event_details_notice and bw_event_dates_sub_email on events; 292''s bw_event_deleted_sub_email and bw_event_called_off_sub_email gone from events'),
+  -- 301 (b8 12-20): the day before, a poll's end, new band files (the proof is its triggers and table, markers above).
+  ('301', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_band_files_added_notify' AND tg.tgrelid = to_regclass('public.band_files'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_poll_gone_delete' AND tg.tgrelid = to_regclass('public.rehearsal_polls'))
+          AND to_regclass('public.bw_event_reminders_sent') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM cron.job j WHERE j.jobname = 'bw-event-reminders'),
+          'triggers bw_band_files_added_notify on band_files and bw_rehearsal_poll_gone_delete on rehearsal_polls; table bw_event_reminders_sent; cron job bw-event-reminders'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_deputy_gig_changed' AND strpos(src, 'Dec 20 feedback #75') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_deputy_gig_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
           AND to_regprocedure('public.bw_event_over(uuid, date, time without time zone, time without time zone)') IS NOT NULL
           AND NOT has_function_privilege('authenticated', to_regprocedure('public.bw_event_over(uuid, date, time without time zone, time without time zone)'), 'EXECUTE'),
-          'bw_trg_event_changed: a past event deleted tells nobody, a cancelled gig back on is announced; bw_trg_deputy_gig_changed: its subs asked again; bw_event_over, not callable by users'),
+          'bw_trg_event_changed: a past event deleted tells nobody, a cancelled gig back on is announced; bw_trg_deputy_gig_changed: nor its subs, by the show''s own end; bw_event_over, not callable by users'),
   -- 291 (block 4-5 H1): rehearsals with subs and tasks with people (the proof is its lines, markers
   -- above, and its columns, tables and triggers).
   ('291', EXISTS (SELECT 1 FROM body WHERE n = 'bw_rehearsal_invite_subs' AND strpos(src, 'bw_sub_rehearsal_notify') > 0)

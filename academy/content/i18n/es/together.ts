@@ -469,8 +469,8 @@ const together: AreaText = {
           items: [
             "Se crea un ensayo confirmado en esa fecha y hora, con el título, el lugar y la nota de la encuesta.",
             "El coste de la sala pasa a ser el coste de sala del ensayo, y las canciones a trabajar pasan a ser su setlist.",
-            "Los miembros invitados entran en el ensayo y responden como siempre ([[answer-a-rehearsal-invite]]). Tú quedas marcado como que vas. Si la encuesta era para un bolo, el ensayo es para ese bolo y se invita a sus suplentes reservados.",
-            "La encuesta se cierra y sale de Inicio y del Calendario. Los miembros reciben en la campana una notificación de ensayo confirmado (sin push).",
+            "Los miembros invitados entran en el ensayo. Quien votó por la fecha elegida ya queda marcado como que va y no se le vuelve a preguntar; los demás responden como siempre ([[answer-a-rehearsal-invite]]). Tú quedas marcado como que vas. Si la encuesta era para un bolo, el ensayo es para ese bolo y se invita a sus suplentes reservados.",
+            "La encuesta se cierra y sale de Inicio y del Calendario. Todas las personas del ensayo reciben una notificación de ensayo confirmado y una push.",
           ],
         },
         { type: "note", tone: "tip", text: "Si otro admin fijó la encuesta un momento antes que tú, ves «Esta encuesta ya se confirmó o se cerró.» y no se crea un segundo ensayo." },
@@ -482,7 +482,7 @@ const together: AreaText = {
       summary: "Quita una encuesta con todas sus fechas y sus votos.",
       roles: ["admin"],
       kind: "task",
-      keywords: ["borrar encuesta", "cancelar encuesta", "eliminar encuesta"],
+      keywords: ["borrar encuesta", "cancelar encuesta", "eliminar encuesta", "encuesta cancelada"],
       related: ["create-a-rehearsal-poll", "handle-a-rehearsal-proposal"],
       body: [
         {
@@ -494,7 +494,8 @@ const together: AreaText = {
             "Si no se puede borrar (sin conexión), no se pierde nada: «No eliminada. Los votos están a salvo.» Las fechas y los votos se quedan; vuelve a intentarlo.",
           ],
         },
-        { type: "note", tone: "warning", text: "Todas las fechas propuestas y los votos de los miembros se borran para siempre. No se puede deshacer, y no se avisa a los miembros." },
+        { type: "note", tone: "warning", text: "Todas las fechas propuestas y los votos de los miembros se borran para siempre. No se puede deshacer." },
+        { type: "p", text: "Si la encuesta seguía abierta, quien votó o tenía que votar recibe una push «Encuesta cancelada: {title}», y la antigua notificación para votar los horarios del ensayo desaparece de su buzón." },
         { type: "p", text: "Para cerrar la propuesta de un miembro que aún no tiene encuesta, usa **Rechazar** (consulta [[handle-a-rehearsal-proposal]])." },
       ],
     },
@@ -784,7 +785,7 @@ const together: AreaText = {
       summary: "Qué acciones avisan a quién y cuáles envían también una push.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["push", "notificación", "avisos", "campana", "globo"],
+      keywords: ["push", "notificación", "avisos", "campana", "globo", "recordatorio", "día antes", "encuesta cancelada"],
       related: ["answer-a-rehearsal-invite", "vote-in-a-rehearsal-poll", "send-and-reply-to-messages"],
       body: [
         {
@@ -793,10 +794,12 @@ const together: AreaText = {
           rows: [
             ["Un miembro propone un ensayo", "Los admins de la banda", "Sí"],
             ["Un admin publica una encuesta", "Los miembros a los que se pide votar", "Sí"],
-            ["Se fija una fecha", "Las personas que entran en el ensayo", "No, solo la campana"],
+            ["Se fija una fecha", "Las personas que entran en el ensayo", "Sí"],
+            ["Se elimina una encuesta abierta", "Quien votó o tenía que votar", "Sí"],
             ["Se crea un ensayo o te añaden a uno", "Los miembros invitados", "Sí"],
             ["Cambia la fecha, la hora o el lugar", "Las personas del ensayo", "Sí"],
             ["Se elimina un ensayo", "Las personas del ensayo", "Sí"],
+            ["El día antes, desde las 10:00 en la zona horaria de la banda: «Ensayo mañana: {title}» con la hora de inicio y el lugar", "Quien no dijo que no (sin plantilla, toda la banda); en un ensayo que se repite, para cada fecha", "Sí"],
             ["Un miembro se retira o responde", "El admin que lo creó", "Sí al retirarse"],
             ["Un mensaje de chat nuevo", "Todos los demás del chat", "Sí"],
           ],

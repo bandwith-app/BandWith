@@ -542,7 +542,7 @@ const basics: AreaText = {
           head: ["Línea", "Quién la ve", "Su botón"],
           rows: [
             ["**Presupuesto aceptado – crea el concierto**", "Los admins, cuando un cliente acepta un presupuesto, hasta que se crea el concierto", "**Crear concierto** abre el presupuesto"],
-            ["**Fecha confirmada**", "Los miembros, cuando un cliente acepta un presupuesto: la banda, el día, la hora y el lugar", "**Entendido** quita la línea, en todos tus dispositivos"],
+            ["**Fecha confirmada**", "Los miembros que no están en su formación, cuando se confirma el concierto de un presupuesto: la banda, el día, la hora y el lugar", "**Entendido** quita la línea, en todos tus dispositivos"],
             ["**¿Te apuntas?**", "Quien está en la formación y aún no ha respondido", "**Responder** abre el concierto o el ensayo"],
             ["**Posible concierto**", "Los músicos a los que se pidió reservar una fecha y que no han respondido", "**Responder** abre la tarjeta con **Estoy libre** y **No puedo**"],
             ["**Pagos pendientes**", "Admins, cuando el cliente ha pagado todo", "**Pagar** abre el caché y los pagos del concierto"],
@@ -737,12 +737,12 @@ const basics: AreaText = {
       summary: "Qué llega a tu móvil, el aviso urgente y cómo controlarlos.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
-      keywords: ["push", "alertas", "globo", "urgente", "aviso emergente", "permiso de notificaciones"],
+      keywords: ["push", "alertas", "globo", "urgente", "aviso emergente", "permiso de notificaciones", "recordatorio", "teléfono apagado"],
       related: ["notifications-inbox", "notification-settings", "change-language"],
       body: [
-        { type: "p", text: "BandWith envía notificaciones push para invitaciones a conciertos, sondeos, mensajes del chat, pagos, cambios en la banda y, cuando termina un ensayo, las canciones que tienes que practicar. Al tocar una push se abre la misma pantalla que con la notificación del buzón. El icono de la app muestra un globo con el número de no leídas." },
+        { type: "p", text: "BandWith envía notificaciones push para invitaciones a conciertos, sondeos, mensajes del chat, pagos, cambios en la banda, un recordatorio el día antes de un concierto o ensayo y, cuando termina un ensayo, las canciones que tienes que practicar. Al tocar una push se abre la misma pantalla que con la notificación del buzón. El icono de la app muestra un globo con el número de no leídas." },
         { type: "p", text: "Lo urgente (una invitación a un concierto, un sondeo o una propuesta de ensayo) también muestra un aviso color lima arriba de la pantalla, con la banda que lo pide, la fecha y la sala, y un botón: **Responder**, **VOTAR AHORA** o **VER**. La etiqueta **Urgente** solo aparece para un concierto en los próximos 7 días. Hasta que respondas, la invitación vuelve a salir en el aviso la próxima vez que abras la app. Toca la pantalla oscurecida o el botón de cerrar (**Cerrar aviso**) para quitarlo. El aviso aparece aunque las push estén desactivadas." },
-        { type: "p", text: "Las push y los emails del servidor llegan en el idioma de tu app ([[change-language]]). Las invitaciones repetidas al mismo evento se sustituyen entre sí; los mensajes del chat y las alertas se quedan visibles cada uno." },
+        { type: "p", text: "Las push y los emails del servidor llegan en el idioma de tu app ([[change-language]]). Las invitaciones repetidas al mismo evento se sustituyen entre sí, igual que dos cambios en el mismo concierto en menos de dos minutos; los mensajes del chat y las alertas se quedan visibles cada uno. Un teléfono apagado o sin señal recibe igualmente sus push cuando vuelve: hasta tres días después, o 12 horas para un recordatorio de mañana." },
         { type: "p", text: "La primera vez, tu móvil pregunta si BandWith puede enviarte notificaciones. Si dijiste que no, en los ajustes de **Notificaciones** aparece **Las notificaciones están desactivadas en este dispositivo** ([[notification-settings]]): tócalo para abrir los ajustes del teléfono para BandWith y activarlas." },
         { type: "p", text: "Cuando vuelves a la app tras un rato en segundo plano, la lista de chats, la campana y el globo se ponen al día enseguida con lo que llegó mientras tanto." },
         {

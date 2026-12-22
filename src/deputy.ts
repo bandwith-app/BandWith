@@ -55,6 +55,8 @@ interface View {
   event_type?: string | null;
   /** 191 (bw_deputy_request_rehearsal): a rehearsal's gig. */
   for_title?: string | null;
+  /** 298 (b8 12-20 #280): the band's notes for the gig, to a sub who said yes or maybe. */
+  notes?: string | null;
 }
 
 /** 285 (bw_deputy_polls): a poll for the gig's rehearsal, answered by a booked sub. */
@@ -387,6 +389,11 @@ function setlistCard(songs: SetlistSong[], title: string) {
   return h('section', { class: 'card' }, h('h2', {}, title), list);
 }
 
+/** The band's notes for the gig (b8 12-20 #280): what to wear, where to park. */
+function notesCard(notes: string) {
+  return h('section', { class: 'card' }, h('h2', {}, S.notesTitle), h('p', { class: 'notes' }, notes));
+}
+
 function calendarCard(v: View) {
   const sub = feedUrl(v, false);
   const file = feedUrl(v, true);
@@ -456,6 +463,7 @@ function render() {
   }
   if (v.changes.length && (v.status === 'available' || v.status === 'maybe')) app.append(changesCard(v));
   app.append(gigCard(v), answerCard(v));
+  if ((v.status === 'available' || v.status === 'maybe') && v.notes?.trim()) app.append(notesCard(v.notes.trim()));
   if (rehearsal ? !!v.setlist?.length : v.status === 'available' && !!v.setlist?.length) app.append(setlistCard(v.setlist!, rehearsal ? S.songsTitle : S.setlistTitle));
   if (!rehearsal && v.status === 'available') for (const p of polls) app.append(pollCard(p));
   if (v.status === 'available' && v.event_date) app.append(calendarCard(v));

@@ -582,8 +582,8 @@ const together: AreaModule = {
           items: [
             'A confirmed rehearsal is created on that date and time, with the poll title, place and note.',
             'The room cost becomes the rehearsal\'s studio cost, and the focus songs become its setlist.',
-            'The invited members are put on the rehearsal and answer it as usual ([[answer-a-rehearsal-invite]]). You are marked as going. If the poll was for a gig, the rehearsal is for that gig and its booked subs are invited.',
-            'The poll is closed and leaves Home and the Calendar. Members get a "Rehearsal Confirmed!" notification in the bell (no push).',
+            'The invited members are put on the rehearsal. Who voted for the date you picked is already marked as going and is not asked again; the others answer as usual ([[answer-a-rehearsal-invite]]). You are marked as going. If the poll was for a gig, the rehearsal is for that gig and its booked subs are invited.',
+            'The poll is closed and leaves Home and the Calendar. Everyone on the rehearsal gets a "Rehearsal Confirmed!" notification and a push.',
           ],
         },
         {
@@ -599,7 +599,7 @@ const together: AreaModule = {
       summary: 'Remove a poll and all its dates and votes.',
       roles: ['admin'],
       kind: 'task',
-      keywords: ['remove poll', 'cancel poll'],
+      keywords: ['remove poll', 'cancel poll', 'poll cancelled'],
       related: ['create-a-rehearsal-poll', 'handle-a-rehearsal-proposal'],
       body: [
         {
@@ -614,7 +614,11 @@ const together: AreaModule = {
         {
           type: 'note',
           tone: 'warning',
-          text: 'All proposed dates and member votes are deleted for good. This cannot be undone, and members are not notified.',
+          text: 'All proposed dates and member votes are deleted for good. This cannot be undone.',
+        },
+        {
+          type: 'p',
+          text: 'If the poll was still open, everyone who voted or was asked to vote gets "Poll cancelled: {title}" as a push, and the old "Vote on Rehearsal Times" notification leaves their inbox.',
         },
         {
           type: 'p',
@@ -970,7 +974,7 @@ const together: AreaModule = {
       summary: 'Which actions notify whom, and which ones also send a push.',
       roles: ['admin', 'member'],
       kind: 'reference',
-      keywords: ['push', 'notification', 'alerts', 'bell', 'badge'],
+      keywords: ['push', 'notification', 'alerts', 'bell', 'badge', 'reminder', 'day before', 'poll cancelled'],
       related: ['answer-a-rehearsal-invite', 'vote-in-a-rehearsal-poll', 'send-and-reply-to-messages'],
       body: [
         {
@@ -979,10 +983,12 @@ const together: AreaModule = {
           rows: [
             ['A member proposes a rehearsal', 'The band admins', 'Yes'],
             ['An admin publishes a poll', 'The members asked to vote', 'Yes'],
-            ['A date is locked in', 'The people put on the rehearsal', 'No, bell only'],
+            ['A date is locked in', 'The people put on the rehearsal', 'Yes'],
+            ['An open poll is deleted', 'Who voted or was asked to vote', 'Yes'],
             ['A rehearsal is created, or you are added to one', 'The invited members', 'Yes'],
             ['Date, time or place changes', 'The people on the rehearsal', 'Yes'],
             ['A rehearsal is deleted', 'The people on the rehearsal', 'Yes'],
+            ['The day before, from 10 AM in the band’s time zone: "Rehearsal tomorrow: {title}" with the start time and place', 'Who did not say no (with no roster, the whole band); a repeating rehearsal, for each date', 'Yes'],
             ['A member drops out or answers', 'The admin who created it', 'Yes for dropping out'],
             ['A new chat message', 'Everyone else in the chat', 'Yes'],
           ],

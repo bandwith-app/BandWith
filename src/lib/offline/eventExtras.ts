@@ -45,6 +45,13 @@ export interface QueuedEventExtras {
    * back. Missing (changes queued by an older build): the whole list, as before.
    */
   lineupBase?: string[];
+  /**
+   * The fees of who was on the lineup already went on their own, checked (282's feeSave): only who
+   * was added or taken off is written here, so a fee someone else changed since is not put back.
+   */
+  lineupOnlyNew?: boolean;
+  /** With lineupOnlyNew, for "Not saved" if it is refused: the gig, the currency's symbol and who was on the lineup as it was set. */
+  lineupSheet?: { title?: string; symbol?: string; names?: { user_id: string; name: string }[] };
   /** iPad composer: stage and rider document. */
   stage?: { bandId: string; payload: ComposerStagePayload; gig: { title: string; date?: string; venue?: string; stageUnits?: StageUnits } };
   /** The lineup's invites, sent once it is saved. */
@@ -152,10 +159,11 @@ export const feeAfterChange = async (
     for (const id of base) if (!staying.has(id)) delta -= feeOf.get(id) ?? 0;
   }
   const next = Math.max(0, Math.round((current + delta) * 100) / 100);
-  if (next === current) return undefined;
+  // Kept also when the total stays the same (a swap of two equal fees): a second
+  // try, with the lineup already changed, would count one of them again (1450 for 1200).
   change.from = current;
   change.to = next;
-  return next;
+  return next === current ? undefined : next;
 };
 
 /**
@@ -239,7 +247,7 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
   if (linkErr) throw linkErr;
 };
 
-const saveLineup = async (eventId: string, lineup: LineupRow[], base?: string[]): Promise<void> => {
+const saveLineup = async (eventId: string, lineup: LineupRow[], base?: string[], onlyNew?: boolean): Promise<void> => {
   const { data: existing, error: readErr } = await supabase
     .from('event_members')
     .select('user_id, status, role')
@@ -251,7 +259,9 @@ const saveLineup = async (eventId: string, lineup: LineupRow[], base?: string[])
   const removed = diff.removed;
   // No role queued (the fee sheet sends none): the one on the lineup stays,
   // as the online save does (A3: every offline fee edit cleared the roles).
-  const rows = diff.rows.map((r) => (r.role === undefined ? { ...r, role: roleOf.get(r.user_id) ?? null } : r));
+  const rows = diff.rows
+    .filter((r) => !onlyNew || !roleOf.has(r.user_id))
+    .map((r) => (r.role === undefined ? { ...r, role: roleOf.get(r.user_id) ?? null } : r));
   if (removed.length > 0) {
     const { error } = await supabase.from('event_members').delete().eq('event_id', eventId).in('user_id', removed);
     if (error) throw error;
@@ -294,7 +304,7 @@ export async function replayEventExtras(eventId: string, extras: QueuedEventExtr
       if (firstError === undefined) firstError = err;
     }
   };
-  if (extras.lineup) await step('lineup', () => saveLineup(eventId, extras.lineup!, extras.lineupBase));
+  if (extras.lineup) await step('lineup', () => saveLineup(eventId, extras.lineup!, extras.lineupBase, extras.lineupOnlyNew));
   if (extras.setlist) await step('setlist', () => saveSetlist(eventId, extras.setlist!, owner));
   if (extras.tasks && (extras.tasks.drafts.length > 0 || extras.tasks.originalIds.length > 0)) {
     await step('tasks', async () => {
@@ -334,6 +344,8 @@ export const remainingExtras = (extras: QueuedEventExtras, failed: readonly stri
   if (failed.includes('lineup') && extras.lineup) {
     left.lineup = extras.lineup;
     if (extras.lineupBase) left.lineupBase = extras.lineupBase;
+    if (extras.lineupOnlyNew) left.lineupOnlyNew = true;
+    if (extras.lineupSheet) left.lineupSheet = extras.lineupSheet;
   }
   // SETLIST_WAITING (#292): no room in the refused list, the setlist stays queued too.
   if ((failed.includes('setlist') || failed.includes(SETLIST_WAITING)) && extras.setlist) left.setlist = extras.setlist;
@@ -357,7 +369,7 @@ export const mergeExtras = (
   update: QueuedEventExtras | null,
 ): QueuedEventExtras | undefined => {
   if (!create && !update) return undefined;
-  const { lineup: _lineup, lineupBase: _base, invite: later, ...rest } = update || {};
+  const { lineup: _lineup, lineupBase: _base, lineupOnlyNew: _new, lineupSheet: _sheet, invite: later, ...rest } = update || {};
   // A create's invite (no ids) is everyone on the lineup, the edited one too.
   // Two edits: the people each added.
   const first = create?.invite;

@@ -19,7 +19,8 @@
   </ol>
   <figure class="shot" data-shot="quote-wizard-review" data-device="phone"><figcaption>Step 3 of a new quote: the summary, the breakdown and the three drawers.</figcaption></figure>
   <p>The <b class="ui">Total estimate</b> at the bottom updates as you type, on every step. Tap a step bar at the top, or <b class="ui">Lineup</b> and <b class="ui">Venue</b> on the summary card, to jump back. You can't reach step 3 before an event type and a date are set.</p>
-  <aside class="note tip">To keep a quote without sending it, close the wizard with ✕ and choose <b class="ui">Save draft</b> (see <a data-ref="quote-drafts">Save a quote as a draft</a>).</aside>
+  <aside class="note tip">To keep a quote without sending it, tap <b class="ui">Save draft</b> at the top of any step, or close the wizard with ✕ and choose <b class="ui">Save draft</b> (see <a data-ref="quote-drafts">Save a quote as a draft</a>). What you type in a new quote stays on the device until you save or discard it: a plain <b class="ui">New quote</b> opens again on it, saying <b class="ui">Continuing your draft from</b> its date, with <b class="ui">Start over</b> to begin a new one from nothing, without deleting the old draft (a quote started from a calendar day, a client, a title or a to-do list never opens on an old draft and never writes over one: if a draft is already waiting, the new quote is kept as another one, and a notice names the newest waiting draft and says <b class="ui">You have an unsaved draft from</b> its date, with <b class="ui">Open it</b>, any others being behind <b class="ui">Show 2 more</b> (with their number); if you typed something first, the app asks whether to save or discard it; the draft opens without the day or to-do list you had just started from, and keeps its own to-do list if it was started with one). A new quote starts without a date: the band is told only when you pick one.</aside>
+  <aside class="note tip">Under <b class="ui">More details</b> (step 1): the client's <b class="ui">Company</b>, <b class="ui">Indoor or outdoor</b>, <b class="ui">Special requests</b>, <b class="ui">Meals for the band</b> and <b class="ui">Internal notes</b> (only admins see them). In step 2 the <b class="ui">Country</b> is the band's unless the venue comes from the search or another is chosen.</aside>
   <aside class="note warning">A quote needs a connection to be saved, because the number comes from the database. Offline, only its calendar event is kept and the app says: <b class="ui">Offline: the event was saved, but the quote itself needs a connection. Create it again when you are back online.</b></aside>
   <div class="devnote" data-devices="tablet">The iPad opens a one-screen composer instead of the steps: five cards (<b class="ui">Client &amp; event</b>, <b class="ui">Lineup &amp; rate</b>, <b class="ui">Date &amp; venue</b>, <b class="ui">Production &amp; travel</b>, <b class="ui">Billing &amp; terms</b>) beside a <b class="ui">Live PDF</b> preview, <b class="ui">As the client sees it</b>, in the client's language. <b class="ui">Edit</b> on the last two cards opens their settings in a sheet. The header shows how many of the 5 cards are ready and has <b class="ui">Save draft</b>. At the bottom of the preview you get <b class="ui">Share</b> and <b class="ui">Send quote</b>.</div>
   <div class="devnote" data-devices="duoBook">Opened like a book, the Duo shows the live quote on the other page during steps 1 and 2.</div>
@@ -42,7 +43,7 @@
       <tr><td>Custom line items</td><td>Drawer <b class="ui">Production &amp; travel</b>, <b class="ui">Selected sets &amp; custom items</b>: <b class="ui">Add item</b> adds a line that starts empty, with no name and a price of 0; type the <b class="ui">Item name</b>, the <b class="ui">Quantity</b> and the <b class="ui">Price</b>. <b class="ui">Remove item</b> deletes it.</td></tr>
       <tr><td>Sound &amp; lighting</td><td>Drawer <b class="ui">Production &amp; travel</b>, <b class="ui">Sound &amp; lighting production</b>: <b class="ui">Included in base</b> or <b class="ui">Separate fee</b>, tier <b class="ui">Standard PA</b>, <b class="ui">Pro PA</b> or <b class="ui">Client PA</b>, and the <b class="ui">Production fee</b>.</td></tr>
       <tr><td>Travel</td><td>Step 2 calculates the one-way distance from the band's home base when you pick a venue: the driving distance by road from Google Maps or, when Google can't be reached, an estimate from the straight-line distance. In <b class="ui">Travel &amp; transport</b> choose <b class="ui">Included</b>, <b class="ui">Separate fee</b> or <b class="ui">Client arranged</b>, and adjust the distance or the <b class="ui">Travel fee</b>.</td></tr>
-      <tr><td>Accommodation</td><td><b class="ui">Hotel &amp; accommodation</b>: <b class="ui">Included</b>, <b class="ui">Separate fee</b>, <b class="ui">Client hotel</b> or <b class="ui">Not needed</b>, with <b class="ui">Rooms</b>, <b class="ui">Nights</b> and the <b class="ui">Accommodation fee</b>.</td></tr>
+      <tr><td>Accommodation</td><td><b class="ui">Hotel &amp; accommodation</b>: <b class="ui">Included</b>, <b class="ui">Separate fee</b>, <b class="ui">Client hotel</b> or <b class="ui">Not needed</b>, with <b class="ui">Rooms</b>, <b class="ui">Nights</b> and the price <b class="ui">Per room, per night</b>: the hotel costs rooms × nights × that price.</td></tr>
     </tbody>
   </table>
   <p>Under the lineup, the line <b class="ui">Musician fees</b> (or <b class="ui">Package fee</b>) shows the lineup total. When your pricing sheet adds a band fund, it says so, for example <b class="ui">incl. +10% fund</b>.</p>
@@ -71,7 +72,8 @@
     <li>Write anything the client should read under <b class="ui">Client message / notes</b>.</li>
   </ol>
   <p>The totals are worked out the same way on screen, in the PDF, on the client page and in the database: subtotal, minus the discount, plus VAT, then the deposit as a share of the total.</p>
-  <aside class="note tip">Once the client accepts, the client page shows how to pay the deposit: your bank details with copy buttons, a reference such as <b class="ui">Q-2026-0014 · Deposit</b>, and your own Stripe payment link if you set one (the PDF prints it too). Before accepting, the page already names the deposit to be paid. When the money arrives, tap <b class="ui">Deposit received</b> on the accepted quote and pick how it came (bank transfer, cash, other): the gig is confirmed (or created from the quote, with its lineup) and the client page says the deposit was received. <b class="ui">PayPal</b> stays switched off.</aside>
+  <p>The client page and the PDF list the <b class="ui">Booking conditions</b> you chose: the cancellation policy and what it means for a refund, how the client can pay, and the hotel (included, paid by the client, or booked by the client).</p>
+  <aside class="note tip">Once the client accepts, the client page shows how to pay the deposit: your bank details with copy buttons, a reference such as <b class="ui">Q-2026-0014 · Deposit</b>, and your own Stripe payment link if you set one (the PDF prints it too). Before accepting, the page already names the deposit to be paid. Without bank details or a payment link, it says the band will send the payment details instead. When the money arrives, tap <b class="ui">Mark deposit received</b> on the accepted quote and pick how it came (bank transfer, cash, other): the gig is created from the quote if it has none (with its lineup) and the client page says the deposit was received. The sheet says whether the gig is confirmed; if it is not yet, <b class="ui">Try again</b> confirms it. The quote then shows the deposit as received, with the date; in the sheet, <b class="ui">Change</b> corrects the amount or marks it not received. <b class="ui">PayPal</b> stays switched off.</aside>
 
   <h3 id="art-ask-lineup-availability" data-roles="admin,member">Date on hold: who is free before the client says yes</h3>
   <p>There is nothing to turn on. When you save a new quote with a date, as a draft too, every member of the band who is not an admin is asked to keep that date free. Step 3 of a new quote says so under <b class="ui">Lineup availability</b>.</p>
@@ -104,19 +106,19 @@
     <li>Find the draft under <b class="ui">Drafts</b> on Home (shown as <b class="ui">Quote · Draft</b>), in the Quotes screen with the <b class="ui">Draft</b> tag, and on its day in the calendar.</li>
     <li>When it is ready to go, open it and use <b class="ui">Share quote</b>.</li>
   </ol>
-  <div class="devnote" data-devices="tablet">On iPad, <b class="ui">Save draft</b> is in the composer header.</div>
-  <aside class="note privacy">A draft quote is not sent to the client, and members can't open it. They only get the card asking them to keep the date free, with the day, the time and the place (see <a data-ref="ask-lineup-availability">Date on hold: who is free before the client says yes</a>).</aside>
+  <div class="devnote" data-devices="tablet">On iPad, <b class="ui">Save draft</b> is in the composer header; on a phone, at the top of every step.</div>
+  <aside class="note privacy">A draft quote is not sent to the client, and members can't open it. A draft with a date gives them only the card asking them to keep the date free, with the day, the time and the place; a draft with no date tells the band nothing until you pick one (see <a data-ref="ask-lineup-availability">Date on hold: who is free before the client says yes</a>).</aside>
 
   <h2>Pricing sheet, branding and client language</h2>
 
   <h3 id="art-pricing-sheet" data-roles="admin">The pricing sheet (Pricing &amp; services)</h3>
   <p>It holds the band's rates, packages, add-ons, travel, sound, tax and branding: the defaults every new quote starts from. Open it from your account hub: tap your avatar at the top of Home, then <b class="ui">Band settings</b> (it opens on <b class="ui">Branding &amp; payment</b>; the rates are under <b class="ui">Lineup &amp; rates</b>). <b class="ui">Branding &amp; payment</b> on a quote's share screen opens it too. The sheet is called <b class="ui">Pricing &amp; services</b>, under <b class="ui">Universal quote engine</b>.</p>
-  <p>The dark strip at the top, <b class="ui">Live sample quote</b>, prices a sample gig with your current settings as you change them. Tap <b class="ui">Save changes</b> at the bottom to keep your changes.</p>
+  <p>The dark strip at the top, <b class="ui">Live sample quote</b>, prices a sample gig with your current settings as you change them. Tap <b class="ui">Save changes</b> at the bottom to keep your changes. Closing with changes not saved asks <b class="ui">Save your changes?</b> first. If someone else saves the prices while you edit, <b class="ui">Prices changed elsewhere.</b> says so when you come back to the app, and keeps your changes; <b class="ui">Compare</b> shows what changed.</p>
   <table class="grid">
     <thead><tr><th>Tab</th><th>What you set</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">Lineup &amp; rates</b></td><td><b class="ui">1. Base pricing model</b>: <b class="ui">Per-musician rate</b> (a <b class="ui">Default fee per musician</b>, optionally <b class="ui">Use individual member fees</b> from each member's profile, a <b class="ui">Default lineup size</b> and a separate <b class="ui">External / sub musician rate</b>) or <b class="ui">Flat packages</b> (your <b class="ui">Formation packages</b>, each with its price; <b class="ui">Add package</b>, hide or remove one). <b class="ui">2. Band fund / agency markup</b>: <b class="ui">None</b>, a <b class="ui">Fixed {symbol}</b> amount per gig or a <b class="ui">Markup on lineup</b> percentage.</td></tr>
-      <tr><td><b class="ui">Sets &amp; add-ons</b></td><td>The <b class="ui">Sets &amp; add-ons catalog</b>: extras that appear as chips in step 1 of the quote. <b class="ui">Add extra</b> with a <b class="ui">Service name</b>, <b class="ui">Price</b>, <b class="ui">Category</b> and <b class="ui">Unit</b> (<b class="ui">Flat Fee</b>, <b class="ui">Per Musician</b>, <b class="ui">Per Hour</b>, per km or mile). <b class="ui">Quick-add starter presets</b> adds the <b class="ui">Wedding</b>, <b class="ui">Club / Show</b> or <b class="ui">Corporate / AV</b> sets. Each item can be active or hidden in the wizard, or deleted.</td></tr>
+      <tr><td><b class="ui">Sets &amp; add-ons</b></td><td>The <b class="ui">Sets &amp; add-ons catalog</b>: extras that appear as chips in step 1 of the quote. <b class="ui">Add extra</b> with a <b class="ui">Service name</b>, <b class="ui">Price</b>, <b class="ui">Category</b> and <b class="ui">Unit</b> (<b class="ui">Flat Fee</b>, <b class="ui">Per Musician</b>, <b class="ui">Per Hour</b>, per km or mile). <b class="ui">Quick-add starter presets</b> adds the <b class="ui">Wedding</b>, <b class="ui">Club / Show</b> or <b class="ui">Corporate / AV</b> sets. Each item can be active or hidden in the wizard, or deleted. Tap an item to change its <b class="ui">Service name</b>, <b class="ui">Description</b>, <b class="ui">Price</b>, <b class="ui">Unit</b> and <b class="ui">Category</b>, then <b class="ui">Save</b>.</td></tr>
       <tr><td><b class="ui">Travel &amp; sound</b></td><td><b class="ui">1. Travel &amp; mileage rules</b>: the <b class="ui">Band home base</b>, the <b class="ui">Default travel policy</b>, the <b class="ui">Travel calculation mode</b> (<b class="ui">Per vehicle</b>, <b class="ui">Per musician</b>, flat per km or mile), the <b class="ui">Number of vehicles</b>, the <b class="ui">Free local radius</b> and the rate per km or mile, with a worked example. <b class="ui">2. Sound &amp; lighting packages</b>: the <b class="ui">Default production policy</b> and the prices of the standard and pro packages and of an extra sound zone. <b class="ui">3. Rider &amp; stage</b>: the band’s <b class="ui">Stage units</b> (<a data-ref="stage-units">feet or meters</a>).</td></tr>
       <tr><td><b class="ui">Rules &amp; tax</b></td><td><b class="ui">1. Country &amp; currency</b>, <b class="ui">2. Seasonal pricing</b> (peak-season markup and off-peak discount), <b class="ui">3. Tax, deposit &amp; validity</b> (default VAT rate, <b class="ui">Booking deposit</b>, <b class="ui">Default validity</b> in days). <b class="ui">Reset to recommended defaults</b> asks before it resets every rate and service; currency, tax, payment and band details stay as they are.</td></tr>
       <tr><td><b class="ui">Branding &amp; payment</b></td><td>Logo, signer and signature, bank account, payment terms, contact and legal details, and the PDF disclaimer (see <a data-ref="branding-and-payment">Add your logo, signature and bank details to quotes</a>).</td></tr>
@@ -147,7 +149,7 @@
   <p>Quotes, contracts and riders can go out in English, Italian, Spanish, French, German or Portuguese, whatever language your app uses. Every screen that sends something to a client has a <b class="ui">Client language</b> picker with six chips: EN, IT, ES, FR, DE, PT. It changes the PDF, the message that goes with it and the client's web page; your app stays in your language.</p>
   <p class="steps-title">Where you find it</p>
   <ul>
-    <li>On the quote share screen (<b class="ui">PDF ready</b>), under the PDF preview. Changing it rebuilds the PDF in the new language.</li>
+    <li>On the quote send screen (<b class="ui">Send to {name}</b>), above the ways to send. Changing it rebuilds the PDF in the new language.</li>
     <li>In the iPad quote composer, under the <b class="ui">Live PDF</b>.</li>
     <li>In the <b class="ui">Send to client</b> sheet of contracts and riders.</li>
   </ul>
@@ -160,16 +162,18 @@
   <h3 id="art-share-a-quote" data-roles="admin">Share a quote with the client</h3>
   <p>Send the client a personal link to accept or decline, or just the PDF, by WhatsApp, text, email or any app.</p>
   <ol class="steps">
-    <li>Open the share screen: <b class="ui">Save &amp; share</b> in the wizard, <b class="ui">Share quote</b> on the quote, or <b class="ui">SHARE QUOTE</b> on its calendar event.</li>
-    <li>Wait for the A4 preview. Move through the pages with the page chips or arrows; tap ↻ (<b class="ui">Regenerate PDF preview</b>) after a change.</li>
+    <li>Open the send screen (<b class="ui">Send to {name}</b>): <b class="ui">Save &amp; share</b> in the wizard, <b class="ui">Share quote</b> on the quote, or <b class="ui">SHARE QUOTE</b> on its calendar event. <b class="ui">Remind client</b> opens the same screen as <b class="ui">Remind {name}</b>.</li>
     <li>Pick the <b class="ui">Client language</b>.</li>
-    <li>Under <b class="ui">Send to client</b>, pick how the personal link goes out: <b class="ui">WhatsApp</b>, <b class="ui">Text message</b>, <b class="ui">Email</b> or <b class="ui">Copy message &amp; link</b>. Each sends a ready message with the link, the total and your name.</li>
+    <li>Pick how the personal link goes out: <b class="ui">Email</b> (the main button, with the PDF), <b class="ui">WhatsApp</b>, <b class="ui">Text message</b> or <b class="ui">Copy message &amp; link</b>. Each sends a ready message with the link, the total and your name.</li>
     <li>Or, under <b class="ui">PDF only</b>, tap <b class="ui">Share PDF document</b> (the system share sheet) to send the file yourself, or <b class="ui">Open PDF</b> to look at it, save it or print it.</li>
+    <li>To check the PDF, scroll to <b class="ui">Preview the PDF</b>, under the ways to send. Move through the pages with the page chips or arrows; tap ↻ (<b class="ui">Regenerate PDF preview</b>) after a change.</li>
     <li>Tap <b class="ui">Done</b>.</li>
   </ol>
-  <figure class="shot" data-shot="quote-share" data-device="phone"><figcaption>The share screen: PDF preview, client language, link channels and PDF only.</figcaption></figure>
+  <figure class="shot" data-shot="quote-share" data-device="phone"><figcaption>The send screen: client language, the ways to send, PDF only, then the PDF preview.</figcaption></figure>
   <p>The screen explains: <b class="ui">A personal link where {name} can accept the quote, decline it or ask you questions. You get a notification for each answer.</b> WhatsApp and text messages use the client phone on the quote.</p>
-  <p>A draft becomes <b class="ui">Sent</b> as soon as something actually leaves: a link message through any channel, or the PDF through <b class="ui">Share PDF document</b>. <b class="ui">Open PDF</b> alone does not change the status.</p>
+  <p>A draft becomes <b class="ui">Sent</b> as soon as something actually leaves: a link message through any channel, or the PDF through <b class="ui">Share PDF document</b>. <b class="ui">Open PDF</b> alone does not change the status. If the PDF went out but the quote could not be marked, the screen says <b class="ui">Shared, but not marked as sent.</b> with <b class="ui">Mark as sent</b>.</p>
+  <aside class="note warning">A quote with a deposit and no way to pay it (no bank details, no payment link) says <b class="ui">No payment details on this quote</b> before you send it: the client page then tells the client you will send the payment details. Tap <b class="ui">Add payment details</b> to add them first.</aside>
+  <aside class="note tip">When the plan has no room for another client this month, nothing is sent and the plan sheet opens. After <b class="ui">Try Pro free</b>, the send screen says <b class="ui">Pro is on</b> with <b class="ui">Send now</b>, which sends it the way you had picked.</aside>
   <aside class="note tip">Opening the share screen does not send anything. If the client link can't be prepared, it says <b class="ui">The client link could not be prepared. Check your connection and reopen this screen.</b> and the PDF channels still work.</aside>
   <div class="devnote" data-devices="phone,tablet">In the phone and tablet apps, <b class="ui">Open PDF</b> opens the file in the device's own viewer: a PDF app on Android, Quick Look on iPhone and iPad. Save, share or print it from there.</div>
   <div class="devnote" data-devices="web">On a computer the button is <b class="ui">Download PDF</b> and saves the file to your computer; there is no system share sheet, so <b class="ui">Share PDF document</b> downloads it too.</div>
@@ -187,8 +191,8 @@
     <li>Fill in the composer, including the client email.</li>
     <li>Tap <b class="ui">Send quote</b> under the live PDF. The quote is saved, the share screen opens and the email goes out by itself once the link and PDF are ready.</li>
   </ol>
-  <p>The confirmation is <b class="ui">Email sent to {email}</b>. If BandWith can't send it, your mail app opens with the same message and link: <b class="ui">Your mail app opened with the message and the link.</b> Either way the quote is marked <b class="ui">Sent</b>.</p>
-  <aside class="note warning">You can send one email per minute per quote: <b class="ui">An email was just sent. Wait a minute and try again.</b> Without a client email, <b class="ui">Send quote</b> tells you and the other channels stay available.</aside>
+  <p>The confirmation is <b class="ui">Email sent to {email}</b>. If BandWith can't send it, the screen says <b class="ui">We couldn’t send the email</b> and a draft stays a draft: tap <b class="ui">Try again</b>, or <b class="ui">Send it from my mail app</b> to open your mail app with the same message and link (the quote is then marked <b class="ui">Sent</b>). If the answer never comes back (the connection dropped), it says <b class="ui">We couldn’t confirm the email</b> instead: the email may have gone, so the quote stays <b class="ui">Sent</b>. Check with the client, or tap <b class="ui">Send it again</b>.</p>
+  <aside class="note warning">You can send one email per minute per quote. When one just went out, the send sheet counts down (<b class="ui">This one goes out in 40 s. Keep this screen open.</b>) and sends the email itself when the countdown ends. If you close the sheet before then, the send is taken back: nothing is emailed and the quote keeps its status. Without a client email, <b class="ui">Send quote</b> tells you and the other channels stay available.</aside>
 
   <h3 id="art-client-quote-page" data-roles="admin">What the client sees: the quote page</h3>
   <p>The link opens a page on the BandWith website, where the client accepts, declines or writes to the band, with no account and no app.</p>
@@ -225,7 +229,7 @@
   <p>Your reply appears on the client's page, and they also get it by email when the quote has a client email.</p>
   <p class="steps-title">Other actions</p>
   <ul>
-    <li><b class="ui">Remind client</b>: opens the share screen with a reminder message (until the client answers).</li>
+    <li><b class="ui">Remind client</b>: opens the share screen with a reminder message (until the client answers). Past the validity date the quote shows <b class="ui">Expired</b> instead, and <b class="ui">Send with a new date</b> opens it to pick a new date before it goes out again.</li>
     <li><b class="ui">Send the update</b>: appears after you edit a sent quote, because <b class="ui">The client's page already shows version {n}. Let them know.</b></li>
     <li><b class="ui">Preview page</b>: opens the client page in preview mode.</li>
     <li><b class="ui">Copy link</b>: copies the bare link.</li>
@@ -242,8 +246,9 @@
     <li>Open the quote from the Quotes screen.</li>
     <li>Under <b class="ui">Client answered by phone or in person?</b>, tap <b class="ui">Accepted</b> or <b class="ui">Declined</b>.</li>
   </ol>
-  <p><b class="ui">Accepted</b> also confirms the quote's calendar event as a gig (<b class="ui">Quote accepted. The gig is confirmed.</b>) and the lineup is notified. The client page then shows the quote as accepted and stops offering accept and decline. The admin who records the answer gets no notification.</p>
-  <p>These buttons appear on quotes that are <b class="ui">Sent</b>, <b class="ui">Viewed</b> or <b class="ui">Discussing</b>. On a <b class="ui">Draft</b> you sent outside the app, use <b class="ui">Mark as sent</b> first; it only changes the status and sends nothing.</p>
+  <p><b class="ui">Accepted</b> also confirms the quote's calendar event as a gig, and each step says its result: <b class="ui">Quote accepted. The gig is confirmed.</b> only when it is. If the gig could not be confirmed (its date was cancelled meanwhile, for example), the quote shows <b class="ui">Gig: Not confirmed yet</b> with <b class="ui">Try again</b>. The musicians hear it only once the gig is confirmed, never before, and once each: its lineup gets <b class="ui">Gig confirmed</b>, the other members <b class="ui">Date confirmed</b>. The client page then shows the quote as accepted and stops offering accept and decline. The admin who records the answer gets no notification.</p>
+  <p>Tapped the wrong one? The message has <b class="ui">Undo</b>, and so does the quote while it shows that answer. An answered quote can't be edited (<b class="ui">To change it, undo or make a copy.</b>): <b class="ui">Make a copy</b> opens a new quote with the same details.</p>
+  <p>These buttons appear on quotes that are <b class="ui">Sent</b>, <b class="ui">Viewed</b> or <b class="ui">Discussing</b>. On a <b class="ui">Draft</b> you sent outside the app, use <b class="ui">Mark as sent</b> first; it only changes the status and sends nothing, and <b class="ui">Undo</b> on the message that follows puts it back to draft.</p>
 
   <h2>From quote to gig, and managing quotes</h2>
 
@@ -252,7 +257,7 @@
   <p class="steps-title">From the quote</p>
   <ol class="steps">
     <li>When the client accepts on the page, open the quote.</li>
-    <li>In the accepted card, tap <b class="ui">Create gig from quote</b> (or <b class="ui">Confirm &amp; open gig</b> when the quote already has its calendar event).</li>
+    <li>In the accepted card, <b class="ui">Next steps</b> shows where the deposit, the gig and the balance stand. Tap <b class="ui">Create gig from quote</b>, or <b class="ui">Create gig</b> on the gig row when the deposit comes first. A gig not confirmed yet shows <b class="ui">Not confirmed yet</b>, and <b class="ui">Confirm &amp; open gig</b> confirms it and opens it; if confirming fails, it turns red with <b class="ui">Try again</b>; if the gig cannot be confirmed (it was cancelled, say), the row offers <b class="ui">Open gig</b> instead.</li>
     <li>The gig opens. For a contract, tap <b class="ui">Prepare contract</b> on the quote (see <a data-ref="create-a-contract">Create or edit a contract</a>).</li>
   </ol>
   <p class="steps-title">From the calendar</p>
@@ -272,7 +277,7 @@
   <p>After the yes, the same quote page goes back to the client with what is still due and how to pay it: bank transfer, the band's own Stripe payment link or cash. BandWith never takes the money.</p>
   <p class="steps-title">Send the balance</p>
   <ol class="steps">
-    <li>Open the gig made from the accepted quote and tap <b class="ui">FINAL BALANCE</b> on the fee card (or <b class="ui">Final balance</b> on the accepted quote).</li>
+    <li>Open the gig made from the accepted quote and tap <b class="ui">FINAL BALANCE</b> on the fee card (or, on the accepted quote, <b class="ui">Ask for the balance</b> or <b class="ui">Open</b> on the balance row).</li>
     <li>Check the amount: the accepted total, minus the deposit received, minus <b class="ui">Other payments received</b>. When the gig fee differs from the quote, <b class="ui">Use the gig fee</b> or <b class="ui">Use the quote total</b> picks the base.</li>
     <li>Pick the due date: <b class="ui">On the gig day</b>, <b class="ui">7 days after</b>, <b class="ui">14 days after</b> or <b class="ui">Pick a date</b>.</li>
     <li>Choose the ways to pay: <b class="ui">Bank transfer</b>, <b class="ui">Card · Stripe link</b> and <b class="ui">Cash</b>, with an optional note.</li>
@@ -321,7 +326,8 @@
     <li>Tap <b class="ui">Options</b> (the … button at the top), then <b class="ui">Revert to quote</b>.</li>
     <li>Read the warning and tap <b class="ui">Revert to quote</b>, or <b class="ui">Keep the gig</b>.</li>
   </ol>
-  <p>The warning explains: <b class="ui">Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.</b> The linked quote goes back to where it was before the yes: <b class="ui">Viewed</b> or <b class="ui">Sent</b> if the client had it, <b class="ui">Draft</b> if it was never shared.</p>
+  <p>The warning explains: <b class="ui">Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.</b> If you recorded the yes yourself, the linked quote goes back to where it was before it: <b class="ui">Viewed</b> or <b class="ui">Sent</b> if the client had it, <b class="ui">Draft</b> if it was never shared. If the client said yes on their page, their yes stays and the date is on hold again.</p>
+  <p>When it can't go back, the app says why, for example <b class="ui">Can’t go back: the deposit is already paid</b>; the same when the client already paid in full or the gig was already played.</p>
   <p>Rehearsals and personal gigs have no <b class="ui">Revert to quote</b>: they never were quotes.</p>
   <aside class="note tip">A member who opens a link to the gig in the meantime sees <b class="ui">Not confirmed yet</b>; the gig comes back to their calendar as soon as it is confirmed again.</aside>
 
@@ -333,9 +339,10 @@
     <li>Tap <b class="ui">Save</b>, or <b class="ui">Save &amp; share</b> to send it right away.</li>
   </ol>
   <p>You can edit quotes that are <b class="ui">Draft</b>, <b class="ui">Sent</b>, <b class="ui">Viewed</b> or <b class="ui">Discussing</b>. If the client already has the link, their page switches to the new version (<b class="ui">The client's page now shows version {n}.</b>); use <b class="ui">Send the update</b> to tell them.</p>
+  <p>If the client picks an option, accepts or declines while the quote is open to edit, a notice says so with the new total (checked every 30 seconds and when the app comes back to the front): <b class="ui">Reload the quote</b> opens it as it is now, <b class="ui">Keep editing</b> goes on with the edit, with a note that saving then keeps your version of the quote over the client's choice. If someone in the band marked the quote accepted or declined, the notice says that instead of naming the client.</p>
   <p class="steps-title">Duplicate</p>
   <ol class="steps">
-    <li>Open the quote and tap <b class="ui">Duplicate</b> at the bottom. The copy is a new <b class="ui">Draft</b> with its own number (<b class="ui">Quote duplicated as {number}</b>) and no client link yet.</li>
+    <li>Open the quote and tap <b class="ui">Duplicate</b> at the bottom. The copy is a new <b class="ui">Draft</b> with its own number (<b class="ui">Quote duplicated as {number}</b>), named <b class="ui">{name} (copy)</b>, and no client link yet. It opens at once in the editor without a date: pick one in <b class="ui">Date &amp; venue</b> (the band is asked to keep it free when you save). It is valid from today, for the quote's validity.</li>
   </ol>
   <p class="steps-title">Delete</p>
   <ol class="steps">
@@ -344,10 +351,10 @@
   <aside class="note warning">Deleting a quote cannot be undone, and its client link stops working. To free the date too, delete the quote event from the calendar.</aside>
 
   <h3 id="art-quotes-overview" data-roles="admin">The Quotes screen</h3>
-  <p>This is your sales pipeline: every quote, its status and what it could be worth. On Home, <b class="ui">ACTIVE QUOTES</b> opens <b class="ui">Quotes</b>; the number on Home counts quote events still to come.</p>
+  <p>This is your sales pipeline: every quote, its status and what it could be worth. On Home, <b class="ui">ACTIVE QUOTES</b> opens <b class="ui">Quotes</b>; the number on Home counts the open quotes, by the same rule as the <b class="ui">Pipeline potential</b>.</p>
   <ul>
-    <li><b class="ui">Pipeline potential</b>: the value of every quote not declined or expired. Below it, one dot column per quote (up to seven): taller means bigger, brighter means closer to a yes (accepted is in the accent color). Tap a column to see its amount.</li>
-    <li><b class="ui">All quotes</b>: one card per quote with its title, status tag, number of items and date; tap a card to open it.</li>
+    <li><b class="ui">Pipeline potential</b>: the value of the open quotes (drafts, and quotes sent, viewed or in discussion that have not expired; a quote whose gig day has passed is left out), one total per currency with its number of quotes: dollars and euros are never added together. Below it, one dot column per open quote (up to seven): taller means bigger, brighter means closer to a yes. Tap a column to see its amount.</li>
+    <li><b class="ui">All quotes</b>: search by client or event, and show <b class="ui">All</b>, <b class="ui">Sent</b> (out with the client) or <b class="ui">Accepted</b>. One card per quote with its title, status tag, the gig's date and when it was sent; tap a card to open it. With no quotes yet, <b class="ui">Create quote</b> starts the first one.</li>
     <li><b class="ui">+</b> (<b class="ui">New quote</b>) at the top right starts a quote.</li>
   </ul>
   <p>Quotes also live in the calendar as tentative events, with the <b class="ui">Quote</b> filter; draft quotes show only to the admin.</p>
@@ -393,17 +400,17 @@
   <ol class="steps">
     <li>In <b class="ui">Contracts &amp; docs</b>, tap <b class="ui">+</b> (<b class="ui">Create document</b>).</li>
     <li>Under <b class="ui">Document type</b>, keep <b class="ui">Contract</b>.</li>
-    <li>Under <b class="ui">For a band event</b>, tap one of your upcoming gigs, or <b class="ui">None</b>. Picking a gig <b class="ui">Fills in the event, date and client from the gig.</b></li>
+    <li>Under <b class="ui">For a band event</b>, tap one of your upcoming gigs, or <b class="ui">None</b>. Picking a gig <b class="ui">Fills in the event, date and client from the gig.</b> Picking another gig replaces what the first one filled, its client's email and the title included (a gig with no email says <b class="ui">Not in the gig, add it</b>); what you typed yourself stays.</li>
     <li>Check the <b class="ui">Document title *</b>, <b class="ui">Event name</b>, <b class="ui">Client / venue *</b> and <b class="ui">Client email</b>.</li>
     <li>Set the <b class="ui">Event date</b> and, if you want, <b class="ui">Valid until</b>.</li>
     <li>Write the <b class="ui">Notes &amp; terms</b>, or tap <b class="ui">Use standard terms</b> to start from the standard clauses (performance, fee and payment, cancellation, venue, hospitality, breaks, recordings, force majeure) and edit them.</li>
-    <li>Tap <b class="ui">Create contract</b>.</li>
+    <li>Tap <b class="ui">Create contract</b>. <b class="ui">Contract created</b>: the new contract opens at once, under a tab that shows it.</li>
   </ol>
-  <p>From an accepted quote, <b class="ui">Prepare contract</b> opens this form already filled in with the gig, client, email and date, titled <b class="ui">Performance agreement · {event}</b>.</p>
-  <p>From a gig, the readiness line <b class="ui">No contract yet</b> opens the same form filled in for that gig (<a data-ref="show-readiness">show readiness</a>). Back, from the form or from <b class="ui">Contracts &amp; docs</b>, returns to the gig.</p>
+  <p>From an accepted quote, <b class="ui">Prepare contract</b> opens this form already filled in with the gig, client, email and date, titled <b class="ui">Performance agreement · {event}</b>. <b class="ui">From the quote</b> shows the <b class="ui">Fee</b>, <b class="ui">Deposit</b>, <b class="ui">When and where</b> and <b class="ui">Cancellation</b> the client accepted, and <b class="ui">Notes &amp; terms</b> start from them: the quote's own deposit (the amount already recorded on the gig, if you marked it received) and cancellation, never the standard ones.</p>
+  <p>From a gig, the readiness line <b class="ui">No contract yet</b> opens the same form filled in for that gig (<a data-ref="show-readiness">show readiness</a>); <b class="ui">Contract signed</b> or <b class="ui">Contract not signed yet</b> opens that gig's contract. Back, from the form or from <b class="ui">Contracts &amp; docs</b>, returns to the gig.</p>
   <figure class="shot" data-shot="contracts-new-for-gig" data-device="phone"><figcaption>Create contract opened from “No contract yet” on a gig: title, event, client, email and date already filled in.</figcaption></figure>
-  <p>To change a document, tap it and then <b class="ui">Edit</b>, or <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>, and tap <b class="ui">Save changes</b>. A signed contract can no longer be edited.</p>
-  <aside class="note tip">Payment terms go in <b class="ui">Notes &amp; terms</b>. The standard text says the deposit confirms the booking and the balance is due on the event date: change it to match what you agreed in the quote.</aside>
+  <p>To change a document, tap it and then <b class="ui">Edit</b>, or <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>, and tap <b class="ui">Save changes</b>. A signed contract can no longer be edited. Changing a contract the client already has puts it back to <b class="ui">Draft</b>: it says <b class="ui">Changed after sending: the client still has the version sent before.</b> and its button becomes <b class="ui">Send again</b>.</p>
+  <aside class="note tip">Payment terms go in <b class="ui">Notes &amp; terms</b>. Without a quote, the standard text says the deposit confirms the booking and the balance is due on the event date: change it to match what you agreed.</aside>
   <p>The contract PDF ends with two signature lines, <b class="ui">For {band}</b> and <b class="ui">For {client}</b>, to sign on paper or in the client's own tool. BandWith does not collect signatures: it records the signature date when you tap <b class="ui">Mark as signed</b>.</p>
   <div class="devnote" data-devices="tablet">The form opens in the detail pane, beside the list in landscape, and <b class="ui">Create contract</b> sits at its bottom edge.</div>
   <div class="devnote" data-devices="duoLaptop">In Laptop pose the header stays on the top half, the fields and <b class="ui">Create contract</b> on the bottom half. The field you type in stays in sight, above the keyboard or just above the fold.</div>
@@ -411,20 +418,23 @@
   <h3 id="art-send-a-contract" data-roles="admin">Send, export and sign off a contract</h3>
   <p class="steps-title">Send to the client</p>
   <ol class="steps">
-    <li>Tap the contract, then <b class="ui">Send</b> (or <b class="ui">⋯</b> &gt; <b class="ui">Send to client</b>).</li>
-    <li>Check the <b class="ui">Client email</b> and pick the <b class="ui">Client language</b>; the <b class="ui">Message</b> field shows the text that goes with the PDF.</li>
-    <li>Tap <b class="ui">Share PDF</b>: the share sheet opens with the PDF and the message; pick Mail or any app and send it.</li>
-    <li>Once shared, the contract is marked <b class="ui">Sent</b>.</li>
+    <li>Tap the contract, then <b class="ui">Send</b> (or <b class="ui">⋯</b> &gt; <b class="ui">Send to client</b>). <b class="ui">Send to {client}</b> opens on the ways to send it: <b class="ui">Email</b>, <b class="ui">Copy link</b> and <b class="ui">WhatsApp</b>; <b class="ui">Preview the PDF</b> shows what the client gets.</li>
+    <li>Pick the <b class="ui">Client language</b>: the contract's page, its PDF and the message are in that language. Only <b class="ui">Email</b> needs the <b class="ui">Client email</b>.</li>
+    <li><b class="ui">Email</b>: BandWith emails the client a link to the contract, on phone, tablet and computer alike. Nothing to attach: the client opens the contract's page and downloads the PDF there. Their reply comes to your email, so they can send the signed copy back that way (<b class="ui">Email sent to {email}</b>).</li>
+    <li><b class="ui">Copy link</b> puts the message with the link on the clipboard (<b class="ui">Link copied</b>); <b class="ui">WhatsApp</b> opens with the same message. The contract is marked <b class="ui">Sent</b> as it goes out (<b class="ui">Marked as sent</b>).</li>
   </ol>
-  <div class="devnote" data-devices="web">On a computer there is no share sheet: the PDF is downloaded and your mail app opens with the message. Attach the PDF, send the email, then tap <b class="ui">Mark as sent</b> (or <b class="ui">Not sent yet</b> to leave it as it is).</div>
+  <p>The link always opens the contract as it is now; no account is needed. When the client opens it, the contract shows <b class="ui">Viewed</b>. If you change a contract after sending it, its page says the band is updating it until you send it again. One email a minute per contract (<b class="ui">An email was just sent. Wait a minute and try again.</b>). A band can email at most 30 contracts a day (<b class="ui">The band reached today's limit of contract emails. Share the link instead, or try again tomorrow.</b>), a person can email at most 60 a day across all their bands (<b class="ui">You reached today's limit of contract emails. Share the link instead, or try again tomorrow.</b>), and a signed contract is not emailed again. Email the contract to a different address and the link the first address got stops working. When BandWith has emailed it, a <b class="ui">Draft</b> contract is marked <b class="ui">Sent</b> by itself, unless the band has no client events left on its plan that month: then the email still goes out, the contract stays <b class="ui">Draft</b>, the plan screen opens and <b class="ui">Mark as sent</b> is still there.</p>
+  <p>A rider keeps its PDF: on a phone or tablet <b class="ui">Email</b> and <b class="ui">WhatsApp</b> open the share sheet with the PDF, and its <b class="ui">Copy link</b> is the venue's web link.</p>
   <p class="steps-title">Export or print</p>
   <ol class="steps">
     <li>Tap the contract, then <b class="ui">PDF</b> (or <b class="ui">⋯</b> &gt; <b class="ui">Download PDF</b>). In the phone and tablet apps the PDF opens in the device's own viewer (a PDF app on Android, Quick Look on iPhone and iPad): save, share or print it from there. On a computer it is downloaded: print it from the saved file.</li>
   </ol>
   <p class="steps-title">Record the signature</p>
   <ol class="steps">
-    <li>When the signed copy comes back, tap the contract, then <b class="ui">Mark as signed</b>. The status becomes <b class="ui">Signed</b> with today's date, and editing and sending are switched off.</li>
+    <li>When the signed copy comes back, tap the contract, then <b class="ui">Mark as signed</b>. The status becomes <b class="ui">Signed</b> with today's date, and editing and sending are switched off. <b class="ui">Marked as signed</b>: tap <b class="ui">Undo</b> on the message to take it back.</li>
+    <li>Tap <b class="ui">Attach the signed copy</b> and pick the PDF or a photo of it. It stays with the contract (<b class="ui">Signed copy</b> &gt; <b class="ui">View</b>, or <b class="ui">Replace</b>), where only the band's admins can open it, and it goes when the contract is deleted.</li>
   </ol>
+  <p>When the gig moves to another day, its contract says <b class="ui">The gig moved to {date}.</b> Tap <b class="ui">Update and send again</b>: the contract takes the new date and goes back to <b class="ui">Draft</b>, and the send screen opens; <b class="ui">Date updated</b> has <b class="ui">Undo</b>. A signed contract asks first (<b class="ui">Update the signed contract?</b>): it needs signing again, and its <b class="ui">Signed copy of the earlier version</b> stays. A rider becomes its next version. Tap <b class="ui">Keep this date</b> to leave the document as it is: the warning goes until the gig moves again. If the old date isn't in the text, the app says <b class="ui">Check the date in Notes &amp; terms</b>.</p>
   <p class="steps-title">Delete</p>
   <ol class="steps">
     <li>Tap <b class="ui">⋯</b> &gt; <b class="ui">Delete</b> and confirm: <b class="ui">The document is removed for the whole band. Copies already sent to the client are not affected.</b></li>
@@ -452,8 +462,10 @@
       <tr><td><b class="ui">Sent</b></td><td>Shared with the client.</td></tr>
       <tr><td><b class="ui">Signed</b></td><td>You tapped <b class="ui">Mark as signed</b>. Final: it can be viewed, downloaded or deleted, not edited.</td></tr>
       <tr><td><b class="ui">Expired</b></td><td>Shown when the <b class="ui">Valid until</b> date has passed, or the event date has passed while it was still unsigned. Nothing in the document changes; only the way it is shown.</td></tr>
+      <tr><td><b class="ui">Changed</b></td><td>Edited after it was sent: the client still has the version sent before. Tap <b class="ui">Send again</b>.</td></tr>
     </tbody>
   </table>
+  <p>The client's PDF never shows the status, only the date it was made.</p>
   <p>Your account hub counts the documents still to sign and the drafts.</p>
 
   <h2>The band's money</h2>
@@ -463,7 +475,7 @@
     <thead><tr><th>On Home</th><th>What it counts</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">REVENUE</b> (admins)</td><td>This year's fees of confirmed and completed gigs. Tap it to open <b class="ui">Money flow</b>.</td></tr>
-      <tr><td><b class="ui">ACTIVE QUOTES</b> (admins)</td><td>Quote events still to come. Tap it to open Quotes.</td></tr>
+      <tr><td><b class="ui">ACTIVE QUOTES</b> (admins)</td><td>The quotes still open: drafts, and quotes out with the client that have not expired, by the same rule as <b class="ui">Pipeline potential</b> in Quotes. A quote whose gig day has passed is not counted. Tap it to open Quotes.</td></tr>
       <tr><td><b class="ui">PAY COMING UP</b> (members)</td><td>Your own fees for confirmed gigs coming up. Tap it to open <b class="ui">My money</b>.</td></tr>
       <tr><td><b class="ui">PLAYED · {year}</b> (members)</td><td>Your own fees for the band’s gigs played this year, paid or not. Tap it to open <b class="ui">My money</b>.</td></tr>
     </tbody>
@@ -730,7 +742,7 @@
     <dt>Why can't I revert a rehearsal to a quote?</dt>
     <dd>Rehearsals and personal gigs never were quotes, so they have no <b class="ui">Revert to quote</b>.</dd>
     <dt>Can clients pay the deposit online?</dt>
-    <dd>Through your own Stripe payment link, set in the pricing sheet on <b class="ui">Branding &amp; payment</b>: the client page and the PDF show it, and the money goes straight to you. When it arrives, tap <b class="ui">Deposit received</b> on the accepted quote.</dd>
+    <dd>Through your own Stripe payment link, set in the pricing sheet on <b class="ui">Branding &amp; payment</b>: the client page and the PDF show it, and the money goes straight to you. When it arrives, tap <b class="ui">Mark deposit received</b> on the accepted quote.</dd>
     <dt>Members don't see Contracts. Is something wrong?</dt>
     <dd>No. Contracts hold the client and the gig price, so only admins can open them.</dd>
   </dl>

@@ -6,6 +6,8 @@ export const ACTION_TOAST_MS = 8000;
 
 /** The app's bottom toast (AuthenticatedApp): one at a time, the last one set wins. */
 export interface SaveToast {
+  /** From showAppToast: what dismissAppToast closes. */
+  id?: string;
   message: string;
   type: 'success' | 'error' | 'info';
   minimal?: boolean;

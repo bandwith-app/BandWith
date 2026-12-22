@@ -2,7 +2,7 @@
 import { accountTagged, clientPushData, fcmAccountGates, gatedFcmMessage } from '../_shared/fcm-account-gate.ts';
 import { adminClient, chatRecipients, HttpError, requireCaller } from '../_shared/auth.ts';
 import { callerDeletionRefusal, pushActorBeingDeleted } from '../_shared/deletion-gate.ts';
-import { localizePushLabel, pushCollapseId, pushLanguage, pushThreadId, withBandName } from '../_shared/push-labels.ts';
+import { apnsExpiration, localizePushLabel, pushCollapseId, pushLanguage, pushThreadId, withBandName } from '../_shared/push-labels.ts';
 import { isSilentRequest, silentApns, silentFcmMessage } from '../_shared/push-silent.ts';
 import {
   CHAT_PUSH_CHANNEL,
@@ -186,7 +186,8 @@ async function sendToAPNs(
   badge?: number,
   sound?: string,
   collapseId?: string,
-  silent = false
+  silent = false,
+  expiration = '0',
 ): Promise<{ success: boolean; error?: string }> {
   // The caller's data never carries `aps` or the server's keys (round 7).
   data = clientPushData(data);
@@ -225,7 +226,8 @@ async function sendToAPNs(
           'apns-topic': APNS_BUNDLE_ID,
           'apns-push-type': 'alert',
           'apns-priority': '10',
-          'apns-expiration': '0',
+          // Kept for a phone that is off (b8 12-20 #281): apnsExpiration.
+          'apns-expiration': expiration,
           // Was data.tag ("Direct Message", "Gig Alert"): every DM replaced the last one.
           ...(collapseId && !quiet ? { 'apns-collapse-id': collapseId } : {}),
           // Silent: background push type, priority 5.
@@ -1013,7 +1015,7 @@ Deno.serve(async (req: Request) => {
           : pushDataFor(uid);
 
         if (platform === 'ios') {
-          const result = await sendToAPNs(deviceToken, titleFor(uid), userSubtitle, pushBodyFor(uid), deliverData, userBadge, sound, collapseId, silent);
+          const result = await sendToAPNs(deviceToken, titleFor(uid), userSubtitle, pushBodyFor(uid), deliverData, userBadge, sound, collapseId, silent, apnsExpiration(notificationType));
           if (!result.success && result.error === 'invalid_token') {
             await supabase.from('push_tokens').update({ is_active: false }).eq('id', tokenRecord.id);
           }

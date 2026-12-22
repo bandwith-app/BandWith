@@ -66,8 +66,15 @@ export function demoQuoteApi(state: string, brand = '') {
         stripeUrl: 'https://buy.stripe.com/test_demo',
         reference: 'Q-2026-0013 · Deposit',
       },
+      payOnPage: true,
       validUntil: day(14),
       notes: 'Dress code black. We arrive two hours before the first set for the soundcheck.',
+      // 12-20 #127: the conditions the band chose, as the PDF prints them.
+      conditions: [
+        { label: 'Cancellation', value: 'Moderate: full refund up to 60 days before the event, 50% up to 30 days before, no refund after that.' },
+        { label: 'How to pay', value: 'Bank transfer or credit card' },
+        { label: 'Hotel', value: 'Included in the price' },
+      ],
       terms: 'Deposit due within 7 days of acceptance; balance on the day of the event.',
       ...(/^[0-9a-f]{6}$/i.test(brand) ? { brand: { color: `#${brand.toUpperCase()}` } } : {}),
     },

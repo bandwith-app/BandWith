@@ -545,7 +545,7 @@ const basics: AreaText = {
           head: ["Riga", "Chi la vede", "Il suo pulsante"],
           rows: [
             ["**Preventivo accettato – crea il gig**", "Gli admin, quando un cliente accetta un preventivo, finché il gig non è creato", "**Crea gig** apre il preventivo"],
-            ["**Data confermata**", "I membri, quando un cliente accetta un preventivo: la band, il giorno, l’orario e il luogo", "**Ho capito** toglie la riga, su tutti i tuoi dispositivi"],
+            ["**Data confermata**", "I membri fuori dalla sua formazione, quando il gig di un preventivo è confermato: la band, il giorno, l’orario e il luogo", "**Ho capito** toglie la riga, su tutti i tuoi dispositivi"],
             ["**Ci sei?**", "Chi è in formazione e non ha ancora risposto", "**Rispondi** apre il gig o la prova"],
             ["**Possibile gig**", "I musicisti a cui è stato chiesto di tenere libera una data e che non hanno risposto", "**Rispondi** apre la scheda con **Sono libero** e **Non posso**"],
             ["**Pagamenti da fare**", "Admin, quando il cliente ha pagato tutto", "**Paga** apre compenso e pagamenti del gig"],
@@ -740,12 +740,12 @@ const basics: AreaText = {
       summary: "Cosa arriva sul telefono, l’avviso urgente e come gestirli.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
-      keywords: ["push", "avvisi", "badge", "urgente", "pop-up", "permesso notifiche"],
+      keywords: ["push", "avvisi", "badge", "urgente", "pop-up", "permesso notifiche", "promemoria", "telefono spento"],
       related: ["notifications-inbox", "notification-settings", "change-language"],
       body: [
-        { type: "p", text: "BandWith invia notifiche push per inviti ai gig, sondaggi, messaggi in chat, pagamenti, cambiamenti nella band e, quando finisce una prova, i brani da studiare. Toccando una push si apre la stessa schermata della notifica corrispondente. L’icona dell’app mostra un badge con il numero di non lette." },
+        { type: "p", text: "BandWith invia notifiche push per inviti ai gig, sondaggi, messaggi in chat, pagamenti, cambiamenti nella band, un promemoria il giorno prima di un gig o di una prova e, quando finisce una prova, i brani da studiare. Toccando una push si apre la stessa schermata della notifica corrispondente. L’icona dell’app mostra un badge con il numero di non lette." },
         { type: "p", text: "Le cose urgenti (un invito a un gig, un sondaggio o una proposta di prova) mostrano anche un avviso color lime in cima allo schermo, con la band che chiede, la data e il locale, e un pulsante: **Rispondi**, **VOTA ORA** o **VEDI**. L’etichetta **Urgente** compare solo per un gig nei prossimi 7 giorni. Finché non rispondi, l’invito ricompare nell’avviso alla prossima apertura dell’app. Tocca lo schermo oscurato o il pulsante di chiusura (**Chiudi avviso**) per toglierlo. L’avviso compare anche con le push disattivate." },
-        { type: "p", text: "Push ed email del server arrivano nella lingua dell’app ([[change-language]]). Gli inviti doppi allo stesso evento si sostituiscono a vicenda; messaggi in chat e avvisi restano tutti visibili." },
+        { type: "p", text: "Push ed email del server arrivano nella lingua dell’app ([[change-language]]). Gli inviti doppi allo stesso evento si sostituiscono a vicenda, e così due modifiche allo stesso gig entro due minuti; messaggi in chat e avvisi restano tutti visibili. Un telefono spento o senza segnale riceve comunque le sue push quando torna raggiungibile: fino a tre giorni dopo, o 12 ore per un promemoria su domani." },
         { type: "p", text: "La prima volta il telefono ti chiede se BandWith può inviarti notifiche. Se hai detto di no, nelle impostazioni **Notifiche** compare **Notifiche disattivate su questo dispositivo** ([[notification-settings]]): toccala per aprire le impostazioni del telefono per BandWith e attivarle." },
         { type: "p", text: "Quando torni nell’app dopo un po’ in background, l’elenco chat, la campanella e il badge si aggiornano subito con quello che è arrivato nel frattempo." },
         {

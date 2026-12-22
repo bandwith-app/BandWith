@@ -180,7 +180,8 @@ export async function eventOptionRows(app: App): Promise<string[]> {
 /** Options → one of its rows ("Revert to quote", "Delete this rehearsal"…). */
 export async function eventOption(app: App, row: string) {
   const sheet = await openEventOptions(app);
-  await sheet.getByRole('button', { name: app.t(row), exact: true }).click();
+  // A row can carry a hint under its label ("Removes everything").
+  await sheet.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(row))}`) }).first().click();
   await expect(sheet).toBeHidden();
 }
 
@@ -230,6 +231,17 @@ export async function openCreate(app: App, item: string) {
   await app.tab('Create');
   const menu = app.page.getByRole('dialog').last();
   await menu.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(item))}`, 'i') }).first().click();
+  await app.settle();
+}
+
+/** A new quote starts with no date (12-20 #121): picks a free day, Monday Nov 23 in the demo. */
+export async function pickQuoteDate(app: App) {
+  await app.button('Pick a date').first().click();
+  const sheet = app.page.locator('.bw-picker').last();
+  await expect(sheet).toBeVisible();
+  await app.settle();
+  await sheet.locator('[data-bw-month-carousel]').getByRole('button', { name: /23/ }).filter({ visible: true }).first().click();
+  await expect(sheet).toBeHidden();
   await app.settle();
 }
 

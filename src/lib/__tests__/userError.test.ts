@@ -40,6 +40,25 @@ describe('userMessage', () => {
     expect(planOr(null, 'kept')).toBe('kept');
   });
 
+  it('says "Try again" once, whatever the fallback ends with, in every language (312)', async () => {
+    const { setLocalePref, t } = await import('../i18n');
+    const sources = import.meta.glob(['/src/**/*.{ts,tsx}', '!/src/**/__tests__/**'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const fallbacks = new Set(Object.values(sources).flatMap((s) =>
+      [...s.matchAll(/userMessage\([^;]*?t\('((?:[^'\\]|\\.)*\. (?:Please t|T)ry again\.)'/g)].map((m) => m[1].replace(/\\'/g, "'"))));
+    expect(fallbacks.size).toBeGreaterThan(5);
+    const retry = /try again|riprova|int[eé]ntalo de nuevo|r[eé]essa(ie|yez)|noch (ein)?mal|erneut|tente (de novo|novamente)/gi;
+    const twice: string[] = [];
+    for (const locale of ['en', 'it', 'es', 'fr', 'de', 'pt'] as const) {
+      await setLocalePref(locale);
+      for (const f of fallbacks) {
+        const said = userMessage({ code: 'XX000', message: 'boom' }, t(f as never));
+        if ((said.match(retry) ?? []).length !== 1) twice.push(`${locale}: ${said}`);
+      }
+    }
+    await setLocalePref('en');
+    expect(twice).toEqual([]);
+  });
+
   it('keeps messages written for people', () => {
     expect(userMessage(new UserError('Links must start with https://'), 'x')).toBe('Links must start with https://');
   });

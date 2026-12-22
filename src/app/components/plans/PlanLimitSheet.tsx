@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BwSheet, PillButton } from '@/app/components/bw';
-import { confirmStorageLimit, inLiveMode, onOpenPlanScreen, onPlanLimit, type PlanLimitHit } from '@/lib/planLimit';
+import { announceTrialStarted, confirmStorageLimit, inLiveMode, onOpenPlanScreen, onPlanLimit, type PlanLimitHit } from '@/lib/planLimit';
+import { showAppToast } from '@/lib/appToast';
 import { invalidatePlan } from '@/lib/usePlan';
 import { startTrial, useTrialOffer } from '@/lib/trial';
 import { limitFor, type Entitlements, type LimitKey } from '@/lib/plans';
@@ -98,8 +99,14 @@ export const PlanLimitSheet: React.FC<{
     const res = await startTrial(shown.bandId);
     await invalidatePlan(shown.bandId);
     setStarting(false);
-    if (res.error) setTrialError(res.error);
-    else close();
+    if (res.error) {
+      setTrialError(res.error);
+      return;
+    }
+    close();
+    // 12-20 #141: Pro is on. The screen that was refused goes on from there
+    // (it says so itself); otherwise the app says it.
+    if (key && !announceTrialStarted({ bandId: shown.bandId, key })) showAppToast(t('Pro is on'), 'success');
   };
 
   return (

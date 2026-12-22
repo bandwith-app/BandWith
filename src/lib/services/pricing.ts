@@ -4,6 +4,7 @@ import { setActiveCurrency } from '@/lib/currency';
 import { accountEpoch, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { translate, type Locale } from '@/lib/i18n';
 import type { PerformanceType } from '@/app/data/quotes';
+import { notifyBandPricingSaved } from './pricingEvents';
 
 
 /**
@@ -953,6 +954,7 @@ export async function saveBandPricing(
   } catch (err) {
     console.warn('[pricing] Failed to cache pricing in localStorage:', err);
   }
+  notifyBandPricingSaved(effectiveId);
 
   return normalized;
 }
@@ -1027,6 +1029,7 @@ export async function clearBandPricingIfUnchanged(bandId: string, written: BandP
   if (error) throw new Error(error.message || 'Pricing not cleared');
   if (!Array.isArray(data) || data.length === 0) throw new Error('Pricing not cleared');
   try { localStorage.removeItem(`${STORAGE_KEY_PREFIX}${bandId}`); } catch { /* storage unavailable */ }
+  notifyBandPricingSaved(bandId);
   return true;
 }
 

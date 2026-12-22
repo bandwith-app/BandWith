@@ -8,6 +8,7 @@
  */
 import { buildSeed, DEMO_USER, type DemoDB, type Row } from './seed';
 import { demoInvoke } from './demoFunctions';
+import { demoInvitationRpc } from './demoInvitations';
 import { voicesKey } from '@/lib/voicesKey';
 import { toLocalDateString } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
@@ -20,6 +21,7 @@ import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
 import { demoStageRpc, demoStageVersion } from './demoStage';
 import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
+import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
 
 // v5: song suggestions (108) refer to seed songs added with them.
 // v7: rider/stage/money waves 1–2 seed (stage extras, day of show, payouts).
@@ -874,6 +876,8 @@ const makeSession = () => ({
 });
 
 const isSignedIn = () => readLS(SESSION_KEY) === '1';
+// e2e only: a person who never gave a name (a new account made from an invite, 220).
+if (import.meta.env.DEV && readLS('bw-e2e-no-name') === '1') DEMO_USER.user_metadata.full_name = '';
 const emit = (event: string) => {
   const s = isSignedIn() ? makeSession() : null;
   listeners.forEach((cb) => {
@@ -1221,6 +1225,10 @@ function demoQuoteReminders(): Row[] {
     if (String(q.status).toLowerCase() !== 'accepted' || (date && date < today)) return null;
     if (kind === 'date_confirmed' && !date) return null;
     if (kind === 'create_gig' && ['confirmed', 'completed'].includes(String(g?.status || '').toLowerCase())) return null;
+    // 294 (12-20 #142): "Date confirmed" only once the gig is confirmed.
+    if (kind === 'date_confirmed' && !['confirmed', 'completed'].includes(String(g?.status || '').toLowerCase())) return null;
+    // 294: its lineup hears "Gig confirmed" from the gig itself: no card on top.
+    if (kind === 'date_confirmed' && g && table('event_members').some((m) => m.event_id === g.id && m.user_id === demoUid() && !['declined', 'dropped_out', 'removed'].includes(String(m.status || '').toLowerCase()))) return null;
     const admin = kind === 'create_gig';
     return {
       kind, quote_id: q.id, band_id: q.band_id, band_name: table('bands').find((b) => b.id === q.band_id)?.name ?? '',
@@ -1720,6 +1728,12 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     const res = { data: residency.data ?? null, error: residency.error ?? null, count: null, status: residency.error ? 400 : 200, statusText: residency.error ? 'Bad Request' : 'OK' };
     return chainable(Promise.resolve(res));
   }
+  // 294: Accepted / Declined with its Undo, and "Revert to quote" (12-20 #142 #144 #161).
+  const answer = demoQuoteAnswersRpc(fn, args, { table, uuid, persist, uid: demoUid(), isAdmin: (b) => isDemoAdmin(b) });
+  if (answer.handled) {
+    const res = { data: answer.data ?? null, error: answer.error ?? null, count: null, status: answer.error ? 400 : 200, statusText: answer.error ? 'Bad Request' : 'OK' };
+    return chainable(Promise.resolve(res));
+  }
   // The gig's stage, saved over the revision the screen loaded (300).
   const stage = demoStageRpc(fn, args, { table, persist, uid: demoUid(), managesEvent: demoManagesEvent });
   if (stage.handled) {
@@ -1752,14 +1766,17 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       break;
     }
     // 292: whether our email goes to the sub of a withdrawn request (they have an address).
-    case 'bw_sub_email_results':
+    case 'bw_sub_email_results': {
+      let tick = 0;
       data = (args.p_request_ids as string[]).flatMap((rid) => {
         const request = table('deputy_requests').find((r) => r.id === rid);
         const deputy = request && table('band_deputies').find((d) => d.id === request.deputy_id);
-        const emailed = !!deputy?.email && !deputy.user_id;
-        return deputy ? ['withdrawn', 'rehearsal'].map((kind) => ({ request_id: rid, kind, emailed, created_at: new Date().toISOString() })) : [];
+        // Each kind, asked for just now (298: a change, off, back on).
+        const row = { request_id: rid, emailed: !!deputy?.email && !deputy.user_id, created_at: new Date(Date.now() + tick++).toISOString() };
+        return deputy ? ['withdrawn', 'rehearsal', 'cancelled', 'changed'].map((kind) => ({ ...row, kind })) : [];
       });
       break;
+    }
     // 265: the member's own answer, checked and written in one step (Codex rev2 of #703 #14).
     case 'bw_answer_own_invite': {
       // The answer is a write to event_members: its simulated faults hold here too (271).
@@ -1877,9 +1894,6 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       });
       break;
     }
-    case 'bw_my_pending_invitations':
-      data = [];
-      break;
     // Calendar sync (165): a fixed link per demo session; rotate makes a new one.
     case 'bw_my_calendar_token': {
       if (args.p_rotate || !demoCalendarToken) {
@@ -2075,14 +2089,16 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = v ? { min_version: v.min_version ?? null, latest_version: v.latest_version ?? null, store_url: v.store_url ?? null } : null;
       break;
     }
-    // No invite links in the demo: no row, as the server answers a link that isn't valid any more (053).
+    // The invitee's side of the invites (demoInvitations.ts).
     case 'bw_preview_invitation':
-      data = [];
-      break;
+    case 'bw_my_pending_invitations':
     case 'bw_accept_invitation':
     case 'bw_decline_invitation':
-      error = { message: 'Invitations are not available in demo mode', code: 'DEMO' };
+    case 'bw_request_join_with_invite':
+    case 'bw_invite_details': {
+      ({ data, error } = demoInvitationRpc(fn, args, { table, persist, uuid, me: DEMO_USER.id, email: DEMO_USER.email }));
       break;
+    }
     case 'bw_search_invitable_users': {
       const q = String(args.p_query ?? '').trim().toLowerCase();
       const members = new Set(table('band_members').filter((r) => r.band_id === args.p_band_id).map((r) => r.user_id));
@@ -2458,6 +2474,23 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = list.length;
       break;
     }
+    // The fees of the fee and lineup sheets, only over the ones loaded (282).
+    case 'bw_save_event_fees': {
+      const ev = table('events').find((r) => r.id === args.p_event_id);
+      const save = (args.p_save ?? {}) as Row;
+      const rows = ((save.members ?? []) as Row[])
+        .map((m) => ({ m, row: table('event_members').find((x) => x.event_id === args.p_event_id && x.user_id === m.user_id) }))
+        .filter((x): x is { m: Row; row: Row } => !!x.row);
+      if (!ev || ('expected_fee' in save && Number(ev.fee ?? 0) !== Number(save.expected_fee ?? 0)) || rows.some(({ m, row }) => Number(row.fee ?? 0) !== Number(m.expected ?? 0))) {
+        data = 0;
+        break;
+      }
+      for (const k of ['fee', 'payment_status', 'internal_notes']) if (k in save) ev[k] = save[k];
+      rows.forEach(({ m, row }) => (row.fee = m.fee ?? 0));
+      persist();
+      data = 1;
+      break;
+    }
     case 'bw_mark_event_paid': {
       const now = new Date().toISOString();
       data = table('event_members')
@@ -2752,6 +2785,24 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         persist();
       }
       data = r.view_token;
+      break;
+    }
+    // 12-20 review M1 (297): a contract's client link, as the server makes it (admins, not riders).
+    case 'bw_contract_share_link': {
+      const c = table('contracts').find((x) => x.id === args.p_contract_id);
+      if (!c || !isDemoAdmin(c.band_id)) {
+        error = { message: 'Not allowed', code: '42501' };
+        break;
+      }
+      if (c.type === 'rider') {
+        error = { message: 'A rider has its own web link', code: '22023' };
+        break;
+      }
+      if (!c.view_token) {
+        c.view_token = (uuid() + uuid()).replace(/-/g, '').slice(0, 64);
+        persist();
+      }
+      data = c.view_token;
       break;
     }
     case 'bw_mark_chat_read': {

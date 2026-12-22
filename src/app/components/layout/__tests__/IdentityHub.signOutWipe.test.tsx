@@ -234,7 +234,7 @@ describe('a wipe that throws: said after the reload, when still signed in', () =
     cleanup();
     // After the reload, still signed in: said once, the mark is gone.
     render(<SignedInApp />);
-    expect(toasts).toEqual([{ message: 'Couldn’t sign out. Try again.', type: 'error' }]);
+    expect(toasts).toEqual([{ id: expect.any(String), message: 'Couldn’t sign out. Try again.', type: 'error' }]);
     expect(sessionStorage.getItem(MARK)).toBeNull();
     cleanup();
     render(<SignedInApp />);

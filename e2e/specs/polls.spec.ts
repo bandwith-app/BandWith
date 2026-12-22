@@ -125,8 +125,10 @@ test.describe('poll on Home', () => {
   test('the admin locks in a date: the rehearsal is on the calendar', async ({ app }) => {
     await openFromHome(app);
     await app.page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${app.t('Lock in')}$`, 'i') }).first().click();
-    // Lock-in may ask for the room first; confirm whatever it needs.
-    const confirm = app.page.getByRole('button', { name: new RegExp(`^(${app.t('Lock in')}|${app.t('Confirm')}|${app.t('Lock in this date')}|${app.t('Confirm rehearsal')})`, 'i') });
+    // Lock-in may ask for the room first; confirm whatever it needs, in that
+    // sheet only: once it closes, Home's "CONFIRMED GIGS" also starts with
+    // "Confirm" and would filter the calendar to gigs.
+    const confirm = app.page.locator('[role="dialog"], [role="alertdialog"]').getByRole('button', { name: new RegExp(`^(${app.t('Lock in')}|${app.t('Confirm')}|${app.t('Lock in this date')}|${app.t('Confirm rehearsal')})`, 'i') });
     await expect
       .poll(async () => {
         const db = await app.readDb();

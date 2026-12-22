@@ -19,7 +19,8 @@
   </ol>
   <figure class="shot" data-shot="quote-wizard-review" data-device="phone"><figcaption>Passo 3 di un nuovo preventivo: riepilogo, dettaglio dei costi e i tre pannelli.</figcaption></figure>
   <p>Il <b class="ui">Total estimate</b> in basso si aggiorna mentre si scrive, a ogni passo. Toccando una barra dei passi in alto, oppure <b class="ui">Lineup</b> e <b class="ui">Venue</b> sulla scheda di riepilogo, si torna indietro. Al passo 3 si arriva solo dopo aver impostato tipo di evento e data.</p>
-  <aside class="note tip">Per conservare un preventivo senza inviarlo, chiudere la procedura con ✕ e scegliere <b class="ui">Save draft</b> (vedi <a data-ref="quote-drafts">Bozze</a>).</aside>
+  <aside class="note tip">Per conservare un preventivo senza inviarlo, toccare <b class="ui">Save draft</b> in alto in qualunque passo, oppure chiudere la procedura con ✕ e scegliere <b class="ui">Save draft</b> (vedi <a data-ref="quote-drafts">Bozze</a>). Quanto inserito in un nuovo preventivo resta sul dispositivo finché non lo si salva o lo si scarta: un semplice <b class="ui">Nuovo preventivo</b> si riapre su quella bozza, con <b class="ui">Stai riprendendo la tua bozza del</b> giorno e <b class="ui">Ricomincia</b> per iniziarne uno nuovo da zero, senza cancellare la vecchia bozza (un preventivo iniziato da un giorno del calendario, da un cliente, da un titolo o da una lista di cose da fare non si apre mai su una vecchia bozza e non ne sovrascrive nessuna: se c’è già una bozza in attesa, il nuovo preventivo viene tenuto come un’altra bozza, e un avviso mostra il nome della bozza in attesa più recente e dice <b class="ui">Hai una bozza non salvata del</b> giorno, con <b class="ui">Aprila</b>; le altre stanno dietro <b class="ui">Mostrane altre 2</b> (con il loro numero); se hai scritto qualcosa, prima ti viene chiesto se salvarlo o scartarlo; la bozza si apre senza il giorno o la lista di cose da fare da cui eri appena partito, e conserva la sua lista se era iniziata con una). Un nuovo preventivo parte senza data: la band viene avvisata solo quando se ne sceglie una.</aside>
+  <aside class="note tip">In <b class="ui">More details</b> (passo 1): <b class="ui">Company</b> del cliente, <b class="ui">Indoor or outdoor</b>, <b class="ui">Special requests</b>, <b class="ui">Meals for the band</b> e <b class="ui">Internal notes</b> (le vedono solo gli admin). Al passo 2 il <b class="ui">Country</b> è quello della band, salvo un locale scelto dalla ricerca o un altro paese scelto.</aside>
   <aside class="note warning">Il salvataggio richiede la connessione, perché il numero viene assegnato dal database. Offline si conserva solo l'evento in calendario e l'app avvisa: <b class="ui">Offline: the event was saved, but the quote itself needs a connection. Create it again when you are back online.</b></aside>
   <div class="devnote" data-devices="tablet">Su iPad si apre un compositore a schermata unica al posto dei passi: cinque schede (<b class="ui">Client &amp; event</b>, <b class="ui">Lineup &amp; rate</b>, <b class="ui">Date &amp; venue</b>, <b class="ui">Production &amp; travel</b>, <b class="ui">Billing &amp; terms</b>) accanto a un'anteprima <b class="ui">Live PDF</b> <b class="ui">As the client sees it</b>, nella lingua del cliente. <b class="ui">Edit</b> sulle ultime due schede apre le relative impostazioni in un pannello. L'intestazione indica quante delle 5 schede sono pronte e contiene <b class="ui">Save draft</b>. In fondo all'anteprima ci sono <b class="ui">Share</b> e <b class="ui">Send quote</b>.</div>
   <div class="devnote" data-devices="duoBook">Con il Duo aperto a libro, durante i passi 1 e 2 l'altra pagina mostra il preventivo in tempo reale.</div>
@@ -42,7 +43,7 @@
       <tr><td>Voci personalizzate</td><td>Pannello <b class="ui">Production &amp; travel</b>, <b class="ui">Selected sets &amp; custom items</b>: <b class="ui">Add item</b> aggiunge una riga che parte vuota, senza nome e con prezzo 0; scrivere <b class="ui">Item name</b>, <b class="ui">Quantity</b> e <b class="ui">Price</b>. <b class="ui">Remove item</b> la elimina.</td></tr>
       <tr><td>Audio e luci</td><td>Pannello <b class="ui">Production &amp; travel</b>, <b class="ui">Sound &amp; lighting production</b>: <b class="ui">Included in base</b> o <b class="ui">Separate fee</b>, livello <b class="ui">Standard PA</b>, <b class="ui">Pro PA</b> o <b class="ui">Client PA</b>, e il <b class="ui">Production fee</b>.</td></tr>
       <tr><td>Viaggio</td><td>Il passo 2 calcola la distanza di sola andata dalla sede della band quando si sceglie il luogo: la distanza su strada da Google Maps oppure, quando Google non è raggiungibile, una stima dalla distanza in linea d'aria. In <b class="ui">Travel &amp; transport</b> si sceglie <b class="ui">Included</b>, <b class="ui">Separate fee</b> o <b class="ui">Client arranged</b> e si correggono distanza o <b class="ui">Travel fee</b>.</td></tr>
-      <tr><td>Alloggio</td><td><b class="ui">Hotel &amp; accommodation</b>: <b class="ui">Included</b>, <b class="ui">Separate fee</b>, <b class="ui">Client hotel</b> o <b class="ui">Not needed</b>, con <b class="ui">Rooms</b>, <b class="ui">Nights</b> e <b class="ui">Accommodation fee</b>.</td></tr>
+      <tr><td>Alloggio</td><td><b class="ui">Hotel &amp; accommodation</b>: <b class="ui">Included</b>, <b class="ui">Separate fee</b>, <b class="ui">Client hotel</b> o <b class="ui">Not needed</b>, con <b class="ui">Rooms</b>, <b class="ui">Nights</b> e il prezzo <b class="ui">Per room, per night</b>: l'hotel costa camere × notti × quel prezzo.</td></tr>
     </tbody>
   </table>
   <p>Sotto la formazione, la riga <b class="ui">Musician fees</b> (o <b class="ui">Package fee</b>) mostra il totale della formazione; se il listino aggiunge un fondo band, lo indica, ad esempio <b class="ui">incl. +10% fund</b>.</p>
@@ -71,7 +72,8 @@
     <li>Scrivere in <b class="ui">Client message / notes</b> quanto il cliente deve leggere.</li>
   </ol>
   <p>I totali sono calcolati allo stesso modo a schermo, nel PDF, sulla pagina del cliente e nel database: subtotale, meno lo sconto, più IVA, poi l'acconto come quota del totale.</p>
-  <aside class="note tip">Quando il cliente accetta, la sua pagina mostra come pagare l'acconto: le coordinate bancarie con i pulsanti per copiarle, una causale come <b class="ui">Q-2026-0014 · Acconto</b> e il link di pagamento Stripe della band, se impostato (lo stampa anche il PDF). Prima dell'accettazione la pagina indica già l'acconto da pagare. Quando arrivano i soldi, tocca <b class="ui">Deposit received</b> sul preventivo accettato e scegli come sono arrivati (bonifico, contanti, altro): il concerto viene confermato (o creato dal preventivo, con la formazione) e la pagina del cliente dice che l'acconto è arrivato. <b class="ui">PayPal</b> resta disattivato.</aside>
+  <p>La pagina del cliente e il PDF elencano le <b class="ui">Booking conditions</b> scelte: la politica di cancellazione e cosa comporta per il rimborso, come può pagare il cliente e l'alloggio (incluso, a carico del cliente o prenotato dal cliente).</p>
+  <aside class="note tip">Quando il cliente accetta, la sua pagina mostra come pagare l'acconto: le coordinate bancarie con i pulsanti per copiarle, una causale come <b class="ui">Q-2026-0014 · Acconto</b> e il link di pagamento Stripe della band, se impostato (lo stampa anche il PDF). Prima dell'accettazione la pagina indica già l'acconto da pagare. Senza coordinate bancarie né link di pagamento, dice invece che i dati per pagare arriveranno dalla band. Quando arrivano i soldi, tocca <b class="ui">Mark deposit received</b> sul preventivo accettato e scegli come sono arrivati (bonifico, contanti, altro): se il preventivo non ha ancora un concerto, viene creato (con la formazione) e la pagina del cliente dice che l'acconto è arrivato. Il foglio dice se il concerto è confermato; se non lo è ancora, <b class="ui">Try again</b> lo conferma. Il preventivo mostra poi l'acconto come ricevuto, con la data; nel foglio, <b class="ui">Change</b> corregge l'importo o lo segna come non ricevuto. <b class="ui">PayPal</b> resta disattivato.</aside>
 
   <h3 id="art-ask-lineup-availability" data-roles="admin,member">Data in sospeso: chi è libero prima del sì del cliente</h3>
   <p>Non c'è nulla da attivare. Quando si salva un nuovo preventivo con una data, anche come bozza, a ogni membro della band che non è admin viene chiesto di tenere libera quella data. Il passo 3 di un nuovo preventivo lo dice sotto <b class="ui">Lineup availability</b>.</p>
@@ -104,19 +106,19 @@
     <li>La bozza si trova in <b class="ui">Drafts</b> su Home (come <b class="ui">Quote · Draft</b>), nella schermata Quotes con l'etichetta <b class="ui">Draft</b> e nel calendario sul suo giorno.</li>
     <li>Quando è pronta, aprirla e usare <b class="ui">Share quote</b>.</li>
   </ol>
-  <div class="devnote" data-devices="tablet">Su iPad <b class="ui">Save draft</b> si trova nell'intestazione del compositore.</div>
-  <aside class="note privacy">Una bozza di preventivo non viene inviata al cliente, e i membri non possono aprirla. Ricevono solo la scheda che chiede di tenere libera la data, con il giorno, l'orario e il luogo (vedi <a data-ref="ask-lineup-availability">Data in sospeso: chi è libero prima del sì del cliente</a>).</aside>
+  <div class="devnote" data-devices="tablet">Su iPad <b class="ui">Save draft</b> si trova nell'intestazione del compositore; sul telefono, in alto a ogni passo.</div>
+  <aside class="note privacy">Una bozza di preventivo non viene inviata al cliente, e i membri non possono aprirla. Una bozza con una data dà loro solo la scheda che chiede di tenere libera la data, con il giorno, l'orario e il luogo; una bozza senza data non dice nulla alla band finché non ne scegli una (vedi <a data-ref="ask-lineup-availability">Data in sospeso: chi è libero prima del sì del cliente</a>).</aside>
 
   <h2>Listino, intestazione e lingua del cliente</h2>
 
   <h3 id="art-pricing-sheet" data-roles="admin">Il listino prezzi (Pricing &amp; services)</h3>
   <p>Contiene tariffe, pacchetti, aggiunte, viaggio, audio, imposte e immagine della band: i valori di partenza di ogni nuovo preventivo. Si apre dal pannello account: toccare l'avatar in cima a Home, poi <b class="ui">Band settings</b> (si apre su <b class="ui">Branding &amp; payment</b>; le tariffe sono in <b class="ui">Lineup &amp; rates</b>). Lo apre anche <b class="ui">Branding &amp; payment</b> nella schermata di condivisione di un preventivo. Il foglio si chiama <b class="ui">Pricing &amp; services</b>, sotto <b class="ui">Universal quote engine</b>.</p>
-  <p>La fascia scura in alto, <b class="ui">Live sample quote</b>, calcola un gig di esempio con le impostazioni correnti mentre si modificano. Le modifiche si conservano con <b class="ui">Save changes</b> in fondo.</p>
+  <p>La fascia scura in alto, <b class="ui">Live sample quote</b>, calcola un gig di esempio con le impostazioni correnti mentre si modificano. Le modifiche si conservano con <b class="ui">Save changes</b> in fondo. Chiudendo con modifiche non salvate, prima compare <b class="ui">Save your changes?</b>. Se qualcun altro salva i prezzi mentre si modifica, <b class="ui">Prices changed elsewhere.</b> lo segnala quando si torna nell'app e tiene le modifiche in corso; <b class="ui">Compare</b> mostra cosa è cambiato.</p>
   <table class="grid">
     <thead><tr><th>Scheda</th><th>Cosa si imposta</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">Lineup &amp; rates</b></td><td><b class="ui">1. Base pricing model</b>: <b class="ui">Per-musician rate</b> (un <b class="ui">Default fee per musician</b>, opzionalmente <b class="ui">Use individual member fees</b> dal profilo di ciascun membro, un <b class="ui">Default lineup size</b> e una tariffa separata <b class="ui">External / sub musician rate</b>) oppure <b class="ui">Flat packages</b> (i <b class="ui">Formation packages</b>, ciascuno con il suo prezzo; <b class="ui">Add package</b>, nascondere o rimuovere un pacchetto). <b class="ui">2. Band fund / agency markup</b>: <b class="ui">None</b>, un importo <b class="ui">Fixed {symbol}</b> per gig o una percentuale <b class="ui">Markup on lineup</b>.</td></tr>
-      <tr><td><b class="ui">Sets &amp; add-ons</b></td><td>Il <b class="ui">Sets &amp; add-ons catalog</b>: extra che compaiono come chip al passo 1 del preventivo. <b class="ui">Add extra</b> con <b class="ui">Service name</b>, <b class="ui">Price</b>, <b class="ui">Category</b> e <b class="ui">Unit</b> (<b class="ui">Flat Fee</b>, <b class="ui">Per Musician</b>, <b class="ui">Per Hour</b>, per km o miglio). <b class="ui">Quick-add starter presets</b> aggiunge i set <b class="ui">Wedding</b>, <b class="ui">Club / Show</b> o <b class="ui">Corporate / AV</b>. Ogni voce può essere attiva o nascosta nella procedura, oppure eliminata.</td></tr>
+      <tr><td><b class="ui">Sets &amp; add-ons</b></td><td>Il <b class="ui">Sets &amp; add-ons catalog</b>: extra che compaiono come chip al passo 1 del preventivo. <b class="ui">Add extra</b> con <b class="ui">Service name</b>, <b class="ui">Price</b>, <b class="ui">Category</b> e <b class="ui">Unit</b> (<b class="ui">Flat Fee</b>, <b class="ui">Per Musician</b>, <b class="ui">Per Hour</b>, per km o miglio). <b class="ui">Quick-add starter presets</b> aggiunge i set <b class="ui">Wedding</b>, <b class="ui">Club / Show</b> o <b class="ui">Corporate / AV</b>. Ogni voce può essere attiva o nascosta nella procedura, oppure eliminata. Toccando una voce se ne cambiano <b class="ui">Service name</b>, <b class="ui">Description</b>, <b class="ui">Price</b>, <b class="ui">Unit</b> e <b class="ui">Category</b>, poi <b class="ui">Save</b>.</td></tr>
       <tr><td><b class="ui">Travel &amp; sound</b></td><td><b class="ui">1. Travel &amp; mileage rules</b>: <b class="ui">Band home base</b>, <b class="ui">Default travel policy</b>, <b class="ui">Travel calculation mode</b> (<b class="ui">Per vehicle</b>, <b class="ui">Per musician</b>, forfait al km o miglio), <b class="ui">Number of vehicles</b>, <b class="ui">Free local radius</b> e tariffa al km o miglio, con un esempio di calcolo. <b class="ui">2. Sound &amp; lighting packages</b>: <b class="ui">Default production policy</b> e prezzi dei pacchetti standard e pro e di una zona audio aggiuntiva. <b class="ui">3. Rider &amp; stage</b>: le <b class="ui">Stage units</b> della band (<a data-ref="stage-units">piedi o metri</a>).</td></tr>
       <tr><td><b class="ui">Rules &amp; tax</b></td><td><b class="ui">1. Country &amp; currency</b>, <b class="ui">2. Seasonal pricing</b> (maggiorazione di alta stagione e sconto di bassa stagione), <b class="ui">3. Tax, deposit &amp; validity</b> (aliquota IVA predefinita, <b class="ui">Booking deposit</b>, <b class="ui">Default validity</b> in giorni). <b class="ui">Reset to recommended defaults</b> chiede conferma prima di ripristinare tutte le tariffe e i servizi; valuta, tasse, pagamento e dati della band restano come sono.</td></tr>
       <tr><td><b class="ui">Branding &amp; payment</b></td><td>Logo, firmatario e firma, conto bancario, condizioni di pagamento, contatti e dati legali, avvertenza del PDF (vedi <a data-ref="branding-and-payment">Logo, firma e dati bancari</a>).</td></tr>
@@ -147,7 +149,7 @@
   <p>Preventivi, contratti e rider possono partire in inglese, italiano, spagnolo, francese, tedesco o portoghese, indipendentemente dalla lingua dell'app. Ogni schermata che invia qualcosa al cliente ha un selettore <b class="ui">Client language</b> con sei chip: EN, IT, ES, FR, DE, PT. Cambia il PDF, il messaggio di accompagnamento e la pagina web del cliente; l'app resta nella lingua dell'utente.</p>
   <p class="steps-title">Dove si trova</p>
   <ul>
-    <li>Nella schermata di condivisione del preventivo (<b class="ui">PDF ready</b>), sotto l'anteprima del PDF: cambiandolo, il PDF viene ricreato nella nuova lingua.</li>
+    <li>Nella schermata di invio del preventivo (<b class="ui">Send to {name}</b>), sopra i modi per inviarlo: cambiandolo, il PDF viene ricreato nella nuova lingua.</li>
     <li>Nel compositore di preventivi su iPad, sotto il <b class="ui">Live PDF</b>.</li>
     <li>Nel pannello <b class="ui">Send to client</b> di contratti e rider.</li>
   </ul>
@@ -160,16 +162,18 @@
   <h3 id="art-share-a-quote" data-roles="admin">Condividere un preventivo con il cliente</h3>
   <p>Al cliente si invia un link personale per accettare o rifiutare, oppure solo il PDF, tramite WhatsApp, SMS, email o qualsiasi app.</p>
   <ol class="steps">
-    <li>Aprire la schermata di condivisione: <b class="ui">Save &amp; share</b> nella procedura, <b class="ui">Share quote</b> sul preventivo o <b class="ui">SHARE QUOTE</b> sul suo evento in calendario.</li>
-    <li>Attendere l'anteprima A4. Si sfogliano le pagine con i chip o le frecce; dopo una modifica toccare ↻ (<b class="ui">Regenerate PDF preview</b>).</li>
+    <li>Aprire la schermata di invio (<b class="ui">Send to {name}</b>): <b class="ui">Save &amp; share</b> nella procedura, <b class="ui">Share quote</b> sul preventivo o <b class="ui">SHARE QUOTE</b> sul suo evento in calendario. <b class="ui">Remind client</b> apre la stessa schermata come <b class="ui">Remind {name}</b>.</li>
     <li>Scegliere la <b class="ui">Client language</b>.</li>
-    <li>In <b class="ui">Send to client</b> scegliere come inviare il link personale: <b class="ui">WhatsApp</b>, <b class="ui">Text message</b>, <b class="ui">Email</b> o <b class="ui">Copy message &amp; link</b>. Ciascuno invia un messaggio pronto con link, totale e nome del mittente.</li>
+    <li>Scegliere come inviare il link personale: <b class="ui">Email</b> (il pulsante principale, con il PDF), <b class="ui">WhatsApp</b>, <b class="ui">Text message</b> o <b class="ui">Copy message &amp; link</b>. Ciascuno invia un messaggio pronto con link, totale e nome del mittente.</li>
     <li>In alternativa, in <b class="ui">PDF only</b>, toccare <b class="ui">Share PDF document</b> (foglio di condivisione di sistema) per inviare il file in autonomia, oppure <b class="ui">Open PDF</b> per guardarlo, salvarlo o stamparlo.</li>
+    <li>Per controllare il PDF, scorrere fino a <b class="ui">Preview the PDF</b>, sotto i modi per inviarlo. Si sfogliano le pagine con i chip o le frecce; dopo una modifica toccare ↻ (<b class="ui">Regenerate PDF preview</b>).</li>
     <li>Toccare <b class="ui">Done</b>.</li>
   </ol>
-  <figure class="shot" data-shot="quote-share" data-device="phone"><figcaption>La schermata di condivisione: anteprima PDF, lingua del cliente, canali per il link e invio del solo PDF.</figcaption></figure>
+  <figure class="shot" data-shot="quote-share" data-device="phone"><figcaption>La schermata di invio: lingua del cliente, modi per inviare, solo PDF e poi l'anteprima del PDF.</figcaption></figure>
   <p>La schermata spiega: <b class="ui">A personal link where {name} can accept the quote, decline it or ask you questions. You get a notification for each answer.</b> WhatsApp e SMS usano il telefono del cliente indicato sul preventivo.</p>
-  <p>Una bozza diventa <b class="ui">Sent</b> appena qualcosa parte davvero: un messaggio con il link da qualsiasi canale, o il PDF tramite <b class="ui">Share PDF document</b>. <b class="ui">Open PDF</b> da solo non cambia lo stato.</p>
+  <p>Una bozza diventa <b class="ui">Sent</b> appena qualcosa parte davvero: un messaggio con il link da qualsiasi canale, o il PDF tramite <b class="ui">Share PDF document</b>. <b class="ui">Open PDF</b> da solo non cambia lo stato. Se il PDF è partito ma il preventivo non è stato segnato, la schermata dice <b class="ui">Shared, but not marked as sent.</b> con <b class="ui">Mark as sent</b>.</p>
+  <aside class="note warning">Un preventivo con acconto e senza un modo per pagarlo (né coordinate bancarie né link di pagamento) mostra <b class="ui">No payment details on this quote</b> prima dell'invio: la pagina del cliente dice allora che i dati per pagare arriveranno dalla band. <b class="ui">Add payment details</b> permette di aggiungerli prima.</aside>
+  <aside class="note tip">Quando il piano non ha posto per un altro cliente nel mese, non parte nulla e si apre il foglio del piano. Dopo <b class="ui">Try Pro free</b> la schermata di invio dice <b class="ui">Pro is on</b> con <b class="ui">Send now</b>, che lo invia nel modo scelto prima.</aside>
   <aside class="note tip">Aprire la schermata di condivisione non invia nulla. Se il link del cliente non può essere preparato, compare <b class="ui">The client link could not be prepared. Check your connection and reopen this screen.</b> e i canali PDF restano utilizzabili.</aside>
   <div class="devnote" data-devices="phone,tablet">Nelle app per telefono e tablet, <b class="ui">Open PDF</b> apre il file nel visualizzatore del dispositivo: un'app per i PDF su Android, Quick Look su iPhone e iPad. Da lì si salva, si condivide o si stampa.</div>
   <div class="devnote" data-devices="web">Su computer il pulsante è <b class="ui">Download PDF</b> e salva il file sul computer; non esiste un foglio di condivisione di sistema, quindi anche <b class="ui">Share PDF document</b> scarica il file.</div>
@@ -187,8 +191,8 @@
     <li>Compilare il compositore, email del cliente compresa.</li>
     <li>Toccare <b class="ui">Send quote</b> sotto il PDF live: il preventivo viene salvato, si apre la schermata di condivisione e l'email parte da sola appena link e PDF sono pronti.</li>
   </ol>
-  <p>La conferma è <b class="ui">Email sent to {email}</b>. Se BandWith non riesce a inviarla, si apre l'app di posta con lo stesso messaggio e il link: <b class="ui">Your mail app opened with the message and the link.</b> In entrambi i casi il preventivo risulta <b class="ui">Sent</b>.</p>
-  <aside class="note warning">Si può inviare una sola email al minuto per preventivo: <b class="ui">An email was just sent. Wait a minute and try again.</b> Senza email del cliente, <b class="ui">Send quote</b> lo segnala e gli altri canali restano disponibili.</aside>
+  <p>La conferma è <b class="ui">Email sent to {email}</b>. Se BandWith non riesce a inviarla, la schermata dice <b class="ui">We couldn’t send the email</b> e una bozza resta bozza: toccare <b class="ui">Try again</b>, oppure <b class="ui">Send it from my mail app</b> per aprire l'app di posta con lo stesso messaggio e il link (il preventivo risulta allora <b class="ui">Sent</b>). Se la risposta non arriva (la connessione è caduta), dice invece <b class="ui">We couldn’t confirm the email</b>: l’email potrebbe essere partita, quindi il preventivo resta <b class="ui">Sent</b>. Chiedere al cliente, oppure toccare <b class="ui">Send it again</b>.</p>
+  <aside class="note warning">Si può inviare una sola email al minuto per preventivo. Se ne è appena partita una, la schermata di invio fa un conto alla rovescia (<b class="ui">Questa parte tra 40 s. Tieni aperta questa schermata.</b>) e manda l’email da sola alla fine. Se chiudi la schermata prima, l’invio viene annullato: non parte nessuna email e il preventivo resta com’era. Senza email del cliente, <b class="ui">Send quote</b> lo segnala e gli altri canali restano disponibili.</aside>
 
   <h3 id="art-client-quote-page" data-roles="admin">Cosa vede il cliente: la pagina del preventivo</h3>
   <p>Il link apre una pagina sul sito di BandWith, dove il cliente accetta, rifiuta o scrive alla band senza account e senza app.</p>
@@ -225,7 +229,7 @@
   <p>La risposta compare sulla pagina del cliente, che la riceve anche per email se il preventivo ha un'email del cliente.</p>
   <p class="steps-title">Altre azioni</p>
   <ul>
-    <li><b class="ui">Remind client</b>: apre la schermata di condivisione con un messaggio di promemoria (finché il cliente non risponde).</li>
+    <li><b class="ui">Remind client</b>: apre la schermata di condivisione con un messaggio di promemoria (finché il cliente non risponde). Dopo la data di validità il preventivo mostra invece <b class="ui">Expired</b>, e <b class="ui">Send with a new date</b> lo apre per scegliere una nuova data prima di rimandarlo.</li>
     <li><b class="ui">Send the update</b>: compare dopo la modifica di un preventivo inviato, perché <b class="ui">The client's page already shows version {n}. Let them know.</b></li>
     <li><b class="ui">Preview page</b>: apre la pagina del cliente in modalità anteprima.</li>
     <li><b class="ui">Copy link</b>: copia il solo link.</li>
@@ -242,8 +246,9 @@
     <li>Aprire il preventivo dalla schermata Quotes.</li>
     <li>In <b class="ui">Client answered by phone or in person?</b> toccare <b class="ui">Accepted</b> o <b class="ui">Declined</b>.</li>
   </ol>
-  <p><b class="ui">Accepted</b> conferma anche l'evento in calendario del preventivo come gig (<b class="ui">Quote accepted. The gig is confirmed.</b>) e la formazione viene avvisata. La pagina del cliente mostra quindi il preventivo come accettato e non offre più accetta e rifiuta. All'admin che registra la risposta non arriva alcuna notifica.</p>
-  <p>Questi pulsanti compaiono sui preventivi <b class="ui">Sent</b>, <b class="ui">Viewed</b> o <b class="ui">Discussing</b>. Su una <b class="ui">Draft</b> inviata fuori dall'app si usa prima <b class="ui">Mark as sent</b>, che cambia solo lo stato e non invia nulla.</p>
+  <p><b class="ui">Accepted</b> conferma anche l'evento in calendario del preventivo come gig, e ogni passaggio dice il suo esito: <b class="ui">Quote accepted. The gig is confirmed.</b> solo quando lo è. Se il gig non si è potuto confermare (per esempio la data è stata annullata nel frattempo), il preventivo mostra <b class="ui">Gig: Not confirmed yet</b> con <b class="ui">Try again</b>. I musicisti lo sanno solo quando il gig è confermato, mai prima, e una volta sola: la sua formazione riceve <b class="ui">Gig confirmed</b>, gli altri membri <b class="ui">Date confirmed</b>. La pagina del cliente mostra quindi il preventivo come accettato e non offre più accetta e rifiuta. All'admin che registra la risposta non arriva alcuna notifica.</p>
+  <p>Toccato quello sbagliato? Il messaggio ha <b class="ui">Undo</b>, e anche il preventivo finché mostra quella risposta. Un preventivo con risposta non si modifica (<b class="ui">To change it, undo or make a copy.</b>): <b class="ui">Make a copy</b> apre un nuovo preventivo con gli stessi dati.</p>
+  <p>Questi pulsanti compaiono sui preventivi <b class="ui">Sent</b>, <b class="ui">Viewed</b> o <b class="ui">Discussing</b>. Su una <b class="ui">Draft</b> inviata fuori dall'app si usa prima <b class="ui">Mark as sent</b>, che cambia solo lo stato e non invia nulla; <b class="ui">Undo</b> nel messaggio che segue lo riporta a bozza.</p>
 
   <h2>Dal preventivo al gig e gestione dei preventivi</h2>
 
@@ -252,7 +257,7 @@
   <p class="steps-title">Dal preventivo</p>
   <ol class="steps">
     <li>Quando il cliente accetta sulla pagina, aprire il preventivo.</li>
-    <li>Nella scheda di accettazione toccare <b class="ui">Create gig from quote</b> (o <b class="ui">Confirm &amp; open gig</b> se il preventivo ha già il suo evento in calendario).</li>
+    <li>Nella scheda di accettazione, <b class="ui">Next steps</b> mostra a che punto sono acconto, gig e saldo. Toccare <b class="ui">Create gig from quote</b>, oppure <b class="ui">Create gig</b> sulla riga del gig quando prima viene l'acconto. Un gig non ancora confermato mostra <b class="ui">Not confirmed yet</b>, e <b class="ui">Confirm &amp; open gig</b> lo conferma e lo apre; se la conferma non riesce, diventa rosso con <b class="ui">Try again</b>; se il gig non si può confermare (per esempio perché è annullato), la riga propone invece <b class="ui">Open gig</b>.</li>
     <li>Si apre il gig. Per un contratto, toccare <b class="ui">Prepare contract</b> sul preventivo (vedi <a data-ref="create-a-contract">Creare un contratto</a>).</li>
   </ol>
   <p class="steps-title">Dal calendario</p>
@@ -272,7 +277,7 @@
   <p>Dopo il sì, la stessa pagina del preventivo torna al cliente con quanto resta da pagare e come pagarlo: bonifico, il link di pagamento Stripe della band o contanti. BandWith non riceve mai i soldi.</p>
   <p class="steps-title">Inviare il saldo</p>
   <ol class="steps">
-    <li>Aprire il gig nato dal preventivo accettato e toccare <b class="ui">FINAL BALANCE</b> nella scheda del compenso (o <b class="ui">Final balance</b> sul preventivo accettato).</li>
+    <li>Aprire il gig nato dal preventivo accettato e toccare <b class="ui">FINAL BALANCE</b> nella scheda del compenso (o, sul preventivo accettato, <b class="ui">Ask for the balance</b> oppure <b class="ui">Open</b> sulla riga del saldo).</li>
     <li>Controllare l'importo: il totale accettato, meno l'acconto ricevuto, meno <b class="ui">Other payments received</b>. Se il compenso del gig è diverso dal preventivo, <b class="ui">Use the gig fee</b> o <b class="ui">Use the quote total</b> sceglie la base.</li>
     <li>Scegliere la scadenza: <b class="ui">On the gig day</b>, <b class="ui">7 days after</b>, <b class="ui">14 days after</b> o <b class="ui">Pick a date</b>.</li>
     <li>Scegliere i modi di pagamento: <b class="ui">Bank transfer</b>, <b class="ui">Card · Stripe link</b> e <b class="ui">Cash</b>, con una nota facoltativa.</li>
@@ -321,7 +326,8 @@
     <li>Toccare <b class="ui">Options</b> (il pulsante … in alto), poi <b class="ui">Revert to quote</b>.</li>
     <li>Leggere l'avviso e toccare <b class="ui">Revert to quote</b>, oppure <b class="ui">Keep the gig</b>.</li>
   </ol>
-  <p>L'avviso spiega: <b class="ui">Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.</b> Il preventivo collegato torna allo stato precedente al sì: <b class="ui">Viewed</b> o <b class="ui">Sent</b> se il cliente lo aveva ricevuto, <b class="ui">Draft</b> se non era mai stato condiviso.</p>
+  <p>L'avviso spiega: <b class="ui">Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.</b> Se il sì l'hai registrato tu, il preventivo collegato torna allo stato precedente: <b class="ui">Viewed</b> o <b class="ui">Sent</b> se il cliente lo aveva ricevuto, <b class="ui">Draft</b> se non era mai stato condiviso. Se il cliente ha detto sì sulla sua pagina, il suo sì resta e la data torna in sospeso.</p>
+  <p>Quando non si può tornare indietro, l'app dice perché, per esempio <b class="ui">Can’t go back: the deposit is already paid</b>; lo stesso se il cliente ha già pagato tutto o il gig è già stato suonato.</p>
   <p>Prove e gig personali non hanno <b class="ui">Revert to quote</b>: non sono mai stati preventivi.</p>
   <aside class="note tip">Un membro che nel frattempo apre un link al gig vede <b class="ui">Not confirmed yet</b>; il gig torna nel suo calendario appena viene riconfermato.</aside>
 
@@ -333,9 +339,10 @@
     <li>Toccare <b class="ui">Save</b>, oppure <b class="ui">Save &amp; share</b> per inviarlo subito.</li>
   </ol>
   <p>Si possono modificare i preventivi <b class="ui">Draft</b>, <b class="ui">Sent</b>, <b class="ui">Viewed</b> o <b class="ui">Discussing</b>. Se il cliente ha già il link, la sua pagina passa alla nuova versione (<b class="ui">The client's page now shows version {n}.</b>); con <b class="ui">Send the update</b> lo si avvisa.</p>
+  <p>Se il cliente sceglie un'opzione, accetta o rifiuta mentre il preventivo è aperto in modifica, un avviso lo dice con il nuovo totale (controllo ogni 30 secondi e quando l'app torna in primo piano): <b class="ui">Reload the quote</b> lo apre com'è ora, <b class="ui">Keep editing</b> prosegue con la modifica, con una nota che avvisa che salvando resta la tua versione del preventivo, non la scelta del cliente. Se qualcuno della band ha segnato il preventivo come accettato o rifiutato, l'avviso lo dice invece di nominare il cliente.</p>
   <p class="steps-title">Duplicare</p>
   <ol class="steps">
-    <li>Aprire il preventivo e toccare <b class="ui">Duplicate</b> in fondo. La copia è una nuova <b class="ui">Draft</b> con un proprio numero (<b class="ui">Quote duplicated as {number}</b>) e ancora senza link per il cliente.</li>
+    <li>Aprire il preventivo e toccare <b class="ui">Duplicate</b> in fondo. La copia è una nuova <b class="ui">Draft</b> con un proprio numero (<b class="ui">Quote duplicated as {number}</b>), si chiama <b class="ui">{name} (copy)</b> ed è ancora senza link per il cliente. Si apre subito nell'editor senza data: la si sceglie in <b class="ui">Date &amp; venue</b> (al salvataggio la band riceve la richiesta di tenerla libera). È valida da oggi, per la validità del preventivo.</li>
   </ol>
   <p class="steps-title">Eliminare</p>
   <ol class="steps">
@@ -344,10 +351,10 @@
   <aside class="note warning">L'eliminazione è irreversibile e il link del cliente smette di funzionare. Per liberare anche la data, eliminare l'evento del preventivo dal calendario.</aside>
 
   <h3 id="art-quotes-overview" data-roles="admin">La schermata Quotes</h3>
-  <p>È la pipeline commerciale: tutti i preventivi, il loro stato e il loro valore potenziale. Su Home, <b class="ui">ACTIVE QUOTES</b> apre <b class="ui">Quotes</b>; il numero su Home conta gli eventi di preventivo ancora futuri.</p>
+  <p>È la pipeline commerciale: tutti i preventivi, il loro stato e il loro valore potenziale. Su Home, <b class="ui">ACTIVE QUOTES</b> apre <b class="ui">Quotes</b>; il numero su Home conta i preventivi aperti, con la stessa regola di <b class="ui">Pipeline potential</b>.</p>
   <ul>
-    <li><b class="ui">Pipeline potential</b>: il valore di tutti i preventivi non rifiutati né scaduti. Sotto, una colonna di punti per preventivo (fino a sette): più alta significa più grande, più luminosa significa più vicina al sì (l'accettato è nel colore d'accento). Toccando una colonna si vede il suo importo.</li>
-    <li><b class="ui">All quotes</b>: una scheda per preventivo con titolo, etichetta di stato, numero di voci e data; toccandola si apre.</li>
+    <li><b class="ui">Pipeline potential</b>: il valore dei preventivi aperti (bozze, e preventivi inviati, visti o in discussione non scaduti; un preventivo con il giorno del gig già passato resta fuori), un totale per valuta con il numero di preventivi: dollari ed euro non si sommano mai. Sotto, una colonna di punti per preventivo aperto (fino a sette): più alta significa più grande, più luminosa significa più vicina al sì. Toccando una colonna si vede il suo importo.</li>
+    <li><b class="ui">All quotes</b>: si cerca per cliente o evento e si mostrano <b class="ui">All</b>, <b class="ui">Sent</b> (inviati al cliente) o <b class="ui">Accepted</b>. Una scheda per preventivo con titolo, etichetta di stato, data del gig e data di invio; toccandola si apre. Senza preventivi, <b class="ui">Create quote</b> avvia il primo.</li>
     <li><b class="ui">+</b> (<b class="ui">New quote</b>) in alto a destra avvia un preventivo.</li>
   </ul>
   <p>I preventivi compaiono anche nel calendario come eventi provvisori, con il filtro <b class="ui">Quote</b>; le bozze sono visibili solo all'admin.</p>
@@ -393,17 +400,17 @@
   <ol class="steps">
     <li>In <b class="ui">Contracts &amp; docs</b> toccare <b class="ui">+</b> (<b class="ui">Create document</b>).</li>
     <li>In <b class="ui">Document type</b> lasciare <b class="ui">Contract</b>.</li>
-    <li>In <b class="ui">For a band event</b> toccare uno dei gig futuri, oppure <b class="ui">None</b>. Scegliendo un gig, <b class="ui">Fills in the event, date and client from the gig.</b></li>
+    <li>In <b class="ui">For a band event</b> toccare uno dei gig futuri, oppure <b class="ui">None</b>. Scegliendo un gig, <b class="ui">Fills in the event, date and client from the gig.</b> Scegliendo un altro gig si sostituisce tutto ciò che il primo aveva compilato, email del cliente e titolo compresi (un gig senza email mostra <b class="ui">Not in the gig, add it</b>); ciò che si è scritto a mano resta.</li>
     <li>Verificare <b class="ui">Document title *</b>, <b class="ui">Event name</b>, <b class="ui">Client / venue *</b> e <b class="ui">Client email</b>.</li>
     <li>Impostare la <b class="ui">Event date</b> ed eventualmente <b class="ui">Valid until</b>.</li>
     <li>Scrivere le <b class="ui">Notes &amp; terms</b>, oppure toccare <b class="ui">Use standard terms</b> per partire dalle clausole standard (esibizione, compenso e pagamento, cancellazione, locale, ospitalità, pause, registrazioni, forza maggiore) e modificarle.</li>
-    <li>Toccare <b class="ui">Create contract</b>.</li>
+    <li>Toccare <b class="ui">Create contract</b>. <b class="ui">Contract created</b>: il contratto nuovo si apre subito, in una scheda che lo mostra.</li>
   </ol>
-  <p>Da un preventivo accettato, <b class="ui">Prepare contract</b> apre questo modulo già compilato con gig, cliente, email e data, con il titolo <b class="ui">Performance agreement · {event}</b>.</p>
-  <p>Da un gig, la riga di preparazione <b class="ui">No contract yet</b> apre lo stesso modulo compilato per quel gig (<a data-ref="show-readiness">preparazione dello spettacolo</a>). Indietro, dal modulo o da <b class="ui">Contracts &amp; docs</b>, riporta al gig.</p>
+  <p>Da un preventivo accettato, <b class="ui">Prepare contract</b> apre questo modulo già compilato con gig, cliente, email e data, con il titolo <b class="ui">Performance agreement · {event}</b>. <b class="ui">From the quote</b> mostra <b class="ui">Fee</b>, <b class="ui">Deposit</b>, <b class="ui">When and where</b> e <b class="ui">Cancellation</b> accettati dal cliente, e le <b class="ui">Notes &amp; terms</b> partono da lì: acconto del preventivo (la cifra già registrata sul gig, se è stato segnato come ricevuto) e cancellazione del preventivo, mai quelli standard.</p>
+  <p>Da un gig, la riga di preparazione <b class="ui">No contract yet</b> apre lo stesso modulo compilato per quel gig (<a data-ref="show-readiness">preparazione dello spettacolo</a>); <b class="ui">Contract signed</b> o <b class="ui">Contract not signed yet</b> apre il contratto di quel gig. Indietro, dal modulo o da <b class="ui">Contracts &amp; docs</b>, riporta al gig.</p>
   <figure class="shot" data-shot="contracts-new-for-gig" data-device="phone"><figcaption>Create contract aperto da «No contract yet» su un gig: titolo, evento, cliente, email e data già compilati.</figcaption></figure>
-  <p>Per modificare un documento: toccarlo e poi <b class="ui">Edit</b>, oppure <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>, e confermare con <b class="ui">Save changes</b>. Un contratto firmato non è più modificabile.</p>
-  <aside class="note tip">Le condizioni di pagamento vanno in <b class="ui">Notes &amp; terms</b>. Il testo standard prevede che l'acconto confermi la prenotazione e il saldo sia dovuto alla data dell'evento: va adattato a quanto concordato nel preventivo.</aside>
+  <p>Per modificare un documento: toccarlo e poi <b class="ui">Edit</b>, oppure <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>, e confermare con <b class="ui">Save changes</b>. Un contratto firmato non è più modificabile. Modificare un contratto che il cliente ha già lo riporta in <b class="ui">Draft</b>: il contratto dice <b class="ui">Changed after sending: the client still has the version sent before.</b> e il pulsante diventa <b class="ui">Send again</b>.</p>
+  <aside class="note tip">Le condizioni di pagamento vanno in <b class="ui">Notes &amp; terms</b>. Senza preventivo, il testo standard prevede che l'acconto confermi la prenotazione e il saldo sia dovuto alla data dell'evento: va adattato a quanto concordato.</aside>
   <p>Il PDF del contratto termina con due righe di firma, <b class="ui">For {band}</b> e <b class="ui">For {client}</b>, da firmare su carta o con lo strumento del cliente. BandWith non raccoglie firme: registra la data di firma quando si tocca <b class="ui">Mark as signed</b>.</p>
   <div class="devnote" data-devices="tablet">Il modulo si apre nel pannello di dettaglio, accanto all'elenco in orizzontale, e <b class="ui">Create contract</b> sta sul suo bordo inferiore.</div>
   <div class="devnote" data-devices="duoLaptop">In postura Laptop l'intestazione resta sulla metà superiore, i campi e <b class="ui">Create contract</b> sulla metà inferiore. Il campo in cui si scrive resta in vista, sopra la tastiera o appena sopra la piega.</div>
@@ -411,20 +418,23 @@
   <h3 id="art-send-a-contract" data-roles="admin">Inviare, esportare e segnare come firmato un contratto</h3>
   <p class="steps-title">Inviare al cliente</p>
   <ol class="steps">
-    <li>Toccare il contratto, poi <b class="ui">Send</b> (o <b class="ui">⋯</b> &gt; <b class="ui">Send to client</b>).</li>
-    <li>Verificare la <b class="ui">Client email</b> e scegliere la <b class="ui">Client language</b>; il campo <b class="ui">Message</b> mostra il testo che accompagna il PDF.</li>
-    <li>Toccare <b class="ui">Share PDF</b>: si apre il foglio di condivisione con PDF e messaggio; scegliere Mail o un'altra app e inviare.</li>
-    <li>Dopo la condivisione il contratto risulta <b class="ui">Sent</b>.</li>
+    <li>Toccare il contratto, poi <b class="ui">Send</b> (o <b class="ui">⋯</b> &gt; <b class="ui">Send to client</b>). <b class="ui">Send to {client}</b> si apre sui modi di invio: <b class="ui">Email</b>, <b class="ui">Copy link</b> e <b class="ui">WhatsApp</b>; <b class="ui">Preview the PDF</b> mostra cosa riceve il cliente.</li>
+    <li>Scegliere la <b class="ui">Client language</b>: la pagina del contratto, il suo PDF e il messaggio sono in quella lingua. Solo <b class="ui">Email</b> richiede la <b class="ui">Client email</b>.</li>
+    <li><b class="ui">Email</b>: BandWith manda al cliente un'email con il link al contratto, da telefono, tablet e computer allo stesso modo. Niente da allegare: il cliente apre la pagina del contratto e scarica lì il PDF. La sua risposta arriva alla vostra email, così può rimandare la copia firmata (<b class="ui">Email sent to {email}</b>).</li>
+    <li><b class="ui">Copy link</b> copia il messaggio con il link (<b class="ui">Link copied</b>); <b class="ui">WhatsApp</b> si apre con lo stesso messaggio. Il contratto risulta <b class="ui">Sent</b> appena parte (<b class="ui">Marked as sent</b>).</li>
   </ol>
-  <div class="devnote" data-devices="web">Su computer non c'è il foglio di condivisione: il PDF viene scaricato e si apre l'app di posta con il messaggio. Allegare il PDF, inviare l'email e poi toccare <b class="ui">Mark as sent</b> (o <b class="ui">Not sent yet</b> per lasciarlo com'è).</div>
+  <p>Il link apre sempre il contratto com'è ora; non serve un account. Quando il cliente lo apre, il contratto risulta <b class="ui">Viewed</b>. Se si modifica un contratto dopo l'invio, la sua pagina dice che la band lo sta aggiornando finché non lo si invia di nuovo. Un'email al minuto per contratto (<b class="ui">An email was just sent. Wait a minute and try again.</b>). Una band può inviare al massimo 30 contratti al giorno per email (<b class="ui">The band reached today's limit of contract emails. Share the link instead, or try again tomorrow.</b>), una persona può inviarne al massimo 60 al giorno in tutte le sue band (<b class="ui">You reached today's limit of contract emails. Share the link instead, or try again tomorrow.</b>), e un contratto firmato non viene inviato di nuovo. Se si invia il contratto a un altro indirizzo, il link ricevuto dal primo indirizzo smette di funzionare. Quando BandWith l'ha inviato, un contratto in <b class="ui">Draft</b> passa da solo a <b class="ui">Sent</b>, a meno che la band non abbia più eventi con clienti disponibili nel suo piano quel mese: in quel caso l'email parte comunque, il contratto resta in <b class="ui">Draft</b>, si apre la schermata del piano e <b class="ui">Mark as sent</b> resta disponibile.</p>
+  <p>Un rider resta un PDF: su telefono e tablet <b class="ui">Email</b> e <b class="ui">WhatsApp</b> aprono il foglio di condivisione con il PDF, e il suo <b class="ui">Copy link</b> è il link web per il locale.</p>
   <p class="steps-title">Esportare o stampare</p>
   <ol class="steps">
     <li>Toccare il contratto, poi <b class="ui">PDF</b> (o <b class="ui">⋯</b> &gt; <b class="ui">Download PDF</b>). Nelle app per telefono e tablet il PDF si apre nel visualizzatore del dispositivo (un'app per i PDF su Android, Quick Look su iPhone e iPad): da lì si salva, si condivide o si stampa. Su computer viene scaricato: stampare dal file salvato.</li>
   </ol>
   <p class="steps-title">Registrare la firma</p>
   <ol class="steps">
-    <li>Al ritorno della copia firmata, toccare il contratto e poi <b class="ui">Mark as signed</b>. Lo stato diventa <b class="ui">Signed</b> con la data del giorno, e modifica e invio vengono disattivati.</li>
+    <li>Al ritorno della copia firmata, toccare il contratto e poi <b class="ui">Mark as signed</b>. Lo stato diventa <b class="ui">Signed</b> con la data del giorno, e modifica e invio vengono disattivati. <b class="ui">Marked as signed</b>: toccare <b class="ui">Undo</b> sul messaggio per tornare indietro.</li>
+    <li>Toccare <b class="ui">Attach the signed copy</b> e scegliere il PDF o una foto. Resta con il contratto (<b class="ui">Signed copy</b> &gt; <b class="ui">View</b>, o <b class="ui">Replace</b>), dove solo gli admin della band possono aprirla, e se ne va quando il contratto viene eliminato.</li>
   </ol>
+  <p>Quando il gig si sposta a un altro giorno, il suo contratto dice <b class="ui">The gig moved to {date}.</b> Toccare <b class="ui">Update and send again</b>: il contratto prende la nuova data e torna in <b class="ui">Draft</b>, e si apre la schermata di invio; <b class="ui">Date updated</b> ha <b class="ui">Undo</b>. Un contratto firmato chiede prima (<b class="ui">Update the signed contract?</b>): va firmato di nuovo, e la sua <b class="ui">Signed copy of the earlier version</b> resta. Un rider diventa la versione successiva. Toccare <b class="ui">Keep this date</b> per lasciare il documento com'è: l'avviso sparisce finché il gig non si sposta di nuovo. Se la vecchia data non è nel testo, l'app dice <b class="ui">Check the date in Notes &amp; terms</b>.</p>
   <p class="steps-title">Eliminare</p>
   <ol class="steps">
     <li>Toccare <b class="ui">⋯</b> &gt; <b class="ui">Delete</b> e confermare: <b class="ui">The document is removed for the whole band. Copies already sent to the client are not affected.</b></li>
@@ -452,8 +462,10 @@
       <tr><td><b class="ui">Sent</b></td><td>Condiviso con il cliente.</td></tr>
       <tr><td><b class="ui">Signed</b></td><td>È stato toccato <b class="ui">Mark as signed</b>. Definitivo: si può visualizzare, scaricare o eliminare, non modificare.</td></tr>
       <tr><td><b class="ui">Expired</b></td><td>Mostrato quando la data <b class="ui">Valid until</b> è passata, o quando è passata la data dell'evento senza firma. Il documento non viene modificato: cambia solo come è mostrato.</td></tr>
+      <tr><td><b class="ui">Changed</b></td><td>Modificato dopo l'invio: il cliente ha ancora la versione inviata prima. Toccare <b class="ui">Send again</b>.</td></tr>
     </tbody>
   </table>
+  <p>Il PDF del cliente non mostra mai lo stato, solo la data in cui è stato creato.</p>
   <p>Il pannello account conta i documenti ancora da firmare e le bozze.</p>
 
   <h2>Il denaro della band</h2>
@@ -463,7 +475,7 @@
     <thead><tr><th>Su Home</th><th>Cosa conta</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">REVENUE</b> (admin)</td><td>I compensi dell'anno in corso dei gig confermati e completati. Toccandolo si apre <b class="ui">Money flow</b>.</td></tr>
-      <tr><td><b class="ui">ACTIVE QUOTES</b> (admin)</td><td>Gli eventi di preventivo ancora futuri. Toccandolo si apre Quotes.</td></tr>
+      <tr><td><b class="ui">ACTIVE QUOTES</b> (admin)</td><td>I preventivi ancora aperti: le bozze e quelli mandati al cliente non scaduti, con la stessa regola di <b class="ui">Pipeline potential</b> in Quotes. Un preventivo con il giorno del gig già passato non conta. Toccandolo si apre Quotes.</td></tr>
       <tr><td><b class="ui">PAY COMING UP</b> (membri)</td><td>I propri compensi per i gig confermati in arrivo. Toccandola si apre <b class="ui">My money</b>.</td></tr>
       <tr><td><b class="ui">PLAYED · {year}</b> (membri)</td><td>I propri compensi per i gig della band suonati quest’anno, pagati o no. Toccandola si apre <b class="ui">My money</b>.</td></tr>
     </tbody>
@@ -730,7 +742,7 @@
     <dt>Perché una prova non si può riportare a preventivo?</dt>
     <dd>Prove e gig personali non sono mai stati preventivi, quindi non hanno <b class="ui">Revert to quote</b>.</dd>
     <dt>I clienti possono pagare l'acconto online?</dt>
-    <dd>Sì, con il link di pagamento Stripe della band, da impostare nel listino in <b class="ui">Branding &amp; payment</b>: la pagina del cliente e il PDF lo mostrano e i soldi arrivano direttamente alla band. Quando arrivano, tocca <b class="ui">Deposit received</b> sul preventivo accettato.</dd>
+    <dd>Sì, con il link di pagamento Stripe della band, da impostare nel listino in <b class="ui">Branding &amp; payment</b>: la pagina del cliente e il PDF lo mostrano e i soldi arrivano direttamente alla band. Quando arrivano, tocca <b class="ui">Mark deposit received</b> sul preventivo accettato.</dd>
     <dt>I membri non vedono Contracts: è un problema?</dt>
     <dd>No. I contratti contengono il cliente e il prezzo del gig, quindi solo gli admin possono aprirli.</dd>
   </dl>

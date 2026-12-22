@@ -113,7 +113,7 @@ const asError = (err: unknown, fallback: string) => {
   const e = err as { message?: string; code?: string } | null;
   // A database before 127 accepts only the original categories.
   if (e?.code === '23514' && /category/i.test(e.message || '')) return new UserError(t("This category can't be saved yet. Pick another one."));
-  return new UserError(userMessage(err, fallback));
+  return new UserError(userMessage(err, fallback), { cause: err });
 };
 
 const blankToNull = (v?: string | null) => {

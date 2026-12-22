@@ -45,7 +45,8 @@ const business: AreaModule = {
         { type: 'shot', id: 'quote-wizard-review', caption: 'Step 3 of a new quote: the summary, the breakdown and the three drawers.' },
         { type: 'p', text: "The **Total estimate** at the bottom updates as you type, on every step. Tap a step bar at the top, or **Lineup** and **Venue** on the summary card, to jump back. You can't go to step 3 before an event type and a date are set." },
         { type: 'note', tone: 'tip', text: "Number fields (guests, sets, minutes per set, distance, discount, tax rate and each option’s musicians) have a small down arrow that opens a list of common values. You can still type any number." },
-        { type: 'note', tone: 'tip', text: "To keep a quote without sending it, close the wizard with :x: and choose **Save draft**. See [[quote-drafts]]." },
+        { type: 'note', tone: 'tip', text: 'To keep a quote without sending it, tap **Save draft** at the top, on every step, or close the wizard with :x: and choose **Save draft**. See [[quote-drafts]].' },
+        { type: 'note', tone: 'tip', text: 'Under **More details** in step 1 you can add the client’s **Company**, **Indoor or outdoor**, **Special requests**, **Meals for the band** (**Included**, **Separate fee** with its price, or **Client provides**) and **Internal notes**, which only admins see. In step 2, the **Country** is your band’s, unless you pick the venue from the search or choose another.' },
         { type: 'note', tone: 'warning', text: "A quote needs a connection to be saved, because the number comes from the database. Offline, nothing is saved and the app says: “You’re offline. Quotes need a connection: nothing was saved, try again when you’re back online.”" },
         {
           type: 'devices',
@@ -86,7 +87,7 @@ const business: AreaModule = {
             ['Custom line items', 'Step 1, **Custom request** under **Extra sets & add-ons**: type the **Request name**, **Price** and **Quantity** and tap **Add**; tap the new chip to change it or **Remove** it. Or in the drawer **Production & travel**, **Selected sets & custom items**: tap **Add item**. The new line starts empty, with no name and a price of 0: type the **Item name**, the **Quantity** and the **Price**. **Remove item** deletes it.'],
             ['Sound & lighting', 'Drawer **Production & travel**, **Sound & lighting production**: **Included in base** or **Separate fee**, tier **Standard PA**, **Pro PA** or **Client PA**, and the **Production fee**.'],
             ['Travel', 'Step 2 calculates the one-way distance from your home base when you pick a venue; the line under it says **From band HQ:** and the place, and **Change** opens **Travel & sound** in your pricing sheet to move it. **TBD** clears the distance. In **Travel & transport** choose **Included**, **Separate fee** or **Client arranged**, and adjust the distance or **Travel fee**.'],
-            ['Accommodation', '**Hotel & accommodation**: **Included**, **Separate fee**, **Client hotel** or **Not needed**, with **Rooms**, **Nights** and the **Accommodation fee**.'],
+            ['Accommodation', '**Hotel & accommodation**: **Included**, **Separate fee**, **Client hotel** or **Not needed**, with **Rooms**, **Nights** and the price **Per room, per night**: the hotel costs rooms × nights × that price (5 rooms × 3 nights × $40 = $600). With **Included** or **Client hotel** the quote says so.'],
           ],
         },
         { type: 'p', text: 'The line "Musician fees" (or "Package fee") under the lineup shows the lineup total. When your pricing sheet adds a band fund, it says so, for example "incl. +10% fund".' },
@@ -113,7 +114,7 @@ const business: AreaModule = {
             'Under **Package discount** choose **None**, **% off** or **{currency} off**, then type the **Discount value**.',
             'Change the **VAT rate** if this quote needs a different one, or turn on **VAT exempt** ("Quote at 0% VAT").',
             'Set the **Deposit** (**Booking deposit**) percentage, or **None**.',
-            'Pick the **Validity**: the quote is valid for that many days from today, shown as "Valid until {date}".',
+            'Pick the **Validity**: the quote is valid for that many days from today, shown as "Valid until {date}". Your band’s own validity is in the list, marked “· yours”, and a new quote starts on it.',
             'Leave **Show bank details on PDF** on to print your bank account on the PDF. If it says "Add your bank account in Branding & payment", add it first: see [[branding-and-payment]].',
           ],
         },
@@ -122,7 +123,7 @@ const business: AreaModule = {
           title: 'Proposal and terms',
           items: [
             'Open **Multi-option proposal & terms**.',
-            'Turn on **Multi-option comparison** to offer up to four lineup sizes or packages side by side. The app fills in options A, B and C from your packages; each card shows the final price and how much more or less it costs than A. Change each option’s name, **Musicians**, **Discount**, **Gross fee** and **Lineup / instrumentation**, tap the dashed **Add option** card for another, or remove one. Under the cards, **What the client sees** shows the comparison table of the PDF’s summary page. On the client’s page the options are cards: the client picks one and accepts it in the same step. The quote then becomes that option (its totals, lineup and tax), the client gets the final quote by email and you get a notification. The PDF’s summary page tells the client to choose on the quote page. An option’s **Gross fee** can’t be below the quote’s extras (travel, production and added items), which every option includes: the card says **At least** that amount, and the quote can’t be saved until you raise it.',
+            'Turn on **Multi-option comparison** to offer up to four lineup sizes or packages side by side. The app fills in options A, B and C from your packages; each card shows the final price and how much more or less it costs than A. Change each option’s name, **Musicians**, **Discount**, **Gross fee** and **Lineup / instrumentation**, tap the dashed **Add option** card for another, or remove one. Under the cards, **What the client sees** shows the comparison table of the PDF’s summary page. On the client’s page the options are cards: the client picks one and accepts it in the same step. The quote then becomes that option (its totals, lineup and tax), the client gets the final quote by email and you get a notification. The PDF’s summary page tells the client to choose on the quote page. An option’s **Gross fee** can’t be below the quote’s extras (travel, production and added items), which every option includes: the card says **At least** that amount, and the quote can’t be saved until you raise it. The options the app makes follow the quote: change the lineup or the price and they are priced again. Typing only an option’s name or lineup words keeps its price following the quote; an option whose **Gross fee**, **Musicians** or **Discount** you change yourself stays as you typed it and says **Typed by you**.',
             'Type a **Quote subtitle (optional)**, shown under the title on the PDF.',
             'Tick the **Payment methods** you accept: **Bank transfer**, **Credit card**, **Cash** or **PayPal**.',
             'Pick the **Cancellation policy**: **Flexible**, **Moderate** or **Strict**.',
@@ -130,7 +131,8 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'The totals are worked out the same way on screen, in the PDF, on the client page and in the database: subtotal, minus the discount, plus VAT, then the deposit as a share of the total.' },
-        { type: 'note', tone: 'tip', text: "Once the client accepts, the client page shows how to pay the deposit: your bank details with copy buttons, a reference such as Q-2026-0014 · Deposit, and your own Stripe payment link if you set one (the PDF prints it too). When the money arrives, tap **Deposit received** on the accepted quote and pick how it came: the gig is confirmed." },
+        { type: 'p', text: 'The client page and the PDF list the **Booking conditions** you chose: the cancellation policy and what it means for a refund, how the client can pay, and the hotel (included, paid by the client, or booked by the client).' },
+        { type: 'note', tone: 'tip', text: "Once the client accepts, the client page shows how to pay the deposit: your bank details with copy buttons, a reference such as Q-2026-0014 · Deposit, and your own Stripe payment link if you set one (the PDF prints it too). Without bank details or a payment link, it says you will send the payment details instead. When the money arrives, tap **Mark deposit received** on the accepted quote and pick how it came. The sheet says whether the gig is confirmed; if it is not yet, **Try again** confirms it. The quote then shows the deposit as received, with the date; in the sheet, **Change** corrects the amount or marks it not received." },
       ],
     },
     {
@@ -143,6 +145,7 @@ const business: AreaModule = {
       related: ['create-a-quote', 'quote-to-gig', 'quote-drafts'],
       body: [
         { type: 'p', text: 'There is nothing to turn on. When you save a new quote with a date, as a draft too, every member of the band who is not an admin is asked to keep that date free. Step 3 of a new quote says so under **Lineup availability**.' },
+        { type: 'p', text: 'A new quote starts without a date. Until you pick one, nobody is asked to keep a day free: “The band is told only when you pick a date.”' },
         {
           type: 'steps',
           title: 'Answer a hold (members)',
@@ -199,8 +202,9 @@ const business: AreaModule = {
             'Tap it and use **Share quote** when it is ready to go.',
           ],
         },
-        { type: 'p', text: 'On a tablet, **Save draft** is in the composer header.' },
-        { type: 'note', tone: 'privacy', text: "A draft quote is not sent to the client, and members can't open it. They only get the card asking them to keep the date free, with the day, the time and the place. See [[ask-lineup-availability]]." },
+        { type: 'p', text: 'On a phone, **Save draft** is at the top of every step; on a tablet, in the composer header. Either saves the draft straight away.' },
+        { type: 'p', text: 'What you type in a new quote is also kept on this device, until you save or discard it: if the app closes, a plain **New quote** opens again as you left it, with **Continuing your draft from** its date and **Start over** to begin a new one from nothing: the old draft is not deleted, it waits with the others. A quote started from a day on the calendar, a client, a title or a to-do list never opens on an old draft and never writes over one: if a draft is already waiting, the new quote is kept as another one. A notice names the newest draft waiting (the event, else the client, else **New quote**) and says **You have an unsaved draft from** its date, with **Open it**; if more are waiting, they are behind one button, **Show 2 more** (with your number) (if you typed something first, the app asks whether to save or discard it). The draft opens as you left it, without the day or the to-do list you had just started from. A draft that was started with its own to-do list keeps it, and saving it adds the list if the quote has a date. **Save draft** and **Discard** affect only the draft of the quote on screen, and **Start over** deletes nothing. Leaving a quote with changes for another screen (a notification, the menu, the Inbox) asks the same question first.' },
+        { type: 'note', tone: 'privacy', text: "A draft quote is not sent to the client, and members can't open it. A draft with a date gives them only the card asking them to keep the date free, with the day, the time and the place; a draft with no date tells the band nothing until you pick one. See [[ask-lineup-availability]]." },
       ],
     },
     {
@@ -213,13 +217,13 @@ const business: AreaModule = {
       related: ['create-a-quote', 'quote-price-lines', 'branding-and-payment', 'currency-and-tax'],
       body: [
         { type: 'p', text: 'Open it from your account hub: tap your avatar at the top of Home, then **Band settings** (it opens on **Branding & payment**; tap **Lineup & rates** for the rates). From a quote\'s share screen, **Branding & payment** opens it too. The sheet is called **Pricing & services**, under "Band settings".' },
-        { type: 'p', text: 'The dark strip at the top, **Live sample quote**, prices a sample gig with your current settings as you change them. Tap **Save changes** at the bottom to keep your changes.' },
+        { type: 'p', text: 'The dark strip at the top, **Live sample quote**, prices a sample gig with your current settings as you change them. Tap **Save changes** at the bottom to keep your changes. Closing with changes not saved asks **Save your changes?** first. If someone else saves the prices while you edit, **Prices changed elsewhere.** says so when you come back to the app, and keeps your changes; **Compare** shows what changed.' },
         {
           type: 'table',
           head: ['Tab', 'What you set'],
           rows: [
             ['**Lineup & rates**', '**1. Base pricing model**: **Per-musician rate** (a **Default fee per musician**, optionally **Use individual member fees** from each roster profile, a **Default lineup size**, and a separate **External / sub musician rate**) or **Flat packages** (your **Lineup packages** with a price each; **Add package**, hide or remove one). **2. Extra on top of the musicians**: **None**, a **Fixed {symbol}** amount per gig or a **Percent of the musicians’ fees**.'],
-            ['**Sets & add-ons**', 'The **Sets & add-ons catalog**: extras that appear as one-tap chips in step 1 of the quote. **Add extra** with a **Service name**, **Price**, **Category** and **Unit** (**Flat Fee**, **Per Musician**, **Per Hour**, per km or mile). **Quick-add starter presets** adds **Wedding**, **Club / Show** or **Corporate / AV** sets. Each item can be active or hidden in the wizard, or deleted.'],
+            ['**Sets & add-ons**', 'The **Sets & add-ons catalog**: extras that appear as one-tap chips in step 1 of the quote. **Add extra** with a **Service name**, **Price**, **Category** and **Unit** (**Flat Fee**, **Per Musician**, **Per Hour**, per km or mile). **Quick-add starter presets** adds **Wedding**, **Club / Show** or **Corporate / AV** sets. Each item can be active or hidden in the wizard, or deleted. Tap an item to change its **Service name**, **Description**, **Price**, **Unit** and **Category**, then **Save**.'],
             ['**Travel & sound**', '**1. Travel & mileage rules**: the **Band home base**, the **Default travel policy**, the **Travel calculation mode** (**Per vehicle**, **Per musician**, flat per km or mile), the **Number of vehicles**, the **Free local radius** and the rate per km or mile, with a worked example. **2. Sound & lighting packages**: the **Default production policy** and the prices of the standard and pro packages and of an extra sound zone. **3. Rider & stage**: the band’s **Stage units** ([[stage-units]]).'],
             ['**Rules & tax**', '**1. Country & currency**, **2. Seasonal pricing** (peak markup and off-peak discount), **3. Tax, deposit & validity** (default VAT rate, **Booking deposit**, **Default validity** in days). **Reset to recommended defaults** asks before it resets every rate and service; currency, tax, payment and band details stay as they are.'],
             ['**Branding & payment**', 'Logo, signer and signature, bank account, payment terms, contact and legal details, and the PDF disclaimer. See [[branding-and-payment]].'],
@@ -275,7 +279,7 @@ const business: AreaModule = {
           type: 'list',
           title: 'Where you find it',
           items: [
-            "The quote share screen (**PDF ready**), under the PDF preview. Changing it rebuilds the PDF in the new language.",
+            "The quote send screen (**Send to {name}**), above the ways to send. Changing it rebuilds the PDF in the new language.",
             'The tablet quote composer, under the **Live PDF**.',
             'The contract and rider **Send to client** sheet.',
           ],
@@ -297,17 +301,19 @@ const business: AreaModule = {
         {
           type: 'steps',
           items: [
-            'Open the share screen: **Other ways** in the wizard’s preview, **Share quote** on the quote, or **SHARE QUOTE** on its calendar event.',
-            'Wait for the A4 preview. Swipe the pages with the page chips or arrows; tap :refresh: (**Regenerate PDF preview**) after a change.',
+            'Open the send screen (**Send to {name}**): **Other ways** in the wizard’s preview, **Share quote** on the quote, or **SHARE QUOTE** on its calendar event. **Remind client** on a sent quote opens the same screen as **Remind {name}**.',
             'Pick the **Client language**.',
-            'Under **Send to client**, pick how the personal link goes out: **WhatsApp**, **Text message**, **Email** or **Copy message & link**. Each sends a ready message with the link, the total and your name.',
+            'Pick how the personal link goes out: **Email** (the main button, with the PDF), **WhatsApp**, **Text message** or **Copy message & link**. Each sends a ready message with the link, the total and your name.',
             'Or, under **PDF only**, tap **Share PDF document** (the system share sheet) to send the file yourself, or **Open PDF** to look at it, save it or print it.',
+            'To check the PDF, scroll to **Preview the PDF**, under the ways to send. Swipe the pages with the page chips or arrows; tap :refresh: (**Regenerate PDF preview**) after a change.',
             'Tap **Done**.',
           ],
         },
-        { type: 'shot', id: 'quote-share', caption: 'The share screen: PDF preview, client language, link channels and PDF only.' },
+        { type: 'shot', id: 'quote-share', caption: 'The send screen: client language, the ways to send, PDF only, then the PDF preview.' },
         { type: 'p', text: '"A personal link where {name} can accept the quote, decline it or ask you questions. You get a notification for each answer." WhatsApp and text messages use the client phone on the quote.' },
-        { type: 'p', text: 'A draft becomes **Sent** as soon as something actually leaves: a link message through any channel, or the PDF through **Share PDF document**. **Open PDF** alone does not change the status.' },
+        { type: 'p', text: 'A draft becomes **Sent** as soon as something actually leaves: a link message through any channel, or the PDF through **Share PDF document**. **Open PDF** alone does not change the status. If the PDF went out but the quote could not be marked, the screen says "Shared, but not marked as sent." with **Mark as sent**.' },
+        { type: 'note', tone: 'warning', text: 'A quote with a deposit and no way to pay it (no bank details, no payment link) says **No payment details on this quote** before you send it: the client page then tells the client you will send the payment details, instead of promising them. Tap **Add payment details** to add them first.' },
+        { type: 'note', tone: 'tip', text: 'When the plan has no room for another client this month, nothing is sent and the plan sheet opens. After **Try Pro free for … days**, the send screen says **Pro is on** with **Send now**: one tap sends it the way you had picked.' },
         { type: 'note', tone: 'tip', text: 'Opening the share screen does not send anything. If the client link could not be prepared, it says "The client link could not be prepared. Check your connection and reopen this screen." and the PDF channels still work.' },
         {
           type: 'devices',
@@ -345,8 +351,8 @@ const business: AreaModule = {
             'Tap **Preview & send**, check the PDF, then tap **Send to client**. The quote is saved, the share screen opens and the email goes out by itself once the link and PDF are ready.',
           ],
         },
-        { type: 'p', text: 'Once the email has gone, the share screen shows a big check mark and "Quote sent to {name}" with the other channels under **Share it another way too**. If BandWith cannot send it, your mail app opens with the same message and link: "Your mail app opened with the message and the link." The quote is marked **Sent** either way.' },
-        { type: 'note', tone: 'warning', text: 'You can send one email per minute per quote: "An email was just sent. Wait a minute and try again." Without a client email, **Send to client** saves the quote and opens the share screen, where the other channels stay available.' },
+        { type: 'p', text: 'Once the email has gone, the send screen shows a big check mark and "Quote sent to {name}" with the other channels under **Share it another way too**. If BandWith cannot send it, the screen says **We couldn’t send the email** and a draft stays a draft: tap **Try again**, or **Send it from my mail app** to open your mail app with the same message and link (the quote is then marked **Sent**). If the answer never comes back (the connection dropped), it says **We couldn’t confirm the email** instead: the email may have gone, so the quote stays **Sent**. Check with the client, or tap **Send it again**.' },
+        { type: 'note', tone: 'warning', text: 'You can send one email per minute per quote. When one just went out, the send sheet counts down ("This one goes out in 40 s. Keep this screen open.") and sends the email itself when the countdown ends. If you close the sheet before then, the send is taken back: nothing is emailed and the quote keeps its status. Without a client email, **Send to client** saves the quote and opens the share screen, where the other channels stay available.' },
       ],
     },
     {
@@ -413,7 +419,7 @@ const business: AreaModule = {
           type: 'list',
           title: 'Other actions',
           items: [
-            '**Remind client**: opens the share screen with a reminder message (until the client answers).',
+            '**Remind client**: opens the share screen with a reminder message (until the client answers). Past the validity date the quote shows **Expired** instead, and **Send with a new date** opens it to pick a new date before it goes out again.',
             '**Send the update**: appears after you edit a sent quote, because "The client\'s page already shows version {n}. Let them know."',
             '**Preview page**: opens the client page in preview mode.',
             '**Copy link**: copies the bare link.',
@@ -443,8 +449,8 @@ const business: AreaModule = {
             'Under **Client answered by phone or in person?**, tap **Accepted** or **Declined**.',
           ],
         },
-        { type: 'p', text: "**Accepted** also confirms the quote's calendar event as a gig: \"Quote accepted. The gig is confirmed.\" The lineup is notified. The client page then shows the quote as accepted and stops offering accept and decline. No notification is sent to you, since you did it; the other admins get **Quote accepted**, and the members get **Date confirmed** with the day, the time and the place (never the price or the client)." },
-        { type: 'p', text: 'These buttons appear on quotes that are **Sent**, **Viewed** or **Discussing**. On a **Draft**, use **Mark as sent** first if you sent it outside the app; it only changes the status, it sends nothing.' },
+        { type: 'p', text: "**Accepted** also confirms the quote's calendar event as a gig. Each step says its result: \"Quote accepted. The gig is confirmed.\" only when it is; if the gig could not be confirmed (its date was cancelled meanwhile, for example), the quote shows **Gig: Not confirmed yet** with **Try again**. The client page then shows the quote as accepted and stops offering accept and decline. No notification is sent to you, since you did it; the other admins get **Quote accepted**, and once the gig is confirmed its lineup gets **Gig confirmed** and the other members **Date confirmed** with the day, the time and the place (never the price or the client): one notice each. Tapped the wrong one? The message has **Undo**, and so does the quote while it shows that answer. An answered quote can't be edited: \"To change it, undo or make a copy.\" **Make a copy** opens a new quote with the same details." },
+        { type: 'p', text: 'These buttons appear on quotes that are **Sent**, **Viewed** or **Discussing**. On a **Draft**, use **Mark as sent** first if you sent it outside the app; it only changes the status, it sends nothing, and **Undo** on the message that follows puts it back to draft.' },
       ],
     },
     {
@@ -461,7 +467,7 @@ const business: AreaModule = {
           title: 'From the quote',
           items: [
             'When the client accepts on the page, every admin gets a push and, on Home, **Your turn** shows **Quote accepted – create the gig** until the gig is made. Tap it (or **Create gig**) to open the quote.',
-            'In the accepted card, tap **Create gig from quote** (or **Confirm & open gig** when the quote already has its calendar event).',
+            'In the accepted card, **Next steps** shows where the deposit, the gig and the balance stand. Tap **Create gig from quote**, or **Create gig** on the gig row when the deposit comes first. A gig not confirmed yet shows **Not confirmed yet**, and **Confirm & open gig** confirms it and opens it; if confirming fails, it turns red with **Try again**; if the gig cannot be confirmed (it was cancelled, say), the row offers **Open gig** instead.',
             'The gig opens. Tap **Prepare contract** on the quote if you also want a contract: see [[create-a-contract]].',
           ],
         },
@@ -474,7 +480,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'The tentative event becomes a confirmed gig. If the quote had no event (an old quote), a new confirmed gig is created with the date, venue, client and total, and the quote\'s musicians become its lineup with their fees. The creator is confirmed; the others are asked to RSVP.' },
-        { type: 'note', tone: 'tip', text: "A client's yes on the page does not confirm the gig by itself: you decide when, with one of the buttons above. Recording **Accepted** in the app, on the other hand, confirms it right away. Either way the members are told **Date confirmed** (day, time and place only) as soon as the quote is accepted." },
+        { type: 'note', tone: 'tip', text: "A client's yes on the page does not confirm the gig by itself: you decide when, with one of the buttons above. Recording **Accepted** in the app, on the other hand, confirms it right away. Either way the musicians hear it only when the gig is confirmed, never before, and once each: its lineup gets **Gig confirmed**, the other members **Date confirmed** (day, time and place only)." },
         { type: 'note', tone: 'warning', text: 'Musicians typed by name without a BandWith account cannot be added to a gig. If the lineup could not be saved, the app says "Gig created, but its lineup was not added. Add the musicians in the gig."' },
         {
           type: 'roles',
@@ -495,7 +501,7 @@ const business: AreaModule = {
       related: ['invoice-and-receipt', 'quote-to-gig', 'client-quote-page', 'branding-and-payment', 'money-overview', 'what-members-see-of-money'],
       body: [
         { type: 'steps', title: 'Send the balance', items: [
-          'Open the gig made from the accepted quote and tap **FINAL BALANCE** on the fee card (or **Final balance** on the accepted quote).',
+          'Open the gig made from the accepted quote and tap **FINAL BALANCE** on the fee card (or, on the accepted quote, **Ask for the balance** or **Open** on the balance row).',
           'Check the amount: the accepted total, minus the deposit received, minus **Other payments received**. If the gig fee differs from the quote, tap **Use the gig fee** or **Use the quote total**.',
           'Pick the due date: **On the gig day**, **7 days after**, **14 days after** or **Pick a date**.',
           'Choose the ways to pay: **Bank transfer**, **Card · Stripe link** and **Cash**, with an optional note.',
@@ -595,7 +601,7 @@ const business: AreaModule = {
             'Read the warning and tap **Revert to quote**, or **Keep the gig**.',
           ],
         },
-        { type: 'p', text: "\"Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.\" The linked quote goes back to where it was before the yes: **Viewed** or **Sent** if the client had it, **Draft** if it was never shared." },
+        { type: 'p', text: "\"Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.\" If you recorded the yes yourself, the linked quote goes back to where it was before it: **Viewed** or **Sent** if the client had it, **Draft** if it was never shared. If the client said yes on their page, their yes stays and the date is on hold again. When it can't go back, the app says why: \"Can't go back: the deposit is already paid\", the client already paid in full, or the gig was already played." },
         { type: 'p', text: "Rehearsals and personal gigs have no **Revert to quote**: they never were quotes, so there is nothing to go back to. A past gig has none either." },
         { type: 'note', tone: 'tip', text: "A member who opens a link to the gig meanwhile sees \"Not confirmed yet\": it comes back to their calendar as soon as you confirm it again." },
       ],
@@ -619,10 +625,11 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'You can edit quotes that are **Draft**, **Sent**, **Viewed** or **Discussing**. If the client already has the link, their page switches to the new version: "The client\'s page now shows version {n}." Then **Send the update** opens by itself: tap **Email the update to {name}** (the email says the quote was updated), or send it another way. If an email just went to them, it says when this one goes out and sends it by itself. **Send to client** on the edit emails the update straight away.' },
+        { type: 'p', text: 'If the client picks an option, accepts or declines while you are editing, the quote says so, for example “Maya Chen chose Premium while you were editing. The total is now $6,200.” **Reload the quote** opens it as it is now (what you changed is not kept); **Keep editing** goes on with your edit, with a note that saving then keeps your version of the quote over the client’s choice. If someone in your band marked the quote accepted or declined, the notice says that instead of naming the client.' },
         {
           type: 'steps',
           title: 'Duplicate',
-          items: ['Open the quote and tap **Duplicate** at the bottom. The copy is a new **Draft** with its own number: "Quote duplicated as {number}". It has no client link yet.'],
+          items: ['Open the quote and tap **Duplicate** at the bottom. The copy is a new **Draft** with its own number ("Quote duplicated as {number}"), named "{name} (copy)". It has no client link yet.', 'The copy opens at once in the editor, without a date: pick one in **Date & venue** and **Save** (the band is asked to keep it free). It is valid from today, for the quote\'s validity.'],
         },
         {
           type: 'steps',
@@ -641,12 +648,12 @@ const business: AreaModule = {
       keywords: ['quotes list', 'pipeline', 'deals', 'active quotes', 'all quotes'],
       related: ['quote-statuses', 'create-a-quote', 'client-confirmation', 'money-on-home'],
       body: [
-        { type: 'p', text: 'On Home, tap **ACTIVE QUOTES** to open **Quotes**. The number on Home counts quote events still to come.' },
+        { type: 'p', text: 'On Home, tap **ACTIVE QUOTES** to open **Quotes**. The number on Home counts the open quotes, by the same rule as **Pipeline potential**.' },
         {
           type: 'list',
           items: [
-            '**Pipeline potential**: the value of every quote not declined or expired. Below it, one dot column per quote (up to seven): taller is bigger, bright means closer to a yes (accepted is in the accent color). Tap a column to see its amount.',
-            '**All quotes**: one card per quote with its title, status tag, number of items and date. Tap a card to open it.',
+            '**Pipeline potential**: the value of the open quotes (drafts, and quotes sent, viewed or in discussion that have not expired; a quote whose gig day has passed is left out), one total per currency with its number of quotes: dollars and euros are never added together. Below it, one dot column per open quote (up to seven): taller is bigger, bright means closer to a yes. Tap a column to see its amount.',
+            '**All quotes**: search by client or event, and show **All**, **Sent** (out with the client) or **Accepted**. One card per quote with its title, status tag, the gig\'s date and when it was sent. Tap a card to open it. With no quotes yet, **Create quote** starts the first one.',
             '**+** (**New quote**) at the top right starts a quote.',
           ],
         },
@@ -734,18 +741,19 @@ const business: AreaModule = {
           items: [
             'In **Contracts & docs**, tap **+** (**Create document**).',
             'Under **Document type**, keep **Contract**.',
-            'Under **For a band event**, tap one of your upcoming gigs, or **None**. A gig "Fills in the event, date and client from the gig."',
+            'Under **For a band event**, tap one of your upcoming gigs, or **None**. A gig "Fills in the event, date and client from the gig." Picking another gig replaces what the first one filled, its client\'s email and the title included; a gig with no email says "Not in the gig, add it". What you typed yourself stays.',
             'Check the **Document title \\***, **Event name**, **Client / venue \\*** and **Client email**.',
             'Set the **Event date** and, if you want, **Valid until**.',
             'Write the **Notes & terms**, or tap **Use standard terms** to start from the standard clauses (performance, fee and payment, cancellation, venue, hospitality, breaks, recordings, force majeure) and edit them.',
-            'Tap **Create contract**.',
+            'Tap **Create contract**. "Contract created": the new contract opens at once, under a tab that shows it.',
           ],
         },
-        { type: 'p', text: 'From an accepted quote, **Prepare contract** opens this form already filled with the gig, client, email and date, titled "Performance agreement · {event}".' },
-        { type: 'p', text: 'From a gig, the readiness line **No contract yet** opens the same form filled in for that gig ([[show-readiness]]). Back, from the form or from **Contracts & docs**, returns to the gig.' },
+        { type: 'p', text: 'From an accepted quote, **Prepare contract** opens this form already filled with the gig, client, email and date, titled "Performance agreement · {event}". **From the quote** shows the **Fee**, the **Deposit**, **When and where** and the **Cancellation** the client accepted, and **Notes & terms** start from them: the quote\'s own deposit (the amount already recorded on the gig, if you marked it received) and cancellation, never the standard ones.' },
+        { type: 'p', text: 'From a gig, the readiness line **No contract yet** opens the same form filled in for that gig ([[show-readiness]]); **Contract signed** or **Contract not signed yet** opens that gig\'s contract. Back, from the form or from **Contracts & docs**, returns to the gig.' },
         { type: 'shot', id: 'contracts-new-for-gig', caption: 'Create contract opened from “No contract yet” on a gig: title, event, client, email and date already filled in.' },
         { type: 'p', text: 'To change a document, tap it and then **Edit**, or **⋯** > **Edit**, and tap **Save changes**. A signed contract can no longer be edited.' },
-        { type: 'note', tone: 'tip', text: 'Payment terms go in **Notes & terms**. The standard text says the deposit confirms the booking and the balance is due on the event date: change it to match what you agreed in the quote.' },
+        { type: 'note', tone: 'tip', text: 'Payment terms go in **Notes & terms**. Without a quote, the standard text says the deposit confirms the booking and the balance is due on the event date: change it to match what you agreed.' },
+        { type: 'p', text: 'Changing a contract the client already has (Sent) puts it back to **Draft**: the contract says "Changed after sending: the client still has the version sent before." and its button becomes **Send again**.' },
         { type: 'p', text: 'The contract PDF ends with two signature lines, "For {band}" and "For {client}", to sign on paper or in the client\'s own tool. BandWith records the signature date when you tap **Mark as signed**; it does not collect signatures itself.' },
         {
           type: 'devices',
@@ -759,7 +767,7 @@ const business: AreaModule = {
     {
       id: 'send-a-contract',
       title: 'Send, export and sign off a contract',
-      summary: 'Share the contract PDF with the client, download it, and record when it is signed.',
+      summary: 'Send the client a link to the contract, download the PDF, and record when it is signed.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['send contract', 'export pdf', 'print contract', 'mark as signed', 'resend'],
@@ -769,13 +777,13 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Send to the client',
           items: [
-            'Tap the contract, then **Send** (or **⋯** > **Send to client**).',
-            'Check the **Client email** and pick the **Client language**. The **Message** shows the text that goes with the PDF.',
-            'Tap **Share PDF**. The share sheet opens with the PDF and the message: pick Mail or any app and send it.',
-            'The contract is marked **Sent** once you share it.',
+            'Tap the contract, then **Send** (or **⋯** > **Send to client**). **Send to {client}** opens on the ways to send it: **Email**, **Copy link** and **WhatsApp**. **Preview the PDF** shows what the client gets.',
+            'Pick the **Client language**: the contract\'s page, its PDF and the message are in that language. Only **Email** needs the **Client email**.',
+            '**Email**: BandWith emails the client a link to the contract, on phone, tablet and computer alike. Nothing to attach: the client opens the contract\'s page and downloads the PDF there. Their reply comes to your email, so they can send the signed copy back that way. "Email sent to {email}".',
+            '**Copy link** puts the message with the link on the clipboard ("Link copied"); **WhatsApp** opens with the same message. The contract is marked **Sent** as it goes out: "Marked as sent".',
           ],
         },
-        { type: 'p', text: 'On a computer there is no share sheet: the PDF is downloaded and your mail app opens with the message. Attach the PDF, send the email, then tap **Mark as sent** (or **Not sent yet** to leave it).' },
+        { type: 'p', text: 'The link always opens the contract as it is now; no account is needed. When the client opens it, the contract shows **Viewed**. If you change a contract after sending it, its page says the band is updating it until you send it again. One email a minute per contract: "An email was just sent. Wait a minute and try again." A band can email at most 30 contracts a day ("The band reached today\'s limit of contract emails. Share the link instead, or try again tomorrow."), a person can send at most 60 a day across all their bands ("You reached today\'s limit of contract emails. Share the link instead, or try again tomorrow."), and a signed contract is not emailed again. Email the contract to a different address and the link the first address got stops working. When BandWith has emailed it, a Draft contract is marked **Sent** by itself, unless the band has no client events left on its plan that month: then the email still goes out, the contract stays Draft, the plan screen opens and **Mark as sent** is still there.' },
         {
           type: 'steps',
           title: 'Export or print',
@@ -784,8 +792,12 @@ const business: AreaModule = {
         {
           type: 'steps',
           title: 'Record the signature',
-          items: ['When the signed copy comes back, tap the contract, then **Mark as signed**. The status becomes **Signed** with today\'s date, and editing and sending are switched off.'],
+          items: [
+            'When the signed copy comes back, tap the contract, then **Mark as signed**. The status becomes **Signed** with today\'s date, and editing and sending are switched off. "Marked as signed": tap **Undo** on the message to take it back.',
+            'Tap **Attach the signed copy** and pick the PDF or a photo of it. It is kept with the contract (**Signed copy** > **View**, or **Replace**), where only the band\'s admins can open it, and it goes when the contract is deleted.',
+          ],
         },
+        { type: 'p', text: 'When the gig moves to another day, its contract says "The gig moved to {date}." Tap **Update and send again**: the contract takes the new date and goes back to **Draft**, and the send screen opens; "Date updated" has **Undo**. A signed contract asks first ("Update the signed contract?"): it needs signing again, and its **Signed copy of the earlier version** stays. A rider becomes its next version. Tap **Keep this date** to leave the document as it is: the warning goes until the gig moves again. If the old date isn\'t in the text, the app says "Check the date in Notes & terms".' },
         {
           type: 'steps',
           title: 'Delete',
@@ -837,6 +849,7 @@ const business: AreaModule = {
             ['**Expired**', 'Shown when the **Valid until** date has passed, or the event date has passed while it was still unsigned. Nothing is changed in the document; it is only how it is shown.'],
           ],
         },
+        { type: 'p', text: '**Changed**: a contract you edited after sending it. The client still has the version sent before: tap **Send again**. The client\'s PDF never shows the status, only the date it was made.' },
         { type: 'p', text: 'Your account hub counts the documents still to sign and the drafts.' },
       ],
     },
@@ -856,7 +869,7 @@ const business: AreaModule = {
           head: ['On Home', 'What it counts'],
           rows: [
             ['**REVENUE** (admins)', "This year's fees of the band's confirmed and completed gigs. Your own personal gigs are not in it: they get their own line under the numbers. Tap it to open **Money flow**."],
-            ['**ACTIVE QUOTES** (admins)', 'Quote events still to come. Tap it to open Quotes.'],
+            ['**ACTIVE QUOTES** (admins)', 'The quotes still open: drafts, and quotes out with the client that have not expired, by the same rule as **Pipeline potential** in Quotes. A quote whose gig day has passed is not counted. Tap it to open Quotes.'],
             ['**PAY COMING UP** (members)', 'Your own fees for confirmed gigs coming up. Tap it to open **My money**.'],
             ['**PLAYED · {year}** (members)', 'Your own fees for the band’s gigs played this year, paid or not. Tap it to open **My money**.'],
           ],
@@ -1371,7 +1384,7 @@ const business: AreaModule = {
     { q: 'Does BandWith file a 1099 or keep W-9 forms?', a: 'No. It keeps a yes or a no for "W-9 on file" and marks who is at or over the 1099-NEC threshold, as a reminder for your own bookkeeping. It is not tax advice.', roles: ['admin'] },
     { q: 'Can a member change their own fee?', a: 'No. Only admins change fees and payouts.', roles: ['member'] },
     { q: 'Why can\'t I revert a rehearsal to a quote?', a: 'Rehearsals and personal gigs never were quotes, so they have no Revert to quote.', roles: ['admin'] },
-    { q: 'Can clients pay the deposit online?', a: "Through your own Stripe payment link, set in the pricing sheet on Branding & payment: the client page and the PDF show it, and the money goes straight to you. When it arrives, tap Deposit received on the accepted quote.", roles: ['admin'] },
+    { q: 'Can clients pay the deposit online?', a: "Through your own Stripe payment link, set in the pricing sheet on Branding & payment: the client page and the PDF show it, and the money goes straight to you. When it arrives, tap Mark deposit received on the accepted quote.", roles: ['admin'] },
     { q: 'Members don\'t see Contracts. Is something wrong?', a: 'No. Contracts hold the client and the gig price, so only admins can open them.', roles: ['admin', 'member'] },
   ],
 

@@ -7,6 +7,8 @@ let pollStatus = 'polling';
 let invitedIds: string[] = [];
 let bandRows: { user_id: string; role: string }[] = [];
 let adminVotes: { id: string }[] = [];
+/** Votes for the winning option (b8 12-20 #286). */
+let winVotes: { user_id: string }[] = [];
 
 const query = (table: string) => {
   let op = 'select';
@@ -19,7 +21,10 @@ const query = (table: string) => {
           log.push(`${table}.${op}${payload?.status ? `:${payload.status}` : ''}${filters.length ? `[${filters.join(',')}]` : ''}`);
           if (table === 'rehearsal_polls' && op === 'update' && payload?.status === 'confirmed') return res({ data: claimRows, error: null });
           if (table === 'band_members') return res({ data: bandRows, error: null });
+          if (table === 'rehearsal_poll_votes' && op === 'select' && filters.includes('eq:option_id:o1')) return res({ data: winVotes, error: null });
           if (table === 'rehearsal_poll_votes' && op === 'select') return res({ data: adminVotes, error: null });
+          // A delete reads back what it deleted (no row is a refusal).
+          if (table === 'rehearsal_polls' && op === 'delete') return res({ data: [{ id: 'p1' }], error: null });
           return res({ data: [], error: null });
         };
       }
@@ -70,6 +75,7 @@ beforeEach(() => {
   invitedIds = [];
   bandRows = [];
   adminVotes = [];
+  winVotes = [];
   createEvent.mockReset();
   createEvent.mockImplementation(async () => {
     log.push('createEvent');
@@ -138,6 +144,12 @@ describe('finalizePollIntoRehearsal (who is on the rehearsal)', () => {
     expect(lineup()).toEqual(['admin:confirmed', 'm1:pending']);
   });
 
+  it('who voted for the date picked is going, not asked again (b8 12-20 #286)', async () => {
+    winVotes = [{ user_id: 'm1' }];
+    await finalizePollIntoRehearsal(args);
+    expect(lineup()).toEqual(['admin:confirmed', 'm1:confirmed', 'm2:pending']);
+  });
+
   it('an admin who voted is on it', async () => {
     invitedIds = ['m1'];
     adminVotes = [{ id: 'v1' }];
@@ -156,6 +168,15 @@ describe('finalizePollIntoRehearsal (notification)', () => {
     // 309: the English clock, as the app says it.
     expect(rows[0].body).toBe('Rehearsal locked in for Tue, Dec 1 at 8 PM (Studio).');
   });
+
+  it('the admin who locked it in is not told (it is pushed now: b8 12-20 #286, review 12-21)', async () => {
+    bandRows = [{ user_id: 'admin', role: 'admin' }, { user_id: 'm1', role: 'member' }];
+    const { createBulkNotifications } = await import('../notifications');
+    await finalizePollIntoRehearsal(args);
+    const calls = vi.mocked(createBulkNotifications).mock.calls;
+    const rows = calls[calls.length - 1][0] as unknown as { user_id: string }[];
+    expect(rows.map((r) => r.user_id)).toEqual(['m1']);
+  });
 });
 
 // UX review Dec 15: locking in a date gave the rehearsal a made-up place
@@ -172,6 +193,17 @@ describe('finalizePollIntoRehearsal (nothing made up)', () => {
   it('no note given: the rehearsal has none', async () => {
     await finalizePollIntoRehearsal(args);
     expect(created().notes ?? null).toBeNull();
+  });
+});
+
+// b8 12-20 #287: deleting a poll deletes only the poll (its votes go by
+// cascade), so the server still sees who voted and tells them.
+describe('deletePoll', () => {
+  it('deletes only the poll, never its votes first', async () => {
+    const { deletePoll } = await import('../rehearsalPolls');
+    const { error } = await deletePoll('p1');
+    expect(error).toBeNull();
+    expect(log.filter((l) => l.includes('.delete'))).toEqual(['rehearsal_polls.delete[eq:id:p1]']);
   });
 });
 
