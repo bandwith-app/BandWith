@@ -1,20 +1,22 @@
 // Builds the release dry run (docs/release-checklist.md, step 0): every
 // migration of the release, in the order of supabase/checks/release-sources.txt,
 // in ONE transaction that is taken back at the end.
-//   node scripts/release-dry-run.mjs <commit> <folder> <oldest app commit in use>
+//   node scripts/release-dry-run.mjs <commit> <folder> <app commit still in use> [<another> …]
 // It also stops half way, where the database stays while the stores review the
 // builds: there and at the end, everything the old app and the new one ask the
 // database for (scripts/app-db-contract.mjs) must be there.
-// Writes release-dry-run.sql and release-dry-run-fingerprint.sql. Never edit
-// those by hand: run this again when the commit changes.
+// Writes release-dry-run.sql (nothing of the release is in yet),
+// release-dry-run-second-half.sql (the whole first half is in already) and
+// release-dry-run-fingerprint.sql. Each one stops if the database is anywhere
+// else. Never edit them by hand: run this again when the commit changes.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { contractAt } from './app-db-contract.mjs';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
-const [ref, out, oldApp] = process.argv.slice(2);
-if (!oldApp) { console.error('usage: node scripts/release-dry-run.mjs <commit> <folder> <oldest app commit in use>'); process.exit(1); }
+const [ref, out, ...oldApps] = process.argv.slice(2);
+if (!oldApps.length) { console.error('usage: node scripts/release-dry-run.mjs <commit> <folder> <app commit still in use> [<another> …]'); process.exit(1); }
 const git = (...a) => execFileSync('git', ['-C', repo, ...a], { encoding: 'utf8', maxBuffer: 1 << 28 });
 const sha = git('rev-parse', `${ref}^{commit}`).trim();
 const show = (p) => git('show', `${sha}:${p}`);
@@ -68,27 +70,37 @@ const part = Object.fromEntries(set.map((n) => {
 const query = (p) => { const s = show(p); const st = statements(s); if (st.length !== 1) throw new Error(`${p}: ${st.length} statements`); return s.slice(0, s.lastIndexOf(';', st[0].end)); };
 const REL = query('supabase/checks/release_migrations.sql'), RED = query('supabase/checks/redefined_functions.sql');
 const lit = (x) => `'${x.replace(/'/g, "''")}'`;
-const apps = [['old', contractAt(repo, oldApp)], ['new', contractAt(repo, sha)]];
-const asks = apps.flatMap(([app, c]) => [
-  ...c.rpcs.flatMap((r) => r.calls.map((call) => `(${lit(app)}, ${lit(`rpc ${r.name}`)}, ${lit(r.name)}, ${lit(call)}, NULL::text, NULL::text)`)),
-  ...c.columns.map((k) => { const [t, col] = k.split('.'); return `(${lit(app)}, ${lit(`col ${k}`)}, NULL, NULL, ${lit(t)}, ${lit(col)})`; }),
-]);
+const apps = [...oldApps.map((c) => ['old', contractAt(repo, c)]), ['new', contractAt(repo, sha)]];
+const asks = [...new Set(apps.flatMap(([app, c]) => [
+  ...[['authenticated', c.rpcs], ['anon', c.publicRpcs]].flatMap(([role, list]) => list.flatMap((r) => r.calls.map((call) => `(${[app, `rpc ${r.name}`, role, r.name, call].map(lit).join(', ')}, NULL::text, NULL::text)`))),
+  ...[['read', c.reads], ['write', c.writes]].flatMap(([act, list]) => list.map((k) => { const [t, col] = k.split('.'); return `(${lit(app)}, ${lit(`col ${k}`)}, ${lit(act)}, NULL, NULL, ${lit(t)}, ${lit(col)})`; })),
+]))];
+// A call fits a function that has every argument it names and gets every one without a default. Two that
+// fit: the API refuses the call. A new column needs its grant, a new function too.
 // An embedded table (~name) can be a foreign key's column or the table itself: only a real table is checked.
-const MISSING = `SELECT a.app, a.what FROM pg_temp.dry_asks a WHERE CASE
-    WHEN a.fn IS NOT NULL THEN NOT EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = a.fn
-      AND (a.args = '' OR array_remove(string_to_array(a.args, ','), '+') <@ p.proargnames)
-      AND (a.args LIKE '+%' OR p.pronargs - p.pronargdefaults <= cardinality(array_remove(string_to_array(a.args, ','), '')))
-      AND has_function_privilege('authenticated', p.oid, 'EXECUTE'))
-    WHEN a.tbl LIKE '~%' AND to_regclass('public.' || quote_ident(substr(a.tbl, 2))) IS NULL THEN false
-    WHEN a.col = '' THEN to_regclass('public.' || quote_ident(ltrim(a.tbl, '~'))) IS NULL
-    ELSE NOT EXISTS (SELECT 1 FROM pg_attribute c WHERE c.attrelid = to_regclass('public.' || quote_ident(ltrim(a.tbl, '~'))) AND c.attname = a.col AND c.attnum > 0 AND NOT c.attisdropped) END`;
-const appCheck = (when, allowed) => `  -- What each app asks for: what the old one had before must still be there (code nobody calls any more is missing from the start); the new one may miss only what is allowed.
-  SELECT string_agg(DISTINCT m.app || ' app: ' || m.what, ', ') INTO v FROM (${MISSING}) m
-    WHERE NOT EXISTS (SELECT 1 FROM pg_temp.dry_missing b WHERE b.app = 'old' AND b.what = m.what) AND (m.app = 'old' OR m.what <> ALL (${arr(allowed)}));
+const MISSING = `SELECT * FROM (SELECT a.app, a.what, a.who, a.args, CASE
+    WHEN a.fn IS NOT NULL THEN (SELECT CASE WHEN count(*) = 0 THEN 'not there' WHEN count(*) FILTER (WHERE has_function_privilege(a.who, f.oid, 'EXECUTE')) = 0 THEN a.who || ' can''t run it'
+        WHEN count(*) > 1 AND a.args NOT LIKE '+%' THEN 'more than one fits' END
+      FROM (SELECT p.oid, p.pronargs - p.pronargdefaults AS needed, array(SELECT u.n FROM unnest(p.proargnames, p.proargmodes) WITH ORDINALITY u(n, m, i) WHERE coalesce(u.m, 'i') IN ('i', 'b', 'v') ORDER BY u.i) AS names
+              FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = a.fn) f
+      WHERE array_remove(string_to_array(a.args, ','), '+') <@ f.names AND (a.args LIKE '+%' OR f.names[1:f.needed] <@ string_to_array(a.args, ',')))
+    WHEN t.oid IS NULL THEN CASE WHEN a.tbl NOT LIKE '~%' THEN 'not there' END
+    WHEN a.col = '' THEN NULL
+    WHEN c.attname IS NULL THEN 'not there'
+    WHEN a.who = 'read' AND NOT has_column_privilege('authenticated', t.oid, c.attnum, 'SELECT') THEN 'can''t be read'
+    WHEN a.who = 'write' AND NOT (has_column_privilege('authenticated', t.oid, c.attnum, 'INSERT') OR has_column_privilege('authenticated', t.oid, c.attnum, 'UPDATE')) THEN 'can''t be written'
+    END AS problem
+  FROM pg_temp.dry_asks a LEFT JOIN LATERAL (SELECT to_regclass('public.' || quote_ident(ltrim(a.tbl, '~')))::oid AS oid) t ON true
+  LEFT JOIN pg_attribute c ON c.attrelid = t.oid AND c.attname = a.col AND c.attnum > 0 AND NOT c.attisdropped) x WHERE x.problem IS NOT NULL`;
+const appCheck = (when, allowed) => `  -- What each app asks for. Not counted: what was already so before for an old app (code nobody calls any more), a column's grant that was already missing, and what the new app may not find yet.
+  SELECT string_agg(DISTINCT m.app || ' app: ' || m.what || ' (' || m.problem || ')', ', ') INTO v FROM (${MISSING}) m
+    WHERE NOT EXISTS (SELECT 1 FROM pg_temp.dry_missing b WHERE b.what = m.what AND b.who = m.who AND b.args IS NOT DISTINCT FROM m.args AND b.problem = m.problem AND (b.app = 'old' OR m.problem LIKE 'can''t be %'))
+      AND NOT (m.app = 'new' AND m.problem = 'not there' AND m.what = ANY (${arr(allowed)}));
   IF v IS NOT NULL THEN RAISE EXCEPTION 'DRY RUN FAILED ${when}, nothing saved: missing for the %', v; END IF;`;
 const arr = (a) => `ARRAY[${a.map((n) => `'${n}'`).join(', ')}]::text[]`;
-const sql = `-- Release dry run: ${early.join(' ')} | ${late.join(' ')}
--- Built from ${sha} by scripts/release-dry-run.mjs, old app ${oldApp}. Do not edit by hand.
+/** The file for a database with `before` in and none of `first` and `late`. */
+const file = (before, first) => { const set = [...first, ...late]; const sql = `-- Release dry run: ${first.join(' ') || '(the first half is in already)'} | ${late.join(' ')}
+-- Built from ${sha} by scripts/release-dry-run.mjs, old apps ${oldApps.join(' ')}. Do not edit by hand.
 -- One transaction, ROLLED BACK at the end: nothing is saved. It holds locks on
 -- live tables while it runs, so run it at a quiet hour. A lock it can't get in
 -- 3 seconds stops it (nothing saved): run it again.
@@ -104,17 +116,19 @@ ${REL};
 DO $dry$
 DECLARE v text;
 BEGIN
-  SELECT string_agg(migration, ' ' ORDER BY migration) INTO v FROM pg_temp.dry_before WHERE migration = ANY (${arr(earlier)}) AND NOT applied;
+  SELECT string_agg(migration, ' ' ORDER BY migration) INTO v FROM pg_temp.dry_before WHERE migration = ANY (${arr(before)}) AND applied IS NOT TRUE;
   IF v IS NOT NULL THEN RAISE EXCEPTION 'DRY RUN STOPPED, nothing saved: earlier migrations not in: %', v; END IF;
-  SELECT string_agg(migration, ' ' ORDER BY migration) INTO v FROM pg_temp.dry_before WHERE migration = ANY (${arr(set)}) AND applied;
+${first.length ? `  IF (SELECT bool_and(applied IS TRUE) FROM pg_temp.dry_before WHERE migration = ANY (${arr(first)})) AND NOT EXISTS (SELECT 1 FROM pg_temp.dry_before WHERE migration = ANY (${arr(late)}) AND applied) THEN
+    RAISE EXCEPTION 'DRY RUN STOPPED, nothing saved: the first half is in already: run release-dry-run-second-half.sql'; END IF;
+` : ''}  SELECT string_agg(migration, ' ' ORDER BY migration) INTO v FROM pg_temp.dry_before WHERE migration = ANY (${arr(set)}) AND applied;
   IF v IS NOT NULL THEN RAISE EXCEPTION 'DRY RUN STOPPED, nothing saved: already in: %', v; END IF;
 END $dry$;
 
-CREATE TEMP TABLE dry_asks (app, what, fn, args, tbl, col) ON COMMIT DROP AS VALUES
+CREATE TEMP TABLE dry_asks (app, what, who, fn, args, tbl, col) ON COMMIT DROP AS VALUES
 ${asks.join(',\n')};
 CREATE TEMP TABLE dry_missing ON COMMIT DROP AS ${MISSING};
 
-${early.map((n) => part[n]).join('\n')}
+${first.map((n) => part[n]).join('\n')}
 -- Half way: the first half is in, none of the second is.
 CREATE TEMP TABLE dry_half ON COMMIT DROP AS
 ${REL};
@@ -123,9 +137,9 @@ ${RED};
 DO $dry$
 DECLARE v text;
 BEGIN
-  SELECT string_agg(migration, ' ' ORDER BY migration) INTO v FROM pg_temp.dry_half WHERE applied <> (migration = ANY (${arr([...earlier, ...early])})) AND migration = ANY (${arr([...earlier, ...set])});
+  SELECT string_agg(migration, ' ' ORDER BY migration) INTO v FROM pg_temp.dry_half WHERE applied IS DISTINCT FROM (migration = ANY (${arr([...before, ...first])})) AND migration = ANY (${arr([...before, ...set])});
   IF v IS NOT NULL THEN RAISE EXCEPTION 'DRY RUN FAILED half way, nothing saved: not as expected: %', v; END IF;
-  SELECT string_agg(function, ', ') INTO v FROM pg_temp.dry_half_bodies WHERE NOT ok AND final_migration <> ALL (${arr(late)});
+  SELECT string_agg(function, ', ') INTO v FROM pg_temp.dry_half_bodies WHERE ok IS NOT TRUE AND final_migration <> ALL (${arr(late)});
   IF v IS NOT NULL THEN RAISE EXCEPTION 'DRY RUN FAILED half way, nothing saved: an earlier body is live: %', v; END IF;
 ${appCheck('half way', known)}
 END $dry$;
@@ -140,20 +154,23 @@ DO $dry$
 DECLARE v text; n integer;
 BEGIN
   SELECT count(*) INTO n FROM pg_temp.dry_after WHERE migration = ANY (${arr(set)}) AND applied;
-  SELECT string_agg(migration, ' ' ORDER BY migration) INTO v FROM pg_temp.dry_after WHERE migration = ANY (${arr([...earlier, ...set])}) AND NOT applied;
+  SELECT string_agg(migration, ' ' ORDER BY migration) INTO v FROM pg_temp.dry_after WHERE migration = ANY (${arr([...before, ...set])}) AND applied IS NOT TRUE;
   IF v IS NOT NULL OR n <> ${set.length} THEN RAISE EXCEPTION 'DRY RUN FAILED, nothing saved: % of ${set.length} in; not proven: %', n, v; END IF;
-  SELECT string_agg(function, ', ') INTO v FROM pg_temp.dry_bodies WHERE NOT ok;
+  SELECT string_agg(function, ', ') INTO v FROM pg_temp.dry_bodies WHERE ok IS NOT TRUE;
   IF v IS NOT NULL THEN RAISE EXCEPTION 'DRY RUN FAILED, nothing saved: an earlier body is live: %', v; END IF;
 ${appCheck('at the end', [])}
 END $dry$;
-SELECT 'DRY RUN OK, nothing saved: ${early.join(' ')} | ${late.join(' ')}' AS result;
+SELECT 'DRY RUN OK, nothing saved: ${set.join(' ')}' AS result;
 ROLLBACK;
 `;
 // The whole file: one BEGIN first, one ROLLBACK last, nothing that ends it early.
 const all = statements(sql);
 if (!/^BEGIN/.test(all[0].bare) || !/^ROLLBACK/.test(all.at(-1).bare)) throw new Error('not wrapped');
 for (const s of all.slice(1, -1)) if (REFUSE.test(s.bare)) throw new Error(`in the file: ${s.bare.slice(0, 100)}`);
-writeFileSync(`${out}/release-dry-run.sql`, sql);
+return sql; };
+const whole = file(earlier, early);
+writeFileSync(`${out}/release-dry-run.sql`, whole);
+writeFileSync(`${out}/release-dry-run-second-half.sql`, file([...earlier, ...early], []));
 writeFileSync(`${out}/release-dry-run-fingerprint.sql`, `-- Read only. Run it before and after release-dry-run.sql: the two rows must be the same.
 SELECT count(*) AS objects, md5(string_agg(x, E'\\n' ORDER BY x COLLATE "C")) AS fingerprint FROM (
   SELECT 'f ' || p.oid::regprocedure::text || md5(p.prosrc) || coalesce(p.proacl::text, '') || p.prosecdef::text || coalesce(p.proconfig::text, '') AS x FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
@@ -167,4 +184,8 @@ SELECT count(*) AS objects, md5(string_agg(x, E'\\n' ORDER BY x COLLATE "C")) AS
   UNION ALL SELECT 'b ' || id || public::text || coalesce(file_size_limit::text, '') FROM storage.buckets
 ) s;
 `);
-console.log(`${set.length} migrations from ${sha.slice(0, 9)}: ${set.join(' ')}\n${sql.split('\n').length} lines, ${all.length} statements; earlier ones required: ${earlier.length}`);
+console.log(`${set.length} migrations from ${sha.slice(0, 9)}: ${early.join(' ')} | ${late.join(' ')}\n${whole.split('\n').length} lines, ${statements(whole).length} statements; earlier ones required: ${earlier.length}`);
+// Not checked by the dry run: read these by hand.
+const seen = new Set(apps.slice(0, -1).flatMap(([, c]) => c.unread));
+const fresh = apps.at(-1)[1].unread.filter((x) => !seen.has(x));
+console.log(`Calls built at run time, new since the old apps, not checked (${fresh.length}):${fresh.map((x) => `\n  ${x}`).join('')}`);

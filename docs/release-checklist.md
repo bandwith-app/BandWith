@@ -29,11 +29,11 @@ The old APK on GitHub is closed since Dec 9: no new one is published.
   - Don't test the release with `supabase db reset` on a local database: `main`'s files alone don't rebuild prod.
 - [ ] Emulator check passed on the **exact release commit**, then the Duo sign-off:
   ```sh
-  scripts/emulator-check.sh                            # on the Mac, or on GitHub (iOS billed):
   gh workflow run emulators.yml -f ref=<release commit> -f ios_runner=xcode-27-xlarge
-  scripts/emulator-check.sh --from-cloud <run id>      # once that run is green
-  scripts/emulator-check.sh --duo-ok                   # after checking every Duo posture by hand
+  scripts/emulator-check.sh --from-cloud <run id>
+  scripts/emulator-check.sh --duo-ok
   ```
+  The first runs it on GitHub (iOS is billed), the second takes its result once it is green, the third is for after checking every Duo posture by hand. On the Mac instead of the first two: `scripts/emulator-check.sh`.
   `deploy-web.sh` refuses a commit without it.
 - [ ] Academy, handbook and site match the release. After text edits: `node academy/scripts/prerender.mjs --update-lastmod`. Both handbook editions are rebuilt (`docs/handbook/README.md`) from the release commit.
 - [ ] Each new feature that can be turned off has its switch in `app_flags`.
@@ -47,24 +47,38 @@ The old APK on GitHub is closed since Dec 9: no new one is published.
 
 1. **Dry run** on the release commit. It runs every migration in one transaction, checks the state **between the two halves** for the old app and the new one, checks the end, and takes everything back:
    ```sh
-   node scripts/release-dry-run.mjs <release commit> <folder> 90ef06cf4   # last: the oldest app still in use
-   npx supabase db query --remote --yes -f <folder>/release-dry-run-fingerprint.sql
-   npx supabase db query --remote --yes -f <folder>/release-dry-run.sql
-   npx supabase db query --remote --yes -f <folder>/release-dry-run-fingerprint.sql
+   node scripts/release-dry-run.mjs <release commit> <folder> 90ef06cf4 835006045
+   npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f <folder>/release-dry-run-fingerprint.sql
+   npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f <folder>/release-dry-run.sql
+   npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f <folder>/release-dry-run-fingerprint.sql
    ```
    Good: no error, and the same fingerprint before and after. A lock it can't get in 3 seconds stops it, with nothing saved: run it again.
-2. **Backup.** The Supabase dashboard (Database › Backups) shows one from the last 24 hours. Then make a fresh one, right before step 1 and again right before step 5: the workflow in the private repository `BandWith-backups`, or `npx supabase db dump`. Open it and check that `events`, `bands` and `songs` have rows. Files in Storage are in neither.
+   - The last two commits are the apps still in use: Dec 19 and Dec 15 (Google Play 1.0.33).
+   - Once the first half is in, the file to run is `release-dry-run-second-half.sql`, built by the same command. Each file stops if the database is anywhere else.
+   - It also prints the few new calls it can't check, because the app builds them while it runs. Read those in the code.
+2. **Backup.** The Supabase dashboard (Database › Backups) shows one from the last 24 hours. Then make a fresh one, right before step 1 and again right before step 5:
+   - **The workflow "Nightly DB backup"** in the private repository `BandWith-backups`, started by hand. It checks that the tables are there and encrypts the file. When this was written it was off, and the owner still had to add its secret (`SUPABASE_DB_URL`): do that days before, with one run downloaded and opened.
+   - Or by hand, on a computer with Docker or Podman running (the release Mac has neither):
+   ```sh
+   mkdir -p ~/bw-backup
+   npx supabase db dump --remote=elvlzpowkohjbhxjasvd -f ~/bw-backup/schema.sql
+   npx supabase db dump --remote=elvlzpowkohjbhxjasvd --data-only --use-copy -f ~/bw-backup/data.sql
+   grep -cE '^COPY "?(public"?\."?)(events|bands|songs)"? ' ~/bw-backup/data.sql
+   ```
+   Never without `--remote=…`: it would save a local database instead. Good: the last line prints 3, and there are rows under those three names in the file. It has everyone's data in it: keep it out of git and of shared folders, and delete it when the release is over. Files in Storage are in neither.
 3. **Write down where to go back to**: the web deployment in production (`npx vercel@latest list --environment production`, from the `vercel-prod` worktree) and the functions with their versions (`npx supabase functions list --project-ref elvlzpowkohjbhxjasvd`).
 4. **What is in already**:
    ```sh
-   npx supabase db query --remote --yes -f supabase/checks/release_migrations.sql
+   npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/release_migrations.sql
    ```
-   `false`: the migrations of steps 1 and 5, and 177. Everything else `true`. If not, stop.
+   Before step 1, `false`: the migrations of steps 1 and 5, and 177. Between step 1 and step 5, `false`: only those of step 5, and 177. Everything else `true`. If not, stop.
+
+Every command names the project (`--remote=…`, `--project-ref …`): the release worktree is not linked to it, and `supabase/config.toml` names another one.
 
 **How to apply one migration.** From the release worktree, one at a time. The order is `supabase/checks/release-sources.txt`:
 
 ```sh
-bw_apply() { f=$(ls supabase/migrations/$1_*.sql) && sed "s/^BEGIN;\$/BEGIN; SET LOCAL lock_timeout = '3s';/" "$f" > /tmp/bw-$1.sql && npx supabase db query --remote --yes -f /tmp/bw-$1.sql; }
+bw_apply() { f=$(ls supabase/migrations/$1_*.sql) && sed "s/^BEGIN;\$/BEGIN; SET LOCAL lock_timeout = '3s';/" "$f" > /tmp/bw-$1.sql && npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f /tmp/bw-$1.sql; }
 bw_apply 288
 ```
 
@@ -83,7 +97,7 @@ Before the builds go to the stores, so that whoever reviews them finds a databas
    - after 293: `invite-member`. Before it, the name and the instrument typed for an invite are lost. Old apps work with it.
    - after 280: `revenuecat-webhook`. Without it, a refunded store plan that starts again keeps the founding price.
    - after 299: `delete-account`, which also removes the chat files left behind. `SELECT jobname FROM cron.job WHERE jobname = 'bw-chat-files-cleanup';` returns one row.
-3. **Not `send-email`, not now.** Of the first half, only 297 has something for it: emailing a contract to the client. Only the new app does that, and the page its email links to (`/contract.html`) comes with the web app in step 5 anyway. With the new `send-email` already out, 292's emails would leave during step 5, before the page behind their "Stop these emails" link is online.
+3. **Not `send-email`, not now.** Of the first half, 297 has something for it (emailing a contract to the client) and 295 (the reason an email did not leave). Only the new app does that, and the page its email links to (`/contract.html`) comes with the web app in step 5 anyway. With the new `send-email` already out, 292's emails would leave during step 5, before the page behind their "Stop these emails" link is online.
 4. Check: `release_migrations.sql` shows the 15 rows `true` and the second half still `false`.
 
 **The database can stay like this for days.** Old apps work as before. The new app, until step 5:
@@ -103,7 +117,7 @@ So whoever tries the new build uses a test band for these.
 1. In the release worktree, build the web code and copy it into both apps:
    ```sh
    npx -y pnpm@10.34.9 install --frozen-lockfile
-   npx -y pnpm@10.34.9 build          # app + academy/ (vite build alone leaves the apps without /academy/)
+   npx -y pnpm@10.34.9 build
    LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npx cap sync ios
    LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npx cap sync android
    ```
@@ -113,30 +127,30 @@ So whoever tries the new build uses a test band for these.
      LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 npx cap copy ios
      (cd ios/App && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 pod install)
      ```
-   - `dist/academy/index.html` is there.
+   - `dist/academy/index.html` is there (`vite build` alone leaves the apps without the Academy).
 2. **Android**: `scripts/release-play.sh <version>`. The version is above every one sent to Google Play (1.0.35 is the last). The code comes from the version (`scripts/android-version-code.sh`): 1.0.14 → 41001400, 1.0.14.1 → 41001401.
 3. **iPhone and iPad**: archive, and upload from the Xcode Organizer. The build number is above 202612210858.
 
 ### Step 3 · To the stores, without going out
 
 1. **Google Play: turn Managed publishing on first** (Play Console › Publishing overview; it has been off since Dec 10). With it off, the update goes live by itself as soon as Google approves it. Then upload the bundle and send it for review.
-2. **TestFlight**: add the build to **Team BandWith** only. **Amici** gets it in step 5.
+2. **TestFlight**: add the build to **Team BandWith** only. **Amici** gets it in step 5. If the iOS version is new (it is 1.0 today), Apple reviews its first build for Amici, which takes a day or more: send it for that review now, with automatic notification of testers off.
 3. The owner and the partner use it for real on their phones. The rest of the database is not in yet: see the list in step 1.
 
 **Way back**: Google Play, remove the change from Publishing overview. TestFlight, remove the build from the group.
 
 ### Step 4 · Wait
 
-Until Google Play says **ready to publish**, the phone checks are fine, and section 4 shows nothing new. If the release commit changes, go back to section 1.
+Until Google Play says **ready to publish**, the phone checks are fine, and section 4 shows nothing new. If the release commit changes, go back to section 1, then do step 0 again: the first half is in, so with `release-dry-run-second-half.sql`. A migration of the first half can't change any more: what it needs goes in a new one, at the end of the second half.
 
 ### Step 5 · Release day (the owner says "publish")
 
-**One sitting, about an hour, don't stop halfway.** Early in the morning and before 10 AM in New York, so that the first reminders (301) go out at their usual hour. First the backup of step 0, again.
+**One sitting, about an hour, don't stop halfway.** Early in the morning and before 10 AM in New York, so that the first reminders (301) go out at their usual hour. First, from step 0 again: the dry run (`release-dry-run-second-half.sql`, on the final commit) and the backup.
 
 1. **Second half of the database**, in this order: 292, 291, 298, 301, 290, 302, 305
    - **Never run 292 again alone** later: it brings back two triggers that 298 removes, and every cancel would send two emails. If it happens, run 298 again right after it, then 290.
    - `release_migrations.sql`: every row is `true` but 177.
-   - `npx supabase db query --remote --yes -f supabase/checks/redefined_functions.sql`: every row `ok = true`. A `false` row means that an earlier body is live: run that function's definition again from the migration it names.
+   - `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/redefined_functions.sql`: every row `ok = true`. A `false` row means that an earlier body is live: run that function's definition again from the migration it names.
    - `SELECT jobname FROM cron.job WHERE jobname IN ('bw-sub-email-flush', 'bw-event-reminders');` returns both.
 2. **Web app**, right away, from the `vercel-prod` worktree on the release commit. Write down the address it prints.
    ```sh
@@ -144,7 +158,11 @@ Until Google Play says **ready to publish**, the phone checks are fine, and sect
    ```
    Check: app.bandwith.fun opens and signs in; `/contract.html`, `/deputy.html?stop=x` and `/academy/` open.
 3. **Functions**: `send-email`, `deputy-calendar`, `send-push`.
-   - The emails that 292 kept waiting leave now, within 2 minutes. This goes down to 0: `SELECT count(*) FROM public.sub_email_outbox WHERE sent_at IS NULL AND reason IS NULL AND replaced_at IS NULL AND created_at < now() - interval '10 minutes';`
+   - The emails that 292 kept waiting leave now, within 2 minutes. Look 3 minutes later: `waiting` is 0. `sent` goes up, unless nobody had an email to get.
+     ```sql
+     SELECT count(*) FILTER (WHERE sent_at IS NULL) AS waiting, count(sent_at) AS sent
+       FROM public.sub_email_outbox WHERE reason IS NULL AND replaced_at IS NULL AND send_after < now() - interval '2 minutes';
+     ```
 4. **Google Play**: Publishing overview › Publish changes. **TestFlight**: add the build to **Amici**.
 5. Check, on a test band: create a gig, answer it from a second account, cancel it, put it back. Each notice arrives once.
 
@@ -160,7 +178,7 @@ Until Google Play says **ready to publish**, the phone checks are fine, and sect
 2. **Handbook PDF**: from now on, attach the two editions rebuilt in section 1.
 3. **Tell the admins** what changed.
 4. Read the crash reports (section 4) after one hour, in the evening and the next morning.
-5. **Announce the new store build** once it is live for everyone on that store (App Store released; Google Play rollout at 100%), never at upload or in review: `scripts/announce-store-version.sh ios <build number>` and/or `scripts/announce-store-version.sh android <version name>`. Older installs get the "A new version of BandWith is out" sheet once; nothing is blocked.
+5. **Announce the new store build** once it is live for everyone on that store (App Store released; Google Play rollout at 100%), never at upload or in review: `scripts/announce-store-version.sh ios <build number>` and/or `scripts/announce-store-version.sh android <version name>`. The first time the app is on the App Store, add its page as a third argument (`https://apps.apple.com/app/id6833975020`). Older installs get the "A new version of BandWith is out" sheet once; nothing is blocked.
 
 ## 3 · When something goes wrong
 
@@ -168,14 +186,18 @@ Pick the smallest fix that stops the harm, then ship a real fix with a new relea
 
 ### A feature misbehaves: turn its switch off (seconds, every app)
 
-As the database owner (dashboard SQL editor, or `npx supabase db query --remote --yes`):
+As the database owner (dashboard SQL editor, or `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes`):
 
 ```sql
 UPDATE public.app_flags SET enabled = false, updated_at = now() WHERE key = '<key>';
 ```
 
 - Open apps pick it up when they come back to the front, when they reconnect, or within 10 minutes. `enabled = true` turns it back on; `min_app_version` cuts off only the builds below a version. Keys and what each one stops: [flags.md](flags.md).
-- **The emails to subs have no switch.** To stop them, deploy the previous `send-email` (below): it refuses them, they wait and are tried again for 24 hours, then the admins read that they could not be emailed. Removing the cron job is not enough: an email due now is sent by the change itself.
+- **The emails to subs** have no switch there. This stops them all at once, and nothing else; "Unsubscribe" keeps working:
+  ```sql
+  REVOKE EXECUTE ON FUNCTION public.bw_sub_email_claim(uuid) FROM service_role;
+  ```
+  They wait. `GRANT EXECUTE ON FUNCTION public.bw_sub_email_claim(uuid) TO service_role;` sends them again. One that has waited 24 hours is not sent any more, and the admins read that the sub could not be emailed. Removing the cron job is not enough: an email due now is sent by the change itself.
 
 ### Web app: roll back on Vercel (seconds)
 
@@ -188,7 +210,7 @@ npx vercel@latest rollback status
 ```
 
 - On the Hobby plan, rollback goes to the **previous** production deployment only. To go further back: `npx vercel@latest promote <older-deployment-url> --yes`.
-- **What stops with the build before this release** (Dec 21): the contract links already sent to clients (`/contract.html` is not in it) and the "Stop these emails" link in the emails to subs (their mail app's own Unsubscribe still works). So also deploy the previous `send-email`, tell the admins to send contracts as a PDF, and fix it the same day.
+- **What stops with the build before this release** (Dec 21): the contract links already sent to clients (`/contract.html` is not in it) and the "Stop these emails" link in the emails to subs. So also stop the emails to subs (above), keep the new `send-email` (it answers the mail app's own Unsubscribe, in the emails already sent), tell the admins to send contracts as a PDF, and fix it the same day.
 - **After a rollback, Vercel stops moving the domains to new production deploys.** The next `scripts/deploy-web.sh` builds but does not go live: make it live with `npx vercel@latest promote <fixed-deployment-url> --yes`, or "Undo Rollback" in the dashboard.
 - **Web app shell worker (`/sw.js`, `src/sw/shellWorker.ts`).** It keeps the build's files so the web app opens offline. A rollback is safe: it fetches pages from the network first. If the worker itself misbehaves, deploy with the kill switch:
   ```sh
@@ -243,7 +265,7 @@ cd /tmp/bw-fn-rollback
 npx supabase functions deploy <name> --no-verify-jwt --project-ref elvlzpowkohjbhxjasvd
 ```
 
-- For this release the previous commit is `a096fadae` (Dec 21). Its `send-push`, `invite-member`, `deputy-calendar`, `delete-account` and `send-email` work on the new database. With its `revenuecat-webhook`, a refunded store plan that starts again keeps the founding price.
+- For this release the previous commit is `a096fadae` (Dec 21). Its `send-push`, `invite-member`, `deputy-calendar`, `delete-account` and `send-email` work on the new database. With its `send-email`, no email to a sub leaves and the Unsubscribe of those already sent stops working: to stop those emails, use the line above instead. With its `revenuecat-webhook`, a refunded store plan that starts again keeps the founding price.
 - **`send-push`**, and every function that imports `_shared/auth.ts`: only a build from after 175, one that takes recipients from `bw_chat_recipient_ids`. **Never a build from before 175**: a former member would get chat previews on their lock screen again.
 
 ### Migration: fix forward
@@ -272,7 +294,7 @@ Details and more queries: [crash-reports.md](crash-reports.md).
 ## 5 · After
 
 - [ ] All surfaces are on the release: web, Google Play, TestFlight.
-- [ ] The release worktree, `/tmp/bw-*.sql` and the dry run folder are cleaned up.
+- [ ] The release worktree, `/tmp/bw-*.sql`, `~/bw-backup` and the dry run folder are cleaned up.
 - [ ] **Every January, from 2027: add the year's 1099-NEC threshold** (irs.gov, "About Form 1099-NEC") as a row of `NEC_1099_THRESHOLDS` in `src/lib/moneyExports.ts`, even when the amount did not move. Until then the year-end pack uses the last known figure and says of which year it is.
 - [ ] **TODO at the App Store approval of 1.0 (site copy follows the store switch).** What bandwith.fun says about the Apple app is written twice in the page (`[data-ios="soon"]` / `[data-ios="live"]`, `site/src/content/store.ts`) and follows the `bw_store_banner` ios switch: the browser shows the right one as soon as the switch is on. Crawlers, `llms.txt`, the FAQ markup and the JSON-LD `operatingSystem` read the build-time value instead. So, the day the iOS switch is turned on: set `STORE_SWITCHES_GUESS.ios` to `true` in `src/lib/storeBanner.ts` and the same value in the inline script of `site/partials/head.html` (`site/test/store-banner-room.test.ts` keeps the two in step), run the site tests, and redeploy the site. No copy edit: "and for Apple ones", "Web · Android · Apple", the App Store door on `/get/` and `iOS, iPadOS` in the JSON-LD all come back from that one value (`site/test/site-truth.test.ts`).
 
@@ -280,6 +302,7 @@ Details and more queries: [crash-reports.md](crash-reports.md).
 
 Code that stays only for older builds. Remove it once `min_version` (section 3) is past the release that made it unnecessary, on every platform:
 
+- **A database without 291.** What the new app does when it doesn't find it (`before291` in `src/lib/services/rehearsalSubs.ts`, and the same for a rehearsal's gig in `events.ts` and for to-dos in `eventTasks.ts`) goes in the release after this one: the database has it for everyone by then.
 - **177, quotes bucket private.** Not applied in the release that brought it: builds before it share the quote PDF's public storage URL (WhatsApp, email, copied text), and those links stop opening once the bucket is private. Apply it only when both hold:
   - `min_version` (section 3) is raised past every build that shares public URLs, on every platform, so nobody can still send one;
   - the read-only query in the header of `supabase/migrations/177_quotes_bucket_private.sql` (#281), run right before applying, returns no rows, where `:t` is the moment `min_version` passed every build that shares public URLs: no live quote link (not revoked, not expired), of every status, drafts included, was created or shared before `:t`. Expired is the client page's rule (not accepted, and its `validUntil` more than a day ago); a link republished later with a new date is live again, hence right before. Stored `pdf_url` values keep the public format (they only locate the file for the gate), so they can't be the test. One live link left means wait, or revoke it, or re-send it from the app ("Re-send the quote from the app to get a fresh link."), then run the query again.

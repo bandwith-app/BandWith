@@ -3,8 +3,10 @@
 // from the code of one commit (git), so an old app can be checked against a
 // new database (scripts/release-dry-run.mjs).
 //   node scripts/app-db-contract.mjs <commit>     prints it
+// The pages opened without signing in (src/quote.ts, deputy.ts, …) call with a
+// plain fetch: their RPCs are in `publicRpcs`, for `anon`.
 // Only what is written out in the code: a name or a list built at run time is
-// counted in `unread`, never guessed; a call with some arguments not written out
+// listed in `unread`, never guessed; a call with some arguments not written out
 // has a "+" among them.
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -38,8 +40,11 @@ export function selectColumns(table, text) {
 /** The contract of a set of source files: [{ path, text }]. */
 export function contractOf(files) {
   const rpcs = new Map();
-  const columns = new Set();
-  let unread = 0;
+  const publicRpcs = new Map();
+  const reads = new Set();
+  const writes = new Set();
+  const unread = [];
+  const skip = (n) => { const f = n.getSourceFile(); unread.push(`${f.fileName}: ${n.getText(f).replace(/\s+/g, ' ').slice(0, 100)}`); };
   // `const COLS = 'id, name'` can come from another file: looked up by the import, never by the name alone.
   const constants = new Map();
   let imported = new Map();
@@ -68,25 +73,45 @@ export function contractOf(files) {
     const n = bare(node);
     if (n && ts.isArrayLiteralExpression(n)) return n.elements.flatMap((e) => keys(e));
     if (n && ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'map' && n.arguments[0] && ts.isArrowFunction(n.arguments[0])) return keys(n.arguments[0].body);
-    if (!n || !ts.isObjectLiteralExpression(n)) { unread++; return ['+']; }
+    if (!n || !ts.isObjectLiteralExpression(n)) { skip(n ?? node); return ['+']; }
     return n.properties.flatMap((p) => {
       if (ts.isSpreadAssignment(p)) {
         const s = bare(p.expression);
-        if (ts.isConditionalExpression(s)) return [s.whenTrue, s.whenFalse].flatMap((x) => (ts.isObjectLiteralExpression(bare(x)) ? keys(x).map((k) => (k === '+' ? k : `?${k.replace('?', '')}`)) : (unread++, ['+'])));
-        unread++; return ['+'];
+        if (ts.isConditionalExpression(s)) return [s.whenTrue, s.whenFalse].flatMap((x) => (ts.isObjectLiteralExpression(bare(x)) ? keys(x).map((k) => (k === '+' ? k : `?${k.replace('?', '')}`)) : (skip(x), ['+'])));
+        skip(p); return ['+'];
       }
-      return p.name && (ts.isIdentifier(p.name) || ts.isStringLiteralLike(p.name)) ? [p.name.text] : (unread++, ['+']);
+      return p.name && (ts.isIdentifier(p.name) || ts.isStringLiteralLike(p.name)) ? [p.name.text] : (skip(p), ['+']);
     });
   };
+  // rpc('a', x ? { p: 1 } : { q: 1 }): two calls.
+  const calls = (into, names, arg) => {
+    const n = bare(arg);
+    if (n && ts.isConditionalExpression(n)) { calls(into, names, n.whenTrue); calls(into, names, n.whenFalse); return; }
+    // An argument sent only at times, to one of several functions: which one takes it can't be read.
+    const args = (n ? keys(n) : []).filter((k) => names.length === 1 || !k.startsWith('?')).map((k) => k.replace('?', ''));
+    for (const name of names) { if (!into.has(name)) into.set(name, new Set()); into.get(name).add([...new Set(args)].sort().join(',')); }
+  };
   trees.forEach((tree, i) => { imported = importsOf(tree); each(tree, (n) => {
-    if (!ts.isCallExpression(n) || !ts.isPropertyAccessExpression(n.expression)) return;
+    if (!ts.isCallExpression(n)) return;
+    // A public page's own rpc('name', { … }), or fetch(`…/rest/v1/rpc/name`, { body: JSON.stringify({ … }) }).
+    if (ts.isIdentifier(n.expression)) {
+      if (n.expression.text === 'rpc' && tree.text.includes('/rest/v1/rpc/')) {
+        const names = words(n.arguments[0], locals[i]);
+        if (names) calls(publicRpcs, names, n.arguments[1]); else skip(n);
+      }
+      const url = n.expression.text === 'fetch' ? n.arguments[0]?.getText(tree).match(/\/rest\/v1\/rpc\/(\w+)[`'"]$/)?.[1] : null;
+      if (url) {
+        let body = null;
+        each(n.arguments[1] ?? n, (x) => { if (ts.isCallExpression(x) && x.expression.getText(tree) === 'JSON.stringify') body ??= x.arguments[0]; });
+        calls(publicRpcs, [url], body);
+      }
+      return;
+    }
+    if (!ts.isPropertyAccessExpression(n.expression)) return;
     const method = n.expression.name.text;
     if (method === 'rpc') {
       const names = words(n.arguments[0], locals[i]);
-      if (!names) { unread++; return; }
-      // An argument sent only at times, to one of several functions: which one takes it can't be read.
-      const args = (n.arguments[1] ? keys(n.arguments[1]) : []).filter((k) => names.length === 1 || !k.startsWith('?')).map((k) => k.replace('?', ''));
-      for (const name of names) { if (!rpcs.has(name)) rpcs.set(name, new Set()); rpcs.get(name).add([...new Set(args)].sort().join(',')); }
+      if (names) calls(rpcs, names, n.arguments[1]); else skip(n);
       return;
     }
     if (method !== 'select' && !WRITES.has(method) && !FILTERS.has(method)) return;
@@ -97,20 +122,21 @@ export function contractOf(files) {
     }
     if (!c || /storage$/.test(c.expression.expression.getText(tree))) return;
     const tables = words(c.arguments[0], locals[i]);
-    if (!tables) { unread++; return; }
+    if (!tables) { skip(n); return; }
     for (const t of tables) {
       let found;
       if (WRITES.has(method)) found = keys(n.arguments[0]).filter((k) => k !== '+').map((k) => [t, k.replace('?', '')]);
       else {
         const text = n.arguments[0] ? words(n.arguments[0], locals[i]) : ['*'];
-        if (!text) { unread++; continue; }
+        if (!text) { skip(n); continue; }
         found = method === 'select' ? text.flatMap((x) => selectColumns(t, x)) : text.filter((x) => /^[a-z_]\w*$/.test(x)).map((x) => [t, x]);
-        columns.add(`${t}.`);
+        reads.add(`${t}.`);
       }
-      for (const [a, b] of found) columns.add(`${a}.${b}`);
+      for (const [a, b] of found) (WRITES.has(method) ? writes : reads).add(`${a}.${b}`);
     }
   }); });
-  return { rpcs: [...rpcs].map(([name, sets]) => ({ name, calls: [...sets].sort() })).sort((a, b) => (a.name < b.name ? -1 : 1)), columns: [...columns].sort(), unread };
+  const list = (m) => [...m].map(([name, sets]) => ({ name, calls: [...sets].sort() })).sort((a, b) => (a.name < b.name ? -1 : 1));
+  return { rpcs: list(rpcs), publicRpcs: list(publicRpcs), columns: [...new Set([...reads, ...writes])].sort(), reads: [...reads].sort(), writes: [...writes].sort(), unread: [...new Set(unread)].sort() };
 }
 
 /** The contract of the app at a commit: src/, without tests and demo data. */
@@ -124,6 +150,7 @@ export function contractAt(repo, commit) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const c = contractAt(fileURLToPath(new URL('..', import.meta.url)), process.argv[2] ?? 'HEAD');
   for (const r of c.rpcs) console.log(`rpc ${r.name}(${r.calls.join(' | ')})`);
+  for (const r of c.publicRpcs) console.log(`public rpc ${r.name}(${r.calls.join(' | ')})`);
   for (const k of c.columns) console.log(`col ${k}`);
-  console.error(`${c.rpcs.length} RPCs, ${c.columns.length} columns, ${c.unread} built at run time`);
+  console.error(`${c.rpcs.length} RPCs, ${c.publicRpcs.length} public ones, ${c.columns.length} columns, ${c.unread.length} built at run time`);
 }

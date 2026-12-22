@@ -1,7 +1,7 @@
 -- Which of this release's migrations are on a database (docs/release-checklist.md).
 -- Read only. 177 is expected false: it waits in the sunset list.
 -- Run as the database owner:
---   npx supabase db query --remote --yes -f supabase/checks/release_migrations.sql
+--   npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/release_migrations.sql
 --
 -- Each row is decided by what the migration creates, never by
 -- supabase_migrations.schema_migrations: on prod that table stops at 038

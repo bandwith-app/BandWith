@@ -1,7 +1,7 @@
 -- After the release's migrations are in: every function that more than one
 -- of them defines has the body that must be live (docs/release-checklist.md,
 -- section 2). Read only. Run as the database owner after the last migration:
---   npx supabase db query --remote --yes -f supabase/checks/redefined_functions.sql
+--   npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/redefined_functions.sql
 -- Every row must be ok = true. A false row means another migration's body is
 -- live (applied out of order, or applied again after the later one): stop and
 -- re-apply that function's definition from the final migration's file.

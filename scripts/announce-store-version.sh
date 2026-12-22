@@ -2,7 +2,7 @@
 # "A new version of BandWith is out": tells the apps a newer build is on the
 # store (app_versions.latest_version, migration 162). Installs older than it
 # get the soft update sheet once (UpdateRequired.tsx, SoftUpdate); nothing is
-# blocked (that is min_version, docs/release-checklist.md section 4).
+# blocked (that is min_version, docs/release-checklist.md section 3).
 #
 #   scripts/announce-store-version.sh ios 202612200900      # build number (CFBundleVersion)
 #   scripts/announce-store-version.sh android 1.0.30        # version name
@@ -12,7 +12,7 @@
 # Run it only once the build is LIVE for everyone on that store (App Store
 # released, Google Play rollout at 100%), never at upload or in review:
 # otherwise the button opens a store page without the update. A release step
-# the owner triggers (releases are manual), like the rest of section 3.
+# the owner triggers (releases are manual), like the rest of that page's section 2.
 # Only latest_version (and store_url when given) change; min_version is kept.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -35,4 +35,4 @@ ON CONFLICT (platform) DO UPDATE SET latest_version = EXCLUDED.latest_version,
 SELECT platform, min_version, latest_version, store_url FROM public.app_versions ORDER BY platform;"
 
 if [ -n "$DRY_RUN" ]; then echo "$SQL"; exit 0; fi
-npx supabase db query --remote --yes "$SQL"
+npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes "$SQL"

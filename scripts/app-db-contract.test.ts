@@ -20,10 +20,20 @@ describe('what the app asks the database for', () => {
     expect(rpc(c, 'bw_one')).toEqual(['p_id,p_x']);
   });
 
+  it('a public page calls with a plain fetch: its RPCs are read apart; arguments chosen by a condition are two calls', () => {
+    const page = "async function rpc(fn, body) { return fetch(`${URL}/rest/v1/rpc/${fn}`, { body: JSON.stringify(body) }); }";
+    const c = of(`${page} rpc('bw_view', preview ? { p_token: t, p_preview: true } : { p_token: t });`,
+      "fetch(`${URL}/rest/v1/rpc/bw_stop`, { method: 'POST', body: JSON.stringify({ p_user: u, p_sig: s }) });", `rpc('not_ours');`);
+    expect(c.publicRpcs).toEqual([{ name: 'bw_stop', calls: ['p_sig,p_user'] }, { name: 'bw_view', calls: ['p_preview,p_token', 'p_token'] }]);
+    expect(c.rpcs).toEqual([]);
+  });
+
   it('reads selects, writes and filters, embedded tables included; a storage bucket is not a table', () => {
     const c = of(`supabase.from('gigs').select('id, when:event_date, songs!fk(title), count').eq('band_id', b);
       supabase.from('gigs').update({ notes: n }).eq('id', i); supabase.storage.from('files').list();`);
     expect(c.columns).toEqual(['gigs.', 'gigs.band_id', 'gigs.event_date', 'gigs.id', 'gigs.notes', '~songs.title']);
+    expect(c.writes).toEqual(['gigs.notes']);
+    expect(c.reads).not.toContain('gigs.notes');
     expect(selectColumns('t', 'meta->>a, n::text')).toEqual([['t', 'meta'], ['t', 'n']]);
   });
 
@@ -35,6 +45,6 @@ describe('what the app asks the database for', () => {
       { path: 'src/d.ts', text: `supabase.from('d').select(COLS);` },
     ]);
     expect(c.columns).toEqual(['b.', 'b.three', 'c.', 'c.one', 'c.two']);
-    expect(c.unread).toBe(1);
+    expect(c.unread).toEqual(['src/d.ts: supabase.from(\'d\').select(COLS)']);
   });
 });
