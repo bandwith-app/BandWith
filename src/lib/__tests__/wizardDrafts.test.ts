@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { listEventDrafts, saveEventDraft, deleteEventDraft, newDraftId } from '../wizardDrafts';
 
 describe('wizardDrafts', () => {
@@ -20,5 +20,20 @@ describe('wizardDrafts', () => {
     deleteEventDraft(id);
     expect(listEventDrafts('u1', 'b1')).toEqual([]);
     expect(listEventDrafts(null)).toEqual([]);
+  });
+});
+
+describe('the device can’t store the draft', () => {
+  it('saveEventDraft answers null, and what was stored before stays', () => {
+    localStorage.clear();
+    const id = newDraftId();
+    expect(saveEventDraft({ id, userId: 'u1', bandId: 'b1', title: 'Wedding Gig', state: { step: 1 } })?.title).toBe('Wedding Gig');
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    try {
+      expect(saveEventDraft({ id, userId: 'u1', bandId: 'b1', title: 'Wedding Gig, 2 sets', state: { step: 2 } })).toBeNull();
+    } finally {
+      full.mockRestore();
+    }
+    expect(listEventDrafts('u1', 'b1').map((d) => d.title)).toEqual(['Wedding Gig']);
   });
 });

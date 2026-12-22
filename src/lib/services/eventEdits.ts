@@ -16,12 +16,15 @@ import { updateEvent } from './events';
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
 import { notifyEventMembersCreated, notifyEventMembersRemoved } from './notifications';
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from './eventTasks';
-import { enqueueMutation, rereadSyncQueue, waitingFees } from '@/lib/offline/syncQueue';
+import { isCancelledNow, type EditedAs } from './cancelledMeanwhile';
+import { enqueueMutation, eventChangeWaiting, isOfflineEventId, rereadSyncQueue, waitingFees } from '@/lib/offline/syncQueue';
 import { requestSync } from '@/lib/offline/syncNow';
-import { madeOnWaiting, newFeeSave, sameFee, sendFeeSave, splitFeePatch, type FeeSave, type FeeSheetSave } from './eventFees';
+import { madeOnWaiting, newFeeSave, sendFeeSave, splitFeePatch, type FeeSave, type FeeSheetSave } from './eventFees';
+import { addedAgain } from './editPageSave';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
-import { lineupDiff, type QueuedEventExtras } from '@/lib/offline/eventExtras';
+import { lineupDiff, otherFees, type QueuedEventExtras } from '@/lib/offline/eventExtras';
+import { newQueuedRemoval } from '@/lib/offline/queuedRemoval';
 
 /**
  * `offline`: kept on this device, sent later. With signal too, when the server gave no answer
@@ -49,7 +52,8 @@ const offlineNow = () => typeof navigator !== 'undefined' && navigator.onLine ==
  * changed: an extras-only entry, so the replay never writes the event row
  * (A14: the old title went back over a rename made meanwhile). `title` stays
  * for callers; the queue no longer needs it. `feeSave`: the fees go through
- * the same check as online, with the same id (282).
+ * the same check as online, with the same id (282). `behind`: kept only because an earlier change
+ * of the same event still waits.
  */
 async function queueEdit(
   eventId: string,
@@ -57,6 +61,8 @@ async function queueEdit(
   _title: string,
   extras?: QueuedEventExtras,
   feeSave?: FeeSave,
+  behind?: boolean,
+  editedAs?: EditedAs | null,
 ): Promise<EditSaveResult> {
   const hasExtras = !!extras && Object.keys(extras).length > 0;
   const onlyExtras = Object.keys(updates).length === 0 && hasExtras;
@@ -66,18 +72,33 @@ async function queueEdit(
     ...(onlyExtras ? { extrasOnly: true } : {}),
     ...(hasExtras ? { extras } : {}),
     ...(feeSave ? { feeSave } : {}),
+    ...(editedAs ? { editedAs } : {}),
   });
-  // Fees kept with the app online: the queue is asked to go now (what waited first, then these).
-  const online = !!feeSave && getIsNetworkOnline();
+  // Kept with the app online: the queue is asked to go now (what waited first, then this).
+  const online = (!!feeSave || !!behind) && !offlineNow() && getIsNetworkOnline();
   if (online) requestSync();
   return { error: null, offline: true, ...(online ? { online } : {}) };
 }
 
+/**
+ * Cancelled by another admin since the card was opened (`openedAs`, cancelledMeanwhile.ts): refused, with
+ * what was typed still there (a new date would tell the lineup about a gig that is off). null: goes on, also
+ * when there is no answer: the save meets the same, and queues.
+ */
+async function cancelledSince(eventId: string, openedAs?: EditedAs | null): Promise<UserError | null> {
+  if (!openedAs || !(await isCancelledNow(eventId).catch(() => false))) return null;
+  return new UserError(t('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.'));
+}
+
 /** The event row: one card's fields. */
-export async function saveEventFields(eventId: string, patch: Record<string, unknown>, title: string): Promise<EditSaveResult> {
-  if (offlineNow()) return queueEdit(eventId, patch, title);
+export async function saveEventFields(eventId: string, patch: Record<string, unknown>, title: string, openedAs?: EditedAs | null): Promise<EditSaveResult> {
+  // An earlier change of it still in the queue goes first: sent now, the older one would land on top.
+  const behind = await eventChangeWaiting(eventId, ['row']);
+  if (offlineNow() || behind) return queueEdit(eventId, patch, title, undefined, undefined, behind, openedAs);
+  const off = await cancelledSince(eventId, openedAs);
+  if (off) return { error: off };
   const { error } = await updateEvent(eventId, patch as any);
-  if (error && isOfflineError(error)) return queueEdit(eventId, patch, title);
+  if (error && isOfflineError(error)) return queueEdit(eventId, patch, title, undefined, undefined, undefined, openedAs);
   return { error };
 }
 
@@ -94,14 +115,18 @@ export async function saveEventFees(
   patch: Record<string, unknown> | null,
   title: string,
   sheet: FeeSheetSave,
+  openedAs?: EditedAs | null,
 ): Promise<EditSaveResult> {
   const updates = patch || {};
   const waiting = await waitingFees(eventId);
   if (waiting && !madeOnWaiting(sheet, waiting)) return notOnWaiting();
   const save = newFeeSave({ ...sheet, title });
-  if (offlineNow() || waiting) return queueEdit(eventId, updates, title, undefined, save);
+  const queue = () => queueEdit(eventId, updates, title, undefined, save, undefined, openedAs);
+  if (offlineNow() || waiting || isOfflineEventId(eventId)) return queue();
+  const off = await cancelledSince(eventId, openedAs);
+  if (off) return { error: off };
   const out = await sendFeeSave(eventId, save, splitFeePatch(updates).fees);
-  if (out.kind === 'noAnswer') return queueEdit(eventId, updates, title, undefined, save);
+  if (out.kind === 'noAnswer') return queue();
   if (out.kind === 'stale') return { error: staleFeeError() };
   return { error: out.kind === 'error' ? (out.error as Error) : null };
 }
@@ -130,6 +155,11 @@ export interface LineupEditContext {
    * off is written, so nobody else's fee is touched. Absent (a rehearsal): the whole list, as before.
    */
   fees?: FeeSheetSave;
+  /**
+   * What the lineup was open as (cancelledMeanwhile.ts): cancelled by another admin meanwhile, nobody
+   * is added to it (they would be invited to a gig that is off), online and from the queue. null: not checked.
+   */
+  editedAs?: EditedAs | null;
 }
 
 /**
@@ -142,12 +172,13 @@ export async function saveLineupEdit(
   ctx: LineupEditContext,
   wanted: LineupRow[],
   eventPatch: Record<string, unknown> | null,
-): Promise<EditSaveResult & { added: string[]; removed: string[]; invitesFailed?: boolean }> {
+): Promise<EditSaveResult & { added: string[]; removed: string[]; invitesFailed?: boolean; otherFee?: string[] }> {
   const none = { added: [] as string[], removed: [] as string[] };
   const onlyNew = !!ctx.fees;
   const waiting = onlyNew ? await waitingFees(ctx.eventId) : null;
+  const behind = await eventChangeWaiting(ctx.eventId, eventPatch && Object.keys(eventPatch).length > 0 ? ['lineup', 'row'] : ['lineup']);
   const feesOf = (): Record<string, number> => Object.fromEntries(wanted.filter((r) => r.fee).map((r) => [r.user_id, Number(r.fee) || 0]));
-  // Offline, the invites go with the sync, to whoever this edit added (#742 R4).
+  // Queued, the invites go with the sync, to whoever this edit added (#742 R4).
   const queued = (): QueuedEventExtras => {
     const ids = ctx.loadedIds ? wanted.map((r) => r.user_id).filter((id) => id !== ctx.actorId && !ctx.loadedIds!.includes(id)) : [];
     return {
@@ -157,20 +188,21 @@ export async function saveLineupEdit(
       ...(ids.length > 0
         ? { invite: { bandId: ctx.bandId, eventType: ctx.eventType, actorId: ctx.actorId, actorName: ctx.actorName, ids, memberFees: feesOf(), feeTbd: !!ctx.feeTbd } }
         : {}),
+      // And the notice to whoever it takes off.
+      ...(!ctx.loadedIds || ctx.loadedIds.some((id) => id !== ctx.actorId && !wanted.some((r) => r.user_id === id))
+        ? { removal: newQueuedRemoval({ bandId: ctx.bandId, eventType: ctx.eventType, actorId: ctx.actorId, actorName: ctx.actorName }) }
+        : {}),
     };
   };
   if (ctx.fees && waiting && !madeOnWaiting(ctx.fees, waiting)) return { ...notOnWaiting(), ...none };
-  // Added in a change that still waits, and added again here with another fee: that one's fee is
-  // changed once it is in (the lineup step leaves alone whoever is on the gig by then).
-  const again = !waiting || !ctx.loadedIds
-    ? []
-    : wanted
-        .filter((r) => !ctx.loadedIds!.includes(r.user_id) && waiting.members.has(r.user_id) && !sameFee(r.fee as number, waiting.members.get(r.user_id)))
-        .map((r) => ({ user_id: r.user_id, expected: waiting.members.get(r.user_id)!, fee: Number(r.fee) || 0, name: ctx.fees?.lineup?.find((x) => x.user_id === r.user_id)?.name }));
+  const again = addedAgain(waiting, ctx.loadedIds, wanted.map((r) => ({ id: r.user_id, fee: r.fee, name: ctx.fees?.lineup?.find((x) => x.user_id === r.user_id)?.name })));
   const members = [...(ctx.fees?.members ?? []), ...again];
   const feeSave = ctx.fees && members.length > 0 ? newFeeSave({ ...ctx.fees, members, title: ctx.title }) : undefined;
-  const queueAll = () => queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued(), feeSave);
-  if (offlineNow() || waiting) return { ...(await queueAll()), ...none };
+  const queueAll = () => queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued(), feeSave, behind, ctx.editedAs);
+  if (offlineNow() || waiting || behind) return { ...(await queueAll()), ...none };
+
+  const off = await cancelledSince(ctx.eventId, ctx.editedAs);
+  if (off) return { error: off, ...none };
 
   // The musicians' fees first, over the ones the sheet loaded: changed elsewhere writes nothing at all.
   let saved: { feesSaved?: boolean } = {};
@@ -187,7 +219,7 @@ export async function saveLineupEdit(
     .select('user_id, status, role')
     .eq('event_id', ctx.eventId);
   if (readErr) {
-    if (isOfflineError(readErr)) return { ...(await queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued())), ...none };
+    if (isOfflineError(readErr)) return { ...(await queueEdit(ctx.eventId, eventPatch || {}, ctx.title, queued(), undefined, undefined, ctx.editedAs)), ...none };
     return { error: new Error(readErr.message), ...none, ...saved };
   }
   const existing = (existingRows || []) as { user_id: string; status?: string | null; role?: string | null }[];
@@ -243,7 +275,9 @@ export async function saveLineupEdit(
   } catch (err) {
     console.error('Notify error:', err);
   }
-  return { error: patchError, ...(patchError ? saved : {}), added, removed, ...(invitesFailed ? { invitesFailed } : {}) };
+  // Added by another admin meanwhile, with their fee: it stays, and the sheet says so.
+  const otherFee = onlyNew && loaded ? await otherFees(ctx.eventId, wanted.filter((r) => statusOf.has(r.user_id) && !loaded.has(r.user_id))) : [];
+  return { error: patchError, ...(patchError ? saved : {}), added, removed, ...(invitesFailed ? { invitesFailed } : {}), ...(otherFee.length > 0 ? { otherFee } : {}) };
 }
 
 /** The to-dos: renamed, removed and new ones (syncEventTasks). */
@@ -253,11 +287,16 @@ export async function saveTasksEdit(
   eventDate: string | null,
   originalIds: string[],
   title: string,
+  openedAs?: EditedAs | null,
 ): Promise<EditSaveResult> {
   // Ids of new to-dos chosen now, so the queue keeps the ones a cut-off try sent.
   withTaskClientIds(drafts);
-  const queue = () => queueEdit(eventId, {}, title, { tasks: { drafts, originalIds, eventDate } });
-  if (offlineNow()) return queue();
+  const behind = await eventChangeWaiting(eventId, ['tasks']);
+  const queue = () => queueEdit(eventId, {}, title, { tasks: { drafts, originalIds, eventDate } }, undefined, behind);
+  if (offlineNow() || behind) return queue();
+  // Queued, they are only a list nobody is told about: sent anyway.
+  const off = await cancelledSince(eventId, openedAs);
+  if (off) return { error: off };
   const { error } = await syncEventTasks(eventId, drafts, eventDate, originalIds);
   if (error && isOfflineError(error)) return queue();
   return { error };

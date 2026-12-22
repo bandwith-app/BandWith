@@ -1100,6 +1100,7 @@ const business: AreaText = {
           items: [
             "**Entradas e saídas** é um gráfico dos últimos seis meses: pagamentos dos clientes entrando, músicos e despesas saindo.",
             "Cada valor fica no dia em que foi registrado, não na data do show. Um show de dezembro pago em janeiro conta em janeiro.",
+            "O sinal que você manteve de um show cancelado depois continua contando, no dia em que entrou. Se você o devolveu, abra o orçamento, toque em **Trocar** ao lado de **Sinal** e depois em **Marcar como não recebido**: ele deixa de contar.",
             "Abaixo do gráfico: as entradas e as saídas do ano.",
             "Os pagamentos registrados antes de o app guardar o dia do pagamento ficam na data do show, e o cartão avisa.",
             "Toque num mês para abri-lo no calendário.",

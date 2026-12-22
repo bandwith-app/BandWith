@@ -153,6 +153,8 @@
 -- save sent twice writes once: its table event_fee_saves; two lines of its new bw_save_event_fees),
 -- 292 (block 5 H2, lineup spots: a sub's yes keeps its fee, a line of 178's request open it
 -- re-creates; the move, the leaver's trigger and the sub email gate with its cron job are its own),
+-- 302 (follow-up of 12-20 #118: a deposit given back after the gig was cancelled can be marked as not
+-- received; a line of 183's deposit function it re-creates),
 -- 290 (Dec 20 feedback #74, #75: a past gig removed from the archive tells nobody, a cancelled gig
 -- put back tells its lineup and subs; a line of 178's event trigger and of 298's subs trigger it
 -- re-creates, and of its new bw_event_over),
@@ -504,6 +506,7 @@ marker(m, f, txt) AS (VALUES
   ('290', 'bw_trg_event_changed', 'v_data || jsonb_build_object(''back_on'', true, ''restored'', true), NEW.id, ''event'');'),
   ('290', 'bw_trg_deputy_gig_changed', 'OR NOT public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time), OLD.end_time))'),
   ('290', 'bw_event_over', 'THEN (p_day + 1) + p_end'),
+  ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
   ('284', 'bw_copy_song_to_band', 'IF v_src.audio_url IS NOT NULL AND v_row ->> ''audio_url'' IS NULL THEN'),
   ('285', 'bw_trg_song_updated_by', 'NEW.updated_by := auth.uid();'),
@@ -626,7 +629,8 @@ source(m, pr) AS (VALUES
   ('285', '#725'),
   ('298', '#740'),
   ('301', '#740'),
-  ('290', '#731')
+  ('290', '#731'),
+  ('302', '#762')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1202,6 +1206,11 @@ FROM (VALUES
           AND to_regclass('public.bw_event_reminders_sent') IS NOT NULL
           AND EXISTS (SELECT 1 FROM cron.job j WHERE j.jobname = 'bw-event-reminders'),
           'triggers bw_band_files_added_notify on band_files and bw_rehearsal_poll_gone_delete on rehearsal_polls; table bw_event_reminders_sent; cron job bw-event-reminders'),
+  -- 302 (follow-up of 12-20 #118): a deposit given back comes off a cancelled gig; same grants as 183.
+  ('302', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_deposit_received' AND strpos(src, '12-20 #118 (302)') > 0)
+          AND coalesce(NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_deposit_received(uuid,text,numeric,boolean)'), 'EXECUTE'), false)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_quote_deposit_received(uuid,text,numeric,boolean)'), 'EXECUTE'), false),
+          'bw_quote_deposit_received: on a cancelled gig a deposit can be marked as not received, none recorded; signed-in users only'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

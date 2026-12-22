@@ -496,6 +496,7 @@ const gigs: AreaModule = {
             'Setlist changes send the lineup one notification with what moved, was added or removed.',
           ],
         },
+        { type: 'note', tone: 'warning', text: 'Another admin cancelled the gig while you were editing it? Nothing is saved, the gig stays cancelled, and what you typed is still there. To go on, put the gig back first (**Put the gig back**), then save again.' },
         { type: 'note', tone: 'tip', text: 'Past gigs are edited the same way. Members see the page without the pencils and **EDIT**.' },
         { type: 'p', text: 'A quote opens the quote editor instead. See [[create-a-quote]]. A personal gig opens its own form ([[personal-gigs]]).' },
       ],
@@ -1669,7 +1670,7 @@ const gigs: AreaModule = {
         {
           type: 'roles',
           rows: [
-            { role: 'admin', text: '**Received in {year}** is what clients paid for the year’s gigs: the whole fee once a gig is paid, else the deposit recorded as received. **Still to collect** is the rest, unpaid gigs of earlier years included. **Client paid** and **Client unpaid** follow whether the client has paid the band.' },
+            { role: 'admin', text: '**Received in {year}** is what clients paid during the year, on the day it was recorded: deposits of gigs still to play count too, and so does a deposit you kept from a cancelled gig. For one band, it is the same figure as **Money in {year}** in Analytics. **Still to collect** is the rest, unpaid gigs of earlier years included. **Client paid** and **Client unpaid** follow whether the client has paid the band.' },
             { role: 'member', text: '**Received in {year}** adds up your own fees on band gigs once your payout is in and you confirmed it with **Received** in My money; a payout sent and not confirmed yet is still to collect. **Still to collect** is the rest, earlier years included. **Paid to you** and **Not paid yet** follow whether your own fee was sent. Quotes never appear.' },
           ],
         },

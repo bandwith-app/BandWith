@@ -1,5 +1,9 @@
 import React from 'react';
 import { latestSubEmails, listDeputyRequests } from '@/lib/services/deputies';
+import { getEvent } from '@/lib/services/events';
+import { dateName, t } from '@/lib/i18n';
+import { parseLocalDate } from '@/lib/dates';
+import { formatTime12 } from '@/app/components/event/format';
 import type { DeputyRequestContext } from './AskDeputySheet';
 import { TellSubsSheet, notEmailed, subsNotEmailed, subsToTell, type SubToTell, type TellReason } from './TellSubsSheet';
 
@@ -75,6 +79,29 @@ export async function subsNotToldBackOn(ctx: DeputyRequestContext): Promise<() =
       return !!cancel && (!cancel.emailed || cancel.at > last.at);
     });
   };
+}
+/**
+ * The same from a message ("Put the gig back" while the gig was being edited): no page of it to take its
+ * day and place from, so they are read. Not read: its subs can't be asked for either.
+ */
+export async function readSubsBeforeBackOnById(eventId: string, bandNameOf: (bandId: string) => string | undefined): Promise<() => Promise<SubsTold>> {
+  const { data: gig } = await getEvent(eventId);
+  if (!gig?.band_id) return async () => 'unread';
+  const day = gig.event_date || gig.date;
+  const time = gig.start_time || gig.time;
+  // An old gig with no venue has the word "TBD" for one.
+  const venue = gig.venue_name === 'TBD' ? null : gig.venue_name;
+  return readSubsBeforeBackOn({
+    bandId: gig.band_id,
+    bandName: bandNameOf(gig.band_id) || 'the band',
+    eventId,
+    eventTitle: gig.title,
+    dateLabel: day ? dateName(parseLocalDate(day), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : t('date to be confirmed'),
+    timeLabel: time ? formatTime12(time) : t('Time TBD'),
+    loadInLabel: gig.load_in_time ? formatTime12(gig.load_in_time) : null,
+    venue: [venue, gig.venue_city].filter(Boolean).join(', ') || null,
+    venueFull: [venue, gig.venue_address, gig.venue_city].filter(Boolean).join(', ') || null,
+  });
 }
 export async function readSubsBeforeBackOn(ctx: DeputyRequestContext): Promise<() => Promise<SubsTold>> {
   const notTold = await subsNotToldBackOn(ctx);

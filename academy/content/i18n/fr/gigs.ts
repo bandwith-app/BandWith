@@ -487,6 +487,7 @@ const gigs: AreaText = {
             "Les changements de setlist envoient au line-up une seule notification avec ce qui a bougé, été ajouté ou retiré.",
           ],
         },
+        { type: "note", tone: "warning", text: "Un autre admin a annulé le concert pendant que tu le modifiais ? Rien n’est enregistré, le concert reste annulé et ce que tu as saisi est toujours là. Pour continuer, rétablis d’abord le concert (**Rétablir le concert**), puis enregistre à nouveau." },
         { type: "note", tone: "tip", text: "Les concerts passés se modifient de la même façon. Les membres voient la page sans crayons ni **MODIFIER**." },
         { type: "p", text: "Un devis ouvre plutôt l’éditeur de devis. Voir [[create-a-quote]]. Un concert perso ouvre son propre formulaire ([[personal-gigs]])." },
       ],
@@ -1660,7 +1661,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Encaissé en {year}** est ce que les clients ont payé pour les concerts de l’année : le cachet entier quand un concert est payé, sinon l’acompte enregistré comme reçu. **Encore à encaisser** est le reste, concerts impayés des années précédentes compris. **Payé par le client** et **Non payé par le client** indiquent si le client a payé le groupe." },
+            { role: "admin", text: "**Encaissé en {year}** est ce que les clients ont payé pendant l’année, au jour où c’est enregistré : les acomptes des concerts pas encore joués comptent aussi, comme celui que tu as gardé d’un concert annulé. Pour un seul groupe, c’est le même chiffre que **Entrées {year}** dans les Statistiques. **Encore à encaisser** est le reste, concerts impayés des années précédentes compris. **Payé par le client** et **Non payé par le client** indiquent si le client a payé le groupe." },
             { role: "member", text: "**Encaissé en {year}** additionne tes propres cachets sur les concerts du groupe une fois le paiement arrivé et confirmé avec **Reçu** dans Mon argent ; un paiement envoyé et pas encore confirmé reste à encaisser. **Encore à encaisser** est le reste, années précédentes comprises. **Tu as été payé** et **Pas encore payé** indiquent si ton cachet a été envoyé. Les devis n’apparaissent jamais." },
           ],
         },

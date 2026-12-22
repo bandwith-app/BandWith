@@ -700,7 +700,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         // still empty); a setlist with songs is never written over (233, L-A4).
         _setlistExpected: { id: editingEvent.setlistId ?? null, songs: [] },
         // Who was on it as this page opened: only the change from it is saved.
-        ...(editingEvent.memberUserIds ? { _loadedMemberIds: [...editingEvent.memberUserIds] } : {}),
+        _loadedMemberIds: [...(opened?.memberUserIds ?? [])],
+        _loadedMemberFees: { ...opened?.memberFeeMap },
       } : {}),
       ...(askMoveScope && scope ? { _moveScope: scope, _moveClientId: moveRequestRef.current } : {}),
       // Unread: nothing about the lineup is sent (an empty pick would mean everyone).
@@ -733,6 +734,11 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const isDirty = typedSnapshot !== baselineRef.current;
   const draftsEnabled = !isEditing && !!currentUserId;
   const [leaveOpen, setLeaveOpen] = useState(false);
+  // "Save draft" on a device that can't store it: the question stays, with the reason.
+  const [draftNotStored, setDraftNotStored] = useState(false);
+  useEffect(() => {
+    if (!leaveOpen) setDraftNotStored(false);
+  }, [leaveOpen]);
 
   const requestCloseRef = useRef<() => void>(onClose);
   requestCloseRef.current = () => {
@@ -760,13 +766,14 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   // duplicated, and removed once the rehearsal is saved.
   const draftIdRef = useRef<string | null>(draft?.id ?? null);
 
-  const persistDraft = () => {
-    if (!currentUserId) return;
+  /** False: the device can't store it. */
+  const persistDraft = (): boolean => {
+    if (!currentUserId) return false;
     if (!draftIdRef.current) draftIdRef.current = newDraftId();
     // The date counts once the user picked it (or saw it on step 2):
     // otherwise it is only tomorrow's default and the draft stays undated.
     const dated = !!data.date && (data.date !== initialDateRef.current || step >= 1 || !!ds?.dated || !!initialDate);
-    saveEventDraft({
+    return saveEventDraft({
       id: draftIdRef.current,
       userId: currentUserId,
       bandId: selectedBand?.id ?? null,
@@ -775,12 +782,16 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       venue: data.location || undefined,
       eventType: 'rehearsal',
       state: { step, wizard: CREATE_WIZARD_LAYOUT, data, endTime, dated },
-    });
+    }) !== null;
   };
 
   const handleSaveDraft = () => {
     if (!currentUserId) return;
-    persistDraft();
+    if (!persistDraft()) {
+      setDraftNotStored(true);
+      setLeaveOpen(true);
+      return;
+    }
     setLeaveOpen(false);
     onClose();
     endNavLeave(true);
@@ -2867,6 +2878,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           open={leaveOpen}
           what="rehearsal"
           onSaveDraft={handleSaveDraft}
+          notStored={draftNotStored}
           onDiscard={handleDiscardDraft}
           onKeepEditing={() => {
             setLeaveOpen(false);

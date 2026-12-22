@@ -181,9 +181,9 @@ export type RefusedLiveOp = (LiveOp | RefusedGigSetlist | RefusedEventChange | R
   why?: 'refused' | 'stuck';
   /**
    * Refused because someone changed the same thing meanwhile: a Live order (case 244: Use my order /
-   * Keep theirs), a setlist (317), a gig's fees (282).
+   * Keep theirs), a setlist (317), a gig's fees (282). cancelled: the gig was cancelled while it was edited.
    */
-  reason?: 'changed';
+  reason?: 'changed' | 'cancelled';
 };
 /** The id a refused change is removed by (never its position: another tab may have changed the list). */
 export const refusedId = (op: RefusedLiveOp): string => op.rid ?? JSON.stringify(op);
@@ -255,7 +255,7 @@ export function keepRefused(
   userId: string,
   op: LiveOp | RefusedGigSetlist | RefusedEventChange | RefusedRepertoireChange,
   why?: 'refused' | 'stuck',
-  reason?: 'changed',
+  reason?: 'changed' | 'cancelled',
 ): boolean {
   const list = readRefusedLiveOps(userId);
   if (op.kind === 'eventChange' && op.feeRequest && list.some((o) => o.kind === 'eventChange' && o.feeRequest === op.feeRequest)) return true;

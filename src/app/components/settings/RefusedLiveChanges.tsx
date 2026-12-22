@@ -188,6 +188,9 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
               {op.kind === 'eventChange' && op.reason === 'changed' && (
                 <span className="bw-body-sm text-muted-foreground">{t('Someone else changed the fees of this gig meanwhile, so yours weren’t saved.')}</span>
               )}
+              {op.kind === 'eventChange' && op.reason === 'cancelled' && (
+                <span className="bw-body-sm text-muted-foreground">{t('This event was cancelled meanwhile, so your changes weren’t saved.')}</span>
+              )}
               <span className="flex flex-wrap gap-2">
                 <button type="button" data-rid={rid} className={pill} aria-label={t('Copy change: {change}', { change: short })} onClick={() => void copy(rid, text)}>
                   {copied === rid ? t('Copied') : t('Copy')}

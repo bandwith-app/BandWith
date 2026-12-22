@@ -14,6 +14,9 @@
  * Kept for this app session (the page reads it; nothing to sync).
  */
 import { useSyncExternalStore } from 'react';
+import { t } from '@/lib/i18n';
+import { isCancelledNow } from '@/lib/services/cancelledMeanwhile';
+import { UserError } from '@/lib/userError';
 
 export type UnsavedPartKey = 'lineup' | 'invites' | 'subs' | 'tasks' | 'setlist' | 'stage';
 
@@ -31,6 +34,8 @@ export interface UnsavedPart {
   changed?: boolean;
   /** stage: a rider document is still to be made too. */
   riderToo?: boolean;
+  /** It was edited on a cancelled event: saved on it all the same, as the rest of that edit (never the lineup or invites). */
+  onCancelled?: boolean;
   /** Saves the part again (the lineup: then sends its invites). True once saved. */
   retry: () => Promise<boolean>;
 }
@@ -64,8 +69,8 @@ export function dropUnsavedPart(eventId: string, key: UnsavedPartKey): void {
 }
 
 /** The to-dos not saved with the event: `save` sends those of `titles`. */
-export function tasksPart(titles: string[], save: (titles: string[]) => Promise<boolean>): UnsavedPart {
-  return { key: 'tasks', count: titles.length, titles, save, retry: () => save(titles) };
+export function tasksPart(titles: string[], save: (titles: string[]) => Promise<boolean>, onCancelled = false): UnsavedPart {
+  return { key: 'tasks', count: titles.length, titles, save, ...(onCancelled ? { onCancelled } : {}), retry: () => save(titles) };
 }
 
 /** To-dos saved by hand: those leave the kept ones, the others stay. */
@@ -75,7 +80,7 @@ export function tasksSavedByHand(eventId: string, saved: readonly string[]): voi
   const done = new Set(saved.map((title) => title.trim()));
   const left = part.titles.filter((title) => !done.has(title.trim()));
   if (left.length === 0) dropUnsavedPart(eventId, 'tasks');
-  else if (left.length < part.titles.length && part.save) putUnsavedPart(eventId, tasksPart(left, part.save));
+  else if (left.length < part.titles.length && part.save) putUnsavedPart(eventId, tasksPart(left, part.save, part.onCancelled));
 }
 
 /** Rider & stage saved by hand: Try again has only a rider still to make, if any. */
@@ -90,15 +95,27 @@ export function unsavedParts(eventId: string | null | undefined): UnsavedPart[] 
 /**
  * Tries every part again, in order (lineup first: its invites follow it).
  * What saves leaves the list; true when nothing is left. A call while one is
- * running gets that one.
+ * running gets that one. Cancelled meanwhile: nothing is written on it and
+ * nobody is invited to it; it throws, in words, and the parts stay.
  */
 export function retryUnsavedParts(eventId: string): Promise<boolean> {
   const current = running.get(eventId);
   if (current) return current;
   const run = (async () => {
+    let cancelled: boolean;
+    try {
+      cancelled = await isCancelledNow(eventId);
+    } catch {
+      return false;
+    }
+    let held = false;
     for (const part of unsavedParts(eventId)) {
       // Dropped or replaced meanwhile (saved by hand): not this one any more.
       if (!unsavedParts(eventId).includes(part)) continue;
+      if (cancelled && (part.key === 'lineup' || part.key === 'invites' || !part.onCancelled)) {
+        held = true;
+        continue;
+      }
       let ok = false;
       try {
         ok = await part.retry();
@@ -107,6 +124,7 @@ export function retryUnsavedParts(eventId: string): Promise<boolean> {
       }
       if (ok) keepUnsavedParts(eventId, unsavedParts(eventId).filter((p) => p !== part));
     }
+    if (held) throw new UserError(t('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.'));
     return unsavedParts(eventId).length === 0;
   })().finally(() => {
     running.delete(eventId);
