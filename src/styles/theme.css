@@ -108,6 +108,8 @@
   --destructive: #C41414;
   --destructive-solid: #C41414;
   --destructive-fg: #FFFFFF;
+  --destructive-strong: #9E0E0E; /* on muted and on tints, where --destructive is under 4.5:1 */
+  --surface-inverse-destructive: #FF8080;
   --warning: #8F5100; /* 4.90:1 on bg, 5.52:1 on card (was #A15C00, 4.05:1) */
   --warning-fg: #FFFFFF;
   --amber: #A15C00;
@@ -169,6 +171,8 @@
   --destructive: #FF8080; /* 4.61:1 on card (was #FF6B6B, 4.04:1) */
   --destructive-solid: #E02A2A;
   --destructive-fg: #000000;
+  --destructive-strong: #FFA8A8;
+  --surface-inverse-destructive: #C41414;
   --warning: #FFB020;
   --warning-fg: #000000;
   --amber: #FFB020;
@@ -291,6 +295,10 @@ html.is-native:not(.is-android)[data-keyboard="open"][data-keyboard-covers] {
   --color-success: var(--success);
   --color-success-foreground: var(--success-fg);
   --color-destructive: var(--destructive);
+  /* As text or a border it takes the red of the surface it is on (below);
+     bg-destructive stays the fill. */
+  --text-color-destructive: var(--bw-pill-danger, var(--destructive));
+  --border-color-destructive: var(--bw-pill-danger, var(--destructive));
   --color-destructive-foreground: var(--destructive-fg);
   --color-destructive-solid: var(--destructive-solid);
   --color-warning: var(--warning);
@@ -331,20 +339,39 @@ html.is-native:not(.is-android)[data-keyboard="open"][data-keyboard-covers] {
   --ease-in-out: var(--ease-in-out);
 }
 
-/* ═══ Pill ink on dark sheets ═══
+/* ═══ Pill ink and error red, by surface ═══
    Outline, ghost and danger pills (PillButton) draw in --bw-pill-ink and
    --bw-pill-danger, falling back to foreground and destructive. A dark sheet
    (black in both themes) sets them to its own ink, so CANCEL isn't black on
    black in light mode (12-14, Leave band); a light surface inside it sets
    them back (a lime card too). Custom properties inherit from the nearest
-   surface that sets them. */
+   surface that sets them.
+   text-destructive and border-destructive draw in --bw-pill-danger too, so an
+   error is written the same way everywhere and reads at 4.5:1 on all of them
+   (12-21). A new background goes here and in src/test/errorSurfaces.ts. */
 .bg-sheet {
   --bw-pill-ink: var(--sheet-fg);
-  --bw-pill-danger: var(--sheet-destructive);
 }
 :is(.bg-background, .bg-card, .bg-field, .bg-surface-alt, .bg-popover, .bg-muted, .bg-secondary, .bg-white, .bg-accent, .bg-primary) {
   --bw-pill-ink: initial;
+}
+:is(.bg-sheet, .bg-black) {
+  --bw-pill-danger: var(--sheet-destructive);
+}
+:is(.bg-surface-inverse, .bg-foreground) {
+  --bw-pill-danger: var(--surface-inverse-destructive);
+}
+:is(.bg-background, .bg-card, .bg-field, .bg-surface-alt, .bg-popover) {
   --bw-pill-danger: initial;
+}
+/* White and lime in both themes. */
+:is(.bg-white, .bg-sheet-foreground, .bg-accent, .bg-accent-gig, .bg-primary) {
+  --bw-pill-danger: #C41414;
+}
+/* Muted, and tints over the page or a card (a tint in a dark sheet keeps the sheet's). */
+:is(.bg-muted, .bg-secondary),
+:is(.bg-destructive\/15, .bg-foreground\/\[0\.06\], .bg-foreground\/\[0\.08\]):not(:where(.bg-sheet, .bg-black, .bg-surface-inverse, .bg-foreground) *) {
+  --bw-pill-danger: var(--destructive-strong);
 }
 
 /* ═══ Accent ink on light surfaces ═══

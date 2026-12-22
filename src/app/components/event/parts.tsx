@@ -126,7 +126,7 @@ export const MemberRow: React.FC<{ member: ResolvedMember; availability?: boolea
         <span className="bw-body-sm text-muted-foreground truncate">{memberRoleLabel(member.role, t)}</span>
       </span>
       <span
-        className={cn('inline-flex items-center gap-2 bw-label-sm shrink-0', declined && 'text-destructive-solid')}
+        className={cn('inline-flex items-center gap-2 bw-label-sm shrink-0', declined && 'text-destructive')}
       >
         <span className="w-2 h-2 rounded-full" style={{ backgroundColor: status.color }} />
         {shownLabel[status.label] ?? status.label}

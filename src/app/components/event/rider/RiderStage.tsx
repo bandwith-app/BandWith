@@ -1138,7 +1138,7 @@ const PlotEditor: React.FC<{
             type="button"
             onClick={onDelete}
             disabled={busy}
-            className="ml-auto h-9 px-2 bw-button-sm text-destructive-solid inline-flex items-center gap-1.5 cursor-pointer"
+            className="ml-auto h-9 px-2 bw-button-sm text-destructive inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             {t('DELETE LAYOUT')}
