@@ -24,6 +24,7 @@ import { DuoRail } from './DuoRail';
 import { useT } from '@/lib/i18n';
 import { badgeText, unreadName } from '@/lib/a11yNames';
 import { FitText } from '@/app/components/bw/FitText';
+import { longestWord } from '@/lib/textScale';
 
 /** Tab labels on the phone: 10 px, down to 8 px for long names ("Einstellungen"). */
 const NAV_LABEL_SIZES = [10, 9, 8] as const;
@@ -101,6 +102,9 @@ const SPRING = springs.smooth;
 /** First-run tour anchors (src/lib/guidedTour.ts). */
 const TOUR_ANCHOR: Record<string, string> = { Home: 'home', Events: 'calendar', Chat: 'chat', Settings: 'settings' };
 
+/** The size the phone's larger text starts from, where it stops growing (src/styles/large-text.css). */
+const heldSize = (size: string, label?: string) => ({ '--held-size': size, ...(label ? { '--longest': longestWord(label) } : {}) }) as React.CSSProperties;
+
 /* ═══ NavTab sub-component — Framer Motion layout for auto-size animation ═══ */
 
 const NavTab: React.FC<{
@@ -120,7 +124,7 @@ const NavTab: React.FC<{
   void isScrollingDown;
   const badge =
     badgeCount !== undefined && badgeCount > 0 ? (
-      <span className={cn('absolute min-w-[16px]', labelled && !railTile ? '-top-2 -right-1.5' : '-top-1.5 -right-2.5', 'h-4 px-1 rounded-full bg-destructive-solid text-white text-[9px] font-bold flex items-center justify-center leading-none pointer-events-none ring-2 ring-background')}>
+      <span data-held-size style={heldSize('9px')} className={cn('absolute min-w-[16px]', labelled && !railTile ? '-top-2 -right-1.5' : '-top-1.5 -right-2.5', 'h-4 px-1 rounded-full bg-destructive-solid text-white text-[9px] font-bold flex items-center justify-center leading-none pointer-events-none ring-2 ring-background')}>
         {badgeText(badgeCount)}
       </span>
     ) : null;
@@ -129,6 +133,7 @@ const NavTab: React.FC<{
     // the active one is the inverse (white on dark, black on light).
     return (
       <button
+        data-nav-tile
         data-tab-key={tabKey}
         data-tour={TOUR_ANCHOR[tabKey]}
         onClick={onClick}
@@ -144,6 +149,7 @@ const NavTab: React.FC<{
           data-nav-label=""
           text={label}
           sizes={RAIL_LABEL_SIZES}
+          style={heldSize('9px', label)}
           maxLines={1}
           className="block max-w-full font-mono uppercase leading-none tracking-normal whitespace-nowrap"
         />{' '}
@@ -158,6 +164,8 @@ const NavTab: React.FC<{
     // iPad portrait tab bar (design a/04): icon + label pills; the active one is solid.
     return (
       <button
+        data-held-size
+        style={heldSize('11px')}
         data-tab-key={tabKey}
         data-tour={TOUR_ANCHOR[tabKey]}
         onClick={onClick}
@@ -183,6 +191,7 @@ const NavTab: React.FC<{
   // what it is. The active tab is full strength; the others are dimmed.
   return (
     <button
+      data-nav-tab
       data-tab-key={tabKey}
       data-tour={TOUR_ANCHOR[tabKey]}
       onClick={onClick}
@@ -202,6 +211,7 @@ const NavTab: React.FC<{
         data-nav-label=""
         text={label}
         sizes={NAV_LABEL_SIZES}
+        style={heldSize('10px', label)}
         maxLines={1}
         className={cn('block max-w-full font-mono uppercase leading-none tracking-normal whitespace-nowrap', isActive && 'font-semibold')}
       />
@@ -216,9 +226,10 @@ const NavTab: React.FC<{
 
 /* ═══ BottomNavigation ═══ */
 
-/** One side of the bar: as is, or (grouped) a half of it with its tabs spread out. */
-const TabGroup: React.FC<{ grouped: boolean; children: React.ReactNode }> = ({ grouped, children }) =>
-  grouped ? <div className="flex-1 min-w-0 flex items-center justify-evenly">{children}</div> : <>{children}</>;
+/** One side of the bar: as is, or (grouped) a half of it with its tabs spread out. With the phone's larger text always a half (large-text.css). */
+const TabGroup: React.FC<{ grouped: boolean; children: React.ReactNode }> = ({ grouped, children }) => (
+  <div data-nav-half className={grouped ? 'flex-1 min-w-0 flex items-center justify-evenly' : 'contents'}>{children}</div>
+);
 
 export const BottomNavigation: React.FC<BottomNavigationProps> = ({
   activeTab,
@@ -390,6 +401,9 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
   const rightTabs = tabs.slice(2);
   // Phone bar (full width): uneven sides would push the + off the middle.
   // The tablet pill is as wide as its tabs and stays centred on screen.
+  /** Letters on the fuller side; a short name still takes a finger's width. */
+  const lettersOf = (side: TabDescriptor[]) => side.reduce((n, tab) => n + Math.max(6, tab.label.length), 0);
+  const sideLetters = Math.max(lettersOf(leftTabs), lettersOf(rightTabs));
   const unevenSides = !labelled && leftTabs.length !== rightTabs.length;
 
   /** The create button: white (lime is kept for the screen's one primary action). */
@@ -608,6 +622,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
             backdropFilter: 'blur(12px)',
             WebkitBackdropFilter: 'blur(12px)',
             willChange: 'transform',
+            ...({ '--side-letters': sideLetters } as React.CSSProperties),
           }}
         >
           {/* Two tabs each side of the +; with one on the right (no Chat with no

@@ -1,0 +1,54 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { installTextScale, longestWord } from '../textScale';
+
+/** The phone's text size, as the measured word tells it. */
+let size = 1;
+let resized = () => {};
+let stop = () => {};
+beforeEach(() => {
+  size = 1;
+  vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { resized = cb; } observe() {} disconnect() {} });
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => Math.round(20 * size));
+});
+afterEach(() => {
+  stop();
+  document.body.removeAttribute('class');
+  document.body.removeAttribute('style');
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+const state = () => [document.body.classList.contains('bw-large-text'), document.body.style.getPropertyValue('--bw-text-scale')];
+
+describe('the phone’s text size', () => {
+  it.each([0.85, 1, 1.15])('%s: the page is left as drawn', (s) => {
+    size = s;
+    stop = installTextScale();
+    expect(state()).toEqual([false, '']);
+  });
+
+  it('larger from the start, changed while the app is open, then back to normal', () => {
+    size = 2;
+    stop = installTextScale();
+    expect(state()).toEqual([true, '2']);
+    size = 1.3;
+    resized();
+    expect(state()).toEqual([true, '1.3']);
+    size = 1;
+    resized();
+    expect(state()).toEqual([false, '']);
+  });
+
+  it('the measured word is neither seen nor read, and goes away', () => {
+    stop = installTextScale();
+    const probe = document.body.querySelector<HTMLElement>('span[aria-hidden="true"]')!;
+    expect(probe.style.visibility).toBe('hidden');
+    stop();
+    expect(probe.isConnected).toBe(false);
+  });
+});
+
+describe('longestWord', () => {
+  it.each([['Weekly rehearsal', 9], ['In-ear mixer', 5], ['Città', 5], ['', 1]])('%s: %i', (text, n) => {
+    expect(longestWord(text)).toBe(n);
+  });
+});
