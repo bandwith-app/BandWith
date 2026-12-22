@@ -254,13 +254,14 @@ for (const tag of ['', ' @duo-book'])
     await app.page.evaluate(() => localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_save_event_lineup: 2500 })));
     await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Create gig')), 'i') }).filter({ visible: true }).last().click();
     await push(app, gig);
-    await expect(eventDetail(app).filter({ hasText: SEED.wedding }), 'the save goes first').toHaveCount(0);
     await expect.poll(async () => {
       expect(await question(app, 'Save as a draft?').count(), 'no question while it saves').toBe(0);
-      return inFront(wedding);
+      // The save goes first: the gig tapped is never there before the new one is saved.
+      const there = await inFront(wedding);
+      if (there) expect((await app.readDb()).events.length, 'the new gig is saved').toBe(events + 1);
+      return there;
     }, { message: 'the gig tapped during the save', timeout: 20_000 }).toBe(true);
     await app.page.evaluate(() => localStorage.removeItem('bw-e2e-rpc-faults'));
-    expect((await app.readDb()).events.length, 'the new gig is saved').toBe(events + 1);
     await app.settle();
     await systemBack(app);
     await front(home(app), 'Back: Home');

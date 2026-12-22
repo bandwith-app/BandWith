@@ -25,6 +25,25 @@ export function raiseAboveOpenPanes(probe: HTMLElement | null): void {
 }
 
 /**
+ * The same for a page opened while another pane is still on its way: Home's
+ * first event, or Settings' profile editor, hidden until the hub that closes
+ * is gone. Lifted again as panes show up in the first moments (later, a pane
+ * the person opens is the newer one and stays on top). Returns the clean-up.
+ */
+export function raiseAsPanesArrive(probe: HTMLElement | null): () => void {
+  const lift = () => raiseAboveOpenPanes(probe);
+  lift();
+  if (typeof MutationObserver === 'undefined') return () => {};
+  const mo = new MutationObserver(lift);
+  mo.observe(document.body, { childList: true, subtree: true });
+  const stop = window.setTimeout(() => mo.disconnect(), 1500);
+  return () => {
+    mo.disconnect();
+    window.clearTimeout(stop);
+  };
+}
+
+/**
  * Ref callback for an element inside a row's pop-up menu (see
  * raiseAboveOpenPanes on why not the menu itself): a row low on the screen
  * scrolls so the whole menu shows above the tab bar (give the menu a
