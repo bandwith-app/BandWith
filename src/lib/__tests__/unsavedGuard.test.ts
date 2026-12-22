@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { registerUnsavedGuard, runGuarded } from '@/lib/unsavedGuard';
+import { registerUnsavedGuard, runGuarded, type Guard } from '@/lib/unsavedGuard';
 
 describe('runGuarded', () => {
   it('runs the action at once when no screen has unsaved changes', () => {
@@ -34,5 +34,29 @@ describe('runGuarded', () => {
     expect(first).not.toHaveBeenCalled();
     r1();
     r2();
+  });
+
+  it('a move that asks twice never asks again the form it already answered, still fading out; a new one is asked', () => {
+    const asked: string[] = [];
+    const wizard = registerUnsavedGuard((proceed) => { asked.push('wizard'); proceed(); return true; });
+    const answered = new Set<Guard>();
+    runGuarded(() => {}, undefined, answered);
+    const opened = vi.fn();
+    runGuarded(opened, undefined, answered);
+    expect(asked).toEqual(['wizard']);
+    expect(opened).toHaveBeenCalledTimes(1);
+
+    // Typed in another form while the move was reading: that one asks.
+    const other = registerUnsavedGuard(() => { asked.push('other'); return true; });
+    const later = vi.fn();
+    runGuarded(later, undefined, answered);
+    expect(asked).toEqual(['wizard', 'other']);
+    expect(later).not.toHaveBeenCalled();
+    other();
+
+    // The next move starts over: the form still open is asked.
+    runGuarded(() => {});
+    expect(asked).toEqual(['wizard', 'other', 'wizard']);
+    wizard();
   });
 });

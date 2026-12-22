@@ -3,7 +3,7 @@ import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack'
 import { TellAfterDeleteHost, fireTellAfterDelete } from '@/app/components/band/TellAfterDelete';
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
-import { runGuarded } from '@/lib/unsavedGuard';
+import { runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { NavProvider, emitNavigate, useLayerFlag, useLayerValue, useNavStore } from '@/app/nav/useNav';
 import { layerIn, topOf } from '@/app/nav/navModel';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
@@ -1858,7 +1858,8 @@ export default function AuthenticatedApp() {
       const done = () => { if (d.notificationId) markRowsReadRef.current([d.notificationId]); };
       // A form or a setlist with changes asks first (Keep editing: nothing
       // opens, and the band stays the one of that form: review M3).
-      await new Promise<void>((resolve) => runGuarded(resolve));
+      const answered = new Set<Guard>();
+      await new Promise<void>((resolve) => runGuarded(resolve, undefined, answered));
       // Another band's notification: band screens (quotes, finance, members)
       // show the active band, so they need the switch; events and chats can
       // also just be viewed from here.
@@ -1907,8 +1908,8 @@ export default function AuthenticatedApp() {
       } else if (d.screen === "notice" && d.noticeId) {
         // "We couldn't email Sam" (292): the notice holds the message ready to send.
         const { data: row, error } = await supabase.from("notifications").select("*").eq("id", String(d.noticeId)).maybeSingle();
-        // Again after the read: a form may have been started meanwhile.
-        if (row || error) await new Promise<void>((resolve) => runGuarded(resolve));
+        // Again after the read: a form may have been started meanwhile (not the one just answered, still fading out).
+        if (row || error) await new Promise<void>((resolve) => runGuarded(resolve, undefined, answered));
         if (row) {
           // On the Inbox, as a page of its own: a sheet closes and a page drawn over the app
           // (a lyrics correction) leaves with its section, so nothing covers the notice.
