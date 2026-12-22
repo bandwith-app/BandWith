@@ -5,7 +5,7 @@
  * harmless. Kept per user under `bw:`.
  */
 import { isOfflineError, isServerUnreachable } from './offline/networkErrors';
-import { assignedTo, changedNoteFields, type NoteField, type RehearsalNote } from './rehearsalNotes';
+import { assignedTo, changedNoteFields, noteField, type NoteField, type RehearsalNote } from './rehearsalNotes';
 
 /** What an edit is made on (final audit M6): only what it changed is sent. */
 export interface NoteEdit {
@@ -14,7 +14,7 @@ export interface NoteEdit {
   /** A new note (neither this nor `was`: queued by an older build, sent whole). */
   isNew?: true;
   /** Changed by earlier versions of this save, maybe already sent with the answer lost: sent as they are now. */
-  tried?: { people: string[]; fields: NoteField[] };
+  tried?: { people: string[]; fields: NoteField[]; values?: Partial<Record<NoteField, unknown[]>> };
 }
 
 export type NoteOp =
@@ -39,10 +39,12 @@ function mergeSave(prev: SaveOp, next: SaveOp): SaveOp {
   const was = prev.was ?? (prev.isNew ? prev.note : undefined);
   const base = prev.isNew && was ? assignedTo(was) : prev.before;
   const sent = assignedTo(prev.note);
-  const people = union(prev.tried?.people, sent.filter((u) => !base.includes(u)), base.filter((u) => !sent.includes(u)));
-  const fields = union(prev.tried?.fields, was ? changedNoteFields(prev.note, was) : []);
+  const people = union(prev.tried?.people, next.tried?.people, sent.filter((u) => !base.includes(u)), base.filter((u) => !sent.includes(u)));
+  const fields = union(prev.tried?.fields, next.tried?.fields, was ? changedNoteFields(prev.note, was) : []);
+  // What they said there: on the server, one of these is mine, anything else is someone else's.
+  const values = Object.fromEntries(fields.map((k) => [k, union(prev.tried?.values?.[k], next.tried?.values?.[k], [noteField(prev.note, k)])]));
   const { was: _was, tried: _tried, isNew: _new, ...op } = next;
-  return { ...op, before: prev.before, ...(was ? { was } : {}), ...(prev.isNew ? { isNew: true as const } : {}), ...(people.length || fields.length ? { tried: { people, fields } } : {}) };
+  return { ...op, before: prev.before, ...(was ? { was } : {}), ...(prev.isNew ? { isNew: true as const } : {}), ...(people.length || fields.length ? { tried: { people, fields, values } } : {}) };
 }
 
 /** Queue a change: it replaces a waiting one of the same kind; a delete drops all of that note's. */
@@ -365,6 +367,10 @@ const failedAgain = (userId: string, id: string) => {
 /** Tests: forget every note's wait. */
 export const clearNoteBackoff = () => backoff.clear();
 
+type Pass = { sent: number; dropped: number; left: number };
+/** The passes in `flushing` that send one change only (sendUnkept). */
+const direct = new WeakSet<Promise<Pass>>();
+
 /**
  * Send the waiting changes in order. Offline or a passing server problem:
  * stop and keep the rest (tried again later). Refused for good (no longer
@@ -372,8 +378,10 @@ export const clearNoteBackoff = () => backoff.clear();
  * and a refused note's text is kept to show (readRejected). Changes queued
  * meanwhile stay queued.
  */
-export function flushOutbox(userId: string, api: OutboxApi) {
+export function flushOutbox(userId: string, api: OutboxApi): Promise<Pass> {
   const inFlight = flushing.get(userId);
+  // One change being sent on its own (sendUnkept): the others go right after it.
+  if (inFlight && direct.has(inFlight)) return inFlight.then(() => flushOutbox(userId, api));
   if (inFlight) return inFlight;
   const run = (async () => {
     let sent = 0;
@@ -438,22 +446,30 @@ export async function sendUnkept(userId: string, op: NoteOp, api: OutboxApi): Pr
   while (flushing.has(userId)) await flushing.get(userId)!.catch(() => undefined);
   const work = (async () => {
     const waiting = readOutbox(userId).filter((o) => noteOf(o) === noteOf(op));
-    for (const next of addOp(waiting, onTried(userId, op))) {
-      if (next.kind === 'hide' && !api.hide) return false;
+    const ops = addOp(waiting, onTried(userId, op));
+    // The note first: a mark an older build put ahead of it would find nothing there.
+    const order = [...ops.filter((o) => o.kind === 'save'), ...ops.filter((o) => o.kind !== 'save')];
+    let mine = false;
+    for (const next of order) {
+      if (next.kind === 'hide' && !api.hide) return mine;
       const { error } = await send(api, next).catch((e: unknown) => ({ error: e ?? new Error('not sent') }));
       if (error) {
         if (next.kind === 'save') unkept.set(unkeptKey(userId, next.note.id), next);
-        return false;
+        // What's left was waiting on this device, and still is.
+        return mine;
       }
+      if (next.kind === op.kind) mine = true;
+      if (next.kind === 'save') unkept.delete(unkeptKey(userId, next.note.id));
+      // Sent: the version of it that waited goes, never to be sent after this one.
+      const old = new Set(waiting.filter((o) => next.kind === 'delete' || o.kind === next.kind).map((o) => JSON.stringify(o)));
+      if (old.size) writeOutbox(userId, readAllOps(userId).filter((o) => !old.has(JSON.stringify(o))));
     }
-    unkept.delete(unkeptKey(userId, noteOf(op)));
-    const sent = new Set(waiting.map((o) => JSON.stringify(o)));
-    writeOutbox(userId, readAllOps(userId).filter((o) => !sent.has(JSON.stringify(o))));
-    return true;
+    return mine;
   })();
   const pass = work.then(() => ({ sent: 0, dropped: 0, left: readOutbox(userId).length })).finally(() => {
     if (flushing.get(userId) === pass) flushing.delete(userId);
   });
+  direct.add(pass);
   flushing.set(userId, pass);
   await pass.catch(() => undefined);
   return work;

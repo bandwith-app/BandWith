@@ -221,6 +221,8 @@ export const changedNoteFields = (now: RehearsalNote, was: RehearsalNote): NoteF
   const b = toNoteRow(was) as Partial<Record<NoteField, unknown>>;
   return EDITABLE_NOTE_FIELDS.filter((k) => (a[k] ?? null) !== (b[k] ?? null));
 };
+/** One field as the server has it (none: null). */
+export const noteField = (n: RehearsalNote, k: NoteField): unknown => (toNoteRow(n) as Partial<Record<NoteField, unknown>>)[k] ?? null;
 /** Who a note is for, by name (none: the whole band). */
 export const assignedTo = (n: Pick<RehearsalNote, 'scope' | 'assignees'>): string[] => (n.scope === 'members' ? n.assignees.map((a) => a.userId) : []);
 

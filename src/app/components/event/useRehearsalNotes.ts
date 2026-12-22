@@ -59,6 +59,7 @@ export interface MarkInput {
  * room, so it is being sent now; false when that failed too: nothing is
  * saved, and the screen keeps the words (final audit M7).
  */
+export type Marked = RehearsalNote | null | Promise<RehearsalNote | null>;
 export type Kept = true | Promise<boolean>;
 
 export interface RehearsalNotesControls {
@@ -82,7 +83,8 @@ export interface RehearsalNotesControls {
   userId?: string;
   isAdmin: boolean;
   /** "Mark now, write later": one tap, the song and the minute. Null: the device couldn't keep it (it is tried at once, or said). */
-  mark: (m: MarkInput) => RehearsalNote | null;
+  /** null: not kept, and it said so. A promise: the device is full, it is being sent now. */
+  mark: (m: MarkInput) => Marked;
   /** A new note (no id yet) or an edited one. `opened`: the note as the editor opened it (only what changed since is sent). */
   save: (note: RehearsalNote, opened?: RehearsalNote | null) => Kept;
   remove: (id: string) => Kept;
@@ -270,7 +272,7 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
       const note = { ...n, id: newNoteId() };
       const kept = queue({ kind: 'save', note, before: [], isNew: true });
       tellIfLost(kept);
-      return kept === true ? note : null;
+      return kept === true ? note : kept.then((sent) => (sent ? note : null));
     },
     [draft, queue],
   );

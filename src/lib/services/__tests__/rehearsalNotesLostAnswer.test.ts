@@ -192,12 +192,12 @@ describe('only what the edit changed is sent (M6 c)', () => {
     expect(db.notes[0]).toMatchObject({ status: 'open', body: 'Bridge rushes' });
   });
 
-  it('only its people changed: nothing else of it is written', async () => {
+  it('only its people changed: they go with who it is for, nothing else of it is written', async () => {
     const was = note();
     onServer(was);
     save(note(forPeople('mia')), { ...was, scope: 'members' });
     await send();
-    expect(db.writes.filter((w) => w.table === 'rehearsal_notes').map((w) => w.value)).toEqual([{ id: 'n1' }]);
+    expect(db.writes.filter((w) => w.table === 'rehearsal_notes').map((w) => w.value)).toEqual([{ scope: 'members' }]);
     expect(people()).toEqual(['mia']);
   });
 });
@@ -340,4 +340,69 @@ describe('device full, sent at once', () => {
     expect(db.notes).toEqual([]);
     expect(readOutbox(ME)).toEqual([]);
   });
+
+  const edit = (n: RehearsalNote, was: RehearsalNote): NoteOp => ({ kind: 'save', note: n, before: was.assignees.map((a) => a.userId), was });
+  // Second Opus review.
+  it('an older save waits, a newer one lands with its answer lost, then is undone: undone on the server too', async () => {
+    const was = note(forPeople('leo'));
+    onServer(was);
+    writeOutbox(ME, [edit(note({ ...forPeople('leo'), body: 'Slower, please' }), was)]);
+    db.lose = 'rehearsal_note_assignees.upsert';
+    expect(await sendUnkept(ME, edit(note({ ...forPeople('leo', 'mia'), body: 'Slower, please', preset: 'groove' as never }), was), api)).toBe(false);
+    expect(people()).toEqual(['leo', 'mia']);
+    db.offline = false;
+    expect(await sendUnkept(ME, edit(note({ ...forPeople('leo'), body: 'Slower, please' }), was), api)).toBe(true);
+    expect(people()).toEqual(['leo']);
+    expect(db.notes[0]).toMatchObject({ body: 'Slower, please', preset: 'tempo' });
+  });
+
+  it('it lands, the mark behind it does not: saved, the older words are gone and the mark still waits', async () => {
+    const was = note(forPeople(ME));
+    onServer(was);
+    const mark: NoteOp = { kind: 'practised', id: 'n1', userId: ME, value: true };
+    writeOutbox(ME, [edit(note({ ...forPeople(ME), body: 'Old words' }), was), mark]);
+    const cut = { ...api, practised: async () => ({ error: { message: 'Failed to fetch' } }) };
+    expect(await sendUnkept(ME, edit(note({ ...forPeople(ME), body: 'Last words' }), was), cut)).toBe(true);
+    expect(db.notes[0].body).toBe('Last words');
+    expect(readOutbox(ME)).toEqual([mark]);
+  });
+
+  it('the other notes go right after it, in the same Send now', async () => {
+    onServer(note());
+    save(note({ id: 'n2', body: 'Softer ending' }));
+    const [, res] = await Promise.all([sendUnkept(ME, edit(note({ body: 'Last words' }), note()), api), flushOutbox(ME, api)]);
+    expect(res).toMatchObject({ sent: 1, left: 0 });
+    expect(db.notes.map((n) => n.body)).toEqual(['Last words', 'Softer ending']);
+  });
+
+  it('a mark an older build put ahead of its note goes after it', async () => {
+    writeOutbox(ME, [{ kind: 'practised', id: 'n1', userId: ME, value: true }, { kind: 'save', note: note(forPeople(ME)), before: [] }]);
+    expect(await sendUnkept(ME, { kind: 'save', note: note({ ...forPeople(ME), body: 'Last words' }), before: [] }, api)).toBe(true);
+    expect(db.people[0].practised_at).not.toBeNull();
+    expect(readOutbox(ME)).toEqual([]);
+  });
+});
+
+it('a mark, then its words, sent with the answer lost; the band rewrites them: theirs stay, mine are kept apart', async () => {
+  save(note({ status: 'marked', preset: null, body: null }));
+  save(note());
+  db.lose = 'rehearsal_notes.insert';
+  await send();
+  expect(db.notes[0].body).toBe('Slower');
+  db.notes[0].body = 'Slower, count us in';
+  clearNoteBackoff();
+  await send();
+  expect(db.notes[0].body).toBe('Slower, count us in');
+  expect(readRejected(ME).map((n) => n.body)).toEqual(['Slower']);
+  expect(readOutbox(ME)).toEqual([]);
+});
+
+it('one more person on a note an admin made for the whole band meanwhile: for those people, as I chose', async () => {
+  const was = note(forPeople('leo'));
+  onServer(was);
+  save(note(forPeople('leo', 'mia')), was);
+  Object.assign(db.notes[0], { scope: 'band' });
+  await send();
+  expect(db.notes[0].scope).toBe('members');
+  expect(people()).toContain('mia');
 });

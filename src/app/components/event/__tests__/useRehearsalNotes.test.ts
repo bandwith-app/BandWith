@@ -107,7 +107,7 @@ describe('useRehearsalNotes (A2)', () => {
     await waitFor(() => expect(result.current.loaded).toBe(true));
     let id = '';
     act(() => {
-      id = result.current.mark({ songId: 's1', songTitle: 'Paper Boats', markedAtS: 10 })!.id;
+      id = (result.current.mark({ songId: 's1', songTitle: 'Paper Boats', markedAtS: 10 }) as { id: string }).id;
     });
     const marked = result.current.notes.find((n) => n.id === id)!;
     act(() => result.current.save({ ...marked, preset: 'tempo' }));
@@ -219,7 +219,7 @@ describe('useRehearsalNotes: device full', () => {
     expect(kept).toBe(false);
     let marked: unknown;
     await act(async () => {
-      marked = result.current.mark({ songId: 's1', songTitle: 'Paper Boats', markedAtS: 10 });
+      marked = await result.current.mark({ songId: 's1', songTitle: 'Paper Boats', markedAtS: 10 });
     });
     expect(marked).toBeNull();
     await waitFor(() => expect(toasts).toHaveLength(1));
@@ -237,5 +237,11 @@ describe('useRehearsalNotes: device full', () => {
     expect(kept).toBe(true);
     await waitFor(() => expect(result.current.notes.map((n) => n.body)).toEqual(['Bridge rushes']));
     expect(toasts).toEqual([]);
+    // A mark too, and the caller hears it ("Marked").
+    let marked: unknown;
+    await act(async () => {
+      marked = await result.current.mark({ songId: 's1', songTitle: 'Paper Boats', markedAtS: 10 });
+    });
+    expect(marked).toMatchObject({ status: 'marked', markedAtS: 10 });
   });
 });

@@ -84,6 +84,22 @@ describe('a note still being sent', () => {
     await waitFor(() => expect(screen.getByText('sheet closed')).toBeTruthy());
   });
 
+  it('nothing can be typed meanwhile, and after 10 seconds the sheet can be left', async () => {
+    vi.useFakeTimers();
+    try {
+      render(<Host save={(() => new Promise<boolean>(() => {})) as never} />);
+      fireEvent.change(box(), { target: { value: 'Bridge rushes' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
+      expect(box()).toBeDisabled();
+      await act(async () => vi.advanceTimersByTime(10_000));
+      fireEvent.click(scrim());
+      await act(async () => vi.advanceTimersByTime(500));
+      expect(screen.getByRole('dialog', { name: 'Save your changes?' })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('another note opened meanwhile: it stays open with its words, and its Save saves it', async () => {
     const ends: Array<(ok: boolean) => void> = [];
     const save = vi.fn((_n: RehearsalNote) => new Promise<boolean>((r) => ends.push(r)));

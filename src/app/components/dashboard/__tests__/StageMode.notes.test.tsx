@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { rejectedKey } from '@/lib/rehearsalNotesOutbox';
-import { render, screen, cleanup, fireEvent, within, waitFor } from '@testing-library/react';
+import { act, render, screen, cleanup, fireEvent, within, waitFor } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -152,6 +152,19 @@ describe('Live mode on a rehearsal: notes (A2)', () => {
     fireEvent.click(within(editor).getByRole('button', { name: 'Chorus' }));
     fireEvent.click(within(editor).getByRole('button', { name: 'Save note' }));
     expect(c.save).toHaveBeenCalledWith(expect.objectContaining({ songId: 's1', preset: 'repeat_section', section: 'Chorus' }), expect.objectContaining({ status: 'marked' }));
+  });
+
+  it('Mark with the device full: "Marked" once it is sent, never when it is lost', async () => {
+    let done: (n: RehearsalNote | null) => void = () => {};
+    const c = controls([], { mark: vi.fn(() => new Promise<RehearsalNote | null>((r) => (done = r))) });
+    renderLive(c, session(startSession(T0)));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark' }));
+    expect(screen.queryByText('Marked')).toBeNull();
+    await act(async () => done(null));
+    expect(screen.queryByText('Marked')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mark' }));
+    await act(async () => done(note()));
+    expect(screen.getByText('Marked')).toBeInTheDocument();
   });
 
   // Final audit M7: neither kept (device full) nor sent.

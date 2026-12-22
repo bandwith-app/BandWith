@@ -105,6 +105,13 @@ const stateLabel = (n: RehearsalNote, userId: string | undefined, t: T) => {
  * structure, text, and who it's for. Members write for the band or for
  * themselves; admins assign anyone (plan §5 Q-A1).
  */
+/** A note still being sent after this long no longer holds its sheet open. */
+const SLOW_SEND_MS = 10_000;
+/** "Marked" only once it is: at once when kept on this device, else when it is sent. */
+const whenMarked = (m: unknown, flash: () => void) => {
+  if (m instanceof Promise) void m.then((note) => note && flash());
+  else if (m !== null) flash();
+};
 /** What the editor can change on a note: two equal shapes mean nothing to save. */
 const noteShape = (n: RehearsalNote) =>
   JSON.stringify([n.songId, n.preset, n.section, n.line ?? null, (n.body ?? '').trim(), n.scope, n.assignees.map((a) => a.userId).sort()]);
@@ -122,6 +129,8 @@ export const NoteEditorSheet: React.FC<{
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notKept, setNotKept] = useState(false);
+  // Sending for long (a very weak signal): the sheet can be left all the same.
+  const [slow, setSlow] = useState(false);
   // A new note's id, the same at each try (one whose answer was lost is still one note).
   const newIdRef = useRef('');
   const sending = useRef<Promise<boolean> | null>(null);
@@ -140,6 +149,7 @@ export const NoteEditorSheet: React.FC<{
     opening.current += 1;
     sending.current = null;
     setBusy(false);
+    setSlow(false);
   }, [open, note]);
 
   const songOptions = useMemo(() => {
@@ -187,10 +197,13 @@ export const NoteEditorSheet: React.FC<{
     // No room on this device: it is being sent now. Not sent either, the editor stays with the words (final audit M7).
     setBusy(true);
     const mine = opening.current;
+    const timer = window.setTimeout(() => opening.current === mine && setSlow(true), SLOW_SEND_MS);
     sending.current = kept.then((sent) => {
+      window.clearTimeout(timer);
       if (opening.current !== mine) return sent;
       sending.current = null;
       setBusy(false);
+      setSlow(false);
       setNotKept(!sent);
       if (sent) haptic.confirm();
       return sent;
@@ -247,7 +260,7 @@ export const NoteEditorSheet: React.FC<{
       open={open}
       onClose={close}
       closeLabel={t('Close sheet')}
-      leaveGuard={{ dirty, busy, onSave: problem ? undefined : commit, saveError: notKept ? wordsNotKeptText() : null }}
+      leaveGuard={{ dirty, busy: busy && !slow, onSave: problem ? undefined : commit, saveError: notKept ? wordsNotKeptText() : null }}
       overline={draft.status === 'marked' && draft.markedAtS != null ? t('Marked at {time}', { time: formatClock(draft.markedAtS) }) : t('Rehearsal note')}
       title={draft.id ? t('Edit note') : t('New note')}
       footer={
@@ -257,6 +270,7 @@ export const NoteEditorSheet: React.FC<{
               variant="outline"
               icon={<Trash2 className="w-4 h-4" />}
               onClick={remove}
+              disabled={busy}
             >
               {t('Delete')}
             </PillButton>
@@ -267,6 +281,8 @@ export const NoteEditorSheet: React.FC<{
         </div>
       }
     >
+      {/* Being sent: what is typed now would not go with it. */}
+      <fieldset disabled={busy} className="contents">
       <div className="dark flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <span className="bw-label-sm text-muted-foreground">{t('Song')}</span>
@@ -401,6 +417,7 @@ export const NoteEditorSheet: React.FC<{
         {tried && problemText && <FormError>{problemText}</FormError>}
         {notKept && !problem && <FormError>{wordsNotKeptText()}</FormError>}
       </div>
+      </fieldset>
     </BwSheet>
   );
 };
@@ -742,7 +759,7 @@ export const RehearsalNotesBar: React.FC<{
         type="button"
         onClick={() => {
           haptic.confirm();
-          if (onMark() !== null) setFlash(true);
+          whenMarked(onMark(), () => setFlash(true));
         }}
         className={cn(pill, 'border border-white text-white')}
       >
@@ -794,7 +811,7 @@ export const WedgeNotesPad: React.FC<{
           type="button"
           onClick={() => {
             haptic.confirm();
-            if (onMark() !== null) setFlash(t('Marked'));
+            whenMarked(onMark(), () => setFlash(t('Marked')));
           }}
           className={cn(chip, 'bg-white text-black border-white')}
         >

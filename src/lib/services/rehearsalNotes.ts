@@ -4,7 +4,7 @@
  * idempotent upserts by the note's own id, so the offline outbox can replay.
  */
 import { supabase } from '@/lib/supabase';
-import { assignedTo, changedNoteFields, EDITABLE_NOTE_FIELDS, fromNoteRow, toNoteRow, type RehearsalNote } from '@/lib/rehearsalNotes';
+import { assignedTo, changedNoteFields, EDITABLE_NOTE_FIELDS, fromNoteRow, noteField, toNoteRow, type NoteField, type RehearsalNote } from '@/lib/rehearsalNotes';
 import type { NoteEdit } from '@/lib/rehearsalNotesOutbox';
 
 /** Must match the SELECT grants in 132 + 167 (rehearsalNotesMigration.test.ts). */
@@ -94,19 +94,34 @@ async function saveNewNote(note: RehearsalNote, { was, tried }: NoteEdit): Promi
   // An earlier send of it landed, its answer lost: the band may have worked on it since.
   // Only what changed here after its first version is written.
   const first = was ?? note;
-  const got = await supabase.from('rehearsal_notes').select('scope, rehearsal_note_assignees(user_id)').eq('id', note.id);
+  const got = await supabase.from('rehearsal_notes').select(`${EDITABLE_NOTE_FIELDS.join(', ')}, rehearsal_note_assignees(user_id)`).eq('id', note.id);
   if (got.error) return result(got);
-  const there = got.data?.[0] as { scope?: string; rehearsal_note_assignees?: unknown[] } | undefined;
+  const there = got.data?.[0] as unknown as (Partial<Record<NoteField, unknown>> & { rehearsal_note_assignees?: unknown[] }) | undefined;
   if (!there) return notEditable('rehearsal_note_not_editable');
+  // Neither what it said first nor anything I wrote since: someone else changed the same thing.
+  // Theirs stays, mine goes to the refused list with its words.
+  const theirs = fieldsToSend(note, first, tried).some(
+    (k) => ![noteField(first, k), noteField(note, k), ...(tried?.values?.[k] ?? [])].includes(there[k] ?? null),
+  );
+  if (theirs) return notEditable('rehearsal_note_changed');
   // For members, with nobody on it: only the note had landed, its people hadn't.
   const people = there.scope === 'members' && !there.rehearsal_note_assignees?.length ? [] : assignedTo(first);
   return saveEdit(note, people, first, tried);
 }
 
+/** What this edit changed, or an earlier version of it did. */
+const fieldsToSend = (note: RehearsalNote, was: RehearsalNote, tried: NoteEdit['tried']): NoteField[] => {
+  const changed = changedNoteFields(note, was);
+  // Who it is for is one choice: its people never go without its scope.
+  const now = assignedTo(note);
+  const then = assignedTo(was);
+  const people = now.length !== then.length || now.some((u) => !then.includes(u));
+  return EDITABLE_NOTE_FIELDS.filter((k) => changed.includes(k) || tried?.fields.includes(k) || (k === 'scope' && people));
+};
+
 async function saveEdit(note: RehearsalNote, before: string[], was: RehearsalNote, tried: NoteEdit['tried']): Promise<WriteResult> {
   const row = toNoteRow(note);
-  const changed = changedNoteFields(note, was);
-  const fields = EDITABLE_NOTE_FIELDS.filter((k) => changed.includes(k) || tried?.fields.includes(k));
+  const fields = fieldsToSend(note, was, tried);
   // Nothing but its people changed: the note itself is written as it is (it must be there, and mine to change).
   const changes = fields.length ? Object.fromEntries(fields.map((k) => [k, row[k] ?? null])) : { id: note.id };
   const upd = await supabase.from('rehearsal_notes').update(changes as Partial<typeof row>).eq('id', note.id).select('id');
