@@ -3285,11 +3285,15 @@ export default function AuthenticatedApp() {
   closeCreateEventRef.current = () => {
     // Cancelling an edit returns to the event it was opened from (saving has its own path).
     const back = editingEventData?.eventId;
-    setIsCreateEventOpen(false); setEditingEventData(null); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); setActiveEventDraft(null); setCreateRehearsalForGig(null);
+    setIsCreateEventOpen(false); setEditingEventData(null); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); setActiveEventDraft(null);
     if (back) returnToEvent(back);
   };
   // 190: "Add a rehearsal" on a gig's page: the wizard opens filled in from that gig.
   const [createRehearsalForGig, setCreateRehearsalForGig] = useState<RehearsalGigSeed | null>(null);
+  // Closed any way (saved, a notification, a tab): the next New rehearsal starts empty.
+  useEffect(() => {
+    if (!isCreateEventOpen) setCreateRehearsalForGig(null);
+  }, [isCreateEventOpen]);
   const handleAddRehearsalForGig = async (gigEventId: string) => {
     const gig = calendarEvents.find((e: any) => e.eventId === gigEventId);
     const seed = await loadRehearsalGigSeed(gigEventId, gig?.title || '', gig?.date || '');

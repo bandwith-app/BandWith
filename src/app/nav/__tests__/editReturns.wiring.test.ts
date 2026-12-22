@@ -45,4 +45,9 @@ describe('an edit returns to what was edited', () => {
     // Somewhere else by then (a notification tapped over the form): not taken back.
     expect(back).toMatch(/eventOpenSeqRef\.current\} \$\{nav\.now\(\)\.seq\} \$\{topOf\(nav\.now\(\)\)\.tab\}/);
   });
+
+  // #743 × the notification PR: only the form's own close cleared it, so after a save or a notification the next one opened filled in.
+  it('"Add a rehearsal" on a gig fills only that form: closed any way, the next New rehearsal starts empty', () => {
+    expect(app).toMatch(/if \(!isCreateEventOpen\) setCreateRehearsalForGig\(null\);\s*\}, \[isCreateEventOpen\]\)/);
+  });
 });
