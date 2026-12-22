@@ -110,6 +110,37 @@ test.describe('member', () => {
     await shot(app, '77');
   });
 
+  test('77: a yes given with no signal reads as sending on the gig page @smoke', async ({ app }) => {
+    await app.editDb((db, { me }) => {
+      const ev = db.events.find((e) => e.title === SEED.wedding)!;
+      for (const m of db.event_members) if (m.event_id === ev.id && m.user_id === me) { m.status = 'pending'; m.responded_at = null; }
+      db.notifications = db.notifications.filter((n) => n.type !== 'event_invite');
+    });
+    await app.page.reload();
+    await app.settle();
+    await openEvent(app, SEED.wedding);
+    const accept = app.page.getByRole('button', { name: app.t('ACCEPT'), exact: true });
+    await expect(accept).toBeVisible();
+    await app.page.context().setOffline(true);
+    await accept.click();
+    const line = eventDetail(app).getByTestId('ed-gig-answered');
+    await expect(line).toContainText(app.t('{answer} · sends when you’re online', { answer: app.t('Going') }));
+    // Not the green pill of a saved answer.
+    await expect(line.locator('.bg-success')).toHaveCount(0);
+    await shot(app, '77-offline');
+    // The admin moves the gig meanwhile: back online the yes is refused, and the page asks again.
+    await app.page.evaluate((title) => {
+      const db = (globalThis as unknown as { __bwDemoDb: () => { events: Record<string, unknown>[] } }).__bwDemoDb();
+      const ev = db.events.find((e) => e.title === title)!;
+      ev.event_date = '2027-03-06';
+      ev.date = '2027-03-06';
+    }, SEED.wedding);
+    await app.page.context().setOffline(false);
+    await expect(accept).toBeVisible({ timeout: 20_000 });
+    await expect(line).toHaveCount(0);
+    await shot(app, '77-offline-refused');
+  });
+
   test('90: Home names the band of a possible gig @smoke', async ({ app }) => {
     await app.tab('Home');
     const hold = app.page.locator('[data-turn="hold"]').filter({ visible: true }).first();
@@ -278,8 +309,11 @@ test.describe('member', () => {
     await shot(app, '116');
     await sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }).click();
     await expect(sheet).toBeHidden();
-    // 298: the inbox shows it as sending, not as still to answer.
-    await openInbox(app);
+    // 298: the inbox stays on the invitation (answered over it), saying it waits; its list shows
+    // it as sending, not as still to answer.
+    await expect(app.page.getByTestId('inbox-answer-waiting').filter({ visible: true }).first()).toBeVisible();
+    const back = app.page.getByRole('button', { name: app.t('Back to notification list'), exact: true }).filter({ visible: true });
+    if ((await back.count()) > 0) await back.first().click();
     await expect(app.page.getByText(app.t('Sending'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
     await expect(app.page.getByTestId('inbox-answer-sending').filter({ visible: true }).first()).toHaveText(app.t('Your answer: {answer}', { answer: app.t("Can't make it") }));
     await inboxItem(app, `Gig invitation: ${TITLE}`).click();

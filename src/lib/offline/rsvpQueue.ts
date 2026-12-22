@@ -369,6 +369,23 @@ export const rollBackUnsentAnswers = <M extends { userId: string; status?: strin
 };
 
 /**
+ * The open gig page's own answer when a sync pass dropped one for it (never written): the answer
+ * before it, to show again. Null: none of the dropped ones was for this event.
+ */
+export const pageAnswerAfterDropped = (dropped: DroppedMutation[], eventId: string | undefined): 'pending' | 'confirmed' | 'declined' | 'maybe' | null => {
+  const mine = eventId
+    ? dropped.find((d) => d.mutation.type === 'rsvp' && (d.mutation.payload as QueuedRsvp | undefined)?.eventId === eventId)
+    : undefined;
+  return mine ? (((mine.mutation.payload as QueuedRsvp).previousStatus || 'pending') as 'pending') : null;
+};
+
+/** The open gig page's own answer as the server has it after a sync pass, unless one still waits. */
+export const pageAnswerFromServer = (rows: AnswerRow[], eventId: string | undefined, waiting: string[]): 'pending' | 'confirmed' | 'declined' | 'maybe' | null => {
+  if (!eventId || waiting.includes(eventId)) return null;
+  return ((rows.find((r) => r.eventId === eventId)?.status as 'pending' | undefined) ?? null);
+};
+
+/**
  * The user's own answers as the server has them after a sync pass (265's member row, Codex rev4 of
  * #703 #4 #5), for the events with no answer of theirs still waiting on this phone (`waiting`):
  * that one shows until it is sent. Applied after the roll-back of the dropped ones: the server's

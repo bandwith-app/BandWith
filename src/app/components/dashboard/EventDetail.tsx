@@ -1913,16 +1913,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // An answer still to give sits in a bar fixed to the bottom of the event
   // (P3, 28 Nov): on a phone the card under the hero needed a scroll.
   const rehearsalPending = showRehearsalRsvp && (userResponse === 'pending' || userResponse === 'maybe');
+  // An answer still waiting on this phone is said as sending, never as saved.
+  const sendingAnswer = rsvpWaiting
+    ? t('{answer} · sends when you’re online', { answer: rsvpWaiting === 'confirmed' ? t('Going') : t("Can't make it") })
+    : null;
   // Case 77: a band gig I said yes to shows my answer (the page stays open on it), admins who
-  // are in the lineup too.
+  // are in the lineup too. One waiting to be sent shows on any page without the rehearsal card.
   const showGigAnswered =
-    eventType === 'gig' &&
     !isPast &&
     !isPersonalGig &&
-    !isQuote &&
-    !event.seriesId &&
-    userResponse === 'accepted' &&
-    (isAdmin ? canRespond === true : canRespond !== false);
+    (isAdmin ? canRespond === true : canRespond !== false) &&
+    (sendingAnswer ? !showRehearsalRsvp : eventType === 'gig' && !isQuote && !event.seriesId && userResponse === 'accepted');
   const showAnswerBar = showRsvpCard || showGigMaybeRsvp || rehearsalPending;
   // U2.2 · The page follows time: one primary at the bottom. Before the gig
   // what is missing, on the day the Stage / live-mode entry (the same
@@ -2412,10 +2413,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 >
                   <span className="bw-label-sm shrink-0">{t('Your answer')}</span>
                   <span className="flex-1" />
-                  <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bw-button-sm bg-success text-success-foreground">
-                    <Check className="w-4 h-4" aria-hidden />
-                    {t('Going')}
-                  </span>
+                  {sendingAnswer ? (
+                    <span className="bw-body-sm text-right min-w-0">{sendingAnswer}</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bw-button-sm bg-success text-success-foreground">
+                      <Check className="w-4 h-4" aria-hidden />
+                      {t('Going')}
+                    </span>
+                  )}
                 </section>
               )}
               {/* ─── RSVP (rehearsal, once answered: one line with Change) ─── */}
@@ -2423,6 +2428,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <RsvpChoiceCard
                   title={t('Are you coming?')}
                   current={userResponse}
+                  sending={sendingAnswer}
                   onChoose={handleRespond}
                   caption={rsvpCaption}
                 />

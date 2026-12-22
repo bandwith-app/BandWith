@@ -19,6 +19,8 @@ export interface InviteWhen {
   source: 'event' | 'notification' | 'none';
   /** Read from the event: the series as seen (265 writes the answer only for that series). */
   series?: SeriesSeen;
+  /** A residency: the day of every night the sheet showed, by event id (289 checks each one). */
+  nightsSeen?: Record<string, string>;
 }
 
 /**

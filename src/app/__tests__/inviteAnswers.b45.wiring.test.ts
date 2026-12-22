@@ -1,6 +1,8 @@
 /**
  * Review of #734: what AuthenticatedApp does with an invite's answer (too big to mount here; the
- * parts it calls are tested on their own).
+ * parts it calls are tested on their own). M3, M5 and M6 are tested by behaviour: the browser case
+ * "77: a yes given with no signal" (e2e/specs/b45-e2-answer.spec.ts), openAnswer.b45 (the pop-up)
+ * and answerNoteNotice.b45 (the notice sent later).
  */
 import { describe, it, expect } from 'vitest';
 import app from '@/app/AuthenticatedApp.tsx?raw';
@@ -20,26 +22,6 @@ describe('H1 and H2: one tap', () => {
   });
   it('says whether the answer was really sent', () => {
     expect(quick()).toMatch(/return kind === 'sent' \? true : 'unsent';/);
-  });
-});
-
-describe('M3 (77): a yes kept from the gig page', () => {
-  it('shows as waiting on the open page', () => {
-    const queued = between('const handleEventAccept = async', "if (outcome.kind === 'overtaken')");
-    expect(queued).toMatch(/if \(isOpenEvent\(eventId\)\) setRsvpWaiting\('confirmed'\);/);
-  });
-});
-
-describe('M5 (298): the invite pop-up', () => {
-  it('is not asked again for an answer waiting on this phone, live or at launch', () => {
-    expect(between('onNewEventInvite: (notif) => {', 'onNewRehearsalPoll:')).toMatch(/answerWaits\(eventId\)/);
-    expect(between('const hasPromptedInitialNotifs', '// Look for unread rehearsal poll')).toMatch(/answerWaits\(eventId\)/);
-  });
-});
-
-describe('M6 (116): the admins\' notice for an answer sent later', () => {
-  it('carries the note given with it', () => {
-    expect(between('const tellAdminsOfAnswer = async', 'const answerDoneText')).toMatch(/note: r\.note/);
   });
 });
 

@@ -1046,7 +1046,16 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     {reaskWhen.was && <span className="bw-body-sm text-muted-foreground shrink-0">{t('Was {date}', { date: reaskWhen.was })}</span>}
                   </div>
                   <div className="flex items-center gap-3">
-                    <PillButton variant="outline" className="flex-[0_0_40%]" onClick={() => { onMarkAsRead?.(detailNotif.id); backToListOrClose(); }}>
+                    <PillButton
+                      variant="outline"
+                      className="flex-[0_0_40%]"
+                      onClick={() => {
+                        // Only an answer already "no" is just read: unknown or pending again, it is given.
+                        if (onOpenRSVP && myInviteAnswer !== 'out') return openSheet(detailNotif, 'declined');
+                        onMarkAsRead?.(detailNotif.id);
+                        backToListOrClose();
+                      }}
+                    >
                       {t('Still can’t')}
                     </PillButton>
                     <PillButton className="flex-1" icon={<Check className="w-[18px] h-[18px]" />} loading={quickBusy} onClick={() => void answerNow(detailNotif)}>

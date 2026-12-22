@@ -3,7 +3,7 @@
  * note, so sending again dropped the note written the first time.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, waitFor } from '@testing-library/react';
+import { render, cleanup, screen, waitFor, fireEvent } from '@testing-library/react';
 
 vi.mock('@/lib/supabase', () => {
   const chain: any = { select: () => chain, eq: () => chain, in: () => ({ data: [], error: null }), maybeSingle: async () => ({ data: null }) };
@@ -35,5 +35,27 @@ describe('low 4: the note waiting with the answer', () => {
   it('is in the note field when the answer is changed', async () => {
     render(<EventRSVPSheet notification={invite} initialStatus="declined" onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
     await waitFor(() => expect((screen.getByLabelText('Note for the band (optional)') as HTMLTextAreaElement).value).toBe('Out of town that weekend'));
+  });
+});
+
+// Re-review of #734, low 4: the note written for a no went out with a yes.
+describe('low 4: the prefilled note belongs to the answer it was written with', () => {
+  const field = () => screen.getByLabelText('Note for the band (optional)') as HTMLTextAreaElement;
+  const open = async () => {
+    render(<EventRSVPSheet notification={invite} initialStatus="declined" onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
+    await waitFor(() => expect(field().value).toBe('Out of town that weekend'));
+  };
+  it('untouched: cleared when the choice changes, back with the old choice', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    expect(field().value).toBe('');
+    fireEvent.click(screen.getByRole('radio', { name: "CAN'T MAKE IT" }));
+    expect(field().value).toBe('Out of town that weekend');
+  });
+  it('edited: the member\'s words stay', async () => {
+    await open();
+    fireEvent.change(field(), { target: { value: 'Back on Sunday' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    expect(field().value).toBe('Back on Sunday');
   });
 });

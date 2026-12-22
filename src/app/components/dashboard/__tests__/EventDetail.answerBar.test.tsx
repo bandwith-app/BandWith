@@ -122,3 +122,27 @@ describe('77: an admin who said yes sees it too', () => {
     expect(screen.queryByTestId('ed-gig-answered')).toBeNull();
   });
 });
+
+// Re-review of #734, medium 2: an answer kept on this phone read as a saved, green "Going".
+describe('an answer still to be sent never looks saved', () => {
+  const line = () => screen.getByTestId('ed-gig-answered');
+  const waits = /Going · sends when you’re online/;
+  it('a yes on a band gig: said as sending, no green pill', () => {
+    render(<EventDetail {...base} canRespond event={ev()} userResponse="accepted" rsvpWaiting="confirmed" />);
+    expect(line().textContent).toMatch(waits);
+    expect(line().querySelector('.bg-success')).toBeNull();
+  });
+  it('a no an admin gave, and a night of a residency', () => {
+    render(<EventDetail {...base} isAdmin canRespond event={ev()} userResponse="declined" rsvpWaiting="declined" />);
+    expect(line().textContent).toMatch(/Can't make it · sends when you’re online/);
+    cleanup();
+    render(<EventDetail {...base} canRespond event={ev({ seriesId: 's-1' })} userResponse="accepted" rsvpWaiting="confirmed" />);
+    expect(line().textContent).toMatch(waits);
+  });
+  it('a rehearsal too', () => {
+    render(<EventDetail {...base} canRespond event={ev({ eventType: 'rehearsal', status: 'REHEARSAL' })} userResponse="accepted" rsvpWaiting="confirmed" />);
+    const card = screen.getByRole('button', { name: 'Change' }).closest('section')!;
+    expect(card.textContent).toMatch(waits);
+    expect(card.querySelector('.bg-success')).toBeNull();
+  });
+});

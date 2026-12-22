@@ -122,3 +122,22 @@ describe('review 734: M2, the new-date notice remembers the answer', () => {
     expect(screen.getByRole('button', { name: 'Still can’t' })).toBeTruthy();
   });
 });
+
+// Re-review of #734, low 1: "Still can't" only marked the notice read when my answer wasn't known.
+describe('"Still can\u2019t" on a new-date notice', () => {
+  const still = (status: string | null) => {
+    lineup.value = status ? me(status) : null;
+    const sheet = vi.fn();
+    // Opening a new-date notice already marks it read; what counts is whether an answer is asked.
+    render(M({ isOpen: true, notification: reask, onQuickAnswer: async () => true, onOpenRSVP: sheet }));
+    fireEvent.click(screen.getByRole('button', { name: 'Still can\u2019t' }));
+    return sheet;
+  };
+  it.each([['not read yet', null], ['pending again (moved twice)', 'pending']])('%s: the sheet, with the no chosen', (_name, status) => {
+    const sheet = still(status);
+    expect(sheet).toHaveBeenCalledWith(expect.objectContaining({ id: 'n2' }), 'declined');
+  });
+  it('already out: nothing more is asked', () => {
+    expect(still('out')).not.toHaveBeenCalled();
+  });
+});

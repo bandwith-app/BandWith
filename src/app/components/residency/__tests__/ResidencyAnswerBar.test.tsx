@@ -2,9 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 const answerResidency = vi.fn();
+const answerResidencyInvite = vi.fn();
 const loadResidency = vi.fn();
 vi.mock('@/lib/services/residency', () => ({
   answerResidency: (...a: unknown[]) => answerResidency(...a),
+  answerResidencyInvite: (...a: unknown[]) => answerResidencyInvite(...a),
   loadResidency: (...a: unknown[]) => loadResidency(...a),
 }));
 
@@ -28,6 +30,7 @@ const night = (id: string, date: string, status = 'confirmed', withLeo = true) =
 describe('ResidencyAnswerBar', () => {
   beforeEach(() => {
     answerResidency.mockReset();
+    answerResidencyInvite.mockReset();
     loadResidency.mockReset();
   });
 
@@ -56,7 +59,7 @@ describe('ResidencyAnswerBar', () => {
       },
       error: null,
     });
-    answerResidency.mockResolvedValue({ data: { nights: 2, in: 1, out: 1 }, error: null });
+    answerResidencyInvite.mockResolvedValue({ data: { nights: 2, in: 1, out: 1 }, error: null });
     const onAnswered = vi.fn();
     render(<ResidencyAnswerBar seriesId="s1" currentUserId="u-leo" onAnswered={onAnswered} today="2026-12-15" />);
     fireEvent.click(screen.getByRole('button', { name: "Some nights I can't" }));
@@ -67,7 +70,9 @@ describe('ResidencyAnswerBar', () => {
     fireEvent.click(screen.getByRole('button', { name: "Save: I can't make 1 night" }));
     await waitFor(() => expect(onAnswered).toHaveBeenCalledWith({ in: 1, out: 1, cant: ['n3'] }));
     // Case 103: with the day of each night on screen.
-    expect(answerResidency).toHaveBeenCalledWith('s1', ['n3'], '2026-12-15', expect.objectContaining({ n1: '2026-12-19', n3: '2026-12-26' }));
+    // Re-review of #734, medium 5: only the nights listed, by id (one added meanwhile is not answered).
+    expect(answerResidencyInvite).toHaveBeenCalledWith('s1', ['n1', 'n3'], ['n3'], '2026-12-15', { n1: '2026-12-19', n3: '2026-12-26' });
+    expect(answerResidency).not.toHaveBeenCalled();
   });
 
   // Codex round 6 (#701): the server counts from the band's today, so the

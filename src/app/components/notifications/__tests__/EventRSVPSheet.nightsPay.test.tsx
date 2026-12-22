@@ -108,6 +108,16 @@ describe('EventRSVPSheet: a residency invite as it is now', () => {
     await vi.waitFor(() => expect(onAccept).toHaveBeenCalled());
   });
 
+  // Re-review of #734, low 2: the inbox sent only the invited night as seen (289).
+  it('103: the answer carries the day of every night it showed', async () => {
+    const onAccept = open();
+    await vi.waitFor(() => expect(screen.getByTestId('rsvp-fee').textContent).toBe('€300'));
+    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
+    await vi.waitFor(() => expect(onAccept).toHaveBeenCalled());
+    expect((onAccept.mock.calls[0] as unknown[])[1]).toMatchObject({ nightsSeen: { r1: DAYS[0], r2: DAYS[1], r3: DAYS[2] } });
+  });
+
   it('#5: every night declined: Going is off, with the reason', async () => {
     setDb({ status: ['declined', 'declined', 'declined'] });
     open();

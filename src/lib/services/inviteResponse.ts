@@ -3,7 +3,7 @@ import { t } from '@/lib/i18n';
 import { answerResidencyInvite } from './residency';
 import { residencyErrorText } from '@/lib/residency';
 import { markAsRead } from './notifications';
-import { sendOrQueueRsvp, type RsvpMeta } from '@/lib/offline/rsvpQueue';
+import { answerWaits, sendOrQueueRsvp, type RsvpMeta } from '@/lib/offline/rsvpQueue';
 import type { InviteWhen } from '@/lib/inviteWhen';
 
 /** The answer was not saved; the message is translated and safe to show. */
@@ -36,9 +36,9 @@ export const respondToOwnInvite = async (
   /**
    * When the invitation answered was made (rev2 #7): a row made after it is another invitation.
    * The rest is what a kept answer needs later (the admins' notice, the answer shown before, the
-   * row as this phone last read it).
+   * row as this phone last read it), and the note written with it: kept, it waits with the answer.
    */
-  opts: { invitedAt?: string } & Pick<RsvpMeta, 'title' | 'bandId' | 'eventType' | 'previousStatus' | 'seenAt'> = {},
+  opts: { invitedAt?: string } & Pick<RsvpMeta, 'title' | 'bandId' | 'eventType' | 'previousStatus' | 'seenAt' | 'note'> = {},
 ): Promise<OwnInviteAnswer> => {
   // Only for a day and time read from the event, never the notification's copy (rev2 #1).
   if (shown?.source !== 'event') throw new InviteResponseError(t('Check your connection and try again.'));
@@ -52,6 +52,7 @@ export const respondToOwnInvite = async (
       date: shown.date, startTime: shown.time ?? null, previousStatus: opts.previousStatus,
       // As the member saw the row (rev5 of #703 #3); none known: not answered yet (rev6 #3 #4).
       seenAt: opts.seenAt ?? null, invitedAt: opts.invitedAt, series: shown.series,
+      ...(opts.note ? { note: opts.note } : {}),
     },
   });
   if (outcome.kind === 'sent') return { kind: 'sent', changed: !outcome.unchanged, previous: outcome.previous ?? null, requestId: outcome.requestId };
@@ -114,3 +115,13 @@ export const getOwnInviteStatus = async (eventId: string, userId: string): Promi
 /** An invite that needs no answer any more: already answered, or no longer on the event. */
 export const inviteSettled = (status: string | null | undefined): boolean =>
   status === null || status === 'confirmed' || status === 'declined';
+
+/**
+ * Whether the invite pop-up asks (case 298): 'waiting', an answer for it is kept on this phone and
+ * not sent yet (after the app is reopened too); 'settled', answered on the server or no longer on
+ * the event; 'ask' otherwise, when the status can't be read too.
+ */
+export const invitePrompt = async (eventId: string, userId: string): Promise<'waiting' | 'settled' | 'ask'> => {
+  if (await answerWaits(eventId)) return 'waiting';
+  return inviteSettled(await getOwnInviteStatus(eventId, userId)) ? 'settled' : 'ask';
+};

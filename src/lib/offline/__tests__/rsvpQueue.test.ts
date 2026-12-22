@@ -871,6 +871,15 @@ describe('116: a note given offline goes with its answer', () => {
     expect(await r.pendingRsvps()).toEqual([]);
   });
 
+  // Re-review of #734, medium 4: the answer unchanged, only the note new: the admins hear it too.
+  it('already the answer: reported for the notice because of the note', async () => {
+    await r.queueOwnInviteAnswer({ owner: 'u1', status: 'confirmed', meta: { ...inbox, note: 'I can only get there at 7' } });
+    rpc('unchanged');
+    mocks.saveOwnAnswerNote.mockResolvedValue({ error: null });
+    const res = await q.processSyncQueue();
+    expect(res.rsvpsSent).toEqual([expect.objectContaining({ eventId: 'ev1', status: 'confirmed', previousStatus: 'confirmed', note: 'I can only get there at 7' })]);
+  });
+
   it('no note: nothing else is written', async () => {
     await r.queueOwnInviteAnswer({ owner: 'u1', status: 'confirmed', meta: inbox });
     rpc('saved');

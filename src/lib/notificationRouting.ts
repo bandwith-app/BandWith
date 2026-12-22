@@ -231,13 +231,13 @@ export function unreadPollNotificationIds(
 }
 
 /**
- * Codex audit 12-17 (05 #5): a member's note on "can't make it". The app
- * writes it as the body, but in the five other languages the server puts the
- * translated line in its place (090), so the inbox adds it back.
+ * Codex audit 12-17 (05 #5): a member's note with an answer. The app writes it
+ * in the body, but in the five other languages the server puts the translated
+ * line in its place (090), so the inbox adds it back.
  */
 export function withDeclineNote(body: string | null | undefined, data?: Record<string, unknown> | null): string {
   const text = body ?? '';
-  const note = data?.response === 'declined' ? str(data?.note)?.trim() : undefined;
+  const note = ['declined', 'confirmed', 'dropout'].includes(String(data?.response)) ? str(data?.note)?.trim() : undefined;
   if (!note || text.includes(note)) return text;
   return text ? `${text}\n“${note}”` : `“${note}”`;
 }

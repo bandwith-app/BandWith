@@ -11,7 +11,7 @@ import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { dateName, useT } from '@/lib/i18n';
 import { todayLocal } from '@/lib/dates';
 import { bandToday, residencyErrorText } from '@/lib/residency';
-import { answerResidency, loadResidency, type ResidencyMovedNight, type ResidencyNightRow } from '@/lib/services/residency';
+import { answerResidency, answerResidencyInvite, loadResidency, type ResidencyMovedNight, type ResidencyNightRow } from '@/lib/services/residency';
 
 export interface ResidencyAnswerBarProps {
   seriesId: string;
@@ -54,7 +54,11 @@ export const ResidencyAnswerBar: React.FC<ResidencyAnswerBarProps> = ({ seriesId
     setBusy(true);
     setError(null);
     const seen = seenNow();
-    const r = Object.keys(seen).length > 0 ? await answerResidency(seriesId, ids, today, seen) : await answerResidency(seriesId, ids, today);
+    // From the list: only the nights listed, by id (one added meanwhile is left to answer).
+    // Without it, "all nights" is every night.
+    const r = picking && nights
+      ? await answerResidencyInvite(seriesId, nights.map((n) => n.id), ids, today, seen)
+      : Object.keys(seen).length > 0 ? await answerResidency(seriesId, ids, today, seen) : await answerResidency(seriesId, ids, today);
     setBusy(false);
     if (r.error || !r.data) return setError(residencyErrorText(r.error?.message));
     if (r.data.moved?.length) {
@@ -152,7 +156,7 @@ export const ResidencyAnswerBar: React.FC<ResidencyAnswerBarProps> = ({ seriesId
               </p>
             )}
             {movedNote}
-            <PillButton loading={busy} disabled={!nights} onClick={() => send([...cant])}>
+            <PillButton loading={busy} disabled={!nights?.length} onClick={() => send([...cant])}>
               {cant.size === 0
                 ? t("I'm in for all nights")
                 : cant.size === 1

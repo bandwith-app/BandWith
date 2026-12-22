@@ -756,8 +756,8 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
         }
         // The admins are told the answer it replaced on the server (rev2 #9), not this phone's guess.
         if (result === 'saved') return (await newerOther()) ? { ok: true, quiet: true, row } : { ok: true, previous: r.data?.previous ?? null, row };
-        // Already the answer: nothing to tell.
-        if (result === 'unchanged') return { ok: true, quiet: true, row };
+        // Already the answer: nothing to tell, unless a note came with it (case 116).
+        if (result === 'unchanged') return p.note && !(await newerOther()) ? { ok: true, previous: status, row } : { ok: true, quiet: true, row };
         if (result === 'moved') return { ok: false, error: code('BW_RSVP_DATE_MOVED'), refused: true, row };
         // A newer answer given on this phone after this one stands (rev3 #4): nothing to say.
         if (result === 'stale' && (await newerHere())) {

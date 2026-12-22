@@ -97,7 +97,11 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   // An older "maybe" preselects nothing: the member picks a firm answer.
   const [choice, setChoice] = useState<RsvpStatus | null>(initialStatus === 'maybe' ? null : initialStatus ?? null);
-  const [note, setNote] = useState('');
+  // What the member typed (null: nothing yet), and the note waiting on this phone with its answer.
+  const [typed, setTyped] = useState<string | null>(null);
+  const [kept, setKept] = useState<{ text: string; status: string } | null>(null);
+  // The waiting note is that answer's: untouched, it never goes with the other one (case 116).
+  const note = typed ?? (kept && (!choice || choice === kept.status) ? kept.text : '');
   const [error, setError] = useState<string | null>(null);
   const { containerRef, maskStyle } = usePeekingScroll<HTMLDivElement>();
 
@@ -115,8 +119,8 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     let alive = true;
     void pendingRsvps()
       .then((waiting) => {
-        const kept = [...waiting].reverse().find((w) => w.eventId === eventId)?.note;
-        if (alive && kept) setNote((typed) => typed || kept);
+        const last = [...waiting].reverse().find((w) => w.eventId === eventId);
+        if (alive && last?.note) setKept({ text: last.note, status: last.status });
       })
       .catch(() => {});
     return () => {
@@ -405,6 +409,8 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
             setError(t('You said you can’t make these nights, so Going isn’t available here. Ask an admin to add you back.'));
             return;
           }
+          // Case 103: the day of every night shown goes with the answer, not only the invited one.
+          at = { ...at, nightsSeen: Object.fromEntries(freshNights.flatMap((n) => (n.date ? [[n.id, n.date.slice(0, 10)]] : []))) };
         }
       }
       if (at.source !== 'event' && online && needsFetch && !residency) {
@@ -608,7 +614,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           label={t('Note for the band (optional)')}
           value={note}
           maxLength={280}
-          onChange={(e) => setNote(e.target.value)}
+          onChange={(e) => setTyped(e.target.value)}
           disabled={isSubmitting || !!offlineRefusal}
         />
         {/* Case 116: offline the note waits on this phone with the answer and goes with it. */}
