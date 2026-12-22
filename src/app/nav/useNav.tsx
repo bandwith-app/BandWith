@@ -45,7 +45,7 @@ export interface Nav {
   /** The menu item: everything else closes. Unsaved edits are asked about first (unless `force`). */
   go: (section: Section | TabName, opts?: { force?: boolean }) => void;
   /** A tab in front of the place on screen (a notification): Back returns there. */
-  openTab: (tab: TabName) => void;
+  openTab: (tab: TabName, opts?: { again?: boolean }) => void;
   /** `over`: in front of the place on screen, which stays mounted beneath (a plan over a quote). */
   openHub: (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean }) => void;
   openDetail: (id: DetailId, arg?: unknown, from?: 'list' | 'detail') => void;
@@ -59,6 +59,9 @@ export interface Nav {
   now: () => NavState;
   /** The back-handler depth of the page in front (see handleBackFromStack's floor). */
   backFloor: () => number;
+  /** Runs `open` for a notification: the gig, chat or notice it opens never takes the place of the one on screen, so Back returns to it. */
+  inFront: (open: () => void) => void;
+  isInFront: () => boolean;
   /** Two columns on screen: a hub beside its detail is in front already. AuthenticatedApp keeps it. */
   twoPane: MutableRefObject<boolean>;
 }
@@ -123,7 +126,7 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
     },
     [dispatch],
   );
-  const openTab = useCallback((tab: TabName) => dispatch({ type: 'openTab', tab }), [dispatch]);
+  const openTab = useCallback((tab: TabName, opts?: { again?: boolean }) => dispatch({ type: 'openTab', tab, again: opts?.again }), [dispatch]);
   const openHub = useCallback(
     (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean }) => dispatch({ type: 'openHub', id, arg, over: opts?.over, again: opts?.again }),
     [dispatch],
@@ -144,6 +147,16 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
   );
   const now = useCallback(() => latest.current, []);
   const twoPane = useRef(false);
+  const front = useRef(false);
+  const inFront = useCallback((open: () => void) => {
+    front.current = true;
+    try {
+      open();
+    } finally {
+      front.current = false;
+    }
+  }, []);
+  const isInFront = useCallback(() => front.current, []);
 
   return useMemo(() => {
     const prev = backPlace(state);
@@ -159,11 +172,13 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
       back,
       update,
       twoPane,
+      inFront,
+      isInFront,
       backName: prev ? placeName(prev) : null,
       now,
       backFloor,
     };
-  }, [state, go, openTab, openHub, openDetail, close, back, update, now, backFloor]);
+  }, [state, go, openTab, openHub, openDetail, close, back, update, now, backFloor, inFront, isInFront]);
 }
 
 export const NavProvider: React.FC<{ value: Nav; children: React.ReactNode }> = ({ value, children }) => (
@@ -241,6 +256,12 @@ export function useLayerValue<T>(
       }
       if (v === null) {
         if (cur !== null) nav.close(id);
+        return;
+      }
+      if (nav.isInFront() && !isHubId(id)) {
+        const shown = top.detail?.id === id ? (top.detail.arg as T) : null;
+        if (shown !== null && (v === shown || optsRef.current.same?.(shown, v))) nav.update(id, v);
+        else nav.openDetail(id, v, 'detail');
         return;
       }
       const same = cur !== null && (v === cur || !!optsRef.current.same?.(cur, v));

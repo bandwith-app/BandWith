@@ -85,4 +85,30 @@ describe('and what it covers waits beneath', () => {
     act(() => result.current.openTab('Home'));
     expect(result.current.now()).toBe(home);
   });
+
+  it('a gig, or the chat a gig was opened from, never takes the place of the gig on screen', () => {
+    const { result } = renderHook(() => {
+      const nav = useNavStore();
+      return { nav, gig: useLayerValue<string>(nav, 'event', { from: () => 'list' }), chat: useLayerValue<string>(nav, 'chat') };
+    });
+    const { nav } = result.current;
+    act(() => result.current.chat[1]('c'));
+    act(() => nav.openDetail('event', 'one', 'detail'));
+    for (const [open, back] of [
+      [() => result.current.gig[1]('two'), 'two'],
+      [() => result.current.chat[1]('c'), 'c'],
+    ] as const) {
+      act(() => nav.inFront(open));
+      expect(result.current.nav.top.detail?.arg).toBe(back);
+      act(() => nav.inFront(open)); // the same one again: once is enough
+      act(() => void nav.back());
+      expect(result.current.nav.top.detail?.arg).toBe('one');
+    }
+  });
+
+  it('asked for again while a page drawn over it was in front, the tab is a step of its own', () => {
+    const { result } = renderHook(() => useNavStore());
+    act(() => result.current.openTab('Home', { again: true }));
+    expect(result.current.state.stack).toHaveLength(2);
+  });
 });

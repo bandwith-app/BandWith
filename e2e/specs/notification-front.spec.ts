@@ -33,7 +33,7 @@ const DESTINATIONS: Record<NotificationTarget['screen'] | 'notice' | 'newGig', D
   poll: [{ detail: (i) => ({ pollId: i.poll }), page: (app) => vis(app.page.getByRole('dialog')).filter({ hasText: SEED.poll }).last() }],
   quotes: [
     { detail: () => ({}), page: (app) => hub(app, 'Quotes') },
-    { detail: (i) => ({ quoteId: i.quote }), page: (app) => vis(app.page.locator('.bw-pane-detail')).filter({ hasText: /40th birthday party/i }).last() },
+    { detail: (i) => ({ quoteId: i.quote }), page: (app) => vis(app.page.locator('.bw-pane-detail')).filter({ hasText: /40th birthday party/i }).last(), backs: 2 },
   ],
   finance: [{ detail: () => ({}), page: (app) => hub(app, 'Money flow') }],
   invites: [{ detail: () => ({}), page: home }],
@@ -199,7 +199,7 @@ test('Live: every notification asks; Stay keeps Live as it is and leaves it unre
     await push(app, { screen: row.screen, ...row.detail(i), notificationId: i.notice });
     await expect(leaveLive(app), row.name).toBeVisible();
     await expect(leaveLive(app)).toContainText(app.t('You can open it again from the gig.'));
-    await leaveLive(app).getByRole('button', { name: app.t('Stay'), exact: true }).click();
+    await leaveLive(app).getByRole('button', { name: app.t('Stay'), exact: true }).last().click();
     await expect(leaveLive(app)).toBeHidden();
     expect(await inFront(liveDialog(app, SEED.gigToday)), row.name).toBe(true);
   }

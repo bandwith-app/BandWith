@@ -1679,7 +1679,7 @@ export default function AuthenticatedApp() {
    * next date still on, never on a deleted or long-past first date, so
    * "Delete this date" deletes the date on screen (Codex #297 B1).
    */
-  const navigateToEvent = useCallback(async (eventDbId: string, asked?: string | null) => {
+  const navigateToEvent = useCallback(async (eventDbId: string, asked?: string | null, inFront = false) => {
     const date = openDateFor(eventDbId, asked, editReturnRef.current);
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -1699,7 +1699,9 @@ export default function AuthenticatedApp() {
       if (!isCurrent()) return;
       // Home showed a gig on this visit: closing it doesn't bring Home's next one.
       homeAutoDetailRef.current = true;
-      handleEventCardClickRef.current((date ? occurrenceOn(item, date) : occurrenceOn(item, null, today)) ?? item);
+      const open = () => handleEventCardClickRef.current((date ? occurrenceOn(item, date) : occurrenceOn(item, null, today)) ?? item);
+      if (inFront) nav.inFront(open);
+      else open();
     };
     // The gig opens in front of the page on screen, which stays beneath it
     // (Home stays Home, 4): closing it returns there (src/app/nav).
@@ -1871,8 +1873,10 @@ export default function AuthenticatedApp() {
       // UX audit B-16: an inbox row is marked read once its screen is open
       // (never deleted: Clear and swipe do that); unread when the user cancels.
       const done = () => { if (d.notificationId) markRowsReadRef.current([d.notificationId]); };
+      /** To practice or Band files, in front at the tap: Back opens it again. */
+      let reopen: (() => void) | null = null;
       /** Home in front of the page on screen; Back returns to that page. */
-      const openHome = () => { closeLayersFor("view"); nav.openTab("Home"); };
+      const openHome = () => { closeLayersFor("view"); nav.openTab("Home", { again: !!reopen }); };
       // A form or a setlist with changes asks first (Keep editing: nothing
       // opens, and the band stays the one of that form: review M3).
       const answered = new Set<Guard>();
@@ -1893,14 +1897,14 @@ export default function AuthenticatedApp() {
         // Let the switched band render before opening a band screen.
         if (choice === "switch") await new Promise((r) => setTimeout(r, 150));
       }
-      const reopen = pageInFrontRef.current;
+      reopen = pageInFrontRef.current;
       const from = nav.now();
       eventOpenSeqRef.current += 1;
       if (d.screen === "chat" && d.chatId) {
         closeLayersFor("chat");
         // A chat already in the inbox opens with its real type and name; otherwise the chat screen looks it up.
         const known = convertedChatsRef.current.find((c) => c.uuid === String(d.chatId));
-        setSelectedChat(known ? { ...known, unread: 0 } : { id: Date.now(), uuid: d.chatId, type: "direct", name: t("Chat"), initials: "CH", lastMessage: "", time: "now", unread: 0, status: "received" });
+        nav.inFront(() => setSelectedChat(known ? { ...known, unread: 0 } : { id: Date.now(), uuid: d.chatId, type: "direct", name: t("Chat"), initials: "CH", lastMessage: "", time: "now", unread: 0, status: "received" }));
       } else if (d.screen === "event" && d.eventId) {
         if (d.livePack && isFlagOn("live_pack")) {
           const id = String(d.eventId);
@@ -1909,14 +1913,14 @@ export default function AuthenticatedApp() {
         }
         closeLayersFor("view");
         // After it: a deleted event is named from this notification.
-        await navigateToEvent(d.eventId, typeof d.date === 'string' ? d.date : null);
+        await navigateToEvent(d.eventId, typeof d.date === 'string' ? d.date : null, true);
       } else if (d.screen === "poll" && d.pollId) {
         // A sheet: the page on screen stays beneath it.
         closeLayersFor("sheet");
         setVotePollId(String(d.pollId));
       } else if (d.screen === "event") {
         closeLayersFor("view");
-        nav.openTab("Events");
+        nav.openTab("Events", { again: !!reopen });
       } else if (d.screen === "quotes") {
         if (isAdminRef.current) {
           closeLayersFor("card");
@@ -1970,7 +1974,7 @@ export default function AuthenticatedApp() {
         if (isAdminRef.current) {
           closeLayersFor("view");
           // The form opens over a tab: a page or a gig (the Inbox, Options) would cover it.
-          nav.openTab(topOf(nav.now()).tab);
+          nav.openTab(topOf(nav.now()).tab, { again: !!reopen });
           setEditingEventData(null);
           setCreateEventInitialDate(null);
           setCreateEventType("gig");
@@ -2444,9 +2448,10 @@ export default function AuthenticatedApp() {
     // Identical rows show once, carrying the copies Delete and Clear all remove with them.
     const nonChatNotifs = collapseInbox(inboxNotifications || []);
     setSelectedNotifications(nonChatNotifs);
-    setSelectedNotification(null);
     // In front, also when it already waits beneath a page opened from it (Back returns to that page).
     nav.openHub('inbox', undefined, { again: !nav.twoPane.current });
+    // After it: a notice kept beside the gig on screen would close with that gig.
+    setSelectedNotification(null);
     // Read by Home's next-gig effect before this tap's render (homeAutoDetail).
     inboxOpenNowRef.current = true;
     // UX audit B-16: opening the bell marks nothing read. An item is read once

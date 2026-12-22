@@ -184,7 +184,7 @@ describe('b2-forms review 12-21', () => {
   it('a notification tap asks about unsaved changes before closing or opening anything', () => {
     expect(app).toMatch(/const handleNotificationClick = \(ids: number\[\], actionType: string\) =>\s*runGuarded\(\(\) => askToLeaveLive\(\(\) => \{ void handleNotificationClickNow\(ids, actionType\); \}\)\);/);
     // The push path (the Inbox's rows, system notifications) waits for the same answer first.
-    const push = block(app, 'const handler = async (ev: globalThis.Event) => {', 'const reopen = ');
+    const push = block(app, 'const handler = async (ev: globalThis.Event) => {', 'reopen = pageInFrontRef');
     expect(push).toMatch(/await new Promise<void>\(\(resolve\) => runGuarded\(resolve, undefined, answered\)\);[^;]*await new Promise<void>\(\(resolve\) => askToLeaveLive\(resolve\)\);/);
   });
 });
