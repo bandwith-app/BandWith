@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, eventOption, escapeRe, SEED } from '../support/flows';
+import { openEvent, eventDetail, eventOption, escapeRe, SEED, systemBack } from '../support/flows';
+import { FOCUS, isLaptop, openWithFocusSongs } from '../support/live';
 import { openHub } from '../support/hub';
 import { EVENT_IDS, editSheet, saveSheet } from '../support/event';
 import type { Locator } from '@playwright/test';
@@ -258,13 +259,19 @@ async function openInbox(app: App) {
   await app.settle();
 }
 const noaMessage = (app: App) => app.page.getByRole('group', { name: app.t('Message {name}', { name: 'Noa B.' }) }).filter({ visible: true });
+/** The notice's own page is in front, with nothing drawn over it, and the Inbox it replaced has faded out. */
+async function noaInFront(app: App) {
+  const page = app.page.getByRole('dialog', { name: 'We couldn’t email Noa B.', exact: true });
+  await page.getByRole('button', { name: 'WhatsApp' }).click({ trial: true });
+  await expect(app.page.getByRole('dialog', { name: app.t('Notifications'), exact: true })).toHaveCount(0);
+  await expect(noaMessage(app)).toHaveCount(1);
+}
 
 test('"We couldn’t email Noa": the push opens the notice over the open Inbox @smoke', async ({ app }) => {
   await noaNotEmailed(app);
   await openInbox(app);
   await tapPush(app);
-  // A trial click: nothing is drawn over it.
-  await noaMessage(app).getByRole('button', { name: 'WhatsApp' }).click({ trial: true });
+  await noaInFront(app);
   await shot(app, 'sub-not-emailed-over-inbox');
 });
 
@@ -274,15 +281,44 @@ test('"We couldn’t email Noa": the push opens the notice over a page opened fr
   await app.page.getByText(/Lyrics correction/i).filter({ visible: true }).first().click();
   await expect(app.page.getByRole('dialog', { name: app.t('Suggestions'), exact: true })).toBeVisible();
   await tapPush(app);
-  await noaMessage(app).getByRole('button', { name: 'WhatsApp' }).click({ trial: true });
+  await noaInFront(app);
   await shot(app, 'sub-not-emailed-over-page');
 });
 
-test('"We couldn’t email Noa": no signal on a page opened from the Inbox, the Inbox comes to the front @smoke', async ({ app }) => {
+test.describe('from To practice', () => {
+  test.use({ role: 'admin', autoOpen: false });
+
+  test('"We couldn’t email Noa": the push opens the notice over To practice; Back shows the Inbox, never empty @smoke', async ({ app }) => {
+    // A song to practise, so Home has "To practice · See all".
+    await openWithFocusSongs(app, undefined, [{ id: '20000000-0000-4000-8000-000000000a01', song: FOCUS[0], preset: 'ending', daysBefore: 7 }]);
+    test.skip(isLaptop(), 'Laptop pose: Home is the Band desk, with no See all');
+    await noaNotEmailed(app);
+    await app.page.getByTestId('to-practise-see-all').filter({ visible: true }).first().click();
+    const practice = app.page.getByRole('dialog', { name: app.t('To practice'), exact: true });
+    await expect(practice).toBeVisible();
+    await tapPush(app);
+    await noaInFront(app);
+    await expect(practice).toBeHidden();
+    await shot(app, 'sub-not-emailed-over-practice');
+    await systemBack(app);
+    await app.settle();
+    await expect(app.page.getByText('We couldn’t email Noa B.').filter({ visible: true }).first()).toBeVisible();
+    await expect(app.page.getByText(app.t('No notifications yet')).filter({ visible: true })).toHaveCount(0);
+  });
+});
+
+test('"We couldn’t email Noa": no signal on a gig opened from the Inbox, the Inbox comes to the front @smoke', async ({ app }) => {
   await noaNotEmailed(app);
+  await app.editDb((db) => {
+    const rows = db.notifications ?? [];
+    rows.unshift({
+      ...rows[0], id: '1000ab09-0000-4000-8000-000000000010', type: 'event_update', title: 'Hudson Valley Wedding: new load-in', body: 'Load-in is now at 2 PM.',
+      data: { event_id: EVENT_IDS.wedding }, reference_id: EVENT_IDS.wedding, reference_type: 'event', created_at: new Date().toISOString(),
+    });
+  });
   await openInbox(app);
-  await app.page.getByText(/Lyrics correction/i).filter({ visible: true }).first().click();
-  await expect(app.page.getByRole('dialog', { name: app.t('Suggestions'), exact: true })).toBeVisible();
+  await app.page.getByText('Hudson Valley Wedding: new load-in').filter({ visible: true }).first().click();
+  await expect(eventDetail(app)).toContainText('Hudson Valley Wedding');
   await app.page.evaluate(() => {
     (window as unknown as { __bwDemoReads?: Record<string, string> }).__bwDemoReads = { notifications: 'fail' };
   });
