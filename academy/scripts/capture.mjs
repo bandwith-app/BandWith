@@ -379,6 +379,7 @@ const RECIPES = {
   'music-suggestions': ['click:Repertoire', 'wait:800', 'click:Suggestions from members', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200', 'top:Changes|16', 'wait:400'],
   // Tablet and web: Suggestions is a row of the hub's filter column.
   'music-suggestions@wide': ['click:Repertoire', 'wait:800', 'click:Suggestions', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200'],
+  'music-suggestions@duoBook': ['click:Repertoire', 'wait:800', 'click:Suggestions', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200', 'top:Changes|16', 'wait:400'],
   'music-stage': ['seed:v2', 'seed:ferry', ...STAGE, LIVE_SETLIST, 'wait:1000'],
   'people-band-members': ['click:Members', 'wait:1000'],
   // Jazz Club Night: Lena P. declined, so the availability sheet offers Find a sub.
@@ -442,6 +443,7 @@ const RECIPES = {
   // The fields the gig fills in, down to the date.
   'contracts-new-for-gig': [...GIG_CONTRACT, 'top:For a band event|16', 'wait:400'],
   'contracts-new-for-gig@duoBook': [...GIG_CONTRACT, 'top:Document title *|16', 'wait:400'],
+  'contracts-new-for-gig@duoClosed': [...GIG_CONTRACT, 'top:Document title *|16', 'wait:400'],
   'contracts-new-for-gig@duoLaptop': GIG_CONTRACT,
   'contracts-new-for-gig@web': GIG_CONTRACT,
   // Step 1, What: Emma Parker, Wedding.
