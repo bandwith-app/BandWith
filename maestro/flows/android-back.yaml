@@ -42,8 +42,11 @@ tags: [android]
 - assertNotVisible: "Event title"
 - assertVisible: "(?i)show readiness.*"
 # Contracts & docs from the gig: Back leaves the form, then returns to the gig.
+# Centred: at the bottom the row counts as visible under the fixed "Open Live"
+# bar, and the tap opened Live (12-22, the page is taller: "Your answer").
 - scrollUntilVisible:
     element: "No contract yet.*"
+    centerElement: true
     timeout: 40000
 - tapOn: "No contract yet.*"
 - assertVisible: "(?i)create contract"

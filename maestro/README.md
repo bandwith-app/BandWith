@@ -184,7 +184,7 @@ The gate's tests: `scripts/emulator-gate.test.ts` (vitest, part of `pnpm test`).
 | --- | --- | --- | --- | --- |
 | `smoke` | Home, Calendar, a gig, Chat, Settings, Repertoire (songs) render; nothing blank | ✓ | ✓ | ✓ |
 | `mark-all-read` | Mark all as read clears the unread count (admin, then member) | ✓ | ✓ | ✓ |
-| `rsvp-reopen` | A member ACCEPTs a gig invitation, reopens the gig: it stays open while the answer syncs | ✓ | ✓ | ✓ |
+| `rsvp-reopen` | A member ACCEPTs a gig invitation: the gig stays open on the answer, counted in the lineup; Back, reopened: it stays open while the answer syncs | ✓ | ✓ | ✓ |
 | `contracts-back` | "No contract yet" → Contracts & docs with the gig's contract filled in → Back → Go back → the gig | ✓ | ✓ | ✓ |
 | `member-no-client` | A member never sees the client (Home, the gig, scrolled) | ✓ | ✓ | ✓ |
 | `role-change-cache` | Same device, cache kept: admin → member hides the client; member → admin shows it and fills a new contract | ✓ | ✓ | ✓ |
@@ -204,6 +204,8 @@ screenshots at its key steps.
 
 ### Writing flows
 
+- Before a tap on a gig's page scroll with `centerElement: true`: a row under a
+  bar fixed at the bottom ("Open Live") counts as visible, and the tap meets the bar.
 - Select by visible text and accessibility labels (the WebView exposes
   `aria-label`s). On Android the DevTools hierarchy gives an icon button's
   `aria-label` as its id, not its text: tap those with
@@ -226,7 +228,8 @@ screenshots at its key steps.
   it: `data-keyboard="open"`), then checks its centre is inside the web view
   (which ends at the keyboard) and nothing covers it, and that it got there in
   one move: a field that goes one way and then back by more than 24 px
-  jumped.
+  jumped (plus what the keyboard itself changed in height, 64 px at most: Android
+  drops its suggestion strip from an email to a password).
   A failure names the field, why, and the field's path (`top 388 > 422 > …`).
   One flow per screen, so one bug doesn't hide the others.
   The Android AVD has a hardware keyboard (Maestro types with it) and
