@@ -554,4 +554,57 @@ const before = await rlsPass(preRelease);
 const unchanged = before.filter((c) => c.r && c.ok).map((c) => c.name);
 ok(!unchanged.length, `combined RLS: right before the release, every check the release brings fails (${unchanged.join('; ') || 'all do'})`);
 for (const c of before.filter((x) => !x.r && !x.ok)) ok(false, `combined RLS before the release: ${c.name} (${c.why})`);
+
+// ── Part 4: 292, 298 and 290 together (#736, #740, #731) ─────────────────────
+// The three write to the same people about the same gig. On the database the
+// whole release built: "Cancel gig", its email sent, "Put the gig back". The
+// lineup, a sub with an account and one without each hear "off" once and "back
+// on" once: a push or an email, never both, never twice.
+{
+  const id = (n) => `00000000-0000-0000-0000-0000000d${String(n).padStart(4, '0')}`;
+  const [BAND, ADMIN, MEM, SUB, SUB_D, MAIL_D, GIG, SUB_R, MAIL_R] = [1, 2, 3, 4, 5, 6, 10, 11, 12].map(id);
+  const act = async (sql) => {
+    try {
+      await db.exec(`BEGIN; SELECT set_config('request.jwt.claims', '${JSON.stringify({ sub: ADMIN, role: 'authenticated' })}', true); ${sql}; COMMIT;`);
+      return null;
+    } catch (e) {
+      await db.exec('ROLLBACK');
+      return e.message;
+    }
+  };
+  const seeded = await act(`
+    INSERT INTO auth.users (id, email) VALUES ${[ADMIN, MEM, SUB].map((u) => `('${u}', '${u.slice(-4)}d@example.invalid')`).join(', ')} ON CONFLICT DO NOTHING;
+    INSERT INTO public.profiles (id, email, full_name) VALUES ('${ADMIN}', '2d@example.invalid', 'Jonah Admin'), ('${MEM}', '3d@example.invalid', 'Leo Drums'),
+      ('${SUB}', '4d@example.invalid', 'Nina Sub') ON CONFLICT (id) DO NOTHING;
+    INSERT INTO public.bands (id, name, created_by) VALUES ('${BAND}', 'Velvet Static', '${ADMIN}');
+    INSERT INTO public.band_members (band_id, user_id, role) VALUES ('${BAND}', '${ADMIN}', 'admin'), ('${BAND}', '${MEM}', 'member') ON CONFLICT (band_id, user_id) DO NOTHING;
+    INSERT INTO public.events (id, band_id, title, status, event_type, created_by, event_date, start_time, venue_name, venue_city)
+      VALUES ('${GIG}', '${BAND}', 'Rooftop Session', 'confirmed', 'gig', '${ADMIN}', current_date + 20, '20:00', 'The Roof', 'Brooklyn');
+    INSERT INTO public.event_members (event_id, user_id, status) VALUES ('${GIG}', '${MEM}', 'confirmed');
+    INSERT INTO public.band_deputies (id, band_id, name, email, user_id) VALUES ('${SUB_D}', '${BAND}', 'Nina', 'nina@example.invalid', '${SUB}'),
+      ('${MAIL_D}', '${BAND}', 'Sam', 'sam@example.invalid', NULL);
+    INSERT INTO public.deputy_requests (id, band_id, event_id, deputy_id, deputy_name, status, created_by) VALUES
+      ('${SUB_R}', '${BAND}', '${GIG}', '${SUB_D}', 'Nina', 'pending', '${ADMIN}'), ('${MAIL_R}', '${BAND}', '${GIG}', '${MAIL_D}', 'Sam', 'pending', '${ADMIN}')`);
+  ok(!seeded, `cancel and back on: band, gig and two subs seeded${seeded ? ` (${seeded})` : ''}`);
+  await db.exec(`UPDATE public.profiles SET preferred_language = 'en' WHERE id IN ('${ADMIN}', '${MEM}', '${SUB}');
+    DELETE FROM public.notifications WHERE user_id IN ('${MEM}', '${SUB}')`);
+  const heard = async (u) => (await rows(db, `SELECT title FROM public.notifications WHERE user_id = '${u}' ORDER BY created_at, id`)).map((x) => x.title);
+  const mails = async () => rows(db, `SELECT id, kind, sent_at, payload FROM public.sub_email_outbox WHERE request_id IN ('${MAIL_R}', '${SUB_R}') AND reason IS NULL AND replaced_at IS NULL ORDER BY created_at, id`);
+
+  const off = await act(`UPDATE public.events SET status = 'cancelled' WHERE id = '${GIG}'`);
+  const [offMail, ...moreOff] = await mails();
+  ok(!off && (await heard(MEM)).length === 1 && (await heard(SUB)).length === 1 && offMail?.kind === 'cancelled' && !moreOff.length,
+    `cancelled: Leo and Nina one push, Sam one email (${off ?? [(await heard(MEM)).length, (await heard(SUB)).length, offMail?.kind, moreOff.length].join(', ')})`);
+  if (offMail) await db.exec(`UPDATE public.sub_email_outbox SET claimed_at = now(), attempts = 1, sent_at = now() WHERE id = '${offMail.id}'`);
+
+  const on = await act(`UPDATE public.events SET status = 'confirmed' WHERE id = '${GIG}'`);
+  const leo = await heard(MEM);
+  const nina = await heard(SUB);
+  const waiting = (await mails()).filter((m) => !m.sent_at);
+  ok(!on && leo.length === 2 && leo.filter((t) => /back on/i.test(t)).length === 1, `put back: Leo hears it is back on, once (${on ?? leo.join(' / ')})`);
+  ok(nina.length === 2, `put back: Nina, a sub with an account, one push (${nina.join(' / ')})`);
+  ok(waiting.length === 1 && waiting[0].payload?.gigs?.[0]?.note === 'back on', `put back: Sam, with no account, one "back on" email (${JSON.stringify(waiting.map((m) => [m.kind, m.payload?.gigs?.[0]?.note]))})`);
+  const mailPush = await rows(db, `SELECT 1 FROM public.notifications WHERE reference_id = '${MAIL_R}' AND type <> 'sub_not_emailed'`);
+  ok(!mailPush.length && !(await mails()).some((m) => m.payload?.gigs?.some((g) => g.request_id === SUB_R)), 'nobody is told the same thing by push and by email');
+}
 done();

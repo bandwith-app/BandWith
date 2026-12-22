@@ -4051,6 +4051,7 @@ const dict: Dictionary = {
   "Requests from {count} bands": "Anfragen von {count} Bands",
   "{band} calls you as a sub. Create an account or sign in: your gigs with them will be in the app.": "{band} fragt dich als Vertretung an. Erstelle ein Konto oder melde dich an: Deine Gigs mit ihnen sind dann in der App.",
   "Open sub gigs": "Vertretungs-Gigs öffnen",
+  "Open band files": "Band-Dateien öffnen",
   // Deputy unlink (087)
   "Could not unlink. Try again.": "Trennen fehlgeschlagen. Versuch es nochmal.",
   "Unlinked. Send the next request by message: its new link lets them join again from the app.": "Getrennt. Schick die nächste Anfrage per Nachricht: Mit dem neuen Link kann er sich in der App wieder verbinden.",

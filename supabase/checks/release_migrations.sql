@@ -154,8 +154,16 @@
 -- 292 (block 5 H2, lineup spots: a sub's yes keeps its fee, a line of 178's request open it
 -- re-creates; the move, the leaver's trigger and the sub email gate with its cron job are its own),
 -- 290 (Dec 20 feedback #74, #75: a past gig removed from the archive tells nobody, a cancelled gig
--- put back tells its lineup and subs; a line of 178's event trigger and of 086's subs trigger it
+-- put back tells its lineup and subs; a line of 178's event trigger and of 298's subs trigger it
 -- re-creates, and of its new bw_event_over),
+-- 298 (b8 12-20 #278 #279 #280 #281 #299 #300: every change told once; a line of its merge and text
+-- triggers, its sub email queue and its details notice, none redefined later; its triggers and table.
+-- It re-creates 046's bw_notify, 175's bw_event_recipient_ids, keeping 175's marker line, 086's
+-- bw_trg_deputy_gig_changed and 253's bw_deputy_request_extras, keeping 253's marker line:
+-- redefined_functions.sql checks their final bodies),
+-- 301 (b8 12-20 #283 #286 #287 #292: the day before, a poll's end, new band files; a line of its
+-- reminder sweep, poll trigger and band-files trigger, and the triggers; it re-creates 178's
+-- bw_trg_dispatch_push: redefined_functions.sql checks its final body),
 -- 172 (live before this release), 173 and 170
 -- (one version only, 170 frozen on main: their tables), 177 (no function: a bucket flag), 171 (its
 -- final trigger, read with pg_get_triggerdef).
@@ -472,10 +480,23 @@ marker(m, f, txt) AS (VALUES
   ('292', 'bw_trg_event_off_sub_email', 'PERFORM public.bw_sub_email_withdrawn(r.id);'),
   ('292', 'bw_deputy_request_reply', 'PERFORM set_config(''bw.deputy_reply'', ''1'', true);'),
   ('292', 'bw_trg_deputy_answer_guard', 'An answer is written by the sub only'),
-  ('290', 'bw_trg_event_changed', 'v_over := public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date),'),
+  ('290', 'bw_trg_event_changed', 'v_over := NOT coalesce(OLD.is_recurring, false) AND public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date),'),
   ('290', 'bw_trg_event_changed', 'v_data || jsonb_build_object(''back_on'', true, ''restored'', true), NEW.id, ''event'');'),
-  ('290', 'bw_trg_deputy_gig_changed', 'PERFORM public.bw_deputy_notify(r.id, CASE WHEN r.status = ''available'' THEN ''recap'' ELSE ''request'' END);'),
+  ('290', 'bw_trg_deputy_gig_changed', 'OR NOT public.bw_event_over(OLD.band_id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time), OLD.end_time))'),
   ('290', 'bw_event_over', 'THEN (p_day + 1) + p_end'),
+  ('298', 'bw_trg_notification_merge', 'AND x.created_at < now()'),
+  ('298', 'bw_trg_notification_b8_text', 'b8 12-20 #299: "New time" and merged changes in the reader''s language.'),
+  ('298', 'bw_sub_email_enqueue', 'v_only_dates := v_dates <> ''{}''::jsonb AND (jsonb_array_length(v_changes) = 0 OR r.over) AND NOT v_back;'),
+  ('298', 'bw_sub_email_back_on', 'PERFORM public.bw_sub_email_stop_gig(p_request, ''cancelled'');'),
+  ('298', 'bw_sub_email_stop_gig', 'UPDATE public.sub_email_outbox SET attempts = 5, told_at = now() WHERE id = o.id;'),
+  ('298', 'bw_sub_email_enqueue', 'IF p_kind = ''changed'' AND v_res ->> ''reason'' IS NOT NULL AND (v_back OR v_stopped) THEN'),
+  ('298', 'bw_sub_email_tell_refused', 'y.reason NOT IN (''obsolete'', ''past'', ''hidden'')'),
+  ('298', 'bw_sub_email_drop_waiting', 'PERFORM public.bw_sub_email_stop_gig(p_request, ''changed'');'),
+  ('298', 'bw_trg_event_dates_sub_email', 'PERFORM public.bw_sub_email_enqueue(r.id, ''changed'', NULL, NULL, v_dates);'),
+  ('298', 'bw_trg_event_details_notice', 'b8 12-20 #280: a title or notes change is a quiet inbox line.'),
+  ('301', 'bw_event_reminder_sweep', 'b8 12-20 #283: the day before, from 10 AM where the band is.'),
+  ('301', 'bw_trg_poll_gone', 'b8 12-20 #287: a poll gone while open tells who voted or was asked.'),
+  ('301', 'bw_trg_band_file_added', 'b8 12-20 #292: new band files, one inbox line.'),
   ('241', 'bw_band_effective_plan', 'WHEN public.bw_billing_account_over(a.cancel_at, a.current_period_end, g.days, p_at) THEN ''free''')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -576,8 +597,10 @@ source(m, pr) AS (VALUES
   ('295', '#754'),
   ('297', '#754'),
   ('282', '#754'),
-  ('290', '#731'),
-  ('292', '#736')
+  ('292', '#736'),
+  ('298', '#740'),
+  ('301', '#740'),
+  ('290', '#731')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1114,8 +1137,10 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_policy pl WHERE pl.polname = 'notifications_select_own' AND pl.polrelid = to_regclass('public.notifications')
                       AND strpos(pg_get_expr(pl.polqual, pl.polrelid), 'sub_not_emailed') > 0)
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_deputy_withdrawn_email' AND tg.tgrelid = to_regclass('public.deputy_requests'))
-          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_deleted_sub_email' AND tg.tgrelid = to_regclass('public.events'))
-          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_called_off_sub_email' AND tg.tgrelid = to_regclass('public.events'))
+          -- 298 takes these two over and drops them.
+          AND (EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_0_merge' AND tg.tgrelid = to_regclass('public.notifications'))
+               OR (EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_deleted_sub_email' AND tg.tgrelid = to_regclass('public.events'))
+                   AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_called_off_sub_email' AND tg.tgrelid = to_regclass('public.events'))))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_deputy_answer_guard' AND tg.tgrelid = to_regclass('public.deputy_requests'))
           AND to_regclass('public.sub_email_outbox') IS NOT NULL
           AND to_regclass('public.sub_email_stops') IS NOT NULL
@@ -1126,14 +1151,27 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM cron.job j WHERE j.jobname = 'bw-sub-email-flush')
           AND EXISTS (SELECT 1 FROM fn WHERE n = 'bw_deputy_request_move')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_open' AND strpos(src, '292 (case 197)') > 0),
-          'triggers bw_band_member_left_spots on band_members, bw_deputy_withdrawn_email on deputy_requests, bw_event_deleted_sub_email and bw_event_called_off_sub_email on events, bw_deputy_answer_guard on deputy_requests; tables sub_email_outbox and sub_email_stops; column deputy_requests.answered_email; the bw_sub_email_ functions; cron job bw-sub-email-flush; bw_deputy_request_move; bw_deputy_request_open: a yes keeps its fee'),
+          'triggers bw_band_member_left_spots on band_members, bw_deputy_withdrawn_email on deputy_requests, bw_event_deleted_sub_email and bw_event_called_off_sub_email on events (until 298 drops them), bw_deputy_answer_guard on deputy_requests; tables sub_email_outbox and sub_email_stops; column deputy_requests.answered_email; the bw_sub_email_ functions; cron job bw-sub-email-flush; bw_deputy_request_move; bw_deputy_request_open: a yes keeps its fee'),
+  -- 298 (b8 12-20): every change told once (the proof is its triggers, and 292's two emails taken over, markers above).
+  ('298', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_0_merge' AND tg.tgrelid = to_regclass('public.notifications'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_zz_b8_text' AND tg.tgrelid = to_regclass('public.notifications'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_details_notice' AND tg.tgrelid = to_regclass('public.events'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_dates_sub_email' AND tg.tgrelid = to_regclass('public.events'))
+          AND NOT EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname IN ('bw_event_deleted_sub_email', 'bw_event_called_off_sub_email')),
+          'triggers bw_notifications_0_merge and bw_notifications_zz_b8_text on notifications, bw_event_details_notice and bw_event_dates_sub_email on events; 292''s bw_event_deleted_sub_email and bw_event_called_off_sub_email gone from events'),
+  -- 301 (b8 12-20): the day before, a poll's end, new band files (the proof is its triggers and table, markers above).
+  ('301', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_band_files_added_notify' AND tg.tgrelid = to_regclass('public.band_files'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_poll_gone_delete' AND tg.tgrelid = to_regclass('public.rehearsal_polls'))
+          AND to_regclass('public.bw_event_reminders_sent') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM cron.job j WHERE j.jobname = 'bw-event-reminders'),
+          'triggers bw_band_files_added_notify on band_files and bw_rehearsal_poll_gone_delete on rehearsal_polls; table bw_event_reminders_sent; cron job bw-event-reminders'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_deputy_gig_changed' AND strpos(src, 'Dec 20 feedback #75') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_deputy_gig_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
           AND to_regprocedure('public.bw_event_over(uuid, date, time without time zone, time without time zone)') IS NOT NULL
           AND NOT has_function_privilege('authenticated', to_regprocedure('public.bw_event_over(uuid, date, time without time zone, time without time zone)'), 'EXECUTE'),
-          'bw_trg_event_changed: a past event deleted tells nobody, a cancelled gig back on is announced; bw_trg_deputy_gig_changed: its subs asked again; bw_event_over, not callable by users')
+          'bw_trg_event_changed: a past event deleted tells nobody, a cancelled gig back on is announced; bw_trg_deputy_gig_changed: nor its subs, by the show''s own end; bw_event_over, not callable by users')
 ) AS v(m, applied, proof)
 LEFT JOIN marked mk ON mk.m = v.m
 LEFT JOIN source src ON src.m = v.m
