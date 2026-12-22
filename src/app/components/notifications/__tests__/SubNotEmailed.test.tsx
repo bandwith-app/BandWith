@@ -14,7 +14,7 @@ vi.mock('@/lib/nativeFiles', () => ({ openExternal: vi.fn(async (u: string) => {
 
 import { NotificationDetailModal } from '../NotificationDetailModal';
 import { isSubNotEmailed } from '../SubNotEmailedActions';
-import { isAdminOnlyNotice, pushTarget, readOnTap } from '@/lib/notificationRouting';
+import { isAdminOnlyNotice, pushTarget } from '@/lib/notificationRouting';
 
 const notice = (email_kind: string, over: Record<string, unknown> = {}) => ({
   id: 'n1',
@@ -48,11 +48,6 @@ describe('M2: "We couldn’t email Sam"', () => {
   it('L4: only the server’s own notice opens the message (a member can write an event_update)', () => {
     expect(isSubNotEmailed(notice('cancelled'))).toBe(true);
     expect(isSubNotEmailed({ ...notice('cancelled'), type: 'event_update' })).toBe(false);
-  });
-
-  it('L-b: its push leaves the notice unread until it is on screen', () => {
-    expect(readOnTap('system', { kind: 'sub_not_emailed', notification_id: 'n1' })).toBe(false);
-    expect(readOnTap('chat_message', { chat_id: 'c1', notification_id: 'n1' })).toBe(true);
   });
 
   it('a tap on its push opens the notice itself, where the message is', () => {

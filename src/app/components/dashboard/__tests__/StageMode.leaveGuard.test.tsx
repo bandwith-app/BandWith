@@ -15,6 +15,7 @@ vi.mock('@/lib/haptics', () => ({
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import { runGuarded, hasUnsavedChanges } from '@/lib/unsavedGuard';
+import { askToLeaveLive } from '@/lib/liveAsk';
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -84,5 +85,46 @@ describe('Live and the tab bar (243)', () => {
   it('nothing running: navigation is not held', () => {
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} live={live()} onClose={vi.fn()} />);
     expect(hasUnsavedChanges()).toBe(false);
+  });
+});
+
+describe('Live and a notification (12-21): it always asks', () => {
+  const OVER = 'You can open it again from the gig.';
+  it('nothing running: Stay keeps Live and opens nothing, Leave closes it and goes on', async () => {
+    const onClose = renderStage({});
+    const open = vi.fn();
+    act(() => askToLeaveLive(open));
+    expect(screen.getByText('Leave Live?')).toBeTruthy();
+    expect(screen.getByText(OVER)).toBeTruthy();
+    const stays = screen.getAllByRole('button', { name: 'Stay' });
+    fireEvent.click(stays[stays.length - 1]);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByText('Leave Live?')).toBeNull());
+    act(() => askToLeaveLive(open));
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('something running: one question, with what stops', () => {
+    renderStage({ live: live(bandPlay()) });
+    const open = vi.fn();
+    act(() => runGuarded(() => askToLeaveLive(open)));
+    expect(screen.queryByText(OVER)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('nothing running: Exit still closes at once', () => {
+    const onClose = renderStage({});
+    fireEvent.click(screen.getAllByRole('button', { name: 'Exit Live' })[0]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Live closed: nothing to ask', () => {
+    const open = vi.fn();
+    askToLeaveLive(open);
+    expect(open).toHaveBeenCalledTimes(1);
   });
 });

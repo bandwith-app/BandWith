@@ -110,6 +110,17 @@ describe('Lyrics timing: closing with lines tapped asks first (case 38)', () => 
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('Keep going tells whoever asked to move that I stayed', async () => {
+    open();
+    await tapLines(3);
+    const go = vi.fn();
+    const stay = vi.fn();
+    act(() => runGuarded(go, stay));
+    fireEvent.click(within(question()).getByRole('button', { name: 'Keep going' }));
+    expect(stay).toHaveBeenCalledTimes(1);
+    expect(go).not.toHaveBeenCalled();
+  });
+
   it('Save and finish later: closes; opening it again picks up at line 4', async () => {
     const first = open();
     const dialog = await tapLines(3);

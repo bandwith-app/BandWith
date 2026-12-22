@@ -38,3 +38,51 @@ describe('a page already open beneath a gig or a chat comes to the front', () =>
     }
   }
 });
+
+describe('and what it covers waits beneath', () => {
+  const open = (twoPane: boolean) => {
+    const { result } = renderHook(() => {
+      const nav = useNavStore();
+      nav.twoPane.current = twoPane;
+      return { nav, repertoire: useLayerFlag(nav, 'repertoire') };
+    });
+    act(() => result.current.repertoire[1](true));
+    act(() => result.current.nav.openDetail('event', 'gig'));
+    act(() => result.current.repertoire[1](true));
+    return result;
+  };
+
+  it('Back returns to the gig, then to the page beneath it, one step at a time', () => {
+    const result = open(false);
+    act(() => void result.current.nav.back());
+    expect(result.current.nav.top.detail?.id).toBe('event');
+    act(() => void result.current.nav.back());
+    expect(result.current.nav.top).toMatchObject({ hub: { id: 'repertoire' }, detail: null });
+  });
+
+  it('on two columns the page is beside the gig already: both stay', () => {
+    expect(open(true).current.nav.top).toMatchObject({ hub: { id: 'repertoire' }, detail: { id: 'event' } });
+  });
+
+  it('on two columns with a gig kept beside its chat, the page is hidden: it comes to the front', () => {
+    const result = open(true);
+    act(() => result.current.nav.openDetail('chat', 'c', 'detail'));
+    act(() => result.current.repertoire[1](true));
+    expect(result.current.nav.top.detail).toBeNull();
+    act(() => void result.current.nav.back());
+    expect(result.current.nav.top.detail?.id).toBe('chat');
+  });
+
+  it('a tab opened by a notification is in front, and Back returns to the gig', () => {
+    const { result } = renderHook(() => useNavStore());
+    act(() => result.current.openDetail('event', 'gig'));
+    act(() => result.current.openTab('Home'));
+    expect(result.current.top).toMatchObject({ tab: 'Home', hub: null, detail: null });
+    act(() => void result.current.back());
+    expect(result.current.top.detail?.id).toBe('event');
+    act(() => void result.current.back());
+    const home = result.current.now();
+    act(() => result.current.openTab('Home'));
+    expect(result.current.now()).toBe(home);
+  });
+});

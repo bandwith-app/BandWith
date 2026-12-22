@@ -164,7 +164,7 @@ describe('local e2e 12-21', () => {
     expect(app).toMatch(/const isNotificationsOpen = inboxOpen \|\| nav\.top\.detail\?\.id === 'notification'\s*\|\| \(!inboxInStack && \(!!selectedNotification \|\| selectedNotifications\.length > 0\)\);/);
     expect(app).toMatch(/behind=\{inboxPageInFront\}/);
     // The pages mounted over the whole app close too: To practice, Band files, the lyrics reader.
-    const fronts = app.slice(app.indexOf('closeFrontsRef.current = () => {'), app.indexOf('emitNavigate(nav.lit);'));
+    const fronts = app.slice(app.indexOf('closeFrontsRef.current = (sheet) => {'), app.indexOf('emitNavigate(nav.lit);'));
     for (const close of ['closeToPractise', 'closeBandFiles', 'closeLyrics', 'closeChordEditor', 'closeSuggestChange']) expect(fronts).toContain(`${close}();`);
     // They hold typed text (chords): a quote opened from Home or from its toast asks about it first.
     const quoteOpens = [...app.matchAll(/(.{0,24})closeLayersFor\("card"\); setQuoteFocus\((?:quoteId|savedQuoteId)\)/g)].map((m) => m[1]);
@@ -182,10 +182,10 @@ describe('local e2e 12-21', () => {
 
 describe('b2-forms review 12-21', () => {
   it('a notification tap asks about unsaved changes before closing or opening anything', () => {
-    expect(app).toMatch(/const handleNotificationClick = \(ids: number\[\], actionType: string\) =>\s*runGuarded\(\(\) => \{ void handleNotificationClickNow\(ids, actionType\); \}\);/);
+    expect(app).toMatch(/const handleNotificationClick = \(ids: number\[\], actionType: string\) =>\s*runGuarded\(\(\) => askToLeaveLive\(\(\) => \{ void handleNotificationClickNow\(ids, actionType\); \}\)\);/);
     // The push path (the Inbox's rows, system notifications) waits for the same answer first.
-    const push = block(app, 'const handler = async (ev: globalThis.Event) => {', 'closeLayersFor(');
-    expect(push).toMatch(/await new Promise<void>\(\(resolve\) => runGuarded\(resolve, undefined, answered\)\);/);
+    const push = block(app, 'const handler = async (ev: globalThis.Event) => {', 'const reopen = ');
+    expect(push).toMatch(/await new Promise<void>\(\(resolve\) => runGuarded\(resolve, undefined, answered\)\);[^;]*await new Promise<void>\(\(resolve\) => askToLeaveLive\(resolve\)\);/);
   });
 });
 

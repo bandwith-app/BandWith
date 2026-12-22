@@ -17,6 +17,7 @@ import { raiseAboveOpenPanes } from '@/lib/raiseLayer';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useOptionalBand } from '@/lib/BandContext';
 import { useOnline } from '@/lib/offline/useOnline';
+import { showAppToast } from '@/lib/appToast';
 import { closeBandFiles, useBandFilesPage } from '@/lib/bandFilesPage';
 import { openSongResource } from '@/lib/services/songFiles';
 import {
@@ -188,6 +189,8 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
         setCached(false);
       } else if (r) setFiles((x) => withDeviceChanges(bandId, userId, x)); // re-review 24
     }
+    // The page closed meanwhile (a notification, Back): what wasn't added is said over the app.
+    if (!alive.current && problems.length) showAppToast(problems.join(' '), 'error');
     setBusy(false);
     if (input.current) input.current.value = '';
   };

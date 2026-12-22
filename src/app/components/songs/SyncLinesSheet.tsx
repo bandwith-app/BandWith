@@ -264,7 +264,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     if (saving || saved) return;
     writeDraft(draftKey, dirty ? { v: 1, mode, taps: tap.taps, ...(barsChanged ? { bars } : {}) } : null);
   }, [draftKey, dirty, mode, tap.taps, bars, barsChanged, saving, saved]);
-  const [asking, setAsking] = React.useState<null | { then?: () => void }>(null);
+  const [asking, setAsking] = React.useState<null | { then?: () => void; cancel?: () => void }>(null);
   const shut = () => {
     audio.current?.pause();
     onClose();
@@ -276,9 +276,10 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     } else shut();
   };
   // The tab bar, a notification, another page: the same question first.
-  useUnsavedGuard(dirty, (proceed) => {
+  useUnsavedGuard(dirty, (proceed, cancel) => {
     audio.current?.pause();
-    setAsking({ then: proceed });
+    asking?.cancel?.();
+    setAsking({ then: proceed, cancel });
   });
   const save = async (value: LineTiming | null) => {
     audio.current?.pause();
@@ -485,6 +486,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   const answer = (how: 'later' | 'keep' | 'discard' | 'save') => {
     const then = asking?.then;
     if (how === 'keep') {
+      asking?.cancel?.();
       setAsking(null);
       return;
     }

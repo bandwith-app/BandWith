@@ -79,7 +79,7 @@ import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { madeWithMark } from '@/lib/planText';
 import { SongPage, type SongOpenAt } from '@/app/components/songs/SongPage';
-import { OPEN_SONG_AT, takeSongTarget } from '@/lib/songEdit';
+import { OPEN_SONG_AT, REPERTOIRE_LIST, takeSongTarget } from '@/lib/songEdit';
 import { AddSongSheet } from '@/app/components/songs/QuickAddSong';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
@@ -938,7 +938,21 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const guardEditor = (after: () => void) => (editorDirty ? setEditorLeaveAction(() => after) : after());
   const requestCloseSetlistEditor = () => guardEditor(closeSetlistEditor);
   // The tab bar or the hub closing (iPad, Duo open) ask first too.
-  useUnsavedGuard(editorDirty, (proceed) => setEditorLeaveAction(() => () => { closeSetlistEditor(); proceed(); }));
+  const navCancel = useRef<(() => void) | null>(null);
+  useUnsavedGuard(editorDirty, (proceed, cancel) => {
+    navCancel.current?.();
+    navCancel.current = cancel;
+    setEditorLeaveAction(() => () => { closeSetlistEditor(); proceed(); });
+  });
+  // Asked for by a notification while a song or a setlist is open here (its changes were asked about first).
+  useEffect(() => {
+    const showList = () => {
+      setOpenSongId(null);
+      if (editingSetlistId) closeSetlistEditor();
+    };
+    window.addEventListener(REPERTOIRE_LIST, showList);
+    return () => window.removeEventListener(REPERTOIRE_LIST, showList);
+  });
   // Android Back and Escape leave the editor for the library, not the library itself.
   useSystemBack(!!editingSetlistId, requestCloseSetlistEditor);
   // A song row's menu is the top layer: Back and Escape close just the menu.
@@ -1794,8 +1808,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         title={t('Save the setlist changes?')}
         saving={setlistEditorSaving}
         error={editorError}
-        onKeepEditing={() => setEditorLeaveAction(null)}
+        onKeepEditing={() => {
+          setEditorLeaveAction(null);
+          navCancel.current?.();
+          navCancel.current = null;
+        }}
         onDiscard={() => {
+          navCancel.current = null;
           const go = editorLeaveAction;
           setEditorLeaveAction(null);
           closeSetlistEditor();

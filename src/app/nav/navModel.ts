@@ -175,6 +175,8 @@ const replaceTop = (s: NavState, p: Place): NavState => ({ ...s, stack: [...s.st
 export type NavAction =
   /** A menu item: a fresh section, everything else closed. */
   | { type: 'go'; section: Section | TabName }
+  /** A tab opened by a notification: in front of the place on screen, and Back returns there. */
+  | { type: 'openTab'; tab: TabName }
   /**
    * A page in the list column, in front; Back returns here. Same hub: only its arg changes.
    * `again`: opened from inside a thing that is over that same hub (a song from a gig opened over
@@ -205,6 +207,9 @@ export function navReducer(s: NavState, a: NavAction): NavState {
       }
       return { ...s, stack: [emptyPlace(a.section)] };
     }
+    case 'openTab':
+      if (top.tab === a.tab && !top.hub && !top.detail && !top.over) return s;
+      return { ...push(s, emptyPlace(a.tab)), seq: s.seq + 1 };
     case 'openHub': {
       if (top.over?.id === a.id) {
         if (top.over.arg === a.arg) return s;
@@ -275,6 +280,9 @@ export function navReducer(s: NavState, a: NavAction): NavState {
     }
   }
 }
+
+/** Tells a place from another, whatever its data: the tab and the layers open there. */
+export const placeKey = (p: Place): string => [p.tab, p.hub?.key, p.detail?.key, p.aside?.key, p.over?.key].join('|');
 
 /** Where one Back goes, or null at the very start (Home, nothing open). */
 export function backOf(s: NavState): NavState | null {

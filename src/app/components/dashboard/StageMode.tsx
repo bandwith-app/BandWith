@@ -7,7 +7,7 @@ import { transportState } from '@/lib/liveTransport';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import { startUndo, undoLive, type Step, type SwipeUndo } from '@/lib/swipeNav';
 import { stepOver } from '@/lib/stageLive';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus, StickyNote, X } from '@/app/components/icons';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
@@ -20,6 +20,7 @@ import { FIT, FitText } from '@/app/components/bw/FitText';
 import { BwSheet, HeaderAction, IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
+import { useLiveAsk } from '@/lib/liveAsk';
 import { RailCover, useRailTone } from '@/lib/railActions';
 import { setStatusBarTone } from '@/lib/systemBars';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -579,6 +580,16 @@ export const StageMode: React.FC<StageModeProps> = ({
     else setLeaveAsk(true);
   };
   useUnsavedGuard(runsForBand || audioToMixer, (proceed, cancel) => askLeave({ proceed, cancel }));
+  // A notification asks also with nothing running (12-21), once: not again when the question above let it go.
+  const leaving = useRef(false);
+  const present = useIsPresent();
+  useEffect(() => {
+    if (present) leaving.current = false;
+  }, [present]);
+  useLiveAsk((proceed) => {
+    if (leaving.current || !present) proceed();
+    else askLeave({ proceed, cancel: () => {} });
+  });
   const stayInLive = () => {
     const nav = navLeave.current;
     navLeave.current = null;
@@ -591,6 +602,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     navLeave.current = null;
     setAudioAsk(false);
     setLeaveAsk(false);
+    leaving.current = true;
     onClose();
     nav?.proceed();
   };
@@ -2031,7 +2043,13 @@ export const StageMode: React.FC<StageModeProps> = ({
       <ConfirmSheet
         open={leaveAsk}
         title={t('Leave Live?')}
-        body={t('The beat light, the count-in and Play stop for the whole band.')}
+        body={
+          runsForBand
+            ? t('The beat light, the count-in and Play stop for the whole band.')
+            : kind === 'rehearsal'
+              ? t('You can open it again from the rehearsal.')
+              : t('You can open it again from the gig.')
+        }
         confirmLabel={t('Leave')}
         cancelLabel={t('Stay')}
         onConfirm={leaveLive}

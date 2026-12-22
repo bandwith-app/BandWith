@@ -6652,6 +6652,8 @@ const dict: Dictionary = {
   "Stop and exit": "Parar e sair",
   "Hold to turn off": "Segure para desativar",
   "End rehearsal": "Encerrar o ensaio",
+  "You can open it again from the gig.": "Você pode abrir de novo pelo show.",
+  "You can open it again from the rehearsal.": "Você pode abrir de novo pelo ensaio.",
   "The beat light, the count-in and Play stop for the whole band.": "A luz do tempo, a contagem e o Play param para a banda toda.",
   "Leave": "Sair",
   "Follow {name}": "Seguir {name}",

@@ -87,6 +87,8 @@ export interface SongTarget {
 
 /** Asked to open a song when no page of it answered: the Repertoire takes it (takeSongTarget). */
 export const OPEN_SONG_AT = 'bw:open-song-at';
+/** The Repertoire asked for as a page (a notification): its list, not the song or setlist left open there. */
+export const REPERTOIRE_LIST = 'bw:repertoire-list';
 let pendingTarget: SongTarget | null = null;
 
 /** The song the Repertoire should open, once (null when none is waiting). */

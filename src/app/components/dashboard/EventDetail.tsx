@@ -609,7 +609,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     else action();
   };
   // The tab bar or another event in the list (iPad, Duo open) ask first too.
-  useUnsavedGuard(setlistDraft.dirty, (proceed) => setLeaveAction(() => proceed));
+  const navCancel = useRef<(() => void) | null>(null);
+  useUnsavedGuard(setlistDraft.dirty, (proceed, cancel) => {
+    navCancel.current?.();
+    navCancel.current = cancel;
+    setLeaveAction(() => proceed);
+  });
   const onClose = () => guardUnsaved(onCloseProp);
   const onEdit = onEditProp ? () => guardUnsaved(onEditProp) : undefined;
   // Android Back with changes waiting: a sheet open over them closes first, then ask.
@@ -3385,8 +3390,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           title={t('Save the setlist changes?')}
           saving={setlistDraft.saving}
           error={setlistDraft.error}
-          onKeepEditing={() => setLeaveAction(null)}
+          onKeepEditing={() => {
+            setLeaveAction(null);
+            navCancel.current?.();
+            navCancel.current = null;
+          }}
           onDiscard={() => {
+            navCancel.current = null;
             const go = leaveAction;
             setLeaveAction(null);
             setlistDraft.discard();
@@ -3395,6 +3405,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           onSave={async () => {
             const go = leaveAction;
             if (await setlistDraft.save()) {
+              navCancel.current = null;
               setLeaveAction(null);
               go?.();
             }
