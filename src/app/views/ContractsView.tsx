@@ -96,7 +96,7 @@ import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { isRefusal, useSaveAction } from '@/lib/saveAction';
-import { clearFormDraft, formDraftKey, moveFormDraft, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
+import { clearFormDraft, formDraftKey, keepFormDraft, moveFormDraft, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
 
 /** Opens the new-contract form filled from an accepted quote (migration 099). */
 export interface ContractPrefill {
@@ -360,7 +360,12 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
       if (sameForm({ ...EMPTY_FORM, ...draft.value }, loaded)) clearFormDraft(key);
       else {
         const older = readFormDraft<DocDraft>(olderKey);
-        if (moveFormDraft(key, olderKey) && older) writeFormDraft(olderKey, inFront(draft.value, older), draft.savedAt);
+        // One waits there already: both are kept, the newer in front. Storage full or blocked: the
+        // draft's own place is freed first, then it is kept (in memory at worst).
+        if (older || !moveFormDraft(key, olderKey)) {
+          clearFormDraft(key);
+          writeFormDraft(olderKey, inFront(draft.value, older), draft.savedAt);
+        }
       }
     }
     setOfferedDraft(readFormDraft<DocDraft>(olderKey));
@@ -613,7 +618,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, pr
     dirty: formDirty,
     busy: saving,
     kind: 'draft',
-    onSave: draftKey ? () => writeFormDraft(draftKey, draftValue) : undefined,
+    onSave: draftKey ? () => keepFormDraft(draftKey, draftValue) : undefined,
     onDiscard: () => formDraft.clear(),
     saveError: persist.error,
     // A navigation that was confirmed (Save draft / Discard) closes the form too.

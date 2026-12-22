@@ -9,14 +9,15 @@ import { TimePicker } from '@/app/components/ui/TimePicker';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { venueFields } from '@/lib/services/location';
 import { createPersonalGig, updatePersonalGig, type Event } from '@/lib/services/events';
-import { enqueueMutation, OFFLINE_SAVE_FAILED } from '@/lib/offline/syncQueue';
+import { enqueueMutation, eventChangeWaiting, OFFLINE_SAVE_FAILED } from '@/lib/offline/syncQueue';
+import { requestSync } from '@/lib/offline/syncNow';
 import { isOfflineError, reportNetworkStatus, getIsNetworkOnline } from '@/lib/offline/useNetworkStatus';
 import { todayLocal } from '../../../lib/dates';
 import { newOfflineId, newUuid } from '@/lib/uuid';
 import { useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
-import { formDraftKey, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
+import { formDraftKey, readFormDraft, useFormDraft, keepFormDraft } from '@/lib/formDraft';
 import { useSystemBack } from '@/lib/backStack';
 import { showAppToast } from '@/lib/appToast';
 
@@ -116,8 +117,8 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
     // The form's own save is running: ways out wait for it.
     busy: isSubmitting,
     kind: 'draft',
-    // Save draft: the draft stays on this device; the form closes.
-    onSave: () => writeFormDraft(draftKey, form),
+    // Save draft: the draft stays on this device and the form closes; not stored, it stays open.
+    onSave: () => keepFormDraft(draftKey, form),
     onDiscard: () => draft.clear(),
     onLeave: onClose,
   });
@@ -153,8 +154,9 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
     const numericFee = fee.trim() ? parseFloat(fee.replace(/[^0-9.]/g, '')) : 0;
     const cleanFee = isNaN(numericFee) ? 0 : numericFee;
 
-    const savePersonalGigOffline = async () => {
-      reportNetworkStatus(false);
+    // `online`: kept behind an earlier change of this gig, with signal: sent right away.
+    const savePersonalGigOffline = async (online = false) => {
+      if (!online) reportNetworkStatus(false);
       if (isEditing && initialData?.id) {
         const updates: Partial<Event> = {
           title: title.trim(),
@@ -244,13 +246,18 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
         if (onSaved) onSaved(offlineEv);
       }
       draft.clear();
-      showAppToast(t('Saved offline · Will sync when connected'), 'success');
+      showAppToast(online ? t('Saved here · Sent as soon as the server answers') : t('Saved offline · Will sync when connected'), 'success');
+      if (online) requestSync();
       onClose();
     };
 
     try {
       if (!getIsNetworkOnline()) {
         await savePersonalGigOffline();
+        return;
+      }
+      if (isEditing && initialData?.id && (await eventChangeWaiting(initialData.id, ['row']))) {
+        await savePersonalGigOffline(true);
         return;
       }
 

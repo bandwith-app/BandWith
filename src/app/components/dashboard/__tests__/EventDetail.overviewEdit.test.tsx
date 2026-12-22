@@ -22,6 +22,7 @@ vi.mock('@/lib/supabase', () => {
 const mocks = vi.hoisted(() => ({
   updateEvent: vi.fn(),
   reloadMembers: vi.fn(),
+  cancelledNow: false,
   members: [
     { userId: 'u-1', name: 'Ada Admin', initials: 'AA', role: 'Guitar', fee: 400, status: 'confirmed' },
     { userId: 'u-2', name: 'Bo Bass', initials: 'BB', role: 'Bass', fee: 400, status: 'pending' },
@@ -30,6 +31,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/services/events', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/events')>()),
   updateEvent: mocks.updateEvent,
+}));
+vi.mock('@/lib/services/cancelledMeanwhile', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/cancelledMeanwhile')>()),
+  isCancelledNow: async () => mocks.cancelledNow,
 }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
@@ -59,6 +64,9 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { EventDetail } from '../EventDetail';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+// Signed in, as in the app: a save reads this account's queue first.
+setOfflineQueueUser('u-1');
 import type { EventData } from '../EventCard';
 
 /** U2.2 part 2: edit, calendar, revert and delete live in the page's Options sheet. */
@@ -101,6 +109,7 @@ const rehearsal: EventData = {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  mocks.cancelledNow = false;
 });
 
 const editActions = () => screen.queryAllByRole('button', { name: /^EDIT: / });
@@ -113,6 +122,35 @@ const sheet = async (title: string) => {
 };
 
 describe('EventDetail: one overview to edit the event', () => {
+  it('cancelled by another admin while a sheet is open: the sheet stays, with what was typed (review 3)', async () => {
+    const props = { onClose: vi.fn(), onEdit: vi.fn(), onChat: vi.fn(), isAdmin: true, currentUserId: 'u-1' };
+    const { rerender } = render(<EventDetail event={gig} {...props} />);
+    await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
+    fireEvent.click(editActions().find((b) => /LINEUP/.test(b.getAttribute('aria-label') || ''))!);
+    const bo = () => screen.getByRole('checkbox', { name: 'Bo Bass' });
+    const before = bo().getAttribute('aria-checked');
+    fireEvent.click(bo());
+    rerender(<EventDetail event={{ ...gig, status: 'DRAFT', cancelled: true } as EventData} {...props} />);
+    expect(bo().getAttribute('aria-checked')).not.toBe(before);
+  });
+
+  it('cancelled while the title and date are open: Save writes nothing and says why (review 4)', async () => {
+    const props = { onClose: vi.fn(), onEdit: vi.fn(), onChat: vi.fn(), isAdmin: true, currentUserId: 'u-1' };
+    const { rerender } = render(<EventDetail event={gig} {...props} />);
+    await openOption('Edit title, date & times');
+    const title = () => screen.getByLabelText('Event title') as HTMLInputElement;
+    await sheet('Title, date & times');
+    fireEvent.change(title(), { target: { value: 'Wedding Rossi & Bianchi' } });
+    mocks.cancelledNow = true;
+    rerender(<EventDetail event={{ ...gig, status: 'DRAFT', cancelled: true } as EventData} {...props} />);
+    await act(async () => {
+      fireEvent.click(within(await sheet('Title, date & times')).getByRole('button', { name: /^Save$/ }));
+    });
+    expect(await screen.findByText('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.')).toBeTruthy();
+    expect(mocks.updateEvent).not.toHaveBeenCalled();
+    expect(title().value).toBe('Wedding Rossi & Bianchi');
+  });
+
   it('admin: every card has its EDIT, none opens the Edit page, and there is no Edit button at the bottom', async () => {
     const onEdit = vi.fn();
     render(<EventDetail event={gig} onClose={vi.fn()} onEdit={onEdit} onChat={vi.fn()} isAdmin currentUserId="u-1" />);
@@ -153,7 +191,7 @@ describe('EventDetail: one overview to edit the event', () => {
     await act(async () => {
       fireEvent.click(save);
     });
-    expect(mocks.updateEvent).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mocks.updateEvent).toHaveBeenCalledTimes(1));
     // Only what changed is written (urgent 12-20 #73): the times stay as they are.
     expect(mocks.updateEvent).toHaveBeenCalledWith('evt-a', { title: 'Wedding Rossi & Bianchi' });
     expect(onEventUpdated).toHaveBeenCalled();

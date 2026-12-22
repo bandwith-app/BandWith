@@ -225,3 +225,27 @@ describe('Round 2 · L-1 a failed Try again says so', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 });
+
+describe('a deposit given back after the gig was cancelled (302)', () => {
+  it('can be marked as not received; nothing else is offered on a cancelled gig', async () => {
+    mocks.gig.mockResolvedValue(gig({ deposit_paid: true, deposit_amount: 900, status: 'cancelled', payment_status: 'partial' }));
+    mocks.record.mockResolvedValue({ data: { eventId: 'evt-1', received: false, confirmed: false, created: false }, error: null });
+    const onChanged = vi.fn();
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} onChanged={onChanged} />);
+    expect(await screen.findByText('The gig is cancelled. If you gave the deposit back, mark it as not received: it leaves your money received.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
+    expect(screen.queryByText('The gig is cancelled: there is no deposit to record.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as not received' }));
+    expect(await screen.findByText('Deposit marked as not received.')).toBeTruthy();
+    expect(mocks.record).toHaveBeenCalledWith(quote.id, expect.objectContaining({ received: false, amount: null }));
+    expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ received: false }));
+    expect(screen.queryByRole('button', { name: /deposit received|not received/i })).toBeNull();
+  });
+
+  it('paid in full before it was cancelled: the balance comes first, the deposit alone would change nothing', async () => {
+    mocks.gig.mockResolvedValue(gig({ deposit_paid: true, deposit_amount: 900, status: 'cancelled', payment_status: 'paid' }));
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    expect(await screen.findByText(/its balance is marked as paid. If you gave the money back, open Balance on the quote and tap Undo first/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Mark as not received' })).toBeNull();
+  });
+});

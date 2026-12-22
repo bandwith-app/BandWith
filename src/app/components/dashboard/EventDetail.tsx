@@ -166,6 +166,7 @@ import { useWaitingFees } from '@/app/hooks/useWaitingFees';
 import { withWaitingFees } from '@/lib/services/eventFees';
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
 import { EDIT_CARDS, type EditCard, type EditKind } from '@/lib/eventOverviewEdit';
+import { editedAs } from '@/lib/services/cancelledMeanwhile';
 import { subscribeEventEdit, takeEventEdit } from '@/lib/pendingEventEdit';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { durationLabel } from '@/lib/gigDuration';
@@ -687,12 +688,19 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Lineup and fee edits start from the saved lineup: only once it has loaded.
   const lineupReady = !!dbMembers && !membersError;
   const [editCard, setEditCard] = useState<EditCard | null>(null);
+  // What the event was before a sheet opened. Cancelled by someone else while it is open: the sheet
+  // stays, with what was typed, and its save is refused.
+  const nowAs = editedAs(event);
+  const [opened, setOpened] = useState({ kind: editKind, as: nowAs });
+  if (!editCard && (opened.kind !== editKind || opened.as !== nowAs)) setOpened({ kind: editKind, as: nowAs });
+  const sheetKind = editKind ?? (editCard ? opened.kind : null);
   // Another card's editor asked for while one is open: the open one asks first.
   const [switchTo, setSwitchTo] = useState<EditCard | null>(null);
   const editApi = useOverviewEdit({
     event,
-    kind: editKind ?? 'gig',
+    kind: sheetKind ?? 'gig',
     currentUserId,
+    openedAs: opened.as,
     onPatched: (p) => setPatched((prev) => ({ ...prev, ...p })),
     onSaved: onEventUpdated,
     onFieldsSaved: (patch) => {
@@ -4351,7 +4359,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       {confirmNode}
 
       {/* Card editors (admins, band gigs and rehearsals): sheets on <body>. */}
-      {canEditOverview && editKind && (
+      {isAdmin && !!event.eventId && !!event.band_id && sheetKind && (
         <OverviewEditSheets
           card={editCard}
           onClose={() => {
@@ -4361,7 +4369,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           switchTo={switchTo}
           onSwitch={onEditSwitch}
           event={sheetEvent}
-          kind={editKind}
+          kind={sheetKind}
           api={editApi}
           lineup={sheetLineup}
           tasks={eventTasks}

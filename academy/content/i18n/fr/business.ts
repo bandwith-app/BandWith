@@ -1100,6 +1100,7 @@ const business: AreaText = {
           items: [
             "**Entrées et sorties** est un graphique des six derniers mois : les paiements des clients en entrée, les musiciens et les dépenses en sortie.",
             "Chaque montant est placé au jour où il a été enregistré, pas à la date du concert. Un concert de décembre payé en janvier compte en janvier.",
+            "L’acompte que tu as gardé d’un concert annulé ensuite reste compté, au jour où il est arrivé. Si tu l’as rendu, ouvre le devis, touche **Changer** à côté de **Acompte**, puis **Marquer comme non reçu** : il n’est plus compté.",
             "Sous le graphique : les entrées et les sorties de l’année.",
             "Les paiements enregistrés avant que les jours de paiement soient conservés sont placés à la date du concert, et la carte le dit.",
             "Touche un mois pour l’ouvrir dans le calendrier.",

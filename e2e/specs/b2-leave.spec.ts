@@ -131,6 +131,26 @@ test.describe('leaving a form asks', () => {
     await shot(app, '24-draft-on-home');
   });
 
+  test('@smoke 24: the device can’t store the draft: Save draft keeps the new gig open and says why', async ({ app }) => {
+    const client = await newGigClient(app);
+    await client.fill('Dana Whitfield');
+    await app.page.evaluate(() => {
+      const real = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key: string, value: string) {
+        if (key === 'bw-event-drafts-v1') throw new DOMException('full', 'QuotaExceededError');
+        real.call(this, key, value);
+      };
+    });
+    await client.fill('Dana Whitfield and Sam');
+    await app.page.getByRole('button', { name: app.t('Close gig wizard'), exact: true }).filter({ visible: true }).first().click();
+    const q = await expectQuestion(app, 'Save this gig as a draft?', 'Save draft');
+    await q.getByRole('button', { name: app.t('Save draft'), exact: true }).click();
+    await expect(q.getByText(app.t('This device couldn’t keep the draft: it may be out of space. Keep this open, or copy your text.'))).toBeVisible();
+    await shot(app, '24-draft-not-stored');
+    await keepEditing(app, q);
+    await expect(client).toHaveValue('Dana Whitfield and Sam');
+  });
+
   test.describe('as a member', () => {
     test.use({ role: 'member' });
 

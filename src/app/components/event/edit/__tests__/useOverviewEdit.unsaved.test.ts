@@ -25,6 +25,7 @@ const hook = () =>
     useOverviewEdit({
       event: { id: 1, eventId: 'e1', band_id: 'b1', title: 'Gig', date: '2099-12-01' } as never,
       kind: 'gig',
+      openedAs: 'gig',
       onPatched: () => {},
       reloadMembers: () => {},
       reloadTasks: () => {},

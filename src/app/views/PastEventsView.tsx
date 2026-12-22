@@ -12,7 +12,8 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { currencySymbol, getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { isBillableEvent as isBillable, pastPayKinds, pastPayState, pastYearMoney } from '@/lib/pastPayment';
-import { usePastReceived } from '@/app/hooks/usePastReceived';
+import { ALL_BANDS, matchesBandFilter, type BandFilter } from '@/lib/bandFilter';
+import { paymentsKey, usePastReceived } from '@/app/hooks/usePastReceived';
 import { isCancelledGig } from '@/lib/eventStatus';
 
 interface PastEventsViewProps {
@@ -24,6 +25,8 @@ interface PastEventsViewProps {
   isAdminOfBand?: (bandId: string) => boolean;
   /** `currency`: the band's (pricing_currency), for its gigs with none saved (186). */
   bands?: Array<{ id: string; name: string; color?: BandColor; currency?: string | null }>;
+  /** The calendar's band filter `allEvents` went through: the money received is of the same bands. */
+  bandFilter?: BandFilter;
   userFeeMap?: Record<string, number>;
   /** The viewer's own payout (paid or not), by event id, on gigs they don't manage. */
   userPaidMap?: Record<string, boolean>;
@@ -64,6 +67,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
   isAdmin = true,
   isAdminOfBand,
   bands = [],
+  bandFilter = ALL_BANDS,
   userFeeMap = {},
   userPaidMap = {},
 }) => {
@@ -94,10 +98,12 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
   // the viewer was confirmed (My money's rule), for the gigs where it matters.
   const managesGig = (e: EventData) => (e.band_id ? (isAdminOfBand ? isAdminOfBand(e.band_id) : isAdmin) : true);
   const depositGigs = rawPastEvents
-    .filter((e) => e.eventId && e.quoteId && e.depositPaid && e.paymentStatus !== 'paid' && isBillable(e) && managesGig(e))
+    .filter((e) => e.eventId && e.quoteId && e.depositPaid && e.paymentStatus !== 'paid' && (isBillable(e) || e.cancelled) && managesGig(e))
     .map((e) => ({ eventId: e.eventId as string, quoteId: e.quoteId as string }));
   const sentGigs = rawPastEvents.filter((e) => e.eventId && userPaidMap[e.eventId] === true && isBillable(e)).map((e) => e.eventId as string);
-  const { depositReceived, ownConfirmed } = usePastReceived(depositGigs, sentGigs);
+  // What came in this year, by the day it came in, for the bands the viewer manages (Analytics' "Money in").
+  const managedBands = bands.filter((b) => matchesBandFilter(b.id, bandFilter) && (isAdminOfBand ? isAdminOfBand(b.id) : isAdmin)).map((b) => ({ id: b.id, currency: b.currency }));
+  const { depositReceived, ownConfirmed, clientReceived } = usePastReceived(depositGigs, sentGigs, managedBands, currentYear, paymentsKey(allEvents.filter((e) => e.band_id && managesGig(e))));
 
   // Payment shown per gig: the client's payment where the viewer manages the
   // gig (band admin, own personal gig), else their own payout when known.
@@ -154,6 +160,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         ownFee: userFeeMap,
         ownPaid: userPaidMap,
         ownConfirmed,
+        clientReceived,
         mainCurrency: currencyCode,
         bandCurrency: (id) => bands.find((b) => b.id === id)?.currency,
       },
@@ -167,7 +174,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         .map(([code, v]) => formatQuoteMoney(v, currencySymbol(code), intlLocale()))
         .join(' · ');
     return { gigsCount, ...money, receivedText: short(money.received), toCollectText: short(money.toCollect), otherIn: others(money.otherReceived), otherDue: others(money.otherToCollect) };
-  }, [rawPastEvents, isAdmin, isAdminOfBand, userFeeMap, userPaidMap, currentYear, currencyCode, bands, depositReceived, ownConfirmed]);
+  }, [rawPastEvents, isAdmin, isAdminOfBand, userFeeMap, userPaidMap, currentYear, currencyCode, bands, depositReceived, ownConfirmed, clientReceived]);
 
   // Group the list by month (Figma: "NOVEMBER 2026" headings).
   const groups = useMemo(() => {
