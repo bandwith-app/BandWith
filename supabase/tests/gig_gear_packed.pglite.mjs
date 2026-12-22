@@ -38,6 +38,11 @@ CREATE TABLE public.events (id uuid PRIMARY KEY, band_id uuid, title text, statu
 CREATE FUNCTION public.bw_event_quote_private(uuid, text, text, uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT $3 = 'quote' $$;
 CREATE TABLE public.event_members (event_id uuid, user_id uuid, status text);
 CREATE TABLE public.inventory (id uuid PRIMARY KEY, band_id uuid, name text);
+CREATE TABLE public.gear_kits (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid, name text, notes text);
+ALTER TABLE public.gear_kits ENABLE ROW LEVEL SECURITY;
+CREATE POLICY r ON public.gear_kits FOR SELECT USING (true);
+CREATE POLICY i ON public.gear_kits FOR INSERT WITH CHECK (public.bw_is_band_admin(band_id));
+GRANT SELECT (id, band_id, name, notes), INSERT (band_id, name, notes) ON public.gear_kits TO authenticated;
 CREATE PUBLICATION supabase_realtime;
 ${lineupFn}
 INSERT INTO auth.users SELECT unnest(ARRAY['${ADMIN}','${SAM}','${LENA}','${BENCH}','${LEFT}','${OUTSIDER}']::uuid[]);
@@ -117,6 +122,8 @@ ok((await count()) === 0, 'the account goes: its ticks go');
 await pack(ADMIN, MIC);
 await db.exec(`DELETE FROM public.events WHERE id = '${GIG}'`);
 ok((await count()) === 0, 'the gig goes: they all go');
+const priv = async (role, what) => (await db.query(`SELECT has_column_privilege('${role}', 'public.gear_kits', 'id', '${what}') AS v`)).rows[0].v;
+ok((await priv('authenticated', 'INSERT')) && !(await priv('authenticated', 'UPDATE')) && !(await priv('anon', 'INSERT')), 'a new kit may bring its id; nobody changes one, anon nothing');
 ok((await db.query(`SELECT 1 FROM pg_publication_tables WHERE tablename = 'event_gear_packed'`)).rows.length === 1, 'live updates are on');
 ok(!/\b(ALTER TABLE (?!public\.event_gear_packed)|UPDATE public|DELETE FROM|DROP (?!POLICY IF EXISTS "Lineup and admins))/.test(mig.replace(/--.*$/gm, '')), 'additive: nothing that was there is changed');
 
