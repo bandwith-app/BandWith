@@ -95,12 +95,12 @@ function useStoredParts(
   const heldSetlist = React.useMemo(() => parseVocalParts(held?.setlist), [held?.setlist]);
   // Fetched (or just saved here) wins, also when it says "nobody assigned".
   // A read that failed (offline, an error) with nothing from the pack: not "nobody sings".
-  const unread =
+  const unknown =
     enabled &&
-    failed &&
     ((!!songId && !cache.has(`s:${songId}`) && held?.song === undefined) || (!!rowId && !cache.has(`r:${rowId}`) && held?.setlist === undefined));
   return {
-    unread,
+    unread: unknown && failed,
+    loading: unknown && !failed,
     retry: () => setTries((n) => n + 1),
     song: songId ? (cache.has(`s:${songId}`) ? cache.get(`s:${songId}`) ?? null : heldSong) : null,
     setlist: rowId ? (cache.has(`r:${rowId}`) ? cache.get(`r:${rowId}`) ?? null : heldSetlist) : null,
@@ -164,6 +164,7 @@ export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ song
           song={stored.song}
           setlist={setlistSongId ? stored.setlist : undefined}
           unread={stored.unread}
+          loading={stored.loading}
           onRetry={stored.retry}
           onClose={() => setOpen(false)}
           onSave={async (next, scope) => {
@@ -219,8 +220,11 @@ export const WhoSingsWhatSheet: React.FC<{
   onSave: (next: VocalParts | null, scope: 'song' | 'gig') => Promise<unknown>;
   /** The assignment could not be read: Save is off until it is (never an empty one over the real one). */
   unread?: boolean;
+  /** Not read yet, a Try again included: nothing to change or save until it is. */
+  loading?: boolean;
   onRetry?: () => void;
-}> = ({ songTitle, parts, lyrics, savedLyrics, song, setlist, onClose, onSave, unread, onRetry }) => {
+}> = ({ songTitle, parts, lyrics, savedLyrics, song, setlist, onClose, onSave, unread, loading, onRetry }) => {
+  const known = !unread && !loading;
   const t = useT();
   const names = useMemberNames();
   const band = useOptionalBand();
@@ -244,17 +248,33 @@ export const WhoSingsWhatSheet: React.FC<{
   const [lines, setLines] = React.useState<Record<string, string>>(() => ({ ...(startFrom(scope)?.lines ?? {}) }));
   // What the sheet opened on: changed since, every way out asks first (a notification closes the reader under it).
   const [opened, setOpened] = React.useState(() => sameAs(singersOf(startFrom(scope)), startFrom(scope)?.lines));
-  React.useEffect(() => {
-    setSingers(singersOf(startFrom(scope)));
-    setLines({ ...(startFrom(scope)?.lines ?? {}) });
-    setOpened(sameAs(singersOf(startFrom(scope)), startFrom(scope)?.lines));
-    setPicked(null);
-  }, [scope]); // eslint-disable-line react-hooks/exhaustive-deps
   const [picked, setPicked] = React.useState<string | null>(null);
   const [adding, setAdding] = React.useState<{ id: string | null; label: string } | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const lyricLines = React.useMemo(() => sungLines(lyrics), [lyrics]);
+  const addingOne = !!adding?.id || !!adding?.label.trim();
+  const shown = sameAs(singers, lines);
+  const dirty = known && (shown !== opened || addingOne);
+  // The other scope, or the real assignment read while the sheet was open: show that, unless something
+  // was changed here. Before the paint, so Save never holds what was there before it.
+  const start = startFrom(scope);
+  const startKey = sameAs(singersOf(start), start?.lines);
+  const seeded = React.useRef({ scope, startKey });
+  React.useLayoutEffect(() => {
+    const was = seeded.current;
+    if (was.scope === scope && (was.startKey === startKey || dirty)) return;
+    seeded.current = { scope, startKey };
+    setSingers(singersOf(start));
+    setLines({ ...(start?.lines ?? {}) });
+    setOpened(startKey);
+    setPicked(null);
+  }, [scope, startKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Closed one render after the save, so a page asked for meanwhile (a notification) sees it saved and opens.
+  const [saved, setSaved] = React.useState(false);
+  React.useEffect(() => {
+    if (saved) onClose();
+  }, [saved]); // eslint-disable-line react-hooks/exhaustive-deps
   const partName = (x: Singer) => x.label || x.parts.map((p) => voicePartLabel(p, t)).join(', ');
   const colorOf = (id: string) => {
     const i = singers.findIndex((x) => x.id === id);
@@ -306,7 +326,9 @@ export const WhoSingsWhatSheet: React.FC<{
       setError(userMessage(e, t('Couldn’t save who sings what.')));
       return false;
     }
-    onClose();
+    setOpened(shown);
+    setAdding(null);
+    setSaved(true);
     return true;
   };
   const saveShown = () => {
@@ -315,8 +337,6 @@ export const WhoSingsWhatSheet: React.FC<{
     const kept = Object.fromEntries(Object.entries(lines).filter(([k]) => live.has(k)));
     return save(clean(withSingers(null, singers, kept)));
   };
-  const addingOne = !!adding?.id || !!adding?.label.trim();
-  const dirty = sameAs(singers, lines) !== opened || addingOne;
   const chip = (on: boolean) => cn('min-h-11 px-4 rounded-full bw-label-md border border-white/30 inline-flex items-center gap-1.5', on && 'bg-white text-black border-white');
   return (
     <BwSheet
@@ -326,7 +346,7 @@ export const WhoSingsWhatSheet: React.FC<{
       title={t('Who sings what')}
       zIndex={165}
       // A voice being added isn't in yet: Save would leave it out, so the question only offers to stay or discard.
-      leaveGuard={{ dirty, busy: saving, saveError: error, onSave: unread || addingOne ? undefined : saveShown }}
+      leaveGuard={{ dirty, busy: saving, saveError: error, onSave: addingOne ? undefined : saveShown }}
       headerAction={<AcademyHelpButton article="who-sings-what" size="sm" variant="sheet" />}
       footer={
         <div className="flex flex-col gap-2">
@@ -341,11 +361,11 @@ export const WhoSingsWhatSheet: React.FC<{
             </div>
           )}
           {error && <FormError>{error}</FormError>}
-          <PillButton variant="white" icon={<Check className="w-4 h-4" />} loading={saving} disabled={unread}
+          <PillButton variant="white" icon={<Check className="w-4 h-4" />} loading={saving} disabled={!known}
             onClick={() => void saveShown()}>
             {t('Save')}
           </PillButton>
-          {scope === 'gig' && setlist && (
+          {known && scope === 'gig' && setlist && (
             <PillButton variant="ghost" disabled={saving} onClick={() => void save(null)}>
               {t('Use the song’s parts')}
             </PillButton>
@@ -366,8 +386,13 @@ export const WhoSingsWhatSheet: React.FC<{
         <p className="bw-body-sm text-white/70">
           {scope === 'gig' ? t('Only for this setlist, e.g. when a sub sings.') : t('Each singer gets a color. Tap a name, then their lines.')}
         </p>
-        {prefilled && <p className="bw-body-sm text-white/70 -mt-3">{t('Filled in from each member’s instrument. Change it and save.')}</p>}
-        <div role="group" aria-label={t('Singers')} className="flex flex-col gap-2">
+        {known && prefilled && <p className="bw-body-sm text-white/70 -mt-3">{t('Filled in from each member’s instrument. Change it and save.')}</p>}
+        {loading && (
+          <p role="status" className="bw-body-md text-white/70">
+            {t('Loading…')}
+          </p>
+        )}
+        {known && <div role="group" aria-label={t('Singers')} className="flex flex-col gap-2">
           {singers.map((x, i) => {
             const on = picked === x.id;
             return (
@@ -434,8 +459,8 @@ export const WhoSingsWhatSheet: React.FC<{
               {t('Add a voice')}
             </PillButton>
           )}
-        </div>
-        {lyricLines.length > 0 && singers.length > 0 && (
+        </div>}
+        {known && lyricLines.length > 0 && singers.length > 0 && (
           <section className="flex flex-col gap-1" aria-label={t('Lines')}>
             <h3 className="bw-label-sm text-white/70">{picked ? t('Tap {name}’s lines', { name: names.get(picked) ?? '' }) : t('Tap a name above first, then their lines')}</h3>
             {lyricLines.map((l) => {

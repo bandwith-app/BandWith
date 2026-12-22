@@ -33,11 +33,14 @@ vi.mock('@/lib/BandContext', () => ({
 }));
 vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: LEO } }) }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
-const svc = vi.hoisted(() => ({ fetchSong: async (): Promise<Record<string, unknown>> => ({}) }));
+const svc = vi.hoisted(() => ({
+  fetchSong: async (): Promise<Record<string, unknown>> => ({}),
+  save: vi.fn(async (..._a: unknown[]) => ({ error: null })),
+}));
 vi.mock('@/lib/services/vocalParts', () => ({
   fetchSongVocalParts: () => svc.fetchSong(),
   fetchSetlistVocalParts: async () => ({}),
-  saveSongVocalParts: async () => ({ error: null }),
+  saveSongVocalParts: (...a: unknown[]) => svc.save(...a),
   saveSetlistVocalParts: async () => ({ error: null }),
 }));
 
@@ -119,8 +122,8 @@ describe('53 Who sings what: a color and a name for each singer', () => {
 
 describe('53 leaving with singers changed (review 12-21): the reader closes under the sheet when a notification opens a page', () => {
   const open = (onSave = vi.fn(async (): Promise<unknown> => null)) => {
-    const onClose = vi.fn();
-    render(<WhoSingsWhatSheet songTitle="Ferry Lights" parts={['lead', 'v2', 'bv']} lyrics={LYRICS} song={{ lead: [LEO], v2: [MARTA], bv: [SAM] }} onClose={onClose} onSave={onSave} />);
+    const onClose = vi.fn(() => view.unmount());
+    const view = render(<WhoSingsWhatSheet songTitle="Ferry Lights" parts={['lead', 'v2', 'bv']} lyrics={LYRICS} song={{ lead: [LEO], v2: [MARTA], bv: [SAM] }} onClose={onClose} onSave={onSave} />);
     return { onSave, onClose };
   };
   const giveSamALine = () => {
@@ -148,6 +151,21 @@ describe('53 leaving with singers changed (review 12-21): the reader closes unde
     await act(async () => fireEvent.click(within(await question('Save your changes?')).getByRole('button', { name: 'Save' })));
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(go).toHaveBeenCalledTimes(1);
+  });
+
+  it('a page asked for while Save runs opens once it is saved', async () => {
+    let done: (e: unknown) => void = () => undefined;
+    const { onClose } = open(vi.fn(() => new Promise<unknown>((resolve) => (done = resolve))));
+    giveSamALine();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const go = vi.fn();
+    const stay = vi.fn();
+    act(() => runGuarded(go, stay));
+    expect(go).not.toHaveBeenCalled();
+    await act(async () => done(null));
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(stay).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
   });
 
   it('not saved: it says why and stays', async () => {
@@ -257,5 +275,61 @@ describe('review M2 / M8: what is saved, and a read that failed', () => {
     svc.fetchSong = async () => ({ 'song-1': { lead: [LEO] } });
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).not.toBeDisabled());
+  });
+
+  // Review of the merge (12-21): the sheet kept each member's instrument, and Save put it over the band's real singers.
+  describe('Save never puts the instruments over singers not read yet', () => {
+    const REAL = { singers: [{ id: SAM, parts: ['lead'], label: 'Lead tonight' }], lead: [SAM], lines: { [lineKey('Hold the rail and sing it')]: SAM } };
+    const scoped = async () => {
+      svc.save.mockClear();
+      render(
+        <VoiceAssignmentScope songId="song-1" songTitle="Ferry Lights" lyrics={LYRICS}>
+          <LyricsText lyrics={LYRICS} size={20} />
+        </VoiceAssignmentScope>,
+      );
+      fireEvent.click(await screen.findByRole('button', { name: 'Who sings what' }));
+    };
+    const saveOff = () => (screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled;
+    const later = () => {
+      let answer: (r: Record<string, unknown>) => void = () => undefined;
+      svc.fetchSong = () => new Promise((resolve) => (answer = resolve));
+      return (r: Record<string, unknown>) => act(async () => answer(r));
+    };
+    const showsAndSavesReal = async () => {
+      expect(screen.getByRole('group', { name: 'Singers' })).toHaveTextContent('Lead tonight');
+      expect(screen.getByRole('group', { name: 'Singers' })).not.toHaveTextContent('Leo');
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+      expect(svc.save).toHaveBeenCalledTimes(1);
+      expect(svc.save.mock.calls[0]).toEqual(['song-1', expect.objectContaining({ lead: [SAM], lines: REAL.lines })]);
+    };
+
+    it('after Try again', async () => {
+      svc.fetchSong = async () => ({});
+      await scoped();
+      expect(await screen.findByText(/Couldn’t load who sings what/)).toBeTruthy();
+      expect(screen.queryByRole('group', { name: 'Singers' })).toBeNull();
+      const answer = later();
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      await screen.findByText('Loading…');
+      expect(saveOff()).toBe(true);
+      await answer({ 'song-1': REAL });
+      await showsAndSavesReal();
+    });
+
+    it('opened before the first answer', async () => {
+      const answer = later();
+      await scoped();
+      expect(saveOff()).toBe(true);
+      await answer({ 'song-1': REAL });
+      await showsAndSavesReal();
+    });
+
+    it('nobody assigned yet: once read, the instruments fill it in, as before', async () => {
+      const answer = later();
+      await scoped();
+      await answer({ 'song-1': null });
+      expect(screen.getByText(/Filled in from each member/)).toBeTruthy();
+      expect(saveOff()).toBe(false);
+    });
   });
 });
