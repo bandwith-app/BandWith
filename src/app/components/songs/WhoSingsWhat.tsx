@@ -6,6 +6,7 @@ import { Check, Plus, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useOptionalBand } from '@/lib/BandContext';
 import { useT } from '@/lib/i18n';
+import { accountEpoch, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { userMessage } from '@/lib/userError';
 import { normalizeLyrics } from '@/lib/songFormat';
 import {
@@ -40,6 +41,8 @@ import { singerColor, useMemberNames, voiceLabelClass, voicePartLabel, VoiceAssi
 // ── A small shared cache: the reader, Stage and the floor wedge read the same rows ──
 const cache = new Map<string, VocalParts | null>();
 const listeners = new Set<() => void>();
+// Another account on the device reads its own.
+onDeviceAccountChange(() => cache.clear());
 const put = (key: string, v: VocalParts | null) => {
   cache.set(key, v);
   listeners.forEach((l) => l());
@@ -73,21 +76,17 @@ function useStoredParts(
   React.useEffect(() => {
     if (!enabled) return;
     setFailed(false);
+    // An answer for an account that has left the device is dropped, a failed one too.
+    const asked = accountEpoch();
     // A read can fail after the screen is gone: nothing to tell then.
     let gone = false;
-    const fail = () => {
-      if (!gone) setFailed(true);
+    const got = (key: string, id: string, r: Record<string, VocalParts | null>) => {
+      if (asked !== accountEpoch()) return;
+      if (id in r) put(key, r[id]);
+      else if (!gone) setFailed(true);
     };
-    if (songId && !cache.has(`s:${songId}`))
-      void fetchSongVocalParts([songId]).then((r) => {
-        if (songId in r) put(`s:${songId}`, r[songId]);
-        else fail();
-      });
-    if (rowId && !cache.has(`r:${rowId}`))
-      void fetchSetlistVocalParts([rowId]).then((r) => {
-        if (rowId in r) put(`r:${rowId}`, r[rowId]);
-        else fail();
-      });
+    if (songId && !cache.has(`s:${songId}`)) void fetchSongVocalParts([songId]).then((r) => got(`s:${songId}`, songId, r));
+    if (rowId && !cache.has(`r:${rowId}`)) void fetchSetlistVocalParts([rowId]).then((r) => got(`r:${rowId}`, rowId, r));
     return () => {
       gone = true;
     };
