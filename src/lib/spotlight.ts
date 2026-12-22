@@ -110,8 +110,9 @@ const pages = new Map<symbol, { kind: SpotKind; scope?: string; loaded: boolean 
 
 const emit = () => listeners.forEach((l) => l());
 /** The urgent pop-up comes up by itself over the page: closing it is not touching the page. */
-const inPopup = (e: Event) => e.target instanceof Element && !!e.target.closest('[data-bw-urgent],[data-bw-urgent-backdrop]');
-const popupUp = () => !!document.querySelector('[data-bw-urgent]');
+const inPopup = (e: Event) => e.target instanceof Element && !!e.target.closest('[data-bw-urgent],[data-bw-urgent-backdrop],[data-whats-new]');
+/** What comes up by itself over any page: the urgent pop-ups, the cards of a new version. */
+const popupUp = () => !!document.querySelector('[data-bw-urgent],[data-whats-new]');
 const onTouch = (e: Event) => {
   if (!inPopup(e)) touched = true;
 };
