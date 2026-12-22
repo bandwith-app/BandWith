@@ -184,34 +184,34 @@ const namesSection = (name: string | null | undefined, label: string | null | un
 };
 
 /**
- * Where the last synced line of section `k` ends: with its section, unless it is a pickup, the
- * first line of the next section sung from the bar before (Mirage medley, 12-22). A pickup runs
- * until the next synced line, never past the section it leads to. It starts inside the last bar,
- * is the first line of its lyric section, and that section is not the one ending here. Leading to
- * a section with no line of its own, it has to be named as that one, or it is a short line before
- * a solo.
+ * Where the last synced line of section `k` ends: with its section, unless it is a pickup, words
+ * of the next section sung from the bar before (Mirage medley, 12-22). A pickup runs until the
+ * next synced line, never past the section it leads to. It starts in the last bar, and its lyric
+ * section is named as the next section, not as this one. With names that don't tell, it is the
+ * first line of its lyric section, and the line after it is sung in the next section.
  */
 function syncedLineEnd(ctx: FollowContext, k: number, last: { line: number; start: number }, sections: { name: string | null; lines: string[] }[]): number {
   const { timeline } = ctx;
   const sec = timeline.sections[k];
   const secEnd = sec.start + sec.length;
   const after = timeline.sections[k + 1];
-  if (!after || last.start <= secEnd - 1 + 1e-9) return secEnd;
+  if (!after || last.start < secEnd - 1 - 1e-9) return secEnd;
   // In an arrangement, only into the section that follows it in the song.
   if (timeline.arranged && after.section !== sec.section + 1) return secEnd;
   const line = ctx.lines[last.line];
-  if (!line || ctx.lines[last.line - 1]?.section === line.section) return secEnd;
+  if (!line) return secEnd;
   const { name, lines } = sections[line.section] ?? { name: null, lines: [] };
   // A row of chords is played as written.
   if (chordRow(stripVoiceMarkers(lines[line.line] ?? ''))) return secEnd;
   const here = namesSection(name, sec.label);
   const there = namesSection(name, after.label);
-  const leads = there.same !== here.same ? there.same : there.kind !== here.kind ? there.kind : null;
-  if (leads === false) return secEnd;
   const afterEnd = after.start + after.length;
-  const next = timeline.cues.reduce((at, q) => (q.at >= secEnd - 1e-9 ? Math.min(at, q.at) : at), Infinity);
-  if (next < afterEnd - 1e-9) return next;
-  return leads ? afterEnd : secEnd;
+  const next = timeline.cues.reduce((at, q) => (q.at >= secEnd - 1e-9 ? Math.min(at, q.at) : at), afterEnd);
+  const named = there.same !== here.same ? there.same : there.kind !== here.kind ? there.kind : null;
+  if (named != null) return named ? next : secEnd;
+  const first = ctx.lines[last.line - 1]?.section !== line.section;
+  const goesOn = ctx.lines[last.line + 1]?.section === line.section && next < afterEnd - 1e-9;
+  return first && goesOn ? next : secEnd;
 }
 
 /** The lines played in each timeline section, with their start (bar position): as followFrame lights them. */
