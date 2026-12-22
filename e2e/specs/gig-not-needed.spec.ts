@@ -31,7 +31,7 @@ const saved = async (app: App) => (await app.readDb()).events.find((e) => e.titl
 const ready = (app: App) => eventDetail(app).locator(READY);
 const row = (app: App, key: string) => ready(app).locator(`[data-readiness="${key}"]`);
 
-test('Skip stays in place with Undo; opened again it is under the closed line, and Home counts the same', async ({ app }) => {
+test('Skip stays in place with Undo; opened again it is under the closed line, and Home counts the same @smoke', async ({ app }) => {
   await barGig(app);
   await openEvent(app, TITLE);
   await expect(ready(app).getByRole('heading')).toContainText('3/5');
@@ -102,7 +102,7 @@ test('a rider that exists is never hidden, and members read the same words witho
   await expect(ready(app).getByRole('button', { name: /Bring back|Skip|Undo/ })).toHaveCount(0);
 });
 
-test('New gig: what is turned off is said before Create, saved with the gig, and kept for the next one', async ({ app }) => {
+test('New gig: what is turned off is said before Create, saved with the gig, and kept for the next one @smoke', async ({ app }) => {
   await app.open();
   const chip = (name: string) => app.page.getByTestId('gig-needs').filter({ visible: true }).first().getByRole('button', { name, exact: true });
   await openCreate(app, 'New gig');
@@ -131,39 +131,51 @@ test('New gig: what is turned off is said before Create, saved with the gig, and
   await expect(chip('Contract')).toHaveAttribute('aria-pressed', 'false');
 });
 
-/** Four Fridays at the Blue Note from tomorrow on, and one already played. */
+/** Four Fridays at the Blue Note still to come (the tests' today is Nov 16), and one already played. */
 async function residency(app: App): Promise<string[]> {
   await app.open();
   await app.editDb((db, { me }) => {
-    const day = (n: number) => {
-      const d = new Date();
-      d.setHours(12, 0, 0, 0);
-      d.setDate(d.getDate() + n);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    };
+    const FRIDAYS = ['2026-11-20', '2026-11-27', '2026-12-04', '2026-12-11', '2026-11-13'];
     const band = db.band_members.find((m) => m.user_id === me && m.role === 'admin')!.band_id as string;
     const now = new Date().toISOString();
     const sid = 'e2e00000-0000-4000-8000-0000000a0307';
     db.gig_series = db.gig_series ?? [];
     db.gig_series_members = db.gig_series_members ?? [];
-    db.gig_series.push({ id: sid, band_id: band, title: 'Blue Note', venue_name: 'Blue Note', venue_address: '131 W 3rd St', venue_city: 'New York', weekdays: [5], start_time: '21:00', end_time: '23:30', start_date: day(-6), end_date: day(22), night_fee: 800, currency: 'USD', notes: null, status: 'active', created_by: me, created_at: now, updated_at: now });
+    db.gig_series.push({ id: sid, band_id: band, title: 'Blue Note', venue_name: 'Blue Note', venue_address: '131 W 3rd St', venue_city: 'New York', weekdays: [5], start_time: '21:00', end_time: '23:30', start_date: '2026-11-13', end_date: '2026-12-11', night_fee: 800, currency: 'USD', notes: null, status: 'active', created_by: me, created_at: now, updated_at: now });
     db.gig_series_members.push({ series_id: sid, user_id: me, role: null, fee: 200, created_at: now });
-    [1, 8, 15, 22, -6].forEach((n, i) => {
+    FRIDAYS.forEach((day, i) => {
       const id = `e2e00000-0000-4000-8000-0000000b307${i}`;
-      db.events.push({ id, band_id: band, title: 'Blue Note', event_type: 'gig', status: 'confirmed', event_date: day(n), date: day(n), start_time: '21:00', end_time: '23:30', venue: 'Blue Note', venue_name: 'Blue Note', venue_address: '131 W 3rd St', venue_city: 'New York', fee: 800, price: 0, currency: 'USD', notes: null, series_id: sid, created_by: me, created_at: now, updated_at: now, payment_status: 'pending', not_needed: n === 15 ? ['contract'] : null });
+      db.events.push({ id, band_id: band, title: 'Blue Note', event_type: 'gig', status: 'confirmed', event_date: day, date: day, start_time: '21:00', end_time: '23:30', venue: 'Blue Note', venue_name: 'Blue Note', venue_address: '131 W 3rd St', venue_city: 'New York', fee: 800, price: 0, currency: 'USD', notes: null, series_id: sid, created_by: me, created_at: now, updated_at: now, payment_status: 'pending', not_needed: i === 2 ? ['contract'] : null });
       db.event_members.push({ id: `e2e00000-0000-4000-8000-0000000c307${i}`, created_at: now, event_id: id, user_id: me, role: null, fee: 200, status: 'confirmed', responded_at: now });
     });
   });
   return [0, 1, 2, 3, 4].map((i) => `e2e00000-0000-4000-8000-0000000b307${i}`);
 }
 
-test('a residency: Skip asks this night or all upcoming nights, and Undo takes back the same ones', async ({ app }) => {
+/** Its next night, Nov 20, from the residency's own page. */
+async function openNextNight(app: App, profile: string): Promise<void> {
+  await app.tab('Calendar');
+  await app.settle();
+  if (profile === 'duo-laptop') {
+    // The Planner has no residency card: any of its nights leads to its page.
+    await openEvent(app, 'Blue Note');
+    await eventDetail(app).getByTestId('event-residency-row').click();
+  } else {
+    const card = app.page.getByTestId('series-card').filter({ visible: true, hasText: 'Blue Note' });
+    await card.scrollIntoViewIfNeeded();
+    await card.click();
+  }
+  await app.page.getByTestId('residency-screen').getByTestId('residency-night').filter({ hasText: 'Nov 20' }).getByRole('button').first().click();
+  await app.settle();
+}
+
+test('a residency: Skip asks this night or all upcoming nights, and Undo takes back the same ones @smoke', async ({ app }, info) => {
   const ids = await residency(app);
   const nights = async () => {
     const db = await app.readDb();
     return ids.map((id) => [...((db.events.find((e) => e.id === id)!.not_needed as string[] | null) ?? [])].sort().join());
   };
-  await openEvent(app, 'Blue Note');
+  await openNextNight(app, info.project.name);
   await row(app, 'rider').getByRole('button', { name: /^Skip/ }).click();
   await app.check('which nights');
   const sheet = app.page.getByRole('dialog', { name: 'Skip: Rider & stage' });
@@ -186,9 +198,12 @@ test('a new residency asks what its nights need, and saves it on every one', asy
   await app.page.getByTestId('residency-entry').filter({ visible: true }).getByRole('radio', { name: app.t('Residency') }).click();
   const layer = app.page.getByTestId('residency-layer');
   await layer.locator('#residency-venue').fill('Blue Note');
-  await layer.getByRole('button', { name: 'Fri', exact: true }).click();
+  // The venue search suggests places: pick one, as a user would.
+  await app.page.getByRole('option', { name: /Blue Note Studios/i }).or(app.page.getByRole('button', { name: /Blue Note Studios/i })).first().click();
+  await app.settle();
+  await layer.getByRole('group', { name: app.t('Days of the week') }).getByRole('button').nth(4).click(); // Fri
   await layer.getByRole('radio', { name: app.t('A number of nights') }).click();
-  await layer.getByPlaceholder('e.g. 12').fill('3');
+  await layer.getByPlaceholder(app.t('e.g. 12')).fill('3');
   const chip = layer.getByTestId('gig-needs').getByRole('button', { name: 'Rider & stage', exact: true });
   await chip.click();
   await expect(chip).toHaveAttribute('aria-pressed', 'false');
