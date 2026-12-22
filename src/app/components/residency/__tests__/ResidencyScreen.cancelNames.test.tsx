@@ -140,12 +140,14 @@ describe('ResidencyScreen · cancel and names (E3)', () => {
     });
     subs.of.mockResolvedValue({ data: [booked('r2', 'n2'), booked('r4', 'n4')], error: null });
     const onNotify = vi.fn();
-    renderPage({ onNotify });
+    const onChanged = vi.fn();
+    renderPage({ onNotify, onChanged });
     fireEvent.click(await screen.findByText('End early'));
     fireEvent.change(screen.getByLabelText('Last night'), { target: { value: '2026-12-18' } });
     await waitFor(() => expect((screen.getByRole('button', { name: 'End residency' }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole('button', { name: 'End residency' }));
     expect(await screen.findByText('We didn’t email Ivo M. Tell them 2 nights are off.')).toBeTruthy();
+    expect(onChanged).toHaveBeenCalledTimes(1);
     // Jan 1 was off already: nobody is asked about it.
     expect(subs.of).toHaveBeenCalledWith(['n2', 'n4']);
     expect(onNotify).not.toHaveBeenCalled();

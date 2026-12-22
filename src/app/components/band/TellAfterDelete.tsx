@@ -1,7 +1,7 @@
 import React from 'react';
-import { emailedRequests, latestSubEmails, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
+import { latestSubEmails, listDeputyRequests } from '@/lib/services/deputies';
 import type { DeputyRequestContext } from './AskDeputySheet';
-import { TellSubsSheet, subsNotEmailed, subsToTell, type SubToTell, type TellReason } from './TellSubsSheet';
+import { TellSubsSheet, notEmailed, subsNotEmailed, subsToTell, type SubToTell, type TellReason } from './TellSubsSheet';
 
 /**
  * Review of #736, M3: our email to a booked sub can be held back (a limit, a
@@ -27,8 +27,7 @@ export async function fireTellAfterDelete(eventId: string): Promise<void> {
   const pending = armed;
   if (!pending || pending.eventId !== eventId) return;
   armed = null;
-  const told = await emailedRequests(pending.subs.map((s) => s.request.id));
-  const subs = pending.subs.filter((s) => !told.has(s.request.id));
+  const subs = await notEmailed(pending.subs);
   if (subs.length > 0) show?.({ ...pending, subs });
 }
 
@@ -69,9 +68,11 @@ export async function subsNotToldBackOn(ctx: DeputyRequestContext): Promise<() =
     return subs.data.filter(({ request: { id } }) => {
       const last = now.get(id);
       if (!last || last.emailed) return false;
+      if (last.at !== before.get(id)?.at) return true;
       // The same refusal within 10 minutes is not written again (292): then the
-      // cancel refused says the admin told them it is off.
-      return last.at !== before.get(id)?.at || off.get(id)?.emailed === false;
+      // cancel says if they heard it is off, from us since or from the admin.
+      const cancel = off.get(id);
+      return !!cancel && (!cancel.emailed || cancel.at > last.at);
     });
   };
 }
@@ -91,15 +92,14 @@ export async function readSubsBeforeBackOn(ctx: DeputyRequestContext): Promise<(
  * emailed, once each with all their nights. Null: they could not be read.
  */
 export async function subsOfNightsOff(
-  bandId: string,
-  requests: { data: DeputyRequest[]; error: unknown },
+  /** Read before the nights were off (subsToTell). */
+  subs: { data: SubToTell[]; byEmail?: SubToTell[]; error: unknown } | null,
   nightsOff: Map<string, { title: string; dateLabel: string }>,
 ): Promise<SubToTell[] | null> {
-  if (requests.error) return null;
-  const subs = await subsToTell(bandId, requests.data.filter((r) => nightsOff.has(r.event_id)), 'called_off');
-  if (subs.error) return null;
+  if (!subs || subs.error) return null;
+  const off = (s: SubToTell) => nightsOff.has(s.request.event_id);
   const byDeputy = new Map<string, SubToTell>();
-  for (const s of await subsNotEmailed(subs)) {
+  for (const s of await subsNotEmailed({ data: subs.data.filter(off), byEmail: subs.byEmail?.filter(off) })) {
     const gig = nightsOff.get(s.request.event_id)!;
     const seen = byDeputy.get(s.deputy.id);
     if (seen) seen.gigs!.push(gig);

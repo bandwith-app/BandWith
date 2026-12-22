@@ -38,7 +38,7 @@ describe('the open page after an answer', () => {
     expect(between('const closeAnswered = () =>', 'const membershipId')).toMatch(/topOf\(nav\.now\(\)\)\.detail\?\.id !== 'event'\) \{[\s\S]*?return;\s*\}\s*setSelectedEvent\(null\)/);
   });
   it('L2: a yes overtaken by a newer answer: the page shows the answer that stands', () => {
-    expect(accept()).toMatch(/'overtaken'\) \{[\s\S]*?getUserEventMembership\(eventId, owner\)[\s\S]*?setSelectedEventMembership\(stands\)[\s\S]*?return true/);
+    expect(accept()).toMatch(/'overtaken'\) \{[\s\S]*?getUserEventMembership\(eventId, owner\)[\s\S]*?openedMembership\([\s\S]*?setSelectedEventMembership\(membership\)[\s\S]*?return true/);
   });
   it('L3: a yes sent is no longer said to be waiting for signal', () => {
     expect(accept()).toMatch(/setSelectedEventMembership\(updated\);\s*setRsvpWaiting\(null\)/);

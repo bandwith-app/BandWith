@@ -18,13 +18,16 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
 }));
 
 import { TellAfterDeleteHost, armTellAfterDelete, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeCancel, subsOfNightsOff } from '../TellAfterDelete';
-import type { SubToTell } from '../TellSubsSheet';
+import { subsToTell, type SubToTell } from '../TellSubsSheet';
 
 const ctx = { bandId: 'b1', bandName: 'The Hudson Line', eventId: 'e1', eventTitle: 'Rooftop Session', dateLabel: 'Sat, Jan 23' };
 const sub = (id: string, name: string) =>
   ({ deputy: { id: `d-${id}`, name, email: `${id}@example.com`, phone: null }, request: { id, fee_offered: null, token: null, role: null } }) as unknown as SubToTell;
 
-beforeEach(() => emailed.mockReset());
+beforeEach(() => {
+  emailed.mockReset();
+  results.mockReset().mockResolvedValue(new Map());
+});
 
 describe('M3: deleting a gig', () => {
   it('lists only the subs not emailed, after this gig is deleted', async () => {
@@ -34,7 +37,7 @@ describe('M3: deleting a gig', () => {
     await act(() => fireTellAfterDelete('another-gig'));
     expect(emailed).not.toHaveBeenCalled();
     await act(() => fireTellAfterDelete('e1'));
-    expect(emailed).toHaveBeenCalledWith(['r1', 'r2']);
+    expect(emailed).toHaveBeenCalledWith(['r1', 'r2'], new Map());
     expect(await screen.findByText('We didn’t email Sam Okafor. Tell them the gig is off.')).toBeTruthy();
     expect(screen.queryByText(/Nina Alvarez/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
@@ -81,6 +84,19 @@ describe('cancelling a gig', () => {
     expect(said).toBe('asked');
     expect(await screen.findByText('We didn’t email Sam Okafor. Tell them the gig is off.')).toBeTruthy();
     for (const n of [/Nina Alvarez/, /Leo Park/, /Ivy Chen/]) expect(screen.queryByText(n)).toBeNull();
+  });
+
+  // Second integration review, M1: off, back on (told by hand) and off again within 10 minutes: the
+  // server sends no second "off", and the first one read as if it had gone now.
+  it('off again right after: the email of the first time is not this one', async () => {
+    booked();
+    results.mockResolvedValue(new Map([['r2', { at: '1', emailed: true }]]));
+    emailed.mockResolvedValue(new Set(['r2']));
+    await (await readSubsBeforeCancel(ctx))();
+    expect(emailed).toHaveBeenCalledWith(['r2'], new Map([['r2', '1']]));
+    // Unread, never "emailed".
+    results.mockResolvedValue(null);
+    expect(await (await readSubsBeforeCancel(ctx))()).toBe('unread');
   });
 
   it('everyone reached: no sheet, so the toast has its Undo; unread is never "nobody to tell"', async () => {
@@ -134,6 +150,12 @@ describe('putting the gig back', () => {
     expect(await putBack(mails({ changed: old, cancelled: { at: '1', emailed: false } }, { changed: old, cancelled: { at: '1', emailed: false } }))).toBe('asked');
   });
 
+  it('a change refused, then "off" emailed all the same, then back on: listed (second review, L1)', async () => {
+    booked('sam@example.com');
+    const old = { at: '1', emailed: false };
+    expect(await putBack(mails({ changed: old, cancelled: { at: '2', emailed: true } }, { changed: old, cancelled: { at: '2', emailed: true } }))).toBe('asked');
+  });
+
   it('emailed, or the cancel stopped before anyone read it: nothing to do', async () => {
     booked('sam@example.com');
     expect(await putBack(mails({ cancelled: { at: '1', emailed: true } }, { changed: { at: '2', emailed: true } }))).toBe('none');
@@ -158,9 +180,9 @@ describe('ending a residency early', () => {
     list.mockResolvedValue({ data: [{ id: 'd1', name: 'Sam Okafor', email: 'sam@example.com', phone: null, user_id: null }], error: null });
     emailed.mockResolvedValue(new Set(['r2']));
     const off = new Map(['n1', 'n2', 'n3'].map((n) => [n, { title: 'Blue Lantern', dateLabel: n }]));
-    const subs = await subsOfNightsOff('b1', { data: [req('r1', 'n1'), req('r2', 'n2'), req('r3', 'n3'), req('r4', 'kept')], error: null }, off);
-    expect(emailed).toHaveBeenCalledWith(['r1', 'r2', 'r3']);
+    const subs = await subsOfNightsOff(await subsToTell('b1', [req('r1', 'n1'), req('r2', 'n2'), req('r3', 'n3'), req('r4', 'kept')], 'called_off'), off);
+    expect(emailed).toHaveBeenCalledWith(['r1', 'r2', 'r3'], new Map());
     expect(subs!.map((s) => [s.deputy.name, s.gigs!.map((g) => g.dateLabel)])).toEqual([['Sam Okafor', ['n1', 'n3']]]);
-    expect(await subsOfNightsOff('b1', { data: [], error: { message: 'x' } }, off)).toBeNull();
+    expect(await subsOfNightsOff({ data: [], error: { message: 'x' } }, off)).toBeNull();
   });
 });

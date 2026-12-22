@@ -1,7 +1,7 @@
 import React from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
-import { deputyBackOnText, deputyReplyUrl, deputyUpdateText, deputyWithdrawnText, emailedRequests, listDeputies, type Deputy, type DeputyRequest } from '@/lib/services/deputies';
+import { deputyBackOnText, deputyReplyUrl, deputyUpdateText, deputyWithdrawnText, emailedRequests, latestSubEmails, listDeputies, OFF_EMAILS, type Deputy, type DeputyRequest } from '@/lib/services/deputies';
 import { intlLocale, useT } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
@@ -14,6 +14,8 @@ export interface SubToTell {
   request: DeputyRequest;
   /** Several nights called off together (End a residency early): one message names them all. */
   gigs?: { title: string; dateLabel: string }[];
+  /** When we last emailed them that this gig is off, before it is called off now. */
+  offBefore?: string;
 }
 
 const CHANGE_KEY = /date|time|venue|address|city|location/i;
@@ -57,14 +59,23 @@ export async function subsToTell(
     else if (reason !== 'called_off' || !EMAIL_RE.test(String(deputy.email ?? '').trim())) out.push({ deputy, request });
     else byEmail.push({ deputy, request });
   }
+  if (byEmail.length > 0) {
+    const before = await latestSubEmails(byEmail.map((s) => s.request.id), OFF_EMAILS);
+    if (!before) return { data: [], linked, error: new Error('sub_emails_unread') };
+    for (const s of byEmail) s.offBefore = before.get(s.request.id)?.at;
+  }
   return { data: out, linked, error: null, byEmail };
 }
 
 /** Called off already: the subs with no account our email did not go to. */
 export async function subsNotEmailed(subs: { data: SubToTell[]; byEmail?: SubToTell[] }): Promise<SubToTell[]> {
-  const byEmail = subs.byEmail ?? [];
-  const told = byEmail.length > 0 ? await emailedRequests(byEmail.map((s) => s.request.id)) : new Set<string>();
-  return [...subs.data, ...byEmail.filter((s) => !told.has(s.request.id))];
+  return [...subs.data, ...(await notEmailed(subs.byEmail ?? []))];
+}
+/** Of these, those our email about the gig just called off did not go to. */
+export async function notEmailed(subs: SubToTell[]): Promise<SubToTell[]> {
+  if (subs.length === 0) return [];
+  const told = await emailedRequests(subs.map((s) => s.request.id), new Map(subs.flatMap((s) => (s.offBefore ? [[s.request.id, s.offBefore] as const] : []))));
+  return subs.filter((s) => !told.has(s.request.id));
 }
 
 /**

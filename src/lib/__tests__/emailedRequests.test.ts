@@ -19,6 +19,11 @@ describe('emailedRequests', () => {
     expect(rpc).toHaveBeenCalledWith('bw_sub_email_results', { p_request_ids: ['r1', 'r2', 'r3', 'r4'] });
   });
 
+  it('an "off" email they already had is not the one for now', async () => {
+    rpc.mockResolvedValue({ data: [row('r1', true, '2027-01-01', 'cancelled'), row('r2', true, '2027-01-02', 'cancelled')], error: null });
+    expect([...(await emailedRequests(['r1', 'r2'], new Map([['r1', '2027-01-01'], ['r2', '2027-01-01']])))]).toEqual(['r2']);
+  });
+
   it('an error, a rejection or no ids: nobody counts as emailed', async () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'x' } });
     expect((await emailedRequests(['r1'])).size).toBe(0);

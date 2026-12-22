@@ -155,9 +155,14 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
   const putBack = async (n: ResidencyNightRow, quiet = false) => {
     if (busy) return;
     setBusy(true);
-    const notTold = await subsNotToldBackOn(nightCtx(n));
-    const { error } = await restoreNight(n.id);
-    setBusy(false);
+    let notTold: Awaited<ReturnType<typeof subsNotToldBackOn>>;
+    let error: Error | null;
+    try {
+      notTold = await subsNotToldBackOn(nightCtx(n));
+      ({ error } = await restoreNight(n.id));
+    } finally {
+      setBusy(false);
+    }
     if (error) {
       onNotify?.(t('Something went wrong. Please try again.'));
       return;
@@ -355,13 +360,15 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
             // Read before the nights are off; the server says which stay on, so what is off is read after.
             const ahead = nights.filter((n) => live(n) && n.date > last);
             const requests = await listDeputyRequestsOf(ahead.map((n) => n.id));
+            const booked = requests.error ? null : await subsToTell(s.band_id, requests.data, 'called_off');
             const r = await endResidency(s.id, last, planKey);
             if (r.error) return residencyErrorText(r.error.message);
             setSheet(null);
+            onChanged?.();
             const after = await reload();
             const off = after && ahead.filter((n) => after.nights.some((x) => x.id === n.id && !live(x)));
             const label = (n: ResidencyNightRow) => ({ title: n.title || s.title, dateLabel: nightCtx(n).dateLabel });
-            const subs = off && (await subsOfNightsOff(s.band_id, requests, new Map(off.map((n) => [n.id, label(n)]))));
+            const subs = off && (await subsOfNightsOff(booked, new Map(off.map((n) => [n.id, label(n)]))));
             if (!subs) subsUnread();
             else if (subs.length > 0) {
               const days = off.map((n) => n.date).sort();

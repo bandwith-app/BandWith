@@ -4699,8 +4699,15 @@ export default function AuthenticatedApp() {
     if (outcome.kind === 'overtaken') {
       setMembersRefreshKey((k) => k + 1);
       // The page too: it was showing this yes.
-      const { data: stands } = eventId ? await getUserEventMembership(eventId, owner) : { data: null };
-      if (stands && isOpenEvent(eventId)) setSelectedEventMembership(stands);
+      if (eventId) {
+        const stands = await getUserEventMembership(eventId, owner);
+        // The newer answer may still wait on this phone: then it is the one shown.
+        const { membership, waiting } = openedMembership(eventId, owner, stands, eventMembersMap[eventId], await pendingRsvps().catch(() => [] as QueuedRsvp[]));
+        if (membership && isOpenEvent(eventId)) {
+          setSelectedEventMembership(membership);
+          setRsvpWaiting(waiting ? waiting.status : null);
+        }
+      }
       return true;
     }
     if (outcome.kind !== 'sent') {
@@ -4810,6 +4817,7 @@ export default function AuthenticatedApp() {
     if (outcome.kind === 'queued') {
       // Kept on this phone, sent on reconnect (C-14); the card stays hidden.
       closeAnswered();
+      if (isOpenEvent(eventIdToHide ?? null)) setRsvpWaiting('declined'); // still there, under its chat
       forgetUntoldFor(owner, ev.eventId); // a newer answer: the older one's untold notice goes (#288)
       setSaveToast({ message: t("Saved on this phone. Your answer will be sent when you're back online."), type: 'info', duration: 6000 });
       return true;

@@ -557,12 +557,15 @@ export const emailUrl = (email: string, subject: string, text: string) =>
  * 292 (review of #736, M3): of these withdrawn requests, those whose sub our
  * email goes to. The server never says why it does not (a limit, a changed
  * address, stopped). A failed read counts as "not emailed": the admin then
- * writes to them.
+ * writes to them. `before`: the "off" email each already had (off, back on and
+ * off again within 10 minutes sends no second one): that one is not this one.
  */
-export async function emailedRequests(requestIds: string[]): Promise<Set<string>> {
-  const rows = await latestSubEmails(requestIds, ['withdrawn', 'cancelled']);
-  return new Set([...(rows ?? [])].filter(([, v]) => v.emailed).map(([id]) => id));
+export async function emailedRequests(requestIds: string[], before?: ReadonlyMap<string, string>): Promise<Set<string>> {
+  const rows = await latestSubEmails(requestIds, OFF_EMAILS);
+  return new Set([...(rows ?? [])].filter(([id, v]) => v.emailed && v.at !== before?.get(id)).map(([id]) => id));
 }
+/** The emails that say a gig is off. */
+export const OFF_EMAILS = ['withdrawn', 'cancelled'];
 
 export type SubEmailResults = Map<string, { at: string; emailed: boolean }>;
 

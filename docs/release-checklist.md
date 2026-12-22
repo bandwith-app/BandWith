@@ -285,7 +285,7 @@ Which functions more than one migration defines comes from `node scripts/fn-rede
    - `release-android.sh --publish` (without `--prerelease`) uses the same latest check.
 2. **iOS**: add the build to **Amici**.
 3. **Web**, with the sub emails, in one sitting (see "The sub emails (292)" in section 2; don't stop halfway):
-   - first apply 292, 291, 298, 301 and 290, in this order. Until then a build of stages 1 and 2 answers "Not moved" when an admin moves a sub's request, and its list before deleting a sub names repeating gigs the server doesn't withdraw yet.
+   - first apply 292, 291, 298, 301 and 290, in this order. Until then a build of stages 1 and 2 answers "Not moved" when an admin moves a sub's request, and its list before deleting a sub names repeating gigs the server doesn't withdraw yet. Without 290, a gig put back ("Put the gig back", Undo) tells nobody although the app says "The lineup is told", and a past gig removed from the archive still sends its lineup "Gig cancelled" (as today): the pilot's testers leave these two actions alone on real gigs until stage 3.
    - from the `vercel-prod` worktree, on the release commit:
      ```sh
      scripts/deploy-web.sh
