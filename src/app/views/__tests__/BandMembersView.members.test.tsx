@@ -11,9 +11,10 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 
 const band = { id: 'b1', name: 'Velvet Static' };
+const now = { band };
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({
-    selectedBand: band,
+    selectedBand: now.band,
     bands: [band],
     loading: false,
     error: null,
@@ -257,4 +258,25 @@ describe('inviting someone already in the band (207)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'See Marta' }));
     await waitFor(() => expect(screen.getByRole('dialog', { name: 'Marta Diaz' })).toBeTruthy());
   });
+});
+
+// Audit Dec 22 (M3)
+it('the band switched while its members were on their way: they never land under the other, nobody "just joined"', async () => {
+  let late: (v: unknown) => void = () => {};
+  const other = [{ ...MEMBERS[0], id: 'm8', band_id: 'b2' }, { ...MEMBERS[1], id: 'm9', user_id: 'u9', band_id: 'b2', profile: { id: 'u9', full_name: 'Dana Whitfield', email: 'dana@example.com' } }];
+  const { rerender } = render(<BandMembersView onClose={() => {}} />);
+  await screen.findAllByText(/Marta/);
+  getBandMembers.mockImplementationOnce(() => new Promise((r) => (late = r)));
+  now.band = { id: 'b3', name: 'Third band' };
+  rerender(<BandMembersView onClose={() => {}} />);
+  expect(screen.queryAllByText(/Marta/)).toHaveLength(0);
+  getBandMembers.mockResolvedValue({ data: other, error: null });
+  now.band = { id: 'b2', name: 'Brooklyn Brass' };
+  rerender(<BandMembersView onClose={() => {}} />);
+  await screen.findAllByText(/Dana/);
+  await act(async () => late({ data: MEMBERS, error: null }));
+  expect(screen.queryAllByText(/Marta/)).toHaveLength(0);
+  expect(screen.getAllByText(/Dana/).length).toBeGreaterThan(0);
+  expect(screen.queryByText(/just joined/i)).toBeNull();
+  now.band = band;
 });

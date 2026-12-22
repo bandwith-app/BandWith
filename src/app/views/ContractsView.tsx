@@ -238,7 +238,20 @@ const formOf = (c: Contract): DocForm => ({
   eventId: c.event_id ?? null,
 });
 
-export const ContractsView: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, openForEvent, stageUnits = 'metric' }) => {
+/**
+ * One screen per band: with the band switched while it is open, nothing of the first one stays or
+ * lands late under the other (its documents, client names, an answer still on its way). What it was
+ * opened with (a quote, a gig) was the first band's too.
+ */
+export const ContractsView: React.FC<ContractsViewProps> = ({ prefill, openForEvent, ...props }) => {
+  const openedWith = React.useRef({ band: props.bandId as string | null, prefill, openForEvent });
+  if (openedWith.current.prefill !== prefill || openedWith.current.openForEvent !== openForEvent) openedWith.current = { band: props.bandId, prefill, openForEvent };
+  else if (openedWith.current.band !== props.bandId) openedWith.current.band = null;
+  const own = openedWith.current.band !== null;
+  return <BandContracts key={props.bandId} {...props} prefill={own ? prefill : null} openForEvent={own ? openForEvent : null} />;
+};
+
+const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, openForEvent, stageUnits = 'metric' }) => {
   const t = useT();
   const docStatusLabel = useStatusLabel();
   const riderStatusLabel = useStatusLabel(true);
