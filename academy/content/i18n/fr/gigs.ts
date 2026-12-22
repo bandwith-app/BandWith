@@ -280,7 +280,7 @@ const gigs: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Un nouveau concert s’ouvre dans un éditeur sur un seul écran avec un aperçu en direct, au lieu des quatre étapes. Voir [[create-a-gig-on-ipad]]." },
-            { devices: ["duoBook", "duoLand"], text: "Aux étapes 1 et 2, la page de gauche montre le concert tel que le groupe le verra, qui se remplit pendant que tu tapes. Aux étapes 3 et 4, le calendrier reste sur la page de gauche." },
+            { devices: ["duoBook", "duoLand"], text: "À chaque étape, la page de gauche montre le concert tel que le groupe le verra, qui se remplit pendant que tu tapes." },
             { devices: ["duoClosed"], text: "**Fermer l’assistant de concert** se trouve dans le rail, sous l’heure." },
             { devices: ["android"], text: "Le geste retour ferme d’abord le sélecteur de morceaux ouvert, puis propose d’enregistrer un brouillon." },
           ],
@@ -1787,7 +1787,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "Le calendrier et l’événement ouvert sont côte à côte ; l’événement ouvert est encadré dans la liste. Les concerts ont les onglets **APERÇU / SETLIST / FICHE TECHNIQUE & SCÈNE / ARGENT**. **Nouveau concert** ouvre l’éditeur." },
             { devices: ["duoLaptop"], text: "Le calendrier devient le planning. Moitié haute : le mois avec un point par type d’événement et les totaux **Concerts**, **Répétitions**, **Cachets** (admins uniquement) et **Week-ends libres**. Moitié basse : les filtres, l’**Agenda** du jour sélectionné avec **Jour précédent** et **Jour suivant**, et **+ Concert** / **+ Répétition** pour les admins, **Concert perso** et **Proposer une répétition** pour les membres, puis **Je ne suis pas dispo ce jour-là** et **Qui est libre**. Les jours vides indiquent **Rien ce jour-là.**" },
-            { devices: ["duoBook", "duoLand"], text: "Le calendrier est sur la page de gauche et l’événement ouvert sur la page de droite. La recherche garde ses résultats à gauche. Dans l’assistant de concert, la page de gauche montre un aperçu en direct à l’étape 1." },
+            { devices: ["duoBook", "duoLand"], text: "Le calendrier est sur la page de gauche et l’événement ouvert sur la page de droite. La recherche garde ses résultats à gauche. Dans l’assistant de concert, la page de gauche montre un aperçu en direct." },
             { devices: ["duoClosed"], text: "Retour, **Rechercher**, **Fermer l’assistant de concert**, **Ouvrir Live** et **Options** se trouvent dans le rail latéral et non dans chaque écran." },
           ],
         },

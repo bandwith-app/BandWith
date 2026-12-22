@@ -289,7 +289,7 @@ const gigs: AreaModule = {
           type: 'devices',
           rows: [
             { devices: ['tablet'], text: 'A new gig opens as a one-screen composer with a live preview instead of the four steps. See [[create-a-gig-on-ipad]].' },
-            { devices: ['duoBook', 'duoLand'], text: 'On steps 1 and 2 the left page shows the gig as the band will see it, filling in as you type. On steps 3 and 4 the calendar stays on the left page.' },
+            { devices: ['duoBook', 'duoLand'], text: 'On every step the left page shows the gig as the band will see it, filling in as you type.' },
             { devices: ['duoClosed'], text: '**Close gig wizard** sits in the rail, under the clock.' },
             { devices: ['android'], text: 'The back gesture closes the open song picker first, then asks to save a draft.' },
           ],
@@ -1796,7 +1796,7 @@ const gigs: AreaModule = {
           rows: [
             { devices: ['tablet'], text: 'The calendar and the open event sit side by side; the open event is outlined in the list. Gigs get the **OVERVIEW / SETLIST / RIDER & STAGE / MONEY** tabs. **New gig** opens the composer.' },
             { devices: ['duoLaptop'], text: 'The calendar turns into the Planner. Top half: the month with a dot per kind of event and the counts **Gigs**, **Rehearsals**, **Fees** (admins only) and **Free weekends**. Bottom half: the filters, the selected day’s **Agenda** with **Previous day** and **Next day**, and **+ Gig** / **+ Rehearsal** for admins, **Personal gig** and **Propose rehearsal** for members, then **I can’t make this day** and **Who’s free**. Days with nothing read **Nothing on this day.**' },
-            { devices: ['duoBook', 'duoLand'], text: 'The calendar is on the left page and the event you open on the right page. Search keeps its results on the left. In the gig wizard the left page shows a live preview on step 1.' },
+            { devices: ['duoBook', 'duoLand'], text: 'The calendar is on the left page and the event you open on the right page. Search keeps its results on the left. In the gig wizard the left page shows a live preview.' },
             { devices: ['duoClosed'], text: 'Back, **Search**, **Close gig wizard**, **Open Live** and **Options** live in the side rail instead of each screen.' },
           ],
         },

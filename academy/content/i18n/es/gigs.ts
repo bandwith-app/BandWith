@@ -277,7 +277,7 @@ const gigs: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Un concierto nuevo se abre como un editor en una sola pantalla con vista previa en directo, en lugar de los cuatro pasos. Consulta [[create-a-gig-on-ipad]]." },
-            { devices: ["duoBook", "duoLand"], text: "En los pasos 1 y 2, la página izquierda muestra el concierto tal como lo verá la banda, y se va rellenando mientras escribes. En los pasos 3 y 4, el calendario se queda en la página izquierda." },
+            { devices: ["duoBook", "duoLand"], text: "En todos los pasos, la página izquierda muestra el concierto tal como lo verá la banda, y se va rellenando mientras escribes." },
             { devices: ["duoClosed"], text: "**Cerrar asistente de concierto** está en la barra lateral, bajo el reloj." },
             { devices: ["android"], text: "El gesto de volver cierra primero el selector de canciones abierto y luego pregunta si guardar un borrador." },
           ],
@@ -1779,7 +1779,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "El calendario y el evento abierto quedan lado a lado; el evento abierto aparece resaltado en la lista. Los conciertos tienen las pestañas **RESUMEN / SETLIST / RIDER Y ESCENARIO / DINERO**. **Nuevo concierto** abre el editor." },
             { devices: ["duoLaptop"], text: "El calendario se convierte en el planificador. Mitad de arriba: el mes con un punto por tipo de evento y los totales **Conciertos**, **Ensayos**, **Cachés** (solo admins) y **Findes libres**. Mitad de abajo: los filtros, la **Agenda** del día elegido con **Día anterior** y **Día siguiente**, y **+ Concierto** / **+ Ensayo** para los admins, **Concierto personal** y **Proponer ensayo** para los miembros, y además **Este día no puedo** y **Quién está libre**. Los días sin nada dicen **Nada este día.**" },
-            { devices: ["duoBook", "duoLand"], text: "El calendario está en la página izquierda y el evento que abres, en la derecha. La búsqueda mantiene sus resultados a la izquierda. En el asistente de concierto, la página izquierda muestra una vista previa en directo en el paso 1." },
+            { devices: ["duoBook", "duoLand"], text: "El calendario está en la página izquierda y el evento que abres, en la derecha. La búsqueda mantiene sus resultados a la izquierda. En el asistente de concierto, la página izquierda muestra una vista previa en directo." },
             { devices: ["duoClosed"], text: "Atrás, **Buscar**, **Cerrar asistente de concierto**, **Abrir Live** y **Opciones** están en la barra lateral en lugar de en cada pantalla." },
           ],
         },
