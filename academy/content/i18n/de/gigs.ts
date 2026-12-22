@@ -678,9 +678,9 @@ const gigs: AreaText = {
             ["**Aufgaben · {done} von {total} erledigt**", "Jede Aufgabe ist abgehakt. Nur aufgeführt, wenn der Gig Aufgaben hat."],
           ],
         },
-        { type: "p", text: "Ein Gig kann auf manches verzichten. Bei **Noch kein Rider**, **Noch kein Vertrag**, **Noch keine Setlist** oder einer offenen Zeile für Texte tippen Admins auf **Weglassen**: Die Zeile bleibt mit **Für diesen Gig nicht nötig** und **Rückgängig** stehen und zählt nicht mehr mit. Öffnest du den Gig wieder, steht sie unter **Für diesen Gig nicht nötig · {count}**; **Zurückholen** nimmt sie wieder auf. Auch Start und die Haupttaste des Gigs nennen sie nicht mehr." },
-        { type: "p", text: "Weglassen lässt sich nur, was es noch nicht gibt. Ein Rider oder ein Vertrag, den es gibt, bleibt immer auf der Liste, ebenso Zeit, Location, Besetzung, Aufgaben und Anzahlung." },
-        { type: "p", text: "An einem Abend einer Residency fragen **Weglassen** und **Zurückholen**, wo: **Dieser Abend** oder **Alle kommenden Abende**. Abende, die schon gespielt sind, bleiben, wie sie sind." },
+        { type: "p", text: "Ein Gig kann auf manches verzichten. Bei **Noch kein Rider**, **Noch kein Vertrag**, **Noch keine Setlist** oder einer offenen Zeile für Texte tippen Admins auf **Überspringen**: Die Zeile bleibt mit **Für diesen Gig nicht nötig** und **Rückgängig** stehen und zählt nicht mehr mit. Öffnest du den Gig wieder, steht sie unter **Für diesen Gig nicht nötig · {count}**; **Zurückholen** nimmt sie wieder auf. Auch Start und die Haupttaste des Gigs nennen sie nicht mehr." },
+        { type: "p", text: "Überspringen lässt sich nur, was es noch nicht gibt. Ein Rider oder ein Vertrag, den es gibt, bleibt immer auf der Liste, ebenso Zeit, Location, Besetzung, Aufgaben und Anzahlung." },
+        { type: "p", text: "An einem Abend einer Residency fragen **Überspringen** und **Zurückholen**, wo: **Dieser Abend** oder **Alle kommenden Abende**. Abende, die schon gespielt sind, bleiben, wie sie sind." },
         {
           type: "roles",
           rows: [

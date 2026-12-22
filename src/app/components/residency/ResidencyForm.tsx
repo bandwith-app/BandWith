@@ -250,7 +250,8 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
     const unsaved = notNeeded ? (await setNightsNeeds(data.event_ids, notNeeded)).failed.length : 0;
     setSaving(false);
     haptic.confirm();
-    if (unsaved > 0) onCreated(data, selected, true);
+    // Everything needed is what they ask for anyway: nothing to say then.
+    if (unsaved > 0 && notNeeded && notNeeded.length > 0) onCreated(data, selected, true);
     else onCreated(data, selected);
   };
 

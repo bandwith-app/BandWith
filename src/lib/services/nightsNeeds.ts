@@ -72,7 +72,8 @@ async function change(ids: string[], next: (now: string[]) => string[], firstCho
 
 /** One check on these nights: left out (needed: false), or asked for again. */
 export const setNightsNeed = (ids: string[], key: ReadinessKey, needed: boolean): Promise<NightsSaved> =>
-  change(ids, (now) => (needed ? now.filter((k) => k !== key) : [...now.filter((k) => k !== key), key]));
+  // A night that has it already stays as it is, whatever the order: it isn't one this changed (Undo).
+  change(ids, (now) => (needed ? now.filter((k) => k !== key) : now.includes(key) ? now : [...now, key]));
 
 /** New nights, with the choice made before they were created. */
 export const setNightsNeeds = (ids: string[], keys: readonly ReadinessKey[]): Promise<NightsSaved> => change(ids, () => [...keys], true);

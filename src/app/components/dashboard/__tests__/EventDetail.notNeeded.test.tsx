@@ -7,7 +7,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { act, render, cleanup, screen, waitFor, fireEvent } from '@testing-library/react';
 
 type Reply = { data: unknown; error: { message: string } | null };
-const server = vi.hoisted(() => ({ stage: null as unknown, rider: null as unknown, down: false, hold: null as Promise<void> | null }));
+const server = vi.hoisted(() => ({ stage: null as unknown, rider: null as unknown, down: false, stageDown: false, hold: null as Promise<void> | null }));
 vi.mock('@/lib/supabase', () => {
   const chain = (answer: () => Promise<Reply>) => {
     const b: any = new Proxy(function () {}, {
@@ -16,12 +16,12 @@ vi.mock('@/lib/supabase', () => {
     });
     return b;
   };
-  const reply = async (data: unknown): Promise<Reply> => {
+  const reply = async (data: unknown, down = false): Promise<Reply> => {
     await server.hold;
-    return server.down ? { data: null, error: { message: 'Failed to fetch' } } : { data, error: null };
+    return server.down || down ? { data: null, error: { message: 'Failed to fetch' } } : { data, error: null };
   };
   const api: Record<string, unknown> = {
-    from: (table: string) => chain(() => (table === 'event_stage' ? reply(server.stage) : Promise.resolve({ data: null, error: null }))),
+    from: (table: string) => chain(() => (table === 'event_stage' ? reply(server.stage, server.stageDown) : Promise.resolve({ data: null, error: null }))),
     rpc: (fn: string) => chain(() => (fn === 'bw_event_rider' ? reply(server.rider) : Promise.resolve({ data: null, error: null }))),
   };
   const other = chain(() => Promise.resolve({ data: null, error: null }));
@@ -39,6 +39,8 @@ vi.mock('@/app/components/event/useEventMembers', () => ({
   }),
 }));
 vi.mock('@/lib/services/eventTasks', () => ({ useEventTasks: () => ({ tasks: [], toggle: vi.fn(), error: null }) }));
+const createContract = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/services/contracts', async (real) => ({ ...(await real<object>()), createContract }));
 const save = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/services/eventEdits', async (real) => ({ ...(await real<object>()), saveEventFields: save }));
 
@@ -68,7 +70,7 @@ const folded = () => screen.queryByTestId('rider-folded');
 const check = () => document.querySelector<HTMLElement>('[data-readiness="rider"]');
 
 beforeEach(() => {
-  Object.assign(server, { stage: null, rider: null, down: false, hold: null });
+  Object.assign(server, { stage: null, rider: null, down: false, stageDown: false, hold: null });
   save.mockReset().mockImplementation(async (_id: string, e: { updates: object }) => ({ error: null, row: e.updates }));
 });
 afterEach(cleanup);
@@ -129,6 +131,26 @@ describe('Rider & stage on a gig that goes without', () => {
     expect(folded()).toBeNull();
     expect(screen.queryByText(/not needed/i)).toBeNull();
     expect(check()).toBeNull();
+  });
+
+  it.each([
+    ['only the stage could not be read', { stageDown: true }],
+    ['nothing could be read', { down: true }],
+  ])('%s, then Create rider: the section stays while it saves and with the rider in it', async (_what, off) => {
+    Object.assign(server, off);
+    show(['rider']);
+    await settle();
+    Object.assign(server, { down: false, stageDown: false });
+    let made!: () => void;
+    createContract.mockImplementation(() => new Promise((r) => (made = () => r({ data: { id: 'r1' }, error: null }))));
+    await act(async () => void fireEvent.click(screen.getAllByRole('button', { name: 'CREATE RIDER' })[0]));
+    expect(section()).not.toBeNull();
+    server.rider = { id: 'r1', title: 'Technical rider', version: 1, status: 'draft' };
+    await act(async () => made());
+    await settle();
+    expect(section()).not.toBeNull();
+    expect(folded()).toBeNull();
+    expect(check()?.textContent).toContain('Rider v1 · not sent yet');
   });
 
   it('while it loads neither shows, so nothing jumps', async () => {

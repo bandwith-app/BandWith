@@ -182,4 +182,15 @@ describe('ResidencyForm', () => {
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(2));
     expect(onCreated.mock.calls[1][2]).toBe(true);
   });
+
+  it('307: both needed and that could not be written: nothing to say, they ask for everything anyway', async () => {
+    createResidency.mockResolvedValue({ data: { series_id: 's', event_ids: ['n1'], nights: 1, first: '', last: '' }, error: null });
+    setNightsNeeds.mockResolvedValueOnce({ changed: [], failed: ['n1'] });
+    const onCreated = vi.fn();
+    render(<ResidencyForm bandId="b1" members={members} onCreated={onCreated} notNeeded={[]} />);
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(onCreated.mock.calls[0][2]).toBeUndefined();
+  });
 });

@@ -113,6 +113,7 @@ describe('a night of a residency', () => {
     await tap(/^All upcoming nights/);
     expect(calls).toEqual([['rider', false, 'upcoming']]);
     expect(row('rider').textContent).toContain('Not needed on all upcoming nights');
+    expect(screen.getByRole('status').textContent).toContain('Not needed on all upcoming nights');
     await tap(/^Undo/);
     expect(calls[1]).toEqual(['rider', true, 'undo']);
     expect(row('rider').dataset.state).toBe('to-do');
