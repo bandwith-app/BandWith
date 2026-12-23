@@ -343,6 +343,19 @@ describe('Live opens on the song where it was', () => {
     expect(back.result.current.index).toBe(4);
   });
 
+  it('that leader closes and opens again, twice: still the way to their song', () => {
+    const { back, maya } = backBeforeMaya(1);
+    for (let i = 0; i < 2; i++) {
+      maya.rerender(props({ open: false }));
+      maya.rerender(props());
+      wait(3_000);
+      expect(maya.result.current.index).toBe(3);
+      expect(back.result.current.leaderElsewhere).toBe(true);
+    }
+    act(() => back.result.current.startOver());
+    expect(back.result.current.index).toBe(3);
+  });
+
   it('that leader left, another one is on the first song: the top, not the song of who left', () => {
     const { back, maya } = backBeforeMaya(1);
     maya.unmount();

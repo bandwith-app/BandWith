@@ -338,6 +338,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   const placeRef = useRef<{ songId: string; seq: number } | null>(null);
   /** The leader's newest song, in a render (remoteRef's). */
   const [bandSong, setBandSong] = useState<string | null>(null);
+  /** …and who said it. In a render too: the same leader back has a new id and the same song. */
+  const [bandSongFrom, setBandSongFrom] = useState<string | null>(null);
   /** The place as it was kept, in case its song leaves the setlist after Live opened on it. */
   const keptRef = useRef<StagePlace | null>(null);
   /** The device's place was looked for in this opening. */
@@ -551,6 +553,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       if (source === 'signed') heldBleRef.current = null;
       remoteRef.current = state;
       setBandSong(state.songId ?? null);
+      setBandSongFrom(state.from);
       setLeaderSeen(true);
       setResumedId(null);
       // The order and the struck songs are the setlist's: they apply even when not following.
@@ -725,10 +728,11 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   const receiveResume = useCallback(
     (state: StageLiveState) => {
       if (state.from === clientId || !state.songId || !seqPlausible(state.seq)) return;
-      // Where "Follow" goes back to.
-      if (!leadsRef.current && state.seq > (remoteRef.current?.seq ?? 0)) {
+      // Where "Follow" goes back to. (The same leader back again: same seq, a new id.)
+      if (!leadsRef.current && state.seq >= (remoteRef.current?.seq ?? 0)) {
         remoteRef.current = state;
         setBandSong(state.songId);
+        setBandSongFrom(state.from);
         setLeaderSeen(true);
       }
       // Two leaders who each thought they were first (one lost the signal): the newer place is the band's.
@@ -1409,6 +1413,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     placeRead.current = false;
     keptRef.current = null;
     setBandSong(null);
+    setBandSongFrom(null);
     setResumedId(null);
     clickRef.current = null;
     setClick(null);
@@ -1868,7 +1873,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   leaderHereRef.current = leaderHere;
   /** A member back at their own song while the leader here is on another: never moved, told. */
   // Only from a leader still here: another one, silent, is on the first song.
-  const songSaid = leaderHere && !!bandSong && rtLeaders.has(remoteRef.current?.from ?? '');
+  const songSaid = leaderHere && !!bandSong && !!bandSongFrom && rtLeaders.has(bandSongFrom);
   const leaderElsewhere = !leads && songSaid && !!resumedId && bandSong !== resumedId && ordered.some((s) => s.id === bandSong);
   leaderElsewhereRef.current = leaderElsewhere;
   // The leader's phone in Bluetooth reach, its songs followed or not: a phone with an older
