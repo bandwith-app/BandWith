@@ -419,6 +419,24 @@ describe('Live opens on the song where it was', () => {
     expect(told).toEqual([]);
   });
 
+  it('a look at another song lasts its 8 seconds, the leader reopening Live meanwhile', () => {
+    const maya = phone('Maya Chen');
+    act(() => maya.result.current.select(2));
+    const lee = phone('Lee Park', false);
+    wait(3_000);
+    expect(lee.result.current.index).toBe(2);
+    act(() => lee.result.current.select(0));
+    expect(lee.result.current.followMode).toBe('peeking');
+    maya.rerender(props({ open: false }));
+    maya.rerender(props());
+    wait(7_900);
+    expect(told.length).toBeGreaterThan(0);
+    expect(lee.result.current.index).toBe(0);
+    wait(200);
+    expect(lee.result.current.index).toBe(2);
+    expect(lee.result.current.following).toBe(true);
+  });
+
   it('a member looking at another song is not taken away from it', () => {
     const maya = phone('Maya Chen');
     const lee = phone('Lee Park', false);
