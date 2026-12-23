@@ -560,6 +560,12 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       if (state.order) setOrder(state.order);
       setSkipped(state.skipped ?? []);
       if (followingRef.current) setSongId(state.songId);
+      // The band left the song it was paused in (an older app stops only what plays). By arrival,
+      // not by seq: the two can come from phones whose clocks differ.
+      if (playheadRef.current?.paused && playheadRef.current.songId !== state.songId) {
+        playheadRef.current = null;
+        setPlayheadState(null);
+      }
       // A count-in over Bluetooth that waited for this move.
       retryHeldCountInRef.current();
     },
@@ -1918,13 +1924,10 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     setPlayheadState(null);
   }, [pauseOrphan]);
   // The band moved to another song after the pause (an older app stops only what plays): forgotten.
-  const pauseLeft = !!playhead?.paused && !!lastRef.current && lastRef.current.songId !== playhead.songId && lastRef.current.seq > playhead.seq;
+  // Here for whoever leads; a member's phone does it as the leader's state comes in (receive).
+  const pauseLeft = leads && !!playhead?.paused && lastRef.current?.from === clientId && lastRef.current.songId !== playhead.songId;
   useEffect(() => {
-    if (!pauseLeft) return;
-    const head = playheadRef.current;
-    if (leads && head) return setPlayhead(stopPlayhead(head));
-    playheadRef.current = null;
-    setPlayheadState(null);
+    if (pauseLeft && playheadRef.current) setPlayhead(stopPlayhead(playheadRef.current));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the band leaves the paused song
   }, [pauseLeft]);
   // The same for its count-in that came over Bluetooth only. Meanwhile the count has run on

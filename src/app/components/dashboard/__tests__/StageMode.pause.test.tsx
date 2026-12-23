@@ -12,7 +12,8 @@ vi.mock('@/lib/services/countInStyle', () => ({
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
 import { __resetCountInStyles } from '../StageCountIn';
-import { countInPlan, type CountInState } from '@/lib/countIn';
+import { meterOf } from '@/lib/meter';
+import { countInPlan, startCountIn, type CountInState } from '@/lib/countIn';
 import { nowMs } from '@/lib/stageClick';
 import { startPlayhead, type PlayheadState } from '@/lib/playhead';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
@@ -65,9 +66,14 @@ beforeEach(() => {
 });
 const last = () => sent[sent.length - 1];
 
+/** What the leader's phone sends, on a member's: one message at a time. */
+const wire: { head: (s: PlayheadState | null) => void; count: (s: CountInState | null) => void } = { head: () => {}, count: () => {} };
+
 function Live({ start, kind = 'rehearsal', leader = true, regia, session, v2 = true }: { start: PlayheadState | null; kind?: 'gig' | 'rehearsal'; leader?: boolean; regia?: StageRegia; session?: RehearsalSessionControls; v2?: boolean }) {
   const [head, setHead] = useState<PlayheadState | null>(start);
   const [count, setCount] = useState<CountInState | null>(null);
+  wire.head = setHead;
+  wire.count = setCount;
   const live: StageLiveControls = {
     v2,
     index: 0,
@@ -291,6 +297,16 @@ describe('a rehearsal: pause, and go on from there', () => {
     }
   });
 
+  it('on Hold in bar 1: Stop in Resume’s count-in is paused too, still on Hold', () => {
+    show({ start: { ...playing(500), hold: [0, 3] } });
+    pause();
+    expect(last()).toMatchObject({ paused: true, bar: 0 });
+    fireEvent.click(big());
+    wait(1_000);
+    fireEvent.click(big());
+    expect(last()).toMatchObject({ on: false, paused: true, bar: 0, hold: [0, 3] });
+  });
+
   it('over: at the end of the song the button is Stop, as today', () => {
     show({ start: playing(30_000) });
     expect(big()).toHaveTextContent('Stop');
@@ -378,6 +394,23 @@ describe('the stage manager’s full screen in a rehearsal', () => {
     expect(last()).toMatchObject({ on: true, bar: 5 });
     expect(r.play).not.toHaveBeenCalled();
   });
+  it('Stop in the count-in stops it', () => {
+    render(<Live start={null} regia={regia({ status: 'idle', loadedId: null })} />);
+    fireEvent.click(layer().getByRole('button', { name: /^Play in sync/ }));
+    expect(counts[counts.length - 1].on).toBe(true);
+    wait(1_000);
+    fireEvent.click(screen.getByRole('dialog', { name: 'Stage manager' }).querySelector('[data-count-stop]')!);
+    expect(counts[counts.length - 1].on).toBe(false);
+  });
+  it('two quick taps, the second on From the top: still paused', () => {
+    const r = regia();
+    render(<Live start={playing(IN_CHORUS_2)} regia={r} />);
+    fireEvent.click(layer().getByRole('button', { name: 'Pause' }));
+    wait(150);
+    fireEvent.click(layer().getByRole('button', { name: 'From the top' }));
+    expect(last()).toMatchObject({ on: false, paused: true, bar: 5 });
+    expect(r.play).not.toHaveBeenCalled();
+  });
   it('its small bar, while the band plays a song with no file: Pause, not Play', () => {
     localStorage.setItem('bw-regia-full-v1', '0');
     render(<Live start={playing(IN_CHORUS_2)} regia={regia({ status: 'idle', loadedId: null })} />);
@@ -389,5 +422,98 @@ describe('the stage manager’s full screen in a rehearsal', () => {
     render(<Live start={playing(IN_CHORUS_2)} regia={regia()} kind="gig" />);
     fireEvent.click(layer().getAllByRole('button', { name: 'Stop' })[0]);
     expect(last().paused).toBeUndefined();
+  });
+});
+
+describe('a member, while the leader counts a paused song in', () => {
+// Layout: every line 60 px, the scroller shows 0..600; scrolled so that the Chorus is in view.
+  const layout = () => {
+    const ls = Array.from(document.querySelectorAll('[data-line]'));
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const i = ls.findIndex((l) => l.getAttribute('data-line') === this.getAttribute('data-line'));
+      if (this.hasAttribute('data-line') && i >= 0) return new DOMRect(0, 400 * i - 700, 300, 60);
+      if (this.classList.contains('bw-countin')) return new DOMRect(0, 0, 300, 90);
+      return new DOMRect(0, 0, 300, 600);
+    });
+  };
+  const scrolls = () => {
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, ps) => {
+      const c = real(el, ps ?? undefined);
+      return new Proxy(c, { get: (t, k) => (k === 'overflowY' && /overflow-y-auto|overflow-auto/.test((el as Element).getAttribute('class') ?? '') ? 'auto' : typeof (t as never)[k] === 'function' ? ((t as never)[k] as () => void).bind(t) : (t as never)[k]) }) as CSSStyleDeclaration;
+    });
+    const out: number[] = [];
+    const d = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')!;
+    Object.defineProperty(Element.prototype, 'scrollTop', { configurable: true, get: () => 700, set: (v: number) => void out.push(v) });
+    return { out, undo: () => Object.defineProperty(Element.prototype, 'scrollTop', d) };
+  };
+  // The channel brings the count-in and the playhead as two messages, one render each.
+  const PAUSED = () => ({ ...playing(IN_CHORUS_2), on: false, paused: true as const, bar: 5 });
+  const resumeMsgs = (head: PlayheadState, bar: number) => {
+    const count = startCountIn({ from: 'me', songId: 'r1', bpm: 120, meter: meterOf('4/4'), now: nowMs() });
+    const { paused: _p, ...rest } = head;
+    return { count, head: { ...rest, seq: head.seq + 50, on: true, bar, startAt: count.startAt + countInPlan(count).endAt } as PlayheadState };
+  };
+  it('the moving highlight hidden: Resume does not go back to the first line', () => {
+    localStorage.setItem('bw-hide-highlight', '1');
+    const p = PAUSED();
+    show({ start: p, leader: false });
+    layout();
+    const s = scrolls();
+    const m = resumeMsgs(p, 5);
+    act(() => wire.count(m.count));
+    act(() => wire.head(m.head));
+    wait(300);
+    s.undo();
+    vi.restoreAllMocks();
+    expect(s.out.filter((v) => v < 100)).toEqual([]);
+  });
+  it('a solo with no words: Resume does not go back to the first line', () => {
+    localStorage.setItem('bw-song-view', 'lyrics');
+    const old = { ...songs[0] };
+    Object.assign(songs[0], { lyrics: '# Verse\nWalking down to Canal Street\nThe train is running late\n# Solo', chart: { ...chart, sections: [chart.sections[0], { label: 'Solo', bars: ['F', 'G', 'F', 'G'].map(one) }] } });
+    try {
+      const p = PAUSED();
+      show({ start: p, leader: false });
+      layout();
+      const s = scrolls();
+      const m = resumeMsgs(p, 5);
+      act(() => wire.count(m.count));
+      act(() => wire.head(m.head));
+      wait(300);
+      s.undo();
+      vi.restoreAllMocks();
+      expect(s.out.filter((v) => v < 100)).toEqual([]);
+    } finally {
+      Object.assign(songs[0], old);
+    }
+  });
+  it('a gig, played again from the middle of the song: the first line, as before', () => {
+    localStorage.setItem('bw-hide-highlight', '1');
+    const p = { ...playing(1_000), bar: 5 };
+    show({ start: p, leader: false, kind: 'gig' });
+    layout();
+    const s = scrolls();
+    const m = resumeMsgs(p, 0);
+    act(() => wire.count(m.count));
+    act(() => wire.head(m.head));
+    wait(300);
+    s.undo();
+    vi.restoreAllMocks();
+    expect(s.out.some((v) => v < 100)).toBe(true);
+  });
+  it('From the top after a pause: the first line', () => {
+    localStorage.setItem('bw-hide-highlight', '1');
+    const p = PAUSED();
+    show({ start: p, leader: false });
+    layout();
+    const s = scrolls();
+    const m = resumeMsgs(p, 0);
+    act(() => wire.count(m.count));
+    act(() => wire.head(m.head));
+    wait(300);
+    s.undo();
+    vi.restoreAllMocks();
+    expect(s.out.some((v) => v < 100)).toBe(true);
   });
 });

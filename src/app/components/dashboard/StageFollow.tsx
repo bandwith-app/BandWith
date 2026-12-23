@@ -54,6 +54,8 @@ import { barForCell, barForLine, barForSection, posForLine, followContext, follo
 import type { SongChart } from '@/lib/ireal';
 import type { StageClickControls } from './StageClick';
 import { countInCover, useCountInRoom, useCountInStrip } from './countInRoom';
+import { countStartBar } from '@/lib/playSequence';
+import type { CountInState } from '@/lib/countIn';
 import { useFlag } from '@/lib/appFlags';
 import { ANTICIPATION_BEATS, buildChordSync, chordFrame, passingChords, sameChordFrame, simplifyChordSync, type Anticipation, type ChordFrame } from '@/lib/chordSync';
 import { useTranspose } from '@/app/components/ui/Transpose';
@@ -305,8 +307,8 @@ export interface FollowTempo {
   pause: () => void;
   /** The band is paused on this song (state.bar: where it resumes from). */
   paused: boolean;
-  /** Playing since a bar in the middle of the song (Resume, Sync here): that bar; 0 from the top. */
-  fromBar: number;
+  /** The bar the count-in leads to (playSequence.countStartBar): 0 from the top, null not known yet. */
+  fromBar: number | null;
   /** Leader: a tap on the song (a bar, a line, a section heading) moves everyone there. */
   tap: (target: EventTarget | null) => boolean;
   /** Live v2: chord-level sync is on (the chord now and the next one light, not just the bar). */
@@ -336,8 +338,10 @@ export function useFollowTempo(opts: {
   chords?: boolean;
   /** false: fermatas and ad lib bars don't wait (Practice: no leader to tap Continue). */
   holds?: boolean;
+  /** The band's count-in: in a rehearsal it can lead to the middle of the song (Resume). */
+  countIn?: CountInState | null;
 }): FollowTempo {
-  const { playhead, song, isLeader, click, chords = false, holds = true } = opts;
+  const { playhead, song, isLeader, click, chords = false, holds = true, countIn } = opts;
   const v2 = chords;
   const [anticipation] = useChordAnticipation();
   const [pref, setPref] = useFollowTempoPreference();
@@ -578,7 +582,7 @@ export function useFollowTempo(opts: {
     stop,
     pause,
     paused,
-    fromBar: state?.on && (state.songId ?? null) === (song?.id ?? null) ? state.bar : 0,
+    fromBar: (state?.songId ?? null) === (song?.id ?? null) ? countStartBar(state, countIn) : 0,
     tap,
     chords: !!chordSync,
     v2,
@@ -1205,9 +1209,9 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     running: follow.running,
     // "Hide moving highlight" on this phone (new Live): no light here either.
     light: !follow.v2 || follow.on,
-    firstLine: resumedAt ? resumedAt.line : firstLine ? `${firstLine.section}:${firstLine.line}` : null,
-    firstCell: resumedAt ? resumedAt.cell : firstBar ? `${firstBar.section}:${firstBar.bar}` : null,
-    resumed: !!resumedAt,
+    firstLine: follow.fromBar === null ? null : resumedAt ? resumedAt.line : firstLine ? `${firstLine.section}:${firstLine.line}` : null,
+    firstCell: follow.fromBar === null ? null : resumedAt ? resumedAt.cell : firstBar ? `${firstBar.section}:${firstBar.bar}` : null,
+    resumed: follow.fromBar === null || !!resumedAt,
   });
 
   return (

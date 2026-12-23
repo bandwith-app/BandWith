@@ -210,12 +210,15 @@ export function useCountInUi(opts: {
     if (clickOn) click!.setOn(true, { ...clickForSong(song.bpm, meter), startAt: next.startAt });
   };
   const start = () => startFor(song);
+  /** The count-in that is a Resume: from bar 1 too it goes back to paused. */
+  const resumed = React.useRef<number | null>(null);
   /** Rehearsals: a paused song, counted in, from the start of the bar it was paused in (planResume). */
   const resume = (timeline: Timeline) => {
     const head = playhead?.state;
     if (!available || !countIn || !playhead || !head || !song || head.songId !== (song.id ?? null)) return;
     const plan = planResume({ from: playhead.clientId, state: head, timeline, countInBars: song.countInBars, style, now: wallNow(), prev: { countIn: state } });
     if (!plan) return;
+    resumed.current = plan.countIn.seq;
     unlockAudio();
     haptic.medium();
     countIn.set(plan.countIn);
@@ -230,8 +233,8 @@ export function useCountInUi(opts: {
     countIn.set(stopCountIn(state));
     const head = playhead?.state;
     if (!head?.on) return;
-    // Counting a Resume in (from the middle of the song): back to paused, in the same place.
-    playhead!.set(head.bar > 0 && countedIn(head, state) ? { ...stopPlayhead(head), hold: head.hold, paused: true } : stopPlayhead(head));
+    // Counting a Resume in: back to paused, in the same place.
+    playhead!.set((head.bar > 0 || resumed.current === state.seq) && countedIn(head, state) ? { ...stopPlayhead(head), hold: head.hold, paused: true } : stopPlayhead(head));
   };
   return { state, counting, available, forceable, start, resume, startFor, canStartFor, stop, mine: !!countIn?.mine };
 }

@@ -94,6 +94,7 @@ vi.mock('@/lib/AuthContext', () => ({
 }));
 
 import { useStageLive, RESUME_EVENT } from '../useStageLive';
+import { nextSeq } from '@/lib/stageLive';
 import { startPlayhead, stopPlayhead } from '@/lib/playhead';
 
 // Daily use trial, Dec 22 (S2): the leader closed Live at song 3, opened it again and
@@ -745,6 +746,36 @@ describe('paused', () => {
       expect(p.result.current.index).toBe(2);
       expect(head(p)?.paused).toBeUndefined();
     }
+  });
+
+  for (const [name, behind] of [['same clock', 0], ['clock 3 s behind', 3_000]] as const)
+    it(`an older app’s leader changes song 1 s after the pause, ${name}: forgotten`, () => {
+      // An event of its own: the counters of the tests before are ahead of this clock.
+      const own = { eventId: `gig-old-${behind}` } as Partial<Props>;
+      const maya = phone('Maya Chen', true, own);
+      const lee = phone('Lee Park', false, own);
+      play(maya, 2);
+      wait(20_000);
+      pauseIt(maya);
+      wait(1_000);
+      const seq = nextSeq(0, Date.now() - behind);
+      act(() => phones.filter((p) => p.key !== maya.result.current.clientId).forEach((p) => p.handlers.filter((h) => h.event === 'state').forEach((h) => h.cb({ payload: { seq, from: 'old-admin', songId: 'row-1', order: null, skipped: [] } }))));
+      wait(500);
+      expect(lee.result.current.index).toBe(0);
+      expect(head(lee)?.paused).toBeUndefined();
+    });
+
+  it('the leader reorders and strikes songs while paused: still paused', () => {
+    const maya = phone('Maya Chen');
+    const lee = phone('Lee Park', false);
+    play(maya, 2);
+    pauseIt(maya);
+    wait(1_000);
+    act(() => maya.result.current.toggleSkip(4));
+    wait(500);
+    act(() => maya.result.current.move(3, 0));
+    wait(1_500);
+    for (const p of [maya, lee]) expect(head(p)).toMatchObject({ paused: true, bar: 11 });
   });
 
   it('a leader on an older app goes to another song (it stops only what plays): forgotten', () => {

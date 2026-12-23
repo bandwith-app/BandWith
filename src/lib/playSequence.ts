@@ -131,6 +131,16 @@ export function audioCue(state: PlayheadState, timeline: Timeline, opts: { first
 export const countedIn = (state: PlayheadState, countIn: CountInState | null | undefined): boolean =>
   !!countIn?.on && countIn.songId === state.songId && Math.abs(countIn.startAt + countInPlan(countIn).endAt - state.startAt) < 1;
 
+/**
+ * The bar a count-in leads to: 0 from the top; Resume's own (rehearsals). Null: the song is still
+ * paused here, the playhead that says which of the two comes right after the count-in.
+ */
+export const countStartBar = (state: PlayheadState | null | undefined, countIn: CountInState | null | undefined): number | null => {
+  if (!state || !countIn?.on || countIn.songId !== state.songId) return 0;
+  if (state.paused) return null;
+  return state.on && countedIn(state, countIn) ? state.bar : 0;
+};
+
 /** From a cue: how long to wait before Play (not before `startAt`), and where in the file to start (late: now, from where the song is). */
 export function audioStart(zeroAt: number, now: number, startAt = zeroAt): { waitMs: number; seekMs: number } {
   const at = Math.max(zeroAt, startAt, now);

@@ -66,7 +66,7 @@ import type { LiveSongFields } from '@/lib/stageSongs';
 import { arrangementOrder, arrangementWords, resolveArrangement, trackArrangementFor } from '@/lib/arrangement';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { buildTimeline, stopPlayhead } from '@/lib/playhead';
-import { countedIn } from '@/lib/playSequence';
+import { countStartBar } from '@/lib/playSequence';
 import { saveArrangement } from '@/lib/services/arrangements';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { ArrangementSheet } from './ArrangementSheet';
@@ -479,7 +479,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     const order = resolved ? arrangementOrder(resolved, written) : null;
     return { written, order, track: !!track, words: arrangementWords(order ?? written.map((_, i) => i), written) };
   }, [live?.v2, live?.canReorder, followSong]);
-  const follow = useFollowTempo({ playhead: live?.playhead, song: followSong, isLeader: !!live?.isLeader, click, chords: !!live?.v2 });
+  const follow = useFollowTempo({ playhead: live?.playhead, song: followSong, isLeader: !!live?.isLeader, click, chords: !!live?.v2, countIn: live?.countIn?.state });
   // Live v2 (part T): the click ticks on the playhead's bars, so it follows a track whose tempo changes.
   const clickFollow = useMemo(
     () => (live?.v2 && follow.ctx ? { timeline: follow.ctx.timeline, playhead: live.playhead?.state, offset: live.playhead?.offset ?? 0 } : null),
@@ -731,8 +731,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   const countSong = live?.countIn?.state?.on ? songs.find((s) => !!s.id && s.id === live.countIn!.state!.songId) : undefined;
   // Resume (rehearsals): the chord of the bar it comes back on.
   const headNow = live?.playhead?.state;
-  const resumeBar = headNow?.on && headNow.bar > 0 && countedIn(headNow, live?.countIn?.state) ? headNow.bar : 0;
-  const countFirstRaw = live?.v2 && countSong && resumeBar ? (countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline, resumeBar) : undefined) : live?.v2 && countSong ? (resolveStartCue(countSong.startCue, countSong.setlistStartCue)?.first ?? (countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline) : undefined)) : undefined;
+  const resumeBar = countStartBar(headNow, live?.countIn?.state);
+  const countFirstRaw = live?.v2 && countSong && resumeBar !== 0 ? (resumeBar && countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline, resumeBar) : undefined) : live?.v2 && countSong ? (resolveStartCue(countSong.startCue, countSong.setlistStartCue)?.first ?? (countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline) : undefined)) : undefined;
   const countFirst = countFirstRaw ? chordLabel(countSong === lyricsSong ? transposeChord(countFirstRaw, semitones) : countFirstRaw) : null;
   // The count starts while the setlist is up here: the song opens, its first line lit, there is
   // about a bar to find it (owner 12-22). Once per count: back to the setlist by hand stays. Not for
@@ -755,15 +755,23 @@ export const StageMode: React.FC<StageModeProps> = ({
   const pausedAt = follow.paused && follow.ctx && live?.playhead?.state ? placeText(follow.ctx.timeline, live.playhead.state.bar, t) : undefined;
   // One button under the thumb: the second of two quick taps does nothing.
   const flippedAt = useRef(-Infinity);
-  const flip = (fn: () => void) => () => {
+  const tooQuick = () => {
     const now = performance.now();
-    if (canPause && now - flippedAt.current < DOUBLE_TAP_MS) return;
+    if (canPause && now - flippedAt.current < DOUBLE_TAP_MS) return true;
     flippedAt.current = now;
-    fn();
+    return false;
+  };
+  const flip = (fn: () => void) => () => {
+    if (!tooQuick()) fn();
   };
   const pauseSong = flip(follow.pause);
   const resumeSong = flip(() => follow.ctx && countUi.resume(follow.ctx.timeline));
   const playSong = flip(countUi.start);
+  // In Resume's count-in: back to paused, in the same place (countUi.stop).
+  const stopSong = flip(() => {
+    if (countUi.counting) countUi.stop();
+    if (!countUi.counting || !canPause) follow.stop();
+  });
   // The setlist on a phone has the same Pause and Resume (Play there would start from bar 1).
   const bandButton =
     canPause && !countUi.counting && (follow.paused || (playheadHere && !songEnded)) ? (
@@ -1073,10 +1081,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         onPrev={() => live.go(-1)}
         onNext={() => live.go(1)}
         onPlay={playSong}
-        onStop={flip(() => {
-          if (countUi.counting) countUi.stop();
-          if (!countUi.counting || !canPause) follow.stop();
-        })}
+        onStop={stopSong}
         onPause={pauseSong}
         onResume={resumeSong}
         place={pausedAt}
@@ -2155,15 +2160,12 @@ export const StageMode: React.FC<StageModeProps> = ({
                   play: (i) => {
                     const song = songs[i];
                     if (!song?.id || !countUi.canStartFor(song)) return false;
+                    if (tooQuick()) return true;
                     if (i !== current) live.select(i);
                     countUi.startFor(song);
                     return true;
                   },
-                  stop: () => {
-                    if (countUi.counting && canPause) return stopCounting();
-                    if (countUi.counting) countUi.stop();
-                    follow.stop();
-                  },
+                  stop: stopSong,
                   // Rehearsals: Pause and Resume, as in Live.
                   pause: canPause && !countUi.counting && !songEnded ? pauseSong : undefined,
                   paused: canPause && follow.paused && live.playhead?.state?.songId ? { songId: live.playhead.state.songId, place: pausedAt ?? '', resume: resumeSong } : undefined,

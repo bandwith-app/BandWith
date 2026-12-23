@@ -278,6 +278,8 @@ export function useStageRegia({
     playerRef.current = null;
     loadedRef.current = null;
     fileRef.current = null;
+    // Its cue goes with it: turned on again mid-song, the file comes back in at its place.
+    cueRef.current = null;
     setLoadedId(null);
     setSnap(IDLE);
   }, []);

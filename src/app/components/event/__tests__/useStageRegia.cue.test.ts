@@ -221,6 +221,33 @@ describe('useStageRegia v2: the file follows the shared playhead', () => {
     expect(p.snapshot().status).toBe('playing');
   });
 
+  it('turned off and on again while the song plays: the file comes back in at its place', async () => {
+    const { result, rerender, players } = setup();
+    act(() => result.current.turnOn());
+    rerender({ cue: cueAt(clock() - 10_000) });
+    await advance(100);
+    expect(players[0].play).toHaveBeenCalledTimes(1);
+    act(() => result.current.turnOff());
+    await advance(1_000);
+    act(() => result.current.turnOn());
+    await advance(200);
+    expect(players.length).toBe(2);
+    expect(players[1].play).toHaveBeenCalledTimes(1);
+  });
+
+  it('taken by another device, taken back while the song plays: the file comes back in too', async () => {
+    const { result, rerender, players, bridge } = setup();
+    act(() => result.current.turnOn());
+    rerender({ cue: cueAt(clock() - 10_000) });
+    await advance(100);
+    act(() => bridge.current.receive?.(remote()));
+    await advance(1_000);
+    expect(result.current.on).toBe(false);
+    act(() => result.current.turnOn());
+    await advance(200);
+    expect(players[1].play).toHaveBeenCalledTimes(1);
+  });
+
   it('Resume stopped during its count-in: the file never starts', async () => {
     const { result, rerender, players } = setup();
     act(() => result.current.turnOn());
