@@ -11,8 +11,10 @@ import { escapeRe } from '../support/flows';
  */
 test('an Apple account: told where to remove BandWith, everything in reach, then deleted', async ({ app }) => {
   await app.page.addInitScript(() => localStorage.setItem('bw-e2e-apple', '1'));
-  await app.page.reload();
-  await app.settle();
+  // Another admin stays in the band, so nothing has to be handed over first.
+  await app.editDb((db, { me }) => {
+    db.band_members.find((m) => m.user_id !== me)!.role = 'admin';
+  });
   await openHub(app);
   await hubRow(app, 'Settings & account').click();
   await app.settle();
