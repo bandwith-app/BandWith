@@ -38,13 +38,13 @@ export interface QueuedSongEdit {
 /** How many earlier versions are kept (each holds the lyrics). */
 export const MINE_KEPT = 8;
 
-/** The fields this change is about, any version of it. */
+/** The fields this change is about, any version of it. One it was kept without (an older version of the app) is no change. */
 export const touchedFields = (p: Pick<QueuedSongEdit, 'base' | 'draft' | 'mine'>): DraftField[] =>
-  DRAFT_FIELDS.filter((k) => [p.draft, ...(p.mine ?? [])].some((v) => !sameField(k, p.base, v)));
+  DRAFT_FIELDS.filter((k) => p.base[k] !== undefined && [p.draft, ...(p.mine ?? [])].some((v) => v[k] !== undefined && !sameField(k, p.base, v)));
 
 const withFields = (on: SongDraft, from: SongDraft, fields: DraftField[]): SongDraft => ({
   ...on,
-  ...(Object.fromEntries(fields.map((k) => [k, from[k]])) as Partial<SongDraft>),
+  ...(Object.fromEntries(fields.filter((k) => from[k] !== undefined).map((k) => [k, from[k]])) as Partial<SongDraft>),
 });
 
 /** A song as this phone shows it while its change waits. */
@@ -83,7 +83,7 @@ export async function replaySongEdit(p: QueuedSongEdit): Promise<SongEditOutcome
       const have = draftOf(song);
       if (!p.over) {
         const theirs = fields.some((k) =>
-          k === 'lineTimes' ? timedByThem(now, p) : !sameField(k, have, p.base) && !versions.some((v) => sameField(k, have, v)));
+          k === 'lineTimes' ? timedByThem(now, p) : !sameField(k, have, p.base) && !versions.some((v) => v[k] !== undefined && sameField(k, have, v)));
         if (theirs) return changedBy();
       }
       const next = withFields(have, p.draft, fields);

@@ -187,6 +187,18 @@ describe('a song changed with no signal', () => {
   });
 });
 
+describe('a change kept by another version of the app', () => {
+  it('without some of the fields: shown and sent with the ones it has, never a broken screen', async () => {
+    setOnline(false);
+    await q.enqueueMutation('edit_song', { songId: 'song-a', bandId: 'band-1', title: SONG.title, base: { key: 'Gm' }, draft: { key: 'Am' }, mine: [{}] }, undefined, { owner: 'me' });
+    expect(await shown()).toMatchObject({ key: 'Am', title: SONG.title, status: 'ready' });
+    setOnline(true);
+    await q.processSyncQueue();
+    expect(db.row).toMatchObject({ key: 'Am', title: SONG.title, bpm: 90, status: 'ready' });
+    expect(queued()).toEqual([]);
+  });
+});
+
 describe('a phone that says it is online', () => {
   it('no answer in 4 s: kept on the phone, never a stuck screen', async () => {
     vi.useFakeTimers();
