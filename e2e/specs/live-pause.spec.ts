@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
-import { test, expect, type App } from '../fixtures';
+import { test, expect, closeUrgentPopup, type App } from '../fixtures';
 import { openEvent, SEED } from '../support/flows';
 import { settle } from '../support/settle';
+import { pressItself, tabScreenUp, type TabName } from '../support/tabs';
 import { WEEKLY, openWithFocusSongs } from '../support/live';
 
 /**
@@ -83,11 +84,23 @@ async function member(app: App, title: string): Promise<Page> {
     localStorage.setItem(k, JSON.stringify(d));
   }, DB);
   const page = await app.page.context().newPage();
+  await page.addLocatorHandler(page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }), closeUrgentPopup);
   await page.addLocatorHandler(page.getByRole('button', { name: app.t('Close tour'), exact: true }), (b) => b.click());
   await page.goto('/');
   await expect(page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
   await settle(page);
-  const other = { ...app, page, settle: () => settle(page), button: (s: string, o: { exact?: boolean } = {}) => page.getByRole('button', { name: app.t(s), exact: o.exact ?? false }).filter({ visible: true }) } as unknown as App;
+  const other = {
+    ...app,
+    page,
+    settle: () => settle(page),
+    // The app's own `tab` presses the leader's page.
+    tab: async (name: TabName) => {
+      await pressItself(page.getByRole('button', { name: app.t(name), exact: true }).first());
+      await tabScreenUp(page, app.t, name);
+      await settle(page);
+    },
+    button: (s: string, o: { exact?: boolean } = {}) => page.getByRole('button', { name: app.t(s), exact: o.exact ?? false }).filter({ visible: true }),
+  } as unknown as App;
   await openEvent(other, title);
   await other.button('Open Live', { exact: true }).first().click();
   await settle(page);
