@@ -219,9 +219,12 @@ export const PickableLine: React.FC<{ refLine: LineRef; sectionName?: string | n
   const timer = React.useRef<number | null>(null);
   const start = React.useRef<{ x: number; y: number } | null>(null);
   const held = React.useRef(false);
+  // Also when the song changes under the finger: the line held is another one now.
+  const songId = scope?.song?.id;
   React.useEffect(() => () => {
     if (timer.current) window.clearTimeout(timer.current);
-  }, []);
+    timer.current = null;
+  }, [songId]);
   if (!scope?.song) return <>{children}</>;
   const song = scope.song;
   const cancel = () => {
@@ -238,8 +241,8 @@ export const PickableLine: React.FC<{ refLine: LineRef; sectionName?: string | n
   };
   const hold = {
     onPointerDown: (e: React.PointerEvent) => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
       held.current = false;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       start.current = { x: e.clientX, y: e.clientY };
       if (timer.current) window.clearTimeout(timer.current);
       const target = e.target;
