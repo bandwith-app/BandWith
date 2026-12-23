@@ -406,6 +406,30 @@ describe('paused while two lines are lit', () => {
     expect(lit()).toEqual(['0:0', '0:1']);
   });
 
+  it('the band had jumped to the second line: only that one, paused, in the count-in and after', () => {
+    show({ start: { ...playing(100), bar: 2, start: 2 }, list: duet });
+    wait(500);
+    expect(lit()).toEqual(['0:1']);
+    pause();
+    expect(lit()).toEqual(['0:1']);
+    fireEvent.click(big());
+    wait(1_500);
+    expect(lit()).toEqual(['0:1']);
+    wait(last().startAt - nowMs() + 300);
+    expect(lit()).toEqual(['0:1']);
+  });
+
+  it('a gig: both lit, and Stop as always', () => {
+    show({ start: playing(BOTH), kind: 'gig', list: duet });
+    wait(100);
+    expect(lit()).toEqual(['0:0', '0:1']);
+    expect(big()).toHaveTextContent('Stop');
+    fireEvent.click(big());
+    expect(last()).toMatchObject({ on: false, hold: null });
+    expect(last()).not.toHaveProperty('paused');
+    expect(screen.queryByText(/Resume/)).toBeNull();
+  });
+
   it('another line to resume from: only that one, nobody sang the one before', () => {
     show({ start: playing(12 * 500 + 8_000), list: duet });
     pause();

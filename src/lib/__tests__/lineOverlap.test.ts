@@ -544,6 +544,21 @@ describe('paused while two lines are lit', () => {
     // Let go while paused, on the second pass: still not.
     const free = releaseHold(pausePlayhead(held, 41_000, tl), 0, tl);
     expect(pausedPosition(tl, free).held).toBeUndefined();
+    const freed = planResume({ from: 'y', state: free, timeline: tl, countInBars: 1, style: 'down', now: 900_000 })!;
+    expect(freed.playhead.hold).toBeNull();
+    expect(playheadAt(tl, freed.playhead, freed.startAt - 500).held).toBeUndefined();
+    expect(playheadAt(tl, freed.playhead, freed.startAt + 500).held).toBeUndefined();
+    // Let go on the first pass: it was sung, so it is lit again.
+    const first = releaseHold(pausePlayhead(held, 25_500, tl), 0, tl);
+    const again = planResume({ from: 'y', state: first, timeline: tl, countInBars: 1, style: 'down', now: 900_000 })!;
+    expect([pausedPosition(tl, first).held, playheadAt(tl, again.playhead, again.startAt + 500).held]).toEqual([2, 2]);
+  });
+
+  it('where the band jumped to never changes the line itself, only the one beside it (what Resume’s count-in scrolls to)', () => {
+    for (let bar = 0; bar < tl.bars.length; bar++) {
+      const line = pausedPosition(tl, { bpm: BPM, bar }).line;
+      for (let start = 0; start <= bar; start++) expect(pausedPosition(tl, { bpm: BPM, bar, start }).line).toBe(line);
+    }
   });
 
   it('another place to resume from is a jump: the second line alone; from the top, all of it again', () => {
