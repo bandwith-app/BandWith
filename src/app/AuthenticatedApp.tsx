@@ -241,6 +241,7 @@ import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
 import { quoteMusicianFee } from "@/lib/services/quoteMath";
 import { DATE_HOLDS_CHANGED, holdPlace, isQuoteStageEvent } from "@/lib/dateHolds";
+import { possibleGigs } from "@/lib/yourTurn";
 
 import { ChatDetailModal, NewChatModal } from "@/app/components/chat";
 import { EditProfileModal, CreateBandModal } from "@/app/components/profile";
@@ -6256,6 +6257,8 @@ export default function AuthenticatedApp() {
       },
       memberStats: computedMemberStats || (dashboardData?.memberStats || null),
       upcomingEvents: (masterEventsList && masterEventsList.length > 0) ? uniqueLiveUpcomingEvents : fallbackUpcomingEvents,
+      // Until the quotes are read the first time, whether one was declined isn't known.
+      possibleEvents: quotesLoading && !realQuotes?.length ? [] : possibleGigs(upcomingQuoteEvents, realQuotes ?? [], todayStr),
       recentQuotes: isAdmin ? (dashboardData?.recentQuotes || []) : [],
     };
   }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, homeCurrency, isAdmin, user?.id, eventMembersMap, realQuotes, quotesLoading]);

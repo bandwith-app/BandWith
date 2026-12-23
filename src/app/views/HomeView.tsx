@@ -86,6 +86,8 @@ interface DashboardData {
     otherPay?: Record<string, number>;
   } | null;
   upcomingEvents: any[];
+  /** Gigs not confirmed yet: my own answer to them waits in Your turn. */
+  possibleEvents?: any[];
   recentQuotes: any[];
 }
 
@@ -598,6 +600,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         userId: currentUserId,
         isAdmin: !!isAdmin && !isSolo,
         events: dashboardData?.upcomingEvents || [],
+        possible: dashboardData?.possibleEvents,
         lineups: eventMembersMap,
         holds: (dateHolds || []).map((h) => ({
           eventId: h.eventId,
@@ -622,7 +625,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, practiseGroups, myTodos],
+    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, practiseGroups, myTodos],
   );
   const turnHandlers: YourTurnHandlers = {
     onOpenEvent: (id, date) => onSelectEvent?.(id, date),
