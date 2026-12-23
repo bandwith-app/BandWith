@@ -136,6 +136,24 @@ describe('added', () => {
   });
 });
 
+describe('in the order they were written', () => {
+  it('one refused stays above the next, which is saved; and once it is saved too', async () => {
+    srv.answer = (n) => (n === 1 ? { error: new Error('no') } : null);
+    const r = await page();
+    act(() => void r.result.current.add([{ title: 'Bring the PA' }]));
+    await settle();
+    expect(r.result.current.tasks[1].failed).toBeTruthy();
+    act(() => void r.result.current.add([{ title: 'Rent the van' }]));
+    await settle();
+    expect(srv.rows.map((x) => x.title)).toEqual(['Rent PA', 'Rent the van']);
+    expect(titles(r)).toEqual(['Rent PA', 'Bring the PA', 'Rent the van']);
+    act(() => r.result.current.retry(r.result.current.tasks[1].id));
+    await settle();
+    expect(srv.rows.map((x) => x.title)).toEqual(['Rent PA', 'Rent the van', 'Bring the PA']);
+    expect(titles(r)).toEqual(['Rent PA', 'Bring the PA', 'Rent the van']);
+  });
+});
+
 describe('someone else on the same list', () => {
   it('only what was changed here is written: their new words stay', async () => {
     const r = await page();

@@ -145,6 +145,14 @@ describe('EventDetail opened from a notification', () => {
     expect(screen.queryByRole('button', { name: /EVENT CHAT/i })).toBeNull();
     rerender(mine({ isAdmin: true, canRespond: false, currentUserId: 'u-9' }));
     expect(screen.getByRole('button', { name: /EVENT CHAT/i })).toBeInTheDocument();
+    // Who created it is in its chat, whatever they are now.
+    const made = mine({ canRespond: false, currentUserId: 'u-9' });
+    rerender(React.cloneElement(made, { event: { ...made.props.event, createdBy: 'u-9' } }));
+    expect(screen.getByRole('button', { name: /EVENT CHAT/i })).toBeInTheDocument();
+    // Nobody in the lineup yet: no chat for them either.
+    mocks.members = [];
+    rerender(mine({ canRespond: false, currentUserId: 'u-9' }));
+    expect(screen.queryByRole('button', { name: /EVENT CHAT/i })).toBeNull();
   });
 
   it('waits for what is still loading, and says nothing meanwhile', async () => {
