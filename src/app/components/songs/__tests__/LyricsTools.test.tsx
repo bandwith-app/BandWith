@@ -51,7 +51,10 @@ const words = () => (screen.getByRole('textbox', { name: 'Lyrics' }) as HTMLText
 const gone = () => waitFor(() => expect(screen.queryByRole('dialog', { name: 'Paste lyrics' })).toBeNull());
 const paste = async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Paste lyrics' }));
-  return screen.findByRole('dialog', { name: 'Paste lyrics' });
+  const sheet = await screen.findByRole('dialog', { name: 'Paste lyrics' });
+  // It opens on its file page, and an effect moves it to what was pasted: on a slow machine the test got there first.
+  await waitFor(() => expect(within(sheet).queryByRole('button', { name: 'Choose a file' })).toBeNull());
+  return sheet;
 };
 
 beforeEach(() => {
@@ -122,7 +125,7 @@ describe('Find lyrics, Paste lyrics', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Paste lyrics' })).toBeNull());
     clip.read.mockRejectedValueOnce(new Error('NotAllowedError'));
     const again = await paste();
-    expect(within(again).getByRole('alert').textContent).toBe('Could not read the clipboard: paste into the box below.');
+    await waitFor(() => expect(within(again).getByRole('alert').textContent).toBe('Could not read the clipboard: paste into the box below.'));
     fireEvent.change(within(again).getByRole('textbox', { name: 'Lyrics' }), { target: { value: PAGE } });
     fireEvent.click(within(again).getByRole('button', { name: 'Preview' }));
     expect(within(again).getByText('Lanterns on a sleeping town')).toBeTruthy();
