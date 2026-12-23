@@ -2374,6 +2374,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       : undefined;
   // Members of a rehearsal: one chat button (Drop out is in Options).
   const memberRehearsal = isRehearsal && !isAdmin && !isPersonalGig;
+  // Here for a to-do, not in the lineup: the event's chat is the lineup's (181), it wouldn't open.
+  const outsideLineup = !isAdmin && !isPersonalGig && canRespond === false && !!dbMembers?.length && !dbMembers.some((m) => m.userId === currentUserId);
+  const inChat = isAdmin || (userResponse === 'accepted' && !outsideLineup);
 
   // ─── Rehearsal studio cost ───
   const roomLabel = shortPlace(event.venueName || event.location) || '';
@@ -3682,14 +3685,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <div
                     className={cn(
                       'grid gap-3 w-full',
-                      isAdmin || userResponse === 'accepted' ? 'grid-cols-2' : 'grid-cols-1'
+                      inChat ? 'grid-cols-2' : 'grid-cols-1'
                     )}
                   >
                     <PillButton variant="outline" size="lg" onClick={() => setActiveSheet('setlist')}>
                       <Music className="w-4 h-4" />
                       {t('VIEW SETLIST')}
                     </PillButton>
-                    {(isAdmin || userResponse === 'accepted') && (
+                    {inChat && (
                       <PillButton variant="dark" size="lg" onClick={onChat}>
                         <MessageSquare className="w-4 h-4" />
                         {chatLabel}
@@ -3715,7 +3718,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     {isConfirming ? '...' : t('CONFIRM AS GIG')}
                   </PillButton>
                 </section>
-              ) : memberRehearsal && !(userResponse === 'accepted' || userResponse === 'maybe') ? null : (
+              ) : outsideLineup || (memberRehearsal && !(userResponse === 'accepted' || userResponse === 'maybe')) ? null : (
                 <section className={cn('flex flex-col items-center', spanUnder)}>
                   <PillButton variant="dark" size="lg" onClick={onChat}>
                     <MessageSquare className="w-4 h-4" />

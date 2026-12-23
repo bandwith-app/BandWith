@@ -129,6 +129,21 @@ describe('EventDetail opened from a notification', () => {
     expect(gone).not.toHaveBeenCalled();
   });
 
+  it('for someone outside the lineup: the to-do, without the chat they have no part in', async () => {
+    const mine = (over = {}) => page({ isAdmin: false, canRespond: true, onChat: vi.fn(), ...over });
+    const { rerender } = render(mine());
+    expect(await screen.findByRole('button', { name: /EVENT CHAT/i })).toBeInTheDocument();
+    // Their own answer still loading, the lineup has them: as before.
+    rerender(mine({ canRespond: false }));
+    expect(screen.getByRole('button', { name: /EVENT CHAT/i })).toBeInTheDocument();
+    ask({ kind: 'todo', id: 't-2' });
+    rerender(mine({ canRespond: false, currentUserId: 'u-9' }));
+    expect(await lit()).toHaveTextContent('Print the setlists');
+    expect(screen.queryByRole('button', { name: /EVENT CHAT/i })).toBeNull();
+    rerender(mine({ isAdmin: true, canRespond: false, currentUserId: 'u-9' }));
+    expect(screen.getByRole('button', { name: /EVENT CHAT/i })).toBeInTheDocument();
+  });
+
   it('waits for what is still loading, and says nothing meanwhile', async () => {
     mocks.loaded = false;
     mocks.tasks = [];
