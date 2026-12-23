@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Crown, X } from '@/app/components/icons';
 import { usePlan } from '@/lib/usePlan';
 import { planEnding } from '@/lib/trial';
-import { longDate } from '@/lib/planText';
+import { longDate, offerDate } from '@/lib/planText';
 import { useT } from '@/lib/i18n';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 
@@ -29,7 +29,7 @@ export const PlanEndingCard: React.FC<{ bandId: string; onOpenPlan?: () => void 
   const card = useCardOpen(onOpenPlan);
   if (!ending || hidden || isDismissed(bandId, ending.date)) return null;
 
-  const date = longDate(ending.date);
+  const date = ending.kind === 'grant' ? offerDate(ending.date) : longDate(ending.date);
   const dismiss = () => {
     try {
       localStorage.setItem(dismissKey(bandId, ending.date), '1');

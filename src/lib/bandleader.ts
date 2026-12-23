@@ -11,7 +11,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
-import { longDate } from '@/lib/planText';
+import { longDate, offerDate } from '@/lib/planText';
 import { PLAN_IDS, type PlanId } from '@/lib/plans';
 
 export interface BandleaderBand {
@@ -77,6 +77,17 @@ export function parseBandleaderOffer(v: unknown): BandleaderOffer | null {
   };
 }
 
+/**
+ * The reader's Bandleader takes the bands on free months when those end: true when it is
+ * still running then and has room for every one of them (which goes first is the server's).
+ */
+export function bandleaderTakesOver(offer: BandleaderOffer | null | undefined, grantUntil: string | null | undefined): boolean {
+  if (!offer?.account || !offer.cap || !grantUntil) return false;
+  if (offer.account.cancelAt && !(Date.parse(offer.account.cancelAt) > Date.parse(grantUntil))) return false;
+  const waiting = offer.bands.filter((b) => !b.covered && b.paidBy === 'bandwith' && b.grantUntil).length;
+  return offer.bands.filter((b) => b.covered).length + waiting <= offer.cap;
+}
+
 export type BandleaderAdvice = { kind: 'payer' | 'pro_cheaper' | 'bandleader' | 'none'; text: string };
 
 /** What to tell the caller before paying, or null when Bandleader is not offered. */
@@ -115,9 +126,9 @@ export function bandleaderBandLine(b: BandleaderBand, _now: Date): string {
   }
   if (b.paidBy === 'me') return t('On Pro, paid by you. Bandleader covers it once that plan ends.');
   if (b.paidBy === 'bandwith' && b.foundingUntil) {
-    return t('Founding months until {date}. Bandleader covers it from the first payment, and they end then.', { date: longDate(b.foundingUntil) });
+    return t('Founding months until {date}. Bandleader covers it from the first payment, and they end then.', { date: offerDate(b.foundingUntil) });
   }
-  if (b.paidBy === 'bandwith') return b.grantUntil ? t('Offered by BandWith until {date}.', { date: longDate(b.grantUntil) }) : t('Offered by BandWith.');
+  if (b.paidBy === 'bandwith') return b.grantUntil ? t('Offered by BandWith until {date}.', { date: offerDate(b.grantUntil) }) : t('Offered by BandWith.');
   if (b.plan !== 'free') return t('On a Pro trial.');
   return b.needsPro ? t('On Free, at a Free limit.') : t('On Free.');
 }
@@ -134,17 +145,17 @@ export async function fetchBandleaderOffer(): Promise<BandleaderOffer | null> {
   }
 }
 
-/** The offer, asked again when `key` changes (null while loading, off or none). */
-export function useBandleaderOffer(enabled: boolean, key: unknown = null): BandleaderOffer | null {
-  const [offer, setOffer] = useState<BandleaderOffer | null>(null);
+/** The offer, asked again when `key` changes: undefined until the server answers, null when off or none. */
+export function useBandleaderOffer(enabled: boolean, key: unknown = null): BandleaderOffer | null | undefined {
+  const [got, setGot] = useState<{ key: unknown; offer: BandleaderOffer | null } | null>(null);
   useEffect(() => {
     let alive = true;
-    setOffer(null);
     if (!enabled) return;
-    void fetchBandleaderOffer().then((o) => alive && setOffer(o));
+    void fetchBandleaderOffer().then((offer) => alive && setGot({ key, offer }));
     return () => {
       alive = false;
     };
   }, [enabled, key]);
-  return offer;
+  if (!enabled) return null;
+  return got && got.key === key ? got.offer : undefined;
 }

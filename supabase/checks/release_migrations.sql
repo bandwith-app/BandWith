@@ -89,6 +89,9 @@
 -- 311 (Dec 23, the App Store review window: its new helpers, closed to signed-in users, and a
 -- line of the four billing functions of 280 and of 227's bw_band_entitlements, which keep theirs),
 -- 312 (Dec 23: a hidden Apple address is never a name; a line of its bw_display_name, after 066's),
+-- 313 (Dec 23, Pro free for early accounts and the start date in Settings > Plan: its new helpers,
+-- closed to signed-in users, its trigger on new bands, the reason in band_plans' check, and a line
+-- of 220's grant and status, 216's ending notices and 311's bw_band_entitlements),
 -- 247 (ux-gigs 12-15: a gig's estimated guests and performance duration; no function: its two
 -- columns),
 -- 248 (owner L2 12-15: members mark busy days; the table, and a line of its final
@@ -565,6 +568,10 @@ marker(m, f, txt) AS (VALUES
   ('311', 'bw_bandleader_offer', '''eligible'', v_count >= 2 OR (public.bw_ios_app_request() AND public.bw_ios_review_payer(v_uid)),'),
   ('311', 'bw_bandleader_offer', 'v_listed := public.bw_billing_sandbox_bands(v_acct.id);'),
   ('312', 'bw_display_name', 'LIKE ''%@privaterelay.appleid.com'' THEN NULL'),
+  ('313', 'bw_band_entitlements', 'public.bw_plans_start_on() END'),
+  ('313', 'bw_founding_grant', '''early_accounts'', public.bw_early_months_grant());'),
+  ('313', 'bw_founder_status', 'public.bw_founding_upcoming(p_band_id)'),
+  ('313', 'bw_plan_ending_notices', '(p.grant_until AT TIME ZONE ''America/New_York'')::date'),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('305', 'bw_trg_event_stays_cancelled', 'IF current_user = ''authenticated'' THEN NEW.status := OLD.status; END IF;'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
@@ -708,7 +715,8 @@ source(m, pr) AS (VALUES
   ('309', '#781'),
   ('310', '#781'),
   ('311', '#784'),
-  ('312', '#786')
+  ('312', '#786'),
+  ('313', '#788')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1360,6 +1368,16 @@ FROM (VALUES
   -- 312 (Dec 23): a hidden Apple address is never a name (the proof is its line, marker above).
   ('312', NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_display_name(uuid)'), 'EXECUTE'), false),
           'bw_display_name: no name and a Hide My Email address reads "A member"; not callable by users'),
+  -- 313 (Dec 23): Pro free for early accounts; its helpers are callable by no signed-in or anonymous user.
+  ('313', EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = to_regclass('public.bands') AND t.tgname = 'bw_early_months_new_band' AND t.tgenabled <> 'D')
+          AND EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = to_regclass('public.band_plans') AND k.conname = 'band_plans_grant_reason_check'
+                        AND strpos(pg_get_constraintdef(k.oid), 'early_account') > 0)
+          AND NOT EXISTS (
+            SELECT 1 FROM (VALUES ('public.bw_founding_months_end()'), ('public.bw_early_months_until()'), ('public.bw_plans_start_on()'), ('public.bw_founding_upcoming(uuid)'),
+                                  ('public.bw_early_months_grant()'), ('public.bw_trg_early_months_new_band()'), ('public.bw_founding_grant()')) AS h(sig),
+                          (VALUES ('anon'), ('authenticated')) AS r(role)
+             WHERE coalesce(has_function_privilege(r.role, to_regprocedure(h.sig), 'EXECUTE'), true)),
+          'trigger bw_early_months_new_band on bands, reason early_account in band_plans, bw_early_months_until, bw_plans_start_on, bw_founding_upcoming, bw_early_months_grant (no one signed in can call them)'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

@@ -35,6 +35,12 @@ const BILLING_APPLY = /CREATE OR REPLACE FUNCTION public\.bw_billing_apply\(p_pr
 const BILLING_RECONCILE = /CREATE OR REPLACE FUNCTION public\.bw_billing_reconcile\(\)[\s\S]*?\$function\$;/;
 // And (244) a waiting subscription taking its band: called by the writer and the daily job only.
 const ATTACH_WAITING = /CREATE OR REPLACE FUNCTION public\.bw_billing_attach_waiting\(p_band_id uuid\)[\s\S]*?\$function\$;/;
+// And (313) the free months of early accounts: with the grant above on launch day, by hand, and for a
+// band made after it, once the grant has been run. Service role and trigger only.
+const EARLY_GRANT = /CREATE OR REPLACE FUNCTION public\.bw_early_months_grant\(\)[\s\S]*?\$function\$;/;
+// The daily ending notices (216) again: notes to the admins, never a plan.
+const ENDING_NOTICES = /CREATE OR REPLACE FUNCTION public\.bw_plan_ending_notices\(\)[\s\S]*?\n\$\$;/;
+const EARLY_NEW_BAND = /CREATE OR REPLACE FUNCTION public\.bw_trg_early_months_new_band\(\)[\s\S]*?\$function\$;/;
 const withoutTrialStart = (path: string, body: string) =>
   path.endsWith('/164_plan_grants.sql')
     ? body.replace(TRIAL_START, '')
@@ -62,6 +68,9 @@ const withoutTrialStart = (path: string, body: string) =>
                     // 311 (the App Store review window): the writer and the sync, each the whole function only.
                     : path.endsWith('/311_ios_review_window.sql')
                       ? body.replace(BILLING_APPLY, '').replace(BANDLEADER_SYNC, '')
+                      // 313: the founding grant again, the early accounts' and its trigger, each the whole function only.
+                      : path.endsWith('/313_early_accounts_free_months.sql')
+                        ? body.replace(FOUNDING_GRANT, '').replace(EARLY_GRANT, '').replace(EARLY_NEW_BAND, '').replace(ENDING_NOTICES, '')
       : body;
 
 describe('160 paid plans', () => {
@@ -77,6 +86,14 @@ describe('160 paid plans', () => {
       }
       expect(body, `${path} turns a plans switch on`).not.toMatch(/'plans_(enforced|checkout|trial)'\s*,\s*true/i);
     }
+  });
+
+  it('the free months of early accounts (313) are given by hand, never by a migration, apart from the founding price', () => {
+    const body = noComments(ALL[Object.keys(ALL).find((k) => k.endsWith('/313_early_accounts_free_months.sql'))!]);
+    expect(body.replace(FOUNDING_GRANT, '').replace(EARLY_GRANT, '').replace(EARLY_NEW_BAND, '').replace(ENDING_NOTICES, '').replace('AFTER INSERT ON public.bands', '')).not.toMatch(/\b(INSERT|UPDATE|DELETE)\b/);
+    for (const re of [EARLY_GRANT, EARLY_NEW_BAND]) expect(body.match(re)![0]).not.toMatch(/INTO plan_founders/);
+    for (const f of ['bw_founding_months_end()', 'bw_early_months_until()', 'bw_plans_start_on()', 'bw_founding_upcoming(uuid)', 'bw_early_months_grant()', 'bw_trg_early_months_new_band()', 'bw_founding_grant()'])
+      expect(body).toContain(`REVOKE ALL ON FUNCTION public.${f} FROM PUBLIC, anon, authenticated;`);
   });
 
   it('the App Store review window (311) is never opened by a migration, and its helpers are closed to the app', () => {

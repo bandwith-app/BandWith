@@ -242,6 +242,10 @@ export function useStoreHasOne(store: Store | null, key: string): boolean {
 
 export type StorePrices = Partial<Record<Period, string>>;
 
+/** The store answered and has no product for this offer (not approved there yet): a button would only fail. */
+export const storeHasNone = (offer: CheckoutOffer, prices: StorePrices | null | undefined): boolean =>
+  !isDemoMode && offer.offering === 'founder' && !!prices && !prices.month && !prices.year;
+
 /** The store's own price strings for these packages, in the buyer's currency (none in the demo). */
 export function storePriceStrings<P extends PkgLike & { product?: { priceString?: string } }>(
   offerings: OfferingsLike<P> | null | undefined,
@@ -255,21 +259,22 @@ export function storePriceStrings<P extends PkgLike & { product?: { priceString?
   return out;
 }
 
-export async function fetchStorePrices(store: Store, offer: CheckoutOffer): Promise<StorePrices> {
+/** Null when the store could not be asked. */
+export async function fetchStorePrices(store: Store, offer: CheckoutOffer): Promise<StorePrices | null> {
   if (isDemoMode) return {};
   try {
     const userId = await currentUserId();
-    if (!userId) return {};
+    if (!userId) return null;
     const P = (await purchases(store, userId)).api;
     return storePriceStrings(await P.getOfferings(), offer);
   } catch {
-    return {};
+    return null;
   }
 }
 
 /** The store prices for the offers on screen, by plan (empty while loading, in the demo, or on any error). */
-export function useStorePrices(store: Store | null, offers: readonly CheckoutOffer[]): Partial<Record<PaidPlan, StorePrices>> {
-  const [prices, setPrices] = useState<Partial<Record<PaidPlan, StorePrices>>>({});
+export function useStorePrices(store: Store | null, offers: readonly CheckoutOffer[]): Partial<Record<PaidPlan, StorePrices | null>> {
+  const [prices, setPrices] = useState<Partial<Record<PaidPlan, StorePrices | null>>>({});
   const key = offers.map((o) => `${o.plan}:${o.offering}`).join(',');
   useEffect(() => {
     let alive = true;

@@ -5,15 +5,17 @@ import { cn } from '@/app/components/ui/utils';
 import { useOptionalBand } from '@/lib/BandContext';
 import { invalidatePlan, usePlan } from '@/lib/usePlan';
 import { startTrial, useTrialOffer } from '@/lib/trial';
-import { bandleaderAdvice, useBandleaderOffer } from '@/lib/bandleader';
+import { bandleaderAdvice, bandleaderTakesOver, useBandleaderOffer } from '@/lib/bandleader';
 import { BandleaderCard } from './BandleaderCard';
-import { founderCheckoutNote, founderLines, useFounderStatus } from '@/lib/founding';
-import { checkoutHere, checkoutOpen, openCheckout, portalUrl, sandboxNoteShown, useCheckoutOffer, useWebPrices, type CheckoutOffer, type Period } from '@/lib/checkout';
+import { PlansAhead } from './PlansAhead';
+import { founderCheckoutNote, founderLines, foundingPromise, useFounderStatus } from '@/lib/founding';
+import { checkoutHere, checkoutOpen, openCheckout, portalUrl, sandboxNoteShown, useCheckoutOffer, useWebPrices, type CheckoutOffer, type PaidPlan, type Period } from '@/lib/checkout';
 import { openStoreManage } from '@/lib/storeManage';
-import { buyInStore, restoreInStore, storeFor, storeHere, useStoreHasOne, useStorePrices, type StoreResult } from '@/lib/storePurchase';
+import { buyInStore, restoreInStore, storeFor, storeHasNone, storeHere, useStoreHasOne, useStorePrices, type StoreResult } from '@/lib/storePurchase';
 import { LegalSheet, type LegalDoc } from '@/app/components/legal/LegalSheet';
 import { PillButton } from '@/app/components/bw';
-import { PLAN_SITE_URL, noticeDate, planIncludes, planLine, planName, planNotice, planUsageRows } from '@/lib/planText';
+import { PLAN_SITE_URL, chooseFrom, noticeDate, planIncludes, planLine, planName, planStart, planUsageRows } from '@/lib/planText';
+import { SITE_URL } from '@/lib/appUrl';
 import { openExternal } from '@/lib/nativeFiles';
 import { isPlayBuild } from '@/lib/androidStore';
 import { useT } from '@/lib/i18n';
@@ -25,12 +27,17 @@ import { useT } from '@/lib/i18n';
  * price string fills the buttons (L7b). The web page with the plans is linked
  * only from an Android build without the store, never on iOS (Apple 3.1.1).
  */
+/** Before the plans start the price shown is the standard one (the founding one is a promise, in words). */
+const AHEAD: readonly CheckoutOffer[] = (['pro', 'bandleader'] as const).map((plan) => ({ ok: false, reason: 'off', plan, offering: 'standard', sandbox: false }));
+const NONE: readonly CheckoutOffer[] = [];
+
 export const PlanSection: React.FC = () => {
   const t = useT();
   const band = useOptionalBand()?.selectedBand ?? null;
   const ent = usePlan(band?.id);
   const rows = planUsageRows(ent);
-  const notice = planNotice(ent);
+  // Until anyone can buy: the start date and what each plan includes, for every admin.
+  const notice = planStart(ent);
   // L7b: the phone and tablet apps buy through their store, when this build has its key (or in the demo).
   const store = ent?.isAdmin ? storeHere() : null;
   // The web app takes the payment itself (L7); the tester APK without the store links out; iOS never
@@ -42,8 +49,8 @@ export const PlanSection: React.FC = () => {
   const leader = useBandleaderOffer(!!ent?.enforced && !!ent?.isAdmin, `${band?.id ?? ''}:${ent?.plan ?? ''}`);
   const advice = bandleaderAdvice(leader);
   // L6: a founding band's window and price (220), admins only, plans on.
-  const founderStatus = useFounderStatus(band?.id ? String(band.id) : null, !!ent?.enforced && !!ent?.isAdmin, ent?.plan);
-  const founding = founderLines(founderStatus, ent, new Date());
+  const founderStatus = useFounderStatus(band?.id ? String(band.id) : null, (!!ent?.enforced || !!notice) && !!ent?.isAdmin, ent?.plan);
+  const founding = founderLines(founderStatus, ent, new Date()) ?? (notice ? foundingPromise(founderStatus) : null);
   // L7: checkout on the web, L7b in the stores, when the server offers it to this admin (224).
   const buyHere = !!ent?.isAdmin && (checkoutHere() || !!store);
   // Asked again when the plan, who pays it or how it is held changes: a founding band buying
@@ -53,6 +60,11 @@ export const PlanSection: React.FC = () => {
   const leaderOffer = useCheckoutOffer(band?.id ? String(band.id) : null, 'bandleader', buyHere && !!leader?.eligible, offerKey);
   const buyPlans = ([proOffer, leaderOffer] as const).filter((o) => checkoutOpen(o)).map((o) => o!);
   const storePrices = useStorePrices(store, buyPlans);
+  // Not the ones that can be bought here already (a test band: its buttons are below), and
+  // nothing until its offers have answered, so a card never turns into buttons.
+  const asking = !!ent?.enforced && buyHere && (!proOffer || leader === undefined || (!!leader?.eligible && !leaderOffer));
+  const ahead = notice && !asking ? AHEAD.filter((o) => !buyPlans.some((b) => b.plan === o.plan)) : NONE;
+  const aheadPrices = useStorePrices(store, ahead);
   // E-5: the web shows Paddle's prices on the buttons too (the stores' come from RevenueCat).
   const webPrices = useWebPrices(band?.id ? String(band.id) : null, buyPlans, !store && checkoutHere());
   const [buying, setBuying] = useState<string | null>(null);
@@ -107,7 +119,15 @@ export const PlanSection: React.FC = () => {
   // Manage subscription (TestFlight 12-07: a build without the store key showed neither).
   const offersSettled = !store || (proOffer !== null && (!(buyHere && !!leader?.eligible) || leaderOffer !== null));
   const paidBand = ent?.source === 'paddle' || ent?.source === 'apple' || ent?.source === 'google';
-  const noWayToBuy = !!appStore && !!ent?.enforced && !paidBand && !canLinkOut && buyPlans.length === 0 && offersSettled;
+  // Free months without the founding price: Pro can't be bought until they end. Said once every
+  // answer is in, so the line never turns into buttons.
+  const from =
+    leader === undefined || (buyHere && (!proOffer || (!!leader?.eligible && !leaderOffer)))
+      ? null
+      : chooseFrom(ent, founderStatus?.founder, new Date(), bandleaderTakesOver(leader, ent?.grantUntil) ? 'bandleader' : buyPlans.length > 0 ? 'pro' : 'plan');
+  // Nor is there anything to manage in the store: only a founding band has something to buy then.
+  const offered = ent?.source === 'grant' && !!ent.grantUntil && founderStatus?.founder !== true;
+  const noWayToBuy = !offered && !!appStore && !!ent?.enforced && !paidBand && !canLinkOut && buyPlans.length === 0 && offersSettled;
   // The store's Manage subscription: for the band it pays, whenever the store account already has one of
   // our plans, and whenever there is nothing to buy here.
   const storeManage = !!appStore && ((!!ent?.isPayer && ent.source === appStore) || storeHasOne || needsManage || noWayToBuy);
@@ -156,6 +176,11 @@ export const PlanSection: React.FC = () => {
           <span className="bw-h3">{planName(ent)}</span>
         </span>
         <p className="bw-body-md text-sheet-foreground/85">{planLine(ent, new Date())}</p>
+        {from && (
+          <p className="bw-body-md text-sheet-foreground/85" data-testid="plan-choose-from">
+            {from}
+          </p>
+        )}
       </div>
 
       {founding && (
@@ -168,8 +193,20 @@ export const PlanSection: React.FC = () => {
       {notice && (
         <div role="note" className="bg-accent text-accent-foreground rounded-[24px] p-4 flex flex-col gap-1">
           <span className="bw-label-md">{t('Plans start on {date}', { date: noticeDate(notice) })}</span>
-          <span className="bw-body-sm">{t('Free stays free, with every tool. Pro and Bandleader add more room for busy bands.')}</span>
+          <span className="bw-body-sm">
+            {buyPlans.length > 0
+              ? t('That’s when they open to every band. This band can already subscribe, below.')
+              : t('Free stays free, with every tool. Pro and Bandleader add more room for busy bands.')}
+          </span>
         </div>
+      )}
+
+      {ahead.length > 0 && (
+        <PlansAhead
+          plans={ahead.map((o): PaidPlan => o.plan)}
+          prices={aheadPrices}
+          onOpenPricing={!store && checkoutHere() ? () => void openExternal(`${SITE_URL}/pricing/`) : undefined}
+        />
       )}
 
       {offer && (
@@ -200,6 +237,11 @@ export const PlanSection: React.FC = () => {
                   {founderCheckoutNote(o.offering, founderStatus, ent, new Date())}
                 </span>
               </div>
+              {store && storeHasNone(o, storePrices[o.plan]) ? (
+                <p role="status" className="bw-body-sm" data-testid="plan-store-none">
+                  {t('Your founding price isn’t in the store yet. Check again soon: there’s nothing you need to do.')}
+                </p>
+              ) : (
               <div className="grid grid-cols-2 gap-2">
                 {(['month', 'year'] as const).map((p) => {
                   const web = webPrices[o.plan];
@@ -218,6 +260,7 @@ export const PlanSection: React.FC = () => {
                   );
                 })}
               </div>
+              )}
             </div>
           ))}
           {store && (
@@ -268,7 +311,8 @@ export const PlanSection: React.FC = () => {
         </p>
       )}
 
-      {leader && advice && band && <BandleaderCard offer={leader} advice={advice} currentBandId={String(band.id)} />}
+      {/* Before the start a card that advises against Bandleader next to its buttons only confuses. */}
+      {leader && advice && band && !(notice && !leader.account) && <BandleaderCard offer={leader} advice={advice} currentBandId={String(band.id)} />}
 
       {rows.length > 0 && (
         <ul className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-4" aria-label={t('What your band uses')}>

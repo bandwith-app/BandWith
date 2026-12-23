@@ -56,7 +56,8 @@ iPad app only, and Apple's sandbox events for it are accepted. Missing, over or
 malformed = closed. The owner opens it by hand before a review.
 
 - All four products show with one band: Bandleader, which needs two bands everywhere
-  else, is offered in the window to someone whose bands are all new.
+  else, is offered in the window to someone whose bands are all new (or the listed test
+  band, for the listed accounts).
 - **Close it before the version is released** (release: manual, and always set
   `until`): the server can't tell a customer's App Store app from the reviewer's,
   and there a purchase is a real payment.

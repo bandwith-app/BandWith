@@ -39,14 +39,15 @@ vi.mock('@capacitor/core', async (orig) => ({
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: 'b2', name: 'App Review Band' } }) }));
 vi.mock('@/lib/usePlan', () => ({ usePlan: () => h.ent, invalidatePlan: h.invalidatePlan }));
 vi.mock('@/lib/trial', () => ({ useTrialOffer: () => null, startTrial: vi.fn() }));
-vi.mock('@/lib/bandleader', () => ({ useBandleaderOffer: () => ({ eligible: true, cap: 5 }), bandleaderAdvice: () => null }));
+vi.mock('@/lib/bandleader', () => ({ bandleaderTakesOver: () => false, useBandleaderOffer: () => ({ eligible: true, cap: 5 }), bandleaderAdvice: () => null }));
 vi.mock('@/lib/founding', () => ({ useFounderStatus: () => null, founderLines: () => null, founderCheckoutNote: () => 'The price and any taxes show before you pay.' }));
 vi.mock('@/lib/planText', () => ({
+  chooseFrom: () => null,
   PLAN_SITE_URL: 'https://bandwith.fun/pricing',
   noticeDate: () => '',
   planLine: () => 'Free',
   planName: () => 'Free',
-  planNotice: () => null,
+  planStart: () => null,
   planUsageRows: () => [],
   planIncludes: (plan: string, _ent: unknown, bands?: number | null) => `includes ${plan} ${bands ?? ''}`.trim(),
 }));
@@ -69,6 +70,7 @@ vi.mock('@/lib/storePurchase', () => ({
   storeFor: (p: string) => (p === 'ios' ? 'apple' : p === 'android' ? 'google' : null),
   storeHere: () => h.store,
   storeManageUrl: h.storeManageUrl,
+  storeHasNone: () => false,
   useStoreHasOne: (_s: unknown, key: string) => {
     h.hasOneKeys.push(key);
     return h.hasOne;

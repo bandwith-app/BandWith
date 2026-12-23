@@ -147,6 +147,40 @@ test.describe('Launch notice on Home', () => {
   });
 });
 
+test.describe('Plan before the plans start (Dec 23)', () => {
+  // Three weeks from now, whenever this runs.
+  const launch = new Date(Date.now() + 21 * 86_400_000);
+  const launchDay = [launch.getFullYear(), launch.getMonth() + 1, launch.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  const before = (db: Db) => {
+    db.plan_settings = [{ key: 'founding_rules', value: { launch_date: launchDay, window_months: 3, free_months: 'all' } }];
+  };
+
+  test('@smoke admin: both plans, the start date and what the band gets, nothing to buy', async ({ app }) => {
+    await app.editDb(before);
+    await openPlan(app);
+    const s = section(app);
+    await expect(s).toContainText(app.t('The founding price is yours'));
+    await expect(s).toContainText(String(launch.getFullYear()));
+    await expect(s.getByTestId('plans-ahead').locator('[data-plan]')).toHaveCount(2);
+    await expect(s).toContainText(app.t('For people who run two or more bands.'));
+    await expect(s.getByTestId('plan-checkout')).toHaveCount(0);
+    await expect(s.getByRole('button')).toHaveText([app.t('See the prices')]);
+    await app.check('Plan before the plans start');
+  });
+
+  test('a band whose rehearsals and gigs are gone: Pro free all the same, and what to do for the founding price', async ({ app }) => {
+    await app.editDb((db, { me }) => {
+      before(db);
+      const band = bandOf(db, me);
+      db.events = db.events.filter((e) => e.band_id !== band);
+    });
+    await openPlan(app);
+    const s = section(app);
+    await expect(s).toContainText(app.t('Create a rehearsal or gig before {date} to get the founding price too.').split('{date}')[0]);
+    await expect(s).not.toContainText(app.t('The founding price is yours'));
+  });
+});
+
 test.describe('Grants: the Pro trial and its end (P5)', () => {
   const trialOpen = (db: Db) => {
     switchPlansOn(db);
@@ -245,7 +279,7 @@ test.describe('Founding bands (L6, plan §0.4)', () => {
     await app.editDb(plansOn((db, band) => foundingBand(db, band, daysFromNow(80))));
     await openPlan(app);
     await expect(founding(app)).toContainText(app.t('Founding band'));
-    const [before, after] = parts(app, 'Pro is free until {date}. Choose a plan before then and the founding price stays for as long as the plan is active.');
+    const [before, after] = parts(app, 'Pro is free until {date}. Choose a plan by then and the founding price stays for as long as the plan is active.');
     await expect(founding(app)).toContainText(new RegExp(`${before}.+${after}`));
     expect(await founding(app).innerText()).not.toMatch(/€|\$|£/);
     await app.check('Plan of a founding band');

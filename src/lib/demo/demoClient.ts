@@ -13,7 +13,7 @@ import { voicesKey } from '@/lib/voicesKey';
 import { toLocalDateString } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
 import { freeSlotsFromRows, type MemberCommitment } from '@/lib/freeSlots';
-import { computeEntitlements, limitFor, resolvePlan, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
+import { computeEntitlements, entitlementsRow, limitFor, resolvePlan, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
 import { reportPlanLimit } from '@/lib/planLimit';
 import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { isCancelledStatus } from '@/lib/eventStatus';
@@ -1496,22 +1496,7 @@ function demoUsage(band: string): Record<string, number> {
 }
 
 /** The server's shape of bw_band_entitlements (snake_case). */
-function snakeEntitlements(e: Entitlements | null) {
-  return e && {
-    enforced: e.enforced,
-    plan: e.plan,
-    source: e.source,
-    status: e.status,
-    trial_ends_at: e.trialEndsAt,
-    grant_until: e.grantUntil,
-    is_payer: e.isPayer,
-    is_admin: e.isAdmin,
-    limits: e.limits,
-    usage: e.usage,
-    checkout: e.checkout,
-    notice: e.notice,
-  };
-}
+const snakeEntitlements = (e: Entitlements | null) => e && entitlementsRow(e);
 
 /** 222 bw_bandleader_offer, for the demo user: same rules as the server. */
 function demoBandleaderOffer() {
@@ -1635,7 +1620,23 @@ function demoFounderStatus(band: string) {
     partner: mine?.reason === 'partner' && !mine.ended_at,
     window_until: mine && founder(mine) ? mine.window_until ?? null : null,
     bandleader_founder: table('plan_founders').some((f) => founder(f) && admin(f.band_id)),
+    upcoming: demoFoundingUpcoming(band),
   };
+}
+
+/** 313 bw_founding_upcoming: before the launch, what the band gets when the plans start. */
+function demoFoundingUpcoming(band: string) {
+  const r = table('plan_settings').find((x) => x.key === 'founding_rules')?.value as Record<string, unknown> | undefined;
+  const months = r?.window_months;
+  if (!r || typeof r.launch_date !== 'string' || typeof months !== 'number') return null;
+  const launch = new Date(`${r.launch_date}T00:00:00`);
+  if (!(launch.getTime() > Date.now())) return null;
+  if ([r.partner_band_ids, r.exclude_band_ids].some((l) => Array.isArray(l) && l.includes(band))) return null;
+  const founding = table('events').some((e) => e.band_id === band);
+  if (!founding && r.free_months !== 'all') return null;
+  const last = new Date(launch.getFullYear(), launch.getMonth() + months, launch.getDate() - 1);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return { founding, starts_on: r.launch_date, free_until: `${last.getFullYear()}-${two(last.getMonth() + 1)}-${two(last.getDate())}` };
 }
 
 /** 164 bw_trial_days: plan_settings.trial_days, 1–90. */
