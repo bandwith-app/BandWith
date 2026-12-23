@@ -199,12 +199,23 @@ export const openNoteFor = (song: PersonalSong, ref: LineRef | null, note?: Pers
 export const HOLD_MS = 500;
 
 /**
+ * One press, one answer. Live's leader holds a line to move the band there
+ * (StageFollow's FollowArea): asked first, and true when it took the hold, so
+ * the note stays shut. Null (or false): the note, as everywhere else.
+ */
+export const LineHoldFirst = React.createContext<((target: EventTarget | null) => boolean) | null>(null);
+
+/**
  * A drawn line of a song with My notes: hold it for "Note on this line" (for
  * me, or for the band at a rehearsal); while adding a note, tap it.
  */
 export const PickableLine: React.FC<{ refLine: LineRef; sectionName?: string | null; children: React.ReactNode }> = ({ refLine, sectionName = null, children }) => {
   const t = useT();
   const scope = usePersonalScope();
+  const takesHold = React.useContext(LineHoldFirst);
+  // The hold fires half a second after the press: asked as things are then (the song may have ended).
+  const takesHoldRef = React.useRef(takesHold);
+  takesHoldRef.current = takesHold;
   const timer = React.useRef<number | null>(null);
   const start = React.useRef<{ x: number; y: number } | null>(null);
   const held = React.useRef(false);
@@ -218,8 +229,9 @@ export const PickableLine: React.FC<{ refLine: LineRef; sectionName?: string | n
     timer.current = null;
     start.current = null;
   };
-  const openMenu = () => {
+  const openMenu = (target: EventTarget | null) => {
     held.current = true;
+    if (takesHoldRef.current?.(target)) return;
     haptic.medium();
     scope.setPicking(false);
     setSheet({ kind: 'line', song, ref: refLine, section: sectionName, onBandNote: scope.onBandNote });
@@ -230,9 +242,10 @@ export const PickableLine: React.FC<{ refLine: LineRef; sectionName?: string | n
       held.current = false;
       start.current = { x: e.clientX, y: e.clientY };
       if (timer.current) window.clearTimeout(timer.current);
+      const target = e.target;
       timer.current = window.setTimeout(() => {
         timer.current = null;
-        openMenu();
+        openMenu(target);
       }, HOLD_MS);
     },
     // Scrolling the lyrics is not a hold.
@@ -246,7 +259,7 @@ export const PickableLine: React.FC<{ refLine: LineRef; sectionName?: string | n
       // Right click / the system's long press: the same menu, not the browser's.
       e.preventDefault();
       cancel();
-      if (!held.current) openMenu();
+      if (!held.current) openMenu(e.target);
     },
   };
   const pick = () => {
