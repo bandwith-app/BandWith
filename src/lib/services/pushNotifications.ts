@@ -340,7 +340,7 @@ export function sayIconNumber(): void {
   if (!said || !token || !pushUserId) return;
   iconToTell = null;
   if (toldIcon?.token === token && toldIcon.n === said.n) return;
-  void supabase.rpc('bw_my_icon_number', { p_token: token, p_n: said.n, p_age_ms: Date.now() - said.at }).then(({ error }) => {
+  void supabase.rpc('bw_my_icon_number', { p_token: token, p_n: said.n, p_age_ms: Math.min(Math.max(Date.now() - said.at, 0), 3_600_000) }).then(({ error }) => {
     // Not said (no signal, a server from before): with the next number.
     if (!error) toldIcon = { token, n: said.n };
   });

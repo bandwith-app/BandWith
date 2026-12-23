@@ -70,6 +70,12 @@ describe('useChats', () => {
       const asked = getChats.mock.calls.length;
       await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
       expect(getChats).toHaveBeenCalledTimes(asked + 1);
+      // Back in front, and it fails again: once more this time too.
+      await act(async () => { document.dispatchEvent(new Event('visibilitychange')); await vi.advanceTimersByTimeAsync(2000); });
+      const back = getChats.mock.calls.length;
+      expect(back).toBeGreaterThan(asked + 1);
+      await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+      expect(getChats).toHaveBeenCalledTimes(back + 1);
     } finally {
       vi.useRealTimers();
     }

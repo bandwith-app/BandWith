@@ -17,7 +17,8 @@ import '@/styles/spotlight.css';
  *
  *   useSpotLoaded('todo', !loading && !error, eventId)   the list is here, read from the server:
  *                                                 an item not in it is gone (one line says so).
- *                                                 While it is false the wait goes on.
+ *                                                 While it is false the wait goes on;
+ *                                                 'failed' = not read: the section is lit soon.
  *   useSpotRead('member', loaded, read)           the same for a page that may be open from before:
  *                                                 it is read again for each tap
  *   const ask = useSpotAsk('payout', eventId)     to open a sheet or a tab first
@@ -80,6 +81,8 @@ export const SPOT_REST_MS = 3000;
 export const SPOT_GRACE_MS = 2500;
 /** A list that could not be read is read again after this. */
 const SPOT_REREAD_MS = 3000;
+/** How long a list that could not be read is waited for: time for one more try, the page's or ours. */
+export const SPOT_FAILED_MS = 5000;
 const TICK_MS = 100;
 
 /** Marks an element as a spot. */
@@ -96,6 +99,8 @@ let current: SpotAsk | null = null;
 let seq = 0;
 let startedAt = 0;
 let loadedSince = 0;
+/** Since when a list here could not be read: a new try doesn't start it over, only one that lands. */
+let failedSince = 0;
 /** Where the item was at the last look: lit once it rests. */
 let lastTop: number | null = null;
 /** Since when it is on screen. */
@@ -106,8 +111,10 @@ let timer: ReturnType<typeof setInterval> | null = null;
 let turnOff: (() => void) | null = null;
 const listeners = new Set<() => void>();
 const goneListeners = new Set<(line: string) => void>();
+/** A list: read, not yet, or its read failed. */
+export type SpotLoaded = boolean | 'failed';
 /** What the pages on screen say of their lists: `kind|scope` → loaded or not. */
-const pages = new Map<symbol, { kind: SpotKind; scope?: string; loaded: boolean }>();
+const pages = new Map<symbol, { kind: SpotKind; scope?: string; loaded: SpotLoaded }>();
 
 const emit = () => listeners.forEach((l) => l());
 /** The urgent pop-up comes up by itself over the page: closing it is not touching the page. */
@@ -144,6 +151,7 @@ export function askSpot(focus: SpotFocus, opts: { scope?: string } = {}) {
   current = { ...focus, ...(opts.scope ? { scope: opts.scope } : {}), at: ++seq };
   startedAt = Date.now();
   loadedSince = 0;
+  failedSince = 0;
   lastTop = null;
   foundSince = 0;
   touched = false;
@@ -170,7 +178,7 @@ export function useSpotAsk(kinds: SpotKind | readonly SpotKind[], scope?: string
 }
 
 /** Whether this screen's list is here, read from the server: an item asked for that isn't in it is gone. */
-export function useSpotLoaded(kind: SpotKind, loaded: boolean, scope?: string | null) {
+export function useSpotLoaded(kind: SpotKind, loaded: SpotLoaded, scope?: string | null) {
   const key = useRef<symbol | null>(null);
   key.current ??= Symbol(kind);
   useEffect(() => {
@@ -191,6 +199,7 @@ export function useSpotRead(kind: SpotKind, loaded: boolean, read: () => Promise
   const want = useRef(0);
   if (at) want.current = at;
   const [readFor, setReadFor] = useState(0);
+  const [failedFor, setFailedFor] = useState(0);
   const readNow = useRef(read);
   readNow.current = read;
   useEffect(() => {
@@ -202,7 +211,10 @@ export function useSpotRead(kind: SpotKind, loaded: boolean, read: () => Promise
       void readNow.current().then((ok) => {
         if (!on) return;
         if (ok) setReadFor(at);
-        else again = setTimeout(go, SPOT_REREAD_MS);
+        else {
+          setFailedFor(at);
+          again = setTimeout(go, SPOT_REREAD_MS);
+        }
       });
     go();
     return () => {
@@ -210,7 +222,8 @@ export function useSpotRead(kind: SpotKind, loaded: boolean, read: () => Promise
       clearTimeout(again);
     };
   }, [at, key]);
-  useSpotLoaded(kind, loaded && readFor >= want.current, scope);
+  const failed = !!want.current && failedFor >= want.current;
+  useSpotLoaded(kind, (loaded && readFor >= want.current) || (failed && 'failed'), scope);
 }
 
 // ── Gone ─────────────────────────────────────────────────────────────────
@@ -289,6 +302,7 @@ function tick() {
   // The urgent pop-up has the page dimmed and the focus: the light waits until it is closed.
   if (popupUp()) {
     startedAt += TICK_MS;
+    if (failedSince) failedSince += TICK_MS;
     lastTop = null;
     return;
   }
@@ -310,16 +324,20 @@ function tick() {
   lastTop = null;
   foundSince = 0;
   const said = [...pages.values()].filter((p) => sameAsk(ask, p.kind, p.scope));
-  const loaded = said.length > 0 && said.every((p) => p.loaded);
+  const loaded = said.length > 0 && said.every((p) => p.loaded === true);
   if (!loaded) loadedSince = 0;
   else loadedSince ||= now;
+  if (loaded) failedSince = 0;
+  else if (said.some((p) => p.loaded === 'failed')) failedSince ||= now;
   // With no signal a list may just be old: never called gone.
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
   if (loaded && now - loadedSince >= SPOT_GRACE_MS && !offline) return spotGone(ask.kind);
   // A list that took long still has its grace: a sheet to open, or the line to say.
   if (loaded && now - loadedSince < SPOT_GRACE_MS) return;
-  if (now - startedAt < (said.length && !loaded ? SPOT_LOADING_MS : SPOT_WAIT_MS)) return;
-  // Nobody said anything: no claim, just the nearest section.
+  // Nothing more will come: an old list with no signal, or one that could not be read.
+  const over = loaded || (!!failedSince && now - failedSince >= (offline ? SPOT_GRACE_MS : SPOT_FAILED_MS));
+  if (!over && now - startedAt < (said.length ? SPOT_LOADING_MS : SPOT_WAIT_MS)) return;
+  // No claim, just the nearest section.
   stop();
   const near = spotElements({ kind: ask.kind, scope: ask.scope });
   if (near.length) light(near, () => near, !touched);
@@ -492,8 +510,17 @@ function giveFocus(el: HTMLElement) {
   target.focus({ preventScroll: true });
 }
 
+/** The last thing used was a key: the frame of the focus is what shows where they are, also once the light is out. */
+let byKey = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', () => { byKey = true; }, true);
+  window.addEventListener('pointerdown', () => { byKey = false; }, true);
+}
+export const usesKeys = () => byKey;
+
 /** The light is the frame: the one of the focus shows from the first key used, as always. */
 function oneFrame(target: HTMLElement) {
+  if (byKey) return;
   target.setAttribute('data-spot-quiet', '');
   const own = () => {
     target.removeAttribute('data-spot-quiet');

@@ -1288,10 +1288,16 @@ FROM (VALUES
   ('309', to_regclass('public.icon_numbers') IS NOT NULL AND to_regclass('public.icon_number_changes') IS NOT NULL
           AND to_regprocedure('public.bw_icon_number(uuid)') IS NOT NULL
           AND to_regprocedure('public.bw_icon_numbers(uuid[])') IS NOT NULL
+          AND to_regprocedure('public.bw_icon_number_put(jsonb)') IS NOT NULL
+          AND to_regprocedure('public.bw_my_icon_number(text, integer, integer)') IS NOT NULL
+          AND to_regprocedure('public.bw_icon_number_due(uuid)') IS NOT NULL
           AND to_regprocedure('public.bw_icon_number_flush()') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_icon_gone' AND tg.tgrelid = to_regclass('public.notifications'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_chat_participants_icon_gone' AND tg.tgrelid = to_regclass('public.chat_participants'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_messages_icon_gone' AND tg.tgrelid = to_regclass('public.messages'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_icon_seen' AND tg.tgrelid = to_regclass('public.notifications'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_chat_participants_icon_seen' AND tg.tgrelid = to_regclass('public.chat_participants')),
-          'tables icon_numbers and icon_number_changes; bw_icon_number, bw_icon_numbers, bw_icon_number_flush; triggers on notifications and chat_participants'),
+          'tables icon_numbers and icon_number_changes; bw_icon_number, bw_icon_numbers, bw_icon_number_put, bw_my_icon_number, bw_icon_number_due, bw_icon_number_flush; triggers on notifications, chat_participants and messages'),
   ('307', EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'not_needed')
           AND EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conname = 'events_not_needed_check' AND c.conrelid = to_regclass('public.events'))
           AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.events') AND a.attname = 'not_needed'

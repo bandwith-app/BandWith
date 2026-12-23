@@ -143,6 +143,20 @@ describe('and what it covers waits beneath', () => {
     }
   });
 
+  it('a gig declined from a notification over its own chat: the closing stops at the chat', () => {
+    const { result } = renderHook(() => {
+      const nav = useNavStore();
+      return { nav, gig: useLayerValue<string>(nav, 'event') };
+    });
+    const { nav } = result.current;
+    act(() => nav.openDetail('event', 'one'));
+    act(() => nav.openDetail('chat', 'c', 'detail'));
+    act(() => nav.inFront(() => result.current.gig[1]('one')));
+    expect(topOf(nav.now()).detail?.id).toBe('event');
+    act(() => closeEveryCopy(nav, 'event', (g) => topOf(nav.now()).detail?.id === 'event' && g === 'one'));
+    expect(topOf(nav.now()).detail?.id).toBe('chat');
+  });
+
   it('two columns: a hub beside a gig stays; behind a chat drawn over both it comes in front', () => {
     const { result } = renderHook(() => {
       const nav = useNavStore();

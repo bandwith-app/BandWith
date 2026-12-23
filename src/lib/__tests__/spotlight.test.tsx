@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SPOT_GRACE_MS, SPOT_LIT_MS, SPOT_LOADING_MS, SPOT_WAIT_MS, askSpot, clearSpot, lightSpot, onSpotGone, spot, spotGone, spotScope, useSpotAsk, useSpotLoaded, useSpotRead } from '../spotlight';
+import { SPOT_FAILED_MS, SPOT_GRACE_MS, SPOT_LIT_MS, SPOT_LOADING_MS, SPOT_WAIT_MS, askSpot, clearSpot, lightSpot, onSpotGone, spot, spotGone, spotScope, useSpotAsk, useSpotLoaded, useSpotRead } from '../spotlight';
 import { setDeviceAccount } from '../deviceAccount';
 
 const lit = () => [...document.querySelectorAll('[data-spotlight]')].map((el) => el.textContent);
 const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 
-const Todos = ({ ids, loaded = true, scope = 'gig-1' }: { ids: string[]; loaded?: boolean; scope?: string }) => {
+const Todos = ({ ids, loaded = true, scope = 'gig-1' }: { ids: string[]; loaded?: boolean | 'failed'; scope?: string }) => {
   useSpotLoaded('todo', loaded, scope);
   return (
     <div {...spotScope(scope)}>
@@ -23,6 +23,8 @@ let said: string[];
 let off: () => void;
 beforeEach(() => {
   vi.useFakeTimers();
+  // A tap, unless the test uses a key.
+  fireEvent.pointerDown(document.body);
   said = [];
   off = onSpotGone((line) => said.push(line));
   Element.prototype.scrollIntoView = vi.fn();
@@ -84,9 +86,63 @@ describe('spotlight', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     render(<Todos ids={['a']} />);
     act(() => askSpot({ kind: 'todo', id: 'b' }, { scope: 'gig-1' }));
-    await wait(SPOT_WAIT_MS + 500);
+    await wait(SPOT_GRACE_MS + 500);
     expect(said).toEqual([]);
     expect(lit()).toEqual(['To-dosa']);
+  });
+
+  it('no signal and a list that could not be read: its section is lit soon, nothing is called gone', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    render(<Todos ids={[]} loaded="failed" />);
+    act(() => askSpot({ kind: 'todo', id: 'b' }, { scope: 'gig-1' }));
+    await wait(SPOT_GRACE_MS + 500);
+    expect(lit()).toEqual(['To-dos']);
+    expect(said).toEqual([]);
+  });
+
+  it('a read that failed with signal: the retry has its time, then the section is lit', async () => {
+    const page = render(<Todos ids={[]} loaded="failed" />);
+    act(() => askSpot({ kind: 'todo', id: 'b' }, { scope: 'gig-1' }));
+    // Trying again and failing again doesn't start the wait over.
+    await wait(3000);
+    page.rerender(<Todos ids={[]} loaded={false} />);
+    await wait(500);
+    expect(lit()).toEqual([]);
+    page.rerender(<Todos ids={[]} loaded="failed" />);
+    await wait(SPOT_FAILED_MS - 3000);
+    expect(lit()).toEqual(['To-dos']);
+    expect(said).toEqual([]);
+  });
+
+  it('a retry that lands: the item is lit, or called gone once its grace is over', async () => {
+    const page = render(<Todos ids={[]} loaded="failed" />);
+    act(() => askSpot({ kind: 'todo', id: 'b' }, { scope: 'gig-1' }));
+    await wait(3000);
+    page.rerender(<Todos ids={['a', 'b']} />);
+    await wait(300);
+    expect(lit()).toEqual(['b']);
+    page.rerender(<Todos ids={['a']} loaded="failed" />);
+    act(() => askSpot({ kind: 'todo', id: 'b' }, { scope: 'gig-1' }));
+    await wait(4000);
+    page.rerender(<Todos ids={['a']} />);
+    await wait(SPOT_GRACE_MS - 500);
+    expect(said).toEqual([]);
+    await wait(1000);
+    expect(said).toEqual(['This to-do is no longer there.']);
+  });
+
+  it('a page read again for each tap, with no signal: what is here is lit, or its section, soon', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const Members = () => {
+      useSpotRead('member', true, async () => false);
+      return <section {...spot('member')}>Members</section>;
+    };
+    render(<Members />);
+    act(() => askSpot({ kind: 'member', id: 'new' }));
+    await wait(100);
+    await wait(SPOT_GRACE_MS + 500);
+    expect(lit()).toEqual(['Members']);
+    expect(said).toEqual([]);
   });
 
   it('a screen that never loads is given up in silence', async () => {
@@ -227,6 +283,18 @@ describe('spotlight', () => {
     act(() => askSpot({ kind: 'files', parts: ['f1'] }));
     await wait(300);
     expect(document.activeElement?.id).toBe('row');
+  });
+
+  it('opened with a key: the frame of the focus is there too, and stays once the light is out', async () => {
+    render(<Todos ids={['a', 'b']} />);
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    act(() => askSpot({ kind: 'todo', id: 'b' }, { scope: 'gig-1' }));
+    await wait(300);
+    expect(document.activeElement).toHaveTextContent('b');
+    expect(document.activeElement).not.toHaveAttribute('data-spot-quiet');
+    await wait(SPOT_LIT_MS);
+    expect(document.activeElement).toHaveTextContent('b');
+    expect(document.activeElement).not.toHaveAttribute('data-spot-quiet');
   });
 
   it('drawn again while lit: focus follows it, unless the reader took it', async () => {

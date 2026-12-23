@@ -171,7 +171,7 @@ import { useWaitingFees } from '@/app/hooks/useWaitingFees';
 import { withWaitingFees } from '@/lib/services/eventFees';
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
 import { EventSpots, LINEUP_ON_PAGE, oneFrame, useEventSpotsReady } from '@/app/components/event/EventSpots';
-import { spot, spotScope } from '@/lib/spotlight';
+import { spot, spotScope, type SpotLoaded } from '@/lib/spotlight';
 import { EDIT_CARDS, type EditCard, type EditKind } from '@/lib/eventOverviewEdit';
 import { editedAs } from '@/lib/services/cancelledMeanwhile';
 import { subscribeEventEdit, takeEventEdit } from '@/lib/pendingEventEdit';
@@ -507,7 +507,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [deputyFor, setDeputyFor] = useState<ResolvedMember | null>(null);
   /** Deputies asked for this gig and their answers (084, admins only). */
   const [deputyRequests, setDeputyRequests] = useState<DeputyRequest[]>([]);
-  const [subsRead, setSubsRead] = useState(false);
+  const [subsRead, setSubsRead] = useState<SpotLoaded>(false);
   // Case 194: booked subs with no account, to tell of a new date, time or place.
   const [tellSubs, setTellSubs] = useState<{ tell: SubToTell[]; emailed: SubToTell[] } | null>(null);
   const emailSubs = useRef<SubToTell[]>([]);
@@ -1149,7 +1149,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (!canSeeSubs || !event.eventId) return;
     const { data, error } = await listDeputyRequests(event.eventId);
     if (!error) setDeputyRequests(data);
-    setSubsRead(!error);
+    setSubsRead(error ? 'failed' : true);
   }, [canSeeSubs, event.eventId]);
   // Reload when the lineup opens: answers arrive from the reply page.
   useEffect(() => {
@@ -1736,7 +1736,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // A notification opens the page on one thing (EventSpots): not before what loads above it is there.
   const pageSettled = !setlistLoading && !membersLoading && !riderStage.loading && (isPersonalGig || todos.loaded || (!!todos.error && !todos.loading));
-  const { ready: spotsReady, read: spotsRead } = useEventSpotsReady(event.eventId, pageSettled, (ask) => {
+  const lineupFailed = (!!membersError || !!membersStale) && 'failed';
+  const riderSays: SpotLoaded = riderStage.loading
+    ? false
+    : riderStage.error || (riderStage.stageRead && !riderStage.riderRead)
+      ? 'failed'
+      : !!riderStage.riderRead;
+  const { ready: spotsReady, read: spotsRead, failed: spotsFailed } = useEventSpotsReady(event.eventId, pageSettled, (ask) => {
     switch (ask.kind) {
       case 'todo':
         return reloadTasks();
@@ -2808,8 +2814,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             state={{ me: currentUserId, isAdmin, tabs: !!tab, members: dbMembers, canFindSub: canFindDeputy, confirmPayout: payoutToConfirm }}
             ready={spotsReady}
             read={spotsRead}
+            failed={spotsFailed}
             shown={{ tab, sheet: activeSheet, rider: riderOpen }}
-            loaded={{ answer: canRespond !== false, lineup: lineupReady && !membersLoading, subs: subsRead, todos: todos.loaded && !todos.error, rider: !riderStage.loading && !riderStage.error && !!riderStage.riderRead, readiness: readinessLoaded }}
+            loaded={{ answer: canRespond !== false, lineup: lineupReady && !membersLoading ? true : lineupFailed, subs: subsRead, todos: todos.error && !todos.loading ? 'failed' : todos.loaded, rider: riderSays, readiness: readinessLoaded || lineupFailed }}
             onGo={(place) => {
               if (place.tab) setGigTab(place.tab);
               setActiveSheet(place.sheet ?? null);
