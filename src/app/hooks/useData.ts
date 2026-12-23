@@ -1667,6 +1667,9 @@ export const useChats = (bandId?: string) => {
   const bandRef = useRef(bandId);
   const readAtRef = useRef(0);
   bandRef.current = bandId;
+  // Gone since the app opened (src/lib/chatsGone.ts). An event never comes
+  // back; a chat may (put back on its gig): a list asked for later settles it.
+  const goneRef = useRef<{ chatIds: string[]; eventIds: string[] }>({ chatIds: [], eventIds: [] });
 
   useEffect(() => {
     let isMounted = true;
@@ -1684,11 +1687,16 @@ export const useChats = (bandId?: string) => {
     
     setLoading(true);
     const askedAt = Date.now();
-    const { data: read, error, allChatIds } = await chatsService.getChats(bandId);
+    const goneBefore = goneRef.current.chatIds;
+    const { data: answer, error, allChatIds } = await chatsService.getChats(bandId);
     if (bandRef.current !== bandId) return;
     // Signed out, or somebody else is in: read under their session my chats look like none, and
     // my messages that weren't sent would go with them (below).
     if (!isDeviceAccount(user?.id)) return;
+    // Gone while this answer was on its way: it may still have it.
+    const goneSince = { ...goneRef.current, chatIds: goneRef.current.chatIds.filter((id) => !goneBefore.includes(id)) };
+    const read = answer?.filter((c) => !isGone(c, goneSince)) ?? answer;
+    if (answer) goneRef.current = goneSince;
     // A failed refetch (offline, network blip) keeps the list on screen.
     const known = !read?.some((c) => c.unread_unknown);
     // A count that could not be read: the one shown stays.
@@ -1740,12 +1748,13 @@ export const useChats = (bandId?: string) => {
   // its chats went, once for a whole series.
   useEffect(() => {
     let again: ReturnType<typeof setTimeout> | undefined;
-    // All that went since: two at once never write each other's chat back.
-    const all: { chatIds: string[]; eventIds: string[] } = { chatIds: [], eventIds: [] };
     const off = onChatsGone((now) => {
-      all.chatIds.push(...(now.chatIds ?? []));
-      all.eventIds.push(...(now.eventIds ?? []));
-      const gone = { chatIds: [...all.chatIds], eventIds: [...all.eventIds] };
+      // With all that went before: two at once never write each other's chat back.
+      const gone = {
+        chatIds: [...goneRef.current.chatIds, ...(now.chatIds ?? [])],
+        eventIds: [...goneRef.current.eventIds, ...(now.eventIds ?? [])],
+      };
+      goneRef.current = gone;
       const stay = (list: chatsService.ChatWithDetails[]) => (list.some((c) => isGone(c, gone)) ? list.filter((c) => !isGone(c, gone)) : list);
       // No list read yet: the one on its way may still have it.
       let went = freshKey.current !== cacheKey || stay(shownRef.current) !== shownRef.current;

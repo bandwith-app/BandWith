@@ -243,6 +243,35 @@ describe('A chat that is gone, a person that is blocked', () => {
     await waitFor(() => expect(result.current.chats.map((c) => c.id)).toEqual(['c1']));
   });
 
+  it('an answer asked for before the deletion and come after it does not bring the chat back', async () => {
+    const { chatsGone } = await import('@/lib/chatsGone');
+    const gig = { ...chat('gig'), type: 'event', event_id: 'e1' };
+    getChats.mockResolvedValueOnce({ data: [gig, chat('c1')], error: null });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats).toHaveLength(2));
+    let late: (v: unknown) => void = () => {};
+    getChats.mockImplementationOnce(() => new Promise((r) => { late = r; }));
+    act(() => { void result.current.refetch(); });
+    offline();
+    await act(async () => { chatsGone({ eventIds: ['e1'] }); });
+    await act(async () => { late({ data: [gig, chat('c1')], error: null }); });
+    expect(result.current.chats.map((c) => c.id)).toEqual(['c1']);
+    expect(kept().map((c) => c.id)).toEqual(['c1']);
+  });
+
+  it('off a gig and back on it: its chat stays, whatever else is deleted later', async () => {
+    const { chatsGone } = await import('@/lib/chatsGone');
+    getChats.mockResolvedValue({ data: [chat('gig'), chat('c1')], error: null });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats).toHaveLength(2));
+    await act(async () => { chatsGone({ chatIds: ['gig'] }); });
+    expect(result.current.chats.map((c) => c.id)).toEqual(['c1']);
+    await waitFor(() => expect(result.current.chats).toHaveLength(2)); // put back: the list read again has it
+    offline();
+    await act(async () => { chatsGone({ eventIds: ['far'] }); });
+    expect(result.current.chats.map((c) => c.id)).toEqual(['gig', 'c1']);
+  });
+
   it('blocked, even if the list can’t be read again: no direct chat, no preview of theirs, no number', async () => {
     const { blockPerson, unblockPerson } = await import('@/lib/blockedPeople');
     const { supabase } = await import('@/lib/supabase');
