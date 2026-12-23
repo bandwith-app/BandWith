@@ -44,6 +44,41 @@ describe('case 90: Home says which band asks for the date', () => {
   });
 });
 
+describe('to-dos given to me (owner, Dec 22)', () => {
+  const event = { id: 'e1', title: 'Rooftop Session', date: '2027-01-15', type: 'gig' as const };
+  const todo = (count: number, due: string | null = null, late: string | null = null): TurnItem => ({ kind: 'todo', id: 'todo-e1', event, count, first: { id: 't7', title: 'Bring the PA', due }, late, sortKey: 'a' });
+
+  it('a date is never broken between the month and the day', () => {
+    render(<YourTurnList items={[todo(1, '2027-01-10')]} isAdmin={false} handlers={handlers()} />);
+    expect(screen.getByTestId('your-turn').textContent).toContain('Jan\u00a010');
+  });
+
+  it('several on one gig: one row that counts them and opens the first, lit', () => {
+    const h = handlers();
+    render(<YourTurnList items={[todo(3)]} isAdmin={false} handlers={h} />);
+    const list = within(screen.getByTestId('your-turn'));
+    expect(list.getByText('3 to-dos')).toBeTruthy();
+    expect(list.getByText('Rooftop Session · Jan 15')).toBeTruthy();
+    // Two gigs with three each are told apart by ear too.
+    fireEvent.click(list.getByRole('button', { name: 'Open: 3 to-dos, Rooftop Session' }));
+    expect(h.onOpenEvent).toHaveBeenCalledWith('e1', '2027-01-15');
+    expect(askSpot).toHaveBeenLastCalledWith({ kind: 'todo', id: 't7' }, { scope: 'e1' });
+  });
+
+  it('several, one of them late: says since when', () => {
+    render(<YourTurnList items={[todo(2, null, '2020-01-10')]} isAdmin={false} handlers={handlers()} />);
+    expect(screen.getByTestId('your-turn').textContent).toMatch(/Rooftop Session · Was due Jan\u00a010/);
+  });
+
+  it('one: its own words, and when it is due', () => {
+    render(<YourTurnList items={[todo(1, '2027-01-12')]} isAdmin={false} handlers={handlers()} />);
+    const list = within(screen.getByTestId('your-turn'));
+    expect(list.getByText('To-do: Bring the PA')).toBeTruthy();
+    // On two lines where it needs them: its end is the date.
+    expect(list.getByText('Rooftop Session · Due Jan 12').className).not.toContain('truncate');
+  });
+});
+
 describe('Home opens the gig on the exact spot (owner, Dec 22)', () => {
   const event = { id: 'e1', title: 'Rooftop Session', date: '2027-01-15', type: 'gig' as const };
   it.each([

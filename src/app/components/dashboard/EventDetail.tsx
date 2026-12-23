@@ -2227,7 +2227,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // Not read (no signal): the check stays out rather than say "No rider yet".
     rider: showRiderStage && riderStage.riderRead ? riderReadinessInput(riderStage.rider, !!riderStage.changedAfterAgreed) : undefined,
     contract: isAdmin && hasRiderStage ? gigContract : undefined,
-    tasks: eventTasks,
+    // Not read (no signal): only their own may be here, never "all done".
+    tasks: todos.loaded ? eventTasks : [],
     // The deposit is the band's money: admins only.
     deposit: isAdmin ? { amount: depositAmount, paid: !!event.depositPaid } : undefined,
     notNeeded,
@@ -3597,7 +3598,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <section {...spot('todo')} data-spot-around className="flex flex-col gap-6">
                   <div className="flex flex-col gap-1">
                     <SectionTitle title={t('TO-DOS')} />
-                    {eventTasks.length > 0 && (
+                    {eventTasks.length > 0 && todos.loaded && (
                       <span className="bw-label-sm text-muted-foreground">
                         {t('{done} of {total} done', { done: tasksDone, total: eventTasks.length })}
                       </span>

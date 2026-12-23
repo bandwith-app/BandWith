@@ -278,6 +278,7 @@ import { personName, personFirstName, personInitials } from "@/lib/personName";
 import { directChatName } from "@/lib/formerMember";
 import { t, useLocale, dateName, intlLocale, clockTime } from "@/lib/i18n";
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from "@/lib/services/eventTasks";
+import { findTodoOn, haveTodoOn } from "@/lib/services/myTodos";
 import { listTodoDrafts, formTaskDrafts } from '@/lib/todos';
 import { bandTaskPeople } from '@/app/components/tasks/people';
 import { getEventMemberMoney, moneyLookup, saveEventLineup, type LineupRow } from "@/lib/services/eventMemberMoney";
@@ -1737,8 +1738,8 @@ export default function AuthenticatedApp() {
       return;
     }
     // Taken off its lineup (12-20 case 31): the notice about it says so
-    // instead of opening nothing.
-    if (!admin && row.band_id && userId && !mine) {
+    // instead of opening nothing. With a to-do of theirs still open on it, it opens.
+    if (!admin && row.band_id && userId && !mine && !(await findTodoOn(userId, String(row.id)))) {
       const { data: me, error: meErr } = await supabase
         .from('event_members')
         .select('status')
@@ -1832,6 +1833,12 @@ export default function AuthenticatedApp() {
     // (Home stays Home, 4): closing it returns there (src/app/nav).
     setEventLoadError(null);
     setTimeout(async () => {
+      // Outside its lineup, a to-do of theirs is what opens it (openEventCard): known before it does.
+      // An admin's opens either way: nothing to wait for.
+      const lineup = eventMembersMapRef.current[eventDbId];
+      const outside = !!lineup?.length && !lineup.some((m) => m.userId === userIdRef.current);
+      const theirs = eventsRef.current.find((e) => e.eventId === eventDbId);
+      if (userIdRef.current && outside && !(theirs && missingCtxRef.current.isAdminOfBand(theirs.band_id))) await findTodoOn(userIdRef.current, eventDbId);
       const ev = eventsRef.current.find(e => e.eventId === eventDbId);
       if (ev) {
         // Just saved: shown as saved, not as the list still has it (111).
@@ -4609,7 +4616,9 @@ export default function AuthenticatedApp() {
     if (!isAdminOfBand(event.band_id) && user?.id && event.eventId) {
       const cached = eventMembersMap[event.eventId] || [];
       const isMember = cached.some(m => m.userId === user.id && m.status !== 'declined');
-      if (cached.length > 0 && !isMember) {
+      // Not in its lineup, but asked to do something for it: it opens. Someone who said no stays out.
+      const asked = !cached.some(m => m.userId === user.id) && haveTodoOn(user.id, event.eventId);
+      if (cached.length > 0 && !isMember && !asked) {
         return; // Member is not added to this event
       }
     }
