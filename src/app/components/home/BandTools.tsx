@@ -42,13 +42,15 @@ export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, in
   return (
     <section className="@container flex flex-col gap-3" aria-label={title} data-testid="band-tools">
       <HomeLabel
-        meta={progress ? t('{done} of {total} set up', { done: progress.done, total: progress.total }) : undefined}
         link={onSeeAll ? { label: t('See all'), onClick: onSeeAll } : undefined}
       >
         {title}
       </HomeLabel>
       {intro && (
-        <p className="bw-body-sm text-muted-foreground -mt-2">{t('Set these up once. Every gig and rehearsal uses them.')}</p>
+        <div className="-mt-2 flex flex-col gap-1.5 text-muted-foreground">
+          <p className="bw-body-sm">{t('Set these up once. Every gig and rehearsal uses them.')}</p>
+          {progress && <p className="bw-label-sm text-foreground">{t('{done} of {total} set up', { done: progress.done, total: progress.total })}</p>}
+        </div>
       )}
       {/* gap-px over the border colour: hairlines that work on one column and on two. */}
       <ul className="grid grid-cols-1 @min-[600px]:grid-cols-2 gap-px rounded-[24px] overflow-hidden bg-border">
@@ -60,12 +62,13 @@ export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, in
               <button
                 type="button"
                 onClick={tool.onOpen}
-                className="w-full min-w-0 min-h-[72px] flex items-center gap-3 px-4 py-3 text-left text-foreground cursor-pointer transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                className="w-full min-w-0 min-h-[72px] flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-left text-foreground cursor-pointer transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 <span aria-hidden className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 bg-background/60 dark:bg-black/25">
                   <Icon className="w-5 h-5" aria-hidden />
                 </span>
-                <span className="flex-1 min-w-0 flex flex-col gap-1">
+                {/* Narrow screens, long words or large text: the pill goes under the words, not over them. */}
+                <span className="flex-1 basis-[8.5rem] min-w-0 flex flex-col gap-1">
                   <span className={ROW_TITLE}>{tool.label}</span>
                   {tool.line && (
                     <span className={cn('flex items-baseline gap-2', tool.state === 'filled' ? 'bw-label-sm' : 'bw-body-sm', tool.attention ? 'text-foreground' : 'text-muted-foreground')}>
@@ -75,7 +78,7 @@ export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, in
                   )}
                 </span>
                 {setUp ? (
-                  <span className="shrink-0 min-h-11 px-4 rounded-full border-[1.5px] border-foreground/40 bw-label-sm whitespace-nowrap flex items-center">
+                  <span className="ml-auto shrink-0 min-h-11 px-4 rounded-full border-[1.5px] border-foreground/40 bw-label-sm whitespace-nowrap flex items-center">
                     {t('Set up', { context: 'button' })}
                   </span>
                 ) : (

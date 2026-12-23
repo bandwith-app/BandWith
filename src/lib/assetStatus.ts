@@ -44,6 +44,52 @@ export interface StatusPart {
   attention?: boolean;
 }
 
+/** A band's library counts. */
+export interface AssetCounts {
+  repertoire: number;
+  inventory: number;
+  documents: number;
+  templates: number;
+  status: AssetStatusCounts;
+  /** The band they were counted for. */
+  bandId?: string;
+  /** Tools whose count could not be read: unknown, not zero. */
+  unread?: AssetId[];
+}
+
+/** One tool as just read: its total and its part of the status; null when a read failed. */
+export type AssetReads = Record<AssetId, { total: number; status: Partial<AssetStatusCounts> } | null>;
+
+const TOTAL_OF = { REPERTOIRE: 'repertoire', INVENTORY: 'inventory', DOCUMENTS: 'documents', TEMPLATES: 'templates' } as const;
+const STATUS_OF: Record<AssetId, (keyof AssetStatusCounts)[]> = {
+  REPERTOIRE: ['songsReady', 'songsLearning'],
+  INVENTORY: ['gearRepair', 'gearMissing'],
+  DOCUMENTS: ['contractsToSign', 'contractsDraft'],
+  TEMPLATES: ['tasksDue', 'tasksOverdue'],
+};
+
+/**
+ * The counts after a recount. A tool that could not be read (offline, an
+ * error) keeps what was read before for the same band; with nothing read
+ * before it is `unread`, so it never shows as empty or "All in order".
+ */
+export function mergeAssetCounts(prev: AssetCounts, bandId: string, reads: AssetReads): AssetCounts {
+  const next: AssetCounts = { bandId, repertoire: 0, inventory: 0, documents: 0, templates: 0, status: { ...EMPTY_ASSET_STATUS }, unread: [] };
+  for (const id of Object.keys(TOTAL_OF) as AssetId[]) {
+    const read = reads[id];
+    if (read) {
+      next[TOTAL_OF[id]] = read.total;
+      Object.assign(next.status, read.status);
+    } else if (prev.bandId === bandId && !prev.unread?.includes(id)) {
+      next[TOTAL_OF[id]] = prev[TOTAL_OF[id]];
+      for (const k of STATUS_OF[id]) next.status[k] = prev.status[k];
+    } else {
+      next.unread!.push(id);
+    }
+  }
+  return next;
+}
+
 /** The parts to show under each tile; an empty list shows nothing. */
 export function assetStatusParts(
   c: AssetStatusCounts,

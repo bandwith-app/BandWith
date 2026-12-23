@@ -80,7 +80,7 @@ import { noteSeen } from "@/lib/inboxSeen";
 import { respondToOwnInvite, respondToOwnResidencyInvite, InviteResponseError, invitePrompt } from "@/lib/services/inviteResponse";
 import { residencyInviteAnswer, residencyOfflineRefusal } from "@/lib/residency";
 import { bookedUserIds, goingCount } from "@/lib/whoIsFree";
-import { countSongs, readSongCount, createSetlist, deleteSetlist } from "@/lib/services/songs";
+import { readSongCount, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
@@ -188,7 +188,7 @@ import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
 import { getActiveSymbol, useCurrency } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { effectiveStatus, type Contract } from '@/lib/services/contracts';
-import { addDaysLocal, countDueTasks, EMPTY_ASSET_STATUS, type AssetId, type AssetStatusCounts } from '@/lib/assetStatus';
+import { addDaysLocal, countDueTasks, EMPTY_ASSET_STATUS, mergeAssetCounts, type AssetCounts } from '@/lib/assetStatus';
 
 import { lazyLayer } from '@/app/components/ui/lazyLayer';
 const BandMembersView = lazyLayer(() => import("@/app/views/BandMembersView").then(m => ({ default: m.BandMembersView })));
@@ -2635,11 +2635,7 @@ export default function AuthenticatedApp() {
     });
   }, [realBands]);
 
-  const [entityCounts, setEntityCounts] = useState<{
-    templates: number; documents: number; inventory: number; repertoire: number; status: AssetStatusCounts;
-    /** The band they were counted for, and the counts whose read failed (unknown, not zero). */
-    bandId?: string; unread?: AssetId[];
-  }>({ templates: 0, documents: 0, inventory: 0, repertoire: 0, status: EMPTY_ASSET_STATUS });
+  const [entityCounts, setEntityCounts] = useState<AssetCounts>({ templates: 0, documents: 0, inventory: 0, repertoire: 0, status: EMPTY_ASSET_STATUS });
 
   const [selectedNotification, setSelectedNotification] = useLayerValue<{
     id: string; type: string; title: string; body?: string;
@@ -3101,8 +3097,8 @@ export default function AuthenticatedApp() {
         count(supabase.from('task_templates').select('id', { count: 'exact', head: true }).eq('band_id', bandId)),
         // Archived songs (catalogue clean-up) are not part of the repertoire.
         readSongCount(bandId),
-        countSongs(bandId, 'ready'),
-        countSongs(bandId, 'learning'),
+        readSongCount(bandId, 'ready'),
+        readSongCount(bandId, 'learning'),
         supabase.from('inventory').select('status').eq('band_id', bandId).in('status', ['maintenance', 'lost']),
         // Contracts are admin-only (migration 075): members don't ask.
         isBandAdmin
@@ -3116,6 +3112,7 @@ export default function AuthenticatedApp() {
           .not('due_date', 'is', null)
           .lte('due_date', addDaysLocal(today, 7)),
       ]);
+      const failed = (r: unknown) => !!(r as { error?: unknown }).error;
       const gearRows = (gear.data || []) as { status: string }[];
       const contracts = ((contractRows as { data?: unknown }).data || []) as Pick<Contract, 'status' | 'expires_at' | 'event_date'>[];
       const tasks = ((taskRows.data || []) as { due_date: string | null; events: { band_id: string; event_date: string | null } | { band_id: string; event_date: string | null }[] | null }[])
@@ -3124,29 +3121,24 @@ export default function AuthenticatedApp() {
         .map((r) => ({ due_date: r.due_date, event_date: r.ev?.event_date ?? null }));
       const { due, overdue } = countDueTasks(tasks, today);
       if (!alive) return; // another band is open by now
-      const unread: AssetId[] = [];
-      if (inventory === null) unread.push('INVENTORY');
-      if (documents === null) unread.push('DOCUMENTS');
-      if (templates === null) unread.push('TEMPLATES');
-      if (repertoire === null) unread.push('REPERTOIRE');
-      setEntityCounts({
-        bandId,
-        unread,
-        inventory: inventory ?? 0,
-        documents: documents ?? 0,
-        templates: templates ?? 0,
-        repertoire: repertoire ?? 0,
-        status: {
-          songsReady,
-          songsLearning,
-          gearRepair: gearRows.filter((g) => g.status === 'maintenance').length,
-          gearMissing: gearRows.filter((g) => g.status === 'lost').length,
-          contractsToSign: contracts.filter((c) => ['sent', 'viewed'].includes(effectiveStatus(c, today))).length,
-          contractsDraft: contracts.filter((c) => effectiveStatus(c, today) === 'draft').length,
-          tasksDue: due,
-          tasksOverdue: overdue,
+      setEntityCounts((prev) => mergeAssetCounts(prev, bandId, {
+        REPERTOIRE: repertoire === null || songsReady === null || songsLearning === null ? null : { total: repertoire, status: { songsReady, songsLearning } },
+        INVENTORY: inventory === null || failed(gear) ? null : {
+          total: inventory,
+          status: {
+            gearRepair: gearRows.filter((g) => g.status === 'maintenance').length,
+            gearMissing: gearRows.filter((g) => g.status === 'lost').length,
+          },
         },
-      });
+        DOCUMENTS: documents === null || failed(contractRows) ? null : {
+          total: documents,
+          status: {
+            contractsToSign: contracts.filter((c) => ['sent', 'viewed'].includes(effectiveStatus(c, today))).length,
+            contractsDraft: contracts.filter((c) => effectiveStatus(c, today) === 'draft').length,
+          },
+        },
+        TEMPLATES: templates === null || failed(taskRows) ? null : { total: templates, status: { tasksDue: due, tasksOverdue: overdue } },
+      }));
     };
     fetchCounts();
     return () => { alive = false; };

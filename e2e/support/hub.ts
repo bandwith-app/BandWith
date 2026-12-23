@@ -68,3 +68,10 @@ export async function openChatTab(app: App) {
   await tabScreenUp(app.page, app.t, 'Chat');
   await app.settle();
 }
+
+/**
+ * The way to Analytics: Home's Band tools row ("Analytics", then its line) or,
+ * in the Duo Laptop pose, the Band desk's "View Analytics".
+ */
+export const analyticsName = (app: App): RegExp =>
+  new RegExp(`^(${escapeRe(app.t('View Analytics'))}|${escapeRe(app.t('Analytics'))}(\\s.*)?)$`, 'i');

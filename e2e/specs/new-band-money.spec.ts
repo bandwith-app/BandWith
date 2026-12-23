@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
 import { escapeRe, eventDetail, openCreate, openEvent, pickGigDate, pickQuoteDate } from '../support/flows';
-import { openHub } from '../support/hub';
+import { openHub, analyticsName } from '../support/hub';
 import { cutText, largeText } from '../support/largeText';
 
 /**
@@ -280,7 +280,7 @@ test.describe('one new band in New York, on every page', () => {
         e.event_date = new Date(new Date(`${gig.event_date}T12:00:00Z`).getTime() - 40 * 86_400_000).toISOString().slice(0, 10);
         for (const m of db.event_members as Row[]) if (m.event_id === e.id) m.status = 'confirmed';
       });
-      await app.page.getByRole('button', { name: new RegExp(`^(${app.t('View Analytics')}|${app.t('Analytics')})$`, 'i') }).filter({ visible: true }).first().click();
+      await app.page.getByRole('button', { name: analyticsName(app) }).filter({ visible: true }).first().click();
       const due = app.page.getByRole('region', { name: app.t('Payouts due · {title}', { title: GIG }) }).filter({ visible: true }).first();
       await due.scrollIntoViewIfNeeded();
       await expect(due).toContainText(`$${MARTA}`);

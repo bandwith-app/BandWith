@@ -2,6 +2,7 @@ import { test, expect, type App } from '../fixtures';
 import { addGigAbroad } from '../support/abroad';
 import { shot } from '../support/b2';
 import { cutText, largeText } from '../support/largeText';
+import { analyticsName } from '../support/hub';
 
 /**
  * Money in, money out, left (hub, Dec 22). Home, Money flow and Analytics each had a "Revenue"
@@ -50,7 +51,7 @@ const typedTwice = (app: App) =>
   });
 
 async function openAnalytics(app: App) {
-  const name = new RegExp(`^(${app.t('View Analytics')}|${app.t('Analytics')})$`, 'i');
+  const name = analyticsName(app);
   await app.page.getByRole('button', { name }).filter({ visible: true }).first().click();
   await expect(cash(app)).toBeVisible();
   await app.settle();

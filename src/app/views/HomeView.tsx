@@ -9,7 +9,7 @@ import { cn } from '@/app/components/ui/utils';
 import { HomeSkeleton } from '@/app/components/ui/HomeSkeleton';
 import { dashboardContainerVariants, dashboardItemVariants } from '@/styles/motion';
 import { QUICK_ACTIONS } from '@/app/data/metrics';
-import { assetStatusParts, statusPartText, type AssetId, type AssetStatusCounts } from '@/lib/assetStatus';
+import { assetStatusParts, statusPartText, type AssetCounts, type AssetId } from '@/lib/assetStatus';
 import { EventItem } from '@/app/data/events';
 import { Band } from '@/app/data/bands';
 import { ExpandedCardType } from '@/app/types';
@@ -132,7 +132,7 @@ interface HomeViewProps {
   /** Opens the Identity hub's "Band tools" (the ↗ of Home's Band tools). */
   onOpenAllAssets?: () => void;
   /** The band's library counts (the hub's), for one live line per band tool (W-4). */
-  assetCounts?: { repertoire: number; inventory: number; documents: number; templates: number; status: AssetStatusCounts; /** Counts whose read failed: unknown, not zero. */ unread?: AssetId[] };
+  assetCounts?: AssetCounts;
   /** Opens Settings → Plan (the launch notice, paid plans P3a). */
   onOpenPlan?: () => void;
   // ── iPhone Duo · Laptop pose (BandDeskMode) ──
@@ -926,13 +926,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
         ]
       : null;
 
-  // The engine of a new band: how much of it is set up, until it has songs and people.
-  // Then the empty rows speak for themselves (a band may never use contracts).
+  // The engine of a new band: why to set it up, and how much is done, until it has songs.
+  // Then the empty rows speak for themselves (a band may never use contracts, or be one person).
   const setUpTools = bandTools.filter((tool) => tool.key !== 'View Analytics');
   const setUpKnown = setUpTools.every((tool) => tool.state !== 'unknown');
-  const engineMissing = setUpTools.some((tool) => tool.state === 'empty' && (tool.key === 'Setlist & Repertoire' || tool.key === 'Band Members'));
-  const newEngine = !!isAdmin && setUpKnown && engineMissing;
-  // One count at a time: under Get started ("0 of 3"), no second one here.
+  const noSongs = setUpTools.some((tool) => tool.key === 'Setlist & Repertoire' && tool.state === 'empty');
+  const newEngine = !!isAdmin && setUpKnown && (noSongs || !!getStartedSteps);
   const setUpProgress = newEngine && !getStartedSteps
     ? { done: setUpTools.filter((tool) => tool.state === 'filled').length, total: setUpTools.length }
     : null;

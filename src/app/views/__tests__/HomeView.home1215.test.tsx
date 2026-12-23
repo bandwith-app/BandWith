@@ -192,6 +192,12 @@ describe('Home, 12-15', () => {
     expect(tools().getAllByText('Set up')).toHaveLength(3);
   });
 
+  it('one person who plays alone, with songs and dates, is not told to set the band up for ever', () => {
+    renderHome({ isAdmin: true, dashboardData: booked, assetCounts: { ...none, repertoire: 12 } });
+    expect(tools().queryByText(/Set these up once/)).toBeNull();
+    expect(tools().queryByText(/of 5 set up/)).toBeNull();
+  });
+
   it('members read: no Set up, no Contracts, no Analytics', () => {
     role.isAdmin = false;
     role.members = 4;

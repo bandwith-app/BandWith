@@ -7938,7 +7938,7 @@ const dict: Dictionary = {
   "Your subscription is restored on this band.": "Dein Abo ist für diese Band wiederhergestellt.",
   "Your {store} account has a subscription. It is on {band}.": "Dein Konto bei {store} hat ein Abo. Es läuft für {band}.",
   "Your {store} account has a subscription. It stays on the band it was bought for.": "Dein Konto bei {store} hat ein Abo. Es bleibt bei der Band, für die es gekauft wurde.",
-  "1 item": "1 Gegenstand",
+  "1 item": "1 Teil",
   "1 list": "1 Liste",
   "1 file": "1 Datei",
   "Money and gigs this year": "Geld und Gigs in diesem Jahr",
