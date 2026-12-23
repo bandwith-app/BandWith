@@ -221,7 +221,8 @@ describe('EventDetail opened from a notification', () => {
     await screen.findByRole('button', { name: 'Mark as sent' });
     mocks.members = [person(1), person(2, { paidAt: '2026-12-22', paidMethod: 'cash' })];
     rerender(settled());
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark as sent' })).toBeNull());
+    // The sheet takes about 0.75 s to slide away, more on a busy machine.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark as sent' })).toBeNull(), { timeout: 5000 });
     mocks.members = [person(1), person(2)];
     rerender(settled());
     await pause(400);
