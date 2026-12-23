@@ -78,6 +78,62 @@ describe('Report a message', () => {
   });
 });
 
+describe('Copy a message', () => {
+  const writeText = vi.fn();
+  const toasts: string[] = [];
+  const onToast = (e: Event) => toasts.push((e as CustomEvent<{ message: string }>).detail.message);
+  beforeEach(() => {
+    toasts.length = 0;
+    writeText.mockReset().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    window.addEventListener('bw:toast', onToast);
+  });
+  afterEach(() => window.removeEventListener('bw:toast', onToast));
+  const rows = () => screen.getAllByRole('button').map((b) => b.textContent).filter((x) => ['Reply', 'Copy', 'Report'].includes(x ?? ''));
+
+  it('theirs: between Reply and Report, the whole text as written, and it says so', async () => {
+    const long = `Set list:\n1. Superstition\n2. September ${'and more '.repeat(20)}`;
+    svc.getMessages.mockResolvedValue({ data: [msg('m1', 'u1', long)], error: null });
+    render(<ChatDetailModal chat={chat} onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Message options: Set list/ }));
+    await screen.findByRole('button', { name: 'Copy' });
+    expect(rows()).toEqual(['Reply', 'Copy', 'Report']);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    await waitFor(() => expect(toasts).toEqual(['Copied']));
+    expect(writeText).toHaveBeenCalledWith(long);
+  });
+
+  it('mine too; a copy that failed is said', async () => {
+    writeText.mockRejectedValue(new Error('no'));
+    render(<ChatDetailModal chat={chat} onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Message options: Yes' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy' }));
+    await waitFor(() => expect(toasts).toEqual(['That didn’t work. Try again.']));
+  });
+
+  it('a photo or a file has no words of its own: no Copy', async () => {
+    svc.getMessages.mockResolvedValue({ data: [msg('m1', 'u1', 'Sent a file: rider.pdf', { message_type: 'file', file_name: 'rider.pdf', file_path: 'c1/u1/rider.pdf' })], error: null });
+    render(<ChatDetailModal chat={chat} onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Message options: Sent a file/ }));
+    await screen.findByRole('button', { name: 'Report' });
+    expect(rows()).toEqual(['Reply', 'Report']);
+  });
+
+  it('the bubble can’t be selected by touch; with a mouse it can', async () => {
+    const { unmount } = render(<ChatDetailModal chat={chat} onClose={() => {}} />);
+    expect((await screen.findByText('See you at five')).closest('.select-none')).toBeNull();
+    unmount();
+    const was = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q === '(hover: none)', media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })) as unknown as typeof window.matchMedia;
+    try {
+      render(<ChatDetailModal chat={chat} onClose={() => {}} />);
+      expect((await screen.findByText('See you at five')).closest('.select-none')).toBeTruthy();
+    } finally {
+      window.matchMedia = was;
+    }
+  });
+});
+
 describe('A blocked person', () => {
   it('a direct chat offers Block; blocked, their messages go and only Unblock is left', async () => {
     render(<ChatDetailModal chat={chat} onClose={() => {}} />);

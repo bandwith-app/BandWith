@@ -55,6 +55,22 @@ const report = (app: App) => app.page.getByRole('dialog', { name: app.t('Report 
 test('@smoke report a message and block its sender: thanks, and their messages are gone', async ({ app }) => {
   await openBandChat(app);
   await openMenu(app, THEIRS);
+  await expect(app.page.getByRole('button', { name: app.t('Copy'), exact: true })).toBeVisible();
+  // iPad, Dec 23: iOS selected the sheet's words under the finger. Held, nothing on
+  // the page can be selected but text fields; lifted, it is as before.
+  const select = (sel: string, held: boolean) =>
+    app.page.evaluate(([q, h]) => {
+      const c = document.documentElement.classList;
+      if (h) c.add('bw-holding');
+      const v = getComputedStyle(document.querySelector(q as string)!).webkitUserSelect;
+      if (h) c.remove('bw-holding');
+      return v;
+    }, [sel, held] as const);
+  await expect.poll(() => app.page.evaluate(() => document.documentElement.classList.contains('bw-holding'))).toBe(false);
+  expect(await select('[data-action="report"]', true)).toBe('none');
+  expect(await select('[data-action="report"]', false)).not.toBe('none');
+  expect(await select('textarea', true)).not.toBe('none');
+  await shot(app, 'report-0-menu');
   await app.page.getByRole('button', { name: app.t('Report'), exact: true }).click();
   const sheet = report(app);
   await expect(sheet).toBeVisible();
