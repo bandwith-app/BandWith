@@ -431,6 +431,7 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return s;
 }
 
+const CONTROLS = 'button,a[href],input,textarea,select,[role="button"],[role="switch"],[role="checkbox"]';
 /** Into the part of the page no header or bar covers. Left alone when it is all there already. */
 function bringIntoView(el: HTMLElement) {
   // A bar stuck to an edge is always there: scrolling only moves the page away behind it.
@@ -464,15 +465,43 @@ function bringIntoView(el: HTMLElement) {
     const css = getComputedStyle(root);
     const fold = parseFloat(css.getPropertyValue('--bw-fold-top'));
     const end = fold + parseFloat(css.getPropertyValue('--bw-fold-height'));
-    const { r } = covers();
-    if (!(end > fold) || r.bottom <= fold || r.top >= end) return;
-    const start = scroller.scrollTop;
-    for (const by of [r.bottom - (fold - GAP / 2), r.top - (end + GAP)]) {
-      scroller.scrollTop = start + by;
+    if (!(end > fold)) return;
+    const whole = () => {
       const c = covers();
-      if (!c.above && !c.below && c.r.top >= c.top && c.r.bottom <= c.bottom && (c.r.bottom <= fold || c.r.top >= end)) return;
-    }
-    scroller.scrollTop = start;
+      return !c.above && !c.below && c.r.top >= c.top && c.r.bottom <= c.bottom && (c.r.bottom <= fold || c.r.top >= end);
+    };
+    const start = scroller.scrollTop;
+    const { r } = covers();
+    if (r.bottom > fold && r.top < end) {
+      const placed = [r.bottom - (fold - GAP / 2), r.top - (end + GAP)].some((by) => {
+        scroller.scrollTop = start + by;
+        return whole();
+      });
+      if (!placed) {
+        scroller.scrollTop = start;
+        return;
+      }
+    } else if (!whole()) return;
+    // What the person does next (the reply under the client's message) is off the fold too, when the
+    // page can move a little more with the item still whole. The shorter way of the two.
+    const across = () =>
+      [...scroller.querySelectorAll<HTMLElement>(CONTROLS)].map((c) => c.getBoundingClientRect()).filter((c) => c.width > 0 && c.bottom > fold && c.top < end && c.bottom - c.top < fold);
+    const from = scroller.scrollTop;
+    const ways = [
+      (over: DOMRect[]) => Math.max(...over.map((c) => c.bottom)) - (fold - GAP / 2),
+      (over: DOMRect[]) => Math.min(...over.map((c) => c.top)) - (end + GAP / 2),
+    ].flatMap((by) => {
+      scroller.scrollTop = from;
+      for (let i = 0; i < 6 && whole(); i++) {
+        const over = across();
+        if (!over.length) return [scroller.scrollTop];
+        const was = scroller.scrollTop;
+        scroller.scrollTop = was + by(over);
+        if (scroller.scrollTop === was) break;
+      }
+      return [];
+    });
+    scroller.scrollTop = ways.sort((a, b) => Math.abs(a - from) - Math.abs(b - from))[0] ?? from;
   };
   const now = covers();
   const { top, bottom } = now;
