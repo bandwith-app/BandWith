@@ -350,8 +350,11 @@ for (const lang of ['de', 'fr'] as const) {
       await play(app, true);
       await expect(number(app.page)).toHaveText(/^\d$/, { timeout: 8_000 });
       await shot(app.page, `${lang}-six-eight`);
-      await expect(app.page.locator('.bw-countin-first')).toBeVisible({ timeout: 15_000 });
-      await shot(app.page, `${lang}-first-chord`);
+      // On screen for one beat, 0.75 s here: a look once a second can miss it, `seen` reads every frame.
+      if (process.env.LIVE_SHOTS) {
+        await expect(app.page.locator('.bw-countin-first')).toBeVisible({ timeout: 15_000 });
+        await shot(app.page, `${lang}-first-chord`);
+      }
       const s = await seen;
       expect(s.first).toBe(true);
       expect(s.cut).toEqual([]);
