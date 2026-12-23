@@ -174,10 +174,7 @@ serve(async (req) => {
       const bands = Array.isArray(still) ? still.map((b: { band_name: string }) => b.band_name) : [];
       return json({ success: false, code: "account_has_bands", bands }, 409);
     }
-    // A retry once committed stays committed whatever prepare says (round 6,
-    // Claude): the job finishes it.
-    if (prepError && begin.committed) return notReady("prepare", prepError, true);
-    if (prepError) throw prepError;
+    if (prepError && !begin.committed) throw prepError;
 
     // Sign in with Apple (guideline 5.1.1(v)): BandWith leaves the person's
     // Apple Account too. Best effort, while the sign-in is still there to
@@ -188,6 +185,9 @@ serve(async (req) => {
       env: (name) => Deno.env.get(name),
       identities: async () => (await admin.auth.admin.getUserById(caller.id)).data?.user?.identities,
     });
+    // A retry once committed stays committed whatever prepare says (round 6,
+    // Claude): the job finishes it. Its fresh Apple code was used above.
+    if (prepError) return notReady("prepare", prepError, true, apple);
     await cancelPaddleSubscriptions(admin, caller.id);
     // Files, the last step, Auth, the final scrub. Not ready is "not yet":
     // a retry or the job finishes it. The bands: what prepare noted as

@@ -72,7 +72,9 @@ beforeEach(() => {
 describe('Delete account with Sign in with Apple, on iPhone and iPad', () => {
   it('Apple confirms, the fresh code goes with the deletion, and that’s all', async () => {
     const dialog = await typeDelete();
-    expect(dialog).toHaveTextContent('You’ll confirm with Apple. BandWith is then removed from your Apple Account too.');
+    expect(dialog).toHaveTextContent('If Apple asks, confirm: BandWith is then removed from your Apple Account too.');
+    // Read out with the dialog, like the rest of what will happen.
+    expect(dialog).toHaveAccessibleDescription(/former member\. If Apple asks, confirm/);
     expect(h.confirm).not.toHaveBeenCalled();
     await tapDelete();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -106,6 +108,19 @@ describe('Delete account with Sign in with Apple, on iPhone and iPad', () => {
     expect(h.confirm).toHaveBeenCalledTimes(1);
     expect(sent()).toEqual([{ confirm: 'DELETE' }]);
     expect(await screen.findByText(NOTICE)).toBeTruthy();
+  });
+
+  it('"Delete without Apple" waits for the word DELETE, like Delete', async () => {
+    h.confirm.mockResolvedValue({ status: 'cancelled' });
+    await typeDelete();
+    await tapDelete();
+    const word = (value: string) => fireEvent.change(screen.getByLabelText('Type DELETE to confirm'), { target: { value } });
+    const without = screen.getByRole('button', { name: 'Delete without Apple' });
+    expect(without).toBeEnabled();
+    word('DELET');
+    expect(without).toBeDisabled();
+    word('delete ');
+    expect(without).toBeEnabled();
   });
 
   it.each([
@@ -146,7 +161,9 @@ describe('everyone else', () => {
   it.each(['web', 'android'])('Apple account on %s: told before, deleted as before', async (platform) => {
     h.platform = platform;
     h.invoke.mockResolvedValue({ data: { success: true }, error: null });
-    expect(await typeDelete()).toHaveTextContent(BY_HAND);
+    const dialog = await typeDelete();
+    expect(dialog).toHaveTextContent(BY_HAND);
+    expect(dialog).toHaveAccessibleDescription(BY_HAND);
     await tapDelete();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(h.confirm).not.toHaveBeenCalled();

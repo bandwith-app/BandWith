@@ -384,8 +384,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   // Android Back and Escape cancel the delete confirm before leaving the section.
   useSystemBack(showDeleteConfirm, closeDeleteConfirm);
 
+  const deleteTyped = deleteText.trim().toUpperCase() === 'DELETE';
   const handleDeleteAccount = async (withoutApple = false) => {
-    if (deleteText.trim().toUpperCase() !== 'DELETE' || deleting) return;
+    if (!deleteTyped || deleting) return;
     setDeleting(true);
     setDeleteError(null);
     setAppleNotConfirmed(false);
@@ -999,7 +1000,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               role="alertdialog"
               aria-modal="true"
               aria-labelledby="delete-account-title"
-              aria-describedby="delete-account-desc"
+              aria-describedby={appleAccount && !blocked ? 'delete-account-desc delete-account-apple' : 'delete-account-desc'}
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
@@ -1064,9 +1065,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 )
               )}
               {appleAccount && !blocked && (
-                <p className="bw-body-sm text-muted-foreground">
+                <p id="delete-account-apple" className="bw-body-sm text-muted-foreground">
                   {appleSheet
-                    ? t('You’ll confirm with Apple. BandWith is then removed from your Apple Account too.')
+                    ? t('If Apple asks, confirm: BandWith is then removed from your Apple Account too.')
                     : t('BandWith stays in your Apple Account until you remove it: account.apple.com › Sign-In & Security › Sign in with Apple.')}
                 </p>
               )}
@@ -1108,7 +1109,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <p role="alert" className="bw-body-sm text-destructive">
                       {t('Apple didn’t confirm, so nothing was deleted. Try again, or go on without Apple.')}
                     </p>
-                    <PillButton variant="outline" size="sm" onClick={() => void handleDeleteAccount(true)}>
+                    <PillButton
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void handleDeleteAccount(true)}
+                      disabled={deleting || !deleteTyped}
+                    >
                       {t('Delete without Apple')}
                     </PillButton>
                   </>
@@ -1124,7 +1130,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   variant="dark"
                   className="flex-1 bg-destructive-solid text-white"
                   onClick={() => void handleDeleteAccount()}
-                  disabled={deleting || deleteText.trim().toUpperCase() !== 'DELETE'}
+                  disabled={deleting || !deleteTyped}
                   aria-busy={deleting}
                   loading={deleting}
                   icon={<Trash2 aria-hidden className="w-5 h-5" />}

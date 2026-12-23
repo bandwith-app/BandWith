@@ -261,7 +261,7 @@ const dict: Dictionary = {
   "Delete account?": "Eliminare l’account?",
   "This can't be undone. Your profile, personal gigs and direct messages will be deleted. Your messages in band, gig and group chats stay, shown as from a former member.": "Non si può annullare. Profilo, gig personali e messaggi privati verranno eliminati. I tuoi messaggi nelle chat della band, dei gig e di gruppo restano, come di un ex membro.",
   "Type DELETE to confirm": "Scrivi DELETE per confermare",
-  "You’ll confirm with Apple. BandWith is then removed from your Apple Account too.": "Confermerai con Apple. Poi BandWith viene tolta anche dal tuo Apple Account.",
+  "If Apple asks, confirm: BandWith is then removed from your Apple Account too.": "Se Apple te lo chiede, conferma: BandWith viene tolta anche dal tuo Apple Account.",
   "BandWith stays in your Apple Account until you remove it: account.apple.com › Sign-In & Security › Sign in with Apple.": "BandWith resta nel tuo Apple Account finché non la togli: account.apple.com › Accesso e sicurezza › Accedi con Apple.",
   "Apple didn’t confirm, so nothing was deleted. Try again, or go on without Apple.": "Apple non ha confermato, quindi non è stato eliminato niente. Riprova, oppure continua senza Apple.",
   "Delete without Apple": "Elimina senza Apple",
