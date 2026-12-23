@@ -555,6 +555,21 @@ describe('What the client gets, before Send', () => {
     expect(screen.getByRole('button', { name: 'IT Italiano' }).textContent).toBe('IT');
     expect(screen.queryByTestId('gig-changed')).toBeNull();
   });
+  it('Send tapped without choosing: the Send page says what differs from the gig, before the ways to send', async () => {
+    h.rows = [draft()];
+    wrote();
+    h.gig.mockResolvedValue(live({ venue_name: 'Brooklyn Navy Yard' }));
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for Hudson agreement' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Send to client' }));
+    const page = await screen.findByTestId('contract-send');
+    const said = await within(page).findByTestId('gig-changed');
+    expect(said.textContent).toContain('This contract doesn’t match its gig.');
+    expect(said.textContent).toContain('Venue: Brooklyn Navy Yard in the gig, Glenwood Manor here');
+    expect(said.compareDocumentPosition(within(page).getByRole('group', { name: 'How to send it' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(within(said).getByRole('button', { name: 'See the contract' }));
+    expect(await screen.findByRole('button', { name: 'Review and update' })).toBeTruthy();
+  });
   it('a deposit the text doesn’t have is marked, never shown as if the client got it', async () => {
     h.rows = [draft({ content: NOTES.replace('30% ($1,080)', '50% ($1,800)') })];
     h.gig.mockResolvedValue(live());
