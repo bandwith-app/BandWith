@@ -172,7 +172,8 @@ Everything comes from `tools/seo.ts` at build time, so it can't drift from the p
   its IT and ES key, like the rest of the copy.
 - **Files next to the pages** (written into `dist` by `vite.config.ts`):
   `robots.txt` (everyone in, AI crawlers named, `/api/` out), `sitemap.xml`
-  (every page × language, hreflang alternates, lastmod from git), `llms.txt`
+  (every page × language, hreflang alternates, lastmod from git; the same
+  file is also at `sitemap-pages.xml`, the address for Google), `llms.txt`
   and `llms-full.txt` (the English pages as text, demos left out) and
   `vercel.json` (no-slash and `index.html` URLs redirect to the slash; long
   cache for `/assets`).

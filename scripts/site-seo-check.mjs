@@ -15,7 +15,7 @@
  * whatever host is checked. A Vercel preview sends X-Robots-Tag: noindex on
  * purpose: off the live domain that one is a warning, not a failure.
  * Site-wide: sitemap.xml served 200 as XML with no redirect, absolute https
- * URLs and a lastmod on each; robots.txt open and naming the sitemap; llms.txt
+ * URLs and a lastmod on each; the same file at sitemap-pages.xml; robots.txt open and naming both; llms.txt
  * linking the app page; the old /features/ index 301'd to /app/ (Vercel only:
  * a local vite preview has no redirects, so that line fails there).
  * Exit code 1 when any check fails. No dependencies (Node 18+).
@@ -50,8 +50,10 @@ async function main() {
   site(/xml/.test(smRes.headers.get('content-type') ?? ''), `sitemap.xml served as ${smRes.headers.get('content-type')}`);
   site([...inSitemap].every((u) => u.startsWith(`${ORIGIN}/`)), 'sitemap.xml: a URL that is not absolute https://bandwith.fun');
   site((sitemap.match(/<lastmod>\d{4}-\d\d-\d\d/g) ?? []).length === inSitemap.size, 'sitemap.xml: a URL without lastmod');
+  const { res: twRes, body: twin } = await get(`${base}/sitemap-pages.xml`);
+  site(twRes.status === 200 && !twRes.redirected && /xml/.test(twRes.headers.get('content-type') ?? '') && twin === sitemap, `sitemap-pages.xml: HTTP ${twRes.status}, not the same XML as sitemap.xml`);
   const { res: rbRes, body: robots } = await get(`${base}/robots.txt`);
-  site(rbRes.status === 200 && /^User-agent: \*\nAllow: \//m.test(robots) && robots.includes(`Sitemap: ${ORIGIN}/sitemap.xml`), 'robots.txt: not open, or no Sitemap line');
+  site(rbRes.status === 200 && /^User-agent: \*\nAllow: \//m.test(robots) && ['sitemap.xml', 'sitemap-pages.xml'].every((f) => robots.includes(`Sitemap: ${ORIGIN}/${f}`)), 'robots.txt: not open, or a Sitemap line is missing');
   const { res: llRes, body: llms } = await get(`${base}/llms.txt`);
   site(llRes.status === 200 && llms.includes(`(${ORIGIN}/app/)`), 'llms.txt: missing, or no link to /app/');
   for (const lang of LANGS) {

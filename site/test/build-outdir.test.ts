@@ -22,7 +22,7 @@ describe('a build into another folder', () => {
     try {
       // As pnpm e2e:site does (e2e/site.config.ts), in its own process: esbuild needs plain Node.
       execFileSync(VITE, ['build', '--config', 'site/vite.config.ts', '--outDir', out, '--emptyOutDir', '--logLevel', 'error'], { cwd: ROOT, stdio: 'pipe' });
-      for (const f of ['index.html', 'robots.txt', 'sitemap.xml', 'llms.txt', 'llms-full.txt', 'vercel.json']) {
+      for (const f of ['index.html', 'robots.txt', 'sitemap.xml', 'sitemap-pages.xml', 'llms.txt', 'llms-full.txt', 'vercel.json']) {
         expect(existsSync(path.join(out, f)), f).toBe(true);
       }
       expect(readFileSync(path.join(out, 'llms-full.txt'), 'utf8')).toContain('URL: https://bandwith.fun/faq/');

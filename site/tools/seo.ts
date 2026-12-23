@@ -6,7 +6,8 @@
  *   card) and the Schema.org JSON-LD graph, built from the finished page in its
  *   own language, so the markup always says what the page shows. FAQPage
  *   markup sits on /faq/ and /get/ only (FAQ_SCHEMA): one URL per question.
- * - robots.txt, sitemap.xml (every page × language with hreflang alternates),
+ * - robots.txt, sitemap.xml (every page × language with hreflang alternates;
+ *   the same file also at /sitemap-pages.xml, see SITEMAPS),
  *   llms.txt / llms-full.txt, and the hosting config (redirects, cache headers).
  * - 404.html: noindex, no canonical, never in the sitemap.
  */
@@ -25,6 +26,10 @@ export const INDEXED: string[] = Object.values(PAGES);
 export const NOT_FOUND = '404.html';
 /** The public page of a gig shared from the app, served for every /g/<code>: one file, never indexed, no language copies. */
 export const GIG_PAGE = 'g/index.html';
+/** The site's sitemap, one file at two addresses. Search Console kept saying "Couldn't fetch" for the
+ *  first one without Googlebot ever asking for it (12-2026), so Google gets a new address; Bing and the
+ *  others keep the one they know. */
+export const SITEMAPS = ['sitemap.xml', 'sitemap-pages.xml'];
 /** Pages outside the index: no canonical, no sitemap entry, no schema. */
 export const UNLISTED = [NOT_FOUND, GIG_PAGE];
 
@@ -217,7 +222,7 @@ export function robotsTxt(): string {
     `# About BandWith for language models: ${SITE_ORIGIN}/llms.txt\n\n` +
     'User-agent: *\nAllow: /\nDisallow: /api/\n\n' +
     named + '\n' +
-    `Sitemap: ${SITE_ORIGIN}/sitemap.xml\n`
+    SITEMAPS.map((f) => `Sitemap: ${SITE_ORIGIN}/${f}\n`).join('')
   );
 }
 
@@ -234,7 +239,7 @@ export function gitLastmod(rel: string, lang: Lang): string {
     rel, 'partials', 'src/content/answers.ts', 'src/content/features.ts',
     ...(slug ? [`src/content/pages/${slug}.ts`] : []),
     ...(GUIDE_FILES[rel] ?? []).map((f) => `src/content/guides/${f}.ts`),
-    ...(lang === 'en' ? [] : [`src/i18n/dict/${lang}.json`]),
+    ...(lang === 'en' ? [] : [`src/i18n/dict/${GUIDE_FILES[rel] ? 'guides.' : ''}${lang}.json`]),
   ];
   try {
     const out = execFileSync('git', ['log', '-1', '--format=%cs', '--', ...files], { cwd: SITE_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -429,9 +434,10 @@ export function hostingConfig(): { redirects: Redirect[]; rewrites: Rewrite[]; h
 
 /** Everything the build writes next to the pages (site/dist), from the finished English pages. */
 export function seoFiles(englishPages: { rel: string; html: string }[]): Record<string, string> {
+  const sitemap = sitemapXml();
   return {
     'robots.txt': robotsTxt(),
-    'sitemap.xml': sitemapXml(),
+    ...Object.fromEntries(SITEMAPS.map((f) => [f, sitemap])),
     'llms.txt': llmsTxt(),
     'llms-full.txt': llmsFullTxt(englishPages),
     'vercel.json': JSON.stringify(hostingConfig(), null, 2) + '\n',
