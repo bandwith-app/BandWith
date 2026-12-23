@@ -91,10 +91,10 @@ describe('cards follow what is on main and switched on (owner, 29 Nov)', () => {
   });
 });
 
-describe('this release (Dec 22): songs with no signal first, six cards', () => {
+describe('this release (Dec 22): songs with no signal first, seven cards', () => {
   it('the cards, in order; only Add song carries "New"', () => {
-    expect(CURRENT.items.map((i) => i.id)).toEqual(['no-signal', 'song-editor', 'one-tap-answer', 'cancel-undo', 'subs-rehearsals', 'in-front']);
-    expect(itemsFor(CURRENT, { hasBand: true })).toHaveLength(6);
+    expect(CURRENT.items.map((i) => i.id)).toEqual(['no-signal', 'song-editor', 'one-tap-answer', 'cancel-undo', 'subs-rehearsals', 'in-front', 'home-wide']);
+    expect(itemsFor(CURRENT, { hasBand: true })).toHaveLength(7);
     const who = { userId: 'u8', createdAt: OLD, now: NOW };
     expect(badgeShown('add-song', who)).toBe(true);
     expect(badgeShown('tour', who)).toBe(false);

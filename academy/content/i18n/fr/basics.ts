@@ -297,6 +297,7 @@ const basics: AreaText = {
             "**Annule un concert, puis rétablis-le**: Un admin peut annuler un concert et garder l’argent et les notes. Tu changes d’avis ? Touche Annuler dans le message, ou Rétablir le concert plus tard (voir [[delete-a-gig]]).",
             "**Les remplaçants aux répétitions**: Un remplaçant confirmé pour un concert voit les répétitions de ce concert et y répond, dans l’app ou depuis son lien (voir [[deputy-in-the-app]]).",
             "**Les notifications s’ouvrent devant**: Touche une notification et sa page s’ouvre devant ce que tu faisais ; Retour t’y ramène. Les formulaires demandent avant de perdre ce que tu as écrit (voir [[notifications-inbox]]).",
+            "**La prochaine date, à côté de l’accueil**: Sur une tablette, un ordinateur ou un téléphone double écran ouvert, le côté droit de l’accueil montre la prochaine date, ce qu’il manque encore et ce qui a changé (voir [[home-screen]]).",
           ],
         },
         { type: "note", tone: "tip", text: "Les nouveaux comptes ont la visite guidée à la place : pour eux, tout est nouveau." },
@@ -585,8 +586,8 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Quand l’accueil a la fenêtre pour lui seul (sur une tablette en portrait, par exemple), il a deux colonnes : **À vous** et **À venir** à gauche, **À suivre** et les cartes de chiffres à droite, et **À vous** affiche toutes les lignes. À côté d’un événement ouvert, l’accueil reste sur une colonne." },
-            { devices: ["duoBook", "duoLand"], text: "Avec deux pages, l’accueil reste sur une colonne sur la page de gauche ; la page de droite montre le prochain événement, ou **Choisis un événement** tant que tu n’en as pas ouvert. Quand l’écran ouvert compte pour une seule page, l’accueil a les deux colonnes." },
+            { devices: ["tablet"], text: "Quand l’accueil a la fenêtre pour lui seul (sur une tablette en portrait, par exemple), il a deux colonnes : **À vous** et **À venir** à gauche, **À suivre** et les cartes de chiffres à droite, et **À vous** affiche toutes les lignes. Quand la fenêtre a deux volets (une tablette en paysage, un ordinateur), l’accueil reste sur une colonne et le côté droit est consacré à la prochaine date : ses horaires dans l’ordre, son adresse et, pour les admins, **Line-up** (qui ne peut pas venir, qui n’a pas répondu) et **Il manque encore** ; les membres voient **Pour toi**, avec leur réponse, leur cachet et les morceaux à travailler. En dessous, **Ce qui a changé** ces 7 derniers jours et **Chiffres**. Ce que tu touches s’ouvre là ; quand tu le fermes, la prochaine date revient." },
+            { devices: ["duoBook", "duoLand"], text: "Avec deux pages, l’accueil reste sur une colonne sur la page de gauche et la page de droite est consacrée à la prochaine date, comme sur une tablette large : ses horaires, qui est là, ce qu’il manque encore, ce qui a changé et les chiffres. Quand l’écran ouvert compte pour une seule page, l’accueil a les deux colonnes." },
             { devices: ["duoClosed"], text: "Fermé, l’accueil est le même que sur un téléphone : une colonne et les 5 premières lignes de **À vous**." },
             { devices: ["duoLaptop"], text: "L’accueil devient le bureau du groupe : le prochain concert en affiche sur la moitié haute (ou la prochaine répétition quand aucun concert n’est confirmé) et, sur la moitié basse, la même liste **À vous** que sur l’accueil (avec ses boutons, comme **Confirmer** ou **Compris**) plus les boutons de création. Les membres ont **Concert perso** et **Proposer**. Les admins y trouvent aussi **Voir les stats**." },
           ],
@@ -1191,7 +1192,7 @@ const basics: AreaText = {
             { devices: ["phoneLand"], text: "Même mise en page qu’en portrait. Les écrans défilent d’un bloc quand le clavier laisse peu de place." },
             { devices: ["tablet"], text: "Liste et détail côte à côte ; les feuilles deviennent des cartes centrées ; la navigation est fixée : une barre à gauche en paysage, en bas en portrait." },
             { devices: ["duoClosed"], text: "Le rail latéral remplace la barre d’onglets ainsi que le Retour et la Recherche de chaque écran." },
-            { devices: ["duoBook"], text: "Listes sur la page de gauche, détails à droite ; une page de droite vide indique **Choisis un événement** ou **Choisis une discussion**." },
+            { devices: ["duoBook"], text: "Listes sur la page de gauche, détails à droite ; une page de droite vide indique **Choisis un événement** ou **Choisis une discussion**, et sur l’accueil elle montre la prochaine date." },
             { devices: ["duoLaptop"], text: "Le contenu à consulter d’un coup d’œil sur le Display, toutes les commandes sur le Deck, rien à cheval sur la charnière." },
             { devices: ["duoLand"], text: "Deux pages égales sur l’écran ouvert, comme le livre." },
             { devices: ["android"], text: "Retour suit les couches de l’app ; Retour sur l’accueil affiche **Touche encore pour quitter**." },
@@ -1274,7 +1275,7 @@ const basics: AreaText = {
       keywords: ["duo", "livre", "deux pages", "double écran", "étendu"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Ouvert comme un livre, l’app utilise les deux pages. Les listes restent sur la page de gauche et l’élément ouvert sur celle de droite. Tant que tu n’as rien ouvert, la page de droite indique **Choisis un événement**, **Choisis une discussion** ou **Ton groupe, côte à côte**, avec **Les détails s’ouvrent de ce côté.**" },
+        { type: "p", text: "Ouvert comme un livre, l’app utilise les deux pages. Les listes restent sur la page de gauche et l’élément ouvert sur celle de droite. Sur l’accueil, la page de droite montre la prochaine date et ce qui a changé. Sur les autres écrans, tant que tu n’as rien ouvert, elle indique **Choisis un événement**, **Choisis une discussion** ou **Ton groupe, côte à côte**, avec **Les détails s’ouvrent de ce côté.**" },
         {
           type: "list",
           title: "Exemples",

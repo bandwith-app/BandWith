@@ -6,7 +6,7 @@ import type { AreaModule } from './types';
  * src/app/components/dashboard/CreateEventModal.tsx, EventDetail.tsx,
  * src/app/components/event/**, src/lib/{bandFilter,bandAvailability,freeSlots,
  * eventConflicts,gigTiming,readiness,payoutsDue,lineupSoFar,openEventSync,
- * homeAutoDetail,memberNext,wizardDrafts}.ts, AuthenticatedApp.tsx and
+ * memberNext,wizardDrafts}.ts, AuthenticatedApp.tsx and
  * supabase/migrations 046, 068, 071, 072, 078, 081, 086, 092, 093, 095, 107.
  */
 const gigs: AreaModule = {

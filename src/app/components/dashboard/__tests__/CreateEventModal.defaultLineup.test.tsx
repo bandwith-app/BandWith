@@ -1,5 +1,6 @@
 import React from 'react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { flushSync } from 'react-dom';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, fireEvent, screen, waitFor, act } from '@testing-library/react';
 
 const band = vi.hoisted(() => ({ isAdmin: true }));
@@ -95,8 +96,10 @@ const createdWith = async (musicians: number, afterPricing = false) => {
 
 afterEach(() => {
   cleanup();
-  localStorage.clear();
+  vi.unstubAllGlobals();
 });
+// Here, not after: a gig just created remembers its lineup a moment later, and the next test started from it.
+beforeEach(() => localStorage.clear());
 
 describe('a new gig’s lineup', () => {
   it('is the band’s core lineup, not just you', async () => {
@@ -123,6 +126,30 @@ describe('a new gig’s lineup', () => {
     // The wizard opens on When & where: wait for the price list, which brings the core lineup.
     await waitFor(() => expect(getBandPricing).toHaveBeenCalled(), { timeout: 5000 });
     await act(async () => {});
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close gig wizard' })[0]);
+    expect(screen.queryByText('Save this gig as a draft?')).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // Dec 22: "Add a gig" from the quiet band email, over Live: Back on the empty form asked to save a draft (13 of 20
+  // on a phone). The form drew again, for something else, between the lineup's arrival and its place in the form.
+  it('also when the form draws again just as the usual lineup arrives', async () => {
+    const onClose = vi.fn();
+    let again = () => {};
+    const Host = () => {
+      const [n, set] = React.useState(0);
+      again = () => set((v) => v + 1);
+      return <CreateEventModal onClose={onClose} onCreate={vi.fn(async () => true)} currentUserId="me" bandMembers={roster} existingEvents={n ? [] : undefined} />;
+    };
+    const settings = await getBandPricing('band-1');
+    // The form's answer to its prices, then the other draw, before React shows what the answer changed.
+    vi.mocked(getBandPricing).mockImplementationOnce((() => ({
+      then: (answer: (v: typeof settings) => void) => setTimeout(() => { answer(settings); flushSync(() => again()); }),
+    })) as unknown as typeof getBandPricing);
+    // No click under way: jsdom keeps the last test's, and React would draw both changes at once.
+    vi.stubGlobal('event', undefined);
+    render(<Host />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     fireEvent.click(screen.getAllByRole('button', { name: 'Close gig wizard' })[0]);
     expect(screen.queryByText('Save this gig as a draft?')).toBeNull();
     expect(onClose).toHaveBeenCalledTimes(1);

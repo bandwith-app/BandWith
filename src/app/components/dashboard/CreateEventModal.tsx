@@ -432,6 +432,9 @@ function useGigForecast(date?: string, city?: string): GigForecast | null {
   return forecast;
 }
 
+/** The same people, in any order. */
+const sameMembers = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
+
 export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   onClose,
   onDismiss,
@@ -787,10 +790,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     // The band's usual lineup: the last gig's here; the core lineup once the price list loads.
     return defaultGigLineup({ memberIds: MEMBERS.map(m => m.id), currentUserMemberId, lastUsed: lastGigLineup(selectedBand?.id) });
   });
-  // Leave-sheet baseline (see typedSnapshot): declared early, the price-list effect moves it.
+  // The lineup the form gave by itself (the usual one comes with the price list): not a change of the user's.
+  // Set together with it, so no draw in between takes the one for the other.
+  const [givenMembers, setGivenMembers] = useState(selectedMembers);
+  // Leave-sheet baseline (see typedSnapshot).
   const baselineRef = useRef<string | null>(null);
-  const lastSnapshotRef = useRef<string | null>(null);
-  const rebaseDirtyRef = useRef(false);
   // The core lineup is applied once, when the price list arrives (no last gig here).
   const usualLineupAppliedRef = useRef(isEditing || Array.isArray(ds?.selectedMembers) || !!lastGigLineup(selectedBand?.id));
 
@@ -862,10 +866,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           usualLineupAppliedRef.current = true;
           lineup = defaultGigLineup({ memberIds: MEMBERS.map(m => m.id), currentUserMemberId, coreCount: settings.core_members_count });
           // Not a change of the user's: an untouched form stays untouched (closing it doesn't ask to save a draft).
-          rebaseDirtyRef.current = baselineRef.current === lastSnapshotRef.current;
+          setGivenMembers(lineup);
           setSelectedMembers(lineup);
         } else if (selectedMembers.length === 0 && currentUserMemberId && !lineupTouchedRef.current) {
           lineup = [currentUserMemberId];
+          setGivenMembers(lineup);
           setSelectedMembers(lineup);
         }
         {
@@ -1449,7 +1454,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     performanceType,
     setting,
     details: { ...details, duration: durationManual ? details.duration : undefined },
-    members: [...selectedMembers].sort(),
+    // Null: as the form gave it.
+    members: sameMembers(selectedMembers, givenMembers) ? null : [...selectedMembers].sort(),
     setlist: setlist.map((s: any) => [s.title, (s.songs || []).map((sg: any) => sg.songId || sg.title)]),
     tasks: tasks.map((t: any) => [t.title, t.assignedTo ?? [], t.dueOffset ?? null, t.dueDate ?? null, !!t.required]),
     newTaskText: newTaskText.trim(),
@@ -1462,12 +1468,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     residency: residencyValue,
   });
   if (baselineRef.current === null) baselineRef.current = typedSnapshot;
-  // The band's usual lineup arrived on an untouched form: it is the new starting point.
-  if (rebaseDirtyRef.current) {
-    rebaseDirtyRef.current = false;
-    baselineRef.current = typedSnapshot;
-  }
-  lastSnapshotRef.current = typedSnapshot;
   const isDirty = typedSnapshot !== baselineRef.current;
   if (editBaselineRef.current === null) editBaselineRef.current = typedSnapshot;
   const editDirty = isEditing && typedSnapshot !== editBaselineRef.current;

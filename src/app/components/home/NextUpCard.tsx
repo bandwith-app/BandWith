@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowUpRight, MapPin, Play } from '@/app/components/icons';
 import { DotText } from '@/app/components/bw/DotText';
 import { FitText, FIT } from '@/app/components/bw/FitText';
+import { longestWord } from '@/lib/textScale';
 import { cn } from '@/app/components/ui/utils';
 import { useT, dateName } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
@@ -80,30 +81,40 @@ export const NextUpCard: React.FC<{
   until?: string;
   /** People in several bands: whose event it is (a tag with the band's dot). */
   band?: BandMark;
-}> = ({ event, kind: kindProp, isAdmin, isToday, lineup, myFee, onOpen, onLive, band, until }) => {
+  /**
+   * Home's right side on two panes: how far off it is, the day's times in
+   * order and the full place. The lineup, the readiness and the own fee have
+   * their own sections there.
+   */
+  day?: { when: string };
+}> = ({ event, kind: kindProp, isAdmin, isToday, lineup, myFee, onOpen, onLive, band, until, day }) => {
   const t = useT();
   const read = eventKindOf({ event_type: event.event_type ?? undefined, status: event.status ?? undefined });
   const kind: NextUpKind = kindProp ?? (read === 'past' ? 'gig' : read);
   const isRehearsal = kind === 'rehearsal';
-  const readiness = useGigReadiness(isAdmin && !isRehearsal ? event : null, lineup, isAdmin);
+  const readiness = useGigReadiness(isAdmin && !isRehearsal && !day ? event : null, lineup, isAdmin);
   const d = event.date ? parseLocalDate(event.date) : null;
   const valid = !!d && !isNaN(d.getTime());
   const when = [
     valid ? dateName(d!, { weekday: 'short', month: 'short', day: 'numeric' }) : '',
-    [clockLabel(event.start_time), clockLabel(event.end_time)].filter(Boolean).join('–'),
+    // On Home's right side the times have their own tiles.
+    day ? '' : [clockLabel(event.start_time), clockLabel(event.end_time)].filter(Boolean).join('–'),
   ]
     .filter(Boolean)
     .join(' · ');
   const place = event.venue_city || event.venue_name || '';
   const loadIn = clockLabel(event.load_in_time);
   const soundcheck = clockLabel(event.soundcheck_time);
-  const where = [place, loadIn ? t('Load-in {time}', { time: loadIn }) : '', soundcheck ? t('Soundcheck {time}', { time: soundcheck }) : ''].filter(Boolean).join(' · ');
+  const where = day
+    ? [event.venue_name, event.venue_address, event.venue_city && !(event.venue_address || '').includes(event.venue_city) ? event.venue_city : ''].filter(Boolean).join(', ')
+    : [place, loadIn ? t('Load-in {time}', { time: loadIn }) : '', soundcheck ? t('Soundcheck {time}', { time: soundcheck }) : ''].filter(Boolean).join(' · ');
   const mapQuery = [event.venue_address, event.venue_name, event.venue_city].filter(Boolean).join(', ');
   const going = (lineup ?? []).filter((m) => m.status !== 'declined');
   // The same count as the readiness line: a place left empty by a "no" is in it.
   const places = readiness?.items.find((i) => i.key === 'lineup')?.count ?? lineupPlaces(lineup ?? []);
   const statusLabel = (event.status || '').toLowerCase() === 'confirmed' ? t('Confirmed') : null;
   const liveFirst = isToday && !!onLive;
+  const times = day ? dayTimes(event, isRehearsal, t) : [];
 
   const filled = 'bg-[var(--nu-fg)] text-[var(--nu-bg)]';
   const ghost = 'border-[1.5px] border-[color:color-mix(in_srgb,var(--nu-fg)_40%,transparent)]';
@@ -129,10 +140,10 @@ export const NextUpCard: React.FC<{
       data-date={event.date || undefined}
     >
       <div className="flex items-start gap-3">
-        <div className="flex-1 min-w-0 flex flex-col gap-3">
+        <div className="flex-1 min-w-0 flex flex-col gap-3" data-day-head={day ? '' : undefined}>
           <div className="flex flex-wrap gap-2">
             <Tag solid>{typeLabel}</Tag>
-            {until ? <Tag>{t('Until {time}', { time: until })}</Tag> : isToday ? <Tag>{t('Today')}</Tag> : statusLabel && <Tag>{statusLabel}</Tag>}
+            {until ? <Tag>{t('Until {time}', { time: until })}</Tag> : day ? <Tag>{day.when}</Tag> : isToday ? <Tag>{t('Today')}</Tag> : statusLabel && <Tag>{statusLabel}</Tag>}
             {band && (
               <span data-band-chip className={cn('inline-flex items-center gap-1.5 h-7 px-3 rounded-full bw-label-sm min-w-0 max-w-full', INK_SOFT)}>
                 <BandDot color={band.color} />
@@ -140,7 +151,7 @@ export const NextUpCard: React.FC<{
               </span>
             )}
           </div>
-          <FitText as="h3" text={event.title || t('Untitled Event')} sizes={FIT.display} maxLines={2} className="bw-display-lg uppercase leading-[0.95]" />
+          <FitText as="h3" text={event.title || t('Untitled Event')} sizes={day ? DAY_TITLE : FIT.display} maxLines={2} wholeWords={!!day} className="bw-display-lg uppercase leading-[0.95]" data-day-title={day ? '' : undefined} style={day ? ({ '--longest': longestWord(event.title || t('Untitled Event')) } as React.CSSProperties) : undefined} />
         </div>
         {valid && (
           <div className="shrink-0 flex flex-col items-end gap-1" aria-hidden>
@@ -160,7 +171,18 @@ export const NextUpCard: React.FC<{
         )}
       </div>
 
-      {isAdmin && !isRehearsal && (going.length > 0 || readiness) && (
+      {times.length > 0 && (
+        <dl data-day-times className="flex flex-wrap gap-2">
+          {times.map((x) => (
+            <div key={x.label} className={cn('flex-1 min-w-[min(100%,calc(6.5rem*var(--bw-text-scale,1)))] rounded-[16px] p-4 flex flex-col gap-1', INK_SOFT)}>
+              <dt className="bw-label-xs">{x.label}</dt>
+              <dd className="bw-h3 tabular-nums whitespace-nowrap">{x.time}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {!day && isAdmin && !isRehearsal && (going.length > 0 || readiness) && (
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {going.length > 0 && (
             <span className="flex items-center gap-3">
@@ -187,7 +209,7 @@ export const NextUpCard: React.FC<{
         </div>
       )}
 
-      {!isAdmin && !!myFee && (
+      {!day && !isAdmin && !!myFee && (
         <div className="flex flex-wrap gap-2">
           <Tag>{t('Your fee {amount}', { amount: money(myFee, 'auto') })}</Tag>
         </div>
@@ -215,9 +237,39 @@ export const NextUpCard: React.FC<{
   );
 };
 
+/** Home's right side: smaller steps too, for a long word in a narrow page or with the phone's text enlarged. */
+const DAY_TITLE = [...FIT.display, 20, 17, 14] as const;
+
+/** The day's times in the order they come, as the gig's page has them: a soundcheck before midnight and a show after it stay in this order. */
+function dayTimes(e: NextUpEvent, isRehearsal: boolean, t: (k: string) => string): { label: string; time: string }[] {
+  return [
+    { label: t('Load in'), at: e.load_in_time },
+    { label: t('Soundcheck'), at: e.soundcheck_time },
+    { label: isRehearsal ? t('Start') : t('Show'), at: e.start_time },
+    { label: t('End'), at: e.end_time },
+  ]
+    .map((x) => ({ label: x.label, time: clockLabel(x.at) || '' }))
+    .filter((x) => !!x.time);
+}
+
 /** Admin, no dates ahead: a dashed card with the next step. Member: a calm line. */
-export const NextUpEmpty: React.FC<{ isAdmin: boolean; onNewGig?: () => void; onDateOnHold?: () => void }> = ({ isAdmin, onNewGig, onDateOnHold }) => {
+export const NextUpEmpty: React.FC<{ isAdmin: boolean; onNewGig?: () => void; onDateOnHold?: () => void; onPersonalGig?: () => void }> = ({ isAdmin, onNewGig, onDateOnHold, onPersonalGig }) => {
   const t = useT();
+  // A solo account has no band to wait for: its dates are the ones it adds.
+  if (onPersonalGig) {
+    return (
+      <div className="rounded-[24px] border-[1.5px] border-dashed border-border p-5 flex flex-col items-start gap-4" data-testid="next-up-empty">
+        <span className={ROW_TITLE}>{t('No upcoming dates')}</span>
+        <button
+          type="button"
+          onClick={onPersonalGig}
+          className="min-h-12 px-5 rounded-full bg-accent text-accent-foreground bw-label-sm active:scale-[var(--press-scale,0.97)] transition-transform"
+        >
+          {t('Add personal gig')}
+        </button>
+      </div>
+    );
+  }
   if (!isAdmin) {
     return (
       <div className="rounded-[24px] border-[1.5px] border-dashed border-border p-5 flex flex-col gap-1" data-testid="next-up-empty">

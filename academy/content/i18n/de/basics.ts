@@ -297,6 +297,7 @@ const basics: AreaText = {
             "**Gig absagen und rückgängig machen**: Ein Admin kann einen Gig absagen und Geld und Notizen behalten. Anders überlegt? Tippe auf Rückgängig oder später auf Gig wieder ansetzen (siehe [[delete-a-gig]]).",
             "**Vertretungen auch bei den Proben**: Eine für einen Gig gebuchte Vertretung sieht die Proben zu diesem Gig und antwortet, in der App oder über ihren Link (siehe [[deputy-in-the-app]]).",
             "**Mitteilungen öffnen sich ganz vorn**: Tippe auf eine Mitteilung, und ihre Seite öffnet sich vor dem, was du gerade machst; Zurück bringt dich wieder dorthin. Formulare fragen nach, bevor Getipptes verloren geht (siehe [[notifications-inbox]]).",
+            "**Der nächste Termin, neben Start**: Auf einem Tablet, einem Computer oder einem aufgeklappten Dual-Screen-Handy zeigt die rechte Seite von Start den nächsten Termin, was noch fehlt und was sich geändert hat (siehe [[home-screen]]).",
           ],
         },
         { type: "note", tone: "tip", text: "Neue Konten bekommen stattdessen die geführte Tour: Für sie ist alles neu." },
@@ -585,8 +586,8 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Hat Start das Fenster für sich (zum Beispiel auf einem Tablet im Hochformat), gibt es zwei Spalten: links **Du bist dran** und **Demnächst**, rechts **Als Nächstes** und die Zahlenkarten, und **Du bist dran** zeigt alle Zeilen. Neben einem geöffneten Termin bleibt Start einspaltig." },
-            { devices: ["duoBook", "duoLand"], text: "Mit zwei Seiten bleibt Start auf der linken Seite einspaltig; die rechte Seite zeigt den nächsten Termin oder **Wähle einen Termin**, bis du einen öffnest. Zählt das offene Display als eine Seite, hat Start die zwei Spalten." },
+            { devices: ["tablet"], text: "Hat Start das Fenster für sich (zum Beispiel auf einem Tablet im Hochformat), gibt es zwei Spalten: links **Du bist dran** und **Demnächst**, rechts **Als Nächstes** und die Zahlenkarten, und **Du bist dran** zeigt alle Zeilen. Hat das Fenster zwei Bereiche (ein Tablet im Querformat, ein Computer), bleibt Start einspaltig und die rechte Seite gehört dem nächsten Termin: die Zeiten der Reihe nach, die Adresse und für Admins **Besetzung** (wer nicht kann, wer nicht geantwortet hat) und **Fehlt noch**; Mitglieder sehen **Für dich** mit ihrer Antwort, ihrer Gage und den Songs zum Üben. Darunter stehen **Was sich geändert hat** in den letzten 7 Tagen und **Zahlen**. Was du antippst, öffnet sich dort; schließt du es, ist der nächste Termin wieder da." },
+            { devices: ["duoBook", "duoLand"], text: "Mit zwei Seiten bleibt Start auf der linken Seite einspaltig und die rechte Seite gehört dem nächsten Termin, wie auf einem breiten Tablet: die Zeiten, wer dabei ist, was noch fehlt, was sich geändert hat und die Zahlen. Zählt das offene Display als eine Seite, hat Start die zwei Spalten." },
             { devices: ["duoClosed"], text: "Zugeklappt ist Start wie auf einem Handy: eine Spalte und die ersten 5 Zeilen von **Du bist dran**." },
             { devices: ["duoLaptop"], text: "Start wird zum Band-Pult: oben der nächste Gig als Plakat (oder die nächste Probe, wenn kein Gig bestätigt ist), unten dieselbe Liste **Du bist dran** wie auf Start (mit ihren Buttons, etwa **Bestätigen** oder **Verstanden**) und die Erstellen-Buttons. Mitglieder bekommen **Privater Gig** und **Vorschlagen**. Admins finden dort auch **Statistiken ansehen**." },
           ],
@@ -1191,7 +1192,7 @@ const basics: AreaText = {
             { devices: ["phoneLand"], text: "Dasselbe Layout wie im Hochformat. Lässt die Tastatur wenig Platz, scrollt der Bildschirm als Ganzes." },
             { devices: ["tablet"], text: "Liste und Detail nebeneinander; Fenster werden zu zentrierten Karten; die Navigation ist angedockt: eine Leiste links im Querformat, unten im Hochformat." },
             { devices: ["duoClosed"], text: "Die seitliche Leiste ersetzt die Tab-Leiste sowie Zurück und Suche auf jedem Bildschirm." },
-            { devices: ["duoBook"], text: "Listen auf der linken Seite, Details rechts; eine leere rechte Seite zeigt **Wähle einen Termin** oder **Wähle einen Chat**." },
+            { devices: ["duoBook"], text: "Listen auf der linken Seite, Details rechts; eine leere rechte Seite zeigt **Wähle einen Termin** oder **Wähle einen Chat**, auf Start den nächsten Termin." },
             { devices: ["duoLaptop"], text: "Inhalte zum schnellen Ablesen auf dem Display, alle Bedienelemente auf dem Deck, nichts über dem Falz." },
             { devices: ["duoLand"], text: "Zwei gleich große Seiten über das ganze aufgeklappte Display, wie bei Buch." },
             { devices: ["android"], text: "Zurück folgt den Ebenen der App; Zurück auf Start fragt **Zum Beenden erneut tippen**." },
@@ -1274,7 +1275,7 @@ const basics: AreaText = {
       keywords: ["Duo", "Buch", "zwei Seiten", "Dual-Screen", "aufgeklappt"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Wie ein Buch aufgeklappt nutzt die App beide Seiten. Listen bleiben links, was du öffnest, steht rechts. Bis du etwas öffnest, zeigt die rechte Seite **Wähle einen Termin**, **Wähle einen Chat** oder **Deine Band, Seite an Seite**, mit **Details öffnen sich auf dieser Seite.**" },
+        { type: "p", text: "Wie ein Buch aufgeklappt nutzt die App beide Seiten. Listen bleiben links, was du öffnest, steht rechts. Auf Start zeigt die rechte Seite den nächsten Termin und was sich geändert hat. Auf den anderen Bildschirmen zeigt sie, bis du etwas öffnest, **Wähle einen Termin**, **Wähle einen Chat** oder **Deine Band, Seite an Seite**, mit **Details öffnen sich auf dieser Seite.**" },
         {
           type: "list",
           title: "Beispiele",

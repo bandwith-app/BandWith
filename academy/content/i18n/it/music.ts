@@ -1616,7 +1616,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri Live sul gig. Si apre sul primo brano; il tuo pulsante centrale in basso dice **Play**.",
+            "Apri Live sul gig. Si apre sul primo brano, o su quello dov’eri se stasera hai chiuso Live: **Ricomincia dall’inizio** riporta la band al primo. Il tuo pulsante centrale in basso dice **Play**.",
             "Tocca **Avanti** o **Indietro**, oppure scorri il brano di lato, per portare la band al brano successivo o precedente. Dopo uno scorrimento, **Annulla: torna a …** resta visibile per 3 secondi.",
             "Tocca **Play** per avviare il brano: ogni telefono fa il conteggio, poi segue il brano dalla battuta 1. Il pulsante diventa **Stop** (vedi [[count-in]] e [[follow-the-tempo]]).",
             "Per saltare a un brano qualsiasi, tocca la striscia in alto per aprire la scaletta e tocca il brano (**Vai a …**).",

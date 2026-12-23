@@ -291,6 +291,7 @@ const basics: AreaModule = {
             "**Cancel a gig, and undo it**: An admin can cancel a gig and keep its money and notes. Changed your mind? Tap Undo, or Put the gig back later (see [[delete-a-gig]]).",
             "**Subs join the rehearsals**: A sub booked for a gig sees that gig’s rehearsals and answers them, in the app or from their link (see [[deputy-in-the-app]]).",
             "**Notifications open in front**: Tap a notification and its page opens in front of what you were doing; Back returns you there. Forms ask before losing what you typed (see [[notifications-inbox]]).",
+            "**The next date, beside Home**: On a tablet, a computer or an open dual-screen phone, Home’s right side shows the next date, what is still missing and what changed (see [[home-screen]]).",
           ],
         },
         { type: "note", tone: "tip", text: "New accounts get the guided tour instead: for them everything is new." },
@@ -579,8 +580,8 @@ const basics: AreaModule = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "When Home has the window to itself (a tablet in portrait, for example), it has two columns: **Your turn** and **Coming up** on the left, **Next up** and the number cards on the right, and **Your turn** shows every line. Beside an open event, Home keeps one column." },
-            { devices: ["duoBook", "duoLand"], text: "With two pages, Home keeps one column on the left page; the right page shows the next event, or **Pick an event** until you open one. When the open display counts as one page, Home has the two columns." },
+            { devices: ["tablet"], text: "When Home has the window to itself (a tablet in portrait, for example), it has two columns: **Your turn** and **Coming up** on the left, **Next up** and the number cards on the right, and **Your turn** shows every line. Where the window has two panes (a tablet on its side, a computer), Home keeps one column and the right side is about the next date: its times in order, its address, and for admins **Lineup** (who can’t be there, who hasn’t answered) and **Still missing**; members see **For you**, with their answer, their fee and the songs to practice. Below come **What changed** in the last 7 days and **Numbers**. What you tap opens there; close it and the next date is back." },
+            { devices: ["duoBook", "duoLand"], text: "With two pages, Home keeps one column on the left page and the right page is about the next date, as on a wide tablet: its times, who is in, what is still missing, what changed and the numbers. When the open display counts as one page, Home has the two columns." },
             { devices: ["duoClosed"], text: "Closed, Home is the same as on a phone: one column and the first 5 lines of **Your turn**." },
             { devices: ["duoLaptop"], text: "Home becomes the Band desk: the next gig as a poster on the upper half (or the next rehearsal when no gig is confirmed), and on the lower half the same **Your turn** list as Home (with its buttons, such as **Confirm** or **Got it**) plus the create buttons. Members get **Personal gig** and **Propose**. Admins also find **View Analytics** there." },
           ],
@@ -1185,7 +1186,7 @@ const basics: AreaModule = {
             { devices: ["phoneLand"], text: "Same layout as portrait. Screens scroll as one when the keyboard leaves little room." },
             { devices: ["tablet"], text: "List and detail side by side; sheets become centered cards; the nav is docked: a rail on the left in landscape, a tab bar at the bottom in portrait." },
             { devices: ["duoClosed"], text: "The side rail replaces the tab bar and every screen's Back and Search." },
-            { devices: ["duoBook"], text: "Lists on the left page, details on the right; empty right page says **Pick an event** or **Pick a chat**." },
+            { devices: ["duoBook"], text: "Lists on the left page, details on the right; empty right page says **Pick an event** or **Pick a chat**, and on Home it shows the next date." },
             { devices: ["duoLaptop"], text: "Glanceable content on the Display, every control on the Deck, nothing across the fold." },
             { devices: ["duoLand"], text: "Two even pages across the open display, like Book." },
             { devices: ["android"], text: "Back follows the app's layers; Back on Home asks **Tap again to exit**." },
@@ -1268,7 +1269,7 @@ const basics: AreaModule = {
       keywords: ["duo", "book", "two pages", "dual screen", "spanned"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Open like a book, the app uses both pages. Lists stay on the left page and the item you open is on the right. Until you open one, the right page says **Pick an event**, **Pick a chat** or **Your band, side by side**, with **Details open on this side.**" },
+        { type: "p", text: "Open like a book, the app uses both pages. Lists stay on the left page and the item you open is on the right. On Home the right page shows the next date and what changed. On the other screens, until you open something, it says **Pick an event**, **Pick a chat** or **Your band, side by side**, with **Details open on this side.**" },
         {
           type: "list",
           title: "Examples",

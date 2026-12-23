@@ -296,6 +296,7 @@ const basics: AreaText = {
             "**Cancela un concierto y deshazlo**: Un admin puede cancelar un concierto y conservar el dinero y las notas. ¿Has cambiado de idea? Toca Deshacer, o Recuperar el concierto más tarde (consulta [[delete-a-gig]]).",
             "**Los sustitutos, también en los ensayos**: Un sustituto confirmado para un concierto ve los ensayos de ese concierto y responde, en la app o desde su enlace (consulta [[deputy-in-the-app]]).",
             "**Las notificaciones se abren delante**: Toca una notificación y su página se abre delante de lo que hacías; Atrás te devuelve allí. Los formularios preguntan antes de perder lo que escribiste (consulta [[notifications-inbox]]).",
+            "**La próxima fecha, junto a Inicio**: En una tablet, un ordenador o un móvil de doble pantalla abierto, el lado derecho de Inicio muestra la próxima fecha, qué falta aún y qué ha cambiado (consulta [[home-screen]]).",
           ],
         },
         { type: "note", tone: "tip", text: "Las cuentas nuevas reciben en su lugar el recorrido guiado: para ellas todo es nuevo." },
@@ -582,8 +583,8 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Cuando Inicio tiene la ventana para sí solo (en una tablet en vertical, por ejemplo), tiene dos columnas: **Te toca** y **Próximamente** a la izquierda, **Siguiente** y las tarjetas de cifras a la derecha, y **Te toca** muestra todas las líneas. Junto a un evento abierto, Inicio se queda en una columna." },
-            { devices: ["duoBook", "duoLand"], text: "Con dos páginas, Inicio se queda en una columna en la página izquierda; la página derecha muestra el próximo evento, o **Elige un evento** hasta que abras uno. Cuando la pantalla abierta cuenta como una sola página, Inicio tiene las dos columnas." },
+            { devices: ["tablet"], text: "Cuando Inicio tiene la ventana para sí solo (en una tablet en vertical, por ejemplo), tiene dos columnas: **Te toca** y **Próximamente** a la izquierda, **Siguiente** y las tarjetas de cifras a la derecha, y **Te toca** muestra todas las líneas. Cuando la ventana tiene dos paneles (una tablet en horizontal, un ordenador), Inicio se queda en una columna y el lado derecho se dedica a la próxima fecha: sus horarios en orden, la dirección y, para los admins, **Formación** (quién no puede ir, quién no ha respondido) y **Aún falta**; los miembros ven **Para ti**, con su respuesta, su caché y las canciones para practicar. Debajo están **Qué ha cambiado** en los últimos 7 días y **Números**. Lo que tocas se abre ahí; al cerrarlo vuelve la próxima fecha." },
+            { devices: ["duoBook", "duoLand"], text: "Con dos páginas, Inicio se queda en una columna en la página izquierda y la página derecha se dedica a la próxima fecha, como en una tablet ancha: sus horarios, quién va, qué falta aún, qué ha cambiado y los números. Cuando la pantalla abierta cuenta como una sola página, Inicio tiene las dos columnas." },
             { devices: ["duoClosed"], text: "Cerrado, Inicio es igual que en un teléfono: una columna y las 5 primeras líneas de **Te toca**." },
             { devices: ["duoLaptop"], text: "Inicio se convierte en el escritorio de la banda: el próximo concierto como un cartel en la mitad de arriba (o el próximo ensayo si no hay ningún concierto confirmado) y, en la mitad de abajo, la misma lista **Te toca** que en Inicio (con sus botones, como **Confirmar** o **Entendido**) más los botones de crear. Los miembros tienen **Concierto personal** y **Proponer**. Los admins también encuentran ahí **Ver estadísticas**." },
           ],
@@ -1180,7 +1181,7 @@ const basics: AreaText = {
             { devices: ["phoneLand"], text: "El mismo diseño que en vertical. Las pantallas se desplazan enteras cuando el teclado deja poco espacio." },
             { devices: ["tablet"], text: "Lista y detalle lado a lado; las hojas se convierten en tarjetas centradas; la navegación va anclada: una barra a la izquierda en horizontal, abajo en vertical." },
             { devices: ["duoClosed"], text: "La barra lateral sustituye a la barra de pestañas y al Atrás y Buscar de cada pantalla." },
-            { devices: ["duoBook"], text: "Listas en la página izquierda, detalles en la derecha; la página derecha vacía dice **Elige un evento** o **Elige un chat**." },
+            { devices: ["duoBook"], text: "Listas en la página izquierda, detalles en la derecha; la página derecha vacía dice **Elige un evento** o **Elige un chat**, y en Inicio muestra la próxima fecha." },
             { devices: ["duoLaptop"], text: "Lo que se lee de un vistazo en el Display, todos los controles en el Deck, nada sobre el pliegue." },
             { devices: ["duoLand"], text: "Dos páginas iguales en toda la pantalla abierta, como en el modo libro." },
             { devices: ["android"], text: "Atrás sigue las capas de la app; Atrás en Inicio pregunta **Toca otra vez para salir**." },
@@ -1263,7 +1264,7 @@ const basics: AreaText = {
       keywords: ["duo", "libro", "dos páginas", "doble pantalla", "extendido"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Abierta como un libro, la app usa las dos páginas. Las listas se quedan en la página izquierda y lo que abres, en la derecha. Hasta que abras algo, la página derecha dice **Elige un evento**, **Elige un chat** o **Tu banda, lado a lado**, con **Los detalles se abren en este lado.**" },
+        { type: "p", text: "Abierta como un libro, la app usa las dos páginas. Las listas se quedan en la página izquierda y lo que abres, en la derecha. En Inicio la página derecha muestra la próxima fecha y qué ha cambiado. En las demás pantallas, hasta que abras algo, dice **Elige un evento**, **Elige un chat** o **Tu banda, lado a lado**, con **Los detalles se abren en este lado.**" },
         {
           type: "list",
           title: "Ejemplos",

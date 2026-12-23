@@ -1616,7 +1616,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre le Live sur le concert. Il s’ouvre sur le premier morceau ; ton bouton du milieu, en bas, indique **Play**.",
+            "Ouvre le Live sur le concert. Il s’ouvre sur le premier morceau, ou sur celui où tu étais si tu as fermé le Live ce soir : **Reprendre du début** ramène le groupe au premier. Ton bouton du milieu, en bas, indique **Play**.",
             "Touche **Suivant** ou **Précédent**, ou fais glisser le morceau sur le côté, pour faire passer le groupe au morceau suivant ou précédent. Après un glissement, **Annuler : revenir à …** s’affiche pendant 3 secondes.",
             "Touche **Play** pour lancer le morceau : chaque téléphone fait le décompte, puis suit le morceau à partir de la mesure 1. Le bouton devient **Arrêter** (voir [[count-in]] et [[follow-the-tempo]]).",
             "Pour aller à n’importe quel morceau, touche le bandeau en haut pour ouvrir la setlist et touche le morceau (**Aller à …**).",

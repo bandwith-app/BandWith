@@ -35,6 +35,7 @@ import { isOwedPayout } from '@/lib/payoutsDue';
 import { supabase } from '@/lib/supabase';
 import { useBand } from '@/lib/BandContext';
 import { isStageManager, stageManagerChoices } from '@/lib/stageManager';
+import { startOf } from '@/lib/stageResume';
 import { setEventStageManager } from '@/lib/services/stageManager';
 import { StageManagerRow } from '@/app/components/event/StageManagerRow';
 import { personName } from '@/lib/personName';
@@ -1251,6 +1252,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const regiaBridge = useRef<StageRegiaBridge>({});
   // Follow the tempo and the count-in read the checked line timing and the length in seconds.
   const stageSongs = useMemo(() => setlistSongs.map(stageSongOf), [setlistSongs]);
+  // Live closed (or the app) and opened again tonight: on the song where it was. By date too: a
+  // weekly rehearsal's nights share the event.
+  const liveResume = useMemo(
+    () => (event.eventId ? { id: `${event.eventId}:${event.date}`, start: startOf(event.date, event.timeSet === false ? undefined : event.time) } : undefined),
+    [event.eventId, event.date, event.timeSet, event.time],
+  );
   const stageLive = useStageLive({
     eventId: isPersonalGig ? undefined : event.eventId,
     setlistId: event.setlistId,
@@ -1261,6 +1268,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     session: sessionBridge,
     regia: regiaBridge,
     v2: liveV2,
+    resume: liveResume,
   });
   // Stage manager mode: a device wired to the mixer (an admin's, or the
   // member's named for this event) plays the songs' audio; Play moves the
@@ -2834,6 +2842,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               if (place.tab) setGigTab(place.tab);
               setActiveSheet(place.sheet ?? null);
               setRiderOpen(!!place.rider);
+              if (place.findSub) setDeputyFor(resolvedMembers.find((m) => m.userId === place.findSub) ?? null);
             }}
           />
 
@@ -4543,6 +4552,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             onToggle: stageLive.setFollowing,
             canTakeLead: stageLive.canTakeLead,
             takeLead: stageLive.takeLead,
+            startOver: stageLive.resumed ? stageLive.startOver : undefined,
+            leaderElsewhere: stageLive.leaderElsewhere,
           }}
           // Stage mode's Exit: it asks first while the band's audio, beat light or Play run (case 241).
           onClose={() => (stageExitRef.current ? stageExitRef.current() : setIsStageOpen(false))}

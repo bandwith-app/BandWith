@@ -1616,7 +1616,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra o Live no show. Ele abre na primeira música; o seu botão do meio, embaixo, diz **Play**.",
+            "Abra o Live no show. Ele abre na primeira música, ou naquela em que você estava se fechou o Live esta noite: **Começar do início** leva a banda de volta à primeira. O seu botão do meio, embaixo, diz **Play**.",
             "Toque em **Próximo** ou **Anterior**, ou deslize a música para o lado, para levar a banda à música seguinte ou à anterior. Depois de um deslize, **Desfazer: voltar para …** aparece por 3 segundos.",
             "Toque em **Play** para começar a música: todos os celulares fazem a contagem e depois seguem a música a partir do compasso 1. O botão vira **Parar** (veja [[count-in]] e [[follow-the-tempo]]).",
             "Para pular para qualquer música, toque na faixa no alto para abrir a setlist e toque na música (**Ir para …**).",
