@@ -92,6 +92,13 @@ test.describe('Live: a line held has one answer', () => {
     await big(app.page).click();
     await state(app.page, 'paused');
     await hold(app, app.page, '1:1');
+    // It waits for the answer (Dec 23: gone after 8 s, a late "Yes" landed on From the top, right under it).
+    await app.page.waitForTimeout(9_000);
+    await ask(app.page).getByRole('button', { name: app.t('Yes, from here'), exact: true }).click();
+    await expect(ask(app.page)).toHaveCount(0);
+    await state(app.page, 'paused');
+    await expect(app.page.locator('[data-line="1:1"][data-follow-now]').first()).toBeAttached();
+    await hold(app, app.page, '1:0');
     await onlyAsk(app, app.page, 'Resume from here?');
     await state(app.page, 'paused');
     await app.check('rehearsal, paused, after the question');
