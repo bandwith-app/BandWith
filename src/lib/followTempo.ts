@@ -78,6 +78,7 @@ export function followContext(timeline: Timeline, lyrics: string | null | undefi
 export type FollowStatus =
   | { kind: 'starting' }
   | { kind: 'waiting' }
+  | { kind: 'paused' }
   | { kind: 'end' }
   | { kind: 'holding'; label: string | null }
   | { kind: 'last'; label: string | null }
@@ -125,7 +126,7 @@ function lineIndex(ctx: FollowContext, pos: PlayheadPosition): number {
   return i >= 0 ? i : ctx.ownLines[j][0];
 }
 
-export function followFrame(ctx: FollowContext, pos: PlayheadPosition, state: Pick<PlayheadState, 'hold'>): FollowFrame {
+export function followFrame(ctx: FollowContext, pos: PlayheadPosition, state: Pick<PlayheadState, 'hold' | 'paused'>): FollowFrame {
   const { timeline } = ctx;
   const bar = timeline.bars[pos.bar];
   const sec = timeline.sections[pos.section];
@@ -134,7 +135,8 @@ export function followFrame(ctx: FollowContext, pos: PlayheadPosition, state: Pi
   const line = li >= 0 && ctx.lines[li] ? `${ctx.lines[li].section}:${ctx.lines[li].line}` : null;
   const chart = timeline.source === 'chart';
   let status: FollowStatus;
-  if (pos.before) status = { kind: 'starting' };
+  if (state.paused) status = { kind: 'paused' };
+  else if (pos.before) status = { kind: 'starting' };
   else if (pos.waiting) status = { kind: 'waiting' };
   else if (pos.done) status = { kind: 'end' };
   else if (state.hold) status = { kind: 'holding', label };

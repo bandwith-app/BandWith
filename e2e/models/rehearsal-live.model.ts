@@ -9,9 +9,9 @@ import { defineLifecycle } from './lifecycle.ts';
  *   when the `rehearsal_sessions` flag is on (src/lib/flags.ts, default on).
  * - Not started: the admin sees "Start rehearsal"; members see nothing.
  * - Running: the clock (pauses left out, src/lib/rehearsalSession.ts
- *   elapsedSeconds), "Rehearsing", Pause and End. End asks first
+ *   elapsedSeconds), "Rehearsing", Pause timer and End. End asks first
  *   ("End rehearsal?" Keep going / End now).
- * - Paused: the clock stands, "Paused", Resume.
+ * - Paused: the clock stands, "Timer paused", Resume timer.
  * - Ended: the summary (RehearsalSummaryDialog): time rehearsed, "N of M
  *   songs played" and the list; Resume rehearsal (admin) or Done. Then the
  *   bar says "Ended" with Summary.
@@ -36,12 +36,12 @@ export const rehearsalLive = defineLifecycle({
       on: { START: 'live' },
     },
     live: {
-      see: 'The clock runs, "Rehearsing", Pause and End; the session is saved with no end.',
+      see: 'The clock runs, "Rehearsing", Pause timer and End; the session is saved with no end.',
       source: 'RehearsalSessionBar (live); useRehearsalSession commit → saveRehearsalSession',
       on: { PAUSE: 'paused', END: 'confirming', RELOAD: 'live' },
     },
     paused: {
-      see: '"Paused", the clock stands still, Resume; the saved session has a pause start.',
+      see: '"Timer paused", the clock stands still, Resume timer; the saved session has a pause start.',
       source: 'rehearsalSession.ts pauseSession / elapsedSeconds',
       on: { RESUME: 'live' },
     },
@@ -56,7 +56,7 @@ export const rehearsalLive = defineLifecycle({
       on: { DONE: 'ended', RESUME_REHEARSAL: 'live' },
     },
     ended: {
-      see: 'The bar says "Ended" with Summary; no Pause or End.',
+      see: 'The bar says "Ended" with Summary; no Pause timer or End.',
       source: 'RehearsalSessionBar (ended)',
       on: { SHOW_SUMMARY: 'summary', EXIT: 'page' },
     },
@@ -68,8 +68,8 @@ export const rehearsalLive = defineLifecycle({
   events: {
     OPEN_LIVE: { do: 'Open "Weekly rehearsal" and tap Open Live.' },
     START: { do: 'Tap Start rehearsal.' },
-    PAUSE: { do: 'Tap Pause.' },
-    RESUME: { do: 'Tap Resume.' },
+    PAUSE: { do: 'Tap Pause timer.' },
+    RESUME: { do: 'Tap Resume timer.' },
     END: { do: 'Tap End.' },
     KEEP_GOING: { do: 'Tap Keep going.' },
     END_NOW: { do: 'Tap End now (after moving on to the second song).' },
@@ -84,6 +84,6 @@ export const rehearsalLive = defineLifecycle({
   manual: [
     "The member's side (the same clock, no controls, the summary at the end) runs in e2e/specs/rehearsal-session.spec.ts with two devices in one browser.",
     'Offline in the rehearsal room: the admin\'s changes are kept on the device and saved when back online (vitest useRehearsalSession); Bluetooth carries song changes but not the session.',
-    'Duo Laptop: the floor wedge shows the session clock and Pause / Resume (rehearsal-session.spec @smoke); starting and ending are done unfolded.',
+    'Duo Laptop: the floor wedge shows the session clock and Pause timer / Resume timer (rehearsal-session.spec @smoke); starting and ending are done unfolded.',
   ],
 });

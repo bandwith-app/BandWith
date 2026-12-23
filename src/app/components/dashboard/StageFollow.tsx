@@ -30,16 +30,22 @@ import { sectionLabel } from '@/lib/songFormat';
 import { nowMs } from '@/lib/stageClick';
 import {
   buildTimeline,
-  withoutHolds,
   canFollow as songCanFollow,
   continuePlayhead,
   holdSection,
+  inPlace,
+  movePause,
+  pausedPosition,
+  pausePlayhead,
   playheadAt,
   realign,
   releaseHold,
+  sectionOf,
   startPlayhead,
   stopPlayhead,
+  withoutHolds,
   type PlayheadState,
+  type Timeline,
 } from '@/lib/playhead';
 import { nudgeTempo, syncHere, tapTempoBpm, TAP_RESET_MS, TAPS_NEEDED } from '@/lib/syncTempo';
 import { liveArrangement, sectionStep } from '@/lib/arrangement';
@@ -295,6 +301,10 @@ export interface FollowTempo {
   release: () => void;
   goOn: () => void;
   stop: () => void;
+  /** Leader in a rehearsal: stop here, to resume from the start of this bar (playhead.pausePlayhead). */
+  pause: () => void;
+  /** The band is paused on this song (state.bar: where it resumes from). */
+  paused: boolean;
   /** Leader: a tap on the song (a bar, a line, a section heading) moves everyone there. */
   tap: (target: EventTarget | null) => boolean;
   /** Live v2: chord-level sync is on (the chord now and the next one light, not just the bar). */
@@ -372,7 +382,7 @@ export function useFollowTempo(opts: {
   const passing = useMemo(() => (fullSync && simple ? passingChords(fullSync) : null), [fullSync, simple]);
   const state = playhead?.state ?? null;
   const offset = playhead?.offset ?? 0;
-  const active = available && on && !!ctx && !!state?.on && (state.songId ?? null) === (song?.id ?? null);
+  const active = available && on && !!ctx && !!state && inPlace(state) && (state.songId ?? null) === (song?.id ?? null);
 
   // The store: the frame, worked out every TICK_MS while active.
   const frameRef = useRef<FollowChordsFrame | null>(null);
@@ -399,7 +409,7 @@ export function useFollowTempo(opts: {
     }
     const early = ANTICIPATION_BEATS[anticipation];
     const tick = () => {
-      const pos = playheadAt(ctx.timeline, state, nowMs(), offset);
+      const pos = state.paused ? pausedPosition(ctx.timeline, state) : playheadAt(ctx.timeline, state, nowMs(), offset);
       const frame: FollowChordsFrame = followFrame(ctx, pos, state);
       if (v2) {
         frame.upNext = showUpNext(ctx.timeline, pos);
@@ -417,6 +427,8 @@ export function useFollowTempo(opts: {
       emit(frame);
     };
     tick();
+    // Paused: it stands still.
+    if (state.paused) return;
     // Chord-level sync: often enough to land on the beat (a beat at 180 BPM is 333 ms).
     const id = window.setInterval(tick, chordSync ? CHORD_TICK_MS : TICK_MS);
     return () => window.clearInterval(id);
@@ -444,6 +456,9 @@ export function useFollowTempo(opts: {
   const release = withState((s, now, c) => releaseHold(s, now, c.timeline));
   const goOn = withState((s, now, c) => continuePlayhead(s, now, c.timeline));
   const stop = withState((s) => stopPlayhead(s));
+  const pause = withState((s, now, c) => pausePlayhead(s, now, c.timeline));
+  const here = (state?.songId ?? null) === (song?.id ?? null);
+  const paused = available && !!ctx && !!state?.paused && here;
   const tap = (target: EventTarget | null) => {
     // Live v2: a plain tap never moves the band (accidental taps did); Sync here is a long-press.
     if (v2) return false;
@@ -497,7 +512,7 @@ export function useFollowTempo(opts: {
     const s = mineNow();
     if (!v2 || !leader || !active || !ctx || !s) return false;
     haptic.medium();
-    playhead?.set(syncHere(s, ctx.timeline, at, nowMs()));
+    playhead?.set(s.paused ? movePause(s, at, ctx.timeline) : syncHere(s, ctx.timeline, at, nowMs()));
     return true;
   };
   const syncAt = (target: EventTarget | null) => {
@@ -507,6 +522,14 @@ export function useFollowTempo(opts: {
 
   const stepSection = (d: 1 | -1) => {
     const s = mineNow();
+    // Paused: the place to resume from moves instead.
+    if (v2 && leader && paused && ctx && s?.paused) {
+      const to = sectionStep(ctx.timeline, s.bar, d);
+      if (to == null) return false;
+      haptic.medium();
+      playhead?.set(movePause(s, to, ctx.timeline));
+      return true;
+    }
     // While this song plays, also with the moving highlight hidden on this phone.
     if (!v2 || !leader || !available || !ctx || !s?.on || (s.songId ?? null) !== (song?.id ?? null)) return false;
     const pos = playheadAt(ctx.timeline, s, nowMs(), 0);
@@ -550,6 +573,8 @@ export function useFollowTempo(opts: {
     release,
     goOn,
     stop,
+    pause,
+    paused,
     tap,
     chords: !!chordSync,
     v2,
@@ -571,11 +596,21 @@ export const useFollowFrame = useFrame;
 type T = ReturnType<typeof useT>;
 const nameOf = (label: string | null, t: T) => (label ? sectionLabel(label, t) : null);
 
+/** Where a bar is, as Live says it everywhere: "Chorus · Bar 2". */
+export function placeText(timeline: Timeline, bar: number, t: T): string {
+  const sec = timeline.sections[sectionOf(timeline, bar)];
+  const n = sec ? bar - sec.start + 1 : bar + 1;
+  const name = nameOf(sec?.label ?? null, t);
+  return name ? t('{section} · Bar {n}', { section: name, n }) : t('Bar {n}', { n });
+}
+
 /** The one line above the song. */
 export function statusText(status: FollowStatus, t: T): string {
   switch (status.kind) {
     case 'starting':
       return t('Starting…');
+    case 'paused':
+      return t('Paused');
     case 'waiting':
       return t('Waiting for the leader');
     case 'end':
@@ -684,7 +719,7 @@ export const FollowLeaderButtons: React.FC<{
   const t = useT();
   const frame = useFrame(follow);
   if (!follow.leader || !follow.shown) return null;
-  const running = follow.active && !!frame && frame.status.kind !== 'end';
+  const running = follow.active && !!frame && frame.status.kind !== 'end' && frame.status.kind !== 'paused';
   const held = frame?.status.kind === 'holding';
   return (
     <span className={cn('flex items-center gap-2 shrink-0', className)}>
@@ -893,6 +928,7 @@ const PRESS_SLOP_PX = 10;
  * keeps it in view, and takes the leader's taps to re-align.
  */
 export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; children: React.ReactNode; className?: string }> = ({ follow, accent, children, className }) => {
+  const t = useT();
   const frame = useFrame(follow);
   const ref = useRef<HTMLDivElement | null>(null);
   const touchedAt = useRef(0);
@@ -1223,6 +1259,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       createPortal(
         <SyncConfirm
           accent={accent}
+          resumeAt={follow.paused && follow.ctx ? placeText(follow.ctx.timeline, Math.floor(pending.at + 1e-9), t) : undefined}
           onSync={() => {
             follow.syncTo(pending.at);
             setPending(null);
@@ -1235,28 +1272,32 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
   );
 };
 
-/** "Sync the band here?": the leader's explicit go after a long-press (live v2). Over the transport, thumb height. */
-const SyncConfirm: React.FC<{ accent: string; onSync: () => void; onCancel: () => void }> = ({ accent, onSync, onCancel }) => {
+/**
+ * "Sync the band here?": the leader's explicit go after a long-press (live v2). Over the transport, thumb height.
+ * `resumeAt`: the band is paused; the place becomes the one it resumes from.
+ */
+const SyncConfirm: React.FC<{ accent: string; resumeAt?: string; onSync: () => void; onCancel: () => void }> = ({ accent, resumeAt, onSync, onCancel }) => {
   const t = useT();
+  const title = resumeAt ? t('Resume from here?') : t('Sync the band here?');
   return (
     <div
       role="alertdialog"
-      aria-label={t('Sync the band here?')}
+      aria-label={title}
       data-sync-confirm
       className="dark fixed inset-x-0 bottom-0 z-[130] px-4 pt-3 rounded-t-[28px] bg-[#0E0E0E] border-t border-white/15 text-white"
       style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}
     >
       <div className="mx-auto max-w-[640px] flex flex-col gap-3">
         <div>
-          <p className="text-lg font-semibold">{t('Sync the band here?')}</p>
-          <p className="bw-body-sm text-white/70">{t('Everyone jumps to this point, on the nearest beat.')}</p>
+          <p className="text-lg font-semibold">{title}</p>
+          <p className="bw-body-sm text-white/70">{resumeAt ? t('{place}. The band stays paused until you tap Resume.', { place: resumeAt }) : t('Everyone jumps to this point, on the nearest beat.')}</p>
         </div>
         <div className="flex gap-3">
           <button type="button" onClick={onCancel} className="flex-1 min-h-14 rounded-full border border-white/25 text-base font-semibold">
             {t('Cancel')}
           </button>
           <button type="button" onClick={onSync} className="flex-[2] min-h-14 rounded-full text-black text-base font-semibold" style={{ backgroundColor: accent }}>
-            {t('Sync the band here')}
+            {resumeAt ? t('Yes, from here') : t('Sync the band here')}
           </button>
         </div>
       </div>

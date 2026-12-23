@@ -2,7 +2,7 @@ import React from 'react';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { createPortal } from 'react-dom';
 import { Play, Square, Timer, X } from '@/app/components/icons';
-import { planPlay } from '@/lib/playSequence';
+import { planPlay, planResume } from '@/lib/playSequence';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -10,7 +10,7 @@ import { haptic } from '@/lib/haptics';
 import { useSystemBack } from '@/lib/backStack';
 import { songMeter } from '@/lib/meter';
 import { clickForSong } from '@/lib/stageClick';
-import { startPlayhead, stopPlayhead, type PlayheadState } from '@/lib/playhead';
+import { startPlayhead, stopPlayhead, type PlayheadState, type Timeline } from '@/lib/playhead';
 import { countInAt, countInPlan, countInSounds, GO_MS, startCountIn, stopCountIn, type CountInState, type CountInStyle } from '@/lib/countIn';
 import { countInAudible, setCountInPrefs, useCountInPrefs } from '@/lib/countInPrefs';
 import { startAudioScheduler, unlockAudio, wallNow } from '@/lib/liveAudio';
@@ -210,13 +210,30 @@ export function useCountInUi(opts: {
     if (clickOn) click!.setOn(true, { ...clickForSong(song.bpm, meter), startAt: next.startAt });
   };
   const start = () => startFor(song);
+  /** Rehearsals: a paused song, counted in, from the start of the bar it was paused in (planResume). */
+  const resume = (timeline: Timeline) => {
+    const head = playhead?.state;
+    if (!available || !countIn || !playhead || !head || !song || head.songId !== (song.id ?? null)) return;
+    const plan = planResume({ from: playhead.clientId, state: head, timeline, countInBars: song.countInBars, style, now: wallNow(), prev: { countIn: state } });
+    if (!plan) return;
+    unlockAudio();
+    haptic.medium();
+    countIn.set(plan.countIn);
+    playhead.set(plan.playhead);
+    // A running click keeps going, in time with the count.
+    const clickOn = !!click?.state?.on && click.mine && (click.state.songId == null || click.state.songId === song.id);
+    if (clickOn) click!.setOn(true, { ...clickForSong(plan.countIn.bpm, timeline.bars[plan.playhead.bar].meter), startAt: plan.countIn.startAt });
+  };
   const stop = () => {
     if (!countIn || !state) return;
     haptic.tap();
     countIn.set(stopCountIn(state));
-    if (playhead?.state?.on) playhead.set(stopPlayhead(playhead.state));
+    const head = playhead?.state;
+    if (!head?.on) return;
+    // Counting a resume in (from the middle of the song): back to paused, in the same place.
+    playhead!.set(head.bar > 0 ? { ...stopPlayhead(head), paused: true } : stopPlayhead(head));
   };
-  return { state, counting, available, forceable, start, startFor, canStartFor, stop, mine: !!countIn?.mine };
+  return { state, counting, available, forceable, start, resume, startFor, canStartFor, stop, mine: !!countIn?.mine };
 }
 
 /** Where the sound comes out now (native apps; null in a browser). */

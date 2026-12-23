@@ -91,3 +91,12 @@ describe('starting the file at the right moment', () => {
     expect(audioStart(10_000, 12_345)).toEqual({ waitMs: 0, seekMs: 2_345 });
   });
 });
+
+describe('a file that goes on from the middle (Resume)', () => {
+  it('waits for the bar: nothing plays during the count-in', () => {
+    // Bar 12 starts at 50 000; the file's own 0 was at 27 200.
+    expect(audioStart(27_200, 47_000, 50_000)).toEqual({ waitMs: 3_000, seekMs: 22_800 });
+    // Late: from where the song is.
+    expect(audioStart(27_200, 51_000, 50_000)).toEqual({ waitMs: 0, seekMs: 23_800 });
+  });
+});

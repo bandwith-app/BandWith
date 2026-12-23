@@ -128,6 +128,8 @@ export interface RegiaCue {
   /** The same moment in the clock of `clock` (sent to the band). */
   leaderZeroAt: number;
   clock: string;
+  /** Resumed from the middle of the song: silent until then (this device's clock). */
+  startAt?: number;
 }
 
 /** A file this far off the shared playhead is moved back to it (after a Sync here, a slow start). */
@@ -414,8 +416,8 @@ export function useStageRegia({
 
   // ── Playing ──────────────────────────────────────────────────────────
   const start = useCallback(
-    /** `at`: live v2, when position 0 of the file plays (this device's clock); absent: now, from where it is. */
-    async (song: { id: string; title: string; audio?: string | null }, at?: number) => {
+    /** `at`: live v2, when position 0 of the file plays (this device's clock); absent: now, from where it is. `from`: not before then. */
+    async (song: { id: string; title: string; audio?: string | null }, at?: number, from?: number) => {
       const player = playerRef.current;
       if (!player) return false;
       const op = ++playOp.current;
@@ -463,10 +465,12 @@ export function useStageRegia({
       if (!current()) return false;
       if (at != null) {
         // On the shared playhead: wait for the moment, or start late from where the song is.
-        const { waitMs } = audioStart(at, clockNow());
+        const { waitMs, seekMs } = audioStart(at, clockNow(), from);
+        // Into the middle of the file: there already when its bar comes.
+        if (from != null && waitMs > 0) player.seek?.(seekMs);
         if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
         if (!current()) return false;
-        player.seek?.(audioStart(at, clockNow()).seekMs);
+        player.seek?.(audioStart(at, clockNow(), from).seekMs);
       }
       return player.play();
     },
@@ -550,7 +554,7 @@ export function useStageRegia({
       return;
     }
     cueRef.current = next;
-    void start({ id: song.id, title: song.title, audio: song.audio }, next.zeroAt);
+    void start({ id: song.id, title: song.title, audio: song.audio }, next.zeroAt, next.startAt);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, cueKey, start, stop, publish]);
 

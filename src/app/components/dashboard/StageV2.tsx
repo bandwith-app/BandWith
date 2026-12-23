@@ -9,7 +9,7 @@
 import { FIT, FitText } from '@/app/components/bw/FitText';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AccText } from '@/app/components/ui/Accidentals';
-import { ChevronDown, ChevronLeft, ChevronRight, Minus, Play, Plus, Square, X } from '@/app/components/icons';
+import { ChevronDown, ChevronLeft, ChevronRight, Minus, Pause, Play, Plus, Square, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
@@ -294,6 +294,10 @@ export const StageV2Transport: React.FC<{
   onNext: () => void;
   onPlay: () => void;
   onStop: () => void;
+  /** Rehearsals: Pause; paused, Resume (from `place`) and From the top. */
+  onPause?: () => void;
+  onResume?: () => void;
+  place?: string;
   onFollow: () => void;
   onStayOwn: () => void;
   /** "Count-in · 100 BPM" under Play. */
@@ -304,7 +308,7 @@ export const StageV2Transport: React.FC<{
   accent: string;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onStop, onFollow, onStayOwn, playHint, hint, onOptions, accent, className, style }) => {
+}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, hint, onOptions, accent, className, style }) => {
   const t = useT();
   const side = 'min-h-16 min-w-0 px-3 rounded-[28px] bg-white/10 text-white flex items-center justify-center gap-2 bw-button-sm disabled:opacity-40';
   // Sized by its own width (a pane, a page of the Duo, the Deck), not the window's: under
@@ -337,7 +341,7 @@ export const StageV2Transport: React.FC<{
           {t('Prev')}
         </span>
       </button>
-      <StateButton state={state} onPlay={onPlay} onStop={onStop} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} hint={hint} accent={accent} />
+      <StateButton state={state} onPlay={onPlay} onStop={onStop} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} hint={hint} accent={accent} />
       <button
         type="button"
         disabled={!canNext}
@@ -374,12 +378,15 @@ const StateButton: React.FC<{
   state: TransportState;
   onPlay: () => void;
   onStop: () => void;
+  onPause?: () => void;
+  onResume?: () => void;
+  place?: string;
   onFollow: () => void;
   onStayOwn: () => void;
   playHint?: string;
   hint?: string;
   accent: string;
-}> = ({ state, onPlay, onStop, onFollow, onStayOwn, playHint, hint, accent }) => {
+}> = ({ state, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, hint, accent }) => {
   const t = useT();
   const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 @max-[560px]:gap-2 px-3 @max-[300px]:px-2 text-left';
   // `wrap`: the main words wrap between words instead of being cut ("WAITIN…" on the closed Duo on
@@ -416,6 +423,32 @@ const StateButton: React.FC<{
           <Square className="w-5 h-5 shrink-0 @max-[300px]:hidden" />
           {words(t('Stop'), state.counting ? t('Count-in') : hint)}
         </button>
+      );
+    case 'pause':
+      return (
+        <button type="button" data-state="pause" onClick={press(() => onPause?.())} aria-label={t('Pause the song for everyone')} className={cn(base, 'bg-white text-black')}>
+          <Pause className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
+          {words(t('Pause'), hint)}
+        </button>
+      );
+    case 'paused':
+      return (
+        <div className="flex items-stretch gap-2 min-w-0">
+          <button
+            type="button"
+            data-state="paused"
+            onClick={press(() => onResume?.())}
+            aria-label={place ? t('Resume from {place}, counted in', { place }) : t('Resume')}
+            className={cn(base, 'flex-1 text-black')}
+            style={{ backgroundColor: accent }}
+          >
+            <Play className="w-6 h-6 shrink-0 @max-[560px]:hidden" />
+            {words(t('Resume'), place)}
+          </button>
+          <button type="button" data-from-top onClick={press(onPlay)} className="shrink-0 min-h-16 max-w-28 @max-[560px]:max-w-20 px-3 @max-[560px]:px-2 rounded-[28px] border border-white/40 text-white bw-label-xs text-center" style={MONO}>
+            {t('From the top')}
+          </button>
+        </div>
       );
     case 'leading':
       return (

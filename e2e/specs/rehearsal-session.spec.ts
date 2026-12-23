@@ -30,11 +30,11 @@ for (const role of ['admin', 'member'] as const) {
         await expect(app.page.getByRole('region', { name: app.t('Now playing') }).getByLabel(new RegExp(app.t('Rehearsed {time}', { time: '47:' }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeVisible();
         if (role === 'admin') {
           const deck = app.page.getByRole('region', { name: app.t('Song controls') });
-          await deck.getByRole('button', { name: app.t('Pause'), exact: true }).click();
-          await expect(deck.getByRole('button', { name: app.t('Resume'), exact: true })).toBeVisible();
+          await deck.getByRole('button', { name: app.t('Pause timer'), exact: true }).click();
+          await expect(deck.getByRole('button', { name: app.t('Resume timer'), exact: true })).toBeVisible();
           await expect.poll(async () => (await savedSession(app))?.paused_at).not.toBeNull();
         } else {
-          await expect(app.page.getByRole('region', { name: app.t('Song controls') }).getByRole('button', { name: app.t('Pause'), exact: true })).toHaveCount(0);
+          await expect(app.page.getByRole('region', { name: app.t('Song controls') }).getByRole('button', { name: app.t('Pause timer'), exact: true })).toHaveCount(0);
         }
         await app.check('floor wedge, session clock');
         return;
@@ -42,7 +42,7 @@ for (const role of ['admin', 'member'] as const) {
       await expect(timer(app)).toHaveText(/^47:\d\d$/);
       await expect(timerBar(app)).toContainText(app.t('Rehearsing'));
       if (role === 'admin') {
-        await expect(timerBar(app).getByRole('button', { name: app.t('Pause'), exact: true })).toBeVisible();
+        await expect(timerBar(app).getByRole('button', { name: app.t('Pause timer'), exact: true })).toBeVisible();
         await expect(timerBar(app).getByRole('button', { name: app.t('End', { context: 'session' }), exact: true })).toBeVisible();
       } else {
         await expect(timerBar(app).getByRole('button')).toHaveCount(0);
@@ -78,13 +78,13 @@ test.describe('Rehearsal session: the admin runs it', () => {
     await expect.poll(async () => (await savedSession(app))?.started_at).toBeTruthy();
 
     // Pause: the clock stands still.
-    await timerBar(app).getByRole('button', { name: app.t('Pause'), exact: true }).click();
-    await expect(timerBar(app)).toContainText(app.t('Paused'));
+    await timerBar(app).getByRole('button', { name: app.t('Pause timer'), exact: true }).click();
+    await expect(timerBar(app)).toContainText(app.t('Timer paused'));
     const frozen = await text(app);
     await app.page.waitForTimeout(2200);
     expect(await text(app)).toBe(frozen);
     await expect.poll(async () => (await savedSession(app))?.paused_at).not.toBeNull();
-    await timerBar(app).getByRole('button', { name: app.t('Resume'), exact: true }).click();
+    await timerBar(app).getByRole('button', { name: app.t('Resume timer'), exact: true }).click();
     await expect(timerBar(app)).toContainText(app.t('Rehearsing'));
 
     // Second song.
@@ -180,8 +180,8 @@ test.describe('Rehearsal session between two devices', () => {
 
     await liveDialog(app).getByRole('button', { name: app.t('Start rehearsal') }).click();
     await expect(timerBar(other)).toContainText(app.t('Rehearsing'), { timeout: 15_000 });
-    await timerBar(app).getByRole('button', { name: app.t('Pause'), exact: true }).click();
-    await expect(timerBar(other)).toContainText(app.t('Paused'), { timeout: 15_000 });
+    await timerBar(app).getByRole('button', { name: app.t('Pause timer'), exact: true }).click();
+    await expect(timerBar(other)).toContainText(app.t('Timer paused'), { timeout: 15_000 });
     await timerBar(app).getByRole('button', { name: app.t('End', { context: 'session' }), exact: true }).click();
     await timerBar(app).getByRole('button', { name: app.t('End now') }).click();
     await expect(other.page.getByRole('dialog', { name: app.t('Rehearsal summary') })).toBeVisible({ timeout: 15_000 });

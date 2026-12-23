@@ -115,15 +115,20 @@ export function planResume(opts: {
  * in this phone's clock (`offset`: the playhead sender's clock minus mine).
  * barStarts reads each bar's tempo (the tempo map, plan part T).
  * Stopped or holding a section: no cue (a recording can't loop a section).
+ * `counted`: this start is counted in. From the middle of the song (Resume) the
+ * file is then silent until its bar, `startAt` (from the top, what is before
+ * bar 1 plays, as ever).
  */
-export function audioCue(state: PlayheadState, timeline: Timeline, opts: { firstDownbeatMs?: number | null; offset: number }): { songId: string | null; zeroAt: number } | null {
+export function audioCue(state: PlayheadState, timeline: Timeline, opts: { firstDownbeatMs?: number | null; offset: number; counted?: boolean }): { songId: string | null; zeroAt: number; startAt?: number } | null {
   if (!state.on || state.hold) return null;
   const bar = Math.min(Math.max(0, state.bar), timeline.bars.length);
   const intoSong = barStarts(timeline, state.bpm)[bar] ?? 0;
-  return { songId: state.songId, zeroAt: state.startAt - opts.offset - intoSong - downbeatOf(opts.firstDownbeatMs) };
+  const startAt = state.startAt - opts.offset;
+  return { songId: state.songId, zeroAt: startAt - intoSong - downbeatOf(opts.firstDownbeatMs), ...(opts.counted && bar > 0 ? { startAt } : {}) };
 }
 
-/** From a cue: how long to wait before Play, and where in the file to start (late: now, from where the song is). */
-export function audioStart(zeroAt: number, now: number): { waitMs: number; seekMs: number } {
-  return zeroAt >= now ? { waitMs: zeroAt - now, seekMs: 0 } : { waitMs: 0, seekMs: now - zeroAt };
+/** From a cue: how long to wait before Play (not before `startAt`), and where in the file to start (late: now, from where the song is). */
+export function audioStart(zeroAt: number, now: number, startAt = zeroAt): { waitMs: number; seekMs: number } {
+  const at = Math.max(zeroAt, startAt, now);
+  return { waitMs: at - now, seekMs: at - zeroAt };
 }

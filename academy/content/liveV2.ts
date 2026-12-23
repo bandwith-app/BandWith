@@ -38,7 +38,7 @@ export const liveV2Articles: Article[] = [
         title: "The buttons at the bottom",
         items: [
           "**Prev** and **Next** go to the previous and the next song. On a narrow screen they are arrows only.",
-          "The button in the middle changes with the moment. For the admin who leads it is **Play**, **Stop**, or **Leading** on a song with no BPM (see [[live-v2-lead-a-song]]).",
+          "The button in the middle changes with the moment. For the admin who leads it is **Play**, **Stop** (in a rehearsal, **Pause**), or **Leading** on a song with no BPM (see [[live-v2-lead-a-song]]).",
           "For a member it is **Following**, **Back now** or **Follow** (see [[live-v2-follow-the-leader]]).",
         ],
       },
@@ -136,7 +136,7 @@ export const liveV2Articles: Article[] = [
           "Go to the song with **Next**, **Prev** or the setlist.",
           "Tap **Play**. Under it you read the tempo of the count-in, for example “Count-in · 100 BPM”.",
           "Watch the count-in: it runs on every phone. On its last beat the screen shows **First chord** with the chord to start on.",
-          "Play: the song starts on bar 1 for everyone. The button is now **Stop**. Tap it to stop the count-in or the song for the whole band.",
+          "Play: the song starts on bar 1 for everyone. The button is now **Stop**. Tap it to stop the count-in or the song for the whole band. In a rehearsal it is **Pause**, then **Resume** from that bar or **From the top** (see [[stage-mode]]).",
         ],
       },
       {

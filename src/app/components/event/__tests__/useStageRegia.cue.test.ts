@@ -182,6 +182,34 @@ describe('useStageRegia v2: the file follows the shared playhead', () => {
     expect(send.mock.calls.some(([s]) => s.playing && s.zeroAt === zero + 300 && s.clock === 'leader-phone')).toBe(true);
   });
 
+  // Owner, Dec 22: resumed from the middle of a song in a rehearsal.
+  it('Resume: silent during the count-in, already at its bar, and plays from there on the beat', async () => {
+    const { result, rerender, players } = setup();
+    act(() => result.current.turnOn());
+    const bar = clock() + 3_000;
+    // The bar is 40 s into the file.
+    rerender({ cue: { ...cueAt(bar - 40_000), startAt: bar } });
+    const p = withSeek(players[0]);
+    await advance(2_990);
+    expect(p.play).not.toHaveBeenCalled();
+    expect(seeks(p)).toEqual([40_000]);
+    await advance(10);
+    expect(p.play).toHaveBeenCalledTimes(1);
+    expect(seeks(p).at(-1)).toBe(40_000);
+  });
+
+  it('Resume stopped during its count-in: the file never starts', async () => {
+    const { result, rerender, players } = setup();
+    act(() => result.current.turnOn());
+    const bar = clock() + 3_000;
+    rerender({ cue: { ...cueAt(bar - 40_000), startAt: bar } });
+    const p = withSeek(players[0]);
+    await advance(1_000);
+    rerender({ cue: null });
+    await advance(5_000);
+    expect(p.play).not.toHaveBeenCalled();
+  });
+
   it('a cue already past (this device joined late): plays now, from where the song is', async () => {
     const { result, rerender, players } = setup();
     act(() => result.current.turnOn());

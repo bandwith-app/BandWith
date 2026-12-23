@@ -1279,7 +1279,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     return me?.name?.trim().split(/\s+/)[0] ?? null;
   }, [currentUserId, dbMembers]);
   // Live v2: the file starts where the shared playhead says (count-in, then bar 1 on the downbeat).
-  const regiaCue = useRegiaCue(liveV2, stageLive.playhead, stageLive.songs);
+  const regiaCue = useRegiaCue(liveV2, stageLive.playhead, stageLive.songs, stageLive.countIn?.state);
   const stageRegia = useStageRegia({
     cue: regiaCue,
     eventId: isPersonalGig ? undefined : event.eventId,
