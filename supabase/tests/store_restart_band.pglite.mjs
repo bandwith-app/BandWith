@@ -93,16 +93,6 @@ for (const reason of ['UNSUBSCRIBE', 'CUSTOMER_SUPPORT', 'PRICE_INCREASE', 'UNKN
   ok((await h.plan(A)) === 'pro' && (await h.plan(B)) === 'free', 'bought again for the same band: it has Pro');
 }
 {
-  // Auto-renew off, the period over, and the EXPIRATION not here yet.
-  const h = await fresh();
-  await bought(h, { period_end: iso(-10) });
-  await h.apply(ev(-20, { type: 'CANCELLATION', keep_status: true, cancel_at: iso(-10), period_end: iso(-10), band_id: A }));
-  await h.apply(ev(-1, { band_id: B }));
-  ok((await h.plan(B)) === 'pro' && (await h.plan(A)) === 'free', `the end arrives late: B has Pro all the same (got ${await h.plan(B)}, ${await h.plan(A)})`);
-  const late = await over(h, 'UNSUBSCRIBE');
-  ok(late.result === 'stale' && (await h.plan(B)) === 'pro', 'the late end changes nothing');
-}
-{
   // Bandleader that ended, then Pro for one band.
   const h = await fresh();
   await bought(h); await h.apply(ev(-30, { type: 'PRODUCT_CHANGE', sku: 'leader' })); await over(h, 'UNSUBSCRIBE', { sku: 'leader' });
@@ -120,6 +110,18 @@ const stays = async (msg, setup, last, provider = 'apple') => {
 await stays('a renewal of a live subscription', (h) => bought(h), ev(-1, { band_id: B }));
 await stays('auto-renew off but the period still runs', async (h) => {
   await bought(h); await h.apply(ev(-20, { type: 'CANCELLATION', keep_status: true, cancel_at: iso(5), band_id: A }));
+}, ev(-1, { band_id: B }));
+// RevenueCat sends a CANCELLATION with a date for a failed payment too; the two may arrive in either order.
+const issue = (days) => ev(days, { type: 'BILLING_ISSUE', status: 'past_due', band_id: A });
+const cancelled = (days) => ev(days, { type: 'CANCELLATION', keep_status: true, cancel_at: iso(-3), band_id: A });
+await stays('a payment recovered while the store retries', async (h) => { await bought(h); await h.apply(issue(-3)); await h.apply(cancelled(-2.9)); }, ev(-1, { band_id: B }));
+await stays('the same, its messages the other way round', async (h) => { await bought(h); await h.apply(cancelled(-2.9)); await h.apply(issue(-3)); }, ev(-1, { band_id: B }));
+await stays('auto-renew back on, that message lost', async (h) => { await bought(h); await h.apply(cancelled(-20)); }, ev(-1, { band_id: B }));
+await stays('a failed payment our daily job ended, then recovered', async (h) => {
+  await bought(h, { period_end: iso(-20) }); await over(h, 'UNSUBSCRIBE', { occurred_at: iso(-35), period_end: iso(-35) });
+  await h.apply(ev(-30, { band_id: A, period_end: iso(-20) })); await h.apply(ev(-19, { type: 'BILLING_ISSUE', status: 'past_due', band_id: A, period_end: iso(-20) }));
+  await h.q1('SELECT public.bw_billing_reconcile() AS n');
+  ok((await h.acct('otx')).status === 'ended', 'the daily job ended it');
 }, ev(-1, { band_id: B }));
 await stays('a payment recovered within 60 days', async (h) => { await bought(h); await over(h, 'BILLING_ERROR'); }, ev(-1, { band_id: B }));
 await stays('a refund reversed', async (h) => { await bought(h); await over(h, 'CUSTOMER_SUPPORT'); }, ev(-1, { type: 'REFUND_REVERSED', band_id: B }));

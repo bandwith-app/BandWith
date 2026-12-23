@@ -8,9 +8,10 @@
 -- The same with one person who had Pro on A, let it end and buys it for B.
 --
 -- Now such an event moves it to the band the event names, when its payer runs that band. The
--- app writes that band (RevenueCat's band_id) right before the purchase. As before: a live
--- subscription keeps its band whatever an event says; so does one the store recovers within
--- 60 days of a failed payment, a refund reversed, a restore (TRANSFER, 243), an event with no
+-- app writes that band (RevenueCat's band_id) right before the purchase. As before: a
+-- subscription that has not ended here keeps its band whatever an event says (live, past due, or
+-- its end not arrived yet: a date alone can't tell a failed payment from a cancellation); so does
+-- one the store recovers within 60 days of a failed payment, a refund reversed, a restore (TRANSFER, 243), an event with no
 -- band or a band the payer doesn't run; Google Play and Paddle start a new id each time.
 --
 -- Changes this function only: no table, data or grant. Body: 311's, with the lines marked 315.
@@ -149,16 +150,20 @@ BEGIN
   END IF;
   -- 315: an App Store subscription that is over and starts again keeps its id (one per Apple ID
   -- and group), so the event is a new purchase: it pays for the band it was bought for now, the
-  -- one the app names right before the purchase. Not when the store recovered a failed payment
-  -- (60 days, as below), a refund was reversed or a restore moved it: that is the same purchase.
-  IF a.id IS NOT NULL AND p_provider = 'apple' AND prod.plan = 'pro' AND v_type IN ('RENEWAL', 'INITIAL_PURCHASE')
-     AND v_status IN ('active', 'trialing') AND (a.status = 'ended' OR a.cancel_at <= v_at) THEN
-    v_restart := NOT (a.status = 'ended' AND COALESCE((
-      SELECT e.payload ->> 'end_reason' = 'BILLING_ERROR' AND v_at <= e.occurred_at + interval '60 days' FROM billing_events e
-       WHERE e.provider = p_provider AND e.sandbox = COALESCE(p_sandbox, false)
-         AND e.payload ->> 'subscription_id' = v_sub AND e.payload ? 'end_reason'
+  -- one the app names right before the purchase. Over = the last thing the store said of it is
+  -- that it ended (not our own backstop, a date, or a restore), and not for a failed payment in
+  -- the last 60 days, which the store may still recover: that is the same purchase.
+  IF a.id IS NOT NULL AND a.status = 'ended' AND p_provider = 'apple' AND prod.plan = 'pro'
+     AND v_type IN ('RENEWAL', 'INITIAL_PURCHASE') AND v_status IN ('active', 'trialing') THEN
+    v_restart := COALESCE((
+      SELECT e.payload ->> 'status' = 'ended'
+             AND NOT (COALESCE(e.payload ->> 'end_reason', '') = 'BILLING_ERROR' AND v_at <= e.occurred_at + interval '60 days')
+        FROM billing_events e
+       WHERE e.provider = p_provider AND e.sandbox = COALESCE(p_sandbox, false) AND e.event_id <> v_id
+         AND e.payload ->> 'kind' = 'subscription' AND e.payload ->> 'subscription_id' = v_sub
+         AND e.type <> 'TRANSFER' AND COALESCE(e.payload ->> 'keep_status', '') <> 'true'
          AND e.occurred_at <= v_at
-       ORDER BY e.occurred_at DESC, e.received_at DESC, e.event_id DESC LIMIT 1), false));
+       ORDER BY e.occurred_at DESC, e.received_at DESC, e.event_id DESC LIMIT 1), false);
   END IF;
   -- A subscription pays for the band it was bought for, whatever a later event
   -- says (RevenueCat's band attribute is per customer, not per purchase)...

@@ -71,6 +71,9 @@ const withoutTrialStart = (path: string, body: string) =>
                       // 313: the founding grant again, the early accounts' and its trigger, each the whole function only.
                       : path.endsWith('/313_early_accounts_free_months.sql')
                         ? body.replace(FOUNDING_GRANT, '').replace(EARLY_GRANT, '').replace(EARLY_NEW_BAND, '').replace(ENDING_NOTICES, '')
+                        // 315 (a subscription bought again): the writer, the whole function only.
+                        : path.endsWith('/315_store_restart_band.sql')
+                          ? body.replace(BILLING_APPLY, '')
       : body;
 
 describe('160 paid plans', () => {
@@ -170,6 +173,14 @@ describe('160 paid plans', () => {
     expect(body.replace(BILLING_APPLY, '')).not.toMatch(/INSERT\s+INTO|UPDATE\s+\w+\s+SET/i);
     expect(body).toMatch(/REVOKE ALL ON FUNCTION public\.bw_billing_apply\(text, jsonb, boolean\) FROM PUBLIC, anon, authenticated;/);
     expect(body).not.toMatch(/GRANT EXECUTE/);
+  });
+
+  it('a subscription bought again in 315: the writer only, service role only', () => {
+    const path = Object.keys(ALL).find((k) => k.endsWith('/315_store_restart_band.sql'))!;
+    const body = noComments(ALL[path]);
+    expect(body).toMatch(BILLING_APPLY);
+    expect(body.replace(BILLING_APPLY, '')).not.toMatch(/\b(INSERT|UPDATE|DELETE|GRANT)\b/);
+    expect(body).toMatch(/REVOKE ALL ON FUNCTION public\.bw_billing_apply\(text, jsonb, boolean\) FROM PUBLIC, anon, authenticated;/);
   });
 
   it('one payment, one plan in 244 (review 12-13): writer, daily job, attach helper; only the offer is granted', () => {
