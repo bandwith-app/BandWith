@@ -266,7 +266,7 @@ const dict: Dictionary = {
   "Apple didn’t confirm, so nothing was deleted. Try again, or go on without Apple.": "A Apple não confirmou, então nada foi excluído. Tente de novo ou continue sem a Apple.",
   "Delete without Apple": "Excluir sem a Apple",
   "One last step with Apple": "Um último passo com a Apple",
-  "BandWith is still in your Apple Account. To remove it, open this device’s Settings › your name › Sign in with Apple, choose BandWith and tap Delete.": "O BandWith ainda está na sua Conta Apple. Para removê-lo, abra os Ajustes deste dispositivo › seu nome › Iniciar sessão com a Apple, escolha BandWith e toque em Apagar.",
+  "BandWith may still be in your Apple Account. To remove it, go to account.apple.com › Sign-In & Security › Sign in with Apple.": "O BandWith talvez ainda esteja na sua Conta Apple. Para removê-lo, acesse account.apple.com › Início de sessão e segurança › Iniciar sessão com a Apple.",
   "Cancel": "Cancelar",
   "Deleting…": "Excluindo…",
   "Delete": "Excluir",

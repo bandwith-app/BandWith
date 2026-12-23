@@ -20,9 +20,9 @@ import UIKit
 /// `BwAppleSignIn.confirm({ user })`, before an account is deleted (Guideline
 /// 5.1.1(v)): the same sheet for the Apple Account that has that user ID.
 /// Resolves `{ status }`: `confirmed` with a fresh `authorizationCode` (the
-/// server revokes BandWith with it), `cancelled`, `unlinked` (the person
-/// already removed BandWith) or `unavailable` (this device is on another
-/// Apple Account, where the sheet would start a new sign-up).
+/// server revokes BandWith with it), `cancelled`, or `unavailable`: this
+/// device has no BandWith sign-in for that Apple Account (it's on another
+/// one, where the sheet would start a new sign-up, or it was removed).
 @objc(AppleSignInPlugin)
 public class AppleSignInPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "AppleSignInPlugin"
@@ -64,25 +64,29 @@ public class AppleSignInPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         let provider = ASAuthorizationAppleIDProvider()
-        provider.getCredentialState(forUserID: user) { state, _ in
-            DispatchQueue.main.async {
-                switch state {
-                case .authorized:
-                    guard self.pending == nil else {
-                        call.resolve(["status": "cancelled"])
-                        return
-                    }
-                    let request = provider.createRequest()
-                    request.user = user
-                    self.confirming = true
-                    self.present(request, for: call)
-                case .revoked:
-                    call.resolve(["status": "unlinked"])
-                default:
-                    call.resolve(["status": "unavailable"])
-                }
+        // Both on the main queue: the first one goes on, the other finds it done.
+        var checked = false
+        let go = { (authorized: Bool) in
+            guard !checked else { return }
+            checked = true
+            guard authorized else {
+                call.resolve(["status": "unavailable"])
+                return
             }
+            guard self.pending == nil else {
+                call.resolve(["status": "cancelled"])
+                return
+            }
+            let request = provider.createRequest()
+            request.user = user
+            self.confirming = true
+            self.present(request, for: call)
         }
+        provider.getCredentialState(forUserID: user) { state, _ in
+            DispatchQueue.main.async { go(state == .authorized) }
+        }
+        // The system never answers: the deletion goes on without it.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { go(false) }
     }
 
     private func present(_ request: ASAuthorizationAppleIDRequest, for call: CAPPluginCall) {

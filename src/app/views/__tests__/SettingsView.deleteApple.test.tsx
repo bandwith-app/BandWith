@@ -132,15 +132,6 @@ describe('Delete account with Sign in with Apple, on iPhone and iPad', () => {
     expect(sent()).toEqual([{ confirm: 'DELETE' }]);
   });
 
-  it('they had already removed BandWith themselves: nothing left to say', async () => {
-    h.confirm.mockResolvedValue({ status: 'unlinked' });
-    h.invoke.mockResolvedValue({ data: { success: true }, error: null });
-    await typeDelete();
-    await tapDelete();
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(screen.queryByText(NOTICE)).toBeNull();
-  });
-
   it('a refused deletion stays on the screen, with no notice', async () => {
     h.invoke.mockResolvedValue({ data: null, error: { context: new Response('{}', { status: 500 }) } });
     await typeDelete();

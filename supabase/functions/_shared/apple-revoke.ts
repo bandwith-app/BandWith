@@ -38,6 +38,30 @@ export function appleSubject(identities: Identity[] | null | undefined): string 
   return typeof sub === 'string' && sub ? sub : null;
 }
 
+/**
+ * delete-account's step: how it went, for the app to tell the person; nothing
+ * (as before) without a code (web, Android, older apps) or without the secrets.
+ */
+export async function revokeAtDeletion(
+  { code, env, identities, fetcher }: {
+    code: unknown;
+    env: (name: string) => string | undefined;
+    /** The account's sign-ins, read only when there is something to revoke. */
+    identities: () => PromiseLike<Identity[] | null | undefined>;
+    fetcher?: typeof fetch;
+  },
+): Promise<{ apple?: 'revoked' | 'not_revoked' }> {
+  const key = appleKeyFrom(env);
+  if (!key || typeof code !== 'string' || !code || code.length > 2000) return {};
+  let subject: string | null = null;
+  try {
+    subject = appleSubject(await identities());
+  } catch {
+    // Not known whose it is: nothing is revoked, and the log says so.
+  }
+  return { apple: await revokeAppleLink({ code, subject, key, fetcher }) };
+}
+
 const b64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const utf8 = (text: string) => new TextEncoder().encode(text);

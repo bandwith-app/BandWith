@@ -115,7 +115,9 @@ describe('the app around it', () => {
   it('the deletion sheet hands over the fresh code, only for the Apple Account of this account', async () => {
     const swift = await read('ios/App/App/AppleSignInPlugin.swift');
     expect(swift).toContain('CAPPluginMethod(name: "confirm", returnType: CAPPluginReturnPromise)');
-    expect(swift).toMatch(/getCredentialState\(forUserID: user\)[\s\S]*case \.authorized:[\s\S]*request\.user = user/);
+    expect(swift).toMatch(/guard authorized else \{\s+call\.resolve\(\["status": "unavailable"\]\)[\s\S]*request\.user = user[\s\S]*getCredentialState\(forUserID: user\)[\s\S]*go\(state == \.authorized\)/);
+    // The system never answers: never a deletion that hangs.
+    expect(swift).toMatch(/asyncAfter\(deadline: \.now\(\) \+ 5\) \{ go\(false\) \}/);
     expect(swift).toMatch(/if confirming \{[\s\S]*credential\.authorizationCode[\s\S]*"authorizationCode": code/);
   });
 

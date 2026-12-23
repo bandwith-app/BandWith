@@ -51,7 +51,7 @@ import type { AcademyTarget } from '@/lib/academy';
 import { useAppVersion } from '@/lib/appVersion';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { asFinishedDeletion, deleteMyAccount } from '@/lib/services/account';
-import { confirmDeletionWithApple, hasNativeAppleSignIn, tellStillInAppleAccount, usesAppleSignIn } from '@/lib/appleSignIn';
+import { confirmDeletionWithApple, hasNativeAppleSignIn, tellMaybeInAppleAccount, usesAppleSignIn } from '@/lib/appleSignIn';
 import { deletionCheck, type DeletionCheck } from '@/lib/deletionCheck';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { openStoreManage } from '@/lib/storeManage';
@@ -400,7 +400,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     // so this device signs out as after a deletion that finished.
     const result = asFinishedDeletion(await deleteMyAccount(confirmed?.kind === 'code' ? confirmed.code : undefined));
     if (result.ok) {
-      const stillInApple = appleSheet && confirmed?.kind !== 'unlinked' && result.apple !== 'revoked';
       // Its unsent chat messages go with it (sign-out alone keeps them).
       await import('@/lib/chatOutbox').then((m) => m.discardChatOutbox(user?.id)).catch(() => {});
       // Quick sign-in (Face ID) must not keep the deleted account's session.
@@ -410,7 +409,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       // The account no longer exists: clear the local session and its unsent changes.
       await signOut({ discardPendingWrites: true }).catch(() => {});
       onClose();
-      if (stillInApple) tellStillInAppleAccount();
+      if (appleSheet && result.apple !== 'revoked') tellMaybeInAppleAccount();
       return;
     }
     setDeleting(false);

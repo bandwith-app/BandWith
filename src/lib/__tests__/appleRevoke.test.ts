@@ -3,7 +3,7 @@
  * taken off Apple's side too when it is deleted. Apple is mocked here.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { appleSubject, appleKeyFrom, APPLE_APP_ID, revokeAppleLink, type AppleKey } from '../../../supabase/functions/_shared/apple-revoke';
+import { appleSubject, appleKeyFrom, APPLE_APP_ID, revokeAppleLink, revokeAtDeletion, type AppleKey } from '../../../supabase/functions/_shared/apple-revoke';
 import fn from '../../../supabase/functions/delete-account/index.ts?raw';
 
 const b64 = (bytes: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
@@ -139,6 +139,24 @@ describe('the secrets and the person', () => {
     expect(appleKeyFrom(env({}))).toBeNull();
   });
 
+  it('from the app’s code to the answer, for the person who is deleting', async () => {
+    const all = env({ APNS_TEAM_ID: 'T', APPLE_SIGNIN_KEY_ID: 'K', APPLE_SIGNIN_PRIVATE_KEY: pem });
+    const mine = vi.fn(async () => [{ provider: 'google', id: 'g' }, { provider: 'apple', identity_data: { sub: 'apple-1' } }]);
+    const step = (over: Partial<Parameters<typeof revokeAtDeletion>[0]>) => {
+      const { calls, fetcher } = apple();
+      return revokeAtDeletion({ code: 'c0de', env: all, identities: mine, fetcher, ...over }).then((out) => ({ out, calls: calls.length }));
+    };
+    expect(await step({})).toEqual({ out: { apple: 'revoked' }, calls: 2 });
+    // The account can't be read: not revoked, never a failed deletion.
+    expect(await step({ identities: () => Promise.reject(new Error('down')) })).toEqual({ out: { apple: 'not_revoked' }, calls: 1 });
+    // As before today: no secrets, or no usable code. Nobody is asked anything.
+    mine.mockClear();
+    for (const over of [{ env: env({}) }, { code: undefined }, { code: '' }, { code: 7 }, { code: 'x'.repeat(2001) }]) {
+      expect(await step(over)).toEqual({ out: {}, calls: 0 });
+    }
+    expect(mine).not.toHaveBeenCalled();
+  });
+
   it('finds the account’s Apple ID among its sign-ins', () => {
     expect(appleSubject([{ provider: 'google', identity_data: { sub: 'g' } }, { provider: 'apple', identity_data: { sub: 'a' } }])).toBe('a');
     expect(appleSubject([{ provider: 'apple', id: 'a2' }])).toBe('a2');
@@ -154,14 +172,14 @@ describe('delete-account', () => {
     return i;
   };
   it('revokes only once the deletion can no longer be refused, and before the sign-in is gone', () => {
-    const revoke = at('await revokeApple(admin, caller.id, body?.appleCode)');
+    const revoke = at('await revokeAtDeletion({');
+    expect(fn).toMatch(/code: body\?\.appleCode,[\s\S]{0,80}Deno\.env\.get\(name\),\s+identities: async \(\) => \(await admin\.auth\.admin\.getUserById\(caller\.id\)\)/);
     expect(revoke).toBeGreaterThan(at('if (prepError) throw prepError;'));
     expect(revoke).toBeLessThan(at('await finishCommitted(deletionServer(admin), caller.id)'));
   });
 
-  it('says how it went, also when the server finishes later; nothing without a code or the secrets', () => {
+  it('says how it went, also when the server finishes later', () => {
     expect(fn).toMatch(/return json\(\{ success: true, \.\.\.apple \}\)/);
     expect(fn).toMatch(/notReady\(result\.what, result\.detail, true, apple\)/);
-    expect(fn).toMatch(/if \(!key \|\| typeof code !== "string" \|\| !code \|\| code\.length > \d+\) return \{\};/);
   });
 });

@@ -19,7 +19,7 @@ type AppleAnswer =
 
 type AppleConfirmAnswer =
   | { status: 'confirmed'; authorizationCode: string }
-  | { status: 'cancelled' | 'unlinked' | 'unavailable' };
+  | { status: 'cancelled' | 'unavailable' };
 
 const BwAppleSignIn = registerPlugin<{
   signIn(): Promise<AppleAnswer>;
@@ -82,35 +82,34 @@ export function usesAppleSignIn(user: User | null | undefined): boolean {
  * never stored, so older accounts work too.
  * - `not_confirmed`: the sheet was closed or failed. Nothing is deleted yet;
  *   the person can try again or go on without Apple.
- * - `unlinked`: they already removed BandWith themselves.
  * - `unavailable`: this device can't confirm for that Apple Account.
  */
 export async function confirmDeletionWithApple(
   user: User,
-): Promise<{ kind: 'code'; code: string } | { kind: 'not_confirmed' | 'unlinked' | 'unavailable' }> {
+): Promise<{ kind: 'code'; code: string } | { kind: 'not_confirmed' | 'unavailable' }> {
   const apple = user.identities?.find((i) => i.provider === 'apple');
   const id = apple?.identity_data?.sub ?? apple?.id;
   if (typeof id !== 'string' || !id) return { kind: 'unavailable' };
   try {
     const answer = await BwAppleSignIn.confirm({ user: id });
     if (answer.status === 'confirmed') return { kind: 'code', code: answer.authorizationCode };
-    return { kind: answer.status === 'cancelled' ? 'not_confirmed' : answer.status };
+    return { kind: answer.status === 'cancelled' ? 'not_confirmed' : 'unavailable' };
   } catch (err) {
     console.error('[Apple] The confirmation sheet failed:', err);
     return { kind: 'not_confirmed' };
   }
 }
 
-// ── After the deletion: "BandWith is still in your Apple Account" ──
+// ── After the deletion: "BandWith may still be in your Apple Account" ──
 // Told once the account is gone, over the welcome screen (AppleAccountNotice).
 let tell: (() => void) | null = null;
 
 /** The sheet that says it; returns its unregister. */
-export function onStillInAppleAccount(show: () => void): () => void {
+export function onMaybeInAppleAccount(show: () => void): () => void {
   tell = show;
   return () => {
     if (tell === show) tell = null;
   };
 }
 
-export const tellStillInAppleAccount = () => tell?.();
+export const tellMaybeInAppleAccount = () => tell?.();
