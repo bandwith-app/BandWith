@@ -124,6 +124,25 @@ describe('the hero pads', () => {
     expect(IT['Is free']).toBe('Libero');
     expect(ES['Is free']).toBe('Libre');
   });
+  // 12-23: "All on" (the App page wasn't read), and DEC, MAY and BAR (all capitals pass for a code) stayed English.
+  const app = readFileSync(path.resolve(__dirname, '../src/look3d/app-page.ts'), 'utf8').split('\n').filter((l) => l.includes('heroPads([[')).flatMap((l) => lit(l.slice(l.indexOf('[['))));
+  test('the App page’s pads and the words in capitals have a translation', () => {
+    expect(app).toContain('All on');
+    const caps = [...new Set([...home, ...feat])].filter((x) => /^[A-Z]{3,}$/.test(x) && x !== 'NOV'); // NOV reads the same
+    expect(caps).toEqual(expect.arrayContaining(['MAY', 'DEC', 'BAR', 'PAID']));
+    for (const dict of [IT, ES]) expect([...caps, 'All on'].filter((x) => !dict[x])).toEqual([]);
+    for (const [lang, dict] of [['it', IT], ['es', ES]] as const) {
+      const t = makeTranslator(lang, dict, SAME);
+      expect(app.filter((f) => !t.skip(f) && t.text(f) == null)).toEqual([]);
+    }
+  });
+  // A pad's value agrees with its label: Account · One, Data · Same.
+  test('the Devices pads agree, and the gear is counted as on the rest of the page', () => {
+    expect([IT.One, ES.One]).toEqual(['Uno', 'Una']);
+    expect([IT.Same, ES.Same]).toEqual(['Gli stessi', 'Los mismos']);
+    expect([IT['The pay'], ES['The pay']]).toEqual(['Compensi', 'Pagos']);
+    for (const dict of [IT, ES]) expect(dict['16 items · 2 kits']).toContain(dict['16 items']);
+  });
   for (const [lang, dict] of [['it', IT], ['es', ES]] as const) {
     test(`${lang}: every word on a hero pad has a translation`, () => {
       const t = makeTranslator(lang, dict, SAME);
