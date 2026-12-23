@@ -1769,7 +1769,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
             : { key: 'mute', label: t('Mute this chat'), hint: t('No sound for its messages. Mentions still notify you.'), icon: <BellOff />, onSelect: () => void toggleMuted(true) },
           ...(directWith ? [directBlocked
             ? { key: 'unblock', label: t('Unblock {name}', { name: directWith.name }), icon: <Ban />, onSelect: () => void unblockDirect() }
-            : { key: 'block', label: t('Block {name}', { name: directWith.name }), icon: <Ban />, onSelect: () => openBlock(directWith) }] : []),
+            : { key: 'block', label: t('Block {name}', { name: directWith.name }), icon: <Ban />, onSelect: () => openBlock(directWith, { from: 'chat', chatId: chat.id }) }] : []),
           { key: 'remove', label: t('Remove from my list'), hint: t('Others keep every message'), icon: <EyeOff />, onSelect: () => setShowDeleteConfirm(true) },
         ]}
       />

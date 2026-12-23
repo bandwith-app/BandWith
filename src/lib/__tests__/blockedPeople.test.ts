@@ -62,7 +62,7 @@ describe('who I blocked', () => {
     const { result } = renderHook(() => m.useBlockedIds('me'));
     expect(result.current.has('u1')).toBe(false);
     await act(() => m.blockPerson('me', 'u1'));
-    expect(rpc).toHaveBeenLastCalledWith('bw_block_user', { p_user: 'u1' });
+    expect(rpc).toHaveBeenLastCalledWith('bw_block_user', { p_user: 'u1', p_from: null, p_band_id: null, p_chat_id: null });
     expect(result.current.has('u1')).toBe(true);
     await act(() => m.unblockPerson('me', 'u1'));
     expect(result.current.has('u1')).toBe(false);

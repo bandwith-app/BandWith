@@ -16,7 +16,7 @@ vi.mock('@/lib/services/chats', () => ({
 vi.mock('@/lib/supabase', () => ({ getSafeUser: async () => ({ data: { user: h.uid ? { id: h.uid } : null } }) }));
 
 import { CHAT_OUTBOX_PREFIX, chatOutboxKey, clearOfflineCache, syncCachedRoles } from '../offline/storage';
-import { beginChatSend, dropRefusedOutsideChats, discardChatOutbox, holdUnsavedChatMessage, flushChatOutbox, putChatOutbox, listChatOutbox, dropChatOutbox, CHAT_OUTBOX_EVENT } from '../chatOutbox';
+import { beginChatSend, refusedOutsideChats, discardChatOutbox, holdUnsavedChatMessage, flushChatOutbox, putChatOutbox, listChatOutbox, dropChatOutbox, CHAT_OUTBOX_EVENT } from '../chatOutbox';
 import settingsView from '@/app/views/SettingsView.tsx?raw';
 import authenticatedApp from '@/app/AuthenticatedApp.tsx?raw';
 import { APP_TOAST_EVENT, showAppToast } from '../appToast';
@@ -235,7 +235,7 @@ describe('chat outbox', () => {
     try {
       await Promise.all([putChatOutbox('u-a', item(1)), putChatOutbox('u-a', item(2)), listChatOutbox('u-a')]);
       await dropChatOutbox('u-a', 'cid-1');
-      await dropRefusedOutsideChats('u-a', ['c1']);
+      await refusedOutsideChats('u-a', ['c1']);
       expect(names.length).toBe(5);
       expect(new Set(names)).toEqual(new Set(['bw-chat-outbox']));
       expect(overlap).toBe(false);
@@ -297,13 +297,13 @@ describe('chat outbox', () => {
     expect(h.send.mock.calls[0][5]).toBe('u-a');
   });
 
-  // Claude #291 r5 (4): a "Not sent" message for a chat that is no longer
-  // in the list goes; a waiting one stays, whatever its chat.
-  it('the chat list without a chat: its refused messages go, waiting ones stay', async () => {
+  // A "Not sent" message for a chat that is no longer in the list is named, to
+  // be shown; none leaves the phone by itself.
+  it('the chat list without a chat: its refused messages are given back, and every one stays', async () => {
     await putChatOutbox('u-a', { ...item(1, 'gone'), refused: 'You no longer have access to this chat.' });
     await putChatOutbox('u-a', item(2, 'gone'));
     await putChatOutbox('u-a', { ...item(3, 'c1'), refused: '' });
-    await dropRefusedOutsideChats('u-a', ['c1']);
-    expect((await listChatOutbox('u-a')).map((x) => x.clientId)).toEqual(['cid-2', 'cid-3']);
+    expect((await refusedOutsideChats('u-a', ['c1'])).map((x) => x.clientId)).toEqual(['cid-1']);
+    expect(await listChatOutbox('u-a')).toHaveLength(3);
   });
 });

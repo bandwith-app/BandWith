@@ -22,13 +22,15 @@ export interface ContentReportRow {
   band_id: string | null;
   chat_id: string | null;
   also_blocked: boolean | null;
+  /** A block on its own (reason 'block'): where it was made. */
+  came_from: string | null;
   emailed_at: string | null;
   /** 2 or more: sent again with something changed. */
   revision: number;
 }
 
 export const CONTENT_REPORT_COLUMNS =
-  "id, created_at, kind, reason, note, content, file_name, written_at, content_id, reported_id, reported_name, band_id, chat_id, also_blocked, emailed_at, revision";
+  "id, created_at, kind, reason, note, content, file_name, written_at, content_id, reported_id, reported_name, band_id, chat_id, also_blocked, came_from, emailed_at, revision";
 
 const KINDS: Record<string, string> = {
   message: "chat message",
@@ -42,7 +44,9 @@ const REASONS: Record<string, string> = {
   harassment: "Harassment or threats",
   sexual_violent: "Sexual or violent content",
   other: "Something else",
+  block: "Blocked, without a report",
 };
+const FROM: Record<string, string> = { card: "their card in a band", chat: "their direct chat" };
 
 /** "Dec 23, 2026, 3:05 PM ET" */
 const when = (iso: string) => {
@@ -54,16 +58,18 @@ const when = (iso: string) => {
 export function contentReportEmail(row: ContentReportRow): { subject: string; text: string } {
   const reason = REASONS[row.reason] ?? row.reason;
   const kind = KINDS[row.kind] ?? row.kind;
+  const block = row.reason === "block";
   const day = 24 * 60 * 60 * 1000;
   const due = new Date(new Date(row.created_at).getTime() + day);
   // One paragraph each; what isn't there leaves no empty line.
   const parts: Array<Array<string | null>> = [
-    [`Somebody reported a ${kind}.`, row.revision > 1 ? "They changed the report after sending it: this is how it is now." : null],
+    [block ? "Somebody blocked a person. They didn't report anything: no message comes with it." : `Somebody reported a ${kind}.`, row.revision > 1 ? "They changed the report after sending it: this is how it is now." : null],
     [
-      `Why: ${reason}`,
+      block ? null : `Why: ${reason}`,
       row.note ? `Their note: ${row.note}` : null,
-      `Reported person: ${row.reported_name ?? "(no name)"}`,
-      row.also_blocked ? "They also blocked this person." : null,
+      `${block ? "Blocked" : "Reported"} person: ${row.reported_name ?? "(no name)"}`,
+      block && row.came_from ? `From: ${FROM[row.came_from] ?? row.came_from}` : null,
+      row.also_blocked && !block ? "They also blocked this person." : null,
     ],
     [
       row.content ? `What it says:\n${row.content}` : null,
@@ -71,8 +77,8 @@ export function contentReportEmail(row: ContentReportRow): { subject: string; te
       row.written_at ? `Written: ${when(row.written_at)}` : null,
     ],
     [
-      `Reported: ${when(row.created_at)}. We promised to look at it by ${when(due.toISOString())}.`,
-      "Don't tell the band, or the person, that somebody reported it.",
+      `${block ? "Blocked" : "Reported"}: ${when(row.created_at)}. We promised to look at it by ${when(due.toISOString())}.`,
+      `Don't tell the band, or the person, that somebody ${block ? "blocked them" : "reported it"}.`,
     ],
     [
       `Report ${row.id}`,
@@ -84,7 +90,7 @@ export function contentReportEmail(row: ContentReportRow): { subject: string; te
     ],
   ];
   const text = parts.map((p) => p.filter((l) => l !== null).join("\n")).filter(Boolean).join("\n\n");
-  return { subject: `Report: ${reason} (${kind})`, text };
+  return { subject: block ? "A person was blocked" : `Report: ${reason} (${kind})`, text };
 }
 
 const EMAIL_RE = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;

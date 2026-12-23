@@ -577,6 +577,8 @@ marker(m, f, txt) AS (VALUES
   ('313', 'bw_early_months_grant', 'OR (bp.source = ''grant'' AND bp.grant_until < EXCLUDED.grant_until); -- an offer that ends sooner'),
   ('313', 'bw_founder_status', 'public.bw_founding_upcoming(p_band_id)'),
   ('313', 'bw_plan_ending_notices', '(p.grant_until AT TIME ZONE ''America/New_York'')::date'),
+  ('314', 'bw_block_user', 'PERFORM public.bw_block_tell(auth.uid(), p_user, p_from, p_band_id, p_chat_id);'),
+  ('314', 'bw_block_tell', 'WHERE c.reporter_id = p_blocker AND c.reported_id = p_blocked AND (c.reason = ''block'' OR c.also_blocked)'),
   ('314', 'bw_chat_file_unsent', 'SELECT NOT public.bw_chat_file_used(p_name, false)'),
   ('314', 'bw_chat_files_orphans', 'WHERE r.kind = ''message'' AND r.file_ref = o.name AND r.handled_at IS NULL)'),
   ('314', 'bw_trg_message_words', 'RAISE EXCEPTION ''message_words'' USING ERRCODE = ''23514'', HINT = ''bw_message_words'';'),

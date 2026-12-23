@@ -18,6 +18,7 @@ const row: ContentReportRow = {
   band_id: '33333333-1d2a-4b5c-9e8f-0a1b2c3d4e5f',
   chat_id: null,
   also_blocked: true,
+  came_from: null,
   emailed_at: null,
   revision: 1,
 };
@@ -34,6 +35,13 @@ describe('the email about a report', () => {
     expect(text).not.toMatch(/null|undefined|\n\n\n/);
     expect(text).not.toContain('changed the report');
     expect(contentReportEmail({ ...row, revision: 2 }).text).toContain('They changed the report after sending it');
+  });
+
+  it('a block on its own says so, with where and no message', () => {
+    const { subject, text } = contentReportEmail({ ...row, kind: 'person', reason: 'block', note: null, content: null, written_at: null, came_from: 'card' });
+    expect(subject).toBe('A person was blocked');
+    expect(text).toContain("Somebody blocked a person. They didn't report anything: no message comes with it.\n\nBlocked person: Jonah P.\nFrom: their card in a band\n\nBlocked: Dec 23, 2026, 3:05 PM ET. We promised to look at it by Dec 24, 2026, 3:05 PM ET.\nDon't tell the band, or the person, that somebody blocked them.");
+    expect(text).not.toMatch(/null|undefined|\n\n\n|What it says|Why:|They also blocked|reported/);
   });
 
   it('never reads who reported it', () => {

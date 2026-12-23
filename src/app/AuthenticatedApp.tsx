@@ -1,5 +1,6 @@
 import { inviteRehearsalSubs, loadRehearsalGigSeed, type InvitedSub, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
 import { ModerationHost } from '@/app/components/moderation/ModerationHost';
+import { UnsentTextSheet } from '@/app/components/chat/UnsentTextSheet';
 import { closeRehearsalTell, openRehearsalTell, rehearsalWhen, restoreAndTell, tellSubsNotEmailed, useNoNoticeOverTell, useRehearsalTell, useRehearsalTellCount } from '@/lib/rehearsalTell';
 import { RehearsalSubsToTellSheet } from '@/app/components/rehearsal/RehearsalSubsToTellSheet';
 import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
@@ -6326,6 +6327,7 @@ export default function AuthenticatedApp() {
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent/50">
       <MapsChooserHost />
       <ModerationHost userId={user?.id} />
+      <UnsentTextSheet userId={user?.id} />
       {/* Paid plans P3b: the limit prompt, for every screen. */}
       <PlanLimitSheet
         bandId={realBand?.id ? String(realBand.id) : null}
@@ -7164,7 +7166,7 @@ export default function AuthenticatedApp() {
 
       <AnimatePresence>
         {selectedChat && selectedChat.uuid && (
-          <ChatDetailModal key="chat-detail" chat={{ id: selectedChat.uuid, type: selectedChat.type, name: selectedChat.name, initials: selectedChat.initials, avatarUrl: selectedChat.avatarUrl, unread: selectedChat.unread, members: selectedChat.members, isOnline: selectedChat.isOnline, bandLabel: selectedChat.bandLabel ?? convertedChats.find((c) => c.uuid === selectedChat.uuid)?.bandLabel, eventType: convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventType ?? selectedChat.eventType, eventPast: convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventPast ?? selectedChat.eventPast, eventId: selectedChat.eventId ?? convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventId }} focusMessage={selectedChat.focusMessage} onClose={() => { setSelectedChat(null); refetchChats?.(); }} onGone={(deleted) => { closeEveryCopy(nav, 'chat', (c) => (c as ChatItem).uuid === selectedChat.uuid); setSaveToast({ message: deleted ? t('This event was deleted, and its chat with it.') : t('This chat is no longer available.'), type: 'info' }); }} onOpenEvent={(eventId) => { refetchChats?.(); void navigateToEvent(eventId); }} />
+          <ChatDetailModal key="chat-detail" chat={{ id: selectedChat.uuid, type: selectedChat.type, name: selectedChat.name, initials: selectedChat.initials, avatarUrl: selectedChat.avatarUrl, unread: selectedChat.unread, members: selectedChat.members, isOnline: selectedChat.isOnline, bandLabel: selectedChat.bandLabel ?? convertedChats.find((c) => c.uuid === selectedChat.uuid)?.bandLabel, eventType: convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventType ?? selectedChat.eventType, eventPast: convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventPast ?? selectedChat.eventPast, eventId: selectedChat.eventId ?? convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventId }} focusMessage={selectedChat.focusMessage} onClose={() => { setSelectedChat(null); refetchChats?.(); }} onGone={(deleted) => { closeEveryCopy(nav, 'chat', (c) => (c as ChatItem).uuid === selectedChat.uuid); refetchChats?.(); setSaveToast({ message: deleted ? t('This event was deleted, and its chat with it.') : t('This chat is no longer available.'), type: 'info' }); }} onOpenEvent={(eventId) => { refetchChats?.(); void navigateToEvent(eventId); }} />
         )}
         {selectedChat && !selectedChat.uuid && (
           <motion.div key="demo-chat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-6" onClick={() => setSelectedChat(null)}>

@@ -1863,3 +1863,11 @@ export const searchChatsAndMessages = async (
     return { data: null, error };
   }
 };
+
+/** Which of these events I can't read any more: deleted, or no longer mine to see. None when it can't be asked. */
+export const eventsNotThere = async (ids: string[]): Promise<Set<string>> => {
+  const { data, error } = await supabase.from('events').select('id').in('id', ids);
+  if (error || !data) return new Set();
+  const there = new Set(data.map((e) => e.id as string));
+  return new Set(ids.filter((id) => !there.has(id)));
+};

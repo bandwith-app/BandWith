@@ -20,11 +20,14 @@ export interface ReportTarget {
   person?: Person | null;
 }
 
-export type ModerationRequest = { report: ReportTarget } | { block: Person };
+/** Where a block is made: we are told of it (314), with the band or the chat. */
+export type BlockFrom = { from: 'card'; bandId: string } | { from: 'chat'; chatId: string };
+
+export type ModerationRequest = { report: ReportTarget } | { block: Person; where?: BlockFrom };
 const EVENT = 'bw:moderation';
 
 export const openReport = (report: ReportTarget) => window.dispatchEvent(new CustomEvent<ModerationRequest>(EVENT, { detail: { report } }));
-export const openBlock = (block: Person) => window.dispatchEvent(new CustomEvent<ModerationRequest>(EVENT, { detail: { block } }));
+export const openBlock = (block: Person, where?: BlockFrom) => window.dispatchEvent(new CustomEvent<ModerationRequest>(EVENT, { detail: { block, where } }));
 
 export function onModeration(cb: (r: ModerationRequest) => void): () => void {
   const h = (e: Event) => cb((e as CustomEvent<ModerationRequest>).detail);

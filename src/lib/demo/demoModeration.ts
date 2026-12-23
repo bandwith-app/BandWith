@@ -58,6 +58,13 @@ export function demoModerationRpc(fn: string, args: Row, ctx: { table: Table; pe
       };
     case 'bw_block_user':
       block(String(args.p_user));
+      // We are told, once a day for the same person.
+      if (!table('content_reports').some((r) => r.reporter_id === uid && r.reported_user_id === args.p_user && r.reason === 'block' && Date.now() - Date.parse(r.created_at) < 86_400_000)) {
+        table('content_reports').push({
+          id: `block-${Date.now()}`, reporter_id: uid, kind: 'person', content_id: args.p_user, reported_user_id: args.p_user,
+          content_text: null, reason: 'block', came_from: args.p_from ?? null, note: null, created_at: new Date().toISOString(),
+        });
+      }
       persist();
       return { handled: true };
     case 'bw_unblock_user': {

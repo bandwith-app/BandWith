@@ -980,7 +980,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               actionError={memberAlert?.memberId === m.id ? { message: memberAlert.message, onRetry: memberAlert.retry } : null}
               onMessage={canMessage ? () => void message() : undefined}
               onReport={self ? undefined : () => openReport({ kind: 'person', id: m.user_id, person })}
-              onBlock={self || blocked ? undefined : () => openBlock(person)}
+              onBlock={self || blocked ? undefined : () => openBlock(person, { from: 'card', bandId: selectedBand.id })}
               onUnblock={!self && blocked ? () => void unblockThem() : undefined}
               onToggleRole={isAdmin && !self ? () => void handleToggleRole(m) : undefined}
               // The confirm opens over her page; a failure stays in the confirm (211).

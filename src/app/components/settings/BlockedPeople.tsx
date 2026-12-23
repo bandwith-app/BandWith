@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Ban, ChevronRight, Loader2 } from '@/app/components/icons';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { BwSheet } from '@/app/components/bw/Screen';
+import { BarGuard } from '@/app/components/moderation/BarGuard';
 import { useBlockActions } from '@/app/components/moderation/ModerationHost';
 import { CARD, IconTile, PRESSABLE, ROW, RowText } from '@/app/components/settings/rows';
 import { cn } from '@/app/components/ui/utils';
+import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { getBlockedPeople, type BlockedPerson } from '@/lib/blockedPeople';
 import { useT } from '@/lib/i18n';
 
@@ -12,6 +14,7 @@ import { useT } from '@/lib/i18n';
 export const BlockedPeople: React.FC<{ userId?: string | null }> = ({ userId }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
+  useCloseOnNavigate(open, () => setOpen(false));
   const [people, setPeople] = useState<BlockedPerson[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -54,6 +57,7 @@ export const BlockedPeople: React.FC<{ userId?: string | null }> = ({ userId }) 
         <RowText title={t('Blocked people')} hint={t('Their chat messages don’t reach you')} />
         <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
       </button>
+      <BarGuard open={open} onClose={() => setOpen(false)} zIndex={88} />
       <BwSheet open={open} onClose={() => setOpen(false)} title={t('Blocked people')} tone="light">
         <div className="flex flex-col gap-3">
           {failed && !people ? (
