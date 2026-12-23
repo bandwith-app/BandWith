@@ -472,7 +472,6 @@ test('@smoke @desktop a solo account: its own dates and pay, nobody else', async
     db.event_members = [{ id: 'e2e00000-0000-4000-8000-0000000d0098', event_id: 'e2e00000-0000-4000-8000-0000000d0099', user_id: me, role: 'solo', fee: 150, status: 'confirmed' }];
   });
   await expect(own.getByTestId('next-up')).toContainText('Riverside solo set');
-  // No band: the money of where the phone is, on every page (the tests' one is in Rome).
-  await expect(own.getByTestId('day-mine')).toContainText('€150');
+  await expect(own.getByTestId('day-mine')).toContainText('$150');
   await shot(app, 'day-solo');
 });

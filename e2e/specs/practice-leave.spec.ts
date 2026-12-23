@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { EVENT_IDS } from '../support/event';
 import { eventOption, openCreate, SEED, systemBack } from '../support/flows';
@@ -87,8 +88,8 @@ async function practiseSetlist(app: App) {
 }
 
 /** The music stopped and says so: nothing of the player is left. */
-async function stopped(app: App, words: 'Practice stopped' | 'Music stopped') {
-  await expect(notice(app)).toContainText(app.t(words));
+async function stopped(app: App, words: 'Practice stopped' | 'Music stopped' | RegExp) {
+  await expect(notice(app)).toContainText(typeof words === 'string' ? app.t(words) : words);
   await expect(mini(app)).toHaveCount(0);
   expect(await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-mini-player'))).toBe(false);
 }
@@ -269,6 +270,91 @@ test('a form from the + menu: beside the list it plays on; a new gig takes the w
   await expect(next).toHaveCount(0);
   await expect(setlistPage(app)).toBeVisible();
   await expect(mini(app)).toContainText('Ferry Lights');
+  // To be seen and tapped, not only there: the page lifted itself over the closing form, and over the player.
+  await mini(app).getByRole('button', { name: app.t('Pause') }).click({ trial: true });
+});
+
+/** Left with its lyrics open, then Resume: they are in front of `page`, a tap reaches them, and Back closes them first. */
+async function lyricsBackOver(app: App, page: Locator) {
+  await mini(app).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
+  await expect(reader(app)).toBeVisible();
+  await push(app, { screen: 'newGig' });
+  await stopped(app, /./);
+  await resume(app).click();
+  await expect(reader(app)).toBeVisible();
+  await app.settle();
+  // A page may still go above what appears in its first moments (raiseLayer.ts, 1.5 s).
+  await app.page.waitForTimeout(1700);
+  await reader(app).getByRole('button', { name: new RegExp(`^(${app.t('Close lyrics')}|${app.t('Close')})$`) }).first().click({ trial: true });
+  await systemBack(app);
+  await expect(reader(app)).toHaveCount(0);
+  await expect(page).toBeVisible();
+  await expect(mini(app)).toHaveCount(1);
+  await expect(notice(app)).toHaveCount(0);
+}
+
+test('a song left with its lyrics open: Resume brings them back in front, Back closes them first @smoke', async ({ app }) => {
+  test.slow();
+  await prepare(app);
+  await openRepertoire(app);
+  await openSong(app, 'Ferry Lights');
+  await playRecording(app);
+  await expect(mini(app)).toContainText('Ferry Lights');
+  await lyricsBackOver(app, songPage(app));
+});
+
+test('a setlist left with its lyrics open: Resume brings them back in front of its page; closed by hand, they stay closed @smoke', async ({ app }) => {
+  test.slow();
+  await prepare(app);
+  await practiseSetlist(app);
+  await lyricsBackOver(app, setlistPage(app));
+  // Closed and left at once: the player comes back alone.
+  await mini(app).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
+  await expect(reader(app)).toBeVisible();
+  await reader(app).getByRole('button', { name: new RegExp(`^(${app.t('Close lyrics')}|${app.t('Close')})$`) }).first().click();
+  await push(app, { screen: 'newGig' });
+  await stopped(app, 'Practice stopped');
+  await resume(app).click();
+  await expect(mini(app)).toContainText('Ferry Lights');
+  await expect(reader(app)).toHaveCount(0);
+  await mini(app).getByRole('button', { name: app.t('Pause') }).click({ trial: true });
+});
+
+test('two columns: with the lyrics open, another setlist or song tapped in the list opens in front @smoke', async ({ app }) => {
+  test.slow();
+  test.skip(!(await twoPane(app)), 'One page at a time: the lyrics take the whole screen.');
+  await prepare(app);
+  await practiseSetlist(app);
+  const OTHER = 'Weekly rehearsal';
+  // In the Repertoire's list: Home, behind it, has a "Weekly rehearsal" of its own.
+  const row = (name: string) => app.page.getByTestId('repertoire-hub').getByRole('button').filter({ hasText: name, visible: true }).first();
+  const lyrics = async () => {
+    await mini(app).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
+    await expect(reader(app)).toBeVisible();
+    await app.settle();
+  };
+  const inFront = async (name: string) => {
+    await expect(reader(app)).toHaveCount(0);
+    const page = app.page.locator('.bw-pane-detail').filter({ hasText: name, visible: true }).last();
+    // In front, not only there: a tap reaches it. (Its Options are in the rail on the Duo as a book.)
+    await page.getByRole('heading', { name, exact: true }).first().click({ trial: true });
+    // The song plays on, in the small player.
+    await expect(mini(app).getByRole('button', { name: app.t('Pause') })).toHaveCount(1);
+  };
+  await lyrics();
+  await row(OTHER).click();
+  await inFront(OTHER);
+  // The same once Resume has brought the lyrics back.
+  await row(SET).click();
+  await expect(setlistPage(app)).toBeVisible();
+  await lyrics();
+  await push(app, { screen: 'newGig' });
+  await stopped(app, 'Practice stopped');
+  await resume(app).click();
+  await expect(reader(app)).toContainText('Ferry Lights');
+  await app.settle();
+  await row(OTHER).click();
+  await inFront(OTHER);
 });
 
 test('two columns: a quote edited beside the list, it plays on @smoke', async ({ app }) => {
@@ -351,6 +437,7 @@ test('To practice: the lyrics closed, it plays on over that list; closed, it sto
   await resume(app).click();
   await expect(list).toBeVisible();
   await expect(mini(app)).toContainText(FOCUS[0]);
+  await lyricsBackOver(app, list);
 });
 
 test('a song just deleted, then another one left: Undo and Resume both answer @smoke', async ({ app }) => {

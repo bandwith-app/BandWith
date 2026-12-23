@@ -39,7 +39,7 @@ import {
 } from '@/lib/services/songSuggestions';
 import { ultimateGuitarSearchUrl } from '@/lib/ultimateGuitar';
 import { openLinkInApp } from '@/lib/openLink';
-import { closeLyrics, openLyrics } from '@/lib/lyrics';
+import { closeLyrics, currentLyricsDoc, openLyrics } from '@/lib/lyrics';
 import { asSongChart } from '@/lib/ireal';
 import { cn } from '@/app/components/ui/utils';
 import { useBand } from '@/lib/BandContext';
@@ -73,7 +73,7 @@ import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/
 import { adoptSuggestionFiles, hasUnadoptedFiles, isStorageFullError, isStoredSongFile, openSongResource, songFilesFit, storageFullError, sweepAdoptedFiles } from '@/lib/services/songFiles';
 import { formatHoursMinutes } from '@/lib/songGenres';
 import { playTrack, togglePlay, usePlayerStatus } from '@/lib/audioPlayer';
-import { playsFrom, stopMusicForGood, useMusicBack, useMusicList, useMusicPage } from '@/lib/musicPlace';
+import { closeLyricsByHand, playsFrom, stopMusicForGood, useMusicBack, useMusicList, useMusicPage } from '@/lib/musicPlace';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useToPractisePage } from '@/lib/toPractisePage';
 import { layerIn } from '@/app/nav/navModel';
@@ -1170,8 +1170,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // On two columns a gig or a chat opened since is where that page was.
   const beneath = useBeneath(pageOpen, frontKey) || !!suggestionsScreen || !!toPractisePage;
   const listAlone = !pageOpen && !beneath && !(rail.twoPane && frontKey);
-  useMusicPage(covered ? null : pageOpen ? (beneath ? null : pageOpen) : listAlone ? 'songs' : null, { hub: 'repertoire' });
+  useMusicPage(covered ? null : pageOpen ? (beneath ? null : pageOpen) : listAlone ? 'songs' : null, { hub: 'repertoire', ready: !!editingSetlistId || !openSongId || songs.some((s) => s.id === openSongId) });
   useMusicList(rail.twoPane && !covered ? 'repertoire' : null);
+  // Two columns: another song or setlist tapped in the list with the lyrics open over this one. It would
+  // open under them, a tap that does nothing: they close, and the song plays on in the small player.
+  const pageWas = useRef(pageOpen);
+  useEffect(() => {
+    const was = pageWas.current;
+    pageWas.current = pageOpen;
+    if (pageOpen && pageOpen !== was && currentLyricsDoc()) closeLyricsByHand();
+  }, [pageOpen]);
   useMusicBack((place) => {
     const [kind, id] = place.split(':');
     if (kind === 'setlist') {

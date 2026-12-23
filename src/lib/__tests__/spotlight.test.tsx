@@ -446,6 +446,89 @@ describe('spotlight', () => {
     }
   });
 
+  it('a message over the last row of a page: the message goes above the row, and stays there', async () => {
+    const H = window.innerHeight;
+    const rect = (top: number, height: number, left = 0, width = 400) => ({ top, bottom: top + height, left, right: left + width, width, height }) as DOMRect;
+    render(
+      <>
+        <div id="scroller" style={{ overflowY: 'auto' }}><b id="item" {...spot('transaction', 'a')}>a</b></div>
+        <div id="undo" className="bw-toast" style={{ position: 'fixed' }}>Deleted Undo 5</div>
+        <div id="message" className="bw-toast" style={{ position: 'fixed' }} />
+      </>,
+    );
+    const item = document.getElementById('item')!;
+    const [undo, message] = ['undo', 'message'].map((id) => document.getElementById(id)!);
+    const lift = (el: HTMLElement) => parseFloat(el.style.getPropertyValue('--bw-toast-lift')) || 0;
+    Object.defineProperties(document.getElementById('scroller')!, {
+      scrollHeight: { value: 4000 },
+      clientHeight: { value: H },
+      // The end of the page: it can't go further.
+      scrollTop: { get: () => 0, set: () => {} },
+    });
+    item.getBoundingClientRect = () => rect(H - 150, 60);
+    undo.getBoundingClientRect = () => rect(H - 140 - lift(undo), 60);
+    message.getBoundingClientRect = () => rect(H - 212 - lift(message), 60);
+    item.scrollIntoView = () => {};
+    const doc = document as { elementFromPoint?: unknown };
+    doc.elementFromPoint = (_: number, py: number) => [undo, message].find((m) => py >= m.getBoundingClientRect().top && py <= m.getBoundingClientRect().bottom) ?? item;
+    try {
+      act(() => askSpot({ kind: 'transaction', id: 'a' }));
+      await wait(700);
+      expect(lit()).toEqual(['a']);
+      // Both above the row, one above the other.
+      expect(undo.getBoundingClientRect().bottom).toBeLessThan(H - 150);
+      expect(message.getBoundingClientRect().bottom).toBeLessThan(undo.getBoundingClientRect().top);
+      // The light is out: they don't jump back over it.
+      const at = message.getBoundingClientRect().top;
+      await wait(SPOT_LIT_MS + 300);
+      expect(lit()).toEqual([]);
+      expect(message.getBoundingClientRect().top).toBe(at);
+      // A delete's Undo counts down: still the same message.
+      const up = lift(undo);
+      undo.textContent = 'Deleted Undo 4';
+      await wait(300);
+      expect(lift(undo)).toBe(up);
+      // Another message in the same place (React keeps the element): it starts from its own place.
+      message.textContent = 'Saved';
+      await wait(300);
+      expect(lift(message)).toBe(0);
+      expect(lift(undo)).toBeGreaterThan(0);
+      // The row's page is left: nothing to keep clear of.
+      item.remove();
+      await wait(300);
+      expect(lift(undo)).toBe(0);
+    } finally {
+      delete doc.elementFromPoint;
+    }
+  });
+
+  it('the reader scrolls while it is lit: a message raised above the row stays where it is', async () => {
+    const H = window.innerHeight;
+    let y = 0;
+    const rect = (top: number, height: number) => ({ top, bottom: top + height, left: 0, right: 400, width: 400, height }) as DOMRect;
+    render(
+      <>
+        <div id="scroller" style={{ overflowY: 'auto' }}><b id="item" {...spot('transaction', 'a')}>a</b></div>
+        <div id="message" className="bw-toast" style={{ position: 'fixed' }} />
+      </>,
+    );
+    const item = document.getElementById('item')!;
+    const message = document.getElementById('message')!;
+    const lift = () => parseFloat(message.style.getPropertyValue('--bw-toast-lift')) || 0;
+    item.getBoundingClientRect = () => rect(H - 150 - y, 60);
+    message.getBoundingClientRect = () => rect(H - 140 - lift(), 60);
+    item.scrollIntoView = () => {};
+    act(() => askSpot({ kind: 'transaction', id: 'a' }));
+    await wait(700);
+    const at = lift();
+    expect(at).toBeGreaterThan(0);
+    window.dispatchEvent(new Event('pointerdown'));
+    y = 40;
+    await wait(300);
+    expect(lit()).toEqual(['a']);
+    expect(lift()).toBe(at);
+  });
+
   it('a player over a corner of the row: the row goes above it', async () => {
     const H = window.innerHeight;
     let y = 0;
@@ -473,6 +556,39 @@ describe('spotlight', () => {
       await wait(700);
       expect(lit()).toEqual(['a']);
       expect(item.getBoundingClientRect().bottom).toBeLessThan(H - 90);
+    } finally {
+      delete doc.elementFromPoint;
+    }
+  });
+
+  // CI, Dec 22 (Duo as a laptop): a payment with a line more was taller, the bar fell between its middle and its end.
+  it('a small bar between the middle and the bottom of a taller row: the row goes above it', async () => {
+    const H = window.innerHeight;
+    let y = 0;
+    const rect = (top: number, height: number, left = 0, width = 400) => ({ top, bottom: top + height, left, right: left + width, width, height }) as DOMRect;
+    render(
+      <>
+        <div id="scroller" style={{ overflowY: 'auto' }}><b id="item" {...spot('transaction', 'a')}>a</b></div>
+        <div id="bar" style={{ position: 'fixed' }} />
+      </>,
+    );
+    const item = document.getElementById('item')!;
+    const bar = document.getElementById('bar')!;
+    Object.defineProperties(document.getElementById('scroller')!, {
+      scrollHeight: { value: 4000 },
+      clientHeight: { value: H },
+      scrollTop: { get: () => y, set: (v: number) => { y = Math.max(0, v); } },
+    });
+    item.getBoundingClientRect = () => rect(H - 112 - y, 108);
+    bar.getBoundingClientRect = () => rect(H - 50, 40, 140, 120);
+    item.scrollIntoView = () => {};
+    const doc = document as { elementFromPoint?: unknown };
+    doc.elementFromPoint = (px: number, py: number) => (px >= 140 && px <= 260 && py >= H - 50 && py <= H - 10 ? bar : item);
+    try {
+      act(() => askSpot({ kind: 'transaction', id: 'a' }));
+      await wait(700);
+      expect(lit()).toEqual(['a']);
+      expect(item.getBoundingClientRect().bottom).toBeLessThan(H - 50);
     } finally {
       delete doc.elementFromPoint;
     }

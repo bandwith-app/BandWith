@@ -15,7 +15,7 @@ tags: [ios, android, phone-only]
 - scroll
 - scroll
 - scroll
-- assertVisible: "(?i)(setlist|rider & stage|client & notes|tasks).*"
+- assertVisible: "(?i)(setlist|rider & stage|client & notes|to-dos).*"
 # The gig's Back, pinned at the top: above the content now on screen (an id
 # "Back" alone would also match Android's own Back button at the bottom).
 - runFlow:
@@ -24,11 +24,11 @@ tags: [ios, android, phone-only]
     commands:
       - assertVisible:
           id: "Back"
-          above: "(?i)(setlist|rider & stage|client & notes|tasks).*"
+          above: "(?i)(setlist|rider & stage|client & notes|to-dos).*"
       - takeScreenshot: pinned-topbar-scrolled
       - tapOn:
           id: "Back"
-          above: "(?i)(setlist|rider & stage|client & notes|tasks).*"
+          above: "(?i)(setlist|rider & stage|client & notes|to-dos).*"
 - runFlow:
     when:
       platform: iOS

@@ -2,8 +2,8 @@
 # the keyboard probe (setup/bw-maestro-setup.js, subflows/type-and-check.yaml)
 # checks the keyboard came up, the field is in sight above it, not covered,
 # and got there in one move (no jump).
-# The client email sits where the keyboard comes up on phones (the notes box:
-# keyboard-contract-notes).
+# The client email, in Details at the bottom of the page: where the keyboard
+# comes up on phones (the document's text: keyboard-contract-notes).
 appId: ${APP_ID}
 # Android: read the WebView through Chrome DevTools (the accessibility tree
 # lags behind layers that open); needs the debug build (CAP_DEBUG).
@@ -24,12 +24,29 @@ tags: [ios, android, keyboard]
     timeout: 40000
 - tapOn: "No contract yet.*"
 - assertVisible: "(?i)read it, then send it"
-# What the app filled in is in Details, under the document.
+# What the app filled in is in Details, under the document. Found by the line
+# under its name: another "Details…" is on a page still open under this one,
+# out of sight, and Android kept scrolling for that one (12-22).
 - scrollUntilVisible:
-    element: "Details.*"
-    centerElement: true
+    element: "(?i).*no end date"
     timeout: 40000
-- tapOn: "Details.*"
+# The row is the page's last, so it can't be centred. After a swipe that moves
+# nothing (the page already at its end) Maestro can read it higher than it is
+# on Android, and the tap lands on the document (12-22: 5 times out of 6). So:
+# back a little, then to the end, then the tap; again if it is still closed
+# (the line "… No end date" is there only while Details is closed).
+- repeat:
+    times: 3
+    while:
+      visible: "(?i).*no end date"
+    commands:
+      - swipe:
+          start: 50%, 45%
+          end: 50%, 60%
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+      - tapOn: "(?i).*no end date"
 - scrollUntilVisible:
     element: "(?i)client email"
     centerElement: true

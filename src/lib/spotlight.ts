@@ -143,6 +143,7 @@ export const spotAsked = (): SpotAsk | null => current;
 export function clearSpot() {
   stop();
   turnOff?.();
+  dropMessages(() => true);
 }
 
 // Asked for by an account that left: nothing lights for the next one.
@@ -381,6 +382,7 @@ function light(first: HTMLElement[], again: () => HTMLElement[], move: boolean) 
   const arrive = (el: HTMLElement) => {
     waiting = false;
     bringIntoView(el);
+    liftMessages(el, again);
     giveFocus(el);
   };
   if (move && !popupUp()) arrive(first[0]);
@@ -401,6 +403,7 @@ function light(first: HTMLElement[], again: () => HTMLElement[], move: boolean) 
     if (moved) return;
     if (waiting) return arrive(els[0]);
     bringIntoView(els[0]);
+    liftMessages(els[0], again);
     // The one with the focus went away with the old drawing.
     if (redrawn && (!document.activeElement || document.activeElement === document.body)) giveFocus(els[0]);
   }, TICK_MS);
@@ -434,6 +437,12 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return s;
 }
 
+/** The part of the screen a page scrolls in. */
+function roomOf(scroller: HTMLElement | null): { top: number; bottom: number } {
+  const box = scroller?.getBoundingClientRect();
+  return box?.height ? { top: Math.max(box.top, 0), bottom: Math.min(box.bottom, window.innerHeight) } : { top: 0, bottom: window.innerHeight };
+}
+
 const CONTROLS = 'button,a[href],input,textarea,select,[role="button"],[role="switch"],[role="checkbox"]';
 /** Seen, and moved by this scroller: not hidden, not stuck to an edge, not in a list that scrolls by itself. */
 function scrollsWith(el: HTMLElement, scroller: HTMLElement): boolean {
@@ -452,16 +461,15 @@ function bringIntoView(el: HTMLElement) {
   const GAP = 16;
   const scroller = scrollerOf(el);
   // The part of the screen it scrolls in: half of it in the Duo's Laptop pose.
-  const room = () => {
-    const box = scroller?.getBoundingClientRect();
-    return box?.height ? { top: Math.max(box.top, 0), bottom: Math.min(box.bottom, window.innerHeight) } : { top: 0, bottom: window.innerHeight };
-  };
+  const room = () => roomOf(scroller);
   const covers = () => {
     const { top, bottom } = room();
     const r = el.getBoundingClientRect();
     const [y1, y2] = [Math.max(r.top, 0) + 2, Math.min(r.bottom, window.innerHeight) - 2];
-    // The middle and both ends, at its top, its bottom and between them: a player in a corner covers only one of them.
-    const over = [y1, y2, (y1 + y2) / 2]
+    // The middle and both ends, at five heights: a player in a corner covers only one of them, and the
+    // Duo's bar fits between the middle of a row and its bottom.
+    const over = [0, 1, 0.5, 0.25, 0.75]
+      .map((part) => y1 + (y2 - y1) * part)
       .flatMap((y) => [0.5, 0.06, 0.94].map((x) => coverAt(el, r.left + r.width * x, y)))
       .filter((c) => c !== null);
     // A bar as tall as the row covers both: which side it is on is the bar's own place on screen.
@@ -542,6 +550,58 @@ function bringIntoView(el: HTMLElement) {
     if (up.above || up.r.top < edge) scroller.scrollTop -= edge + GAP - up.r.top;
   }
   offFold();
+}
+
+const LIFT = '--bw-toast-lift';
+/** The messages raised now: their words then, and whether the item is still on screen. */
+const lifted = new Map<HTMLElement, { words: string; there: () => boolean }>();
+let watch: ReturnType<typeof setInterval> | null = null;
+/** What a message says, without its countdown (a delete's Undo): each second is not another message. */
+const wordsOf = (m: HTMLElement) => (m.textContent ?? '').replace(/\d+/g, '');
+function dropMessages(which: (m: HTMLElement, was: { words: string; there: () => boolean }) => boolean) {
+  lifted.forEach((was, m) => {
+    if (!which(m, was)) return;
+    m.style.removeProperty(LIFT);
+    lifted.delete(m);
+  });
+  if (lifted.size || !watch) return;
+  clearInterval(watch);
+  watch = null;
+}
+/**
+ * A message still over the item (the last row of a page: nothing left to scroll) goes just above it,
+ * and stays there once the light is out: it never jumps back over what was just shown. Back to its own
+ * place when it says something else (the next message takes the same element) or the item's page is left.
+ * index.css adds the lift to the message's own place.
+ */
+function liftMessages(el: HTMLElement, again: () => HTMLElement[]) {
+  const GAP = 8;
+  const r = el.getBoundingClientRect();
+  const { top, bottom } = roomOf(scrollerOf(el));
+  // A whole section: its top is what shows.
+  if (r.height > (bottom - top) * 0.55) return;
+  let floor: number | null = null;
+  [...document.querySelectorAll<HTMLElement>('.bw-toast')]
+    .map((m) => {
+      const at = m.getBoundingClientRect();
+      const up = parseFloat(m.style.getPropertyValue(LIFT)) || 0;
+      return { m, up, at, top: at.top + up, bottom: at.bottom + up };
+    })
+    .sort((a, b) => b.bottom - a.bottom)
+    .forEach(({ m, up, at, ...own }) => {
+      const over = at.right > r.left && at.left < r.right && own.bottom > r.top && own.top < r.bottom;
+      // The one above a lifted one (a delete's Undo) goes up with it.
+      const edge: number | null = floor ?? (over ? r.top - GAP : null);
+      const want = edge === null ? 0 : Math.max(0, Math.round(own.bottom - edge));
+      // No room above: it stays in its own place.
+      const lift = own.top - want < top ? 0 : want;
+      if (!lift) return dropMessages((one) => one === m);
+      if (lift !== up) m.style.setProperty(LIFT, `${lift}px`);
+      lifted.set(m, { words: wordsOf(m), there: () => again().some((e) => e.isConnected && onScreen(e)) });
+      floor = own.top - lift - GAP;
+    });
+  if (!lifted.size) return;
+  watch ??= setInterval(() => dropMessages((m, was) => noPage() || !m.isConnected || wordsOf(m) !== was.words || !was.there()), TICK_MS);
 }
 
 const FOCUSABLE = 'button,a[href],[tabindex],summary';

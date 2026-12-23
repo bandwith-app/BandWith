@@ -3,6 +3,8 @@
 # stayed put. env FIELD: the field (label or placeholder regex); FIELD_ID
 # (optional): its id, tapped instead on Android, where a field without a
 # <label> shows no text (its placeholder isn't in the DevTools hierarchy);
+# FOCUSED (optional, "yes"): the tap before this already put the cursor in it,
+# so iOS doesn't tap it again (its keyboard is up, and positions are off then);
 # TEXT: what to type; SHOT: screenshot name.
 #
 # iOS types after the probe's answer. Maestro types there with XCTest's
@@ -26,7 +28,7 @@ appId: ${APP_ID}
           id: ${FIELD_ID}
 - runFlow:
     when:
-      true: ${!(maestro.platform == 'android' && typeof FIELD_ID != 'undefined' && FIELD_ID.length > 0)}
+      true: ${!(maestro.platform == 'android' && typeof FIELD_ID != 'undefined' && FIELD_ID.length > 0) && !(maestro.platform == 'ios' && typeof FOCUSED != 'undefined' && FOCUSED == 'yes')}
     commands:
       - tapOn: ${FIELD}
 - runFlow:

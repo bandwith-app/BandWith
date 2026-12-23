@@ -193,8 +193,9 @@ const isCurrency = (code: unknown): code is CurrencyCode =>
 export const setActiveCurrency = (code: string | null | undefined, bandId?: string | null, makeActive = false) => {
   if (makeActive) activeBandId = bandId ?? null;
   else if (bandId && activeBandId && bandId !== activeBandId) return;
-  // No band selected: no band currency, so where the device is decides, as for its first band.
-  const next = isCurrency(code) ? code : makeActive && !bandId ? placeCurrency() : 'EUR';
+  // No band selected: no band currency, so the phone's region decides. Not the place it is in
+  // (`placeCurrency`): a fee already saved would change its sign on a trip.
+  const next = isCurrency(code) ? code : makeActive && !bandId ? deviceCurrency() : 'EUR';
   if (next === activeCode) return;
   activeCode = next;
   listeners.forEach((l) => l());

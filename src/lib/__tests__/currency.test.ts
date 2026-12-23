@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   setActiveCurrency,
   getActiveSymbol,
@@ -137,5 +137,36 @@ describe('currencySymbol: any currency a quote can carry', () => {
       delete (navigator as unknown as Record<string, unknown>).languages;
       if (langs) Object.defineProperty(Navigator.prototype, 'languages', langs);
     }
+  });
+});
+
+// Dec 22, before 1.0.37: with the place in its stead, a New Yorker's $150 read €150 while in Rome.
+describe('no band: the currency stays the phone\'s, wherever it travels', () => {
+  const phone = (language: string, timeZone: string) => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue([language]);
+    const real = Intl.DateTimeFormat.prototype.resolvedOptions;
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (this: Intl.DateTimeFormat) {
+      return { ...real.call(this), timeZone };
+    });
+  };
+  beforeEach(() => setActiveCurrency('GBP', 'band-a', true));
+  afterEach(() => vi.restoreAllMocks());
+
+  it('a US phone in Rome: dollars', () => {
+    phone('en-US', 'Europe/Rome');
+    setActiveCurrency(undefined, null, true);
+    expect(money(150)).toBe('$150');
+  });
+  it('an Italian phone in New York: euros', () => {
+    phone('it-IT', 'America/New_York');
+    setActiveCurrency(undefined, null, true);
+    expect(getActiveCurrency()).toBe('EUR');
+  });
+  it('a new band still starts with the currency of the place', () => {
+    phone('en-US', 'Europe/Rome');
+    expect(placeCurrency()).toBe('EUR');
+    vi.restoreAllMocks();
+    phone('it-IT', 'America/New_York');
+    expect(placeCurrency()).toBe('USD');
   });
 });
