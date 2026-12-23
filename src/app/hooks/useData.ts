@@ -13,7 +13,7 @@ import * as songsService from '@/lib/services/songs';
 import * as notificationsService from '@/lib/services/notifications';
 import * as transactionsService from '@/lib/services/transactions';
 import { getMoneyFlow } from '@/lib/services/moneyOverview';
-import type { MoneyFlow } from '@/lib/moneyFlow';
+import { MONEY_FLOW_CHANGED, type MoneyFlow } from '@/lib/moneyFlow';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import * as chatsService from '@/lib/services/chats';
 import { dropRefusedOutsideChats } from '@/lib/chatOutbox';
@@ -1304,6 +1304,9 @@ export const useExpandedFinanceData = (bandId: string | null) => {
   // The band shown now: answers for a band the user switched away from are dropped.
   const bandRef = useRef(bandId);
   bandRef.current = bandId;
+  const lastRead = useRef(0);
+  /** The numbers last read, to tell Analytics only when they move. */
+  const lastFlow = useRef('');
   
   type FinanceData = {
     /** What came in, went out and is left this year (moneyFlow.ts). */
@@ -1345,7 +1348,10 @@ export const useExpandedFinanceData = (bandId: string | null) => {
   }, [bandId, cacheKey]);
 
   const fetchData = useCallback(async () => {
+    const read = ++lastRead.current;
     if (!isAuthenticated || !bandId) { setLoading(false); return; }
+    // Two reads at once (a payout sent and undone): the one asked last counts, whoever answers last.
+    const current = () => bandRef.current === bandId && lastRead.current === read;
     
     setLoading(true);
     
@@ -1354,26 +1360,40 @@ export const useExpandedFinanceData = (bandId: string | null) => {
         getMoneyFlow(bandId),
         transactionsService.getTransactions(bandId, { limit: 10 }),
       ]);
-      if (bandRef.current !== bandId) return;
+      if (!current()) return;
+      // An older entry left out of the totals is listed too: its row says which payment it is.
+      const recent = transactionsRes.data || [];
+      const once = flowRes.data?.once ?? {};
+      const listed = new Set(recent.map((tr) => tr.id));
+      let olderRes: Awaited<ReturnType<typeof transactionsService.getTransactions>> = { data: [], error: null };
+      if (!flowRes.error && !transactionsRes.error && Object.keys(once).some((id) => !listed.has(id))) {
+        olderRes = await transactionsService.getTransactions(bandId, { fromDate: `${flowRes.data!.year}-01-01`, toDate: `${flowRes.data!.year}-12-31` });
+        if (!current()) return;
+      }
 
-      if (!flowRes.error && !transactionsRes.error) {
+      if (!flowRes.error && !transactionsRes.error && !olderRes.error) {
         const fresh = {
           flow: flowRes.data,
-          recentTransactions: transactionsRes.data || [],
+          recentTransactions: [...recent, ...(olderRes.data || []).filter((tr) => once[tr.id] && !listed.has(tr.id))],
         };
 
         setData(fresh, Date.now());
+        const said = JSON.stringify([bandId, fresh.flow]);
+        if (said !== lastFlow.current) {
+          lastFlow.current = said;
+          window.dispatchEvent(new Event(MONEY_FLOW_CHANGED));
+        }
         freshKey.current = cacheKey;
         setOfflineItem(cacheKey, fresh).catch(() => {});
         setError(null);
       } else {
         // The old totals stay on screen, but the view is told the read failed.
-        setError((flowRes.error || transactionsRes.error) as Error);
+        setError((flowRes.error || transactionsRes.error || olderRes.error) as Error);
       }
     } catch (err: any) {
-      if (bandRef.current === bandId) setError(err);
+      if (current()) setError(err);
     } finally {
-      if (bandRef.current === bandId) setLoading(false);
+      if (current()) setLoading(false);
     }
   }, [isAuthenticated, bandId, cacheKey]);
 

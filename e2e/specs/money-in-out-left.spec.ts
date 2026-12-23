@@ -91,7 +91,9 @@ test('@smoke @desktop Analytics and Money flow say the same: in, out, left', asy
 
 test('@smoke a pay typed by hand too: it counts once and says so, one too many is to check', async ({ app }) => {
   await typedTwice(app);
-  const { pay, gig } = paid(await app.readDb());
+  const db = await app.readDb();
+  const { pay, gig } = paid(db);
+  const typed = (db.transactions as { title: string }[]).filter((x) => /^Cash \d+$/.test(x.title)).length;
   await openAnalytics(app);
   await expect(cash(app)).toContainText(app.t('Some entries may be counted twice: check them in Money flow.'));
   await openMoneyFlow(app);
@@ -106,9 +108,17 @@ test('@smoke a pay typed by hand too: it counts once and says so, one too many i
   await list.getByRole('button').click();
   await app.settle();
   await shot(app, 's5-check-row');
+  // It was that payment: deleted here, it is gone from Analytics too, which stayed open underneath.
+  await app.page.getByRole('button', { name: new RegExp(`Cash ${typed}\\b`) }).filter({ visible: true }).last().click();
+  const sheet = app.page.getByRole('dialog', { name: app.t('Edit transaction') });
+  await sheet.getByRole('button', { name: app.t('Delete'), exact: true }).click();
+  await app.page.getByRole('dialog', { name: app.t('Delete this transaction?') }).getByRole('button', { name: app.t('Delete'), exact: true }).click();
+  await expect(list).toHaveCount(0);
+  await expect(seen(app, 'flow-out')).toContainText('$2,300.00');
   // A list caught halfway through a scroll can have a row on the fold: the test ends on Analytics.
   await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
-  await expect(cash(app)).toBeVisible();
+  await expect(cash(app)).toContainText('$2,300.00');
+  await expect(cash(app)).not.toContainText(app.t('Some entries may be counted twice: check them in Money flow.'));
   await app.settle();
 });
 
@@ -130,6 +140,11 @@ for (const lang of ['de', 'fr'] as const) {
       await shot(app, `s8-flow-200-${lang}`);
       const page = seen(app, 'flow-in').locator('xpath=ancestor::*[.//*[@data-testid="flow-check"]][1]');
       expect(await cutText(page)).toEqual([]);
+      await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
+      await cash(app).scrollIntoViewIfNeeded();
+      await app.settle();
+      await shot(app, `s9-analytics-200-${lang}`);
+      expect(await cutText(cash(app).locator('dl'))).toEqual([]);
     });
   });
 }

@@ -48,6 +48,15 @@ describe('getMoneyOverviewRows', () => {
     expect(res.error?.message).toMatch(/Only band admins/);
   });
 
+  it('the year-end papers and the past gigs don’t depend on the income typed by hand; the totals do', async () => {
+    rpc.mockResolvedValue({ data: { gigs: [], payouts: [], deputies: [], expenses: [] }, error: null });
+    tables.transactions = { data: null, error: new Error('typed income unreadable') };
+    expect((await getMoneyOverviewRows('band-1', '2026-01-01', '2026-12-31')).error).toBeNull();
+    const totals = await getMoneyOverviewRows('band-1', '2026-01-01', '2026-12-31', { typedIncome: true });
+    expect(totals.data).toBeNull();
+    expect(totals.error?.message).toBe('typed income unreadable');
+  });
+
   it('a network failure is an error, never empty numbers', async () => {
     rpc.mockRejectedValue(new Error('Failed to fetch'));
     const res = await getMoneyOverviewRows('band-1', '2026-01-01', '2026-12-31');

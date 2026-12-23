@@ -124,6 +124,21 @@ describe('typed by hand and already on a gig', () => {
     expect(f).toMatchObject({ in: 2500, out: 1050, once: {}, check: [] });
   });
 
+  it('the category an expense starts with was not chosen: a pay with it is added, and to check', () => {
+    const f = flowOf({ typed: [typed('marta-pay', { category: 'EQUIPMENT' }), typed('strings', { category: 'EQUIPMENT', amount: 45 })] });
+    expect(f).toMatchObject({ out: 550 + 250 + 45, once: {} });
+    expect(f.check.map((c) => c.id)).toEqual(['marta-pay']);
+    // On the gig the category is picked: gear is gear.
+    expect(flowOf({ typed: [typed('amp', { category: 'EQUIPMENT', eventId: 'wedding' })] })).toMatchObject({ out: 800, once: {}, check: [] });
+  });
+
+  it('an entry with the first category never takes the payment from one that says "other"', () => {
+    const f = flowOf({ typed: [typed('a-gear', { category: 'EQUIPMENT', date: '2026-10-14' }), typed('b-pay', { date: '2026-10-16' })] });
+    expect(Object.keys(f.once)).toEqual(['b-pay']);
+    expect(f.check.map((c) => c.id)).toEqual(['a-gear']);
+    expect(f.out).toBe(800);
+  });
+
   it('the direction and the currency must match', () => {
     const f = flowOf({
       gigs: [gig({ currency: 'EUR' })],

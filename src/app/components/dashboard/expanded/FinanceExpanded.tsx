@@ -15,7 +15,7 @@ import { useConfirm } from '@/app/components/bw/Sheets';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
 import { createTransaction, deleteTransaction, getTransaction, updateTransaction } from '@/lib/services/transactions';
 import type { Transaction } from '@/lib/services/transactions';
-import type { CountedOnce, MoneyFlow } from '@/lib/moneyFlow';
+import { FIRST_EXPENSE_CATEGORY, type CountedOnce, type MoneyFlow } from '@/lib/moneyFlow';
 import { formatMoneyExact } from '@/lib/services/quoteMath';
 import { todayLocal } from '../../../../lib/dates';
 import { parseLocalDate } from '@/lib/dates';
@@ -366,7 +366,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     // The type already on keeps the category picked (a gig expense's own included).
     if (type === txType || typeLocked) return;
     setTxType(type);
-    setTxCategory(type === 'income' ? 'GIG' : 'EQUIPMENT');
+    setTxCategory(type === 'income' ? 'GIG' : FIRST_EXPENSE_CATEGORY);
   };
 
   // ── The entry a notification is about ("Payment received"), lit in the list ──

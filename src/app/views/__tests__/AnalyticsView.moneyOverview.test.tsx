@@ -100,7 +100,7 @@ describe('Analytics: money overview (plan F6)', () => {
     open(true);
     await screen.findByTestId('money-overview');
     // Review M6: two years back too, for the clients who still owe for an older gig.
-    expect(mocks.rows).toHaveBeenCalledWith('band-1', '2024-01-01', '2026-12-31');
+    expect(mocks.rows).toHaveBeenCalledWith('band-1', '2024-01-01', '2026-12-31', { typedIncome: true });
     // Golden: 1500 + 2200 + 3600.50; fest and the two deposits; the rest; the fees; van + room; what is left.
     expect(expected.totals).toMatchObject({ booked: 7300.5, collected: 3160, toCollect: 4140.5, musicians: 850.25, expenses: 500.33, net: 5949.92 });
     for (const id of ['booked', 'collected', 'toCollect', 'musicians', 'expenses', 'net'] as const) {

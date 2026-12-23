@@ -33,7 +33,7 @@ export async function getMoneyFlow(bandId: string): Promise<{ data: MoneyFlow | 
   try {
     const year = new Date().getFullYear();
     const currency = bandCurrencyIfActive(bandId) ?? (await bandPricingCurrency(bandId));
-    const res = await getMoneyOverviewRows(bandId, `${year - OWING_YEARS_BACK}-01-01`, `${year}-12-31`);
+    const res = await getMoneyOverviewRows(bandId, `${year - OWING_YEARS_BACK}-01-01`, `${year}-12-31`, { typedIncome: true });
     if (res.error || !res.data) return { data: null, error: res.error ?? new Error('Could not load the money overview') };
     return { data: moneyFlow(res.data, { year, currency }), error: null };
   } catch (e) {
@@ -41,11 +41,12 @@ export async function getMoneyFlow(bandId: string): Promise<{ data: MoneyFlow | 
   }
 }
 
-export async function getMoneyOverviewRows(bandId: string, from: string, to: string): Promise<OverviewRowsResult> {
+/** `typedIncome`: the income typed in Money flow too, for money in and out. The year-end papers and the past gigs don't use it, so it can't fail them. */
+export async function getMoneyOverviewRows(bandId: string, from: string, to: string, opts: { typedIncome?: boolean } = {}): Promise<OverviewRowsResult> {
   try {
     const [{ data, error }, income] = await Promise.all([
       supabase.rpc('bw_money_overview', { p_band_id: bandId, p_from: from, p_to: to }),
-      getTransactions(bandId, { type: 'income', fromDate: from, toDate: to, strictCurrency: true }),
+      opts.typedIncome ? getTransactions(bandId, { type: 'income', fromDate: from, toDate: to, strictCurrency: true }) : { data: [], error: null },
     ]);
     if (error) {
       return isMissingRpc(error)

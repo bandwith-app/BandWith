@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getMoneyOverviewRows } from '@/lib/services/moneyOverview';
 import { limitOverviewRows, moneyOverview, OWING_YEARS_BACK, type MoneyOverview, type OverviewRows } from '@/lib/moneyOverview';
-import { moneyFlow, withoutTwice, type MoneyFlow } from '@/lib/moneyFlow';
+import { MONEY_FLOW_CHANGED, moneyFlow, withoutTwice, type MoneyFlow } from '@/lib/moneyFlow';
 import { useCurrency } from '@/lib/currency';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { toLocalDateString } from '@/lib/dates';
@@ -76,7 +76,7 @@ export function useMoneyOverview(bandId: string | null | undefined, windowStart:
       else setStatus('error');
     };
     setBusy(true);
-    void getMoneyOverviewRows(String(bandId), from, `${year}-12-31`).then((res) => {
+    void getMoneyOverviewRows(String(bandId), from, `${year}-12-31`, { typedIncome: true }).then((res) => {
       if (cancelled) return;
       setBusy(false);
       if (res.missing) setStatus('missing');
@@ -98,11 +98,16 @@ export function useMoneyOverview(bandId: string | null | undefined, windowStart:
     };
   }, [bandId, tick]);
 
-  // Payouts marked paid elsewhere on the screen (the payouts card) move the numbers.
+  // Payouts marked paid elsewhere on the screen (the payouts card) move the numbers, and so
+  // does an entry added or deleted in Money flow, which opens over this page.
   useEffect(() => {
     if (!bandId) return;
     window.addEventListener(PAYOUTS_CHANGED, reload);
-    return () => window.removeEventListener(PAYOUTS_CHANGED, reload);
+    window.addEventListener(MONEY_FLOW_CHANGED, reload);
+    return () => {
+      window.removeEventListener(PAYOUTS_CHANGED, reload);
+      window.removeEventListener(MONEY_FLOW_CHANGED, reload);
+    };
   }, [bandId, reload]);
 
   return useMemo(() => {

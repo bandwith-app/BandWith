@@ -16,7 +16,9 @@
  *     it could be: it is that one;
  *   - more than one it could be, or that one already taken: added, and listed in `check`.
  * One recorded payment never cancels two typed entries. An entry whose category says what it was
- * for (a van, merchandise) is never taken for a musician's pay or a client's payment.
+ * for (a van, merchandise) is never taken for a musician's pay or a client's payment. The category
+ * Money flow puts on an expense by itself says nothing: such an entry is added, and in `check` when
+ * it could be a pay.
  */
 import { payoutDay } from '@/lib/payouts';
 import { clientPayments, countsAsMusician, countsInCash, gigOtherCurrency, isPaidOut, isSentUnconfirmed, type OverviewRows, type TypedMoney } from '@/lib/moneyOverview';
@@ -55,6 +57,9 @@ export interface MoneyFlow extends MoneyFlowTotals {
 
 export const SAME_PAYMENT_DAYS = 14;
 
+/** Window event: Money flow read other numbers than before (an entry added or deleted), so Analytics, open under it, reads again. */
+export const MONEY_FLOW_CHANGED = 'bw:money-flow-changed';
+
 const cents = (v: number): number => Math.round((Number(v) || 0) * 100);
 const dayNumber = (ymd: string): number => Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10))) / 86_400_000;
 
@@ -63,6 +68,9 @@ const OTHER_THINGS = new Set([
   'MERCHANDISE', 'ROYALTIES', 'REHEARSAL',
   'EQUIPMENT', 'TRAVEL', 'STUDIO', 'MARKETING', 'RENTAL', 'COMMISSION', 'PARKING', 'FOOD',
 ]);
+
+/** The category an expense starts with in Money flow (FinanceExpanded). On a gig it is picked. */
+export const FIRST_EXPENSE_CATEGORY = 'EQUIPMENT';
 
 interface Moved {
   type: 'income' | 'expense';
@@ -118,8 +126,9 @@ export function moneyFlow(rows: OverviewRows, opts: { year: number; currency?: s
   const unsure = new Set<string>();
   const own = (t: TypedMoney) => gigOtherCurrency({ currency: t.currency }, opts.currency);
   const same = (t: TypedMoney, m: Moved) => m.type === t.type && m.cents === cents(t.amount) && m.currency === own(t);
+  const category = (t: TypedMoney) => String(t.category ?? '').trim().toUpperCase();
   const maybe = [...typed]
-    .filter((t) => cents(t.amount) > 0 && !OTHER_THINGS.has(String(t.category ?? '').trim().toUpperCase()))
+    .filter((t) => cents(t.amount) > 0 && !OTHER_THINGS.has(category(t)))
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 
   // Typed on the gig that has the payment.
@@ -155,6 +164,12 @@ export function moneyFlow(rows: OverviewRows, opts: { year: number; currency?: s
     }
     taken.add(could[0]);
     once[t.id] = { gig: could[0].gig, musician: could[0].musician, date: could[0].date };
+  }
+
+  // Left on the category an expense starts with: nobody said what it was for.
+  for (const t of typed) {
+    if (t.eventId || t.type !== 'expense' || category(t) !== FIRST_EXPENSE_CATEGORY || cents(t.amount) <= 0) continue;
+    if (moved.some((m) => same(t, m) && apart(t, m) <= SAME_PAYMENT_DAYS)) unsure.add(t.id);
   }
 
   // The sums, in cents: per month in the band's currency, per currency for the year.

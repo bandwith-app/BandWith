@@ -625,19 +625,19 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
           <div className="flex items-center justify-between gap-3">
             <dt className="flex items-center gap-2 bw-body-md text-muted-foreground min-w-0">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: 'var(--dot-on)' }} aria-hidden />
-              <span className="truncate">{t('Money in {year}', { year: flow.year })}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{t('Money in {year}', { year: flow.year })}</span>
             </dt>
             <dd className="bw-label-md shrink-0 tabular-nums">{overviewMoney(flow.in)}</dd>
           </div>
           <div className="flex items-center justify-between gap-3">
             <dt className="flex items-center gap-2 bw-body-md text-muted-foreground min-w-0">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: 'color-mix(in srgb, var(--dot-on) 45%, var(--dot-off))' }} aria-hidden />
-              <span className="truncate">{t('Money out {year}', { year: flow.year })}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{t('Money out {year}', { year: flow.year })}</span>
             </dt>
             <dd className="bw-label-md shrink-0 tabular-nums">{overviewMoney(flow.out)}</dd>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <dt className="bw-body-md text-muted-foreground min-w-0 truncate pl-[18px]">{t('Left', { context: 'money' })}</dt>
+            <dt className="bw-body-md text-muted-foreground min-w-0 [overflow-wrap:anywhere] pl-[18px]">{t('Left', { context: 'money' })}</dt>
             <dd className="bw-label-md shrink-0 tabular-nums">{overviewMoney(flow.left)}</dd>
           </div>
         </dl>
