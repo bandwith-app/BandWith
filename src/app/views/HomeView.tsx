@@ -608,6 +608,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       start: gig.start_time || gig.time || null,
       lineup,
       fee: Number.isFinite(fee) && fee > 0 ? fee : null,
+      currency: feeCurrency(gig),
     };
   }, [dashboardData?.upcomingEvents, eventMembersMap, t]);
 

@@ -19,7 +19,7 @@ vi.mock('@/lib/BandContext', async (orig) => ({
 vi.mock('@/app/hooks/useGigReadiness', () => ({ useGigReadiness: () => null }));
 vi.mock('@/app/components/duo', async (orig) => ({
   ...(await orig<typeof import('@/app/components/duo')>()),
-  BandDeskMode: () => null,
+  BandDeskMode: ({ nextGig }: { nextGig: { currency?: string | null } | null }) => <i data-testid="desk-currency">{nextGig?.currency}</i>,
 }));
 // A member owed $300 for the Hoboken wedding.
 vi.mock('@/app/hooks/usePayoutsDue', () => ({
@@ -149,8 +149,10 @@ describe('Home money', () => {
       renderHome({ isAdmin, userFeeMap: { lyon: 200, nice: 200 }, dashboardData: { upcomingEvents: dates(over), recentQuotes: [], memberStats: null } });
       const card = screen.getByTestId('next-up').textContent!;
       const row = screen.getByText('Festival nice').closest('button, li')!.textContent!;
+      // The Duo's band desk, half folded.
+      const desk = screen.getByTestId('desk-currency').textContent;
       cleanup();
-      return { card, row };
+      return { card, row, desk };
     };
     afterEach(() => setActiveCurrency('EUR'));
 
@@ -159,7 +161,7 @@ describe('Home money', () => {
       expect(card).toContain('Your fee €200');
       expect(row).toContain('€200');
       expect(card + row).not.toContain('$');
-      expect(seen(true).row).toContain('€900');
+      expect(seen(true)).toMatchObject({ row: expect.stringContaining('€900'), desk: 'EUR' });
     });
     it('none saved, or a personal gig (its column can be the old default): the band’s', () => {
       expect(seen(false, { currency: null })).toMatchObject({ card: expect.stringContaining('Your fee $200'), row: expect.stringContaining('$200') });
