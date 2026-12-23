@@ -391,14 +391,14 @@ const StateButton: React.FC<{
   const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 @max-[560px]:gap-2 px-3 @max-[300px]:px-2 text-left';
   // `wrap`: the main words wrap between words instead of being cut ("WAITIN…" on the closed Duo on
   // its side, "Waiting for lead…" in the book pose); under 300 px the second line goes (the strip
-  // above says it already).
-  const words = (main: string, sub?: string, color?: string, wrap = false) => (
+  // above says it already). `subWhole`: where Resume goes on from, never cut.
+  const words = (main: string, sub?: string, color?: string, wrap = false, subWhole = false) => (
     <span className="flex flex-col min-w-0">
       <span className={cn('bw-button-sm', wrap ? 'whitespace-normal' : 'truncate')} style={{ ...MONO, color }}>
         {main}
       </span>
       {sub && (
-        <span className={cn('bw-label-xs truncate @max-[560px]:whitespace-normal opacity-70', wrap && '@max-[300px]:hidden')} style={MONO}>
+        <span className={cn('bw-label-xs opacity-70', subWhole ? 'whitespace-normal' : 'truncate @max-[560px]:whitespace-normal', wrap && '@max-[300px]:hidden')} style={MONO}>
           {sub}
         </span>
       )}
@@ -445,7 +445,7 @@ const StateButton: React.FC<{
             style={{ backgroundColor: accent }}
           >
             <Play className="w-6 h-6 shrink-0 @max-[560px]:hidden" />
-            {words(t('Resume'), place)}
+            {words(t('Resume'), place, undefined, false, true)}
           </button>
           <button type="button" data-from-top onClick={press(onPlay)} className="shrink-0 min-h-16 max-w-28 @max-[560px]:max-w-20 @max-[300px]:max-w-none @max-[300px]:min-h-12 @max-[300px]:order-last @max-[300px]:col-span-full px-3 @max-[560px]:px-2 rounded-[28px] border border-white/40 text-white bw-label-xs text-center" style={MONO}>
             {t('From the top')}
