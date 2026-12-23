@@ -6,6 +6,7 @@ import { blockPerson, unblockPerson, useBlockedIds } from '@/lib/blockedPeople';
 import { useT } from '@/lib/i18n';
 import { onModeration, type Person, type ReportTarget } from '@/lib/moderation';
 import { isNoAnswer, isOfflineError } from '@/lib/offline/networkErrors';
+import { BarGuard } from './BarGuard';
 import { ReportSheet } from './ReportSheet';
 
 /** Above the chat, a person's card and their sheets. */
@@ -74,8 +75,13 @@ export const ModerationHost: React.FC<{ userId?: string | null }> = ({ userId })
     if (problem) setError(problem);
     else setPerson({ ...person, open: false });
   };
+  const closeReport = () => setReport((r) => (r ? { ...r, open: false } : r));
+  const closePerson = () => setPerson((p) => (p ? { ...p, open: false } : p));
   return (
     <>
+      {/* Under each sheet's shade: Z - 1, and DeleteChatSheet's own 200. */}
+      <BarGuard open={!!report?.open} onClose={closeReport} zIndex={Z - 2} />
+      <BarGuard open={!!person?.open} onClose={closePerson} zIndex={199} />
       {report && (
         <ReportSheet
           key={report.n}
@@ -83,7 +89,7 @@ export const ModerationHost: React.FC<{ userId?: string | null }> = ({ userId })
           userId={userId}
           blocked={!!report.target.person && blockedIds.has(report.target.person.id)}
           open={report.open}
-          onClose={() => setReport((r) => (r ? { ...r, open: false } : r))}
+          onClose={closeReport}
           zIndex={Z}
         />
       )}
@@ -95,7 +101,7 @@ export const ModerationHost: React.FC<{ userId?: string | null }> = ({ userId })
         confirmIcon={<Ban className="w-4 h-4" aria-hidden />}
         deleting={busy}
         error={error || undefined}
-        onCancel={() => setPerson((p) => (p ? { ...p, open: false } : p))}
+        onCancel={closePerson}
         onConfirm={() => void confirm()}
       />
     </>
