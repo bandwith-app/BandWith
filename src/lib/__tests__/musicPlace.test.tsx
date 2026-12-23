@@ -21,8 +21,8 @@ import { playerState, playTrack, stopPlayer, togglePlay } from '../audioPlayer';
 import { resetDeferredDeletes, scheduleDelete } from '../deferredDelete';
 import { __resetDeviceAccount, setDeviceAccount } from '../deviceAccount';
 import { closeLyrics, currentLyricsDoc, openLyrics, useLyricsDoc } from '../lyrics';
-import { __resetMusicPlace, closeLyricsToLeave, formTakesAll, playsFrom, stopMusicForGood, useMusicBack, useMusicCovered, useMusicHost, useMusicList, useMusicPage, usePlayerSide } from '../musicPlace';
-import { __resetPracticeSession, practiceSession, practiceStep, startPractice } from '../practiceSession';
+import { __resetMusicPlace, closeLyricsByHand, closeLyricsToLeave, formTakesAll, playsFrom, stopMusicForGood, useMusicBack, useMusicCovered, useMusicHost, useMusicList, useMusicPage, usePlayerSide } from '../musicPlace';
+import { __resetPracticeSession, endPractice, practiceSession, practiceStep, startPractice } from '../practiceSession';
 import { askSpot, clearSpot } from '../spotlight';
 
 const song = (id: string, title: string, audio = true) => ({ id, title, artist: 'Hudson Line', lyrics: `${title} words`, bpm: 100, audio_url: audio ? `${id}.m4a` : null });
@@ -30,7 +30,7 @@ const FERRY = song('s1', 'Ferry Lights');
 const VALERIE = song('s3', 'Valerie');
 const track = (s: typeof FERRY) => playTrack({ id: s.id, title: s.title, artist: s.artist, lyrics: s.lyrics }, s.audio_url!);
 
-type Where = { page?: string; /** What the page would open again now. */ again?: string; list?: string; form?: boolean | 'all'; nav?: string; band?: string };
+type Where = { page?: string; /** What the page would open again now. */ again?: string; ready?: boolean; list?: string; form?: boolean | 'all'; nav?: string; band?: string };
 let toasts: AppToast[] = [];
 let dismissed: string[] = [];
 let restored: string[] = [];
@@ -43,7 +43,7 @@ let time = 0;
 let paused = true;
 
 const App: React.FC<{ at: Where }> = ({ at }) => {
-  useMusicPage(at.page ?? null, { hub: 'repertoire', ...(at.again ? { again: () => reopened.push(at.again!) } : {}) });
+  useMusicPage(at.page ?? null, { hub: 'repertoire', ready: at.ready, ...(at.again ? { again: () => reopened.push(at.again!) } : {}) });
   const read = useLyricsDoc();
   useMusicPage(read?.songId ? `reader:${read.songId}` : null);
   useMusicList(at.list ?? null);
@@ -359,7 +359,54 @@ describe('Resume', () => {
     closeLyrics();
     await leaveTo({ nav: 'calendar' });
     await resume();
+    // Its page first, they open over it: opened with it, the page covered them and Back closed the page.
+    expect(currentLyricsDoc()).toBeNull();
+    await leaveTo({ page: 'setlist:sl', nav: 'rep' });
     expect(currentLyricsDoc()).toMatchObject({ songId: 's1', queue: { index: 0, total: 2 } });
+  });
+
+  it('a page still loading its song: the lyrics wait for it, so Back closes them first; not for ever', async () => {
+    const back2 = async () => {
+      act(() => closeLyricsToLeave());
+      await leaveTo({ nav: 'calendar' });
+      await resume();
+      await leaveTo({ page: 'setlist:sl', ready: false, nav: 'rep' });
+    };
+    await setlist();
+    await back2();
+    await later(1000);
+    expect(plays()).toBe(true);
+    expect(currentLyricsDoc()).toBeNull();
+    await leaveTo({ page: 'setlist:sl', nav: 'rep' });
+    expect(currentLyricsDoc()).toMatchObject({ songId: 's1' });
+    // Much later they would open by themselves.
+    await back2();
+    await later(9000);
+    await leaveTo({ page: 'setlist:sl', nav: 'rep' });
+    expect(plays()).toBe(true);
+    expect(currentLyricsDoc()).toBeNull();
+  });
+
+  it('the player closed before the page is back: its lyrics never open by themselves later', async () => {
+    await setlist();
+    act(() => closeLyricsToLeave());
+    await leaveTo({ nav: 'calendar' });
+    await resume();
+    act(() => endPractice());
+    await leaveTo({ page: 'setlist:sl', nav: 'rep' });
+    await act(async () => void track(FERRY));
+    await later(500);
+    expect(plays()).toBe(true);
+    expect(currentLyricsDoc()).toBeNull();
+  });
+
+  it('the lyrics, closed by hand just before leaving, stay closed', async () => {
+    await setlist();
+    act(() => closeLyricsByHand());
+    await leaveTo({ nav: 'calendar' });
+    await resume();
+    expect(plays()).toBe(true);
+    expect(currentLyricsDoc()).toBeNull();
   });
 
   it('closed for a page that takes seconds to load, they are open again too', async () => {
@@ -370,6 +417,7 @@ describe('Resume', () => {
     await later(1000);
     await leaveTo({ nav: 'calendar' });
     await resume();
+    await leaveTo({ page: 'setlist:sl', nav: 'rep' });
     expect(currentLyricsDoc()).toMatchObject({ songId: 's1' });
   });
 

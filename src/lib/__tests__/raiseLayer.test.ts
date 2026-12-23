@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
-import { raiseAsPanesArrive } from '../raiseLayer';
+import { raiseAboveOpenPanes, raiseAsPanesArrive } from '../raiseLayer';
 import bandFiles from '@/app/components/band/BandFilesPage.tsx?raw';
 import toPractise from '@/app/components/dashboard/ToPractisePage.tsx?raw';
 
@@ -29,6 +29,58 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+// CI, Dec 22: a setlist back with Resume lifted itself over the new gig's form as that closed, and stayed
+// there: over the small player (z 96) too, so a song played with no player to be seen.
+describe('a page lifted over a pane that then goes', () => {
+  it('is back at its own level, under the small player', async () => {
+    const form = pane(100);
+    const page = pane(80);
+    raiseAboveOpenPanes(page.probe);
+    expect(z(page.el)).toBe(101);
+    document.body.appendChild(document.createElement('div'));
+    await drawn();
+    expect(z(page.el)).toBe(101);
+    form.el.remove();
+    await drawn();
+    expect(z(page.el)).toBe(80);
+  });
+
+  it('stays over the one still there', async () => {
+    const [form, chat] = [pane(100), pane(90)];
+    const page = pane(80);
+    raiseAboveOpenPanes(page.probe);
+    form.el.remove();
+    await drawn();
+    expect(z(page.el)).toBe(91);
+    // Hidden for a moment (Settings' profile editor while a hub is up): it comes back under the page.
+    chat.el.style.display = 'none';
+    document.body.appendChild(document.createElement('div'));
+    await drawn();
+    expect(z(page.el)).toBe(91);
+    chat.el.remove();
+    await drawn();
+    expect(z(page.el)).toBe(80);
+  });
+});
+
+// A song's Suggestions over a setlist Resume brought back, that one still over the form as it closes.
+describe('two lifted pages, one over the other', () => {
+  it('both come down as the form closes, the newer one still over the older', async () => {
+    const form = pane(100);
+    const older = pane(80);
+    raiseAboveOpenPanes(older.probe);
+    const newer = pane(74);
+    raiseAboveOpenPanes(newer.probe);
+    expect([z(older.el), z(newer.el)]).toEqual([101, 102]);
+    form.el.remove();
+    await drawn();
+    expect([z(older.el), z(newer.el)]).toEqual([80, 81]);
+    older.el.remove();
+    await drawn();
+    expect(z(newer.el)).toBe(74);
+  });
+});
+
 describe('a page opened while another pane is on its way', () => {
   it('is above the profile editor that shows once the closing hub is gone', async () => {
     const hub = document.body.appendChild(document.createElement('div'));
@@ -40,6 +92,20 @@ describe('a page opened while another pane is on its way', () => {
     hub.remove();
     await drawn();
     expect(z(files.el)).toBeGreaterThan(z(editor.el));
+    stop();
+  });
+
+  it('the lyrics opened over it in that moment stay over it (Resume to To practice)', async () => {
+    const page = pane(74);
+    const stop = raiseAsPanesArrive(page.probe);
+    const lyrics = pane(150);
+    lyrics.el.classList.add('bw-fold-reader');
+    await drawn();
+    expect(z(page.el)).toBe(74);
+    // Any other pane still on its way: above it, as before.
+    pane(100);
+    await drawn();
+    expect(z(page.el)).toBe(101);
     stop();
   });
 

@@ -18,7 +18,7 @@ import { playTrack, usePlayer } from '@/lib/audioPlayer';
 import { PracticeEmbed, PracticeNextRow, PracticePlayerBar, PracticeQueueBar, PracticeStartBar } from './PracticePlayer';
 import { practiceStep } from '@/lib/practiceSession';
 import { useSystemBack } from '@/lib/backStack';
-import { useMusicPage } from '@/lib/musicPlace';
+import { closeLyricsByHand, useMusicPage } from '@/lib/musicPlace';
 import { useT } from '@/lib/i18n';
 import { availableViews, hasInlineChords, normalizeLyrics, resolveView, sectionLabel } from '@/lib/songFormat';
 import { SongBody, SongViewTabs, songViewLabel, useSongViewPreference } from './SongViews';
@@ -337,7 +337,7 @@ export const LyricsViewer: React.FC = () => {
   const tr = useT();
   const { size, step, min, max } = useLyricsSize();
   useSystemBack(!!doc, () => {
-    closeLyrics();
+    closeLyricsByHand();
     return true;
   });
   // A notification or a menu item opens its page in front, never behind the reader.
@@ -499,7 +499,7 @@ export const LyricsViewer: React.FC = () => {
                 {collapsed && hasMore && (
                   <IconButton label={tr('Show controls')} size="sm" icon={<ChevronDown />} onClick={showControls} />
                 )}
-                <IconButton label={showChords ? tr('Close') : tr('Close lyrics')} size="sm" icon={<X />} onClick={closeLyrics} />
+                <IconButton label={showChords ? tr('Close') : tr('Close lyrics')} size="sm" icon={<X />} onClick={closeLyricsByHand} />
               </div>
               {/* Views, key and My notes fold away while reading (grid rows animate the height). */}
               <div
