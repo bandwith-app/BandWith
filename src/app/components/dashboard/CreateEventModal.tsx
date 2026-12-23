@@ -61,7 +61,7 @@ import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { supabase } from '@/lib/supabase';
 import { listEventTasks } from '@/lib/services/eventTasks';
-import { getBandPricing, hasBandRates, isNeverSavedPricing, unreadPricing, type BandPricingSettings } from '@/lib/services/pricing';
+import { getBandPricing, hasBandRates, ratesNeverSet, unreadPricing, type BandPricingSettings } from '@/lib/services/pricing';
 import { todayLocal } from '../../../lib/dates';
 import { userMessage } from '@/lib/userError';
 import { deleteEventDraft, newDraftId, saveEventDraft, type EventDraft } from '@/lib/wizardDrafts';
@@ -1548,7 +1548,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       date: details.date || undefined,
       venue: details.venue || undefined,
       eventType,
-      state: draftState,
+      // A fee left empty because the band has no rates isn't one emptied by hand: back on the
+      // draft with the rates set, it takes them (review, Dec 22).
+      state: { ...draftState, memberFees: Object.fromEntries(Object.entries(memberFees).filter(([id, fee]) => fee !== '' || feeByHandRef.current.has(id))) },
     }) !== null;
   };
 
@@ -1970,7 +1972,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         );
       })}
       {/* Nobody set this band's rates: said where the fees go, until one is typed. */}
-      {isAdmin && !feeTbd && isNeverSavedPricing(pricingSettings) && selectedMembers.length > 0 && totalPayout === 0 && (
+      {isAdmin && !feeTbd && ratesNeverSet(pricingSettings) && selectedMembers.length > 0 && totalPayout === 0 && (
         <p className="bw-body-sm text-muted-foreground pt-1" data-testid="no-fees-yet">
           {t('No fees yet. Type them here, or set your usual rates in Settings.')}
         </p>

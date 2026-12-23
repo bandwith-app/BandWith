@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { getBandPrivate } from './bandPrivate';
-import { bandCurrencyIfActive, setActiveCurrency, type CurrencyCode } from '@/lib/currency';
+import { bandCurrencyIfActive, COUNTRY_TAX_PRESETS, setActiveCurrency, type CurrencyCode } from '@/lib/currency';
 import { accountEpoch, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { translate, type Locale } from '@/lib/i18n';
 import type { PerformanceType } from '@/app/data/quotes';
@@ -45,6 +45,11 @@ export interface CustomService {
 
 export interface BandPricingSettings {
   band_id: string;
+  /**
+   * False: the list was written for something else (the logo, the bank, the currency) and the
+   * rates in it are the app's, which nobody set (Dec 22). Read it with `ratesNeverSet`.
+   */
+  rates_set?: boolean;
   currency: 'EUR' | 'USD' | 'GBP' | 'CHF' | string;
   /** ISO country code the band invoices from (drives the default currency + VAT preset). */
   country?: string;
@@ -868,7 +873,20 @@ const notAdminAnswers = new WeakSet<BandPricingSettings>();
  * example to show, never a fee to save (Dec 22: a new band's gig was saved with $250).
  */
 export function hasBandRates(settings: BandPricingSettings): boolean {
-  return !neverSavedAnswers.has(settings) && !fallbackAnswers.has(settings) && !notAdminAnswers.has(settings);
+  return !ratesNeverSet(settings) && !fallbackAnswers.has(settings) && !notAdminAnswers.has(settings);
+}
+
+/** What a musician's fee comes from. */
+const MUSICIAN_RATE_KEYS = ['base_musician_rate', 'core_member_rate', 'session_musician_rate', 'external_sub_rate', 'core_members_count'] as const;
+
+/**
+ * True when the band's settings were read and nobody ever set its rates: no price list, or one
+ * written for something else. The mark counts only over the app's own rates: an app from
+ * before it changes a rate and leaves the mark where it was.
+ */
+export function ratesNeverSet(settings: BandPricingSettings): boolean {
+  return neverSavedAnswers.has(settings)
+    || (settings.rates_set === false && MUSICIAN_RATE_KEYS.every((key) => settings[key] === DEFAULT_BAND_PRICING[key]));
 }
 
 /** A new band's settings: its currency and nothing else (services/bands createBand). Not a price list. */
@@ -876,8 +894,13 @@ const onlyCurrency = (settings: unknown): settings is { currency: string } =>
   !!settings && typeof settings === 'object' && Object.keys(settings).length === 1 && typeof (settings as { currency?: unknown }).currency === 'string';
 
 /** The app's starting settings for a band, in its own currency where known. */
-const startingPricing = (bandId: string, currency?: string): BandPricingSettings =>
-  normalizeBandPricingSettings({ ...DEFAULT_BAND_PRICING, currency: currency ?? bandCurrencyIfActive(bandId) ?? DEFAULT_BAND_PRICING.currency, band_id: bandId }, bandId);
+const startingPricing = (bandId: string, currency?: string): BandPricingSettings => {
+  const code = currency ?? bandCurrencyIfActive(bandId) ?? DEFAULT_BAND_PRICING.currency;
+  // Dollars, pounds and francs are one country's here: its tax, as picking that country does.
+  // 21% is a euro country's: a new band's first quote in New York had it (Dec 22).
+  const tax = code === DEFAULT_BAND_PRICING.currency ? undefined : COUNTRY_TAX_PRESETS.find((c) => c.currency === code)?.vatRate;
+  return normalizeBandPricingSettings({ ...DEFAULT_BAND_PRICING, currency: code, default_vat_rate: tax ?? DEFAULT_BAND_PRICING.default_vat_rate, band_id: bandId }, bandId);
+};
 
 /** What a form starts from until the band's settings are read: the app's, in the band's currency, and no band rates. */
 export function unreadPricing(bandId: string | null | undefined): BandPricingSettings {
@@ -1066,6 +1089,8 @@ export async function saveBandPricingChanges(
     // Written only on a first setup (no price list saved yet) and only where the fresh read is
     // still empty: the band's logo and home base reach the quotes, nothing saved is overwritten.
     fillIfEmpty?: Partial<BandPricingSettings>;
+    // Saved with the rates on the screen: they are the band's from now on, changed or not.
+    ratesShown?: boolean;
   },
 ): Promise<BandPricingSettings> {
   const current = await getBandPricing(bandId);
@@ -1076,7 +1101,11 @@ export async function saveBandPricingChanges(
         Object.entries(opts?.fillIfEmpty ?? {}).filter(([key]) => !current[key as keyof BandPricingSettings]),
       ) as Partial<BandPricingSettings>)
     : {};
-  return saveBandPricing({ ...current, ...fills, ...changes, band_id: bandId || 'default' });
+  const next: BandPricingSettings = { ...current, ...fills, ...changes, band_id: bandId || 'default' };
+  // The whole list is written, the app's rates too: said in it when they are still nobody's.
+  if (ratesNeverSet(current) && !opts?.ratesShown && !MUSICIAN_RATE_KEYS.some((key) => key in changes)) next.rates_set = false;
+  else delete next.rates_set;
+  return saveBandPricing(next);
 }
 
 /** The same JSON whatever the key order (the database keeps object keys in its own order). */

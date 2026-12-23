@@ -1,5 +1,5 @@
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
-import { escapeRe, openCreate } from '../support/flows';
+import { escapeRe, eventDetail, openCreate, openEvent, pickGigDate, pickQuoteDate } from '../support/flows';
 import { openHub } from '../support/hub';
 import { cutText, largeText } from '../support/largeText';
 
@@ -53,6 +53,19 @@ async function toNameYourBand(app: App) {
   await app.settle();
 }
 
+/** From "Tell us about you" to Home. */
+async function finishOnboarding(app: App) {
+  await button(app, 'Vocals').click();
+  await button(app, 'Continue').click();
+  await expect(heading(app, 'Invite your bandmates')).toBeVisible();
+  await button(app, 'Skip for now').click();
+  await expect(heading(app, 'Build your repertoire')).toBeVisible();
+  await button(app, 'Skip for now').click();
+  await button(app, 'Go to Home').click();
+  await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
+  await app.settle();
+}
+
 /** The choices are 44 px targets, and one is said to be picked by more than its color. */
 async function pickerIsUsable(app: App) {
   await picker(app).scrollIntoViewIfNeeded();
@@ -78,15 +91,7 @@ test.describe('a new band in New York', () => {
     await expect(heading(app, 'Tell us about you')).toBeVisible({ timeout: 15_000 });
     expect(await band(app)).toMatchObject({ pricing_currency: 'USD', pricing_settings: { currency: 'USD' } });
 
-    await button(app, 'Vocals').click();
-    await button(app, 'Continue').click();
-    await expect(heading(app, 'Invite your bandmates')).toBeVisible();
-    await button(app, 'Skip for now').click();
-    await expect(heading(app, 'Build your repertoire')).toBeVisible();
-    await button(app, 'Skip for now').click();
-    await button(app, 'Go to Home').click();
-    await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
-    await app.settle();
+    await finishOnboarding(app);
 
     await openCreate(app, 'New gig');
     // The tablet and desktop composer has every step on one screen; the wizard one after the other.
@@ -135,6 +140,161 @@ test.describe('a new band in New York', () => {
   });
 });
 
+/** Everything on the screen that says money says dollars, and nothing says the app's own $250. */
+async function onlyDollars(app: App, where: string) {
+  await app.settle();
+  // The big dotted numbers are drawings: their words are in the label.
+  const words = await app.page.evaluate(() =>
+    [document.body.innerText, ...[...document.querySelectorAll<HTMLElement>('[aria-label]')].filter((el) => el.getClientRects().length > 0).map((el) => el.getAttribute('aria-label'))].join('\n'),
+  );
+  expect(words.match(/[^\n]*(€|£|\bEUR\b|\bGBP\b|\bCHF\b)[^\n]*/g) ?? [], `another currency on ${where}`).toEqual([]);
+  expect(words.match(/[^\n]*[$]\s?250\b[^\n]*/g) ?? [], `a rate nobody set on ${where}`).toEqual([]);
+}
+const seen = (app: App, words: string | RegExp) => app.page.getByText(words).filter({ visible: true }).first();
+const GIG = 'Hudson Room Night';
+const NINA = '180';
+const MARTA = '220';
+
+test.describe('one new band in New York, on every page', () => {
+  test.use({ timezoneId: 'America/New_York' });
+
+  test('@smoke @desktop New gig, the gig, Home, a quote, a contract, payouts and a member say the same money', async ({ app }) => {
+    test.setTimeout(300_000);
+    await toNameYourBand(app);
+    await app.page.getByPlaceholder('The Groovemasters').fill(BAND);
+    await button(app, 'Continue').click();
+    await expect(heading(app, 'Tell us about you')).toBeVisible({ timeout: 15_000 });
+    await finishOnboarding(app);
+    // Marta has joined, with no fee of her own.
+    await app.editDb((db, { me }) => {
+      const id = (db.bands as Row[]).find((b) => b.name === BAND)!.id;
+      const marta = (db.profiles as Row[]).find((p) => p.full_name === 'Marta C.')!;
+      const mine = (db.band_members as Row[]).find((m) => m.band_id === id && m.user_id === me)!;
+      (db.band_members as Row[]).push({ ...mine, id: '10007777-0000-4000-8000-000000000777', user_id: marta.id, role: 'member', instrument: 'bass', default_fee: null });
+    });
+
+    await test.step('New gig: only what is typed', async () => {
+      await openCreate(app, 'New gig');
+      await app.page.getByRole('textbox', { name: app.t('Event title'), exact: true }).filter({ visible: true }).last().fill(GIG);
+      await pickGigDate(app);
+      const fee = (name: RegExp) => app.page.getByRole('spinbutton', { name }).filter({ visible: true }).last();
+      for (let i = 0; i < 4 && !(await fee(/Nina/).isVisible().catch(() => false)); i++) {
+        const customize = button(app, 'Customize');
+        if (await customize.isVisible().catch(() => false)) await customize.click();
+        else await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Next'))}`) }).filter({ visible: true }).last().click();
+        await app.settle();
+      }
+      await expect(fee(/Nina/)).toHaveValue('');
+      await expect(app.page.getByTestId('no-fees-yet').filter({ visible: true })).toHaveCount(1);
+      await app.page.getByTestId('no-fees-yet').filter({ visible: true }).scrollIntoViewIfNeeded();
+      await shot(app, 'm6-no-fees-yet');
+      await fee(/Nina/).fill(NINA);
+      await fee(/Marta/).fill(MARTA);
+      await expect(app.page.getByTestId('no-fees-yet').filter({ visible: true })).toHaveCount(0);
+      await onlyDollars(app, 'New gig');
+      for (let i = 0; i < 4 && !(await button(app, 'Create gig').isVisible().catch(() => false)); i++) {
+        await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Next'))}`) }).filter({ visible: true }).last().click();
+        await app.settle();
+      }
+      await expect(seen(app, /[$]400\b/)).toBeVisible();
+      await onlyDollars(app, 'New gig, last step');
+      await button(app, 'Create gig').click();
+      await expect.poll(async () => ((await app.readDb()).events as Row[]).find((e) => e.title === GIG)?.fee, { timeout: 15_000 }).toBeTruthy();
+      // Closed by itself: leaving while it is still saving keeps a draft, on purpose.
+      await expect(app.page.locator('[data-wizard-type]').filter({ visible: true })).toHaveCount(0, { timeout: 15_000 });
+      // The draft goes with it, once the gig is saved.
+      const drafts = () => app.page.evaluate(() => (JSON.parse(localStorage.getItem('bw-event-drafts-v1') || '[]') as unknown[]).length);
+      await expect.poll(drafts, { timeout: 15_000 }).toBe(0);
+    });
+    const gig = ((await app.readDb()).events as Row[]).find((e) => e.title === GIG)!;
+    expect([Number(gig.fee), gig.currency]).toEqual([400, 'USD']);
+
+    await test.step('Home counts it, once', async () => {
+      await app.page.goto('/');
+      await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
+      await expect(app.page.getByText(app.t('Drafts'), { exact: true }).filter({ visible: true })).toHaveCount(0);
+      await onlyDollars(app, 'Home');
+      await shot(app, 'm7-home');
+    });
+
+    await test.step('the gig page', async () => {
+      await openEvent(app, GIG);
+      const fee = eventDetail(app).getByText(/[$]400\b/).first();
+      await fee.scrollIntoViewIfNeeded();
+      await expect(fee).toBeVisible();
+      await onlyDollars(app, 'the gig page');
+      await shot(app, 'm8-gig');
+      await app.page.goto('/');
+      await app.settle();
+    });
+
+    await test.step('a quote: dollars, and no tax nobody set', async () => {
+      await openCreate(app, 'New quote');
+      const wizard = app.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last();
+      await wizard.getByPlaceholder(app.t('Client full name')).fill('Maya Chen');
+      if (!(await wizard.getByRole('button', { name: app.t('Pick a date') }).first().isVisible().catch(() => false))) {
+        await wizard.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Next'))}`) }).filter({ visible: true }).last().click();
+        await app.settle();
+      }
+      await pickQuoteDate(app);
+      const save = wizard.getByRole('button', { name: app.t('Save draft'), exact: true }).filter({ visible: true }).last();
+      await save.click();
+      const mine = async () => ((await app.readDb()).quotes as Row[]).find((q) => q.client_name === 'Maya Chen');
+      await expect.poll(async () => !!(await mine()), { timeout: 15_000 }).toBe(true);
+      const quote = (await mine())!;
+      expect([quote.currency, Number(quote.vat_rate ?? 0)]).toEqual(['USD', 0]);
+      // The client took it, at $1,200, and it became the gig.
+      await app.editDb((db) => {
+        const q = (db.quotes as Row[]).find((x) => x.client_name === 'Maya Chen')!;
+        const e = (db.events as Row[]).find((x) => x.title === GIG)!;
+        Object.assign(q, { status: 'accepted', event_name: GIG, event_date: e.event_date, base_fee: 1200, subtotal: 1200, sound_fee: 0, travel_fee: 0, total: 1200, client_email: 'maya@example.com', converted_to_event_id: e.id, venue_name: 'Hudson Room' });
+        Object.assign(e, { fee: 1200, client_name: 'Maya Chen', client_email: 'maya@example.com', quote_id: q.id, venue_name: 'Hudson Room' });
+      });
+      await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), String(quote.id));
+      await expect(seen(app, /[$]1,200\b/)).toBeVisible({ timeout: 15_000 });
+      await expect(app.page.getByText(/21\s?%/).filter({ visible: true })).toHaveCount(0);
+      await onlyDollars(app, 'the quote');
+      await shot(app, 'm9-quote');
+    });
+
+    await test.step('a contract from it', async () => {
+      await button(app, 'Prepare contract').click();
+      await expect(app.page.getByTestId('from-quote').filter({ visible: true }).last()).toContainText('$1,200', { timeout: 15_000 });
+      await app.page.getByTestId('from-quote').filter({ visible: true }).last().scrollIntoViewIfNeeded();
+      await onlyDollars(app, 'the contract');
+      await shot(app, 'm10-contract');
+    });
+
+    await test.step('payouts, once it has been played', async () => {
+      await app.editDb((db) => {
+        const e = (db.events as Row[]).find((x) => x.title === GIG)!;
+        e.event_date = new Date(new Date(`${gig.event_date}T12:00:00Z`).getTime() - 40 * 86_400_000).toISOString().slice(0, 10);
+        for (const m of db.event_members as Row[]) if (m.event_id === e.id) m.status = 'confirmed';
+      });
+      await app.page.getByRole('button', { name: new RegExp(`^(${app.t('View Analytics')}|${app.t('Analytics')})$`, 'i') }).filter({ visible: true }).first().click();
+      const due = app.page.getByRole('region', { name: app.t('Payouts due · {title}', { title: GIG }) }).filter({ visible: true }).first();
+      await due.scrollIntoViewIfNeeded();
+      await expect(due).toContainText(`$${MARTA}`);
+      await onlyDollars(app, 'payouts');
+      await shot(app, 'm11-payouts');
+    });
+
+    await test.step('a member sees only their own fee, in dollars', async () => {
+      await app.editDb((db) => {
+        for (const e of db.events as Row[]) if (e.title === GIG) e.event_date = gig.event_date;
+      });
+      await app.setRole('member');
+      await openEvent(app, GIG);
+      const own = eventDetail(app).getByLabel(new RegExp(`[$]${NINA}\\b`)).first();
+      await own.scrollIntoViewIfNeeded();
+      await expect(own).toBeVisible();
+      for (const others of [app.page.getByText(/[$](1,200|220)\b/), app.page.getByLabel(/[$](1,200|220)\b/)]) await expect(others.filter({ visible: true })).toHaveCount(0);
+      await onlyDollars(app, 'the member’s gig page');
+      await shot(app, 'm12-member');
+    });
+  });
+});
+
 test.describe('another band, made in London', () => {
   test.use({ timezoneId: 'Europe/London' });
 
@@ -167,7 +327,7 @@ for (const lang of ['en', 'de'] as const) {
       await picker(app).scrollIntoViewIfNeeded();
       await app.settle();
       await shot(app, `m5-200-${lang}`);
-      expect((await cutText(picker(app))).filter((x) => !x.startsWith('over other words'))).toEqual([]);
+      expect(await cutText(picker(app))).toEqual([]);
     });
   });
 }

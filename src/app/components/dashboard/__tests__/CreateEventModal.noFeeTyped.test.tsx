@@ -42,6 +42,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { CreateEventModal } from '../CreateEventModal';
+import { listEventDrafts, type EventDraft } from '@/lib/wizardDrafts';
 import { getBandPrivate } from '@/lib/services/bandPrivate';
 
 const person = (id: string, name: string, fee = '') => ({ id, user_id: id === 'bm-me' ? 'me' : `u-${id}`, name, role: id === 'bm-me' ? 'admin' : 'member', fee, initials: 'XX', instrument: 'Guitar' });
@@ -140,5 +141,41 @@ describe('a musician added to a gig being edited before the band’s rates came'
     await act(async () => { arrive(); });
     await waitFor(() => expect(fee().value).toBe('400'));
     expect((screen.getByRole('spinbutton', { name: 'Fee for Nina O.' }) as HTMLInputElement).value).toBe('200');
+  });
+});
+
+describe('left to set the rates, then back on the draft (review, Dec 22)', () => {
+  const two = [person('bm-me', 'Nina O.'), person('b2', 'Marta C.')];
+  const draftAfter = async (typed?: string) => {
+    await open(2, two);
+    fireEvent.click(screen.getByRole('button', { name: 'Solo' }));
+    if (typed !== undefined) {
+      fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
+      const fee = screen.getByRole('spinbutton', { name: 'Fee for Nina O.' });
+      fireEvent.change(fee, { target: { value: '90' } });
+      fireEvent.change(fee, { target: { value: typed } });
+    }
+    await act(async () => { window.dispatchEvent(new Event('pagehide')); });
+    const [kept] = listEventDrafts('me', 'band-1');
+    cleanup();
+    return kept;
+  };
+  const backOn = async (kept: EventDraft) => {
+    db.settings = { band_id: 'band-1', currency: 'USD', base_musician_rate: 400, core_member_rate: 400 };
+    const onCreate = vi.fn(async () => true);
+    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={{ ...kept, state: { ...kept.state, step: 3 } }} currentUserId="me" bandMembers={two} />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+    return create(onCreate);
+  };
+
+  it('a fee nobody typed takes the rates saved meanwhile', async () => {
+    expect(await backOn(await draftAfter())).toEqual({ pay: '400', fees: { 'bm-me': '400' } });
+  });
+
+  it('a fee typed, or emptied by hand, stays as it was left', async () => {
+    expect(await backOn(await draftAfter('180'))).toEqual({ pay: '180', fees: { 'bm-me': '180' } });
+    localStorage.clear();
+    db.settings = { currency: 'USD' };
+    expect(await backOn(await draftAfter(''))).toEqual({ pay: '0', fees: { 'bm-me': '0' } });
   });
 });

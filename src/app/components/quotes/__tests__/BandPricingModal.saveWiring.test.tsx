@@ -101,6 +101,25 @@ describe('Pricing › Save', () => {
     expect(saveBandPricingChanges.mock.calls[0].slice(0, 2)).toEqual(['band-1', RATE]);
   });
 
+  // Dec 22: saved with the rates in front of the admin, they are the band's; saved from another
+  // tab (terms, brand), rates nobody looked at stay nobody's.
+  it('says whether the rates were on the screen', async () => {
+    h.answers.push(FIRST);
+    render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" />);
+    await waitFor(() => expect(fee()?.value).toBe('333'));
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(saveBandPricingChanges).toHaveBeenCalledTimes(1));
+    expect(saveBandPricingChanges.mock.calls[0][2]).toMatchObject({ ratesShown: true });
+    cleanup();
+    h.answers.push(FIRST);
+    render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" initialTab="branding" />);
+    await waitFor(() => expect(saveButton().hasAttribute('disabled')).toBe(false));
+    expect(fee()).toBeNull();
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(saveBandPricingChanges).toHaveBeenCalledTimes(2));
+    expect(saveBandPricingChanges.mock.calls[1][2]).toMatchObject({ ratesShown: false });
+  });
+
   it('the prices can\'t be read at Save: the alert and Try again, the edit stays; Try again sends it again', async () => {
     h.saveFails = 1;
     await openWithFee();

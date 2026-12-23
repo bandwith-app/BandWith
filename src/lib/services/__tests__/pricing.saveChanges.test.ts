@@ -22,7 +22,7 @@ vi.mock('@/lib/supabase', () => ({
 vi.mock('@/lib/currency', async (orig) => ({ ...(await orig<typeof import('@/lib/currency')>()), setActiveCurrency: vi.fn() }));
 
 import { onBandPricingSaved } from '../pricingEvents';
-import { changedPricingKeys, clearBandPricingIfUnchanged, getBandPricing, isCachedPricing, isFallbackPricing, hasBandRates, isNeverSavedPricing, saveBandCurrency, saveBandPricingChanges, PricesNotReadError } from '../pricing';
+import { changedPricingKeys, clearBandPricingIfUnchanged, getBandPricing, isCachedPricing, isFallbackPricing, hasBandRates, ratesNeverSet, normalizeBandPricingSettings, isNeverSavedPricing, saveBandCurrency, saveBandPricingChanges, PricesNotReadError } from '../pricing';
 
 const KEY = 'bandwith_pricing_settings_b1';
 // The band's row read, with no price list saved yet (first setup).
@@ -119,6 +119,22 @@ describe('a band with a currency and no price list yet', () => {
   });
 });
 
+describe('the tax a band that never saved its prices starts from', () => {
+  const tax = async (currency: string | null) => {
+    rpc.mockResolvedValue({ data: [{ band_id: 'b1', private: { pricing_settings: currency ? { currency } : null } }], error: null });
+    return (await getBandPricing('b1')).default_vat_rate;
+  };
+  it('is its currency’s: none in dollars (a first quote in New York said 21%), 20 in pounds, 8.1 in francs', async () => {
+    expect(await tax('USD')).toBe(0);
+    expect(await tax('GBP')).toBe(20);
+    expect(await tax('CHF')).toBe(8.1);
+  });
+  it('in euros, and with nothing saved at all: as before', async () => {
+    expect(await tax('EUR')).toBe(21);
+    expect(await tax(null)).toBe(21);
+  });
+});
+
 describe('hasBandRates: the rates are the band’s, not the app’s', () => {
   it('a saved price list, also from this device’s copy: yes', async () => {
     server({ base_musician_rate: 250 });
@@ -134,6 +150,47 @@ describe('hasBandRates: the rates are the band’s, not the app’s', () => {
     expect(hasBandRates(await getBandPricing('b1'))).toBe(false);
     rpc.mockResolvedValue({ data: [], error: null });
     expect(hasBandRates(await getBandPricing('b1'))).toBe(false);
+  });
+});
+
+describe('something else saved on a band that never set its rates (review, Dec 22)', () => {
+  const written = () => update.mock.calls[update.mock.calls.length - 1][0].pricing_settings;
+  const save = async (changes: Parameters<typeof saveBandPricingChanges>[1], opts?: Parameters<typeof saveBandPricingChanges>[2]) => {
+    rpc.mockResolvedValue({ data: [{ band_id: 'b1', private: { pricing_settings: { currency: 'USD' } } }], error: null });
+    await saveBandPricingChanges('b1', changes, opts);
+    server(written());
+    return getBandPricing('b1');
+  };
+
+  it.each([
+    ['its logo', { band_logo_url: 'logo.png' }],
+    ['its home base', { band_origin_address: 'Brooklyn, NY' }],
+    ['its bank details', { bank_name: 'Hudson Bank' }],
+    ['another currency', { currency: 'GBP' }],
+  ])('%s: the app’s 250 is still nobody’s rate', async (_what, changes) => {
+    const s = await save(changes);
+    expect(s).toMatchObject(changes);
+    expect(hasBandRates(s)).toBe(false);
+    expect(ratesNeverSet(s)).toBe(true);
+  });
+
+  it('a rate changed later, from here or from an older app: the band’s rates', async () => {
+    await save({ band_logo_url: 'logo.png' });
+    await saveBandPricingChanges('b1', { base_musician_rate: 400, core_member_rate: 400 });
+    expect(hasBandRates(normalizeBandPricingSettings(written(), 'b1'))).toBe(true);
+    // 1.0.36 writes the list back whole, the mark too.
+    server({ ...written(), rates_set: false });
+    expect(hasBandRates(await getBandPricing('b1'))).toBe(true);
+  });
+
+  it('saved with the rates on the screen: they are the band’s, $250 too', async () => {
+    expect(hasBandRates(await save({ bank_name: 'Hudson Bank' }, { ratesShown: true }))).toBe(true);
+  });
+
+  it('a list saved before this version stays the band’s', async () => {
+    server({ currency: 'USD', base_musician_rate: 250, core_member_rate: 250, session_musician_rate: 200 });
+    await saveBandPricingChanges('b1', { bank_name: 'Hudson Bank' });
+    expect(hasBandRates(normalizeBandPricingSettings(written(), 'b1'))).toBe(true);
   });
 });
 

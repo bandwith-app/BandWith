@@ -669,7 +669,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
         if (band?.logo_url && toFill.includes('band_logo_url')) fillIfEmpty.band_logo_url = band.logo_url;
         if (band?.home_base_address && toFill.includes('band_origin_address')) fillIfEmpty.band_origin_address = band.home_base_address;
       }
-      saved = await saveBandPricingChanges(effectiveBandId, changes, { fillIfEmpty });
+      saved = await saveBandPricingChanges(effectiveBandId, changes, { fillIfEmpty, ratesShown: !servicesOnly && activeTab === 'rates' });
       originChanged = 'band_origin_address' in changes;
     } catch (err) {
       // Not saved: the edit stays here to try again, nothing says Saved.

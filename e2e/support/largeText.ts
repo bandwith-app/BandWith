@@ -23,6 +23,8 @@ export async function largeText(app: App, factor = 2): Promise<void> {
       el.matches('input, textarea, select') || Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && !!n.nodeValue?.trim());
     const apply = () => {
       seen.disconnect();
+      // Small again for a moment, a long list would lose its place.
+      const places = Array.from(document.querySelectorAll('*')).filter((el) => el.scrollTop || el.scrollLeft).map((el) => [el, el.scrollTop, el.scrollLeft] as const);
       // From the page's own sizes every time: a child of a doubled element inherits the double.
       own.forEach(([size, line], el) => { el.style.fontSize = size; el.style.lineHeight = line; });
       own.clear();
@@ -33,6 +35,10 @@ export async function largeText(app: App, factor = 2): Promise<void> {
         el.style.setProperty('font-size', `${sizes[i][0] * k}px`, 'important');
         // "normal" follows the size by itself.
         if (!Number.isNaN(sizes[i][1])) el.style.setProperty('line-height', `${sizes[i][1] * k}px`, 'important');
+      });
+      places.forEach(([el, y, x]) => {
+        if (el.scrollTop !== y) el.scrollTop = y;
+        if (el.scrollLeft !== x) el.scrollLeft = x;
       });
       seen.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
     };
@@ -47,7 +53,9 @@ export async function largeText(app: App, factor = 2): Promise<void> {
  * The words inside `root` that can't be read whole: cut by a box that hides
  * what overflows (an ellipsis too), sticking out of their button or field,
  * past the side of the screen, or lying over other words. Empty when all is well.
- * Not counted: the rest of a preview kept to a few lines (line-clamp).
+ * Not counted: the rest of a preview kept to a few lines (line-clamp), unless
+ * it is a title or all a button says. Call it on the whole pane or sheet: a
+ * box around `root` that hides what overflows is not looked at.
  */
 export function cutText(root: Locator): Promise<string[]> {
   return root.evaluate((top) => {
@@ -75,25 +83,43 @@ export function cutText(root: Locator): Promise<string[]> {
         let swipeX = false;
         let swipeY = false;
         let pin: Element | null = null;
+        // The part of it that is drawn: what a scrolling box has under its edge is over nothing.
+        let [left, right, upper, lower] = [r.left, r.right, r.top, r.bottom];
+        let fixed = false;
         for (let box: Element | null = el; box; box = box.parentElement) {
           const c = getComputedStyle(box);
+          if (!fixed) {
+            const edge = box.getBoundingClientRect();
+            if (/auto|scroll/.test(c.overflowX)) [left, right] = [Math.max(left, edge.left), Math.min(right, edge.right)];
+            if (/auto|scroll/.test(c.overflowY)) [upper, lower] = [Math.max(upper, edge.top), Math.min(lower, edge.bottom)];
+            fixed = c.position === 'fixed';
+          }
           if (!pin && (c.position === 'sticky' || c.position === 'fixed')) pin = box;
           if (c.display === 'inline' || c.display === 'contents') continue;
           const inside = top.contains(box);
           const b = box.getBoundingClientRect();
           // A preview kept to a few lines on purpose: whole where it opens.
           if (inside && c.webkitLineClamp !== 'none') {
-            if (r.top >= b.bottom - 1) { hidden = true; break; }
+            if (r.top >= b.bottom - 1) {
+              const button = box.closest('button, a, [role="button"]');
+              if (box.closest('h1, h2, h3, h4, [role="heading"]') || button?.textContent?.trim() === box.textContent?.trim()) say('cut', box.textContent!.trim());
+              hidden = true;
+              break;
+            }
+            // Fewer lines is meant; a word past the side is not.
+            if (out(b, true, false)) say('cut', text);
             continue;
           }
           const hides = (o: string) => o === 'hidden' || o === 'clip';
           if (inside && out(b, !swipeX && hides(c.overflowX), !swipeY && hides(c.overflowY))) say('cut', text);
           if (inside && box.matches('button, a, [role="button"], [role="checkbox"], [role="tab"], label') && out(b)) say('out of its button', text);
-          swipeX ||= /auto|scroll/.test(c.overflowX) && box.scrollWidth > box.clientWidth + 1;
+          // A page that scrolls down is "auto" sideways too (CSS), but nobody swipes it that way.
+          const page = /auto|scroll/.test(c.overflowY) && (box.scrollHeight > box.clientHeight + 1 || box.clientHeight > window.innerHeight / 2);
+          swipeX ||= !page && /auto|scroll/.test(c.overflowX) && box.scrollWidth > box.clientWidth + 1;
           swipeY ||= /auto|scroll/.test(c.overflowY) && box.scrollHeight > box.clientHeight + 1;
         }
         if (!hidden && !swipeX && (r.left < -1 || r.right > window.innerWidth + 1)) say('off the screen', text);
-        if (!hidden) placed.push({ text, r, el, pin });
+        if (!hidden && right > left && lower > upper) placed.push({ text, r: new DOMRect(left, upper, right - left, lower - upper), el, pin });
       }
     }
     placed.forEach((a, i) => placed.slice(i + 1).forEach((b) => {
@@ -105,18 +131,35 @@ export function cutText(root: Locator): Promise<string[]> {
     }));
     // Fields: one line of their own size, and the example words whole.
     const pen = document.createElement('canvas').getContext('2d');
-    for (const f of Array.from(top.querySelectorAll<HTMLInputElement>('input[type="text"], input[type="search"], input:not([type])'))) {
+    for (const f of Array.from(top.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input:not([type]), ' + ['text', 'search', 'email', 'tel', 'url', 'number', 'password', 'date', 'time'].map((k) => `input[type="${k}"]`).join(', ')))) {
       if (!f.getClientRects().length) continue;
       const c = getComputedStyle(f);
       let box: Element = f;
       while (box.parentElement && box.getBoundingClientRect().height >= box.parentElement.getBoundingClientRect().height - 4 && box.parentElement !== top) box = box.parentElement;
       if (box.getBoundingClientRect().height < parseFloat(c.fontSize) * 1.15 || f.clientHeight < parseFloat(c.fontSize)) say('field too low', f.value || f.placeholder);
-      if (pen && !f.value && f.placeholder) {
+      if (pen && !f.value && f.placeholder && !f.matches('textarea')) {
         pen.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
         const room = f.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);
         if (pen.measureText(f.placeholder).width > room + 1) say('field too narrow', f.placeholder);
       }
     }
     return found;
+  });
+}
+
+/** The words that start on a line and end on the next ("rehear / sal"; "Nov 17" is one with a non-breaking space). */
+export function brokenWords(root: Locator): Promise<string[]> {
+  return root.evaluate((top) => {
+    const broken: string[] = [];
+    const walk = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      for (const m of (n.nodeValue ?? '').matchAll(/[^ \n-]+/g)) {
+        const range = document.createRange();
+        range.setStart(n, m.index);
+        range.setEnd(n, m.index + m[0].length);
+        if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) broken.push(m[0]);
+      }
+    }
+    return broken;
   });
 }
