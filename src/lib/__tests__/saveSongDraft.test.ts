@@ -100,6 +100,17 @@ describe('saveSongDraft', () => {
     expect(res.saved).toMatchObject({ bpm: 133, time_signature: '6/8', count_in_bars: 2 });
   });
 
+  it('only the status changed, and a bandmate set another one meanwhile: asked, not written over (review 12-22)', async () => {
+    const loaded = song({ status: 'suggested' });
+    db.row = { ...loaded, status: 'ready', updated_at: 't2' };
+    const res = await saveSongDraft(loaded, { ...draftOf(loaded), status: 'learning' });
+    expect(res.conflict?.conflicts).toMatchObject([{ field: 'status', mine: 'learning', theirs: 'ready' }]);
+    expect(db.updates).toHaveLength(0);
+    // Nobody else touched it: nothing to ask.
+    db.row = { ...loaded };
+    expect((await saveSongDraft(loaded, { ...draftOf(loaded), status: 'learning' })).saved?.id).toBe('s1');
+  });
+
   it('writes nothing when nothing changed', async () => {
     const loaded = song();
     db.row = { ...loaded };
