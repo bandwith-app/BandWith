@@ -100,7 +100,9 @@ describe('#165 a contract from a quote carries its terms', () => {
     const terms = form.quoteContractTerms(quote);
     expect(terms.fee).toBe('$3,600');
     expect(terms.deposit).toBe('30% · $1,080');
-    expect(terms.whenWhere).toBe('Nov 21 · 6 PM–11 PM · Glenwood Manor');
+    expect(terms.whenWhere).toBe('Nov 21, 2026 · 6 PM–11 PM · Glenwood Manor');
+    // A contract says its date in full, and that date still moves with the gig.
+    expect(form.moveDateInText(terms.notes, '2026-11-21', '2026-11-28')).toContain('When and where: Nov 28, 2026 · 6 PM–11 PM · Glenwood Manor.');
     expect(terms.cancellation).toBe('Flexible, as in the quote');
     expect(terms.notes).toContain('$3,600');
     expect(terms.notes).toContain('$1,080');

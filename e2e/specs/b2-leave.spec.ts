@@ -171,8 +171,9 @@ test.describe('leaving a form asks', () => {
 
   test('@smoke 164: new contract, Back asks "Save as a draft?" and Save draft is restored on reopening', async ({ app }) => {
     await openHubPage(app, 'Contracts & docs');
-    const create = () => app.page.getByRole('button', { name: app.t('Create document'), exact: true }).filter({ visible: true }).first();
-    await create().click();
+    await app.page.getByRole('button', { name: app.t('New contract'), exact: true }).filter({ visible: true }).first().click();
+    const blank = () => app.page.getByRole('button', { name: app.t('Blank document'), exact: true }).filter({ visible: true }).last();
+    await blank().click();
     const title = app.page.getByLabel(app.t('Document title *'));
     const client = app.page.getByLabel(app.t('Client / venue *'));
     await title.fill('Performance agreement');
@@ -185,7 +186,8 @@ test.describe('leaving a form asks', () => {
     await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
     await (await expectQuestion(app, 'Save as a draft?', 'Save draft')).getByRole('button', { name: app.t('Save draft'), exact: true }).click();
     await expect(title).toHaveCount(0);
-    await create().click();
+    // Back on the gigs, where what was left waits by name.
+    await app.page.getByRole('region', { name: app.t('Not finished') }).getByRole('button', { name: /Performance agreement/ }).click();
     await expect(title).toHaveValue('Performance agreement');
     await expect(client).toHaveValue('Emma Parker');
   });

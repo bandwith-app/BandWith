@@ -387,41 +387,44 @@
     <li><b class="ui">Search documents</b> by title, client or event.</li>
     <li>Tabs <b class="ui">All</b>, <b class="ui">Contracts</b> and <b class="ui">Riders</b>, each with its count.</li>
     <li><b class="ui">Total docs</b>, <b class="ui">Signed</b> and <b class="ui">Pending</b> (draft, sent or viewed).</li>
-    <li>One card per document with its status, client, event date and the gig it is linked to. Tap it to view it; <b class="ui">⋯</b> opens its actions.</li>
-    <li><b class="ui">+</b> (<b class="ui">Create document</b>) at the top right.</li>
+    <li>One card per document says where it stands in words, with the client, event date and linked gig. Open it for the Sent, Viewed and Signed dates, what to do next, the document and one lime button for that step; <b class="ui">⋯</b> has its actions.</li>
+    <li><b class="ui">New contract</b> at the bottom; on the Riders tab it reads <b class="ui">New rider</b>.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Sees, creates, sends, signs off and deletes every document of the band.</div>
     <div data-role="member">No access: contracts hold the client and the gig price, so the entry is hidden and the database returns nothing to members.</div>
     <div data-role="deputy">No access.</div>
   </div>
-  <div class="devnote" data-devices="tablet">In landscape a rail on the left holds the search, the tabs <b class="ui">All</b>, <b class="ui">Contracts</b> and <b class="ui">Riders</b> with their counts, the three totals and <b class="ui">Create document</b> at its foot. The document you tap opens beside the list and its row is highlighted with a check. In portrait the tabs run across the top, the totals sit above the list and the document slides over the list from the right.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">The list is the left page, with the search and <b class="ui">Create document</b> beside it. The document you tap opens on the right page.</div>
+  <div class="devnote" data-devices="tablet">In landscape a rail on the left holds the search, the tabs <b class="ui">All</b>, <b class="ui">Contracts</b> and <b class="ui">Riders</b> with their counts, the three totals and <b class="ui">New contract</b> at its foot. The document you tap opens beside the list and its row is highlighted with a check. In portrait the tabs run across the top, the totals sit above the list and the document slides over the list from the right.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">The list is the left page, with the search and <b class="ui">New contract</b> beside it. The document you tap opens on the right page.</div>
   <div class="devnote" data-devices="duoLaptop">In laptop posture the three totals sit on the top half.</div>
 
   <h3 id="art-create-a-contract" data-roles="admin">Create or edit a contract</h3>
   <ol class="steps">
-    <li>In <b class="ui">Contracts &amp; docs</b>, tap <b class="ui">+</b> (<b class="ui">Create document</b>).</li>
-    <li>Under <b class="ui">Document type</b>, keep <b class="ui">Contract</b>.</li>
-    <li>Under <b class="ui">For a band event</b>, tap one of your upcoming gigs, or <b class="ui">None</b>. A gig <b class="ui">Fills in the event, date and client from the gig.</b> Picking another gig replaces what the first one filled, its client's email and the title included (a gig with no email says <b class="ui">Not in the gig, add it</b>); what you typed yourself stays.</li>
-    <li>Check the <b class="ui">Document title *</b>, <b class="ui">Event name</b>, <b class="ui">Client / venue *</b> and <b class="ui">Client email</b>.</li>
-    <li>Set the <b class="ui">Event date</b> and, if you want, <b class="ui">Valid until</b>.</li>
-    <li>Write the <b class="ui">Notes &amp; terms</b>, or tap <b class="ui">Use standard terms</b> to start from the standard clauses (performance, fee and payment, cancellation, venue, hospitality, breaks, recordings, force majeure) and edit them.</li>
-    <li>Tap <b class="ui">Create contract</b>. <b class="ui">Contract created</b>: the new contract opens at once, under a tab that shows it.</li>
+    <li>In <b class="ui">Contracts &amp; docs</b>, tap <b class="ui">New contract</b>, then pick an upcoming gig. A document you typed and left is marked <b class="ui">Not finished</b>.</li>
+    <li>A gig tagged <b class="ui">From the quote</b> puts in what the client accepted. One tagged <b class="ui">Has a contract</b> opens that contract instead of making another; for a second one on purpose, see below.</li>
+    <li>No gig to pick? Tap <b class="ui">Without a gig</b>, or <b class="ui">Blank document</b> to write your own. From nine gigs on, a search helps you find one.</li>
+    <li>On <b class="ui">Read it, then send it</b>, fill in only what is asked on top, such as the client and <b class="ui">Client email</b> (with no gig, the event name and date too; on a blank document, the title). The rest is in <b class="ui">Details</b>, with <b class="ui">Valid until</b>.</li>
+    <li>Read the contract as the client will. To change the text, tap <b class="ui">Edit the text</b>, then <b class="ui">Done</b>.</li>
+    <li>Tap <b class="ui">Send</b>: the contract is saved and <b class="ui">Send to {client}</b> opens at once. If something is missing, it says so by the field.</li>
+    <li>Not ready to send? Tap <b class="ui">Save for later</b>: it stays a draft.</li>
   </ol>
-  <p>From an accepted quote, <b class="ui">Prepare contract</b> opens this form already filled in with the gig, client, email and date, titled <b class="ui">Performance agreement · {event}</b>. <b class="ui">From the quote</b> shows the <b class="ui">Fee</b>, <b class="ui">Deposit</b>, <b class="ui">When and where</b> and <b class="ui">Cancellation</b> the client accepted, and <b class="ui">Notes &amp; terms</b> start from them: the quote's own deposit (the amount already recorded on the gig, if you marked it received) and cancellation, never the standard ones.</p>
-  <p>From a gig, the readiness line <b class="ui">No contract yet</b> opens the same form filled in for that gig (<a data-ref="show-readiness">show readiness</a>); <b class="ui">Contract signed</b> or <b class="ui">Contract not signed yet</b> opens that gig's contract. Back, from the form or from <b class="ui">Contracts &amp; docs</b>, returns to the gig.</p>
-  <figure class="shot" data-shot="contracts-new-for-gig" data-device="phone"><figcaption>Create contract opened from “No contract yet” on a gig: title, event, client, email and date already filled in.</figcaption></figure>
-  <p>To change a document, tap it and then <b class="ui">Edit</b>, or <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>, and tap <b class="ui">Save changes</b>. A signed contract can no longer be edited. Changing a contract the client already has (Sent) puts it back to <b class="ui">Draft</b>: the contract says <b class="ui">Changed after sending: the client still has the version sent before.</b> and its button becomes <b class="ui">Send again</b>.</p>
+  <p>From an accepted quote, <b class="ui">Prepare contract</b> goes straight to that page, filled with the gig, client, email and date, titled <b class="ui">Performance agreement · {event}</b>. <b class="ui">What the client gets · From the quote</b> shows the <b class="ui">Fee</b>, <b class="ui">Deposit</b>, <b class="ui">Date</b>, <b class="ui">Venue</b> and <b class="ui">Cancellation</b> the client accepted, and <b class="ui">Notes &amp; terms</b> start from them: the quote's own deposit (the amount already recorded on the gig, if you marked it received) and cancellation, never the standard ones. With no accepted quote it uses the standard terms and says they don’t state your fee: add it before you send.</p>
+  <p><b class="ui">What the client gets</b> stays in view above the text, even with <b class="ui">Details</b> closed: fee, date, venue and email. Whatever the text doesn’t say is marked, for example <b class="ui">Not in the text</b>. <b class="ui">Add the venue to the text</b> puts the venue in.</p>
+  <p>If the gig’s date, venue, client or email changes before the contract is sent, the draft says so and lists what changed. <b class="ui">Update the draft</b> changes only that and leaves the band’s own words. If the quote’s terms aren’t in the text, the app asks before they take its place. <b class="ui">Undo</b> puts everything back; <b class="ui">Keep it as it is</b> leaves the draft alone. A contract the client already has is never rewritten: the app only says what changed.</p>
+  <p>Turned down, expired, or a second document for the same gig? On the contract the gig has, tap <b class="ui">⋯</b> &gt; <b class="ui">Another contract for this gig</b>. The first one stays as it is.</p>
+  <p>From a gig, the readiness line <b class="ui">No contract yet</b> goes straight to the same page for that gig (<a data-ref="show-readiness">show readiness</a>); <b class="ui">Contract signed</b> or <b class="ui">Contract not signed yet</b> opens that gig's contract. Back, from that page or from <b class="ui">Contracts &amp; docs</b>, returns to the gig. If the gig already has a contract, the page says so, with a button to open it.</p>
+  <figure class="shot" data-shot="contracts-new-for-gig" data-device="phone"><figcaption>The new contract opened from “No contract yet” on a gig, already filled in: read it, then send it.</figcaption></figure>
+  <p>To change a saved document, tap it and then <b class="ui">Edit</b>, or <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>: all the fields are there, the document type too. Tap <b class="ui">Save changes</b>. A signed contract can no longer be edited. Changing a contract the client already has (Sent) puts it back to <b class="ui">Draft</b>: the contract says <b class="ui">Changed after sending: the client still has the version sent before.</b> and its button becomes <b class="ui">Send again</b>.</p>
   <aside class="note tip">Payment terms go in <b class="ui">Notes &amp; terms</b>. Without a quote, the standard text says the deposit confirms the booking and the balance is due on the event date: change it to match what you agreed.</aside>
   <p>The contract PDF ends with two signature lines, <b class="ui">For {band}</b> and <b class="ui">For {client}</b>, to sign on paper or in the client's own tool. BandWith does not collect signatures: it records the signature date when you tap <b class="ui">Mark as signed</b>.</p>
-  <div class="devnote" data-devices="tablet">The form opens in the detail pane, beside the list in landscape, and <b class="ui">Create contract</b> sits at its bottom edge.</div>
-  <div class="devnote" data-devices="duoLaptop">In Laptop pose the header stays on the top half, the fields and <b class="ui">Create contract</b> on the bottom half. The field you type in stays in sight, above the keyboard or just above the fold.</div>
+  <div class="devnote" data-devices="tablet">The new contract opens in the detail pane, beside the list in landscape, and <b class="ui">Send</b> sits at its bottom edge.</div>
+  <div class="devnote" data-devices="duoLaptop">In Laptop pose the header stays on the top half, the fields and <b class="ui">Send</b> on the bottom half. The field you type in stays in sight, above the keyboard or just above the fold.</div>
 
   <h3 id="art-send-a-contract" data-roles="admin">Send, export and sign off a contract</h3>
   <p class="steps-title">Send to the client</p>
   <ol class="steps">
-    <li>Tap the contract, then <b class="ui">Send</b> (or <b class="ui">⋯</b> &gt; <b class="ui">Send to client</b>). <b class="ui">Send to {client}</b> opens on the ways to send it: <b class="ui">Email</b>, <b class="ui">Copy link</b> and <b class="ui">WhatsApp</b>; <b class="ui">Preview the PDF</b> shows what the client gets.</li>
+    <li>Tap the contract, then <b class="ui">Send</b> (or <b class="ui">⋯</b> &gt; <b class="ui">Send to client</b>). <b class="ui">Send to {client}</b> opens on the ways to send it: <b class="ui">Email</b>, <b class="ui">Copy link</b> and <b class="ui">WhatsApp</b>. Over them: the fee, date and venue in the contract, and the address the email goes to. <b class="ui">Preview the PDF</b> shows the whole document.</li>
     <li>Pick the <b class="ui">Client language</b>: the contract's page, its PDF and the message are in that language. Only <b class="ui">Email</b> needs the <b class="ui">Client email</b>.</li>
     <li><b class="ui">Email</b>: BandWith emails the client a link to the contract, on phone, tablet and computer alike. Nothing to attach: the client opens the contract's page and downloads the PDF there. Their reply comes to your email, so they can send the signed copy back that way (<b class="ui">Email sent to {email}</b>).</li>
     <li><b class="ui">Copy link</b> puts the message with the link on the clipboard (<b class="ui">Link copied</b>); <b class="ui">WhatsApp</b> opens with the same message. The contract is marked <b class="ui">Sent</b> as it goes out (<b class="ui">Marked as sent</b>).</li>
@@ -434,7 +437,7 @@
   </ol>
   <p class="steps-title">Record the signature</p>
   <ol class="steps">
-    <li>When the signed copy comes back, tap the contract, then <b class="ui">Mark as signed</b>. The status becomes <b class="ui">Signed</b> with today's date, and editing and sending are switched off. <b class="ui">Marked as signed</b>: tap <b class="ui">Undo</b> on the message to take it back.</li>
+    <li>When the signed copy comes back, tap the contract, then <b class="ui">Mark as signed</b>. The status becomes <b class="ui">Marked as signed</b> with today's date, and editing and sending are switched off. <b class="ui">Marked as signed</b>: tap <b class="ui">Undo</b> on the message to take it back.</li>
     <li>Tap <b class="ui">Attach the signed copy</b> and pick the PDF or a photo of it. It is kept with the contract (<b class="ui">Signed copy</b> &gt; <b class="ui">View</b>, or <b class="ui">Replace</b>), where only the band's admins can open it, and it goes when the contract is deleted.</li>
   </ol>
   <p>When the gig moves to another day, its contract says <b class="ui">The gig moved to {date}.</b> Tap <b class="ui">Update and send again</b>: the contract takes the new date and goes back to <b class="ui">Draft</b>, and the send screen opens; <b class="ui">Date updated</b> has <b class="ui">Undo</b>. A signed contract asks first (<b class="ui">Update the signed contract?</b>): it needs signing again, and its <b class="ui">Signed copy of the earlier version</b> stays. A rider becomes its next version. Tap <b class="ui">Keep this date</b> to leave the document as it is: the warning goes until the gig moves again. If the old date isn't in the text, the app says <b class="ui">Check the date in Notes &amp; terms</b>.</p>
@@ -447,11 +450,11 @@
   <h3 id="art-contract-riders" data-roles="admin">Riders in Contracts &amp; docs</h3>
   <p>Keep technical riders with your contracts, share them as a web link and send new versions.</p>
   <ol class="steps">
-    <li>Tap <b class="ui">+</b> (<b class="ui">Create document</b>) and pick <b class="ui">Rider</b> under <b class="ui">Document type</b>.</li>
-    <li>Link it to a gig under <b class="ui">For a band event</b>, so it carries that gig's stage plot, input list and who brings what.</li>
-    <li>Write the <b class="ui">Requirements &amp; notes</b>, or tap <b class="ui">Use standard rider</b> (stage, power, sound, times, backstage, hospitality, parking).</li>
-    <li>Tap <b class="ui">Create rider</b>.</li>
-    <li>To send it, use <b class="ui">Send</b> as for a contract, or <b class="ui">Web link</b> (<b class="ui">⋯</b> &gt; <b class="ui">Share web link</b>) to share a read-only page for the venue.</li>
+    <li>Tap <b class="ui">New rider</b> on the <b class="ui">Riders</b> tab, or <b class="ui">New contract</b> and then <b class="ui">Rider</b>.</li>
+    <li>Pick the gig, so the rider carries that gig’s stage plot, input list and who brings what, or tap <b class="ui">Without a gig</b>.</li>
+    <li>Read it: it starts as the standard rider. To change the text, tap <b class="ui">Edit the text</b>, then <b class="ui">Done</b>.</li>
+    <li>Tap <b class="ui">Send</b> to save it and open the send screen.</li>
+    <li>Not ready? Tap <b class="ui">Save for later</b>. On a saved rider, <b class="ui">Web link</b> (<b class="ui">⋯</b> &gt; <b class="ui">Share web link</b>) shares a read-only page for the venue.</li>
   </ol>
   <p>A rider's <b class="ui">PDF</b> prints the tech pack (see <a data-ref="tech-pack-and-day-of-show">Tech pack and day of show</a>), the same document as the rider PDF from the gig: the stage plot, input list and who brings what of its gig or, when the gig has none saved or the rider has no gig, of the <b class="ui">Band rider</b>. The paper follows the band: US Letter for a US band, A4 everywhere else.</p>
   <p>Once shared, the rider shows <b class="ui">Sent</b>. After a change, <b class="ui">⋯</b> &gt; <b class="ui">New version</b> takes the rider back to <b class="ui">Draft</b> as the next version, which you share again so the venue sees it.</p>
@@ -461,14 +464,14 @@
   <table class="grid">
     <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Draft</b></td><td>Created, not sent yet.</td></tr>
-      <tr><td><b class="ui">Sent</b></td><td>Shared with the client.</td></tr>
-      <tr><td><b class="ui">Viewed</b></td><td>The client opened the contract’s link. Contracts only: a rider stays on <b class="ui">Sent</b>.</td></tr>
-      <tr><td><b class="ui">Signed</b></td><td>You tapped <b class="ui">Mark as signed</b>. Final: it can be viewed, downloaded or deleted, not edited.</td></tr>
-      <tr><td><b class="ui">Expired</b></td><td>Shown when the <b class="ui">Valid until</b> date has passed, or the event date has passed while it was still unsigned. Nothing in the document changes; only the way it is shown.</td></tr>
+      <tr><td><b class="ui">Draft</b></td><td>Saved, not sent. The card says “Not sent yet”.</td></tr>
+      <tr><td><b class="ui">Sent</b></td><td>Shared with the client. The card says, for example, “Sent Nov 10 · not opened yet”. Until the client opens it, the main button is <b class="ui">Resend</b>; after that, <b class="ui">Mark as signed</b>.</td></tr>
+      <tr><td><b class="ui">Viewed</b></td><td>The client opened the contract’s link. Contracts only: a rider stays on <b class="ui">Sent</b>. The card says “Viewed Nov 14 · not signed yet”.</td></tr>
+      <tr><td><b class="ui">Marked as signed</b></td><td>You tapped <b class="ui">Mark as signed</b>: it is the band’s own note, not a signature the client made in BandWith. Final: it can be viewed, downloaded or deleted, not edited. The card says “Marked as signed Nov 20 · no signed copy yet”, or “signed copy saved”.</td></tr>
+      <tr><td><b class="ui">Expired</b></td><td>Shown when the <b class="ui">Valid until</b> date has passed, or the event date has passed while it was still unsigned. Nothing in the document changes; only the way it is shown. The card says “Expired · never signed”.</td></tr>
     </tbody>
   </table>
-  <p><b class="ui">Changed</b>: a contract you edited after sending it. The client still has the version sent before: tap <b class="ui">Send again</b>. The client's PDF never shows the status, only the date it was made.</p>
+  <p><b class="ui">Changed since you sent it</b>: a contract you edited after sending it. The client still has the version sent before: tap <b class="ui">Send again</b>. The client's PDF never shows the status, only the date it was made.</p>
   <p>Your account hub counts the documents still to sign and the drafts.</p>
 
   <h2>The band's money</h2>

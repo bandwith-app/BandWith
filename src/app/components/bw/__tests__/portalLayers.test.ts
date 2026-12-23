@@ -100,6 +100,7 @@ const PORTALS: Record<string, Kind> = {
  */
 type InPlace = 'modal' | { nonModal: string } | { inline: string } | { pane: string };
 const IN_PLACE: Record<string, InPlace> = {
+  '/src/app/components/contracts/ContractGigPicker.tsx': { pane: 'the gigs a new contract starts from' },
   '/src/app/components/composer/Composer.tsx': 'modal',
   '/src/app/components/ui/LyricsViewer.tsx': 'modal',
   '/src/app/components/chat/NewChatModal.tsx': 'modal',
