@@ -198,10 +198,16 @@ describe('delete-account', () => {
   it('revokes only once the deletion can no longer be refused, and before the sign-in is gone', () => {
     const revoke = at('await revokeAtDeletion({');
     expect(fn).toMatch(/code: body\?\.appleCode,[\s\S]{0,80}Deno\.env\.get\(name\),\s+identities: async \(\) => \(await admin\.auth\.admin\.getUserById\(caller\.id\)\)/);
-    expect(revoke).toBeGreaterThan(at('if (prepError) throw prepError;'));
+    expect(revoke).toBeGreaterThan(at('if (prepError && !begin.committed) throw prepError;'));
     // The code lives 5 minutes: nothing slow goes before it.
     expect(revoke).toBeLessThan(at('await cancelPaddleSubscriptions(admin, caller.id)'));
     expect(revoke).toBeLessThan(at('await finishCommitted(deletionServer(admin), caller.id)'));
+  });
+
+  it('a retry of a committed deletion uses its fresh code even when prepare fails again', () => {
+    expect(at('return notReady("prepare", prepError, true, apple);')).toBeGreaterThan(at('await revokeAtDeletion({'));
+    // Nothing returns between "committed" and the revoke.
+    expect(fn.slice(at('if (prepError && !begin.committed) throw prepError;'), at('await revokeAtDeletion({'))).not.toMatch(/\breturn\b/);
   });
 
   it('says how it went, also when the server finishes later', () => {
