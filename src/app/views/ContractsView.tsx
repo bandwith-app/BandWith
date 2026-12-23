@@ -2420,7 +2420,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         contractLink={(c, lang) => contractShareLink(c.id, lang)}
         emailContract={emailContract}
         emailedAndMarked={emailedAndMarked}
-        gets={sendingContract && !isRider(sendingContract) ? getsLine(t, whatClientGets(t, { text: sendingContract.content ?? '', date: sendingContract.event_date?.slice(0, 10) ?? '', venue: gigNow?.id === sendingContract.event_id && gigNow?.gig ? factsOfGig(gigNow.gig).venue : '', terms: gigNow?.id === sendingContract.event_id ? gigNow?.terms : null })) : undefined}
+        gets={sendingContract && !isRider(sendingContract) ? getsLine(t, whatClientGets(t, { text: sendingContract.content ?? '', date: sendingContract.event_date?.slice(0, 10) ?? '', venue: gigNow?.id === sendingContract.event_id && gigNow?.gig ? factsOfGig(gigNow.gig, gigNow.terms).venue : '', terms: gigNow?.id === sendingContract.event_id ? gigNow?.terms : null })) : undefined}
         changed={sendingContract ? docChanges(sendingContract) : undefined}
         onSeeChanges={() => {
           setViewingId(sendingId);
