@@ -896,6 +896,11 @@ const makeSession = () => ({
 const isSignedIn = () => readLS(SESSION_KEY) === '1';
 // e2e only: a person who never gave a name (a new account made from an invite, 220).
 if (import.meta.env.DEV && readLS('bw-e2e-no-name') === '1') DEMO_USER.user_metadata.full_name = '';
+// Browser tests: signed in with Apple, with Hide My Email and no name given.
+if (import.meta.env.DEV && readLS('bw-e2e-apple') === '1') {
+  Object.assign(DEMO_USER, { email: 'x7k2pq9w@privaterelay.appleid.com', app_metadata: { provider: 'apple', providers: ['apple'] } });
+  DEMO_USER.user_metadata.full_name = '';
+}
 const emit = (event: string) => {
   const s = isSignedIn() ? makeSession() : null;
   listeners.forEach((cb) => {
