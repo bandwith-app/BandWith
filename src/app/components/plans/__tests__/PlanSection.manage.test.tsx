@@ -123,21 +123,72 @@ describe('Plan: Manage subscription is never out of reach in the store apps', ()
     expect(manageRow()).toBeNull();
   });
 
-  it('iOS, "already has an App Store subscription": Manage subscription sits right with the message and opens the store', async () => {
+  // Owner test 12-23 (iPad): on Pro, the Bandleader price ended in a red error.
+  it('iOS, the account has one of our plans: a price opens the App Store’s own sheet, no error, and reads the plan again', async () => {
+    h.buyInStore.mockResolvedValue({ status: 'error', error: APPLE_HAS_ONE, manage: true });
+    h.openStoreManage.mockImplementationOnce(async () => 'sheet');
+    render(<PlanSection />);
+    buyBandleaderMonthly();
+    await waitFor(() => expect(h.openStoreManage).toHaveBeenCalledWith('apple'));
+    await waitFor(() => expect(h.invalidatePlan).toHaveBeenCalledWith('b2'));
+    expect(await screen.findByRole('status')).toHaveTextContent(APPLE_HAS_ONE);
+    expect(screen.queryByRole('alert')).toBeNull();
+    // Closed without a change: the row is there to open it again, right above the reason.
+    expect(manageRow()).toHaveTextContent('Manage subscription');
+    expect(manageRow()!.nextElementSibling).toBe(screen.getByRole('status'));
+    fireEvent.click(manageRow()!);
+    await waitFor(() => expect(h.openStoreManage).toHaveBeenCalledTimes(2));
+  });
+
+  it('iOS, no sheet: the price opens the App Store page, still no error', async () => {
     h.buyInStore.mockResolvedValue({ status: 'error', error: APPLE_HAS_ONE, manage: true });
     render(<PlanSection />);
     buyBandleaderMonthly();
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(APPLE_HAS_ONE);
-    const row = manageRow();
-    expect(row).not.toBeNull();
-    expect(row).toHaveTextContent('Manage subscription');
-    // Right with the message: the next element after it.
-    expect(alert.nextElementSibling).toBe(row);
-    fireEvent.click(row!);
     await waitFor(() => expect(h.openExternal).toHaveBeenCalledWith('https://apps.apple.com/account/subscriptions'));
-    expect(h.storeManageUrl).toHaveBeenCalledWith('apple');
+    expect(await screen.findByRole('status')).toHaveTextContent(APPLE_HAS_ONE);
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(h.portalUrl).not.toHaveBeenCalled();
+  });
+
+  it('iOS: once the new plan is here, the reason goes away', async () => {
+    h.ent = { plan: 'pro', isAdmin: true, isPayer: true, source: 'apple', enforced: true, checkout: true };
+    h.offers = { pro: 'closed', bandleader: 'open' };
+    h.buyInStore.mockResolvedValue({ status: 'error', error: APPLE_HAS_ONE, manage: true });
+    h.openStoreManage.mockImplementationOnce(async () => 'sheet');
+    const { rerender } = render(<PlanSection />);
+    buyBandleaderMonthly();
+    await screen.findByRole('status');
+    h.ent = { ...h.ent, plan: 'bandleader' } as typeof h.ent;
+    rerender(<PlanSection />);
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    expect(manageRow()).not.toBeNull();
+  });
+
+  it('iOS: the new plan arrives while the sheet is still open → nothing left to say', async () => {
+    h.ent = { plan: 'pro', isAdmin: true, isPayer: true, source: 'apple', enforced: true, checkout: true };
+    h.offers = { pro: 'closed', bandleader: 'open' };
+    h.buyInStore.mockResolvedValue({ status: 'error', error: APPLE_HAS_ONE, manage: true });
+    let close!: () => void;
+    h.openStoreManage.mockImplementationOnce(() => new Promise((r) => (close = () => r('sheet'))));
+    const { rerender } = render(<PlanSection />);
+    buyBandleaderMonthly();
+    await waitFor(() => expect(h.openStoreManage).toHaveBeenCalled());
+    h.ent = { ...h.ent, plan: 'bandleader' } as typeof h.ent;
+    rerender(<PlanSection />);
+    close();
+    await waitFor(() => expect(h.invalidatePlan).toHaveBeenCalledWith('b2'));
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('iOS: the App Store cannot be opened → the button is free again and the row is there', async () => {
+    h.buyInStore.mockResolvedValue({ status: 'error', error: APPLE_HAS_ONE, manage: true });
+    h.openStoreManage.mockImplementationOnce(async () => { throw new Error('no page'); });
+    render(<PlanSection />);
+    buyBandleaderMonthly();
+    expect(await screen.findByRole('status')).toHaveTextContent(APPLE_HAS_ONE);
+    expect(manageRow()).not.toBeNull();
+    const card = screen.getByTestId('plan-checkout');
+    await waitFor(() => within(card).getAllByRole('button').forEach((b) => expect(b).toBeEnabled()));
   });
 
   it('iOS: the App Store account already has one of our plans → Manage subscription shows before any tap', async () => {

@@ -121,6 +121,20 @@ export const PlanSection: React.FC = () => {
     } else if (res.status === 'pending') setBuyNote(t('The store is still confirming the payment. The plan starts as soon as it does.'));
     setStoreTick((n) => n + 1);
   };
+  // The App Store changes one of our plans in its own sheet: a price on an account that has one opens it,
+  // and the row stays below with the reason (owner test 12-23: a price ended in a red error).
+  const planNow = ent?.plan;
+  const planBefore = useRef(planNow);
+  const changeInAppStore = async (bandId: string, why: string) => {
+    const was = planBefore.current;
+    const how = await openStoreManage('apple').catch(() => 'page' as const);
+    setStoreTick((n) => n + 1);
+    if (how === 'sheet') refresh(bandId);
+    // Another band is open, or the change is already here.
+    if (bandNow.current !== bandId || planBefore.current !== was) return;
+    setNeedsManage(true);
+    setBuyNote(why);
+  };
   const clearMessages = () => {
     setRestoreOpen(false);
     setBuyError(null);
@@ -132,8 +146,11 @@ export const PlanSection: React.FC = () => {
     const bandId = String(band.id);
     setBuying(`${o.plan}:${period}`);
     clearMessages();
-    if (store) shown(await buyInStore(store, bandId, o, period, () => refresh(bandId)));
-    else {
+    if (store) {
+      const res = await buyInStore(store, bandId, o, period, () => refresh(bandId));
+      if (store === 'apple' && res.status === 'error' && res.manage) await changeInAppStore(bandId, res.error);
+      else shown(res);
+    } else {
       const res = await openCheckout(bandId, o.plan, period, () => refresh(bandId));
       if (res.error) setBuyError(res.error);
     }
@@ -166,6 +183,14 @@ export const PlanSection: React.FC = () => {
     setNeedsManage(false);
     setRestoreOpen(false);
   }, [bandId]);
+  // The change made in the store's sheet arrived: the reason it opened is over.
+  useEffect(() => {
+    if (planBefore.current === planNow) return;
+    planBefore.current = planNow;
+    if (!needsManage) return;
+    setNeedsManage(false);
+    setBuyNote(null);
+  }, [planNow, needsManage]);
   // The webhook came after the answer: the plan is on this band after all.
   const arrived = restoreOpen && paying && !!ent?.isPayer && ent.source === store;
   useEffect(() => {

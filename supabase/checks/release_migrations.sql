@@ -585,7 +585,7 @@ marker(m, f, txt) AS (VALUES
   ('314', 'bw_chat_files_orphans', 'WHERE r.kind = ''message'' AND r.file_ref = o.name AND r.handled_at IS NULL)'),
   ('314', 'bw_trg_message_words', 'RAISE EXCEPTION ''message_words'' USING ERRCODE = ''23514'', HINT = ''bw_message_words'';'),
   ('314', 'bw_icon_unread', 'AND NOT EXISTS (SELECT 1 FROM public.user_blocks b WHERE b.blocker_id = p_user AND b.blocked_id = m.sender_id)) u'),
-  ('315', 'bw_billing_apply', 'IF v_restart AND v_band IS NOT NULL AND public.bw_is_band_admin(v_band, COALESCE(v_payer, a.payer_user_id)) THEN'),
+  ('315', 'bw_billing_apply', 'AND e.type <> ''TRANSFER'' AND COALESCE(e.payload ->> ''keep_status'', '''') <> ''true'''),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('305', 'bw_trg_event_stays_cancelled', 'IF current_user = ''authenticated'' THEN NEW.status := OLD.status; END IF;'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),

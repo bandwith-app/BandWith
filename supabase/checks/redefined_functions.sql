@@ -160,7 +160,7 @@ FROM (VALUES
   -- Bandleader offer, and 227's entitlements (280 → 311 and 227 → 311, hard: its guard
   -- raises without them): each keeps the earlier lines, so the marker is 311's own.
   -- 315 re-creates 311's writer (311 → 315, hard) with the band of a subscription bought again.
-  ('bw_billing_apply', '315', '240, 241, 243, 244, 280, 311', 'IF v_restart AND v_band IS NOT NULL AND public.bw_is_band_admin(v_band, COALESCE(v_payer, a.payer_user_id)) THEN'),
+  ('bw_billing_apply', '315', '240, 241, 243, 244, 280, 311', 'AND e.type <> ''TRANSFER'' AND COALESCE(e.payload ->> ''keep_status'', '''') <> ''true'''),
   ('bw_billing_reconcile', '280', '241, 244', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
   ('bw_checkout_offer', '311', '244, 280', 'OR (public.bw_ios_app_request() AND public.bw_ios_review_payer(v_uid));'),
   -- 313 (Pro free for early accounts; the start date in Settings > Plan) re-creates 311's
