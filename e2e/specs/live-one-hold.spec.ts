@@ -13,7 +13,9 @@ const SIZES = ['phone-portrait', 'ipad-portrait', 'duo-book', 'duo-laptop'];
 
 /** Held for a good second, like a finger that waits for an answer; then both windows had time to open. */
 async function hold(page: Page, line: string) {
-  const el = page.locator(`[data-line="${line}"]`).filter({ visible: true }).first();
+  // Folded like a laptop, the song is on the upright half; a copy of it lies under the split.
+  const fold = page.locator('.bw-fold-display');
+  const el = ((await fold.count()) ? fold : page).locator(`[data-line="${line}"]`).filter({ visible: true }).first();
   const box = (await el.boundingBox())!;
   await page.mouse.move(box.x + 12, box.y + box.height - 12);
   await page.mouse.down();
