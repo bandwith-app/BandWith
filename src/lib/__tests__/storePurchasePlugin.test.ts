@@ -51,7 +51,7 @@ vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) } },
 }));
 
-import { buyInStore, fetchStorePrices, restoreInStore, storeHasOne, storeManageUrl } from '../storePurchase';
+import { buyInStore, fetchStorePrices, restoreInStore, storeHasNone, storeHasOne, storeManageUrl } from '../storePurchase';
 import type { CheckoutOffer } from '../checkout';
 
 const offer: CheckoutOffer = { ok: true, reason: null, plan: 'pro', offering: 'standard', sandbox: false };
@@ -69,6 +69,14 @@ describe('store purchase: the RevenueCat plugin is never awaited as a value', ()
     vi.stubEnv('VITE_REVENUECAT_IOS_KEY', 'appl_test');
     await expect(within(fetchStorePrices('apple', offer))).resolves.toEqual({ month: '$14.99', year: '$149.99' });
     expect(native.calls).not.toContain('then');
+  });
+
+  it('Dec 23: the store that can’t be asked is not a store without the product', async () => {
+    vi.stubEnv('VITE_REVENUECAT_IOS_KEY', '');
+    await expect(within(fetchStorePrices('apple', offer))).resolves.toBeNull();
+    const founder: CheckoutOffer = { ...offer, offering: 'founder' };
+    expect([storeHasNone(founder, null), storeHasNone(founder, undefined), storeHasNone(founder, {}), storeHasNone(founder, { month: '$1.00' })]).toEqual([false, false, true, false]);
+    expect(storeHasNone(offer, {})).toBe(false);
   });
 
   it('a purchase reaches the store and finishes', async () => {

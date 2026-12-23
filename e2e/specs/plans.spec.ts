@@ -147,6 +147,28 @@ test.describe('Launch notice on Home', () => {
   });
 });
 
+test.describe('Plan before the plans start (Dec 23)', () => {
+  const before = (rules: Record<string, unknown>) => (db: Db) => {
+    db.plan_settings = [
+      { key: 'launch_notice', value: { date: '2027-01-01' } },
+      { key: 'founding_rules', value: { launch_date: '2027-01-01', window_months: 3, ...rules } },
+    ];
+  };
+
+  test('@smoke admin: both plans, the start date and the founding line, nothing to buy', async ({ app }) => {
+    await app.editDb(before({ who: 'signed_up', free_pro: 'none' }));
+    await openPlan(app);
+    const s = section(app);
+    await expect(s).toContainText(app.t('You signed up early: the founding price is yours'));
+    await expect(s).toContainText('2027');
+    await expect(s.getByTestId('plans-ahead').locator('[data-plan]')).toHaveCount(2);
+    await expect(s).toContainText(app.t('For people who run two or more bands.'));
+    await expect(s.getByTestId('plan-checkout')).toHaveCount(0);
+    await expect(s.getByRole('button')).toHaveText([app.t('See the prices')]);
+    await app.check('Plan before the plans start');
+  });
+});
+
 test.describe('Grants: the Pro trial and its end (P5)', () => {
   const trialOpen = (db: Db) => {
     switchPlansOn(db);

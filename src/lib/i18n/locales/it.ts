@@ -7864,6 +7864,13 @@ const dict: Dictionary = {
   "The text still has the fee of the other gig, {fee}. Change it before you send.": "Nel testo c’è ancora il compenso dell’altro gig, {fee}. Cambialo prima di inviare.",
   "The text still says {date}, not the gig’s date. Change it before you send.": "Nel testo c’è ancora {date}, non la data del gig. Cambiala prima di inviare.",
   "To-do: {title}": "Da fare: {title}",
+  "You signed up early: the founding price is yours": "Ti sei iscritto presto: il prezzo fondatori è tuo",
+  "When plans start, this band has Pro free until {date}. Choose a plan before then and the founding price stays for as long as the plan is active.": "Quando partono i piani, questa band ha Pro gratis fino al {date}. Scegli un piano prima di allora e il prezzo fondatori resta finché il piano è attivo.",
+  "For one band that works with clients every month.": "Per una band che lavora con i clienti ogni mese.",
+  "For people who run two or more bands.": "Per chi gestisce due o più band.",
+  "See the prices": "Vedi i prezzi",
+  "That’s when they open to every band. This band can already subscribe, below.": "È il giorno in cui aprono a tutte le band. Questa band può già abbonarsi, qui sotto.",
+  "Your founding price isn’t in the store yet. Check again soon: there’s nothing you need to do.": "Il tuo prezzo fondatori non è ancora nello store. Ricontrolla tra poco: non devi fare nulla.",
 };
 
 export default dict;

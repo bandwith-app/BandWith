@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 
-import { founderLines, parseFounderStatus, type FounderStatus } from '../founding';
+import { founderLines, foundingPromise, parseFounderStatus, type FounderStatus } from '../founding';
 import type { Entitlements } from '../plans';
 
 const now = new Date('2027-02-01T12:00:00Z');
@@ -11,14 +11,26 @@ const ent = (over: Partial<Entitlements> = {}): Entitlements => ({
   isPayer: false, isAdmin: true, limits: {}, usage: {}, checkout: false, notice: null, ...over,
 });
 const status = (over: Partial<FounderStatus> = {}): FounderStatus => ({
-  founder: true, partner: false, windowUntil: '2027-04-01T04:00:00Z', bandleaderFounder: true, ...over,
+  founder: true, partner: false, windowUntil: '2027-04-01T04:00:00Z', bandleaderFounder: true, upcoming: null, ...over,
 });
 
 describe('founding: reading the server (220 bw_founder_status)', () => {
   it('reads every field; anything else is no status', () => {
     expect(parseFounderStatus({ founder: true, partner: false, window_until: '2027-04-01T04:00:00Z', bandleader_founder: true })).toEqual(status());
-    expect(parseFounderStatus({ founder: 'yes', window_until: 3 })).toEqual({ founder: false, partner: false, windowUntil: null, bandleaderFounder: false });
+    expect(parseFounderStatus({ founder: 'yes', window_until: 3 })).toEqual({ founder: false, partner: false, windowUntil: null, bandleaderFounder: false, upcoming: null });
+    expect(parseFounderStatus({ upcoming: { before: '2027-04-01', free_pro: true } })?.upcoming).toEqual({ before: '2027-04-01', freePro: true });
+    expect(parseFounderStatus({ upcoming: { free_pro: true } })?.upcoming).toBeNull();
     expect(parseFounderStatus(null)).toBeNull();
+  });
+});
+
+describe('founding: the promise before the plans start (312)', () => {
+  it('the price, with the free months only when the band will have them; nothing when the server says nothing', () => {
+    const say = (freePro: boolean) => foundingPromise(status({ founder: false, upcoming: { before: '2027-04-01', freePro } }))?.body;
+    expect(say(false)).toBe('Choose a plan before April 1, 2027 and the founding price stays for as long as the plan is active.');
+    expect(say(true)).toBe('When plans start, this band has Pro free until April 1, 2027. Choose a plan before then and the founding price stays for as long as the plan is active.');
+    expect(foundingPromise(status())).toBeNull();
+    expect(foundingPromise(null)).toBeNull();
   });
 });
 

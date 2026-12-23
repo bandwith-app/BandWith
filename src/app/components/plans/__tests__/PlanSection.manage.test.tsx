@@ -46,7 +46,7 @@ vi.mock('@/lib/planText', () => ({
   noticeDate: () => '',
   planLine: () => 'Free',
   planName: () => 'Free',
-  planNotice: () => null,
+  planStart: () => null,
   planUsageRows: () => [],
   planIncludes: (plan: string, _ent: unknown, bands?: number | null) => `includes ${plan} ${bands ?? ''}`.trim(),
 }));
@@ -69,6 +69,7 @@ vi.mock('@/lib/storePurchase', () => ({
   storeFor: (p: string) => (p === 'ios' ? 'apple' : p === 'android' ? 'google' : null),
   storeHere: () => h.store,
   storeManageUrl: h.storeManageUrl,
+  storeHasNone: () => false,
   useStoreHasOne: (_s: unknown, key: string) => {
     h.hasOneKeys.push(key);
     return h.hasOne;

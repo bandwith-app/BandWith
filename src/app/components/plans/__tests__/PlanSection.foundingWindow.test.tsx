@@ -31,7 +31,7 @@ vi.mock('@/lib/planText', async (orig) => ({
   ...(await orig<typeof import('@/lib/planText')>()),
   planLine: () => 'Pro',
   planName: () => 'Pro',
-  planNotice: () => null,
+  planStart: () => null,
   planUsageRows: () => [],
   planIncludes: (plan: string) => `includes ${plan}`,
 }));
@@ -47,6 +47,7 @@ vi.mock('@/lib/storePurchase', () => ({
   restoreInStore: vi.fn(),
   storeFor: (p: string) => (p === 'ios' ? 'apple' : p === 'android' ? 'google' : null),
   storeHere: () => h.store,
+  storeHasNone: () => false,
   useStoreHasOne: () => false,
   useStorePrices: () => ({}),
 }));

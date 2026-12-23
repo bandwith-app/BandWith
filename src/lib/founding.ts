@@ -20,6 +20,8 @@ export interface FounderStatus {
   windowUntil: string | null;
   /** The caller gets the founding Bandleader price. */
   bandleaderFounder: boolean;
+  /** Before the plans start: what the band will get (312), or null. `before`: the last day to choose a plan is the one before it. */
+  upcoming?: { before: string; freePro: boolean } | null;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -31,6 +33,20 @@ export function parseFounderStatus(v: unknown): FounderStatus | null {
     partner: v.partner === true,
     windowUntil: typeof v.window_until === 'string' && v.window_until ? v.window_until : null,
     bandleaderFounder: v.bandleader_founder === true,
+    upcoming: isObj(v.upcoming) && typeof v.upcoming.before === 'string' && v.upcoming.before ? { before: v.upcoming.before, freePro: v.upcoming.free_pro === true } : null,
+  };
+}
+
+/** Before the plans start: what this admin's band gets for having signed up early, or null. */
+export function foundingPromise(status: FounderStatus | null | undefined): { title: string; body: string } | null {
+  const up = status?.upcoming;
+  if (!up) return null;
+  const vars = { date: longDate(up.before) };
+  return {
+    title: t('You signed up early: the founding price is yours'),
+    body: up.freePro
+      ? t('When plans start, this band has Pro free until {date}. Choose a plan before then and the founding price stays for as long as the plan is active.', vars)
+      : t('Choose a plan before {date} and the founding price stays for as long as the plan is active.', vars),
   };
 }
 

@@ -39,7 +39,9 @@ export function planUpgradeShown(ent: Entitlements | null | undefined): boolean 
 }
 
 const DAY_MS = 86_400_000;
-export const longDate = (iso: string): string => dateName(new Date(iso), { day: 'numeric', month: 'long', year: 'numeric' });
+/** A day alone ("2027-01-01") is that day everywhere: `new Date` reads it as midnight UTC, the evening before in New York. */
+const dayOrTime = (iso: string): Date => new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso);
+export const longDate = (iso: string): string => dateName(dayOrTime(iso), { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** One line under the plan's name. */
 export function planLine(ent: Entitlements | null | undefined, now: Date): string {
@@ -124,7 +126,13 @@ function storageText(usedMb: number, limitMb: number): string {
  * (`BandleaderOffer.cap`). Until then: the same in words, no numbers.
  */
 export function planIncludes(plan: 'pro' | 'bandleader', ent: Entitlements | null | undefined, bands?: number | null): string {
-  const written = typeof ent?.limits.admins === 'number' && typeof ent.limits.storage_mb === 'number';
+  return includesText(plan, typeof ent?.limits.admins === 'number' && typeof ent.limits.storage_mb === 'number', bands);
+}
+
+/** The same before the plans start: nothing is sold yet, so these are the numbers of the pricing page. */
+export const planWillInclude = (plan: 'pro' | 'bandleader'): string => includesText(plan, true, LIMITS.bandleaderBands);
+
+function includesText(plan: 'pro' | 'bandleader', written: boolean, bands?: number | null): string {
   const room = { admins: LIMITS.pro.admins, storage: Number.parseInt(LIMITS.pro.storage, 10) };
   if (plan === 'pro') {
     return written
@@ -148,6 +156,15 @@ export function planNotice(ent: Entitlements | null | undefined): PlanNotice | n
 }
 
 export const noticeDate = (n: PlanNotice): string => longDate(n.date);
+
+/**
+ * Settings → Plan before the plans start (owner, Dec 23): the start date, for every
+ * admin until anyone can buy. A test band's too, whose plans are already on (312):
+ * there the buy buttons and the date show together.
+ */
+export function planStart(ent: Entitlements | null | undefined): PlanNotice | null {
+  return !ent || ent.checkout ? null : planNotice({ ...ent, enforced: false });
+}
 
 // ------------------------------------------------------------ branding --
 

@@ -1,0 +1,154 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+/**
+ * Dec 23: Pro and Bandleader are shown to every admin before the plans start,
+ * with the start date and the founding line, and nothing to press that sells
+ * nothing. In the App Store review window (311, 312) the new band has the date
+ * AND working buttons. Real PlanSection, planText, founding, checkout and
+ * bandleader: only the server's answers and the store are given.
+ */
+type Any = Record<string, unknown>;
+const h = vi.hoisted(() => ({
+  ent: {} as Record<string, unknown>,
+  rpc: {} as Record<string, unknown>,
+  store: null as 'apple' | 'google' | null,
+  prices: {} as Record<string, { month?: string; year?: string } | null>,
+  openExternal: vi.fn(),
+  bought: vi.fn(async () => ({ error: null })),
+}));
+
+vi.mock('@capacitor/core', async (orig) => ({
+  ...(await orig<typeof import('@capacitor/core')>()),
+  Capacitor: { getPlatform: () => (h.store === 'apple' ? 'ios' : h.store === 'google' ? 'android' : 'web'), isNativePlatform: () => !!h.store },
+}));
+vi.mock('@/lib/supabase', () => ({
+  isDemoMode: false,
+  supabase: {
+    rpc: async (fn: string, args: { p_plan?: string }) => ({ data: h.rpc[args?.p_plan ? `${fn}:${args.p_plan}` : fn] ?? null, error: null }),
+    functions: { invoke: async () => ({ data: null, error: new Error('off') }) },
+  },
+}));
+vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: 'b1', name: 'Velvet Static' } }) }));
+vi.mock('@/lib/usePlan', () => ({ usePlan: () => h.ent, invalidatePlan: vi.fn(async () => {}) }));
+vi.mock('@/lib/trial', () => ({ useTrialOffer: () => null, startTrial: vi.fn() }));
+vi.mock('@/lib/storePurchase', async (orig) => ({
+  ...(await orig<typeof import('@/lib/storePurchase')>()),
+  buyInStore: h.bought,
+  storeHere: () => h.store,
+  useStoreHasOne: () => false,
+  useStorePrices: (store: string | null, offers: { plan: string; offering: string }[]) =>
+    store ? Object.fromEntries(offers.map((o) => [o.plan, h.prices[`${o.plan}:${o.offering}`]])) : {},
+}));
+vi.mock('@/lib/nativeFiles', () => ({ openExternal: h.openExternal }));
+vi.mock('@/lib/androidStore', () => ({ isPlayBuild: () => true }));
+vi.mock('@/app/components/legal/LegalSheet', () => ({ LegalSheet: () => null }));
+
+import { PlanSection } from '../PlanSection';
+
+const OFF: Any = { enforced: false, plan: 'free', source: null, status: null, trialEndsAt: null, grantUntil: null, isPayer: false, isAdmin: true, limits: {}, usage: {}, checkout: false, notice: { date: '2027-01-01' } };
+const offer = (plan: string, o: Any = {}) => ({ ok: false, reason: 'off', plan, offering: 'standard', sandbox: false, ...o });
+const status = (o: Any = {}) => ({ founder: false, partner: false, window_until: null, bandleader_founder: false, upcoming: null, ...o });
+const plans = () => screen.getByTestId('plans-ahead');
+const buttons = () => screen.queryAllByRole('button').map((b) => b.textContent);
+
+beforeEach(() => {
+  h.ent = OFF;
+  h.store = null;
+  h.prices = {};
+  h.rpc = { 'bw_checkout_offer:pro': offer('pro'), 'bw_checkout_offer:bandleader': offer('bandleader', { reason: 'needs_two_bands' }), bw_founder_status: status({ upcoming: { before: '2027-04-01', free_pro: false } }) };
+  h.openExternal.mockClear();
+  h.bought.mockClear();
+});
+afterEach(cleanup);
+
+describe('Plan before the plans start', () => {
+  it('an admin of one band reads both plans, the date and the founding line, with no button that sells', async () => {
+    h.store = 'apple';
+    render(<PlanSection />);
+    expect(await screen.findByText('You signed up early: the founding price is yours')).toBeInTheDocument();
+    expect(screen.getByTestId('plan-founding')).toHaveTextContent('Choose a plan before April 1, 2027 and the founding price stays for as long as the plan is active.');
+    expect(screen.getByText('Plans start on January 1, 2027')).toBeInTheDocument();
+    expect(plans()).toHaveTextContent('Everything in Free, plus unlimited client events, up to 3 admins and 10 GB of storage.');
+    expect(plans()).toHaveTextContent('For people who run two or more bands.');
+    expect(plans()).toHaveTextContent('Pro on up to 5 bands you run');
+    expect(screen.queryByTestId('plan-checkout')).toBeNull();
+    expect(buttons()).toEqual([]);
+  });
+
+  it('phone and tablet: the store’s own price, or no price at all', () => {
+    h.store = 'google';
+    h.prices = { 'pro:standard': { month: 'US$1.00', year: 'US$10.00' } };
+    render(<PlanSection />);
+    expect(within(plans()).getAllByTestId('plans-ahead-price').map((p) => p.textContent)).toEqual(['US$1.00 a month · US$10.00 a year']);
+    expect(screen.queryByText('See the prices')).toBeNull();
+  });
+
+  it('web: a link to the pricing page, no amount written by the app', () => {
+    render(<PlanSection />);
+    expect(plans().textContent).not.toMatch(/[$€£]/);
+    fireEvent.click(screen.getByRole('button', { name: 'See the prices' }));
+    expect(h.openExternal).toHaveBeenCalledWith('https://bandwith.fun/pricing/');
+  });
+
+  it('with free months the line says until when', async () => {
+    h.rpc.bw_founder_status = status({ upcoming: { before: '2027-04-01', free_pro: true } });
+    render(<PlanSection />);
+    expect(await screen.findByTestId('plan-founding')).toHaveTextContent('When plans start, this band has Pro free until April 1, 2027.');
+  });
+
+  it('no date from the server, or a member: as before, nothing', () => {
+    for (const ent of [{ ...OFF, notice: null }, { ...OFF, isAdmin: false }]) {
+      h.ent = ent;
+      render(<PlanSection />);
+      expect(screen.queryByTestId('plans-ahead')).toBeNull();
+      cleanup();
+    }
+  });
+});
+
+describe('Plan in the App Store review window', () => {
+  beforeEach(() => {
+    h.store = 'apple';
+    h.ent = { ...OFF, enforced: true };
+    h.prices = { 'pro:standard': { month: '$1.00', year: '$10.00' }, 'bandleader:standard': { month: '$2.00', year: '$20.00' } };
+    h.rpc = { 'bw_checkout_offer:pro': offer('pro', { sandbox: true }), 'bw_checkout_offer:bandleader': offer('bandleader', { reason: 'needs_two_bands' }), bw_founder_status: status(), bw_bandleader_offer: { eligible: false, cap: 5, account: null, bands: [] } };
+  });
+
+  it('one new band: the date says when they open to everyone, Pro has working buttons, Bandleader is described', async () => {
+    render(<PlanSection />);
+    const buy = await screen.findByRole('button', { name: '$1.00 a month' });
+    expect(screen.getByText('Plans start on January 1, 2027')).toBeInTheDocument();
+    expect(screen.getByText('That’s when they open to every band. This band can already subscribe, below.')).toBeInTheDocument();
+    expect(screen.queryByTestId('plan-founding')).toBeNull();
+    expect(plans().querySelectorAll('[data-plan]')).toHaveLength(1);
+    expect(plans()).toHaveTextContent('For people who run two or more bands.');
+    fireEvent.click(buy);
+    await waitFor(() => expect(h.bought).toHaveBeenCalledTimes(1));
+  });
+
+  it('two new bands: all four products can be bought', async () => {
+    h.rpc['bw_checkout_offer:bandleader'] = offer('bandleader', { sandbox: true });
+    h.rpc.bw_bandleader_offer = { eligible: true, cap: 5, account: null, bands: [] };
+    render(<PlanSection />);
+    for (const name of ['$1.00 a month', '$10.00 a year', '$2.00 a month', '$20.00 a year']) expect(await screen.findByRole('button', { name })).toBeEnabled();
+    expect(screen.queryByTestId('plans-ahead')).toBeNull();
+  });
+});
+
+describe('Plan once the plans are on', () => {
+  it('a founding price the store does not have yet: said plainly, no button without a price', async () => {
+    h.store = 'apple';
+    h.ent = { ...OFF, enforced: true, checkout: true, notice: null };
+    h.prices = { 'pro:founder': {} };
+    h.rpc['bw_checkout_offer:pro'] = offer('pro', { ok: true, reason: null, offering: 'founder' });
+    render(<PlanSection />);
+    expect(await screen.findByTestId('plan-store-none')).toHaveTextContent('Your founding price isn’t in the store yet.');
+    expect(screen.queryByRole('button', { name: 'Monthly' })).toBeNull();
+    cleanup();
+    // The store could not be asked (offline): the buttons stay, and say why when pressed.
+    h.prices = { 'pro:founder': null };
+    render(<PlanSection />);
+    expect(await screen.findByRole('button', { name: 'Monthly' })).toBeEnabled();
+  });
+});

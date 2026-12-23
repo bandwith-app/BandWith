@@ -88,6 +88,8 @@
 -- 310 (owner, Dec 22: what is packed for a gig; the table and its two functions, new),
 -- 311 (Dec 23, the App Store review window: its new helpers, closed to signed-in users, and a
 -- line of the four billing functions of 280 and of 227's bw_band_entitlements, which keep theirs),
+-- 312 (Dec 23, who gets the founding price: its new helpers, closed to signed-in users, its trigger
+-- on new bands and column, and a line of each founding and plan function it re-creates),
 -- 247 (ux-gigs 12-15: a gig's estimated guests and performance duration; no function: its two
 -- columns),
 -- 248 (owner L2 12-15: members mark busy days; the table, and a line of its final
@@ -561,6 +563,11 @@ marker(m, f, txt) AS (VALUES
   ('311', 'bw_billing_apply', 'AND NOT (p_provider = ''apple'' AND CASE prod.plan'),
   ('311', 'bw_bandleader_sync', 'v_listed := public.bw_billing_sandbox_bands(a.id);'),
   ('311', 'bw_bandleader_offer', 'v_listed := public.bw_billing_sandbox_bands(v_acct.id);'),
+  ('312', 'bw_band_entitlements', 'v_admin AND NOT v_switch AND jsonb_typeof(v_notice) = ''object'''),
+  ('312', 'bw_founding_candidates', '(o.signed_up OR e.n > 0)'),
+  ('312', 'bw_founding_grant', 'v_free := o.free_for = ''all'' OR (o.free_for = ''active'' AND c.events_before_launch > 0);'),
+  ('312', 'bw_founder_status', 'public.bw_founding_upcoming(p_band_id)'),
+  ('312', 'bw_billing_attach_waiting', 'AND pf.free_pro'),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('305', 'bw_trg_event_stays_cancelled', 'IF current_user = ''authenticated'' THEN NEW.status := OLD.status; END IF;'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
@@ -1352,6 +1359,15 @@ FROM (VALUES
                           (VALUES ('anon'), ('authenticated')) AS r(role)
              WHERE coalesce(has_function_privilege(r.role, to_regprocedure(h.sig), 'EXECUTE'), true)),
           'bw_ios_review_window, bw_ios_app_request, bw_ios_review_band, bw_ios_review_payer, bw_billing_sandbox_bands (no one signed in can call them)'),
+  -- 312 (Dec 23): who gets the founding price; its helpers are callable by no signed-in or anonymous user.
+  ('312', EXISTS (SELECT 1 FROM col WHERE t = 'plan_founders' AND c = 'free_pro')
+          AND EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = to_regclass('public.bands') AND t.tgname = 'bw_founding_new_band' AND t.tgenabled <> 'D')
+          AND NOT EXISTS (
+            SELECT 1 FROM (VALUES ('public.bw_founding_options()'), ('public.bw_founding_upcoming(uuid)'), ('public.bw_trg_founding_new_band()'),
+                                  ('public.bw_founding_candidates()'), ('public.bw_founding_grant()')) AS h(sig),
+                          (VALUES ('anon'), ('authenticated')) AS r(role)
+             WHERE coalesce(has_function_privilege(r.role, to_regprocedure(h.sig), 'EXECUTE'), true)),
+          'plan_founders.free_pro, trigger bw_founding_new_band on bands, bw_founding_options, bw_founding_upcoming, bw_trg_founding_new_band (no one signed in can call them)'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

@@ -230,6 +230,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 311 re-creates 280's billing functions (the App Store review window): hard, owner's OK.
     before('280', '311');
     expect(orderDoc).toMatch(/\*\*280 → 311\*\* and \*\*227 → 311\*\*, \*\*hard\*\*[^\n]*owner's OK/);
+    // 312 re-creates 311's entitlements and 280's attach helper (who gets the founding price): hard, owner's OK.
+    before('311', '312');
+    before('280', '312');
+    expect(orderDoc).toMatch(/\*\*311 → 312\*\* and \*\*280 → 312\*\*, \*\*hard\*\*[^\n]*owner's OK/);
     // 281 adds the member's undo of "Received" over 221's receipts (12-20 #176): its guard raises without 221.
     before('221', '281');
     expect(orderDoc).toMatch(/\*\*221 → 281\*\*, \*\*hard\*\*/);
@@ -433,6 +437,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     for (const fn of ['bw_checkout_offer', 'bw_band_entitlements', 'bw_billing_apply', 'bw_bandleader_sync', 'bw_bandleader_offer'])
       expect(markers.some((k) => k.m === '311' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/\('public\.bw_ios_review_payer\(uuid\)'\), \('public\.bw_billing_sandbox_bands\(uuid\)'\)\) AS h\(sig\)/);
+    // 312 (Dec 23): who gets the founding price, a line of each function it re-creates; its column, trigger and closed helpers.
+    for (const fn of ['bw_band_entitlements', 'bw_founding_candidates', 'bw_founding_grant', 'bw_founder_status', 'bw_billing_attach_waiting'])
+      expect(markers.some((k) => k.m === '312' && k.fn === fn)).toBe(true);
+    expect(checkSql).toMatch(/\('312', EXISTS \(SELECT 1 FROM col WHERE t = 'plan_founders' AND c = 'free_pro'\)/);
     // 248 (owner L2): the busy days table, and a line of its final free slots.
     expect(checkSql).toMatch(/\('248', EXISTS \(SELECT 1 FROM col WHERE t = 'member_busy_days'/);
     expect(markers.some((k) => k.m === '248' && k.fn === 'bw_band_free_slots')).toBe(true);

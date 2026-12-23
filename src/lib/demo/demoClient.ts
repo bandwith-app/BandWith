@@ -1623,6 +1623,25 @@ function demoFounderStatus(band: string) {
     partner: mine?.reason === 'partner' && !mine.ended_at,
     window_until: mine && founder(mine) ? mine.window_until ?? null : null,
     bandleader_founder: table('plan_founders').some((f) => founder(f) && admin(f.band_id)),
+    upcoming: demoFoundingUpcoming(band),
+  };
+}
+
+/** 312 bw_founding_upcoming: before the launch, what the band gets when the plans start. */
+function demoFoundingUpcoming(band: string) {
+  const r = table('plan_settings').find((x) => x.key === 'founding_rules')?.value as Record<string, unknown> | undefined;
+  const months = r?.window_months;
+  if (!r || typeof r.launch_date !== 'string' || typeof months !== 'number') return null;
+  const launch = new Date(`${r.launch_date}T00:00:00`);
+  if (!(launch.getTime() > Date.now())) return null;
+  const listed = [r.partner_band_ids, r.exclude_band_ids].some((l) => Array.isArray(l) && l.includes(band));
+  const active = table('events').some((e) => e.band_id === band);
+  if (listed || !(r.who === 'signed_up' || active)) return null;
+  const end = new Date(launch.getFullYear(), launch.getMonth() + months, launch.getDate());
+  const two = (n: number) => String(n).padStart(2, '0');
+  return {
+    before: `${end.getFullYear()}-${two(end.getMonth() + 1)}-${two(end.getDate())}`,
+    free_pro: r.free_pro === 'none' ? false : r.free_pro === 'active' ? active : true,
   };
 }
 

@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 import type { Entitlements } from '../plans';
-import { planLine, planName, planUsageRows, planNotice, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts, planIncludes, planUpgradeShown, firstOfMonthLabel } from '../planText';
+import { planLine, planName, planUsageRows, planNotice, noticeDate, planStart, planWillInclude, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts, planIncludes, planUpgradeShown, firstOfMonthLabel } from '../planText';
 import { demoPlanLimits } from '../demo/planRows';
 
 const now = new Date('2026-12-01T12:00:00Z');
@@ -134,6 +134,32 @@ describe('plan text: the launch notice', () => {
     expect(planNotice(ent({ enforced: false, notice: {} }))).toBeNull();
     expect(planNotice(ent({ enforced: true, notice: { date: '2027-01-01' } }))).toBeNull();
     expect(planNotice(ent({ enforced: false, isAdmin: false, notice: { date: '2027-01-01' } }))).toBeNull();
+  });
+
+  it('Dec 23: a day alone is that day in New York too, not the evening before', () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    try {
+      expect(new Date('2027-01-01').getDate()).toBe(31);
+      expect(noticeDate({ date: '2027-01-01' })).toBe('January 1, 2027');
+      expect(noticeDate({ date: '2027-01-01T10:00:00Z' })).toBe('January 1, 2027');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('Dec 23: the Plan screen shows the start until anyone can buy, on a test band too', () => {
+    const notice = { date: '2027-01-01' };
+    expect(planStart(ent({ enforced: false, notice }))).toEqual(notice);
+    expect(planStart(ent({ enforced: true, notice }))).toEqual(notice);
+    expect(planStart(ent({ enforced: true, checkout: true, notice }))).toBeNull();
+    expect(planStart(ent({ enforced: true, notice: null }))).toBeNull();
+    expect(planStart(ent({ enforced: false, isAdmin: false, notice }))).toBeNull();
+    expect(planStart(null)).toBeNull();
+  });
+
+  it('Dec 23: before the start each plan says the numbers of the pricing page', () => {
+    expect(planWillInclude('pro')).toBe('Everything in Free, plus unlimited client events, up to 3 admins and 10 GB of storage.');
+    expect(planWillInclude('bandleader')).toBe('Pro on up to 5 bands you run: unlimited client events, up to 3 admins and 10 GB of storage for each.');
   });
 
   it('the plans page lives on the web app', () => {
