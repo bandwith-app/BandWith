@@ -483,12 +483,45 @@ describe('spotlight', () => {
       await wait(SPOT_LIT_MS + 300);
       expect(lit()).toEqual([]);
       expect(message.getBoundingClientRect().top).toBe(at);
-      // The next notification starts from their own place.
-      act(() => askSpot({ kind: 'todo', id: 'b' }));
-      expect([lift(undo), lift(message)]).toEqual([0, 0]);
+      // Another message in the same place (React keeps the element): it starts from its own place.
+      message.textContent = 'Saved';
+      await wait(300);
+      expect(lift(message)).toBe(0);
+      expect(lift(undo)).toBeGreaterThan(0);
+      // The row's page is left: nothing to keep clear of.
+      item.remove();
+      await wait(300);
+      expect(lift(undo)).toBe(0);
     } finally {
       delete doc.elementFromPoint;
     }
+  });
+
+  it('the reader scrolls while it is lit: a message raised above the row stays where it is', async () => {
+    const H = window.innerHeight;
+    let y = 0;
+    const rect = (top: number, height: number) => ({ top, bottom: top + height, left: 0, right: 400, width: 400, height }) as DOMRect;
+    render(
+      <>
+        <div id="scroller" style={{ overflowY: 'auto' }}><b id="item" {...spot('transaction', 'a')}>a</b></div>
+        <div id="message" className="bw-toast" style={{ position: 'fixed' }} />
+      </>,
+    );
+    const item = document.getElementById('item')!;
+    const message = document.getElementById('message')!;
+    const lift = () => parseFloat(message.style.getPropertyValue('--bw-toast-lift')) || 0;
+    item.getBoundingClientRect = () => rect(H - 150 - y, 60);
+    message.getBoundingClientRect = () => rect(H - 140 - lift(), 60);
+    item.scrollIntoView = () => {};
+    act(() => askSpot({ kind: 'transaction', id: 'a' }));
+    await wait(700);
+    const at = lift();
+    expect(at).toBeGreaterThan(0);
+    window.dispatchEvent(new Event('pointerdown'));
+    y = 40;
+    await wait(300);
+    expect(lit()).toEqual(['a']);
+    expect(lift()).toBe(at);
   });
 
   it('a player over a corner of the row: the row goes above it', async () => {

@@ -272,11 +272,16 @@ test('the message that Practice stopped is never over the spot, and Resume is th
   await expect(app.page.getByRole('region', { name: app.t('Practice player') }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
   const row = SPOTS.transaction[0];
   await tapPush(app, withBand(row.notice(i), i));
-  const resume = app.page.locator('.bw-toast').getByRole('button', { name: app.t('Resume'), exact: true });
+  const button = app.page.getByRole('button', { name: app.t('Resume'), exact: true });
+  const toast = app.page.locator('.bw-toast').filter({ has: button });
+  const resume = toast.getByRole('button');
   await expectSpot(app, spotOf(app, row), 'transaction');
   await expect(resume).toBeInViewport({ ratio: 1 });
-  // Nothing over it either: a tap would reach it.
+  // It has stopped moving, and a tap would reach it.
   await resume.click({ trial: true });
+  // At rest too, not only at one good moment: the two don't touch.
+  const [message, spotBox] = await Promise.all([toast.boundingBox(), spotOf(app, row).boundingBox()]);
+  expect(message && spotBox && (message.y + message.height <= spotBox.y || message.y >= spotBox.y + spotBox.height || message.x >= spotBox.x + spotBox.width || message.x + message.width <= spotBox.x), JSON.stringify({ message, spotBox })).toBe(true);
   await caseShot(app, info.project.name, 'spot-under-message');
 });
 

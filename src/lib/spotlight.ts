@@ -143,7 +143,7 @@ export const spotAsked = (): SpotAsk | null => current;
 export function clearSpot() {
   stop();
   turnOff?.();
-  if (!noPage()) messages().forEach((m) => m.style.removeProperty(LIFT));
+  dropMessages(() => true);
 }
 
 // Asked for by an account that left: nothing lights for the next one.
@@ -382,7 +382,7 @@ function light(first: HTMLElement[], again: () => HTMLElement[], move: boolean) 
   const arrive = (el: HTMLElement) => {
     waiting = false;
     bringIntoView(el);
-    liftMessages(el);
+    liftMessages(el, again);
     giveFocus(el);
   };
   if (move && !popupUp()) arrive(first[0]);
@@ -400,10 +400,10 @@ function light(first: HTMLElement[], again: () => HTMLElement[], move: boolean) 
     if (!els.length) return;
     const redrawn = els !== lit;
     show(els);
-    if (moved) return liftMessages(els[0]);
+    if (moved) return;
     if (waiting) return arrive(els[0]);
     bringIntoView(els[0]);
-    liftMessages(els[0]);
+    liftMessages(els[0], again);
     // The one with the focus went away with the old drawing.
     if (redrawn && (!document.activeElement || document.activeElement === document.body)) giveFocus(els[0]);
   }, TICK_MS);
@@ -551,20 +551,33 @@ function bringIntoView(el: HTMLElement) {
 }
 
 const LIFT = '--bw-toast-lift';
-const messages = () => [...document.querySelectorAll<HTMLElement>('.bw-toast')];
+/** The messages raised now: their words then, and whether the item is still on screen. */
+const lifted = new Map<HTMLElement, { words: string | null; there: () => boolean }>();
+let watch: ReturnType<typeof setInterval> | null = null;
+function dropMessages(which: (m: HTMLElement, was: { words: string | null; there: () => boolean }) => boolean) {
+  lifted.forEach((was, m) => {
+    if (!which(m, was)) return;
+    m.style.removeProperty(LIFT);
+    lifted.delete(m);
+  });
+  if (lifted.size || !watch) return;
+  clearInterval(watch);
+  watch = null;
+}
 /**
  * A message still over the item (the last row of a page: nothing left to scroll) goes just above it,
- * and stays there once the light is out: a message never jumps back over what was just shown.
+ * and stays there once the light is out: it never jumps back over what was just shown. Back to its own
+ * place when it says something else (the next message takes the same element) or the item's page is left.
  * index.css adds the lift to the message's own place.
  */
-function liftMessages(el: HTMLElement) {
+function liftMessages(el: HTMLElement, again: () => HTMLElement[]) {
   const GAP = 8;
   const r = el.getBoundingClientRect();
   const { top, bottom } = roomOf(scrollerOf(el));
   // A whole section: its top is what shows.
   if (r.height > (bottom - top) * 0.55) return;
   let floor: number | null = null;
-  messages()
+  [...document.querySelectorAll<HTMLElement>('.bw-toast')]
     .map((m) => {
       const at = m.getBoundingClientRect();
       const up = parseFloat(m.style.getPropertyValue(LIFT)) || 0;
@@ -575,12 +588,16 @@ function liftMessages(el: HTMLElement) {
       const over = at.right > r.left && at.left < r.right && own.bottom > r.top && own.top < r.bottom;
       // The one above a lifted one (a delete's Undo) goes up with it.
       const edge: number | null = floor ?? (over ? r.top - GAP : null);
-      const lift = edge === null ? 0 : Math.max(0, Math.round(own.bottom - edge));
-      // No room above: it stays in its place.
-      if (lift && own.top - lift < top) return;
+      const want = edge === null ? 0 : Math.max(0, Math.round(own.bottom - edge));
+      // No room above: it stays in its own place.
+      const lift = own.top - want < top ? 0 : want;
+      if (!lift) return dropMessages((one) => one === m);
       if (lift !== up) m.style.setProperty(LIFT, `${lift}px`);
-      if (lift) floor = own.top - lift - GAP;
+      lifted.set(m, { words: m.textContent, there: () => again().some((e) => e.isConnected && onScreen(e)) });
+      floor = own.top - lift - GAP;
     });
+  if (!lifted.size) return;
+  watch ??= setInterval(() => dropMessages((m, was) => noPage() || !m.isConnected || m.textContent !== was.words || !was.there()), TICK_MS);
 }
 
 const FOCUSABLE = 'button,a[href],[tabindex],summary';
