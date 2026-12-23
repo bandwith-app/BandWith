@@ -15,7 +15,7 @@ import { useConfirm } from '@/app/components/bw/Sheets';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
 import { createTransaction, deleteTransaction, getTransaction, updateTransaction } from '@/lib/services/transactions';
 import type { Transaction } from '@/lib/services/transactions';
-import { FIRST_EXPENSE_CATEGORY, type CountedOnce, type MoneyFlow } from '@/lib/moneyFlow';
+import { FIRST_EXPENSE_CATEGORY, onceWords, type MoneyFlow } from '@/lib/moneyFlow';
 import { formatMoneyExact } from '@/lib/services/quoteMath';
 import { todayLocal } from '../../../../lib/dates';
 import { parseLocalDate } from '@/lib/dates';
@@ -468,15 +468,6 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     return `${v < 0 ? '-' : ''}${sym()}${abs >= 1000 ? `${localDecimal((abs / 1000).toFixed(1))}k` : abs.toFixed(0)}`;
   };
   const dayOf = (ymd: string) => parseLocalDate(ymd).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
-  /** Why a typed entry isn't added: the payment is already on a gig. */
-  const onceText = (tr: Transaction, m: CountedOnce) => {
-    const gig = m.gig || t('Untitled');
-    const date = dayOf(m.date);
-    if (tr.type === 'income') return t('Counted once: it’s the client’s payment for {gig}, {date}.', { gig, date });
-    return m.musician
-      ? t('Counted once: it’s {name}’s pay for {gig}, {date}.', { name: m.musician, gig, date })
-      : t('Counted once: it’s a musician’s pay for {gig}, {date}.', { gig, date });
-  };
 
   // A failed read: nothing loaded yet -> "Couldn’t load"; older totals on screen -> kept, with a note.
   const readFailed = !!error && !loading;
@@ -598,7 +589,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
                       <>
                         <Whole>{`${categoryLabel[tx.tag] ?? tx.tag} · ${tx.date}`}</Whole>
                         {flow?.once[tx.row.id] ? (
-                          <span className="block whitespace-normal [overflow-wrap:anywhere] mt-1 text-foreground" data-testid="flow-once">{onceText(tx.row, flow.once[tx.row.id])}</span>
+                          <span className="block whitespace-normal [overflow-wrap:anywhere] mt-1 text-foreground" data-testid="flow-once">{onceWords(tx.row.type === 'income' ? 'income' : 'expense', flow.once[tx.row.id])}</span>
                         ) : toCheck.has(tx.row.id) ? (
                           <span className="block whitespace-normal [overflow-wrap:anywhere] mt-1 text-foreground">{t('Check it isn’t a payment already on a gig.')}</span>
                         ) : null}

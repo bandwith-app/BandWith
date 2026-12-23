@@ -204,6 +204,8 @@ export const DayNext: React.FC<{
 export const DayMine: React.FC<{
   answer?: string;
   fee?: number;
+  /** The gig's own; none: the band's. */
+  feeCurrency?: string | null;
   practise?: number;
   /** Undefined: read. Their own row could not be read, or not yet. */
   unread?: 'waiting' | 'failed';
@@ -211,7 +213,7 @@ export const DayMine: React.FC<{
   onAnswer: () => void;
   onFee?: () => void;
   onPractise?: () => void;
-}> = ({ answer, fee, practise, unread, onRetry, onAnswer, onFee, onPractise }) => {
+}> = ({ answer, fee, feeCurrency, practise, unread, onRetry, onAnswer, onFee, onPractise }) => {
   const t = useT();
   const said = (answer || '').toLowerCase();
   if (unread === 'waiting') return <Waiting label={t('Loading…')} />;
@@ -230,7 +232,7 @@ export const DayMine: React.FC<{
             onOpen={onAnswer}
           />
         )}
-        {!!fee && <Row icon={<Wallet className="w-4 h-4" />} title={money(fee, 'auto')} line={t('Your fee')} onOpen={onFee} />}
+        {!!fee && <Row icon={<Wallet className="w-4 h-4" />} title={money(fee, 'auto', feeCurrency)} line={t('Your fee')} onOpen={onFee} />}
         {!!practise && <Row icon={<ListMusic className="w-4 h-4" />} title={practise === 1 ? t('1 song') : t('{count} songs', { count: practise })} line={t('To practice')} onOpen={onPractise} />}
       </ul>
       {failed}
@@ -271,7 +273,7 @@ function changeWords(c: Change, t: ReturnType<typeof useT>): string {
     case 'cancelled': return t('It’s cancelled');
     case 'confirmed': return t('It’s confirmed');
     case 'setlist': return t('The setlist changed');
-    case 'fee': return t('Your fee is {amount}', { amount: money(c.amount ?? 0, 'auto') });
+    case 'fee': return t('Your fee is {amount}', { amount: money(c.amount ?? 0, 'auto', c.currency) });
     case 'paid': return t('Your payout was sent');
     case 'joined': return t('{name} joined the band', { name });
   }

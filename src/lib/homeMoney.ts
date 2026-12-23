@@ -44,6 +44,8 @@ const iso = (c?: string | null) => {
   const v = String(c || '').trim().toUpperCase();
   return /^[A-Z]{3}$/.test(v) ? v : null;
 };
+/** The currency a band gig's fee is in, to write one amount of it. Null (the band's): none saved, or a personal gig, whose column can be the old EUR default. */
+export const feeCurrency = (e: Pick<MoneyEvent, 'band_id' | 'currency'>): string | null => (e.band_id ? iso(e.currency) : null);
 /** The band gig's currency when it is not the band's (both known); else null. */
 const otherCurrency = (e: MoneyEvent, bandCurrency?: string | null) => {
   const band = iso(bandCurrency);

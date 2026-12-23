@@ -444,6 +444,22 @@ test.describe('a member', () => {
   });
 });
 
+test.describe('a member, a gig in euros', () => {
+  test.use({ role: 'member' });
+  test('@smoke @desktop their fee has the gig’s own sign, on the card and on the right side', async ({ app }) => {
+    await plan(app);
+    await app.editDb((db) => {
+      db.events.find((e) => e.title === 'Rooftop Session')!.currency = 'EUR';
+    });
+    const card = app.page.getByTestId('next-up').filter({ visible: true }).first();
+    const said = (await twoPane(app.page)) ? day(app).getByTestId('day-mine') : card;
+    await expect(said).toContainText(/€\s?\d/);
+    await expect(said).not.toContainText('$');
+    await shot(app, 'day-euros');
+    await app.check('Home, a fee in euros');
+  });
+});
+
 test('@smoke @desktop a solo account: its own dates and pay, nobody else', async ({ app }) => {
   if (!(await twoPane(app.page))) return;
   await signUpSolo(app);

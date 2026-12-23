@@ -61,6 +61,7 @@ import { payNote } from '@/lib/payLinks';
 import { StatementSheet } from '@/app/components/event/StatementSheet';
 import { payoutState, sharesLocked, type PayoutDetails } from '@/lib/payouts';
 import { distanceUnitFor, gigBandFund, moneyWithCents } from '@/lib/gigExpenses';
+import { onceOnGig } from '@/lib/moneyFlow';
 import { AddToCalendar } from '@/app/components/calendar/AddToCalendar';
 import { ShareGigSheet } from '@/app/components/event/ShareGigSheet';
 import { usePublicGig } from '@/app/components/event/usePublicGig';
@@ -2076,10 +2077,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const payoutTotal = activeMembers.reduce((sum, m) => sum + (Number(m.fee) || 0), 0);
   // Plan F2: the band fund also pays the gig's expenses (admins only), and
   // can go below zero.
-  const expenseTotal = gigExpenses.expenses.reduce((n, e) => n + e.amount, 0);
+  // A musician's pay typed again as an expense is in the payouts already: left out, as Money flow and Analytics do.
+  const countedOnce = onceOnGig(
+    { id: event.eventId ?? '', title: event.title || '', date: occurrenceDate(event.date) || '', status: gigCancelled ? 'cancelled' : (event.status || 'confirmed').toLowerCase(), type: 'gig' },
+    activeMembers,
+    gigExpenses.expenses,
+  );
+  const spent = gigExpenses.expenses.filter((e) => !countedOnce[e.id]);
+  const expenseTotal = spent.reduce((n, e) => n + e.amount, 0);
   // Audit 12-15 D-15: a booked sub is paid out of the band fee too.
   const subsBooked = canSeeSubs ? bookedSubs(deputyRequests) : [];
-  const bandFund = gigBandFund(bandFeeNum, payoutTotal + subsBooked.reduce((n, s) => n + s.fee, 0), gigExpenses.expenses);
+  const bandFund = gigBandFund(bandFeeNum, payoutTotal + subsBooked.reduce((n, s) => n + s.fee, 0), spent);
   const bandFundPct = bandFeeNum > 0 && bandFund > 0 ? Math.round((bandFund / bandFeeNum) * 100) : null;
   const canAddExpense = isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id && !!event.eventId;
   const deleteExpense = async (id: string) => {
@@ -2098,6 +2106,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const expenseProps = canAddExpense
     ? {
         expenses: gigExpenses.expenses,
+        countedOnce,
         onAddExpense: () => setExpenseOpen(true),
         onDeleteExpense: deleteExpense,
         onEditExpense: (id: string) => {

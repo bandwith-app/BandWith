@@ -45,6 +45,7 @@ import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/
 import { bandMarks } from '@/lib/bandColor';
 import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
 import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
+import { feeCurrency } from '@/lib/homeMoney';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { DayFirstStep, DayMine, DayNews, DayNext, Waiting, type DayChanges } from '@/app/components/home/HomeDay';
 import { daysFromToday, relativeDays } from '@/app/components/duo/modes/shared';
@@ -357,11 +358,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // Part U: Analytics left Home's bottom buttons for a tile here (admins).
   if (isAdmin && !isSolo) filteredQuickActions.push({ id: 6, label: 'View Analytics', icon: QUICK_ACTIONS[0].icon });
 
-  const formatRevenue = (value: number): string => {
+  const formatRevenue = (value: number, code?: string | null): string => {
+    const symbol = code ? currencySymbol(code) : sym();
     if (value >= 1000) {
-      return `${sym()}${localDecimal((value / 1000).toFixed(1))}k`;
+      return `${symbol}${localDecimal((value / 1000).toFixed(1))}k`;
     }
-    return `${sym()}${value}`;
+    return `${symbol}${value}`;
   };
 
   const memberStats = dashboardData?.memberStats;
@@ -606,6 +608,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       start: gig.start_time || gig.time || null,
       lineup,
       fee: Number.isFinite(fee) && fee > 0 ? fee : null,
+      currency: feeCurrency(gig),
     };
   }, [dashboardData?.upcomingEvents, eventMembersMap, t]);
 
@@ -766,7 +769,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     };
   };
 
-  const shortMoney = (value: number) => formatRevenue(value).replace('.0k', 'k');
+  const shortMoney = (value: number, code?: string | null) => formatRevenue(value, code).replace('.0k', 'k');
 
   const isRehearsalEvent = (event: any): boolean => {
     const s = (event.status || '').toLowerCase();
@@ -819,10 +822,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
       return fee ? shortMoney(fee) : upcomingTime(event);
     }
     if (isAdmin) {
-      return event.fee != null && event.fee > 0 ? shortMoney(event.fee) : upcomingTime(event);
+      return event.fee != null && event.fee > 0 ? shortMoney(event.fee, feeCurrency(event)) : upcomingTime(event);
     }
     const fee = myFeeFor(event);
-    return fee ? shortMoney(fee) : upcomingTime(event);
+    return fee ? shortMoney(fee, feeCurrency(event)) : upcomingTime(event);
   };
 
   const upcomingMeta = (event: any): string | undefined => {
@@ -872,6 +875,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           until={onPastMidnight ? clockLabel(nextEvent.end_time || nextEvent.endTime) || undefined : undefined}
           lineup={eventMembersMap ? eventMembersMap[String(nextEvent.occurrence_of || nextId)] ?? [] : undefined}
           myFee={nextFee}
+          feeCurrency={feeCurrency(nextEvent)}
           day={day && { when: relativeDays(daysFromToday(nextDate)) ?? t('TBD') }}
           onOpen={openNext}
           onLive={onGoLive ? () => onGoLive(String(nextEvent.occurrence_of || nextId)) : undefined}
@@ -1002,6 +1006,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <DayMine
           answer={upcomingKind(nextEvent) === 'personal' ? undefined : nextLineup?.find((m) => m.userId === currentUserId)?.status}
           fee={nextFee}
+          feeCurrency={feeCurrency(nextEvent)}
           practise={isSolo ? 0 : practiseGroups.length}
           unread={isSolo || upcomingKind(nextEvent) === 'personal' || lineupRead === 'read' ? undefined : lineupRead}
           onRetry={day.onRetryLineups}

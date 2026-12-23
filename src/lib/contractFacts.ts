@@ -4,22 +4,32 @@
  */
 import { t } from '@/lib/i18n';
 import { placeIn } from '@/lib/contractPlace';
-import { moveDateInTextChecked, fullDate, type GigFill, type GigLike, type QuoteTerms } from '@/lib/contractForm';
+import { contractClient, gigWithClient, moveDateInTextChecked, fullDate, type GigFill, type GigLike, type QuoteTerms } from '@/lib/contractForm';
 
 /** What a text was written over. A field left out isn't known, so nothing is claimed about it. */
 export interface GigFacts {
   date?: string;
   venue?: string;
   client?: string;
+  /** The person, when `client` is their company: a document may name either. */
+  contact?: string;
   email?: string;
 }
+type Facts = Required<Omit<GigFacts, 'contact'>>;
 
-export const factsOfGig = (gig: GigLike): Required<GigFacts> => ({
-  date: gig.event_date?.slice(0, 10) ?? '',
-  venue: (gig.venue_name ?? '').trim(),
-  client: (gig.client_name ?? '').trim(),
-  email: (gig.client_email ?? '').trim(),
-});
+/**
+ * `terms`: its quote's, null when it has none. Undefined, not read (yet): the quote says whose the company is, so
+ * nothing is claimed about the client.
+ */
+export const factsOfGig = (gig: GigLike, terms: Pick<QuoteTerms, 'client'> | null | undefined): GigFacts & Omit<Facts, 'client'> => {
+  const full = gigWithClient(gig, terms);
+  return {
+    date: gig.event_date?.slice(0, 10) ?? '',
+    venue: (gig.venue_name ?? '').trim(),
+    email: (gig.client_email ?? '').trim(),
+    ...(terms !== undefined ? { client: contractClient(full), contact: (full.client_name ?? '').trim() } : {}),
+  };
+};
 
 /** What the gig and its quote said when the text was written. */
 export interface WrittenOver extends GigFacts {
@@ -34,7 +44,7 @@ export interface WrittenOver extends GigFacts {
 }
 
 /** `was`: what the document says. */
-export type GigChange = { what: keyof GigFacts; was: string; now: string };
+export type GigChange = { what: keyof Facts; was: string; now: string };
 
 const norm = (v: string) => v.replace(/\s+/g, ' ').trim().toLowerCase();
 /** "Pier 17 Loft, Manhattan" is "Pier 17 Loft"; "Pier 17" is another place. */
@@ -58,7 +68,7 @@ export const otherFeeIn = (text: string, was: WrittenOver | null, gig: string | 
 };
 
 /** What the document itself says; the venue only when its text names it. */
-export const factsOfDocument = (doc: { date: string; client: string; email: string; text: string }, was?: WrittenOver | null): Required<GigFacts> => ({
+export const factsOfDocument = (doc: { date: string; client: string; email: string; text: string }, was?: WrittenOver | null): Facts => ({
   date: olderDateIn(doc.text, was) ?? doc.date,
   venue: placeNamed(doc.text) || (was?.venue && saysPlace(doc.text, was.venue) ? was.venue : ''),
   client: doc.client.trim(),
@@ -85,16 +95,17 @@ export const relinkOver = (
 /**
  * What changed on the gig since the text was written, and the document doesn't say yet. A value the band chose for
  * this document is no change of the gig. Emptied on the gig: nothing to put in its place. A place the text doesn't
- * name isn't behind either.
+ * name isn't behind either. A client is the company or the person: naming one of them is naming the client.
  */
-export const gigChanges = (was: GigFacts | null, now: GigFacts | null, here: Required<GigFacts>): GigChange[] => {
+export const gigChanges = (was: GigFacts | null, now: GigFacts | null, here: Facts): GigChange[] => {
   if (!was || !now) return [];
   return (['date', 'venue', 'client', 'email'] as const)
     .filter((k) => {
-      const then = was[k];
+      // The document names the person: it is about them, whatever the company was.
+      const then = k === 'client' && was.contact && norm(here.client) === norm(was.contact) ? was.contact : was[k];
       const today = now[k];
       if (then === undefined || !today || (k === 'venue' && !here.venue)) return false;
-      const same = k === 'venue' ? sameVenue : (a: string, b: string) => norm(a) === norm(b);
+      const same = k === 'venue' ? sameVenue : (a: string, b: string) => norm(a) === norm(b) || (k === 'client' && !!now.contact && norm(a) === norm(now.contact));
       return !same(then, today) && !same(here[k], today);
     })
     .map((what) => ({ what, was: here[what], now: now[what]! }));

@@ -630,6 +630,101 @@ describe('What the client gets, before Send', () => {
     await settled();
     expect(within(form).queryByTestId('gig-changed')).toBeNull();
   });
+  describe('a client with a company', () => {
+    /** Held from its quote: the gig has only the person, the quote both. */
+    const HELD = { client_name: 'Dana Lee', client_email: 'dana@example.com' };
+    const QUOTED = { ...TERMS, client: { client_name: 'Dana Lee', client_company: 'Acme Corp' } };
+    const PREFILL = { eventId: 'g-quoted', eventName: 'Year-end Gala', clientName: 'Dana Lee', clientEmail: 'dana@example.com', eventDate: '2027-01-16' };
+    const says = async (name: string) => {
+      const form = await screen.findByTestId('contract-form');
+      await settled();
+      expect(within(form).queryByTestId('gig-changed')).toBeNull();
+      fireEvent.click(within(form).getByRole('button', { name: 'Send' }));
+      await waitFor(() => expect(h.create).toHaveBeenCalledTimes(1));
+      expect(h.create.mock.calls[0][0]).toMatchObject({ clientName: name });
+    };
+    beforeEach(() => {
+      h.gigs.mockResolvedValue([gig('g-quoted', 'Year-end Gala', { ...HELD, venue_name: 'Glenwood Manor' })]);
+      h.gig.mockResolvedValue(live(HELD));
+      h.terms.mockResolvedValue({ 'g-quoted': QUOTED });
+    });
+
+    it('from the quote: the company, and the gig hasn’t changed', async () => {
+      show({ prefill: { ...PREFILL, clientCompany: 'Acme Corp', fromQuote: QUOTED } });
+      await says('Acme Corp');
+    });
+    it('from the gig: the same', async () => {
+      show({ prefill: PREFILL });
+      await says('Acme Corp');
+    });
+    it('from the gig picker: the same, and the row says it', async () => {
+      show();
+      fireEvent.click(await within(await openPicker()).findByRole('button', { name: /Year-end Gala.*Acme Corp/ }));
+      await says('Acme Corp');
+    });
+    it('an old draft with the person’s name: not changed, on its page and in the form', async () => {
+      h.rows = [draft({ client_name: 'Dana Lee', client_email: 'dana@example.com' })];
+      wrote({ client: 'Dana Lee', email: 'dana@example.com' });
+      show();
+      fireEvent.click(await screen.findByText('Hudson agreement'));
+      await screen.findByTestId('doc-actions');
+      await settled();
+      expect(screen.queryByTestId('gig-changed')).toBeNull();
+      cleanup();
+      show();
+      const form = await edit();
+      await settled();
+      expect(within(form).queryByTestId('gig-changed')).toBeNull();
+    });
+    it('its quote can’t be read: nothing about the client, and Update the draft leaves the name', async () => {
+      h.rows = [draft({ client_name: 'Acme Corp', client_email: 'dana@example.com' })];
+      wrote({ client: 'Acme Corp', email: 'dana@example.com' });
+      h.terms.mockRejectedValue(new Error('Failed to fetch'));
+      h.gig.mockResolvedValue(live({ ...HELD, venue_name: 'Pier 17 Loft' }));
+      show();
+      const form = await edit();
+      const said = await within(form).findByTestId('gig-changed');
+      expect(said.textContent).toContain('Pier 17 Loft');
+      expect(said.textContent).not.toContain('Client');
+      fireEvent.click(within(form).getByRole('button', { name: 'Update the draft' }));
+      expect((within(form).getByLabelText('Client / venue *') as HTMLInputElement).value).toBe('Acme Corp');
+    });
+    it('a client that really changed is said, and Update the draft puts in the new one', async () => {
+      h.rows = [draft({ client_name: 'Acme Corp', client_email: 'dana@example.com' })];
+      wrote({ client: 'Acme Corp', email: 'dana@example.com' });
+      h.gig.mockResolvedValue(live({ ...HELD, client_name: 'Olivia Stone' }));
+      show();
+      const form = await edit();
+      expect((await within(form).findByTestId('gig-changed')).textContent).toContain('Client: Olivia Stone in the gig, Acme Corp here');
+      fireEvent.click(within(form).getByRole('button', { name: 'Update the draft' }));
+      expect((within(form).getByLabelText('Client / venue *') as HTMLInputElement).value).toBe('Olivia Stone');
+    });
+  });
+  it('a date the band chose to keep: Edit doesn’t ask again, and Update the draft leaves it', async () => {
+    h.rows = [draft({ gig_date_kept: '2027-01-23' })];
+    wrote();
+    h.gig.mockResolvedValue(live({ event_date: '2027-01-23' }));
+    show();
+    const form = await edit();
+    await settled();
+    expect(within(form).queryByTestId('gig-changed')).toBeNull();
+    cleanup();
+    // Something else changed: only that goes in.
+    h.gig.mockResolvedValue(live({ event_date: '2027-01-23', venue_name: 'Pier 17 Loft' }));
+    show();
+    const again = await edit();
+    const said = await within(again).findByTestId('gig-changed');
+    expect(said.textContent).toContain('Pier 17 Loft');
+    expect(said.textContent).not.toContain('Jan 23');
+    fireEvent.click(within(again).getByRole('button', { name: 'Update the draft' }));
+    expect((within(again).getByLabelText('Notes & terms') as HTMLTextAreaElement).value).toContain('When and where: Jan 16 · Pier 17 Loft.');
+    expect((within(again).getByLabelText('Event date') as HTMLInputElement).value).not.toContain('23');
+    cleanup();
+    // The gig moved again: asked again.
+    h.gig.mockResolvedValue(live({ event_date: '2027-01-30' }));
+    show();
+    expect((await within(await edit()).findByTestId('gig-changed')).textContent).toContain('Jan 30');
+  });
   it('another gig picked: none of the first one’s money in the summary, and its date and fee in the text are said', async () => {
     h.rows = [draft()];
     h.gigs.mockResolvedValue([gig('g-quoted', 'Hudson Valley Wedding'), gig('g-plain', 'Rooftop Session', { event_date: '2027-03-05', client_name: 'Aurora Events', venue_name: 'Pier 17' })]);

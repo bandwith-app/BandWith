@@ -291,3 +291,38 @@ describe('H1: exports, one total per currency', () => {
     expect(out).toContain('Total,,,2500.00,300.00,250.00,EUR,,');
   });
 });
+
+describe('a pay typed again as an expense: once in the year’s files', () => {
+  const make = (o: { pay?: Record<string, unknown>; typed?: Record<string, unknown>; gig?: Record<string, unknown> } = {}) =>
+    parseOverviewRows({
+      gigs: [{ id: 'g', title: 'Rooftop wedding', event_date: '2026-11-28', status: 'completed', event_type: 'wedding', currency: 'USD', fee: 1000, ...o.gig }],
+      payouts: [{ event_id: 'g', user_id: 'marta', name: 'Marta C.', status: 'confirmed', fee: 200, paid_at: '2026-11-29T15:00:00Z', paid_on: '2026-11-29', received_at: '2026-11-30T15:00:00Z', ...o.pay }],
+      expenses: [
+        { id: 'x', event_id: 'g', date: '2026-11-29', title: 'Cash to Marta', category: 'OTHER', amount: 200, ...o.typed },
+        { id: 'p', event_id: 'g', date: '2026-11-28', title: 'Parking', category: 'PARKING', amount: 40 },
+      ],
+    });
+  const files = (r: ReturnType<typeof make>, year = 2026) => {
+    const total = (text: string) => Number(lines(text).filter((x) => x.includes('Total')).pop()!.match(/Total,([\d.]+)/)![1]);
+    const expenses = expensesCsv(r, year, L, { us: true, currency: 'USD' });
+    return { typed: expenses.includes('Cash to Marta'), expenses: total(expenses), payouts: total(payoutsCsv(r, year, L, 'USD')) };
+  };
+
+  it('confirmed in the year: in the payouts, not in the expenses', () => expect(files(make())).toEqual({ typed: false, expenses: 40, payouts: 200 }));
+  it('typed on no gig, within two weeks: the same', () => expect(files(make({ typed: { event_id: null, date: '2026-12-05' } }))).toEqual({ typed: false, expenses: 40, payouts: 200 }));
+  it('sent and not confirmed: no payout in the file, so the expense stays', () => expect(files(make({ pay: { received_at: null } }))).toEqual({ typed: true, expenses: 240, payouts: 0 }));
+  it('paid in another year: the expense stays in its own', () => {
+    const r = make({ pay: { paid_at: '2027-01-04T15:00:00Z', paid_on: '2027-01-04' }, typed: { date: '2026-12-30' } });
+    expect(files(r)).toEqual({ typed: true, expenses: 240, payouts: 0 });
+    expect(files(r, 2027)).toEqual({ typed: false, expenses: 0, payouts: 200 });
+  });
+  it('for something else, or one the app can’t place: it stays', () => {
+    expect(files(make({ typed: { category: 'RENTAL' } })).typed).toBe(true);
+    expect(files(make({ typed: { category: 'TRAVEL' } })).typed).toBe(true);
+  });
+  it('a gig in euros: in its own currency', () => {
+    const r = make({ gig: { currency: 'EUR' } });
+    expect(expensesCsv(r, 2026, L, { us: true, currency: 'USD' })).not.toContain('Cash to Marta');
+    expect(payoutsCsv(r, 2026, L, 'USD')).toContain('200.00,EUR');
+  });
+});

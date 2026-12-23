@@ -20,6 +20,8 @@
  * the form puts on an expense by itself says nothing: such an entry is added, and in `check` when
  * it could be a pay.
  */
+import { parseLocalDate } from '@/lib/dates';
+import { intlLocale, t } from '@/lib/i18n';
 import { payoutDay } from '@/lib/payouts';
 import { clientPayments, countsAsMusician, countsInCash, gigOtherCurrency, isPaidOut, isSentUnconfirmed, type OverviewRows, type TypedMoney } from '@/lib/moneyOverview';
 
@@ -31,6 +33,8 @@ export interface CountedOnce {
   musician: string | null;
   /** The day of the recorded payment. */
   date: string;
+  /** A musician's pay sent and not confirmed by them yet. */
+  sent?: true;
 }
 
 export interface MoneyFlowTotals {
@@ -143,7 +147,7 @@ export function moneyFlow(rows: OverviewRows, opts: { year: number; currency?: s
       continue;
     }
     taken.add(free);
-    once[t.id] = { gig: free.gig, musician: all.length === 1 ? free.musician : null, date: free.date };
+    once[t.id] = { gig: free.gig, musician: all.length === 1 ? free.musician : null, date: free.date, ...(free.sent ? { sent: true } : {}) };
   }
 
   // Typed on no gig: only when one payment, and one entry, can be meant. The nearest day goes first.
@@ -164,7 +168,7 @@ export function moneyFlow(rows: OverviewRows, opts: { year: number; currency?: s
       continue;
     }
     taken.add(could[0]);
-    once[t.id] = { gig: could[0].gig, musician: could[0].musician, date: could[0].date };
+    once[t.id] = { gig: could[0].gig, musician: could[0].musician, date: could[0].date, ...(could[0].sent ? { sent: true } : {}) };
   }
 
   // Left on the category an expense starts with: nobody said what it was for.
@@ -215,6 +219,40 @@ export function moneyFlow(rows: OverviewRows, opts: { year: number; currency?: s
       .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
       .map((t) => ({ id: t.id, title: t.title, date: t.date, amount: t.amount, type: t.type, currency: own(t) })),
   };
+}
+
+/**
+ * The gig's own page: which of its expenses are a musician's pay it already counts. The same count as Money
+ * flow's, on this gig's rows alone: an expense typed on a gig is only ever compared with that gig's payments.
+ */
+export function onceOnGig(
+  gig: { id: string; title: string; date: string; status: string; type: string },
+  musicians: { userId?: string; name: string; status: string; fee: number; paidAt?: string | null; paidOn?: string | null; receivedAt?: string | null }[],
+  expenses: { id: string; title: string; date: string; category?: string | null; amount: number }[],
+): Record<string, CountedOnce> {
+  const rows: OverviewRows = {
+    gigs: [{
+      ...gig, venue: null, currency: null, fee: 0, depositAmount: 0, depositPaid: false, depositReceivedAmount: null, depositPaidOn: null,
+      paymentStatus: '', paidOn: null, quoteId: null, clientName: null, balance: null,
+    }],
+    payouts: musicians.map((m) => ({
+      eventId: gig.id, userId: m.userId ?? '', name: m.name, status: m.status, fee: Number(m.fee) || 0, paidAt: m.paidAt ?? null, paidOn: m.paidOn ?? null, method: null,
+      ...(m.receivedAt === undefined ? {} : { receivedAt: m.receivedAt }),
+    })),
+    deputies: [],
+    expenses: expenses.map((e) => ({ id: e.id, eventId: gig.id, date: e.date.slice(0, 10), title: e.title, category: e.category ?? null, amount: Number(e.amount) || 0, distance: null, distanceUnit: null, distanceRate: null })),
+  };
+  return moneyFlow(rows, { year: Number(gig.date.slice(0, 4)) || 0 }).once;
+}
+
+/** Why a typed entry isn't added: the payment is already on a gig. Said the same on Money flow and on the gig. */
+export function onceWords(type: 'income' | 'expense', m: CountedOnce): string {
+  const gig = m.gig || t('Untitled');
+  const date = parseLocalDate(m.date).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+  if (type === 'income') return t('Counted once: it’s the client’s payment for {gig}, {date}.', { gig, date });
+  return m.musician
+    ? t('Counted once: it’s {name}’s pay for {gig}, {date}.', { name: m.musician, gig, date })
+    : t('Counted once: it’s a musician’s pay for {gig}, {date}.', { gig, date });
 }
 
 /** The rows for the booked numbers: an expense that is a musician's pay typed again is already in "Musicians". */

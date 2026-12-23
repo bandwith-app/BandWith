@@ -181,7 +181,7 @@ import { quoteSavedNotice } from '../lib/quoteSavedNotice';
 import { quoteAfterLineupNotSaved } from '../lib/quoteLineupNotSaved';
 import { newQuoteEditorProps } from './components/quotes/newQuoteHost';
 import { onAppResume } from '@/lib/appResume';
-import { bandMoneyStats, dashboardRevenueFallback, memberPayStats } from '@/lib/homeMoney';
+import { bandMoneyStats, dashboardRevenueFallback, feeCurrency, memberPayStats } from '@/lib/homeMoney';
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
 import { getActiveSymbol, useCurrency } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
@@ -6118,6 +6118,7 @@ export default function AuthenticatedApp() {
           time: e.start_time,
           status: e.status,
           setlistId: e.setlist_id,
+          currency: feeCurrency(e),
           over: !e.is_recurring && isGigOver({ date, start: e.start_time ?? null, end: e.end_time ?? null }),
         };
       },
@@ -7210,7 +7211,8 @@ export default function AuthenticatedApp() {
                 setContractPrefill(newForThisGig ? {
                   eventId: ev.eventId ?? null,
                   eventName: ev.title || '',
-                  clientName: ev.clientCompany || ev.clientName || '',
+                  clientName: ev.clientName || '',
+                  clientCompany: ev.clientCompany || '',
                   clientEmail: ev.clientEmail || '',
                   eventDate: ev.date || '',
                 } : null);

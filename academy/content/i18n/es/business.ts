@@ -737,7 +737,7 @@ const business: AreaText = {
             "¿Aún no quieres enviarlo? Toca **Guardar para después**: se queda como borrador.",
           ],
         },
-        { type: "p", text: "Desde un presupuesto aceptado, **Preparar contrato** lleva directamente a esa página, rellenada con el concierto, el cliente, el email y la fecha, con el título «Contrato de actuación · {event}». **Lo que recibe el cliente · Del presupuesto** muestra el **Caché**, el **Anticipo**, la **Fecha**, la **Sala** y la **Cancelación** que aceptó el cliente, y las **Notas y condiciones** parten de ellos: el anticipo del propio presupuesto (el importe ya registrado en el concierto, si lo marcaste como recibido) y su cancelación, nunca los estándar. Sin un presupuesto aceptado usa las condiciones tipo y avisa de que no incluyen tu caché: añádelo antes de enviar." },
+        { type: "p", text: "Desde un presupuesto aceptado, **Preparar contrato** lleva directamente a esa página, rellenada con el concierto, el cliente (la empresa si la hay, si no la persona), el email y la fecha, con el título «Contrato de actuación · {event}». **Lo que recibe el cliente · Del presupuesto** muestra el **Caché**, el **Anticipo**, la **Fecha**, la **Sala** y la **Cancelación** que aceptó el cliente, y las **Notas y condiciones** parten de ellos: el anticipo del propio presupuesto (el importe ya registrado en el concierto, si lo marcaste como recibido) y su cancelación, nunca los estándar. Sin un presupuesto aceptado usa las condiciones tipo y avisa de que no incluyen tu caché: añádelo antes de enviar." },
         { type: "p", text: "**Lo que recibe el cliente** queda a la vista encima del texto, también con **Detalles** cerrado: caché, fecha, sala y email. Lo que el texto no dice se señala, por ejemplo **No está en el texto**. **Añadir la sala al texto** incluye la sala." },
         { type: "p", text: "Si la fecha, la sala, el cliente o el email del concierto cambian antes de enviar, el borrador lo dice y enumera qué cambió. Toca **Actualizar el borrador**: solo cambia eso, tus palabras se quedan. Si las condiciones del presupuesto no están en el texto, la app pregunta antes de ponerlas en su lugar. **Deshacer** lo deja todo como estaba; **Dejarlo como está** no toca el borrador. Un contrato que el cliente ya tiene nunca se reescribe: la app solo te dice qué cambió." },
         { type: "p", text: "¿Rechazado, caducado, o hace falta un segundo documento para el mismo concierto? En el contrato del concierto, toca **⋯** > **Otro contrato para este concierto**. El primero se queda como está." },
@@ -1116,7 +1116,7 @@ const business: AreaText = {
           type: "list",
           title: "Concierto a concierto, músico a músico",
           items: [
-            "**Beneficio por concierto**: el caché de cada concierto menos sus músicos menos sus gastos. Es el mismo número que el fondo de la banda en la tarjeta del caché del concierto.",
+            "**Beneficio por concierto**: el caché de cada concierto menos sus músicos menos sus gastos. Es el mismo número que el fondo de la banda en la tarjeta del caché del concierto. El pago de un músico que también escribiste como gasto del concierto se cuenta una sola vez, y su fila en el concierto lo dice.",
             "**Músicos · totales del año**: los conciertos de cada músico, su total del año, lo pagado, lo que has enviado y aún no han confirmado, y lo que queda por pagar.",
           ],
         },
@@ -1175,7 +1175,7 @@ const business: AreaText = {
           head: ["Archivo", "Una fila por cada"],
           rows: [
             ["**Ingreso**", "Pago de un cliente, en el día en que se registró: un anticipo, un saldo o un caché entero."],
-            ["**Gastos**", "Gasto. El kilometraje conserva la distancia y la tarifa que registraste, y una columna da la tarifa por milla del IRS en esa fecha."],
+            ["**Gastos**", "Gasto. El kilometraje conserva la distancia y la tarifa que registraste, y una columna da la tarifa por milla del IRS en esa fecha. El pago de un músico que también escribiste como gasto queda fuera cuando está en el archivo **Pagos** del mismo año, así los dos archivos juntos lo cuentan una sola vez."],
             ["**Pagos**", "Pago a un músico, en el día en que se pagó, con el método."],
           ],
         },

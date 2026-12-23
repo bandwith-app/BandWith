@@ -34,7 +34,9 @@ import { openSongResource } from '@/lib/services/songFiles';
 import {
   changedAfterSending,
   contractOfGig,
+  contractClient,
   gigFill,
+  gigWithClient,
   gigMovedTo,
   moveDateInTextChecked,
   relinkGig,
@@ -117,7 +119,9 @@ import { clearFormDraft, formDraftKey, keepFormDraft, listFormDraftKeys, moveFor
 export interface ContractPrefill {
   eventId: string | null;
   eventName: string;
+  /** The person, and their company when there is one: the contract is with it (contractClient). */
   clientName: string;
+  clientCompany?: string;
   clientEmail: string;
   eventDate: string;
   notes?: string;
@@ -395,7 +399,13 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   );
   const listedGig = linkableEvents.find((e) => e.id === formEventId) ?? null;
   const formGig = (gigNow && gigNow.id === formEventId ? gigNow.gig : null) ?? listedGig;
-  const liveFacts = formGig ? factsOfGig(formGig) : null;
+  /** "Keep this date" was chosen on this document for the day its gig has now: that isn't asked again, nor put in. Another date or gig picked here ends it, as saving does. */
+  const keptDate = (() => {
+    const row = editingId ? editingRow.current : null;
+    const own = row?.event_date?.slice(0, 10);
+    return !!own && row!.event_id === formEventId && formEventDate === own && !!row!.gig_date_kept && row!.gig_date_kept.slice(0, 10) === formGig?.event_date?.slice(0, 10) ? own : null;
+  })();
+  const liveFacts = formGig ? { ...factsOfGig(formGig, gigNow && gigNow.id === formEventId ? gigNow.terms : undefined), ...(keptDate ? { date: keptDate } : {}) } : null;
 
   const setForm = (f: DocForm) => {
     setFormType(f.type === 'rider' ? 'rider' : 'contract');
@@ -546,7 +556,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         if (!alive) return;
         setPreparing(false);
         const fill = gigFill(
-          gig ?? { title: contract.event_name ?? '', event_date: contract.event_date ?? null, client_name: contract.client_name ?? null, client_email: contract.client_email ?? null, venue_name: null },
+          gig ? gigWithClient(gig, terms) : { title: contract.event_name ?? '', event_date: contract.event_date ?? null, client_name: contract.client_name ?? null, client_email: contract.client_email ?? null, venue_name: null },
           t('Performance agreement'),
         );
         const nth = latest.current.filter((c) => c.event_id === gigId && !isRider(c)).length + 1;
@@ -624,7 +634,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     setPicking(null);
     const open = (terms: QuoteTerms | null, text?: string) => {
       const title = prefill.eventName ? `${t('Performance agreement')} · ${prefill.eventName}` : t('Performance agreement');
-      const fill: GigFill = { eventName: prefill.eventName, eventDate: prefill.eventDate.slice(0, 10), clientName: prefill.clientName, clientEmail: prefill.clientEmail, title };
+      const fill: GigFill = { eventName: prefill.eventName, eventDate: prefill.eventDate.slice(0, 10), clientName: contractClient(gigWithClient({ client_name: prefill.clientName, client_company: prefill.clientCompany }, terms)), clientEmail: prefill.clientEmail, title };
       const at = terms ? termsAt(terms, { date: fill.eventDate }) : null;
       const own = [at?.notes, prefill.notes].filter(Boolean).join('\n\n');
       startNew(slotOfGig('contract', prefill.eventId ?? 'none'), 'contract', prefill.eventId, fill, terms, own || text);
@@ -701,7 +711,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
    * gig has none (its email, its title); what the band typed stays.
    */
   const linkEvent = (ev: LinkableEvent | null) => {
-    const next = gigFill(ev, kindTitle(formType));
+    const next = gigFill(ev && gigWithClient(ev, gigTerms[ev.id]), kindTitle(formType));
     const form = relinkGig(
       { eventName: formEventName, eventDate: formEventDate, clientName: formClientName, clientEmail: formClientEmail, title: formTitle },
       gigFilled,
@@ -730,14 +740,14 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
   // The gigs to choose from, with the picker or the form. The picker reads their accepted quotes too, and shows
   // none until both are in: a contract never says "standard terms" for a gig whose quote wasn't read.
-  // 'picker' starts a read of its own: the form's gigs (an open document's) came without their quotes.
+  // 'picker' starts a read of its own: the form shows its gigs even when their quotes weren't read (only the client's company needs them there).
   const gigsFor = picking ? 'picker' : showCreateModal ? 'form' : null;
   useEffect(() => {
     if (!gigsFor) return;
     let alive = true;
     setEventsFailed(false);
     setEventsLoaded(false);
-    Promise.all([listLinkableEvents(bandId), gigsFor === 'picker' ? quoteTermsByGig(bandId) : Promise.resolve({})]).then(
+    Promise.all([listLinkableEvents(bandId), gigsFor === 'picker' ? quoteTermsByGig(bandId) : quoteTermsByGig(bandId).catch((): Record<string, QuoteTerms> => ({}))]).then(
       ([rows, terms]) => {
         if (!alive) return;
         setLinkableEvents(rows);
@@ -1557,7 +1567,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   /** What a saved contract's gig or quote says now and it doesn't, in words; its date alone has its own card (#170). */
   const docChanges = (c: Contract): string[] => {
     if (isRider(c) || c.status === 'signed' || !gigNow || gigNow.id !== c.event_id) return [];
-    const now = gigNow.gig ? factsOfGig(gigNow.gig) : null;
+    const now = gigNow.gig ? factsOfGig(gigNow.gig, gigNow.terms) : null;
     const text = c.content ?? '';
     const known = overOf(c);
     const was = overOrText(c);
@@ -1589,7 +1599,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
           fullWidth={false}
           className={cn(WRAP_MD, light ? undefined : 'text-sheet-foreground')}
           onClick={() => {
-            keepOver(userId, bandId, c.id, { ...overOrText(c), relinked: undefined, textDate: undefined, otherFee: undefined, ...(gigNow?.gig ? factsOfGig(gigNow.gig) : {}), ...(gigNow?.terms ? { fee: gigNow.terms.fee, deposit: gigNow.terms.deposit } : {}) });
+            keepOver(userId, bandId, c.id, { ...overOrText(c), relinked: undefined, textDate: undefined, otherFee: undefined, ...(gigNow?.gig ? factsOfGig(gigNow.gig, gigNow.terms) : {}), ...(gigNow?.terms ? { fee: gigNow.terms.fee, deposit: gigNow.terms.deposit } : {}) });
             setKeptTick((n) => n + 1);
           }}
         >
@@ -1953,7 +1963,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     () =>
       pickerOpen
         ? linkableEvents.map((e) => ({
-            ...e,
+            // As it is said in the list, so it goes in the document.
+            ...gigWithClient(e, gigTerms[e.id]),
             has: !!(picking === 'rider' ? riderOfGig(contracts, e.id) : contractOfGig(contracts, e.id)),
             quoted: !!gigTerms[e.id],
             unfinished: draftWaits(slotOfGig(picking ?? 'contract', e.id)),
@@ -2409,7 +2420,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         contractLink={(c, lang) => contractShareLink(c.id, lang)}
         emailContract={emailContract}
         emailedAndMarked={emailedAndMarked}
-        gets={sendingContract && !isRider(sendingContract) ? getsLine(t, whatClientGets(t, { text: sendingContract.content ?? '', date: sendingContract.event_date?.slice(0, 10) ?? '', venue: gigNow?.id === sendingContract.event_id && gigNow?.gig ? factsOfGig(gigNow.gig).venue : '', terms: gigNow?.id === sendingContract.event_id ? gigNow?.terms : null })) : undefined}
+        gets={sendingContract && !isRider(sendingContract) ? getsLine(t, whatClientGets(t, { text: sendingContract.content ?? '', date: sendingContract.event_date?.slice(0, 10) ?? '', venue: gigNow?.id === sendingContract.event_id && gigNow?.gig ? factsOfGig(gigNow.gig, gigNow.terms).venue : '', terms: gigNow?.id === sendingContract.event_id ? gigNow?.terms : null })) : undefined}
         changed={sendingContract ? docChanges(sendingContract) : undefined}
         onSeeChanges={() => {
           setViewingId(sendingId);

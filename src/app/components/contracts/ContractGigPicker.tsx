@@ -7,6 +7,7 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { usePaneFocus } from '@/lib/paneFocus';
 import { useT, dateName, intlLocale } from '@/lib/i18n';
+import { contractClient } from '@/lib/contractForm';
 import { formatContractDate, type LinkableEvent } from '@/lib/services/contracts';
 
 /**
@@ -92,7 +93,7 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
   }, [returnTo, loading]);
 
   const q = query.trim().toLowerCase();
-  const shown = q ? gigs.filter((g) => [g.title, g.client_name, g.venue_name].some((v) => (v ?? '').toLowerCase().includes(q))) : gigs;
+  const shown = q ? gigs.filter((g) => [g.title, g.client_company, g.client_name, g.venue_name].some((v) => (v ?? '').toLowerCase().includes(q))) : gigs;
   const heading = rider ? t('Which gig is the rider for?') : t('Which gig is it for?');
 
   return (
@@ -147,7 +148,7 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
                     key={g.id}
                     id={g.id}
                     title={g.title}
-                    meta={[g.event_date ? formatContractDate(g.event_date, intlLocale()) : '', g.client_name || g.venue_name || ''].filter(Boolean).join(' · ')}
+                    meta={[g.event_date ? formatContractDate(g.event_date, intlLocale()) : '', contractClient(g) || g.venue_name || ''].filter(Boolean).join(' · ')}
                     tag={g.has ? (rider ? t('Has a rider') : t('Has a contract')) : g.unfinished ? t('Not finished') : g.quoted && !rider ? t('From the quote') : null}
                     onClick={() => onPick(g)}
                   />

@@ -222,12 +222,12 @@ export const useCurrency = () => {
 
 const sign = (v: number) => (v < 0 ? '-' : '');
 
-/** "€1,250" (no decimals unless needed when `decimals` is 'auto'). */
-export const money = (value: number | string | null | undefined, decimals: 0 | 2 | 'auto' = 0): string => {
+/** "€1,250" (no decimals unless needed when `decimals` is 'auto'). `code`: the amount's own currency; none: the band's. */
+export const money = (value: number | string | null | undefined, decimals: 0 | 2 | 'auto' = 0, code?: string | null): string => {
   const n = Number(value) || 0;
   const abs = Math.abs(n);
   const digits = decimals === 'auto' ? (Number.isInteger(abs) ? 0 : 2) : decimals;
-  return `${sign(n)}${getActiveSymbol()}${abs.toLocaleString(intlLocale(), {
+  return `${sign(n)}${code ? currencySymbol(code) : getActiveSymbol()}${abs.toLocaleString(intlLocale(), {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   })}`;

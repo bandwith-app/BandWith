@@ -19,7 +19,7 @@ vi.mock('@/lib/BandContext', async (orig) => ({
 vi.mock('@/app/hooks/useGigReadiness', () => ({ useGigReadiness: () => null }));
 vi.mock('@/app/components/duo', async (orig) => ({
   ...(await orig<typeof import('@/app/components/duo')>()),
-  BandDeskMode: () => null,
+  BandDeskMode: ({ nextGig }: { nextGig: { currency?: string | null } | null }) => <i data-testid="desk-currency">{nextGig?.currency}</i>,
 }));
 // A member owed $300 for the Hoboken wedding.
 vi.mock('@/app/hooks/usePayoutsDue', () => ({
@@ -30,6 +30,7 @@ vi.mock('@/app/hooks/usePayoutsDue', () => ({
 }));
 
 import { HomeView } from '../HomeView';
+import { setActiveCurrency } from '@/lib/currency';
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -132,5 +133,39 @@ describe('Home money', () => {
       dashboardData: { upcomingEvents: [], recentQuotes: [], memberStats: { totalEarned: 250, confirmedFee: 0, pendingFee: 0, revenueChange: 0, confirmedCount: 0, year: 2026, otherPay: {} } },
     });
     expect(screen.queryByTestId('home-other-currencies')).toBeNull();
+  });
+
+  describe('a fee in the gig’s own currency', () => {
+    const day = (n: number) => {
+      const d = new Date(Date.now() + n * 86_400_000);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const dates = (over: Record<string, unknown>) =>
+      ['lyon', 'nice'].map((id, i) => ({ id, title: `Festival ${id}`, status: 'confirmed', event_type: 'festival', band_id: 'b1', event_date: day(3 + i), fee: 900, currency: 'EUR', ...over }));
+    /** The next gig's card, and the row of the one after. */
+    const seen = (isAdmin: boolean, over: Record<string, unknown> = {}) => {
+      role.isAdmin = isAdmin;
+      setActiveCurrency('USD');
+      renderHome({ isAdmin, userFeeMap: { lyon: 200, nice: 200 }, dashboardData: { upcomingEvents: dates(over), recentQuotes: [], memberStats: null } });
+      const card = screen.getByTestId('next-up').textContent!;
+      const row = screen.getByText('Festival nice').closest('button, li')!.textContent!;
+      // The Duo's band desk, half folded.
+      const desk = screen.getByTestId('desk-currency').textContent;
+      cleanup();
+      return { card, row, desk };
+    };
+    afterEach(() => setActiveCurrency('EUR'));
+
+    it('a euro gig of a dollar band: €200, on the card and in the list', () => {
+      const { card, row } = seen(false);
+      expect(card).toContain('Your fee €200');
+      expect(row).toContain('€200');
+      expect(card + row).not.toContain('$');
+      expect(seen(true)).toMatchObject({ row: expect.stringContaining('€900'), desk: 'EUR' });
+    });
+    it('none saved, or a personal gig (its column can be the old default): the band’s', () => {
+      expect(seen(false, { currency: null })).toMatchObject({ card: expect.stringContaining('Your fee $200'), row: expect.stringContaining('$200') });
+      expect(seen(false, { band_id: null })).toMatchObject({ card: expect.stringContaining('Your fee $200'), row: expect.stringContaining('$200') });
+    });
   });
 });
