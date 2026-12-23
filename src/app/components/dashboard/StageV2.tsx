@@ -433,19 +433,21 @@ const StateButton: React.FC<{
       );
     case 'paused':
       return (
-        <div className="flex items-stretch gap-2 min-w-0">
+        // Under 300 px (the closed Duo on its side) the two don't fit side by side: From the top
+        // has its own row under the others.
+        <div className="flex items-stretch gap-2 min-w-0 @max-[300px]:contents">
           <button
             type="button"
             data-state="paused"
             onClick={press(() => onResume?.())}
             aria-label={place ? t('Resume from {place}, counted in', { place }) : t('Resume')}
-            className={cn(base, 'flex-1 text-black')}
+            className={cn(base, 'flex-1 text-black break-words')}
             style={{ backgroundColor: accent }}
           >
             <Play className="w-6 h-6 shrink-0 @max-[560px]:hidden" />
             {words(t('Resume'), place)}
           </button>
-          <button type="button" data-from-top onClick={press(onPlay)} className="shrink-0 min-h-16 max-w-28 @max-[560px]:max-w-20 px-3 @max-[560px]:px-2 rounded-[28px] border border-white/40 text-white bw-label-xs text-center" style={MONO}>
+          <button type="button" data-from-top onClick={press(onPlay)} className="shrink-0 min-h-16 max-w-28 @max-[560px]:max-w-20 @max-[300px]:max-w-none @max-[300px]:min-h-12 @max-[300px]:order-last @max-[300px]:col-span-full px-3 @max-[560px]:px-2 rounded-[28px] border border-white/40 text-white bw-label-xs text-center" style={MONO}>
             {t('From the top')}
           </button>
         </div>
