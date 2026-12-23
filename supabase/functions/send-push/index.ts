@@ -909,8 +909,9 @@ Deno.serve(async (req: Request) => {
         }
       }
       if (!done) {
+        // The same words as with no device below: the sender can't tell who blocked them (314).
         return new Response(
-          JSON.stringify({ success: true, sent: 0, message: 'Already announced' }),
+          JSON.stringify({ success: true, sent: 0, message: 'Nothing to ring' }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
@@ -957,7 +958,7 @@ Deno.serve(async (req: Request) => {
       // Nobody to deliver to (no device, push off): nothing to retry.
       await markPushed(ringIds);
       return new Response(
-        JSON.stringify({ success: true, sent: 0, message: 'No active tokens found' }),
+        JSON.stringify({ success: true, sent: 0, message: 'Nothing to ring' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }

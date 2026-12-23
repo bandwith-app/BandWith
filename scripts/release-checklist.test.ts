@@ -292,6 +292,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('298', '301');
     before('182', '301');
     before('255', '301');
+    for (const n of ['194', '299', '309']) before(n, '314');
+    expect(orderDoc).toMatch(/\*\*309 → 314\*\*, \*\*299 → 314\*\* and \*\*194 → 314\*\*, \*\*hard\*\*/);
     expect(orderDoc).toMatch(/\*\*250 → 298\*\*, \*\*hard\*\*/);
     expect(orderDoc).toMatch(/\*\*298 → 301\*\*, \*\*hard\*\*/);
   });
@@ -442,6 +444,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     for (const fn of ['bw_band_entitlements', 'bw_founding_grant', 'bw_founder_status', 'bw_plan_ending_notices'])
       expect(markers.some((k) => k.m === '313' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/\('313', EXISTS \(SELECT 1 FROM pg_trigger t[^\n]*'bw_early_months_new_band'/);
+    // 314 (Dec 23, App Store 1.2): its tables closed to users, and its line of 309's count.
+    expect(checkSql).toMatch(/\('314', to_regprocedure\('public\.bw_my_blocks\(\)'\) IS NOT NULL/);
+    expect(markers.some((k) => k.m === '314' && k.fn === 'bw_icon_unread')).toBe(true);
     // 248 (owner L2): the busy days table, and a line of its final free slots.
     expect(checkSql).toMatch(/\('248', EXISTS \(SELECT 1 FROM col WHERE t = 'member_busy_days'/);
     expect(markers.some((k) => k.m === '248' && k.fn === 'bw_band_free_slots')).toBe(true);

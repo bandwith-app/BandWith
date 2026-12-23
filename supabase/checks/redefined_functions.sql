@@ -33,7 +33,8 @@
 -- 253 → 264, 254 → 264, 255 → 264, 261 → 264, 262 → 264,
 -- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271, 210 → 300, 246 → 294, 268 → 294, 178 → 292, 270 → 292, 292 → 298,
 -- 250 → 298, 253 → 298, 182 → 298, 258 → 298, 298 → 301, 182 → 301, 255 → 301, 178 → 290, 298 → 290, 183 → 302, 182 → 291, 253 → 291, 291 → 308, 298 → 308, 301 → 308,
--- 280 → 311, 227 → 311, 311 → 313.
+-- 280 → 311, 227 → 311, 311 → 313,
+-- 309 → 314, 299 → 314, 194 → 314.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -273,6 +274,10 @@ FROM (VALUES
   ('bw_stage_set_signer', '219', '190', 'AND (COALESCE(is_admin, false) OR e.stage_manager_user_id = auth.uid())'),
   -- 180 → 197: the same body on the 11-22 heads (197 starts from 180's); the
   -- marker tells it from main's 108.
+  -- 314 (report and block) re-creates 309's count with one line: nothing from who they blocked.
+  -- 314 also keeps a reported file: 299's list of files to remove with one condition more.
+  ('bw_chat_files_orphans', '314', '299', 'WHERE r.kind = ''message'' AND r.file_ref = o.name AND r.handled_at IS NULL)'),
+  ('bw_icon_unread', '314', '309', 'AND NOT EXISTS (SELECT 1 FROM public.user_blocks b WHERE b.blocker_id = p_user AND b.blocked_id = m.sender_id)) u'),
   ('bw_withdraw_song_suggestion', '197', '108', 'EXECUTE ''SELECT public.bw_song_files_left_unused($1)'' INTO v_files')
 ) AS v(fn, final, replaces, mark)
 UNION ALL

@@ -71,8 +71,9 @@ import { useT, useLocalePref, setLocalePref, getLocale, deviceLocale, formatList
 import { userMessage } from '@/lib/userError';
 import { appLockSupported, authenticateDevice, setAppLockEnabled, useAppLockEnabled } from '@/lib/appLock';
 import { analyticsAvailable, setAnalyticsConsent, useAnalyticsConsent, useAnalyticsConsentSaveFailed } from '@/lib/appAnalytics';
-import { CARD, IconTile, ROW, RowText } from '@/app/components/settings/rows';
+import { CARD, IconTile, PRESSABLE, ROW, RowText } from '@/app/components/settings/rows';
 import { CrashReportsRow } from '@/app/components/settings/CrashReportsRow';
+import { BlockedPeople } from '@/app/components/settings/BlockedPeople';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { saveErrorText } from '@/lib/offline/saveErrorText';
 
@@ -97,9 +98,6 @@ interface SettingsViewProps {
 }
 
 /* Card / Icon tile building blocks: ../components/settings/rows.tsx */
-
-const PRESSABLE =
-  'transition-colors hover:bg-foreground/[0.03] active:bg-foreground/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   onClose,
@@ -679,6 +677,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       )}
       <CrashReportsRow />
+      <BlockedPeople userId={user?.id} />
       {/* Personal gigs are private by design (only their creator can read them,
           migration 056): bands never see their title or venue. */}
       <div className={cn(CARD, 'p-4 flex items-center gap-3')}>

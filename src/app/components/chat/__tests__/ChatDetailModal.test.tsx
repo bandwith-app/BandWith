@@ -554,8 +554,12 @@ describe('ChatDetailModal', () => {
       latest = [msg(1, 'u1'), msg(2, 'me')];
       render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
       await settle();
-      // Someone else's message has no options; mine does.
-      expect(screen.queryByRole('button', { name: 'Message options: message 1' })).toBeNull();
+      // Someone else's message can't be deleted for everyone; mine can.
+      fireEvent.click(screen.getByRole('button', { name: 'Message options: message 1' }));
+      await settle();
+      expect(screen.queryByText('Delete for everyone')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
+      await settle(1000);
       fireEvent.click(screen.getByRole('button', { name: 'Message options: message 2' }));
       await settle();
       fireEvent.click(screen.getByText('Delete for everyone'));

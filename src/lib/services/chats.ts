@@ -1,3 +1,4 @@
+import { chatsGone } from '@/lib/chatsGone';
 import { supabase, getSafeUser } from '../supabase';
 import { CHAT_FILES_BUCKET } from '@/lib/chatFiles';
 import { sendPushToUsers } from './notifications';
@@ -10,6 +11,8 @@ import { localeOf, groupByLocale } from '@/lib/recipientLocale';
 import { clearedAtByChat, visibleAfterClear } from '@/lib/chatSearch';
 import { attachReplies, replyTargetIds, type ReplyTarget } from '@/lib/chatMessages';
 import type { ChatEventInfo } from '@/lib/chatEventLook';
+import { hasBlockedWord } from '@/lib/chatWords';
+import { fetchBlockedIds } from '@/lib/blockedPeople';
 
 /**
  * The database has no such function yet (migration not applied): use the
@@ -39,6 +42,24 @@ export const ACTIVE_MEMBER = 'is_active.is.null,is_active.eq.true';
 
 /** A chat rule said no (who may write to whom). The message is translated and safe to show. */
 export class ChatRuleError extends Error {}
+
+/** What to say about a word that can't be sent (314, src/lib/chatWords.ts). */
+export const wordsNotAllowed = (where: 'text' | 'file'): string =>
+  where === 'file'
+    ? t('This file’s name has a word that isn’t allowed on BandWith. Rename it to send it.')
+    : t('This message has a word that isn’t allowed on BandWith. Change it to send it.');
+
+/** Not sent for its words: the text stays. Not a loss of access: the chat stays open. */
+export class ChatWordsError extends ChatRuleError {
+  readonly words = true;
+  constructor(where: 'text' | 'file' = 'text') {
+    super(wordsNotAllowed(where));
+  }
+}
+
+/** The server's own refusal of the same words (trigger bw_message_words). */
+const isWordsRefusal = (error: unknown): boolean =>
+  (error as { hint?: string } | null)?.hint === 'bw_message_words' || (error as { message?: string } | null)?.message === 'message_words';
 
 /** Another account is signed in than the one that wrote the message: not sent, it waits for its writer. */
 export class ChatSenderChangedError extends Error {
@@ -232,6 +253,8 @@ export const getChats = async (
     }
 
     const chatIds = participations.map(p => p.chat_id);
+    // Who I blocked (314): the server already keeps their messages from me.
+    const blocked = fetchBlockedIds(user.id);
 
     // Get chats (separate query - avoid Supabase join which may 400 on FK cache miss)
     const { data: chats, error: chatsError } = await supabase
@@ -360,7 +383,11 @@ export const getChats = async (
       return true;
     });
 
-    const targetChats = bandId ? allowedChats.filter(c => c.band_id === bandId) : allowedChats;
+    // A direct chat with somebody I blocked leaves the list until I unblock them.
+    const blockedIds = await blocked;
+    const shownChats = blockedIds.size === 0 ? allowedChats : allowedChats.filter((c) =>
+      c.type !== 'direct' || !(participantsByChat.get(c.id) || []).some((p: any) => p.user_id !== user.id && blockedIds.has(p.user_id)));
+    const targetChats = bandId ? shownChats.filter(c => c.band_id === bandId) : shownChats;
 
     // Fetch band info for all chats with band_id in one batch
     const allBandIds = Array.from(new Set(targetChats.map(c => c.band_id).filter(Boolean))) as string[];
@@ -1095,6 +1122,8 @@ export const sendMessage = async (
     if (expectedSenderId && user.id.toLowerCase() !== expectedSenderId.toLowerCase()) {
       return { data: null, error: new ChatSenderChangedError() };
     }
+    if (hasBlockedWord(extra?.file?.name)) return { data: null, error: new ChatWordsError('file') };
+    if (hasBlockedWord(content)) return { data: null, error: new ChatWordsError() };
 
     // Get chat to find band_id, type, event_id, name, created_by
     const { data: chat, error: chatError } = await supabase
@@ -1307,6 +1336,7 @@ export const sendMessage = async (
       ({ data, error } = await insertPlain());
     }
 
+    if (isWordsRefusal(error)) return { data: null, error: new ChatWordsError(extra?.file ? 'file' : 'text') };
     if (error) throw error;
     if (!data) throw new Error('Message not saved');
 
@@ -1493,6 +1523,12 @@ export const setChatMuted = async (chatId: string, muted: boolean): Promise<{ er
   }
 };
 
+/** The server answered, and this chat isn't there (or is no longer mine to read). A failed read is not that. */
+const isChatGone = async (chatId: string): Promise<boolean> => {
+  const { data, error } = await supabase.from('chats').select('id').eq('id', chatId).maybeSingle();
+  return !error && !data;
+};
+
 /**
  * "Remove from my list" (UX audit 12-15 · B-2): only my own cut-off moves.
  * The chat leaves my list and messages up to now no longer load for me;
@@ -1517,7 +1553,11 @@ export const removeChatFromList = async (
         },
         { onConflict: 'chat_id,user_id' }
       );
-    if (partError) throw partError;
+    if (partError) {
+      // Deleted meanwhile (its event was): nothing left to remove but the row here.
+      if (!(await isChatGone(chatId))) throw partError;
+      chatsGone({ chatIds: [chatId] });
+    }
 
     return { error: null };
   } catch (error: any) {
@@ -1533,8 +1573,8 @@ export const removeChatFromList = async (
  */
 export const deleteMessageForEveryone = async (
   messageId: string,
-  // Its file (299): nobody reads it once the message is deleted; the
-  // sender's copy in the bucket goes too (best effort).
+  // Its file (299): nobody reads it once the message is deleted. Before 314
+  // the sender removes it here; since then the server's ten-minute job does.
   filePath?: string | null,
 ): Promise<{ error: Error | null }> => {
   try {
@@ -1707,6 +1747,7 @@ export interface SearchResult {
   message_id?: string;
   message_content?: string;
   message_sender?: string;
+  message_sender_id?: string | null;
   message_date?: string;
   participant_name?: string;
   match_text: string;
@@ -1803,6 +1844,7 @@ export const searchChatsAndMessages = async (
           message_id: msg.id,
           message_content: msg.content,
           message_sender: msg.sender_id === user.id ? t('You') : !msg.sender_id ? t('Former member') : senders.get(msg.sender_id) || t('Unknown'),
+          message_sender_id: msg.sender_id,
           message_date: msg.created_at,
           match_text: msg.content,
         });

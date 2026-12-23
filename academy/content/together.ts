@@ -780,7 +780,7 @@ const together: AreaModule = {
           type: 'steps',
           title: 'Reply to one message',
           items: [
-            'On a phone or tablet, swipe the message to the right, or hold its bubble (holding your own message opens a menu: tap **Reply**). With a mouse, hover over it and click **Reply to message**.',
+            'On a phone or tablet, swipe the message to the right, or hold its bubble and tap **Reply**. With a mouse, hover over it and click **Reply to message**.',
             'The composer shows **Replying to {name}**. Type and send. Tap **Cancel reply** to stop.',
           ],
         },
@@ -799,6 +799,7 @@ const together: AreaModule = {
             'In band and event chats each message shows the sender\'s name, with " · Admin" for admins.',
             'The chat loads the latest 50 messages. Scroll up and tap **Load earlier messages** for more.',
             'There are no reactions or editing yet. To delete one of your own messages for everyone, hold it (with a mouse, hover over it and click the … button), tap **Delete for everyone** and confirm. Everyone then sees **Message deleted** in its place.',
+            'To report somebody else\'s message or file to us, hold it (with a mouse, right-click it) and tap **Report**: nobody in the band is told who reported it. To stop getting a person\'s messages, open their card in **Members** and tap **Block**. To undo it: Settings › **Privacy & account** › **Blocked people**.',
             'Without a connection, the message stays in the chat marked **Waiting for connection** and is sent by itself when you are back online, also if you close the chat. A message that could not be sent says **Not sent**: tap **Try again** or **Delete**.',
             'The person you mention gets a "{name} mentioned you" notification.',
           ],

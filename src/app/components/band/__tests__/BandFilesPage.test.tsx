@@ -80,11 +80,12 @@ vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'u1'
 vi.mock('@/lib/BandContext', () => ({
   useOptionalBand: () => ({
     selectedBand: who.band === 'b1' ? { id: 'b1', name: 'Velvet Static', user_role: who.role } : { id: 'b2', name: 'Hudson Line', user_role: who.role },
-    bands: [{ id: 'b1', name: 'Velvet Static', user_role: who.role }, { id: 'b2', name: 'Hudson Line', user_role: who.role }],
+    bands: [{ id: 'b1', name: 'Velvet Static', user_role: who.role, members: [{ user_id: 'a1', profile: { full_name: 'Marta C.', email: 'marta@example.com' } }] }, { id: 'b2', name: 'Hudson Line', user_role: who.role }],
   }),
 }));
 
 import { FilesScreen } from '../BandFilesPage';
+import { onModeration } from '@/lib/moderation';
 import { reportNetworkStatus } from '@/lib/offline/networkState';
 import { askSpot, clearSpot, onSpotGone } from '@/lib/spotlight';
 
@@ -105,6 +106,15 @@ describe('Band files (D-20)', () => {
     expect(screen.queryByRole('button', { name: 'Add files' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Rename / })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Delete / })).toBeNull();
+  });
+
+  it('a report names who added the file, so they can be blocked with it', async () => {
+    const asked = vi.fn();
+    const off = onModeration(asked);
+    render(<FilesScreen bandId="b1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Report The Loft load-in.pdf' }));
+    expect(asked).toHaveBeenCalledWith({ report: { kind: 'band_file', id: 'f1', person: { id: 'a1', name: 'Marta C.' } } });
+    off();
   });
 
   it('an admin adds, renames and deletes', async () => {

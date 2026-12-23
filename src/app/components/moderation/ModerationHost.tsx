@@ -1,0 +1,103 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Ban } from '@/app/components/icons';
+import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
+import { showAppToast } from '@/lib/appToast';
+import { blockPerson, unblockPerson, useBlockedIds } from '@/lib/blockedPeople';
+import { useT } from '@/lib/i18n';
+import { onModeration, type Person, type ReportTarget } from '@/lib/moderation';
+import { isNoAnswer, isOfflineError } from '@/lib/offline/networkErrors';
+import { ReportSheet } from './ReportSheet';
+
+/** Above the chat, a person's card and their sheets. */
+const Z = 185;
+
+/** Blocking and unblocking with the words for what didn't work. */
+export function useBlockActions(userId: string | null | undefined) {
+  const t = useT();
+  const said = (error: unknown) =>
+    isOfflineError(error) || isNoAnswer(error) ? t('No connection. Try again when you’re back online.') : t('That didn’t work. Try again.');
+  return {
+    block: async (p: Person): Promise<string | null> => {
+      if (!userId) return t('That didn’t work. Try again.');
+      try {
+        await blockPerson(userId, p.id);
+        showAppToast(t('You blocked {name}', { name: p.name }), 'success');
+        return null;
+      } catch (e) {
+        return said(e);
+      }
+    },
+    unblock: async (p: Person): Promise<string | null> => {
+      if (!userId) return t('That didn’t work. Try again.');
+      try {
+        await unblockPerson(userId, p.id);
+        showAppToast(t('You unblocked {name}', { name: p.name }), 'success');
+        return null;
+      } catch (e) {
+        return said(e);
+      }
+    },
+  };
+}
+
+/** The one report sheet and the one block question, for every screen (src/lib/moderation.ts). */
+export const ModerationHost: React.FC<{ userId?: string | null }> = ({ userId }) => {
+  const t = useT();
+  // The last one asked stays while its sheet slides away.
+  const [report, setReport] = useState<{ target: ReportTarget; open: boolean; n: number } | null>(null);
+  const [person, setPerson] = useState<{ who: Person; open: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const count = useRef(0);
+  const blockedIds = useBlockedIds(userId);
+  const { block } = useBlockActions(userId);
+
+  useEffect(
+    () =>
+      onModeration((r) => {
+        if ('report' in r) setReport({ target: r.report, open: true, n: ++count.current });
+        else {
+          setError('');
+          setPerson({ who: r.block, open: true });
+        }
+      }),
+    [],
+  );
+
+  if (!userId) return null;
+  const confirm = async () => {
+    if (!person || busy) return;
+    setBusy(true);
+    setError('');
+    const problem = await block(person.who);
+    setBusy(false);
+    if (problem) setError(problem);
+    else setPerson({ ...person, open: false });
+  };
+  return (
+    <>
+      {report && (
+        <ReportSheet
+          key={report.n}
+          target={report.target}
+          userId={userId}
+          blocked={!!report.target.person && blockedIds.has(report.target.person.id)}
+          open={report.open}
+          onClose={() => setReport((r) => (r ? { ...r, open: false } : r))}
+          zIndex={Z}
+        />
+      )}
+      <DeleteChatSheet
+        open={!!person?.open}
+        title={t('Block {name}?', { name: person?.who.name ?? '' })}
+        body={t('You won’t see {name}’s messages, in band chats too. They aren’t told. Gigs, lineups and fees stay as they are.', { name: person?.who.name ?? '' })}
+        confirmLabel={t('Block')}
+        confirmIcon={<Ban className="w-4 h-4" aria-hidden />}
+        deleting={busy}
+        error={error || undefined}
+        onCancel={() => setPerson((p) => (p ? { ...p, open: false } : p))}
+        onConfirm={() => void confirm()}
+      />
+    </>
+  );
+};

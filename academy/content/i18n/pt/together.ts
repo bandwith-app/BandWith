@@ -773,7 +773,7 @@ const together: AreaText = {
           type: "steps",
           title: "Responder a uma mensagem",
           items: [
-            "No celular ou tablet, deslize a mensagem para a direita, ou mantenha o balão pressionado (ao manter pressionada uma mensagem sua, abre-se um menu: toque em **Responder**). Com mouse, passe o cursor sobre ela e clique em **Responder à mensagem**.",
+            "No celular ou tablet, deslize a mensagem para a direita, ou mantenha o balão pressionado e toque em **Responder**. Com mouse, passe o cursor sobre ela e clique em **Responder à mensagem**.",
             "O campo de texto mostra **Respondendo a …**. Digite e envie. Toque em **Cancelar resposta** para desistir.",
           ],
         },
@@ -792,6 +792,7 @@ const together: AreaText = {
             "Nas conversas da banda e dos eventos, cada mensagem mostra o nome de quem enviou, com “ · Admin” para os admins.",
             "A conversa carrega as 50 mensagens mais recentes. Role para cima e toque em **Carregar mensagens anteriores** para ver mais.",
             "Ainda não há reações nem edição. Para apagar uma mensagem sua para todos, mantenha-a pressionada (com mouse, passe o cursor sobre ela e clique no botão …), toque em **Apagar para todos** e confirme. Todos passam a ver **Mensagem apagada** no lugar dela.",
+            "Para nos denunciar uma mensagem ou um arquivo de outra pessoa, mantenha pressionado (com mouse, clique com o botão direito) e toque em **Denunciar**: ninguém na banda sabe quem denunciou. Para não receber mais as mensagens de uma pessoa, abra a ficha dela em **Membros** e toque em **Bloquear**. Para desfazer: Ajustes › **Privacidade e conta** › **Pessoas bloqueadas**.",
             "Sem conexão, a mensagem fica na conversa marcada como **Aguardando conexão** e é enviada sozinha quando você volta a ficar online, mesmo que feche a conversa. Uma mensagem que não pôde ser enviada diz **Não enviada**: toque em **Tentar de novo** ou **Excluir**.",
             "A pessoa que você menciona recebe uma notificação “{name} mencionou você”.",
           ],

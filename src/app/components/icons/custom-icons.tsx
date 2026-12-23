@@ -469,6 +469,12 @@ export const ScrollText = dotIcon('ScrollText', {
 
 /* ── 8. Status & feedback ── */
 
+/** Report: a flag on its pole. */
+export const Flag = dotIcon('Flag', { d: 'M5 21V4M5 4H18.5L15.5 8.75L18.5 13.5H5' });
+
+/** Block a person: the ring with the bar across. */
+export const Ban = dotIcon('Ban', { d: `${RING}M5.75 5.75L18.25 18.25` });
+
 export const AlertCircle = dotIcon('AlertCircle', { d: `${RING}M12 7.5V12.5${dot(12, 16.25)}` });
 
 export const AlertTriangle = dotIcon('AlertTriangle', {

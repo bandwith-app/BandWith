@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { BLOCKS_CHANGED, withoutBlocked } from '@/lib/blockedPeople';
+import { chatsGone, isGone, onChatsGone } from '@/lib/chatsGone';
 import { onAppResume } from '@/lib/appResume';
 import { startCatchUp, startSafetyNetPoll } from '@/lib/safetyNetPoll';
 import { createChatSync, CHAT_LIST_FALLBACK_POLL_MS } from '@/lib/chatSync';
@@ -391,7 +393,10 @@ export const useEvents = (
           table: 'events',
           filter: Array.isArray(bandId) ? undefined : (bandId ? `band_id=eq.${bandId}` : undefined),
         },
-        () => {
+        (change) => {
+          // Deleted, also by somebody else: its chat went with it.
+          const deleted = change?.eventType === 'DELETE' ? (change.old as { id?: string } | null)?.id : undefined;
+          if (deleted) chatsGone({ eventIds: [deleted] });
           // Refetch events on any insert/update/delete (silent background)
           fetchEvents(true);
         }
@@ -883,6 +888,13 @@ export const useNotifications = (options?: {
 
   useEffect(() => {
     fetchNotifications();
+  }, [fetchNotifications]);
+
+  // Somebody blocked: the server took their chat notices away.
+  useEffect(() => {
+    const again = () => { void fetchNotifications(true); };
+    window.addEventListener(BLOCKS_CHANGED, again);
+    return () => window.removeEventListener(BLOCKS_CHANGED, again);
   }, [fetchNotifications]);
 
   // Subscribe to realtime notifications (INSERT and UPDATE)
@@ -1655,28 +1667,36 @@ export const useChats = (bandId?: string) => {
   const bandRef = useRef(bandId);
   const readAtRef = useRef(0);
   bandRef.current = bandId;
+  // Gone since the app opened (src/lib/chatsGone.ts). An event never comes
+  // back; a chat may (put back on its gig): a list asked for later settles it.
+  const goneRef = useRef<{ chatIds: string[]; eventIds: string[] }>({ chatIds: [], eventIds: [] });
 
   useEffect(() => {
     let isMounted = true;
     getOfflineItem<chatsService.ChatWithDetails[]>(cacheKey).then((cached) => {
       if (isMounted && freshKey.current !== cacheKey && cached?.length) {
-        setChats((prev) => (prev.length ? prev : cached));
+        setChats((prev) => (prev.length ? prev : withoutBlocked(cached, user?.id)));
         setLoading(false);
       }
     }).catch(() => {});
     return () => { isMounted = false; };
-  }, [cacheKey]);
+  }, [cacheKey, user?.id]);
 
   const fetchChats = useCallback(async () => {
     if (!isAuthenticated) { setLoading(false); return; }
     
     setLoading(true);
     const askedAt = Date.now();
-    const { data: read, error, allChatIds } = await chatsService.getChats(bandId);
+    const goneBefore = goneRef.current.chatIds;
+    const { data: answer, error, allChatIds } = await chatsService.getChats(bandId);
     if (bandRef.current !== bandId) return;
     // Signed out, or somebody else is in: read under their session my chats look like none, and
     // my messages that weren't sent would go with them (below).
     if (!isDeviceAccount(user?.id)) return;
+    // Gone while this answer was on its way: it may still have it.
+    const goneSince = { ...goneRef.current, chatIds: goneRef.current.chatIds.filter((id) => !goneBefore.includes(id)) };
+    const read = answer?.filter((c) => !isGone(c, goneSince)) ?? answer;
+    if (answer) goneRef.current = goneSince;
     // A failed refetch (offline, network blip) keeps the list on screen.
     const known = !read?.some((c) => c.unread_unknown);
     // A count that could not be read: the one shown stays.
@@ -1705,6 +1725,58 @@ export const useChats = (bandId?: string) => {
   useEffect(() => {
     fetchChats();
   }, [fetchChats]);
+
+  // Off the list at once, here and in the copy kept on the phone (also when the
+  // read that follows fails): no number that opens onto nothing.
+  const drop = useCallback((left: (list: chatsService.ChatWithDetails[]) => chatsService.ChatWithDetails[]) => {
+    setChats((prev) => left(prev));
+    getOfflineItem<chatsService.ChatWithDetails[]>(cacheKey)
+      .then((kept) => (kept?.length ? setOfflineItem(cacheKey, left(kept)) : undefined))
+      .catch(() => {})
+      .then(() => fetchChats());
+  }, [cacheKey, fetchChats]);
+
+  // Somebody blocked or unblocked: their direct chat leaves the list or comes back.
+  useEffect(() => {
+    const again = () => drop((list) => withoutBlocked(list, user?.id));
+    window.addEventListener(BLOCKS_CHANGED, again);
+    return () => window.removeEventListener(BLOCKS_CHANGED, again);
+  }, [drop, user?.id]);
+
+  // An event deleted takes its chat with it (src/lib/chatsGone.ts). Every event
+  // deleted by any band is told here: the list is read again only when one of
+  // its chats went, once for a whole series.
+  useEffect(() => {
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const off = onChatsGone((now) => {
+      // With all that went before: two at once never write each other's chat back.
+      const gone = {
+        chatIds: [...goneRef.current.chatIds, ...(now.chatIds ?? [])],
+        eventIds: [...goneRef.current.eventIds, ...(now.eventIds ?? [])],
+      };
+      goneRef.current = gone;
+      const stay = (list: chatsService.ChatWithDetails[]) => (list.some((c) => isGone(c, gone)) ? list.filter((c) => !isGone(c, gone)) : list);
+      // No list read yet: the one on its way may still have it.
+      let went = freshKey.current !== cacheKey || stay(shownRef.current) !== shownRef.current;
+      setChats(stay);
+      void getOfflineItem<chatsService.ChatWithDetails[]>(cacheKey)
+        .then((kept) => {
+          if (!kept?.length || stay(kept) === kept) return undefined;
+          went = true;
+          return setOfflineItem(cacheKey, stay(kept));
+        })
+        .catch(() => {})
+        .then(() => {
+          if (!went) return;
+          clearTimeout(again);
+          again = setTimeout(() => { void fetchChats(); }, 300);
+        });
+    });
+    return () => {
+      off();
+      clearTimeout(again);
+    };
+  }, [cacheKey, fetchChats]);
 
   // Subscribe to new messages for real-time updates
   useEffect(() => {

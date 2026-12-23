@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 
 /**
  * Dec 20 feedback 87/303: the events read reports when the list on screen is
@@ -11,6 +11,7 @@ let cacheDelay = 0;
 let online = true;
 const roleListeners = new Set<() => void>();
 const getEvents = vi.fn();
+const rt = vi.hoisted(() => ({ change: undefined as undefined | ((c: unknown) => void) }));
 
 // One user object, as the real AuthContext keeps it between renders.
 const auth = { isAuthenticated: true, user: { id: 'me' } };
@@ -38,7 +39,7 @@ vi.mock('@/lib/services/events', () => ({
   getMemberPersonalStats: async () => ({ data: null, error: null }),
 }));
 vi.mock('@/lib/supabase', () => {
-  const ch: any = { on: () => ch, subscribe: () => ch };
+  const ch: any = { on: (_: string, _f: unknown, cb: (c: unknown) => void) => { rt.change = cb; return ch; }, subscribe: () => ch };
   return { supabase: { channel: () => ch, removeChannel: () => {} }, getSafeUser: async () => ({ data: { user: { id: 'me' } } }) };
 });
 
@@ -170,4 +171,19 @@ describe('no events: an answer, or not read yet', () => {
     rerender({ none: true });
     await waitFor(() => expect(result.current.known).toBe(true));
   });
+});
+
+// Owner, Dec 23: deleted by somebody else, the event's chat stayed in my list.
+it('an event deleted by somebody else says that its chat went; a changed one says nothing', async () => {
+  const { onChatsGone } = await import('@/lib/chatsGone');
+  const gone: unknown[] = [];
+  const off = onChatsGone((g) => gone.push(g));
+  getEvents.mockResolvedValue({ data: [row], error: null });
+  const { result } = renderHook(() => useEvents(BANDS));
+  await waitFor(() => expect(result.current.events).toHaveLength(1));
+  await act(async () => { rt.change?.({ eventType: 'UPDATE', new: { id: 'gig' }, old: { id: 'gig' } }); });
+  expect(gone).toEqual([]);
+  await act(async () => { rt.change?.({ eventType: 'DELETE', old: { id: 'gig' } }); });
+  expect(gone).toEqual([{ eventIds: ['gig'] }]);
+  off();
 });

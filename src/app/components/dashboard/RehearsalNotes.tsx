@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BwSheet, PillButton, Selector, FormError } from '@/app/components/bw';
-import { Check, Pencil, Plus, StickyNote, Trash2 } from '@/app/components/icons';
+import { Check, Flag, Pencil, Plus, StickyNote, Trash2 } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/app/components/ui/utils';
@@ -32,6 +32,7 @@ import { dismissRejected, OUTBOX_EVENT, readRejected, rejectedKey, type Rejected
 import type { EarlierNotes } from './FromLastTime';
 import { scheduleDelete } from '@/lib/deferredDelete';
 import { hideNote } from '@/app/components/event/hiddenNotes';
+import { openReport } from '@/lib/moderation';
 
 type T = ReturnType<typeof useT>;
 
@@ -491,6 +492,21 @@ export const NoteItem: React.FC<{
         {note.status !== 'marked' && canEditNote(note, me, controls.isAdmin) && (
           <button type="button" className={pill} onClick={() => onEdit(note)} aria-label={t('Edit note: {title}', { title: headline })}>
             <Pencil className="w-4 h-4" aria-hidden /> {t('Edit')}
+          </button>
+        )}
+        {/* Somebody else's own words (a preset is the app's); not on the live screen. */}
+        {!dark && !!note.body && !!me && note.createdBy !== me && (
+          <button
+            type="button"
+            className={pill}
+            aria-label={t('Report note: {title}', { title: headline })}
+            aria-haspopup="dialog"
+            onClick={() => {
+              const by = members.find((m) => m.userId === note.createdBy);
+              openReport({ kind: 'rehearsal_note', id: note.id, person: by?.userId ? { id: by.userId, name: by.name } : null });
+            }}
+          >
+            <Flag className="w-4 h-4" aria-hidden /> {t('Report')}
           </button>
         )}
       </span>
