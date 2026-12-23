@@ -148,7 +148,7 @@ export function useEventMembers({
       // 05 #5: no fees loaded is not "every fee is 0": the edit sheets stay
       // off until the real fees are in (reloaded when the connection is back).
       const feesUnknown = !!money.error;
-      setMoneyFailed((n) => (feesUnknown ? n + 1 : 0));
+      if (feesUnknown) setMoneyFailed((n) => n + 1);
       const moneyOf = new Map(money.data.map((m) => [m.user_id, m]));
       const rows = (res.data || []).map((r: any) => {
         const m = moneyOf.get(r.user_id);
@@ -204,10 +204,23 @@ export function useEventMembers({
       });
 
       setPaidSupported(withPaid);
-      setPayoutDetailsSupported(money.detailsSupported);
-      setReceiptsSupported(!!money.receiptsSupported);
-      receiptsRef.current = !!money.receiptsSupported;
-      setMembers(resolved);
+      // Only the fees failed: what this event's rows already said of them stays readable (never "$0").
+      const keepMoney = feesUnknown && shownForRef.current === eventId;
+      if (!keepMoney) {
+        setPayoutDetailsSupported(money.detailsSupported);
+        setReceiptsSupported(!!money.receiptsSupported);
+        receiptsRef.current = !!money.receiptsSupported;
+      }
+      setMembers((prev) => {
+        if (!keepMoney || !prev) return resolved;
+        const was = new Map(prev.map((m) => [m.userId, m]));
+        return resolved.map((m) => {
+          const before = was.get(m.userId);
+          return before ? { ...before, name: m.name, initials: m.initials, role: m.role, status: m.status, leftBand: m.leftBand, feeUnknown: true } : m;
+        });
+      });
+      // Together with the rows it is about, never before: payments must not come back over the old ones.
+      if (!feesUnknown) setMoneyFailed(0);
       retries.current = 0;
       setStale(false);
       read = true;

@@ -53,6 +53,8 @@ test('@smoke @desktop a quote notification opens the quote at what it is about',
   await noPopup(app);
   await push(app, { screen: 'quotes', quoteId: GALA, focus: { kind: 'quote', id: 'message' } });
   await litInView(app, 'Could you add a DJ set', 'quote-message');
+  await expect(lit(app)).toHaveCount(0);
+  await fromTheTop(app);
   await app.check('the client’s message');
 
   // From there, another quote: its answer.
