@@ -100,4 +100,30 @@ describe('RevenueCat TRANSFER', () => {
     expect(failed.events).toEqual([]);
     expect(failed.errors[0]).toContain('REVENUECAT_PROJECT_ID');
   });
+
+  // Dec 23: an old, ended subscription listed first closed the payer's account, and the
+  // live one of the same transfer then came "stale": Restore gave Free to a paying band.
+  it('a live subscription goes alone: the ended ones of the same store never close it', async () => {
+    const t = revenueCatTransfer(transfer())!;
+    const old = sub({ id: 'old', status: 'expired', current_period_ends_at: Date.UTC(2026, 11, 1), store_subscription_identifier: '1' });
+    const live = sub({ id: 'live', product_id: 'prod_bl_y', store_subscription_identifier: '2' });
+    const google = sub({ id: 'g', store: 'play_store', status: 'expired', store_subscription_identifier: 'GPA.1' });
+    const prod = sub({ id: 'p', status: 'expired', environment: 'production', store_subscription_identifier: '3' });
+    const { events } = await transferEvents(t, api([old, google, live, prod]));
+    // Another store, or the other environment, is another account: its end still counts.
+    expect(events.map((e) => e.event.event_id)).toEqual(['tr_1:live', 'tr_1:g', 'tr_1:p']);
+  });
+
+  it('only ended ones: all are sent, so the plan does end', async () => {
+    const t = revenueCatTransfer(transfer())!;
+    const { events } = await transferEvents(t, api([sub({ id: 'a', status: 'expired' }), sub({ id: 'b', status: 'expired' })]));
+    expect(events.map((e) => e.event.status)).toEqual(['ended', 'ended']);
+  });
+
+  it('a live one it cannot name keeps the ended ones back too, and is reported', async () => {
+    const t = revenueCatTransfer(transfer())!;
+    const { events, errors } = await transferEvents(t, api([sub({ id: 'old', status: 'expired' }), sub({ id: 'live', product_id: 'prod_x' })]));
+    expect(events).toEqual([]);
+    expect(errors).toEqual(['live: no store product for prod_x']);
+  });
 });
