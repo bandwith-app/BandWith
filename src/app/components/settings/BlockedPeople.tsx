@@ -6,6 +6,7 @@ import { BarGuard } from '@/app/components/moderation/BarGuard';
 import { useBlockActions } from '@/app/components/moderation/ModerationHost';
 import { CARD, IconTile, PRESSABLE, ROW, RowText } from '@/app/components/settings/rows';
 import { cn } from '@/app/components/ui/utils';
+import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { getBlockedPeople, type BlockedPerson } from '@/lib/blockedPeople';
 import { useT } from '@/lib/i18n';
 
@@ -13,6 +14,7 @@ import { useT } from '@/lib/i18n';
 export const BlockedPeople: React.FC<{ userId?: string | null }> = ({ userId }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
+  useCloseOnNavigate(open, () => setOpen(false));
   const [people, setPeople] = useState<BlockedPerson[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);

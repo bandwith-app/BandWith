@@ -43,7 +43,7 @@ const openBandChat = async (app: App) => {
   await chatItem(app, 'Velvet Static').click();
   await expect(composer(app)).toBeVisible();
 };
-/** A tablet's nav and an open Duo's rail stay lit beside a sheet: a tap there closes the sheet and changes no page. */
+/** A tablet's nav and an open Duo's rail stay lit beside a sheet: a tap there never leaves the sheet on top of another page. */
 const isTablet = () => test.info().project.name.startsWith('ipad');
 async function tapNav(app: App) {
   const home = app.page.locator('[data-tab-key="Home"]').or(app.page.getByRole('button', { name: app.t('Home'), exact: true }));
@@ -180,7 +180,8 @@ test('@smoke Duo: with the keyboard up for the note, Send report is still in rea
   if (test.info().project.name === 'duo-book') {
     await tapNav(app);
     await expect(report(app)).toHaveCount(0);
-    await expect(composer(app)).toBeVisible();
+    await app.open();
+    await openBandChat(app);
     await open();
   }
   await report(app).locator('label').filter({ hasText: app.t('Something else') }).click();

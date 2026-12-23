@@ -2,10 +2,10 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 
 /**
- * A sheet's shade ends at the docked nav of a tablet (tablet.css) and at a
- * Duo's rail and other column, which stay live: a tap there changed page and
- * left the question on top of it. Over the whole window, just under the shade:
- * that tap closes the sheet, as the shade does.
+ * A sheet's shade ends at the docked nav of a tablet (tablet.css) and at an
+ * open Duo's other column, which stay live: a tap there changed page and left
+ * the question on top of it. Over the whole window, just under the shade: that
+ * tap closes the sheet, as the shade does. (A Duo's rail, z 190, is above it.)
  */
 export const BarGuard: React.FC<{ open: boolean; onClose: () => void; zIndex: number }> = ({ open, onClose, zIndex }) =>
   open && typeof document !== 'undefined'

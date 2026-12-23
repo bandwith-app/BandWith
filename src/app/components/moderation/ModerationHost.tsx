@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Ban } from '@/app/components/icons';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
+import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { showAppToast } from '@/lib/appToast';
 import { blockPerson, unblockPerson, useBlockedIds } from '@/lib/blockedPeople';
 import { useT } from '@/lib/i18n';
@@ -65,6 +66,15 @@ export const ModerationHost: React.FC<{ userId?: string | null }> = ({ userId })
     [],
   );
 
+  const closeReport = () => setReport((r) => (r ? { ...r, open: false } : r));
+  const closePerson = () => setPerson((p) => (p ? { ...p, open: false } : p));
+  // A Duo's rail stays above the report sheet's guard, for its Back: another
+  // section opened from there, or by a notification, closes the sheet too.
+  useCloseOnNavigate(!!report?.open || !!person?.open, () => {
+    closeReport();
+    closePerson();
+  });
+
   if (!userId) return null;
   const confirm = async () => {
     if (!person || busy) return;
@@ -75,8 +85,6 @@ export const ModerationHost: React.FC<{ userId?: string | null }> = ({ userId })
     if (problem) setError(problem);
     else setPerson({ ...person, open: false });
   };
-  const closeReport = () => setReport((r) => (r ? { ...r, open: false } : r));
-  const closePerson = () => setPerson((p) => (p ? { ...p, open: false } : p));
   return (
     <>
       {/* Under each sheet's shade: Z - 1, and DeleteChatSheet's own 200. */}

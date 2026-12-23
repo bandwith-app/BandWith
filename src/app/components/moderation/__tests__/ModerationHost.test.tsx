@@ -7,6 +7,7 @@ const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc } }));
 
 import { ModerationHost } from '../ModerationHost';
+import { emitNavigate } from '@/app/nav/useNav';
 import { openBlock, openReport } from '@/lib/moderation';
 
 const jonah = { id: 'u1', name: 'Jonah P.' };
@@ -20,19 +21,29 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it('a tap beside the shade (the nav of a tablet, the rail of a Duo) closes the sheet and does nothing else', async () => {
+it('a tap beside the shade (the nav of a tablet) closes the sheet and does nothing else', async () => {
   render(<ModerationHost userId="me" />);
   for (const [open, role] of [[() => openReport(message), 'dialog'], [() => openBlock(jonah), 'alertdialog']] as const) {
     expect(document.querySelector('[data-bar-guard]')).toBeNull();
     act(open);
     const sheet = await screen.findByRole(role);
     const guard = document.querySelector<HTMLElement>('[data-bar-guard]')!;
-    expect(Number(guard.style.zIndex)).toBeGreaterThan(150); // the rail's
+    expect(Number(guard.style.zIndex)).toBeGreaterThan(150); // above a person's card and the docked nav
     expect(guard.className).not.toMatch(/(^| )inset-0( |$)/);
     fireEvent.click(guard);
     await waitFor(() => expect(sheet.isConnected).toBe(false));
   }
   expect(rpc).not.toHaveBeenCalledWith('bw_block_user', expect.anything());
+});
+
+it('another section opened (the rail of a Duo, a notification): no question is left on top of it', async () => {
+  render(<ModerationHost userId="me" />);
+  for (const [open, role] of [[() => openReport(message), 'dialog'], [() => openBlock(jonah), 'alertdialog']] as const) {
+    act(open);
+    const sheet = await screen.findByRole(role);
+    act(() => emitNavigate('Home'));
+    await waitFor(() => expect(sheet.isConnected).toBe(false));
+  }
 });
 
 describe('Report', () => {

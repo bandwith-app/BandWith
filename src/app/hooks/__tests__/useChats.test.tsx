@@ -272,6 +272,34 @@ describe('A chat that is gone, a person that is blocked', () => {
     expect(result.current.chats.map((c) => c.id)).toEqual(['gig', 'c1']);
   });
 
+  // The offline queue: its lineup refused, the gig is taken back and sent again under the same id.
+  it('a gig taken back and made again with the same id: its chat is in the list', async () => {
+    const { chatsGone } = await import('@/lib/chatsGone');
+    getChats.mockResolvedValue({ data: [chat('c1')], error: null });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats).toHaveLength(1));
+    await act(async () => { chatsGone({ eventIds: ['e1'] }); });
+    getChats.mockResolvedValue({ data: [{ ...chat('gig'), type: 'event', event_id: 'e1', unread_count: 1 }, chat('c1')], error: null });
+    await act(() => result.current.refetch());
+    expect(result.current.chats.map((c) => c.id)).toEqual(['gig', 'c1']);
+  });
+
+  it('two reads that crossed: the older one, answered last, changes nothing', async () => {
+    const { chatsGone } = await import('@/lib/chatsGone');
+    getChats.mockResolvedValueOnce({ data: [chat('gig'), chat('c1')], error: null });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats).toHaveLength(2));
+    let late: (v: unknown) => void = () => {};
+    getChats.mockImplementationOnce(() => new Promise((r) => { late = r; }));
+    act(() => { void result.current.refetch(); });
+    await act(async () => { chatsGone({ chatIds: ['gig'] }); });
+    getChats.mockResolvedValue({ data: [chat('c1')], error: null });
+    await act(() => result.current.refetch());
+    await act(async () => { late({ data: [chat('gig'), chat('c1')], error: null }); });
+    expect(result.current.chats.map((c) => c.id)).toEqual(['c1']);
+    expect(result.current.loading).toBe(false);
+  });
+
   it('blocked, even if the list can’t be read again: no direct chat, no preview of theirs, no number', async () => {
     const { blockPerson, unblockPerson } = await import('@/lib/blockedPeople');
     const { supabase } = await import('@/lib/supabase');

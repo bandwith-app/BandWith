@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { BLOCKS_CHANGED, withoutBlocked } from '@/lib/blockedPeople';
-import { chatsGone, isGone, onChatsGone } from '@/lib/chatsGone';
+import { chatsGone, isGone, onChatsGone, type ChatsGone } from '@/lib/chatsGone';
 import { onAppResume } from '@/lib/appResume';
 import { startCatchUp, startSafetyNetPoll } from '@/lib/safetyNetPoll';
 import { createChatSync, CHAT_LIST_FALLBACK_POLL_MS } from '@/lib/chatSync';
@@ -1667,9 +1667,12 @@ export const useChats = (bandId?: string) => {
   const bandRef = useRef(bandId);
   const readAtRef = useRef(0);
   bandRef.current = bandId;
-  // Gone since the app opened (src/lib/chatsGone.ts). An event never comes
-  // back; a chat may (put back on its gig): a list asked for later settles it.
-  const goneRef = useRef<{ chatIds: string[]; eventIds: string[] }>({ chatIds: [], eventIds: [] });
+  // Gone since the last list was asked for (src/lib/chatsGone.ts). A chat may come
+  // back (its person put back on the gig, a gig made offline sent again under
+  // the same id): a list asked for later settles it.
+  const goneRef = useRef<ChatsGone[]>([]);
+  const asksRef = useRef(0);
+  const shownAskRef = useRef(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -1687,16 +1690,22 @@ export const useChats = (bandId?: string) => {
     
     setLoading(true);
     const askedAt = Date.now();
-    const goneBefore = goneRef.current.chatIds;
+    const ask = ++asksRef.current;
+    const goneBefore = goneRef.current;
     const { data: answer, error, allChatIds } = await chatsService.getChats(bandId);
     if (bandRef.current !== bandId) return;
     // Signed out, or somebody else is in: read under their session my chats look like none, and
     // my messages that weren't sent would go with them (below).
     if (!isDeviceAccount(user?.id)) return;
+    // Older than the list shown (two reads crossed): that one knows better.
+    if (answer && ask < shownAskRef.current) return;
     // Gone while this answer was on its way: it may still have it.
-    const goneSince = { ...goneRef.current, chatIds: goneRef.current.chatIds.filter((id) => !goneBefore.includes(id)) };
-    const read = answer?.filter((c) => !isGone(c, goneSince)) ?? answer;
-    if (answer) goneRef.current = goneSince;
+    const goneSince = goneRef.current.filter((g) => !goneBefore.includes(g));
+    const read = answer?.filter((c) => !goneSince.some((g) => isGone(c, g))) ?? answer;
+    if (answer) {
+      shownAskRef.current = ask;
+      goneRef.current = goneSince;
+    }
     // A failed refetch (offline, network blip) keeps the list on screen.
     const known = !read?.some((c) => c.unread_unknown);
     // A count that could not be read: the one shown stays.
@@ -1750,12 +1759,10 @@ export const useChats = (bandId?: string) => {
     let again: ReturnType<typeof setTimeout> | undefined;
     const off = onChatsGone((now) => {
       // With all that went before: two at once never write each other's chat back.
-      const gone = {
-        chatIds: [...goneRef.current.chatIds, ...(now.chatIds ?? [])],
-        eventIds: [...goneRef.current.eventIds, ...(now.eventIds ?? [])],
-      };
-      goneRef.current = gone;
-      const stay = (list: chatsService.ChatWithDetails[]) => (list.some((c) => isGone(c, gone)) ? list.filter((c) => !isGone(c, gone)) : list);
+      const all = [...goneRef.current, now];
+      goneRef.current = all;
+      const left = (c: chatsService.ChatWithDetails) => all.some((g) => isGone(c, g));
+      const stay = (list: chatsService.ChatWithDetails[]) => (list.some(left) ? list.filter((c) => !left(c)) : list);
       // No list read yet: the one on its way may still have it.
       let went = freshKey.current !== cacheKey || stay(shownRef.current) !== shownRef.current;
       setChats(stay);
