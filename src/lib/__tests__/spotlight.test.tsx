@@ -526,13 +526,13 @@ describe('spotlight', () => {
   describe("the Duo's Laptop pose, a page that scrolls across the fold", () => {
     const FOLD = 300, END = 320;
     /** Where an item of this height, drawn at `at`, is once lit. */
-    const litAt = async (at: number, height: number, { end = 4000, head = 0, controls = [] as [number, number][] } = {}) => {
+    const litAt = async (at: number, height: number, { end = 4000, head = 0, controls = [] as [number, number][], posture = 'tabletop', then = async () => {} } = {}) => {
       let y = 500;
       const root = document.documentElement;
-      root.dataset.bwPosture = 'tabletop';
+      if (posture) root.dataset.bwPosture = posture;
       root.style.setProperty('--bw-fold-top', `${FOLD}px`);
       root.style.setProperty('--bw-fold-height', `${END - FOLD}px`);
-      render(<div id="scroller" style={{ overflowY: 'auto' }}><i id="bar" style={{ position: 'sticky' }} /><b id="item" {...spot('todo', 'a')}>a</b>{controls.map((_, i) => <button key={i} data-control={i} />)}</div>);
+      render(<div id="scroller" style={{ overflowY: 'auto' }}><i id="bar" style={{ position: 'sticky' }} /><b id="item" {...spot('todo', 'a')}>a</b>{controls.map((_, i) => <textarea key={i} data-control={i} />)}</div>);
       const item = document.getElementById('item')!;
       const scroller = document.getElementById('scroller')!;
       Object.defineProperties(scroller, {
@@ -553,6 +553,7 @@ describe('spotlight', () => {
         act(() => askSpot({ kind: 'todo', id: 'a' }));
         await wait(700);
         expect(lit()).toEqual(['a']);
+        await then();
         return item.getBoundingClientRect();
       } finally {
         delete doc.elementFromPoint;
@@ -590,6 +591,65 @@ describe('spotlight', () => {
       const r = await litAt(150, 60, { controls: [[250, 60], [315, 40]] });
       // Up by what it takes for Send to end above the fold.
       expect(r.top).toBe(150 - (355 - (FOLD - 8)));
+    });
+
+    it('an item taller than the top half: under the fold, and the button over it comes down too', async () => {
+      const r = await litAt(340, 320, { controls: [[290, 30]] });
+      // The button starts 8 px under the fold.
+      expect(r.top).toBe(340 + (END + 8 - 290));
+      expect(r.bottom).toBeLessThanOrEqual(window.innerHeight);
+    });
+
+    it('the page is at its end: the reply goes under the fold instead of over it', async () => {
+      const r = await litAt(150, 60, { end: 505, controls: [[250, 60], [315, 40]] });
+      expect(r.top).toBe(150 + (END + 8 - 250));
+      expect(r.bottom).toBeLessThanOrEqual(FOLD);
+    });
+
+    it('the page is at its end and the item would end up across the fold the other way: nothing moves', async () => {
+      expect((await litAt(200, 60, { end: 505, controls: [[270, 60], [335, 40]] })).top).toBe(200);
+    });
+
+    it('they tap the reply and the keyboard opens: the page stays under their fingers', async () => {
+      const was = window.innerHeight;
+      const landed = 150 - (355 - (FOLD - 8));
+      const then = async () => {
+        const box = document.querySelector<HTMLElement>('[data-control="0"]')!;
+        fireEvent.pointerDown(box);
+        box.focus();
+        window.innerHeight = FOLD + 10;
+        // The keyboard pushed the box across the fold: that is where they are writing.
+        box.getBoundingClientRect = () => new DOMRect(0, 280, 400, 60);
+        await wait(700);
+        expect(document.activeElement).toBe(box);
+      };
+      try {
+        expect((await litAt(150, 60, { controls: [[250, 60], [315, 40]], then })).top).toBe(landed);
+      } finally {
+        window.innerHeight = was;
+      }
+    });
+
+    it('the keyboard leaves only the part above the fold: what is behind it moves nothing', async () => {
+      const was = window.innerHeight;
+      window.innerHeight = FOLD - 10;
+      try {
+        expect((await litAt(150, 60, { controls: [[295, 60]] })).top).toBe(150);
+      } finally {
+        window.innerHeight = was;
+      }
+    });
+
+    it('a page with nothing to tap on the fold lands as it always did', async () => {
+      expect((await litAt(150, 60, { controls: [[230, 50], [340, 40]] })).top).toBe(150);
+    });
+
+    it('no crease, no move: the same page on any other screen', async () => {
+      for (const posture of ['', 'closed', 'open-flat', 'book', 'split']) {
+        expect((await litAt(150, 60, { controls: [[250, 60], [315, 40]], posture })).top, posture || 'not a Duo').toBe(150);
+        cleanup();
+        clearSpot();
+      }
     });
 
     it('a control across the fold that cannot leave it without hiding the item: nothing moves', async () => {
