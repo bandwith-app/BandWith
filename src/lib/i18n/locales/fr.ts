@@ -7938,6 +7938,18 @@ const dict: Dictionary = {
   "Your subscription is restored on this band.": "Ton abonnement est restauré sur ce groupe.",
   "Your {store} account has a subscription. It is on {band}.": "Ton compte {store} a un abonnement. Il est sur {band}.",
   "Your {store} account has a subscription. It stays on the band it was bought for.": "Ton compte {store} a un abonnement. Il reste sur le groupe pour lequel il a été acheté.",
+  "1 item": "1 article",
+  "1 list": "1 liste",
+  "1 file": "1 fichier",
+  "Money and gigs this year": "Argent et concerts de l’année",
+  "Invite the people you play with": "Invite les gens avec qui tu joues",
+  "The songs you play, with keys and lyrics": "Les morceaux que vous jouez, avec tonalités et paroles",
+  "What you bring to every gig": "Ce que vous apportez à chaque concert",
+  "Checklists to reuse for every gig": "Des listes à réutiliser à chaque concert",
+  "Contracts and riders, ready to sign": "Contrats et riders, prêts à signer",
+  "{done} of {total} set up": "{done} sur {total} prêts",
+  "Set these up once. Every gig and rehearsal uses them.": "À préparer une seule fois. Chaque concert et chaque répétition s’en sert.",
+  "Set up|button": "Préparer",
 };
 
 export default dict;

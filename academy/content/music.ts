@@ -38,7 +38,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Open the Repertoire",
           items: [
-            "On Home, tap the **Repertoire** tile under **Band tools**.",
+            "On Home, tap **Repertoire** under **Band tools**.",
             "Or tap your avatar at the top (**Open Identity and Account Hub**) and tap **Repertoire** under **Band tools**.",
           ],
         },

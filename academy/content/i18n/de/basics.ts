@@ -577,7 +577,7 @@ const basics: AreaText = {
             "Am Tag des Termins zeigt die Karte **Heute** und ihr großer Button ist **Live**, der den Termin in Live öffnet ([[stage-mode]]).",
             "Eine Zeile unter **Demnächst** öffnet diesen Termin.",
             "**BESTÄTIGTE GIGS** und **NÄCHSTE PROBEN** öffnen den Kalender, gefiltert auf diese Art. Für Admins öffnet **OFFENE ANGEBOTE** die Karte zu Angeboten und **GEBUCHT · {year}** die **Statistiken**.",
-            "Der Pfeil neben **Band-Werkzeuge** öffnet alle Band-Ressourcen. Jede Kachel hat eine Zeile mit ihrer Anzahl, zum Beispiel 19 Songs · 1 in Arbeit.",
+            "Unter **Band-Werkzeuge** richtest du die Band ein: Songs, Mitglieder, Equipment, To-do-Listen und Verträge. Ein leeres Werkzeug sagt, wofür es da ist, und Admins sehen **Einrichten**; danach zeigt die Zeile die Anzahl, zum Beispiel 19 Songs · 1 in Arbeit. **Alle ansehen** öffnet alle Band-Werkzeuge.",
           ],
         },
         { type: "note", tone: "privacy", text: "Mitglieder sehen auf Start nie die Gagen anderer, Angebotssummen oder die Einnahmen der Band. Ihre Geld-Karten zählen nur ihre eigenen Gagen." },

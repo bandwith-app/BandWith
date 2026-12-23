@@ -571,7 +571,7 @@ const basics: AreaModule = {
             "On the day of the event the card says **Today** and its big button is **Live**, which opens the event in Live ([[stage-mode]]).",
             "A row in **Coming up** opens that event.",
             "**CONFIRMED GIGS** and **UPCOMING REHEARSALS** open the calendar filtered to that kind. For admins, **ACTIVE QUOTES** opens the quotes card and **BOOKED · {year}** opens **Analytics**.",
-            "The arrow next to **Band tools** opens all band assets. Each tile has one line with its count, such as 19 songs · 1 learning.",
+            "**Band tools** is where you set the band up: songs, members, gear, to-do lists and contracts. A tool with nothing in it says what it is for, and admins see **Set up**; after that its line has the count, such as 19 songs · 1 learning. **See all** opens every band tool.",
           ],
         },
         { type: "note", tone: "privacy", text: "Members never see other people's fees, quote totals or the band's revenue on Home. Their money cards count only their own fees." },

@@ -577,7 +577,7 @@ const basics: AreaText = {
             "Le jour de l’événement, la carte indique **Aujourd’hui** et son grand bouton est **Live**, qui ouvre l’événement dans le Live ([[stage-mode]]).",
             "Une ligne dans **À venir** ouvre cet événement.",
             "**CONCERTS CONFIRMÉS** et **RÉPÉTITIONS À VENIR** ouvrent le calendrier filtré sur ce type. Pour les admins, **DEVIS EN COURS** ouvre la carte des devis et **CONFIRMÉ · {year}** ouvre **Statistiques**.",
-            "La flèche à côté de **Outils du groupe** ouvre toutes les ressources du groupe. Chaque tuile a une ligne avec son compteur, par exemple 19 morceaux · 1 en apprentissage.",
+            "Dans **Outils du groupe**, tu prépares le groupe : morceaux, membres, matériel, listes et contrats. Un outil vide dit à quoi il sert et les admins voient **Préparer** ; ensuite, sa ligne affiche le compteur, par exemple 19 morceaux · 1 en apprentissage. **Tout voir** ouvre tous les outils du groupe.",
           ],
         },
         { type: "note", tone: "privacy", text: "Les membres ne voient jamais les cachets des autres, les totaux des devis ni les recettes du groupe sur l’accueil. Leurs cartes d’argent ne comptent que leurs propres cachets." },
