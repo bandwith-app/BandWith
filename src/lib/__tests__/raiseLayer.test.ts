@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
-import { raiseAsPanesArrive } from '../raiseLayer';
+import { raiseAboveOpenPanes, raiseAsPanesArrive } from '../raiseLayer';
 import bandFiles from '@/app/components/band/BandFilesPage.tsx?raw';
 import toPractise from '@/app/components/dashboard/ToPractisePage.tsx?raw';
 
@@ -27,6 +27,36 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   document.body.innerHTML = '';
+});
+
+// CI, Dec 22: a setlist back with Resume lifted itself over the new gig's form as that closed, and stayed
+// there: over the small player (z 96) too, so a song played with no player to be seen.
+describe('a page lifted over a pane that then goes', () => {
+  it('is back at its own level, under the small player', async () => {
+    const form = pane(100);
+    const page = pane(80);
+    raiseAboveOpenPanes(page.probe);
+    expect(z(page.el)).toBe(101);
+    document.body.appendChild(document.createElement('div'));
+    await drawn();
+    expect(z(page.el)).toBe(101);
+    form.el.remove();
+    await drawn();
+    expect(z(page.el)).toBe(80);
+  });
+
+  it('stays over the one still there', async () => {
+    const [form, chat] = [pane(100), pane(90)];
+    const page = pane(80);
+    raiseAboveOpenPanes(page.probe);
+    form.el.remove();
+    await drawn();
+    expect(z(page.el)).toBe(91);
+    chat.el.style.display = 'none';
+    document.body.appendChild(document.createElement('div'));
+    await drawn();
+    expect(z(page.el)).toBe(80);
+  });
 });
 
 describe('a page opened while another pane is on its way', () => {

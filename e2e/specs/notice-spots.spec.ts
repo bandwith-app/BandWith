@@ -280,7 +280,11 @@ test('the message that Practice stopped is never over the spot, and Resume is th
   // It has stopped moving, and a tap would reach it.
   await resume.click({ trial: true });
   // At rest too, not only at one good moment: the two don't touch.
-  const [message, spotBox] = await Promise.all([toast.boundingBox(), spotOf(app, row).boundingBox()]);
+  const [message, spotBox] = await Promise.all([
+    toast.boundingBox(),
+    // The row itself: its light may be out by now, the message stays clear of it all the same.
+    app.page.locator('[data-spot="transaction"]').filter({ hasText: row.says, visible: true }).first().boundingBox(),
+  ]);
   expect(message && spotBox && (message.y + message.height <= spotBox.y || message.y >= spotBox.y + spotBox.height || message.x >= spotBox.x + spotBox.width || message.x + message.width <= spotBox.x), JSON.stringify({ message, spotBox })).toBe(true);
   await caseShot(app, info.project.name, 'spot-under-message');
 });

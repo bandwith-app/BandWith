@@ -270,6 +270,8 @@ test('a form from the + menu: beside the list it plays on; a new gig takes the w
   await expect(next).toHaveCount(0);
   await expect(setlistPage(app)).toBeVisible();
   await expect(mini(app)).toContainText('Ferry Lights');
+  // To be seen and tapped, not only there: the page lifted itself over the closing form, and over the player.
+  await mini(app).getByRole('button', { name: app.t('Pause') }).click({ trial: true });
 });
 
 /** Left with its lyrics open, then Resume: they are in front of `page`, a tap reaches them, and Back closes them first. */
@@ -324,7 +326,8 @@ test('two columns: with the lyrics open, another setlist or song tapped in the l
   await prepare(app);
   await practiseSetlist(app);
   const OTHER = 'Weekly rehearsal';
-  const row = (name: string) => app.page.getByRole('button').filter({ hasText: name, visible: true }).first();
+  // In the Repertoire's list: Home, behind it, has a "Weekly rehearsal" of its own.
+  const row = (name: string) => app.page.getByTestId('repertoire-hub').getByRole('button').filter({ hasText: name, visible: true }).first();
   const lyrics = async () => {
     await mini(app).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
     await expect(reader(app)).toBeVisible();
