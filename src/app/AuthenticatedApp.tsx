@@ -6708,7 +6708,8 @@ export default function AuthenticatedApp() {
             onToast={(message, type) => setSaveToast({ message, type })}
             onJoined={(bandId) => {
               refreshBands()
-                .then(() => selectBand(bandId))
+                // Joined either way. The new band opens, unless a gig is being changed beside Home: that asks first.
+                .then(() => runGuarded(() => { void selectBand(bandId); }))
                 .catch((e) => console.error('Error refreshing bands after joining:', e));
             }}
           />

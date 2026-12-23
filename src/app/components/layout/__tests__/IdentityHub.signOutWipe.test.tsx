@@ -88,6 +88,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { IdentityHub } from '../IdentityHub';
+import { registerUnsavedGuard } from '@/lib/unsavedGuard';
 import { signOutWipeRunning } from '@/lib/signOutWipeState';
 import { markSignOutFailed, takeSignOutFailed } from '@/lib/signOutNotice';
 import { useForgetSignOutFailed, useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
@@ -111,6 +112,31 @@ const renderHub = (role: 'ADMIN' | 'MEMBER') => {
     />,
   );
 };
+
+describe('IdentityHub sign-out with something typed (the profile beside the menu, two columns)', () => {
+  it('asks first: Keep editing stays signed in, Discard signs out', async () => {
+    signedInNow.uid = null;
+    failingSignOut.mockClear();
+    // Called off by the sign-out itself: no wipe left running for the next test.
+    failingSignOut.mockImplementationOnce(async () => ({ cancelled: true }) as never);
+    let answer: { go: () => void; stay: () => void } | null = null;
+    const forget = registerUnsavedGuard((go, stay) => {
+      answer = { go, stay };
+      return true;
+    });
+    renderHub('MEMBER');
+    const signOut = screen.getByRole('button', { name: /^sign out/i });
+    fireEvent.click(signOut);
+    expect(answer).not.toBeNull();
+    answer!.stay();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(failingSignOut).not.toHaveBeenCalled();
+    fireEvent.click(signOut);
+    forget();
+    answer!.go();
+    await waitFor(() => expect(failingSignOut).toHaveBeenCalledTimes(1));
+  });
+});
 
 describe('IdentityHub failed sign-out', () => {
   it('the wipe keeps the push revocation and the pending token deletion', async () => {
