@@ -1310,7 +1310,7 @@ const gigs: AreaModule = {
           title: 'What changes',
           items: [
             'The sheet lists the gig’s expenses with their total, each with its kind and amount; mileage shows the distance and the rate, such as 120 mi × 0.76.',
-            'The fee card shows the expenses, and the **Band fund** goes down by their total, to the cent.',
+            'The fee card shows the expenses, and the **Band fund** goes down by their total, to the cent. A musician’s pay you also typed as an expense isn’t taken off twice, and its row says so.',
             'If the costs are more than what is left, the line reads **Band fund · loss**.',
             'To change one, tap it: **Edit expense** opens.',
             'To remove one, tap the × next to it and confirm **Delete this expense?**.',

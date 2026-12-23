@@ -1298,7 +1298,7 @@ const gigs: AreaText = {
           title: "Was sich ändert",
           items: [
             "Das Fenster listet die Ausgaben des Gigs mit ihrer Summe, jede mit Art und Betrag; Fahrtkosten zeigen Strecke und Satz, etwa 120 mi × 0.76.",
-            "Die Gagenkarte zeigt die Ausgaben, und die **Bandkasse** sinkt um ihre Summe, auf den Cent genau.",
+            "Die Gagenkarte zeigt die Ausgaben, und die **Bandkasse** sinkt um ihre Summe, auf den Cent genau. Die Gage eines Musikers, die du auch als Ausgabe eingetragen hast, wird nicht zweimal abgezogen, und ihre Zeile sagt es.",
             "Sind die Kosten höher als das, was übrig ist, steht in der Zeile **Bandkasse · Verlust**.",
             "Um eine zu ändern, tippe sie an: **Ausgabe bearbeiten** öffnet sich.",
             "Um eine zu entfernen, tippe auf das × daneben und bestätige **Diese Ausgabe löschen?**.",

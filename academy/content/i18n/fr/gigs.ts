@@ -1301,7 +1301,7 @@ const gigs: AreaText = {
           title: "Ce qui change",
           items: [
             "La feuille liste les dépenses du concert avec leur total, chacune avec son type et son montant ; le kilométrage indique la distance et le tarif, par exemple 120 mi × 0.76.",
-            "La carte du cachet montre les dépenses, et la **Caisse du groupe** baisse de leur total, au centime près.",
+            "La carte du cachet montre les dépenses, et la **Caisse du groupe** baisse de leur total, au centime près. Le cachet d’un musicien que tu as aussi saisi comme dépense n’est pas retiré deux fois, et sa ligne le dit.",
             "Si les coûts dépassent ce qui reste, la ligne indique **Caisse du groupe · perte**.",
             "Pour en modifier une, touche-la : **Modifier la dépense** s’ouvre.",
             "Pour en retirer une, touche le × à côté et confirme **Supprimer cette dépense ?**.",

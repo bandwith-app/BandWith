@@ -1301,7 +1301,7 @@ const gigs: AreaText = {
           title: "Cosa cambia",
           items: [
             "Il foglio elenca le spese del gig con il totale, ognuna con il suo tipo e l’importo; il chilometraggio mostra la distanza e la tariffa, per esempio 120 mi × 0.76.",
-            "La scheda del compenso mostra le spese, e la **Cassa della band** scende del loro totale, al centesimo.",
+            "La scheda del compenso mostra le spese, e la **Cassa della band** scende del loro totale, al centesimo. Il compenso di un musicista che hai scritto anche come spesa non viene tolto due volte, e la sua riga lo dice.",
             "Se i costi superano quello che resta, la riga dice **Cassa della band · perdita**.",
             "Per cambiarne una, toccala: si apre **Modifica spesa**.",
             "Per toglierne una, tocca la × accanto e conferma **Eliminare questa spesa?**.",

@@ -1295,7 +1295,7 @@ const gigs: AreaText = {
           title: "Qué cambia",
           items: [
             "La hoja enumera los gastos del concierto con su total, cada uno con su tipo y su importe; el kilometraje muestra la distancia y la tarifa, por ejemplo 120 mi × 0.76.",
-            "La tarjeta del caché muestra los gastos, y el **Fondo de la banda** baja en ese total, al céntimo.",
+            "La tarjeta del caché muestra los gastos, y el **Fondo de la banda** baja en ese total, al céntimo. El pago de un músico que también escribiste como gasto no se resta dos veces, y su fila lo dice.",
             "Si los costes superan lo que queda, la línea dice **Fondo de la banda · pérdida**.",
             "Para cambiar uno, tócalo: se abre **Editar gasto**.",
             "Para quitar uno, toca la × que tiene al lado y confirma **¿Eliminar este gasto?**.",

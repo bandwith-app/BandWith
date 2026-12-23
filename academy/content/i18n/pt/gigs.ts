@@ -1301,7 +1301,7 @@ const gigs: AreaText = {
           title: "O que muda",
           items: [
             "O painel lista as despesas do show com o total, cada uma com o tipo e o valor; a quilometragem mostra a distância e o valor, como 120 mi × 0.76.",
-            "O cartão do cachê mostra as despesas, e o **Caixa da banda** diminui no total delas, até o centavo.",
+            "O cartão do cachê mostra as despesas, e o **Caixa da banda** diminui no total delas, até o centavo. O cachê de um músico que você também digitou como despesa não é descontado duas vezes, e a linha dele diz isso.",
             "Se os custos forem maiores do que o que sobra, a linha diz **Caixa da banda · prejuízo**.",
             "Para mudar uma, toque nela: **Editar despesa** abre.",
             "Para remover uma, toque no × ao lado dela e confirme **Excluir esta despesa?**.",
