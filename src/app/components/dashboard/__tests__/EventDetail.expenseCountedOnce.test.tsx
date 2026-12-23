@@ -120,8 +120,8 @@ const profit = () => {
   });
   return moneyOverview(withoutTwice(rows, moneyFlow(rows, { year: 2026, currency: 'USD' })), { year: 2026, today: '2026-12-22', currency: 'USD' }).gigs[0].profit;
 };
-const open = async () => {
-  render(<EventDetail event={{ ...gig, currency: 'USD' } as EventData} onClose={vi.fn()} isAdmin currentUserId="admin" />);
+const open = async (over: Partial<EventData> = {}) => {
+  render(<EventDetail event={{ ...gig, currency: 'USD', ...over } as EventData} onClose={vi.fn()} isAdmin currentUserId="admin" />);
   fireEvent.click(screen.getByRole('button', { name: /fee & payouts/i }));
   const list = (await screen.findAllByTestId('gig-expenses')).find((x) => within(x).queryAllByRole('button', { name: /^Edit / }).length > 0);
   return list!;
@@ -144,11 +144,19 @@ describe('a pay typed again as an expense of its gig', () => {
       await waitFor(() => expect(funds()).toEqual(['760', '760']));
       expect(within(list).getByTestId('expense-once').textContent).toBe('Counted once: it’s Marta C.’s pay for Rooftop wedding, Nov 29.');
       expect(within(list).getByText(/EXPENSES · 2/).textContent).toContain('$40');
-      expect(screen.getByText('Expenses (1)').parentElement!.textContent).toContain('$40');
+      expect(screen.getByText('Expenses (2)').parentElement!.textContent).toContain('$40');
       // Read with the row by a screen reader too.
       const row = within(list).getByRole('button', { name: 'Edit Cash to Marta' });
       expect(row.getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)?.textContent).join(' ')).toContain('Counted once');
     });
+  it('a cancelled gig, whose musicians were paid all the same: the same', async () => {
+    mocks.members = [marta()];
+    mocks.expenses = [typed()];
+    // As the app hands it over: a cancelled gig reads as a draft, with its own mark.
+    const list = await open({ status: 'DRAFT', cancelled: true } as Partial<EventData>);
+    expect((await within(list).findByTestId('expense-once')).textContent).toContain('Counted once');
+    expect(within(list).getByText(/EXPENSES · 1/).textContent).toContain('$0');
+  });
   it('not sent yet, or another amount: it is an expense like any other', async () => {
     for (const [members, expenses, fund] of [[[marta({ paidAt: null, paidOn: null })], [typed()], '600'], [[marta()], [typed({ amount: 150 })], '650']] as const) {
       mocks.members = [...members];

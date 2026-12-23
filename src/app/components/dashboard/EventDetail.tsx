@@ -2079,7 +2079,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // can go below zero.
   // A musician's pay typed again as an expense is in the payouts already: left out, as Money flow and Analytics do.
   const countedOnce = onceOnGig(
-    { id: event.eventId ?? '', title: event.title || '', date: occurrenceDate(event.date) || '', status: (event.status || 'confirmed').toLowerCase(), type: 'gig' },
+    { id: event.eventId ?? '', title: event.title || '', date: occurrenceDate(event.date) || '', status: gigCancelled ? 'cancelled' : (event.status || 'confirmed').toLowerCase(), type: 'gig' },
     activeMembers,
     gigExpenses.expenses,
   );
@@ -3229,7 +3229,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       )}
                       {expenseTotal > 0 && (
                         <KeyValueRow
-                          label={t('Expenses ({count})', { count: spent.length })}
+                          label={t('Expenses ({count})', { count: gigExpenses.expenses.length })}
                           value={`−${formatMoneyCents(expenseTotal)}`}
                         />
                       )}
