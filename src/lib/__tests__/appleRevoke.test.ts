@@ -69,10 +69,23 @@ describe('Apple: exchange the fresh code, then revoke', () => {
     expect(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pair.publicKey, bytes, new TextEncoder().encode(`${head}.${body}`))).toBe(true);
   });
 
-  it('takes the key as pasted in the dashboard: real lines, \\n, or one line', async () => {
-    for (const privateKey of [pem, pem.replace(/\n/g, '\\n'), pem.replace(/\n/g, ' ')]) {
-      const { fetcher } = apple();
+  // The .p8 has lines of 64 characters; the dashboard's field may change the breaks.
+  it.each([
+    ['real line breaks', '\n'],
+    ['Windows line breaks', '\r\n'],
+    ['\\n written out', '\\n'],
+    ['\\r\\n written out', '\\r\\n'],
+    ['one line with spaces', ' '],
+    ['one line', ''],
+  ])('takes the key pasted with %s', async (_n, br) => {
+    const p8 = pem.split('\n').flatMap((l) => (l.startsWith('-') ? [l] : l.match(/.{1,64}/g)!));
+    expect(p8.length).toBeGreaterThan(4);
+    for (const privateKey of [p8.join(br), p8.join(br) + br, `"${p8.join(br)}"`]) {
+      const { calls, fetcher } = apple();
       expect(await revokeAppleLink({ code: 'c', subject: 'apple-1', key: { ...key, privateKey }, fetcher })).toBe('revoked');
+      const [head, body, sig] = calls[0].form.get('client_secret')!.split('.');
+      const bytes = Uint8Array.from(fromB64url(sig), (c) => c.charCodeAt(0));
+      expect(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pair.publicKey, bytes, new TextEncoder().encode(`${head}.${body}`))).toBe(true);
     }
   });
 
@@ -107,6 +120,17 @@ describe('Apple doesn’t answer: an answer all the same, and nothing personal i
     expect(JSON.stringify(warn.mock.calls)).not.toMatch(/c0de|apple-1|\bref\b|\bacc\b|PRIVATE/);
   });
 
+  // Apple's code lives 5 minutes: later, Apple answers invalid_grant.
+  it('a deletion slower than the code: said in the log and to the app, never lost silently', async () => {
+    const env = (n: string) => ({ APNS_TEAM_ID: 'T', APPLE_SIGNIN_KEY_ID: 'K', APPLE_SIGNIN_PRIVATE_KEY: pem })[n];
+    const { calls, fetcher } = apple({ token: () => Response.json({ error: 'invalid_grant' }, { status: 400 }) });
+    const out = await revokeAtDeletion({ code: 'c0de', env, identities: async () => [{ provider: 'apple', id: 'apple-1' }], fetcher });
+    // not_revoked is what makes the app show the manual line (SettingsView.deleteApple.test.tsx).
+    expect(out).toEqual({ apple: 'not_revoked' });
+    expect(calls).toHaveLength(1);
+    expect(warn.mock.calls).toEqual([['delete-account: Apple not revoked (exchange: 400 invalid_grant)']]);
+  });
+
   it('waits a few seconds at most', async () => {
     vi.useFakeTimers();
     try {
@@ -126,7 +150,7 @@ describe('Apple doesn’t answer: an answer all the same, and nothing personal i
     const { calls, fetcher } = apple();
     expect(await revokeAppleLink({ code: 'c', subject: 'apple-1', key: { ...key, privateKey: 'nope' }, fetcher })).toBe('not_revoked');
     expect(calls).toEqual([]);
-    expect(JSON.stringify(warn.mock.calls)).not.toContain('nope');
+    expect(warn.mock.calls).toEqual([['delete-account: Apple not revoked (key: unreadable)']]);
   });
 });
 
@@ -175,6 +199,8 @@ describe('delete-account', () => {
     const revoke = at('await revokeAtDeletion({');
     expect(fn).toMatch(/code: body\?\.appleCode,[\s\S]{0,80}Deno\.env\.get\(name\),\s+identities: async \(\) => \(await admin\.auth\.admin\.getUserById\(caller\.id\)\)/);
     expect(revoke).toBeGreaterThan(at('if (prepError) throw prepError;'));
+    // The code lives 5 minutes: nothing slow goes before it.
+    expect(revoke).toBeLessThan(at('await cancelPaddleSubscriptions(admin, caller.id)'));
     expect(revoke).toBeLessThan(at('await finishCommitted(deletionServer(admin), caller.id)'));
   });
 

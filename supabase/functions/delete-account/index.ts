@@ -182,15 +182,16 @@ serve(async (req) => {
     // Files, the last step, Auth, the final scrub. Not ready is "not yet":
     // a retry or the job finishes it. The bands: what prepare noted as
     // deleted (round 6, Codex B2: begin's list was only a guess).
-    await cancelPaddleSubscriptions(admin, caller.id);
     // Sign in with Apple (guideline 5.1.1(v)): BandWith leaves the person's
     // Apple Account too. Best effort, while the sign-in is still there to
-    // say whose it is; Apple never holds up a deletion.
+    // say whose it is; Apple never holds up a deletion. First of all, as
+    // Apple's code lives 5 minutes.
     const apple = await revokeAtDeletion({
       code: body?.appleCode,
       env: (name) => Deno.env.get(name),
       identities: async () => (await admin.auth.admin.getUserById(caller.id)).data?.user?.identities,
     });
+    await cancelPaddleSubscriptions(admin, caller.id);
     const result = await finishCommitted(deletionServer(admin), caller.id);
     if (result.kind === "not_ready") return notReady(result.what, result.detail, true, apple);
 

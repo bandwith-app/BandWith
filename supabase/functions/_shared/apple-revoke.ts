@@ -72,7 +72,8 @@ async function clientSecret(key: AppleKey): Promise<string> {
     { alg: 'ES256', kid: key.keyId },
     { iss: key.teamId, iat: now, exp: now + 300, aud: APPLE, sub: APPLE_APP_ID },
   ].map((part) => b64url(utf8(JSON.stringify(part)))).join('.');
-  const der = atob(key.privateKey.replace(/\\n/g, '').replace(/-----(BEGIN|END) PRIVATE KEY-----/g, '').replace(/\s/g, ''));
+  // However the dashboard kept it: real line breaks, \n written out, one line, in quotes.
+  const der = atob(key.privateKey.replace(/\\[rn]/g, '').replace(/-----(BEGIN|END) PRIVATE KEY-----/g, '').replace(/[^A-Za-z0-9+/=]/g, ''));
   const signer = await crypto.subtle.importKey(
     'pkcs8',
     Uint8Array.from(der, (c) => c.charCodeAt(0)),
@@ -140,6 +141,6 @@ export async function revokeAppleLink(
     const revoke = await post('/auth/revoke', { ...client, token, token_type_hint: refresh ? 'refresh_token' : 'access_token' });
     return revoke.ok ? 'revoked' : failed(revoke.why);
   } catch {
-    return failed('no answer');
+    return failed(step === 'key' ? 'unreadable' : 'no answer');
   }
 }

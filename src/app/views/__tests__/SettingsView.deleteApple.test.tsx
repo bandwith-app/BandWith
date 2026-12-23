@@ -109,7 +109,7 @@ describe('Delete account with Sign in with Apple, on iPhone and iPad', () => {
   });
 
   it.each([
-    ['Apple did not answer the server', { data: { success: true, apple: 'not_revoked' }, error: null }],
+    ['Apple did not answer the server, or its code had expired', { data: { success: true, apple: 'not_revoked' }, error: null }],
     ['a server that doesn’t do it yet', { data: { success: true }, error: null }],
     ['the deletion finishes in a few minutes', {
       data: null,
