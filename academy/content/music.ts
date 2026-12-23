@@ -1613,7 +1613,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open Live on the gig. It opens on the first song; your middle button at the bottom says **Play**.",
+            "Open Live on the gig. It opens on the first song, or on the song where you were if you closed Live tonight: **Start from the top** takes the band back to the first one. Your middle button at the bottom says **Play**.",
             "Tap **Next** or **Prev**, or swipe the song sideways, to move the band to the next or the previous song. After a swipe, **Undo: back to …** shows for 3 seconds.",
             "Tap **Play** to start the song: every phone counts in, then follows the song from bar 1. The button becomes **Stop** (see [[count-in]] and [[follow-the-tempo]]).",
             "To jump to any song, tap the strip at the top to open the setlist and tap the song (**Go to …**).",

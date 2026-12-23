@@ -202,3 +202,19 @@ describe('Laptop pose: an admin on standby can take the lead from the wedge', ()
     expect(screen.queryByRole('button', { name: /Take the lead/ })).toBeNull();
   });
 });
+
+describe('Laptop pose: Live opened where it was', () => {
+  it('Start from the top is on the deck only then', () => {
+    const startOver = vi.fn();
+    tabletop();
+    const wedge = (over: object) => <FloorWedgeMode songs={songs} index={1} onIndexChange={vi.fn()} follow={{ ...follow(true), ...over }} />;
+    const { rerender } = render(wedge({ startOver }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start from the top' }));
+    expect(startOver).toHaveBeenCalledTimes(1);
+    rerender(wedge({}));
+    expect(screen.queryByRole('button', { name: 'Start from the top' })).toBeNull();
+    rerender(wedge({ startOver, leaderElsewhere: true }));
+    expect(screen.queryByRole('button', { name: 'Start from the top' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Follow leader' })).toBeTruthy();
+  });
+});

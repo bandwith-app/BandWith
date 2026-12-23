@@ -1616,7 +1616,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne Live beim Gig. Es öffnet sich auf dem ersten Song; deine mittlere Taste unten zeigt **Play**.",
+            "Öffne Live beim Gig. Es öffnet sich auf dem ersten Song, oder auf dem Song, bei dem du warst, wenn du Live heute Abend geschlossen hast: **Von vorn beginnen** bringt die Band zum ersten zurück. Deine mittlere Taste unten zeigt **Play**.",
             "Tippe auf **Weiter** oder **Zurück** oder wisch seitlich über den Song, um die Band zum nächsten oder vorigen Song zu bringen. Nach einem Wischen erscheint 3 Sekunden lang **Rückgängig: zurück zu …**.",
             "Tippe auf **Play**, um den Song zu starten: Jedes Handy zählt ein und folgt dann dem Song ab Takt 1. Die Taste wird zu **Stopp** (siehe [[count-in]] und [[follow-the-tempo]]).",
             "Um zu einem beliebigen Song zu springen, tippe auf die Leiste oben, um die Setlist zu öffnen, und tippe auf den Song (**Zu … wechseln**).",
