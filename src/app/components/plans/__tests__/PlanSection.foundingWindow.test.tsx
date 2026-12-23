@@ -49,7 +49,9 @@ vi.mock('@/lib/storePurchase', () => ({
   storeHere: () => h.store,
   storeHasNone: () => false,
   useStoreHasOne: () => false,
-  useStorePrices: () => ({}),
+  priceNeeded: true,
+  pricesWhole: () => true,
+  useStorePrices: (s: unknown, offers: { plan: string }[]) => ({ prices: !s ? {} : Object.fromEntries(offers.map((o) => [o.plan, { month: '$1.00', year: '$10.00' }])), loading: false, retry: () => {} }),
 }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: vi.fn() }));
 vi.mock('@/lib/androidStore', () => ({ isPlayBuild: () => false }));

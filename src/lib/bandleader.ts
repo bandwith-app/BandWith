@@ -10,6 +10,7 @@
  */
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { answerWithin, askTwice } from '@/lib/askTwice';
 import { t } from '@/lib/i18n';
 import { longDate, offerDate } from '@/lib/planText';
 import { PLAN_IDS, type PlanId } from '@/lib/plans';
@@ -42,6 +43,8 @@ export interface BandleaderOffer {
   /** The caller's live Bandleader plan, or null. */
   account: { status: string; currentPeriodEnd: string | null; cancelAt: string | null } | null;
   bands: BandleaderBand[];
+  /** The server could not answer, twice: nothing is known, and the screen offers to try again. */
+  failed?: true;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -135,13 +138,15 @@ export function bandleaderBandLine(b: BandleaderBand, _now: Date): string {
 
 const planWord = (p: PlanId) => (p === 'bandleader' ? 'Bandleader' : p === 'pro' ? 'Pro' : 'Free');
 
-/** The caller's offer, or null (also on any error). */
+const FAILED: BandleaderOffer = { eligible: false, cap: null, account: null, bands: [], failed: true };
+
+/** The caller's offer, null when there is none, `failed` when the server could not answer. */
 export async function fetchBandleaderOffer(): Promise<BandleaderOffer | null> {
   try {
     const { data, error } = await supabase.rpc('bw_bandleader_offer');
-    return error ? null : parseBandleaderOffer(data);
+    return error ? FAILED : parseBandleaderOffer(data);
   } catch {
-    return null;
+    return FAILED;
   }
 }
 
@@ -151,7 +156,7 @@ export function useBandleaderOffer(enabled: boolean, key: unknown = null): Bandl
   useEffect(() => {
     let alive = true;
     if (!enabled) return;
-    void fetchBandleaderOffer().then((offer) => alive && setGot({ key, offer }));
+    void askTwice(() => answerWithin<BandleaderOffer | null>(fetchBandleaderOffer(), FAILED), (o) => !!o?.failed && alive).then((offer) => alive && setGot({ key, offer }));
     return () => {
       alive = false;
     };

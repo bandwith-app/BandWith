@@ -19,11 +19,12 @@
  * carries `manage`, and the screen offers it right there (TestFlight 12-07:
  * on a band still on Free there was no way to it).
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { supabase, isDemoMode } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import type { CheckoutOffer, PaidPlan, Period } from '@/lib/checkout';
+import { answerWithin, askTwice } from '@/lib/askTwice';
 import { isPlayBuild } from '@/lib/androidStore';
 
 export type Store = 'apple' | 'google';
@@ -112,7 +113,12 @@ let sdk: Promise<PurchasesBox> | null = null;
 let configuredFor: string | null = null;
 
 async function purchases(store: Store, userId: string): Promise<PurchasesBox> {
-  sdk ??= import('@revenuecat/purchases-capacitor').then((m) => ({ api: m.Purchases }));
+  sdk ??= import('@revenuecat/purchases-capacitor')
+    .then((m) => ({ api: m.Purchases }))
+    .catch((e: unknown) => {
+      sdk = null; // the next try loads it again
+      throw e;
+    });
   const box = await sdk;
   const P = box.api;
   const key = storeKey(store);
@@ -272,21 +278,49 @@ export async function fetchStorePrices(store: Store, offer: CheckoutOffer): Prom
   }
 }
 
-/** The store prices for the offers on screen, by plan (empty while loading, in the demo, or on any error). */
-export function useStorePrices(store: Store | null, offers: readonly CheckoutOffer[]): Partial<Record<PaidPlan, StorePrices | null>> {
-  const [prices, setPrices] = useState<Partial<Record<PaidPlan, StorePrices | null>>>({});
-  const key = offers.map((o) => `${o.plan}:${o.offering}`).join(',');
+/** A buy button needs its price (App Store 3.1.2). The demo, never in a published build, has no store to ask. */
+export const priceNeeded = !isDemoMode;
+
+/** Both periods have the store's price. */
+export const pricesWhole = (p: StorePrices | null | undefined): boolean => !!p?.month && !!p.year;
+
+type PlanPrices = Partial<Record<PaidPlan, StorePrices | null>>;
+
+export interface StorePriceState {
+  /** By plan: null when the store could not be asked, no entry while loading. */
+  prices: PlanPrices;
+  loading: boolean;
+  /** Asks the store again, for the person's "Try again". */
+  retry: () => void;
+}
+
+const askStore = async (store: Store, offers: readonly CheckoutOffer[]): Promise<PlanPrices> =>
+  Object.fromEntries(await Promise.all(offers.map(async (o) => [o.plan, await answerWithin<StorePrices | null>(fetchStorePrices(store, o), null)] as const)));
+
+/** The store prices for the offers on screen. Asked once more by itself when one is missing. */
+export function useStorePrices(store: Store | null, offers: readonly CheckoutOffer[]): StorePriceState {
+  const [got, setGot] = useState<{ key: string; prices: PlanPrices } | null>(null);
+  const [tries, setTries] = useState(0);
+  const retry = useCallback(() => setTries((n) => n + 1), []);
+  const asks = !!store && offers.length > 0;
+  const key = `${store}|${offers.map((o) => `${o.plan}:${o.offering}`).join(',')}|${tries}`;
   useEffect(() => {
     let alive = true;
-    setPrices({});
-    if (!store || offers.length === 0) return;
-    void Promise.all(offers.map(async (o) => [o.plan, await fetchStorePrices(store, o)] as const)).then((rows) => {
-      if (alive) setPrices(Object.fromEntries(rows));
+    setGot(null); // the same offers coming back are asked again, not shown from before
+    if (!store || !asks) return;
+    void askTwice(
+      () => askStore(store, offers),
+      (p) => alive && priceNeeded && offers.some((o) => !pricesWhole(p[o.plan])),
+      // A second try that says less keeps what the first one said.
+      (first, second) => Object.fromEntries(offers.map((o) => [o.plan, pricesWhole(first[o.plan]) ? first[o.plan] : (second[o.plan] ?? first[o.plan])])),
+    ).then((prices) => {
+      if (alive) setGot({ key, prices });
     });
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for the offers
-  }, [store, key]);
-  return prices;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for the store and the offers
+  }, [key]);
+  const ready = asks && got?.key === key;
+  return { prices: ready ? got.prices : {}, loading: asks && !ready, retry };
 }

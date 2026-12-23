@@ -9,9 +9,9 @@ import { bandleaderAdvice, bandleaderTakesOver, useBandleaderOffer } from '@/lib
 import { BandleaderCard } from './BandleaderCard';
 import { PlansAhead } from './PlansAhead';
 import { founderCheckoutNote, founderLines, foundingPromise, useFounderStatus } from '@/lib/founding';
-import { checkoutHere, checkoutOpen, openCheckout, portalUrl, sandboxNoteShown, useCheckoutOffer, useWebPrices, type CheckoutOffer, type PaidPlan, type Period } from '@/lib/checkout';
+import { checkoutHere, checkoutOpen, offerFailed, openCheckout, portalUrl, sandboxNoteShown, useCheckoutOffer, useWebPrices, type CheckoutOffer, type PaidPlan, type Period } from '@/lib/checkout';
 import { openStoreManage } from '@/lib/storeManage';
-import { buyInStore, restoreInStore, storeFor, storeHasNone, storeHere, useStoreHasOne, useStorePrices, type StoreResult } from '@/lib/storePurchase';
+import { buyInStore, priceNeeded, pricesWhole, restoreInStore, storeFor, storeHasNone, storeHere, useStoreHasOne, useStorePrices, type StoreResult } from '@/lib/storePurchase';
 import { LegalSheet, type LegalDoc } from '@/app/components/legal/LegalSheet';
 import { PillButton } from '@/app/components/bw';
 import { PLAN_SITE_URL, chooseFrom, noticeDate, planIncludes, planLine, planName, planStart, planUsageRows } from '@/lib/planText';
@@ -31,6 +31,19 @@ import { useT } from '@/lib/i18n';
 const AHEAD: readonly CheckoutOffer[] = (['pro', 'bandleader'] as const).map((plan) => ({ ok: false, reason: 'off', plan, offering: 'standard', sandbox: false }));
 const NONE: readonly CheckoutOffer[] = [];
 
+/** Something did not load: said in one line, with the way to ask again. */
+const DidNotLoad: React.FC<{ text: string; onRetry: () => void; testId: string }> = ({ text, onRetry, testId }) => {
+  const t = useT();
+  return (
+    <p role="status" className="bw-body-sm flex flex-wrap items-center gap-x-2" data-testid={testId}>
+      <span>{text}</span>
+      <button type="button" className="bw-label-sm min-h-11 underline underline-offset-2" onClick={onRetry}>
+        {t('Try again')}
+      </button>
+    </p>
+  );
+};
+
 export const PlanSection: React.FC = () => {
   const t = useT();
   const band = useOptionalBand()?.selectedBand ?? null;
@@ -38,6 +51,9 @@ export const PlanSection: React.FC = () => {
   const rows = planUsageRows(ent);
   // Until anyone can buy: the start date and what each plan includes, for every admin.
   const notice = planStart(ent);
+  const paidBand = ent?.source === 'paddle' || ent?.source === 'apple' || ent?.source === 'google';
+  // It pays now (an ended subscription leaves the band on Free): the start is news for the others.
+  const paying = paidBand && ent?.plan !== 'free';
   // L7b: the phone and tablet apps buy through their store, when this build has its key (or in the demo).
   const store = ent?.isAdmin ? storeHere() : null;
   // The web app takes the payment itself (L7); the tester APK without the store links out; iOS never
@@ -46,7 +62,9 @@ export const PlanSection: React.FC = () => {
   // P5: the Pro trial, when the server offers it to this admin (164).
   const offer = useTrialOffer(band?.id ? String(band.id) : null, !!ent?.isAdmin, ent?.plan);
   // L5: Bandleader, for an admin of two or more bands while the plans are on (222).
-  const leader = useBandleaderOffer(!!ent?.enforced && !!ent?.isAdmin, `${band?.id ?? ''}:${ent?.plan ?? ''}`);
+  // Asked again on "Try again", each on its own: what did load stays on screen.
+  const [again, setAgain] = useState({ pro: 0, leader: 0 });
+  const leader = useBandleaderOffer(!!ent?.enforced && !!ent?.isAdmin, `${band?.id ?? ''}:${ent?.plan ?? ''}:${again.leader}`);
   const advice = bandleaderAdvice(leader);
   // L6: a founding band's window and price (220), admins only, plans on.
   const founderStatus = useFounderStatus(band?.id ? String(band.id) : null, (!!ent?.enforced || !!notice) && !!ent?.isAdmin, ent?.plan);
@@ -56,15 +74,23 @@ export const PlanSection: React.FC = () => {
   // Asked again when the plan, who pays it or how it is held changes: a founding band buying
   // Pro in its free months stays on Pro (a grant becomes a paid plan), and the offer must go.
   const offerKey = `${ent?.plan ?? ''}:${ent?.source ?? ''}:${ent?.isPayer ? 1 : 0}`;
-  const proOffer = useCheckoutOffer(band?.id ? String(band.id) : null, 'pro', buyHere, offerKey);
-  const leaderOffer = useCheckoutOffer(band?.id ? String(band.id) : null, 'bandleader', buyHere && !!leader?.eligible, offerKey);
+  const proOffer = useCheckoutOffer(band?.id ? String(band.id) : null, 'pro', buyHere, `${offerKey}:${again.pro}`);
+  const leaderOffer = useCheckoutOffer(band?.id ? String(band.id) : null, 'bandleader', buyHere && !!leader?.eligible, `${offerKey}:${again.leader}`);
   const buyPlans = ([proOffer, leaderOffer] as const).filter((o) => checkoutOpen(o)).map((o) => o!);
-  const storePrices = useStorePrices(store, buyPlans);
+  const storeAsk = useStorePrices(store, buyPlans);
+  const storePrices = storeAsk.prices;
+  // With the plans on, an offer the server could not give is said, never passed off as a plan not sold yet.
+  const proFailed = !!ent?.enforced && offerFailed(proOffer);
+  const leaderFailed = !!ent?.enforced && buyHere && (!!leader?.failed || offerFailed(leaderOffer));
+  const askAgain = () => setAgain((a) => ({ pro: a.pro + (proFailed ? 1 : 0), leader: a.leader + (leaderFailed ? 1 : 0) }));
   // Not the ones that can be bought here already (a test band: its buttons are below), and
   // nothing until its offers have answered, so a card never turns into buttons.
   const asking = !!ent?.enforced && buyHere && (!proOffer || leader === undefined || (!!leader?.eligible && !leaderOffer));
-  const ahead = notice && !asking ? AHEAD.filter((o) => !buyPlans.some((b) => b.plan === o.plan)) : NONE;
-  const aheadPrices = useStorePrices(store, ahead);
+  // Nor a plan the band has: Pro on any band that is not on Free, Bandleader once the reader pays it.
+  const has = (plan: PaidPlan) => (plan === 'pro' ? !!ent && ent.plan !== 'free' : ent?.plan === 'bandleader' || !!leader?.account);
+  const failed = (plan: PaidPlan) => (plan === 'pro' ? proFailed : leaderFailed);
+  const ahead = notice && !asking ? AHEAD.filter((o) => !buyPlans.some((b) => b.plan === o.plan) && !has(o.plan) && !failed(o.plan)) : NONE;
+  const aheadPrices = useStorePrices(store, ahead).prices;
   // E-5: the web shows Paddle's prices on the buttons too (the stores' come from RevenueCat).
   const webPrices = useWebPrices(band?.id ? String(band.id) : null, buyPlans, !store && checkoutHere());
   const [buying, setBuying] = useState<string | null>(null);
@@ -118,11 +144,10 @@ export const PlanSection: React.FC = () => {
   // With the plans on, an admin of a band not paid anywhere always has a way out: a buy button, or
   // Manage subscription (TestFlight 12-07: a build without the store key showed neither).
   const offersSettled = !store || (proOffer !== null && (!(buyHere && !!leader?.eligible) || leaderOffer !== null));
-  const paidBand = ent?.source === 'paddle' || ent?.source === 'apple' || ent?.source === 'google';
   // Free months without the founding price: Pro can't be bought until they end. Said once every
   // answer is in, so the line never turns into buttons.
   const from =
-    leader === undefined || (buyHere && (!proOffer || (!!leader?.eligible && !leaderOffer)))
+    leader === undefined || leaderFailed || (buyHere && (!proOffer || (!!leader?.eligible && !leaderOffer)))
       ? null
       : chooseFrom(ent, founderStatus?.founder, new Date(), bandleaderTakesOver(leader, ent?.grantUntil) ? 'bandleader' : buyPlans.length > 0 ? 'pro' : 'plan');
   // Nor is there anything to manage in the store: only a founding band has something to buy then.
@@ -160,6 +185,32 @@ export const PlanSection: React.FC = () => {
     setStarting(false);
   };
 
+  // The store cannot fill these buttons (it did not answer, or a product is missing): they stay off.
+  const noPrice = !!store && priceNeeded && !storeAsk.loading && buyPlans.some((o) => !storeHasNone(o, storePrices[o.plan]) && !pricesWhole(storePrices[o.plan]));
+  // Terms, privacy and Restore: always there for an admin where the store is, bought or not (App Store 3.1.1, 3.1.2).
+  const storeTerms = store && (
+    <div className="flex flex-col gap-2" data-testid="plan-store-terms">
+      {(buyPlans.length > 0 || (paying && !!ent?.isPayer && ent.source === store)) && (
+        <span className="bw-body-sm text-muted-foreground">
+          {store === 'apple'
+            ? t('Renews automatically until you cancel. Cancel anytime in your App Store account, at least a day before it renews.')
+            : t('Renews automatically until you cancel. Cancel anytime in Google Play, at least a day before it renews.')}
+        </span>
+      )}
+      <span className="flex flex-wrap gap-x-4 gap-y-1 bw-label-sm">
+        <button type="button" className="underline underline-offset-2" onClick={() => setLegal('terms')}>
+          {t('Terms of Service')}
+        </button>
+        <button type="button" className="underline underline-offset-2" onClick={() => setLegal('privacy')}>
+          {t('Privacy Policy')}
+        </button>
+        <button type="button" className="underline underline-offset-2 disabled:opacity-50" onClick={() => void restore()} disabled={!!buying}>
+          {t('Restore purchases')}
+        </button>
+      </span>
+    </div>
+  );
+
   if (!band) {
     return (
       <div className="bg-card text-card-foreground rounded-[24px] p-4">
@@ -191,7 +242,7 @@ export const PlanSection: React.FC = () => {
         </div>
       )}
 
-      {notice && (
+      {notice && !paying && (
         <div role="note" className="bg-accent text-accent-foreground rounded-[24px] p-4 flex flex-col gap-1">
           <span className="bw-label-md">{t('Plans start on {date}', { date: noticeDate(notice) })}</span>
           <span className="bw-body-sm">
@@ -208,6 +259,12 @@ export const PlanSection: React.FC = () => {
           prices={aheadPrices}
           onOpenPricing={!store && checkoutHere() ? () => void openExternal(`${SITE_URL}/pricing/`) : undefined}
         />
+      )}
+
+      {(proFailed || leaderFailed) && (
+        <div className="bg-card text-card-foreground rounded-[24px] px-4 py-2">
+          <DidNotLoad testId="plan-offers-failed" text={t('Plans didn’t load.')} onRetry={askAgain} />
+        </div>
       )}
 
       {offer && (
@@ -254,8 +311,15 @@ export const PlanSection: React.FC = () => {
                     : p === 'year' && web?.yearSaves
                       ? t('{price} a year · save {pct}%', { price, pct: web.yearSaves })
                       : t(p === 'month' ? '{price} a month' : '{price} a year', { price });
+                  // In the store apps no button without its price: it loads, or the line below says it didn't.
+                  const waits = !!store && priceNeeded && !price;
                   return (
-                    <PillButton key={p} onClick={() => void buy(o, p)} loading={buying === `${o.plan}:${p}`} disabled={!!buying && buying !== `${o.plan}:${p}`}>
+                    <PillButton
+                      key={p}
+                      onClick={() => void buy(o, p)}
+                      loading={buying === `${o.plan}:${p}` || (waits && storeAsk.loading)}
+                      disabled={waits || (!!buying && buying !== `${o.plan}:${p}`)}
+                    >
                       {label}
                     </PillButton>
                   );
@@ -264,29 +328,13 @@ export const PlanSection: React.FC = () => {
               )}
             </div>
           ))}
-          {store && (
-            <div className="flex flex-col gap-2" data-testid="plan-store-terms">
-              <span className="bw-body-sm text-muted-foreground">
-                {store === 'apple'
-                  ? t('Renews automatically until you cancel. Cancel anytime in your App Store account, at least a day before it renews.')
-                  : t('Renews automatically until you cancel. Cancel anytime in Google Play, at least a day before it renews.')}
-              </span>
-              <span className="flex flex-wrap gap-x-4 gap-y-1 bw-label-sm">
-                <button type="button" className="underline underline-offset-2" onClick={() => setLegal('terms')}>
-                  {t('Terms of Service')}
-                </button>
-                <button type="button" className="underline underline-offset-2" onClick={() => setLegal('privacy')}>
-                  {t('Privacy Policy')}
-                </button>
-                <button type="button" className="underline underline-offset-2 disabled:opacity-50" onClick={() => void restore()} disabled={!!buying}>
-                  {t('Restore purchases')}
-                </button>
-              </span>
-            </div>
-          )}
+          {noPrice && <DidNotLoad testId="plan-prices-failed" text={t('Prices didn’t load.')} onRetry={storeAsk.retry} />}
+          {storeTerms}
           {sandboxNoteShown(buyPlans) && <span className="bw-label-sm text-muted-foreground">{t('Test checkout (sandbox)')}</span>}
         </div>
       )}
+
+      {storeTerms && buyPlans.length === 0 && <div className="bg-card text-card-foreground rounded-[24px] p-4">{storeTerms}</div>}
 
       {buyError && (
         <p role="alert" className="bw-body-sm text-destructive px-1">

@@ -58,6 +58,7 @@ vi.mock('@/lib/checkout', () => ({
   openCheckout: vi.fn(),
   portalUrl: h.portalUrl,
   sandboxNoteShown: () => false,
+  offerFailed: () => false,
   useCheckoutOffer: (_band: string | null, plan: string, on: boolean) => {
     const state = on ? h.offers[plan] : null;
     return state ? { ok: state === 'open', reason: state === 'open' ? null : 'already_paid', plan, offering: 'standard', sandbox: false } : null;
@@ -75,7 +76,9 @@ vi.mock('@/lib/storePurchase', () => ({
     h.hasOneKeys.push(key);
     return h.hasOne;
   },
-  useStorePrices: () => ({}),
+  priceNeeded: true,
+  pricesWhole: () => true,
+  useStorePrices: (s: unknown, offers: { plan: string }[]) => ({ prices: !s ? {} : Object.fromEntries(offers.map((o) => [o.plan, { month: '$1.00', year: '$10.00' }])), loading: false, retry: () => {} }),
 }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: h.openExternal }));
 vi.mock('@/lib/androidStore', () => ({ isPlayBuild: () => h.playBuild }));
@@ -111,7 +114,7 @@ afterEach(cleanup);
 const buyBandleaderMonthly = () => {
   const card = screen.getByTestId('plan-checkout');
   const leader = within(card.querySelector('[data-plan="bandleader"]') as HTMLElement);
-  fireEvent.click(leader.getByRole('button', { name: 'Monthly' }));
+  fireEvent.click(leader.getByRole('button', { name: '$1.00 a month' }));
 };
 
 describe('Plan: Manage subscription is never out of reach in the store apps', () => {

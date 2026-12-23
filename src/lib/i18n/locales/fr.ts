@@ -7925,6 +7925,8 @@ const dict: Dictionary = {
   "Their chat messages don’t reach you": "Leurs messages ne te parviennent pas",
   "Couldn’t load the list.": "Impossible de charger la liste.",
   "You haven’t blocked anyone. You can block a person from their card in the band, or when you report a message.": "Tu n’as bloqué personne. Tu peux bloquer une personne depuis sa fiche dans le groupe ou en signalant un message.",
+  "Prices didn’t load.": "Les prix ne se sont pas chargés.",
+  "Plans didn’t load.": "Les formules ne se sont pas chargées.",
 };
 
 export default dict;

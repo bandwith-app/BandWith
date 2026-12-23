@@ -56,6 +56,9 @@ describe('Terms §6: founding bands', () => {
     expect(text).toMatch(/The end date is the same for everyone/);
     expect(text).toMatch(/not for members who join it or admins added later/);
     expect(text).toMatch(/Only founding bands get the founding price/);
+    // The app's words and 164's rule: once per account, never on a band that had a plan.
+    expect(item('Free trial.')).toMatch(/14 days, once per account, on a band that has never had Pro or Bandleader\./);
+    expect(item('Who sells the plans.')).toMatch(/^Outside the app stores, paid plans are sold by our reseller Paddle/);
     // The server counts every date of section 6 there (220, 313): said once.
     expect(SECTION.match(/New York time/g)).toHaveLength(1);
     expect(text).toMatch(/Dates in this section are in New York time\.$/);
