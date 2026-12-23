@@ -893,13 +893,18 @@ export function ratesNeverSet(settings: BandPricingSettings): boolean {
 const onlyCurrency = (settings: unknown): settings is { currency: string } =>
   !!settings && typeof settings === 'object' && Object.keys(settings).length === 1 && typeof (settings as { currency?: unknown }).currency === 'string';
 
+/**
+ * The tax a band starts with in this currency. Dollars, pounds and francs are one country's
+ * here: its tax, as picking that country does. 21% is a euro country's: a new band's first
+ * quote in New York had it (Dec 22).
+ */
+export const startingTax = (currency: string): number =>
+  (currency === DEFAULT_BAND_PRICING.currency ? undefined : COUNTRY_TAX_PRESETS.find((c) => c.currency === currency)?.vatRate) ?? DEFAULT_BAND_PRICING.default_vat_rate;
+
 /** The app's starting settings for a band, in its own currency where known. */
 const startingPricing = (bandId: string, currency?: string): BandPricingSettings => {
   const code = currency ?? bandCurrencyIfActive(bandId) ?? DEFAULT_BAND_PRICING.currency;
-  // Dollars, pounds and francs are one country's here: its tax, as picking that country does.
-  // 21% is a euro country's: a new band's first quote in New York had it (Dec 22).
-  const tax = code === DEFAULT_BAND_PRICING.currency ? undefined : COUNTRY_TAX_PRESETS.find((c) => c.currency === code)?.vatRate;
-  return normalizeBandPricingSettings({ ...DEFAULT_BAND_PRICING, currency: code, default_vat_rate: tax ?? DEFAULT_BAND_PRICING.default_vat_rate, band_id: bandId }, bandId);
+  return normalizeBandPricingSettings({ ...DEFAULT_BAND_PRICING, currency: code, default_vat_rate: startingTax(code), band_id: bandId }, bandId);
 };
 
 /** What a form starts from until the band's settings are read: the app's, in the band's currency, and no band rates. */

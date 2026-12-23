@@ -94,12 +94,10 @@ test.describe('a new band in New York', () => {
     await finishOnboarding(app);
 
     await openCreate(app, 'New gig');
+    await pickGigDate(app);
     // The tablet and desktop composer has every step on one screen; the wizard one after the other.
     for (let i = 0; i < 4 && !(await button(app, 'Create gig').isVisible().catch(() => false)); i++) {
       await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Next'))}`) }).filter({ visible: true }).last().click();
-      await app.settle();
-      const day = app.page.locator('[data-bw-month-carousel]').filter({ visible: true }).last().getByRole('button', { name: /28/ }).filter({ visible: true }).first();
-      if (await day.isVisible().catch(() => false)) await day.click();
       await app.settle();
       await shot(app, `m2-gig-step-${i + 2}`);
     }
@@ -185,6 +183,7 @@ test.describe('one new band in New York, on every page', () => {
         await app.settle();
       }
       await expect(fee(/Nina/)).toHaveValue('');
+      await expect(fee(/Marta/)).toHaveValue('');
       await expect(app.page.getByTestId('no-fees-yet').filter({ visible: true })).toHaveCount(1);
       await app.page.getByTestId('no-fees-yet').filter({ visible: true }).scrollIntoViewIfNeeded();
       await shot(app, 'm6-no-fees-yet');
