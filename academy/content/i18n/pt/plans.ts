@@ -250,13 +250,14 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "list",
         items: [
-          "Escolha o Pro ou o Bandleader antes dessa data e o preço de fundador fica enquanto o plano continuar ativo.",
+          "Escolha o Pro ou o Bandleader até essa data e o preço de fundador fica enquanto o plano continuar ativo.",
           "Você pode assinar a qualquer momento nesses meses grátis. O primeiro pagamento é no dia em que você assina, e os meses grátis terminam aí. Se o plano terminar antes deles, a banda volta aos meses grátis até a data deles.",
           "Trocar entre mensal e anual mantém o preço. Um pagamento recuperado a tempo também.",
           "Voltar para o Free acaba com ele.",
           "Um admin de uma banda fundadora também tem o preço de fundador no Bandleader.",
         ],
       },
+      { type: "p", text: "Nenhum ensaio ou show antes do início dos planos? Se você se cadastrou antes de 1º de janeiro de 2027, cada banda que você criar também fica no Pro de graça até 31 de março de 2027 e, depois, no Free ou em um plano pelo preço normal." },
     ],
   },
 ];

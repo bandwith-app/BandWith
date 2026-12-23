@@ -258,13 +258,14 @@ export const plansArticles: Article[] = [
       {
         type: "list",
         items: [
-          "Choose Pro or Bandleader before that date and the founding price stays for as long as the plan stays active.",
+          "Choose Pro or Bandleader by that date and the founding price stays for as long as the plan stays active.",
           "You can subscribe at any point in those free months. The first payment is the day you subscribe, and the free months end then. If the plan ends before they would have, the band is back on them until their date.",
           "Switching between monthly and yearly keeps it. A payment recovered in time keeps it.",
           "Going back to Free ends it.",
           "An admin of a founding band gets the founding price on Bandleader too.",
         ],
       },
+      { type: "p", text: "No rehearsal or gig before the plans started? If you signed up before January 1, 2027, every band you create is on Pro for free until March 31, 2027 all the same, then on Free or on a plan at the regular price." },
     ],
   },
 ];

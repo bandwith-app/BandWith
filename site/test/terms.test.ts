@@ -21,7 +21,8 @@ describe('Terms §6: founding bands', () => {
     const leads = items.map((i) => i.lead);
     expect(leads).toContain('Founding bands.');
     expect(leads.indexOf('Founding bands.')).toBe(leads.indexOf('Free trial.') + 1);
-    expect(leads.indexOf('Renewal.')).toBe(leads.indexOf('Founding bands.') + 1);
+    expect(leads.indexOf('Free months for early accounts.')).toBe(leads.indexOf('Founding bands.') + 1);
+    expect(leads.indexOf('Renewal.')).toBe(leads.indexOf('Founding bands.') + 2);
   });
 
   it('defines a founding band as the pricing page does, with no minimum number of members', () => {
@@ -29,8 +30,8 @@ describe('Terms §6: founding bands', () => {
     const definition = FOUNDING.who.split('. ')[0] + '.';
     expect(definition).toBe('A band that created at least one rehearsal or gig before paid plans start is a founding band.');
     // The same sentence in the Terms, which also give the planned month.
-    expect(text.replace(' (planned for January 2027)', '').startsWith(definition)).toBe(true);
-    expect(text).toContain('before paid plans start (planned for January 2027)');
+    expect(text.replace(' (January 1, 2027)', '').startsWith(definition)).toBe(true);
+    expect(text).toContain('before paid plans start (January 1, 2027)');
     expect(TERMS).not.toMatch(/\bbeta\b/i);
     expect(FOUNDING.who).toMatch(/No minimum number of members/);
     expect(text).not.toMatch(/members|minimum/i);
@@ -39,8 +40,8 @@ describe('Terms §6: founding bands', () => {
   it('gives the same founding window and keeps the price while subscribed, like the pricing page', () => {
     const text = item('Founding bands.');
     const months = FIGURES.founding.months;
-    expect(text).toContain(`a founding band gets ${months} months of Pro free`);
-    expect(text).toContain(`within those ${months} months, the founding price applies and stays as long as that subscription stays active`);
+    expect(text).toContain(`a founding band gets ${months} months of Pro free, until March 31, 2027`);
+    expect(text).toContain('by that date, the founding price applies and stays as long as that subscription stays active');
     expect(plain(FOUNDING.steps.map(([, what]) => what).join(' '))).toMatch(/stays as long as the subscription is active/);
     expect(text).toContain('Switching between monthly and yearly keeps it');
     expect(FOUNDING.keep).toMatch(/Switching between monthly and yearly keeps it/);
@@ -49,7 +50,16 @@ describe('Terms §6: founding bands', () => {
     expect(text).toContain('Founding prices are shown on our pricing page.');
   });
 
+  it('free months for every account created before the start: one end date, the creator only, no founding price', () => {
+    const text = item('Free months for early accounts.');
+    expect(text).toMatch(/created your BandWith account before January 1, 2027, every band you create gets Pro free until March 31, 2027/);
+    expect(text).toMatch(/The end date is the same for everyone/);
+    expect(text).toMatch(/not for members who join it or admins added later/);
+    expect(text).toMatch(/Only founding bands get the founding price/);
+  });
+
   it('states no price', () => {
+    expect(item('Free months for early accounts.')).not.toMatch(/[$€£]\s?\d/);
     expect(item('Founding bands.')).not.toMatch(/[$€£]\s?\d/);
   });
 });

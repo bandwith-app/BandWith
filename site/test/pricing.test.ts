@@ -168,9 +168,9 @@ describe('pricing page: founding bands', () => {
     expect(found?.querySelectorAll('input')).toHaveLength(0);
   });
 
-  it('the head note: paid plans in January, founding = a gig or rehearsal before paid plans start (owner, 12-11)', () => {
+  it('the head note: the start date, and Pro free for everyone who signs up before it (owner, Dec 23)', () => {
     expect(doc.querySelector('.prhead__note')?.textContent).toBe(
-      `Start free, no card. Paid plans start in January. Founding bands (a gig or rehearsal before paid plans start) get ${FIGURES.founding.months} months of Pro free when they do.`,
+      'Start free, no card. Paid plans start on January 1, 2027. Sign up before then and Pro is free on the bands you create until March 31, 2027.',
     );
   });
 
@@ -182,6 +182,8 @@ describe('pricing page: founding bands', () => {
     expect(steps[0]).toMatch(new RegExp(`${FIGURES.founding.months} months of Pro, free`));
     expect(steps[1]).toMatch(/within those/);
     expect(steps[2]).toMatch(/stays as long as/);
+    // Free months without the founding price: the same date as the Terms.
+    expect(found?.textContent).toMatch(/No rehearsal or gig yet\? If you signed up before January 1, 2027, .* until March 31, 2027, then the regular price\./);
   });
 });
 

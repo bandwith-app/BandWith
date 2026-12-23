@@ -250,13 +250,14 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "list",
         items: [
-          "Wähle Pro oder Bandleader vor diesem Datum, und der Gründungspreis bleibt, solange der Tarif aktiv bleibt.",
+          "Wähle Pro oder Bandleader bis zu diesem Datum, und der Gründungspreis bleibt, solange der Tarif aktiv bleibt.",
           "Du kannst jederzeit in diesen kostenlosen Monaten abonnieren. Die erste Zahlung ist am Tag des Abos, und die kostenlosen Monate enden dann. Endet der Tarif vor ihnen, ist die Band bis zu ihrem Datum wieder in den kostenlosen Monaten.",
           "Ein Wechsel zwischen monatlich und jährlich behält ihn. Eine rechtzeitig nachgeholte Zahlung behält ihn.",
           "Der Wechsel zurück zu Free beendet ihn.",
           "Ein Admin einer Gründungsband bekommt den Gründungspreis auch für Bandleader.",
         ],
       },
+      { type: "p", text: "Keine Probe und kein Gig vor dem Start der Tarife? Wenn du dich vor dem 1. Januar 2027 registriert hast, ist jede Band, die du anlegst, trotzdem bis 31. März 2027 kostenlos auf Pro, danach auf Free oder in einem Tarif zum normalen Preis." },
     ],
   },
 ];

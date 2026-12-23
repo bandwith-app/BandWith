@@ -148,11 +148,13 @@ export const FOUNDING = {
   who: 'A band that created at least one rehearsal or gig before paid plans start is a founding band. No minimum number of members.',
   /** The three steps, [when, what]. */
   steps: [
-    ['At the launch', `${F.founding.months} months of Pro, free.`],
+    ['At the launch', `${F.founding.months} months of Pro, free, until March 31, 2027.`],
     [`Within ${F.founding.months} months`, `Choose Pro or Bandleader within those ${F.founding.months} months. The first payment is the day you subscribe.`],
     ['While you’re subscribed', 'The founding price stays as long as the subscription is active.'],
   ] as [string, string][],
   keep: 'Switching between monthly and yearly keeps it. Going back to Free ends it.',
+  /** The free months without the founding price (owner, Dec 23): the account's date decides. */
+  early: 'No rehearsal or gig yet? If you signed up before January 1, 2027, the bands you create still have Pro free until March 31, 2027, then the regular price.',
 };
 
 /** How paying works (Terms §6: no prices there, they live here and at checkout). */
