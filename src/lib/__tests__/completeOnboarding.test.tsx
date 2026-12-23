@@ -83,6 +83,18 @@ describe('finishing the onboarding', () => {
     expect(hook.result.current.isComplete).toBe(true);
   });
 
+  it('without a name (Sign in with Apple), the saved name is left as it is', async () => {
+    createBand.mockResolvedValue({ data: { id: 'b1' }, error: null });
+    const hook = await setUpCreator();
+    await act(async () => hook.result.current.setProfileData({ fullName: '', instruments: ['guitar'] }));
+    await act(async () => {
+      await hook.result.current.completeOnboarding();
+    });
+    const saved = updates.filter((u) => (u as { instrument?: string }).instrument === 'guitar');
+    expect(saved.length).toBeGreaterThan(0);
+    for (const u of saved) expect(u).not.toHaveProperty('full_name');
+  });
+
   it('solo: saves solo mode and reads the profile again', async () => {
     const hook = renderHook(() => useOnboarding(), { wrapper });
     await act(async () => {

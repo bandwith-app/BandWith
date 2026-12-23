@@ -27,6 +27,7 @@ vi.mock('@/lib/supabase', async (orig) => {
   return { ...real, supabase: new Proxy(real.supabase, { get: (t, k) => (k === 'rpc' ? rpc : (t as any)[k]) }) };
 });
 
+import { Capacitor } from '@capacitor/core';
 import { SettingsView } from '@/app/views/SettingsView';
 
 const member = (user_id: string, role: 'admin' | 'member', name: string) => ({
@@ -68,6 +69,25 @@ describe('Delete account: the band check comes first (E-1, E-2)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Manage subscription' }));
     expect(openStoreManage).toHaveBeenCalledWith('apple');
     expect(screen.getByLabelText('Type DELETE to confirm')).toBeTruthy();
+  });
+
+  // App Review 2.3.10: an iPhone app names no other platform's store.
+  it.each([
+    ['ios', 'through another app store'],
+    ['android', 'through Google Play'],
+    ['web', 'through Google Play'],
+  ])('a Google Play payer on %s reads "%s"', async (platform, words) => {
+    const spy = vi.spyOn(Capacitor, 'getPlatform').mockReturnValue(platform);
+    try {
+      bands.push({ id: 'b1', name: 'Velvet Static', user_role: 'admin', members: [member('me', 'admin', 'Mike'), member('sam', 'admin', 'Sam')] });
+      plans.b1 = { isPayer: true, source: 'google' };
+      const dialog = await openDelete();
+      expect(dialog.textContent).toContain(`You pay for Pro on Velvet Static ${words}. Cancel it there first, or it keeps renewing.`);
+      fireEvent.click(screen.getByRole('button', { name: 'Manage subscription' }));
+      expect(openStoreManage).toHaveBeenCalledWith('google');
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 

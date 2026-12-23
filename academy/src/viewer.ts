@@ -10,12 +10,13 @@
 import { useEffect, useState } from 'react';
 import type { ShotDevice } from '../content/types';
 import { SHOT_FILES } from '../content/shotFiles';
+import { IN_IOS_APP } from './host';
 import { u } from './ui';
 
 export const VIEW_DEVICES: ShotDevice[] = ['phone', 'tablet', 'web', 'duoClosed', 'duoBook', 'duoLaptop'];
 
 export const VIEW_DEVICE_LABEL: Record<ShotDevice, string> = {
-  phone: u('iPhone & Android phone'),
+  phone: IN_IOS_APP ? 'iPhone' : u('iPhone & Android phone'),
   tablet: u('iPad & tablets'),
   web: u('Web browser'),
   duoClosed: u('Dual-screen, closed'),

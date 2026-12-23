@@ -53,6 +53,8 @@ describe('Settings → Calendar sync', () => {
       await waitFor(() => expect(google).not.toBeDisabled());
       expect(!!screen.queryByRole('button', { name: /Apple Calendar/ })).toBe(shows);
       expect(screen.getByRole('button', { name: /Copy the link/ })).toBeInTheDocument();
+      // App Review 2.3.10: an iPhone doesn't read about Android.
+      expect(/Android/.test(google.textContent ?? '')).toBe(platform !== 'ios');
       fireEvent.click(google);
       expect(openExternal).toHaveBeenLastCalledWith(expect.stringMatching(/^https:\/\/calendar\.google\.com\//));
     } finally {

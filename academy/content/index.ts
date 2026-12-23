@@ -1,15 +1,16 @@
 import type { Article, AreaModule, Faq, GlossaryTerm, Role, Shot } from './types';
 import { localize } from './localize';
-import { getTexts } from './active';
+import { getFit, getTexts } from './active';
 import { u } from '../src/ui';
 import { SOURCE } from './source';
 
 export { SOURCE, localize };
 
 const texts = getTexts();
+const fit = getFit();
 
 /** Areas in the order they appear on the home page, in the reader's language. */
-export const MODULES: AreaModule[] = SOURCE.map((m) => localize(m, texts?.find((t) => t.area.id === m.area.id)));
+export const MODULES: AreaModule[] = SOURCE.map((m) => localize(m, texts?.find((t) => t.area.id === m.area.id))).map((m) => (fit ? fit(m) : m));
 
 export interface Indexed extends Article {
   areaId: string;

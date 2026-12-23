@@ -57,7 +57,7 @@ describe('Terms §6: founding bands', () => {
 describe('Terms §6: store subscriptions renew as the stores require', () => {
   it('says when the store charges, how auto-renew stops and where to manage it', () => {
     const text = item('Renewal.');
-    expect(text).toContain('For subscriptions bought in the App Store or on Google Play, payment is charged to your store account when you confirm the purchase');
+    expect(text).toContain('For subscriptions bought in an app store, payment is charged to your store account when you confirm the purchase');
     expect(text).toContain('renews automatically unless you turn off auto-renew at least 24 hours before the end of the current period');
     expect(text).toContain('You can manage or cancel it in your store account settings.');
   });

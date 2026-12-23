@@ -1,5 +1,7 @@
 "CFBundleDisplayName" = "BandWith";
 "NSFaceIDUsageDescription" = "BandWith verwendet Face ID, um die App zu entsperren und dich schnell und sicher anzumelden.";
 "NSBluetoothAlwaysUsageDescription" = "Wenn Live geöffnet ist, nutzt BandWith Bluetooth, damit das Gerät des Bandleaders die Geräte der anderen Mitglieder beim selben Song hält, wenn es kein Internet gibt.";
-"NSCameraUsageDescription" = "BandWith verwendet die Kamera, wenn du ein Foto für dein Profil, das Bandlogo oder deine Unterschrift aufnimmst.";
-"NSPhotoLibraryUsageDescription" = "BandWith verwendet deine Fotos, wenn du ein Bild für dein Profil, das Bandlogo oder deine Unterschrift auswählst.";
+"NSCameraUsageDescription" = "BandWith verwendet die Kamera, wenn du ein Foto oder Video für einen Chat aufnimmst oder ein Foto für einen Song, die Dateien der Band, einen unterschriebenen Vertrag, dein Profil, das Bandlogo oder deine Unterschrift.";
+"NSMicrophoneUsageDescription" = "BandWith verwendet das Mikrofon, wenn du in der App ein Video aufnimmst, zum Beispiel um es in einem Chat zu senden. Zu keiner anderen Zeit wird mitgehört.";
+"NSPhotoLibraryUsageDescription" = "BandWith verwendet deine Fotos, wenn du ein Bild oder Video für einen Chat auswählst oder ein Bild für einen Song, die Dateien der Band, einen unterschriebenen Vertrag, dein Profil, das Bandlogo oder deine Unterschrift.";
+"NSPhotoLibraryAddUsageDescription" = "BandWith fügt deinen Fotos ein Bild oder Video hinzu, wenn du es sichern möchtest, zum Beispiel aus einem Chat.";

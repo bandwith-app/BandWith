@@ -88,7 +88,7 @@ describe('Privacy Policy covers the website', () => {
   it('covers bandwith.fun, the waitlist, logs, country and language, run by an individual', () => {
     expect(policy).toContain('id="website"');
     expect(policy).toContain('https://bandwith.fun');
-    for (const s of ['Waitlist', '12 months', 'Vercel', 'not stored', 'local storage', 'an individual']) expect(policy, s).toContain(s);
+    for (const s of ['Early sign-up list', '12 months', 'Vercel', 'not stored', 'local storage', 'an individual']) expect(policy, s).toContain(s);
     expect(policy).not.toContain('Aria,');
     expect(policy).toContain('mailto:ciao@bandwith.fun');
     expect(policy).not.toContain('gianlucaboccia.me');
@@ -123,8 +123,8 @@ describe('Privacy Policy in Italian and Spanish', () => {
   });
 
   for (const [lang, words] of [
-    ['it', ['Lista d’attesa', '12 mesi', 'persona fisica', 'Adobe Fonts', 'non viene salvato']],
-    ['es', ['Lista de espera', '12 meses', 'persona física', 'Adobe Fonts', 'no se guarda']],
+    ['it', ['Lista delle prime iscrizioni', '12 mesi', 'persona fisica', 'Adobe Fonts', 'non viene salvato']],
+    ['es', ['Lista de primeras inscripciones', '12 meses', 'persona física', 'Adobe Fonts', 'no se guarda']],
   ] as const) {
     it(`privacy-${lang}.html mirrors the English policy`, () => {
       const file = path.join(LEGAL, `privacy-${lang}.html`);
@@ -177,9 +177,9 @@ describe('Privacy Policy covers Google Analytics on the website (consent only)',
 describe('Privacy Policy covers error reports', () => {
   const LEGAL = path.resolve(SITE, '../public/legal');
   const policies: Record<string, { file: string; setting: string; days: string; updated: string }> = {
-    en: { file: 'privacy.html', setting: 'Send crash reports', days: '14 days', updated: 'Last updated: 7 December 2026' },
-    it: { file: 'privacy-it.html', setting: 'Invia segnalazioni di errore', days: '14 giorni', updated: 'Ultimo aggiornamento: 7 dicembre 2026' },
-    es: { file: 'privacy-es.html', setting: 'Enviar informes de errores', days: '14 días', updated: 'Última actualización: 7 de diciembre de 2026' },
+    en: { file: 'privacy.html', setting: 'Send crash reports', days: '14 days', updated: 'Last updated: 23 December 2026' },
+    it: { file: 'privacy-it.html', setting: 'Invia segnalazioni di errore', days: '14 giorni', updated: 'Ultimo aggiornamento: 23 dicembre 2026' },
+    es: { file: 'privacy-es.html', setting: 'Enviar informes de errores', days: '14 días', updated: 'Última actualización: 23 de diciembre de 2026' },
   };
 
   for (const [lang, p] of Object.entries(policies)) {
