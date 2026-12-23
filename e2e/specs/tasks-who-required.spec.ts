@@ -372,7 +372,12 @@ test('239: a gig’s to-dos become a list, and a list fills an empty gig @smoke'
   await todosOf(app).getByRole('button', { name: /Festival day/ }).click();
   await expect(taskRow(app, 'Confirm backline')).toBeVisible();
   await expect.poll(async () => (await rooftopTasks(app)).length).toBe(3);
-  await todosOf(app).getByRole('button', { name: app.t('Save as a list'), exact: true }).click();
+  // A phone on its side: the pinned header, the bottom button and the "added" notice (with its Undo) leave a
+  // narrow strip. Once the notice has gone, in the middle of it (merge queue, 12-23: the click hit the notice).
+  await expect(app.page.locator('.bw-toast').filter({ visible: true })).toHaveCount(0, { timeout: 20_000 });
+  const saveAsList = todosOf(app).getByRole('button', { name: app.t('Save as a list'), exact: true });
+  await saveAsList.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await saveAsList.click();
   await expect.poll(async () => (await app.readDb()).task_templates.length).toBe(5);
   const list = (await app.readDb()).task_templates.find((r) => !['Wedding day checklist', 'Corporate event prep', 'Before every rehearsal', 'Festival day'].includes(String(r.name)));
   expect((list?.tasks as { title: string }[]).map((x) => x.title).sort()).toEqual(['Collect artist passes', 'Confirm backline', 'Send stage plot']);

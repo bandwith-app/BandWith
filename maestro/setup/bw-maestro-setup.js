@@ -264,7 +264,8 @@
   //   "bw-kb ok (top …)"         in sight, uncovered, got there in one move
   //                              (its path: top, h web view height, vh 100vh,
   //                              v/o visual viewport height/offset, sb env()
-  //                              bottom inset, k keyboard flag)
+  //                              bottom inset, k keyboard flag, + ms since
+  //                              the focus)
   //   "bw-kb fail: <why>"        no keyboard came up, the field is hidden
   //                              (below the web view's bottom, which ends at
   //                              the keyboard), covered by something else,
@@ -329,11 +330,30 @@
       v: vv ? Math.round(vv.height) : window.innerHeight,
       o: vv ? Math.round(vv.offsetTop + window.scrollY) : Math.round(window.scrollY),
       k: keyboardUp() ? 1 : 0,
+      t: Math.round(performance.now()),
     };
   };
   var STEP = 100; // ms between samples
   var REST = 1000; // ms without moving (and the keyboard up) = at rest
   var LIMIT = 8000; // ms to come to rest
+  // Measured right after a frame, never between two: a timer can read the
+  // page once the web view's size has changed but before the app's own
+  // correction of that same frame (keyboardInsets.ts, its ResizeObserver),
+  // a place nobody sees (12-23: the chat's box 515, then 549). And a rest is
+  // a second of drawn frames, not a second in which a busy device drew none.
+  var RESTED_FRAMES = 6; // samples, each from a frame of its own
+  var afterFrame = function (fn) {
+    requestAnimationFrame(function () {
+      setTimeout(fn, 0);
+    });
+  };
+  var next = function (f) {
+    f.timer = setTimeout(function () {
+      afterFrame(function () {
+        if (follow === f) tick();
+      });
+    }, STEP);
+  };
   var STRIP = 64; // px at most: a keyboard's suggestion strip, not a keyboard
   var follow = null;
   var verdict = function (f) {
@@ -361,9 +381,9 @@
     var path = [];
     var last = null;
     f.samples.forEach(function (x) {
-      if (last === null || Math.abs(x.top - last) > 2) {
-        path.push(x.top + ' h' + x.h + ' vh' + x.vh + ' v' + x.v + ' o' + x.o + ' sb' + x.sb + ' k' + x.k);
-        last = x.top;
+      if (last === null || Math.abs(x.top - last.top) > 2 || x.h !== last.h || x.k !== last.k) {
+        path.push(x.top + ' h' + x.h + ' vh' + x.vh + ' v' + x.v + ' o' + x.o + ' sb' + x.sb + ' k' + x.k + ' +' + (x.t - f.samples[0].t));
+        last = x;
       }
     });
     var up = 0, down = 0;
@@ -379,8 +399,8 @@
     var heights = f.samples.map(function (x) { return x.h; });
     var strip = Math.max.apply(null, heights) - Math.min.apply(null, heights);
     var spare = strip > 0 && strip <= STRIP && f.samples.every(function (x) { return x.k === 1; }) ? strip + 4 : 0;
-    if (Math.min(up, down) > Math.max(24, spare)) why.push(name + ' jumped (top ' + path.slice(0, 12).join(' > ') + ')');
-    say(why.length ? 'bw-kb fail: ' + why.join('; ') : 'bw-kb ok (top ' + path.slice(0, 12).join(' > ') + ')');
+    if (Math.min(up, down) > Math.max(24, spare)) why.push(name + ' jumped');
+    say((why.length ? 'bw-kb fail: ' + why.join('; ') : 'bw-kb ok') + ' (top ' + path.slice(0, 12).join(' > ') + ')');
   };
   var tick = function () {
     var f = follow;
@@ -395,22 +415,29 @@
     f.tops.push(top);
     f.samples.push(x);
     var now = performance.now();
-    if (Math.abs(top - last) > 1 || !keyboardUp()) f.still = now;
-    if (now - f.still >= REST) f.rested = true;
+    // The web view changing size too: on iOS it shrinks to the keyboard up to
+    // a second after keyboardWillShow on a slow device, and the app brings the
+    // field up only then. A second at rest is counted from the last change.
+    var before = f.samples[f.samples.length - 2];
+    if (Math.abs(top - last) > 1 || x.h !== before.h || x.v !== before.v || !keyboardUp()) {
+      f.still = now;
+      f.quiet = 0;
+    } else f.quiet++;
+    if (now - f.still >= REST && f.quiet >= RESTED_FRAMES) f.rested = true;
     if (f.rested || now - f.start >= LIMIT) {
       follow = null;
       verdict(f);
       return;
     }
-    f.timer = setTimeout(tick, STEP);
+    next(f);
   };
   var start = function (el) {
     if (follow) clearTimeout(follow.timer);
     var now = performance.now();
     var first = sample(el);
-    follow = { el: el, tops: [first.top], samples: [first], start: now, still: now, rested: false };
+    follow = { el: el, tops: [first.top], samples: [first], start: now, still: now, quiet: 0, rested: false };
     say('bw-kb wait');
-    follow.timer = setTimeout(tick, STEP);
+    next(follow);
   };
   // Focus starts following; the keyboard showing (or the view resizing)
   // after a verdict follows the same field again.
