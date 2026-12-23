@@ -195,12 +195,19 @@ test('Practice with no recording: Pause keeps the place, Resume goes on from the
   await app.page.waitForTimeout(500);
   await paused.getByRole('button', { name: app.t('From the top'), exact: true }).click();
   await expect(r.getByTestId('practice-countin')).toBeVisible();
+  // With the count-in off it starts at once; paused, the choice to switch it back on is there too.
+  await r.getByRole('button', { name: app.t('Count-in off'), exact: true }).click();
   await expect(litLine(r)).toHaveAttribute('data-line', '0:0', { timeout: 15_000 });
-
-  // The words at 200%: where it is paused, and both ways to go on, read whole.
   await expect(button).toHaveAttribute('data-practice-tempo', 'pause', { timeout: 15_000 });
+  await app.page.waitForTimeout(500);
   await button.click();
   await expect(paused).toBeVisible();
+  await expect(r.getByTestId('practice-countin')).toBeVisible();
+  // Two strips, and still the lit line under them.
+  await expect(litLine(r)).toBeInViewport({ ratio: 1 });
+  await caseShot(app, info.project.name, 'pause-5-paused-count-in-off');
+
+  // The words at 200%: where it is paused, and both ways to go on, read whole.
   await largeText(app);
   expect(await cutText(paused)).toEqual([]);
   await expect(paused.getByRole('button', { name: app.t('From the top'), exact: true })).toBeInViewport({ ratio: 1 });

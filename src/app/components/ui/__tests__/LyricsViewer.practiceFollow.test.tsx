@@ -419,6 +419,14 @@ describe('Practice with no recording: Play at the song’s BPM', () => {
       await quiet();
       press('Resume');
       expect((await screen.findByTestId('practice-countin')).textContent).toContain('240 BPM');
+      // Count-in off, paused there: the choice to switch it back on says that tempo too.
+      const { setPracticeCountIn } = await import('@/lib/practiceCountIn');
+      fireEvent.click(screen.getByRole('button', { name: 'Count-in off' }));
+      await quiet(600);
+      press('Pause');
+      await screen.findByTestId('practice-paused');
+      expect(screen.getByTestId('practice-countin').textContent).toContain('240 BPM');
+      act(() => setPracticeCountIn({ bars: null }));
     }, 25_000);
 
     it('the same song again, next in the setlist, starts clean', async () => {

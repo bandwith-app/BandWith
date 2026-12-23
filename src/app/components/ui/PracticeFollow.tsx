@@ -324,7 +324,8 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
   const resuming = counting && (tempoState?.bar ?? 0) > 0;
   const paused = tempoOffered && pausedOn != null && timeline ? barPlace(timeline, Math.min(pausedOn, timeline.bars.length - 1)) : null;
   // The count-in's own tempo: bar 1's, or that of the bar it comes back on.
-  const countBpm = (resuming && countState?.bpm) || (countSong && firstBarBpm(countSong, { marks: true })) || bpm || 0;
+  const backBpm = pausedOn && timeline && bpm ? bpm * (timeline.bars[Math.min(pausedOn, timeline.bars.length - 1)]?.tempo ?? 1) : null;
+  const countBpm = (resuming && countState?.bpm) || backBpm || (countSong && firstBarBpm(countSong, { marks: true })) || bpm || 0;
   // One guard for all of them: Pause, Resume, Stop and From the top take each other's place on the screen.
   const tapped = React.useRef(-Infinity);
   const tap = (run: () => void) => {
