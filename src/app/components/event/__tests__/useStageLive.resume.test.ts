@@ -100,7 +100,7 @@ import { useStageLive, RESUME_EVENT } from '../useStageLive';
 // Made-up set for a Hoboken bar gig.
 const SONGS = ['1', '2', '3', '4', '5'].map((n) => ({ id: `row-${n}`, songId: `song-${n}` }));
 const night = { id: 'gig-1:2026-12-22' };
-type Props = { open: boolean; songs: typeof SONGS; setlistId: string; resume: { id: string; start?: number | null } };
+type Props = { isLeader?: boolean; open: boolean; songs: typeof SONGS; setlistId: string; resume: { id: string; start?: number | null } };
 const phone = (name: string, isLeader = true, over: Partial<Props> = {}) => {
   nextName = name;
   return renderHook((p: Props) => useStageLive({ eventId: 'gig-1', isLeader, ...p }), {
@@ -264,7 +264,7 @@ describe('Live opens on the song where it was', () => {
     act(() => maya.result.current.select(1));
     expect(lee.result.current.index).toBe(1);
     // Lee's phone loses the signal: the band goes on to song 4 without it.
-    const lost = phones.filter((p) => p.key === lee.result.current.clientId || p.name === 'Lee Park');
+    const lost = phones.filter((p) => p.key === lee.result.current.clientId);
     lost.forEach((p) => phones.splice(phones.indexOf(p), 1));
     act(() => maya.result.current.select(3));
     maya.unmount();
@@ -294,6 +294,8 @@ describe('Live opens on the song where it was', () => {
     wait(6_000);
     expect(sent).toContain(RESUME_EVENT);
     expect(back.result.current.index).toBe(1);
+    // Never "Leader hasn't started yet": the band is on.
+    expect(back.result.current.leaderSeen).toBe(true);
   });
 
   it('two admins reopen: only the one leading tells its place', () => {
@@ -314,6 +316,87 @@ describe('Live opens on the song where it was', () => {
     maya.unmount();
     expect(told).toHaveLength(1);
     expect(sam.result.current.index).toBe(2);
+  });
+
+  it('a leader back from a lost signal, another having told meanwhile: the newer place counts, one tells', () => {
+    const first = phone('Maya Chen');
+    act(() => first.result.current.select(1));
+    first.unmount();
+    const older = localStorage.getItem('bw-stage-place')!;
+    wait(1_000);
+    const second = phone('Sam Ortiz');
+    act(() => second.result.current.select(3));
+    second.unmount();
+    const newer = localStorage.getItem('bw-stage-place')!;
+    // Each opens while the other can't be heard: both think they were first.
+    localStorage.setItem('bw-stage-place', older);
+    phone('Maya Chen');
+    const away = phones.splice(0);
+    localStorage.setItem('bw-stage-place', newer);
+    phone('Sam Ortiz');
+    const samKey = lastKey;
+    wait(1_900);
+    phones.push(...away);
+    wait(6_000);
+    told.length = 0;
+    localStorage.clear();
+    const lee = phone('Lee Park', false);
+    wait(3_000);
+    expect(new Set(told)).toEqual(new Set([samKey]));
+    expect(lee.result.current.index).toBe(3);
+  });
+
+  it('a member back before the leader, who is on the first song and silent: the way to the top stays', () => {
+    const lee = phone('Lee Park', false);
+    act(() => lee.result.current.select(4));
+    lee.unmount();
+    const back = phone('Lee Park', false);
+    wait(3_000);
+    expect(back.result.current.index).toBe(4);
+    localStorage.clear();
+    const sam = phone('Sam Ortiz');
+    wait(6_000);
+    expect(back.result.current.leaderHere).toBe(true);
+    expect(back.result.current.resumed).toBe(true);
+    act(() => back.result.current.startOver());
+    expect(back.result.current.index).toBe(sam.result.current.index);
+    act(() => sam.result.current.go(1));
+    expect(back.result.current.index).toBe(1);
+    expect(back.result.current.resumed).toBe(false);
+  });
+
+  it('made stage manager while reading on their own: the place is the song they lead', () => {
+    const maya = phone('Maya Chen');
+    act(() => maya.result.current.select(1));
+    const lee = phone('Lee Park', false);
+    wait(1_000);
+    act(() => maya.result.current.select(2));
+    act(() => lee.result.current.setFollowing(false));
+    maya.unmount();
+    lee.rerender(props({ isLeader: true }));
+    act(() => lee.result.current.select(4));
+    lee.unmount();
+    expect(phone('Lee Park').result.current.index).toBe(4);
+  });
+
+  it('an admin on standby: Follow goes to the song the leader came back on', () => {
+    const maya = phone('Maya Chen');
+    act(() => maya.result.current.select(1));
+    const sam = phone('Sam Ortiz');
+    wait(1_000);
+    act(() => maya.result.current.select(1));
+    expect(sam.result.current.isLeader).toBe(false);
+    const lost = phones.filter((p) => p.key === sam.result.current.clientId);
+    lost.forEach((p) => phones.splice(phones.indexOf(p), 1));
+    act(() => maya.result.current.select(3));
+    maya.unmount();
+    phones.push(...lost);
+    phone('Maya Chen');
+    wait(6_000);
+    expect(sam.result.current.index).toBe(1);
+    act(() => sam.result.current.setFollowing(false));
+    act(() => sam.result.current.setFollowing(true));
+    expect(sam.result.current.index).toBe(3);
   });
 
   it('two admins reopen together: nobody says who leads, so neither tells', () => {

@@ -727,13 +727,16 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       if (!leadsRef.current && state.seq > (remoteRef.current?.seq ?? 0)) {
         remoteRef.current = state;
         setBandSong(state.songId);
+        setLeaderSeen(true);
       }
+      // Two leaders who each thought they were first (one lost the signal): the newer place is the band's.
+      const mine = placeRef.current?.seq ?? 0;
+      if (leadsRef.current && (state.seq > mine || (state.seq === mine && state.from > clientId))) aheadRef.current.add(state.from);
       // A song from any state or from this phone's own place, however old: never moved (hub, Dec 22).
       if (lastRef.current || placeRef.current) return;
       placeRef.current = { songId: state.songId, seq: state.seq };
       if (!leadsRef.current) {
         setLeaderId(state.from);
-        setLeaderSeen(true);
         setSkipped(state.skipped ?? []);
       }
       if (!followingRef.current) return;
@@ -1207,7 +1210,6 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         }
         settled = false;
         clearTimeout(settle);
-        aheadRef.current.clear();
         if (status !== 'SUBSCRIBED') return;
         trackLead();
         settle = setTimeout(() => {
@@ -1249,6 +1251,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       clearTimeout(quietTimer.current);
       retrackRef.current = null;
       channelRef.current = null;
+      aheadRef.current.clear();
       liveLeadRef.current.clear();
       refusedRef.current.clear();
       heldBleRef.current = null;
@@ -1466,7 +1469,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   }, [open, hasIds, leads, noSong, setlistId]);
   // The setlist kept on the phone still had the song, the one just read doesn't: the next one.
   useEffect(() => {
-    if (resumedId && !ordered.some((s) => s.id === resumedId)) openAt(keptRef.current);
+    if (resumedId && !lastRef.current && !ordered.some((s) => s.id === resumedId)) openAt(keptRef.current);
   }, [resumedId, ordered, openAt]);
   // Live open when the show starts: the song on screen counts from then (a place kept at the
   // soundcheck never comes back after the start).
@@ -1482,7 +1485,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   // opening Live again and again doesn't make an old place last.
   const peeking = peekState.mode === 'peeking';
   // An admin reading on their own while another leads: the band's song. They may lead next time.
-  const placeSong = isLeader && peekState.mode === 'own' && bandSong ? bandSong : songId;
+  const placeSong = isLeader && !leads && peekState.mode === 'own' && bandSong ? bandSong : songId;
   const orderKey = ordered.map((s) => s.id).join();
   useEffect(() => {
     const ref = resumeRef.current;
@@ -1944,7 +1947,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     select,
     go,
     /** Live opened on the song where it was, not moved yet: say so, with the way back to the top. */
-    resumed: !!resumedId && index > 0 && ordered[index]?.id === resumedId && (leads || !leaderHere),
+    resumed: !!resumedId && index > 0 && ordered[index]?.id === resumedId && (leads || !leaderHere || !bandSong),
     startOver,
     following,
     setFollowing,
