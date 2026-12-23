@@ -4,8 +4,8 @@
  *
  * Per event and date, for the same setlist, and only for tonight: a place is
  * forgotten RESUME_MS after the last change of song. One kept before the
- * start (the soundcheck) lasts EARLY_RESUME_MS: it must not decide where the
- * show begins, but a show that starts early is not lost.
+ * start (the soundcheck) lasts EARLY_RESUME_MS, and never past the start: it
+ * must not decide where the show begins. No start time set: RESUME_MS.
  *
  * One key for all events, pruned by age, so nothing piles up. The songs are
  * named by their setlist row, with their song beside it, never by number.
@@ -57,7 +57,7 @@ const readAll = (now: number): Record<string, StagePlace> => {
 export function readPlace(ref: ResumeRef, setlistId: string | undefined, now = Date.now()): StagePlace | null {
   const p = readAll(now)[ref.id];
   if (!p || p.setlistId !== (setlistId ?? '')) return null;
-  return ref.start && p.at < ref.start && !fresh(p, now, EARLY_RESUME_MS) ? null : p;
+  return ref.start && p.at < ref.start && (now >= ref.start || !fresh(p, now, EARLY_RESUME_MS)) ? null : p;
 }
 
 /** Keeps `place`, or forgets the event's (null). */

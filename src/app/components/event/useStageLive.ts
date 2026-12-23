@@ -47,7 +47,7 @@ import {
   type PeerClock,
 } from '@/lib/stageClick';
 import { REGIA_EVENT } from '@/lib/stageRegia';
-import { findPlace, readPlace, writePlace, type ResumeRef } from '@/lib/stageResume';
+import { RESUME_MS, findPlace, readPlace, writePlace, type ResumeRef, type StagePlace } from '@/lib/stageResume';
 import { bleInReach, bleLinked as linkedOverBle } from '@/lib/stageBleNotice';
 import { parsePlayheadState, PLAYHEAD_EVENT, stopPlayhead, type PlayheadState } from '@/lib/playhead';
 import type { LiveEvent, LiveEvents } from '@/lib/stageBleSync';
@@ -110,9 +110,9 @@ export const JOIN_SETTLE_MS = 5_000;
 export const LIVE_LEAD_FRESH_MS = 10_000;
 /**
  * Live reopened at the song where it was (stageResume.ts): the leader's place,
- * told to who opens Live after it. Not a 'state': nobody is moved by it. A
- * phone that already has a state as new keeps it, and released apps (up to
- * 1.0.36) don't know the event. Its seq is the one the place had.
+ * told to who opens Live after it, online only. Not a 'state': a phone that has
+ * a song keeps it, and released apps (up to 1.0.36) don't know the event. Its
+ * seq is the one the place had.
  */
 export const RESUME_EVENT = 'resume';
 /** A leader already there answers a join well before this; then this phone's place counts. */
@@ -336,8 +336,14 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   const ledRef = useRef(false);
   /** The place Live opened on (this device's, or the leader's own): its song and how old it is. */
   const placeRef = useRef<{ songId: string; seq: number } | null>(null);
+  /** The leader's newest song, in a render (remoteRef's). */
+  const [bandSong, setBandSong] = useState<string | null>(null);
+  /** The place as it was kept, in case its song leaves the setlist after Live opened on it. */
+  const keptRef = useRef<StagePlace | null>(null);
   /** The device's place was looked for in this opening. */
   const placeRead = useRef(false);
+  /** Leaders on the channel before this phone: while one is there, this phone's place isn't the band's. */
+  const aheadRef = useRef(new Set<string>());
   /** The song Live opened on, until the first move or Play ("Back at …"). */
   const [resumedId, setResumedId] = useState<string | null>(null);
   const followingRef = useRef(following);
@@ -542,6 +548,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       // A signed leader taken: band-key changes held back meanwhile never apply (Codex on #288).
       if (source === 'signed') heldBleRef.current = null;
       remoteRef.current = state;
+      setBandSong(state.songId ?? null);
       setLeaderSeen(true);
       setResumedId(null);
       // The order and the struck songs are the setlist's: they apply even when not following.
@@ -703,35 +710,37 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     [clientId, blePublish, eventId],
   );
 
-  /** This phone's place for who opens Live later: only while it leads and no state says more. */
+  /** This phone's place for who opens Live later: only while it leads, first here, and no state says more. */
   const placeToTell = (): StageLiveState | null => {
     const place = placeRef.current;
-    if (!place?.seq || !leadsRef.current || ledRef.current || lastRef.current) return null;
+    if (!place?.seq || !leadsRef.current || aheadRef.current.size || ledRef.current || lastRef.current) return null;
     return { seq: place.seq, from: clientId, songId: place.songId, order: null, skipped: skippedRef.current };
   };
   const placeToTellRef = useRef(placeToTell);
   placeToTellRef.current = placeToTell;
 
-  /** The leader reopened Live at its place: ours too, unless this phone knows better. */
+  /** The leader reopened Live at its place: ours too, only on a phone with no song of its own yet. */
   const receiveResume = useCallback(
     (state: StageLiveState) => {
       if (state.from === clientId || !state.songId || !seqPlausible(state.seq)) return;
-      const known = recent(lastRef.current);
-      if (known && state.seq <= known.seq) return;
-      const mine = placeRef.current;
-      if (mine && (isLeader ? state.seq <= mine.seq : state.seq < mine.seq)) return;
-      placeRef.current = { songId: state.songId, seq: state.seq };
-      if (!isLeader) {
-        // Where "Follow" goes back to, and the songs struck off tonight.
+      // Where "Follow" goes back to.
+      if (!leadsRef.current && state.seq > (remoteRef.current?.seq ?? 0)) {
         remoteRef.current = state;
+        setBandSong(state.songId);
+      }
+      // A song from any state or from this phone's own place, however old: never moved (hub, Dec 22).
+      if (lastRef.current || placeRef.current) return;
+      placeRef.current = { songId: state.songId, seq: state.seq };
+      if (!leadsRef.current) {
         setLeaderId(state.from);
+        setLeaderSeen(true);
         setSkipped(state.skipped ?? []);
       }
       if (!followingRef.current) return;
       setSongId(state.songId);
       setResumedId(state.songId);
     },
-    [clientId, isLeader, setSkipped],
+    [clientId, setSkipped],
   );
 
   const applyRemote = useCallback((state: StageLiveState) => {
@@ -962,6 +971,11 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       const place = joined ? placeToTellRef.current() : null;
       if (place) void channelRef.current?.send({ type: 'broadcast', event: RESUME_EVENT, payload: place });
     };
+    /** A leader who was here first left, or no longer leads: with none left, this phone's place counts. */
+    const notAhead = (key: string) => {
+      if (!aheadRef.current.delete(key) || aheadRef.current.size || !settled) return;
+      tellPlace();
+    };
     // Presence says who leads now (Codex audit 12-17, 03 #5): an admin on standby may lead but
     // doesn't, and said "lead" all the same; with the leader gone the members kept following.
     // Said again whenever it changes (below). (Released apps still read "lead" from presence.)
@@ -1124,7 +1138,10 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         if (msg?.key) present.add(msg.key);
         const joined = msg?.key;
         if (joined) presenceGoneRef.current.delete(joined);
-        if (joined && msg?.newPresences?.some((p) => p?.lead === true)) setRtLeaders((s) => (s.has(joined) ? s : new Set(s).add(joined)));
+        const leading = !!msg?.newPresences?.some((p) => p?.lead === true);
+        if (joined && leading && !settled) aheadRef.current.add(joined);
+        if (joined && !leading && msg?.newPresences?.length) notAhead(joined);
+        if (joined && leading) setRtLeaders((s) => (s.has(joined) ? s : new Set(s).add(joined)));
         // It says it no longer leads (went to standby, its lead taken): not a leader here.
         else if (joined && msg?.newPresences?.length) setRtLeaders((s) => (s.has(joined) ? new Set([...s].filter((k) => k !== joined)) : s));
         // (A reopened leader's next state is taken by receive: a leader not heard before.)
@@ -1168,6 +1185,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         if (msg?.key) present.delete(msg.key);
         const gone = msg?.key;
         if (gone) presenceGoneRef.current.add(gone);
+        if (gone) notAhead(gone);
         if (gone) setRtLeaders((s) => (s.has(gone) ? new Set([...s].filter((k) => k !== gone)) : s));
         if (msg?.key && msg.key !== clientId) regiaRef.current?.current.left?.(msg.key);
         // The click's leader left (closed Stage mode or lost the network): stop showing its click.
@@ -1189,6 +1207,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         }
         settled = false;
         clearTimeout(settle);
+        aheadRef.current.clear();
         if (status !== 'SUBSCRIBED') return;
         trackLead();
         settle = setTimeout(() => {
@@ -1382,6 +1401,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     ledRef.current = false;
     placeRef.current = null;
     placeRead.current = false;
+    keptRef.current = null;
+    setBandSong(null);
     setResumedId(null);
     clickRef.current = null;
     setClick(null);
@@ -1405,49 +1426,78 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     [],
   );
 
-  // Live opened (again): on the song where it was, before anything is drawn. Only this screen:
-  // nothing is sent, played or counted in. A leader's state, now or later, wins over it.
+  // Live opened (again): on the song where it was. Only this screen: nothing is sent, played or
+  // counted in. A leader's state, now or later, wins over it.
   const resumeRef = useRef(resume);
   resumeRef.current = resume;
+  const openAt = useCallback(
+    (place: StagePlace | null) => {
+      const id = place && findPlace(ordered, place, new Set(skippedRef.current));
+      if (!place || !id) return;
+      keptRef.current = place;
+      placeRef.current = { songId: id, seq: place.seq };
+      setSongId(id);
+      setResumedId(id);
+    },
+    [ordered],
+  );
+  const openAtRef = useRef(openAt);
+  openAtRef.current = openAt;
+  const noSong = songId === null;
+  // Who leads: before anything is drawn. A member: once it is known that no leader is here. With
+  // one, only the leader says the song (one who hasn't moved is on the first, and says nothing).
   useLayoutEffect(() => {
     if (!open || !hasIds || placeRead.current) return;
-    placeRead.current = true;
-    const ref = resumeRef.current;
-    if (!ref || lastRef.current || placeRef.current) return;
-    const place = readPlace(ref, setlistId);
-    const id = place && findPlace(ordered, place, new Set(skippedRef.current));
-    if (!place || !id) return;
-    placeRef.current = { songId: id, seq: place.seq };
-    setSongId(id);
-    setResumedId(id);
-  }, [open, hasIds, ordered, setlistId]);
+    const look = () => {
+      placeRead.current = true;
+      const ref = resumeRef.current;
+      if (ref && !lastRef.current && !placeRef.current) openAtRef.current(readPlace(ref, setlistId));
+    };
+    if (leads) return look();
+    if (!noSong) {
+      placeRead.current = true;
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (leaderHereRef.current) placeRead.current = true;
+      else look();
+    }, RESUME_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [open, hasIds, leads, noSong, setlistId]);
+  // The setlist kept on the phone still had the song, the one just read doesn't: the next one.
+  useEffect(() => {
+    if (resumedId && !ordered.some((s) => s.id === resumedId)) openAt(keptRef.current);
+  }, [resumedId, ordered, openAt]);
+  // Live open when the show starts: the song on screen counts from then (a place kept before the
+  // start never comes back after it).
+  const [begun, setBegun] = useState(0);
+  const start = resume?.start ?? null;
+  useEffect(() => {
+    const left = (start ?? 0) - Date.now();
+    if (!open || left <= 0 || left > RESUME_MS) return;
+    const timer = setTimeout(() => setBegun((n) => n + 1), left);
+    return () => clearTimeout(timer);
+  }, [open, start]);
   // The place, kept at every change of song (a peek is not one). Only the change dates it:
   // opening Live again and again doesn't make an old place last.
   const peeking = peekState.mode === 'peeking';
+  // An admin reading on their own while another leads: the band's song. They may lead next time.
+  const placeSong = isLeader && peekState.mode === 'own' && bandSong ? bandSong : songId;
   const orderKey = ordered.map((s) => s.id).join();
   useEffect(() => {
     const ref = resumeRef.current;
-    if (!open || !ref || !hasIds || !songId || peeking || !ordered.some((s) => s.id === songId)) return;
-    const was = readPlace({ id: ref.id }, setlistId);
+    if (!open || !ref || !hasIds || !placeSong || peeking || !ordered.some((s) => s.id === placeSong)) return;
+    const was = readPlace(ref, setlistId);
     writePlace(ref, {
       setlistId: setlistId ?? '',
-      row: songId,
+      row: placeSong,
       order: ordered.map((s) => [s.id!, s.songId ?? '']),
       seq: lastRef.current?.seq ?? placeRef.current?.seq ?? 0,
-      at: was?.row === songId ? was.at : Date.now(),
+      at: was?.row === placeSong ? was.at : Date.now(),
     });
     // `ordered` through its key: a new array with the same songs is no change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, hasIds, songId, peeking, orderKey, setlistId]);
-  // No internet on stage: the place for phones that link over Bluetooth (they compare its seq too).
-  useEffect(() => {
-    if (!open || !leads || !resumedId) return;
-    const timer = setTimeout(() => {
-      const place = placeToTellRef.current();
-      if (place) blePublish(place);
-    }, RESUME_SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [open, leads, resumedId, blePublish]);
+  }, [open, hasIds, placeSong, peeking, orderKey, setlistId, begun]);
 
   /**
    * Start or stop the click on the current song. The leader's reaches the

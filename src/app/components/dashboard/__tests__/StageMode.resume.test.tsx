@@ -44,8 +44,10 @@ const live = (over: Partial<StageLiveControls> = {}): StageLiveControls => ({
   ...over,
 });
 
-const stage = (controls: StageLiveControls) =>
-  render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} live={controls} onClose={vi.fn()} />);
+const stageOf = (controls: StageLiveControls) => (
+  <StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} live={controls} onClose={vi.fn()} />
+);
+const stage = (controls: StageLiveControls) => render(stageOf(controls));
 
 // Daily use trial, Dec 22 (S2): Live opens on the song where it was, and says so.
 describe('Live opened where it was', () => {
@@ -55,6 +57,13 @@ describe('Live opened where it was', () => {
     expect(screen.getByText('Back at Harbor Lights')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Start from the top' }));
     expect(startOver).toHaveBeenCalledTimes(1);
+  });
+
+  it('the band went back to the top: Undo is there', () => {
+    const { rerender } = stage(live({ isLeader: true, index: 1, resumed: true, startOver: vi.fn() }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start from the top' }));
+    rerender(stageOf(live({ isLeader: true, index: 0, resumed: false })));
+    expect(screen.getByRole('button', { name: /Moved the band to Canal Street · Undo/ })).toBeTruthy();
   });
 
   it('not there on a first opening, or once the band moved', () => {

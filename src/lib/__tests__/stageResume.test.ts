@@ -23,11 +23,21 @@ describe('the place kept', () => {
     expect(readPlace(ref, 'list', NOW - 120_000)).toBeNull();
   });
 
-  it('the soundcheck does not decide where the show starts, an early start is kept', () => {
+  it('the soundcheck does not decide where the show starts', () => {
     writePlace(ref, place({ at: SHOW - EARLY_RESUME_MS }), NOW);
     expect(readPlace({ ...ref, start: SHOW }, 'list', NOW)).toBeNull();
-    writePlace(ref, place({ at: SHOW - 5 * 60_000 }), NOW);
-    expect(readPlace({ ...ref, start: SHOW }, 'list', NOW)?.row).toBe('r3');
+    // Its hour would end after the show has begun: not then either.
+    writePlace(ref, place({ at: SHOW - 5 * 60_000 }), SHOW - 60_000);
+    expect(readPlace({ ...ref, start: SHOW }, 'list', SHOW - 60_000)?.row).toBe('r3');
+    expect(readPlace({ ...ref, start: SHOW }, 'list', SHOW)).toBeNull();
+    // Kept since the show began: the 6 hours.
+    writePlace(ref, place({ at: SHOW }), SHOW);
+    expect(readPlace({ ...ref, start: SHOW }, 'list', SHOW + RESUME_MS - 1)?.row).toBe('r3');
+  });
+
+  it('no start time: the 6 hours', () => {
+    writePlace(ref, place(), NOW);
+    expect(readPlace({ ...ref, start: null }, 'list', NOW - 60_000 + RESUME_MS - 1)?.row).toBe('r3');
   });
 
   it('old places are dropped, broken storage is no place', () => {

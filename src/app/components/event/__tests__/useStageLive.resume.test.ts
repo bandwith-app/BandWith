@@ -16,11 +16,14 @@ let lastKey = '';
 const skew: Record<string, number> = {};
 /** Every broadcast, by event. */
 const sent: string[] = [];
+/** Who told their place. */
+const told: string[] = [];
 /** The band is on 1.0.36: nobody knows the 'resume' event. */
 let deaf = false;
 const bus = {
   send(from: string, topic: string, event: string, payload: unknown) {
     sent.push(event);
+    if (event === 'resume') told.push(from);
     if (event === 'resume' && deaf) return;
     // Answers to pings: the old event, and the one for members' pings on the clock topic (#283).
     if (event.includes('pong') && skew[from]) payload = { ...(payload as object), t1: (payload as { t1: number }).t1 + skew[from] };
@@ -112,6 +115,7 @@ beforeEach(() => {
   localStorage.clear();
   phones.length = 0;
   sent.length = 0;
+  told.length = 0;
   deaf = false;
   bleServed.length = 0;
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
@@ -254,6 +258,77 @@ describe('Live opens on the song where it was', () => {
     expect(lee.result.current.index).toBe(4);
   });
 
+  it('a follower who has a song already, an older one, is not moved', () => {
+    const maya = phone('Maya Chen');
+    const lee = phone('Lee Park', false);
+    act(() => maya.result.current.select(1));
+    expect(lee.result.current.index).toBe(1);
+    // Lee's phone loses the signal: the band goes on to song 4 without it.
+    const lost = phones.filter((p) => p.key === lee.result.current.clientId || p.name === 'Lee Park');
+    lost.forEach((p) => phones.splice(phones.indexOf(p), 1));
+    act(() => maya.result.current.select(3));
+    maya.unmount();
+    phones.push(...lost);
+    phone('Maya Chen');
+    wait(6_000);
+    expect(sent).toContain(RESUME_EVENT);
+    expect(lee.result.current.index).toBe(1);
+  });
+
+  it('a follower back at their own place is not moved', () => {
+    const lee = phone('Lee Park', false);
+    const maya = phone('Maya Chen');
+    act(() => maya.result.current.select(1));
+    lee.unmount();
+    const older = localStorage.getItem('bw-stage-place')!;
+    wait(1_000);
+    act(() => maya.result.current.select(3));
+    maya.unmount();
+    const newer = localStorage.getItem('bw-stage-place')!;
+    localStorage.setItem('bw-stage-place', older);
+    const back = phone('Lee Park', false);
+    wait(3_000);
+    expect(back.result.current.index).toBe(1);
+    localStorage.setItem('bw-stage-place', newer);
+    phone('Maya Chen');
+    wait(6_000);
+    expect(sent).toContain(RESUME_EVENT);
+    expect(back.result.current.index).toBe(1);
+  });
+
+  it('two admins reopen: only the one leading tells its place', () => {
+    const first = phone('Maya Chen');
+    act(() => first.result.current.select(2));
+    first.unmount();
+    const maya = phone('Maya Chen');
+    const mayaKey = lastKey;
+    wait(3_000);
+    const sam = phone('Sam Ortiz');
+    wait(6_000);
+    phone('Lee Park', false);
+    wait(3_000);
+    expect(told.length).toBeGreaterThan(0);
+    expect(new Set(told)).toEqual(new Set([mayaKey]));
+    // The one who was here first closes Live: Sam is the only leader left.
+    told.length = 0;
+    maya.unmount();
+    expect(told).toHaveLength(1);
+    expect(sam.result.current.index).toBe(2);
+  });
+
+  it('two admins reopen together: nobody says who leads, so neither tells', () => {
+    const first = phone('Maya Chen');
+    act(() => first.result.current.select(2));
+    first.unmount();
+    phone('Maya Chen');
+    wait(500);
+    phone('Sam Ortiz');
+    wait(6_000);
+    phone('Lee Park', false);
+    wait(3_000);
+    expect(told).toEqual([]);
+  });
+
   it('a member looking at another song is not taken away from it', () => {
     const maya = phone('Maya Chen');
     const lee = phone('Lee Park', false);
@@ -279,15 +354,84 @@ describe('Live opens on the song where it was', () => {
     expect(lee.result.current.index).toBe(3);
   });
 
-  it('no internet: the place is served over Bluetooth, once no leader was heard', () => {
+  it('no internet: nothing is served over Bluetooth until the leader moves', () => {
+    const maya = phone('Maya Chen');
+    act(() => maya.result.current.select(2));
+    maya.rerender(props({ open: false }));
+    bleServed.length = 0;
+    maya.rerender(props());
+    wait(6_000);
+    expect(maya.result.current.index).toBe(2);
+    expect(bleServed).toEqual([]);
+    act(() => maya.result.current.go(1));
+    expect(bleServed.map((s) => s.songId)).toEqual(['row-4']);
+  });
+
+  it('a member\'s own old place never shows under a leader who has not moved', () => {
+    const maya = phone('Maya Chen');
+    const lee = phone('Lee Park', false);
+    act(() => maya.result.current.select(4));
+    lee.unmount();
+    maya.unmount();
+    const kept = localStorage.getItem('bw-stage-place')!;
+    localStorage.clear();
+    const sam = phone('Sam Ortiz');
+    localStorage.setItem('bw-stage-place', kept);
+    const back = phone('Lee Park', false);
+    wait(6_000);
+    expect(sam.result.current.index).toBe(0);
+    expect(back.result.current.index).toBe(0);
+  });
+
+  it('an admin reading another song on their own keeps the band\'s place, not theirs', () => {
+    const maya = phone('Maya Chen');
+    act(() => maya.result.current.select(0));
+    const sam = phone('Sam Ortiz');
+    wait(3_000);
+    act(() => maya.result.current.select(1));
+    act(() => sam.result.current.select(4));
+    act(() => sam.result.current.setFollowing(false));
+    expect(sam.result.current.index).toBe(4);
+    maya.unmount();
+    sam.unmount();
+    expect(phone('Sam Ortiz').result.current.index).toBe(1);
+  });
+
+  it('Live open when the show starts: the song on screen counts from then', () => {
+    const start = Date.now() + 2 * 60_000;
+    const over = { resume: { ...night, start } };
+    const maya = phone('Maya Chen', true, over);
+    act(() => maya.result.current.select(2));
+    wait(4 * 60_000);
+    maya.unmount();
+    expect(phone('Maya Chen', true, over).result.current.index).toBe(2);
+  });
+
+  it('closed before the start, opened after it: the first song', () => {
+    const start = Date.now() + 2 * 60_000;
+    const over = { resume: { ...night, start } };
+    const maya = phone('Maya Chen', true, over);
+    act(() => maya.result.current.select(2));
+    maya.unmount();
+    wait(4 * 60_000);
+    expect(phone('Maya Chen', true, over).result.current.index).toBe(0);
+  });
+
+  it('the setlist kept on the phone still has the song, the newer one does not: the next one, told to who comes later', () => {
     const maya = phone('Maya Chen');
     act(() => maya.result.current.select(2));
     maya.unmount();
-    bleServed.length = 0;
-    phone('Maya Chen');
-    expect(bleServed).toHaveLength(0);
+    const back = phone('Maya Chen');
+    const songs = SONGS.filter((s) => s.id !== 'row-3');
+    back.rerender(props({ songs }));
+    expect(songs[back.result.current.index].id).toBe('row-4');
+    expect(back.result.current.resumed).toBe(true);
     wait(3_000);
-    expect(bleServed.map((s) => s.songId)).toEqual(['row-3']);
+    localStorage.clear();
+    const lee = phone('Lee Park', false, { songs });
+    wait(3_000);
+    expect(songs[lee.result.current.index].id).toBe('row-4');
+    expect(lee.result.current.leaderSeen).toBe(true);
   });
 
   it('Start from the top: the leader takes the band to the first song not struck off', () => {
@@ -308,6 +452,7 @@ describe('Live opens on the song where it was', () => {
     act(() => lee.result.current.select(2));
     lee.unmount();
     const again = phone('Lee Park', false);
+    wait(3_000);
     expect(again.result.current.index).toBe(2);
     expect(again.result.current.resumed).toBe(true);
     act(() => again.result.current.startOver());

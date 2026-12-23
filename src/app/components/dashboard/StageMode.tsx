@@ -1004,8 +1004,13 @@ export const StageMode: React.FC<StageModeProps> = ({
       </TransposeProvider>
     );
   };
+  const startOver = () => {
+    // The whole band moves: with Undo, like any song change of the leader's.
+    leaderTo(songs.findIndex((s) => !!s.id && !live?.skipped?.has(s.id)));
+    live?.startOver?.();
+  };
   const resumeLine =
-    live?.resumed && live.startOver && currentSong ? <StageResumeLine title={currentSong.title} onStartOver={live.startOver} className="pb-2" /> : null;
+    live?.resumed && live.startOver && currentSong ? <StageResumeLine title={currentSong.title} onStartOver={startOver} className="pb-2" /> : null;
   const v2Me = crew?.find((m) => !!currentUserId && m.userId === currentUserId);
   const showSide = showLyrics && songs.length > 1 && (!!split || !inNarrowPane) && !v2Layout;
   const sideRef = useRef<HTMLElement | null>(null);
