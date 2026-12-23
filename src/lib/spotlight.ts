@@ -303,6 +303,7 @@ function tick() {
   if (popupUp()) {
     startedAt += TICK_MS;
     if (failedSince) failedSince += TICK_MS;
+    if (loadedSince) loadedSince += TICK_MS;
     lastTop = null;
     return;
   }

@@ -22,6 +22,8 @@ export function usePayoutWords() {
     // "Sent · …" while the member has not confirmed (221); "Paid · …" once they have.
     const line = (p: { paidAt?: string | null; paidMethod?: PayoutMethod | null; paidOn?: string | null; receivedAt?: string | null }) =>
       paidSummary({ paidAt: p.paidAt, method: p.paidMethod, paidOn: p.paidOn, receivedAt: p.receivedAt }, { paid: t('Paid'), sent: t('Sent', { context: 'payout' }), methods, day });
-    return { methods, day, line };
+    /** Over payouts that could not be read again. */
+    const old = t('This may be out of date. Payments are off until it loads again.');
+    return { methods, day, line, old };
   }, [t, locale]);
 }

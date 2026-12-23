@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   loaded: true,
   membersError: null as string | null,
   membersStale: false,
+  payoutsOld: false,
   tasksError: null as string | null,
   toggle: vi.fn(),
   reloadMembers: vi.fn(),
@@ -44,7 +45,7 @@ vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, band
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
 vi.mock('@/app/components/event/useEventMembers', () => ({
   useEventMembers: () => ({
-    members: mocks.members, loading: !mocks.members, error: mocks.membersError, stale: mocks.membersStale, paidSupported: true, payoutDetailsSupported: true, receiptsSupported: true,
+    members: mocks.members, loading: !mocks.members, error: mocks.membersError, stale: mocks.membersStale, payoutsOld: mocks.payoutsOld, paidSupported: true, payoutDetailsSupported: true, receiptsSupported: true,
     markAllPaid: vi.fn(), markingPaid: false, markError: null, reload: mocks.reloadMembers, setPaid: vi.fn(), settingPaid: null,
     confirmReceived: vi.fn(), confirming: false, closeUnconfirmed: vi.fn(), closing: null,
   }),
@@ -95,7 +96,7 @@ beforeEach(() => {
   mocks.tasks = [task('t-1', 'Bring the DI box'), task('t-2', 'Print the setlists')];
   mocks.loaded = true;
   mocks.tasksError = null;
-  Object.assign(mocks, { membersError: null, membersStale: false });
+  Object.assign(mocks, { membersError: null, membersStale: false, payoutsOld: false });
   mocks.stageLoading = false;
   mocks.rider = null;
   mocks.subs = [];
@@ -169,6 +170,38 @@ describe('EventDetail opened from a notification', () => {
     const row = await lit();
     expect(row).toHaveTextContent('Player 2');
     expect(within(row).getByRole('button', { name: 'Pay Player 2' })).toBeInTheDocument();
+  });
+
+  /** The client has paid in full: the shares are unlocked. */
+  const settled = () => {
+    const base = page();
+    return React.cloneElement(base, { event: { ...base.props.event, paymentStatus: 'paid' } });
+  };
+  it('the lineup could not be read again: Pay and Mark all wait, also in the sheet already open', async () => {
+    ask({ kind: 'payout', id: 'u-2' });
+    const { rerender } = render(settled());
+    fireEvent.click(within(await lit()).getByRole('button', { name: 'Pay Player 2' }));
+    const send = await screen.findByRole('button', { name: 'Mark as sent' });
+    expect(send).toBeEnabled();
+    mocks.payoutsOld = true;
+    rerender(settled());
+    expect(send).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Pay Player 2', hidden: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Mark all as sent', hidden: true })).toBeDisabled();
+  });
+
+  it('someone else paid them while the payout sheet was open: it closes, and stays closed', async () => {
+    ask({ kind: 'payout', id: 'u-2' });
+    const { rerender } = render(settled());
+    fireEvent.click(within(await lit()).getByRole('button', { name: 'Pay Player 2' }));
+    await screen.findByRole('button', { name: 'Mark as sent' });
+    mocks.members = [person(1), person(2, { paidAt: '2026-12-22', paidMethod: 'cash' })];
+    rerender(settled());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark as sent' })).toBeNull());
+    mocks.members = [person(1), person(2)];
+    rerender(settled());
+    await pause(400);
+    expect(screen.queryByRole('button', { name: 'Mark as sent' })).toBeNull();
   });
 
   it("a member's own payout: with Received", async () => {

@@ -91,6 +91,20 @@ describe('spotlight', () => {
     expect(lit()).toEqual(['To-dosa']);
   });
 
+  it('a pop-up over the page does not use up the wait: gone is said only after its own time', async () => {
+    const page = (popup: boolean) => <>{popup && <div data-bw-urgent />}<Todos ids={['a']} /></>;
+    const { rerender } = render(page(false));
+    act(() => askSpot({ kind: 'todo', id: 'b' }, { scope: 'gig-1' }));
+    await wait(500);
+    rerender(page(true));
+    await wait(10_000);
+    rerender(page(false));
+    await wait(1500);
+    expect(said).toEqual([]);
+    await wait(1000);
+    expect(said).toEqual(['This task is no longer there.']);
+  });
+
   it('no signal and a list that could not be read: its section is lit soon, nothing is called gone', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     render(<Todos ids={[]} loaded="failed" />);
