@@ -257,7 +257,7 @@ export const plansTexts: AreaText['articles'] = [
           "Un admin di una band fondatrice ha il prezzo fondatori anche su Bandleader.",
         ],
       },
-      { type: "p", text: "Nessuna prova o gig prima dell’inizio dei piani? Se ti sei iscritto prima del 1 gennaio 2027, ogni band che crei è comunque su Pro gratis fino al 31 marzo 2027, poi su Free o su un piano al prezzo normale." },
+      { type: "p", text: "Nessuna prova o gig prima dell’inizio dei piani? Se ti sei iscritto prima del 1° gennaio 2027, ogni band che crei è comunque su Pro gratis fino al 31 marzo 2027, poi su Free o su un piano al prezzo normale." },
     ],
   },
 ];
