@@ -321,8 +321,9 @@ export const StageV2Transport: React.FC<{
           'grid gap-2 items-stretch',
           // Under 300 px (the closed Duo on its side) Prev / Next are 48 px (still over the 44 px
           // touch target) so the state's words fit: "AGUARDANDO" needed 74 px of 59 (Codex on #585).
+          // With Options in the bar, from 380 px (the book pose: "FORTSETZEN" at 200% text).
           onOptions
-            ? 'grid-cols-[1fr_minmax(0,2fr)_1fr_auto] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_auto] @max-[300px]:grid-cols-[3rem_minmax(0,1fr)_3rem_auto]'
+            ? 'grid-cols-[1fr_minmax(0,2fr)_1fr_auto] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_auto] @max-[380px]:grid-cols-[3rem_minmax(0,1fr)_3rem_auto]'
             : 'grid-cols-[1fr_minmax(0,2fr)_1fr] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] @max-[300px]:grid-cols-[3rem_minmax(0,1fr)_3rem]',
         )}
       >
