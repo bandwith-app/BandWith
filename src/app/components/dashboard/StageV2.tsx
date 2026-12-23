@@ -441,7 +441,7 @@ const StateButton: React.FC<{
             data-state="paused"
             onClick={press(() => onResume?.())}
             aria-label={place ? t('Resume from {place}, counted in', { place }) : t('Resume')}
-            className={cn(base, 'flex-1 text-black break-words')}
+            className={cn(base, 'flex-1 py-2 text-black break-words')}
             style={{ backgroundColor: accent }}
           >
             <Play className="w-6 h-6 shrink-0 @max-[560px]:hidden" />
