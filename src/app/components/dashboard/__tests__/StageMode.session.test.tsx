@@ -91,7 +91,7 @@ describe('Live mode on a rehearsal: the session timer (A1b)', () => {
     renderLive(s);
     expect(screen.getByRole('timer')).toHaveTextContent('47:23');
     expect(screen.getByText('Rehearsing')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pause timer' }));
     expect(s.pause).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: 'End' }));
     expect(screen.getByText('End rehearsal?')).toBeInTheDocument();
@@ -106,15 +106,15 @@ describe('Live mode on a rehearsal: the session timer (A1b)', () => {
     const s = session(pauseSession(startSession(T0), T0 + 10 * 60_000));
     renderLive(s);
     expect(screen.getByRole('timer')).toHaveTextContent('10:00');
-    expect(screen.getByText('Paused')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    expect(screen.getByText('Timer paused')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume timer' }));
     expect(s.resume).toHaveBeenCalledOnce();
   });
 
   it('a member sees the clock but no controls', () => {
     renderLive(session(startSession(T0), { canControl: false }));
     expect(screen.getByRole('timer')).toHaveTextContent('47:23');
-    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pause timer' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'End' })).toBeNull();
   });
 

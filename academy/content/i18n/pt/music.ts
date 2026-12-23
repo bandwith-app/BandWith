@@ -1499,7 +1499,7 @@ const music: AreaText = {
           items: [
             "O Live abre na música atual. Uma faixa no alto mostra o lugar da música na setlist e o título, por exemplo “04/12 Superstition”, e depois **Próximo** com o título da próxima música, ou **Última música**.",
             "A música ocupa o centro, na visualização que você escolheu. Ela acompanha a banda quando a música muda.",
-            "Três botões ficam embaixo: **Anterior**, **Próximo** e, entre eles, um que muda conforme a sua função. O admin que conduz vê **Play**, **Parar**, ou **Você conduz** numa música sem BPM. Um membro vê **Seguindo**, **Voltar já** ou **Seguir**.",
+            "Três botões ficam embaixo: **Anterior**, **Próximo** e, entre eles, um que muda conforme a sua função. O admin que conduz vê **Play**, **Parar** (no ensaio, **Pausar**), ou **Você conduz** numa música sem BPM. Um membro vê **Seguindo**, **Voltar já** ou **Seguir**.",
             "O botão redondo da faixa é **Opções**. Tudo o que você não precisa a cada tempo está ali.",
             "Deslizar a música para o lado também vai para a próxima música ou para a anterior; as setas e Page Up/Down também, para pedais de virar página.",
           ],
@@ -1548,10 +1548,10 @@ const music: AreaText = {
           title: "O cronômetro do ensaio",
           items: [
             "O admin toca em **Começar o ensaio** no Live. O tempo corre para a banda toda: os membros veem, mas não controlam.",
-            "**Pausar** para o tempo (um intervalo não conta) e **Retomar** continua. **Encerrar** pergunta antes: **Continuar** ou **Encerrar agora**.",
+            "**Pausar cronômetro** para o tempo (um intervalo não conta) e **Retomar cronômetro** continua; a música tem o seu próprio **Pausar**. **Encerrar** pergunta antes: **Continuar** ou **Encerrar agora**.",
             "No fim, todos veem o **Resumo do ensaio**: o tempo ensaiado sem intervalos e as músicas tocadas (cada música na tela enquanto o tempo corria conta uma vez). O admin ainda pode **Retomar o ensaio**.",
             "A sessão é salva: fechar o Live ou reiniciar o app a mantém, e a página do ensaio a mostra em **SESSÃO DE ENSAIO**. Um ensaio recorrente tem uma sessão por data.",
-            "Sem internet, o tempo do admin continua e é salvo quando voltar a ficar online. Num celular de duas telas dobrado como notebook, a tela no chão mostra o tempo e, para o admin, **Pausar** / **Retomar** e **Encerrar o ensaio** (pergunta antes: **Encerrar o ensaio?**, **Continuar** ou **Encerrar agora**). Com a letra na tela, mostra a próxima música. Terminado o ensaio, **Resumo** reabre o resumo, que sempre aparece sobre o Live.",
+            "Sem internet, o tempo do admin continua e é salvo quando voltar a ficar online. Num celular de duas telas dobrado como notebook, a tela no chão mostra o tempo e, para o admin, **Pausar cronômetro** / **Retomar cronômetro** e **Encerrar o ensaio** (pergunta antes: **Encerrar o ensaio?**, **Continuar** ou **Encerrar agora**). Com a letra na tela, mostra a próxima música. Terminado o ensaio, **Resumo** reabre o resumo, que sempre aparece sobre o Live.",
           ],
         },
         {
@@ -1619,6 +1619,7 @@ const music: AreaText = {
             "Abra o Live no show. Ele abre na primeira música, ou naquela em que você estava se fechou o Live esta noite: **Começar do início** leva a banda de volta à primeira. O seu botão do meio, embaixo, diz **Play**.",
             "Toque em **Próximo** ou **Anterior**, ou deslize a música para o lado, para levar a banda à música seguinte ou à anterior. Depois de um deslize, **Desfazer: voltar para …** aparece por 3 segundos.",
             "Toque em **Play** para começar a música: todos os celulares fazem a contagem e depois seguem a música a partir do compasso 1. O botão vira **Parar** (veja [[count-in]] e [[follow-the-tempo]]).",
+            "No ensaio o botão vira **Pausar**. Ele para a música para todos, o áudio da cabine também, e deixa a linha acesa: os membros leem **Em pausa**. **Retomar** faz a contagem para a banda e continua do início desse compasso, escrito embaixo do botão (“Refrão · Compasso 2”); **Do início** recomeça do compasso 1. Para retomar de outro ponto, segure essa linha e toque em **Sim, daqui**. Uma seção em **Repetir** continua se repetindo depois de **Retomar**. Outra música, ou fechar o Live, esquece a pausa. No show só existe **Parar**.",
             "Para pular para qualquer música, toque na faixa no alto para abrir a setlist e toque na música (**Ir para …**).",
             "Para mudar a ordem, segure uma música na setlist até ela levantar, arraste-a para o novo lugar e solte. Um deslize rápido continua rolando a lista, e um toque continua tornando a música atual.",
             "Para pular uma música hoje, toque no botão redondo − no fim da linha dela na setlist (**Tirar … hoje**). O título fica riscado e **Anterior** / **Próximo** passam por cima dela. Toque em + (**Voltar a pôr …**) para trazê-la de volta.",
@@ -1946,7 +1947,7 @@ const music: AreaText = {
           items: [
             "Toque em :play: numa música para tocá-la. A tela de todos passa para essa música e mostra **Tocando agora** com o tempo.",
             "A cabine tem sua própria tela: o setlist à esquerda e a música à direita na visualização que você escolher (**Letra**, **Letra e acordes**, **Grade de acordes**, **Acordes grandes**; no celular, **Setlist** abre a lista). Toque numa música da lista, deslize a música ou use as setas para prepará-la: só a sua tela muda, a banda e o áudio continuam onde estão até **Tocar em sincronia** levar todos para lá. Quando uma música acaba, a próxima já fica preparada. **Pausar** pausa; **Parar** precisa ser mantido pressionado, assim um toque sem querer não corta a música. **Voltar ao admin** pergunta antes e deixa o áudio tocando; o botão de tela cheia na barra da cabine reabre a tela. Enquanto uma música está preparada, aparece **Preparado · não enviado** sobre ela e o botão grande diz para qual música todos vão pular.",
-            "**Tocar em sincronia** funciona como **Play** no Live: a banda recebe a contagem, depois o áudio e todas as telas começam juntos no compasso 1, com os acordes e a linha cantada acesos no tempo. O botão grande vira **Parar** e para a música para a banda toda. Uma música sem BPM não pode ter contagem: o áudio dela toca sozinho.",
+            "**Tocar em sincronia** funciona como **Play** no Live: a banda recebe a contagem, depois o áudio e todas as telas começam juntos no compasso 1, com os acordes e a linha cantada acesos no tempo. O botão grande vira **Parar** e para a música para a banda toda; no ensaio ele diz **Pausar**, depois **Retomar** e **Do início**, como no Live. Uma música sem BPM não pode ter contagem: o áudio dela toca sozinho.",
             "Uma música sem áudio, ou que não dá para tocar aqui, avisa no player, e **Tocar** vira **Tocar a próxima** com a primeira música que dá para tocar. Enquanto isso, a banda toca ao vivo.",
             "Para uma música que não está no setlist, toque em + (**Tocar uma música fora do setlist**) e escolha no repertório. Ela entra no setlist logo depois da música atual, para todos.",
             "Para passar a cabine, o outro admin toca em **Cabine: áudio daqui** no próprio aparelho e depois em **Assumir**: o seu áudio para. **Desativar** encerra a cabine no seu aparelho. Enquanto uma música toca, é preciso segurar **Desativar** (**Segure para desativar**), como **Parar**. Sair do Live enquanto o áudio toca (**Sair do Live**, Voltar ou outra aba) pergunta antes **Parar o áudio da banda?**: **Ficar no Live** deixa tocando, **Parar e sair** para.",

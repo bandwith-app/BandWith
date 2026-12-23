@@ -49,7 +49,7 @@ import {
 import { REGIA_EVENT } from '@/lib/stageRegia';
 import { RESUME_MS, findPlace, readPlace, writePlace, type ResumeRef, type StagePlace } from '@/lib/stageResume';
 import { bleInReach, bleLinked as linkedOverBle } from '@/lib/stageBleNotice';
-import { parsePlayheadState, PLAYHEAD_EVENT, stopPlayhead, type PlayheadState } from '@/lib/playhead';
+import { inPlace, parsePlayheadState, PLAYHEAD_EVENT, stopPlayhead, type PlayheadState } from '@/lib/playhead';
 import type { LiveEvent, LiveEvents } from '@/lib/stageBleSync';
 import { STAGE_KEY_EVENT } from '@/lib/stageBleNative';
 import { useFlag } from '@/lib/appFlags';
@@ -560,6 +560,12 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       if (state.order) setOrder(state.order);
       setSkipped(state.skipped ?? []);
       if (followingRef.current) setSongId(state.songId);
+      // The band left the song it was paused in (an older app stops only what plays). By arrival,
+      // not by seq: the two can come from phones whose clocks differ.
+      if (playheadRef.current?.paused && playheadRef.current.songId !== state.songId) {
+        playheadRef.current = null;
+        setPlayheadState(null);
+      }
       // A count-in over Bluetooth that waited for this move.
       retryHeldCountInRef.current();
     },
@@ -599,7 +605,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         }
       }
       const head = playheadRef.current;
-      if (isLeader && own(head?.from) && head?.on) {
+      if (isLeader && head && own(head.from) && inPlace(head)) {
         const stopped = stopPlayhead(head);
         out[PLAYHEAD_EVENT] = stopped;
         if (why === 'off') {
@@ -1171,7 +1177,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
           void channel.send({ type: 'broadcast', event: CLICK_EVENT, payload: clickWire(clickRef.current) });
         }
         // …and the playhead (Follow the tempo), so a late phone lands on the right bar.
-        if (leadsRef.current && playheadRef.current?.from === clientId && playheadRef.current.on) {
+        if (leadsRef.current && playheadRef.current?.from === clientId && inPlace(playheadRef.current)) {
           void channel.send({ type: 'broadcast', event: PLAYHEAD_EVENT, payload: playheadRef.current });
         }
         // …and a count-in still running: the late phone joins on the right beat.
@@ -1248,7 +1254,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         void channel.send({ type: 'broadcast', event: COUNTIN_EVENT, payload: off });
       }
       const head = playheadRef.current;
-      if (isLeader && head?.from === clientId && head.on) {
+      if (isLeader && head?.from === clientId && inPlace(head)) {
         const off = stopPlayhead(head);
         playheadRef.current = off;
         void channel.send({ type: 'broadcast', event: PLAYHEAD_EVENT, payload: off });
@@ -1568,6 +1574,15 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     [clientId, leads, blePublishLive, send, order],
   );
 
+  // The lead passes to this phone while the song is paused: the pause is its own from here (it
+  // resumes it, tells who comes later, and the one who paused it can close Live).
+  useEffect(() => {
+    const head = playheadRef.current;
+    if (leads && head?.paused && head.from !== clientId) setPlayhead(lastRef.current?.from === clientId && lastRef.current.songId !== head.songId ? stopPlayhead(head) : { ...head, seq: nextSeq(head.seq) });
+    // Only as the lead passes, never at each other's pause: two leaders would answer each other for ever.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leads]);
+
   /** Leader: a count-in (start or Stop) on every phone; anyone else's stays on their phone. */
   const setCountIn = useCallback(
     (next: CountInState) => {
@@ -1611,7 +1626,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     if (followTempoOn) return;
     const head = playheadRef.current;
     if (!head) return;
-    if (isLeader && head.from === clientId && head.on) {
+    if (isLeader && head.from === clientId && inPlace(head)) {
       const off = stopPlayhead(head);
       void channelRef.current?.send({ type: 'broadcast', event: PLAYHEAD_EVENT, payload: off });
       blePublishLive(PLAYHEAD_EVENT, off);
@@ -1628,9 +1643,9 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       setFallbackIndex(clamped);
       setSongId(id);
       setResumedId(null);
-      // Another song: the playhead stops (for everyone, when the leader moves).
+      // Another song: the playhead stops, a pause is forgotten (for everyone, when the leader moves).
       const head = playheadRef.current;
-      if (head?.on && head.songId !== id && (leads || head.from === clientId)) setPlayhead(stopPlayhead(head));
+      if (head && inPlace(head) && head.songId !== id && (leads || head.from === clientId)) setPlayhead(stopPlayhead(head));
       const count = countInRef.current;
       if (count?.on && count.songId !== id && (leads || count.from === clientId)) setCountIn(stopCountIn(count));
       if (leads) {
@@ -1709,7 +1724,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       // Only a playhead from the live channel: over Bluetooth its songs were not checked (an older
       // setlist, a clock off) the way a song state is (#288, Codex on #584).
       const head = playheadOnlineRef.current && bleStatusRef.current !== 'outdated' ? playheadRef.current : null;
-      if (head?.on && head.from !== clientId && head.songId) setSongId(head.songId);
+      if (head && inPlace(head) && head.from !== clientId && head.songId) setSongId(head.songId);
       else if (from !== undefined) setSongId(from);
     },
     [applyRemote, clientId, leads],
@@ -1884,7 +1899,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   // showing its click and playhead (like the channel does when it leaves).
   // Cleared, not stopped, so the leader back in reach catches up at once.
   // Only a link gone counts: a leader in reach whose setlist this phone lacks keeps its beat here.
-  const remoteRunning = !!(click && click.from !== clientId && click.on) || !!(playhead && playhead.from !== clientId && playhead.on);
+  const remoteRunning = !!(click && click.from !== clientId && click.on) || !!(playhead && playhead.from !== clientId && inPlace(playhead));
   useEffect(() => {
     if (leads || leaderOnline || bleNear || !remoteRunning) return;
     const timer = setTimeout(() => {
@@ -1899,6 +1914,22 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     }, BLE_LEADER_GONE_MS);
     return () => clearTimeout(timer);
   }, [leads, leaderOnline, bleNear, remoteRunning, clientId]);
+  // A paused song never ends by itself: its leader's phone died and another one leads now
+  // (the same person, Live opened again), nobody is paused any more.
+  const pausedBy = playhead?.paused && playhead.from !== clientId ? playhead.from : null;
+  const pauseOrphan = !!pausedBy && !rtLeaders.has(pausedBy) && presenceGoneRef.current.has(pausedBy) && (leads || rtLeaders.size > 0);
+  useEffect(() => {
+    if (!pauseOrphan) return;
+    playheadRef.current = null;
+    setPlayheadState(null);
+  }, [pauseOrphan]);
+  // The band moved to another song after the pause (an older app stops only what plays): forgotten.
+  // Here for whoever leads; a member's phone does it as the leader's state comes in (receive).
+  const pauseLeft = leads && !!playhead?.paused && lastRef.current?.from === clientId && lastRef.current.songId !== playhead.songId;
+  useEffect(() => {
+    if (pauseLeft && playheadRef.current) setPlayhead(stopPlayhead(playheadRef.current));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the band leaves the paused song
+  }, [pauseLeft]);
   // The same for its count-in that came over Bluetooth only. Meanwhile the count has run on
   // the shared clock and ended on its own (it is worked out from its start, never frozen);
   // this forgets it, so the leader back in reach starts from what its phone serves then.

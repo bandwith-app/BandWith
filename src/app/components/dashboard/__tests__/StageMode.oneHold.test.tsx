@@ -125,6 +125,13 @@ describe('a line held in Live: one press, one answer', () => {
     expect(note()).toBeNull();
   });
 
+  it('the leader, the song paused (a rehearsal): only where to resume from', () => {
+    show({ head: { ...playing(), on: false, paused: true, bar: 1 }, kind: 'rehearsal' });
+    hold();
+    expect(ask()).toHaveAccessibleName('Resume from here?');
+    expect(note()).toBeNull();
+  });
+
   it('the leader, the phone’s own long press (or a right click): the same, once', () => {
     show({ head: playing() });
     fireEvent.pointerDown(LINE(), { clientX: 10, clientY: 10, button: 0, isPrimary: true });

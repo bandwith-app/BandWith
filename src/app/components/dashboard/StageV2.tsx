@@ -9,7 +9,7 @@
 import { FIT, FitText } from '@/app/components/bw/FitText';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AccText } from '@/app/components/ui/Accidentals';
-import { ChevronDown, ChevronLeft, ChevronRight, Minus, Play, Plus, Square, X } from '@/app/components/icons';
+import { ChevronDown, ChevronLeft, ChevronRight, Minus, Pause, Play, Plus, Square, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
@@ -294,6 +294,10 @@ export const StageV2Transport: React.FC<{
   onNext: () => void;
   onPlay: () => void;
   onStop: () => void;
+  /** Rehearsals: Pause; paused, Resume (from `place`) and From the top. */
+  onPause?: () => void;
+  onResume?: () => void;
+  place?: string;
   onFollow: () => void;
   onStayOwn: () => void;
   /** "Count-in · 100 BPM" under Play. */
@@ -304,7 +308,7 @@ export const StageV2Transport: React.FC<{
   accent: string;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onStop, onFollow, onStayOwn, playHint, hint, onOptions, accent, className, style }) => {
+}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, hint, onOptions, accent, className, style }) => {
   const t = useT();
   const side = 'min-h-16 min-w-0 px-3 rounded-[28px] bg-white/10 text-white flex items-center justify-center gap-2 bw-button-sm disabled:opacity-40';
   // Sized by its own width (a pane, a page of the Duo, the Deck), not the window's: under
@@ -337,7 +341,7 @@ export const StageV2Transport: React.FC<{
           {t('Prev')}
         </span>
       </button>
-      <StateButton state={state} onPlay={onPlay} onStop={onStop} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} hint={hint} accent={accent} />
+      <StateButton state={state} onPlay={onPlay} onStop={onStop} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} hint={hint} accent={accent} />
       <button
         type="button"
         disabled={!canNext}
@@ -374,24 +378,27 @@ const StateButton: React.FC<{
   state: TransportState;
   onPlay: () => void;
   onStop: () => void;
+  onPause?: () => void;
+  onResume?: () => void;
+  place?: string;
   onFollow: () => void;
   onStayOwn: () => void;
   playHint?: string;
   hint?: string;
   accent: string;
-}> = ({ state, onPlay, onStop, onFollow, onStayOwn, playHint, hint, accent }) => {
+}> = ({ state, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, hint, accent }) => {
   const t = useT();
   const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 @max-[560px]:gap-2 px-3 @max-[300px]:px-2 text-left';
   // `wrap`: the main words wrap between words instead of being cut ("WAITIN…" on the closed Duo on
   // its side, "Waiting for lead…" in the book pose); under 300 px the second line goes (the strip
-  // above says it already).
-  const words = (main: string, sub?: string, color?: string, wrap = false) => (
+  // above says it already). `subWhole`: where Resume goes on from, never cut.
+  const words = (main: string, sub?: string, color?: string, wrap = false, subWhole = false) => (
     <span className="flex flex-col min-w-0">
       <span className={cn('bw-button-sm', wrap ? 'whitespace-normal' : 'truncate')} style={{ ...MONO, color }}>
         {main}
       </span>
       {sub && (
-        <span className={cn('bw-label-xs truncate @max-[560px]:whitespace-normal opacity-70', wrap && '@max-[300px]:hidden')} style={MONO}>
+        <span className={cn('bw-label-xs opacity-70', subWhole ? 'whitespace-normal' : 'truncate @max-[560px]:whitespace-normal', wrap && '@max-[300px]:hidden')} style={MONO}>
           {sub}
         </span>
       )}
@@ -416,6 +423,34 @@ const StateButton: React.FC<{
           <Square className="w-5 h-5 shrink-0 @max-[300px]:hidden" />
           {words(t('Stop'), state.counting ? t('Count-in') : hint)}
         </button>
+      );
+    case 'pause':
+      return (
+        <button type="button" data-state="pause" onClick={press(() => onPause?.())} aria-label={t('Pause the song for everyone')} className={cn(base, 'bg-white text-black')}>
+          <Pause className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
+          {words(t('Pause'), hint)}
+        </button>
+      );
+    case 'paused':
+      return (
+        // Under 300 px (the closed Duo on its side) the two don't fit side by side: From the top
+        // has its own row under the others.
+        <div className="flex items-stretch gap-2 min-w-0 @max-[300px]:contents">
+          <button
+            type="button"
+            data-state="paused"
+            onClick={press(() => onResume?.())}
+            aria-label={place ? t('Resume from {place}, counted in', { place }) : t('Resume')}
+            className={cn(base, 'flex-1 py-2 text-black break-words')}
+            style={{ backgroundColor: accent }}
+          >
+            <Play className="w-6 h-6 shrink-0 @max-[560px]:hidden" />
+            {words(t('Resume'), place, undefined, false, true)}
+          </button>
+          <button type="button" data-from-top onClick={press(onPlay)} className="shrink-0 min-h-16 max-w-28 @max-[560px]:max-w-20 @max-[300px]:max-w-none @max-[300px]:min-h-12 @max-[300px]:order-last @max-[300px]:col-span-full px-3 @max-[560px]:px-2 rounded-[28px] border border-white/40 text-white bw-label-xs text-center" style={MONO}>
+            {t('From the top')}
+          </button>
+        </div>
       );
     case 'leading':
       return (
@@ -739,7 +774,7 @@ export const CloseWhenPicking: React.FC<{ onPick: () => void }> = ({ onPick }) =
 export const V2LeaderTools: React.FC<{ follow: FollowTempo; accent: string }> = ({ follow, accent }) => {
   const t = useT();
   const frame = useFollowFrame(follow);
-  if (!follow.leader || !follow.active || !frame || frame.status.kind === 'end') return null;
+  if (!follow.leader || !follow.active || !frame || frame.status.kind === 'end' || (frame.status.kind === 'paused' && !frame.status.held)) return null;
   return (
     <div data-v2-leader-tools className="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-white/10">
       <span className="bw-body">{t('While the song plays')}</span>

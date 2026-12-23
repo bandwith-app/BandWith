@@ -1,0 +1,106 @@
+import type { Page } from '@playwright/test';
+import { test, expect } from '../fixtures';
+import { SEED } from '../support/flows';
+import { WEEKLY } from '../support/live';
+import { big, member, openLiveOn, state, transport } from '../support/liveBand';
+
+/**
+ * Pause and go on from there, in rehearsals (owner, Dec 22): the leader's
+ * Stop is Pause; paused, Resume (from the start of that bar, counted in) and
+ * a smaller From the top. Members read "Paused". A gig keeps Stop and Play.
+ */
+/** Every button of the transport whole on screen, big enough for a thumb, its words not cut. */
+async function fits(page: Page) {
+  const bad = await transport(page)
+    .locator('button')
+    .evaluateAll((all) =>
+      all.flatMap((b) => {
+        const r = b.getBoundingClientRect();
+        const name = b.getAttribute('aria-label') ?? b.textContent ?? '';
+        const out: string[] = [];
+        if (r.left < -0.5 || r.right > innerWidth + 0.5 || r.top < 0 || r.bottom > innerHeight + 0.5) out.push(`${name}: off screen`);
+        if (r.height < 43 || r.width < 43) out.push(`${name}: ${Math.round(r.width)}×${Math.round(r.height)}`);
+        const walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          for (const q of Array.from(range.getClientRects())) if (q.width && (q.left < r.left + 3 || q.right > r.right - 3 || q.top < r.top - 0.5 || q.bottom > r.bottom + 0.5)) out.push(`${name}: "${n.textContent}" spills`);
+        }
+        for (const el of Array.from(b.querySelectorAll('*'))) if (getComputedStyle(el).overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1 && !el.classList.contains('sr-only')) out.push(`${name}: "${el.textContent}" cut`);
+        return out;
+      }),
+    );
+  expect(bad).toEqual([]);
+}
+
+test.describe('Rehearsal: pause, and resume from there', () => {
+  test.use({ role: 'admin', autoOpen: false });
+
+  test('@smoke Pause, Resume from that bar, From the top: whole on every screen', async ({ app }) => {
+    test.slow();
+    await openLiveOn(app, WEEKLY);
+    const { page, t } = app;
+    await big(page).click();
+    await state(page, 'pause');
+    await expect(big(page)).toContainText(t('Pause'));
+    await fits(page);
+    await app.check('rehearsal, playing');
+    // Past the first section: a long name under Resume.
+    await expect(page.locator('[data-line="1:0"][data-follow-now]').first()).toBeAttached({ timeout: 15_000 });
+    await big(page).click();
+    await state(page, 'paused');
+    const place = await big(page).innerText();
+    expect(place).toMatch(new RegExp(`${t('Resume')}[\\s\\S]*\\d`, 'i'));
+    await fits(page);
+    await app.check('rehearsal, paused');
+    // It stands still.
+    await page.waitForTimeout(3_000);
+    expect(await big(page).innerText()).toBe(place);
+
+    await big(page).click();
+    await state(page, 'pause');
+    // The same section, not the top of the song.
+    await expect(page.locator('[data-line^="1:"][data-follow-now]').first()).toBeAttached();
+    await page.waitForTimeout(700);
+    await big(page).click();
+    await state(page, 'paused');
+    await page.waitForTimeout(700);
+    await transport(page).getByRole('button', { name: t('From the top'), exact: true }).click();
+    await expect(page.locator('[data-line="0:0"][data-follow-now]').first()).toBeAttached({ timeout: 15_000 });
+  });
+
+  test('@smoke a member reads Paused, also when Live is opened while the band is paused', async ({ app }) => {
+    test.slow();
+    await openLiveOn(app, WEEKLY);
+    const { t } = app;
+    await big(app.page).click();
+    await state(app.page, 'pause');
+    await app.page.waitForTimeout(3_000);
+    await big(app.page).click();
+    await state(app.page, 'paused');
+    const lit = async (p: Page) => p.locator('[data-line][data-follow-now]').first().getAttribute('data-line');
+    const at = await lit(app.page);
+    const page = await member(app, WEEKLY);
+    await state(page, 'following');
+    await expect(big(page)).toContainText(t('Paused'));
+    expect(await lit(page)).toBe(at);
+    await expect(transport(page).getByRole('button', { name: t('From the top'), exact: true })).toHaveCount(0);
+    await fits(page);
+    await big(app.page).click();
+    await expect(big(page)).not.toContainText(t('Paused'), { timeout: 5_000 });
+    await page.close();
+  });
+
+  test('@smoke a gig keeps Stop, and Play from the top', async ({ app }) => {
+    test.slow();
+    await openLiveOn(app, SEED.gigToday);
+    const { page, t } = app;
+    await big(page).click();
+    await expect(big(page)).toHaveAttribute('data-state', 'stop');
+    await page.waitForTimeout(8_000);
+    await expect(big(page)).toHaveAttribute('data-state', 'stop');
+    await big(page).click();
+    await state(page, 'play');
+    await expect(transport(page).getByRole('button', { name: t('From the top'), exact: true })).toHaveCount(0);
+  });
+});

@@ -7,7 +7,7 @@ import { MAX_OVERLAP_BARS, overlapPairs, overlapPlayed } from '../lineOverlap';
 import { nudgeTempo, syncHere } from '../syncTempo';
 import { planResume } from '../playSequence';
 import { carryLineTiming } from '../lineTimingCarry';
-import { timingForShown } from '../practiceFollow';
+import { timingForShown, waitingPlayhead } from '../practiceFollow';
 import { meterOf } from '../meter';
 import type { SongChart } from '../ireal';
 
@@ -529,6 +529,38 @@ describe('paused while two lines are lit', () => {
     expect(around(held, 41)).toEqual([undefined, undefined, undefined]);
   });
 
+  it('the Hold goes on after Resume: the line before the held part is lit only on the pass it was sung in', () => {
+    const held = holdSection(playing, 25_000, tl);
+    const later = (beat: number, after: number) => {
+      const paused = parsePlayheadState(JSON.parse(JSON.stringify(pausePlayhead(held, beat * 1000, tl))))!;
+      expect(paused.hold).toEqual([6, 9]);
+      const { playhead, startAt } = planResume({ from: 'y', state: paused, timeline: tl, countInBars: 1, style: 'down', now: 900_000 })!;
+      return playheadAt(tl, playhead, startAt + after * 1000 + 500).held;
+    };
+    // First pass: both lit. Sixteen beats later the part starts again: the line before it isn't sung.
+    expect([later(25.5, 0), later(25.5, 16)]).toEqual([2, undefined]);
+    // Paused on the second pass: not lit after Resume, nor on the next one.
+    expect([later(41, 0), later(41, 16)]).toEqual([undefined, undefined]);
+    // Let go while paused, on the second pass: still not.
+    const free = releaseHold(pausePlayhead(held, 41_000, tl), 0, tl);
+    expect(pausedPosition(tl, free).held).toBeUndefined();
+    const freed = planResume({ from: 'y', state: free, timeline: tl, countInBars: 1, style: 'down', now: 900_000 })!;
+    expect(freed.playhead.hold).toBeNull();
+    expect(playheadAt(tl, freed.playhead, freed.startAt - 500).held).toBeUndefined();
+    expect(playheadAt(tl, freed.playhead, freed.startAt + 500).held).toBeUndefined();
+    // Let go on the first pass: it was sung, so it is lit again.
+    const first = releaseHold(pausePlayhead(held, 25_500, tl), 0, tl);
+    const again = planResume({ from: 'y', state: first, timeline: tl, countInBars: 1, style: 'down', now: 900_000 })!;
+    expect([pausedPosition(tl, first).held, playheadAt(tl, again.playhead, again.startAt + 500).held]).toEqual([2, 2]);
+  });
+
+  it('where the band jumped to never changes the line itself, only the one beside it (what Resume’s count-in scrolls to)', () => {
+    for (let bar = 0; bar < tl.bars.length; bar++) {
+      const line = pausedPosition(tl, { bpm: BPM, bar }).line;
+      for (let start = 0; start <= bar; start++) expect(pausedPosition(tl, { bpm: BPM, bar, start }).line).toBe(line);
+    }
+  });
+
   it('another place to resume from is a jump: the second line alone; from the top, all of it again', () => {
     expect(around(playing, 20, 2).slice(1)).toEqual([undefined, undefined]);
     // Moved inside the bar it is paused in: the same place.
@@ -540,6 +572,37 @@ describe('paused while two lines are lit', () => {
     const near = movePause(pausePlayhead(syncHere(playing, tl, 6, 1_000), 3_000, tl), 1, tl);
     const next = planResume({ from: 'y', state: near, timeline: tl, countInBars: 1, style: 'down', now: 900_000 })!;
     expect(playheadAt(tl, next.playhead, next.startAt + 5_000).held).toBe(0);
+  });
+});
+
+/** Tapped a little after the downbeat, as a tap often is. */
+describe('paused on a line that starts just after its bar', () => {
+  const at = [0, 8.2, 16.2, 24];
+  const words = ['# Verse', '[C]Late again', '{v2}[G]Wait for me{/v2}', '[Am]On the line', '[F]Almost home'].join('\n');
+  const chart = { sections: [{ label: 'Verse', bars: ['C', 'C', 'G', 'G', 'Am', 'Am', 'F', 'F'].map((c) => ({ chords: [c] })) }] } as SongChart;
+  const max = MAX_OVERLAP_BARS * 4;
+  const build = (over?: [number, number][]) => buildTimeline({ chart, lyrics: words, bpm: 120, timeSignature: '4/4', lineTiming: timing(over, at, words) })!;
+  const lit = (p: { line: number; held?: number }) => [p.held ?? null, p.line];
+  it.each([
+    ['one voice', undefined, 2, [null, 1]],
+    ['two lit', [[0, max], [1, max]] as [number, number][], 2, [0, 1]],
+    ['one voice, further on', undefined, 4, [null, 2]],
+  ])('%s: the same while paused, all through the count-in, and on the first beat', (_name, over, bar, want) => {
+    const tl = build(over as [number, number][] | undefined);
+    const paused = pausePlayhead({ ...RUN, bpm: 120, speed: 1, seq: 1, on: true, from: 'x', songId: null } as PlayheadState, bar * 2_000 + 900, tl);
+    expect(paused.bar).toBe(bar);
+    const { playhead, startAt } = planResume({ from: 'x', state: paused, timeline: tl, countInBars: 1, style: 'down', now: 900_000 })!;
+    expect(lit(pausedPosition(tl, paused))).toEqual(want);
+    for (const ms of [-1_900, -1_000, -301, -280, -20, 0, 120, 500]) expect([ms, ...lit(playheadAt(tl, playhead, startAt + ms))]).toEqual([ms, ...want]);
+    // Practice draws its paused place this way.
+    expect(lit(playheadAt(tl, waitingPlayhead('s', 120, bar), 900_000))).toEqual(want);
+  });
+
+  it('from the top, the count-in is as it was: the line lights a touch before its beat', () => {
+    const tl = build();
+    const run = { ...RUN, bpm: 120, startAt: 10_000 } as PlayheadState;
+    for (const ms of [-2_000, -301]) expect(playheadAt(tl, run, 10_000 + ms)).toMatchObject({ before: true, lineAt: 0 });
+    expect(playheadAt(tl, run, 9_850).lineAt).toBeCloseTo(0.075);
   });
 });
 

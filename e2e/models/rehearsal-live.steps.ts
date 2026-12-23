@@ -24,7 +24,7 @@ export const rehearsalLiveSteps = stepsFor(rehearsalLive, {
     live: async (c) => {
       await expect(timer(c.app)).toBeVisible();
       await expect(bar(c)).toContainText(c.app.t('Rehearsing'));
-      await expect(barButton(c, 'Pause')).toBeVisible();
+      await expect(barButton(c, 'Pause timer')).toBeVisible();
       await expect(barButton(c, 'End', { context: 'session' })).toBeVisible();
       await expect.poll(async () => {
         const row = await savedSession(c.app);
@@ -32,11 +32,11 @@ export const rehearsalLiveSteps = stepsFor(rehearsalLive, {
       }).toBe(true);
     },
     paused: async (c) => {
-      await expect(bar(c)).toContainText(c.app.t('Paused'));
+      await expect(bar(c)).toContainText(c.app.t('Timer paused'));
       const frozen = await timer(c.app).textContent();
       await c.app.page.waitForTimeout(1500);
       expect(await timer(c.app).textContent()).toBe(frozen);
-      await expect(barButton(c, 'Resume')).toBeVisible();
+      await expect(barButton(c, 'Resume timer')).toBeVisible();
       await expect.poll(async () => (await savedSession(c.app))?.paused_at ?? null).not.toBeNull();
     },
     confirming: async (c) => {
@@ -63,7 +63,7 @@ export const rehearsalLiveSteps = stepsFor(rehearsalLive, {
       await expect(summary(c)).toHaveCount(0);
       await expect(bar(c)).toContainText(c.app.t('Ended'));
       await expect(barButton(c, 'Summary')).toBeVisible();
-      await expect(barButton(c, 'Pause')).toHaveCount(0);
+      await expect(barButton(c, 'Pause timer')).toHaveCount(0);
     },
     page: async (c) => {
       await expect(liveDialog(c.app)).toHaveCount(0);
@@ -80,8 +80,8 @@ export const rehearsalLiveSteps = stepsFor(rehearsalLive, {
       await openLive(c.app);
     },
     START: async (c) => liveDialog(c.app).getByRole('button', { name: c.app.t('Start rehearsal') }).click(),
-    PAUSE: async (c) => barButton(c, 'Pause').click(),
-    RESUME: async (c) => barButton(c, 'Resume').click(),
+    PAUSE: async (c) => barButton(c, 'Pause timer').click(),
+    RESUME: async (c) => barButton(c, 'Resume timer').click(),
     END: async (c) => barButton(c, 'End', { context: 'session' }).click(),
     KEEP_GOING: async (c) => barButton(c, 'Keep going').click(),
     END_NOW: async (c) => {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { regiaCueOf } from '../useRegiaCue';
+import { countInPlan, startCountIn } from '@/lib/countIn';
+import { meterOf } from '@/lib/meter';
 import { startPlayhead } from '@/lib/playhead';
 import { audioKey } from '@/lib/tempoMap';
 
@@ -27,6 +29,18 @@ describe('the Regia cue from the shared playhead (live v2)', () => {
     expect(regiaCueOf({ ...head, on: false }, 0, songs)).toBeNull();
     expect(regiaCueOf({ ...head, songId: 'r9' }, 0, songs)).toBeNull();
     expect(regiaCueOf(null, 0, songs)).toBeNull();
+  });
+
+  it('resumed on bar 2, counted in: silent until that bar; the same bar with no count-in of its own (Sync here, a section let go) as before', () => {
+    const countIn = startCountIn({ from: 'leader-phone', songId: 'r1', bpm: 120, meter: meterOf('4/4')!, style: 'down', now: 90_000 });
+    const startAt = countIn.startAt + countInPlan(countIn).endAt;
+    const head = { ...startPlayhead({ from: 'leader-phone', songId: 'r1', bpm: 120, startAt }), bar: 1 };
+    expect(regiaCueOf(head, 250, songs, countIn)).toMatchObject({ zeroAt: startAt - 250 - 2_000 - 1_200, startAt: startAt - 250 });
+    expect(regiaCueOf(head, 0, songs)).not.toHaveProperty('startAt');
+    expect(regiaCueOf(head, 0, songs, { ...countIn, on: false })).not.toHaveProperty('startAt');
+    expect(regiaCueOf({ ...head, startAt: startAt + 6_000 }, 0, songs, countIn)).not.toHaveProperty('startAt');
+    // From the top: the file's own intro plays during the count-in, as ever.
+    expect(regiaCueOf({ ...head, bar: 0 }, 0, songs, countIn)).not.toHaveProperty('startAt');
   });
 
   it('arranged (S3): the recording can\'t be cut, so the Regia plays no file; with a backing track the band keeps the recording\'s order', () => {

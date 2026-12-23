@@ -1496,7 +1496,7 @@ const music: AreaModule = {
           items: [
             "Live opens on the current song. A strip at the top shows the song's place in the setlist and its title, for example “04/12 Superstition”, then **Next** with the next song's title, or **Last song**.",
             "The song fills the middle, in the view you picked. It follows the band as the song changes.",
-            "Three buttons sit at the bottom: **Prev**, **Next** and, between them, one that changes with your role. The admin who leads sees **Play**, **Stop**, or **Leading** on a song with no BPM. A member sees **Following**, **Back now** or **Follow**.",
+            "Three buttons sit at the bottom: **Prev**, **Next** and, between them, one that changes with your role. The admin who leads sees **Play**, **Stop** (in a rehearsal, **Pause**), or **Leading** on a song with no BPM. A member sees **Following**, **Back now** or **Follow**.",
             "The round button on the strip is **Options**. Everything you don't need on every beat is there.",
             "Swiping the song sideways also goes to the next or the previous song; arrow keys and Page Up/Down do too, for page-turner pedals.",
           ],
@@ -1545,10 +1545,10 @@ const music: AreaModule = {
           title: "The rehearsal timer",
           items: [
             "The admin taps **Start rehearsal** in Live. The clock runs for the whole band: members see it but don't control it.",
-            "**Pause** stops the clock (a break doesn't count) and **Resume** goes on. **End** asks first: **Keep going** or **End now**.",
+            "**Pause timer** stops the clock (a break doesn't count) and **Resume timer** goes on; the song has its own **Pause**. **End** asks first: **Keep going** or **End now**.",
             "At the end everyone sees the **Rehearsal summary**: the time rehearsed without breaks, and the songs played (each song on screen while the clock ran counts once). The admin can still **Resume rehearsal**.",
             "The session is saved: closing Live or restarting the app keeps it, and the rehearsal's page shows it under **REHEARSAL SESSION**. A recurring rehearsal has one session per date.",
-            "Without internet the admin's clock keeps going and is saved when back online. On a dual-screen phone folded like a laptop, the floor screen shows the clock and the admin's **Pause** / **Resume** and **End rehearsal** (it asks: **End rehearsal?**, **Keep going** or **End now**). With the lyrics on the display, it says the next song (“Next: {title}”). Once the rehearsal ended, **Summary** brings the summary back, and it always comes up over Live.",
+            "Without internet the admin's clock keeps going and is saved when back online. On a dual-screen phone folded like a laptop, the floor screen shows the clock and the admin's **Pause timer** / **Resume timer** and **End rehearsal** (it asks: **End rehearsal?**, **Keep going** or **End now**). With the lyrics on the display, it says the next song (“Next: {title}”). Once the rehearsal ended, **Summary** brings the summary back, and it always comes up over Live.",
           ],
         },
         {
@@ -1616,6 +1616,7 @@ const music: AreaModule = {
             "Open Live on the gig. It opens on the first song, or on the song where you were if you closed Live tonight: **Start from the top** takes the band back to the first one. Your middle button at the bottom says **Play**.",
             "Tap **Next** or **Prev**, or swipe the song sideways, to move the band to the next or the previous song. After a swipe, **Undo: back to …** shows for 3 seconds.",
             "Tap **Play** to start the song: every phone counts in, then follows the song from bar 1. The button becomes **Stop** (see [[count-in]] and [[follow-the-tempo]]).",
+            "In a rehearsal the button becomes **Pause** instead. It stops the song for everyone, the stage manager's audio too, and keeps the line lit: members read **Paused**. **Resume** counts the band in and goes on from the start of that bar, written under the button (“Chorus · Bar 2”); **From the top** starts again from bar 1. To resume from another place, hold that line and tap **Yes, from here**. A section on **Hold** goes on repeating after **Resume**. Another song, or closing Live, forgets the pause. A gig has **Stop** only.",
             "To jump to any song, tap the strip at the top to open the setlist and tap the song (**Go to …**).",
             "To change the order, hold a song in the setlist until it lifts, drag it to its new place and let go. A quick swipe still scrolls the list, and a tap still makes the song current.",
             "To skip a song tonight, tap the round − button at the end of its row in the setlist (**Strike … off tonight**). The title is crossed out and **Prev** / **Next** jump over it. Tap + (**Bring back …**) to put it back.",
@@ -1947,7 +1948,7 @@ const music: AreaModule = {
           items: [
             "Tap :play: on a song to play it. Everyone's screen moves to that song and shows **Now playing** with the time.",
             "The stage manager's own screen fills the display: the setlist on the left, the song on the right in the view you pick (**Lyrics**, **Lyrics & chords**, **Chord chart**, **Big chords**; on a phone, **Setlist** opens the list). Tap a song in the list, swipe the song or use the arrows to cue it: only your screen moves, and the band and the audio stay put until **Play in sync** sends everyone there. While a song is cued, **Cued · not sent** shows over it and the big button says which song everyone jumps to. When a song ends, the next one comes up cued. **Pause** pauses; **Stop** needs a hold, so a tap by mistake can't cut the music. **Back to admin** asks first and keeps the audio playing; the full-screen button on the stage manager bar brings the screen back.",
-            "**Play in sync** works like **Play** in Live: the band is counted in, then the audio and every screen start together on bar 1, the chords and the line being sung lit on the beat. The big button then says **Stop** and stops the song for the whole band. A song with no BPM can't be counted in: its audio plays on its own.",
+            "**Play in sync** works like **Play** in Live: the band is counted in, then the audio and every screen start together on bar 1, the chords and the line being sung lit on the beat. The big button then says **Stop** and stops the song for the whole band; in a rehearsal it says **Pause**, then **Resume** and **From the top**, as in Live. A song with no BPM can't be counted in: its audio plays on its own.",
             "A song with no audio, or one that can't play here, says so on the player, and **Play** becomes **Play next** with the next song that can play. The band plays the song live meanwhile.",
             "To play a song that isn't in the setlist, tap + (**Play a song not in the setlist**) and pick it from the repertoire. It goes in the setlist right after the current song, for everyone.",
             "To hand over, the other admin taps **Stage manager: play audio here** on their device, then **Take over**: your audio stops. **Turn off** ends it on your device. While a song plays, **Turn off** must be held (**Hold to turn off**), like **Stop**. Leaving Live while the audio plays (**Exit Live**, Back, or another tab) asks **Stop the band’s audio?** first: **Stay in Live** keeps it playing, **Stop and exit** stops it.",

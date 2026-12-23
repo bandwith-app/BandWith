@@ -33,7 +33,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Los botones de abajo",
         items: [
           "**Anterior** y **Siguiente** van a la canción anterior y a la siguiente. En una pantalla estrecha son solo flechas.",
-          "El botón del centro cambia según el momento. Para el admin que dirige es **Play**, **Detener**, o **Diriges tú** en una canción sin BPM (ver [[live-v2-lead-a-song]]).",
+          "El botón del centro cambia según el momento. Para el admin que dirige es **Play**, **Detener** (en un ensayo, **Pausa**), o **Diriges tú** en una canción sin BPM (ver [[live-v2-lead-a-song]]).",
           "Para un miembro es **Siguiendo**, **Volver ya** o **Seguir** (ver [[live-v2-follow-the-leader]]).",
         ],
       },
@@ -131,7 +131,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Ve a la canción con **Siguiente**, **Anterior** o desde la setlist.",
           "Toca **Play**. Debajo lees el tempo de la cuenta, por ejemplo “Cuenta · 100 BPM”.",
           "Mira la cuenta: corre en todos los teléfonos. En su último tiempo la pantalla muestra **Primer acorde** con el acorde con el que empezar.",
-          "Toca: la canción empieza en el compás 1 para todos. El botón ahora es **Detener**. Tócalo para parar la cuenta o la canción para toda la banda.",
+          "Toca: la canción empieza en el compás 1 para todos. El botón ahora es **Detener**. Tócalo para parar la cuenta o la canción para toda la banda. En un ensayo es **Pausa**, luego **Reanudar** desde ese compás o **Desde el principio** (ver [[stage-mode]]).",
         ],
       },
       {

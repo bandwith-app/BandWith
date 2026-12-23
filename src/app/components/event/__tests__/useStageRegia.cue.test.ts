@@ -182,6 +182,84 @@ describe('useStageRegia v2: the file follows the shared playhead', () => {
     expect(send.mock.calls.some(([s]) => s.playing && s.zeroAt === zero + 300 && s.clock === 'leader-phone')).toBe(true);
   });
 
+  // Owner, Dec 22: resumed from the middle of a song in a rehearsal.
+  it('Resume: silent during the count-in, already at its bar, and plays from there on the beat', async () => {
+    const { result, rerender, players } = setup();
+    act(() => result.current.turnOn());
+    const bar = clock() + 3_000;
+    // The bar is 40 s into the file.
+    rerender({ cue: { ...cueAt(bar - 40_000), startAt: bar } });
+    const p = withSeek(players[0]);
+    await advance(2_990);
+    expect(p.play).not.toHaveBeenCalled();
+    expect(seeks(p)).toEqual([40_000]);
+    await advance(10);
+    expect(p.play).toHaveBeenCalledTimes(1);
+    expect(seeks(p).slice(-1)).toEqual([40_000]);
+  });
+
+  it('Resume heard before its count-in (this device just opened Live): silent again until its bar', async () => {
+    const { result, rerender, players } = setup();
+    act(() => result.current.turnOn());
+    const bar = clock() + 3_000;
+    rerender({ cue: cueAt(bar - 40_000) });
+    const p = withSeek(players[0]);
+    await advance(200);
+    expect(p.play).toHaveBeenCalledTimes(1);
+    rerender({ cue: { ...cueAt(bar - 40_000), startAt: bar } });
+    await advance(100);
+    expect(p.snapshot().status).not.toBe('playing');
+    await advance(2_690);
+    expect(p.play).toHaveBeenCalledTimes(1);
+    await advance(10);
+    expect(p.play).toHaveBeenCalledTimes(2);
+    expect(seeks(p).slice(-1)).toEqual([40_000]);
+    // The count-in is over and gone: it plays on.
+    rerender({ cue: cueAt(bar - 40_000) });
+    await advance(1_000);
+    expect(p.play).toHaveBeenCalledTimes(2);
+    expect(p.snapshot().status).toBe('playing');
+  });
+
+  it('turned off and on again while the song plays: the file comes back in at its place', async () => {
+    const { result, rerender, players } = setup();
+    act(() => result.current.turnOn());
+    rerender({ cue: cueAt(clock() - 10_000) });
+    await advance(100);
+    expect(players[0].play).toHaveBeenCalledTimes(1);
+    act(() => result.current.turnOff());
+    await advance(1_000);
+    act(() => result.current.turnOn());
+    await advance(200);
+    expect(players.length).toBe(2);
+    expect(players[1].play).toHaveBeenCalledTimes(1);
+  });
+
+  it('taken by another device, taken back while the song plays: the file comes back in too', async () => {
+    const { result, rerender, players, bridge } = setup();
+    act(() => result.current.turnOn());
+    rerender({ cue: cueAt(clock() - 10_000) });
+    await advance(100);
+    act(() => bridge.current.receive?.(remote()));
+    await advance(1_000);
+    expect(result.current.on).toBe(false);
+    act(() => result.current.turnOn());
+    await advance(200);
+    expect(players[1].play).toHaveBeenCalledTimes(1);
+  });
+
+  it('Resume stopped during its count-in: the file never starts', async () => {
+    const { result, rerender, players } = setup();
+    act(() => result.current.turnOn());
+    const bar = clock() + 3_000;
+    rerender({ cue: { ...cueAt(bar - 40_000), startAt: bar } });
+    const p = withSeek(players[0]);
+    await advance(1_000);
+    rerender({ cue: null });
+    await advance(5_000);
+    expect(p.play).not.toHaveBeenCalled();
+  });
+
   it('a cue already past (this device joined late): plays now, from where the song is', async () => {
     const { result, rerender, players } = setup();
     act(() => result.current.turnOn());

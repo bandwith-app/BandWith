@@ -301,7 +301,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
       <div className={cn('flex items-baseline justify-between gap-4 bw-label-md uppercase text-white/60', songOnly && 'hidden')}>
         <span className="truncate">{[setLabel, title].filter(Boolean).join(' · ') || t('Live')}</span>
         <span className="shrink-0 tabular-nums" aria-label={session ? t('Rehearsed {time}', { time: elapsed }) : t('Elapsed {time}', { time: elapsed })}>
-          {session?.status === 'paused' ? `${t('Paused')} · ` : ''}
+          {session?.status === 'paused' ? `${t('Timer paused')} · ` : ''}
           {elapsed}
         </span>
       </div>

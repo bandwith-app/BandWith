@@ -20,6 +20,16 @@ afterEach(() => {
 });
 
 describe('the room under the count-in strip', () => {
+  it('Resume (rehearsals): what it goes on from, never the song’s first line', () => {
+    const { container } = render(
+      <CountInRoomArea songId="a" running light accent="#fff" resumed firstLine={null}>
+        <p data-line="0:0">First</p>
+      </CountInRoomArea>,
+    );
+    up();
+    expect(container.querySelector('[data-count-first]')).toBeNull();
+  });
+
   it('the song counted in: room from the first count, kept at GO, gone when the song stops', () => {
     const { container, rerender } = render(song('a', false));
     up();

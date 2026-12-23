@@ -709,7 +709,10 @@ export function playheadAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' 
   // fermata or past the end (the next downbeat is the leader's tap, not the clock).
   const beatLen = len / Math.max(1, m.starts.length);
   const lead = waiting || done ? 0 : Math.min(LINE_LEAD_MS, beatLen);
-  let lt = before ? starts[from] + Math.max(0, elapsed + lead) : t + lead;
+  // Before a bar further on (Resume's count-in, Practice's paused place): the line that was lit while
+  // paused (pausedPosition) and will be on its first beat, all along, also one that starts just after the bar.
+  const resuming = before && from > 0;
+  let lt = before && !resuming ? starts[from] + Math.max(0, elapsed + lead) : t + lead;
   if (hold && !over) {
     const a = starts[hold[0]];
     const b = starts[Math.min(n, hold[1] + 1)];
@@ -719,7 +722,7 @@ export function playheadAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' 
   // leader's tap, so its line lit, then went back to this one while waiting.
   // (Waiting on it: the playhead sits a hair before the next downbeat, the line is this bar's.)
   let stopBar: number | null = waiting ? bar : null;
-  if (!hold && !over && !waiting && !before) {
+  if (!hold && !over && !waiting && (!before || resuming)) {
     for (let i = bar; i < n && starts[i] <= lt; i++) {
       if (!timeline.bars[i].hold) continue;
       if (lt >= starts[i + 1]) {
@@ -815,6 +818,7 @@ export function holdSection(state: PlayheadState, now: number, timeline: Timelin
 }
 
 export function releaseHold(state: PlayheadState, now: number, timeline: Timeline): PlayheadState {
+  if (state.paused) return { ...state, seq: nextSeq(state.seq), hold: null };
   return { ...state, ...rebase(timeline, state, now), seq: nextSeq(state.seq), hold: null };
 }
 
@@ -847,7 +851,8 @@ export function stopPlayhead(state: PlayheadState): PlayheadState {
 export const inPlace = (state: PlayheadState | null | undefined): boolean => !!state && (state.on || !!state.paused);
 
 /**
- * Pause: Resume goes on from the start of the bar being played (a Hold ends).
+ * Pause: Resume goes on from the start of the bar being played, still repeating
+ * the section if it is on Hold.
  * During Resume's own count-in: back to the same place. During the first
  * count-in, or past the end: a plain stop, there is no place to keep.
  */
@@ -856,19 +861,20 @@ export function pausePlayhead(state: PlayheadState, now: number, timeline: Timel
   const off = stopPlayhead(state);
   if (pos.done || (pos.before && state.bar === 0)) return off;
   // On a later pass of a Hold the band came from its first bar: so it does after Resume (two voices, `start`).
-  return { ...off, bar: pos.bar, ...heldFrom(state, pos), paused: true };
+  return { ...off, bar: pos.bar, hold: state.hold, ...heldFrom(state, pos), paused: true };
 }
 
-/** While paused, another place to resume from: the bar `at` (a bar position) is in. */
+/** While paused, another place to resume from: the bar `at` (a bar position) is in. Hold ends unless the bar is in it. */
 export function movePause(state: PlayheadState, at: number, timeline: Timeline): PlayheadState {
   if (!state.paused) return state;
   const bar = Math.min(Math.max(0, Math.floor(at + 1e-9)), timeline.bars.length - 1);
+  const hold = state.hold && state.hold[0] <= bar && bar <= state.hold[1] ? state.hold : null;
   // Another bar is a jump, as Sync here is: what comes before it isn't sung (jumpTo).
-  return { ...(bar === state.bar ? state : jumpTo(state, timeline, bar, 0)), seq: nextSeq(state.seq), bar };
+  return { ...(bar === state.bar ? state : jumpTo(state, timeline, bar, 0)), seq: nextSeq(state.seq), bar, hold };
 }
 
 /** Where a paused song is: the start of its bar, whatever the clocks say. */
-export function pausedPosition(timeline: Timeline, state: PlayheadState): PlayheadPosition {
+export function pausedPosition(timeline: Timeline, state: Pick<PlayheadState, 'bpm' | 'bar' | 'start'>): PlayheadPosition {
   return playheadAt(timeline, { bpm: state.bpm, bar: Math.min(state.bar, timeline.bars.length - 1), startAt: 0, hold: null, start: state.start }, 0);
 }
 

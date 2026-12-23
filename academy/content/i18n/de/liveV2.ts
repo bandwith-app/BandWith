@@ -33,7 +33,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Die Tasten unten",
         items: [
           "**Zurück** und **Weiter** gehen zum vorigen und zum nächsten Song. Auf einem schmalen Bildschirm sind es nur Pfeile.",
-          "Die Taste in der Mitte ändert sich mit dem Moment. Für den Admin, der leitet, ist sie **Play**, **Stopp** oder **Du leitest** bei einem Song ohne BPM (siehe [[live-v2-lead-a-song]]).",
+          "Die Taste in der Mitte ändert sich mit dem Moment. Für den Admin, der leitet, ist sie **Play**, **Stopp** (in der Probe **Pause**) oder **Du leitest** bei einem Song ohne BPM (siehe [[live-v2-lead-a-song]]).",
           "Für ein Mitglied ist sie **Du folgst**, **Jetzt zurück** oder **Folgen** (siehe [[live-v2-follow-the-leader]]).",
         ],
       },
@@ -131,7 +131,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Geh mit **Weiter**, **Zurück** oder über die Setlist zum Song.",
           "Tippe auf **Play**. Darunter liest du das Tempo des Einzählens, zum Beispiel „Einzählen · 100 BPM“.",
           "Achte auf das Einzählen: Es läuft auf jedem Handy. Auf dem letzten Schlag zeigt der Bildschirm **Erster Akkord** mit dem Akkord, auf dem es losgeht.",
-          "Spiel: Der Song beginnt für alle in Takt 1. Die Taste ist jetzt **Stopp**. Tippe darauf, um das Einzählen oder den Song für die ganze Band zu stoppen.",
+          "Spiel: Der Song beginnt für alle in Takt 1. Die Taste ist jetzt **Stopp**. Tippe darauf, um das Einzählen oder den Song für die ganze Band zu stoppen. In der Probe ist sie **Pause**, dann **Fortsetzen** ab diesem Takt oder **Von vorn** (siehe [[stage-mode]]).",
         ],
       },
       {

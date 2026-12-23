@@ -94,6 +94,8 @@ vi.mock('@/lib/AuthContext', () => ({
 }));
 
 import { useStageLive, RESUME_EVENT } from '../useStageLive';
+import { nextSeq } from '@/lib/stageLive';
+import { startPlayhead, stopPlayhead } from '@/lib/playhead';
 
 // Daily use trial, Dec 22 (S2): the leader closed Live at song 3, opened it again and
 // was at song 1, still leading; the next Next took the band to song 2.
@@ -633,5 +635,176 @@ describe('Live opens on the song where it was', () => {
     const maya = phone('Maya Chen');
     act(() => maya.result.current.select(3));
     expect(again.result.current.index).toBe(3);
+  });
+});
+
+// Owner, Dec 22: pause and go on from there in rehearsals (lib/playhead.ts).
+describe('paused', () => {
+  const play = (p: ReturnType<typeof phone>, i: number) => {
+    act(() => p.result.current.select(i));
+    act(() => p.result.current.playhead.set(startPlayhead({ from: 'x', songId: `row-${i + 1}`, bpm: 120, startAt: Date.now(), bar: 0 })));
+  };
+  const pauseIt = (p: ReturnType<typeof phone>, bar = 11) => act(() => p.result.current.playhead.set({ ...stopPlayhead(p.result.current.playhead.state!), bar, paused: true }));
+  const head = (p: ReturnType<typeof phone>) => p.result.current.playhead.state;
+
+  it('every phone knows, and one that opens Live later finds the song and the pause', () => {
+    const maya = phone('Maya Chen');
+    const lee = phone('Lee Park', false);
+    play(maya, 2);
+    pauseIt(maya);
+    expect(head(lee)).toMatchObject({ on: false, paused: true, bar: 11, songId: 'row-3' });
+    const dana = phone('Dana Cruz', false);
+    wait(3_000);
+    expect(dana.result.current.index).toBe(2);
+    expect(head(dana)).toMatchObject({ paused: true, bar: 11 });
+  });
+
+  it('a member who closes and opens Live again finds the same', () => {
+    const maya = phone('Maya Chen');
+    const lee = phone('Lee Park', false);
+    play(maya, 2);
+    pauseIt(maya);
+    lee.rerender(props({ isLeader: false, open: false }));
+    lee.rerender(props({ isLeader: false }));
+    wait(3_000);
+    expect(lee.result.current.index).toBe(2);
+    expect(head(lee)).toMatchObject({ paused: true, bar: 11 });
+  });
+
+  it('back from a look at another song: the paused one', () => {
+    const maya = phone('Maya Chen');
+    const lee = phone('Lee Park', false);
+    play(maya, 2);
+    pauseIt(maya);
+    act(() => lee.result.current.select(0));
+    wait(8_200);
+    expect(lee.result.current.index).toBe(2);
+    expect(head(lee)?.paused).toBe(true);
+  });
+
+  it('the leader goes to another song: forgotten, also on coming back', () => {
+    const maya = phone('Maya Chen');
+    const lee = phone('Lee Park', false);
+    play(maya, 2);
+    pauseIt(maya);
+    act(() => maya.result.current.go(1));
+    act(() => maya.result.current.go(-1));
+    for (const p of [maya, lee]) {
+      expect(p.result.current.index).toBe(2);
+      expect(head(p)?.paused).toBeUndefined();
+      expect(head(p)?.on).toBe(false);
+    }
+  });
+
+  it('the leader closes Live: forgotten; opened again it is on the song, not paused', () => {
+    const maya = phone('Maya Chen');
+    const lee = phone('Lee Park', false);
+    play(maya, 2);
+    pauseIt(maya);
+    maya.rerender(props({ open: false }));
+    expect(head(lee)?.paused).toBeUndefined();
+    maya.rerender(props());
+    wait(3_000);
+    expect(maya.result.current.index).toBe(2);
+    expect(head(maya)?.paused).toBeUndefined();
+  });
+
+  it('another admin takes the lead: still paused, theirs to resume, and told to who comes later', () => {
+    const maya = phone('Maya Chen');
+    play(maya, 2);
+    pauseIt(maya);
+    const sam = phone('Sam Ortiz');
+    wait(3_000);
+    expect(sam.result.current.isLeader).toBe(false);
+    act(() => sam.result.current.takeLead());
+    wait(500);
+    expect(sam.result.current.isLeader).toBe(true);
+    expect(head(sam)).toMatchObject({ paused: true, bar: 11 });
+    expect(sam.result.current.playhead.mine).toBe(true);
+    // Maya, no longer leading, closes Live: the pause is Sam's now.
+    maya.rerender(props({ open: false }));
+    expect(head(sam)?.paused).toBe(true);
+    const lee = phone('Lee Park', false);
+    wait(3_000);
+    expect(head(lee)).toMatchObject({ paused: true, bar: 11 });
+  });
+
+  it('another admin takes the lead from another song: forgotten, also on coming back', () => {
+    const maya = phone('Maya Chen');
+    const lee = phone('Lee Park', false);
+    play(maya, 2);
+    pauseIt(maya);
+    const sam = phone('Sam Ortiz');
+    wait(3_000);
+    act(() => sam.result.current.select(0));
+    act(() => sam.result.current.takeLead());
+    wait(500);
+    expect(sam.result.current.index).toBe(0);
+    act(() => sam.result.current.go(2));
+    wait(500);
+    for (const p of [sam, lee]) {
+      expect(p.result.current.index).toBe(2);
+      expect(head(p)?.paused).toBeUndefined();
+    }
+  });
+
+  for (const [name, behind] of [['same clock', 0], ['clock 3 s behind', 3_000]] as const)
+    it(`an older app’s leader changes song 1 s after the pause, ${name}: forgotten`, () => {
+      // An event of its own: the counters of the tests before are ahead of this clock.
+      const own = { eventId: `gig-old-${behind}` } as Partial<Props>;
+      const maya = phone('Maya Chen', true, own);
+      const lee = phone('Lee Park', false, own);
+      play(maya, 2);
+      wait(20_000);
+      pauseIt(maya);
+      wait(1_000);
+      const seq = nextSeq(0, Date.now() - behind);
+      act(() => phones.filter((p) => p.key !== maya.result.current.clientId).forEach((p) => p.handlers.filter((h) => h.event === 'state').forEach((h) => h.cb({ payload: { seq, from: 'old-admin', songId: 'row-1', order: null, skipped: [] } }))));
+      wait(500);
+      expect(lee.result.current.index).toBe(0);
+      expect(head(lee)?.paused).toBeUndefined();
+    });
+
+  it('the leader reorders and strikes songs while paused: still paused', () => {
+    const maya = phone('Maya Chen');
+    const lee = phone('Lee Park', false);
+    play(maya, 2);
+    pauseIt(maya);
+    wait(1_000);
+    act(() => maya.result.current.toggleSkip(4));
+    wait(500);
+    act(() => maya.result.current.move(3, 0));
+    wait(1_500);
+    for (const p of [maya, lee]) expect(head(p)).toMatchObject({ paused: true, bar: 11 });
+  });
+
+  it('a leader on an older app goes to another song (it stops only what plays): forgotten', () => {
+    const maya = phone('Maya Chen');
+    const lee = phone('Lee Park', false);
+    play(maya, 2);
+    pauseIt(maya);
+    const move = (songId: string, ahead: number) =>
+      act(() => phones.filter((p) => p.key !== maya.result.current.clientId).forEach((p) => p.handlers.filter((h) => h.event === 'state').forEach((h) => h.cb({ payload: { seq: Date.now() + ahead, from: maya.result.current.clientId, songId, order: null, skipped: [] } }))));
+    move('row-1', 1_000);
+    move('row-3', 2_000);
+    expect(lee.result.current.index).toBe(2);
+    expect(head(lee)?.paused).toBeUndefined();
+  });
+
+  it('the leader’s phone dies while paused and opens Live again: nobody is left on Paused', () => {
+    const maya = phone('Maya Chen');
+    const lee = phone('Lee Park', false);
+    play(maya, 2);
+    pauseIt(maya);
+    const dead = phones.filter((p) => (p as { name?: string }).name === 'Maya Chen' || p.key === maya.result.current.clientId);
+    dead.forEach((p) => phones.splice(phones.indexOf(p), 1));
+    act(() => phones.forEach((p) => p.handlers.filter((h) => h.type === 'presence' && h.event === 'leave').forEach((h) => h.cb({ key: maya.result.current.clientId, currentPresences: [] }))));
+    // A moment with no signal: Paused stays.
+    expect(head(lee)?.paused).toBe(true);
+    const again = phone('Maya Chen');
+    wait(3_000);
+    expect(again.result.current.isLeader).toBe(true);
+    expect(lee.result.current.index).toBe(2);
+    expect(head(lee)?.paused).toBeUndefined();
   });
 });
