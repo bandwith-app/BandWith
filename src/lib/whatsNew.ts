@@ -163,7 +163,7 @@ export const RELEASES: WhatsNewRelease[] = [
       {
         id: 'pause',
         title: 'Pause, and pick up from there',
-        body: 'In Practice, Pause keeps your place. Resume goes on from there.',
+        body: 'In Practice and at a rehearsal, Pause keeps your place. Resume goes on from there.',
         article: 'read-a-song',
         bandOnly: true,
       },

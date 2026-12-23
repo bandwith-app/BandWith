@@ -296,7 +296,7 @@ const basics: AreaText = {
             "**Ein Vertrag mit wenigen Tipps**: Für Admins: Wähle den Gig, und der Vertrag ist ausgefüllt, aus dem angenommenen Angebot, wenn es eins gibt. Lesen, dann senden (siehe [[create-a-contract]]).",
             "**Nur, was der Gig braucht**: Für Admins: Kein Rider oder Vertrag für diesen Gig? Überspring den Punkt auf der Seite des Gigs, und nichts fragt mehr danach. Du kannst ihn später zurückholen (siehe [[show-readiness]]).",
             "**Songtexte, die dem Song folgen**: Für Admins: Eine .lrc-Datei bringt den Songtext mit seinen Zeiten, und zwei Stimmen können zusammen aufleuchten (siehe [[import-chords-and-lyrics]]).",
-            "**Pause, und von da weiter**: Beim Üben merkt sich Pause die Stelle. Mit Fortsetzen geht es von da weiter (siehe [[read-a-song]]).",
+            "**Pause, und von da weiter**: Beim Üben und bei den Proben merkt sich Pause die Stelle. Mit Fortsetzen geht es von da weiter (siehe [[read-a-song]]).",
             "**Der nächste Termin, neben Start**: Auf einem Computer, einem Tablet im Querformat oder einem aufgeklappten Dual-Screen-Handy zeigt die rechte Seite von Start den nächsten Termin im Detail und was sich geändert hat (siehe [[home-screen]]).",
           ],
         },

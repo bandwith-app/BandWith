@@ -296,7 +296,7 @@ const basics: AreaText = {
             "**Un contrat en quelques touches**: Pour les admins : choisis le concert et le contrat est déjà rempli, à partir du devis accepté s’il y en a un. Relis, puis envoie (voir [[create-a-contract]]).",
             "**Seulement ce qu’il faut au concert**: Pour les admins : pas de fiche technique ou de contrat pour ce concert ? Passe cette ligne sur la page du concert et rien ne te la redemande. Tu peux la remettre plus tard (voir [[show-readiness]]).",
             "**Des paroles qui suivent le morceau**: Pour les admins : un fichier .lrc apporte les paroles déjà synchronisées, et deux voix peuvent s’allumer ensemble (voir [[import-chords-and-lyrics]]).",
-            "**Mets en pause, puis reprends là**: Quand tu travailles un morceau, Pause garde ta place. Reprendre repart de là (voir [[read-a-song]]).",
+            "**Mets en pause, puis reprends là**: Quand tu travailles un morceau et en répétition, Pause garde ta place. Reprendre repart de là (voir [[read-a-song]]).",
             "**La prochaine date, à côté de l’accueil**: Sur un ordinateur, une tablette à l’horizontale ou un téléphone double écran ouvert, le côté droit de l’accueil montre la prochaine date en détail et ce qui a changé (voir [[home-screen]]).",
           ],
         },

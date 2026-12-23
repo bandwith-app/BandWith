@@ -290,7 +290,7 @@ const basics: AreaModule = {
             "**A contract in a few taps**: For admins: pick the gig and the contract is filled in, from the accepted quote if there is one. Read it, then send it (see [[create-a-contract]]).",
             "**Only what a gig needs**: For admins: no rider or contract for this gig? Skip it on the gig’s page, and nothing asks for it again. You can bring it back later (see [[show-readiness]]).",
             "**Lyrics that follow the song**: For admins: a .lrc file brings in the lyrics with their times, and two voices can light up together (see [[import-chords-and-lyrics]]).",
-            "**Pause, and pick up from there**: In Practice, Pause keeps your place. Resume goes on from there (see [[read-a-song]]).",
+            "**Pause, and pick up from there**: In Practice and at a rehearsal, Pause keeps your place. Resume goes on from there (see [[read-a-song]]).",
             "**The next date, beside Home**: On a computer, a tablet on its side or an open dual-screen phone, Home’s right side shows the next date in detail and what changed (see [[home-screen]]).",
           ],
         },

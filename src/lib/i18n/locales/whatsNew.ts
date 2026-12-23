@@ -344,12 +344,12 @@ const rows: Record<string, Record<Locale, string>> = {
     de: 'Pause, und von da weiter',
     pt: 'Pause, e continue dali',
   },
-  'In Practice, Pause keeps your place. Resume goes on from there.': {
-    it: 'Quando ti eserciti, Pausa tiene il segno. Riprendi riparte da lì.',
-    es: 'Cuando practicas, Pausa guarda tu sitio. Reanudar sigue desde ahí.',
-    fr: 'Quand tu travailles un morceau, Pause garde ta place. Reprendre repart de là.',
-    de: 'Beim Üben merkt sich Pause die Stelle. Mit Fortsetzen geht es von da weiter.',
-    pt: 'Quando você pratica, Pausar guarda o ponto. Retomar continua dali.',
+  'In Practice and at a rehearsal, Pause keeps your place. Resume goes on from there.': {
+    it: 'Quando ti eserciti e alle prove, Pausa tiene il segno. Riprendi riparte da lì.',
+    es: 'Cuando practicas y en los ensayos, Pausa guarda tu sitio. Reanudar sigue desde ahí.',
+    fr: 'Quand tu travailles un morceau et en répétition, Pause garde ta place. Reprendre repart de là.',
+    de: 'Beim Üben und bei den Proben merkt sich Pause die Stelle. Mit Fortsetzen geht es von da weiter.',
+    pt: 'Quando você pratica e nos ensaios, Pausar guarda o ponto. Retomar continua dali.',
   },
 
   // December 2026: no signal, one song editor, one-tap answers

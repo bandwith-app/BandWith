@@ -296,7 +296,7 @@ const basics: AreaText = {
             "**Un contratto in pochi tocchi**: Per gli admin: scegli il gig e il contratto è già compilato, dal preventivo accettato, se c’è. Leggilo, poi invialo (vedi [[create-a-contract]]).",
             "**Solo quello che serve al gig**: Per gli admin: questo gig va senza rider o contratto? Salta quella voce nella pagina del gig e nessuno la chiede più. Puoi rimetterla quando vuoi (vedi [[show-readiness]]).",
             "**Testi che seguono il brano**: Per gli admin: un file .lrc porta il testo con i suoi tempi, e due voci possono accendersi insieme (vedi [[import-chords-and-lyrics]]).",
-            "**Pausa, e riprendi da lì**: Quando ti eserciti, Pausa tiene il segno. Riprendi riparte da lì (vedi [[read-a-song]]).",
+            "**Pausa, e riprendi da lì**: Quando ti eserciti e alle prove, Pausa tiene il segno. Riprendi riparte da lì (vedi [[read-a-song]]).",
             "**La prossima data, accanto alla Home**: Su computer, tablet in orizzontale o telefono a doppio schermo aperto, la parte destra della Home mostra la prossima data in dettaglio e cosa è cambiato (vedi [[home-screen]]).",
           ],
         },

@@ -296,7 +296,7 @@ const basics: AreaText = {
             "**Um contrato em poucos toques**: Para admins: escolha o show e o contrato já vem preenchido, a partir do orçamento aceito, se houver. Leia e depois envie (veja [[create-a-contract]]).",
             "**Só o que o show precisa**: Para admins: este show vai sem rider ou sem contrato? Pule esse item na página do show e nada pede de novo. Dá para trazer de volta depois (veja [[show-readiness]]).",
             "**Letras que acompanham a música**: Para admins: um arquivo .lrc traz a letra já com os tempos, e duas vozes podem acender juntas (veja [[import-chords-and-lyrics]]).",
-            "**Pause, e continue dali**: Quando você pratica, Pausar guarda o ponto. Retomar continua dali (veja [[read-a-song]]).",
+            "**Pause, e continue dali**: Quando você pratica e nos ensaios, Pausar guarda o ponto. Retomar continua dali (veja [[read-a-song]]).",
             "**A próxima data, ao lado do Início**: Em um computador, um tablet na horizontal ou um celular de duas telas aberto, o lado direito da tela Início mostra a próxima data em detalhes e o que mudou (veja [[home-screen]]).",
           ],
         },
