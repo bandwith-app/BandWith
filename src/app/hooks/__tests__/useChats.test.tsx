@@ -217,6 +217,21 @@ describe('A chat that is gone, a person that is blocked', () => {
     expect(kept().map((c) => c.id)).toEqual(['c1']);
   });
 
+  it('events of other bands deleted: nothing is read again; a whole series of mine: once', async () => {
+    const { chatsGone } = await import('@/lib/chatsGone');
+    getChats.mockResolvedValue({ data: [{ ...chat('gig'), type: 'event', event_id: 'e1' }, { ...chat('gig2'), type: 'event', event_id: 'e2' }, chat('c1')], error: null });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats).toHaveLength(3));
+    const asked = getChats.mock.calls.length;
+    const wait = () => act(async () => { await new Promise((r) => setTimeout(r, 450)); });
+    await act(async () => { for (let i = 0; i < 20; i++) chatsGone({ eventIds: [`far-${i}`] }); });
+    await wait();
+    expect(getChats.mock.calls.length).toBe(asked);
+    await act(async () => { chatsGone({ eventIds: ['e1'] }); chatsGone({ eventIds: ['e2'] }); });
+    await wait();
+    expect(getChats.mock.calls.length).toBe(asked + 1);
+  });
+
   it('blocked, even if the list can’t be read again: no direct chat, no preview of theirs, no number', async () => {
     const { blockPerson, unblockPerson } = await import('@/lib/blockedPeople');
     const { supabase } = await import('@/lib/supabase');
@@ -230,8 +245,8 @@ describe('A chat that is gone, a person that is blocked', () => {
     await waitFor(() => expect(result.current.chats).toHaveLength(3));
     offline();
     await act(() => blockPerson('me', 'rude'));
-    await waitFor(() => expect(kept().map((c) => [c.id, c.unread_count, !!c.last_message])).toEqual([['band', 0, false], ['other', 4, true]]));
-    expect(result.current.chats.map((c) => [c.id, c.unread_count, !!c.last_message])).toEqual([['band', 0, false], ['other', 4, true]]);
+    await waitFor(() => expect(kept().map((c) => [c.id, c.unread_count, !!c.last_message])).toEqual([['band', 2, false], ['other', 4, true]]));
+    expect(result.current.chats.map((c) => [c.id, c.unread_count, !!c.last_message])).toEqual([['band', 2, false], ['other', 4, true]]);
     await act(() => unblockPerson('me', 'rude'));
     rpc.mockRestore();
   });

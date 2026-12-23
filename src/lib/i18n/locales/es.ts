@@ -7882,6 +7882,7 @@ const dict: Dictionary = {
   "Block {name}?": "¿Bloquear a {name}?",
   "You won’t see {name}’s messages, in band chats too. They aren’t told. Gigs, lineups and fees stay as they are.": "No verás los mensajes de {name}, tampoco en los chats de la banda. No se le avisa. Los conciertos, las formaciones y los cachés siguen igual.",
   "This event was deleted, and its chat with it.": "Este evento se eliminó, y su chat también.",
+  "This chat is no longer available.": "Este chat ya no está disponible.",
   "Report this message": "Denunciar este mensaje",
   "Report this file": "Denunciar este archivo",
   "Report this note": "Denunciar esta nota",

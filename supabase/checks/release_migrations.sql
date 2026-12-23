@@ -88,7 +88,7 @@
 -- 310 (owner, Dec 22: what is packed for a gig; the table and its two functions, new),
 -- 314 (Dec 23, App Store guideline 1.2: report, block and the words a chat refuses; its two
 -- tables, its functions and triggers, new, and a line of its bw_icon_unread, after 309's,
--- and of its bw_chat_file_used and bw_chat_files_orphans, after 299's),
+-- and of its bw_chat_files_orphans, after 299's),
 -- 247 (ux-gigs 12-15: a gig's estimated guests and performance duration; no function: its two
 -- columns),
 -- 248 (owner L2 12-15: members mark busy days; the table, and a line of its final
@@ -556,7 +556,6 @@ marker(m, f, txt) AS (VALUES
   ('308', 'bw_trg_dispatch_push', '''type'', ''event_task_assigned'','),
   ('310', 'bw_pack_gear', 'ELSE g.packed <> excluded.packed AND g.changed_at <= excluded.changed_at END;'),
   ('310', 'bw_can_pack_gear', 'NOT IN (''declined'', ''dropped_out'', ''removed'')'),
-  ('314', 'bw_chat_file_used', 'OR (p_live_only AND EXISTS (SELECT 1 FROM public.content_reports r WHERE r.kind = ''message'' AND r.file_ref = p_name AND r.handled_at IS NULL))'),
   ('314', 'bw_chat_files_orphans', 'WHERE r.kind = ''message'' AND r.file_ref = o.name AND r.handled_at IS NULL)'),
   ('314', 'bw_trg_message_words', 'RAISE EXCEPTION ''message_words'' USING ERRCODE = ''23514'', HINT = ''bw_message_words'';'),
   ('314', 'bw_icon_unread', 'AND NOT EXISTS (SELECT 1 FROM public.user_blocks b WHERE b.blocker_id = p_user AND b.blocked_id = m.sender_id)) u'),

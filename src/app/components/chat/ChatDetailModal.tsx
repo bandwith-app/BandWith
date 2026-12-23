@@ -124,8 +124,8 @@ interface ChatDetailModalProps {
     eventId?: string;
   };
   onClose: () => void;
-  /** The chat is no longer there (its event was deleted): it closes, said in words. */
-  onGone?: () => void;
+  /** The chat is no longer there: it closes, said in words. `deleted`: its event is known to be deleted. */
+  onGone?: (deleted: boolean) => void;
   /** Opens the chat's event (the pinned strip of an event chat). */
   onOpenEvent?: (eventId: string) => void;
   /**
@@ -414,10 +414,10 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   // with it, so this screen closes instead of an empty thread.
   const openEventIdRef = useRef<string | undefined>(undefined);
   openEventIdRef.current = eventContext?.id ?? chat.eventId;
-  const closeGoneRef = useRef(onClose);
+  const closeGoneRef = useRef<(deleted: boolean) => void>(onClose);
   closeGoneRef.current = onGone ?? onClose;
   useEffect(() => onChatsGone((gone) => {
-    if (openEventIdRef.current && gone.eventIds?.includes(openEventIdRef.current)) closeGoneRef.current();
+    if (openEventIdRef.current && gone.eventIds?.includes(openEventIdRef.current)) closeGoneRef.current(true);
   }), []);
 
   // Who I blocked: nothing of theirs shows, and a direct chat with them only offers Unblock.
@@ -718,13 +718,16 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     // ask again, a band or gig may have dropped this account meanwhile
     // (Claude #291 r5).
     const notFound = async () => {
-      // Off the list either way. Its event deleted: nothing to show, so it closes.
+      // Off the list either way. Its event isn't there for me either: nothing to
+      // show, so it closes. The answer is the same for an event deleted and one
+      // I can't see any more (left the band, a private quote again): the words
+      // say neither.
       const eventId = openEventIdRef.current;
       const ev = eventId ? await supabase.from('events').select('id').eq('id', eventId).maybeSingle() : null;
       if (!live()) return;
-      const deleted = !!eventId && !!ev && !ev.error && !ev.data;
-      chatsGone(deleted ? { chatIds: [id], eventIds: [eventId] } : { chatIds: [id] });
-      if (!deleted) answered({ permitted: false, reason: 'You no longer have access to this chat.' });
+      chatsGone({ chatIds: [id] });
+      if (ev && !ev.error && !ev.data) closeGoneRef.current(false);
+      else answered({ permitted: false, reason: 'You no longer have access to this chat.' });
     };
     const recheck = async () => {
       const { data: again, error: againError } = await getChat(id);

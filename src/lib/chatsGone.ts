@@ -12,8 +12,7 @@ export interface ChatsGone {
 
 const NAME = 'bw:chats-gone';
 
-/** No ids: something was deleted, which is not known; the list is only read again. */
-export const chatsGone = (gone: ChatsGone = {}) => {
+export const chatsGone = (gone: ChatsGone) => {
   window.dispatchEvent(new CustomEvent<ChatsGone>(NAME, { detail: gone }));
 };
 

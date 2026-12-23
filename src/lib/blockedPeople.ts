@@ -95,8 +95,8 @@ export const knownBlockedIds = (uid: string | null | undefined): ReadonlySet<str
 
 /**
  * The chat list without who I blocked, for the copy already on the phone:
- * their direct chat goes, and so do their last message and the number it
- * brought. The server's own list says the rest (314 keeps their messages out
+ * their direct chat goes, and so do their last message and the one unread it
+ * was (the others' stay counted). The server's own list says the rest (314 keeps their messages out
  * of its counts).
  */
 export function withoutBlocked<C extends {
@@ -108,7 +108,7 @@ export function withoutBlocked<C extends {
   if (blocked.size === 0) return chats;
   return chats
     .filter((c) => c.type !== 'direct' || !(c.participants ?? []).some((p) => p.user_id !== uid && blocked.has(p.user_id)))
-    .map((c) => (c.last_message?.sender_id && blocked.has(c.last_message.sender_id) ? { ...c, last_message: undefined, unread_count: 0 } : c));
+    .map((c) => (c.last_message?.sender_id && blocked.has(c.last_message.sender_id) ? { ...c, last_message: undefined, unread_count: Math.max(0, c.unread_count - 1) } : c));
 }
 
 /** Blocked together with a report: the server did it, the app follows. */

@@ -19,6 +19,7 @@ const row: ContentReportRow = {
   chat_id: null,
   also_blocked: true,
   emailed_at: null,
+  revision: 1,
 };
 
 describe('the email about a report', () => {
@@ -31,6 +32,8 @@ describe('the email about a report', () => {
     expect(text).toContain('Reported: Dec 23, 2026, 3:05 PM ET. We promised to look at it by Dec 24, 2026, 3:05 PM ET.');
     expect(text).toContain(`Report ${row.id}`);
     expect(text).not.toMatch(/null|undefined|\n\n\n/);
+    expect(text).not.toContain('changed the report');
+    expect(contentReportEmail({ ...row, revision: 2 }).text).toContain('They changed the report after sending it');
   });
 
   it('never reads who reported it', () => {

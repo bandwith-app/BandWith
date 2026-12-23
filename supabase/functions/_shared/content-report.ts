@@ -23,10 +23,12 @@ export interface ContentReportRow {
   chat_id: string | null;
   also_blocked: boolean | null;
   emailed_at: string | null;
+  /** 2 or more: sent again with something changed. */
+  revision: number;
 }
 
 export const CONTENT_REPORT_COLUMNS =
-  "id, created_at, kind, reason, note, content, file_name, written_at, content_id, reported_id, reported_name, band_id, chat_id, also_blocked, emailed_at";
+  "id, created_at, kind, reason, note, content, file_name, written_at, content_id, reported_id, reported_name, band_id, chat_id, also_blocked, emailed_at, revision";
 
 const KINDS: Record<string, string> = {
   message: "chat message",
@@ -56,7 +58,7 @@ export function contentReportEmail(row: ContentReportRow): { subject: string; te
   const due = new Date(new Date(row.created_at).getTime() + day);
   // One paragraph each; what isn't there leaves no empty line.
   const parts: Array<Array<string | null>> = [
-    [`Somebody reported a ${kind}.`],
+    [`Somebody reported a ${kind}.`, row.revision > 1 ? "They changed the report after sending it: this is how it is now." : null],
     [
       `Why: ${reason}`,
       row.note ? `Their note: ${row.note}` : null,

@@ -1523,6 +1523,12 @@ export const setChatMuted = async (chatId: string, muted: boolean): Promise<{ er
   }
 };
 
+/** The server answered, and this chat isn't there (or is no longer mine to read). A failed read is not that. */
+const isChatGone = async (chatId: string): Promise<boolean> => {
+  const { data, error } = await supabase.from('chats').select('id').eq('id', chatId).maybeSingle();
+  return !error && !data;
+};
+
 /**
  * "Remove from my list" (UX audit 12-15 · B-2): only my own cut-off moves.
  * The chat leaves my list and messages up to now no longer load for me;
@@ -1530,12 +1536,6 @@ export const setChatMuted = async (chatId: string, muted: boolean): Promise<{ er
  * with what was written after. Nothing is erased: erasing for everyone is
  * one message at a time, my own only (deleteMessageForEveryone).
  */
-/** The server answered, and this chat isn't there (or is no longer mine to read). A failed read is not that. */
-const isChatGone = async (chatId: string): Promise<boolean> => {
-  const { data, error } = await supabase.from('chats').select('id').eq('id', chatId).maybeSingle();
-  return !error && !data;
-};
-
 export const removeChatFromList = async (
   chatId: string
 ): Promise<{ error: Error | null }> => {

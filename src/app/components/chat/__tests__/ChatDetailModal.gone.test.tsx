@@ -49,10 +49,11 @@ afterEach(() => { off(); cleanup(); });
 const open = () => render(<ChatDetailModal chat={chat} onClose={onClose} onGone={onGone} />);
 
 describe('The chat of an event that was deleted', () => {
-  it('opened: it closes and leaves the list', async () => {
+  it('opened: it closes and leaves the list; "deleted" is not said, as an event I can no longer see answers the same', async () => {
     open();
     await waitFor(() => expect(onGone).toHaveBeenCalledTimes(1));
-    expect(said).toEqual([{ chatIds: ['c1'], eventIds: ['e1'] }]);
+    expect(onGone).toHaveBeenCalledWith(false);
+    expect(said).toEqual([{ chatIds: ['c1'] }]);
   });
 
   it('the event is still there, the chat is not mine any more: said as before, and off the list', async () => {
@@ -78,5 +79,6 @@ describe('The chat of an event that was deleted', () => {
     expect(onGone).not.toHaveBeenCalled();
     await act(async () => { chatsGone({ eventIds: ['e1'] }); });
     expect(onGone).toHaveBeenCalledTimes(1);
+    expect(onGone).toHaveBeenCalledWith(true);
   });
 });

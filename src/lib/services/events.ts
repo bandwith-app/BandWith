@@ -465,13 +465,15 @@ export const updateEvent = async (
 
 export const deleteEvent = async (eventId: string): Promise<{ error: Error | null }> => {
   try {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('events')
       .delete()
-      .eq('id', eventId);
+      .eq('id', eventId)
+      .select('id');
 
     if (error) throw error;
-    chatsGone({ eventIds: [eventId] });
+    // Not allowed: no rows and no error, and its chat stays.
+    if (data?.length) chatsGone({ eventIds: [eventId] });
 
     return { error: null };
   } catch (error: any) {
@@ -654,9 +656,9 @@ export const deletePersonalGig = async (
     // Delete personal event
     let eventQuery = supabase.from('events').delete().eq('id', eventId).is('band_id', null);
     if (userId) eventQuery = eventQuery.eq('created_by', userId);
-    const { error } = await eventQuery;
+    const { data, error } = await eventQuery.select('id');
     if (error) throw error;
-    chatsGone({ eventIds: [eventId] });
+    if (data?.length) chatsGone({ eventIds: [eventId] });
 
     return { error: null };
   } catch (error: any) {

@@ -33,7 +33,7 @@ export const BLOCKED_WORDS: readonly string[] = [
   // French
   'bougnoule', 'bougnoules', 'youpins', 'youpine', 'youpines', 'tarlouze',
   'tarlouzes', 'tafiole', 'tafioles', 'gouine', 'gouines', 'chinetoque',
-  'chinetoques', 'niakoue', 'niakoues', 'sales arabes', 'sale juif',
+  'chinetoques', 'niakoue', 'niakoues', 'sale juif',
   'sale juive', 'sales juifs', 'sale negre', 'sales negres', 'sale pede', 'sales pedes',
   // German
   'schwuchtel', 'schwuchteln', 'judensau', 'drecksjude',

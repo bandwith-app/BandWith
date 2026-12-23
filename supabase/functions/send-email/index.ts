@@ -1188,8 +1188,9 @@ async function sendContentReport(admin: ReturnType<typeof adminClient>, data: { 
     return new Response(JSON.stringify({ success: true, skipped: "already sent" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
   const { subject, text } = contentReportEmail(report);
-  const result = await resend("/emails", { from: FROM_EMAIL, to: [reportInbox(REPLY_TO)], ...REPLY, subject, text }, `content-report-${id}`);
-  const { error: stampError } = await admin.from("content_reports").update({ emailed_at: new Date().toISOString() }).eq("id", id);
+  const result = await resend("/emails", { from: FROM_EMAIL, to: [reportInbox(REPLY_TO)], ...REPLY, subject, text }, `content-report-${id}-${report.revision}`);
+  // Changed meanwhile: that one goes too.
+  const { error: stampError } = await admin.from("content_reports").update({ emailed_at: new Date().toISOString() }).eq("id", id).eq("revision", report.revision);
   // Sent: the next try meets the same key and stamps it.
   if (stampError) console.error("content_reports.emailed_at not saved:", stampError.message);
   console.log("Content report email sent:", result.id);

@@ -299,6 +299,8 @@ CREATE TABLE IF NOT EXISTS public.content_reports (
   file_ref text,
   written_at timestamptz,
   also_blocked boolean NOT NULL DEFAULT false,
+  -- 1, then one more each time it was sent again with something changed.
+  revision integer NOT NULL DEFAULT 1,
   email_tries integer NOT NULL DEFAULT 0,
   email_tried_at timestamptz,
   emailed_at timestamptz,
@@ -385,11 +387,22 @@ BEGIN
     IF v_block THEN
       PERFORM public.bw_block_apply(v_me, v_old.reported_id);
     END IF;
-    UPDATE content_reports c
-       SET reason = coalesce(p_reason, c.reason),
-           note = coalesce(nullif(left(btrim(coalesce(p_note, '')), 1000), ''), c.note),
-           also_blocked = c.also_blocked OR v_block
-     WHERE c.id = p_id;
+    v_text := nullif(left(btrim(coalesce(p_note, '')), 1000), '');
+    IF (coalesce(p_reason, v_old.reason), v_text, v_old.also_blocked OR v_block)
+       IS DISTINCT FROM (v_old.reason, v_old.note, v_old.also_blocked) THEN
+      -- We may have had the email of the first one already: it goes again, a few times at most.
+      UPDATE content_reports c
+         SET reason = coalesce(p_reason, c.reason), note = v_text, also_blocked = c.also_blocked OR v_block,
+             revision = c.revision + 1,
+             emailed_at = CASE WHEN c.revision < 5 THEN NULL ELSE c.emailed_at END,
+             email_tries = CASE WHEN c.revision < 5 THEN 0 ELSE c.email_tries END
+       WHERE c.id = p_id;
+      BEGIN
+        PERFORM public.bw_report_dispatch(p_id);
+      EXCEPTION WHEN others THEN
+        RAISE WARNING 'bw_report_content: %', SQLERRM;
+      END;
+    END IF;
     RETURN jsonb_build_object('id', p_id, 'blocked', v_old.also_blocked OR v_block);
   END IF;
   IF p_id IS NULL OR p_content_id IS NULL OR p_kind IS NULL OR p_reason IS NULL THEN
@@ -456,26 +469,33 @@ GRANT EXECUTE ON FUNCTION public.bw_report_content(uuid, text, uuid, text, text,
 
 -- A reported photo, recording or file stays until the report is dealt with
 -- (handled_at), also when its sender deletes the message, the chat goes or the
--- account does: 299's two functions with one more condition each. The sender
--- reads "in use", as for any file a message carries: it says nothing of a report.
-CREATE OR REPLACE FUNCTION public.bw_chat_file_used(p_name text, p_live_only boolean)
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path TO 'public'
-AS $$
-  SELECT split_part(coalesce(p_name, ''), '/', 2) IS DISTINCT FROM auth.uid()::text
+-- account does: 299's list of files to remove with one more condition. So that
+-- its sender can't tell a reported file from another, a file a message has
+-- carried is no longer theirs to remove or to read once that message is
+-- deleted: 299's job takes it, within ten minutes, or keeps it.
+DROP POLICY IF EXISTS bw_chat_files_delete ON storage.objects;
+CREATE POLICY bw_chat_files_delete ON storage.objects
+  FOR DELETE TO authenticated
+  USING (
+    bucket_id = 'chat-files'
+    AND (storage.foldername(name))[2] = auth.uid()::text
+    AND NOT public.bw_chat_file_used(name, false)
+  );
+DROP POLICY IF EXISTS bw_chat_files_select ON storage.objects;
+CREATE POLICY bw_chat_files_select ON storage.objects
+  FOR SELECT TO authenticated
+  USING (
+    bucket_id = 'chat-files'
+    AND (
+      ((storage.foldername(name))[2] = auth.uid()::text
+        AND (NOT public.bw_chat_file_used(name, false) OR public.bw_chat_file_used(name, true)))
       OR EXISTS (
         SELECT 1 FROM public.messages m
-         WHERE m.file_path = p_name
-           AND (NOT p_live_only OR NOT coalesce(m.deleted, false))
+         WHERE m.file_path = storage.objects.name
+           AND NOT coalesce(m.deleted, false)
       )
-      -- 314: or a report nobody has dealt with yet names it.
-      OR (p_live_only AND EXISTS (SELECT 1 FROM public.content_reports r WHERE r.kind = 'message' AND r.file_ref = p_name AND r.handled_at IS NULL))
-$$;
-REVOKE ALL ON FUNCTION public.bw_chat_file_used(text, boolean) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.bw_chat_file_used(text, boolean) TO authenticated;
+    )
+  );
 CREATE OR REPLACE FUNCTION public.bw_chat_files_orphans(p_limit integer DEFAULT 1000, p_after text DEFAULT NULL)
 RETURNS SETOF text
 LANGUAGE plpgsql
@@ -547,7 +567,7 @@ AS $$
     -- French
     'bougnoule', 'bougnoules', 'youpins', 'youpine', 'youpines', 'tarlouze',
     'tarlouzes', 'tafiole', 'tafioles', 'gouine', 'gouines', 'chinetoque',
-    'chinetoques', 'niakoue', 'niakoues', 'sales arabes', 'sale juif',
+    'chinetoques', 'niakoue', 'niakoues', 'sale juif',
     'sale juive', 'sales juifs', 'sale negre', 'sales negres', 'sale pede', 'sales pedes',
     -- German
     'schwuchtel', 'schwuchteln', 'judensau', 'drecksjude',

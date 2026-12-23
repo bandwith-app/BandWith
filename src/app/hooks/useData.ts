@@ -1735,8 +1735,33 @@ export const useChats = (bandId?: string) => {
     return () => window.removeEventListener(BLOCKS_CHANGED, again);
   }, [drop, user?.id]);
 
-  // An event deleted takes its chat with it (src/lib/chatsGone.ts).
-  useEffect(() => onChatsGone((gone) => drop((list) => (list.some((c) => isGone(c, gone)) ? list.filter((c) => !isGone(c, gone)) : list))), [drop]);
+  // An event deleted takes its chat with it (src/lib/chatsGone.ts). Every event
+  // deleted by any band is told here: the list is read again only when one of
+  // its chats went, once for a whole series.
+  useEffect(() => {
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const off = onChatsGone((gone) => {
+      const stay = (list: chatsService.ChatWithDetails[]) => (list.some((c) => isGone(c, gone)) ? list.filter((c) => !isGone(c, gone)) : list);
+      let went = stay(shownRef.current) !== shownRef.current;
+      setChats(stay);
+      void getOfflineItem<chatsService.ChatWithDetails[]>(cacheKey)
+        .then((kept) => {
+          if (!kept?.length || stay(kept) === kept) return undefined;
+          went = true;
+          return setOfflineItem(cacheKey, stay(kept));
+        })
+        .catch(() => {})
+        .then(() => {
+          if (!went) return;
+          clearTimeout(again);
+          again = setTimeout(() => { void fetchChats(); }, 300);
+        });
+    });
+    return () => {
+      off();
+      clearTimeout(again);
+    };
+  }, [cacheKey, fetchChats]);
 
   // Subscribe to new messages for real-time updates
   useEffect(() => {
