@@ -16,32 +16,11 @@ tags: [ios, android, keyboard]
       TARGET: "Create"
       EXPECT: "(?i)new gig.*"
 - tapOn: "(?i)new gig.*"
-# Phones (and the closed Duo): a two-step wizard since #660. Step 1 is When &
-# where (the day is picked on its open calendar); the client field sits on
-# step 2 under the folded "Name, client & type". Tablets and desktop show the
-# one-page composer with the client field already in sight (#614 placeholder).
+# The client is asked on the first screen everywhere: phones' step "What"
+# (Dec 20) and the one-page composer of tablets.
 - extendedWaitUntil:
-    visible: "(?i)step 1 of 2|e\\.g\\. Sarah Miller or Brooklyn Bowl"
+    visible: "e.g. Sarah Miller or Brooklyn Bowl"
     timeout: 10000
-- runFlow:
-    when:
-      notVisible: "e.g. Sarah Miller or Brooklyn Bowl"
-    commands:
-      - runFlow:
-          file: ../subflows/tap-label.yaml
-          env:
-            LABEL: "(?i)\\w+, november 27, 2026"
-      - tapOn: "(?i)next"
-      - scrollUntilVisible:
-          element: "(?i)name, client (&|&amp;) type.*"
-          direction: DOWN
-      - tapOn: "(?i)name, client (&|&amp;) type.*"
-      # Unfolded, the field sits below the fold: a person scrolls to it.
-      - scrollUntilVisible:
-          element: "e.g. Sarah Miller or Brooklyn Bowl"
-          direction: DOWN
-          visibilityPercentage: 100
-          centerElement: true
 - runFlow:
     file: ../subflows/type-and-check.yaml
     env:

@@ -2,8 +2,8 @@
 # the keyboard probe (setup/bw-maestro-setup.js, subflows/type-and-check.yaml)
 # checks the keyboard came up, the field is in sight above it, not covered,
 # and got there in one move (no jump).
-# The client email sits where the keyboard comes up on phones (the notes box:
-# keyboard-contract-notes).
+# The client email, in Details at the bottom of the page: where the keyboard
+# comes up on phones (the document's text: keyboard-contract-notes).
 appId: ${APP_ID}
 # Android: read the WebView through Chrome DevTools (the accessibility tree
 # lags behind layers that open); needs the debug build (CAP_DEBUG).
@@ -24,13 +24,14 @@ tags: [ios, android, keyboard]
     timeout: 40000
 - tapOn: "No contract yet.*"
 - assertVisible: "(?i)read it, then send it"
-# What the app filled in is in Details, under the document (shown in capitals,
-# and Android reads it so).
+# What the app filled in is in Details, under the document. Found by the line
+# under its name: another "Details…" is on a page still open under this one,
+# out of sight, and Android kept scrolling for that one (12-22).
 - scrollUntilVisible:
-    element: "(?i)details.*"
+    element: "(?i).*no end date"
     centerElement: true
     timeout: 40000
-- tapOn: "(?i)details.*"
+- tapOn: "(?i).*no end date"
 - scrollUntilVisible:
     element: "(?i)client email"
     centerElement: true

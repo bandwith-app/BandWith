@@ -2,8 +2,8 @@
 # the keyboard probe (setup/bw-maestro-setup.js, subflows/type-and-check.yaml)
 # checks the keyboard came up, the field is in sight above it, not covered,
 # and got there in one move (no jump).
-# The notes box at the bottom of the form (its own flow: with the keyboard
-# already up, iOS reports positions off by the page's scroll).
+# The document's text, opened with "Edit the text" (its own flow: with the
+# keyboard already up, iOS reports positions off by the page's scroll).
 appId: ${APP_ID}
 # Android: read the WebView through Chrome DevTools (the accessibility tree
 # lags behind layers that open); needs the debug build (CAP_DEBUG).
@@ -34,5 +34,6 @@ tags: [ios, android, keyboard]
     env:
       FIELD: "Performance: the band performs live.*"
       FIELD_ID: "contract-notes"
+      FOCUSED: "yes"
       TEXT: "Load-in at 18"
       SHOT: keyboard-contract-notes-01
