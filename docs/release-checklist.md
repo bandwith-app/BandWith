@@ -160,6 +160,16 @@ Until Google Play says **ready to publish**, the phone checks are fine, and sect
 1. **Second half of the database**, in this order: 292, 291, 298, 301, 290, 302, 305, 306, 308, 309, 310, 311, 312, 313, 314
    - **309 before `send-push`**: the new `send-push` asks it for the number on the app icon. Without it pushes still arrive, and the icon keeps the number it has.
    - **Never run 292 again alone** later: it brings back two triggers that 298 removes, and every cancel would send two emails. If it happens, run 298 again right after it, then 290.
+   - **Right after 313, by hand: the rules of the founding price and the free months.** Until they are written nobody reads the start date and no band gets a month; `release_migrations.sql` shows `313 rules` as `false`. The two lists of band ids are never written here (public repository): test bands and the bands the owner took out in the first, the partner's in the second.
+     ```sql
+     INSERT INTO public.plan_settings (key, value) VALUES ('founding_rules', jsonb_build_object(
+       'launch_date', '2027-01-01', 'window_months', 3, 'free_months', 'all',
+       'exclude_band_ids', '["<band id>", "<band id>"]'::jsonb, 'partner_band_ids', '["<band id>"]'::jsonb))
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
+     SELECT launch_at, window_months, cardinality(exclude_ids) AS excluded, cardinality(partner_ids) AS partners FROM public.bw_founding_rules();
+     SELECT band_name, partner FROM public.bw_founding_candidates();
+     ```
+     The last query lists today's founding bands and the partner: no test band in it. It gives nothing to anyone: the grant is `bw_founding_grant()`, by hand on launch day.
    - `release_migrations.sql`: every row is `true` but 177.
    - `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/redefined_functions.sql`: every row `ok = true`. A `false` row means that an earlier body is live: run that function's definition again from the migration it names.
    - `SELECT jobname FROM cron.job WHERE jobname IN ('bw-sub-email-flush', 'bw-event-reminders', 'bw-icon-number', 'bw-report-emails');` returns all four.

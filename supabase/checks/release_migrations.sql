@@ -726,6 +726,7 @@ source(m, pr) AS (VALUES
   ('311', '#784'),
   ('312', '#786'),
   ('313', '#788'),
+  ('313 rules', '#788'),
   ('314', '#787')
 ),
 marked(m, ok, fns) AS (
@@ -1388,6 +1389,13 @@ FROM (VALUES
                           (VALUES ('anon'), ('authenticated')) AS r(role)
              WHERE coalesce(has_function_privilege(r.role, to_regprocedure(h.sig), 'EXECUTE'), true)),
           'trigger bw_early_months_new_band on bands, reason early_account in band_plans, bw_early_months_until, bw_plans_start_on, bw_founding_upcoming, bw_early_months_grant (no one signed in can call them)'),
+  -- 313's rules, written by hand right after it (release checklist, step 5): the dates of the Terms, and the
+  -- lists of bands (kept only in the database). Without them 313 is in and nobody reads a date or gets a month.
+  ('313 rules', EXISTS (SELECT 1 FROM public.plan_settings s WHERE s.key = 'founding_rules'
+                         AND s.value ->> 'launch_date' = '2027-01-01' AND s.value ->> 'window_months' = '3' AND s.value ->> 'free_months' = 'all'
+                         AND jsonb_typeof(s.value -> 'exclude_band_ids') = 'array' AND s.value -> 'exclude_band_ids' <> '[]'
+                         AND jsonb_typeof(s.value -> 'partner_band_ids') = 'array' AND s.value -> 'partner_band_ids' <> '[]'),
+          'plan_settings.founding_rules: launch_date, window_months, free_months and both lists of bands (written by hand after 313)'),
   -- 314 (Dec 23): report, block and the words a chat refuses. Reports and blocks are closed to
   -- signed-in users (RPCs only), a blocked person's messages are held back by the policy.
   ('314', to_regprocedure('public.bw_my_blocks()') IS NOT NULL

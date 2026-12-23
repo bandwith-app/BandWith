@@ -142,6 +142,7 @@ const mentioned = [...bridge.order, ...bridge.skip, ...bridge.subs.map((s) => s.
 // ── Part 1: the check files run, and nothing of the release is there ────────
 {
   const db = await fresh();
+  await db.exec('CREATE TABLE public.plan_settings (key text PRIMARY KEY, value jsonb)'); // 160's: the check reads a row of it
   let rel = [];
   let red = [];
   try {
@@ -425,6 +426,18 @@ if (picks.length) {
 const markers = [...(RELEASE.match(/marker\(m, f, txt\) AS \(VALUES\n([\s\S]*?)\n\),/)?.[1] ?? '').matchAll(/^\s*\('(\d{3})', '(\w+)', '((?:[^']|'')*)'\)/gm)].map(
   (m) => ({ n: m[1], fn: m[2], txt: m[3].replace(/''/g, "'") }),
 );
+// 313's rules are written by hand after it: until then their row says so. The bands' ids live only in the database.
+if (plan.some((s) => s.n === '313')) {
+  const rules = async () => (await rowOf(db, '313 rules'))?.applied;
+  const write = (v) => db.query(`INSERT INTO public.plan_settings (key, value) VALUES ('founding_rules', $1::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [JSON.stringify(v)]);
+  const full = { launch_date: '2027-01-01', window_months: 3, free_months: 'all', exclude_band_ids: ['00000000-0000-0000-0000-00000000e001'], partner_band_ids: ['00000000-0000-0000-0000-00000000e002'] };
+  ok((await rules()) === false, '313 in, its rules forgotten: "313 rules" reads as not in');
+  for (const [k, v] of [['launch_date', '2027-01-02'], ['window_months', 2], ['free_months', undefined], ['exclude_band_ids', []], ['partner_band_ids', undefined]]) {
+    await write({ ...full, [k]: v });
+    ok((await rules()) === false, `313's rules with ${k} ${v === undefined ? 'missing' : 'wrong'}: not in`);
+  }
+  await write(full);
+}
 for (const r of await rows(db, RELEASE)) {
   if (NOT_IN_RELEASE.has(r.migration)) {
     ok(r.applied === false, `${r.migration} is not in the release and reads as not in`);

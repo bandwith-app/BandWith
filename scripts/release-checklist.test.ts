@@ -444,6 +444,10 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     for (const fn of ['bw_band_entitlements', 'bw_founding_grant', 'bw_founder_status', 'bw_plan_ending_notices'])
       expect(markers.some((k) => k.m === '313' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/\('313', EXISTS \(SELECT 1 FROM pg_trigger t[^\n]*'bw_early_months_new_band'/);
+    // And its rules, written by hand: forgotten, their own row reads as not in. No band's id in the repository.
+    expect(checkSql).toMatch(/\('313 rules', EXISTS \(SELECT 1 FROM public\.plan_settings s WHERE s\.key = 'founding_rules'/);
+    expect(checklist).toMatch(/Right after 313, by hand[\s\S]*'launch_date', '2027-01-01', 'window_months', 3, 'free_months', 'all'/);
+    expect(checklist.slice(checklist.indexOf('Right after 313, by hand'), checklist.indexOf('every row is `true` but 177'))).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}/);
     // 314 (Dec 23, App Store 1.2): its tables closed to users, and its line of 309's count.
     expect(checkSql).toMatch(/\('314', to_regprocedure\('public\.bw_my_blocks\(\)'\) IS NOT NULL/);
     expect(markers.some((k) => k.m === '314' && k.fn === 'bw_icon_unread')).toBe(true);

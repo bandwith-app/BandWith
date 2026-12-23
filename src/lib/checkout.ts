@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { supabase, isDemoMode } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
+import { answerWithin, askTwice } from '@/lib/askTwice';
 
 export type PaidPlan = 'pro' | 'bandleader';
 export type Period = 'month' | 'year';
@@ -83,7 +84,8 @@ export async function fetchCheckoutOffer(bandId: string, plan: PaidPlan): Promis
   }
 }
 
-/** An offer the server could not answer: closed, so the screen can tell it from "still loading". */
+/** An offer the server could not answer, twice: closed, so the screen can tell it from "still loading" and offer to try again. */
+export const offerFailed = (o: CheckoutOffer | null | undefined): boolean => o?.reason === 'unavailable';
 export const unavailableOffer = (plan: PaidPlan): CheckoutOffer => ({ ok: false, reason: 'unavailable', plan, offering: 'standard', sandbox: false });
 
 /** The offer for this admin and plan: null while loading or off; closed (never null) on any error. */
@@ -93,7 +95,7 @@ export function useCheckoutOffer(bandId: string | null | undefined, plan: PaidPl
     let alive = true;
     setOffer(null);
     if (!enabled || !bandId) return;
-    void fetchCheckoutOffer(bandId, plan).then((o) => alive && setOffer(o ?? unavailableOffer(plan)));
+    void askTwice(() => (alive ? answerWithin<CheckoutOffer | null>(fetchCheckoutOffer(bandId, plan), null) : Promise.resolve(null)), (o) => o === null && alive).then((o) => alive && setOffer(o ?? unavailableOffer(plan)));
     return () => {
       alive = false;
     };
