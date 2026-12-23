@@ -1175,7 +1175,7 @@ const business: AreaText = {
           head: ["Archivo", "Una fila por cada"],
           rows: [
             ["**Ingreso**", "Pago de un cliente, en el día en que se registró: un anticipo, un saldo o un caché entero."],
-            ["**Gastos**", "Gasto. El kilometraje conserva la distancia y la tarifa que registraste, y una columna da la tarifa por milla del IRS en esa fecha. El pago de un músico que también escribiste como gasto queda fuera cuando está en el archivo **Pagos** del mismo año, así los dos archivos juntos lo cuentan una sola vez."],
+            ["**Gastos**", "Gasto. El kilometraje conserva la distancia y la tarifa que registraste, y una columna da la tarifa por milla del IRS en esa fecha. El pago de un músico que también escribiste en el concierto como gasto **Otro**, con su nombre en el título, queda fuera cuando está en el archivo **Pagos** del mismo año, así los dos archivos juntos lo cuentan una sola vez. Si no está claro, el gasto se queda."],
             ["**Pagos**", "Pago a un músico, en el día en que se pagó, con el método."],
           ],
         },

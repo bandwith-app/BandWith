@@ -1190,7 +1190,7 @@ const business: AreaModule = {
           head: ['File', 'One row for each'],
           rows: [
             ['**Income**', 'Client payment, on the day it was recorded: a deposit, a balance or a whole fee.'],
-            ['**Expenses**', 'Expense. Mileage keeps the distance and the rate you recorded, and a column gives the IRS mileage rate on that date. A musician’s pay you also typed as an expense is left out when it is in the **Payouts** file of the same year, so the two files together count it once.'],
+            ['**Expenses**', 'Expense. Mileage keeps the distance and the rate you recorded, and a column gives the IRS mileage rate on that date. A musician’s pay you also typed on the gig as an **Other** expense, with their name in the title, is left out when it is in the **Payouts** file of the same year, so the two files together count it once. When it isn’t clear, the expense stays.'],
             ['**Payouts**', 'Payout to a musician, on the day it was paid, with the method.'],
           ],
         },

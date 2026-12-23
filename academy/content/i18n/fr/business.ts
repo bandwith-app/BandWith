@@ -1182,7 +1182,7 @@ const business: AreaText = {
           head: ["Fichier", "Une ligne pour chaque"],
           rows: [
             ["**Recette**", "Paiement d’un client, au jour où il a été enregistré : un acompte, un solde ou un cachet entier."],
-            ["**Dépenses**", "Dépense. Le kilométrage garde la distance et le taux que tu as enregistrés, et une colonne donne le taux kilométrique de l’IRS à cette date. Le paiement d’un musicien que tu as aussi saisi comme dépense est laissé de côté quand il est dans le fichier **Paiements** de la même année : les deux fichiers ensemble le comptent une seule fois."],
+            ["**Dépenses**", "Dépense. Le kilométrage garde la distance et le taux que tu as enregistrés, et une colonne donne le taux kilométrique de l’IRS à cette date. Le paiement d’un musicien que tu as aussi saisi dans le concert comme dépense **Autre**, avec son nom dans le titre, est laissé de côté quand il est dans le fichier **Paiements** de la même année : les deux fichiers ensemble le comptent une seule fois. Si ce n’est pas clair, la dépense reste."],
             ["**Paiements**", "Paiement à un musicien, au jour où il a été payé, avec le mode de paiement."],
           ],
         },
