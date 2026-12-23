@@ -158,4 +158,17 @@ describe('quote travel pill: a distance typed by hand', () => {
     fireEvent.blur(box);
     expect(screen.getByTestId('quote-travel-pill').textContent).toContain('45 mi one way');
   }, 20_000);
+
+  it('decimals: the box shows what is typed, not the whole miles in the middle of it', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };
+    render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    const box = (await screen.findAllByLabelText('One-way travel distance in miles')).find((n) => n.tagName === 'INPUT') as HTMLInputElement;
+    box.focus();
+    // Each key goes after what the box shows, as on a phone.
+    for (const key of ['1', '2', '.2', '5']) fireEvent.change(box, { target: { value: box.value + key } });
+    expect(box.value).toBe('12.25');
+    fireEvent.blur(box);
+    expect(screen.getByTestId('quote-travel-pill').textContent).toContain('12 mi one way');
+  }, 20_000);
 });

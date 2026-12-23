@@ -996,8 +996,13 @@ const QuoteWizardForm: React.FC<
     initialData?.travelDistanceKm
   );
   const [isCalculatingDistance, setIsCalculatingDistance] = useState(false);
-  // The pill's distance being typed: its box stays until it is left, or the first digit would turn it into text.
-  const [typingDistance, setTypingDistance] = useState(false);
+  // The distance as it is being typed, until its box is left: the pill would turn into text at the first
+  // digit, and the whole miles shown back would make "12.25" a 125.
+  const [distanceTyped, setDistanceTyped] = useState<{ box: 'pill' | 'travel'; text: string } | null>(null);
+  // A route being worked out takes the pill's box away, and with it what was typed there.
+  useEffect(() => {
+    if (isCalculatingDistance) setDistanceTyped(null);
+  }, [isCalculatingDistance]);
   // Each route asked gets a number: an answer for an older one (another band's origin,
   // a distance typed since, a route given up on) is dropped.
   const routeSeqRef = useRef(0);
@@ -1527,6 +1532,16 @@ const QuoteWizardForm: React.FC<
     setTravelDistanceKm(kmVal);
     setTravelPending('manual');
   };
+  /** Both boxes of the distance: the pill's and the one under Travel & transport. */
+  const distanceInput = (box: 'pill' | 'travel') => ({
+    value: distanceTyped?.box === box ? distanceTyped.text : travelDistanceKm != null ? toUnit(travelDistanceKm, distanceUnit) : '',
+    onFocus: (e: React.FocusEvent<HTMLInputElement>) => setDistanceTyped({ box, text: e.target.value }),
+    onBlur: () => setDistanceTyped(null),
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      setDistanceTyped({ box, text: e.target.value });
+      handleManualDistanceChange(e.target.value ? fromUnit(Math.max(0, parseFloat(e.target.value)), distanceUnit) : undefined);
+    },
+  });
 
   // A distance waiting to be priced: from the band's list, once it has landed (a fee from
   // the defaults' rates stayed on the quote after the list came, Codex 12-15).
@@ -2957,7 +2972,7 @@ const QuoteWizardForm: React.FC<
           <div className="flex-1 min-w-0">
             {isCalculatingDistance ? (
               <span className="bw-label-sm">{t('Calculating travel distance…')}</span>
-            ) : travelDistanceKm != null && travelDistanceKm > 0 && !typingDistance ? (
+            ) : travelDistanceKm != null && travelDistanceKm > 0 && distanceTyped?.box !== 'pill' ? (
               <span className="bw-label-sm block truncate">
                 {/* Measured from the band HQ (named on the line below the pill). */}
                 {t('{distance} one way', { distance: formatDistance(travelDistanceKm, distanceUnit) })}
@@ -2974,14 +2989,7 @@ const QuoteWizardForm: React.FC<
                 <input
                   type="number"
                   min="0"
-                  value={travelDistanceKm != null ? toUnit(travelDistanceKm, distanceUnit) : ''}
-                  onFocus={() => setTypingDistance(true)}
-                  onBlur={() => setTypingDistance(false)}
-                  onChange={e =>
-                    handleManualDistanceChange(
-                      e.target.value ? fromUnit(Math.max(0, parseFloat(e.target.value)), distanceUnit) : undefined,
-                    )
-                  }
+                  {...distanceInput('pill')}
                   placeholder={distanceUnit}
                   aria-label={distanceUnit === 'mi' ? t('One-way travel distance in miles') : t('One-way travel distance in km')}
                   className="w-20 h-7 px-3 rounded-full bg-[var(--wizard-accent-fg)]/10 bw-body-sm font-medium outline-none placeholder:opacity-60"
@@ -3745,8 +3753,7 @@ const QuoteWizardForm: React.FC<
             <MiniNumber
               label={distanceUnit === 'mi' ? t('One-way distance in miles') : t('One-way distance in km')}
               suffix={distanceUnit}
-              value={travelDistanceKm != null ? toUnit(travelDistanceKm, distanceUnit) : ''}
-              onChange={e => handleManualDistanceChange(e.target.value ? fromUnit(parseFloat(e.target.value), distanceUnit) : undefined)}
+              {...distanceInput('travel')}
               placeholder="0"
               pick={{ options: QUOTE_PICK.distance, onPick: d => handleManualDistanceChange(fromUnit(d, distanceUnit)), format: d => `${d} ${distanceUnit}` }}
             />

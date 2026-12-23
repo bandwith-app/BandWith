@@ -100,6 +100,15 @@ test('@smoke a venue with no route: the distance is typed whole, then the pill s
   await box.blur();
   await expect(pill).toContainText('45 mi');
   await expect(box).toHaveCount(0);
+
+  // Another place, with decimals: whole miles shown back while typing made "12.25" a 125.
+  await app.page.getByPlaceholder(app.t('Search venue or location…')).filter({ visible: true }).first().fill('Second Room Nobody Knows');
+  await expect(box).toBeVisible({ timeout: 15_000 });
+  await box.click();
+  await app.page.keyboard.type('12.25', { delay: 40 });
+  await expect(box).toHaveValue('12.25');
+  await box.blur();
+  await expect(pill).toContainText('12 mi');
 });
 
 test('"Change" opens the price list where the band HQ is set', async ({ app }) => {
