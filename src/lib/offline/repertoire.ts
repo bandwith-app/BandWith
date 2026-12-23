@@ -55,3 +55,12 @@ export async function refreshKeptRepertoire(userId: string, bandId: string, now 
   await keepRepertoire(userId, bandId, { songs: songs.data, setlists: setlists.data, savedAt: now });
   return true;
 }
+
+/** The songs of the kept repertoire, counted as Home counts them (archived left out). null: nothing kept. */
+export async function keptSongCounts(userId: string | null | undefined, bandId: string): Promise<{ all: number; ready: number; learning: number } | null> {
+  const kept = await readRepertoire(userId, bandId).catch(() => null);
+  if (!kept) return null;
+  const songs = kept.songs.filter((s) => s.status !== 'archived');
+  const having = (status: string) => songs.filter((s) => s.status === status).length;
+  return { all: songs.length, ready: having('ready'), learning: having('learning') };
+}

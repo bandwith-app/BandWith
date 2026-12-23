@@ -184,7 +184,7 @@ export const OfflineLiveSection: React.FC<{ userId?: string }> = ({ userId }) =>
         <Tile>
           <Download />
         </Tile>
-        <Text title={t('Automatic download')} hint={t('Your bands’ songs and lyrics, and every setlist of your next 7 days, updated by itself')} />
+        <Text title={t('Automatic download')} hint={t('Every setlist of your next 7 days with its files, updated by itself')} />
         <Toggle
           checked={choice.auto}
           disabled={!userId}

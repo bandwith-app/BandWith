@@ -118,7 +118,7 @@ export async function saveEventFields(eventId: string, edit: RowEdit, title: str
   const out = await saveRowAsking(eventId, title, edit, { picked: (next) => { edit = next; asked = true; } });
   if (!out) return { error: new UserError(t('Not saved')) };
   edit = out.edit;
-  if (out.kind === 'error') return isOfflineError(out.error) ? queue() : { error: out.error as Error };
+  if (out.kind === 'error') return isOfflineError(out.error) || isNoAnswer(out.error) ? queue() : { error: out.error as Error };
   return { error: null, row: out.row, written: edit.updates };
 }
 

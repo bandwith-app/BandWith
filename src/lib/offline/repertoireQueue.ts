@@ -297,7 +297,8 @@ export async function saveSongEditOrQueue<R>(opts: {
       return { ...p, title: next.title, base, draft: next, mine, ...(now.includes('lineTimes') ? { timing: loaded.line_timing ?? null } : {}) };
     },
     opts.owner,
-  );
+    // The queue can't be read on this device: nothing known to wait, the save goes on.
+  ).catch(() => false);
   if (merged) {
     if (!offlineNow()) requestSync(true);
     return { queued: true };

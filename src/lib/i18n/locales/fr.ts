@@ -6568,7 +6568,7 @@ const dict: Dictionary = {
   "Delete all saved recordings?": "Supprimer tous les enregistrements gardés ?",
   "Only from this device: they stay in the band’s songs.": "Seulement de cet appareil : ils restent dans les morceaux du groupe.",
   "Delete recordings": "Supprimer les enregistrements",
-  "Your bands’ songs and lyrics, and every setlist of your next 7 days, updated by itself": "Morceaux et paroles de tes groupes, et chaque setlist de tes 7 prochains jours, mis à jour tout seuls",
+  "Every setlist of your next 7 days with its files, updated by itself": "Chaque setlist de tes 7 prochains jours avec ses fichiers, mise à jour toute seule",
   "On this device": "Sur cet appareil",
   "Saved on this device": "Gardé sur cet appareil",
   "It plays with no internet.": "Il se lit sans internet.",

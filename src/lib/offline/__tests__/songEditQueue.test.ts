@@ -1,0 +1,221 @@
+// @vitest-environment jsdom
+// Dec 23 (partner): "Ready to Learning offline blocks the app". Changes to a song
+// of the band wait on the phone, and go field by field over the song as it is then.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const db = vi.hoisted(() => ({
+  row: null as Record<string, any> | null,
+  writes: [] as Record<string, any>[],
+  /** 'ok' | 'down' | 'hung' | 'refused' */
+  net: 'ok' as string,
+  /** Runs once right before the next write lands. */
+  before: null as null | (() => void),
+}));
+
+vi.mock('@/lib/supabase', () => {
+  const answer = async (fn: () => { data: any; error: any }) => {
+    if (db.net === 'down') return { data: null, error: { message: 'TypeError: Failed to fetch', code: '' } };
+    if (db.net === 'hung') return new Promise<never>(() => {});
+    return fn();
+  };
+  const from = () => {
+    const eqs: [string, unknown][] = [];
+    let fields: Record<string, any> | null = null;
+    const run = () =>
+      answer(() => {
+        if (!fields) return { data: db.row ? { ...db.row } : null, error: null };
+        if (db.net === 'refused') return { data: [], error: null };
+        const go = db.before;
+        db.before = null;
+        go?.();
+        if (!db.row || eqs.some(([k, v]) => (db.row![k] ?? null) !== v)) return { data: [], error: null };
+        db.writes.push(fields);
+        db.row = { ...db.row, ...fields, updated_at: `t${db.writes.length + 1}` };
+        return { data: [{ ...db.row }], error: null };
+      });
+    const chain: any = {
+      select: () => chain,
+      update: (f: Record<string, any>) => ((fields = f), chain),
+      eq: (k: string, v: unknown) => (eqs.push([k, v]), chain),
+      is: (k: string, v: unknown) => (eqs.push([k, v]), chain),
+      maybeSingle: run,
+      single: async () => {
+        const r = await run();
+        return Array.isArray(r.data) ? (r.data.length ? { data: r.data[0], error: r.error } : { data: null, error: { code: 'PGRST116', message: '0 rows' } }) : r;
+      },
+      then: (yes: any, no: any) => run().then(yes, no),
+    };
+    return chain;
+  };
+  return {
+    isDemoMode: false,
+    supabase: { from, rpc: async () => ({ data: null, error: null }), auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }) } },
+    getSafeUser: async () => ({ data: { user: { id: 'me' } } }),
+  };
+});
+vi.mock('@/lib/services/notifications', () => ({ notifySongAdded: vi.fn() }));
+vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: vi.fn(), notifySongUpdated: vi.fn() }));
+vi.mock('@/lib/services/events', () => ({}));
+vi.mock('@/lib/services/songFiles', async (orig) => ({ ...(await orig<object>()), removeSongFiles: vi.fn(async () => ({ error: null })) }));
+
+type Q = typeof import('../syncQueue');
+type R = typeof import('../repertoireQueue');
+type D = typeof import('@/lib/songDraft');
+let q: Q;
+let r: R;
+let d: D;
+
+const SONG = {
+  id: 'song-a', band_id: 'band-1', title: 'Harlem Nocturne', artist: 'Trad.', status: 'ready', key: 'Gm', bpm: 90,
+  lyrics: 'Late lights on Lenox', notes: 'Slow start', genre: null, duration_seconds: 200, updated_at: 't1', line_timing: null,
+};
+const queued = () => JSON.parse(localStorage.getItem('bw:offline_queue:me') || '[]') as { type: string; payload: any }[];
+const refused = () => JSON.parse(localStorage.getItem('bw:live_refused:me') || '[]') as any[];
+const setOnline = (on: boolean) => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => on });
+
+/** Saves `change` on `song` the way the editor does. */
+const save = async (change: Record<string, unknown>, song: any = SONG) => {
+  const { saveSongDraft } = await import('@/lib/songDraftSave');
+  const loaded = d.asEdited(song);
+  const draft = { ...d.draftOf(loaded), ...change } as any;
+  return r.saveSongEditOrQueue({ loaded, draft, owner: 'me', chordsLabel: 'Chords', send: () => saveSongDraft(loaded, draft, 'Chords', d.asEdited) });
+};
+/** The song as the phone shows it now. */
+const shown = async () => r.songsWithEdits([{ ...db.row } as any], (await r.pendingRepertoire('band-1', 'me')).edits)[0];
+
+beforeEach(async () => {
+  localStorage.clear();
+  vi.resetModules();
+  Object.assign(db, { row: { ...SONG }, writes: [], net: 'ok', before: null });
+  setOnline(true);
+  q = await import('../syncQueue');
+  r = await import('../repertoireQueue');
+  d = await import('@/lib/songDraft');
+  q.setOfflineQueueUser('me');
+});
+afterEach(() => {
+  vi.useRealTimers();
+  setOnline(true);
+});
+
+describe('a song changed with no signal', () => {
+  it('waits on the phone, shows the new values, and is sent once', async () => {
+    setOnline(false);
+    expect(await save({ status: 'learning', key: 'Am' })).toEqual({ queued: true });
+    expect(db.writes).toEqual([]);
+    expect(await shown()).toMatchObject({ status: 'learning', key: 'Am', title: SONG.title });
+    expect((await r.pendingRepertoire('band-1', 'me')).waiting.has('song-a')).toBe(true);
+    setOnline(true);
+    await q.processSyncQueue();
+    await q.processSyncQueue();
+    expect(db.row).toMatchObject({ status: 'learning', key: 'Am' });
+    expect(db.writes).toHaveLength(2); // the fields, then the status
+    expect(queued()).toEqual([]);
+    expect(refused()).toEqual([]);
+  });
+
+  it('two changes make one, the last value wins, one put back is put back', async () => {
+    setOnline(false);
+    await save({ status: 'learning', bpm: '96' });
+    const now = await shown();
+    await save({ status: 'ready', key: 'Am' }, now);
+    expect(queued()).toHaveLength(1);
+    setOnline(true);
+    await q.processSyncQueue();
+    expect(db.row).toMatchObject({ status: 'ready', key: 'Am', bpm: 96 });
+    expect(queued()).toEqual([]);
+  });
+
+  it('a bandmate changed another field meanwhile: theirs stays', async () => {
+    setOnline(false);
+    await save({ key: 'Am' });
+    Object.assign(db.row!, { title: 'Harlem Nocturne (live)', updated_at: 'theirs' });
+    setOnline(true);
+    await q.processSyncQueue();
+    expect(db.row).toMatchObject({ key: 'Am', title: 'Harlem Nocturne (live)' });
+  });
+
+  it('the same field changed by both is never written over: kept as not saved, then Use mine', async () => {
+    setOnline(false);
+    await save({ key: 'Am', bpm: '96' });
+    Object.assign(db.row!, { key: 'Bbm', updated_at: 'theirs' });
+    setOnline(true);
+    await q.processSyncQueue();
+    expect(db.row).toMatchObject({ key: 'Bbm', bpm: 90 });
+    expect(queued()).toEqual([]);
+    expect(refused()).toHaveLength(1);
+    expect(refused()[0]).toMatchObject({ what: 'songEdit', reason: 'changed', title: 'Harlem Nocturne' });
+    expect(refused()[0].words).toContain('Key: Am');
+    await r.queueRefusedAgain(refused()[0].mutation, 'me', true);
+    await q.processSyncQueue();
+    expect(db.row).toMatchObject({ key: 'Am', bpm: 96 });
+  });
+
+  it('someone saves between the read and the write: looked at again', async () => {
+    setOnline(false);
+    await save({ key: 'Am' });
+    setOnline(true);
+    db.before = () => Object.assign(db.row!, { artist: 'Earle Hagen', updated_at: 'theirs' });
+    await q.processSyncQueue();
+    expect(db.row).toMatchObject({ key: 'Am', artist: 'Earle Hagen' });
+  });
+
+  it('no longer allowed, or the song gone: in the not-saved list, not tried for ever', async () => {
+    setOnline(false);
+    await save({ status: 'learning' });
+    setOnline(true);
+    db.net = 'refused';
+    await q.processSyncQueue();
+    expect(refused()).toHaveLength(1);
+    expect(refused()[0].reason).toBeUndefined();
+    expect(queued()).toEqual([]);
+  });
+
+  it('still no network at the next try: it goes on waiting', async () => {
+    setOnline(false);
+    await save({ status: 'learning' });
+    setOnline(true);
+    db.net = 'down';
+    for (let i = 0; i < 7; i++) await q.processSyncQueue(undefined, { force: true });
+    expect(queued()).toHaveLength(1);
+    expect(refused()).toEqual([]);
+  });
+
+  it('songs with no change waiting show as they are', () => {
+    const other = { ...SONG, id: 'song-b' } as any;
+    expect(r.songsWithEdits([other], {})[0]).toBe(other);
+  });
+});
+
+describe('a phone that says it is online', () => {
+  it('no answer in 4 s: kept on the phone, never a stuck screen', async () => {
+    vi.useFakeTimers();
+    db.net = 'hung';
+    const saving = save({ key: 'Am' });
+    await vi.advanceTimersByTimeAsync(r.SEND_CUTOFF_MS + 50);
+    expect(await saving).toEqual({ queued: true, timedOut: true });
+    vi.useRealTimers();
+    // It had landed after all: met again, nothing is written twice.
+    Object.assign(db.row!, { key: 'Am', updated_at: 'late' });
+    db.net = 'ok';
+    await q.processSyncQueue(undefined, { force: true });
+    expect(db.writes).toEqual([]);
+    expect(queued()).toEqual([]);
+    expect(refused()).toEqual([]);
+  });
+
+  it('a network error: kept; a real refusal: thrown, nothing kept', async () => {
+    db.net = 'down';
+    expect(await save({ key: 'Am' })).toEqual({ queued: true });
+    localStorage.clear();
+    db.net = 'refused';
+    await expect(save({ key: 'Am' })).rejects.toThrow();
+    expect(queued()).toEqual([]);
+  });
+
+  it('answered: saved now, nothing waits', async () => {
+    const res = (await save({ key: 'Am' })) as any;
+    expect(res.sent.saved.key).toBe('Am');
+    expect(queued()).toEqual([]);
+  });
+});

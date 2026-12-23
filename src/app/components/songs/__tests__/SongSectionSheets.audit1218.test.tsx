@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 /*
@@ -25,6 +25,10 @@ import { SongInfoSheet } from '../SongSectionSheets';
 import { SongEditor } from '../SongEditor';
 import type { SongDraft } from '@/lib/songDraft';
 import type { Song } from '@/lib/services/songs';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+
+// Signed in, as the app says it to the offline queue (a song's save looks there first).
+beforeEach(() => setOfflineQueueUser('me'));
 
 const chart = { v: 1, source: 'ireal', title: 'Houston Street', time: '4/4', sections: [{ label: 'A', bars: [{ chords: ['C'] }, { chords: ['G'] }] }] };
 const song = { id: 's1', band_id: 'band-1', title: 'Houston Street', artist: 'Nora Whitfield', bpm: 120, time_signature: '4/4', key: 'C', lyrics: 'Down on Houston', chord_chart: chart, status: 'ready' } as unknown as Song;

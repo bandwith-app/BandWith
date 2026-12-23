@@ -80,6 +80,7 @@ import { noteSeen } from "@/lib/inboxSeen";
 import { respondToOwnInvite, respondToOwnResidencyInvite, InviteResponseError, invitePrompt } from "@/lib/services/inviteResponse";
 import { residencyInviteAnswer, residencyOfflineRefusal } from "@/lib/residency";
 import { bookedUserIds, goingCount } from "@/lib/whoIsFree";
+import { keptSongCounts } from "@/lib/offline/repertoire";
 import { readSongCount, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
@@ -3120,9 +3121,12 @@ export default function AuthenticatedApp() {
         .filter((r) => r.ev?.band_id === bandId)
         .map((r) => ({ due_date: r.due_date, event_date: r.ev?.event_date ?? null }));
       const { due, overdue } = countDueTasks(tasks, today);
+      const songsRead = repertoire === null || songsReady === null || songsLearning === null ? null : { all: repertoire, ready: songsReady, learning: songsLearning };
+      // No signal: the songs kept on this phone, the ones Repertoire opens with.
+      const songs = songsRead ?? (await keptSongCounts(user?.id, bandId));
       if (!alive) return; // another band is open by now
       setEntityCounts((prev) => mergeAssetCounts(prev, bandId, {
-        REPERTOIRE: repertoire === null || songsReady === null || songsLearning === null ? null : { total: repertoire, status: { songsReady, songsLearning } },
+        REPERTOIRE: songs && { total: songs.all, status: { songsReady: songs.ready, songsLearning: songs.learning } },
         INVENTORY: inventory === null || failed(gear) ? null : {
           total: inventory,
           status: {
@@ -3144,7 +3148,7 @@ export default function AuthenticatedApp() {
     return () => { alive = false; };
     // Recount when a library screen closes or the hub opens, so the numbers
     // follow what was just added or removed.
-  }, [realBand?.id, isAdminOfBand, isIdentityOpen, isControlDeckOpen, showInventory, showContracts, showTaskTemplates, showSetlistManager]);
+  }, [realBand?.id, user?.id, isAdminOfBand, isIdentityOpen, isControlDeckOpen, showInventory, showContracts, showTaskTemplates, showSetlistManager]);
 
   useEffect(() => {
     if (rehearsalIndex >= upcomingRehearsals.length && upcomingRehearsals.length > 0) setRehearsalIndex(upcomingRehearsals.length - 1);
