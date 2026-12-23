@@ -69,7 +69,10 @@ export const leftOutCount = (count: number, t: T): string => (count === 1 ? t('1
 /** "Rider & stage, Contract". */
 export const notNeededWords = (v: unknown, t: T): string => notNeededOf(v).map((k) => readinessName(k, t)).join(', ');
 
-/** Nothing made yet: only then can a check be "not needed" (what exists or was sent is never hidden). */
+/**
+ * Nothing made yet: only then can a check be "not needed" (what exists or was sent is never hidden).
+ * Lyrics & charts can be left out while some songs have none: those are never asked for, the ones there stay.
+ */
 export const canSkip = (i: ReadinessItem): boolean =>
   !i.done && OPTIONAL_KEYS.includes(i.key) && (i.key === 'rider' || i.key === 'contract' ? i.state === 'none' : i.key === 'setlist' ? !i.count?.total : true);
 

@@ -60,7 +60,7 @@ async function checkDetail(app: App, list: { x: number; width: number }, W: numb
 test('@smoke Contracts on a tablet: tabs with counts, the document beside the list', async ({ app }) => {
   test.skip(!(await isWide(app)), 'tablet windows only');
   await openHubPage(app, 'Contracts & docs');
-  const { W, H, landscape, list } = await checkShell(app, 'Create document', 'contract-stats');
+  const { W, H, landscape, list } = await checkShell(app, 'New contract', 'contract-stats');
 
   await expect(tab(app, 'All')).toHaveAttribute('aria-selected', 'true');
   const docs = shell(app).getByRole('list', { name: new RegExp(app.t('Documents ({count})', { count: '\\d+' }).replace(/[()]/g, '\\$&')) });

@@ -1,4 +1,4 @@
-# On-screen keyboard (#180, #186), Create contract. A field is focused and typed in;
+# On-screen keyboard (#180, #186), new contract. A field is focused and typed in;
 # the keyboard probe (setup/bw-maestro-setup.js, subflows/type-and-check.yaml)
 # checks the keyboard came up, the field is in sight above it, not covered,
 # and got there in one move (no jump).
@@ -23,7 +23,17 @@ tags: [ios, android, keyboard]
     centerElement: true
     timeout: 40000
 - tapOn: "No contract yet.*"
-- assertVisible: "(?i)create contract"
+- assertVisible: "(?i)read it, then send it"
+# What the app filled in is in Details, under the document.
+- scrollUntilVisible:
+    element: "Details.*"
+    centerElement: true
+    timeout: 40000
+- tapOn: "Details.*"
+- scrollUntilVisible:
+    element: "(?i)client email"
+    centerElement: true
+    timeout: 40000
 - runFlow:
     file: ../subflows/type-and-check.yaml
     env:

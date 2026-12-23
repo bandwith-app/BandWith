@@ -72,7 +72,7 @@ test.describe('Duo book', () => {
 
   test('@smoke Contracts: the documents on the left page, the open one on the right', async ({ app }) => {
     await openHubPage(app, 'Contracts & docs');
-    const page = await checkBook(app, 'Create document');
+    const page = await checkBook(app, 'New contract');
     await shell(app).getByRole('listitem').first().getByRole('heading').click();
     await app.settle();
     await checkDetail(app, page);

@@ -1959,8 +1959,9 @@ export default function AuthenticatedApp() {
       bandSwitchResolveRef.current?.('cancel');
       return new Promise((resolve) => {
         bandSwitchResolveRef.current = (choice) => {
-          if (choice === 'switch') selectBand(band.id);
-          resolve(choice);
+          if (choice !== 'switch') return resolve(choice);
+          // Changing band closes the gig beside Home: with something typed in it, that asks first.
+          runGuarded(() => { selectBand(band.id); resolve(choice); }, () => resolve('cancel'));
         };
         setBandSwitchRequest({ bandName: band.name, activeBandName: realBandRef.current?.name, action, allowStay });
       });
@@ -6686,7 +6687,7 @@ export default function AuthenticatedApp() {
             onAnswer={appLockAsk.answer}
             onDismiss={appLockAsk.dismiss}
           />
-          {showCreateBand && <CreateBandModal key="create-band" isOpen={showCreateBand} onClose={() => setShowCreateBand(false)} onBandCreated={(id) => { selectBand(id); }} />}
+          {showCreateBand && <CreateBandModal key="create-band" isOpen={showCreateBand} onClose={() => setShowCreateBand(false)} onBandCreated={(id) => runGuarded(() => { selectBand(id); })} />}
           <PendingInvitesPrompt
             key="pending-invites"
             userId={user?.id}

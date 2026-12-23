@@ -693,7 +693,7 @@ const gigs: AreaModule = {
         {
           type: 'roles',
           rows: [
-            { role: 'admin', text: 'Sees every check, including the contract and **Deposit paid**. Tapping a line opens the lineup, the setlist (also from the lyrics line), the rider or **Contracts & docs**. **No contract yet** opens a new contract already filled in for this gig: title, event, client, email and date. Check it and tap **Create contract**. Back, also the phone’s Back and the dual-screen rail’s, returns to the gig.' },
+            { role: 'admin', text: 'Sees every check, including the contract and **Deposit paid**. Tapping a line opens the lineup, the setlist (also from the lyrics line), the rider or **Contracts & docs**. **No contract yet** opens a new contract already filled in for this gig: title, event, client, email and date. Read it and tap **Send**. Back, also the phone’s Back and the dual-screen rail’s, returns to the gig.' },
             { role: 'member', text: 'Sees the same checks without the contract and the deposit, which are the band’s business.' },
           ],
         },
