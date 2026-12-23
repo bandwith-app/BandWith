@@ -24,6 +24,7 @@ import type { FollowContext } from './followTempo';
 import { chordLabel, type SongChart } from './ireal';
 import { chordRow, parseLyrics, splitChords, type ChordRowPart } from './lyrics';
 import { borrowedRows, rowLoop, type RowLoop } from './chordRows';
+import type { LineOverlap } from './lineOverlap';
 import type { Meter } from './meter';
 import type { PlayheadPosition } from './playhead';
 import { parseSectionName } from './songFormat';
@@ -57,13 +58,20 @@ export interface ChordEvent {
    * section's chords in order, a chord repeated right after itself one box.
    */
   box?: string;
+  /** Two voices at once: a chord of the line that stays lit (what chordSyncFrom takes away). `own`: the tick its own time ends at, before the overlap. */
+  over?: LineOverlap & { own: number };
 }
 
 export interface ChordSync {
   /** Chart chords in playing order (empty with no chart). */
   chart: ChordEvent[];
-  /** Inline lyric chords in playing order (empty with no inline chords). */
+  /** Inline lyric chords in playing order, one at a time (empty with no inline chords). */
   lyric: ChordEvent[];
+  /**
+   * Two voices at once (lineOverlap.ts): the chords of the line that stays lit, where the other
+   * line has one of its own at the same time. Absent: no line overlaps.
+   */
+  held?: ChordEvent[];
   /** Start of every timeline bar in ticks (one more: the end). */
   ticksAt: number[];
   /** Counted beat length in ticks, per bar. */
@@ -159,7 +167,7 @@ function rowChords(row: ChordRowPart[]): LineChord[] {
 /** Bar position (index + fraction) → ticks. */
 const toTick = (ticksAt: number[], pos: number) => {
   const n = ticksAt.length - 1;
-  if (pos >= n) return ticksAt[n];
+  if (pos >= n - 1e-9) return ticksAt[n];
   const b = Math.max(0, Math.floor(pos + 1e-9));
   return ticksAt[b] + (pos - b) * (ticksAt[b + 1] - ticksAt[b]);
 };
@@ -233,7 +241,13 @@ function lineOccurrences(ctx: FollowContext, sections: { name: string | null; li
     here.sort((a, b) => a.start - b.start);
     const last = here[here.length - 1];
     const lastEnd = timeline.timedLines && last && !plays(k + 1) ? syncedLineEnd(ctx, k, last, sections) : secEnd;
-    const out = here.map((h, n) => ({ ...h, end: n + 1 < here.length ? here[n + 1].start : lastEnd, secEnd }));
+    const out = here.map((h, n) => {
+      const end = n + 1 < here.length ? here[n + 1].start : lastEnd;
+      // Still sung while the next line, another voice's, has started: it ends when it goes off.
+      // (Not over a whole part with no words, a solo: its last chord ended with its own part.)
+      const o = timeline.overlaps?.find((x) => x.line === h.line && x.at === h.start && !(timeline.sections[k + 2]?.start <= x.from + 1e-9));
+      return { ...h, end: o ? o.until : end, secEnd, pickup: end > secEnd + 1e-9, ...(o ? { over: o, own: Math.min(end, o.from) } : {}) };
+    });
     return Object.assign(out, { secEnd });
   });
 }
@@ -244,6 +258,12 @@ interface Occurrence {
   end: number;
   /** The end of the section it starts in (a pickup ends after it). */
   secEnd: number;
+  /** Words of the next section, sung from the bar before (syncedLineEnd). */
+  pickup: boolean;
+  /** It stays lit after the next line has started (Timeline.overlaps). */
+  over?: LineOverlap;
+  /** Then, where its own time ended: the second line's start, or its section's end when that one comes in a little later. */
+  own?: number;
 }
 
 const isRow = (raw: string | undefined) => !!raw && !!rowLoop(raw);
@@ -253,6 +273,9 @@ const chordName = (c: string) => chordLabel(c.trim()).replace(/♭/g, 'b').repla
 
 /** The same, by its sound: A# = Bb (a transposed song can write its words and its chart differently). */
 const chordSound = (c: string) => transposeChord(chordName(c), 12, true);
+
+/** What a chord is at heart: G, G7 and Gsus4 are one, Gm and Gdim are others. */
+const heartOf = (name: string) => /^[A-G][#b]?(m(?!aj)|dim)?/.exec(name)?.[0] ?? name;
 
 /**
  * A row's loop, bar by bar from `from` to `to` (bar positions): each bar's
@@ -337,6 +360,9 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
     if (!chords.length) return;
     const start = toTick(ticksAt, occ.start);
     const end = toTick(ticksAt, occ.end);
+    // Where the words sit is measured on the line's own time, not on what it goes on for under
+    // another voice: until that one comes in, its chords light as they do when it's sung alone.
+    const own = occ.own == null ? end : toTick(ticksAt, occ.own);
     // A chart song (owner 12-16): the words are not sung at a constant speed, so a chord written
     // on its word lands on the chart's own change. Each inline chord takes the next change with
     // the same name inside the line; with none, its place in the words, as before. A chord
@@ -366,20 +392,34 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
       if (changes[0]?.name === ringing) from = 1;
     }
     // These lines' chords go off where the chart leaves them (below).
-    const exact = opensRinging || occ.end > occ.secEnd + 1e-9;
+    const exact = opensRinging || occ.pickup;
     /** There, a chord written twice while the chart leaves it and comes back (C G C): the second one is the return, unless the chord written after it comes first. */
     const comesBack = (k: number, name: string) => {
       const j = changes.findIndex((x, i) => i >= from && x.name === name);
       const then = chords.slice(k + 1).map((c) => nameOf(c.chord)).find((n) => n !== name);
       return j >= 0 && !changes.slice(from, j).some((x) => x.name === then);
     };
+    /** Under the other voice a line only finishes: a change there is this chord's when it isn't the line's first and the rest of the line follows it, in order. */
+    const rings = (k: number, j: number, tick: number) => {
+      let at = j;
+      // The band plays it before that already, maybe spelled another way (F, Fmaj7): it lights at its word.
+      // Or it plays one written after it there: waiting for this one would hold that one back too.
+      const hearts = chords.slice(k).map((c) => heartOf(nameOf(c.chord)));
+      if (sync.chart.some((c) => c.tick < own - 1e-9 && c.end > tick + 1e-9 && hearts.includes(heartOf(nameOf(c.chord))))) return false;
+      return chords[k].frac > 0 && chords.slice(k + 1).every((c, i) => {
+        const name = nameOf(c.chord);
+        if (name === nameOf(chords[k + i].chord)) return true;
+        at = changes.findIndex((x, n) => n > at && x.name === name);
+        return at >= 0;
+      });
+    };
     const marked = chords.map((c, k) => {
-      let tick = snapToBeat(sync, meters, start + c.frac * (end - start));
+      let tick = snapToBeat(sync, meters, start + c.frac * (own - start));
       const name = nameOf(c.chord);
       const held = name === last && !(exact && k > 0 && comesBack(k, name));
       last = name;
       const j = held ? -1 : changes.findIndex((x, i) => i >= from && x.name === name);
-      if (j >= 0) {
+      if (j >= 0 && (changes[j].tick < own - 1e-9 || rings(k, j, tick))) {
         tick = changes[j].tick;
         from = j + 1;
       }
@@ -404,7 +444,6 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
     // comes back to it. No chord lit is better than a wrong one. A chord the chart doesn't play
     // where it is written keeps its place in the words, but not in a pickup.
     if (exact && timeline.source === 'chart') {
-      const pickup = occ.end > occ.secEnd + 1e-9;
       for (const e of events) {
         // Two chords on one beat: the first has no time of its own, and NEXT must not count down to it.
         if (e.tick >= e.end - 1e-9) continue;
@@ -412,7 +451,7 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
         const lit = sync.chart
           .filter((c) => c.tick < e.end - 1e-9 && c.end > e.tick + 1e-9)
           .map((c) => ({ tick: Math.max(c.tick, e.tick), end: Math.min(c.end, e.end), on: nameOf(c.chord) === name }));
-        if (!pickup && !lit[0]?.on) {
+        if (!occ.pickup && !lit[0]?.on) {
           sync.lyric.push(e);
           continue;
         }
@@ -426,6 +465,13 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
     }
     sync.lyric.push(...events.filter((e) => e.tick < e.end || e === events[events.length - 1]));
   };
+  /** The chords of each line as it is played (two voices at once, below). */
+  const eventsOf = new Map<Occurrence, ChordEvent[]>();
+  const sing = (occ: Occurrence, raw: string, l: { section: number; line: number }) => {
+    const from = sync.lyric.length;
+    lineEvents(occ, raw, l);
+    eventsOf.set(occ, sync.lyric.slice(from));
+  };
   const rawOf = (line: number) => {
     const l = ctx.lines[line];
     return l ? { l, raw: sections[l.section]?.lines[l.line] } : null;
@@ -433,7 +479,8 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
   const borrowed = timeline.source === 'lyrics' ? borrowedRows(sections) : [];
   /** The row a section with none of its own plays, from its first bar to its last. */
   const lentTo = (k: number) => (ctx.lyricOf[k] != null ? borrowed[ctx.lyricOf[k]!] : null);
-  lineOccurrences(ctx, sections, (k) => !!lentTo(k)).forEach((here, k) => {
+  const played = lineOccurrences(ctx, sections, (k) => !!lentTo(k));
+  played.forEach((here, k) => {
     const sec = timeline.sections[k];
     const lent = lentTo(k);
     if (lent) {
@@ -446,7 +493,7 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
       // Chart songs: every line its own chords in its own time, as before.
       for (const occ of here) {
         const r = rawOf(occ.line);
-        if (r?.raw) lineEvents(occ, r.raw, r.l);
+        if (r?.raw) sing(occ, r.raw, r.l);
       }
       return;
     }
@@ -456,19 +503,103 @@ export function buildChordSync(ctx: FollowContext, chart: SongChart | null | und
       if (!r?.raw) return;
       const loop = rowLoop(r.raw);
       if (!loop) {
-        lineEvents(occ, r.raw, r.l);
+        sing(occ, r.raw, r.l);
         return;
       }
       let m = n + 1;
       while (m < here.length && !isRow(rawOf(here[m].line)?.raw)) m++;
       const groupEnd = m < here.length ? here[m].start : here.secEnd;
       // Sung lines with chords of their own keep them: the loop is silent under them.
-      const own = here.slice(n + 1, m).filter((o) => lineChords(rawOf(o.line)?.raw ?? '').length).map((o) => [toTick(ticksAt, o.start), toTick(ticksAt, o.end)] as const);
+      const own = here.slice(n + 1, m).filter((o) => lineChords(rawOf(o.line)?.raw ?? '').length).map((o) => [toTick(ticksAt, o.start), toTick(ticksAt, o.own ?? o.end)] as const);
       loopEvents(sync, meters, loop, occ.start, groupEnd, own, (c) => ({ key: `${r.l.section}:${r.l.line}:${c}`, box: `${r.l.section}:${boxOf.get(`${r.l.section}:${r.l.line}:${c}`) ?? 0}` }));
     });
   });
+  if (timeline.overlaps?.length) twoVoices(sync, timeline, played.flat(), eventsOf, nameOf);
   sync.lyric.sort((a, b) => a.tick - b.tick);
   return sync;
+}
+
+/**
+ * Two voices at once (lineOverlap.ts): while two lines are lit, each lights its own chords, and
+ * only what the band is playing: a chord goes off where the band moves to one its line doesn't
+ * write. The band is the chart, or, with none, the chords of the line that has started (and the
+ * row looping under it). `lyric` stays one chord at a time, for NOW, NEXT and Big chords: the
+ * first line's chords are in it only where the second has none; the others go in `held`.
+ */
+function twoVoices(sync: ChordSync, timeline: FollowContext['timeline'], played: Occurrence[], eventsOf: Map<Occurrence, ChordEvent[]>, nameOf: (c: string) => string) {
+  const { ticksAt } = sync;
+  const swap = (occ: Occurrence, events: ChordEvent[]) => {
+    // In the line's own place: at one tick, what ends there stays before what starts there.
+    const old = eventsOf.get(occ) ?? [];
+    if (old.length) sync.lyric.splice(sync.lyric.indexOf(old[0]), old.length, ...events);
+    eventsOf.set(occ, events);
+  };
+  /** The parts of `e` from `from` on where the band plays it (or plays nothing we know of), after its part before `from`. */
+  const withBand = (e: ChordEvent, from: number, band: ChordEvent[], same = nameOf): ChordEvent[] => {
+    if (e.end <= from + 1e-9) return [e];
+    const out: ChordEvent[] = [];
+    const add = (tick: number, end: number) => {
+      const last = out[out.length - 1];
+      if (end <= tick + 1e-9) return;
+      if (last && last.end >= tick - 1e-9) last.end = end;
+      else out.push({ ...e, tick, end });
+    };
+    add(e.tick, Math.min(e.end, from));
+    let at = Math.max(e.tick, from);
+    for (const c of band) {
+      if (c.end <= at + 1e-9 || c.tick >= e.end - 1e-9) continue;
+      add(at, Math.min(c.tick, e.end));
+      if (same(c.chord) === same(e.chord)) add(Math.max(at, c.tick), Math.min(c.end, e.end));
+      at = Math.max(at, c.end);
+    }
+    add(at, e.end);
+    return out;
+  };
+  const heart = (c: string) => heartOf(nameOf(c));
+  const held: ChordEvent[] = [];
+  const noTime: [number, number][] = [];
+  for (const first of played) {
+    const o = first.over;
+    const mine = o && eventsOf.get(first);
+    if (!o || !mine) continue;
+    const from = toTick(ticksAt, o.from);
+    const until = toTick(ticksAt, o.until);
+    const second = played.find((x) => x.line === o.with && x.start === o.from);
+    if (timeline.source === 'chart' && second) {
+      // The second line too: its chord would stay lit beside the first one's when the band moves on.
+      // One the chart doesn't play while the two are lit keeps its place in the words, as on a line sung alone.
+      swap(second, (eventsOf.get(second) ?? []).flatMap((e) => {
+        if (e.tick >= until - 1e-9) return [e];
+        // Once it sings alone again, its chords are as on any line.
+        const both = sync.chart.filter((c) => c.tick < until - 1e-9).map((c) => ({ ...c, end: Math.min(c.end, until) }));
+        const on = withBand(e, from, both);
+        return on.some((x) => x.tick < until - 1e-9 && x.end > Math.max(from, e.tick) + 1e-9) ? withBand(e, from, both, heart) : [e];
+      }));
+    }
+    // From where its own time ends (its section's end, when the second line comes in a little after).
+    const own = toTick(ticksAt, first.own ?? o.from);
+    // The second line's first chord sits on its beat, up to half a beat before the line itself.
+    const taken = Math.min(own, (second && eventsOf.get(second)?.[0]?.tick) ?? own);
+    const others = sync.lyric.filter((e) => !mine.includes(e) && e.end > Math.max(taken, e.tick) + 1e-9 && e.tick < until - 1e-9).sort((a, b) => a.tick - b.tick);
+    const lit = mine.flatMap((e) => withBand(e, taken, timeline.source === 'chart' ? sync.chart : others, heart)).map((e) => ({ ...e, over: { ...o, own } }));
+    const free: ChordEvent[] = [];
+    for (const e of lit) {
+      let at = e.tick;
+      for (const c of others) {
+        if (at >= e.end - 1e-9) break;
+        if (c.end <= at + 1e-9 || c.tick >= e.end - 1e-9) continue;
+        if (c.tick > at + 1e-9) free.push({ ...e, tick: at, end: c.tick });
+        held.push({ ...e, tick: Math.max(at, c.tick), end: Math.min(c.end, e.end) });
+        at = Math.min(c.end, e.end);
+      }
+      if (e.end > at + 1e-9) free.push({ ...e, tick: at });
+    }
+    swap(first, free);
+    noTime.push([own, until]);
+  }
+  // A chord with no time of its own there (a chord row that starts with the second line) would end the first line's.
+  sync.lyric = sync.lyric.filter((e) => e.end > e.tick + 1e-9 || !noTime.some(([a, z]) => e.tick >= a - 1e-9 && e.tick < z - 1e-9));
+  if (held.length) sync.held = held.sort((a, b) => a.tick - b.tick);
 }
 
 // ── Simplified chords (owner 12-16, per musician, per device) ─────────────
@@ -487,22 +618,34 @@ const barAtTick = (ticksAt: number[], tick: number) => {
  * token, so it is never hidden.
  */
 export function passingChords(sync: ChordSync): { chart: Set<string>; lyric: Set<string> } {
-  const pick = (events: ChordEvent[]) => {
+  // Two voices at once: a chord the second line cut in two goes on in `held` (or back from it).
+  const goesOn = (e: ChordEvent, events: ChordEvent[]) => {
+    let end = e.end;
+    for (const h of [...(sync.held ?? []), ...events].sort((a, b) => a.tick - b.tick)) if (h.key === e.key && Math.abs(h.tick - end) < 1e-6) end = h.end;
+    return end;
+  };
+  const pick = (events: ChordEvent[], more: ChordEvent[] = []) => {
     const passing = new Set<string>();
     const held = new Set<string>();
     events.forEach((e, k) => {
       if (!e.key) return;
       const next = events[k + 1];
-      const len = (next ? next.tick : e.end) - e.tick;
+      const len = Math.max(next ? next.tick : e.end, more.length ? goesOn(e, events) : 0) - e.tick;
       const beat = sync.beatTicks[barAtTick(sync.ticksAt, e.tick)] ?? 1;
       (len <= beat + 1e-9 ? passing : held).add(e.key);
     });
+    // One wholly beside the second line's chords; the rest of a cut one is counted above.
+    for (const e of more) {
+      if (!e.key || events.some((x) => x.key === e.key && Math.abs(x.end - e.tick) < 1e-6)) continue;
+      const beat = sync.beatTicks[barAtTick(sync.ticksAt, e.tick)] ?? 1;
+      (goesOn(e, events) - e.tick <= beat + 1e-9 ? passing : held).add(e.key);
+    }
     for (const k of held) passing.delete(k);
     return passing;
   };
   const chart = pick(sync.chart);
   for (const k of chart) if (k.split(':').length !== 3) chart.delete(k);
-  return { chart, lyric: pick(sync.lyric) };
+  return { chart, lyric: pick(sync.lyric, sync.held) };
 }
 
 /** The sync without its passing chords: the chord before rings on (NOW, NEXT and Big chords skip them). */
@@ -520,7 +663,23 @@ export function simplifyChordSync(sync: ChordSync): ChordSync {
     }
     return out;
   };
-  return { ...sync, chart: drop(sync.chart, hidden.chart), lyric: drop(sync.lyric, hidden.lyric) };
+  return { ...sync, chart: drop(sync.chart, hidden.chart), lyric: drop(sync.lyric, hidden.lyric), ...(sync.held ? { held: drop(sync.held, hidden.lyric) } : {}) };
+}
+
+/**
+ * The sync as the song is really played: where the first line of two voices at once wasn't sung
+ * (`played`, lineOverlap's overlapPlayed), its chords stop with its own part too.
+ */
+export function chordSyncFrom(sync: ChordSync, played: (o: LineOverlap) => boolean): ChordSync {
+  const cut = (e: ChordEvent) => !!e.over && !played(e.over);
+  if (!sync.lyric.some(cut) && !sync.held?.some(cut)) return sync;
+  const clip = (events: ChordEvent[]) =>
+    events.flatMap((e) => {
+      if (!cut(e)) return [e];
+      const end = Math.min(e.end, e.over!.own);
+      return end > e.tick + 1e-9 ? [{ ...e, end }] : [];
+    });
+  return { ...sync, lyric: clip(sync.lyric), ...(sync.held ? { held: clip(sync.held) } : {}) };
 }
 
 export interface ChordAt {
@@ -556,13 +715,14 @@ export const positionTick = (sync: ChordSync, pos: PlayheadPosition) => {
 /**
  * `opts.hold`: the held bars (the playhead's state.hold). While the playhead
  * is in them, what comes after their last bar is their first bar again, so
- * NEXT and the soft light show the chord the band really plays next.
+ * NEXT and the soft light show the chord the band really plays next
+ * (`opts.loop`: the events of the later passes, when they aren't the same).
  */
 export function chordFrame(
   events: ChordEvent[],
   sync: ChordSync,
   pos: PlayheadPosition,
-  opts: { anticipation: number; hold?: readonly [number, number] | null },
+  opts: { anticipation: number; hold?: readonly [number, number] | null; loop?: ChordEvent[] },
 ): ChordFrame {
   if (!events.length || pos.done) return NONE;
   const cur = pos.before ? -Infinity : positionTick(sync, pos);
@@ -589,19 +749,20 @@ export function chordFrame(
       ? { from: sync.ticksAt[opts.hold[0]], to: sync.ticksAt[opts.hold[1] + 1] }
       : null;
   let straight = events.length - (idx + 1);
-  let wrapAt = events.length;
+  const again = opts.loop ?? events;
+  let wrapAt = again.length;
   if (hold && hold.to > hold.from) {
     straight = 0;
     while (idx + 1 + straight < events.length && events[idx + 1 + straight].tick < hold.to - 1e-6) straight++;
-    wrapAt = events.findIndex((e) => e.tick >= hold.from - 1e-6);
-    if (wrapAt < 0) wrapAt = events.length;
+    wrapAt = again.findIndex((e) => e.tick >= hold.from - 1e-6);
+    if (wrapAt < 0) wrapAt = again.length;
     // A chord still sounding where the loop starts is the loop's first.
-    if (wrapAt > 0 && events[wrapAt - 1].end > hold.from + 1e-6) wrapAt -= 1;
+    if (wrapAt > 0 && again[wrapAt - 1].end > hold.from + 1e-6) wrapAt -= 1;
   }
   const upcoming = (j: number): ChordEvent | undefined => {
     if (j < straight) return events[idx + 1 + j];
     if (!hold) return undefined;
-    const e = events[wrapAt + (j - straight)];
+    const e = again[wrapAt + (j - straight)];
     // Seen from here, a chord of the loop's start is one pass of the hold later.
     return e && e.tick < hold.to - 1e-6 ? { ...e, tick: Math.max(e.tick, hold.from) + (hold.to - hold.from) } : undefined;
   };

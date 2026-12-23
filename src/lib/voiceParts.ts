@@ -69,9 +69,12 @@ const BRACKET = /\[([^\]\s]{1,16})\]/g;
 /** Words of a run: chords and spaces removed. */
 const hasWords = (text: string) => text.replace(BRACKET, (all, c: string) => (isChordToken(c) ? '' : all)).trim().length > 0;
 
+/** Every part with words in a line. */
+export const lineVoices = (line: string): Set<VoicePart> => new Set(voiceRuns(line).filter((r) => hasWords(r.text)).map((r) => r.voice));
+
 /** The part of a whole line, or 'mixed' when words of different parts share it. */
 export function lineVoice(line: string): VoicePart | 'mixed' {
-  const parts = new Set(voiceRuns(line).filter((r) => hasWords(r.text)).map((r) => r.voice));
+  const parts = lineVoices(line);
   if (parts.size === 0) return 'lead';
   return parts.size === 1 ? [...parts][0] : 'mixed';
 }
