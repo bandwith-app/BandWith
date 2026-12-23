@@ -66,7 +66,9 @@ export const SongLiveSection: React.FC<{
   steps?: LiveStep[];
   /** A tempo found on the recording goes here instead of being saved (the editor's one Save, case 41). */
   onBpm?: (bpm: string) => void;
-}> = ({ song, isAdmin, onOpenFiles, onSaved, focus, onTellAdmin, v2, steps: only, onBpm }) => {
+  /** Line times from a .lrc file wait for the editor's Save. */
+  pendingTimes?: boolean;
+}> = ({ song, isAdmin, onOpenFiles, onSaved, focus, onTellAdmin, v2, steps: only, onBpm, pendingTimes }) => {
   const t = useT();
   const chart = asSongChart(song.chord_chart);
   const readiness = React.useMemo(() => readinessOfSong(song as never), [song]);
@@ -191,7 +193,11 @@ export const SongLiveSection: React.FC<{
             meter={meter}
             onBpm={(v) => (onBpm ? onBpm(String(v).slice(0, 3)) : void save('tempo', { bpm: String(v).slice(0, 3) }))}
             // Case 39: the step (and Ready for Live) shows done at once, not after a reload.
-            onSaved={(v) => onSaved({ ...song, first_downbeat_ms: v.firstDownbeatMs } as Song)}
+            // The lines of a .lrc were placed again with it: my own change, never asked about at Save.
+            onSaved={(v) => {
+              setPartsRev((n) => n + 1);
+              onSaved({ ...song, first_downbeat_ms: v.firstDownbeatMs, ...(v.lines ? { line_timing: v.lines } : {}) } as Song);
+            }}
           />
         </>
       ) : (
@@ -251,6 +257,7 @@ export const SongLiveSection: React.FC<{
             meter={meter}
             audio={song.audio_url || undefined}
             pendingAudio={false}
+            pendingTimes={pendingTimes}
             trackSectionsRev={partsRev}
             onSaved={(lineTiming) => onSaved({ ...song, line_timing: lineTiming })}
           />

@@ -16,7 +16,7 @@ import { liveLines, lyricsHash, MIN_LINE_TICK, timingFromBars, type LineTiming }
 import { parseLyrics } from './lyrics';
 import { tickMs, type Meter } from './meter';
 import { buildTimeline, sectionGroups, type TimelineSong } from './playhead';
-import type { TempoSegment } from './tempoMap';
+import { msForBeats, type TempoSegment } from './tempoMap';
 
 export interface TapLine {
   /** Index in liveLines(). */
@@ -88,7 +88,23 @@ export function ticksOfMs(ms: number, clock: TapClock): number {
   return beats * perBeat;
 }
 
+/** The other way round: where a tick falls in the track (ms into the file). */
+export function msOfTicks(tick: number, clock: TapClock): number {
+  const bpm = clock.bpm ?? 0;
+  if (!(bpm > 0)) return NaN;
+  const bar1 = clock.firstDownbeatMs && clock.firstDownbeatMs > 0 ? clock.firstDownbeatMs : 0;
+  const beats = (tick * tickMs(clock.meter, bpm)) / (60000 / bpm);
+  return clock.tempo?.segments?.length ? msForBeats(clock.tempo.segments, bar1, beats) : bar1 + beats * (60000 / bpm);
+}
+
 const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Every line moved together, ms of the track (minus: earlier). What a line keeps beside its start (two voices, to tap again) stays. */
+export function moveLines(timing: LineTiming, byMs: number, clock: TapClock): LineTiming {
+  if (!byMs) return timing;
+  const at = timing.at.map((x) => Math.max(MIN_LINE_TICK, round2(ticksOfMs(msOfTicks(x, clock) + byMs, clock))));
+  return { ...timing, at, ...(timing.ms ? { ms: timing.ms.map((m) => m + byMs) } : {}) };
+}
 
 /** Every line tapped (ms into the track, tapLines order) → the song's line timing; null when something is missing. */
 export function timingFromTaps(lyrics: string, taps: number[], clock: TapClock): LineTiming | null {

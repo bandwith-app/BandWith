@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Abra Tempo da letra",
         items: [
           "No Repertório, toque na música, depois em **Editor**, **Avançado** e na aba **Tempos**.",
-          "Toque em **Tempo da letra**. A linha mostra o que está salvo: **Estimadas pela duração da música.**, **Sincronizadas: marcadas junto com a faixa** ou **Sincronizadas: compassos por linha**.",
+          "Toque em **Tempo da letra**. A linha mostra o que está salvo: **Estimadas pela duração da música.**, **Sincronizadas: marcadas junto com a faixa**, **Sincronizadas: compassos por linha** ou **Sincronizadas: tempos de um arquivo .lrc** (veja [[import-chords-and-lyrics]]).",
         ],
       },
       {
@@ -532,6 +532,15 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Tempo da letra enquanto a faixa toca: três linhas marcadas, a próxima no botão grande." },
+      {
+        type: "steps",
+        title: "Mover todas as linhas juntas",
+        items: [
+          "Todas as linhas acendem um pouco antes ou depois? Abra **Tempo da letra** em uma música marcada na faixa: abaixo dos botões está **Mover todas as linhas**.",
+          "Toque em **Tocar**, ou em uma linha da lista para começar pouco antes. **Acesa agora no Live** mostra a linha que o Live acenderia naquele momento.",
+          "Toque em 0,1 s ou 0,5 s em **Antes** ou **Mais tarde** até ficar certo e depois toque em **Salvar**.",
+        ],
+      },
       {
         type: "steps",
         title: "Sem faixa: compassos por linha",

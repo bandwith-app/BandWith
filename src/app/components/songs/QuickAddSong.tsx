@@ -16,11 +16,14 @@ import { readSongFile, SONG_FILE_ACCEPT, songFileTooLarge, type ImportedSong } f
 import type { CatalogSong } from '@/lib/songCatalog';
 import { ChordImportSheet } from '@/app/components/rehearsal/ChordImportSheet';
 import { LyricsTools, LyricsUndo } from './LyricsTools';
+import { otherLength, type LineTimes } from '@/lib/lrc';
+import { otherLengthText } from '@/app/components/rehearsal/LineTimesNotes';
 import { clearFormDraft, formDraftKey, listFormDraftKeys, readFormDraft, useFormDraft } from '@/lib/formDraft';
 import { IrealForumImport } from '@/app/components/rehearsal/IrealForumImport';
 import { CatalogSuggestions, useCatalogSearch } from './CatalogSuggestions';
 import { KeyField } from './KeyField';
 import { BpmField } from './BpmField';
+import { TimesBpm } from './TimesBpm';
 import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
 import { DurationField } from './DurationField';
 import { songIdentity } from '@/lib/songPayload';
@@ -86,6 +89,7 @@ interface KeptSong {
   link: string;
   chart: SongChart | null;
   picked: CatalogSong | null;
+  lineTimes?: LineTimes | null;
   fileLost?: boolean;
   /** The title the form opened with (the picker's search). */
   from?: string;
@@ -109,7 +113,7 @@ function keptSong(form: string | null, from: string): { key: string; value: Kept
 }
 
 /** Text files with lyrics or chords (read here), as opposed to a recording or a PDF (uploaded). */
-const LYRICS_FILE = /\.(musicxml|mxl|xml|cho|chordpro|chopro|pro|crd|txt)$/i;
+const LYRICS_FILE = /\.(musicxml|mxl|xml|cho|chordpro|chopro|pro|crd|txt|lrc)$/i;
 type Step = 'choose' | 'write' | 'ireal';
 
 export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany, initialTitle = '', zIndex = 120, active = false }: QuickAddOptions) {
@@ -185,7 +189,14 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   };
 
   /** The lyrics an import replaced, to put back (gone once the words change again). */
-  const [beforeImport, setBeforeImport] = React.useState<{ lyrics: string; to: string; filled: Partial<Record<'title' | 'artist' | 'key' | 'bpm', string>>; chart: SongChart | null; toChart: SongChart | null } | null>(null);
+  const [beforeImport, setBeforeImport] = React.useState<{ lyrics: string; to: string; lineTimes: LineTimes | null; times?: 'too' | 'only'; filled: Partial<Record<'title' | 'artist' | 'key' | 'bpm', string>>; chart: SongChart | null; toChart: SongChart | null } | null>(null);
+  /** Times read from a .lrc: the song starts with its lines timed, once it has a BPM. */
+  const [lineTimes, setLineTimes] = React.useState<LineTimes | null>(null);
+  /** …which is asked here when the file was picked without it. */
+  const [askBpm, setAskBpm] = React.useState(false);
+
+  // The BPM taken away again: asked here, not the times left out with nothing said. Once asked it stays while it's typed.
+  if (lineTimes && !bpm.trim() && !askBpm) setAskBpm(true);
 
   // Imported chords and/or lyrics fill what the form doesn't have yet.
   const handleImport = (song: ImportedSong) => {
@@ -196,7 +207,11 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       ...(!key.trim() && (song.key || keyLabel(song.chart?.key)) ? { key: song.chart?.key ? keyLabel(song.chart.key) || '' : (song.key ?? '').slice(0, 8) } : {}),
       ...(!bpm && (song.chart?.bpm || song.bpm) ? { bpm: String(song.chart?.bpm || song.bpm).slice(0, 3) } : {}),
     };
-    setBeforeImport(song.lyrics ? { filled, chart, toChart: song.chart ?? chart, lyrics, to: song.lyrics } : null);
+    setBeforeImport(song.lyrics || song.times ? { filled, chart, toChart: song.chart ?? chart, lyrics, to: song.lyrics ?? lyrics, lineTimes, ...(song.times ? { times: song.lyrics ? ('too' as const) : ('only' as const) } : {}) } : null);
+    if (song.times || song.lyrics) {
+      setLineTimes(song.times ?? null);
+      setAskBpm(!!song.times && !bpm && !song.bpm);
+    }
     if (song.chart) {
       setChart(song.chart);
       if (!key.trim() && song.chart.key) setKey(keyLabel(song.chart.key) || '');
@@ -406,7 +421,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   const keptForm = formDraftKey('song-add', user?.id, bandId);
   const [keptKey, setKeptKey] = React.useState<string | null>(null);
   const [keptBack, setKeptBack] = React.useState<{ fileLost: boolean } | null>(null);
-  const toKeep: KeptSong = { title, artist, key, bpm, duration: duration ?? null, genre, status, lyrics, link, chart, picked, fileLost: !!recording || !!chartFile || !!keptBack?.fileLost, from: startTitle.current };
+  const toKeep: KeptSong = { title, artist, key, bpm, duration: duration ?? null, genre, status, lyrics, link, chart, picked, lineTimes, fileLost: !!recording || !!chartFile || !!keptBack?.fileLost, from: startTitle.current };
   const { clear: clearKept, store: storeKept } = useFormDraft(keptKey, toKeep, active && dirty && !waitingId && step === 'write');
   // Emptied by hand: nothing left to keep.
   const wasDirty = React.useRef(dirty);
@@ -437,7 +452,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       title,
       artist,
       ...(isAdmin
-        ? { key, bpm, durationSeconds: duration, genre, status, lyrics, chordChart: chart, ...(withoutFiles ? {} : { recording, chart: chartFile }) }
+        ? { key, bpm, durationSeconds: duration, genre, status, lyrics, chordChart: chart, lineTimes, ...(withoutFiles ? {} : { recording, chart: chartFile }) }
         : {}),
       link,
       catalog: picked ? { title: picked.title, artist: picked.artist } : null,
@@ -532,6 +547,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     setRecording(null);
     setChartFile(null);
     setLeftOut('');
+    setLineTimes(kept?.lineTimes ?? null);
+    setAskBpm(!!kept?.lineTimes && !kept.bpm);
     setLink(kept?.link ?? '');
     setLinkOpen(!isAdmin || !!kept?.link);
     setError(null);
@@ -551,6 +568,21 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     .filter(Boolean)
     .join(' · ');
 
+  // The band's recording, picked here: its own length, before the one typed or known from the catalog.
+  const [recordingSeconds, setRecordingSeconds] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    setRecordingSeconds(null);
+    if (!recording || !lineTimes) return;
+    let gone = false;
+    void import('@/lib/chordAnalyzer/load')
+      .then((m) => m.probeDuration(recording))
+      .then((s) => !gone && setRecordingSeconds(s))
+      .catch(() => {});
+    return () => void (gone = true);
+  }, [recording, lineTimes]);
+  const songSeconds = recordingSeconds ?? duration ?? null;
+  const otherRecording = lineTimes && lyrics.trim() ? otherLength(lineTimes, songSeconds) : null;
+  const timesFor = { bpm, lyrics, durationSeconds: songSeconds, recording, timed: !!lineTimes };
   const fileAccept = songFileAccept();
   const fileInputEl = (
     <input
@@ -674,10 +706,13 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
 
       {isAdmin && beforeImport && lyrics === beforeImport.to && (
         <LyricsUndo
+          times={beforeImport.times}
           onUndo={() => {
             setLyrics(beforeImport.lyrics);
+            setLineTimes(beforeImport.lineTimes);
             // Only what it filled, and only if it wasn't changed since.
             const { filled } = beforeImport;
+            setAskBpm(!!beforeImport.lineTimes && (!bpm || bpm === filled.bpm));
             if (filled.title && title === filled.title) setTitle('');
             if (filled.artist && artist === filled.artist) setArtist('');
             if (filled.key && key === filled.key) setKey('');
@@ -687,7 +722,21 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
           }}
         />
       )}
-      {isAdmin && <LyricsTools title={title} artist={artist} hasLyrics={!!lyrics.trim()} onImport={handleImport} zIndex={zIndex + 10} />}
+      {isAdmin && <LyricsTools title={title} artist={artist} hasLyrics={!!lyrics.trim()} onImport={handleImport} timesFor={timesFor} zIndex={zIndex + 10} />}
+      {isAdmin && otherRecording && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 rounded-[20px] bg-card text-card-foreground" data-times-other-length>
+          <p className="bw-body-md flex-1 min-w-[16ch]">{otherLengthText(otherRecording, t)}</p>
+          <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => setLineTimes(null)}>
+            {t('Use only the words')}
+          </PillButton>
+        </div>
+      )}
+      {isAdmin && lineTimes && askBpm && lyrics.trim() && (
+        <div className="flex flex-col gap-3 p-4 rounded-[24px] bg-card text-card-foreground" data-times-need-bpm>
+          <p className="bw-body-md">{t('The file has a time for each line. Live counts in beats: write the song’s BPM to use them, or the song is added with the words only.')}</p>
+          <TimesBpm value={bpm} onChange={setBpm} recording={recording} />
+        </div>
+      )}
       {isAdmin && (
         <label className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-2 focus-within:border-foreground transition-[border-color]">
           <span className="bw-label-sm text-muted-foreground">{t('Lyrics')}</span>
@@ -827,7 +876,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
         </p>
       )}
       {errorLine}
-      <ChordImportSheet open={importOpen} onClose={() => setImportOpen(false)} onPick={handleImport} title={title} artist={artist} hasLyrics={!!lyrics.trim()} zIndex={zIndex + 10} />
+      <ChordImportSheet open={importOpen} onClose={() => setImportOpen(false)} onPick={handleImport} title={title} artist={artist} hasLyrics={!!lyrics.trim()} timesFor={timesFor} zIndex={zIndex + 10} />
     </div>
   );
 

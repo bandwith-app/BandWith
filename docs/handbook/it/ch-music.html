@@ -57,7 +57,7 @@
   </ol>
   <p class="steps-title">Gli altri modi di iniziare</p>
   <ul>
-    <li><b class="ui">From a file</b>: scegliere un file. Una registrazione o uno spartito PDF viene allegato e, se non è scritto un titolo, dà il nome al brano. Un file di testo o accordi (ChordPro, MusicXML, testo) compila testo e accordi. Il modulo si apre poi con il file.</li>
+    <li><b class="ui">From a file</b>: scegliere un file. Una registrazione o uno spartito PDF viene allegato e, se non è scritto un titolo, dà il nome al brano. Un file di testo o accordi (ChordPro, MusicXML, testo, .lrc) compila testo e accordi. Il modulo si apre poi con il file.</li>
     <li><b class="ui">More options</b>, sotto le tre scelte, apre subito il modulo completo.</li>
     <li><b class="ui">Other ways to start</b>, in cima a <b class="ui">Write it</b> e <b class="ui">From iReal Pro</b>, torna alle tre scelte.</li>
   </ul>
@@ -423,7 +423,7 @@
   <ol class="steps">
     <li>In <b class="ui">Add song</b>, toccare <b class="ui">More options</b>, poi <b class="ui">Add lyrics &amp; chords</b>. Nella pagina di un brano, toccare <b class="ui">Editor</b>, poi <b class="ui">Expert</b>, la scheda <b class="ui">Structure</b> e <b class="ui">Import chords and lyrics</b>.</li>
     <li>Si sceglie una scheda: <b class="ui">From the forum</b>, <b class="ui">From file</b> o <b class="ui">Lyrics</b>.</li>
-    <li><b class="ui">From file</b>: con <b class="ui">Choose a file</b> si sceglie un file MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro) o di testo (.txt).</li>
+    <li><b class="ui">From file</b>: con <b class="ui">Choose a file</b> si sceglie un file MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro), di testo (.txt) o con i tempi delle righe (.lrc). <b class="ui">From a file</b>, subito sopra le parole, apre lo stesso posto.</li>
     <li><b class="ui">Lyrics</b>: <b class="ui">Find lyrics</b> apre una ricerca sul web con titolo e artista già scritti. Si copiano le parole, si torna nell'app e si tocca <b class="ui">Paste from clipboard</b>, oppure le si incolla nella casella e si tocca <b class="ui">Preview</b>. <b class="ui">Find lyrics</b> e <b class="ui">Paste lyrics</b> sono anche subito sopra le parole in <b class="ui">Add song</b> e nell'<b class="ui">Editor</b> del brano.</li>
     <li>Si controlla l'anteprima e si tocca <b class="ui">Use these lyrics</b>, oppure <b class="ui">Back</b>. In <b class="ui">Add song</b> il pulsante diventa allora <b class="ui">Lyrics &amp; chords added</b>; nell'editor una scheda <b class="ui">Lyrics</b> mostra la prima riga e il numero di righe, con <b class="ui">Preview lyrics</b> e una X per rimuoverlo. Chiudendo il foglio di importazione con un testo non ancora usato, l'app prima lo chiede.</li>
     <li>Si tocca <b class="ui">Add song</b>, oppure <b class="ui">Save</b> nell'editor.</li>
@@ -436,6 +436,8 @@
     <li>Quello che la pagina lascia attorno alle parole (come crediti, link e pulsanti) viene tolto, e l'anteprima dice cosa. Un testo senza nomi delle sezioni viene diviso in strofe, pre-ritornelli e ritornelli. <b class="ui">Edit the words</b> nell'anteprima permette di correggere.</li>
     <li><b class="ui">Undo</b> rimette il testo di prima, finché le parole non cambiano di nuovo.</li>
     <li>BandWith legge gli appunti solo quando si tocca incolla. Quello che si stava scrivendo resta sul dispositivo durante la ricerca, anche se il telefono chiude l'app; un file scelto va scelto di nuovo.</li>
+    <li>Un file <b class="ui">.lrc</b> ha le parole con un tempo per ogni riga. L'anteprima propone <b class="ui">Use lyrics and times</b> (testo e tempi), <b class="ui">Use only the words</b> (solo il testo) e, quando il brano ha già queste parole, <b class="ui">Add only the times</b> (solo i tempi): parole e accordi del brano restano. Dopo il salvataggio, Live accende ogni riga al suo momento senza che nessuno tocchi.</li>
+    <li>Live conta in battiti, quindi ai tempi servono i BPM del brano: se mancano, l'app li chiede, o li stima dalla registrazione del brano: vanno controllati. I tempi valgono per una registrazione: se quella della band ha un'altra durata, o se le righe hanno già i loro tempi, l'anteprima lo dice prima.</li>
     <li><b class="ui">Find lyrics</b> ha bisogno di segnale. Incollare funziona anche senza, come aggiungere un brano nuovo; per salvare una modifica a un brano serve il segnale.</li>
     <li>Da iReal Pro sul dispositivo: Share › Export › MusicXML, salvataggio in File, poi <b class="ui">From file</b>.</li>
   </ul>
