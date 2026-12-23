@@ -9,7 +9,7 @@ import { followContext, followFrame } from '@/lib/followTempo';
 import { audioKey, songTempo } from '@/lib/tempoMap';
 import { lyricsHash, timingFromBars, validLineTiming } from '@/lib/lineTiming';
 import { normalizeLyrics } from '@/lib/songFormat';
-import { downbeatFor, PRACTICE_CLIENT, playableChart, practiceSongOf, recordingPlayhead, songEndsAt, timingForShown } from '@/lib/practiceFollow';
+import { barPlace, downbeatFor, PRACTICE_CLIENT, playableChart, practiceSongOf, recordingPlayhead, songEndsAt, timingForShown, waitingPlayhead } from '@/lib/practiceFollow';
 import { TEMPO_TEST_AUDIO, TEMPO_TEST_CHART as CHART, TEMPO_TEST_MAP } from '@/lib/demo/fixtures/tempoTestSong';
 import type { SongChart } from '@/lib/ireal';
 
@@ -238,3 +238,18 @@ describe('Codex 12-18 round 2', () => {
   });
 });
 
+describe('Pause and Resume from there, at the BPM (owner, 12-22)', () => {
+  // 4/4 at 120: a bar is 2 s, a line two bars. Verse: bars 0-3, Chorus: 4-7.
+  const tl = buildTimeline({ lyrics: ['# Verse', 'Ferry lights', 'Staten Island', '# Chorus', 'Hold the rail', 'Sing it home'].join('\n'), bpm: 120, timeSignature: '4/4' })!;
+
+  it('is named as Live names it: the section, and which bar of it', () => {
+    expect(barPlace(tl, 0)).toEqual({ label: 'Verse', bar: 1 });
+    expect(barPlace(tl, 5)).toEqual({ label: 'Chorus', bar: 2 });
+  });
+
+  it('waiting, its line stays lit and nothing moves', () => {
+    const ctx = followContext(tl, ['# Verse', 'Ferry lights', 'Staten Island', '# Chorus', 'Hold the rail', 'Sing it home'].join('\n'));
+    const s = waitingPlayhead('s', 120, 4);
+    for (const now of [NOW, NOW + 3_600_000]) expect(followFrame(ctx, playheadAt(tl, s, now), s)).toMatchObject({ line: '1:0', bar: 4 });
+  });
+});
