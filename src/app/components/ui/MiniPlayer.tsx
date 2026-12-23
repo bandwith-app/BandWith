@@ -47,9 +47,13 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
   // (`--bw-mini-player-clear`, with `data-bw-mini-player` on <html>): hub pages end their
   // list and lift their bottom action above it (release gate 2: it covered the last
   // Contracts card and, on the iPad, "Create document"). styles/index.css.
-  // The element on screen now, not a ref: back just as it had finished leaving, the player is a new
-  // element, and the one gone measured as the whole screen (the page under it went blank).
+  // The element put on screen last, not a ref: back just as it had finished leaving, the player is a
+  // new element, and the one gone measured as the whole screen (the page under it went blank).
+  // One that goes doesn't take the place of the new one.
   const [el, setEl] = React.useState<HTMLDivElement | null>(null);
+  const box = React.useCallback((node: HTMLDivElement | null) => {
+    if (node) setEl(node);
+  }, []);
   // The reader open on this song has the player in it (Practice, case 47): one player on screen.
   const reader = useLyricsDoc();
   const inReader = !!p.track && !!reader?.songId && reader.songId === p.track.id;
@@ -70,6 +74,8 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
     };
     if (!shown || !el) return clear();
     const measure = () => {
+      // Off the page its offsetTop is 0, as if it took the whole screen.
+      if (!el.isConnected) return;
       // offsetTop: where it rests, not where its entrance animation has it right now.
       const space = Math.max(0, Math.round(window.innerHeight - el.offsetTop + 12));
       root.style.setProperty('--bw-mini-player-clear', `${space}px`);
@@ -128,7 +134,7 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
       {shown && song && (
         <motion.div
           key="mini-player"
-          ref={setEl}
+          ref={box}
           role="region"
           aria-label={tr('Now playing')}
           initial={{ y: 24, opacity: 0 }}

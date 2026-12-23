@@ -12,11 +12,11 @@ let state: PlayerState = { track: { id: 's1', title: 'Paper Boats' }, status: 'p
 vi.mock('@/lib/audioPlayer', () => ({ usePlayer: () => state, seekTo: vi.fn(), stopPlayer: vi.fn(), rewindPlayer: vi.fn(), togglePlay: vi.fn() }));
 vi.mock('@/lib/services/songFiles', () => ({ openSongResource: vi.fn() }));
 vi.mock('@/lib/lyrics', () => ({ openLyrics: vi.fn(), useLyricsDoc: () => null }));
-/** The copy of the player on screen: another number is another element, as when it comes back after its exit. */
-let copy = 1;
+/** The copies of the player on the page: another number is another element, as when it comes back after its exit. */
+let copies = [1];
 vi.mock('motion/react', async (original) => ({
   ...(await original<typeof import('motion/react')>()),
-  AnimatePresence: ({ children }: { children: React.ReactNode }) => <React.Fragment key={copy}>{children}</React.Fragment>,
+  AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{copies.map((n) => <React.Fragment key={n}>{children}</React.Fragment>)}</>,
 }));
 
 import { MiniPlayer } from '../MiniPlayer';
@@ -24,11 +24,13 @@ import { MiniPlayer } from '../MiniPlayer';
 const root = document.documentElement;
 const clearance = () => root.style.getPropertyValue('--bw-mini-player-clear');
 const offsetTop = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetTop')!;
+let top = 735;
 let watched: { el: Element; look: () => void }[] = [];
 
 beforeEach(() => {
   watched = [];
-  copy = 1;
+  top = 735;
+  copies = [1];
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -46,31 +48,73 @@ beforeEach(() => {
   Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
     configurable: true,
     get(this: HTMLElement) {
-      return this.isConnected && this.classList.contains('bw-mini-player') ? 735 : 0;
+      return this.isConnected && this.classList.contains('bw-mini-player') ? top : 0;
     },
   });
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: 915 });
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   Object.defineProperty(HTMLElement.prototype, 'offsetTop', offsetTop);
 });
+
+const players = () => [...document.querySelectorAll('.bw-mini-player')];
+/** The copies on the page change, with the player up all along. */
+const change = (view: ReturnType<typeof render>, now: number[]) => {
+  copies = now;
+  state = { ...state, position: state.position + 1 };
+  view.rerender(<MiniPlayer />);
+};
 
 describe('the small player back just as it had left', () => {
   it('the page follows the one on screen, not the one gone', () => {
     const view = render(<MiniPlayer />);
     expect(clearance()).toBe('192px');
-    const old = document.querySelector('.bw-mini-player')!;
+    const [old] = players();
+    const oldLooks = watched.filter((w) => w.el === old);
+    expect(oldLooks).toHaveLength(1);
 
-    copy = 2;
-    state = { ...state, position: 1 };
-    view.rerender(<MiniPlayer />);
+    change(view, [2]);
     expect(old.isConnected).toBe(false);
     // The browser says the size of what it watches changed: the old one, taken away, is now 0 by 0.
     act(() => [...watched].forEach((w) => w.look()));
-
     expect(clearance()).toBe('192px');
-    expect(watched.map((w) => w.el)).toEqual([document.querySelector('.bw-mini-player')]);
+    expect(watched.map((w) => w.el)).toEqual(players());
+
+    // Said late, about the one gone: never measured.
+    act(() => oldLooks.forEach((w) => w.look()));
+    expect(clearance()).toBe('192px');
+    // The new one is followed: an error makes it taller.
+    top = 700;
+    act(() => [...watched].forEach((w) => w.look()));
+    expect(clearance()).toBe('227px');
+  });
+
+  it('the old one going after the new one came leaves the new one its room', () => {
+    const view = render(<MiniPlayer />);
+    const [old] = players();
+    change(view, [1, 2]);
+    change(view, [2]);
+    expect(old.isConnected).toBe(false);
+    expect(players()).toHaveLength(1);
+    act(() => [...watched].forEach((w) => w.look()));
+    expect(root.hasAttribute('data-bw-mini-player')).toBe(true);
+    expect(clearance()).toBe('192px');
+    expect(watched.map((w) => w.el)).toEqual(players());
+  });
+
+  it('a turn of the screen just after: the new one is measured, and nothing is left once it goes', () => {
+    vi.useFakeTimers();
+    const view = render(<MiniPlayer />);
+    act(() => void window.dispatchEvent(new Event('resize')));
+    change(view, [2]);
+    act(() => void vi.advanceTimersByTime(400));
+    expect(clearance()).toBe('192px');
+    change(view, []);
+    view.unmount();
+    expect(root.hasAttribute('data-bw-mini-player')).toBe(false);
+    expect(clearance()).toBe('');
   });
 });
