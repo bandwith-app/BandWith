@@ -29,14 +29,15 @@ import { PracticeCountInStrip } from './PracticeCountIn';
 import { practiceBars, setPracticeCountIn, usePracticeCountIn } from '@/lib/practiceCountIn';
 import { useFollowTempo, type FollowSong, type FollowTempo, type StageFollowPlayhead } from '@/app/components/dashboard/StageFollow';
 import { pausePlayer, playerClock, usePlayer } from '@/lib/audioPlayer';
-import { countInPlan, startCountIn, stopCountIn, type CountInState } from '@/lib/countIn';
+import { stopCountIn, type CountInState } from '@/lib/countIn';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { unlockAudio } from '@/lib/liveAudio';
 import type { LyricsDoc } from '@/lib/lyrics';
 import { songMeter, type Meter } from '@/lib/meter';
-import { startPlayhead, stopPlayhead, type PlayheadState } from '@/lib/playhead';
-import { barPlace, downbeatFor, pausedBar, PRACTICE_CLIENT, playableChart, recordingPlayhead, songEndsAt, timingForShown, waitingPlayhead } from '@/lib/practiceFollow';
+import { pausePlayhead, startPlayhead, stopPlayhead, type PlayheadState } from '@/lib/playhead';
+import { planResume } from '@/lib/playSequence';
+import { barPlace, downbeatFor, PRACTICE_CLIENT, playableChart, recordingPlayhead, songEndsAt, timingForShown, waitingPlayhead } from '@/lib/practiceFollow';
 import { loadPracticeTiming, type PracticeTiming } from '@/lib/services/practiceTiming';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { clickForSong, nowMs, START_LEAD_MS, type ClickState } from '@/lib/stageClick';
@@ -70,14 +71,16 @@ export interface PracticeFollow {
   bpm: number | null;
   /** From the top. */
   start: () => void;
-  pause: () => void;
-  resume: () => void;
+  /** The header's button: Play, Stop while it counts, Pause or Resume. */
+  press: () => void;
   stop: () => void;
   /** The count-in and the beat light, portalled to <body>. */
   layers: React.ReactNode;
 }
 
 const nothing = () => undefined;
+/** A second tap this soon is the same tap: it never undoes the first. */
+const SAME_TAP_MS = 400;
 
 /**
  * The reader's follow for `doc` (null: closed). `lyrics` is the song as the
@@ -169,8 +172,6 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
 
   // ── The song's BPM as the clock (no recording) ──
   const [tempoState, setTempoState] = React.useState<PlayheadState | null>(null);
-  /** The bar it is paused on. */
-  const [pausedOn, setPausedOn] = React.useState<number | null>(null);
   const [countState, setCountState] = React.useState<CountInState | null>(null);
   const [clickState, setClickState] = React.useState<ClickState | null>(null);
   // Bars (off, 1, 2) and sound chosen in the strip, on this device (case 48).
@@ -203,6 +204,8 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
     },
     [countSong, songId],
   );
+  /** The bar it is paused on. */
+  const pausedOn = tempoState?.paused ? tempoState.bar : null;
   const waiting = React.useMemo(() => (pausedOn != null && songId && bpm ? waitingPlayhead(songId, bpm, pausedOn) : null), [pausedOn, songId, bpm]);
   const playhead = React.useMemo<StageFollowPlayhead | undefined>(
     () => (ps && songId ? { state: recording ? recState : (waiting ?? tempoState), mine: true, offset: 0, set: setTempoState, clientId: PRACTICE_CLIENT } : undefined),
@@ -229,30 +232,15 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
 
   const timeline = follow.ctx?.timeline ?? null;
   const stop = React.useCallback(() => {
-    setPausedOn(null);
     setCountState((s) => (s?.on ? stopCountIn(s) : s));
-    setTempoState((s) => (s?.on ? stopPlayhead(s) : s));
+    setTempoState((s) => (s?.on || s?.paused ? stopPlayhead(s) : s));
     setClickState((s) => (s?.on ? { ...s, seq: nextSeq(s.seq), on: false } : s));
   }, []);
-  /** Counts in (`n` bars) and plays from the start of `from` (0: the top). */
-  const begin = (n: 0 | 1 | 2, from = 0) => {
+  /** Another song's recording in the mini player (this one's would be the clock): it pauses, not two
+      songs at once; one asked to resume and still buffering too ("paused" until it plays). */
+  const begin = (n: 0 | 1 | 2) => {
     if (!tempoOffered || !songId || !bpm) return;
-    setPausedOn(null);
-    // Another song's recording in the mini player (this one's would be the clock): it pauses, not two
-    // songs at once; one asked to resume and still buffering too ("paused" until it plays).
     pausePlayer();
-    const bar = timeline ? Math.min(from, timeline.bars.length - 1) : 0;
-    const at = bar > 0 ? { bpm: bpm * (timeline!.bars[bar].tempo ?? 1), meter: timeline!.bars[bar].meter } : undefined;
-    if (n > 0 && countUi.forceable && at) {
-      // The count of the bar it comes back on: its time, its tempo, and no pickup (that is bar 1's).
-      unlockAudio();
-      haptic.medium();
-      const count = startCountIn({ from: PRACTICE_CLIENT, songId, ...at, bars: n, style, now: nowMs(), prev: countState });
-      setCountState(count);
-      setTempoState((prev) => startPlayhead({ from: PRACTICE_CLIENT, songId, bpm, bar, startAt: count.startAt + countInPlan(count).endAt, prev }));
-      startClick(count.startAt, at);
-      return;
-    }
     if (n > 0 && countUi.forceable && countSong) {
       countUi.startFor({ ...countSong, countInBars: n });
       return;
@@ -261,23 +249,49 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
     setCountState((s) => (s?.on ? stopCountIn(s) : s));
     haptic.medium();
     const startAt = nowMs() + START_LEAD_MS;
-    setTempoState((prev) => startPlayhead({ from: PRACTICE_CLIENT, songId, bpm, bar, startAt, prev }));
-    startClick(startAt, at);
+    setTempoState((prev) => startPlayhead({ from: PRACTICE_CLIENT, songId, bpm, startAt, prev }));
+    startClick(startAt);
   };
   const start = () => begin(bars);
-  const pause = () => {
-    const bar = timeline && tempoState?.on ? pausedBar(timeline, tempoState, nowMs()) : null;
-    haptic.tap();
-    stop();
-    setPausedOn(bar);
+  /** From the start of the bar it was paused in, after the count of that bar (its time, its tempo). */
+  const goOn = (n: 0 | 1 | 2, state: PlayheadState | null) => {
+    if (!tempoOffered || !bpm || !timeline || !state?.paused) return;
+    // The first bar: the count-in the song starts with, its pickup too.
+    if (state.bar === 0) return begin(n);
+    // The song's BPM may have been changed meanwhile.
+    const plan = planResume({ from: PRACTICE_CLIENT, state: { ...state, bpm }, timeline, countInBars: n, style, now: nowMs(), prev: { countIn: countState } });
+    if (!plan) return;
+    pausePlayer();
+    unlockAudio();
+    haptic.medium();
+    const at = { bpm: plan.countIn.bpm, meter: timeline.bars[plan.playhead.bar].meter };
+    if (n > 0 && countUi.forceable) {
+      setCountState(plan.countIn);
+      setTempoState(plan.playhead);
+      startClick(plan.countIn.startAt, at);
+      return;
+    }
+    setCountState((s) => (s?.on ? stopCountIn(s) : s));
+    const startAt = nowMs() + START_LEAD_MS;
+    setTempoState({ ...plan.playhead, startAt });
+    startClick(startAt, at);
   };
-  const resume = () => begin(bars, pausedOn ?? 0);
+  const pause = () => {
+    haptic.tap();
+    const held = timeline && tempoState?.on ? pausePlayhead(tempoState, nowMs(), timeline) : null;
+    stop();
+    if (held) setTempoState(held);
+    return held;
+  };
+  const resume = () => goOn(bars, tempoState);
 
   // Another song, the reader closed or opened without Practice (the mini player's Lyrics): the tempo
   // run stops. So it does when it isn't offered any more: the recording starts playing, or the
   // follow is switched off for the app (follow_tempo) while it runs.
   const practising = !!ps;
-  React.useEffect(() => stop, [songId, practising, stop]);
+  // (The same song twice in a row in a setlist is another song too.)
+  const queueAt = doc?.queue?.index;
+  React.useEffect(() => stop, [songId, queueAt, practising, stop]);
   React.useEffect(() => {
     if (!tempoOffered) stop();
   }, [tempoOffered, stop]);
@@ -311,22 +325,53 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
   const paused = tempoOffered && pausedOn != null && timeline ? barPlace(timeline, Math.min(pausedOn, timeline.bars.length - 1)) : null;
   // The count-in's own tempo: bar 1's, or that of the bar it comes back on.
   const countBpm = (resuming && countState?.bpm) || (countSong && firstBarBpm(countSong, { marks: true })) || bpm || 0;
-  const strip = paused ? (
-    <PracticePausedStrip place={paused} onTop={start} />
-  ) : tempoOffered && ((countState?.on && counting) || (bars === 0 && !running)) ? (
+  // One guard for all of them: Pause, Resume, Stop and From the top take each other's place on the screen.
+  const tapped = React.useRef(-Infinity);
+  const tap = (run: () => void) => {
+    const at = performance.now();
+    if (at - tapped.current < SAME_TAP_MS) return;
+    tapped.current = at;
+    run();
+  };
+  // The strip goes with its button: the focus moves to the one in the header, which goes on from there.
+  const toHeader = () => document.querySelector<HTMLElement>('[data-practice-tempo]')?.focus();
+  const choices =
+    tempoOffered && ((countState?.on && counting) || (bars === 0 && !running)) ? (
       <PracticeCountInStrip
         state={countState?.on && counting ? countState : null}
         bpm={countBpm}
         bars={bars}
         accent={PRACTICE_ACCENT}
-        onStop={pause}
+        onStop={() =>
+          tap(() => {
+            toHeader();
+            pause();
+          })
+        }
         onBars={(n) => {
           setPracticeCountIn({ bars: n });
           // Counting: restart it at the new length. At rest (count-in off) it only sets the choice.
-          if (counting) begin(n, tempoState?.bar ?? 0);
+          if (resuming) goOn(n, pause());
+          else if (counting) begin(n);
         }}
       />
     ) : null;
+  const strip = paused ? (
+    <>
+      <PracticePausedStrip
+        place={paused}
+        onTop={() =>
+          tap(() => {
+            toHeader();
+            start();
+          })
+        }
+      />
+      {choices}
+    </>
+  ) : (
+    choices
+  );
 
   return {
     follow,
@@ -339,8 +384,7 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
     paused,
     bpm,
     start,
-    pause,
-    resume,
+    press: () => tap(paused ? resume : running ? pause : start),
     stop,
     layers,
   };
@@ -353,9 +397,6 @@ const usePlaceName = () => {
     place.label ? t('{section} · Bar {n}', { section: sectionLabel(place.label, t), n: place.bar }) : t('Bar {n}', { n: place.bar });
 };
 
-/** A second tap this soon is the same tap: it never undoes the first. */
-const SAME_TAP_MS = 400;
-
 /**
  * Tempo mode, in the reader's header, always the same button: Play (count-in, then the song at its BPM),
  * Stop while it counts, Pause, and Resume from there.
@@ -363,15 +404,14 @@ const SAME_TAP_MS = 400;
 export const PracticeTempoButton: React.FC<{ practice: PracticeFollow }> = ({ practice }) => {
   const t = useT();
   const placeName = usePlaceName();
-  const tapped = React.useRef(-Infinity);
   if (practice.mode !== 'tempo') return null;
   const now = practice.paused
-    ? { is: 'resume', label: t('Resume'), icon: <Play />, run: practice.resume }
+    ? { is: 'resume', label: t('Resume'), icon: <Play /> }
     : !practice.running
-      ? { is: 'play', label: t('Play at {bpm} BPM, after a count-in', { bpm: practice.bpm ?? 0 }), icon: <Play />, run: practice.start }
+      ? { is: 'play', label: t('Play at {bpm} BPM, after a count-in', { bpm: practice.bpm ?? 0 }), icon: <Play /> }
       : practice.counting
-        ? { is: 'stop', label: t('Stop'), icon: <Square />, run: practice.pause }
-        : { is: 'pause', label: t('Pause'), icon: <Pause />, run: practice.pause };
+        ? { is: 'stop', label: t('Stop'), icon: <Square /> }
+        : { is: 'pause', label: t('Pause'), icon: <Pause /> };
   return (
     <>
       <IconButton
@@ -380,12 +420,7 @@ export const PracticeTempoButton: React.FC<{ practice: PracticeFollow }> = ({ pr
         size="sm"
         icon={now.icon}
         data-practice-tempo={now.is}
-        onClick={() => {
-          const at = performance.now();
-          if (at - tapped.current < SAME_TAP_MS) return;
-          tapped.current = at;
-          now.run();
-        }}
+        onClick={practice.press}
       />
       {/* Said once it is paused: the focus stays on the button, whose name alone doesn't tell where. */}
       <span role="status" className="sr-only">
@@ -415,11 +450,7 @@ const PracticePausedStrip: React.FC<{ place: { label: string | null; bar: number
         size="sm"
         variant="outline"
         fullWidth={false}
-        onClick={(e) => {
-          // This strip goes: the focus stays with the song, on the button that now stops it.
-          e.currentTarget.closest('[role="dialog"]')?.querySelector<HTMLElement>('[data-practice-tempo]')?.focus();
-          onTop();
-        }}
+        onClick={onTop}
       >
         {t('From the top')}
       </PillButton>

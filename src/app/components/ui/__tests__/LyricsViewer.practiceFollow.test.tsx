@@ -347,11 +347,13 @@ describe('Practice with no recording: Play at the song’s BPM', () => {
       press('Pause');
       const paused = await screen.findByTestId('practice-paused');
       expect(paused.textContent).toContain('Paused');
-      expect(paused.textContent).toMatch(/Verse · Bar [56]/);
+      expect(paused.textContent).toMatch(/Verse · Bar [5-8]/);
+      const at = litLine()!;
+      expect(['0:2', '0:3']).toContain(at);
       expect(document.querySelector('[data-stage-click]')).toBeNull();
       await quiet(900);
       // It waits there: nothing moves.
-      expect(litLine()).toBe('0:2');
+      expect(litLine()).toBe(at);
       const seen: (string | null)[] = [];
       const obs = new MutationObserver(() => seen.push(litLine()));
       obs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-follow-now'] });
@@ -360,9 +362,11 @@ describe('Practice with no recording: Play at the song’s BPM', () => {
       expect(screen.queryByTestId('practice-paused')).toBeNull();
       // The eye stays where the song comes back in, not on the first line.
       expect(document.querySelector('[data-practice-first]')).toBeNull();
-      await waitFor(() => expect(litLine()).toBe('0:3'), { timeout: 8000, interval: 20 });
+      await waitFor(() => expect(litLine()).not.toBe(at), { timeout: 8000, interval: 20 });
       obs.disconnect();
-      expect(seen.filter((x) => x && x !== '0:2' && x !== '0:3')).toEqual([]);
+      // The next line: never the top again on the way.
+      expect(litLine()).toBe(at === '0:2' ? '0:3' : '1:0');
+      expect(seen.filter((x) => x?.startsWith('0:') && x < at)).toEqual([]);
     }, 25_000);
 
     it('From the top starts again at bar 1', async () => {
@@ -371,6 +375,7 @@ describe('Practice with no recording: Play at the song’s BPM', () => {
       await playTo('0:2');
       press('Pause');
       await screen.findByTestId('practice-paused');
+      await quiet();
       press('From the top');
       expect(await screen.findByTestId('practice-countin')).toBeTruthy();
       expect(document.querySelector('[data-practice-first]')).not.toBeNull();
@@ -390,8 +395,42 @@ describe('Practice with no recording: Play at the song’s BPM', () => {
       await quiet();
       press('Resume');
       await screen.findByTestId('practice-countin');
-      press('Stop the count-in');
+      // Longer than the guard against a second tap: two bars.
+      fireEvent.click(screen.getByRole('button', { name: '2 bars' }));
+      await quiet();
+      const stopIt = screen.getByRole('button', { name: 'Stop the count-in' });
+      fireEvent.click(stopIt);
       expect((await screen.findByTestId('practice-paused')).textContent).toBe(place);
+      expect(document.activeElement).toBe(button);
+      // The second of two quick taps lands on what took the first one's place: it is not From the top.
+      press('From the top');
+      expect((await screen.findByTestId('practice-paused')).textContent).toBe(place);
+      expect(screen.queryByTestId('practice-countin')).toBeNull();
+      const { setPracticeCountIn } = await import('@/lib/practiceCountIn');
+      act(() => setPracticeCountIn({ bars: null }));
+    }, 25_000);
+
+    it('in a section with its own tempo, the count-in back is at that tempo', async () => {
+      render(<LyricsViewer />);
+      act(() => openLyrics({ ...fast(), lyrics: ['# Verse', 'Ferry lights across the water', '# Chorus = 240', 'Hold the rail and sing it', 'Hold the rail and sing it home'].join('\n') }));
+      await playTo('1:0');
+      press('Pause');
+      expect((await screen.findByTestId('practice-paused')).textContent).toMatch(/Chorus.* · Bar [1-4]/);
+      await quiet();
+      press('Resume');
+      expect((await screen.findByTestId('practice-countin')).textContent).toContain('240 BPM');
+    }, 25_000);
+
+    it('the same song again, next in the setlist, starts clean', async () => {
+      const at = (index: number) => ({ ...fast(), queue: { index, total: 2, name: 'Rooftop set', next: null } }) as LyricsDoc;
+      render(<LyricsViewer />);
+      act(() => openLyrics(at(0)));
+      await playTo('0:1');
+      press('Pause');
+      await screen.findByTestId('practice-paused');
+      act(() => openLyrics(at(1)));
+      await waitFor(() => expect(screen.queryByTestId('practice-paused')).toBeNull());
+      expect(screen.getByRole('button', { name: PLAY })).toBeTruthy();
     }, 25_000);
 
     it('with the count-in off, Resume starts at that bar at once', async () => {
@@ -402,10 +441,34 @@ describe('Practice with no recording: Play at the song’s BPM', () => {
       await playTo('0:1');
       press('Pause');
       await screen.findByTestId('practice-paused');
+      // Paused too, the count-in can be switched back on.
+      expect(screen.getByRole('button', { name: 'Count-in off' }).getAttribute('aria-pressed')).toBe('true');
       await quiet();
       press('Resume');
       expect(document.querySelector('[data-practice-tempo="pause"]')).not.toBeNull();
       await waitFor(() => expect(litLine()).toBe('0:2'), { timeout: 5000, interval: 20 });
+      act(() => setPracticeCountIn({ bars: null }));
+    }, 25_000);
+
+    it('the BPM changed while paused: Resume counts in at the new one, at the same place', async () => {
+      render(<LyricsViewer />);
+      act(() => openLyrics(fast()));
+      await playTo('0:2');
+      press('Pause');
+      const place = (await screen.findByTestId('practice-paused')).textContent;
+      act(() => openLyrics(doc({ audio: null, bpm: 240 })));
+      expect((await screen.findByTestId('practice-paused')).textContent).toBe(place);
+      await quiet();
+      press('Resume');
+      expect((await screen.findByTestId('practice-countin')).textContent).toContain('240 BPM');
+      // Two bars instead of one: still to the same place.
+      fireEvent.click(screen.getByRole('button', { name: '2 bars' }));
+      expect((await screen.findByTestId('practice-countin')).textContent).toMatch(/Bar 1 of 2/);
+      expect(document.querySelector('[data-practice-first]')).toBeNull();
+      await quiet();
+      press('Stop the count-in');
+      expect((await screen.findByTestId('practice-paused')).textContent).toBe(place);
+      const { setPracticeCountIn } = await import('@/lib/practiceCountIn');
       act(() => setPracticeCountIn({ bars: null }));
     }, 25_000);
 

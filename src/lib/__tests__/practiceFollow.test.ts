@@ -4,12 +4,12 @@
  * of the same engine (tempo map, synced lines, the estimate).
  */
 import { describe, expect, it } from 'vitest';
-import { buildTimeline, playheadAt, startPlayhead, withoutHolds } from '@/lib/playhead';
+import { buildTimeline, playheadAt, withoutHolds } from '@/lib/playhead';
 import { followContext, followFrame } from '@/lib/followTempo';
 import { audioKey, songTempo } from '@/lib/tempoMap';
 import { lyricsHash, timingFromBars, validLineTiming } from '@/lib/lineTiming';
 import { normalizeLyrics } from '@/lib/songFormat';
-import { barPlace, downbeatFor, pausedBar, PRACTICE_CLIENT, playableChart, practiceSongOf, recordingPlayhead, songEndsAt, timingForShown, waitingPlayhead } from '@/lib/practiceFollow';
+import { barPlace, downbeatFor, PRACTICE_CLIENT, playableChart, practiceSongOf, recordingPlayhead, songEndsAt, timingForShown, waitingPlayhead } from '@/lib/practiceFollow';
 import { TEMPO_TEST_AUDIO, TEMPO_TEST_CHART as CHART, TEMPO_TEST_MAP } from '@/lib/demo/fixtures/tempoTestSong';
 import type { SongChart } from '@/lib/ireal';
 
@@ -241,24 +241,6 @@ describe('Codex 12-18 round 2', () => {
 describe('Pause and Resume from there, at the BPM (owner, 12-22)', () => {
   // 4/4 at 120: a bar is 2 s, a line two bars. Verse: bars 0-3, Chorus: 4-7.
   const tl = buildTimeline({ lyrics: ['# Verse', 'Ferry lights', 'Staten Island', '# Chorus', 'Hold the rail', 'Sing it home'].join('\n'), bpm: 120, timeSignature: '4/4' })!;
-  const from = (bar: number) => startPlayhead({ from: PRACTICE_CLIENT, songId: 's', bpm: 120, startAt: NOW, bar });
-
-  it('the bar being played, wherever in it', () => {
-    expect(pausedBar(tl, from(0), NOW + 1)).toBe(0);
-    expect(pausedBar(tl, from(0), NOW + 9_999)).toBe(4);
-    expect(pausedBar(tl, from(0), NOW + 10_001)).toBe(5);
-    // Resumed at bar 5 and paused a bar later: from there, not from the first pause.
-    expect(pausedBar(tl, from(5), NOW + 2_001)).toBe(6);
-  });
-
-  it('counting in: to bar 1, nothing to keep; to where it was paused, there again', () => {
-    expect(pausedBar(tl, from(0), NOW - 500)).toBeNull();
-    expect(pausedBar(tl, from(5), NOW - 500)).toBe(5);
-  });
-
-  it('the song over: nothing to resume', () => {
-    expect(pausedBar(tl, from(0), NOW + 16_001)).toBeNull();
-  });
 
   it('is named as Live names it: the section, and which bar of it', () => {
     expect(barPlace(tl, 0)).toEqual({ label: 'Verse', bar: 1 });

@@ -152,16 +152,17 @@ test('Practice with no recording: Play counts in, then the song follows its BPM'
 
 test('Practice with no recording: Pause keeps the place, Resume goes on from there, From the top starts over @smoke', async ({ app }, info) => {
   test.slow();
-  // A bar of 1.5 s, two bars a line: the place moves, and there is time to look at it.
+  // A bar of 2 s, two bars a line: the place moves, and there is time to look at it.
   await app.editDb((db) => {
     const song = (db.songs as { title: string; bpm?: number; duration_seconds?: number | null }[]).find((s) => s.title === 'Last Train to Bay Ridge')!;
-    Object.assign(song, { duration_seconds: null, bpm: 160 });
+    Object.assign(song, { duration_seconds: null, bpm: 120 });
   });
   const r = await practise(app, 'Last Train to Bay Ridge');
   const button = r.locator('[data-practice-tempo]');
-  await r.getByRole('button', { name: app.t('Play at {bpm} BPM, after a count-in', { bpm: 160 }) }).click();
-  await expect(litLine(r)).toHaveAttribute('data-line', '0:1', { timeout: 15_000 });
+  await r.getByRole('button', { name: app.t('Play at {bpm} BPM, after a count-in', { bpm: 120 }) }).click();
+  await expect(button).toHaveAttribute('data-practice-tempo', 'pause', { timeout: 15_000 });
   await caseShot(app, info.project.name, 'pause-1-playing');
+  await expect(litLine(r)).toHaveAttribute('data-line', '0:1', { timeout: 15_000 });
   await r.getByRole('button', { name: app.t('Pause'), exact: true }).click();
   const paused = r.getByTestId('practice-paused');
   await expect(paused).toContainText(app.t('Paused'));
@@ -190,6 +191,8 @@ test('Practice with no recording: Pause keeps the place, Resume goes on from the
   await expect(litLine(r)).toHaveAttribute('data-line', '1:0', { timeout: 15_000 });
 
   await r.getByRole('button', { name: app.t('Pause'), exact: true }).click();
+  await expect(paused).toBeVisible();
+  await app.page.waitForTimeout(500);
   await paused.getByRole('button', { name: app.t('From the top'), exact: true }).click();
   await expect(r.getByTestId('practice-countin')).toBeVisible();
   await expect(litLine(r)).toHaveAttribute('data-line', '0:0', { timeout: 15_000 });
