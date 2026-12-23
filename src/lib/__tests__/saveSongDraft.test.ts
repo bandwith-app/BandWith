@@ -326,6 +326,14 @@ describe('times from a .lrc file (owner, 12-22)', () => {
     expect(res.timing).toEqual({ kept: true, retap: [3] });
   });
 
+  it('two voices lit together: new times from a file leave them together (hub, 12-22)', async () => {
+    const VOICED = WORDS.split('\n').map((l, i) => (i === 1 ? `{v2}${l}{/v2}` : l)).join('\n');
+    const hand = { ...timingFromBars(VOICED, [2, 2, 2], 4), over: [[0, 3]] as [number, number][] };
+    const s = stored({ lyrics: VOICED, line_timing: hand });
+    await saveSongDraft(s, { ...draftOf(s), lineTimes: times });
+    expect(written().line_timing).toMatchObject({ at: [20, 24, 28], from: 'lrc', over: [[0, 3]] });
+  });
+
   it('no BPM: nothing is written, and it says why', async () => {
     const s = stored({ bpm: null });
     const before = db.updates.length;

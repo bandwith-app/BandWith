@@ -24,6 +24,7 @@ import { liveLines, validLineTiming } from './lineTiming';
 import { applyArrangement, arrangementOrder } from './arrangement';
 import { barTempos, sectionTempo, type TimelineTempo } from './tempoMap';
 import { borrowedRows, rowLoop, type RowLoop } from './chordRows';
+import { overlapPlayed, timelineOverlaps, type LineOverlap } from './lineOverlap';
 
 /** Realtime broadcast event on the stage channel. */
 export const PLAYHEAD_EVENT = 'playhead';
@@ -67,6 +68,8 @@ export interface Timeline {
   arranged?: true;
   /** Live-ready songs (D4): in the sections the song's cut track plays, its own order (the file plays). */
   trackOrder?: true;
+  /** Lines that stay lit after the next one, another voice's, has started (lineOverlap.ts); absent: none. */
+  overlaps?: LineOverlap[];
 }
 
 export interface TimelineSong {
@@ -406,6 +409,8 @@ export function buildTimeline(input: TimelineSong): Timeline | null {
     // The song as written on a cut track: not what the file plays.
     out = { ...out, arranged: true };
   }
+  const overlaps = timelineOverlaps(out, timing?.over, song.lyrics, !!order);
+  if (overlaps.length) out = { ...out, overlaps };
   return withTempo(out, song);
 }
 
@@ -536,6 +541,8 @@ export interface PlayheadState {
    * Only with `on: false`, so an older app reads a stop.
    */
   paused?: true;
+  /** Where the band jumped to (a bar position: Sync here, a tap on a part): what is before it wasn't sung. Absent: from the top. */
+  start?: number;
 }
 
 const num = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
@@ -564,6 +571,7 @@ export function parsePlayheadState(payload: unknown): PlayheadState | null {
     startAt: p.startAt as number,
     hold,
     ...(!p.on && p.paused === true ? { paused: true as const } : {}),
+    ...(num(p.start, 0, 4000) ? { start: p.start as number } : {}),
   };
 }
 
@@ -594,6 +602,10 @@ export interface PlayheadPosition {
    * section and every recorded timing stay where they are.
    */
   lineAt?: number;
+  /** Hold, not its first pass (only told where lines overlap). */
+  looped?: boolean;
+  /** The line still lit beside `line`: another voice's, not over yet (timeline.overlaps). Absent: none. */
+  held?: number;
 }
 
 /** How early a lyric line lights before its downbeat, at most one beat of the bar (owner 12-16). */
@@ -642,7 +654,7 @@ export function withoutHolds(timeline: Timeline): Timeline {
 }
 
 /** Where the playhead is at `now` (my clock), with the sender's offset (their clock minus mine). */
-export function playheadAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' | 'bar' | 'startAt' | 'hold'>, now: number, offset = 0): PlayheadPosition {
+export function playheadAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' | 'bar' | 'startAt' | 'hold' | 'start'>, now: number, offset = 0): PlayheadPosition {
   const starts = barStarts(timeline, state.bpm);
   const n = timeline.bars.length;
   const from = Math.min(Math.max(0, state.bar), n - 1);
@@ -650,6 +662,8 @@ export function playheadAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' 
   let before = false;
   let waiting = false;
   let done = false;
+  /** Hold: not its first pass. */
+  let looped = false;
   let t = starts[from] + Math.max(0, elapsed);
   if (elapsed < 0) before = true;
   // Continued past a fermata on the last bar: the song is over.
@@ -660,7 +674,10 @@ export function playheadAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' 
   if (hold && !over) {
     const a = starts[hold[0]];
     const b = starts[Math.min(n, hold[1] + 1)];
-    if (t >= b && b > a) t = a + ((t - a) % (b - a));
+    if (t >= b && b > a) {
+      t = a + ((t - a) % (b - a));
+      looped = true;
+    }
   }
   // A fermata / ad lib bar on the way: stop at its end until the leader taps.
   if (!hold && !over) {
@@ -719,10 +736,14 @@ export function playheadAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' 
   // (In bars, clear of the cue on the next downbeat, whatever the bar's length.)
   if (stopBar !== null) lineAt = Math.min(lineAt, stopBar + 1 - 1e-6);
   let line = -1;
+  let cue: Timeline['cues'][number] | null = null;
   for (const q of timeline.cues) {
     if (q.at > lineAt + 1e-9) break;
+    cue = q;
     line = q.line;
   }
+  // The line before stays lit until it is over, on the band's own beat (not a touch ahead).
+  const held = cue && timeline.overlaps?.find((o) => o.with === cue.line && o.from === cue.at && bar + phase < o.until - 1e-9 && overlapPlayed(o, { start: state.start, loopFrom: looped && hold ? hold[0] : null }));
   return {
     bar,
     phase,
@@ -735,6 +756,8 @@ export function playheadAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' 
     barsToNext: nextSec == null ? null : timeline.sections[nextSec].start - bar,
     line,
     lineAt,
+    ...(held ? { held: held.line } : {}),
+    ...(looped && timeline.overlaps ? { looped } : {}),
   };
 }
 
@@ -756,20 +779,32 @@ export function startPlayhead(opts: { from: string; songId: string | null; bpm: 
   };
 }
 
+/** On a later pass of a held part the band comes from its first bar: a change written there keeps saying so. */
+export const heldFrom = (state: PlayheadState, pos: PlayheadPosition, again = false): { start?: number } =>
+  (pos.looped || again) && state.hold ? { start: state.hold[0] } : {};
+
 /** The same position, written from the start of the current bar (so the next change keeps it). */
-function rebase(timeline: Timeline, state: PlayheadState, now: number): Pick<PlayheadState, 'bar' | 'startAt'> {
+function rebase(timeline: Timeline, state: PlayheadState, now: number): Pick<PlayheadState, 'bar' | 'startAt' | 'start'> {
   const pos = playheadAt(timeline, state, now, 0);
   if (pos.before) return { bar: state.bar, startAt: state.startAt };
   const starts = barStarts(timeline, state.bpm);
   const len = starts[pos.bar + 1] - starts[pos.bar];
-  return { bar: pos.bar, startAt: now - pos.phase * len };
+  return { bar: pos.bar, startAt: now - pos.phase * len, ...heldFrom(state, pos) };
 }
 
 /** "We are at the start of bar `bar` now" (a tap on a bar, a line or a section). Hold ends unless the bar is in it. */
 export function realign(state: PlayheadState, bar: number, now: number, timeline: Timeline): PlayheadState {
   const b = Math.min(Math.max(0, bar), timeline.bars.length - 1);
   const hold = state.hold && state.hold[0] <= b && b <= state.hold[1] ? state.hold : null;
-  return { ...state, seq: nextSeq(state.seq), on: true, bar: b, startAt: now, hold };
+  return { ...jumpTo(state, timeline, b, now), seq: nextSeq(state.seq), on: true, bar: b, startAt: now, hold };
+}
+
+/** `state` with where the band jumped to, when `target` is another place of the song than the one playing (within a bar: the same). */
+export function jumpTo(state: PlayheadState, timeline: Timeline, target: number, now: number): PlayheadState {
+  const pos = state.on ? playheadAt(timeline, state, now, 0) : null;
+  if (pos && !pos.before && !pos.done && Math.abs(target - pos.bar - pos.phase) <= 1 + 1e-6) return { ...state, ...heldFrom(state, pos) };
+  const { start: _start, ...rest } = state;
+  return target > 0 ? { ...rest, start: target } : rest;
 }
 
 /** Hold: repeat the current section until released. */
@@ -798,7 +833,7 @@ export function setPlayheadSpeed(state: PlayheadState, songBpm: number, speed: n
   if (pos.before) return { ...state, seq: nextSeq(state.seq), bpm, speed };
   const starts = barStarts(timeline, bpm);
   const len = starts[pos.bar + 1] - starts[pos.bar];
-  return { ...state, seq: nextSeq(state.seq), bpm, speed, bar: pos.bar, startAt: now - pos.phase * len };
+  return { ...state, seq: nextSeq(state.seq), bpm, speed, bar: pos.bar, startAt: now - pos.phase * len, ...heldFrom(state, pos) };
 }
 
 export function stopPlayhead(state: PlayheadState): PlayheadState {
@@ -820,18 +855,21 @@ export function pausePlayhead(state: PlayheadState, now: number, timeline: Timel
   const pos = playheadAt(timeline, state, now, 0);
   const off = stopPlayhead(state);
   if (pos.done || (pos.before && state.bar === 0)) return off;
-  return { ...off, bar: pos.bar, paused: true };
+  // On a later pass of a Hold the band came from its first bar: so it does after Resume (two voices, `start`).
+  return { ...off, bar: pos.bar, ...heldFrom(state, pos), paused: true };
 }
 
 /** While paused, another place to resume from: the bar `at` (a bar position) is in. */
 export function movePause(state: PlayheadState, at: number, timeline: Timeline): PlayheadState {
   if (!state.paused) return state;
-  return { ...state, seq: nextSeq(state.seq), bar: Math.min(Math.max(0, Math.floor(at + 1e-9)), timeline.bars.length - 1) };
+  const bar = Math.min(Math.max(0, Math.floor(at + 1e-9)), timeline.bars.length - 1);
+  // Another bar is a jump, as Sync here is: what comes before it isn't sung (jumpTo).
+  return { ...(bar === state.bar ? state : jumpTo(state, timeline, bar, 0)), seq: nextSeq(state.seq), bar };
 }
 
 /** Where a paused song is: the start of its bar, whatever the clocks say. */
 export function pausedPosition(timeline: Timeline, state: PlayheadState): PlayheadPosition {
-  return playheadAt(timeline, { bpm: state.bpm, bar: Math.min(state.bar, timeline.bars.length - 1), startAt: 0, hold: null }, 0);
+  return playheadAt(timeline, { bpm: state.bpm, bar: Math.min(state.bar, timeline.bars.length - 1), startAt: 0, hold: null, start: state.start }, 0);
 }
 
 /** The song can follow the tempo: a BPM and something to follow (a chart, or lyrics). */

@@ -92,6 +92,8 @@ export interface FollowFrame {
   lyricSection: number | null;
   /** Lyric line being sung ("section:line"), null between lines' sections (a solo). */
   line: string | null;
+  /** The line still being sung beside it, by another voice (lineOverlap.ts). Absent: none. */
+  held?: string;
   /** The one line above the song. */
   status: FollowStatus;
   /** The section being played (its name), and for the floor wedge's countdown. */
@@ -131,7 +133,9 @@ export function followFrame(ctx: FollowContext, pos: PlayheadPosition, state: Pi
   const sec = timeline.sections[pos.section];
   const label = cleanLabel(sec?.label ?? null);
   const li = lineIndex(ctx, pos);
-  const line = li >= 0 && ctx.lines[li] ? `${ctx.lines[li].section}:${ctx.lines[li].line}` : null;
+  const keyOf = (i: number) => (i >= 0 && ctx.lines[i] ? `${ctx.lines[i].section}:${ctx.lines[i].line}` : null);
+  const line = keyOf(li);
+  const held = pos.held != null ? keyOf(pos.held) : null;
   const chart = timeline.source === 'chart';
   let status: FollowStatus;
   if (pos.before) status = { kind: 'starting' };
@@ -145,6 +149,7 @@ export function followFrame(ctx: FollowContext, pos: PlayheadPosition, state: Pi
     chartSection: chart && bar ? bar.section : null,
     lyricSection: ctx.lyricOf[pos.section] ?? null,
     line,
+    ...(held ? { held } : {}),
     status,
     label,
     bar: pos.bar,

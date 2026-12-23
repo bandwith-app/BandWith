@@ -550,6 +550,14 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "steps",
+        title: "Deux voix en même temps",
+        items: [
+          "Quand deux chanteurs se chevauchent, dans **Mesures par ligne**, activez **Ensemble** entre leurs deux lignes (présent quand deux lignes voisines ont des voix différentes, indiquées dans les paroles). Les deux restent allumées jusqu’au début de la ligne suivante ou d’un solo, chacune avec ses accords.",
+          "Touchez **Enregistrer**. Le début des lignes ne change pas.",
+        ],
+      },
+      {
         type: "note",
         tone: "tip",
         text: "La synchro compte depuis la mesure 1 et suit les changements de tempo : si la piste a un décompte, règle d’abord la mesure 1 dans **Changements de tempo**. Un changement de tempo ensuite ne la perd pas, ni la modification des paroles : à l’enregistrement, l’app indique « Enregistré. Synchro conservée », ou nomme les nouvelles lignes à retaper. L’étape a besoin des paroles : sans elles, elle indique « Il faut les paroles : ajoute-les dans Paroles. »",

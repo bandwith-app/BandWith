@@ -17,7 +17,7 @@ import { lyricsHash } from '@/lib/lineTiming';
 import { bar1Marker, markedAudio } from '@/lib/trackBar1';
 import { clockOf, timingFromLineTimes, type LineTimes } from '@/lib/lrc';
 import { trackArrangementFor } from '@/lib/arrangement';
-import type { CarriedTiming } from '@/lib/lineTimingCarry';
+import { overKept, type CarriedTiming } from '@/lib/lineTimingCarry';
 import { UserError } from '@/lib/userError';
 
 export interface DraftSaveConflict {
@@ -118,16 +118,17 @@ export async function saveSongDraft(
 async function timingFromFile(base: Song, changes: SongColumns, times: LineTimes): Promise<CarriedTiming | null> {
   const next = { ...base, ...changes } as Song;
   if (!(next.bpm && next.bpm > 0)) throw new UserError(t('Write the BPM: the line times need it.'));
-  const { data, error } = await supabase.from('songs').select('lyrics, tempo_map, first_downbeat_ms').eq('id', base.id).maybeSingle();
+  const { data, error } = await supabase.from('songs').select('lyrics, tempo_map, first_downbeat_ms, line_timing').eq('id', base.id).maybeSingle();
   if (error) throw error;
-  const row = (data ?? {}) as { lyrics?: string | null; tempo_map?: unknown; first_downbeat_ms?: number | null };
+  const row = (data ?? {}) as { lyrics?: string | null; tempo_map?: unknown; first_downbeat_ms?: number | null; line_timing?: unknown };
   const map = (changes as Record<string, unknown>).tempo_map ?? row.tempo_map;
   // A track that plays only some of its sections: times along the whole of it can't be placed.
   if (trackArrangementFor((next as { track_arrangement?: unknown }).track_arrangement, next.audio_url)) return null;
   const timing = timingFromLineTimes(times, next.lyrics ?? '', clockOf({ ...next, tempo_map: map, first_downbeat_ms: row.first_downbeat_ms }));
   // Lyrics stored the old way (chords on their own line) count their lines otherwise: saved as the editor reads them, with the times.
   if (timing && !('lyrics' in changes) && lyricsHash(row.lyrics) !== timing.timing.hash) (changes as Record<string, unknown>).lyrics = next.lyrics;
-  return timing;
+  // Two voices lit together (Lyrics timing › Together): not something the file knows, so not something it takes away.
+  return timing && { ...timing, timing: { ...timing.timing, ...overKept(row.line_timing, row.lyrics, next.lyrics) } };
 }
 
 /**
