@@ -944,7 +944,7 @@ const backdrop = (el: HTMLElement | null): string => {
 const HANDS_OFF_MS = 4000;
 /** Live v2: how long the leader holds a bar / line for "Sync here", and how far the finger may wander. */
 export const SYNC_PRESS_MS = 550;
-/** Live v2: an unanswered "Sync the band here?" goes away after this long (the band stays where it is). */
+/** Live v2: an unanswered "Sync the band here?" goes away after this long (the band stays where it is). Not while paused. */
 export const SYNC_CONFIRM_MS = 8_000;
 const SYNC_TARGETS = '[data-cell],[data-line],[data-chart-section],[data-lyric-section],[data-structure-section]';
 const PRESS_SLOP_PX = 10;
@@ -998,12 +998,17 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       return;
     }
     pending.el?.setAttribute('data-sync-pending', '');
-    const timer = window.setTimeout(() => setPending(null), SYNC_CONFIRM_MS);
+    // Paused, "Resume from here?" waits for its answer: gone by itself, a late tap would land on From the top, right under it.
+    const timer = follow.paused ? undefined : window.setTimeout(() => setPending(null), SYNC_CONFIRM_MS);
     return () => {
       window.clearTimeout(timer);
       pending.el?.removeAttribute('data-sync-pending');
     };
-  }, [pending, longPress]);
+  }, [pending, longPress, follow.paused]);
+  // The pause is over, or it's another song's: the question goes with it.
+  useEffect(() => {
+    if (follow.paused) return () => setPending(null);
+  }, [follow.paused, follow.songId]);
   /** Asks "Sync the band here?" for the place held; false when it can't move the band. */
   const askAt = (target: EventTarget | null) => {
     const at = longPress ? follow.syncPoint(target) : null;

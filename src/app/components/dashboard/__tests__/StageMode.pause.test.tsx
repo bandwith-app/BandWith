@@ -20,7 +20,7 @@ import { MAX_OVERLAP_BARS } from '@/lib/lineOverlap';
 import { lyricsHash } from '@/lib/lineTiming';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import type { RehearsalSessionControls } from '@/app/components/event/useRehearsalSession';
-import { SYNC_PRESS_MS } from '../StageFollow';
+import { SYNC_CONFIRM_MS, SYNC_PRESS_MS } from '../StageFollow';
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -220,6 +220,60 @@ describe('a rehearsal: pause, and go on from there', () => {
     fireEvent.click(within(ask).getByRole('button', { name: 'Yes, from here' }));
     expect(last()).toMatchObject({ on: false, paused: true, bar: 2 });
     expect(big()).toHaveTextContent('Verse · Bar 3');
+  });
+
+  // Dec 23: gone by itself after 8 s, a tap just after landed on From the top, right under it.
+  const RESUME_ASK = { name: 'Resume from here?' };
+  const holdLine = (key: string) => {
+    const line = document.querySelector(`[data-line="${key}"]`)!;
+    fireEvent.pointerDown(line, { clientX: 100, clientY: 100, button: 0, isPrimary: true });
+    wait(SYNC_PRESS_MS + 20);
+    fireEvent.pointerUp(line);
+  };
+
+  it('paused: “Resume from here?” waits for an answer, however long; Cancel closes it', () => {
+    show({ start: playing(IN_CHORUS_2) });
+    pause();
+    holdLine('0:1');
+    wait(SYNC_CONFIRM_MS + 1_000);
+    fireEvent.click(within(screen.getByRole('alertdialog', RESUME_ASK)).getByRole('button', { name: 'Yes, from here' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(last()).toMatchObject({ on: false, paused: true, bar: 2 });
+    fireEvent.click(big());
+    expect(last()).toMatchObject({ on: true, bar: 2 });
+    wait(1_000);
+    fireEvent.click(big());
+    wait(700);
+    holdLine('1:0');
+    wait(60_000);
+    fireEvent.click(within(screen.getByRole('alertdialog', RESUME_ASK)).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(last()).toMatchObject({ on: false, paused: true, bar: 2 });
+  });
+
+  it.each<[string, () => PlayheadState | null]>([
+    ['resumed by someone else', () => startPlayhead({ from: 'other', songId: 'r1', bpm: 120, startAt: nowMs() + 3_000, bar: 5 })],
+    ['from the top, by someone else', () => startPlayhead({ from: 'other', songId: 'r1', bpm: 120, startAt: nowMs() + 3_000 })],
+    ['stopped', () => null],
+    ['another song', () => startPlayhead({ from: 'other', songId: 'r2', bpm: 90, startAt: nowMs() + 3_000 })],
+  ])('the pause ends (%s): the question goes with it', (_, next) => {
+    show({ start: playing(IN_CHORUS_2) });
+    pause();
+    holdLine('0:1');
+    expect(screen.getByRole('alertdialog', RESUME_ASK)).toBeInTheDocument();
+    act(() => wire.head(next()));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('the lead passes over: the question goes too', () => {
+    const start = playing(IN_CHORUS_2);
+    const { rerender } = render(<Live start={start} />);
+    openSong();
+    pause();
+    holdLine('0:1');
+    expect(screen.getByRole('alertdialog', RESUME_ASK)).toBeInTheDocument();
+    rerender(<Live start={start} leader={false} />);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
   it('on Hold: still repeating through the pause, said, and Let go works meanwhile', () => {
