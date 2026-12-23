@@ -250,7 +250,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "list",
         items: [
-          "Elige Pro o Bandleader hasta esa fecha y el precio de fundadora se mantiene mientras el plan siga activo.",
+          "Elige Pro o Bandleader a más tardar en esa fecha y el precio de fundadora se mantiene mientras el plan siga activo.",
           "Puedes suscribirte en cualquier momento de esos meses gratis. El primer pago es el día en que te suscribes, y los meses gratis terminan ahí. Si el plan termina antes que ellos, la banda vuelve a los meses gratis hasta su fecha.",
           "Cambiar entre mensual y anual lo mantiene. Un pago recuperado a tiempo lo mantiene.",
           "Volver a Free lo termina.",
