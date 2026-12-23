@@ -7,6 +7,23 @@ here sells anything: with `PADDLE_ENV` not `production`, and for the stores'
 sandbox purchases, the server applies events only to the listed test band and
 records the rest (`sandbox_not_listed`).
 
+## App Review: the review window (311)
+
+App Review may sign up with a new account instead of the review login. With
+`plan_settings.ios_review_window` = `{"since": "<date, time and zone>", "until": "<the same>"}`
+a band made since then sees the App Store sandbox purchases, in the iPhone and
+iPad app only, and Apple's sandbox events for it are accepted. Missing, over or
+malformed = closed. The owner opens it by hand before a review.
+
+- Bandleader needs two bands, in the window too: the review notes say to create a
+  second band, or to use the review login.
+- **Close it before the version is released** (release: manual, and always set
+  `until`): the server can't tell a customer's App Store app from the reviewer's,
+  and there a purchase is a real payment.
+- Closing it: the row goes, or `until` passes. Renewals of the review purchases are
+  then only recorded, a sandbox Bandleader stops covering at the next daily sync, a
+  sandbox Pro ends with its period.
+
 After each step, run the read-only check and read its row:
 
 ```bash
