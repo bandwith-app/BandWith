@@ -23,6 +23,11 @@ html.bw-holding *:not(input, textarea, [contenteditable], [contenteditable] *) {
   -webkit-user-select: none !important;
   user-select: none !important;
 }
+/* Chromium: a field inherits it from the page. */
+html.bw-holding :is(input, textarea, [contenteditable]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
 
 /* ── iPhone Duo: system status column ───────────────────────────────────────
    On iPhone Duo the clock, battery and Wi-Fi sit in a column at the top-right
