@@ -569,7 +569,11 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     setDraft((d) => ({ ...d, chart: c, key: c?.key && !d.key.trim() ? keyLabel(c.key) || '' : d.key }));
 
   // ── Pieces ──
-  const lyricsField = useVoiceSafeText(draft.lyrics, (v) => set('lyrics', v));
+  const lyricsField = useVoiceSafeText(draft.lyrics, (v) => {
+    // Typing keeps the box: with the words no longer empty, Easy would show the chord placer under the first letter.
+    if (mode === 'easy') setWordsText(true);
+    set('lyrics', v);
+  });
   const voiceHints = useVoiceSuggestions(draft.lyrics, voiceHintOff);
   const lyricsBox = (
     <label className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-2 focus-within:border-foreground transition-[border-color]">

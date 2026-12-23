@@ -340,6 +340,32 @@ describe('placing chords in the editor (review r1 M1, M3)', () => {
   });
 });
 
+describe('typing the words of a song that has none (hub, 12-23)', () => {
+  it('Easy: the same box stays while typing, then Place chords shows the words', async () => {
+    render(<SongPage {...props({ song: { ...song, lyrics: '' } as Song })} />);
+    const editor = await openEditor('Easy');
+    const box = within(editor).getByRole('textbox', { name: 'Lyrics' }) as HTMLTextAreaElement;
+    box.focus();
+    fireEvent.change(box, { target: { value: 'M' } });
+    expect(within(editor).getByRole('textbox', { name: 'Lyrics' })).toBe(box);
+    expect(document.activeElement).toBe(box);
+    fireEvent.change(box, { target: { value: 'Morning on the river' } });
+    expect(box.isConnected).toBe(true);
+    expect(box.value).toBe('Morning on the river');
+    fireEvent.click(within(editor).getByRole('button', { name: 'Place chords' }));
+    expect(within(editor).getByRole('button', { name: 'Morning' })).toBeTruthy();
+  });
+
+  it('words typed in Expert leave Easy on the chords, as before', async () => {
+    render(<SongPage {...props({ song: { ...song, lyrics: '' } as Song })} />);
+    const editor = await openEditor('Expert');
+    fireEvent.click(within(editor).getByRole('tab', { name: 'Words' }));
+    fireEvent.change(within(editor).getByRole('textbox', { name: 'Lyrics' }), { target: { value: 'Morning on the river' } });
+    fireEvent.click(within(within(editor).getByRole('group', { name: 'Editor mode' })).getByRole('button', { name: 'Easy' }));
+    expect(within(editor).getByRole('button', { name: 'Morning' })).toBeTruthy();
+  });
+});
+
 describe('a conflict while a file is picked (review r1 H1)', () => {
   it('the upload made for the failed save is removed, and the picked file goes up again with the choice', async () => {
     const take = new File(['x'], 'brooklyn-take.m4a', { type: 'audio/mp4' });

@@ -136,6 +136,18 @@ test.describe('Find and paste lyrics', () => {
     await expect(words).toHaveValue(before);
   });
 
+  test('@smoke words typed by hand in a song that has none: the box and the keyboard stay', async ({ app }) => {
+    await openEditorEmpty(app);
+    const box = editor(app).getByRole('textbox', { name: app.t('Lyrics'), exact: true });
+    await box.click();
+    // Letter by letter, as a person: a fill would hide a box that goes away under the first one.
+    await app.page.keyboard.type('Morning on the river line', { delay: 20 });
+    await expect(box).toBeFocused();
+    await expect(box).toHaveValue('Morning on the river line');
+    await editor(app).getByRole('button', { name: app.t('Place chords'), exact: true }).click();
+    await expect(editor(app).getByRole('button', { name: 'Morning', exact: true })).toBeVisible();
+  });
+
   test('a clipboard the browser refuses: a box to paste into', async ({ app }, info) => {
     await openEditor(app);
     await stub(app, null);
