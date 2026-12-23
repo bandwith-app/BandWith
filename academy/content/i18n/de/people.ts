@@ -674,7 +674,7 @@ const people: AreaText = {
           title: "Was du siehst",
           items: [
             "Zwei Tabs: **Teile** und **Kits** ([[gear-kits]]).",
-            "Ein Suchfeld (**Equipment suchen**), das Namen, Kategorien und Orte findet, und Chips mit Zahlen: **Alle**, **Prüfen**, wenn etwas in Reparatur ist oder fehlt, dann die Kategorien, in denen die Band Equipment hat, auch ihre eigenen.",
+            "Ein Suchfeld (**Suchen**), das Namen, Kategorien und Orte findet, und Chips mit Zahlen: **Alle**, **Prüfen**, wenn etwas in Reparatur ist oder fehlt, dann die Kategorien, in denen die Band Equipment hat, auch ihre eigenen.",
             "Jedes Teil: Name, Anzahl und eine Zeile mit „Persönlich · {name}“ bei eigenem Equipment einer Person, der Kategorie und dem Ort. Nur was **Im Einsatz** oder **In Reparatur** ist oder **Fehlt**, sagt es auch.",
             "Teile, die du ändern darfst, haben ein Menü **⋯** mit **Ändern** und **Teil löschen**. Teile, die du nicht ändern darfst, zeigen ein Schloss: Tippe auf eines, um es zu lesen (**Wo**, **Notizen**, Menge, Status, wem es gehört). Ein Hinweis unter der Liste sagt, wer sie ändern darf.",
           ],

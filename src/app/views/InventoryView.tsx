@@ -499,7 +499,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const filteredItems = items.filter(isShown);
 
   const searchField = (
-    <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search equipment')} placeholder={t('Search equipment')} />
+    <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search equipment')} placeholder={t('Search')} />
   );
   /* Category filter: one row that scrolls sideways (Part U · U1.3), so the gear
      starts above the fold; in the tablet rail the chips wrap. py-1: room for the 44 px tap. */
@@ -1053,7 +1053,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           overline={t('Equipment & assets')}
           onBack={onBack}
           actions={<AcademyHelpButton article={showKits ? 'gear-kits' : 'gear-inventory'} />}
-          search={showKits ? undefined : { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search equipment') }}
+          search={showKits ? undefined : { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search'), label: t('Search equipment') }}
           tabs={[
             { key: 'items', label: t('Items'), count: tabCount.items },
             { key: 'kits', label: t('Kits'), count: tabCount.kits },
