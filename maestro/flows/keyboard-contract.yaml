@@ -24,12 +24,13 @@ tags: [ios, android, keyboard]
     timeout: 40000
 - tapOn: "No contract yet.*"
 - assertVisible: "(?i)read it, then send it"
-# What the app filled in is in Details, under the document.
+# What the app filled in is in Details, under the document (shown in capitals,
+# and Android reads it so).
 - scrollUntilVisible:
-    element: "Details.*"
+    element: "(?i)details.*"
     centerElement: true
     timeout: 40000
-- tapOn: "Details.*"
+- tapOn: "(?i)details.*"
 - scrollUntilVisible:
     element: "(?i)client email"
     centerElement: true
