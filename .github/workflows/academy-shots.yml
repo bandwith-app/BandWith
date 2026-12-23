@@ -6,6 +6,11 @@ name: Academy screenshots
 on:
   # By hand only.
   workflow_dispatch:
+    inputs:
+      day:
+        description: The day the pictures are taken on (YYYY-MM-DD). Empty = today.
+        required: false
+        default: ''
 
 concurrency:
   group: academy-shots-${{ github.ref }}
@@ -45,6 +50,7 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq webp
       - name: Capture
         env:
+          CAPTURE_DAY: ${{ inputs.day }}
           VITE_DEMO_MODE: 'true'
           # The venue's page asks its rider from this address; the capture answers from the demo data.
           VITE_SUPABASE_URL: http://localhost:5185
