@@ -56,6 +56,9 @@ describe('Terms §6: founding bands', () => {
     expect(text).toMatch(/The end date is the same for everyone/);
     expect(text).toMatch(/not for members who join it or admins added later/);
     expect(text).toMatch(/Only founding bands get the founding price/);
+    // The server counts every date of section 6 there (220, 313): said once.
+    expect(SECTION.match(/New York time/g)).toHaveLength(1);
+    expect(text).toMatch(/Dates in this section are in New York time\.$/);
   });
 
   it('states no price', () => {
