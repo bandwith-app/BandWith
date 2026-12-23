@@ -552,9 +552,11 @@ function bringIntoView(el: HTMLElement) {
 
 const LIFT = '--bw-toast-lift';
 /** The messages raised now: their words then, and whether the item is still on screen. */
-const lifted = new Map<HTMLElement, { words: string | null; there: () => boolean }>();
+const lifted = new Map<HTMLElement, { words: string; there: () => boolean }>();
 let watch: ReturnType<typeof setInterval> | null = null;
-function dropMessages(which: (m: HTMLElement, was: { words: string | null; there: () => boolean }) => boolean) {
+/** What a message says, without its countdown (a delete's Undo): each second is not another message. */
+const wordsOf = (m: HTMLElement) => (m.textContent ?? '').replace(/\d+/g, '');
+function dropMessages(which: (m: HTMLElement, was: { words: string; there: () => boolean }) => boolean) {
   lifted.forEach((was, m) => {
     if (!which(m, was)) return;
     m.style.removeProperty(LIFT);
@@ -593,11 +595,11 @@ function liftMessages(el: HTMLElement, again: () => HTMLElement[]) {
       const lift = own.top - want < top ? 0 : want;
       if (!lift) return dropMessages((one) => one === m);
       if (lift !== up) m.style.setProperty(LIFT, `${lift}px`);
-      lifted.set(m, { words: m.textContent, there: () => again().some((e) => e.isConnected && onScreen(e)) });
+      lifted.set(m, { words: wordsOf(m), there: () => again().some((e) => e.isConnected && onScreen(e)) });
       floor = own.top - lift - GAP;
     });
   if (!lifted.size) return;
-  watch ??= setInterval(() => dropMessages((m, was) => noPage() || !m.isConnected || m.textContent !== was.words || !was.there()), TICK_MS);
+  watch ??= setInterval(() => dropMessages((m, was) => noPage() || !m.isConnected || wordsOf(m) !== was.words || !was.there()), TICK_MS);
 }
 
 const FOCUSABLE = 'button,a[href],[tabindex],summary';

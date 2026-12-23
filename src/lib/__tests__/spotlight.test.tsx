@@ -452,7 +452,7 @@ describe('spotlight', () => {
     render(
       <>
         <div id="scroller" style={{ overflowY: 'auto' }}><b id="item" {...spot('transaction', 'a')}>a</b></div>
-        <div id="undo" className="bw-toast" style={{ position: 'fixed' }} />
+        <div id="undo" className="bw-toast" style={{ position: 'fixed' }}>Deleted Undo 5</div>
         <div id="message" className="bw-toast" style={{ position: 'fixed' }} />
       </>,
     );
@@ -483,6 +483,11 @@ describe('spotlight', () => {
       await wait(SPOT_LIT_MS + 300);
       expect(lit()).toEqual([]);
       expect(message.getBoundingClientRect().top).toBe(at);
+      // A delete's Undo counts down: still the same message.
+      const up = lift(undo);
+      undo.textContent = 'Deleted Undo 4';
+      await wait(300);
+      expect(lift(undo)).toBe(up);
       // Another message in the same place (React keeps the element): it starts from its own place.
       message.textContent = 'Saved';
       await wait(300);
