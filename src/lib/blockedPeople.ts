@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { onDeviceAccountChange } from '@/lib/deviceAccount';
+import type { BlockFrom } from '@/lib/moderation';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -78,8 +79,14 @@ const change = (uid: string, person: string, on: boolean) => {
   window.dispatchEvent(new CustomEvent(BLOCKS_CHANGED));
 };
 
-export async function blockPerson(uid: string, person: string): Promise<void> {
-  const { error } = await supabase.rpc('bw_block_user', { p_user: person });
+/** The server also tells us about it, once a day for the same person (314). */
+export async function blockPerson(uid: string, person: string, where?: BlockFrom): Promise<void> {
+  const { error } = await supabase.rpc('bw_block_user', {
+    p_user: person,
+    p_from: where?.from ?? null,
+    p_band_id: where?.from === 'card' ? where.bandId : null,
+    p_chat_id: where?.from === 'chat' ? where.chatId : null,
+  });
   if (error) throw error;
   change(uid, person, true);
 }

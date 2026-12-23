@@ -5,7 +5,7 @@ import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { showAppToast } from '@/lib/appToast';
 import { blockPerson, unblockPerson, useBlockedIds } from '@/lib/blockedPeople';
 import { useT } from '@/lib/i18n';
-import { onModeration, type Person, type ReportTarget } from '@/lib/moderation';
+import { onModeration, type BlockFrom, type Person, type ReportTarget } from '@/lib/moderation';
 import { isNoAnswer, isOfflineError } from '@/lib/offline/networkErrors';
 import { BarGuard } from './BarGuard';
 import { ReportSheet } from './ReportSheet';
@@ -19,10 +19,10 @@ export function useBlockActions(userId: string | null | undefined) {
   const said = (error: unknown) =>
     isOfflineError(error) || isNoAnswer(error) ? t('No connection. Try again when you’re back online.') : t('That didn’t work. Try again.');
   return {
-    block: async (p: Person): Promise<string | null> => {
+    block: async (p: Person, where?: BlockFrom): Promise<string | null> => {
       if (!userId) return t('That didn’t work. Try again.');
       try {
-        await blockPerson(userId, p.id);
+        await blockPerson(userId, p.id, where);
         showAppToast(t('You blocked {name}', { name: p.name }), 'success');
         return null;
       } catch (e) {
@@ -47,7 +47,7 @@ export const ModerationHost: React.FC<{ userId?: string | null }> = ({ userId })
   const t = useT();
   // The last one asked stays while its sheet slides away.
   const [report, setReport] = useState<{ target: ReportTarget; open: boolean; n: number } | null>(null);
-  const [person, setPerson] = useState<{ who: Person; open: boolean } | null>(null);
+  const [person, setPerson] = useState<{ who: Person; where?: BlockFrom; open: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const count = useRef(0);
@@ -60,7 +60,7 @@ export const ModerationHost: React.FC<{ userId?: string | null }> = ({ userId })
         if ('report' in r) setReport({ target: r.report, open: true, n: ++count.current });
         else {
           setError('');
-          setPerson({ who: r.block, open: true });
+          setPerson({ who: r.block, where: r.where, open: true });
         }
       }),
     [],
@@ -80,7 +80,7 @@ export const ModerationHost: React.FC<{ userId?: string | null }> = ({ userId })
     if (!person || busy) return;
     setBusy(true);
     setError('');
-    const problem = await block(person.who);
+    const problem = await block(person.who, person.where);
     setBusy(false);
     if (problem) setError(problem);
     else setPerson({ ...person, open: false });
@@ -104,7 +104,7 @@ export const ModerationHost: React.FC<{ userId?: string | null }> = ({ userId })
       <DeleteChatSheet
         open={!!person?.open}
         title={t('Block {name}?', { name: person?.who.name ?? '' })}
-        body={t('You won’t see {name}’s messages, in band chats too. They aren’t told. Gigs, lineups and fees stay as they are.', { name: person?.who.name ?? '' })}
+        body={`${t('You won’t see {name}’s messages, in band chats too. They aren’t told. Gigs, lineups and fees stay as they are.', { name: person?.who.name ?? '' })} ${t('We are told too, and look at it within 24 hours.')}`}
         confirmLabel={t('Block')}
         confirmIcon={<Ban className="w-4 h-4" aria-hidden />}
         deleting={busy}

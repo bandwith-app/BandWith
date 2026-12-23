@@ -110,11 +110,11 @@ describe('Report', () => {
 describe('Block', () => {
   it('asks once, says band work stays as it is and that they aren’t told', async () => {
     render(<ModerationHost userId="me" />);
-    act(() => openBlock({ id: 'u3', name: 'Sam R.' }));
+    act(() => openBlock({ id: 'u3', name: 'Sam R.' }, { from: 'card', bandId: 'b1' }));
     const ask = await screen.findByRole('alertdialog', { name: 'Block Sam R.?' });
-    expect(ask.textContent).toContain('messages, in band chats too. They aren’t told. Gigs, lineups and fees stay as they are.');
+    expect(ask.textContent).toContain('messages, in band chats too. They aren’t told. Gigs, lineups and fees stay as they are. We are told too, and look at it within 24 hours.');
     fireEvent.click(within(ask).getByRole('button', { name: 'Block' }));
-    await waitFor(() => expect(rpc).toHaveBeenCalledWith('bw_block_user', { p_user: 'u3' }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith('bw_block_user', { p_user: 'u3', p_from: 'card', p_band_id: 'b1', p_chat_id: null }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 

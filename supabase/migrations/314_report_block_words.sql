@@ -16,7 +16,7 @@
 --                     for them as always and shows nothing here. The band's
 --                     work (lineup, gigs, fees) doesn't change. Unblocking
 --                     brings the messages back; no message is ever deleted.
---   content_reports   one row per report: a copy of what was reported, taken
+--   content_reports   one row per report, and per block made on its own (reason 'block'): a copy of what was reported, taken
 --                     here from the row itself (never from the app), the ids,
 --                     the reason, the note. Closed to every signed-in user:
 --                     the owner reads it as the database owner.
@@ -147,7 +147,47 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_block_apply(uuid, uuid) FROM PUBLIC, anon, authenticated;
 
-CREATE OR REPLACE FUNCTION public.bw_block_user(p_user uuid)
+-- We are told of a block too (Apple's 1.2: "Blocking should also notify the
+-- developer"): a content_reports row with reason 'block', who, whom, where, and
+-- no message (nothing was pointed at). Once a day for the same two people, also
+-- after a report with "Also block"; within the 50 a day of all reports. The
+-- block is made whatever happens here.
+CREATE OR REPLACE FUNCTION public.bw_block_tell(p_blocker uuid, p_blocked uuid, p_from text, p_band uuid, p_chat uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+DECLARE
+  v_id uuid := gen_random_uuid();
+BEGIN
+  IF EXISTS (SELECT 1 FROM content_reports c
+              WHERE c.reporter_id = p_blocker AND c.reported_id = p_blocked AND (c.reason = 'block' OR c.also_blocked)
+                AND c.created_at > now() - interval '1 day')
+     OR (SELECT count(*) FROM content_reports c WHERE c.reporter_id = p_blocker AND c.created_at > now() - interval '1 day') >= 50 THEN
+    RETURN;
+  END IF;
+  INSERT INTO content_reports (id, reporter_id, reported_id, reported_name, kind, content_id, band_id, chat_id, reason, came_from, also_blocked)
+  VALUES (v_id, p_blocker, p_blocked, (SELECT p.full_name FROM profiles p WHERE p.id = p_blocked), 'person', p_blocked,
+          -- Only a band and a chat they are both in.
+          (SELECT p_band WHERE public.bw_is_band_member(p_band, p_blocker) AND public.bw_is_band_member(p_band, p_blocked)),
+          (SELECT p_chat WHERE p_chat = ANY (public.bw_my_chat_ids())
+                           AND EXISTS (SELECT 1 FROM chat_participants a WHERE a.chat_id = p_chat AND a.user_id = p_blocked)),
+          'block', CASE WHEN p_from IN ('card', 'chat') THEN p_from END, true);
+  BEGIN
+    PERFORM public.bw_report_dispatch(v_id);
+  EXCEPTION WHEN others THEN
+    RAISE WARNING 'bw_block_tell: %', SQLERRM;
+  END;
+EXCEPTION WHEN others THEN
+  RAISE WARNING 'bw_block_tell: %', SQLERRM;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_block_tell(uuid, uuid, text, uuid, uuid) FROM PUBLIC, anon, authenticated;
+
+-- p_from: 'card' (the person's card in a band) or 'chat' (their direct chat).
+CREATE OR REPLACE FUNCTION public.bw_block_user(
+  p_user uuid, p_from text DEFAULT NULL, p_band_id uuid DEFAULT NULL, p_chat_id uuid DEFAULT NULL)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -161,10 +201,11 @@ BEGIN
     RAISE EXCEPTION 'You can only block somebody from your bands or chats' USING ERRCODE = '42501';
   END IF;
   PERFORM public.bw_block_apply(auth.uid(), p_user);
+  PERFORM public.bw_block_tell(auth.uid(), p_user, p_from, p_band_id, p_chat_id);
 END;
 $$;
-REVOKE ALL ON FUNCTION public.bw_block_user(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.bw_block_user(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.bw_block_user(uuid, text, uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_block_user(uuid, text, uuid, uuid) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.bw_unblock_user(p_user uuid)
 RETURNS void
@@ -292,7 +333,9 @@ CREATE TABLE IF NOT EXISTS public.content_reports (
   content_id uuid NOT NULL,
   band_id uuid,
   chat_id uuid,
-  reason text NOT NULL CHECK (reason IN ('spam', 'harassment', 'sexual_violent', 'other')),
+  reason text NOT NULL CHECK (reason IN ('spam', 'harassment', 'sexual_violent', 'other', 'block')),
+  -- Where a block was made ('block' is a block on its own): the person's card, their direct chat.
+  came_from text CHECK (came_from IS NULL OR came_from IN ('card', 'chat')),
   note text CHECK (note IS NULL OR char_length(note) <= 1000),
   content text,
   file_name text,
@@ -378,6 +421,9 @@ DECLARE
 BEGIN
   IF v_me IS NULL THEN
     RAISE EXCEPTION 'Not authenticated' USING ERRCODE = '28000';
+  END IF;
+  IF p_reason = 'block' THEN -- bw_block_tell's alone
+    RAISE EXCEPTION 'report_incomplete' USING ERRCODE = '22004';
   END IF;
   -- Sent again after a lost answer: the same report, with what was changed
   -- meanwhile ("Also block" too). Somebody else's id is no answer.

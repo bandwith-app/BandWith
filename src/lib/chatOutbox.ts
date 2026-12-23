@@ -156,19 +156,14 @@ export function dropChatOutbox(userId: string | null | undefined, clientId: stri
 }
 
 /**
- * The chat list loaded (all of this account's chats): a "Not sent" message
- * for a chat no longer in it can't be tried again or seen, so it goes
- * (Claude #291 r5, main's split: #292's sign-out sheet shows the rest).
- * Refused ones only; a waiting one is never dropped.
+ * The chat list loaded (all of this account's chats): the "Not sent" messages
+ * of a chat no longer in it, which can't be tried again there. They stay in
+ * the outbox until the person has seen them (src/lib/unsentText.ts). Refused
+ * ones only: a waiting one is still tried.
  */
-export function dropRefusedOutsideChats(userId: string | null | undefined, chatIds: readonly string[]): Promise<void> {
-  if (!userId) return Promise.resolve();
+export async function refusedOutsideChats(userId: string | null | undefined, chatIds: readonly string[]): Promise<ChatOutboxItem[]> {
   const present = new Set(chatIds.map((id) => id.toLowerCase()));
-  return inOrder(async () => {
-    const list = await readValid(userId);
-    const gone = list.filter((x) => x.refused !== undefined && !present.has(x.chatId.toLowerCase())).map((x) => x.clientId);
-    if (gone.length) await removeStored(userId, gone);
-  });
+  return (await listChatOutbox(userId)).filter((x) => x.refused !== undefined && !present.has(x.chatId.toLowerCase()));
 }
 
 /** The server said no: an answer, not a lost connection or a hiccup. */

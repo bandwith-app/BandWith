@@ -18,7 +18,8 @@ import { getMoneyFlow } from '@/lib/services/moneyOverview';
 import { MONEY_FLOW_CHANGED, type MoneyFlow } from '@/lib/moneyFlow';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import * as chatsService from '@/lib/services/chats';
-import { dropRefusedOutsideChats } from '@/lib/chatOutbox';
+import { CHAT_OUTBOX_EVENT, type ChatOutboxResult } from '@/lib/chatOutbox';
+import { tellUnsentText, type KnownChat } from '@/lib/unsentText';
 import * as rehearsalPollsService from '@/lib/services/rehearsalPolls';
 import { supabase, getSafeUser } from '@/lib/supabase';
 import { getOfflineItem, setOfflineItem, getCacheKey, onCachedRolesChanged } from '@/lib/offline/storage';
@@ -1673,10 +1674,14 @@ export const useChats = (bandId?: string) => {
   const goneRef = useRef<ChatsGone[]>([]);
   const asksRef = useRef(0);
   const shownAskRef = useRef(0);
+  // Every chat a list had, also once it is gone: whose event it was (src/lib/unsentText.ts).
+  const knownRef = useRef(new Map<string, KnownChat>());
+  const know = (list: readonly KnownChat[]) => list.forEach((c) => knownRef.current.set(c.id, { id: c.id, event_id: c.event_id, band_id: c.band_id }));
 
   useEffect(() => {
     let isMounted = true;
     getOfflineItem<chatsService.ChatWithDetails[]>(cacheKey).then((cached) => {
+      if (cached?.length) know(cached);
       if (isMounted && freshKey.current !== cacheKey && cached?.length) {
         setChats((prev) => (prev.length ? prev : withoutBlocked(cached, user?.id)));
         setLoading(false);
@@ -1723,10 +1728,11 @@ export const useChats = (bandId?: string) => {
       freshKey.current = cacheKey;
       setOfflineItem(cacheKey, data).catch(() => {});
     }
-    // "Not sent" messages for a chat this account can no longer use go
-    // (Claude #291 r5; waiting ones stay), only after a complete list
-    // (CR6 M3: every chat of the account, whatever band is shown).
-    if (data && allChatIds && user?.id) void dropRefusedOutsideChats(user.id, allChatIds);
+    // "Not sent" messages for a chat this account can no longer use are shown,
+    // to copy, only after a complete list (CR6 M3: every chat of the account,
+    // whatever band is shown).
+    if (data) know(data);
+    if (data && allChatIds && user?.id) void tellUnsentText(user.id, allChatIds, data, knownRef.current).catch(() => {});
     setError(error);
     setLoading(false);
   }, [isAuthenticated, bandId, cacheKey, user?.id]);
@@ -1734,6 +1740,16 @@ export const useChats = (bandId?: string) => {
   useEffect(() => {
     fetchChats();
   }, [fetchChats]);
+
+  // A message written offline that its chat no longer takes: is the chat still there?
+  useEffect(() => {
+    const onRefused = (e: Event) => {
+      const r = (e as CustomEvent<ChatOutboxResult>).detail;
+      if (r?.userId === user?.id && r?.refused.some((x) => x.denied)) void fetchChats();
+    };
+    window.addEventListener(CHAT_OUTBOX_EVENT, onRefused);
+    return () => window.removeEventListener(CHAT_OUTBOX_EVENT, onRefused);
+  }, [fetchChats, user?.id]);
 
   // Off the list at once, here and in the copy kept on the phone (also when the
   // read that follows fails): no number that opens onto nothing.

@@ -185,6 +185,42 @@ await block(MARTA, LEO);
 ok((await q('SELECT count(*)::int AS n FROM public.chat_push_only_log WHERE user_id = $1', [MARTA]))[0].n === 0, 'a push waiting for another try does not go');
 await as(MARTA, 'SELECT public.bw_unblock_user($1)', [LEO]);
 
+// A block on its own tells us too, once a day for the same two people.
+const told314 = () => q(`SELECT * FROM public.content_reports WHERE reason = 'block' ORDER BY created_at, id`);
+const mailed = async () => (await q(`SELECT data FROM public.test_emails WHERE type = 'content_report'`)).map((x) => x.data.reportId);
+const blockFrom = (who, whom, from, band, chat) => as(who, 'SELECT public.bw_block_user($1, $2, $3, $4)', [whom, from, band, chat]);
+let tell = (await told314()).filter((x) => x.reported_id === LEO);
+ok(tell.length === 1 && tell[0].reporter_id === MARTA && tell[0].kind === 'person' && tell[0].reported_name === 'Leo Park' && tell[0].also_blocked, 'a block tells us: who and whom');
+ok((await mailed()).filter((x) => x === tell[0]?.id).length === 1, 'blocked, unblocked, blocked again the same day: one row, one email');
+ok(tell[0]?.content === null && tell[0]?.file_name === null && tell[0]?.file_ref === null && tell[0]?.note === null, 'and no message with it');
+await q('DELETE FROM public.content_reports'); await q('DELETE FROM public.test_emails');
+await blockFrom(MARTA, LEO, 'card', BAND, FAR);
+tell = await told314();
+ok(tell.length === 1 && tell[0].came_from === 'card' && tell[0].band_id === BAND && tell[0].chat_id === null, "from the band's card: where is said; a chat that is not theirs is not");
+await q(`UPDATE public.content_reports SET created_at = now() - interval '25 hours'`);
+await blockFrom(MARTA, LEO, 'chat', OTHER, DIRECT);
+tell = await told314();
+ok(tell.length === 2 && tell[1].came_from === 'chat' && tell[1].chat_id === DIRECT && tell[1].band_id === null, 'the day after: told again, from their chat');
+await q('DELETE FROM public.content_reports'); await q('DELETE FROM public.test_emails');
+await as(MARTA, 'SELECT public.bw_unblock_user($1)', [LEO]);
+await q('UPDATE public.test_down SET on_ = true');
+r = await block(MARTA, LEO);
+ok(!r[0]?.error && (await reads(MARTA, DIRECT)).length === 0 && (await told314()).length === 1, 'the email down: blocked all the same, and the row waits for the next try');
+await q('UPDATE public.test_down SET on_ = false');
+await as(MARTA, 'SELECT public.bw_unblock_user($1)', [LEO]);
+await q('DELETE FROM public.content_reports');
+await q(`INSERT INTO public.content_reports (id, reporter_id, kind, content_id, reason) SELECT gen_random_uuid(), $1, 'person', $2, 'spam' FROM generate_series(1, 50)`, [MARTA, NINA]);
+r = await block(MARTA, LEO);
+ok(!r[0]?.error && (await reads(MARTA, DIRECT)).length === 0 && (await told314()).length === 0, 'after 50 reports in a day: blocked, and no more emails');
+await as(MARTA, 'SELECT public.bw_unblock_user($1)', [LEO]);
+await q('DELETE FROM public.content_reports'); await q('DELETE FROM public.test_emails');
+await db.exec('ALTER TABLE public.content_reports ADD CONSTRAINT test_no CHECK (false) NOT VALID');
+r = await block(MARTA, LEO);
+ok(!r[0]?.error && (await reads(MARTA, DIRECT)).length === 0, 'the report can not be written: blocked all the same');
+await db.exec('ALTER TABLE public.content_reports DROP CONSTRAINT test_no');
+await as(MARTA, 'SELECT public.bw_unblock_user($1)', [LEO]);
+ok(/permission denied/.test((await as(LEO, `SELECT public.bw_block_tell($1, $2, 'card', NULL, NULL)`, [MARTA, NINA]))[0]?.error ?? ''), 'nobody tells us in the name of someone else');
+
 // 2 · Reports --------------------------------------------------------------------
 const bad = await say(LEO, GROUP, 'Something nasty', { file: 'photo.jpg', path: `${GROUP}/${LEO}/photo.jpg` });
 const RID = id(900);
@@ -243,6 +279,9 @@ r = await report(MARTA, 'message', d3.id, { block: true });
 ok(r[0]?.r?.blocked === true && (await reads(MARTA, DIRECT)).length === 0, 'with "Also block": he is blocked too');
 ok((await reports()).at(-1)?.also_blocked === true, 'and the report says so');
 await as(MARTA, 'SELECT public.bw_unblock_user($1)', [LEO]);
+await block(MARTA, LEO);
+ok((await told314()).length === 0, 'blocked again after that report, the same day: we know already');
+await as(MARTA, 'SELECT public.bw_unblock_user($1)', [LEO]);
 
 for (const [kind, what, text] of [['band_file', FILE, 'Rider.pdf'], ['rehearsal_note', NOTE, 'Play the bridge softer'], ['song_suggestion', SONG, 'Try this one'], ['person', LEO, 'Leo Park']]) {
   r = await report(MARTA, kind, what);
@@ -260,6 +299,7 @@ for (const [who, kind, what, why] of [
   [NINA, 'song_suggestion', SONG, 'a suggestion only the admins read'], [MARTA, 'person', STRANGER, 'somebody they never met'], [MARTA, 'gig', FILE, 'an unknown kind'],
 ]) ok((await report(who, kind, what))[0]?.error !== undefined, `not reported: ${why}`);
 ok((await report(MARTA, 'message', bad.id, { reason: 'boring' }))[0]?.error !== undefined, 'nor for an unknown reason');
+ok((await report(MARTA, 'message', bad.id, { reason: 'block' }))[0]?.error !== undefined, 'nor as a block, which only a block is');
 ok((await reports()).length === before, 'and nothing was written');
 for (const who of [MARTA, LEO]) ok(/permission denied/.test((await as(who, 'SELECT * FROM public.content_reports'))[0]?.error ?? ''), 'no signed-in user reads the reports');
 ok(/permission denied/.test((await as(LEO, `INSERT INTO public.content_reports (id, kind, content_id, reason) VALUES ($1, 'person', $1, 'spam')`, [id(1)]))[0]?.error ?? ''), 'nor writes them');

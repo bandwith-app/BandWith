@@ -1,4 +1,4 @@
-import { test, expect, type App } from '../fixtures';
+import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
 import { openChatTab, openHubPage } from '../support/hub';
 import { showKeyboard } from '../support/keyboard';
 import { cutText, largeText } from '../support/largeText';
@@ -110,6 +110,7 @@ test('@smoke block from a person’s card, then unblock in Settings', async ({ a
   await block.click();
   const ask = app.page.getByRole('alertdialog', { name: app.t('Block {name}?', { name: 'Marta C.' }) });
   await expect(ask).toContainText(app.t('You won’t see {name}’s messages, in band chats too. They aren’t told. Gigs, lineups and fees stay as they are.', { name: 'Marta C.' }));
+  await expect(ask).toContainText(app.t('We are told too, and look at it within 24 hours.'));
   await app.check('block question');
   await shot(app, 'report-5-block');
   // Above the person's card, with the focus; Escape (Android's Back) closes the question, not the card.
@@ -243,6 +244,44 @@ test("@smoke a deleted event's chat leaves the list with it", async ({ app }) =>
   await openChatTab(app);
   await expect(chatItem(app, 'Velvet Static')).toBeVisible();
   await expect(chatItem(app, SEED.gigToday)).toHaveCount(0);
+});
+
+// What was written for that chat and never went is not lost with it.
+const UNSENT = 'I can bring the amp and both cables';
+async function deleteGigWithUnsentText(app: App) {
+  await openChatTab(app);
+  await expect(chatItem(app, SEED.gigToday)).toBeVisible();
+  const db = await app.readDb();
+  const event = db.events.find((e) => e.title === SEED.gigToday)!;
+  const chat = db.chats.find((c) => c.event_id === event.id)!;
+  // The server said no to it while the phone was coming back online.
+  await app.page.evaluate(({ uid, chatId, body }) => {
+    localStorage.setItem(`bw:chat_outbox:${uid}`, JSON.stringify([{ chatId, clientId: 'e2e-unsent', body, createdAt: new Date().toISOString(), refused: '' }]));
+  }, { uid: DEMO_USER_ID, chatId: chat.id as string, body: UNSENT });
+  await openEvent(app, SEED.gigToday);
+  await eventOption(app, 'Delete this gig');
+  const name = app.t('Delete {name}?', { name: SEED.gigToday });
+  await app.page
+    .getByRole('alertdialog', { name })
+    .or(app.page.getByRole('dialog', { name }))
+    .getByRole('button', { name: new RegExp(`^(${escapeRe(app.t('Confirm delete'))}|${escapeRe(app.t('Delete'))})$`) })
+    .click();
+}
+
+const unsent = (app: App) => app.page.getByRole('dialog', { name: app.t('Message not sent') });
+
+test('@smoke text not sent to a deleted event’s chat is shown, to copy', async ({ app }) => {
+  await deleteGigWithUnsentText(app);
+  await expect(unsent(app)).toContainText(app.t('Not sent: this event was deleted, and its chat with it.'));
+  await expect(unsent(app)).toContainText(UNSENT);
+  const copy = unsent(app).getByRole('button', { name: app.t('Copy the message: {text}', { text: UNSENT }) });
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await app.settle();
+  await app.check('unsent text');
+  await shot(app, 'report-9-unsent');
+  await unsent(app).getByRole('button', { name: app.t('Done'), exact: true }).click();
+  await expect(unsent(app)).toHaveCount(0);
+  await expect.poll(() => app.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('bw:chat_outbox:')).map((k) => localStorage.getItem(k)).join(''))).not.toContain(UNSENT);
 });
 
 for (const lang of ['en', 'de'] as const) {
