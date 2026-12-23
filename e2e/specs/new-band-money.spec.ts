@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
 import { escapeRe, eventDetail, openCreate, openEvent, pickGigDate, pickQuoteDate } from '../support/flows';
 import { openHub } from '../support/hub';
@@ -13,6 +14,16 @@ import { cutText, largeText } from '../support/largeText';
  */
 type Row = Record<string, any>;
 const BAND = 'Nina Ortiz Live';
+
+/** Save draft is in the quote's header; on the Duo as a laptop the preview is over it, and closing the quote asks. */
+async function saveDraft(app: App, wizard: Locator) {
+  if (test.info().project.name !== 'duo-laptop') {
+    await wizard.getByRole('button', { name: app.t('Save draft'), exact: true }).filter({ visible: true }).last().click();
+    return;
+  }
+  await app.page.getByRole('button', { name: app.t('Close quote wizard') }).filter({ visible: true }).last().click();
+  await app.page.getByRole('button', { name: app.t('Save draft'), exact: true }).filter({ visible: true }).last().click();
+}
 
 /** Signed in, as right after "Create account": no band, nothing cached. */
 async function asNewAccount(app: App) {
@@ -236,8 +247,7 @@ test.describe('one new band in New York, on every page', () => {
         await app.settle();
       }
       await pickQuoteDate(app);
-      const save = wizard.getByRole('button', { name: app.t('Save draft'), exact: true }).filter({ visible: true }).last();
-      await save.click();
+      await saveDraft(app, wizard);
       const mine = async () => ((await app.readDb()).quotes as Row[]).find((q) => q.client_name === 'Maya Chen');
       await expect.poll(async () => !!(await mine()), { timeout: 15_000 }).toBe(true);
       const quote = (await mine())!;
@@ -318,7 +328,7 @@ test('@smoke @desktop the sales tax is chosen inside the quote, and a saved quot
   await app.check('the tax, inside the quote');
   await shot(app, 'm13-tax-in-quote');
   if (await button(app, 'Done').isVisible().catch(() => false)) await button(app, 'Done').click();
-  await wizard.getByRole('button', { name: app.t('Save draft'), exact: true }).filter({ visible: true }).last().click();
+  await saveDraft(app, wizard);
   const mine = async () => ((await app.readDb()).quotes as Row[]).find((q) => q.client_name === 'Maya Chen');
   await expect.poll(async () => Number((await mine())?.vat_rate ?? -1), { timeout: 15_000 }).toBe(8.875);
 
