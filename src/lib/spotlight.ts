@@ -143,6 +143,7 @@ export const spotAsked = (): SpotAsk | null => current;
 export function clearSpot() {
   stop();
   turnOff?.();
+  if (!noPage()) messages().forEach((m) => m.style.removeProperty(LIFT));
 }
 
 // Asked for by an account that left: nothing lights for the next one.
@@ -381,6 +382,7 @@ function light(first: HTMLElement[], again: () => HTMLElement[], move: boolean) 
   const arrive = (el: HTMLElement) => {
     waiting = false;
     bringIntoView(el);
+    liftMessages(el);
     giveFocus(el);
   };
   if (move && !popupUp()) arrive(first[0]);
@@ -398,9 +400,10 @@ function light(first: HTMLElement[], again: () => HTMLElement[], move: boolean) 
     if (!els.length) return;
     const redrawn = els !== lit;
     show(els);
-    if (moved) return;
+    if (moved) return liftMessages(els[0]);
     if (waiting) return arrive(els[0]);
     bringIntoView(els[0]);
+    liftMessages(els[0]);
     // The one with the focus went away with the old drawing.
     if (redrawn && (!document.activeElement || document.activeElement === document.body)) giveFocus(els[0]);
   }, TICK_MS);
@@ -434,6 +437,12 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return s;
 }
 
+/** The part of the screen a page scrolls in. */
+function roomOf(scroller: HTMLElement | null): { top: number; bottom: number } {
+  const box = scroller?.getBoundingClientRect();
+  return box?.height ? { top: Math.max(box.top, 0), bottom: Math.min(box.bottom, window.innerHeight) } : { top: 0, bottom: window.innerHeight };
+}
+
 const CONTROLS = 'button,a[href],input,textarea,select,[role="button"],[role="switch"],[role="checkbox"]';
 /** Seen, and moved by this scroller: not hidden, not stuck to an edge, not in a list that scrolls by itself. */
 function scrollsWith(el: HTMLElement, scroller: HTMLElement): boolean {
@@ -452,10 +461,7 @@ function bringIntoView(el: HTMLElement) {
   const GAP = 16;
   const scroller = scrollerOf(el);
   // The part of the screen it scrolls in: half of it in the Duo's Laptop pose.
-  const room = () => {
-    const box = scroller?.getBoundingClientRect();
-    return box?.height ? { top: Math.max(box.top, 0), bottom: Math.min(box.bottom, window.innerHeight) } : { top: 0, bottom: window.innerHeight };
-  };
+  const room = () => roomOf(scroller);
   const covers = () => {
     const { top, bottom } = room();
     const r = el.getBoundingClientRect();
@@ -542,6 +548,39 @@ function bringIntoView(el: HTMLElement) {
     if (up.above || up.r.top < edge) scroller.scrollTop -= edge + GAP - up.r.top;
   }
   offFold();
+}
+
+const LIFT = '--bw-toast-lift';
+const messages = () => [...document.querySelectorAll<HTMLElement>('.bw-toast')];
+/**
+ * A message still over the item (the last row of a page: nothing left to scroll) goes just above it,
+ * and stays there once the light is out: a message never jumps back over what was just shown.
+ * index.css adds the lift to the message's own place.
+ */
+function liftMessages(el: HTMLElement) {
+  const GAP = 8;
+  const r = el.getBoundingClientRect();
+  const { top, bottom } = roomOf(scrollerOf(el));
+  // A whole section: its top is what shows.
+  if (r.height > (bottom - top) * 0.55) return;
+  let floor: number | null = null;
+  messages()
+    .map((m) => {
+      const at = m.getBoundingClientRect();
+      const up = parseFloat(m.style.getPropertyValue(LIFT)) || 0;
+      return { m, up, at, top: at.top + up, bottom: at.bottom + up };
+    })
+    .sort((a, b) => b.bottom - a.bottom)
+    .forEach(({ m, up, at, ...own }) => {
+      const over = at.right > r.left && at.left < r.right && own.bottom > r.top && own.top < r.bottom;
+      // The one above a lifted one (a delete's Undo) goes up with it.
+      const edge: number | null = floor ?? (over ? r.top - GAP : null);
+      const lift = edge === null ? 0 : Math.max(0, Math.round(own.bottom - edge));
+      // No room above: it stays in its place.
+      if (lift && own.top - lift < top) return;
+      if (lift !== up) m.style.setProperty(LIFT, `${lift}px`);
+      if (lift) floor = own.top - lift - GAP;
+    });
 }
 
 const FOCUSABLE = 'button,a[href],[tabindex],summary';

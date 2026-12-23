@@ -5,7 +5,7 @@ import { pushTarget } from '../../src/lib/notificationRouting';
 import { setReadFaults } from '../support/b2';
 import { escapeRe, eventDetail, openCreate, openEvent, SEED, systemBack } from '../support/flows';
 import { openLive } from '../support/live';
-import { practise, serveTrack } from '../support/practice';
+import { caseShot, practise, serveTrack } from '../support/practice';
 import { expectSpot, noticeRead, seedNotice, tapInbox, tapPush, type Notice } from '../support/spot';
 
 /**
@@ -260,6 +260,24 @@ test('a song playing: its small player never covers the spot', async ({ app }) =
     await expectSpot(app, spotOf(app, row), kind);
     await app.settle();
   }
+});
+
+/** The song stops when a notification leaves its page, and says so: over the last row of Money, once (Dec 22). */
+test('the message that Practice stopped is never over the spot, and Resume is there to tap @smoke', async ({ app }, info) => {
+  test.slow();
+  await seedSpots(app);
+  const i = await idsOf(app);
+  await serveTrack(app);
+  await practise(app, SONG);
+  await expect(app.page.getByRole('region', { name: app.t('Practice player') }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
+  const row = SPOTS.transaction[0];
+  await tapPush(app, withBand(row.notice(i), i));
+  const resume = app.page.locator('.bw-toast').getByRole('button', { name: app.t('Resume'), exact: true });
+  await expectSpot(app, spotOf(app, row), 'transaction');
+  await expect(resume).toBeInViewport({ ratio: 1 });
+  // Nothing over it either: a tap would reach it.
+  await resume.click({ trial: true });
+  await caseShot(app, info.project.name, 'spot-under-message');
 });
 
 const todo = SPOTS.todo[0];

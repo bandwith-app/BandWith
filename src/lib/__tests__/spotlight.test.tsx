@@ -446,6 +446,51 @@ describe('spotlight', () => {
     }
   });
 
+  it('a message over the last row of a page: the message goes above the row, and stays there', async () => {
+    const H = window.innerHeight;
+    const rect = (top: number, height: number, left = 0, width = 400) => ({ top, bottom: top + height, left, right: left + width, width, height }) as DOMRect;
+    render(
+      <>
+        <div id="scroller" style={{ overflowY: 'auto' }}><b id="item" {...spot('transaction', 'a')}>a</b></div>
+        <div id="undo" className="bw-toast" style={{ position: 'fixed' }} />
+        <div id="message" className="bw-toast" style={{ position: 'fixed' }} />
+      </>,
+    );
+    const item = document.getElementById('item')!;
+    const [undo, message] = ['undo', 'message'].map((id) => document.getElementById(id)!);
+    const lift = (el: HTMLElement) => parseFloat(el.style.getPropertyValue('--bw-toast-lift')) || 0;
+    Object.defineProperties(document.getElementById('scroller')!, {
+      scrollHeight: { value: 4000 },
+      clientHeight: { value: H },
+      // The end of the page: it can't go further.
+      scrollTop: { get: () => 0, set: () => {} },
+    });
+    item.getBoundingClientRect = () => rect(H - 150, 60);
+    undo.getBoundingClientRect = () => rect(H - 140 - lift(undo), 60);
+    message.getBoundingClientRect = () => rect(H - 212 - lift(message), 60);
+    item.scrollIntoView = () => {};
+    const doc = document as { elementFromPoint?: unknown };
+    doc.elementFromPoint = (_: number, py: number) => [undo, message].find((m) => py >= m.getBoundingClientRect().top && py <= m.getBoundingClientRect().bottom) ?? item;
+    try {
+      act(() => askSpot({ kind: 'transaction', id: 'a' }));
+      await wait(700);
+      expect(lit()).toEqual(['a']);
+      // Both above the row, one above the other.
+      expect(undo.getBoundingClientRect().bottom).toBeLessThan(H - 150);
+      expect(message.getBoundingClientRect().bottom).toBeLessThan(undo.getBoundingClientRect().top);
+      // The light is out: they don't jump back over it.
+      const at = message.getBoundingClientRect().top;
+      await wait(SPOT_LIT_MS + 300);
+      expect(lit()).toEqual([]);
+      expect(message.getBoundingClientRect().top).toBe(at);
+      // The next notification starts from their own place.
+      act(() => askSpot({ kind: 'todo', id: 'b' }));
+      expect([lift(undo), lift(message)]).toEqual([0, 0]);
+    } finally {
+      delete doc.elementFromPoint;
+    }
+  });
+
   it('a player over a corner of the row: the row goes above it', async () => {
     const H = window.innerHeight;
     let y = 0;
