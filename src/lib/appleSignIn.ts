@@ -17,7 +17,14 @@ type AppleAnswer =
   | { cancelled: true }
   | { cancelled: false; identityToken: string; nonce: string; givenName: string; familyName: string };
 
-const BwAppleSignIn = registerPlugin<{ signIn(): Promise<AppleAnswer> }>('BwAppleSignIn');
+type AppleConfirmAnswer =
+  | { status: 'confirmed'; authorizationCode: string }
+  | { status: 'cancelled' | 'unlinked' | 'unavailable' };
+
+const BwAppleSignIn = registerPlugin<{
+  signIn(): Promise<AppleAnswer>;
+  confirm(options: { user: string }): Promise<AppleConfirmAnswer>;
+}>('BwAppleSignIn');
 
 /** True where the system sheet exists: the iPhone and iPad app. */
 export const hasNativeAppleSignIn = () =>
@@ -61,3 +68,49 @@ export async function signInWithAppleSheet(): Promise<{ error: AuthError | null 
   if (data.user) await keepName(data.user, `${answer.givenName} ${answer.familyName}`.trim());
   return { error: null };
 }
+
+/** The account can be opened with Sign in with Apple (maybe with other ways too). */
+export function usesAppleSignIn(user: User | null | undefined): boolean {
+  const meta = user?.app_metadata;
+  return meta?.provider === 'apple' || (Array.isArray(meta?.providers) && meta.providers.includes('apple'));
+}
+
+/**
+ * Before an account made with Apple is deleted (App Store guideline 5.1.1(v)):
+ * Apple's sheet confirms it and gives a fresh code, with which the server takes
+ * BandWith off the person's Apple Account (delete-account). Apple's tokens are
+ * never stored, so older accounts work too.
+ * - `not_confirmed`: the sheet was closed or failed. Nothing is deleted yet;
+ *   the person can try again or go on without Apple.
+ * - `unlinked`: they already removed BandWith themselves.
+ * - `unavailable`: this device can't confirm for that Apple Account.
+ */
+export async function confirmDeletionWithApple(
+  user: User,
+): Promise<{ kind: 'code'; code: string } | { kind: 'not_confirmed' | 'unlinked' | 'unavailable' }> {
+  const apple = user.identities?.find((i) => i.provider === 'apple');
+  const id = apple?.identity_data?.sub ?? apple?.id;
+  if (typeof id !== 'string' || !id) return { kind: 'unavailable' };
+  try {
+    const answer = await BwAppleSignIn.confirm({ user: id });
+    if (answer.status === 'confirmed') return { kind: 'code', code: answer.authorizationCode };
+    return { kind: answer.status === 'cancelled' ? 'not_confirmed' : answer.status };
+  } catch (err) {
+    console.error('[Apple] The confirmation sheet failed:', err);
+    return { kind: 'not_confirmed' };
+  }
+}
+
+// ── After the deletion: "BandWith is still in your Apple Account" ──
+// Told once the account is gone, over the welcome screen (AppleAccountNotice).
+let tell: (() => void) | null = null;
+
+/** The sheet that says it; returns its unregister. */
+export function onStillInAppleAccount(show: () => void): () => void {
+  tell = show;
+  return () => {
+    if (tell === show) tell = null;
+  };
+}
+
+export const tellStillInAppleAccount = () => tell?.();

@@ -112,6 +112,13 @@ describe('the app around it', () => {
     expect(await read('src/lib/supabase.ts')).not.toMatch(/presentationStyle: 'popover'/);
   });
 
+  it('the deletion sheet hands over the fresh code, only for the Apple Account of this account', async () => {
+    const swift = await read('ios/App/App/AppleSignInPlugin.swift');
+    expect(swift).toContain('CAPPluginMethod(name: "confirm", returnType: CAPPluginReturnPromise)');
+    expect(swift).toMatch(/getCredentialState\(forUserID: user\)[\s\S]*case \.authorized:[\s\S]*request\.user = user/);
+    expect(swift).toMatch(/if confirming \{[\s\S]*credential\.authorizationCode[\s\S]*"authorizationCode": code/);
+  });
+
   it('the iOS app registers the plugin and has the capability', async () => {
     expect(await read('ios/App/App/BandWithBridgeViewController.swift')).toContain('registerPluginInstance(AppleSignInPlugin())');
     expect(await read('ios/App/App.xcodeproj/project.pbxproj')).toContain('AppleSignInPlugin.swift in Sources');

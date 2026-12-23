@@ -16,16 +16,26 @@ import UIKit
 ///   server checks the token against the plain `nonce`, so a token captured
 ///   elsewhere can't be used here.
 /// - Apple sends the name only the first time a person uses BandWith.
+///
+/// `BwAppleSignIn.confirm({ user })`, before an account is deleted (Guideline
+/// 5.1.1(v)): the same sheet for the Apple Account that has that user ID.
+/// Resolves `{ status }`: `confirmed` with a fresh `authorizationCode` (the
+/// server revokes BandWith with it), `cancelled`, `unlinked` (the person
+/// already removed BandWith) or `unavailable` (this device is on another
+/// Apple Account, where the sheet would start a new sign-up).
 @objc(AppleSignInPlugin)
 public class AppleSignInPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "AppleSignInPlugin"
     public let jsName = "BwAppleSignIn"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "signIn", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "confirm", returnType: CAPPluginReturnPromise),
     ]
 
     private var pending: CAPPluginCall?
     private var nonce = ""
+    /// The sheet confirms a deletion: its answer is the code, not a sign-in.
+    private var confirming = false
     private var controller: ASAuthorizationController?
 
     @objc func signIn(_ call: CAPPluginCall) {
@@ -43,13 +53,45 @@ public class AppleSignInPlugin: CAPPlugin, CAPBridgedPlugin {
             request.requestedScopes = [.fullName, .email]
             request.nonce = Self.sha256(nonce)
             self.nonce = nonce
-            self.pending = call
-            let controller = ASAuthorizationController(authorizationRequests: [request])
-            controller.delegate = self
-            controller.presentationContextProvider = self
-            self.controller = controller
-            controller.performRequests()
+            self.confirming = false
+            self.present(request, for: call)
         }
+    }
+
+    @objc func confirm(_ call: CAPPluginCall) {
+        guard let user = call.getString("user"), !user.isEmpty else {
+            call.resolve(["status": "unavailable"])
+            return
+        }
+        let provider = ASAuthorizationAppleIDProvider()
+        provider.getCredentialState(forUserID: user) { state, _ in
+            DispatchQueue.main.async {
+                switch state {
+                case .authorized:
+                    guard self.pending == nil else {
+                        call.resolve(["status": "cancelled"])
+                        return
+                    }
+                    let request = provider.createRequest()
+                    request.user = user
+                    self.confirming = true
+                    self.present(request, for: call)
+                case .revoked:
+                    call.resolve(["status": "unlinked"])
+                default:
+                    call.resolve(["status": "unavailable"])
+                }
+            }
+        }
+    }
+
+    private func present(_ request: ASAuthorizationAppleIDRequest, for call: CAPPluginCall) {
+        pending = call
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        self.controller = controller
+        controller.performRequests()
     }
 
     private func finish(_ answer: (CAPPluginCall) -> Void) {
@@ -73,6 +115,16 @@ public class AppleSignInPlugin: CAPPlugin, CAPBridgedPlugin {
 
 extension AppleSignInPlugin: ASAuthorizationControllerDelegate {
     public func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        if confirming {
+            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+                  let data = credential.authorizationCode, let code = String(data: data, encoding: .utf8)
+            else {
+                finish { $0.reject("Apple returned no authorization code") }
+                return
+            }
+            finish { $0.resolve(["status": "confirmed", "authorizationCode": code]) }
+            return
+        }
         guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
               let data = credential.identityToken, let token = String(data: data, encoding: .utf8)
         else {
@@ -93,7 +145,7 @@ extension AppleSignInPlugin: ASAuthorizationControllerDelegate {
 
     public func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
         if (error as? ASAuthorizationError)?.code == .canceled {
-            finish { $0.resolve(["cancelled": true]) }
+            finish { $0.resolve(["cancelled": true, "status": "cancelled"]) }
         } else {
             finish { $0.reject("Sign in with Apple failed", String((error as NSError).code), error) }
         }

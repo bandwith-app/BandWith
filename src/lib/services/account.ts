@@ -2,12 +2,15 @@ import { supabase } from '../supabase';
 import { t } from '@/lib/i18n';
 import { holdDeletionSignOut } from '@/lib/deletionSignOut';
 
+/** Whether the server took BandWith off the person's Apple Account (missing: it didn't try). */
+type AppleOutcome = { apple?: 'revoked' | 'not_revoked' };
+
 export type DeleteAccountResult =
-  | { ok: true }
+  | ({ ok: true } & AppleOutcome)
   | { ok: false; reason: 'admin_of_bands'; bands: string[] }
   | { ok: false; reason: 'error'; message: string }
   // Committed (180): the server finishes it within minutes; the app signs out.
-  | { ok: false; reason: 'committed'; message: string };
+  | ({ ok: false; reason: 'committed'; message: string } & AppleOutcome);
 
 /**
  * Permanently deletes the signed-in user's account (edge function
@@ -23,14 +26,14 @@ export type DeleteAccountResult =
  * the screen's own success branch is the only sign-out path).
  */
 export function asFinishedDeletion(result: DeleteAccountResult): DeleteAccountResult {
-  return !result.ok && result.reason === 'committed' ? { ok: true } : result;
+  return !result.ok && result.reason === 'committed' ? { ok: true, apple: result.apple } : result;
 }
 
-export async function deleteMyAccount(): Promise<DeleteAccountResult> {
+export async function deleteMyAccount(appleCode?: string): Promise<DeleteAccountResult> {
   const release = holdDeletionSignOut();
   let result: DeleteAccountResult | null = null;
   try {
-    result = await deleteMyAccountNow();
+    result = await deleteMyAccountNow(appleCode);
     return result;
   } finally {
     if (result && (result.ok || result.reason === 'committed')) setTimeout(release, 60_000);
@@ -38,12 +41,12 @@ export async function deleteMyAccount(): Promise<DeleteAccountResult> {
   }
 }
 
-async function deleteMyAccountNow(): Promise<DeleteAccountResult> {
+async function deleteMyAccountNow(appleCode?: string): Promise<DeleteAccountResult> {
   const { data, error } = await supabase.functions.invoke('delete-account', {
-    body: { confirm: 'DELETE' },
+    body: { confirm: 'DELETE', ...(appleCode ? { appleCode } : {}) },
   });
 
-  if (!error && data?.success) return { ok: true };
+  if (!error && data?.success) return { ok: true, apple: data.apple };
 
   // Non-2xx responses: the body is on error.context (a Response).
   let body: any = data;
@@ -62,7 +65,7 @@ async function deleteMyAccountNow(): Promise<DeleteAccountResult> {
   // Committed (180, round 5): the server finishes it on its own within a
   // few minutes, even if nobody tries again.
   if (body?.code === 'storage_not_ready' && body?.committed === true) {
-    return { ok: false, reason: 'committed', message: t('Your account is being deleted. It will be gone within a few minutes.') };
+    return { ok: false, reason: 'committed', message: t('Your account is being deleted. It will be gone within a few minutes.'), apple: body.apple };
   }
   // A step could not finish yet (files still there): nothing more is gone,
   // and trying again finishes it.

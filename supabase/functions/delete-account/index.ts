@@ -51,15 +51,17 @@ import {
   removeChatFileLeftovers,
   retryOnDeadlock,
 } from "../_shared/account-deletion.ts";
+import { appleKeyFrom, appleSubject, revokeAppleLink } from "../_shared/apple-revoke.ts";
 import { cancelPaddleOnDeletion, paddleApiBase, paddleEnv, paddleSecretName } from "../_shared/billing.ts";
 
-const notReady = (what: string, detail?: unknown, committed = false) => {
+const notReady = (what: string, detail?: unknown, committed = false, extra: Record<string, unknown> = {}) => {
   console.warn(`delete-account: ${what} not ready`, detail);
   return json({
     success: false,
     code: "storage_not_ready",
     error: "Could not remove your files yet. Try again.",
     ...(committed ? { committed: true } : {}),
+    ...extra,
   }, 503);
 };
 
@@ -100,6 +102,18 @@ async function cancelPaddleSubscriptions(admin: ReturnType<typeof adminClient>, 
   } catch (e) {
     console.warn("delete-account: Paddle cancel", e);
   }
+}
+
+// Sign in with Apple (guideline 5.1.1(v)): the code Apple's sheet gave the app
+// a moment ago takes BandWith off the person's Apple Account. Best effort:
+// Apple never holds up a deletion. Says how it went, so the app can tell the
+// person where to do it by hand; nothing (as before) without a code (web,
+// Android, older apps) or without the secrets (_shared/apple-revoke.ts).
+async function revokeApple(admin: ReturnType<typeof adminClient>, uid: string, code: unknown): Promise<{ apple?: "revoked" | "not_revoked" }> {
+  const key = appleKeyFrom((name) => Deno.env.get(name));
+  if (!key || typeof code !== "string" || !code || code.length > 2000) return {};
+  const { data } = await admin.auth.admin.getUserById(uid).catch(() => ({ data: null }));
+  return { apple: await revokeAppleLink({ code, subject: appleSubject(data?.user?.identities), key }) };
 }
 
 // Goes on once the answer is sent (299's chat files: everyone's leftovers, so
@@ -181,12 +195,13 @@ serve(async (req) => {
     // a retry or the job finishes it. The bands: what prepare noted as
     // deleted (round 6, Codex B2: begin's list was only a guess).
     await cancelPaddleSubscriptions(admin, caller.id);
+    const apple = await revokeApple(admin, caller.id, body?.appleCode);
     const result = await finishCommitted(deletionServer(admin), caller.id);
-    if (result.kind === "not_ready") return notReady(result.what, result.detail, true);
+    if (result.kind === "not_ready") return notReady(result.what, result.detail, true, apple);
 
     // Their direct chats' files: those messages are gone, nobody can read them.
     inBackground(removeChatFileLeftovers(deletionServer(admin)));
-    return json({ success: true });
+    return json({ success: true, ...apple });
   } catch (error) {
     return errorResponse(error);
   }
