@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { askSpot, spot, spotScope } from '@/lib/spotlight';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -137,6 +138,10 @@ interface NotificationDetailModalProps {
    * no focus trap. One pane: the Inbox waits behind it, not shown.
    */
   behind?: boolean;
+  /** The list could not be read and none was before: not "No notifications yet". */
+  loadFailed?: boolean;
+  onRetry?: () => void;
+  retrying?: boolean;
 }
 
 const formatTime = (dateStr: string): string => {
@@ -294,6 +299,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   bandNames,
   onClearAll,
   behind = false,
+  loadFailed,
+  onRetry,
+  retrying,
 }) => {
   // The invite's own event: from every event on this phone; conflicts: the calendar only (rev4 #8).
   const ownEvents = inviteEvents ?? calendarEvents;
@@ -651,7 +659,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     )}
                   </p>
 
-                  {displayedNotifications.length === 0 ? (
+                  {loadFailed && allNotifications.length === 0 ? (
+                    <LoadFailed message={t('Couldn’t load your notifications')} onRetry={onRetry} retrying={retrying} />
+                  ) : displayedNotifications.length === 0 ? (
                     /* Figma: Inbox empty — centred icon tile, no card */
                     <div className="flex flex-col items-center text-center gap-4 py-16">
                       <span className="w-14 h-14 rounded-[16px] bg-card text-foreground flex items-center justify-center">

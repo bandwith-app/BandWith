@@ -14,6 +14,7 @@ import { fetchMyQuoteReminders, type QuoteReminder } from '@/lib/quoteReminders'
  */
 function useReloading<T>(load: () => Promise<{ data: T; error: string | null }>, enabled: boolean, empty: T) {
   const [data, setData] = useState<T | null>(enabled ? null : empty);
+  const [failed, setFailed] = useState(false);
   const run = useCallback(
     async (isCancelled: () => boolean) => {
       if (!enabled) {
@@ -21,7 +22,9 @@ function useReloading<T>(load: () => Promise<{ data: T; error: string | null }>,
         return;
       }
       const res = await load();
-      if (isCancelled() || res.error) return;
+      if (isCancelled()) return;
+      setFailed(!!res.error);
+      if (res.error) return;
       setData(res.data);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `empty` is a constant per call site
@@ -36,14 +39,17 @@ function useReloading<T>(load: () => Promise<{ data: T; error: string | null }>,
       if (document.visibilityState === 'visible') reload();
     };
     window.addEventListener(DATE_HOLDS_CHANGED, reload);
+    window.addEventListener('online', reload);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
       window.removeEventListener(DATE_HOLDS_CHANGED, reload);
+      window.removeEventListener('online', reload);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [run]);
-  return [data, setData] as const;
+  // The third: nothing was ever read, and the read failed (unknown, not "none").
+  return [data, setData, enabled && failed && data === null] as const;
 }
 
 const NO_HOLDS: DateHold[] = [];
