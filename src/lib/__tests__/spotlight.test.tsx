@@ -102,7 +102,7 @@ describe('spotlight', () => {
     await wait(1500);
     expect(said).toEqual([]);
     await wait(1000);
-    expect(said).toEqual(['This task is no longer there.']);
+    expect(said).toEqual(['This to-do is no longer there.']);
   });
 
   it('no signal and a list that could not be read: its section is lit soon, nothing is called gone', async () => {
