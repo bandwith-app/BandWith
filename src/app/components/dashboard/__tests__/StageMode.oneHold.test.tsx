@@ -60,7 +60,7 @@ const UNTIMED: StageSong = { id: 'r1', songId: 's1', title: 'Canal Street', key:
 
 const playing = (ms = 2_500): PlayheadState => startPlayhead({ from: 'leader-phone', songId: 'r1', bpm: 120, startAt: nowMs() - ms });
 
-function show({ head, leader = true, song = TIMED }: { head: PlayheadState | null; leader?: boolean; song?: StageSong }) {
+function show({ head, leader = true, song = TIMED, kind }: { head: PlayheadState | null; leader?: boolean; song?: StageSong; kind?: 'gig' | 'rehearsal' }) {
   const set = vi.fn();
   const live: StageLiveControls = {
     v2: true,
@@ -81,7 +81,7 @@ function show({ head, leader = true, song = TIMED }: { head: PlayheadState | nul
   };
   render(
     <>
-      <StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={[song]} bandId="b1" live={live} onClose={vi.fn()} />
+      <StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" kind={kind} steps={[]} songs={[song]} bandId="b1" live={live} onClose={vi.fn()} />
       <PersonalLayerSheets />
     </>,
   );
@@ -108,6 +108,13 @@ describe('a line held in Live: one press, one answer', () => {
     show({ head: playing() });
     hold();
     expect(ask()).toHaveAccessibleName('Sync the band here?');
+    expect(note()).toBeNull();
+  });
+
+  it('the leader, the song paused (a rehearsal): only where to resume from', () => {
+    show({ head: { ...playing(), on: false, paused: true, bar: 1 }, kind: 'rehearsal' });
+    hold();
+    expect(ask()).toHaveAccessibleName('Resume from here?');
     expect(note()).toBeNull();
   });
 

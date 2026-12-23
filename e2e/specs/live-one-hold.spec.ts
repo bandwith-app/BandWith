@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { SEED } from '../support/flows';
+import { WEEKLY } from '../support/live';
 import { big, member, openLiveOn, state } from '../support/liveBand';
 
 /**
@@ -63,5 +64,19 @@ test.describe('Live: a line held has one answer', () => {
     await hold(page, lit);
     await onlyNote(app, page);
     await page.close();
+  });
+
+  test('@smoke the leader, paused in a rehearsal', async ({ app }) => {
+    test.slow();
+    await openLiveOn(app, WEEKLY);
+    await big(app.page).click();
+    await state(app.page, 'pause');
+    await expect(app.page.locator('[data-line="1:0"][data-follow-now]').first()).toBeAttached({ timeout: 20_000 });
+    await big(app.page).click();
+    await state(app.page, 'paused');
+    await hold(app.page, '1:1');
+    await onlyAsk(app, app.page, 'Resume from here?');
+    await state(app.page, 'paused');
+    await app.check('rehearsal, paused, after the question');
   });
 });
