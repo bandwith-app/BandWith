@@ -550,6 +550,14 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "steps",
+        title: "Duas vozes ao mesmo tempo",
+        items: [
+          "Quando dois cantores se sobrepõem, em **Compassos por linha** ative **Juntas** entre as duas linhas (aparece quando duas linhas vizinhas têm vozes diferentes, marcadas na letra). As duas continuam acesas até começar a linha seguinte ou um solo, cada uma com seus acordes.",
+          "Toque em **Salvar**. O início das linhas não muda.",
+        ],
+      },
+      {
         type: "note",
         tone: "tip",
         text: "A sincronização conta a partir do compasso 1 e segue as mudanças de andamento: se a faixa tem contagem, defina antes o compasso 1 em **Mudanças de andamento**. Uma mudança de andamento depois não a perde, nem editar a letra: ao salvar, o app diz “Salvo. Tempos mantidos”, ou indica as linhas novas para marcar de novo. O passo precisa da letra: sem ela, diz “Precisa da letra: adicione-a em Palavras.”",

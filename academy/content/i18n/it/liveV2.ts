@@ -550,6 +550,14 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "steps",
+        title: "Due voci insieme",
+        items: [
+          "Quando due cantanti si sovrappongono, in **Battute per riga** attiva **Insieme** tra le loro due righe (c’è quando due righe vicine hanno voci diverse, segnate nel testo). Restano accese tutte e due finché inizia la riga dopo o un assolo, ognuna con i suoi accordi.",
+          "Tocca **Salva**. L’inizio delle righe non cambia.",
+        ],
+      },
+      {
         type: "note",
         tone: "tip",
         text: "I tempi contano dalla battuta 1 e seguono i cambi di tempo: se la traccia ha un conteggio iniziale, imposta prima la battuta 1 in **Cambi di tempo**. Un cambio di tempo in seguito non li perde, e nemmeno modificare il testo: al salvataggio l’app dice “Salvato. Tempi mantenuti”, o nomina le righe nuove da segnare di nuovo. Il passo ha bisogno del testo: senza dice “Serve il testo: aggiungilo in Parole.”",

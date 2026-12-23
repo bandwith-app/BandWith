@@ -550,6 +550,14 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "steps",
+        title: "Zwei Stimmen gleichzeitig",
+        items: [
+          "Wenn sich zwei Stimmen überlappen, schalte unter **Takte pro Zeile** zwischen ihren beiden Zeilen **Zusammen** ein (erscheint, wenn benachbarte Zeilen verschiedene Stimmen haben, im Text markiert). Beide bleiben hervorgehoben, bis die nächste Zeile oder ein Solo beginnt, jede mit ihren Akkorden.",
+          "Tippe auf **Speichern**. Der Beginn der Zeilen ändert sich nicht.",
+        ],
+      },
+      {
         type: "note",
         tone: "tip",
         text: "Das Timing zählt ab Takt 1 und folgt den Tempowechseln: Hat der Track einen Einzähler, lege Takt 1 zuerst unter **Tempowechsel** fest. Ein späterer Tempowechsel behält das Timing, und auch das Ändern des Textes: Beim Sichern sagt die App „Gespeichert. Timing bleibt“ oder nennt die neuen Zeilen, die neu getippt werden müssen. Der Schritt braucht den Songtext: Ohne ihn zeigt er „Braucht den Text: Füge ihn unter Wörter hinzu.“",
