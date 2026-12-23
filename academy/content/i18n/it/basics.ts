@@ -224,7 +224,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "In **Nome della band**, scrivi il **Nome della band** (almeno 2 caratteri). Tocca la foto rotonda per aggiungere un **Avatar della band**, oppure salta. La scheda di anteprima mostra come la vedranno membri e clienti. Tocca **Continua**: la band viene creata adesso.",
+            "In **Nome della band**, scrivi il **Nome della band** (almeno 2 caratteri). In **Valuta** controlla quella già scelta: segue il luogo in cui si trova il tuo dispositivo. Tocca la foto rotonda per aggiungere un **Avatar della band**, oppure salta. La scheda di anteprima mostra come la vedranno membri e clienti. Tocca **Continua**: la band viene creata adesso.",
             "In **Parlaci di te** c’è già il nome che hai dato alla registrazione (tocca **Cambia** per modificarlo). Tocca almeno uno strumento sotto **Il tuo strumento**. Tocca **Altro…** per scriverne uno che non è in elenco. La scheda **Sei l’admin della band** conferma che hai il controllo completo. Tocca **Continua**.",
             "In **Invita i tuoi compagni di band**, scrivi un **Indirizzo email** e tocca il pulsante per aggiungerlo. In **Dettagli invito** aggiungi **Nome (facoltativo)**, lo **Strumento** e l’**Accesso**: **Membro** (vede gig, prove e brani, e solo il proprio compenso) o **Admin** (modifica tutto, vede clienti e soldi). Tocca **Aggiungi alla lista**. Ripeti per tutti, poi tocca il pulsante di invio, che li conta (**Invia 3 inviti**), oppure **Salta per ora**. Parte anche un’email scritta ma non ancora aggiunta. Ognuno riceve un’email con un link per entrare.",
             "In **Crea il repertorio**, tocca i brani sotto **Brani popolari**, tocca **+ Aggiungi** per scriverne di tuoi (titolo, artista, tonalità, BPM e durata), oppure **Importa** per caricare un file CSV o TXT, incollare una lista o portare brani da iReal Pro. Tocca **Continua** oppure **Salta per ora**.",
@@ -297,6 +297,7 @@ const basics: AreaText = {
             "**Annulla un gig e ripristinalo**: Un admin può annullare un gig e tenere soldi e note. Hai cambiato idea? Tocca Annulla nel messaggio, oppure Rimetti il gig più tardi (vedi [[delete-a-gig]]).",
             "**I sostituti alle prove**: Un sostituto confermato per un gig vede le prove di quel gig e risponde, nell’app o dal suo link (vedi [[deputy-in-the-app]]).",
             "**Le notifiche si aprono davanti**: Tocca una notifica e la sua pagina si apre davanti a quello che stavi facendo; Indietro ti riporta lì. I moduli chiedono prima di perdere ciò che hai scritto (vedi [[notifications-inbox]]).",
+            "**La prossima data, accanto alla Home**: Su tablet, computer o telefono a doppio schermo aperto, la parte destra della Home mostra la prossima data, cosa manca ancora e cosa è cambiato (vedi [[home-screen]]).",
           ],
         },
         { type: "note", tone: "tip", text: "I nuovi account ricevono invece il tour guidato: per loro è tutto nuovo." },
@@ -429,7 +430,7 @@ const basics: AreaText = {
           title: "Creare un’altra band",
           items: [
             "Apri **Cambia band** e tocca **Nuova band**, oppure nel menu tocca **Nuova band** (“Suoni in un altro progetto?”).",
-            "Scrivi il **Nome della band** e, se vuoi, la **Città di base** e una **Bio / slogan della band (facoltativo)**: gli stessi campi che poi modifichi nel menu.",
+            "Scrivi il **Nome della band** e, se vuoi, la **Città di base** e una **Bio / slogan della band (facoltativo)**: gli stessi campi che poi modifichi nel menu. La **Valuta** è già scelta in base a dove si trova il tuo dispositivo: la cambi con un tocco.",
             "Controlla la riga sotto il nome: la città, **1 membro** e il piano con cui parte la band, **Free**.",
             "Tocca **Crea band**. Sei l’admin della nuova band e l’app passa a quella band.",
             "Se il tuo account gestisce già tutte le band Free che il piano consente, al posto del modulo si apre **Nessuno spazio per un’altra band Free**.",
@@ -530,7 +531,7 @@ const basics: AreaText = {
             ["**A seguire**", "Il prossimo gig o la prossima prova: data, orari, luogo, carico e soundcheck. Per un gig, anche chi c’è e quanto è pronto lo show", "Il prossimo gig o la prossima prova: data, orari, luogo, carico e soundcheck, con il tuo compenso"],
             ["**In arrivo**", "Fino a 3 eventi successivi; i gig mostrano il compenso della band", "Fino a 3 eventi successivi; i gig mostrano il tuo compenso"],
             ["**Bozze**", "I tuoi gig, prove e preventivi non finiti ([[drafts]])", "Non visibile"],
-            ["Schede con i numeri (2 × 2)", "**GIG CONFERMATI**, **PROSSIME PROVE**, **PREVENTIVI ATTIVI**, **INCASSI**", "**GIG CONFERMATI**, **PROSSIME PROVE**, **PAGA IN ARRIVO**, **SUONATO · {year}** (solo i tuoi compensi; entrambi aprono **I miei compensi**)"],
+            ["Schede con i numeri (2 × 2)", "**GIG CONFERMATI**, **PROSSIME PROVE**, **PREVENTIVI ATTIVI**, **CONFERMATO · {year}**", "**GIG CONFERMATI**, **PROSSIME PROVE**, **PAGA IN ARRIVO**, **SUONATO · {year}** (solo i tuoi compensi; entrambi aprono **I miei compensi**)"],
             ["**Strumenti della band**", "**Repertorio**, **Membri**, **Strumentazione**, **Checklist**, **Contratti & doc**, **Statistiche**", "**Repertorio**, **Membri**, **Strumentazione**, **Checklist**"],
           ],
         },
@@ -575,7 +576,7 @@ const basics: AreaText = {
             "Un tocco in qualsiasi punto della scheda **A seguire**, o su **Apri**, apre l’evento; **Indicazioni** apre il luogo nella tua app di mappe. Uno show che va oltre la mezzanotte resta lì, con **Fino alle {time}**, finché non finisce.",
             "Il giorno dell’evento la scheda dice **Oggi** e il suo pulsante grande è **Live**, che apre l’evento in Live ([[stage-mode]]).",
             "Una riga in **In arrivo** apre quell’evento.",
-            "**GIG CONFERMATI** e **PROSSIME PROVE** aprono il calendario filtrato su quel tipo. **PREVENTIVI ATTIVI** e **INCASSI** (admin) aprono le schede dei preventivi e delle finanze.",
+            "**GIG CONFERMATI** e **PROSSIME PROVE** aprono il calendario filtrato su quel tipo. Per gli admin, **PREVENTIVI ATTIVI** apre la scheda dei preventivi e **CONFERMATO · {year}** apre **Statistiche**.",
             "La freccia accanto a **Strumenti della band** apre tutte le risorse della band. Ogni riquadro ha una riga con il suo conteggio, per esempio 19 brani · 1 in studio.",
           ],
         },
@@ -585,8 +586,8 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Quando la Home ha la finestra tutta per sé (per esempio su un tablet in verticale), ha due colonne: **Tocca a te** e **In arrivo** a sinistra, **A seguire** e le schede con i numeri a destra, e **Tocca a te** mostra tutte le righe. Accanto a un evento aperto, la Home resta su una colonna." },
-            { devices: ["duoBook", "duoLand"], text: "Con due pagine, la Home resta su una colonna nella pagina sinistra; la pagina destra mostra il prossimo evento, oppure **Scegli un evento** finché non ne apri uno. Quando lo schermo aperto conta come una pagina sola, la Home ha le due colonne." },
+            { devices: ["tablet"], text: "Quando la Home ha la finestra tutta per sé (per esempio su un tablet in verticale), ha due colonne: **Tocca a te** e **In arrivo** a sinistra, **A seguire** e le schede con i numeri a destra, e **Tocca a te** mostra tutte le righe. Quando la finestra ha due riquadri (un tablet in orizzontale, un computer), la Home resta su una colonna e la parte destra è dedicata alla prossima data: gli orari in ordine, l’indirizzo e, per gli admin, **Formazione** (chi non può esserci, chi non ha risposto) e **Manca ancora**; i membri vedono **Per te**, con la loro risposta, il loro compenso e i brani da provare. Sotto ci sono **Cosa è cambiato** negli ultimi 7 giorni e **Numeri**. Quello che tocchi si apre lì; quando lo chiudi torna la prossima data." },
+            { devices: ["duoBook", "duoLand"], text: "Con due pagine, la Home resta su una colonna nella pagina sinistra e la pagina destra è dedicata alla prossima data, come su un tablet largo: gli orari, chi c’è, cosa manca ancora, cosa è cambiato e i numeri. Quando lo schermo aperto conta come una pagina sola, la Home ha le due colonne." },
             { devices: ["duoClosed"], text: "Da chiuso, la Home è come su un telefono: una colonna e le prime 5 righe di **Tocca a te**." },
             { devices: ["duoLaptop"], text: "La Home diventa la scrivania della band: il prossimo gig come una locandina nella metà alta (o la prossima prova se non c’è un gig confermato) e, nella metà bassa, lo stesso elenco **Tocca a te** della Home (con i suoi pulsanti, come **Conferma** o **Ho capito**) più i pulsanti per creare. I membri hanno **Gig personale** e **Proponi**. Gli admin ci trovano anche **Vedi statistiche**." },
           ],
@@ -1191,7 +1192,7 @@ const basics: AreaText = {
             { devices: ["phoneLand"], text: "Stesso layout del verticale. Le schermate scorrono come un blocco unico quando la tastiera lascia poco spazio." },
             { devices: ["tablet"], text: "Elenco e dettaglio affiancati; i fogli diventano schede centrate; la navigazione è ancorata: una barra a sinistra in orizzontale, in basso in verticale." },
             { devices: ["duoClosed"], text: "La barra laterale sostituisce la barra delle schede e Indietro e Cerca di ogni schermata." },
-            { devices: ["duoBook"], text: "Elenchi sulla pagina sinistra, dettagli a destra; la pagina destra vuota dice **Scegli un evento** o **Scegli una chat**." },
+            { devices: ["duoBook"], text: "Elenchi sulla pagina sinistra, dettagli a destra; la pagina destra vuota dice **Scegli un evento** o **Scegli una chat**, e nella Home mostra la prossima data." },
             { devices: ["duoLaptop"], text: "I contenuti da guardare sul Display, tutti i comandi sul Deck, niente a cavallo della piega." },
             { devices: ["duoLand"], text: "Due pagine uguali su tutto il display aperto, come a libro." },
             { devices: ["android"], text: "Indietro segue i livelli dell’app; Indietro nella Home chiede **Tocca di nuovo per uscire**." },
@@ -1274,7 +1275,7 @@ const basics: AreaText = {
       keywords: ["duo", "libro", "due pagine", "doppio schermo", "esteso"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Aperta come un libro, l’app usa entrambe le pagine. Gli elenchi restano sulla pagina sinistra e l’elemento che apri è a destra. Finché non ne apri uno, la pagina destra dice **Scegli un evento**, **Scegli una chat** o **La tua band, fianco a fianco**, con **I dettagli si aprono su questo lato.**" },
+        { type: "p", text: "Aperta come un libro, l’app usa entrambe le pagine. Gli elenchi restano sulla pagina sinistra e l’elemento che apri è a destra. Nella Home la pagina destra mostra la prossima data e cosa è cambiato. Nelle altre schermate, finché non apri qualcosa, dice **Scegli un evento**, **Scegli una chat** o **La tua band, fianco a fianco**, con **I dettagli si aprono su questo lato.**" },
         {
           type: "list",
           title: "Esempi",

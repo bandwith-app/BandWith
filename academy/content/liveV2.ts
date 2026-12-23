@@ -520,7 +520,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "steps",
         title: "Open Lyrics timing",
-        items: ["In the Repertoire, tap the song, tap **Editor**, then **Expert** and the **Timing** tab.", "Tap **Lyrics timing**. The row shows what is saved: **Estimated from the song’s length.**, **Synced: tapped along with the track** or **Synced: bars per line**."],
+        items: ["In the Repertoire, tap the song, tap **Editor**, then **Expert** and the **Timing** tab.", "Tap **Lyrics timing**. The row shows what is saved: **Estimated from the song’s length.**, **Synced: tapped along with the track**, **Synced: bars per line** or **Synced: times from a .lrc file** (see [[import-chords-and-lyrics]])."],
       },
       {
         type: "steps",
@@ -530,8 +530,25 @@ export const liveV2Articles: Article[] = [
       { type: "shot", id: "live-v2-sync-lines", caption: "Lyrics timing while the track plays: three lines tapped, the next one on the big button." },
       {
         type: "steps",
+        title: "Move all the lines together",
+        items: [
+          "The lines light a touch too early or too late, all of them? Open **Lyrics timing** on a song timed on its track: under the buttons there is **Move all lines**.",
+          "Tap **Play**, or a line of the list to start just before it. **Lit in Live now** shows the line Live would light at that moment.",
+          "Tap 0.1 s or 0.5 s under **Earlier** or **Later** until it is right, then tap **Save**.",
+        ],
+      },
+      {
+        type: "steps",
         title: "No track: bars per line",
         items: ["Without a recording, with one this device can’t play, or in **Bars per line**, each line has − and + to say how many bars it lasts, from bar 1. It starts from Live's estimate.", "Tap **Save**. **Use the estimate** removes a saved timing."],
+      },
+      {
+        type: "steps",
+        title: "Two voices at once",
+        items: [
+          "When two singers overlap, in **Bars per line** turn on **Together** between their two lines (it's there when neighboring lines have different voices, marked in the lyrics). Both stay lit until the next line or a solo starts, each with its own chords.",
+          "Tap **Save**. Where the lines start doesn't change.",
+        ],
       },
       {
         type: "note",

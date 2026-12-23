@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Abre Tiempos de la letra",
         items: [
           "En el Repertorio, toca la canción, luego **Editor**, **Experto** y la pestaña **Tiempos**.",
-          "Toca **Tiempos de la letra**. La fila muestra lo que hay guardado: **Estimadas a partir de la duración de la canción.**, **Sincronizadas: marcadas al ritmo de la pista** o **Sincronizadas: compases por línea**.",
+          "Toca **Tiempos de la letra**. La fila muestra lo que hay guardado: **Estimadas a partir de la duración de la canción.**, **Sincronizadas: marcadas al ritmo de la pista**, **Sincronizadas: compases por línea** o **Sincronizadas: tiempos de un archivo .lrc** (consulta [[import-chords-and-lyrics]]).",
         ],
       },
       {
@@ -534,10 +534,27 @@ export const liveV2Texts: AreaText['articles'] = [
       { type: "shot", id: "live-v2-sync-lines", caption: "Tiempos de la letra mientras suena la pista: tres líneas marcadas, la siguiente en el botón grande." },
       {
         type: "steps",
+        title: "Mover todas las líneas juntas",
+        items: [
+          "¿Todas las líneas se iluminan un poco antes o después? Abre **Tiempos de la letra** en una canción marcada sobre su pista: debajo de los botones está **Mover todas las líneas**.",
+          "Toca **Reproducir**, o una línea de la lista para empezar justo antes. **Iluminada ahora en Live** muestra la línea que Live iluminaría en ese momento.",
+          "Toca 0,1 s o 0,5 s en **Antes** o **Más tarde** hasta que esté bien y luego toca **Guardar**.",
+        ],
+      },
+      {
+        type: "steps",
         title: "Sin pista: compases por línea",
         items: [
           "Sin grabación, con una que este dispositivo no puede reproducir, o en **Compases por línea**, cada línea tiene − y + para decir cuántos compases dura, desde el compás 1. Empieza con la estimación de Live.",
           "Toca **Guardar**. **Usar la estimación** quita los tiempos guardados.",
+        ],
+      },
+      {
+        type: "steps",
+        title: "Dos voces a la vez",
+        items: [
+          "Cuando dos cantantes se solapan, en **Compases por línea** activa **Juntas** entre sus dos líneas (aparece cuando dos líneas seguidas tienen voces distintas, marcadas en la letra). Las dos siguen encendidas hasta que empieza la línea siguiente o un solo, cada una con sus acordes.",
+          "Toca **Guardar**. El inicio de las líneas no cambia.",
         ],
       },
       {

@@ -61,7 +61,7 @@ import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { listEventTasks } from '@/lib/services/eventTasks';
-import { getBandPricing, DEFAULT_BAND_PRICING, type BandPricingSettings } from '@/lib/services/pricing';
+import { getBandPricing, hasBandRates, ratesNeverSet, unreadPricing, type BandPricingSettings } from '@/lib/services/pricing';
 import { todayLocal } from '../../../lib/dates';
 import { userMessage } from '@/lib/userError';
 import { deleteEventDraft, newDraftId, saveEventDraft, type EventDraft } from '@/lib/wizardDrafts';
@@ -432,6 +432,9 @@ function useGigForecast(date?: string, city?: string): GigForecast | null {
   return forecast;
 }
 
+/** The same people, in any order. */
+const sameMembers = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
+
 export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   onClose,
   onDismiss,
@@ -593,7 +596,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   }, [isAdmin, modalCategory]);
 
   // --- Pricing Settings ---
-  const [pricingSettings, setPricingSettings] = useState<BandPricingSettings>(DEFAULT_BAND_PRICING);
+  const [pricingSettings, setPricingSettings] = useState<BandPricingSettings>(() => unreadPricing(selectedBand?.id));
 
   const currencySymbol = symbolFor(pricingSettings.currency);
 
@@ -608,14 +611,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       if (member?.fee && parseFloat(member.fee) > 0) {
         return member.fee;
       }
+      // Rates nobody set are no fee (Dec 22). Back on a gig being edited: the fee it had for them.
+      if (!hasBandRates(settings)) return editingEvent?.memberFeeMap?.[member?.user_id || memberId] || '';
       const idx = currentSelected.includes(memberId)
         ? currentSelected.indexOf(memberId)
         : currentSelected.length;
       const isCore = idx < (settings.core_members_count ?? 1);
-      const rate = isCore ? settings.core_member_rate : settings.session_musician_rate;
-      return String(rate || (isCore ? 300 : 250));
+      return String((isCore ? settings.core_member_rate : settings.session_musician_rate) || 0);
     },
-    [MEMBERS, pricingSettings]
+    [MEMBERS, pricingSettings, editingEvent]
   );
 
   // --- Form State ---
@@ -786,10 +790,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     // The band's usual lineup: the last gig's here; the core lineup once the price list loads.
     return defaultGigLineup({ memberIds: MEMBERS.map(m => m.id), currentUserMemberId, lastUsed: lastGigLineup(selectedBand?.id) });
   });
-  // Leave-sheet baseline (see typedSnapshot): declared early, the price-list effect moves it.
+  // The lineup the form gave by itself (the usual one comes with the price list): not a change of the user's.
+  // Set together with it, so no draw in between takes the one for the other.
+  const [givenMembers, setGivenMembers] = useState(selectedMembers);
+  // Leave-sheet baseline (see typedSnapshot).
   const baselineRef = useRef<string | null>(null);
-  const lastSnapshotRef = useRef<string | null>(null);
-  const rebaseDirtyRef = useRef(false);
   // The core lineup is applied once, when the price list arrives (no last gig here).
   const usualLineupAppliedRef = useRef(isEditing || Array.isArray(ds?.selectedMembers) || !!lastGigLineup(selectedBand?.id));
 
@@ -805,6 +810,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     new Set(ds?.memberFees && typeof ds.memberFees === 'object' ? Object.keys(ds.memberFees) : []),
   );
   const feePricedRef = useRef<Set<string>>(new Set());
+  // Added to a gig being edited before the band's rates came: they take them as soon as they do.
+  const awaitingRatesRef = useRef<Set<string>>(new Set());
   // Codex final F1: the amount typed for each, kept while a preset takes them off the lineup.
   const handFeesRef = useRef<Record<string, string>>(
     ds?.memberFees && typeof ds.memberFees === 'object' ? { ...(ds.memberFees as Record<string, string>) } : {},
@@ -828,9 +835,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     // Only who is on the starting lineup gets a fee (final audit #2: the last gig's lineup may leave you out).
     if (currentUserMemberId && selectedMembers.includes(currentUserMemberId)) {
       const m = MEMBERS.find(mem => mem.id === currentUserMemberId || mem.user_id === currentUserMemberId);
-      const defaultRate =
-        m?.fee && parseFloat(m.fee) > 0 ? m.fee : String(DEFAULT_BAND_PRICING.core_member_rate);
-      return { [currentUserMemberId]: defaultRate };
+      // Their own fee; the band's rates come once its price list has loaded.
+      return { [currentUserMemberId]: m?.fee && parseFloat(m.fee) > 0 ? m.fee : '' };
     }
     return {};
   });
@@ -843,6 +849,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       if (isCancelled) return;
       setPricingSettings(settings);
       pricingLoadedRef.current = true;
+      const awaiting = [...awaitingRatesRef.current].filter((id) => !feeByHandRef.current.has(id));
+      awaitingRatesRef.current.clear();
+      if (isEditing && awaiting.length > 0 && hasBandRates(settings)) {
+        setMemberFees((prev) => {
+          const next = { ...prev };
+          for (const id of awaiting) if (selectedMembers.includes(id) && !next[id]) next[id] = getAutoFeeForMember(id, selectedMembers, settings);
+          return next;
+        });
+      }
       if (!isEditing) {
         // A new gig starts from the band's core lineup (owner, Dec 15), you
         // among them, until the lineup is changed by hand.
@@ -851,10 +866,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           usualLineupAppliedRef.current = true;
           lineup = defaultGigLineup({ memberIds: MEMBERS.map(m => m.id), currentUserMemberId, coreCount: settings.core_members_count });
           // Not a change of the user's: an untouched form stays untouched (closing it doesn't ask to save a draft).
-          rebaseDirtyRef.current = baselineRef.current === lastSnapshotRef.current;
+          setGivenMembers(lineup);
           setSelectedMembers(lineup);
         } else if (selectedMembers.length === 0 && currentUserMemberId && !lineupTouchedRef.current) {
           lineup = [currentUserMemberId];
+          setGivenMembers(lineup);
           setSelectedMembers(lineup);
         }
         {
@@ -870,9 +886,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 const rate =
                   m?.fee && parseFloat(m.fee) > 0
                     ? m.fee
-                    : String(isCore ? settings.core_member_rate : settings.session_musician_rate);
+                    : hasBandRates(settings)
+                      ? String(isCore ? settings.core_member_rate : settings.session_musician_rate)
+                      : '';
                 feePricedRef.current.add(id);
-                if (updated[id] !== rate) {
+                if ((updated[id] ?? '') !== rate) {
                   updated[id] = rate;
                   changed = true;
                 }
@@ -1176,6 +1194,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       setSelectedMembers(nextSelected);
       const autoFee = getAutoFeeForMember(memberId, selectedMembers, pricingSettings);
       if (pricingLoadedRef.current) feePricedRef.current.add(memberId);
+      else awaitingRatesRef.current.add(memberId);
       setMemberFees(prev => ({ ...prev, [memberId]: autoFee }));
     }
   };
@@ -1200,6 +1219,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       } else {
         newFees[id] = getAutoFeeForMember(id, newSelected.slice(0, idx), pricingSettings);
         if (pricingLoadedRef.current) feePricedRef.current.add(id);
+        else awaitingRatesRef.current.add(id);
       }
     });
     setMemberFees(newFees);
@@ -1434,7 +1454,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     performanceType,
     setting,
     details: { ...details, duration: durationManual ? details.duration : undefined },
-    members: [...selectedMembers].sort(),
+    // Null: as the form gave it.
+    members: sameMembers(selectedMembers, givenMembers) ? null : [...selectedMembers].sort(),
     setlist: setlist.map((s: any) => [s.title, (s.songs || []).map((sg: any) => sg.songId || sg.title)]),
     tasks: tasks.map((t: any) => [t.title, t.assignedTo ?? [], t.dueOffset ?? null, t.dueDate ?? null, !!t.required]),
     newTaskText: newTaskText.trim(),
@@ -1447,12 +1468,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     residency: residencyValue,
   });
   if (baselineRef.current === null) baselineRef.current = typedSnapshot;
-  // The band's usual lineup arrived on an untouched form: it is the new starting point.
-  if (rebaseDirtyRef.current) {
-    rebaseDirtyRef.current = false;
-    baselineRef.current = typedSnapshot;
-  }
-  lastSnapshotRef.current = typedSnapshot;
   const isDirty = typedSnapshot !== baselineRef.current;
   if (editBaselineRef.current === null) editBaselineRef.current = typedSnapshot;
   const editDirty = isEditing && typedSnapshot !== editBaselineRef.current;
@@ -1525,7 +1540,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       date: details.date || undefined,
       venue: details.venue || undefined,
       eventType,
-      state: draftState,
+      // A fee left empty because the band has no rates isn't one emptied by hand: back on the
+      // draft with the rates set, it takes them (review, Dec 22).
+      state: { ...draftState, memberFees: Object.fromEntries(Object.entries(memberFees).filter(([id, fee]) => fee !== '' || feeByHandRef.current.has(id))) },
     }) !== null;
   };
 
@@ -1925,7 +1942,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                   aria-label={t('Fee for {name}', { name: member.name })}
                   value={memberFees[member.id] || ''}
                   onChange={e => updateFee(member.id, e.target.value)}
-                  placeholder={getAutoFeeForMember(member.id, selectedMembers, pricingSettings)}
+                  placeholder={getAutoFeeForMember(member.id, selectedMembers, pricingSettings) || '0'}
                   className="w-14 bg-transparent text-right bw-label-md text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
                 />
               </label>
@@ -1933,6 +1950,12 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           </div>
         );
       })}
+      {/* Nobody set this band's rates: said where the fees go, until one is typed. */}
+      {isAdmin && !feeTbd && ratesNeverSet(pricingSettings) && selectedMembers.length > 0 && totalPayout === 0 && (
+        <p className="bw-body-sm text-muted-foreground pt-1" data-testid="no-fees-yet">
+          {t('No fees yet. Type them here, or set your usual rates in Settings.')}
+        </p>
+      )}
     </div>
   );
 

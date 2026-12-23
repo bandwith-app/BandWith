@@ -23,6 +23,7 @@ vi.setConfig({ testTimeout: 30_000 });
 
 import { UserError } from '@/lib/userError';
 import { FinanceExpanded } from '../FinanceExpanded';
+import { moneyFlowOf } from '@/test/moneyFlowOf';
 import type { Transaction } from '@/lib/services/transactions';
 
 const strings: Transaction = {
@@ -56,7 +57,7 @@ const renderMoney = (onTransactionAdded = vi.fn(), rows: Transaction[] = [string
     <FinanceExpanded
       bandId="b1"
       onClose={() => {}}
-      financialStats={{ totalIncome: 0, totalExpenses: 4500, netProfit: -4500 }}
+      flow={moneyFlowOf(0, 4500)}
       transactions={rows}
       onTransactionAdded={onTransactionAdded}
     />,

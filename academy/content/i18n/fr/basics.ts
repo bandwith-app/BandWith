@@ -224,7 +224,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur **Nom du groupe**, saisis le **Nom du groupe** (au moins 2 caractères). Touche la photo ronde pour ajouter un **Avatar du groupe**, ou passe. La carte d’aperçu montre ce que verront les membres et les clients. Touche **Continuer** : le groupe est créé à ce moment-là.",
+            "Sur **Nom du groupe**, saisis le **Nom du groupe** (au moins 2 caractères). Sous **Devise**, vérifie celle déjà choisie : elle dépend de l’endroit où se trouve ton appareil. Touche la photo ronde pour ajouter un **Avatar du groupe**, ou passe. La carte d’aperçu montre ce que verront les membres et les clients. Touche **Continuer** : le groupe est créé à ce moment-là.",
             "Sur **Parle-nous de toi**, le nom donné à l’inscription est déjà là (touche **Changer** pour le modifier). Touche au moins un instrument sous **Ton instrument**. Touche **Autre…** pour en saisir un qui n’est pas dans la liste. La carte **Tu es l’admin du groupe** confirme que tu as le contrôle total. Touche **Continuer**.",
             "Sur **Invite les membres de ton groupe**, saisis une **Adresse e-mail** et touche le bouton d’ajout. Dans **Détails de l’invitation**, ajoute un **Nom (facultatif)**, son **Instrument** et son **Accès** : **Membre** (voit les concerts, les répétitions et les morceaux, et seulement son propre cachet) ou **Admin** (modifie tout, voit les clients et l’argent). Touche **Ajouter à la liste**. Recommence pour chacun, puis touche le bouton d’envoi, qui les compte (**Envoyer 3 invitations**), ou **Passer pour l’instant**. Un e-mail saisi mais pas encore ajouté part aussi. Chacun reçoit un e-mail avec un lien pour rejoindre le groupe.",
             "Sur **Crée ton répertoire**, touche des morceaux sous **Morceaux populaires**, touche **+ Ajouter** pour saisir les tiens (titre, artiste, tonalité, BPM et durée), ou **Importer** pour charger un fichier CSV ou TXT, coller une liste ou importer des morceaux depuis iReal Pro. Touche **Continuer**, ou **Passer pour l’instant**.",
@@ -297,6 +297,7 @@ const basics: AreaText = {
             "**Annule un concert, puis rétablis-le**: Un admin peut annuler un concert et garder l’argent et les notes. Tu changes d’avis ? Touche Annuler dans le message, ou Rétablir le concert plus tard (voir [[delete-a-gig]]).",
             "**Les remplaçants aux répétitions**: Un remplaçant confirmé pour un concert voit les répétitions de ce concert et y répond, dans l’app ou depuis son lien (voir [[deputy-in-the-app]]).",
             "**Les notifications s’ouvrent devant**: Touche une notification et sa page s’ouvre devant ce que tu faisais ; Retour t’y ramène. Les formulaires demandent avant de perdre ce que tu as écrit (voir [[notifications-inbox]]).",
+            "**La prochaine date, à côté de l’accueil**: Sur une tablette, un ordinateur ou un téléphone double écran ouvert, le côté droit de l’accueil montre la prochaine date, ce qu’il manque encore et ce qui a changé (voir [[home-screen]]).",
           ],
         },
         { type: "note", tone: "tip", text: "Les nouveaux comptes ont la visite guidée à la place : pour eux, tout est nouveau." },
@@ -429,7 +430,7 @@ const basics: AreaText = {
           title: "Créer un autre groupe",
           items: [
             "Ouvre **Changer de groupe** et touche **Nouveau groupe**, ou, dans le menu, touche **Nouveau groupe** (« Tu joues dans un autre projet ? »).",
-            "Saisis le **Nom du groupe** et, si tu veux, la **Ville d’attache** et une **Bio / slogan du groupe (facultatif)** : les mêmes champs que tu modifies ensuite dans le menu.",
+            "Saisis le **Nom du groupe** et, si tu veux, la **Ville d’attache** et une **Bio / slogan du groupe (facultatif)** : les mêmes champs que tu modifies ensuite dans le menu. La **Devise** est déjà choisie selon l’endroit où se trouve ton appareil : une touche suffit pour la changer.",
             "Vérifie la ligne sous le nom : la ville, **1 membre** et la formule de départ du groupe, **Free**.",
             "Touche **Créer un groupe**. Tu es l’admin du nouveau groupe et l’app bascule dessus.",
             "Si ton compte gère déjà autant de groupes Free que la formule le permet, **Plus de place pour un autre groupe Free** s’ouvre à la place du formulaire.",
@@ -530,7 +531,7 @@ const basics: AreaText = {
             ["**À suivre**", "Le prochain concert ou la prochaine répétition : date, horaires, lieu, arrivée et balance. Pour un concert, aussi qui en est et où en est la préparation du show", "Le prochain concert ou la prochaine répétition : date, horaires, lieu, arrivée et balance, avec ton propre cachet"],
             ["**À venir**", "Jusqu’à 3 événements suivants ; les concerts affichent le cachet du groupe", "Jusqu’à 3 événements suivants ; les concerts affichent ton propre cachet"],
             ["**Brouillons**", "Tes concerts, répétitions et devis inachevés ([[drafts]])", "Non affiché"],
-            ["Cartes de chiffres (2 × 2)", "**CONCERTS CONFIRMÉS**, **RÉPÉTITIONS À VENIR**, **DEVIS EN COURS**, **RECETTES**", "**CONCERTS CONFIRMÉS**, **RÉPÉTITIONS À VENIR**, **PAIE À VENIR**, **JOUÉ · {year}** (tes propres cachets uniquement ; les deux ouvrent **Mon argent**)"],
+            ["Cartes de chiffres (2 × 2)", "**CONCERTS CONFIRMÉS**, **RÉPÉTITIONS À VENIR**, **DEVIS EN COURS**, **CONFIRMÉ · {year}**", "**CONCERTS CONFIRMÉS**, **RÉPÉTITIONS À VENIR**, **PAIE À VENIR**, **JOUÉ · {year}** (tes propres cachets uniquement ; les deux ouvrent **Mon argent**)"],
             ["**Outils du groupe**", "**Répertoire**, **Membres**, **Matériel & stock**, **Tâches**, **Contrats & docs**, **Statistiques**", "**Répertoire**, **Membres**, **Matériel & stock**, **Tâches**"],
           ],
         },
@@ -575,7 +576,7 @@ const basics: AreaText = {
             "Toucher la carte **À suivre** n’importe où, ou **Ouvrir**, ouvre l’événement ; **Itinéraire** ouvre le lieu dans ton app de cartes. Un concert qui dépasse minuit y reste, avec **Jusqu’à {time}**, jusqu’à sa fin.",
             "Le jour de l’événement, la carte indique **Aujourd’hui** et son grand bouton est **Live**, qui ouvre l’événement dans le Live ([[stage-mode]]).",
             "Une ligne dans **À venir** ouvre cet événement.",
-            "**CONCERTS CONFIRMÉS** et **RÉPÉTITIONS À VENIR** ouvrent le calendrier filtré sur ce type. **DEVIS EN COURS** et **RECETTES** (admins) ouvrent les cartes des devis et des finances.",
+            "**CONCERTS CONFIRMÉS** et **RÉPÉTITIONS À VENIR** ouvrent le calendrier filtré sur ce type. Pour les admins, **DEVIS EN COURS** ouvre la carte des devis et **CONFIRMÉ · {year}** ouvre **Statistiques**.",
             "La flèche à côté de **Outils du groupe** ouvre toutes les ressources du groupe. Chaque tuile a une ligne avec son compteur, par exemple 19 morceaux · 1 en apprentissage.",
           ],
         },
@@ -585,8 +586,8 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Quand l’accueil a la fenêtre pour lui seul (sur une tablette en portrait, par exemple), il a deux colonnes : **À vous** et **À venir** à gauche, **À suivre** et les cartes de chiffres à droite, et **À vous** affiche toutes les lignes. À côté d’un événement ouvert, l’accueil reste sur une colonne." },
-            { devices: ["duoBook", "duoLand"], text: "Avec deux pages, l’accueil reste sur une colonne sur la page de gauche ; la page de droite montre le prochain événement, ou **Choisis un événement** tant que tu n’en as pas ouvert. Quand l’écran ouvert compte pour une seule page, l’accueil a les deux colonnes." },
+            { devices: ["tablet"], text: "Quand l’accueil a la fenêtre pour lui seul (sur une tablette en portrait, par exemple), il a deux colonnes : **À vous** et **À venir** à gauche, **À suivre** et les cartes de chiffres à droite, et **À vous** affiche toutes les lignes. Quand la fenêtre a deux volets (une tablette en paysage, un ordinateur), l’accueil reste sur une colonne et le côté droit est consacré à la prochaine date : ses horaires dans l’ordre, son adresse et, pour les admins, **Line-up** (qui ne peut pas venir, qui n’a pas répondu) et **Il manque encore** ; les membres voient **Pour toi**, avec leur réponse, leur cachet et les morceaux à travailler. En dessous, **Ce qui a changé** ces 7 derniers jours et **Chiffres**. Ce que tu touches s’ouvre là ; quand tu le fermes, la prochaine date revient." },
+            { devices: ["duoBook", "duoLand"], text: "Avec deux pages, l’accueil reste sur une colonne sur la page de gauche et la page de droite est consacrée à la prochaine date, comme sur une tablette large : ses horaires, qui est là, ce qu’il manque encore, ce qui a changé et les chiffres. Quand l’écran ouvert compte pour une seule page, l’accueil a les deux colonnes." },
             { devices: ["duoClosed"], text: "Fermé, l’accueil est le même que sur un téléphone : une colonne et les 5 premières lignes de **À vous**." },
             { devices: ["duoLaptop"], text: "L’accueil devient le bureau du groupe : le prochain concert en affiche sur la moitié haute (ou la prochaine répétition quand aucun concert n’est confirmé) et, sur la moitié basse, la même liste **À vous** que sur l’accueil (avec ses boutons, comme **Confirmer** ou **Compris**) plus les boutons de création. Les membres ont **Concert perso** et **Proposer**. Les admins y trouvent aussi **Voir les stats**." },
           ],
@@ -1191,7 +1192,7 @@ const basics: AreaText = {
             { devices: ["phoneLand"], text: "Même mise en page qu’en portrait. Les écrans défilent d’un bloc quand le clavier laisse peu de place." },
             { devices: ["tablet"], text: "Liste et détail côte à côte ; les feuilles deviennent des cartes centrées ; la navigation est fixée : une barre à gauche en paysage, en bas en portrait." },
             { devices: ["duoClosed"], text: "Le rail latéral remplace la barre d’onglets ainsi que le Retour et la Recherche de chaque écran." },
-            { devices: ["duoBook"], text: "Listes sur la page de gauche, détails à droite ; une page de droite vide indique **Choisis un événement** ou **Choisis une discussion**." },
+            { devices: ["duoBook"], text: "Listes sur la page de gauche, détails à droite ; une page de droite vide indique **Choisis un événement** ou **Choisis une discussion**, et sur l’accueil elle montre la prochaine date." },
             { devices: ["duoLaptop"], text: "Le contenu à consulter d’un coup d’œil sur le Display, toutes les commandes sur le Deck, rien à cheval sur la charnière." },
             { devices: ["duoLand"], text: "Deux pages égales sur l’écran ouvert, comme le livre." },
             { devices: ["android"], text: "Retour suit les couches de l’app ; Retour sur l’accueil affiche **Touche encore pour quitter**." },
@@ -1274,7 +1275,7 @@ const basics: AreaText = {
       keywords: ["duo", "livre", "deux pages", "double écran", "étendu"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Ouvert comme un livre, l’app utilise les deux pages. Les listes restent sur la page de gauche et l’élément ouvert sur celle de droite. Tant que tu n’as rien ouvert, la page de droite indique **Choisis un événement**, **Choisis une discussion** ou **Ton groupe, côte à côte**, avec **Les détails s’ouvrent de ce côté.**" },
+        { type: "p", text: "Ouvert comme un livre, l’app utilise les deux pages. Les listes restent sur la page de gauche et l’élément ouvert sur celle de droite. Sur l’accueil, la page de droite montre la prochaine date et ce qui a changé. Sur les autres écrans, tant que tu n’as rien ouvert, elle indique **Choisis un événement**, **Choisis une discussion** ou **Ton groupe, côte à côte**, avec **Les détails s’ouvrent de ce côté.**" },
         {
           type: "list",
           title: "Exemples",

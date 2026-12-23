@@ -228,7 +228,7 @@ const basics: AreaModule = {
         {
           type: "steps",
           items: [
-            "On **Name your band**, type the **Band name** (at least 2 characters). Tap the round photo to add a **Band avatar**, or skip it. The preview card shows how members and clients will see it. Tap **Continue**: your band is created now.",
+            "On **Name your band**, type the **Band name** (at least 2 characters). Under **Currency**, check the one picked for you: it follows where your device is. Tap the round photo to add a **Band avatar**, or skip it. The preview card shows how members and clients will see it. Tap **Continue**: your band is created now.",
             "On **Tell us about you**, the name you gave when you signed up is already there (tap **Change** to edit it). Tap at least one instrument under **Your instrument**. Tap **Other…** to type one that isn't listed. The card **You’re the band admin** confirms you have full control. Tap **Continue**.",
             "On **Invite your bandmates**, type an **Email address** and tap the add button. In **Invite details**, add a **Name (optional)**, their **Instrument** and their **Access**: **Member** (sees gigs, rehearsals and songs, and only their own fee) or **Admin** (edits everything, sees clients and money). Tap **Add to list**. Repeat for everyone, then tap the send button, which counts them (**Send 3 invites**), or **Skip for now**. An email typed but not added yet goes too. Each person gets an email with a link to join.",
             "On **Build your repertoire**, tap songs under **Popular songs**, tap **+ Add song** to type your own (title, artist, key, BPM and length), or tap **Import** to load a CSV or TXT file, paste a list or bring songs in from iReal Pro. Tap **Continue**, or **Skip for now**.",
@@ -291,6 +291,7 @@ const basics: AreaModule = {
             "**Cancel a gig, and undo it**: An admin can cancel a gig and keep its money and notes. Changed your mind? Tap Undo, or Put the gig back later (see [[delete-a-gig]]).",
             "**Subs join the rehearsals**: A sub booked for a gig sees that gig’s rehearsals and answers them, in the app or from their link (see [[deputy-in-the-app]]).",
             "**Notifications open in front**: Tap a notification and its page opens in front of what you were doing; Back returns you there. Forms ask before losing what you typed (see [[notifications-inbox]]).",
+            "**The next date, beside Home**: On a tablet, a computer or an open dual-screen phone, Home’s right side shows the next date, what is still missing and what changed (see [[home-screen]]).",
           ],
         },
         { type: "note", tone: "tip", text: "New accounts get the guided tour instead: for them everything is new." },
@@ -423,7 +424,7 @@ const basics: AreaModule = {
           title: "Create another band",
           items: [
             "Open **Switch band** and tap **New band**, or in the menu tap **New band** (\"Playing in another act?\").",
-            "Type the **Band name** and, if you like, the **Home base city** and a **Band bio / tagline (optional)**: the same fields you edit later in the menu.",
+            "Type the **Band name** and, if you like, the **Home base city** and a **Band bio / tagline (optional)**: the same fields you edit later in the menu. **Currency** is already picked from where your device is: one tap changes it.",
             "Check the line under the name: the city, **1 member** and the plan the band starts on, **Free**.",
             "Tap **Create band**. You are the admin of the new band and the app switches to it.",
             "If your account already runs as many Free bands as the plan allows, **No room for another Free band** opens instead of the form.",
@@ -524,7 +525,7 @@ const basics: AreaModule = {
             ["**Next up**", "The next gig or rehearsal: date, times, place, load-in and soundcheck. For a gig, also who is in and how ready the show is", "The next gig or rehearsal: date, times, place, load-in and soundcheck, with your own fee"],
             ["**Coming up**", "Up to 3 events after that; gigs show the band fee", "Up to 3 events after that; gigs show your own fee"],
             ["**Drafts**", "Your unfinished gigs, rehearsals and quotes ([[drafts]])", "Not shown"],
-            ["Number cards (2 × 2)", "**CONFIRMED GIGS**, **UPCOMING REHEARSALS**, **ACTIVE QUOTES**, **REVENUE**", "**CONFIRMED GIGS**, **UPCOMING REHEARSALS**, **PAY COMING UP**, **PLAYED · {year}** (your own fees only; both open **My money**)"],
+            ["Number cards (2 × 2)", "**CONFIRMED GIGS**, **UPCOMING REHEARSALS**, **ACTIVE QUOTES**, **BOOKED · {year}**", "**CONFIRMED GIGS**, **UPCOMING REHEARSALS**, **PAY COMING UP**, **PLAYED · {year}** (your own fees only; both open **My money**)"],
             ["**Band tools**", "**Repertoire**, **Members**, **Gear & inventory**, **To-do lists**, **Contracts & docs**, **Analytics**", "**Repertoire**, **Members**, **Gear & inventory**, **To-do lists**"],
           ],
         },
@@ -569,7 +570,7 @@ const basics: AreaModule = {
             "A tap anywhere on the **Next up** card, or on **Open**, opens the event; **Directions** opens its place in your maps app. A show that runs past midnight stays there, marked **Until {time}**, until it ends.",
             "On the day of the event the card says **Today** and its big button is **Live**, which opens the event in Live ([[stage-mode]]).",
             "A row in **Coming up** opens that event.",
-            "**CONFIRMED GIGS** and **UPCOMING REHEARSALS** open the calendar filtered to that kind. **ACTIVE QUOTES** and **REVENUE** (admins) open the quotes and finance cards.",
+            "**CONFIRMED GIGS** and **UPCOMING REHEARSALS** open the calendar filtered to that kind. For admins, **ACTIVE QUOTES** opens the quotes card and **BOOKED · {year}** opens **Analytics**.",
             "The arrow next to **Band tools** opens all band assets. Each tile has one line with its count, such as 19 songs · 1 learning.",
           ],
         },
@@ -579,8 +580,8 @@ const basics: AreaModule = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "When Home has the window to itself (a tablet in portrait, for example), it has two columns: **Your turn** and **Coming up** on the left, **Next up** and the number cards on the right, and **Your turn** shows every line. Beside an open event, Home keeps one column." },
-            { devices: ["duoBook", "duoLand"], text: "With two pages, Home keeps one column on the left page; the right page shows the next event, or **Pick an event** until you open one. When the open display counts as one page, Home has the two columns." },
+            { devices: ["tablet"], text: "When Home has the window to itself (a tablet in portrait, for example), it has two columns: **Your turn** and **Coming up** on the left, **Next up** and the number cards on the right, and **Your turn** shows every line. Where the window has two panes (a tablet on its side, a computer), Home keeps one column and the right side is about the next date: its times in order, its address, and for admins **Lineup** (who can’t be there, who hasn’t answered) and **Still missing**; members see **For you**, with their answer, their fee and the songs to practice. Below come **What changed** in the last 7 days and **Numbers**. What you tap opens there; close it and the next date is back." },
+            { devices: ["duoBook", "duoLand"], text: "With two pages, Home keeps one column on the left page and the right page is about the next date, as on a wide tablet: its times, who is in, what is still missing, what changed and the numbers. When the open display counts as one page, Home has the two columns." },
             { devices: ["duoClosed"], text: "Closed, Home is the same as on a phone: one column and the first 5 lines of **Your turn**." },
             { devices: ["duoLaptop"], text: "Home becomes the Band desk: the next gig as a poster on the upper half (or the next rehearsal when no gig is confirmed), and on the lower half the same **Your turn** list as Home (with its buttons, such as **Confirm** or **Got it**) plus the create buttons. Members get **Personal gig** and **Propose**. Admins also find **View Analytics** there." },
           ],
@@ -1185,7 +1186,7 @@ const basics: AreaModule = {
             { devices: ["phoneLand"], text: "Same layout as portrait. Screens scroll as one when the keyboard leaves little room." },
             { devices: ["tablet"], text: "List and detail side by side; sheets become centered cards; the nav is docked: a rail on the left in landscape, a tab bar at the bottom in portrait." },
             { devices: ["duoClosed"], text: "The side rail replaces the tab bar and every screen's Back and Search." },
-            { devices: ["duoBook"], text: "Lists on the left page, details on the right; empty right page says **Pick an event** or **Pick a chat**." },
+            { devices: ["duoBook"], text: "Lists on the left page, details on the right; empty right page says **Pick an event** or **Pick a chat**, and on Home it shows the next date." },
             { devices: ["duoLaptop"], text: "Glanceable content on the Display, every control on the Deck, nothing across the fold." },
             { devices: ["duoLand"], text: "Two even pages across the open display, like Book." },
             { devices: ["android"], text: "Back follows the app's layers; Back on Home asks **Tap again to exit**." },
@@ -1268,7 +1269,7 @@ const basics: AreaModule = {
       keywords: ["duo", "book", "two pages", "dual screen", "spanned"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Open like a book, the app uses both pages. Lists stay on the left page and the item you open is on the right. Until you open one, the right page says **Pick an event**, **Pick a chat** or **Your band, side by side**, with **Details open on this side.**" },
+        { type: "p", text: "Open like a book, the app uses both pages. Lists stay on the left page and the item you open is on the right. On Home the right page shows the next date and what changed. On the other screens, until you open something, it says **Pick an event**, **Pick a chat** or **Your band, side by side**, with **Details open on this side.**" },
         {
           type: "list",
           title: "Examples",

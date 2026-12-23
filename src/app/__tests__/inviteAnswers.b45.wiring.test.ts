@@ -27,7 +27,7 @@ describe('H1 and H2: one tap', () => {
 
 describe('low 3: an answer still being sent', () => {
   it('is not listed as waiting for signal', () => {
-    expect(between('const [waitingInviteAnswers, setWaitingInviteAnswers]', 'const inboxOpenNowRef')).toMatch(/!isAnswerSending\(r\.requestId\)/);
+    expect(between('const [waitingInviteAnswers, setWaitingInviteAnswers]', '// The open inbox shows a snapshot')).toMatch(/!isAnswerSending\(r\.requestId\)/);
   });
 });
 

@@ -100,6 +100,7 @@ check (`app.check`) on each screen it reaches.
 | Urgent pop-up waits while the gig editor or the quote wizard is open (no dialog role: `data-modal-open`), back when it closes | `urgent-yields` | all |
 | Urgent pop-up waits for Live: hidden while Live is open, back when it closes | `urgent-yields` | all but Book / laptop |
 | An urgent item that arrives while a sheet is already open never flashes over it, not even for a frame; it shows once the sheet closes | `urgent-yields` | all |
+| Two voices at once: in Lyrics timing one switch, “Together”, between two neighboring lines of different voices; on, saved, still on when opened again; where the lines start stays as it was; a song with no such pair has no switch | `live-two-voices` | all |
 | Rehearsal session: a running session shows its clock in Live and on the rehearsal page; members get no controls; before the start only the admin sees Start rehearsal (Duo Laptop: the floor wedge's clock and Pause) | `rehearsal-session` | all |
 | Rehearsal session: start, pause (clock stands), resume, two songs, End asks first, summary (songs played) saved and on the rehearsal page | `rehearsal-session` | full |
 | Rehearsal: the leader pauses the song and resumes it from the start of that bar (counted in), or from the top; a member reads Paused, also opening Live meanwhile; a gig keeps Stop and Play | `live-pause` | all |

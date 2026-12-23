@@ -157,7 +157,7 @@
   </ul>
   <p class="steps-title">Each musician’s fee</p>
   <ul>
-    <li>Their default fee from the band roster, when they have one; otherwise the band’s pricing settings: the core-member rate for the first core members, the session-musician rate for the others (<a data-ref="payouts-due">payments and income</a>).</li>
+    <li>Their default fee from the band roster, when they have one; otherwise the band’s pricing settings: the core-member rate for the first core members, the session-musician rate for the others (<a data-ref="payouts-due">payments and income</a>). If the band has not saved its rates, no fee is filled in and the gig is saved without one until it is typed.</li>
     <li>Any amount can be typed in the <b class="ui">Fee for {name}</b> field.</li>
   </ul>
   <p class="steps-title">Band money</p>
@@ -760,7 +760,7 @@
   </ol>
   <p>Events by month, most recent first; each row has the date, title, place and a status: for gigs <b class="ui">Client paid</b> / <b class="ui">Client unpaid</b> (admins) or <b class="ui">Paid to you</b> / <b class="ui">Not paid yet</b> (members); <b class="ui">Rehearsal</b>, <b class="ui">Quote</b> or <b class="ui">Draft</b> for the rest. The filters use the same words.</p>
   <div class="roles">
-    <div data-role="admin"><b class="ui">Received in {year}</b> is what clients paid during the year, on the day it was recorded: deposits of gigs still to play count too, and so does a deposit you kept from a cancelled gig. For one band, it is the same figure as <b class="ui">Money in {year}</b> in Analytics. <b class="ui">Still to collect</b> is the rest, unpaid gigs of earlier years included. <b class="ui">Client paid</b> and <b class="ui">Client unpaid</b> follow whether the client has paid the band.</div>
+    <div data-role="admin"><b class="ui">Received in {year}</b> is what clients paid during the year, on the day it was recorded: deposits of gigs still to play count too, and so does a deposit you kept from a cancelled gig. For one band, it is the part of <b class="ui">Money in {year}</b> in Analytics that comes from gigs: other income typed by hand is only there. <b class="ui">Still to collect</b> is the rest, unpaid gigs of earlier years included. <b class="ui">Client paid</b> and <b class="ui">Client unpaid</b> follow whether the client has paid the band.</div>
     <div data-role="member"><b class="ui">Received in {year}</b> adds up their own fees once the payout is in and confirmed with <b class="ui">Received</b>; a payout sent and not confirmed is still to collect, as are earlier years’ unpaid fees; <b class="ui">Paid to you</b> / <b class="ui">Not paid yet</b> say whether their own fee was sent. Quotes never appear.</div>
   </div>
   <p>A gig saved in another currency than the band’s is never added in: a line under the figures lists each other currency apart.</p>

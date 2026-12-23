@@ -224,7 +224,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Na etapa **Nome da banda**, preencha o campo **Nome da banda** (pelo menos 2 caracteres). Toque na foto redonda para adicionar um **Avatar da banda**, ou pule. O cartão de prévia mostra como os membros e os clientes vão ver a banda. Toque em **Continuar**: a banda é criada nesse momento.",
+            "Na etapa **Nome da banda**, preencha o campo **Nome da banda** (pelo menos 2 caracteres). Em **Moeda**, confira a que já vem escolhida: ela depende de onde está o seu dispositivo. Toque na foto redonda para adicionar um **Avatar da banda**, ou pule. O cartão de prévia mostra como os membros e os clientes vão ver a banda. Toque em **Continuar**: a banda é criada nesse momento.",
             "Em **Fale sobre você**, o nome que você deu no cadastro já aparece (toque em **Trocar** para editar). Toque em pelo menos um instrumento em **Seu instrumento**. Toque em **Outro…** para digitar um que não está na lista. O cartão **Você é o admin da banda** confirma que você tem controle total. Toque em **Continuar**.",
             "Em **Convide seus colegas de banda**, digite um **Endereço de e-mail** e toque no botão de adicionar. Em **Detalhes do convite**, preencha **Nome (opcional)**, o **Instrumento** e o **Acesso**: **Membro** (vê shows, ensaios e músicas, e apenas o próprio cachê) ou **Admin** (edita tudo, vê clientes e dinheiro). Toque em **Adicionar à lista**. Repita para todo mundo e toque no botão de enviar, que conta os convites (**Enviar 3 convites**), ou em **Pular por agora**. Um e-mail digitado e ainda não adicionado também vai. Cada pessoa recebe um e-mail com um link para entrar.",
             "Em **Monte o repertório**, toque em músicas de **Músicas populares**, toque em **+ Adicionar** para digitar as suas (título, artista, tom, BPM e duração) ou em **Importar** para carregar um arquivo CSV ou TXT, colar uma lista ou trazer músicas do iReal Pro. Toque em **Continuar** ou em **Pular por agora**.",
@@ -297,6 +297,7 @@ const basics: AreaText = {
             "**Cancele um show e desfaça**: Um admin pode cancelar um show e manter o dinheiro e as notas. Mudou de ideia? Toque em Desfazer, ou em Retomar o show mais tarde (veja [[delete-a-gig]]).",
             "**Substitutos também nos ensaios**: Um substituto confirmado para um show vê os ensaios desse show e responde, no app ou pelo link dele (veja [[deputy-in-the-app]]).",
             "**As notificações abrem na frente**: Toque em uma notificação e a página dela abre na frente do que você estava fazendo; Voltar leva você de volta. Os formulários perguntam antes de perder o que você digitou (veja [[notifications-inbox]]).",
+            "**A próxima data, ao lado do Início**: Em um tablet, um computador ou um celular de duas telas aberto, o lado direito da tela Início mostra a próxima data, o que ainda falta e o que mudou (veja [[home-screen]]).",
           ],
         },
         { type: "note", tone: "tip", text: "Contas novas recebem o tour guiado no lugar: para elas tudo é novo." },
@@ -429,7 +430,7 @@ const basics: AreaText = {
           title: "Criar outra banda",
           items: [
             "Abra **Trocar banda** e toque em **Nova banda**, ou no menu toque em **Nova banda** (“Toca em outro projeto?”).",
-            "Digite o **Nome da banda** e, se quiser, a **Cidade-base** e uma **Bio / slogan da banda (opcional)**: os mesmos campos que você edita depois no menu.",
+            "Digite o **Nome da banda** e, se quiser, a **Cidade-base** e uma **Bio / slogan da banda (opcional)**: os mesmos campos que você edita depois no menu. A **Moeda** já vem escolhida conforme o lugar onde está o seu dispositivo: um toque muda.",
             "Confira a linha abaixo do nome: a cidade, **1 membro** e o plano com que a banda começa, **Free**.",
             "Toque em **Criar banda**. Você é o admin da nova banda e o app passa para ela.",
             "Se sua conta já tem tantas bandas Free quanto o plano permite, no lugar do formulário abre **Sem espaço para outra banda Free**.",
@@ -530,7 +531,7 @@ const basics: AreaText = {
             ["**A seguir**", "O próximo show ou ensaio: data, horários, local, montagem e passagem de som. Em um show, também quem confirmou e como está a preparação do show", "O próximo show ou ensaio: data, horários, local, montagem e passagem de som, com o seu próprio cachê"],
             ["**Em breve**", "Até 3 eventos depois desse; os shows mostram o cachê da banda", "Até 3 eventos depois desse; os shows mostram o seu próprio cachê"],
             ["**Rascunhos**", "Seus shows, ensaios e orçamentos inacabados ([[drafts]])", "Não aparece"],
-            ["Cartões de números (2 × 2)", "**SHOWS CONFIRMADOS**, **PRÓXIMOS ENSAIOS**, **ORÇAMENTOS ATIVOS**, **RECEITA**", "**SHOWS CONFIRMADOS**, **PRÓXIMOS ENSAIOS**, **PAGAMENTO A VIR**, **TOCADO · {year}** (só os seus cachês; os dois abrem **Meu dinheiro**)"],
+            ["Cartões de números (2 × 2)", "**SHOWS CONFIRMADOS**, **PRÓXIMOS ENSAIOS**, **ORÇAMENTOS ATIVOS**, **FECHADO · {year}**", "**SHOWS CONFIRMADOS**, **PRÓXIMOS ENSAIOS**, **PAGAMENTO A VIR**, **TOCADO · {year}** (só os seus cachês; os dois abrem **Meu dinheiro**)"],
             ["**Ferramentas da banda**", "**Repertório**, **Membros**, **Equipamento**, **Tarefas**, **Contratos e docs**, **Estatísticas**", "**Repertório**, **Membros**, **Equipamento**, **Tarefas**"],
           ],
         },
@@ -575,7 +576,7 @@ const basics: AreaText = {
             "Um toque em qualquer ponto do cartão **A seguir**, ou em **Abrir**, abre o evento; **Rotas** abre o local no seu app de mapas. Um show que passa da meia-noite continua ali, com **Até {time}**, até terminar.",
             "No dia do evento o cartão diz **Hoje** e o botão grande dele é **Live**, que abre o evento no Live ([[stage-mode]]).",
             "Uma linha em **Em breve** abre esse evento.",
-            "**SHOWS CONFIRMADOS** e **PRÓXIMOS ENSAIOS** abrem o calendário filtrado por esse tipo. **ORÇAMENTOS ATIVOS** e **RECEITA** (admins) abrem os cartões de orçamentos e de finanças.",
+            "**SHOWS CONFIRMADOS** e **PRÓXIMOS ENSAIOS** abrem o calendário filtrado por esse tipo. Para admins, **ORÇAMENTOS ATIVOS** abre o cartão de orçamentos e **FECHADO · {year}** abre **Estatísticas**.",
             "A seta ao lado de **Ferramentas da banda** abre todos os recursos da banda. Cada bloco tem uma linha com a sua contagem, por exemplo 19 músicas · 1 em estudo.",
           ],
         },
@@ -585,8 +586,8 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Quando a tela Início tem a janela só para ela (em um tablet na vertical, por exemplo), ela tem duas colunas: **Sua vez** e **Em breve** à esquerda, **A seguir** e os cartões de números à direita, e **Sua vez** mostra todas as linhas. Ao lado de um evento aberto, a tela Início fica em uma coluna." },
-            { devices: ["duoBook", "duoLand"], text: "Com duas páginas, a tela Início fica em uma coluna na página esquerda; a página direita mostra o próximo evento, ou **Escolha um evento** até você abrir um. Quando a tela aberta conta como uma página só, a tela Início tem as duas colunas." },
+            { devices: ["tablet"], text: "Quando a tela Início tem a janela só para ela (em um tablet na vertical, por exemplo), ela tem duas colunas: **Sua vez** e **Em breve** à esquerda, **A seguir** e os cartões de números à direita, e **Sua vez** mostra todas as linhas. Quando a janela tem dois painéis (um tablet na horizontal, um computador), a tela Início fica em uma coluna e o lado direito é dedicado à próxima data: os horários em ordem, o endereço e, para os admins, **Formação** (quem não pode ir, quem não respondeu) e **Ainda falta**; os membros veem **Para você**, com a resposta, o cachê e as músicas para praticar. Abaixo ficam **O que mudou** nos últimos 7 dias e **Números**. O que você toca abre ali; ao fechar, a próxima data volta." },
+            { devices: ["duoBook", "duoLand"], text: "Com duas páginas, a tela Início fica em uma coluna na página esquerda e a página direita é dedicada à próxima data, como em um tablet largo: os horários, quem vai, o que ainda falta, o que mudou e os números. Quando a tela aberta conta como uma página só, a tela Início tem as duas colunas." },
             { devices: ["duoClosed"], text: "Fechado, a tela Início é igual à de um celular: uma coluna e as 5 primeiras linhas de **Sua vez**." },
             { devices: ["duoLaptop"], text: "A tela Início vira a mesa da banda: o próximo show como um cartaz na metade de cima (ou o próximo ensaio, quando não há show confirmado) e, na metade de baixo, a mesma lista **Sua vez** da tela Início (com os seus botões, como **Confirmar** ou **Entendi**) mais os botões de criar. Os membros têm **Show pessoal** e **Propor**. Os admins também encontram ali **Ver estatísticas**." },
           ],
@@ -1191,7 +1192,7 @@ const basics: AreaText = {
             { devices: ["phoneLand"], text: "O mesmo layout do modo retrato. As telas rolam como um bloco só quando o teclado deixa pouco espaço." },
             { devices: ["tablet"], text: "Lista e detalhe lado a lado; os painéis viram cartões centralizados; a navegação fica fixa: uma barra à esquerda em paisagem, embaixo em retrato." },
             { devices: ["duoClosed"], text: "A barra lateral substitui a barra de abas e os botões Voltar e de busca de cada tela." },
-            { devices: ["duoBook"], text: "Listas na página da esquerda, detalhes na da direita; a página da direita vazia diz **Escolha um evento** ou **Escolha uma conversa**." },
+            { devices: ["duoBook"], text: "Listas na página da esquerda, detalhes na da direita; a página da direita vazia diz **Escolha um evento** ou **Escolha uma conversa**, e na tela Início mostra a próxima data." },
             { devices: ["duoLaptop"], text: "Conteúdo para ler de relance no Display, todos os controles no Deck, nada atravessando a dobra." },
             { devices: ["duoLand"], text: "Duas páginas iguais na tela aberta, como no modo livro." },
             { devices: ["android"], text: "Voltar segue as camadas do app; Voltar na tela Início pede **Toque de novo para sair**." },
@@ -1274,7 +1275,7 @@ const basics: AreaText = {
       keywords: ["duo", "livro", "duas páginas", "duas telas", "estendido"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Aberto como um livro, o app usa as duas páginas. As listas ficam na página da esquerda e o item que você abre fica na da direita. Até você abrir um, a página da direita diz **Escolha um evento**, **Escolha uma conversa** ou **Sua banda, lado a lado**, com **Os detalhes abrem deste lado.**" },
+        { type: "p", text: "Aberto como um livro, o app usa as duas páginas. As listas ficam na página da esquerda e o item que você abre fica na da direita. Na tela Início, a página da direita mostra a próxima data e o que mudou. Nas outras telas, até você abrir algo, ela diz **Escolha um evento**, **Escolha uma conversa** ou **Sua banda, lado a lado**, com **Os detalhes abrem deste lado.**" },
         {
           type: "list",
           title: "Exemplos",

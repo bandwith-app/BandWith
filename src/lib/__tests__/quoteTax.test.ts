@@ -36,13 +36,15 @@ describe('quoteTaxLabel', () => {
 
   it('a dollar quote with no country set reads as a US one on every surface (client page, PDF)', () => {
     expect(quoteTaxLabel('en', { vatRate: 8.875, currency: 'USD' })).toBe('Sales tax 8.875%');
-    expect(quoteTaxLabel('en', { vatRate: 0, currency: 'usd' }, null)).toBe('Sales tax (exempt)');
+    expect(quoteTaxLabel('en', { vatRate: 0, vatExempt: true, currency: 'usd' }, null)).toBe('Sales tax (exempt)');
     expect(quoteTaxLabel('en', { vatRate: 21, currency: 'USD' }, 'ES')).toBe('VAT 21%');
     expect(quoteTaxLabel('en', { vatRate: 0, currency: 'EUR' })).toBe('');
   });
 
-  it('a US band keeps its sales tax wording', () => {
-    expect(quoteTaxLabel('en', { vatRate: 0 }, 'US')).toBe('Sales tax (exempt)');
+  // Hub, Dec 22: "(exempt)" on every quote at 0% promised the client that no tax is due.
+  it('a US band: exempt only when it said so, no line at 0% otherwise', () => {
+    expect(quoteTaxLabel('en', { vatRate: 0 }, 'US')).toBe('');
+    expect(quoteTaxLabel('en', { vatRate: 0, vatExempt: true }, 'US')).toBe('Sales tax (exempt)');
     expect(quoteTaxLabel('en', { vatRate: 8.875 }, 'us')).toBe('Sales tax 8.875%');
   });
 });

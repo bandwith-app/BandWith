@@ -29,8 +29,8 @@ export const chatScreen = (page: Page, t: T): Locator => page.getByRole('tablist
  *
  * A Playwright click aims at the control's centre and then presses that
  * point. The Duo rail re-centres whenever a screen adds or removes its
- * buttons: Home opening its next gig beside the dashboard, a moment after
- * launch, adds Back and Stage mode and moves the tabs up by a button. A press
+ * buttons: a gig opening beside the dashboard adds Back and Stage mode and
+ * moves the tabs up by a button. A press
  * aimed just before that landed on the neighbour (Create instead of Calendar:
  * CI 11-24, duo-book; the tab never changed).
  * The trial click still checks what a tap needs (on screen, enabled, at rest,

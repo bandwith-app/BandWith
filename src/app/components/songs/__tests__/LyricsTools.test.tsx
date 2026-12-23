@@ -355,6 +355,7 @@ describe('nothing typed is lost', () => {
   it('a song with words shows the lyrics tools without another tap', () => {
     editor({ lyrics: 'Our own words' } as Partial<Song>);
     expect(screen.getByRole('button', { name: 'Paste lyrics' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'From a file' })).toBeTruthy();
   });
 
   it('only a picked file was lost: said once, then gone', () => {

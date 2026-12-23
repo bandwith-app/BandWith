@@ -37,11 +37,13 @@ export const SyncLinesField: React.FC<{
   audio: string | undefined;
   /** A new track picked in this edit, not saved yet. */
   pendingAudio: boolean;
-  /** Goes up when the track's sections are saved in this form (TrackSectionsField): the song is read again. */
+  /** Times from a .lrc file wait for the song's Save. */
+  pendingTimes?: boolean;
+  /** Goes up when the track's sections, its bar 1 or its tempo map are saved in this form: the song is read again. */
   trackSectionsRev?: number;
   /** The timing was saved (null: back to the estimate): the page shows the step done at once (case 39). */
   onSaved?: (lineTiming: LineTiming | null) => void;
-}> = ({ bandId, isAdmin, songId, songTitle, lyrics, bpm, timeSignature, meter, audio, pendingAudio, trackSectionsRev = 0, onSaved }) => {
+}> = ({ bandId, isAdmin, songId, songTitle, lyrics, bpm, timeSignature, meter, audio, pendingAudio, pendingTimes, trackSectionsRev = 0, onSaved }) => {
   const t = useT();
   const v2 = useLiveV2(bandId);
   const hasLines = React.useMemo(() => tapLines(lyrics).length > 0, [lyrics]);
@@ -67,9 +69,11 @@ export const SyncLinesField: React.FC<{
   const timing = stored ? validLineTiming(stored.lineTiming, savedLyrics) : null;
   // D4: the track plays some sections only: taps along it can't be placed (bars per line can).
   const cut = !!stored && !!audio && !!trackArrangementFor(stored.trackArrangement, audio);
-  const blocked = !stored || wordsChanged || tempoChanged || !stored.bpm;
+  const blocked = !stored || pendingTimes || wordsChanged || tempoChanged || !stored.bpm;
   const status = !stored
     ? '…'
+    : pendingTimes
+      ? t('Times from the file: save the song to use them.')
     : wordsChanged
       ? t('Save the song with its new words first.')
       : tempoChanged
@@ -81,6 +85,8 @@ export const SyncLinesField: React.FC<{
               ? retapLabel(retapLineNumbers(savedLyrics, timing.retap), t)
               : timing.mode === 'bars'
               ? t('Synced: bars per line')
+              : timing.from === 'lrc'
+                ? t('Synced: times from a .lrc file')
               : cut
                 ? t('Tapped along the whole track: it now plays only some sections.')
                 : t('Synced: tapped along with the track')

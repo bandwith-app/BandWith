@@ -135,8 +135,11 @@ test('residency: the night its page was opened from, tapped in the list, comes b
   // On a tablet the gig's page has tabs, and the row is under Setlist.
   const residencyRow = async () => {
     const tab = eventDetail(app).getByRole('tab', { name: new RegExp(`^${app.t('Setlist')}$`, 'i') });
+    const row = eventDetail(app).getByTestId('event-residency-row');
+    // The gig's page may still be opening: asked too early, there is no tab yet.
+    await expect(tab.or(row).filter({ visible: true }).first()).toBeVisible();
     if (await tab.isVisible()) await tab.click();
-    return eventDetail(app).getByTestId('event-residency-row');
+    return row;
   };
   await app.settle();
   await secondNight.click();

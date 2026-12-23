@@ -116,7 +116,7 @@ const music: AreaModule = {
           type: "list",
           title: "The other ways to start",
           items: [
-            "**From a file**: pick a file. A recording or a PDF chart is attached and, if no title is typed, names the song. A lyrics or chords file (ChordPro, MusicXML, text) fills in the lyrics & chords. The form then opens with it.",
+            "**From a file**: pick a file. A recording or a PDF chart is attached and, if no title is typed, names the song. A lyrics or chords file (ChordPro, MusicXML, text, .lrc) fills in the lyrics & chords. The form then opens with it.",
             "**More options**, under the three choices, opens the whole form at once.",
             "**Other ways to start**, at the top of **Write it** and **From iReal Pro**, goes back to the three choices.",
           ],
@@ -759,7 +759,7 @@ const music: AreaModule = {
       summary: "Bring in a chord chart and lyrics from the iReal Pro forum, a file, or the clipboard.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["import lyrics", "paste lyrics", "chordpro", "musicxml", "chord chart", "file import"],
+      keywords: ["import lyrics", "paste lyrics", "chordpro", "musicxml", "lrc", "timed lyrics", "chord chart", "file import"],
       related: ["import-from-ireal-pro", "open-a-chart-from-another-app", "lyrics-and-chords-format"],
       body: [
         {
@@ -767,7 +767,7 @@ const music: AreaModule = {
           items: [
             "In **Add song**, tap **More options**, then **Add lyrics & chords**. On a song's page, tap **Editor**, then **Expert**, the **Structure** tab and **Import chords and lyrics**.",
             "Pick a tab: **From the forum**, **From file** or **Lyrics**.",
-            "**From file**: tap **Choose a file** and pick a MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro) or text (.txt) file.",
+            "**From file**: tap **Choose a file** and pick a MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro), text (.txt) or timed lyrics (.lrc) file. **From a file**, right above the words, opens the same place.",
             "**Lyrics**: tap **Find lyrics** for a web search with the title and artist already in it. Copy the words, come back and tap **Paste from clipboard**, or paste them into the box and tap **Preview**. **Find lyrics** and **Paste lyrics** are also right above the words in **Add song** and in the song's **Editor**.",
             "Check the preview and tap **Use these lyrics**, or **Back**. In **Add song** the button then reads **Lyrics & chords added**; in the editor a **Lyrics** card shows the first line and how many lines there are, with **Preview lyrics** and an X to remove them.",
             "Tap **Add song**, or **Save** in the editor.",
@@ -784,6 +784,8 @@ const music: AreaModule = {
             "What the page left around the words (such as credits, links and buttons) is taken out, and the preview says what. Words with no section names are split into verses, pre-choruses and choruses. Tap **Edit the words** in the preview to correct anything.",
             "**Undo** puts back the lyrics from before, until you change the words again.",
             "BandWith reads the clipboard only when you tap paste. What you were typing is kept on this device while you search, even if the phone closes the app; a file you picked has to be chosen again.",
+            "A **.lrc** file has the words with a time for each line. The preview offers **Use lyrics and times**, **Use only the words** and, when the song has these words already, **Add only the times**: your words and chords stay. After you save, Live lights each line at its time with nobody tapping.",
+            "Live counts in beats, so the times need the song's BPM: when it's missing the app asks for it, or estimates it from the song's recording for you to check. The times belong to one recording: if yours has another length, or the lines are timed already, the preview says so first.",
             "**Find lyrics** needs signal. Pasting works without it; so does adding a new song. Saving a change to a song needs signal: without it the app says it isn't saved, and what you typed stays to save again.",
             "From iReal Pro on your device: Share › Export › MusicXML, save it to Files, then use **From file**.",
           ],
@@ -2355,6 +2357,7 @@ const music: AreaModule = {
     { term: "Saved setlist", definition: "A setlist in the Repertoire you start a gig from; the gig gets its own copy.", see: "setlists-and-sets" },
     { term: "Inline chords", definition: "Chords written in brackets right before the word they fall on, like [Am]word.", see: "lyrics-and-chords-format" },
     { term: "ChordPro", definition: "A text format for lyrics with chords in brackets. BandWith imports .cho, .chordpro and .pro files.", see: "import-chords-and-lyrics" },
+    { term: "LRC", definition: "A lyrics file with a time for each line. BandWith imports .lrc files, so Live lights the lines without timing them by hand.", see: "import-chords-and-lyrics" },
     { term: "MusicXML", definition: "A file format for scores. BandWith reads its chord symbols and lyrics.", see: "import-chords-and-lyrics" },
     { term: "iReal Pro chart", definition: "A bar-by-bar chord chart with form, key, style and tempo, imported from an iReal Pro link.", see: "import-from-ireal-pro" },
     { term: "Song view", definition: "How a song is shown: Lyrics, Lyrics & chords or Chord chart. Remembered per device.", see: "read-a-song" },

@@ -215,7 +215,10 @@ export const QuoteDeskMode: React.FC<QuoteDeskModeProps> = ({
         {discountLine && (
           <div className="flex justify-between"><dt className="text-muted-foreground">{discountLine}</dt><dd className="tabular-nums">−{money(totals.discount, 'auto')}</dd></div>
         )}
-        <div className="flex justify-between"><dt className="text-muted-foreground">{taxLine}</dt><dd className="tabular-nums">{money(totals.vat, 'auto')}</dd></div>
+        {/* As on the quote the client gets (quoteTax.ts): at 0%, not marked exempt, no line. */}
+        {(vatExempt || reverseCharge || vatRate > 0) && (
+          <div className="flex justify-between"><dt className="text-muted-foreground">{taxLine}</dt><dd className="tabular-nums">{money(totals.vat, 'auto')}</dd></div>
+        )}
         <div className="flex justify-between bw-h3 pt-1"><dt>{t('Total')}</dt><dd className="tabular-nums">{money(totals.total, 'auto')}</dd></div>
         {deposit !== null && (
           <div className="flex justify-between"><dt className="text-muted-foreground">{t('Deposit {percent}%', { percent: depositPercentage ?? 0 })}</dt><dd className="tabular-nums">{money(deposit, 'auto')}</dd></div>

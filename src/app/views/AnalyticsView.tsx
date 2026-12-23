@@ -51,6 +51,8 @@ interface AnalyticsViewProps {
   onSelectMonth?: (yyyyMm: string) => void;
   /** Opens a gig (178): a client who owes, a profit row. */
   onOpenEvent?: (eventId: string) => void;
+  /** Money flow, where income and expenses are typed: the same money in and out. */
+  onOpenMoneyFlow?: () => void;
   /** Pricing → Payment, from the balance sheet's "Set up payments", as on the gig (178); `afterClose` reopens the sheet (183). */
   onOpenBandSettings?: (afterClose?: () => void) => void;
   /**
@@ -103,7 +105,7 @@ export const StatCard: React.FC<{ label: string; value: string | number; accent?
   </motion.div>
 );
 
-export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboardData: sharedData, isAdmin = true, onSelectMonth, onOpenEvent, onOpenBandSettings, dashboardLoad }) => {
+export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboardData: sharedData, isAdmin = true, onSelectMonth, onOpenEvent, onOpenMoneyFlow, onOpenBandSettings, dashboardLoad }) => {
   const { code: currencyCode } = useCurrency(); // re-render money labels when the band currency changes
   const t = useT();
   const { selectedBand } = useBand();
@@ -292,7 +294,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   // Plan F6: the same six months on cash basis, money in and money out by the
   // day it was recorded (admins with the overview).
   const cashMax = Math.max(0, ...mo.cash.flatMap((m) => [m.in, m.out]));
-  const cash = overview
+  const flow = overview ? mo.flow : null;
+  const cash = flow
     ? mo.cash.map((m, i) => ({ ...monthly[i], in: m.in, out: m.out, litIn: ledLit(m.in, cashMax), litOut: ledLit(m.out, cashMax) }))
     : null;
   const firstShown = (() => {
@@ -566,7 +569,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
 
   // Plan F6: the same six months on cash basis (admins).
   const cashMonthCard =
-    cash && overview ? (
+    cash && flow ? (
       <Card className="p-5 gap-4" data-testid="money-cash-chart">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="bw-label-md">{t('Money in and out')}</h2>
@@ -622,22 +625,37 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
           <div className="flex items-center justify-between gap-3">
             <dt className="flex items-center gap-2 bw-body-md text-muted-foreground min-w-0">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: 'var(--dot-on)' }} aria-hidden />
-              <span className="truncate">{t('Money in {year}', { year: overview.year })}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{t('Money in {year}', { year: flow.year })}</span>
             </dt>
-            <dd className="bw-label-md shrink-0 tabular-nums">{overviewMoney(overview.cash.in)}</dd>
+            <dd className="bw-label-md shrink-0 tabular-nums">{overviewMoney(flow.in)}</dd>
           </div>
           <div className="flex items-center justify-between gap-3">
             <dt className="flex items-center gap-2 bw-body-md text-muted-foreground min-w-0">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: 'color-mix(in srgb, var(--dot-on) 45%, var(--dot-off))' }} aria-hidden />
-              <span className="truncate">{t('Money out {year}', { year: overview.year })}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{t('Money out {year}', { year: flow.year })}</span>
             </dt>
-            <dd className="bw-label-md shrink-0 tabular-nums">{overviewMoney(overview.cash.out)}</dd>
+            <dd className="bw-label-md shrink-0 tabular-nums">{overviewMoney(flow.out)}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="bw-body-md text-muted-foreground min-w-0 [overflow-wrap:anywhere] pl-[18px]">{t('Left', { context: 'money' })}</dt>
+            <dd className="bw-label-md shrink-0 tabular-nums">{overviewMoney(flow.left)}</dd>
           </div>
         </dl>
         <p className="bw-body-sm text-muted-foreground">
-          {t('Each amount is on the day it was recorded: client payments in, musicians and expenses out.')}
-          {overview.approxDates ? ` ${t('Payments recorded before this update are on the gig’s date.')}` : ''}
+          {[
+            t('By the day the money moved: client payments and other income in, musicians and expenses out.'),
+            flow.sent > 0 ? t('Money out includes {amount} sent to musicians and not confirmed yet.', { amount: overviewMoney(flow.sent) }) : null,
+            flow.approx ? t('Payments with no day recorded are on the gig’s date.') : null,
+            flow.check.length > 0 ? t('Some entries may be counted twice: check them in Money flow.') : null,
+          ]
+            .filter(Boolean)
+            .join(' ')}
         </p>
+        {onOpenMoneyFlow && (
+          <PillButton variant="outline" size="sm" fullWidth={false} className="self-start" onClick={onOpenMoneyFlow}>
+            {t('Open Money flow')}
+          </PillButton>
+        )}
         {windowNote}
       </Card>
     ) : null;

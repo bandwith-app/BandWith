@@ -12,6 +12,9 @@ import * as quotesService from '@/lib/services/quotes';
 import * as songsService from '@/lib/services/songs';
 import * as notificationsService from '@/lib/services/notifications';
 import * as transactionsService from '@/lib/services/transactions';
+import { getMoneyFlow } from '@/lib/services/moneyOverview';
+import { MONEY_FLOW_CHANGED, type MoneyFlow } from '@/lib/moneyFlow';
+import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import * as chatsService from '@/lib/services/chats';
 import { dropRefusedOutsideChats } from '@/lib/chatOutbox';
 import * as rehearsalPollsService from '@/lib/services/rehearsalPolls';
@@ -197,6 +200,9 @@ export const useEvents = (
   // Dec 20 feedback 303: after a failed read the list is the copy saved on
   // this device; when it was saved (null when not known).
   const [staleSince, setStaleSince] = useState<number | null>(null);
+  // The list is an answer, an empty one too: read from the server, or the copy of such a read.
+  // Kept with the list it is about: other bands, not known yet.
+  const [knownFor, setKnownFor] = useState<string | null>(null);
   const hasLoadedOnce = useRef(false);
   const freshKey = useFreshKey();
   const eventsRef = useRef<eventsService.Event[]>([]);
@@ -273,6 +279,9 @@ export const useEvents = (
       const merged = await mergePendingEvents(source);
       if (isMounted && freshKey.current !== cacheKey) {
         setEvents(merged);
+        // An empty copy is an answer for these bands only with both: "nothing" asked before the bands
+        // were known is saved under its own key alone, other bands' "nothing" under the shared one.
+        if (source.length > 0 || (cached && fallbackCached)) setKnownFor(cacheKey);
         hasLoadedOnce.current = true;
         setLoading(false);
       }
@@ -295,11 +304,12 @@ export const useEvents = (
     }
 
     if (!getIsNetworkOnline()) {
-      const cached = (await getOfflineItem<eventsService.Event[]>(cacheKey))
-        || (await getOfflineItem<eventsService.Event[]>(fallbackCacheKey))
-        || eventsRef.current.filter(e => !e._isPendingSync);
+      const own = await getOfflineItem<eventsService.Event[]>(cacheKey);
+      const fallback = await getOfflineItem<eventsService.Event[]>(fallbackCacheKey);
+      const cached = own || fallback || eventsRef.current.filter(e => !e._isPendingSync);
       const merged = await mergePendingEvents(cached || []);
       setEvents(merged);
+      if (cached.length > 0 || (own && fallback)) setKnownFor(cacheKey);
       if (merged.length > 0) {
         hasLoadedOnce.current = true;
       }
@@ -329,6 +339,7 @@ export const useEvents = (
 
       const merged = await mergePendingEvents(data);
       setEvents(merged);
+      if (data.length > 0 || hasBands || noBands) setKnownFor(cacheKey);
       freshKey.current = cacheKey;
       setOfflineItem(cacheKey, data).catch(() => {});
       setOfflineItem(`${cacheKey}:at`, Date.now()).catch(() => {});
@@ -396,7 +407,7 @@ export const useEvents = (
     };
   }, [bandId, fetchEvents]);
 
-  return { events, loading, error, staleSince, refetch: fetchEvents };
+  return { events, loading, error, staleSince, known: knownFor === cacheKey, refetch: fetchEvents };
 };
 
 export const useEvent = (eventId: string | null) => {
@@ -988,6 +999,8 @@ export const useDashboardData = (bandId: string | null, userId?: string | null) 
   const effectiveUserId = userId || user?.id;
   const cacheKey = getCacheKey(effectiveUserId, bandId, 'dashboard_data');
   const fallbackCacheKey = getCacheKey(effectiveUserId, 'global', 'dashboard_data_fallback');
+  /** Goes up when someone's answer, fee or payout changed live (event_members). */
+  const [membersNews, setMembersNews] = useState(0);
   
   const [data, setData] = useState<{
     eventStats: {
@@ -1162,10 +1175,13 @@ export const useDashboardData = (bandId: string | null, userId?: string | null) 
     const uniqueChannelName = `dash-events-sync-${Math.random().toString(36).substring(2, 9)}`;
     // One refresh per burst: saving an event rewrites its line-up row by row.
     let burst: ReturnType<typeof setTimeout> | null = null;
+    let members = false;
     const refresh = () => {
       if (burst) clearTimeout(burst);
       burst = setTimeout(() => {
         burst = null;
+        if (members) setMembersNews((n) => n + 1);
+        members = false;
         console.log('[useDashboardData] Events or fees changed, refreshing all counters...');
         fetchData(true).catch((err) => {
           console.error('[useDashboardData] Error refreshing:', err);
@@ -1187,7 +1203,10 @@ export const useDashboardData = (bandId: string | null, userId?: string | null) 
       )
       // Fees, payouts and line-ups live in event_members (RLS: only rows this
       // user may see), so a fee change shows at once instead of on a timer.
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_members' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_members' }, () => {
+        members = true;
+        refresh();
+      })
       .subscribe((status) => {
         if (status !== 'SUBSCRIBED') {
           console.log('[useDashboardData] Events subscription status:', status);
@@ -1202,7 +1221,7 @@ export const useDashboardData = (bandId: string | null, userId?: string | null) 
     };
   }, [bandId, fetchData]);
 
-  return { data, loading, error, refetch: fetchData };
+  return { data, loading, error, refetch: fetchData, membersNews };
 };
 
 // ============================================
@@ -1305,30 +1324,28 @@ export const useExpandedFinanceData = (bandId: string | null) => {
   const { isAuthenticated, user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-  const cacheKey = getCacheKey(user?.id, bandId, 'expanded_finance_data');
+  const cacheKey = getCacheKey(user?.id, bandId, 'expanded_finance_data_v2');
   const freshKey = useFreshKey();
   // The band shown now: answers for a band the user switched away from are dropped.
   const bandRef = useRef(bandId);
   bandRef.current = bandId;
+  const lastRead = useRef(0);
+  /** The numbers last read, to tell Analytics only when they move. */
+  const lastFlow = useRef('');
   
   type FinanceData = {
-    financialStats: {
-      totalIncome: number;
-      totalExpenses: number;
-      netProfit: number;
-      /** Review M5: gig expenses on gigs in other currencies, per currency, never in the totals. */
-      otherTotals?: transactionsService.LedgerOtherTotals[];
-    } | null;
+    /** What came in, went out and is left this year (moneyFlow.ts). */
+    flow: MoneyFlow | null;
     recentTransactions: transactionsService.Transaction[];
   };
   const [loaded, setLoaded] = useState<{ key: string; data: FinanceData; savedAt: number | null }>({
     key: cacheKey,
-    data: { financialStats: null, recentTransactions: [] },
+    data: { flow: null, recentTransactions: [] },
     savedAt: null,
   });
   // Another band: its read must not be answered with the old band's totals (M4). The data
   // is dropped the moment the key changes, not only once an effect has run.
-  const data: FinanceData = loaded.key === cacheKey ? loaded.data : { financialStats: null, recentTransactions: [] };
+  const data: FinanceData = loaded.key === cacheKey ? loaded.data : { flow: null, recentTransactions: [] };
   /** When these totals were read from the server (ms); null for a cached copy (age unknown). */
   const savedAt = loaded.key === cacheKey ? loaded.savedAt : null;
   const setData = (next: FinanceData, at: number | null = null) => setLoaded({ key: cacheKey, data: next, savedAt: at });
@@ -1346,7 +1363,7 @@ export const useExpandedFinanceData = (bandId: string | null) => {
     let isMounted = true;
     if (bandId) {
       getOfflineItem<FinanceData>(cacheKey).then((cached) => {
-        if (isMounted && freshKey.current !== cacheKey && cached && (cached.financialStats || cached.recentTransactions?.length)) {
+        if (isMounted && freshKey.current !== cacheKey && cached && (cached.flow || cached.recentTransactions?.length)) {
           setData(cached);
           setLoading(false);
         }
@@ -1356,46 +1373,65 @@ export const useExpandedFinanceData = (bandId: string | null) => {
   }, [bandId, cacheKey]);
 
   const fetchData = useCallback(async () => {
+    const read = ++lastRead.current;
     if (!isAuthenticated || !bandId) { setLoading(false); return; }
+    // Two reads at once (a payout sent and undone): the one asked last counts, whoever answers last.
+    const current = () => bandRef.current === bandId && lastRead.current === read;
     
     setLoading(true);
     
     try {
-      const [statsRes, transactionsRes] = await Promise.all([
-        transactionsService.getFinancialStats(bandId),
+      const [flowRes, transactionsRes] = await Promise.all([
+        getMoneyFlow(bandId),
         transactionsService.getTransactions(bandId, { limit: 10 }),
       ]);
-      if (bandRef.current !== bandId) return;
+      if (!current()) return;
+      // An older entry left out of the totals is listed too: its row says which payment it is.
+      const recent = transactionsRes.data || [];
+      const once = flowRes.data?.once ?? {};
+      const listed = new Set(recent.map((tr) => tr.id));
+      let olderRes: Awaited<ReturnType<typeof transactionsService.getTransactions>> = { data: [], error: null };
+      if (!flowRes.error && !transactionsRes.error && Object.keys(once).some((id) => !listed.has(id))) {
+        olderRes = await transactionsService.getTransactions(bandId, { fromDate: `${flowRes.data!.year}-01-01`, toDate: `${flowRes.data!.year}-12-31` });
+        if (!current()) return;
+      }
 
-      if (!statsRes.error && !transactionsRes.error) {
+      if (!flowRes.error && !transactionsRes.error && !olderRes.error) {
         const fresh = {
-          financialStats: statsRes.data ? {
-            totalIncome: statsRes.data.totalIncome,
-            totalExpenses: statsRes.data.totalExpenses,
-            netProfit: statsRes.data.netProfit,
-            otherTotals: statsRes.data.otherTotals,
-          } : null,
-          recentTransactions: transactionsRes.data || [],
+          flow: flowRes.data,
+          recentTransactions: [...recent, ...(olderRes.data || []).filter((tr) => once[tr.id] && !listed.has(tr.id))],
         };
 
         setData(fresh, Date.now());
+        const said = JSON.stringify([bandId, fresh.flow]);
+        if (said !== lastFlow.current) {
+          lastFlow.current = said;
+          window.dispatchEvent(new Event(MONEY_FLOW_CHANGED));
+        }
         freshKey.current = cacheKey;
         setOfflineItem(cacheKey, fresh).catch(() => {});
         setError(null);
       } else {
         // The old totals stay on screen, but the view is told the read failed.
-        setError((statsRes.error || transactionsRes.error) as Error);
+        setError((flowRes.error || transactionsRes.error || olderRes.error) as Error);
       }
     } catch (err: any) {
-      if (bandRef.current === bandId) setError(err);
+      if (current()) setError(err);
     } finally {
-      if (bandRef.current === bandId) setLoading(false);
+      if (current()) setLoading(false);
     }
   }, [isAuthenticated, bandId, cacheKey]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // A payout sent, confirmed or undone on another screen moves these numbers.
+  useEffect(() => {
+    if (!bandId) return;
+    window.addEventListener(PAYOUTS_CHANGED, fetchData);
+    return () => window.removeEventListener(PAYOUTS_CHANGED, fetchData);
+  }, [bandId, fetchData]);
 
   useRefetchOnRoleChange(fetchData);
 

@@ -58,7 +58,8 @@ import { countInCover, useCountInRoom, useCountInStrip } from './countInRoom';
 import { countStartBar } from '@/lib/playSequence';
 import type { CountInState } from '@/lib/countIn';
 import { useFlag } from '@/lib/appFlags';
-import { ANTICIPATION_BEATS, buildChordSync, chordFrame, passingChords, sameChordFrame, simplifyChordSync, type Anticipation, type ChordFrame } from '@/lib/chordSync';
+import { ANTICIPATION_BEATS, buildChordSync, chordFrame, chordSyncFrom, passingChords, sameChordFrame, simplifyChordSync, type Anticipation, type ChordFrame } from '@/lib/chordSync';
+import { overlapPlayed } from '@/lib/lineOverlap';
 import { useTranspose } from '@/app/components/ui/Transpose';
 import { transposeChord } from '@/lib/transpose';
 import { songTempo } from '@/lib/tempoMap';
@@ -254,18 +255,25 @@ const sameFrame = (a: FollowChordsFrame | null, b: FollowChordsFrame | null) =>
     a.chartSection === b.chartSection &&
     a.lyricSection === b.lyricSection &&
     a.line === b.line &&
+    a.held === b.held &&
     a.label === b.label &&
     a.bar === b.bar &&
     JSON.stringify(a.status) === JSON.stringify(b.status) &&
     sameChordFrame(a.chords?.chart, b.chords?.chart) &&
     sameChordFrame(a.chords?.lyric, b.chords?.lyric) &&
+    sameChordFrame(a.chords?.held, b.chords?.held) &&
     !!a.upNext === !!b.upNext &&
     a.section === b.section &&
     a.barsToNext === b.barsToNext);
 
 /** Live v2: the frame with the chord to play now and the next one (chordSync.ts). */
 export type FollowChordsFrame = FollowFrame & {
-  chords?: { chart: ChordFrame; lyric: ChordFrame };
+  chords?: {
+    chart: ChordFrame;
+    lyric: ChordFrame;
+    /** Two voices at once: the first line's chords beside the second one's (songs whose lines overlap). */
+    held?: ChordFrame;
+  };
   /** Live v2 (plan L5): the last section or the last 8 bars: the Up next card shows. */
   upNext?: boolean;
   /** Live v2: the timeline section being played, and how many bars to the next one (the section bar). */
@@ -415,6 +423,9 @@ export function useFollowTempo(opts: {
       return;
     }
     const early = ANTICIPATION_BEATS[anticipation];
+    const { start } = state;
+    const firstPass = chordSync && chordSyncFrom(chordSync, (o) => overlapPlayed(o, { start }));
+    const later = chordSync && state.hold ? chordSyncFrom(chordSync, (o) => overlapPlayed(o, { loopFrom: state.hold![0] })) : firstPass;
     const tick = () => {
       const pos = state.paused ? pausedPosition(ctx.timeline, state) : playheadAt(ctx.timeline, state, nowMs(), offset);
       const frame: FollowChordsFrame = followFrame(ctx, pos, state);
@@ -423,12 +434,14 @@ export function useFollowTempo(opts: {
         frame.section = pos.before ? -1 : pos.done ? ctx.timeline.sections.length : pos.section;
         frame.barsToNext = pos.barsToNext;
       }
-      if (chordSync) {
+      const sync = pos.looped ? later : firstPass;
+      if (sync && later) {
         // The hold as the playhead reads it (playheadAt): only when it starts inside it.
         const hold = state.hold && state.hold[0] <= state.bar && state.bar <= state.hold[1] ? state.hold : null;
         frame.chords = {
-          chart: chordFrame(chordSync.chart, chordSync, pos, { anticipation: early, hold }),
-          lyric: chordFrame(chordSync.lyric, chordSync, pos, { anticipation: early, hold }),
+          chart: chordFrame(sync.chart, sync, pos, { anticipation: early, hold }),
+          lyric: chordFrame(sync.lyric, sync, pos, { anticipation: early, hold, loop: later.lyric }),
+          ...(sync.held ? { held: chordFrame(sync.held, sync, pos, { anticipation: early, hold, loop: later.held }) } : {}),
         };
       }
       emit(frame);
@@ -943,6 +956,8 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
   const ref = useRef<HTMLDivElement | null>(null);
   const touchedAt = useRef(0);
   const lastTarget = useRef<Element | null>(null);
+  // Two voices at once: the second line, beside the one the scroll holds on.
+  const lastSecond = useRef<Element | null>(null);
   const lastRow = useRef<Element | null>(null);
   // What the last placement used: placed again when the pinned row changes, or when the song's box
   // changes height (Stage's strip under the Regia card is 43 px during the count-in, then 125).
@@ -1047,6 +1062,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     root.querySelectorAll('[data-follow-pin]').forEach((el) => el.removeAttribute('data-follow-pin'));
     if (!on || !frame) {
       lastTarget.current = null;
+      lastSecond.current = null;
       lastRow.current = null;
       root.style.paddingBottom = '';
       return;
@@ -1060,6 +1076,8 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     if (frame.chartSection != null) mark(`[data-chart-section="${frame.chartSection}"]`);
     if (frame.lyricSection != null) mark(`[data-structure-section="${frame.lyricSection}"]`);
     const line = frame.line ? mark(`[data-line="${frame.line}"]`) : null;
+    // Two voices at once: the line before is still being sung.
+    const heldLine = frame.held ? mark(`[data-line="${frame.held}"]`) : null;
     let row: Element | null = null;
     let pin: HTMLElement | null = null;
     // Live v2: the chord to play now (strong) and, inside the anticipation window, the next one (soft).
@@ -1077,10 +1095,10 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
         // "now" wins when the next chord is drawn in the same place (a repeat sign).
         if (el && !(kind === 'next' && el.getAttribute('data-follow-chord') === 'now')) el.setAttribute('data-follow-chord', kind);
       };
-      const { chart, lyric } = frame.chords;
+      const { chart, lyric, held } = frame.chords;
       // Live-ready songs (§3): a chord row looping under the sung lines stays softly lit while it plays.
       const rowLine = lyric.now?.key ? lyric.now.key.split(':').slice(0, 2).join(':') : null;
-      if (rowLine && rowLine !== frame.line) {
+      if (rowLine && rowLine !== frame.line && rowLine !== frame.held) {
         row = root.querySelector(`[data-line="${rowLine}"]`);
         row?.setAttribute('data-follow-row', '');
       }
@@ -1091,8 +1109,10 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       // The lit line leads its downbeat (playhead.ts LINE_LEAD_MS) while the chord played is still the
       // last one of the section before: the row that pins is then the lit line's own section's, not
       // the one scrolling away (it would sit over the box's top edge: stage-live N6, CI 12-16).
-      const ownRow = row && (!line || row.closest('section') === line.closest('section')) ? row : null;
-      const pinRow = ownRow ?? (line ? rowBefore(line) : row);
+      // Two lines lit: the first one's row, as before the second one started (the text stays still).
+      const by = (line && heldLine) || line;
+      const ownRow = row && (!by || (by === line && row.closest('section') === by.closest('section'))) ? row : null;
+      const pinRow = ownRow ?? (by ? rowBefore(by) : row);
       if (pinRow) {
         // The box that pins is the row's outermost wrapper that holds nothing else: sticky stays
         // inside its parent, and the section is the parent that holds the lines.
@@ -1148,6 +1168,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       lastRow.current = pin;
       chord(chart.now?.key, 'now', 'chart');
       chord(lyric.now?.key, 'now', 'lyric');
+      chord(held?.now?.key, 'now', 'lyric');
       chord(lyric.now?.box, 'now', 'box');
       // The outline is NEXT: the next chord with another name, inside the anticipation window
       // (a repeat of the chord playing now is no change, it is not outlined).
@@ -1156,14 +1177,18 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
         chord(lyric.change?.key, 'next', 'lyric');
         chord(lyric.change?.box, 'next', 'box');
       }
+      if (held?.anticipateChange) chord(held.change?.key, 'next', 'lyric');
     }
     const structure = frame.lyricSection != null ? root.querySelector(`[data-structure-section="${frame.lyricSection}"]`) : null;
     // A section taller than half the screen (a long run of chord boxes): the chord being played,
     // so its last rows come into view too (Codex 12-18 #9).
     const structureChord = structure && !line && !cell ? tallSectionChord(structure) : null;
-    // Keep it in view: the line when the lyrics show, else the bar, else the section.
-    const target = line ?? cell ?? structureChord ?? structure;
+    // Keep it in view: the line when the lyrics show, else the bar, else the section. Two lines lit:
+    // the first one, so the text stays still until it goes off.
+    const second = heldLine && line ? line : null;
+    const target = (second && heldLine) ?? line ?? cell ?? structureChord ?? structure;
     if (!target) return;
+    const joined = !!second && target === lastTarget.current && pin === placedPin.current && !placedBox.current?.resized;
     if (target !== lastTarget.current) {
       // Its box, watched for a change of height (no layout read on every frame).
       const box = scroller(target);
@@ -1180,8 +1205,9 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
         }
         placedBox.current = watch;
       }
-    } else if (pin === placedPin.current && !placedBox.current?.resized) return;
+    } else if (second === lastSecond.current && pin === placedPin.current && !placedBox.current?.resized) return;
     lastTarget.current = target;
+    lastSecond.current = second;
     placedPin.current = pin;
     if (placedBox.current) placedBox.current.resized = false;
     if (Date.now() - touchedAt.current < HANDS_OFF_MS) return;
@@ -1191,7 +1217,8 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     const at = (el: Element) => el.getBoundingClientRect().top - boxTop + box.scrollTop;
     // While the band is counted in, the strip on top covers it too.
     const cover = Math.max(pinnedCover(box, boxTop), countInCover(boxTop));
-    const pinAt = pin && target === line ? flowTop(pin) - boxTop + box.scrollTop : null;
+    const pinAbove = !!pin && !!(pin.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const pinAt = pin && (target === line || (second && pinAbove)) ? flowTop(pin) - boxTop + box.scrollTop : null;
     const pinHeight = pin ? pin.getBoundingClientRect().height : 0;
     // A third of the way down what can be read: what comes next stays readable.
     let top = followScrollTop({
@@ -1202,6 +1229,19 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       cover,
       height: box.clientHeight,
     });
+    if (second) {
+      // The second line on screen too: no more scroll than it needs. No room for both: the second one.
+      const bottom = at(second) + second.getBoundingClientRect().height + 8;
+      if (bottom - top > box.clientHeight) {
+        top = bottom - box.clientHeight;
+        const under = cover + (pinAbove ? pinHeight : 0);
+        if (at(target) - top < under)
+          top = followScrollTop({ target: at(second), targetHeight: second.getBoundingClientRect().height, row: null, cover: under, height: box.clientHeight });
+      } else if (joined && at(target) >= box.scrollTop + cover - 1 && bottom - 8 <= box.scrollTop + box.clientHeight) {
+        // Both can be read as it is (not scrolled away by hand): the text stays still.
+        return;
+      }
+    }
     // The row pinned (its place in the flow is above the box's top): no line may show cut in half under
     // it. A line its bottom edge would cross goes under it whole (gate 3, N5: half-glyphs peeked out).
     if (pin && pinAt != null && pinAt - top < cover) {

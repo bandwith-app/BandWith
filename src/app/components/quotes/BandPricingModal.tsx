@@ -44,7 +44,9 @@ import {
   isNeverSavedPricing,
   PricesNotReadError,
   resetRatesAndServices,
+  ratesNeverSet,
   saveBandPricingChanges,
+  startingTax,
   uploadBandBrandingAsset,
   calculateSmartQuote,
   calculateTravelFeeFromSettings,
@@ -407,6 +409,8 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   const touchedBandKeysRef = useRef<Set<BandDetailKey>>(new Set());
   // First setup: the keys the prices had empty, to fill at Save with the band's details then.
   const emptyInPricesRef = useRef<BandDetailKey[]>([]);
+  // Nobody has set this band's rates yet (asked of the answer itself: a copy doesn't know).
+  const ratesUnsetRef = useRef(false);
   const withBandDetails = (res: BandPricingSettings, firstSetup: boolean): BandPricingSettings => {
     const fromBand = (key: BandDetailKey, value: string | null | undefined) =>
       res[key] || (firstSetup && !touchedBandKeysRef.current.has(key) ? value || '' : '');
@@ -418,6 +422,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   };
   const showPrices = (res: BandPricingSettings) => {
     const firstSetup = isNeverSavedPricing(res);
+    ratesUnsetRef.current = ratesNeverSet(res);
     const shown = withBandDetails(res, firstSetup);
     emptyInPricesRef.current = firstSetup ? BAND_DETAIL_KEYS.filter((key) => !res[key]) : [];
     loadedPricesRef.current = shown;
@@ -669,7 +674,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
         if (band?.logo_url && toFill.includes('band_logo_url')) fillIfEmpty.band_logo_url = band.logo_url;
         if (band?.home_base_address && toFill.includes('band_origin_address')) fillIfEmpty.band_origin_address = band.home_base_address;
       }
-      saved = await saveBandPricingChanges(effectiveBandId, changes, { fillIfEmpty });
+      saved = await saveBandPricingChanges(effectiveBandId, changes, { fillIfEmpty, ratesShown: !servicesOnly && activeTab === 'rates' });
       originChanged = 'band_origin_address' in changes;
     } catch (err) {
       // Not saved: the edit stays here to try again, nothing says Saved.
@@ -2053,7 +2058,12 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                     label: `${c.code} ${c.symbol.trim() === c.code ? '' : c.symbol}`.trim(),
                     active: (settings.currency || 'EUR') === c.code,
                   }))}
-                  onSelect={(code) => setSettings({ ...settings, currency: code })}
+                  onSelect={(code) => {
+                    // No country and no rates set yet: the tax is still the app's, so it goes with the currency.
+                    const taxIsOurs = !settings.country && ratesUnsetRef.current
+                      && settings.default_vat_rate === startingTax(settings.currency);
+                    setSettings({ ...settings, currency: code, ...(taxIsOurs ? { default_vat_rate: startingTax(code) } : {}) });
+                  }}
                 />
                 {countryPreset?.note && <p className="bw-body-sm text-muted-foreground">{t(countryPreset.note)}</p>}
               </Section>

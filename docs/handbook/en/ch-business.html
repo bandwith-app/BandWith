@@ -57,7 +57,7 @@
   <ol class="steps">
     <li>In step 3, open <b class="ui">Billing, discounts, sales tax &amp; deposit</b>. Outside the US the app says <b class="ui">VAT</b> instead of sales tax, here and in the fields below.</li>
     <li>Under <b class="ui">Package discount</b> choose <b class="ui">None</b>, <b class="ui">% off</b> or <b class="ui">{currency} off</b>, then type the <b class="ui">Discount value</b>.</li>
-    <li>Change the <b class="ui">Sales tax rate</b> if this quote needs a different one, or turn on <b class="ui">Sales tax exempt</b> (<b class="ui">Quote at 0% sales tax</b>).</li>
+    <li>Change the <b class="ui">Sales tax rate</b> if this quote needs a different one, or turn on <b class="ui">Sales tax exempt</b> (<b class="ui">Quote at 0% sales tax</b>). At 0% without the exemption, the client sees no tax line.</li>
     <li>Set the <b class="ui">Deposit</b> (<b class="ui">Booking deposit</b>) percentage, or <b class="ui">None</b>.</li>
     <li>Pick the <b class="ui">Validity</b>: the quote is valid for that many days from today, shown as <b class="ui">Valid until {date}</b>. Your band’s own validity is in the list, marked <b class="ui">· yours</b>, and a new quote starts on it.</li>
     <li>Leave <b class="ui">Show bank details on PDF</b> on to print your bank account on the PDF. If it says <b class="ui">Add your bank account in Branding &amp; payment</b>, add it first (<a data-ref="branding-and-payment">Add your logo, signature and bank details to quotes</a>).</li>
@@ -480,20 +480,25 @@
   <table class="grid">
     <thead><tr><th>On Home</th><th>What it counts</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">REVENUE</b> (admins)</td><td>This year's fees of confirmed and completed gigs. Tap it to open <b class="ui">Money flow</b>.</td></tr>
+      <tr><td><b class="ui">BOOKED · {year}</b> (admins)</td><td>This year's fees of confirmed and completed gigs, paid or not: the same number as <b class="ui">Booked</b> in Analytics. Tap it to open <b class="ui">Analytics</b>.</td></tr>
       <tr><td><b class="ui">ACTIVE QUOTES</b> (admins)</td><td>The quotes still open: drafts, and quotes out with the client that have not expired, by the same rule as <b class="ui">Pipeline potential</b> in Quotes. A quote whose gig day has passed is not counted. Tap it to open Quotes.</td></tr>
       <tr><td><b class="ui">PAY COMING UP</b> (members)</td><td>Your own fees for confirmed gigs coming up. Tap it to open <b class="ui">My money</b>.</td></tr>
       <tr><td><b class="ui">PLAYED · {year}</b> (members)</td><td>Your own fees for the band’s gigs played this year, paid or not. Tap it to open <b class="ui">My money</b>.</td></tr>
     </tbody>
   </table>
-  <p><b class="ui">Money flow</b> is the band ledger: <b class="ui">Net profit</b>, <b class="ui">Revenue</b> and <b class="ui">Expenses</b> for this year, and <b class="ui">Recent activity</b>, the income and expenses you recorded. <b class="ui">+</b> (<b class="ui">Add transaction</b>) adds one (see <a data-ref="add-a-transaction">Record income or an expense</a>).</p>
-  <aside class="note tip">The two revenues differ: <b class="ui">REVENUE</b> on Home adds up gig fees, while <b class="ui">Revenue</b> in Money flow adds up the income you recorded. A payment shows in Money flow only once it is recorded as income.</aside>
+  <p><b class="ui">Money flow</b> says what happened to the money this year: <b class="ui">Money in {year}</b>, <b class="ui">Money out {year}</b> and what is <b class="ui">Left</b>. Under them, <b class="ui">Recent activity</b> lists the income and expenses typed by hand. To open it, tap <b class="ui">BOOKED · {year}</b> on Home, then <b class="ui">Open Money flow</b>. <b class="ui">+</b> (<b class="ui">Add transaction</b>) adds an entry (see <a data-ref="add-a-transaction">Record income or an expense</a>).</p>
+  <ul>
+    <li>What is on the gigs is already in: client payments, and what you sent to musicians. It goes by the day the money moved, not by the gig’s date.</li>
+    <li>Money sent to a musician who hasn’t confirmed it yet is in <b class="ui">Money out</b>, and a line says how much. If the payout is undone, it comes out at once.</li>
+    <li>A payment typed by hand that is also on a gig counts once, and the entry says which payment it is. When the app can’t tell, it adds the entry and lists it under <b class="ui">To check</b>.</li>
+  </ul>
+  <aside class="note tip"><b class="ui">BOOKED</b> and <b class="ui">Money in</b> are two different things: <b class="ui">BOOKED</b> is what this year’s gigs are worth, paid or not; <b class="ui">Money in</b> is what has already arrived. Money flow and Analytics show the same Money in, Money out and Left.</aside>
   <p>In <b class="ui">Coming up</b>, admins see each gig's band fee; members see their own fee (<b class="ui">Your fee</b>) or the time.</p>
-  <aside class="note privacy">Money flow, REVENUE and ACTIVE QUOTES are for admins only; the ledger itself is readable only by admins in the database.</aside>
+  <aside class="note privacy">Money flow, BOOKED and ACTIVE QUOTES are for admins only; the ledger itself is readable only by admins in the database.</aside>
 
   <h3 id="art-add-a-transaction" data-roles="admin">Record income or an expense</h3>
   <ol class="steps">
-    <li>On Home, tap <b class="ui">REVENUE</b> to open <b class="ui">Money flow</b>.</li>
+    <li>On Home, tap <b class="ui">BOOKED · {year}</b>, then <b class="ui">Open Money flow</b>.</li>
     <li>Tap <b class="ui">+</b> (<b class="ui">Add transaction</b>) at the top right.</li>
     <li>Pick <b class="ui">Income</b> or <b class="ui">Expense</b>.</li>
     <li>Type a <b class="ui">Description</b> (for example <b class="ui">Jazz Night @ Blue Note</b>), the <b class="ui">Amount</b> and the <b class="ui">Date</b>.</li>
@@ -527,7 +532,7 @@
     <li>Under <b class="ui">3. Tax, deposit &amp; validity</b>, adjust the <b class="ui">Default VAT rate</b>; live shows can qualify for a reduced rate.</li>
     <li>Tap <b class="ui">Save changes</b>.</li>
   </ol>
-  <p>Every money label in the app follows the band currency; each quote keeps the currency it was created with.</p>
+  <p>A new band starts with the currency picked when it was created. Every money label in the app follows the band currency; each quote keeps the currency it was created with.</p>
   <aside class="note tip">Kilometres or miles is a personal setting, not a band one: Settings &gt; <b class="ui">Distance</b>. It only changes how distances and rates are shown on your device; saved quotes and prices stay the same.</aside>
 
   <h3 id="art-what-members-see-of-money" data-roles="admin,member,deputy">What members see of money</h3>
@@ -539,10 +544,10 @@
       <tr><td>Gig fee</td><td><b class="ui">Band fee</b>, every musician's fee, band fund, deposit</td><td><b class="ui">Your fee</b> only</td></tr>
       <tr><td>Payouts</td><td>Everyone owed, how and when each one was paid, every musician’s statement</td><td>Their own payout, which they confirm with <b class="ui">Received</b> when the money arrives; how they want to be paid (<b class="ui">HOW I GET PAID</b>); and their own year in <b class="ui">My money</b></td></tr>
       <tr><td>Invoices and receipts</td><td>Every final balance, with its number and its PDF</td><td>Nothing</td></tr>
-      <tr><td>Money overview and exports</td><td>Booked, collected, net, clients who owe, the CSV files and the year-end totals</td><td>Nothing</td></tr>
+      <tr><td>Money overview and exports</td><td>Booked, collected, expected profit, clients who owe, the CSV files and the year-end totals</td><td>Nothing</td></tr>
       <tr><td>Contracts and riders</td><td>Everything</td><td>Nothing</td></tr>
       <tr><td>Money flow</td><td>Everything</td><td>Nothing</td></tr>
-      <tr><td>Home metrics</td><td><b class="ui">REVENUE</b>, <b class="ui">ACTIVE QUOTES</b></td><td><b class="ui">PAY COMING UP</b>, <b class="ui">PLAYED · {year}</b> (their own)</td></tr>
+      <tr><td>Home metrics</td><td><b class="ui">BOOKED · {year}</b>, <b class="ui">ACTIVE QUOTES</b></td><td><b class="ui">PAY COMING UP</b>, <b class="ui">PLAYED · {year}</b> (their own)</td></tr>
       <tr><td>Analytics</td><td>The whole band</td><td>No entry point</td></tr>
       <tr><td>To-do lists</td><td>Create and edit</td><td>Read; tick off to-dos on their events</td></tr>
     </tbody>
@@ -576,10 +581,10 @@
   <table class="grid">
     <thead><tr><th>Card</th><th>What it shows</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Money overview</b></td><td>Six tiles for the year: <b class="ui">Booked</b> (the same number as <b class="ui">REVENUE</b> on Home), <b class="ui">Collected</b>, <b class="ui">To collect</b>, <b class="ui">Musicians</b>, <b class="ui">Expenses</b> and <b class="ui">Net</b> (see <a data-ref="money-overview">Money overview</a>).</td></tr>
+      <tr><td><b class="ui">Money overview</b></td><td>Six tiles for the year: <b class="ui">Booked</b> (the same number as <b class="ui">BOOKED · {year}</b> on Home), <b class="ui">Collected</b>, <b class="ui">To collect</b>, <b class="ui">Musicians</b>, <b class="ui">Expenses</b> and <b class="ui">Expected profit</b> (see <a data-ref="money-overview">Money overview</a>).</td></tr>
       <tr><td><b class="ui">Total events</b>, <b class="ui">Confirmed</b>, <b class="ui">Upcoming</b></td><td>How many events the band has, how many are confirmed and how many are still to come.</td></tr>
       <tr><td><b class="ui">Revenue vs previous period</b></td><td>The percentage change in revenue; <b class="ui">--</b> when there is nothing to compare.</td></tr>
-      <tr><td><b class="ui">Money in and out</b></td><td>The last six months by payment date: client payments in, musicians and expenses out, with the year’s totals below. A tap on a month opens it in the calendar.</td></tr>
+      <tr><td><b class="ui">Money in and out</b></td><td>The last six months by payment date: client payments and other income in, musicians and expenses out, with the year’s <b class="ui">Money in</b>, <b class="ui">Money out</b> and <b class="ui">Left</b> below, the same as in Money flow; <b class="ui">Open Money flow</b> goes there. A tap on a month opens it in the calendar.</td></tr>
       <tr><td><b class="ui">Clients who owe</b></td><td>Who still owes the band, late ones first, with <b class="ui">Ask for the balance</b> or <b class="ui">Send a reminder</b>; a tap on the row opens the final balance sheet.</td></tr>
       <tr><td><b class="ui">Profit per gig</b></td><td>Each gig’s fee minus its musicians and its expenses.</td></tr>
       <tr><td><b class="ui">Revenue by event type</b></td><td>This year's booked gigs grouped by type (Wedding, Corporate, Private party, Festival, Club, Pub, Gig, Other), highest first, with the number of gigs, the amount and its share. Rehearsals and personal gigs are left out.</td></tr>
@@ -594,7 +599,7 @@
   <div class="devnote" data-devices="duoBook,duoLand">With the Duo open, <b class="ui">Profit per gig</b>, <b class="ui">Revenue by event type</b>, <b class="ui">Payouts due</b>, <b class="ui">Musicians · year totals</b> and <b class="ui">Exports &amp; year-end</b> move to the second screen, titled <b class="ui">Where it comes from</b>.</div>
   <div class="devnote" data-devices="duoLaptop">In laptop posture the money overview and the event totals sit on the top half.</div>
 
-  <h3 id="art-money-overview" data-roles="admin">Money overview: booked, collected and net</h3>
+  <h3 id="art-money-overview" data-roles="admin">Money overview: booked, collected and expected profit</h3>
   <p><b class="ui">Analytics</b> opens on <b class="ui">Money overview</b>, for the current year. It is for admins only, and every amount has two decimals.</p>
   <table class="grid">
     <thead><tr><th>Tile</th><th>What it counts</th></tr></thead>
@@ -604,15 +609,15 @@
       <tr><td><b class="ui">To collect</b></td><td>Booked minus collected.</td></tr>
       <tr><td><b class="ui">Musicians</b></td><td>The fees of every musician on those gigs who has not declined.</td></tr>
       <tr><td><b class="ui">Expenses</b></td><td>The gigs’ expenses plus the band’s other expenses; the line under the tiles splits the two.</td></tr>
-      <tr><td><b class="ui">Net</b></td><td>Booked minus musicians minus expenses.</td></tr>
+      <tr><td><b class="ui">Expected profit</b></td><td>Booked minus musicians minus expenses: what stays with the band once everyone has paid and been paid.</td></tr>
     </tbody>
   </table>
   <ul>
-    <li><b class="ui">Money in and out</b> is a chart of the last six months by payment date: client payments in, musicians and expenses out, with the year’s money in and money out below. Each amount sits on the day it was recorded, not on the gig’s date: a December gig paid in January counts in January.</li>
+    <li><b class="ui">Money in and out</b> is a chart of the last six months by payment date: client payments and other income in, musicians and expenses out, with the year’s <b class="ui">Money in</b>, <b class="ui">Money out</b> and <b class="ui">Left</b> below, the same numbers as in Money flow. Each amount sits on the day it was recorded, not on the gig’s date: a December gig paid in January counts in January.</li>
     <li>Payments recorded before payment days were kept sit on the gig’s date, and the card says so. A tap on a month opens it in the calendar.</li>
     <li>A deposit you kept from a gig cancelled later stays in, on the day it came in. If you gave it back, open the quote, tap <b class="ui">Change</b> next to <b class="ui">Deposit</b>, then <b class="ui">Mark as not received</b>: it comes out.</li>
-    <li>The tiles count the gigs dated in the year; only the chart goes by payment date, so the two can differ.</li>
-    <li><b class="ui">Profit per gig</b> is each gig’s fee minus its musicians minus its expenses: the same number as the band fund on the gig’s fee card. <b class="ui">Musicians · year totals</b> lists each musician’s gigs, total, paid and still to pay.</li>
+    <li>The tiles count the gigs dated in the year, paid or not; the chart and its totals go by the day the money moved, so <b class="ui">Expected profit</b> and <b class="ui">Left</b> can differ.</li>
+    <li><b class="ui">Profit per gig</b> is each gig’s fee minus its musicians minus its expenses: the same number as the band fund on the gig’s fee card. <b class="ui">Musicians · year totals</b> lists each musician’s gigs, total, paid, sent and not confirmed, and still to pay.</li>
     <li><b class="ui">Clients who owe</b> lists late clients first, in red, with the days late, the invoice number when there is one and the due date. On a gig made from an accepted quote, <b class="ui">Ask for the balance</b> (or <b class="ui">Send a reminder</b> once asked) opens the final balance sheet. Nothing is ever sent by itself.</li>
   </ul>
   <div class="roles">
@@ -754,8 +759,8 @@
     <dd>Yes: their page shows the new version with <b class="ui">Updated on</b>. Tap <b class="ui">Send the update</b> on the quote to let them know.</dd>
     <dt>Can I send the quote in Italian while my app is in English?</dt>
     <dd>Yes. Pick IT under <b class="ui">Client language</b> on the share screen. It is remembered for that client on this device.</dd>
-    <dt>Why does REVENUE on Home differ from Revenue in Money flow?</dt>
-    <dd><b class="ui">REVENUE</b> on Home adds up this year's confirmed gig fees; Money flow adds up the income transactions you recorded.</dd>
+    <dt>Why does BOOKED on Home differ from Money in?</dt>
+    <dd><b class="ui">BOOKED</b> adds up the fees of this year's confirmed gigs, paid or not; <b class="ui">Money in</b>, in Money flow and in Analytics, is what has already arrived this year.</dd>
     <dt>How do I pay a sub or a member?</dt>
     <dd>Pay them outside the app, then mark them paid on the gig's <b class="ui">Fee &amp; payouts</b> sheet or with <b class="ui">Mark all as sent</b>.</dd>
     <dt>Can a member change their own fee?</dt>

@@ -85,6 +85,25 @@ describe('QuoteShareModal: the update of a sent quote (point 10)', () => {
     await waitFor(() => expect(note().textContent).toContain('Update emailed to jordan@brooklynevents.example'));
   });
 
+  it('closed right after the email went: nothing of the sheet runs on', async () => {
+    const set = vi.spyOn(globalThis, 'setTimeout');
+    const clear = vi.spyOn(globalThis, 'clearTimeout');
+    try {
+      open();
+      await ready();
+      fireEvent.click(primary());
+      await waitFor(() => expect(note().textContent).toContain('Update emailed to'));
+      // The confirmation at the bottom goes away after 3 s.
+      const waiting = set.mock.calls.flatMap(([, ms], i) => (ms === 3000 ? [set.mock.results[i].value] : []));
+      expect(waiting).toHaveLength(1);
+      cleanup();
+      expect(clear.mock.calls.map(([id]) => id)).toContain(waiting[0]);
+    } finally {
+      set.mockRestore();
+      clear.mockRestore();
+    }
+  });
+
   it('an email went a moment ago: nothing is recorded yet, the sheet counts down at the top, then sends by itself', async () => {
     mocks.wait.mockResolvedValueOnce(1200).mockResolvedValue(0);
     open();

@@ -1,6 +1,8 @@
+import { fileURLToPath } from 'node:url';
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import { escapeRe } from '../support/flows';
+import { cutText, largeText } from '../support/largeText';
 import { openLiveSteps, openRepertoire, openSong, songPage } from '../support/songs';
 
 /**
@@ -11,6 +13,8 @@ import { openLiveSteps, openRepertoire, openSong, songPage } from '../support/so
  * sync. The demo's "Ferry Lights" plays the tempo test's track (8 bars at
  * 120, then 8 at 92; bar 1 at 1 s).
  */
+
+const SHOTS = fileURLToPath(new URL('../.results/shots/', import.meta.url));
 
 async function liveV2(app: App) {
   await app.page.evaluate(() => localStorage.setItem('bw-live-v2', 'on'));
@@ -132,6 +136,63 @@ test('@smoke tap along with the track: every line tapped, saved on the song in t
     })
     .toEqual(['tap', 0, 0, 8, 16, 24, 32, 32, 40, 48, 56]);
   await expect(syncRow(app)).toContainText(app.t('Synced: tapped along with the track'));
+});
+
+/** Owner, 12-22: every line lights a touch too early or too late, and I move them all together. */
+test('@smoke Move all lines: the line lit follows, Save moves every line by the same time', async ({ app }, info) => {
+  await liveV2(app);
+  await app.editDb((db) => {
+    Object.assign(db.songs.find((s) => s.title === 'Ferry Lights')!, { line_timing: null });
+  });
+  await editDetails(app, 'Ferry Lights');
+  // Timed on the track first: a line every 4 s.
+  await syncRow(app).click();
+  await app.settle();
+  const sheet = syncSheet(app);
+  await trackReady(app);
+  for (let i = 0; i < 8; i++) {
+    await seek(app, 2 + i * 4);
+    await sheet.locator('[data-sync-tap]').click();
+  }
+  await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
+  await expect(syncRow(app)).toContainText(app.t('Synced: tapped along with the track'));
+  const starts = async () => ((await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.line_timing as { at: number[] }).at;
+  const before = await starts();
+
+  await syncRow(app).click();
+  await app.settle();
+  await trackReady(app);
+  const panel = sheet.locator('[data-move-lines]');
+  const later = panel.getByRole('button', { name: app.t('All lines {s} s later', { s: 0.5 }), exact: true });
+  await later.scrollIntoViewIfNeeded();
+  await fitsScreen(app, later, '0.5 s later');
+  await seek(app, 5.9);
+  const lit = panel.locator('[data-move-lit]');
+  const second = await lit.textContent();
+  await later.click();
+  await expect(lit).not.toHaveText(second ?? '');
+  await panel.getByRole('button', { name: app.t('All lines {s} s earlier', { s: 0.1 }), exact: true }).click();
+  await expect(panel.locator('[data-move-shift]')).toHaveText(app.t('{s} s later than before. Save to keep it.', { s: 0.4 }));
+  await app.check('Move all lines');
+  await app.page.screenshot({ path: `${SHOTS}move-lines-${info.project.name}.png` });
+  // Text at twice its size: every button and note still whole.
+  await largeText(app);
+  await app.settle();
+  expect(await cutText(panel)).toEqual([]);
+  // And every one can be reached: nothing over it, enough room left.
+  for (const b of await panel.getByRole('button').all()) await b.click({ trial: true });
+  await panel.locator('[data-move-lit]').scrollIntoViewIfNeeded();
+  expect(await panel.locator('[data-move-lit]').evaluate((e) => {
+    const b = e.getBoundingClientRect();
+    return e.contains(document.elementFromPoint(b.left + 4, b.top + b.height / 2));
+  }), 'the line lit can be read').toBe(true);
+  await app.page.screenshot({ path: `${SHOTS}move-lines-large-${info.project.name}.png` });
+  await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
+  // The same 0.4 s for all: more beats where the track is at 120 BPM, fewer where it slows to 92.
+  await expect.poll(async () => (await starts())[0]).not.toBe(before[0]);
+  const after = await starts();
+  expect(after[0] - before[0]).toBeCloseTo((0.4 * 120) / 60, 1);
+  expect(after[after.length - 1] - before[before.length - 1]).toBeCloseTo((0.4 * 92) / 60, 1);
 });
 
 /**

@@ -15,7 +15,9 @@ import { __resetCountInStyles } from '../StageCountIn';
 import { meterOf } from '@/lib/meter';
 import { countInPlan, startCountIn, type CountInState } from '@/lib/countIn';
 import { nowMs } from '@/lib/stageClick';
-import { startPlayhead, type PlayheadState } from '@/lib/playhead';
+import { buildTimeline, movePause, pausePlayhead, startPlayhead, type PlayheadState } from '@/lib/playhead';
+import { MAX_OVERLAP_BARS } from '@/lib/lineOverlap';
+import { lyricsHash } from '@/lib/lineTiming';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import type { RehearsalSessionControls } from '@/app/components/event/useRehearsalSession';
 import { SYNC_PRESS_MS } from '../StageFollow';
@@ -69,7 +71,7 @@ const last = () => sent[sent.length - 1];
 /** What the leader's phone sends, on a member's: one message at a time. */
 const wire: { head: (s: PlayheadState | null) => void; count: (s: CountInState | null) => void } = { head: () => {}, count: () => {} };
 
-function Live({ start, kind = 'rehearsal', leader = true, regia, session, v2 = true }: { start: PlayheadState | null; kind?: 'gig' | 'rehearsal'; leader?: boolean; regia?: StageRegia; session?: RehearsalSessionControls; v2?: boolean }) {
+function Live({ start, kind = 'rehearsal', leader = true, regia, session, v2 = true, list = songs }: { list?: StageSong[]; start: PlayheadState | null; kind?: 'gig' | 'rehearsal'; leader?: boolean; regia?: StageRegia; session?: RehearsalSessionControls; v2?: boolean }) {
   const [head, setHead] = useState<PlayheadState | null>(start);
   const [count, setCount] = useState<CountInState | null>(null);
   wire.head = setHead;
@@ -111,7 +113,7 @@ function Live({ start, kind = 'rehearsal', leader = true, regia, session, v2 = t
       },
     },
   };
-  return <StageMode title="Tuesday practice" dateLabel="Tue Dec 22" kind={kind} steps={[]} songs={songs} bandId="b1" live={live} regia={regia} session={session} onClose={vi.fn()} />;
+  return <StageMode title="Tuesday practice" dateLabel="Tue Dec 22" kind={kind} steps={[]} songs={list} bandId="b1" live={live} regia={regia} session={session} onClose={vi.fn()} />;
 }
 const openSong = () => {
   const tabs = screen.queryByRole('tablist', { name: 'Setlist' });
@@ -368,6 +370,52 @@ describe('a gig is unchanged', () => {
     expect(screen.queryByRole('button', { name: 'From the top' })).toBeNull();
     fireEvent.click(big());
     expect(last()).toMatchObject({ on: true, bar: 0 });
+  });
+});
+
+/** Two voices (1.0.37): the first line rings on while the other voice sings the second. */
+describe('paused while two lines are lit', () => {
+  const words = '# Verse\n{v2}[C]Wait for me by the river{/v2}\n[G]I am on the late train\n# Chorus\n[F]Hold on\n[F]Hold on tight';
+  const duet: StageSong[] = [{ ...songs[0], lyrics: words, lineTiming: { v: 1, hash: lyricsHash(words), at: [0, 6, 16, 24], mode: 'tap', over: [[0, MAX_OVERLAP_BARS * 4]] } }, songs[1]];
+  /** Verse, bar 3, its second beat: both are lit. */
+  const BOTH = 2 * 2_000 + 600;
+  const lit = () => [...document.querySelectorAll('[data-line][data-follow-now]')].map((l) => l.getAttribute('data-line'));
+
+  it('the leader: both stay lit while paused, through the count-in, and after Resume', () => {
+    show({ start: playing(BOTH), list: duet });
+    wait(100);
+    expect(lit()).toEqual(['0:0', '0:1']);
+    pause();
+    expect(last()).toMatchObject({ paused: true, bar: 2 });
+    expect(lit()).toEqual(['0:0', '0:1']);
+    fireEvent.click(big());
+    wait(1_500);
+    expect(lit()).toEqual(['0:0', '0:1']);
+    wait(last().startAt - nowMs() + 300);
+    expect(lit()).toEqual(['0:0', '0:1']);
+  });
+
+  it('a member: the same two', () => {
+    show({ start: playing(BOTH), leader: false, list: duet });
+    const paused = pausePlayhead(playing(BOTH), nowMs(), buildTimeline({ chart, lyrics: words, bpm: 120, timeSignature: '4/4', lineTiming: duet[0].lineTiming })!);
+    act(() => wire.head(paused));
+    wait(500);
+    expect(lit()).toEqual(['0:0', '0:1']);
+    act(() => wire.head({ ...paused, paused: undefined, seq: paused.seq + 1, on: true, startAt: nowMs() }));
+    wait(300);
+    expect(lit()).toEqual(['0:0', '0:1']);
+  });
+
+  it('another line to resume from: only that one, nobody sang the one before', () => {
+    show({ start: playing(12 * 500 + 8_000), list: duet });
+    pause();
+    const head = last();
+    act(() => wire.head(movePause(head, 2, buildTimeline({ chart, lyrics: words, bpm: 120, timeSignature: '4/4', lineTiming: duet[0].lineTiming })!)));
+    wait(300);
+    expect(lit()).toEqual(['0:1']);
+    fireEvent.click(big());
+    wait(last().startAt - nowMs() + 300);
+    expect(lit()).toEqual(['0:1']);
   });
 });
 

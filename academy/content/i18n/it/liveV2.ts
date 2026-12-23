@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Aprire Tempi del testo",
         items: [
           "Nel Repertorio, tocca il brano, poi **Editor**, **Esperto** e la scheda **Tempi**.",
-          "Tocca **Tempi del testo**. La riga mostra cosa è salvato: **Stimate dalla durata del brano.**, **Sincronizzate: segnate a tempo sulla traccia** oppure **Sincronizzate: battute per riga**.",
+          "Tocca **Tempi del testo**. La riga mostra cosa è salvato: **Stimate dalla durata del brano.**, **Sincronizzate: segnate a tempo sulla traccia**, **Sincronizzate: battute per riga** oppure **Sincronizzate: tempi da un file .lrc** (vedi [[import-chords-and-lyrics]]).",
         ],
       },
       {
@@ -534,10 +534,27 @@ export const liveV2Texts: AreaText['articles'] = [
       { type: "shot", id: "live-v2-sync-lines", caption: "Tempi del testo mentre suona la traccia: tre righe toccate, la successiva sul pulsante grande." },
       {
         type: "steps",
+        title: "Spostare tutte le righe insieme",
+        items: [
+          "Le righe si accendono tutte un po’ troppo presto o troppo tardi? Apri **Tempi del testo** su un brano segnato sulla sua traccia: sotto i pulsanti c’è **Sposta tutte le righe**.",
+          "Tocca **Riproduci**, o una riga dell’elenco per partire da poco prima. **Accesa ora in Live** mostra la riga che Live accenderebbe in quel momento.",
+          "Tocca 0,1 s o 0,5 s sotto **Prima** o **Più tardi** finché è giusto, poi tocca **Salva**.",
+        ],
+      },
+      {
+        type: "steps",
         title: "Senza traccia: battute per riga",
         items: [
           "Senza registrazione, con una che questo dispositivo non riesce a riprodurre, o in **Battute per riga**, ogni riga ha − e + per dire quante battute dura, dalla battuta 1. Si parte dalla stima di Live.",
           "Tocca **Salva**. **Usa la stima** toglie i tempi salvati.",
+        ],
+      },
+      {
+        type: "steps",
+        title: "Due voci insieme",
+        items: [
+          "Quando due cantanti si sovrappongono, in **Battute per riga** attiva **Insieme** tra le loro due righe (c’è quando due righe vicine hanno voci diverse, segnate nel testo). Restano accese tutte e due finché inizia la riga dopo o un assolo, ognuna con i suoi accordi.",
+          "Tocca **Salva**. L’inizio delle righe non cambia.",
         ],
       },
       {

@@ -337,6 +337,20 @@ const rows: Record<string, Record<Locale, string>> = {
     de: 'Eine für einen Gig gebuchte Vertretung sieht die Proben zu diesem Gig und antwortet, in der App oder über ihren Link.',
     pt: 'Um substituto confirmado para um show vê os ensaios desse show e responde, no app ou pelo link dele.',
   },
+  'The next date, beside Home': {
+    it: 'La prossima data, accanto alla Home',
+    es: 'La próxima fecha, junto a Inicio',
+    fr: 'La prochaine date, à côté de l’accueil',
+    de: 'Der nächste Termin, neben Start',
+    pt: 'A próxima data, ao lado do Início',
+  },
+  'On a tablet, a computer or an open dual-screen phone, Home’s right side shows the next date, what is still missing and what changed.': {
+    it: 'Su tablet, computer o telefono a doppio schermo aperto, la parte destra della Home mostra la prossima data, cosa manca ancora e cosa è cambiato.',
+    es: 'En una tablet, un ordenador o un móvil de doble pantalla abierto, el lado derecho de Inicio muestra la próxima fecha, qué falta aún y qué ha cambiado.',
+    fr: 'Sur une tablette, un ordinateur ou un téléphone double écran ouvert, le côté droit de l’accueil montre la prochaine date, ce qu’il manque encore et ce qui a changé.',
+    de: 'Auf einem Tablet, einem Computer oder einem aufgeklappten Dual-Screen-Handy zeigt die rechte Seite von Start den nächsten Termin, was noch fehlt und was sich geändert hat.',
+    pt: 'Em um tablet, um computador ou um celular de duas telas aberto, o lado direito da tela Início mostra a próxima data, o que ainda falta e o que mudou.',
+  },
   'Notifications open in front': {
     it: 'Le notifiche si aprono davanti',
     es: 'Las notificaciones se abren delante',

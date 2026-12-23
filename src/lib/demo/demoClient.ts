@@ -684,6 +684,7 @@ class DemoQuery implements PromiseLike<Result> {
         if (this.name === 'song_suggestions') rows.forEach(fillSuggestion);
         if (this.name === 'rehearsal_notes') rows.forEach((r) => guardNote(r));
         rows.forEach((r) => demoPlanWrite(this.name, r));
+        if (this.name === 'bands') rows.forEach(demoBandCurrency);
         t.push(...rows);
         rows.forEach((r) => emitChange({ table: this.name, eventType: 'INSERT', new: clone(r), old: null }));
         // 108's trigger: a member's suggested song gets its suggestion row.
@@ -732,6 +733,7 @@ class DemoQuery implements PromiseLike<Result> {
           // so a 264 Undo taken before it sees the change.
           const stamp = Math.max(Date.now(), (Date.parse(String(before.updated_at ?? '')) || 0) + 1);
           Object.assign(r, this.payload, { updated_at: new Date(stamp).toISOString() });
+          if (this.name === 'bands' && this.payload && 'pricing_settings' in this.payload) demoBandCurrency(r);
           // 242 (F16): a contract keeps its first send date; a rider's new version clears it.
           if (this.name === 'contracts' && before.type !== 'rider' && before.sent_at) r.sent_at = before.sent_at;
           // 300: a rider's new version takes "changed after the venue agreed" off its gig's stage.
@@ -1677,6 +1679,12 @@ function demoNewBandGuard() {
   };
   const used = table('band_members').filter((r) => r.user_id === DEMO_USER.id && r.role === 'admin' && r.is_active !== false && free(r.band_id)).length;
   if (used + 1 > row.value) throw new DemoPlanLimit('bands_as_admin', used, row.value);
+}
+
+/** 077's trigger: the band's currency, which every member reads, follows its pricing settings. */
+function demoBandCurrency(row: Row) {
+  const code = (row.pricing_settings as { currency?: unknown } | null | undefined)?.currency;
+  if (typeof code === 'string' && code) row.pricing_currency = code;
 }
 
 /** 161's triggers as 217/218 left them, for the demo's writes. */
@@ -3730,6 +3738,11 @@ export const createDemoClient = () => {
   // e2e: another admin's change while a sheet is open, without a reload (a
   // reload closes it). The demo's own data, on this device only.
   (globalThis as { __bwDemoDb?: () => DemoDB }).__bwDemoDb = getDB;
+  // e2e: a bandmate's change arriving live, in a table the demo doesn't share between tabs.
+  (globalThis as { __bwDemoLive?: (c: DbChange) => void }).__bwDemoLive = (c) => {
+    applyRemote(c);
+    dbListeners.forEach((l) => l(c));
+  };
   return {
     from: (name: string) => new DemoQuery(name),
     rpc,

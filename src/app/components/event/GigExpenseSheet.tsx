@@ -8,6 +8,7 @@ import { useOnline } from '@/lib/offline/useOnline';
 import { useT } from '@/lib/i18n';
 import { parseAmount } from '@/lib/amount';
 import { getActiveSymbol } from '@/lib/currency';
+import { FIRST_GIG_EXPENSE_CATEGORY } from '@/lib/moneyFlow';
 import {
   GIG_EXPENSE_CATEGORIES,
   expenseRow,
@@ -98,7 +99,7 @@ export const GigExpenseSheet: React.FC<{
   // Review L5: a mileage row keeps the unit it was saved in (the band may drive the other one now).
   const distUnit: DistanceUnit = expense?.distance != null && expense.distance_unit ? expense.distance_unit : unit;
   const irsRate = distUnit === 'mi' ? irsMileageRate(date) : null;
-  const [category, setCategory] = useState<GigExpenseCategory>('TRAVEL');
+  const [category, setCategory] = useState<GigExpenseCategory>(FIRST_GIG_EXPENSE_CATEGORY);
   const [title, setTitle] = useState('');
   const [distance, setDistance] = useState('');
   const [rate, setRate] = useState('');
@@ -177,7 +178,7 @@ export const GigExpenseSheet: React.FC<{
       setInitial(snapshotOf(f));
       return;
     }
-    setCategory('TRAVEL');
+    setCategory(FIRST_GIG_EXPENSE_CATEGORY);
     setTitle('');
     setDistance('');
     setRate(irsRate != null ? String(irsRate) : '');
