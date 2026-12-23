@@ -246,7 +246,7 @@ test.describe('one new band in New York, on every page', () => {
       await app.editDb((db) => {
         const q = (db.quotes as Row[]).find((x) => x.client_name === 'Maya Chen')!;
         const e = (db.events as Row[]).find((x) => x.title === GIG)!;
-        Object.assign(q, { status: 'accepted', event_name: GIG, event_date: e.event_date, base_fee: 1200, subtotal: 1200, sound_fee: 0, travel_fee: 0, total: 1200, client_email: 'maya@example.com', converted_to_event_id: e.id, venue_name: 'Hudson Room' });
+        Object.assign(q, { status: 'accepted', event_name: GIG, event_date: e.event_date, base_fee: 1200, subtotal: 1200, sound_fee: 0, travel_fee: 0, total: 1200, deposit_amount: 360, client_email: 'maya@example.com', converted_to_event_id: e.id, venue_name: 'Hudson Room' });
         Object.assign(e, { fee: 1200, client_name: 'Maya Chen', client_email: 'maya@example.com', quote_id: q.id, venue_name: 'Hudson Room' });
       });
       await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), String(quote.id));
