@@ -11,6 +11,7 @@ import { useT } from '@/lib/i18n';
 import { spot } from '@/lib/spotlight';
 import { differsFromAgreed, type AgreedAmount } from '@/lib/gigAmount';
 import type { GigExpense } from '@/lib/services/transactions';
+import { onceWords, type CountedOnce } from '@/lib/moneyFlow';
 import type { SubFee } from '@/lib/services/deputies';
 import { useExpenseLabels } from './GigExpenseSheet';
 import { usePayoutWords } from './payoutWords';
@@ -85,6 +86,8 @@ export const FeePayoutsContent: React.FC<{
   feeNote?: string | null;
   /** Admins (plan F2): the gig's expenses, taken out of the band fund. */
   expenses?: GigExpense[];
+  /** The ones that are a musician's pay already counted above, by id (onceOnGig): shown, never added. */
+  countedOnce?: Record<string, CountedOnce>;
   /** Admins (audit 12-15 D-15): the subs booked for the gig, paid out of the band fee. */
   subs?: SubFee[];
   onAddExpense?: () => void;
@@ -127,6 +130,7 @@ export const FeePayoutsContent: React.FC<{
   feeAmount,
   feeNote,
   expenses = [],
+  countedOnce = {},
   subs = [],
   onAddExpense,
   onDeleteExpense,
@@ -140,7 +144,7 @@ export const FeePayoutsContent: React.FC<{
   const rowIds = React.useId();
   const payoutWords = usePayoutWords();
   const ownPaidLine = !isAdmin && ownPayout ? payoutWords.line(ownPayout) : '';
-  const expenseTotal = expenses.reduce((n, e) => n + (Number(e.amount) || 0), 0);
+  const expenseTotal = expenses.reduce((n, e) => n + (countedOnce[e.id] ? 0 : Number(e.amount) || 0), 0);
   // Paid = confirmed by the musician (before 221: marked by the admin).
   const paidCount = members.filter((m) => payoutState(m) === 'paid').length;
   // D-5: sent and waiting for "Received" is counted apart from confirmed.
@@ -400,6 +404,8 @@ export const FeePayoutsContent: React.FC<{
           {expenses.map((e) => {
             const kindId = `${rowIds}-${e.id}-kind`;
             const amountId = `${rowIds}-${e.id}-amount`;
+            const onceId = `${rowIds}-${e.id}-once`;
+            const once = countedOnce[e.id];
             const what = (
               <>
                 <span className="min-w-0 flex flex-col text-left">
@@ -414,13 +420,14 @@ export const FeePayoutsContent: React.FC<{
               </>
             );
             return (
-            <div key={e.id} className="flex items-center justify-between gap-2 rounded-full bg-foreground/[0.08] pl-4 pr-2 py-2 min-h-12">
+            <div key={e.id} className="flex flex-col gap-1">
+            <div className="flex items-center justify-between gap-2 rounded-full bg-foreground/[0.08] pl-4 pr-2 py-2 min-h-12">
               {/* 185: the row opens the expense to correct it (amount, kind, description). */}
               {onEditExpense ? (
                 <button
                   type="button"
                   aria-label={t('Edit {name}', { name: e.title })}
-                  aria-describedby={`${kindId} ${amountId}`}
+                  aria-describedby={`${kindId} ${amountId}${once ? ` ${onceId}` : ''}`}
                   onClick={() => onEditExpense(e.id)}
                   className="flex-1 min-w-0 flex items-center justify-between gap-3 min-h-11 cursor-pointer"
                 >
@@ -444,6 +451,10 @@ export const FeePayoutsContent: React.FC<{
                   />
                 )}
               </span>
+            </div>
+            {once && (
+              <p id={onceId} className="bw-body-sm px-4 [overflow-wrap:anywhere]" data-testid="expense-once">{onceWords('expense', once)}</p>
+            )}
             </div>
             );
           })}
