@@ -20,7 +20,7 @@ import { isRefusal } from '@/lib/saveAction';
 import { userMessage } from '@/lib/userError';
 import { useT } from '@/lib/i18n';
 import { GearFields, GearStatusField, type SetGearField } from './GearFields';
-import { gearCategoryLabel, gearStatusLabel } from './KitParts';
+import { PILL_WRAPS, gearCategoryLabel, gearStatusLabel } from './KitParts';
 
 export const EMPTY_GEAR: InventoryInput = {
   name: '', category: 'Other', quantity: 1, status: 'available', location: '', notes: '', serialNumber: '', purchaseDate: '', purchasePrice: '',
@@ -376,7 +376,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
                         size="sm"
                         variant={light ? 'outline' : 'ghost'}
                         fullWidth={false}
-                        className="min-h-11"
+                        className={cn(PILL_WRAPS, 'min-h-11')}
                         aria-label={t('Keep “{text}” as typed', { text: g.typed })}
                         onClick={() => {
                           setList(list.map((x, n) => (n === i ? asTyped(g.typed!) : x)));
@@ -415,7 +415,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
                 size="sm"
                 variant={light ? 'outline' : 'ghost'}
                 fullWidth={false}
-                className="self-start min-h-11"
+                className={cn(PILL_WRAPS, 'self-start min-h-11 text-left')}
                 onClick={() => {
                   setLiteral(true);
                   field.current?.focus();
@@ -475,7 +475,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
       {!filledIn && (saving || (added.length > 0 && waiting.length === 0)) ? (
         <PillButton onClick={onDone} loading={saving}>{t('Done')}</PillButton>
       ) : (
-        <PillButton data-keep-keyboard="" onClick={() => void add()} disabled={!ready && (saving || waiting.length === 0)}>
+        <PillButton className={PILL_WRAPS} data-keep-keyboard="" onClick={() => void add()} disabled={!ready && (saving || waiting.length === 0)}>
           {count > 1 ? t('Add {count} items', { count }) : t('Add')}
         </PillButton>
       )}

@@ -15,7 +15,7 @@ import { attentionItems, type GearKit, type KitSummary } from '@/lib/gearKits';
 import { useT } from '@/lib/i18n';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useFocusTrap } from '@/lib/focusTrap';
-import { KitItemRow, kitGigLine } from './KitParts';
+import { KitItemRow, PILL_WRAPS, kitGigLine } from './KitParts';
 
 const Stat: React.FC<{ label: string; value: number; inverse?: boolean }> = ({ label, value, inverse }) => (
   <div className={cn('flex-1 min-w-min flex flex-col gap-2 px-4 py-3 rounded-[20px]', inverse ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground')}>
@@ -128,10 +128,10 @@ export const KitDetail: React.FC<{
       {canEdit && (
         <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="flex flex-wrap gap-3 max-w-2xl mx-auto w-full">
-            <PillButton variant="outline" icon={<Pencil className="w-4 h-4" />} onClick={onEdit} className="flex-1 min-w-min">
+            <PillButton variant="outline" icon={<Pencil className="w-4 h-4" />} onClick={onEdit} className={cn(PILL_WRAPS, 'flex-1 min-w-fit')}>
               {t('Edit')}
             </PillButton>
-            <PillButton icon={<Calendar className="w-4 h-4" />} onClick={onUseForGig} className="flex-1 min-w-min">
+            <PillButton icon={<Calendar className="w-4 h-4" />} onClick={onUseForGig} className={cn(PILL_WRAPS, 'flex-1 min-w-fit')}>
               {t('Use for a gig')}
             </PillButton>
           </div>

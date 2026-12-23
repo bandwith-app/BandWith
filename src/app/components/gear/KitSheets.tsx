@@ -13,7 +13,7 @@ import type { GearKit, KitGig } from '@/lib/gearKits';
 import { asTyped, parseGearLine, type GearLine } from '@/lib/gearGuess';
 import { useT } from '@/lib/i18n';
 import { useAddGearError } from './useAddGear';
-import { GearRowText, gearCategoryLabel, kitGigDate } from './KitParts';
+import { GearRowText, PILL_WRAPS, gearCategoryLabel, kitGigDate } from './KitParts';
 
 /* ───────────────────────────── Create / edit ──────────────────────────── */
 
@@ -235,12 +235,12 @@ export const KitEditorSheet: React.FC<{
           {/* Dec 20 feedback 270: a refusal stays by the button, in words, with Try again. */}
           {error && <ActionError message={error} refused={refused} onRetry={confirmDelete && onDelete ? onDelete : submit} />}
           {!refused && (
-            <PillButton type="submit" form="kit-form" loading={saving} disabled={!canSave || busy}>
+            <PillButton className={PILL_WRAPS} type="submit" form="kit-form" loading={saving} disabled={!canSave || busy}>
               {kit ? t('Save changes') : t('Create kit')}
             </PillButton>
           )}
           {kit && onDelete && !refused && (
-            <PillButton variant="danger" loading={deleting} disabled={saving} onClick={() => (deleteAsks || confirmDelete ? onDelete() : setConfirmDelete(true))}>
+            <PillButton className={PILL_WRAPS} variant="danger" loading={deleting} disabled={saving} onClick={() => (deleteAsks || confirmDelete ? onDelete() : setConfirmDelete(true))}>
               {confirmDelete ? t('Tap again to delete the kit') : t('Delete kit')}
             </PillButton>
           )}

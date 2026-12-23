@@ -133,7 +133,7 @@ test.describe('in German, 320 px wide', () => {
     await longName(app);
     await openHubPage(app, 'Gear & inventory');
     await largeText(app);
-    expect.soft(await cutText(hub(app).locator('ul').first()), 'the list').toEqual([]);
+    expect.soft(await cutText(hub(app)), 'the list').toEqual([]);
     await app.page.getByRole('button', { name: app.t('Edit {name}', { name: LONG }) }).filter({ visible: true }).first().evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await shot(app, 'gear-text-13-list-de');
     await systemBack(app);

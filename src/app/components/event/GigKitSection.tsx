@@ -14,7 +14,7 @@ import { Box, Check, Loader2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BwSheet, FormError, PillButton } from '@/app/components/bw';
 import { SectionTitle } from './parts';
-import { kitCountsLine } from '@/app/components/gear/KitParts';
+import { PILL_WRAPS, kitCountsLine } from '@/app/components/gear/KitParts';
 import { generateClientId } from '@/lib/offline/syncQueue';
 import { useGearForKit } from '@/app/components/gear/useAddGear';
 import { summarizeKit, type KitSummary } from '@/lib/gearKits';
@@ -190,7 +190,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
             {/* Also with no gear in the band yet: it is typed in the kit. */}
             <span className="bw-body-sm text-muted-foreground">{t('List what you take, and this gig shows what to pack.')}</span>
           </span>
-          <PillButton size="md" variant="dark" fullWidth={false} onClick={() => setMaking(true)}>
+          <PillButton size="md" variant="dark" fullWidth={false} className={cn(PILL_WRAPS, 'min-h-11')} onClick={() => setMaking(true)}>
             {t('Make a gear kit')}
           </PillButton>
         </div>

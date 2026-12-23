@@ -45,6 +45,9 @@ export const GearStatus: React.FC<{ status: string; className?: string }> = ({ s
   </span>
 );
 
+/** For a button whose words may not fit on one line (larger text, a long language): it grows taller. */
+export const PILL_WRAPS = 'h-auto min-h-14 py-2 whitespace-normal leading-tight';
+
 /** A row's words and, beside them, its status: under them when there is no room (larger text, a long language). */
 export const GearRowText: React.FC<{ status: string; children: React.ReactNode }> = ({ status, children }) => (
   <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1">

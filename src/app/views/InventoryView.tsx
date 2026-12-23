@@ -26,7 +26,7 @@ import { todayLocal } from '@/lib/dates';
 import { addDaysLocal } from '@/lib/assetStatus';
 import { isItemReady, summarizeKit, type EventGearKit, type GearKit, type GearKitItemLink, type KitGig } from '@/lib/gearKits';
 import { createKit, deleteKit, listBandKits, listKitGigs, removeKitFromGig, updateKit, addKitToGig } from '@/lib/services/gearKits';
-import { GearStatus, KitCard, gearCategoryLabel, gearStatusLabel, kitGigDate } from '@/app/components/gear/KitParts';
+import { GearStatus, KitCard, PILL_WRAPS, gearCategoryLabel, gearStatusLabel, kitGigDate } from '@/app/components/gear/KitParts';
 import { BUILT_IN_CATEGORIES, GearFields, GearStatusField, type SetGearField } from '@/app/components/gear/GearFields';
 import { generateClientId } from '@/lib/offline/syncQueue';
 import { EMPTY_GEAR, useAddGear, useGearForKit } from '@/app/components/gear/useAddGear';
@@ -576,12 +576,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         <SaveStatus save={persist} />
         {!refused && (
           <>
-            <PillButton type="submit" form={light ? 'gear-form-pane' : 'gear-form'} loading={saving} disabled={!formValid}>
+            <PillButton className={PILL_WRAPS} type="submit" form={light ? 'gear-form-pane' : 'gear-form'} loading={saving} disabled={!formValid}>
               {t('Save changes')}
             </PillButton>
             <PillButton
+              className={PILL_WRAPS}
               variant="danger"
-              icon={<Trash2 className="w-[18px] h-[18px]" />}
+              icon={<Trash2 className="w-[18px] h-[18px] shrink-0" />}
               disabled={saving}
               onClick={() => editing && requestDeleteItem(editing)}
             >
@@ -726,7 +727,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             )}
             {!hubShell && canEdit && !kitsError && !loadError && (
               <div className="bw-sticky-cta sticky bottom-0 -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-                <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => openKitEditor('new')}>
+                <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => openKitEditor('new')}>
                   {t('New kit')}
                 </PillButton>
               </div>
@@ -882,7 +883,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
 
         {!hubShell && !loading && !loadError && (
           <div className="bw-sticky-cta sticky bottom-0 -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => guard.leave(openAdd)}>
+            <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
               {addTitle}
             </PillButton>
           </div>
@@ -1087,11 +1088,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           primary={
             gearCta ? (
               showKits ? (
-                <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => openKitEditor('new')}>
+                <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => openKitEditor('new')}>
                   {t('New kit')}
                 </PillButton>
               ) : (
-                <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => guard.leave(openAdd)}>
+                <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
                   {addTitle}
                 </PillButton>
               )
