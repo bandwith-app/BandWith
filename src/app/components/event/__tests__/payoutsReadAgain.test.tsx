@@ -50,7 +50,7 @@ const money = (n: number) => `$${n}`;
 
 let hook: ReturnType<typeof useEventMembers>;
 /** Put together as EventDetail does. `me`: the guest, on their own fee. `sheet`: "How and when" is open. */
-function Page({ me, sheet }: { me?: boolean; sheet?: boolean }) {
+function Page({ me, sheet, fund = 0 }: { me?: boolean; sheet?: boolean; fund?: number }) {
   hook = useEventMembers(me ? { ...opts, currentUserId: 'u-9' } : opts);
   const rows = hook.members ?? [];
   return (
@@ -60,7 +60,7 @@ function Page({ me, sheet }: { me?: boolean; sheet?: boolean }) {
         feeLabel="Fee"
         feeValue=""
         members={rows}
-        bandFund={0}
+        bandFund={fund}
         bandFundPct={null}
         paidSupported={hook.paidSupported}
         receiptsOn={hook.receiptsSupported}
@@ -192,19 +192,25 @@ describe('payouts read again', () => {
 
   it('never read at all: no amount, no "paid" or "owed", nothing to pay', async () => {
     pay.money.mockResolvedValue(down);
-    render(<Page />);
+    // What the gig's fee leaves with every musician at zero: not the band's.
+    const page = render(<Page fund={1600} />);
     await screen.findByTestId('payouts-old');
     await waitFor(() => expect(hook.members).toHaveLength(1));
     const nothing = () => {
       expect(screen.queryByText(/\$/)).toBeNull();
       noButton(/^Pay /);
-      expect(screen.queryByText(/OWED|PAID|SENT|CONFIRMED|COMING UP/)).toBeNull();
+      expect(screen.queryByText(/owed|paid|sent|confirmed|coming up/i, { ignore: '[data-testid="payouts-old"], [data-testid="payouts-old"] *' })).toBeNull();
     };
     nothing();
     // It fails again: there is still no amount to keep.
     act(() => void hook.reload());
     await waitFor(() => expect(pay.money).toHaveBeenCalledTimes(2));
     await pause(30);
+    nothing();
+
+    // A member, on their own fee.
+    page.rerender(<Page me />);
+    await waitFor(() => expect(hook.members).toHaveLength(1));
     nothing();
   });
 });

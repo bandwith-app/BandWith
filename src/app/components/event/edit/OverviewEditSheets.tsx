@@ -638,6 +638,9 @@ const FeeInput: React.FC<{ name: string; value: string; placeholder?: string; on
   );
 };
 
+/** A fee as its field shows it: one that never loaded is empty, never "0". */
+const feeText = (m: ResolvedMember) => (m.feeNotRead ? '' : String(m.fee || 0));
+
 /** Fees are stored in cents. */
 const cents = (n: number) => Math.round(n * 100) / 100;
 
@@ -662,7 +665,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
     const ids = lineup.map((m) => m.userId).filter((id): id is string => !!id);
     const fees: Record<string, string> = {};
     lineup.forEach((m) => {
-      if (m.userId) fees[m.userId] = String(m.fee || 0);
+      if (m.userId) fees[m.userId] = feeText(m);
     });
     return { ids, fees };
   }, [lineup]);
@@ -695,6 +698,8 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
 
   // A new musician's fee: their default, else the band's core / session rate.
   const autoFee = (p: Person | undefined, index: number) => {
+    // Already on it, with a fee that never loaded: theirs is coming, nothing takes its place.
+    if (p && lineup.some((m) => m.userId === p.userId && m.feeNotRead)) return '';
     if (p && p.defaultFee > 0) return String(p.defaultFee);
     const core = index < (pricing.core_members_count ?? 1);
     return String((core ? pricing.core_member_rate : pricing.session_musician_rate) || (core ? 300 : 250));
@@ -746,19 +751,25 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
   const answerWord = (status: ResolvedMember['status'] | undefined) =>
     status === 'confirmed' ? t('Going') : status === 'declined' ? t("Can't make it") : status === 'maybe' ? t('Maybe') : status === 'pending' ? t('Not answered') : null;
   const feesUnknown = lineup.some((m) => m.feeUnknown);
-  // 05 #5: the real fees came in while the sheet was open (back online):
-  // the musicians already on the lineup start from them, not the zeros shown.
+  const feesNotRead = lineup.some((m) => m.feeNotRead);
+  // 05 #5: the real fees came in while the sheet was open (back online): who is already on the
+  // lineup starts from them. What was typed stays; over a fee that was read, it still replaces that one.
   const feesWereUnknown = useRef(feesUnknown);
   useEffect(() => {
     if (open && feesWereUnknown.current && !feesUnknown) {
-      openedFees.current = initial.fees;
-      setFees((prev) => {
-        const next = { ...prev };
-        for (const id of Object.keys(initial.fees)) if (id in next) next[id] = initial.fees[id];
-        return next;
-      });
+      const before = openedFees.current;
+      const next = { ...fees };
+      const base = { ...initial.fees };
+      for (const id of Object.keys(initial.fees)) {
+        if (!(id in next)) continue;
+        if (next[id] === before[id]) next[id] = initial.fees[id];
+        else if (before[id]) base[id] = before[id];
+      }
+      openedFees.current = base;
+      setFees(next);
     }
     feesWereUnknown.current = feesUnknown;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the fees arrive, not on each key
   }, [open, feesUnknown, initial]);
   const feeOf = (id: string) => (kind === 'gig' && tbd ? 0 : cents(amountOf(fees[id])));
   const wanted: LineupRow[] = selected.map((id) => ({
@@ -898,7 +909,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
       </div>
       {kind === 'gig' && (
         <div className="flex flex-col gap-2 pt-3 border-t border-border">
-          {!tbd && (
+          {!tbd && !feesNotRead && (
             <div className="flex items-center justify-between gap-3">
               <span className="bw-label-sm text-muted-foreground">{t('Extra band fee / services')}</span>
               <span className="bw-label-md tabular-nums">
@@ -910,7 +921,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
             <span className="bw-label-sm text-muted-foreground">{t('Gig fee')}</span>
             <span className="bw-h2 tabular-nums">{tbd ? t('TBD') : money(gigFee)}</span>
           </div>
-          {!tbd && bandShare < 0 && (
+          {!tbd && !feesNotRead && bandShare < 0 && (
             <p className="bw-body-sm text-muted-foreground" role="note">
               {t('The musicians cost more than the gig fee. To change what the client pays, use Edit fee.')}
             </p>
@@ -932,7 +943,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
   const latest = useMemo(() => {
     const members = lineup.filter((m): m is ResolvedMember & { userId: string } => !!m.userId);
     const fees: Record<string, string> = {};
-    members.forEach((m) => (fees[m.userId] = String(m.fee || 0)));
+    members.forEach((m) => (fees[m.userId] = feeText(m)));
     const extra = extraFeeOf(event.price, members.map((m) => Number(m.fee) || 0));
     return { members, fees, extra: extra > 0 ? String(extra) : '', price: event.price, wasTbd: event.paymentStatus === 'tbd' };
   }, [lineup, event.price, event.paymentStatus]);
@@ -964,14 +975,25 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // 05 #5: the real fees came in while the sheet was open: start from them
-  // (and the extra band fee they give), not from the zeros shown before.
+  /** A fee that never loaded: no total can be told, nor the extra it leaves. */
+  const feesNotRead = members.some((m) => m.feeNotRead);
+  // 05 #5: the real fees came in while the sheet was open: start from them (and the extra band
+  // fee they give). What was typed stays; over a fee that was read, it still replaces that one.
   const feesWereUnknown = useRef(feesUnknown);
   useEffect(() => {
     if (open && feesWereUnknown.current && !feesUnknown) {
-      startFrom(latest);
+      const typed = members.filter((m) => fees[m.userId] !== base.fees[m.userId]).map((m) => m.userId);
+      if (!typed.length && extra === base.extra && tbd === base.wasTbd) startFrom(latest);
+      else if (feesNotRead) {
+        const read = typed.filter((id) => base.fees[id]);
+        const pick = (from: Record<string, string>, ids: string[]) => Object.fromEntries(ids.map((id) => [id, from[id]]));
+        setBase({ ...latest, fees: { ...latest.fees, ...pick(base.fees, read) } });
+        setFees({ ...latest.fees, ...pick(fees, typed) });
+        setExtra(latest.extra);
+      }
     }
     feesWereUnknown.current = feesUnknown;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the fees arrive, not on each key
   }, [open, feesUnknown, latest]);
 
   const memberFee = (id: string) => (tbd ? 0 : cents(amountOf(id in fees ? fees[id] : initial.fees[id])));
@@ -1073,7 +1095,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
               ))}
             </div>
           )}
-          <div className="flex flex-col gap-3">
+          {!feesNotRead && <div className="flex flex-col gap-3">
             <PillField
               label={t('Extra band fee / services')}
               type="number"
@@ -1093,19 +1115,19 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
                 ))}
               </div>
             )}
-          </div>
+          </div>}
         </>
       )}
-      <div className="flex items-center justify-between gap-3 pt-3 border-t border-border">
+      {(tbd || !feesNotRead) && <div className="flex items-center justify-between gap-3 pt-3 border-t border-border">
         <span className="bw-label-sm text-muted-foreground">{t('Total estimate')}</span>
         <span className="bw-h2 tabular-nums">{tbd ? t('TBD') : money(total)}</span>
-      </div>
-      {!tbd && bandShare < 0 && (
+      </div>}
+      {!tbd && !feesNotRead && bandShare < 0 && (
         <p role="note" className="bw-body-sm text-muted-foreground">
           {t('The musicians cost more than the gig fee. The client’s price moves only by what you change.')}
         </p>
       )}
-      {agreed && !tbd && (
+      {agreed && !tbd && !feesNotRead && (
         <div className="flex flex-col gap-3 rounded-[20px] bg-foreground/[0.06] px-4 py-3" data-testid="fee-agreed">
           <div className="flex items-center justify-between gap-3">
             <span className="bw-label-sm text-muted-foreground">

@@ -432,6 +432,16 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
 }
 
 const CONTROLS = 'button,a[href],input,textarea,select,[role="button"],[role="switch"],[role="checkbox"]';
+/** Seen, and moved by this scroller: not hidden, not stuck to an edge, not in a list that scrolls by itself. */
+function scrollsWith(el: HTMLElement, scroller: HTMLElement): boolean {
+  if (scrollerOf(el) !== scroller) return false;
+  for (let e: HTMLElement | null = el; e && e !== scroller; e = e.parentElement) {
+    const css = getComputedStyle(e);
+    if (css.visibility === 'hidden' || css.opacity === '0' || /fixed|sticky/.test(css.position)) return false;
+  }
+  return true;
+}
+
 /** Into the part of the page no header or bar covers. Left alone when it is all there already. */
 function bringIntoView(el: HTMLElement) {
   // A bar stuck to an edge is always there: scrolling only moves the page away behind it.
@@ -484,13 +494,15 @@ function bringIntoView(el: HTMLElement) {
     } else if (!whole()) return;
     // What the person does next (the reply under the client's message) is off the fold too, when the
     // page can move a little more with the item still whole. The shorter way of the two.
-    // What the keyboard hides doesn't count.
-    const across = () => {
-      const { bottom } = room();
-      return [...scroller.querySelectorAll<HTMLElement>(CONTROLS)]
-        .map((c) => c.getBoundingClientRect())
-        .filter((c) => c.width > 1 && c.height > 1 && c.bottom > fold && c.top < Math.min(end, bottom) && c.height < fold);
-    };
+    const area = scroller.getBoundingClientRect();
+    // It scrolls on one side only, or the keyboard is over the fold: nothing lies across it.
+    if (area.top >= fold || Math.min(area.bottom, window.innerHeight) <= end) return;
+    const across = () =>
+      [...scroller.querySelectorAll<HTMLElement>(CONTROLS)].flatMap((c) => {
+        const box = c.getBoundingClientRect();
+        const there = box.width > 1 && box.height > 1 && box.right > area.left && box.left < area.right && box.bottom > fold && box.top < end;
+        return there && box.height < fold && scrollsWith(c, scroller) ? [box] : [];
+      });
     const from = scroller.scrollTop;
     const ways = [
       (over: DOMRect[]) => Math.max(...over.map((c) => c.bottom)) - (fold - GAP / 2),
