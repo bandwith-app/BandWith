@@ -10,7 +10,7 @@ import { escapeRe } from '../support/flows';
  * Duo and a phone on its side all of it must stay reachable.
  */
 test('an Apple account: told where to remove BandWith, everything in reach, then deleted', async ({ app }) => {
-  await app.page.addInitScript(() => localStorage.setItem('bw-e2e-apple', '1'));
+  await app.page.addInitScript(() => localStorage.setItem('bw-e2e-apple-delete', '1'));
   // Another admin stays in the band, so nothing has to be handed over first.
   await app.editDb((db, { me }) => {
     db.band_members.find((m) => m.user_id !== me)!.role = 'admin';

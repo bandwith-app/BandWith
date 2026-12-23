@@ -48,7 +48,7 @@ import { handOverCandidates, type HandOverCandidate } from '@/lib/services/handO
 import { createChat, chatErrorMessage } from '@/lib/services/chats';
 import { ScreenHeader, IconButton, Card, Tag, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField } from '@/app/components/bw/Form';
-import { personFirstName, personName } from '@/lib/personName';
+import { personFirstName, personInitials, personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
@@ -664,10 +664,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         .toUpperCase()
         .slice(0, 2);
     }
-    if (member.profile?.email) {
-      return member.profile.email.slice(0, 2).toUpperCase();
-    }
-    return '??';
+    return personInitials(member.profile, '??');
   };
 
   // Paid plans: the plan is the band's, not the person's (no "Pro" badge on

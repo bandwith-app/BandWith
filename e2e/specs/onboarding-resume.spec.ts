@@ -20,9 +20,9 @@ const PROFILES = ['phone-portrait', 'ipad-landscape', 'duo-book'];
 const BAND = 'Hudson Street Band';
 
 /** Signed in, as right after "Create account": no band, no deputy gigs, nothing cached. */
-async function asNewAccount(app: App) {
+async function asNewAccount(app: App, name: string | null = 'Alex Rivera') {
   await app.page.addInitScript(
-    ({ k, me }) => {
+    ({ k, me, name }) => {
       if (sessionStorage.getItem('bw-e2e-new')) return;
       sessionStorage.setItem('bw-e2e-new', '1');
       const d = JSON.parse(localStorage.getItem(k) || '{}');
@@ -36,14 +36,14 @@ async function asNewAccount(app: App) {
         if (p.id === me) {
           p.role = 'member';
           p.user_mode = null;
-          p.full_name = 'Alex Rivera';
+          p.full_name = name;
         }
       }
       localStorage.setItem(k, JSON.stringify(d));
       for (const key of Object.keys(localStorage)) if (key.startsWith('bw:')) localStorage.removeItem(key);
       indexedDB.deleteDatabase('bandwith_offline_db');
     },
-    { k: DB_KEY, me: DEMO_USER_ID },
+    { k: DB_KEY, me: DEMO_USER_ID, name },
   );
   await app.page.reload();
 }
@@ -140,4 +140,47 @@ test('@smoke Join my band: an invited musician can paste the invite without maki
   await app.page.getByRole('button', { name: app.t('Back'), exact: true }).first().click();
   await expect(heading(app, 'What brings you here?')).toBeVisible();
   expect(await bandOnServer(app)).toMatchObject({ band: false });
+});
+
+/**
+ * Sign in with Apple gives the name once, or not at all, and the app doesn't ask
+ * again for it (App Review, Dec 23): no name, no block, and the band never
+ * reads the random Hide My Email address.
+ */
+test('@smoke signed in with Apple and no name given: the band is made anyway, as a "Member"', async ({ app }) => {
+  await app.page.addInitScript(
+    ({ k, me }) => {
+      localStorage.setItem('bw-e2e-apple', '1');
+      const d = JSON.parse(localStorage.getItem(k) || '{}');
+      for (const p of d.profiles || []) if (p.id === me) p.email = 'x7k2pq9w@privaterelay.appleid.com';
+      localStorage.setItem(k, JSON.stringify(d));
+    },
+    { k: DB_KEY, me: DEMO_USER_ID },
+  );
+  await asNewAccount(app, null);
+  await expect(heading(app, 'What brings you here?')).toBeVisible({ timeout: 30_000 });
+  await card(app, 'Manage my band').click();
+  await button(app, 'Continue').click();
+  await app.page.getByPlaceholder('The Groovemasters').fill(BAND);
+  await button(app, 'Continue').click();
+
+  await expect(heading(app, 'Tell us about you')).toBeVisible({ timeout: 15_000 });
+  await expect(app.page.getByText(app.t('No name yet'), { exact: true })).toBeVisible();
+  await expect(app.page.getByPlaceholder(app.t('Your name'), { exact: true })).toHaveCount(0);
+  await app.check('Tell us about you, Apple account with no name');
+  await button(app, 'Guitar').click();
+  await button(app, 'Continue').click();
+  await expect(heading(app, 'Invite your bandmates')).toBeVisible();
+
+  // Nothing written over the name: still none, not an empty text.
+  const saved = await app.page.evaluate(
+    ({ k, me }) => (JSON.parse(localStorage.getItem(k) || '{}').profiles || []).find((p: { id: string }) => p.id === me)?.full_name ?? null,
+    { k: DB_KEY, me: DEMO_USER_ID },
+  );
+  expect(saved).toBeNull();
+  await button(app, 'Skip for now').click();
+  await button(app, 'Skip for now').click();
+  await button(app, 'Go to Home').click();
+  await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(app.page.locator('body')).not.toContainText('privaterelay');
 });

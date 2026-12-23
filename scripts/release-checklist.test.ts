@@ -433,6 +433,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     for (const fn of ['bw_checkout_offer', 'bw_band_entitlements', 'bw_billing_apply', 'bw_bandleader_sync', 'bw_bandleader_offer'])
       expect(markers.some((k) => k.m === '311' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/\('public\.bw_ios_review_payer\(uuid\)'\), \('public\.bw_billing_sandbox_bands\(uuid\)'\)\) AS h\(sig\)/);
+    // 312 (Dec 23): a hidden Apple address is never a name.
+    expect(markers.some((k) => k.m === '312' && k.fn === 'bw_display_name')).toBe(true);
     // 248 (owner L2): the busy days table, and a line of its final free slots.
     expect(checkSql).toMatch(/\('248', EXISTS \(SELECT 1 FROM col WHERE t = 'member_busy_days'/);
     expect(markers.some((k) => k.m === '248' && k.fn === 'bw_band_free_slots')).toBe(true);
