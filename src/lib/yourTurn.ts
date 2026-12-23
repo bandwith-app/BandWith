@@ -9,6 +9,7 @@
  * "Date confirmed" (Got it).
  * Pure: no React, no fetching, no strings (the row formats them).
  */
+import { isQuoteExpired } from './quoteExpiry';
 import { occurrenceOn } from './recurrenceSkips';
 import { seriesEndingSoon } from './seriesEnds';
 
@@ -31,7 +32,8 @@ export type TurnItem =
   | { kind: 'accepted'; id: string; quoteId: string; client: string; title: string; date: string | null; sortKey: string }
   // 246, members: the date of an accepted quote (day, time, place; no money), until Got it.
   | { kind: 'confirmed'; id: string; quoteId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
-  | { kind: 'rsvp'; id: string; event: TurnEvent; sortKey: string }
+  // possible: a gig not confirmed yet, an admin asked if they're free (members have a hold).
+  | { kind: 'rsvp'; id: string; event: TurnEvent; possible?: boolean; sortKey: string }
   | { kind: 'hold'; id: string; eventId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
   // currency: the gig's own (final total audit #4); absent: the band's.
   | { kind: 'payout'; id: string; eventId: string; title: string; date: string | null; total: number; people: number; locked?: boolean; sortKey: string; currency?: string }
@@ -84,6 +86,8 @@ export interface YourTurnInput {
     venueName?: string | null;
   }>;
   lineups?: Record<string, { name: string; userId?: string; status?: string }[]>;
+  /** Gigs not confirmed yet, which `events` leaves out: only the person's own answer is taken from them. */
+  possible?: YourTurnInput['events'];
   holds?: Array<{ eventId: string; date: string; myAnswer: string | null; bandName?: string; place?: string; time?: string }>;
   payouts?: Array<{ eventId: string; title?: string | null; date?: string | null; total: number; payouts: unknown[]; locked?: boolean; currency?: string }>;
   /** Payouts sent and not confirmed (payoutsAwaiting): a member's own; for an admin, the musicians'. */
@@ -134,6 +138,20 @@ const addDays = (iso: string, n: number) => {
 const seriesOf = (e: YourTurnInput['events'][number]): string | undefined => e.series_id || e.seriesId || undefined;
 const daysBetween = (fromIso: string, to: Date) => Math.floor((to.getTime() - new Date(fromIso).getTime()) / 86_400_000);
 
+const OVER = new Set(['declined', 'rejected', 'expired', 'archived', 'cancelled']);
+/**
+ * The gigs not confirmed yet that still wait for answers: one whose quote was declined, or has expired,
+ * keeps its place in the calendar and asks nobody (the members' rule, `bw_date_hold_live`, 178).
+ */
+export function possibleGigs<E extends { id?: string | null; quote_id?: string | null }>(
+  events: E[],
+  quotes: Array<{ id?: string; status?: string | null; valid_until?: string | null; converted_to_event_id?: string | null }>,
+  today: string,
+): E[] {
+  const over = quotes.filter((q) => OVER.has(String(q.status || '').toLowerCase()) || isQuoteExpired(q.status, q.valid_until, today));
+  return events.filter((e) => !over.some((q) => (!!e.quote_id && q.id === e.quote_id) || (!!e.id && q.converted_to_event_id === e.id)));
+}
+
 export function yourTurn(input: YourTurnInput): TurnItem[] {
   const { today, userId, isAdmin } = input;
   const now = input.now ?? new Date(`${today}T12:00:00`);
@@ -171,6 +189,21 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
         sortKey: eventDay(e) || '9999',
       });
     }
+  }
+
+  // Asked if I'm free for a gig not confirmed yet: Notifications has it under "Needs your answer", so it is here too.
+  // A residency asks once here too.
+  const askedNights = new Set<string>();
+  for (const e of [...(input.possible ?? [])].sort((a, b) => eventDay(a).localeCompare(eventDay(b)))) {
+    const id = String(e.eventId || e.id || '');
+    const d = eventDay(e);
+    if (!userId || !id || seen.has(id) || (d && d < today) || ['cancelled', 'canceled'].includes(String(e.status || '').toLowerCase())) continue;
+    if (input.lineups?.[id]?.find((m) => m.userId === userId)?.status !== 'pending' || input.holds?.some((h) => h.eventId === id)) continue;
+    seen.add(id);
+    const sid = seriesOf(e);
+    if (sid && askedNights.has(sid)) continue;
+    if (sid) askedNights.add(sid);
+    items.push({ kind: 'rsvp', id: `rsvp-${id}`, event: { id, title: e.title || '', date: d || null, type: typeOf(e), ...(sid ? { seriesId: sid } : {}) }, possible: true, sortKey: d || '9999' });
   }
 
   // To-dos given to me: one row per event, its Required ones first (as on its page).

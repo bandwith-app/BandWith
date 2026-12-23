@@ -1,10 +1,9 @@
 import React from 'react';
 
 /**
- * The end of a page that scrolls under the mini player and finishes with bars pinned at its
- * bottom (a gig's "Next step" or RSVP bar): while the player is up, the page's last lines rest
- * 12 px above it, the bars staying where they are, under it (release gate 3, N4: a gig's
- * EVENT CHAT ended under the player). Its height follows the player's real size
+ * The end of a page that scrolls under the mini player and may finish with bars pinned at its
+ * bottom (a setlist's Practice): while the player is up, the page's last lines rest
+ * 12 px above it, the bars staying where they are. Only for the pages a song plays from. Its height follows the player's real size
  * (`--bw-mini-player-clear`, its error state included), less what already lies below the page's
  * end: the bars after it, and any room between the scroller and the window's bottom.
  * styles/index.css (.bw-player-end-spacer).

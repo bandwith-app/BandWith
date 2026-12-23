@@ -21,6 +21,7 @@ import { BwSheet, HeaderAction, IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { useLiveAsk } from '@/lib/liveAsk';
+import { stopMusicForGood } from '@/lib/musicPlace';
 import { RailCover, useRailTone } from '@/lib/railActions';
 import { setStatusBarTone } from '@/lib/systemBars';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -574,6 +575,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   // band's click, count-in or Play runs.
   const audioToMixer = !!regia?.on && regia.status === 'playing';
   const [audioAsk, setAudioAsk] = useState(false);
+  // Live opens: a song that was playing in the app stops, with nothing to resume.
+  useEffect(() => stopMusicForGood(), []);
   // The move held by the question (a tab, a notification), or null: only closing Live.
   const navLeave = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
   const askLeave = (nav: { proceed: () => void; cancel: () => void } | null) => {

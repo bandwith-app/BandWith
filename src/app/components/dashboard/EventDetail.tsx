@@ -31,7 +31,6 @@ import {
 import { springs } from '@/styles/motion';
 import { EventData } from './EventCard';
 import { WeatherWidget } from '@/app/components/ui/WeatherWidget';
-import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 import { isOwedPayout } from '@/lib/payoutsDue';
 import { supabase } from '@/lib/supabase';
 import { useBand } from '@/lib/BandContext';
@@ -2401,8 +2400,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       : undefined;
   // Members of a rehearsal: one chat button (Drop out is in Options).
   const memberRehearsal = isRehearsal && !isAdmin && !isPersonalGig;
-  // Here for a to-do, not in the lineup: the event's chat is the lineup's (181), it wouldn't open.
-  const outsideLineup = !isAdmin && !isPersonalGig && canRespond === false && !!dbMembers?.length && !dbMembers.some((m) => m.userId === currentUserId);
+  // Here for a to-do, not in the lineup: the event's chat is for the lineup, its admins and who created it (181, 193).
+  const outsideLineup =
+    !isAdmin && !isPersonalGig && canRespond === false && event.createdBy !== currentUserId && !!dbMembers && !membersError && !dbMembers.some((m) => m.userId === currentUserId);
   const inChat = isAdmin || (userResponse === 'accepted' && !outsideLineup);
 
   // ─── Rehearsal studio cost ───
@@ -3758,7 +3758,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
             </div>
             {/* The page's end clears the mini player; the bars below stay under it (gate 3, N4). */}
-            <MiniPlayerEndSpacer watch={`${showAnswerBar}-${!!(primary && primaryText)}`} />
             {/* ─── ANSWER BAR (an answer still to give: fixed at the bottom) ─── */}
             {showAnswerBar && (
               <section

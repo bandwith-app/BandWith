@@ -16,7 +16,7 @@
  *
  * Pure: no React, no audio.
  */
-import { barStarts, buildTimeline, startPlayhead, type PlayheadState, type Timeline } from './playhead';
+import { barStarts, buildTimeline, sectionOf, startPlayhead, type PlayheadState, type Timeline } from './playhead';
 import type { SongChart } from './ireal';
 import { liveLines, lyricsHash, validLineTiming } from './lineTiming';
 import { parseLyrics } from './lyrics';
@@ -84,6 +84,16 @@ export function recordingPlayhead(prev: PlayheadState | null, clock: RecordingCl
   if (prev && prev.on && prev.bar === 0 && !prev.hold && prev.songId === clock.songId && prev.bpm === bpm && Math.abs(prev.startAt - startAt) <= driftMs) return prev;
   return startPlayhead({ from: PRACTICE_CLIENT, songId: clock.songId, bpm, startAt, prev });
 }
+
+/** Where a bar is, as Live says it: its section, and which bar of it (from 1). */
+export function barPlace(timeline: Timeline, bar: number): { label: string | null; bar: number } {
+  const sec = timeline.sections[sectionOf(timeline, bar)];
+  return { label: sec?.label ?? null, bar: bar - (sec?.start ?? 0) + 1 };
+}
+
+/** Paused on `bar`: what the follow draws, its line lit and nothing moving. */
+export const waitingPlayhead = (songId: string, bpm: number, bar: number): PlayheadState =>
+  startPlayhead({ from: PRACTICE_CLIENT, songId, bpm, bar, startAt: Number.MAX_SAFE_INTEGER });
 
 /** When the song is over (the screen's clock): the end of its last bar, from where `state` started. */
 export function songEndsAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' | 'bar' | 'startAt'>): number {

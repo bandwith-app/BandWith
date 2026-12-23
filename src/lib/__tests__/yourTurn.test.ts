@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { yourTurn, type YourTurnInput } from '../yourTurn';
+import { possibleGigs, yourTurn, type YourTurnInput } from '../yourTurn';
 
 /**
  * Part U (U2.1): Home's "Your turn" merges what waits on the person into one
@@ -28,6 +28,42 @@ const gig = (id: string, date: string, extra: Record<string, unknown> = {}) => (
 describe('yourTurn', () => {
   it('is empty when nothing waits ("You\'re all caught up")', () => {
     expect(yourTurn(base())).toEqual([]);
+  });
+
+  it('an admin asked if free for a gig not confirmed yet: their own answer is their turn (hub N10)', () => {
+    const jazz = gig('e4', '2026-12-12', { title: 'Jazz Club Night', status: 'tentative' });
+    const waiting = { possible: [jazz, gig('e5', '2026-12-13', { status: 'tentative' })], lineups: {
+      e4: [{ name: 'Me', userId: ME, status: 'pending' }, { name: 'Marcus', userId: 'u2', status: 'pending' }],
+      e5: [{ name: 'Me', userId: ME, status: 'confirmed' }],
+    } };
+    expect(yourTurn(base(waiting))).toMatchObject([{ kind: 'rsvp', possible: true, event: { id: 'e4', title: 'Jazz Club Night', date: '2026-12-12' } }]);
+    // Over, or called off: nobody waits for it any more.
+    expect(yourTurn(base({ ...waiting, today: '2026-12-20' }))).toEqual([]);
+    expect(yourTurn(base({ ...waiting, possible: [{ ...jazz, status: 'cancelled' }] }))).toEqual([]);
+    // Asked as a possible gig already (a member): once.
+    expect(yourTurn(base({ ...waiting, holds: [{ eventId: 'e4', date: '2026-12-12', myAnswer: null }] })).map((i) => i.kind)).toEqual(['hold']);
+  });
+
+  it('a residency not confirmed yet asks once, by its first night', () => {
+    const night = (id: string, date: string) => gig(id, date, { status: 'tentative', series_id: 'r1' });
+    const me = [{ name: 'Me', userId: ME, status: 'pending' }];
+    const items = yourTurn(base({ possible: [night('n2', '2026-12-19'), night('n1', '2026-12-12')], lineups: { n1: me, n2: me } }));
+    expect(items.map((i) => i.id)).toEqual(['rsvp-n1']);
+  });
+
+  it('a gig whose quote was declined or has expired asks nobody any more, as for the members (178)', () => {
+    const TODAY = '2026-12-10';
+    const jazz = gig('e4', '2026-12-20', { status: 'tentative', quote_id: 'q1' });
+    const left = (quote: Record<string, unknown>) => possibleGigs([jazz], [{ id: 'q1', ...quote }], TODAY).length;
+    for (const status of ['draft', 'sent', 'viewed', 'negotiating', 'accepted']) expect(left({ status, valid_until: '2026-12-31' })).toBe(1);
+    for (const status of ['declined', 'rejected', 'expired', 'archived', 'cancelled', 'DECLINED']) expect(left({ status })).toBe(0);
+    // Its last day counts whole, and one more for another time zone.
+    expect(left({ status: 'sent', valid_until: '2026-12-09' })).toBe(1);
+    expect(left({ status: 'sent', valid_until: '2026-12-08' })).toBe(0);
+    expect(left({ status: 'draft', valid_until: '2026-12-01' })).toBe(1);
+    // Joined by the quote's own link to the gig too; another quote changes nothing.
+    expect(possibleGigs([{ ...jazz, quote_id: null }], [{ id: 'q9', status: 'declined', converted_to_event_id: 'e4' }], TODAY)).toEqual([]);
+    expect(possibleGigs([jazz], [{ id: 'q2', status: 'declined' }], TODAY)).toHaveLength(1);
   });
 
   it('orders kinds: RSVP, hold, payout, vote, proposal, line-up, quote, practise', () => {

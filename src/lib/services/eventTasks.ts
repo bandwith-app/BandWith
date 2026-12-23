@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { supabase } from '../supabase';
 import { dueDateFor, todosChanged } from '@/lib/todos';
 import { t } from '@/lib/i18n';
@@ -374,14 +375,16 @@ export function useEventTasks(eventId: string | null | undefined, ownUnread = fa
     const waiting = res.waiting ?? [];
     const own = res.error && ownUnread && known.current !== id ? await import('./myTodos').then((m) => m.myTodosOf(id, waiting)).catch(() => []) : [];
     if (!still()) return false;
-    // A read that failed leaves what is on screen (with what waits to be sent).
-    setTasks((prev) => (res.error ? withWaitingTasks([...own.filter((x) => !prev.some((p) => p.id === x.id)), ...prev], waiting, id) : res.data));
-    setError(res.error ? res.error.message : null);
-    if (!res.error) {
-      known.current = id;
-      setReadFor(id);
-    }
-    setLoading(false);
+    if (!res.error) known.current = id;
+    // Drawn before the caller hears of it: it then lets go of its own copy, and a row in neither
+    // would leave the page for a moment, with the focus and what is typed in it (gigTodos).
+    flushSync(() => {
+      // A read that failed leaves what is on screen (with what waits to be sent).
+      setTasks((prev) => (res.error ? withWaitingTasks([...own.filter((x) => !prev.some((p) => p.id === x.id)), ...prev], waiting, id) : res.data));
+      setError(res.error ? res.error.message : null);
+      if (!res.error) setReadFor(id);
+      setLoading(false);
+    });
     return !res.error;
   }, [ownUnread]);
 

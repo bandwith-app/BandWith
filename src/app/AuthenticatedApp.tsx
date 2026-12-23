@@ -12,7 +12,7 @@ import { askToLeaveLive } from '@/lib/liveAsk';
 import { useHandOver } from '@/app/hooks/useHandOver';
 import { savedOverList } from '@/lib/savedOverList';
 import { NavProvider, closeEveryCopy, emitNavigate, useCloseOnNavigate, useLayerFlag, useLayerValue, useNavStore, useWaitsBehind } from '@/app/nav/useNav';
-import { layerIn, openedSince, placeKey, topOf } from '@/app/nav/navModel';
+import { layerIn, openedSince, placeKey, topOf, type NavState } from '@/app/nav/navModel';
 import { useNoticeInFront } from '@/app/nav/useNoticeInFront';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
@@ -139,6 +139,7 @@ import { EventsView } from "@/app/views/EventsView";
 import { PastEventsView } from "@/app/views/PastEventsView";
 import { ResidencyScreen } from "@/app/components/residency/ResidencyScreen";
 import { showAppToast } from "@/lib/appToast";
+import { closeLyricsToLeave, formTakesAll, useMusicCovered, useMusicHost } from "@/lib/musicPlace";
 import { deleteBandEvent, deleteLinkedQuotes } from "@/lib/services/eventDelete";
 import { QuoteLeftSheet } from "@/app/components/event/QuoteLeftSheet";
 import { DeputyGigsScreen } from "@/app/components/deputy/DeputyGigsScreen";
@@ -240,6 +241,7 @@ import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
 import { quoteMusicianFee } from "@/lib/services/quoteMath";
 import { DATE_HOLDS_CHANGED, holdPlace, isQuoteStageEvent } from "@/lib/dateHolds";
+import { possibleGigs } from "@/lib/yourTurn";
 
 import { ChatDetailModal, NewChatModal } from "@/app/components/chat";
 import { EditProfileModal, CreateBandModal } from "@/app/components/profile";
@@ -3600,7 +3602,7 @@ export default function AuthenticatedApp() {
     if (!sheet) {
       closeToPractise();
       closeBandFiles();
-      closeLyrics();
+      closeLyricsToLeave();
       closeChordEditor();
       closeSuggestChange();
     }
@@ -4666,6 +4668,24 @@ export default function AuthenticatedApp() {
   const toPractise = useToPractisePage();
   const toPractiseOpen = !!toPractise;
   const bandFiles = useBandFilesPage();
+  // The music stops when the page it plays from is left (musicPlace.ts); Resume goes back there.
+  useMusicHost({
+    key: placeKey(nav.top),
+    keyOf: (saved) => placeKey(topOf(saved as NavState)),
+    bandId: realBand?.id ? String(realBand.id) : null,
+    onScreen: nav.state,
+    restore: (saved, then) =>
+      runGuarded(() => {
+        closeFrontsRef.current();
+        nav.restore(saved as NavState);
+        then();
+      }),
+  });
+  useMusicCovered(
+    isCreateEventOpen || !!editingLinkedQuote || showCreateBand || showPersonalGigModal || showProposeRehearsalModal || showRehearsalPollModal || !!bandFiles,
+    // The availability poll is on one screen on a tablet, as a new gig is.
+    formTakesAll({ open: isCreateEventOpen, editing: !!editingEventData, type: createEventType, wide: wideLayout }) || (showRehearsalPollModal && wideLayout),
+  );
   pageInFrontRef.current = bandFiles
     ? () => openBandFiles(bandFiles.bandId)
     : toPractise
@@ -6237,6 +6257,8 @@ export default function AuthenticatedApp() {
       },
       memberStats: computedMemberStats || (dashboardData?.memberStats || null),
       upcomingEvents: (masterEventsList && masterEventsList.length > 0) ? uniqueLiveUpcomingEvents : fallbackUpcomingEvents,
+      // Until the quotes are read the first time, whether one was declined isn't known.
+      possibleEvents: quotesLoading && !realQuotes?.length ? [] : possibleGigs(upcomingQuoteEvents, realQuotes ?? [], todayStr),
       recentQuotes: isAdmin ? (dashboardData?.recentQuotes || []) : [],
     };
   }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, homeCurrency, isAdmin, user?.id, eventMembersMap, realQuotes, quotesLoading]);
@@ -7466,7 +7488,7 @@ export default function AuthenticatedApp() {
                     setSaveToast(null);
                     act?.();
                   }}
-                  className="h-8 px-3 rounded-full bg-white/20 hover:bg-white/30 active:scale-[0.97] text-white bw-button-sm transition-[transform,background-color] shrink-0"
+                  className="relative h-8 px-3 after:absolute after:-inset-1.5 after:content-[''] rounded-full bg-white/20 hover:bg-white/30 active:scale-[0.97] text-white bw-button-sm transition-[transform,background-color] shrink-0"
                 >
                   {saveToast.action.label}
                 </button>

@@ -110,6 +110,7 @@ check (`app.check`) on each screen it reaches.
 | Rehearsal notes: a member marks Practiced on a note for them, no OK, no Edit on others' notes | `rehearsal-notes` | full |
 | Rehearsal notes: an admin confirms OK and assigns a new note to a member | `rehearsal-notes` | full |
 | Rehearsal notes between two devices: a mark shows on the other phone's Live | `rehearsal-notes` | full |
+| Practice at the BPM (no recording): Pause keeps the bar and its line lit, Resume counts in and starts at that bar, From the top starts over | `practice-follow` | all |
 | Practice setlist: goes on with the lyrics closed, Previous / Next in the mini player and from the system's media controls, a song with no recording passed over, its page shows it running, closing the player ends it | `practice-setlist` | all + `desktop` |
 | To practice: Home's Your turn row by song → Open, Practiced on a note for me on the song page, the song page's "From rehearsals" (tempo / key → set on the song or suggested), Duo Laptop desk action items | `to-practise` | all |
 | Next rehearsal: "From last time" with OK for admins, Live badge opens a song's earlier notes | `to-practise` | full |

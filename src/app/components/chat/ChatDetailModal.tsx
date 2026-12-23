@@ -79,7 +79,6 @@ const hideChatKeyboard = () => {
 import { personName } from '@/lib/personName';
 import { authorName, directChatName } from '@/lib/formerMember';
 import { clockLabel } from '@/lib/clock';
-import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 
 type FullChat = NonNullable<Awaited<ReturnType<typeof getChat>>['data']>;
 
@@ -1966,7 +1965,6 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
               </div>
             ))}
             {/* The last message rests above the mini player (12-20 case 26). */}
-            <MiniPlayerEndSpacer />
             <div ref={messagesEndRef} />
           </div>
         )}

@@ -331,6 +331,22 @@ function leave() {
   if (doc) openLyrics({ ...doc, queue: null, autoStart: false });
 }
 
+/** A session left (musicPlace.ts), as it was: `play` starts its song where it stopped. */
+export function returnToPractice(was: PracticeSession, play: () => void): void {
+  byItself = null;
+  failedFrom = null;
+  retried = false;
+  session = was;
+  if (session.name) listen();
+  moving = true;
+  try {
+    emit();
+    play();
+  } finally {
+    moving = false;
+  }
+}
+
 /** Close the player: the setlist practiced ends with it. */
 export function endPractice(): void {
   leave();

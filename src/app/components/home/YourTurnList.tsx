@@ -117,7 +117,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
     case 'rsvp':
       return {
         icon: <Users />,
-        title: item.event.seriesId ? t('Are you in for the residency?') : t('Are you in?'),
+        title: item.possible ? t('Possible gig') : item.event.seriesId ? t('Are you in for the residency?') : t('Are you in?'),
         meta: [item.event.title, shortDate(item.event.date)].filter(Boolean).join(' · '),
         tone: eventTone(item.event.type),
         action: t('Answer'),

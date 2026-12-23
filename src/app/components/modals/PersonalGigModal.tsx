@@ -18,6 +18,7 @@ import { isNoAnswer } from '@/lib/offline/networkErrors';
 import { todayLocal } from '../../../lib/dates';
 import { newOfflineId, newUuid } from '@/lib/uuid';
 import { useT } from '@/lib/i18n';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { userMessage } from '@/lib/userError';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { formDraftKey, readFormDraft, useFormDraft, keepFormDraft } from '@/lib/formDraft';
@@ -124,6 +125,8 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
   onCreateBand,
 }) => {
   const t = useT();
+  // A message ("Practice stopped · Resume") shows above its buttons.
+  const barRef = useToastClear();
   const isEditing = Boolean(initialData?.id);
 
   const [title, setTitle] = useState('');
@@ -537,7 +540,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
           </div>
 
           {/* Actions */}
-          <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
             <div className="max-w-xl mx-auto w-full flex items-center gap-3">
               <PillButton variant="outline" className="flex-[0_0_36%]" onClick={close}>
                 {t('Cancel')}

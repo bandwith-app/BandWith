@@ -81,6 +81,41 @@ describe('added', () => {
     expect(srv.rows.map((x) => x.title)).toEqual(['Rent PA', 'Print setlists']);
     expect(titles(r)).toEqual(['Rent PA', 'Print setlists']);
   });
+  // Outside act, as in the app: every drawing counts (a row gone for one of them loses the focus and what is typed in it).
+  it('never off the page, nor back as it was, while its save lands and the list is read again', async () => {
+    const drawn: string[] = [];
+    const r = renderHook(() => {
+      const todos = useGigTodos('g', { date: '2099-06-20', title: 'Rooftop Session', openedAs: 'gig' as never });
+      drawn.push(todos.tasks.map((x) => `${x.title}${x.is_completed ? ' ✓' : ''}`).join(', '));
+      return todos;
+    });
+    await settle();
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const was = env.IS_REACT_ACT_ENVIRONMENT;
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      const pause = () => new Promise((done) => setTimeout(done, 60));
+      drawn.length = 0;
+      r.result.current.add([{ title: 'Print setlists' }]);
+      await pause();
+      expect(srv.rows).toHaveLength(2);
+      expect([...new Set(drawn)]).toEqual(['Rent PA, Print setlists']);
+      drawn.length = 0;
+      r.result.current.toggle('pa');
+      await pause();
+      expect(srv.rows[0].is_completed).toBe(true);
+      expect([...new Set(drawn)]).toEqual(['Rent PA ✓, Print setlists']);
+      // Two written one right after the other: never the second above the first.
+      drawn.length = 0;
+      r.result.current.add([{ title: 'Pack cables' }]);
+      r.result.current.add([{ title: 'Load the van' }]);
+      await pause();
+      expect(srv.rows).toHaveLength(4);
+      expect([...new Set(drawn)]).toEqual(['Rent PA ✓, Print setlists, Pack cables, Load the van']);
+    } finally {
+      env.IS_REACT_ACT_ENVIRONMENT = was;
+    }
+  });
   it('given to someone before its save is back: that goes after it, and alone', async () => {
     let go = () => {};
     srv.answer = (n) => (n === 1 ? new Promise((res) => { go = () => res({ error: null }); }) : null);
@@ -98,6 +133,24 @@ describe('added', () => {
     expect(srv.saves[1].drafts[0]).not.toHaveProperty('dueDate');
     await settle();
     expect(r.result.current.tasks[1].assignee_ids).toEqual(['marta']);
+  });
+});
+
+describe('in the order they were written', () => {
+  it('one refused stays above the next, which is saved; and once it is saved too', async () => {
+    srv.answer = (n) => (n === 1 ? { error: new Error('no') } : null);
+    const r = await page();
+    act(() => void r.result.current.add([{ title: 'Bring the PA' }]));
+    await settle();
+    expect(r.result.current.tasks[1].failed).toBeTruthy();
+    act(() => void r.result.current.add([{ title: 'Rent the van' }]));
+    await settle();
+    expect(srv.rows.map((x) => x.title)).toEqual(['Rent PA', 'Rent the van']);
+    expect(titles(r)).toEqual(['Rent PA', 'Bring the PA', 'Rent the van']);
+    act(() => r.result.current.retry(r.result.current.tasks[1].id));
+    await settle();
+    expect(srv.rows.map((x) => x.title)).toEqual(['Rent PA', 'Rent the van', 'Bring the PA']);
+    expect(titles(r)).toEqual(['Rent PA', 'Bring the PA', 'Rent the van']);
   });
 });
 

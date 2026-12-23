@@ -6,6 +6,7 @@ import { openLyrics, useLyricsDoc } from '@/lib/lyrics';
 import { IconButton } from '@/app/components/bw/Screen';
 import { openSongResource } from '@/lib/services/songFiles';
 import { rewindPlayer, seekTo, stopPlayer, togglePlay, usePlayer } from '@/lib/audioPlayer';
+import { usePlayerSide } from '@/lib/musicPlace';
 import { startMediaControls } from '@/lib/mediaControls';
 import { endPractice, openPracticeReader, practiceSides, practiceStep, readerOnSession, usePracticeSession } from '@/lib/practiceSession';
 import { haptic } from '@/lib/haptics';
@@ -26,6 +27,8 @@ const clock = (s: number) => {
  * A setlist practiced with its lyrics closed (owner, 12-22): where it is ("2 of 3 · Rooftop
  * set"), Previous and Next, on a row of their own so the title keeps its room on a phone. It
  * stays up on a song with no recording too: the way on to the next one.
+ *
+ * It belongs to the page the song was started from: left, the music stops and it goes (musicPlace.ts).
  *
  * The system's own media controls follow it (mediaControls.ts); `bandName` is what they show
  * for a song played on its own.
@@ -49,6 +52,8 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
   const reader = useLyricsDoc();
   const inReader = !!p.track && !!reader?.songId && reader.songId === p.track.id;
   const session = usePracticeSession();
+  // Two columns: over the one it plays from, never over a gig or Home beside it.
+  const side = usePlayerSide();
   const setlist = session?.name ? session : null;
   // The setlist is on a song with no recording: nothing in the player.
   const silent = setlist && !p.track && !readerOnSession(setlist, reader) ? (setlist.songs[setlist.index] ?? null) : null;
@@ -133,6 +138,7 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
           style={{ bottom: 'calc(var(--safe-bottom) + 92px)' }}
           data-keep-keyboard=""
           data-setlist={setlist ? '' : undefined}
+          data-side={side ?? undefined}
         >
           {/* A setlist's two rows are one on a low screen held sideways (index.css). */}
           <div className="bw-mini-rows flex flex-col gap-2">
