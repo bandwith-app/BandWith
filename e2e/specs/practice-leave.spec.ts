@@ -284,14 +284,56 @@ test('a setlist left with its lyrics open: Resume brings them back in front of i
   await app.settle();
   // In front, not only there: a tap reaches it.
   await reader(app).getByRole('button', { name: new RegExp(`^(${app.t('Close lyrics')}|${app.t('Close')})$`) }).first().click({ trial: true });
-  // Closed and left at once: the player comes back, not the lyrics.
-  await closeReader(app);
+  // Back closes them first, never the page under them; then closed and left at once: the player comes back alone.
+  await systemBack(app);
+  await expect(reader(app)).toHaveCount(0);
+  await expect(setlistPage(app)).toBeVisible();
+  await expect(notice(app)).toHaveCount(0);
+  await mini(app).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
+  await expect(reader(app)).toBeVisible();
+  await reader(app).getByRole('button', { name: new RegExp(`^(${app.t('Close lyrics')}|${app.t('Close')})$`) }).first().click();
   await push(app, { screen: 'newGig' });
   await stopped(app, 'Practice stopped');
   await resume(app).click();
   await expect(mini(app)).toContainText('Ferry Lights');
   await expect(reader(app)).toHaveCount(0);
   await mini(app).getByRole('button', { name: app.t('Pause') }).click({ trial: true });
+});
+
+test('two columns: with the lyrics open, another setlist or song tapped in the list opens in front @smoke', async ({ app }) => {
+  test.slow();
+  await prepare(app);
+  await practiseSetlist(app);
+  if (!(await twoPane(app))) return;
+  const OTHER = 'Weekly rehearsal';
+  const row = (name: string) => app.page.getByRole('button').filter({ hasText: name, visible: true }).first();
+  const lyrics = async () => {
+    await mini(app).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
+    await expect(reader(app)).toBeVisible();
+    await app.settle();
+  };
+  const inFront = async (name: string) => {
+    await expect(reader(app)).toHaveCount(0);
+    const page = app.page.locator('.bw-pane-detail').filter({ hasText: name, visible: true }).last();
+    await expect(page.getByRole('heading', { name, exact: true }).first()).toBeVisible();
+    await page.getByRole('button', { name: app.t('Options'), exact: true }).first().click({ trial: true });
+    // The song plays on, in the small player.
+    await expect(mini(app).getByRole('button', { name: app.t('Pause') })).toHaveCount(1);
+  };
+  await lyrics();
+  await row(OTHER).click();
+  await inFront(OTHER);
+  // The same once Resume has brought the lyrics back.
+  await row(SET).click();
+  await expect(setlistPage(app)).toBeVisible();
+  await lyrics();
+  await push(app, { screen: 'newGig' });
+  await stopped(app, 'Practice stopped');
+  await resume(app).click();
+  await expect(reader(app)).toContainText('Ferry Lights');
+  await app.settle();
+  await row(OTHER).click();
+  await inFront(OTHER);
 });
 
 test('two columns: a quote edited beside the list, it plays on @smoke', async ({ app }) => {

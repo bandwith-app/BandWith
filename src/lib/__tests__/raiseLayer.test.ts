@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
-import { raiseAboveOpenPanes, raiseAsPanesArrive } from '../raiseLayer';
+import { raiseAsPanesArrive } from '../raiseLayer';
 import bandFiles from '@/app/components/band/BandFilesPage.tsx?raw';
 import toPractise from '@/app/components/dashboard/ToPractisePage.tsx?raw';
 
@@ -27,18 +27,6 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   document.body.innerHTML = '';
-});
-
-// CI, Dec 22: Resume brought a setlist back over its own lyrics: neither they nor the player could be seen.
-it('a page that comes back with its lyrics stays under them, and over any other pane', () => {
-  const lyrics = pane(150);
-  lyrics.el.dataset.overPage = '';
-  const page = pane(80);
-  raiseAboveOpenPanes(page.probe);
-  expect(z(page.el)).toBe(80);
-  pane(100);
-  raiseAboveOpenPanes(page.probe);
-  expect(z(page.el)).toBe(101);
 });
 
 describe('a page opened while another pane is on its way', () => {

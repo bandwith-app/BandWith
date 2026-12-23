@@ -299,8 +299,6 @@ export interface LyricsDoc {
   queue?: { index: number; total: number; name: string; next?: string | null } | null;
   /** Opened by the setlist's next song coming in by itself: start it at once (case 52). */
   autoStart?: boolean;
-  /** Back with Resume (musicPlace.ts), its page opening in the same moment: the page stays under it (raiseLayer.ts). */
-  overPage?: boolean;
   /** The copy saved on this device, opened with no signal (case 57). */
   offline?: boolean;
   /** Opening from "To practice": the song is being read (case 57). */

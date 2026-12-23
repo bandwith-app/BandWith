@@ -22,7 +22,7 @@ import { resetDeferredDeletes, scheduleDelete } from '../deferredDelete';
 import { __resetDeviceAccount, setDeviceAccount } from '../deviceAccount';
 import { closeLyrics, currentLyricsDoc, openLyrics, useLyricsDoc } from '../lyrics';
 import { __resetMusicPlace, closeLyricsByHand, closeLyricsToLeave, formTakesAll, playsFrom, stopMusicForGood, useMusicBack, useMusicCovered, useMusicHost, useMusicList, useMusicPage, usePlayerSide } from '../musicPlace';
-import { __resetPracticeSession, practiceSession, practiceStep, startPractice } from '../practiceSession';
+import { __resetPracticeSession, endPractice, practiceSession, practiceStep, startPractice } from '../practiceSession';
 import { askSpot, clearSpot } from '../spotlight';
 
 const song = (id: string, title: string, audio = true) => ({ id, title, artist: 'Hudson Line', lyrics: `${title} words`, bpm: 100, audio_url: audio ? `${id}.m4a` : null });
@@ -359,8 +359,23 @@ describe('Resume', () => {
     closeLyrics();
     await leaveTo({ nav: 'calendar' });
     await resume();
-    // Over the page that comes back with them.
-    expect(currentLyricsDoc()).toMatchObject({ songId: 's1', queue: { index: 0, total: 2 }, overPage: true });
+    // Its page first, they open over it: opened with it, the page covered them and Back closed the page.
+    expect(currentLyricsDoc()).toBeNull();
+    await leaveTo({ page: 'setlist:sl', nav: 'rep' });
+    expect(currentLyricsDoc()).toMatchObject({ songId: 's1', queue: { index: 0, total: 2 } });
+  });
+
+  it('the player closed before the page is back: its lyrics never open by themselves later', async () => {
+    await setlist();
+    act(() => closeLyricsToLeave());
+    await leaveTo({ nav: 'calendar' });
+    await resume();
+    act(() => endPractice());
+    await leaveTo({ page: 'setlist:sl', nav: 'rep' });
+    await act(async () => void track(FERRY));
+    await later(500);
+    expect(plays()).toBe(true);
+    expect(currentLyricsDoc()).toBeNull();
   });
 
   it('the lyrics, closed by hand just before leaving, stay closed', async () => {
@@ -380,6 +395,7 @@ describe('Resume', () => {
     await later(1000);
     await leaveTo({ nav: 'calendar' });
     await resume();
+    await leaveTo({ page: 'setlist:sl', nav: 'rep' });
     expect(currentLyricsDoc()).toMatchObject({ songId: 's1' });
   });
 

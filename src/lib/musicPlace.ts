@@ -63,6 +63,8 @@ let seen: unknown = null;
 let offer: Offer | null = null;
 /** Resumed: its page is on its way (`key`: the place it comes back to; `there`: that place is on screen). */
 let coming: { until: number; key: string; there: boolean } | null = null;
+/** Resumed with its lyrics: they open once its page is there, so they are over it and Back closes them first. */
+let withLyrics: { place: string; doc: LyricsDoc } | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 /** A notification about it was tapped: how long its page may still take. */
 let asked: { ask: unknown; until: number } | null = null;
@@ -153,6 +155,7 @@ function heard() {
   if (resuming) return;
   // Another song: going back to the one before is no longer what was asked.
   if (isNew) dropOffer();
+  if (isNew || !active()) withLyrics = null;
   if (isNew || (!owner && active())) started();
   if (!active()) owner = null;
   look();
@@ -202,6 +205,12 @@ function settle() {
     if (at === 'list' && seen !== host.current.onScreen) closed = null;
     seen = host.current.onScreen;
     coming = null;
+    if (withLyrics && withLyrics.place !== owner.place) withLyrics = null;
+    else if (withLyrics && at === 'page') {
+      const words = withLyrics.doc;
+      withLyrics = null;
+      if (words.songId === playerState().track?.id && !currentLyricsDoc()) openLyrics(words);
+    }
     opening();
     listeners.forEach((l) => l());
     return;
@@ -220,7 +229,8 @@ function left() {
   const was = owner!;
   const session = playing();
   const wasPlaying = p.status === 'playing' || p.status === 'loading';
-  const words = currentLyricsDoc() ?? (closed && Date.now() < closed.until ? closed.doc : null);
+  const words = currentLyricsDoc() ?? withLyrics?.doc ?? (closed && Date.now() < closed.until ? closed.doc : null);
+  withLyrics = null;
   const at = p.status === 'loading' ? p.position : (playerClock()?.position ?? p.position);
   const { track, ref } = p;
   owner = null;
@@ -256,7 +266,9 @@ function resume(o: Offer) {
         wanted = o.owner.place;
         backListeners.forEach((l) => l(o.owner.place));
       }
-      if (o.doc) openLyrics({ ...o.doc, autoStart: false, overPage: true });
+      const words = o.doc && { ...o.doc, autoStart: false };
+      if (words && o.owner.place.startsWith('reader:')) openLyrics(words);
+      else withLyrics = words && { place: o.owner.place, doc: words };
       const play = () => void playTrack(o.track, o.ref, o.at);
       if (o.session) returnToPractice(o.session, play);
       else play();
@@ -272,10 +284,12 @@ export function stopMusicForGood(): void {
   dropOffer();
   owner = null;
   wanted = null;
+  withLyrics = null;
   if (active()) endPractice();
 }
 onDeviceAccountLeaves(() => {
   dropOffer();
+  withLyrics = null;
   owner = null;
   wanted = null;
 });
@@ -417,6 +431,7 @@ export const __resetMusicPlace = (): void => {
   owner = null;
   offer = null;
   coming = null;
+  withLyrics = null;
   wanted = null;
   startsFrom = null;
   closed = null;

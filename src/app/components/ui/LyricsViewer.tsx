@@ -452,7 +452,6 @@ export const LyricsViewer: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label={`${kind} · ${doc.title}`}
-          data-over-page={doc.overPage ? '' : undefined}
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 24 }}
