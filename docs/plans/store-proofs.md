@@ -46,3 +46,24 @@ months.
 When every row reads `true` (Paddle's restore reads empty; Apple's refund stays
 `false` in the sandbox, see step 4), the hub tells the
 owner; turning `plans_checkout` on stays the owner's call.
+
+## App Review: the review window (311)
+
+App Review may sign up with a new account instead of the review login. With
+`plan_settings.ios_review_window` = `{"since": "<date, time and zone>", "until": "<the same>"}`
+a band made since then sees the App Store sandbox purchases, in the iPhone and
+iPad app only, and Apple's sandbox events for it are accepted. Missing, over or
+malformed = closed. The owner opens it by hand before a review.
+
+- All four products show with one band: Bandleader, which needs two bands everywhere
+  else, is offered in the window to someone whose bands are all new.
+- **Close it before the version is released** (release: manual, and always set
+  `until`): the server can't tell a customer's App Store app from the reviewer's,
+  and there a purchase is a real payment.
+- TestFlight testers can't be told apart either: one who makes a band in the window
+  sees the same buttons and can make free test purchases.
+- The read-only check above leaves these purchases out: they prove nothing about
+  the test band.
+- Closing it: the row goes, or `until` passes. Renewals of the review purchases are
+  then only recorded, a sandbox Bandleader stops covering at the next daily sync, a
+  sandbox Pro ends with its period and the days of grace.

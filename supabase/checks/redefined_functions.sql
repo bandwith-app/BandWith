@@ -32,7 +32,8 @@
 -- 216 → 263, 221 → 263, 250 → 263, 254 → 263, 260 → 263, 261 → 263,
 -- 253 → 264, 254 → 264, 255 → 264, 261 → 264, 262 → 264,
 -- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271, 210 → 300, 246 → 294, 268 → 294, 178 → 292, 270 → 292, 292 → 298,
--- 250 → 298, 253 → 298, 182 → 298, 258 → 298, 298 → 301, 182 → 301, 255 → 301, 178 → 290, 298 → 290, 183 → 302, 182 → 291, 253 → 291, 291 → 308, 298 → 308, 301 → 308.
+-- 250 → 298, 253 → 298, 182 → 298, 258 → 298, 298 → 301, 182 → 301, 255 → 301, 178 → 290, 298 → 290, 183 → 302, 182 → 291, 253 → 291, 291 → 308, 298 → 308, 301 → 308,
+-- 280 → 311, 227 → 311.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -154,12 +155,16 @@ FROM (VALUES
   -- Bandleader sync and 222's Bandleader offer, for a founding band's free months
   -- (244 → 280 and 241 → 280, soft; 222 is live: each
   -- keeps the earlier lines, so the marker is 280's own).
-  ('bw_billing_apply', '280', '240, 241, 243, 244', 'AND NOT public.bw_founding_grant_open(bp.grant_reason, v_band, now()) THEN'),
+  -- 311 (the App Store review window) re-creates 280's writer, offer, Bandleader sync and
+  -- Bandleader offer, and 227's entitlements (280 → 311 and 227 → 311, hard: its guard
+  -- raises without them): each keeps the earlier lines, so the marker is 311's own.
+  ('bw_billing_apply', '311', '240, 241, 243, 244, 280', 'AND NOT (p_provider = ''apple'' AND CASE prod.plan'),
   ('bw_billing_reconcile', '280', '241, 244', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
-  ('bw_checkout_offer', '280', '244', 'AND NOT public.bw_founding_grant_open(bp.grant_reason, p_band_id, now())'),
+  ('bw_checkout_offer', '311', '244, 280', 'OR (public.bw_ios_app_request() AND public.bw_ios_review_payer(v_uid));'),
+  ('bw_band_entitlements', '311', '160, 227', 'OR (v_admin AND public.bw_ios_app_request() AND public.bw_ios_review_band(p_band_id));'),
   ('bw_billing_attach_waiting', '280', '244', 'WHERE pf.band_id = p_band_id AND public.bw_founding_window_open(p_band_id, now())'),
-  ('bw_bandleader_sync', '280', '241', 'public.bw_founding_sole_admin(b.id, a.payer_user_id))'),
-  ('bw_bandleader_offer', '280', '222', 'public.bw_founding_sole_admin(b.id, v_uid)'),
+  ('bw_bandleader_sync', '311', '241, 280', 'v_listed := public.bw_billing_sandbox_bands(a.id);'),
+  ('bw_bandleader_offer', '311', '222, 280', 'v_listed := public.bw_billing_sandbox_bands(v_acct.id);'),
   ('bw_plan_count', '218', '183, 217', 'GROUP BY s.engagement HAVING min(s.sent_at) >= v_month) x)
     WHEN ''admins'' THEN'),
   ('bw_band_plan_usage', '218', '217', 'FROM unnest(ARRAY[''client_events_month'', ''admins'', ''storage_mb'']) AS k;'),
