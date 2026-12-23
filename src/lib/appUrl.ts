@@ -11,3 +11,6 @@
  * Note: bandwith.app belongs to an unrelated product; never link to it.
  */
 export const APP_URL = 'https://app.bandwith.fun';
+
+/** The product site: its pricing page is linked from Settings → Plan on the web only. */
+export const SITE_URL = 'https://bandwith.fun';

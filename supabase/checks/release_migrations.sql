@@ -86,6 +86,11 @@
 -- on Home; a line of its trigger function and of its RPC, and the reminders table),
 -- 307 (owner, Dec 22: what a gig doesn't need; no function: its column, check and grant),
 -- 310 (owner, Dec 22: what is packed for a gig; the table and its two functions, new),
+-- 311 (Dec 23, the App Store review window: its new helpers, closed to signed-in users, and a
+-- line of the four billing functions of 280 and of 227's bw_band_entitlements, which keep theirs),
+-- 313 (Dec 23, Pro free for early accounts and the start date in Settings > Plan: its new helpers,
+-- closed to signed-in users, its trigger on new bands, the reason in band_plans' check, and a line
+-- of 220's grant and status, 216's ending notices and 311's bw_band_entitlements),
 -- 247 (ux-gigs 12-15: a gig's estimated guests and performance duration; no function: its two
 -- columns),
 -- 248 (owner L2 12-15: members mark busy days; the table, and a line of its final
@@ -553,6 +558,20 @@ marker(m, f, txt) AS (VALUES
   ('308', 'bw_trg_dispatch_push', '''type'', ''event_task_assigned'','),
   ('310', 'bw_pack_gear', 'ELSE g.packed <> excluded.packed AND g.changed_at <= excluded.changed_at END;'),
   ('310', 'bw_can_pack_gear', 'NOT IN (''declined'', ''dropped_out'', ''removed'')'),
+  ('311', 'bw_checkout_offer', 'OR (public.bw_ios_app_request() AND public.bw_ios_review_band(p_band_id));'),
+  ('311', 'bw_checkout_offer', 'OR (public.bw_ios_app_request() AND public.bw_ios_review_payer(v_uid));'),
+  ('311', 'bw_checkout_offer', 'AND NOT (public.bw_ios_app_request() AND public.bw_ios_review_payer(v_uid)) THEN'),
+  ('311', 'bw_band_entitlements', 'OR (v_admin AND public.bw_ios_app_request() AND public.bw_ios_review_band(p_band_id));'),
+  ('311', 'bw_billing_apply', 'AND NOT (p_provider = ''apple'' AND CASE prod.plan'),
+  ('311', 'bw_bandleader_sync', 'v_listed := public.bw_billing_sandbox_bands(a.id);'),
+  ('311', 'bw_bandleader_offer', '''eligible'', v_count >= 2 OR (public.bw_ios_app_request() AND public.bw_ios_review_payer(v_uid)),'),
+  ('311', 'bw_bandleader_offer', 'v_listed := public.bw_billing_sandbox_bands(v_acct.id);'),
+  ('313', 'bw_band_entitlements', 'public.bw_plans_start_on() END'),
+  ('313', 'bw_founding_grant', '''early_accounts'', public.bw_early_months_grant());'),
+  ('313', 'bw_founding_grant', 'IS DISTINCT FROM ''founding'' AND bp.grant_until < EXCLUDED.grant_until); -- 313: an offer that ends sooner'),
+  ('313', 'bw_early_months_grant', 'OR (bp.source = ''grant'' AND bp.grant_until < EXCLUDED.grant_until); -- an offer that ends sooner'),
+  ('313', 'bw_founder_status', 'public.bw_founding_upcoming(p_band_id)'),
+  ('313', 'bw_plan_ending_notices', '(p.grant_until AT TIME ZONE ''America/New_York'')::date'),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('305', 'bw_trg_event_stays_cancelled', 'IF current_user = ''authenticated'' THEN NEW.status := OLD.status; END IF;'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
@@ -694,7 +713,9 @@ source(m, pr) AS (VALUES
   ('307', '#779'),
   ('308', '#781'),
   ('309', '#781'),
-  ('310', '#781')
+  ('310', '#781'),
+  ('311', '#784'),
+  ('313', '#788')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1336,6 +1357,23 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.gear_kits') AND a.attname = 'id'
                       AND has_column_privilege('authenticated', a.attrelid, a.attnum, 'INSERT')),
           'table event_gear_packed with RLS, no direct writes; bw_gear_packed and bw_pack_gear, signed-in users only; a new gear kit may bring its id'),
+  -- 311 (Dec 23): the App Store review window; its five helpers are callable by no signed-in or anonymous user.
+  ('311', NOT EXISTS (
+            SELECT 1 FROM (VALUES ('public.bw_ios_review_window()'), ('public.bw_ios_app_request()'), ('public.bw_ios_review_band(uuid)'),
+                                  ('public.bw_ios_review_payer(uuid)'), ('public.bw_billing_sandbox_bands(uuid)')) AS h(sig),
+                          (VALUES ('anon'), ('authenticated')) AS r(role)
+             WHERE coalesce(has_function_privilege(r.role, to_regprocedure(h.sig), 'EXECUTE'), true)),
+          'bw_ios_review_window, bw_ios_app_request, bw_ios_review_band, bw_ios_review_payer, bw_billing_sandbox_bands (no one signed in can call them)'),
+  -- 313 (Dec 23): Pro free for early accounts; its helpers are callable by no signed-in or anonymous user.
+  ('313', EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = to_regclass('public.bands') AND t.tgname = 'bw_early_months_new_band' AND t.tgenabled <> 'D')
+          AND EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = to_regclass('public.band_plans') AND k.conname = 'band_plans_grant_reason_check'
+                        AND strpos(pg_get_constraintdef(k.oid), 'early_account') > 0)
+          AND NOT EXISTS (
+            SELECT 1 FROM (VALUES ('public.bw_founding_months_end()'), ('public.bw_early_months_until()'), ('public.bw_plans_start_on()'), ('public.bw_founding_upcoming(uuid)'),
+                                  ('public.bw_early_months_grant()'), ('public.bw_trg_early_months_new_band()'), ('public.bw_founding_grant()')) AS h(sig),
+                          (VALUES ('anon'), ('authenticated')) AS r(role)
+             WHERE coalesce(has_function_privilege(r.role, to_regprocedure(h.sig), 'EXECUTE'), true)),
+          'trigger bw_early_months_new_band on bands, reason early_account in band_plans, bw_early_months_until, bw_plans_start_on, bw_founding_upcoming, bw_early_months_grant (no one signed in can call them)'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

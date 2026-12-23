@@ -61,6 +61,8 @@ export interface Entitlements {
   checkout: boolean;
   /** Admins, while the plans are off: the launch notice from `plan_settings`. */
   notice: Record<string, unknown> | null;
+  /** Admins, until then: the day the plans start (313), "YYYY-MM-DD". */
+  startsOn?: string | null;
 }
 
 const isPlan = (v: unknown): v is PlanId => typeof v === 'string' && (PLAN_IDS as readonly string[]).includes(v);
@@ -139,6 +141,23 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : nul
 const SOURCES: readonly string[] = ['paddle', 'apple', 'google', 'grant', 'trial'];
 const STATUSES: readonly string[] = ['active', 'trialing', 'past_due', 'paused', 'canceled', 'ended'];
 
+/** An answer back in the shape of `bw_band_entitlements`: for the device's copy and the demo. Every field `parseEntitlements` reads. */
+export const entitlementsRow = (e: Entitlements) => ({
+  enforced: e.enforced,
+  plan: e.plan,
+  source: e.source,
+  status: e.status,
+  trial_ends_at: e.trialEndsAt,
+  grant_until: e.grantUntil,
+  is_payer: e.isPayer,
+  is_admin: e.isAdmin,
+  limits: e.limits,
+  usage: e.usage,
+  checkout: e.checkout,
+  notice: e.notice,
+  starts_on: e.startsOn ?? null,
+});
+
 /** What `bw_band_entitlements` returns, or null if unreadable. */
 export function parseEntitlements(v: unknown): Entitlements | null {
   if (!isObj(v)) return null;
@@ -165,6 +184,7 @@ export function parseEntitlements(v: unknown): Entitlements | null {
     usage,
     checkout: v.checkout === true,
     notice: isObj(v.notice) ? v.notice : null,
+    startsOn: str(v.starts_on),
   };
 }
 
@@ -180,6 +200,12 @@ export interface LocalPlanInput {
   isMember: boolean;
   isAdmin: boolean;
   now: Date;
+}
+
+/** 313 bw_plans_start_on: the launch day of the founding rules, while it has not come. */
+function launchDay(rules: unknown, now: Date): string | null {
+  const day = isObj(rules) ? rules.launch_date : null;
+  return typeof day === 'string' && Date.parse(`${day}T00:00:00`) > now.getTime() ? day : null;
 }
 
 /** `bw_band_entitlements` computed from local rows (demo mode), same rules as the SQL. */
@@ -208,5 +234,6 @@ export function computeEntitlements(input: LocalPlanInput): Entitlements | null 
     usage: {},
     checkout: admin && sw('plans_checkout'),
     notice: admin && !enforced && isObj(notice) ? notice : null,
+    startsOn: admin && !enforced ? launchDay(setting('founding_rules'), input.now) : null,
   };
 }

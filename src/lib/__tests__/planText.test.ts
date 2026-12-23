@@ -1,9 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 import type { Entitlements } from '../plans';
-import { planLine, planName, planUsageRows, planNotice, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts, planIncludes, planUpgradeShown, firstOfMonthLabel } from '../planText';
+import { planLine, planName, planUsageRows, planNotice, noticeDate, planStart, planWillInclude, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts, planIncludes, planUpgradeShown, firstOfMonthLabel, longDate, offerDate, chooseFrom } from '../planText';
+import { setLocalePref } from '@/lib/i18n';
 import { demoPlanLimits } from '../demo/planRows';
 
 const now = new Date('2026-12-01T12:00:00Z');
@@ -136,6 +137,38 @@ describe('plan text: the launch notice', () => {
     expect(planNotice(ent({ enforced: false, isAdmin: false, notice: { date: '2027-01-01' } }))).toBeNull();
   });
 
+  it('Dec 23: a day alone is that day in New York too, not the evening before', () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    try {
+      expect(new Date('2027-01-01').getDate()).toBe(31);
+      expect(noticeDate({ date: '2027-01-01' })).toBe('January 1, 2027');
+      expect(noticeDate({ date: '2027-01-01T10:00:00Z' })).toBe('January 1, 2027');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('Dec 23: the Plan screen shows the start until anyone can buy, on a test band too, apart from the Home notice', () => {
+    const startsOn = '2027-01-01';
+    const dec23 = new Date('2026-12-23T12:00:00Z');
+    expect(planStart(ent({ enforced: false, startsOn }), dec23)).toEqual({ date: startsOn });
+    expect(planNotice(ent({ enforced: false, startsOn }))).toBeNull();
+    expect(planStart(ent({ enforced: true, startsOn }), dec23)).toEqual({ date: startsOn });
+    expect(planStart(ent({ enforced: true, checkout: true, startsOn }), dec23)).toBeNull();
+    expect(planStart(ent({ enforced: true }), dec23)).toBeNull();
+    expect(planStart(ent({ enforced: false, isAdmin: false, startsOn }), dec23)).toBeNull();
+    expect(planStart(ent({ enforced: false, notice: { date: '2027-01-02' } }), dec23)).toEqual({ date: '2027-01-02' });
+    expect(planStart(null, dec23)).toBeNull();
+    // A copy kept on the device since before the start: not announced as still to come (New York's day).
+    expect(planStart(ent({ enforced: false, startsOn }), new Date('2027-01-01T04:59:00Z'))).toEqual({ date: startsOn });
+    expect(planStart(ent({ enforced: false, startsOn }), new Date('2027-01-01T05:01:00Z'))).toBeNull();
+  });
+
+  it('Dec 23: before the start each plan says the numbers of the pricing page', () => {
+    expect(planWillInclude('pro')).toBe('Everything in Free, plus unlimited client events, up to 3 admins and 10 GB of storage.');
+    expect(planWillInclude('bandleader')).toBe('Pro on up to 5 bands you run: unlimited client events, up to 3 admins and 10 GB of storage for each.');
+  });
+
   it('the plans page lives on the web app', () => {
     expect(PLAN_SITE_URL).toBe('https://app.bandwith.fun/plans');
   });
@@ -215,5 +248,48 @@ describe('firstOfMonthLabel: the 1st of next month, as each language writes it',
     expect(firstOfMonthLabel(dec1, 'de')).toBe('1. Dezember');
     expect(firstOfMonthLabel(dec1, 'es')).toBe('1 de diciembre');
     expect(firstOfMonthLabel(dec1, 'pt')).toBe('1 de dezembro');
+  });
+});
+
+describe('Dec 23: dates of what BandWith offers', () => {
+  // The last second of March 31 in New York (313): already April 1 in Rome.
+  const LAST = '2027-04-01T03:59:59+00:00';
+  const free = ent({ source: 'grant', status: 'active', plan: 'pro', grantUntil: LAST });
+  const feb = new Date('2027-02-01T12:00:00Z');
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    await setLocalePref('en');
+  });
+
+  it('one last day for everyone: March 31 in Rome and in Los Angeles too', () => {
+    for (const tz of ['America/New_York', 'Europe/Rome', 'America/Los_Angeles']) {
+      vi.stubEnv('TZ', tz);
+      expect(offerDate(LAST), tz).toBe('March 31, 2027');
+      expect(planLine(free, feb), tz).toBe('Offered by BandWith until March 31, 2027.');
+      expect(chooseFrom(free, false, feb), tz).toBe('You can choose a plan from April 1, 2027.');
+    }
+  });
+
+  it('from when a plan can be chosen: only on free months without the founding price, for admins', () => {
+    expect(chooseFrom(free, true, feb)).toBeNull(); // a founding band chooses now
+    expect(chooseFrom(free, undefined, feb)).toBeNull(); // not answered yet
+    expect(chooseFrom(free, false, feb, 'pro')).toBe('You can choose Pro for this band from April 1, 2027.');
+    expect(chooseFrom(free, false, feb, 'bandleader')).toBe('Your Bandleader plan covers this band from April 1, 2027.');
+    expect(chooseFrom({ ...free, grantUntil: null }, false, feb)).toBeNull(); // a partner band: no end
+    expect(chooseFrom({ ...free, isAdmin: false }, false, feb)).toBeNull();
+    expect(chooseFrom({ ...free, enforced: false }, false, feb)).toBeNull();
+    expect(chooseFrom({ ...free, source: 'apple' }, false, feb)).toBeNull();
+    expect(chooseFrom(free, false, new Date('2027-04-01T04:00:00Z'))).toBeNull();
+  });
+
+  it('Italian and French write the first of the month as 1° and 1er', async () => {
+    await setLocalePref('it');
+    expect(longDate('2027-01-01')).toBe('1° gennaio 2027');
+    expect(longDate('2027-01-11')).toBe('11 gennaio 2027');
+    expect(longDate('2027-03-31')).toBe('31 marzo 2027');
+    await setLocalePref('fr');
+    expect(longDate('2027-01-01')).toBe('1er janvier 2027');
+    await setLocalePref('es');
+    expect(longDate('2027-01-01')).toBe('1 de enero de 2027');
   });
 });
