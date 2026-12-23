@@ -442,11 +442,31 @@ describe('the stage manager’s full screen in a rehearsal', () => {
     expect(last()).toMatchObject({ on: true, bar: 5 });
     expect(r.play).not.toHaveBeenCalled();
   });
+  /** Paused with the band, the file has stopped: its own time is 0:00. */
+  const stopped = () => regia({ status: 'ready', positionMs: 0, durationMs: 90_000 });
+
   it('paused: the time stays where the file comes back in', () => {
-    render(<Live start={playing(IN_CHORUS_2)} regia={regia({ positionMs: 0, durationMs: 90_000 })} />);
+    render(<Live start={playing(IN_CHORUS_2)} regia={stopped()} />);
     fireEvent.click(layer().getByRole('button', { name: 'Pause' }));
     wait(700);
     expect(layer().queryByText('0:00')).toBeNull();
+    expect(layer().getByText('0:10')).toBeInTheDocument();
+  });
+
+  it('the same on its small card', () => {
+    localStorage.setItem('bw-regia-full-v1', '0');
+    render(<Live start={playing(IN_CHORUS_2)} regia={stopped()} />);
+    const card = () => document.querySelector('[data-regia-card]') as HTMLElement;
+    expect(card()).toHaveTextContent('0:00');
+    fireEvent.click(within(card()).getByRole('button', { name: /^Pause/ }));
+    wait(700);
+    expect(card()).toHaveTextContent('0:10');
+  });
+
+  it('the same when somebody else leads', () => {
+    render(<Live start={playing(IN_CHORUS_2)} leader={false} regia={stopped()} />);
+    act(() => wire.head({ ...playing(IN_CHORUS_2), seq: 9e9, on: false, paused: true, bar: 5 }));
+    wait(300);
     expect(layer().getByText('0:10')).toBeInTheDocument();
   });
 

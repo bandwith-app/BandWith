@@ -759,7 +759,9 @@ export const StageMode: React.FC<StageModeProps> = ({
   const songEnded = useSyncExternalStore(follow.store.subscribe, () => follow.store.get()?.status.kind === 'end', () => false);
   const pausedAt = follow.paused && follow.ctx && live?.playhead?.state ? placeText(follow.ctx.timeline, live.playhead.state.bar, t) : undefined;
   const pausedHead = follow.paused ? live?.playhead?.state : null;
+  // Paused: the stage manager's time stays where the file comes back in, wherever it is shown, whoever leads.
   const pausedFile = pausedHead && follow.ctx ? pausedFileMs(pausedHead, follow.ctx.timeline, songs.find((s) => s.id === pausedHead.songId)?.firstDownbeatMs) : undefined;
+  const regiaTimed = regia && pausedFile != null && regia.loadedId === pausedHead?.songId && regia.status !== 'playing' ? { ...regia, positionMs: pausedFile } : regia;
   // One button under the thumb: the second of two quick taps does nothing.
   const flippedAt = useRef(-Infinity);
   const tooQuick = () => {
@@ -797,7 +799,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   const regiaBar =
     regia && live && songs.length > 0 ? (
       <RegiaBar
-        regia={regia}
+        regia={regiaTimed ?? regia}
         songs={songs}
         currentIndex={Math.max(0, current)}
         canAddSongs={live.canReorder && !!bandId}
@@ -1396,7 +1398,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           )}
           {regiaPinnable && regiaCardOut && regia && (
             <RegiaPinned
-              regia={regia}
+              regia={regiaTimed ?? regia}
               title={songs.find((s) => !!s.id && s.id === regia.loadedId)?.title ?? null}
               onShowCard={() => sectionRef.current?.querySelector('[data-regia-card]')?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
               onFullScreen={() => setRegiaFullPref(true)}
@@ -2144,7 +2146,7 @@ export const StageMode: React.FC<StageModeProps> = ({
       />
       {regiaFull && live && (
         <StageRegiaFull
-          regia={regia!}
+          regia={regiaTimed!}
           songs={songs}
           current={Math.max(0, current)}
           skipped={live.skipped}
@@ -2177,7 +2179,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   stop: stopSong,
                   // Rehearsals: Pause and Resume, as in Live.
                   pause: canPause && !countUi.counting && !songEnded ? pauseSong : undefined,
-                  paused: canPause && follow.paused && live.playhead?.state?.songId ? { songId: live.playhead.state.songId, place: pausedAt ?? '', fileMs: pausedFile, resume: resumeSong } : undefined,
+                  paused: canPause && follow.paused && live.playhead?.state?.songId ? { songId: live.playhead.state.songId, place: pausedAt ?? '', resume: resumeSong } : undefined,
                   songId: live.playhead?.state?.on ? live.playhead.state.songId ?? null : null,
                 }
               : undefined
