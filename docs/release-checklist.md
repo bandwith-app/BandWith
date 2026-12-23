@@ -157,7 +157,7 @@ Until Google Play says **ready to publish**, the phone checks are fine, and sect
 
 **One sitting, about an hour, don't stop halfway.** Early in the morning and before 10 AM in New York, so that the first reminders (301) go out at their usual hour. First, from step 0 again: the dry run (`release-dry-run-second-half.sql`, on the final commit) and the backup.
 
-1. **Second half of the database**, in this order: 292, 291, 298, 301, 290, 302, 305, 306, 308, 309, 310
+1. **Second half of the database**, in this order: 292, 291, 298, 301, 290, 302, 305, 306, 308, 309, 310, 312
    - **309 before `send-push`**: the new `send-push` asks it for the number on the app icon. Without it pushes still arrive, and the icon keeps the number it has.
    - **Never run 292 again alone** later: it brings back two triggers that 298 removes, and every cancel would send two emails. If it happens, run 298 again right after it, then 290.
    - `release_migrations.sql`: every row is `true` but 177.

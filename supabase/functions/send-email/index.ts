@@ -30,6 +30,7 @@ import {
   type QuoteBalanceKind,
 } from "../_shared/quote-email-strings.ts";
 import { replyTo } from "../_shared/email-reply-to.ts";
+import { shownEmail } from "../_shared/chat-push.ts";
 import { bandNudgeVars, type NudgeBand } from "../_shared/band-nudge.ts";
 import { subWithdrawnEmail, type SubWithdrawnRow } from "../_shared/sub-withdrawn.ts";
 import { rehearsalOff, subRehearsalEmail, type RehearsalEmailRow } from "../_shared/sub-rehearsal.ts";
@@ -509,7 +510,7 @@ async function resolveDispatch(
     if (inv.invited_by) {
       const inviter = await authUser(admin, inv.invited_by);
       inviterName = (await nameOf(admin, inv.invited_by, inviter?.email, inviter?.user_metadata)).name ||
-        (inviter?.email ?? "");
+        shownEmail(inviter?.email);
     }
     return {
       to: inv.email,
@@ -1328,7 +1329,7 @@ serve(async (req) => {
         let inviter = clean(rawData.inviterName);
         if (caller.kind === "user") {
           const me = await authUser(admin, caller.id);
-          inviter = clean((await nameOf(admin, caller.id, me?.email, me?.user_metadata)).name) || clean(me?.email);
+          inviter = clean((await nameOf(admin, caller.id, me?.email, me?.user_metadata)).name) || clean(shownEmail(me?.email));
         }
         vars.InviterName = inviter || "Your bandmate";
         vars.InviteURL = safeLink(rawData.inviteUrl);
@@ -1342,7 +1343,7 @@ serve(async (req) => {
         // Name first; without one, the address. The big headline can't fit an
         // address, so there it falls back to "A new member".
         const name = clean(realName([rawData.newMemberName], rawData.newMemberEmail));
-        const email = clean(rawData.newMemberEmail);
+        const email = clean(shownEmail(rawData.newMemberEmail));
         vars.NewMemberName = name || email || "A new member";
         vars.HeroName = name || "A new member";
       }

@@ -86,6 +86,7 @@
 -- on Home; a line of its trigger function and of its RPC, and the reminders table),
 -- 307 (owner, Dec 22: what a gig doesn't need; no function: its column, check and grant),
 -- 310 (owner, Dec 22: what is packed for a gig; the table and its two functions, new),
+-- 312 (Dec 23: a hidden Apple address is never a name; a line of its bw_display_name, after 066's),
 -- 247 (ux-gigs 12-15: a gig's estimated guests and performance duration; no function: its two
 -- columns),
 -- 248 (owner L2 12-15: members mark busy days; the table, and a line of its final
@@ -553,6 +554,7 @@ marker(m, f, txt) AS (VALUES
   ('308', 'bw_trg_dispatch_push', '''type'', ''event_task_assigned'','),
   ('310', 'bw_pack_gear', 'ELSE g.packed <> excluded.packed AND g.changed_at <= excluded.changed_at END;'),
   ('310', 'bw_can_pack_gear', 'NOT IN (''declined'', ''dropped_out'', ''removed'')'),
+  ('312', 'bw_display_name', 'LIKE ''%@privaterelay.appleid.com'' THEN NULL'),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('305', 'bw_trg_event_stays_cancelled', 'IF current_user = ''authenticated'' THEN NEW.status := OLD.status; END IF;'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
@@ -694,7 +696,8 @@ source(m, pr) AS (VALUES
   ('307', '#779'),
   ('308', '#781'),
   ('309', '#781'),
-  ('310', '#781')
+  ('310', '#781'),
+  ('312', '#786')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1336,6 +1339,9 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.gear_kits') AND a.attname = 'id'
                       AND has_column_privilege('authenticated', a.attrelid, a.attnum, 'INSERT')),
           'table event_gear_packed with RLS, no direct writes; bw_gear_packed and bw_pack_gear, signed-in users only; a new gear kit may bring its id'),
+  -- 312 (Dec 23): a hidden Apple address is never a name (the proof is its line, marker above).
+  ('312', NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_display_name(uuid)'), 'EXECUTE'), false),
+          'bw_display_name: no name and a Hide My Email address reads "A member"; not callable by users'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

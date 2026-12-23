@@ -23,13 +23,17 @@ import {
   findAnnouncedMessage,
   mentionedInMessage,
   pushAllowed,
+  mentionNames,
   notMuted,
   resolveChatId,
   senderDisplayName,
+  shownEmail,
   type ChatMessageRow,
 } from '../../../supabase/functions/_shared/chat-push';
+import sendEmail from '../../../supabase/functions/send-email/index.ts?raw';
 import migration194 from '../../../supabase/migrations/194_chat_notifications_server_only.sql?raw';
 
+const LOCALES = import.meta.glob<{ default: Record<string, string> }>('../i18n/locales/{it,es,fr,de,pt}.ts', { eager: true });
 const NOW = Date.parse('2026-11-22T20:00:00Z');
 const ago = (s: number) => new Date(NOW - s * 1000).toISOString();
 const BOB = 'bob', ALICE = 'alice', CHAT = 'chat-1';
@@ -55,6 +59,31 @@ describe('chat push: only the caller’s own recent message', () => {
     expect(findAnnouncedMessage(recent, { callerId: BOB, chatId: CHAT, messageId: 'a1', now: NOW })).toBeNull();
     expect(findAnnouncedMessage(recent, { callerId: BOB, chatId: 'chat-2', body: 'Load-in moved to 6 pm', now: NOW })).toBeNull();
     expect(findAnnouncedMessage(recent, { callerId: BOB, chatId: CHAT, body: 'Last week', now: NOW })).toBeNull();
+  });
+  // No name with Sign in with Apple: the random Hide My Email address is not a name.
+  it('a hidden Apple address is never the title', () => {
+    const hidden = 'x7k2pq9w@privaterelay.appleid.com';
+    expect(senderDisplayName(null, hidden)).toBe('A member');
+    expect(senderDisplayName('x7k2pq9w', hidden)).toBe('A member');
+    expect(senderDisplayName('Sam Rivera', hidden)).toBe('Sam Rivera');
+  });
+  it('nor the inviter or the new member of an email', () => {
+    expect(shownEmail('x7k2pq9w@privaterelay.appleid.com')).toBe('');
+    expect(shownEmail(' alex@example.com ')).toBe('alex@example.com');
+    for (const line of ['shownEmail(inviter?.email);', '|| clean(shownEmail(me?.email));', 'const email = clean(shownEmail(rawData.newMemberEmail));']) expect(sendEmail).toContain(line);
+  });
+  it('that person can still be mentioned, by the word the app writes in each language', () => {
+    const hidden = 'x7k2pq9w@privaterelay.appleid.com';
+    const roster = [
+      ...mentionNames(null, hidden).map((name) => ({ id: 'sam', name })),
+      ...mentionNames('Dana Cole', 'dana@example.com').map((name) => ({ id: 'dana', name })),
+    ];
+    const words = ['Member', ...Object.values(LOCALES).map((l) => l.default.Member)];
+    expect(words).toHaveLength(6);
+    for (const w of words) expect(mentionsAmong(`@${w} load-in at 6`, roster, ['sam', 'dana']), w).toEqual(['sam']);
+    expect(mentionsAmong('@Dana Cole hi', roster, ['sam', 'dana'])).toEqual(['dana']);
+    expect(mentionNames(null, 'alex@example.com')).toEqual(['alex@example.com']);
+    expect(mentionNames(null, null)).toEqual([]);
   });
   it('title and subtitle come from the server, not the app', () => {
     expect(senderDisplayName('Bob Rivera', 'bob@example.invalid')).toBe('Bob Rivera');

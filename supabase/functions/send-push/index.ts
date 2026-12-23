@@ -23,6 +23,7 @@ import {
   pushAllowed,
   notMuted,
   resolveChatId,
+  mentionNames,
   senderDisplayName,
   storedAnnouncement,
   retypedNotices,
@@ -577,7 +578,7 @@ async function chatRoster(
   const { data: people, error: peopleError } = await supabase.from('profiles').select('id, full_name, email').in('id', ids);
   if (peopleError) throw peopleError;
   return ((people || []) as { id: string; full_name?: string | null; email?: string | null }[])
-    .map((p) => ({ id: String(p.id), name: senderDisplayName(p.full_name, p.email, '') }));
+    .flatMap((p) => mentionNames(p.full_name, p.email).map((name) => ({ id: String(p.id), name })));
 }
 
 Deno.serve(async (req: Request) => {

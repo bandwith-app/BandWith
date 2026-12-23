@@ -252,13 +252,34 @@ export function pushSettledUsers(
   });
 }
 
-/** Name, else email address, else fallback (same rule as src/lib/personName.ts). */
+/**
+ * Sign in with Apple's Hide My Email gives a random address: mail reaches the
+ * person, but as a name it says nothing. Same rule as src/lib/appleAccount.ts
+ * and bw_display_name (migration 312).
+ */
+export const isHiddenEmail = (email: string | null | undefined): boolean => /@privaterelay\.appleid\.com$/i.test((email ?? '').trim());
+
+/** The address when it can stand in for a missing name, else "" (send-email). */
+export const shownEmail = (email: string | null | undefined): string => (isHiddenEmail(email) ? '' : (email ?? '').trim());
+
+/** Name, else email address (never a hidden one: "A member"), else fallback (same rule as src/lib/personName.ts). */
 export function senderDisplayName(fullName: string | null | undefined, email: string | null | undefined, fallback = 'Someone'): string {
   const n = (fullName ?? '').trim();
   const address = (email ?? '').trim();
   const lower = n.toLowerCase();
   const isReal = !!n && !(address && (lower === address.toLowerCase() || lower === address.toLowerCase().split('@')[0]));
-  return (isReal ? n : '') || address || fallback;
+  return (isReal ? n : '') || (isHiddenEmail(address) ? 'A member' : address) || fallback;
+}
+
+/** personName's word for someone with no name and a hidden address, in each app language: what "@" writes. */
+const MEMBER_WORDS = ['Member', 'Membro', 'Miembro', 'Membre', 'Mitglied'];
+
+/** The names a chat message can mention this person by. */
+export function mentionNames(fullName: string | null | undefined, email: string | null | undefined): string[] {
+  const name = senderDisplayName(fullName, isHiddenEmail(email) ? '' : email, '');
+  const local = (email ?? '').trim().toLowerCase().split('@')[0];
+  if (isHiddenEmail(email) && (!name || name.toLowerCase() === local)) return MEMBER_WORDS;
+  return name ? [name] : [];
 }
 
 const MENTIONED: Record<string, string> = {
