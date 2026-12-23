@@ -94,7 +94,7 @@ describe('chat files with no message left', () => {
     expect(calls).toContain('deleteUser');
     expect(calls).not.toContain('bw_chat_files_orphans');
     const main = fn.slice(fn.indexOf('serve(async'));
-    expect(main).toMatch(/inBackground\(removeChatFileLeftovers\(deletionServer\(admin\)\)\);\s+return json\(\{ success: true \}\)/);
+    expect(main).toMatch(/inBackground\(removeChatFileLeftovers\(deletionServer\(admin\)\)\);\s+return json\(\{ success: true, \.\.\.apple \}\)/);
     expect(main).not.toMatch(/await removeChatFileLeftovers/);
   });
 

@@ -179,9 +179,6 @@ serve(async (req) => {
     if (prepError && begin.committed) return notReady("prepare", prepError, true);
     if (prepError) throw prepError;
 
-    // Files, the last step, Auth, the final scrub. Not ready is "not yet":
-    // a retry or the job finishes it. The bands: what prepare noted as
-    // deleted (round 6, Codex B2: begin's list was only a guess).
     // Sign in with Apple (guideline 5.1.1(v)): BandWith leaves the person's
     // Apple Account too. Best effort, while the sign-in is still there to
     // say whose it is; Apple never holds up a deletion. First of all, as
@@ -192,6 +189,9 @@ serve(async (req) => {
       identities: async () => (await admin.auth.admin.getUserById(caller.id)).data?.user?.identities,
     });
     await cancelPaddleSubscriptions(admin, caller.id);
+    // Files, the last step, Auth, the final scrub. Not ready is "not yet":
+    // a retry or the job finishes it. The bands: what prepare noted as
+    // deleted (round 6, Codex B2: begin's list was only a guess).
     const result = await finishCommitted(deletionServer(admin), caller.id);
     if (result.kind === "not_ready") return notReady(result.what, result.detail, true, apple);
 
