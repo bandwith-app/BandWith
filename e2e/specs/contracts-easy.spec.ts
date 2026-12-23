@@ -21,9 +21,11 @@ const seed = (app: App, over: { empty?: boolean } = {}) =>
     const gig = (db.events as Row[]).find((e) => e.title === QUOTED)!;
     const like = quotes.find((q) => q.converted_to_event_id)!;
     gig.client_name = 'Northwind Conferences';
+    // The demo's gig and quote have a company of their own: here the client is one name.
+    gig.client_company = null;
     gig.client_email = 'ops@northwind.example';
     quotes.unshift({
-      ...like, id: '10000999-0000-4000-8000-000000000999', quote_number: 'Q-2026-0099', status: 'accepted', event_name: QUOTED, client_name: 'Northwind Conferences',
+      ...like, id: '10000999-0000-4000-8000-000000000999', quote_number: 'Q-2026-0099', status: 'accepted', event_name: QUOTED, client_name: 'Northwind Conferences', client_company: null,
       client_email: 'ops@northwind.example', event_date: gig.event_date, venue_name: 'Pier 17 Loft', venue_city: 'New York', converted_to_event_id: gig.id, created_at: new Date().toISOString(),
     });
     // The signed copy of the wedding hasn't come back yet.
