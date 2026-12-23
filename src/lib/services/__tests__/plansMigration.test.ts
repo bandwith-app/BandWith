@@ -59,6 +59,9 @@ const withoutTrialStart = (path: string, body: string) =>
                   // 280 (12-20 #174): the writer, the daily job, the attach helper and the sync, each the whole function only.
                   : path.endsWith('/280_founding_price_in_free_months.sql')
                     ? body.replace(BILLING_APPLY, '').replace(BILLING_RECONCILE, '').replace(ATTACH_WAITING, '').replace(BANDLEADER_SYNC, '')
+                    // 311 (the App Store review window): the writer and the sync, each the whole function only.
+                    : path.endsWith('/311_ios_review_window.sql')
+                      ? body.replace(BILLING_APPLY, '').replace(BANDLEADER_SYNC, '')
       : body;
 
 describe('160 paid plans', () => {
@@ -74,6 +77,19 @@ describe('160 paid plans', () => {
       }
       expect(body, `${path} turns a plans switch on`).not.toMatch(/'plans_(enforced|checkout|trial)'\s*,\s*true/i);
     }
+  });
+
+  it('the App Store review window (311) is never opened by a migration, and its helpers are closed to the app', () => {
+    const path = Object.keys(ALL).find((k) => k.endsWith('/311_ios_review_window.sql'))!;
+    const body = noComments(ALL[path]);
+    expect(body.replace(BILLING_APPLY, '').replace(BANDLEADER_SYNC, '')).not.toMatch(/\b(INSERT|UPDATE|DELETE)\b/);
+    for (const f of ['bw_ios_review_window()', 'bw_ios_app_request()', 'bw_ios_review_band(uuid)', 'bw_ios_review_payer(uuid)', 'bw_billing_sandbox_bands(uuid)', 'bw_bandleader_sync(uuid)', 'bw_billing_apply(text, jsonb, boolean)'])
+      expect(body).toContain(`REVOKE ALL ON FUNCTION public.${f} FROM PUBLIC, anon, authenticated;`);
+    expect(body.match(/GRANT EXECUTE ON FUNCTION public\.(\w+)\([^)]*\) TO (\w+);/g)).toEqual([
+      'GRANT EXECUTE ON FUNCTION public.bw_checkout_offer(uuid, text) TO authenticated;',
+      'GRANT EXECUTE ON FUNCTION public.bw_band_entitlements(uuid) TO authenticated;',
+      'GRANT EXECUTE ON FUNCTION public.bw_bandleader_offer() TO authenticated;',
+    ]);
   });
 
   it('the trial start in 164 is the only exempted write, and it is still there', () => {

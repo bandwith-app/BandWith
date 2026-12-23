@@ -108,5 +108,20 @@ ok(p['google 5 restore'] === false, 'Google: no restore yet');
   ok(rows['apple 5 restore'] === true, `applied by bw_billing_apply: the Apple restore is seen (notes ${JSON.stringify(notes)})`);
 }
 
+// Dec 23 (311): purchases of the App Store review window, by an account and for a band that
+// are not listed, are applied too. They are not the test band's proofs.
+{
+  const [TEST, OWNER, NEW, REVIEWER] = [1, 10, 2, 20].map((k) => `00000000-0000-0000-0000-${String(k).padStart(12, '0')}`);
+  await db.exec(`DELETE FROM public.billing_events; INSERT INTO public.plan_settings (key, value) VALUES ('billing_sandbox', '{"band_ids": ["${TEST}"], "user_ids": ["${OWNER}"]}')`);
+  await ev('apple', 'w1', 'INITIAL_PURCHASE', sub('w_1', 'active', '2027-01-20T00:00:00Z', { band_id: NEW, payer_user_id: REVIEWER }));
+  await ev('apple', 'w2', 'RENEWAL', sub('w_1', 'active', '2027-02-20T00:00:00Z'));
+  await ev('apple', 'w3', 'INITIAL_PURCHASE', sub('w_2', 'active', '2027-01-20T00:00:00Z', { payer_user_id: REVIEWER }));
+  p = await proofs();
+  ok(p['apple 1 purchase'] === false && p['apple 2 renewal'] === false, 'a purchase of the review window is not a proof');
+  await ev('apple', 'w4', 'INITIAL_PURCHASE', sub('w_4', 'active', '2027-01-20T00:00:00Z', { payer_user_id: OWNER }));
+  p = await proofs();
+  ok(p['apple 1 purchase'] === true && p['apple 2 renewal'] === false, 'the listed account’s own is, next to them');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nALL OK');
 process.exit(fails ? 1 : 0);
