@@ -47,7 +47,9 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
   // (`--bw-mini-player-clear`, with `data-bw-mini-player` on <html>): hub pages end their
   // list and lift their bottom action above it (release gate 2: it covered the last
   // Contracts card and, on the iPad, "Create document"). styles/index.css.
-  const box = React.useRef<HTMLDivElement | null>(null);
+  // The element on screen now, not a ref: back just as it had finished leaving, the player is a new
+  // element, and the one gone measured as the whole screen (the page under it went blank).
+  const [el, setEl] = React.useState<HTMLDivElement | null>(null);
   // The reader open on this song has the player in it (Practice, case 47): one player on screen.
   const reader = useLyricsDoc();
   const inReader = !!p.track && !!reader?.songId && reader.songId === p.track.id;
@@ -66,7 +68,6 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
       root.removeAttribute('data-bw-mini-player');
       root.style.removeProperty('--bw-mini-player-clear');
     };
-    const el = box.current;
     if (!shown || !el) return clear();
     const measure = () => {
       // offsetTop: where it rests, not where its entrance animation has it right now.
@@ -99,7 +100,7 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
       window.removeEventListener('resize', onResize);
       clear();
     };
-  }, [shown]);
+  }, [shown, el]);
 
   if (typeof document === 'undefined') return null;
   const step = (delta: 1 | -1) => {
@@ -127,7 +128,7 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
       {shown && song && (
         <motion.div
           key="mini-player"
-          ref={box}
+          ref={setEl}
           role="region"
           aria-label={tr('Now playing')}
           initial={{ y: 24, opacity: 0 }}
