@@ -350,6 +350,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   followingRef.current = following;
   /** A leader is on the channel or linked over Bluetooth (set where it is worked out, below). */
   const leaderHereRef = useRef(false);
+  /** …and says it is on another song than this phone's own place (set where it is worked out, below). */
+  const leaderElsewhereRef = useRef(false);
   /** The playhead held came over the live channel (only admins send there), not over Bluetooth. */
   const playheadOnlineRef = useRef(false);
   /** The song shown when a peek began: where "Follow" goes back to when no leader said where it is. */
@@ -1662,14 +1664,15 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     }
     setResumedId(null);
     const remote = remoteRef.current;
-    if (leaderHereRef.current && remote?.songId && ordered.some((s) => s.id === remote.songId)) {
+    if (leaderElsewhereRef.current && remote) {
+      setPeekState(FOLLOWING);
       applyRemote(remote);
       return;
     }
     if (resumeRef.current) writePlace(resumeRef.current, null);
     placeRef.current = null;
     setSongId(null);
-  }, [leads, select, ordered, skippedSet, applyRemote]);
+  }, [leads, select, ordered, skippedSet, applyRemote, setPeekState]);
 
   /** Leader: strike song `i` off tonight's set (or bring it back). Not saved to the setlist. */
   const toggleSkip = useCallback(
@@ -1864,7 +1867,10 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   const leaderHere = !leads && (leaderOnline || bleLinked);
   leaderHereRef.current = leaderHere;
   /** A member back at their own song while the leader here is on another: never moved, told. */
-  const leaderElsewhere = !leads && leaderHere && !!resumedId && !!bandSong && bandSong !== resumedId && ordered.some((s) => s.id === bandSong);
+  // Only from a leader still here: another one, silent, is on the first song.
+  const songSaid = leaderHere && !!bandSong && rtLeaders.has(remoteRef.current?.from ?? '');
+  const leaderElsewhere = !leads && songSaid && !!resumedId && bandSong !== resumedId && ordered.some((s) => s.id === bandSong);
+  leaderElsewhereRef.current = leaderElsewhere;
   // The leader's phone in Bluetooth reach, its songs followed or not: a phone with an older
   // setlist ('outdated') is linked too, and the leader's click, playhead and count-in reach it.
   const bleNear = !leads && bleInReach(ble.status);
@@ -1956,7 +1962,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     select,
     go,
     /** Live opened on the song where it was, not moved yet: say so, with the way back to the top. */
-    resumed: !!resumedId && index > 0 && ordered[index]?.id === resumedId && (leads || !leaderHere || !bandSong || leaderElsewhere),
+    resumed: !!resumedId && ordered[index]?.id === resumedId && (leaderElsewhere || (index > 0 && (leads || !songSaid))),
     leaderElsewhere,
     startOver,
     following,

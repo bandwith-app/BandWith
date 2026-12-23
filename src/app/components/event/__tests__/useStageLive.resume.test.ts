@@ -305,6 +305,56 @@ describe('Live opens on the song where it was', () => {
     expect(back.result.current.following).toBe(true);
   });
 
+  /** Lee back alone on `own` (an index), then Maya reopens on song 4. */
+  const backBeforeMaya = (own: number) => {
+    const lee = phone('Lee Park', false);
+    act(() => lee.result.current.select(own));
+    lee.unmount();
+    const kept = localStorage.getItem('bw-stage-place')!;
+    localStorage.clear();
+    wait(1_000);
+    const first = phone('Maya Chen');
+    act(() => first.result.current.select(3));
+    first.unmount();
+    const mayas = localStorage.getItem('bw-stage-place')!;
+    localStorage.setItem('bw-stage-place', kept);
+    const back = phone('Lee Park', false);
+    wait(3_000);
+    localStorage.setItem('bw-stage-place', mayas);
+    const maya = phone('Maya Chen');
+    wait(3_000);
+    expect(back.result.current.index).toBe(own);
+    return { back, maya };
+  };
+
+  it('back on the first song, the leader on another: told too', () => {
+    const { back } = backBeforeMaya(0);
+    expect(back.result.current.resumed).toBe(true);
+    expect(back.result.current.leaderElsewhere).toBe(true);
+  });
+
+  it('Follow leader follows, even with Follow turned off before', () => {
+    const { back, maya } = backBeforeMaya(1);
+    act(() => back.result.current.setFollowing(false));
+    act(() => back.result.current.startOver());
+    expect(back.result.current.index).toBe(3);
+    expect(back.result.current.following).toBe(true);
+    act(() => maya.result.current.go(1));
+    expect(back.result.current.index).toBe(4);
+  });
+
+  it('that leader left, another one is on the first song: the top, not the song of who left', () => {
+    const { back, maya } = backBeforeMaya(1);
+    maya.unmount();
+    localStorage.clear();
+    phone('Sam Ortiz');
+    wait(3_000);
+    expect(back.result.current.resumed).toBe(true);
+    expect(back.result.current.leaderElsewhere).toBe(false);
+    act(() => back.result.current.startOver());
+    expect(back.result.current.index).toBe(0);
+  });
+
   it('two admins reopen: only the one leading tells its place', () => {
     const first = phone('Maya Chen');
     act(() => first.result.current.select(2));
