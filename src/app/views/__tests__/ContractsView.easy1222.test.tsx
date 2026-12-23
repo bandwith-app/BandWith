@@ -687,6 +687,31 @@ describe('What the client gets, before Send', () => {
       expect((within(form).getByLabelText('Client / venue *') as HTMLInputElement).value).toBe('Olivia Stone');
     });
   });
+  it('a date the band chose to keep: Edit doesn’t ask again, and Update the draft leaves it', async () => {
+    h.rows = [draft({ gig_date_kept: '2027-01-23' })];
+    wrote();
+    h.gig.mockResolvedValue(live({ event_date: '2027-01-23' }));
+    show();
+    const form = await edit();
+    await settled();
+    expect(within(form).queryByTestId('gig-changed')).toBeNull();
+    cleanup();
+    // Something else changed: only that goes in.
+    h.gig.mockResolvedValue(live({ event_date: '2027-01-23', venue_name: 'Pier 17 Loft' }));
+    show();
+    const again = await edit();
+    const said = await within(again).findByTestId('gig-changed');
+    expect(said.textContent).toContain('Pier 17 Loft');
+    expect(said.textContent).not.toContain('Jan 23');
+    fireEvent.click(within(again).getByRole('button', { name: 'Update the draft' }));
+    expect((within(again).getByLabelText('Notes & terms') as HTMLTextAreaElement).value).toContain('When and where: Jan 16 · Pier 17 Loft.');
+    expect((within(again).getByLabelText('Event date') as HTMLInputElement).value).not.toContain('23');
+    cleanup();
+    // The gig moved again: asked again.
+    h.gig.mockResolvedValue(live({ event_date: '2027-01-30' }));
+    show();
+    expect((await within(await edit()).findByTestId('gig-changed')).textContent).toContain('Jan 30');
+  });
   it('another gig picked: none of the first one’s money in the summary, and its date and fee in the text are said', async () => {
     h.rows = [draft()];
     h.gigs.mockResolvedValue([gig('g-quoted', 'Hudson Valley Wedding'), gig('g-plain', 'Rooftop Session', { event_date: '2027-03-05', client_name: 'Aurora Events', venue_name: 'Pier 17' })]);

@@ -399,7 +399,13 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   );
   const listedGig = linkableEvents.find((e) => e.id === formEventId) ?? null;
   const formGig = (gigNow && gigNow.id === formEventId ? gigNow.gig : null) ?? listedGig;
-  const liveFacts = formGig ? factsOfGig(formGig, gigNow && gigNow.id === formEventId ? gigNow.terms : undefined) : null;
+  /** "Keep this date" was chosen on this document for the day its gig has now: that isn't asked again, nor put in. Another date or gig picked here ends it, as saving does. */
+  const keptDate = (() => {
+    const row = editingId ? editingRow.current : null;
+    const own = row?.event_date?.slice(0, 10);
+    return !!own && row!.event_id === formEventId && formEventDate === own && !!row!.gig_date_kept && row!.gig_date_kept.slice(0, 10) === formGig?.event_date?.slice(0, 10) ? own : null;
+  })();
+  const liveFacts = formGig ? { ...factsOfGig(formGig, gigNow && gigNow.id === formEventId ? gigNow.terms : undefined), ...(keptDate ? { date: keptDate } : {}) } : null;
 
   const setForm = (f: DocForm) => {
     setFormType(f.type === 'rider' ? 'rider' : 'contract');
