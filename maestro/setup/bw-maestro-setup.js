@@ -451,3 +451,35 @@
     }
   }, 100);
 })();
+// TEMPORARY (never merged): what the contract page does under Maestro's swipes and taps.
+(function () {
+  var t0 = performance.now(), log = [], last = '', box = null;
+  var r = Math.round;
+  var put = function (line) {
+    log.push(r(performance.now() - t0) + ' ' + line);
+    if (log.length > 160) log.shift();
+    if (!box) {
+      box = document.createElement('div');
+      box.setAttribute('role', 'note');
+      box.style.cssText = 'position:fixed;left:4px;top:60px;width:2px;height:2px;overflow:hidden;opacity:0.02;pointer-events:none;z-index:2147483647;font-size:1px;';
+      document.body.appendChild(box);
+    }
+    box.textContent = 'BWDIAG ' + log.join(' | ');
+  };
+  setInterval(function () {
+    var f = document.querySelector('[data-testid="contract-form"]');
+    if (!f) return;
+    var b = f.querySelector('[aria-controls="contract-details"]');
+    if (!b) return;
+    var s = b.closest('.overflow-y-auto'), v = window.visualViewport, q = b.getBoundingClientRect(), fr = f.getBoundingClientRect(), sr = s.getBoundingClientRect(), foot = s.nextElementSibling.getBoundingClientRect();
+    var line = 'st' + r(s.scrollTop) + ' sh' + s.scrollHeight + ' ch' + s.clientHeight + ' s' + r(sr.top) + ' foot' + r(foot.top) + ' form' + r(fr.top) + '+' + r(fr.height) + ' ih' + innerHeight + ' vv' + r(v.height) + '@' + r(v.offsetTop) + 'x' + v.scale.toFixed(2) + ' wy' + r(scrollY) + ' det' + r(q.top) + '+' + r(q.height) + ' open=' + b.getAttribute('aria-expanded') + ' act=' + document.activeElement.tagName;
+    if (line !== last) { last = line; put(line); }
+  }, 60);
+  ['touchstart', 'touchend', 'touchcancel', 'click', 'focusin', 'resize'].forEach(function (n) {
+    window.addEventListener(n, function (e) {
+      if (!document.querySelector('[data-testid="contract-form"]')) return;
+      var p = (e.changedTouches && e.changedTouches[0]) || e, k = e.target;
+      put('* ' + n + ' ' + r(p.clientX || 0) + ',' + r(p.clientY || 0) + ' ' + (k && k.tagName) + ' ' + String((k && k.textContent) || '').slice(0, 16));
+    }, true);
+  });
+})();

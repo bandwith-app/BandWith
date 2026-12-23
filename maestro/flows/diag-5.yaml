@@ -1,0 +1,42 @@
+# On-screen keyboard (#180, #186), new contract. A field is focused and typed in;
+# the keyboard probe (setup/bw-maestro-setup.js, subflows/type-and-check.yaml)
+# checks the keyboard came up, the field is in sight above it, not covered,
+# and got there in one move (no jump).
+# The client email, in Details at the bottom of the page: where the keyboard
+# comes up on phones (the document's text: keyboard-contract-notes).
+appId: ${APP_ID}
+# Android: read the WebView through Chrome DevTools (the accessibility tree
+# lags behind layers that open); needs the debug build (CAP_DEBUG).
+androidWebViewHierarchy: devtools
+name: keyboard-contract
+tags: [ios, android, keyboard]
+---
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/open-event.yaml
+    env:
+      TITLE: rooftop session
+# Centred: at the bottom the row counts as visible under the fixed "Open Live"
+# bar, and the tap opened Live (12-22, the page is taller: "Your answer").
+- scrollUntilVisible:
+    element: "No contract yet.*"
+    centerElement: true
+    timeout: 40000
+- tapOn: "No contract yet.*"
+- assertVisible: "(?i)read it, then send it"
+# What the app filled in is in Details, under the document. Found by the line
+# under its name: another "Details…" is on a page still open under this one,
+# out of sight, and Android kept scrolling for that one (12-22).
+- scrollUntilVisible:
+    element: "(?i).*no end date"
+    centerElement: true
+    timeout: 40000
+- takeScreenshot: diag-before-tap
+- tapOn: "(?i).*no end date"
+- takeScreenshot: diag-after-tap
+- scrollUntilVisible:
+    element: "(?i)client email"
+    centerElement: true
+    timeout: 40000
+- takeScreenshot: diag-details-open
+- assertVisible: "diag end: keep the hierarchy"

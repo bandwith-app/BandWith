@@ -31,14 +31,12 @@ tags: [ios, android, keyboard]
     element: "(?i).*no end date"
     centerElement: true
     timeout: 40000
+- takeScreenshot: diag-before-tap
 - tapOn: "(?i).*no end date"
+- takeScreenshot: diag-after-tap
 - scrollUntilVisible:
     element: "(?i)client email"
     centerElement: true
     timeout: 40000
-- runFlow:
-    file: ../subflows/type-and-check.yaml
-    env:
-      FIELD: "(?i)events@aurora\\.example.*"
-      TEXT: "m"
-      SHOT: keyboard-contract-01-email
+- takeScreenshot: diag-details-open
+- assertVisible: "diag end: keep the hierarchy"

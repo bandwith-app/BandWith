@@ -1,14 +1,14 @@
-# On-screen keyboard (#180, #186), new contract (notes). A field is focused and typed in;
+# On-screen keyboard (#180, #186), new contract. A field is focused and typed in;
 # the keyboard probe (setup/bw-maestro-setup.js, subflows/type-and-check.yaml)
 # checks the keyboard came up, the field is in sight above it, not covered,
 # and got there in one move (no jump).
-# The document's text, opened with "Edit the text" (its own flow: with the
-# keyboard already up, iOS reports positions off by the page's scroll).
+# The client email, in Details at the bottom of the page: where the keyboard
+# comes up on phones (the document's text: keyboard-contract-notes).
 appId: ${APP_ID}
 # Android: read the WebView through Chrome DevTools (the accessibility tree
 # lags behind layers that open); needs the debug build (CAP_DEBUG).
 androidWebViewHierarchy: devtools
-name: keyboard-contract-notes
+name: keyboard-contract
 tags: [ios, android, keyboard]
 ---
 - runFlow: ../subflows/start.yaml
@@ -24,16 +24,19 @@ tags: [ios, android, keyboard]
     timeout: 40000
 - tapOn: "No contract yet.*"
 - assertVisible: "(?i)read it, then send it"
+# What the app filled in is in Details, under the document. Found by the line
+# under its name: another "Details…" is on a page still open under this one,
+# out of sight, and Android kept scrolling for that one (12-22).
 - scrollUntilVisible:
-    element: "(?i)edit the text"
+    element: "(?i).*no end date"
     centerElement: true
     timeout: 40000
-- tapOn: "(?i)edit the text"
-- runFlow:
-    file: ../subflows/type-and-check.yaml
-    env:
-      FIELD: "Performance: the band performs live.*"
-      FIELD_ID: "contract-notes"
-      FOCUSED: "yes"
-      TEXT: "Load-in at 18"
-      SHOT: keyboard-contract-notes-01
+- takeScreenshot: diag-before-tap
+- tapOn: "(?i).*no end date"
+- takeScreenshot: diag-after-tap
+- scrollUntilVisible:
+    element: "(?i)client email"
+    centerElement: true
+    timeout: 40000
+- takeScreenshot: diag-details-open
+- assertVisible: "diag end: keep the hierarchy"
