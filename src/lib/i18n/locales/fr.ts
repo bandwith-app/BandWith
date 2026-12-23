@@ -7950,6 +7950,8 @@ const dict: Dictionary = {
   "{done} of {total} set up": "{done} sur {total} prêts",
   "Set these up once. Every gig and rehearsal uses them.": "À préparer une seule fois. Chaque concert et chaque répétition s’en sert.",
   "Set up|button": "Préparer",
+  "Couldn’t check what’s waiting for you.": "Impossible de vérifier ce qui t’attend.",
+  "Couldn’t load your notifications": "Impossible de charger tes notifications",
 };
 
 export default dict;

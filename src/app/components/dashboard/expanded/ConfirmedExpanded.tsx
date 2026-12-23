@@ -3,6 +3,7 @@ import { uuidToNumericId } from '@/lib/numericId';
 import { motion, AnimatePresence } from 'motion/react';
 import { Copy, Loader2 } from '@/app/components/icons';
 import { Card, IconButton } from '@/app/components/bw/Screen';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { DateTile, EventMark, Metric } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
@@ -20,6 +21,9 @@ interface ConfirmedExpandedProps {
   onClose: () => void;
   events?: Event[];
   loading?: boolean;
+  /** The gigs could not be read and there is no kept copy. */
+  loadFailed?: boolean;
+  onRetry?: () => void;
 }
 
 /** "17:00:00" → "17:00"; empty → "--". */
@@ -51,7 +55,9 @@ const TimeTile: React.FC<{ label: string; value: string; className?: string }> =
 export const ConfirmedExpanded: React.FC<ConfirmedExpandedProps> = ({
   onClose,
   events: realEvents,
-  loading
+  loading,
+  loadFailed,
+  onRetry
 }) => {
   const t = useT();
   const { code: bandCurrency } = useCurrency(); // re-render money labels when the band currency changes
@@ -91,6 +97,7 @@ export const ConfirmedExpanded: React.FC<ConfirmedExpandedProps> = ({
   }, [realEvents, t, bandCurrency]);
 
   const nextGig = gigs[0];
+  const unread = !!loadFailed && gigs.length === 0;
   // "Booked" in the band's currency only; the other currencies apart, each in its own (180).
   const fees = feesByCurrency(gigs.map((g) => ({ fee: g.fee, currency: g.currency })), bandCurrency);
   const totalFee = fees.total;
@@ -117,7 +124,7 @@ export const ConfirmedExpanded: React.FC<ConfirmedExpandedProps> = ({
       <ExpandedTopBar
         title={t('Confirmed gigs')}
         onBack={onClose}
-        meta={<span className="bw-label-sm text-muted-foreground">{gigs.length}</span>}
+        meta={<span className="bw-label-sm text-muted-foreground">{unread ? '—' : gigs.length}</span>}
       />
 
       <div
@@ -127,8 +134,8 @@ export const ConfirmedExpanded: React.FC<ConfirmedExpandedProps> = ({
       >
         {/* Metrics (Figma Metric: one dot per gig / per €500 booked) */}
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-8">
-          <Metric label={t('Confirmed')} value={loading ? '-' : gigs.length} fill={gigs.length / 48} />
-          <Metric label={t('Booked')} value={loading ? '-' : shortEuro(totalFee)} fill={totalFee / (48 * 500)} />
+          <Metric label={t('Confirmed')} value={unread ? '—' : loading ? '-' : gigs.length} fill={gigs.length / 48} />
+          <Metric label={t('Booked')} value={unread ? '—' : loading ? '-' : shortEuro(totalFee)} fill={totalFee / (48 * 500)} />
         </div>
         {!loading && otherFees && (
           <p className="-mt-6 bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="confirmed-booked-other">
@@ -143,7 +150,9 @@ export const ConfirmedExpanded: React.FC<ConfirmedExpandedProps> = ({
           transition={{ delay: 0.2 }}
           onClick={(e) => e.stopPropagation()}
         >
-          {nextGig ? (
+          {unread ? (
+            <LoadFailed message={t('Couldn’t load your gigs')} onRetry={onRetry} retrying={loading} />
+          ) : nextGig ? (
             <div className="rounded-[24px] p-5 flex flex-col gap-4 bg-accent-gig text-accent-gig-foreground">
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0 flex flex-col gap-2">
@@ -177,7 +186,7 @@ export const ConfirmedExpanded: React.FC<ConfirmedExpandedProps> = ({
         </motion.section>
 
         {/* Gig list */}
-        {(loading || gigs.length > 1) && (
+        {!unread && (loading || gigs.length > 1) && (
           <section className="flex flex-col gap-4">
             <h2 className="bw-label-md text-foreground">{t('Upcoming gigs')}</h2>
             {loading ? (

@@ -529,8 +529,8 @@ export default function AuthenticatedApp() {
   // Data hooks
   const { data: dashboardData, loading: dashboardLoading, refetch: refetchDashboard, membersNews } = useDashboardData(realBand?.id || null, !isAdmin ? user?.id : null);
   const { data: financeData, loading: financeLoading, error: financeError, savedAt: financeSavedAt, refetch: refetchFinance } = useExpandedFinanceData((isAdmin && realBand?.id) || null);
-  const { events: confirmedEvents, loading: confirmedEventsLoading } = useExpandedEventsData(realBand?.id || null, ["confirmed"]);
-  const { events: pendingEvents, loading: pendingEventsLoading } = useExpandedEventsData(realBand?.id || null, ["draft", "pending", "quoted"]);
+  const { events: confirmedEvents, loading: confirmedEventsLoading, unread: confirmedUnread, refetch: refetchConfirmed } = useExpandedEventsData(realBand?.id || null, ["confirmed"]);
+  const { events: pendingEvents, loading: pendingEventsLoading, unread: pendingUnread, refetch: refetchPending } = useExpandedEventsData(realBand?.id || null, ["draft", "pending", "quoted"]);
   const { quotes: realQuotes, stats: quotesStats, loading: quotesLoading, error: quotesError, refetch: refetchExpandedQuotes } = useExpandedQuotesData(realBand?.id || null);
 
   // Navigation: one model for the menu, the two columns and Back
@@ -663,7 +663,7 @@ export default function AuthenticatedApp() {
   } | null>(null);
 
   // Rehearsal Polls & Proposals
-  const { polls: rehearsalPolls, refetch: refetchRehearsalPolls } = useRehearsalPolls(realBand?.id || null, user?.id || null, isAdminOfBand(realBand?.id));
+  const { polls: rehearsalPolls, error: pollsError, refetch: refetchRehearsalPolls } = useRehearsalPolls(realBand?.id || null, user?.id || null, isAdminOfBand(realBand?.id));
   const [showProposeRehearsalModal, setShowProposeRehearsalModal] = useState(false);
   const [showNoBandRehearsalModal, setShowNoBandRehearsalModal] = useState(false);
   // What the account with no band asked for (the dialog's sentence).
@@ -6322,6 +6322,27 @@ export default function AuthenticatedApp() {
     };
   }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, homeCurrency, isAdmin, user?.id, eventMembersMap, realQuotes, quotesLoading]);
 
+  // Not read and no kept copy: unknown, never "0" or "nothing" ("—", "Couldn’t load").
+  const datesUnknown = !eventsKnown && !masterEventsList?.length;
+  const readsFailing = !isOnline || !!eventsError || !!bandsError;
+  const lineupsUnknown = !isAdmin && !isSolo && !!masterEventsList?.length && !Object.keys(eventMembersMap).length;
+  const lineupsUnread = lineupsUnknown && (lineupsRead.failed || !isOnline);
+  const listUnread = (datesUnknown && readsFailing) || lineupsUnread;
+  const homeUnread = {
+    dates: datesUnknown,
+    revenue: datesUnknown && !dashboardData?.eventStats,
+    mine: datesUnknown || lineupsUnknown,
+    quotes: !!realBand?.id && !realQuotes && !dashboardData?.quoteStats && !computedDashboardData.quoteStats.totalQuotes,
+    turn: listUnread || (!!pollsError && !rehearsalPolls.length) || (isAdmin && !!quotesError && !realQuotes && !dashboardData?.recentQuotes?.length),
+  };
+  const retryUnread = () => {
+    void refetchEvents();
+    void refetchDashboard?.();
+    void refetchRehearsalPolls();
+    void refetchExpandedQuotes();
+    setMembersRefreshKey((k) => k + 1);
+  };
+
   const scrollerMask =
     isCreateEventOpen || activeTab === 'Chat' || !!selectedChat || !!expandedCard || isIdentityOpen || isBandSwitcherOpen
       ? 'none'
@@ -6409,7 +6430,7 @@ export default function AuthenticatedApp() {
             own content per band, so the new band still animates in. */}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");
@@ -6553,9 +6574,9 @@ export default function AuthenticatedApp() {
 
         <AnimatePresence>
           {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} flow={financeData.flow} transactions={financeData.recentTransactions} loading={financeLoading} error={financeError} savedAt={financeSavedAt} onRefetch={refetchFinance} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
-          {expandedCard === "pending" && <PendingExpanded key="pending-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} eventFilter={eventFilter} setEventFilter={setEventFilter} events={pendingEvents} loading={pendingEventsLoading} />}
+          {expandedCard === "pending" && <PendingExpanded key="pending-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} eventFilter={eventFilter} setEventFilter={setEventFilter} events={pendingEvents} loading={pendingEventsLoading} loadFailed={pendingUnread} onRetry={() => void refetchPending()} />}
           {isAdmin && expandedCard === "quotes" && <QuotesExpanded key={`quotes-expanded-${nav.top.hub?.key}`} bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} loadFailed={!!quotesError} onRetryLoad={() => void refetchExpandedQuotes()} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} frontKey={frontKey} pageInFrontRef={quotePageInFrontRef} focusQuoteId={quoteFocus?.id ?? null} focusAskedAt={quoteFocus?.at} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
-          {expandedCard === "confirmed" && <ConfirmedExpanded key="confirmed-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} events={myConfirmedEvents} loading={confirmedEventsLoading} />}
+          {expandedCard === "confirmed" && <ConfirmedExpanded key="confirmed-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} events={myConfirmedEvents} loading={confirmedEventsLoading} loadFailed={confirmedUnread || (lineupsUnread && confirmedEvents.length > 0)} onRetry={() => { void refetchConfirmed(); setMembersRefreshKey((k) => k + 1); }} />}
           {expandedCard === "rehearsal" && currentRehearsal ? (
             <RehearsalExpanded key="rehearsal-expanded" upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} rehearsalIndex={rehearsalIndex} setRehearsalIndex={setRehearsalIndex} rehearsalViewMode={rehearsalViewMode} setRehearsalViewMode={setRehearsalViewMode} onGoLive={() => { const id = currentRehearsal.eventId; setExpandedCard(null); if (id) handleGoLive(id); }} onClose={() => setExpandedCard(null)} onDecline={handleRehearsalDecline} />
           ) : expandedCard === "rehearsal" ? (
@@ -6726,6 +6747,8 @@ export default function AuthenticatedApp() {
             <PastEventsView
               key="past-events"
               onClose={() => setShowPastEvents(false)}
+              loadFailed={listUnread}
+              onRetry={retryUnread}
               // Its own filters: the calendar's (Drafts, a search) would empty it.
               allEvents={visibleEvents}
               onEventClick={handleEventCardClick}
@@ -7045,6 +7068,9 @@ export default function AuthenticatedApp() {
             onClose={closeInbox}
             notification={shownSelectedNotification}
             notifications={shownSelectedNotifications}
+            loadFailed={!!notificationsError && !notificationsReadAt()}
+            retrying={notificationsLoading}
+            onRetry={() => void refetchNotifications()}
             // Conflicts: the member's calendar (not declined, theirs). The invite's own event, for
             // its day and time: every event this phone has, a declined one too (Codex rev4 of #703 #8).
             calendarEvents={events}

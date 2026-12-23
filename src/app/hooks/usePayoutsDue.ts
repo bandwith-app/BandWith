@@ -16,6 +16,8 @@ export interface PayoutsStatus {
   due: GigPayouts[] | null;
   /** M1: payouts sent and waiting for the member's "Received" (see payoutsAwaiting). */
   awaiting: AwaitingPayout[];
+  /** The last load failed; with `due` still null, what is owed is unknown. */
+  failed?: boolean;
 }
 
 const NOTHING: PayoutsStatus = { due: [], awaiting: [] };
@@ -55,7 +57,9 @@ export function usePayoutsStatus(
       .lte('event_date', ymd(now))
       .order('event_date', { ascending: false })
       .limit(200);
-    if (isCancelled() || gigsError) return;
+    if (isCancelled()) return;
+    const fail = () => setResult((prev) => ({ ...prev, failed: true }));
+    if (gigsError) return fail();
     const ids = (gigs || []).map((g: { id: string }) => g.id);
     if (ids.length === 0) {
       setResult(NOTHING);
@@ -65,7 +69,8 @@ export function usePayoutsStatus(
       supabase.from('event_members').select('event_id, user_id, status').in('event_id', ids),
       getEventMemberPayouts(ids),
     ]);
-    if (isCancelled() || membersError || money.error) return;
+    if (isCancelled()) return;
+    if (membersError || money.error) return fail();
     const input = { gigs: gigs || [], members: members || [], money: money.data, now, viewerId, isAdmin };
     const due = payoutsDue(input);
     // Admins: which of the gigs with payouts due wait for the client's money.
@@ -96,10 +101,12 @@ export function usePayoutsStatus(
       if (document.visibilityState === 'visible') reload();
     };
     window.addEventListener(PAYOUTS_CHANGED, reload);
+    window.addEventListener('online', reload);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
       window.removeEventListener(PAYOUTS_CHANGED, reload);
+      window.removeEventListener('online', reload);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [load]);

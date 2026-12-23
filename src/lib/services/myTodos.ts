@@ -25,6 +25,8 @@ let saved: MyTodo[] | null = null;
 let shown: MyTodo[] | null = null;
 /** Closed by those changes: hidden until a read that began after they were sent. */
 let closed: ReadonlySet<string> = new Set();
+/** The read failed and there is no copy: their to-dos are unknown, not none. */
+let unread = false;
 /** Reads started, and the last one drawn: an older answer never replaces a newer one. */
 let started = 0;
 let drawn = 0;
@@ -39,6 +41,7 @@ const forget = () => {
   owner = null;
   saved = null;
   closed = new Set();
+  unread = false;
   draw(null);
 };
 onDeviceAccountLeaves(forget);
@@ -116,7 +119,16 @@ async function load(userId: string): Promise<void> {
     }
   }
   const rows = await read(userId).catch(() => null);
-  if (!rows || !still()) return; // no signal: what is on screen stays
+  if (!still()) return;
+  if (!rows) {
+    // No signal: what is on screen stays.
+    if (!saved) {
+      unread = true;
+      listeners.forEach((l) => l());
+    }
+    return;
+  }
+  unread = false;
   const { open, gone } = await withWaiting(rows, userId);
   if (!still() || mine < drawn) return;
   drawn = mine;
@@ -183,4 +195,10 @@ export function useMyTodos(userId: string | null | undefined, bandId: string | n
   const all = useSyncExternalStore(subscribe, () => shown, () => shown);
   const list = on && owner === userId ? all : null;
   return useMemo(() => list?.filter((x) => x.event.bandId === bandId) ?? NONE, [list, bandId]);
+}
+
+/** Their to-dos could not be read, now or ever on this device. */
+export function useMyTodosUnread(userId: string | null | undefined, bandId: string | null | undefined): boolean {
+  const failed = useSyncExternalStore(subscribe, () => unread, () => unread);
+  return !!bandId && !!userId && owner === userId && failed;
 }

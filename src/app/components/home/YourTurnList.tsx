@@ -3,6 +3,7 @@ import { askSpot, type SpotFocus } from '@/lib/spotlight';
 import { Calendar, FileText, ListChecks, Lock, Music, Poll, Repeat, Users, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { EmptyState } from '@/app/components/ui/EmptyState';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { useT, dateName, intlLocale } from '@/lib/i18n';
 import { currencySymbol, money } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
@@ -345,12 +346,26 @@ export const YourTurnList: React.FC<{
   /** Rows shown before "n more" (phone); omit to show all (iPad). */
   limit?: number;
   className?: string;
-}> = ({ items, isAdmin, handlers, limit, className }) => {
+  /** Something that could wait on me could not be read: never "all caught up". */
+  unread?: boolean;
+  onRetry?: () => void;
+}> = ({ items, isAdmin, handlers, limit, className, unread, onRetry }) => {
   const t = useT();
   const [all, setAll] = React.useState(false);
   const headingId = React.useId();
   const shown = all || !limit ? items : items.slice(0, limit);
   const hidden = items.length - shown.length;
+  const couldNotCheck = unread && <LoadFailed compact message={t('Couldn’t check what’s waiting for you.')} onRetry={onRetry} />;
+  if (!items.length && unread) {
+    return (
+      <section className={cn('flex flex-col gap-3', className)} aria-labelledby={headingId} data-testid="your-turn">
+        <HomeLabel id={headingId} turn>
+          {t('Your turn')}
+        </HomeLabel>
+        {couldNotCheck}
+      </section>
+    );
+  }
   if (!items.length) {
     return (
       <section className={cn('flex flex-col gap-1', className)} aria-labelledby={headingId} data-testid="your-turn">
@@ -381,6 +396,7 @@ export const YourTurnList: React.FC<{
           {t('{count} more', { count: hidden })}
         </button>
       )}
+      {couldNotCheck}
     </section>
   );
 };
