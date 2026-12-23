@@ -1170,7 +1170,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // On two columns a gig or a chat opened since is where that page was.
   const beneath = useBeneath(pageOpen, frontKey) || !!suggestionsScreen || !!toPractisePage;
   const listAlone = !pageOpen && !beneath && !(rail.twoPane && frontKey);
-  useMusicPage(covered ? null : pageOpen ? (beneath ? null : pageOpen) : listAlone ? 'songs' : null, { hub: 'repertoire' });
+  useMusicPage(covered ? null : pageOpen ? (beneath ? null : pageOpen) : listAlone ? 'songs' : null, { hub: 'repertoire', ready: !!editingSetlistId || !openSongId || songs.some((s) => s.id === openSongId) });
   useMusicList(rail.twoPane && !covered ? 'repertoire' : null);
   // Two columns: another song or setlist tapped in the list with the lyrics open over this one. It would
   // open under them, a tap that does nothing: they close, and the song plays on in the small player.

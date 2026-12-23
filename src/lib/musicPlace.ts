@@ -23,7 +23,7 @@ import { spotAsked } from './spotlight';
  */
 
 /** 'songs' | 'song:<id>' | 'setlist:<id>' | 'suggestion:<id>' | 'practise' | 'reader:<song id>' */
-type Page = { place: string; hub?: string; again?: () => void };
+type Page = { place: string; hub?: string; again?: () => void; /** Its own content is still loading. */ loading?: boolean };
 interface Owner extends Page {
   /** Played with the lyrics, to practice. */
   practice: boolean;
@@ -64,7 +64,7 @@ let offer: Offer | null = null;
 /** Resumed: its page is on its way (`key`: the place it comes back to; `there`: that place is on screen). */
 let coming: { until: number; key: string; there: boolean } | null = null;
 /** Resumed with its lyrics: they open once its page is there, so they are over it and Back closes them first. */
-let withLyrics: { place: string; doc: LyricsDoc } | null = null;
+let withLyrics: { place: string; doc: LyricsDoc; until: number } | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 /** A notification about it was tapped: how long its page may still take. */
 let asked: { ask: unknown; until: number } | null = null;
@@ -118,6 +118,9 @@ const playing = (): PracticeSession | null => {
 };
 const active = () => !!playerState().track || !!practiceSession()?.name;
 const shown = (place: string) => !covers.size && [...pages.values()].some((p) => p.place === place);
+
+/** On screen with its content: a song's page shows once the song is read. */
+const drawn = (place: string) => !covers.size && [...pages.values()].some((p) => p.place === place && !p.loading);
 
 function where(o: Owner | null): 'page' | 'list' | false {
   if (!o) return false;
@@ -205,8 +208,8 @@ function settle() {
     if (at === 'list' && seen !== host.current.onScreen) closed = null;
     seen = host.current.onScreen;
     coming = null;
-    if (withLyrics && withLyrics.place !== owner.place) withLyrics = null;
-    else if (withLyrics && at === 'page') {
+    if (withLyrics && (withLyrics.place !== owner.place || Date.now() > withLyrics.until)) withLyrics = null;
+    else if (withLyrics && drawn(owner.place)) {
       const words = withLyrics.doc;
       withLyrics = null;
       if (words.songId === playerState().track?.id && !currentLyricsDoc()) openLyrics(words);
@@ -268,7 +271,7 @@ function resume(o: Offer) {
       }
       const words = o.doc && { ...o.doc, autoStart: false };
       if (words && o.owner.place.startsWith('reader:')) openLyrics(words);
-      else withLyrics = words && { place: o.owner.place, doc: words };
+      else withLyrics = words && { place: o.owner.place, doc: words, until: Date.now() + COMING_MS };
       const play = () => void playTrack(o.track, o.ref, o.at);
       if (o.session) returnToPractice(o.session, play);
       else play();
@@ -301,9 +304,10 @@ export const playsFrom = (place: string, hub?: string): void => {
 
 // ── The pages ────────────────────────────────────────────────────────────
 
-/** This page is on screen (null: it isn't) and can play. `hub`: the list it is in; `again` opens it for Resume. */
-export function useMusicPage(place: string | null, opts: { hub?: string; again?: () => void } = {}): void {
+/** This page is on screen (null: it isn't) and can play. `hub`: the list it is in; `again` opens it for Resume; `ready` false: still loading. */
+export function useMusicPage(place: string | null, opts: { hub?: string; again?: () => void; ready?: boolean } = {}): void {
   const { hub } = opts;
+  const loading = opts.ready === false;
   const has = !!opts.again;
   // `again` as it was while this place was on screen: once it leaves, it no longer knows which one it showed.
   const own = useRef<{ place: string | null; again?: () => void }>({ place: null });
@@ -313,13 +317,13 @@ export function useMusicPage(place: string | null, opts: { hub?: string; again?:
     if (!place) return;
     const me = Symbol(place);
     const mine = own.current;
-    pages.set(me, { place, hub, ...(has ? { again: () => mine.again?.() } : {}) });
+    pages.set(me, { place, hub, loading, ...(has ? { again: () => mine.again?.() } : {}) });
     look();
     return () => {
       pages.delete(me);
       look();
     };
-  }, [place, hub, has]);
+  }, [place, hub, has, loading]);
 }
 
 /** Two columns: this hub's list is on screen (null: it isn't), whatever is beside it. */

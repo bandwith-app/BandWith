@@ -9,13 +9,17 @@
 const CEILING = 160;
 
 export function raiseAboveOpenPanes(probe: HTMLElement | null): void {
+  raise(probe, '.bw-pane-detail');
+}
+
+function raise(probe: HTMLElement | null, panes: string): void {
   // Put on an element inside the screen: a ref on AnimatePresence's direct
   // child makes motion read `props.ref`, which React 18 warns about.
   const el = probe?.closest<HTMLElement>('.bw-pane-detail') ?? null;
   if (!el || typeof window === 'undefined') return;
   const own = Number.parseInt(window.getComputedStyle(el).zIndex, 10) || 0;
   let top = own;
-  document.querySelectorAll<HTMLElement>('.bw-pane-detail').forEach((other) => {
+  document.querySelectorAll<HTMLElement>(panes).forEach((other) => {
     if (other === el || other.contains(el) || el.contains(other)) return;
     if (other.getClientRects().length === 0) return;
     const z = Number.parseInt(window.getComputedStyle(other).zIndex, 10);
@@ -32,8 +36,9 @@ export function raiseAboveOpenPanes(probe: HTMLElement | null): void {
  * Returns the clean-up.
  */
 export function raiseAsPanesArrive(probe: HTMLElement | null): () => void {
-  const lift = () => raiseAboveOpenPanes(probe);
-  lift();
+  raiseAboveOpenPanes(probe);
+  // Lyrics that open now open over this page (Resume brings them back with it): newer, not on their way.
+  const lift = () => raise(probe, '.bw-pane-detail:not(.bw-fold-reader)');
   if (typeof MutationObserver === 'undefined') return () => {};
   const mo = new MutationObserver(lift);
   mo.observe(document.body, { childList: true, subtree: true });

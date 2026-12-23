@@ -43,6 +43,20 @@ describe('a page opened while another pane is on its way', () => {
     stop();
   });
 
+  it('the lyrics opened over it in that moment stay over it (Resume to To practice)', async () => {
+    const page = pane(74);
+    const stop = raiseAsPanesArrive(page.probe);
+    const lyrics = pane(150);
+    lyrics.el.classList.add('bw-fold-reader');
+    await drawn();
+    expect(z(page.el)).toBe(74);
+    // Any other pane still on its way: above it, as before.
+    pane(100);
+    await drawn();
+    expect(z(page.el)).toBe(101);
+    stop();
+  });
+
   it('later, a pane the person opens stays on top', async () => {
     vi.useFakeTimers();
     const files = pane(74);
