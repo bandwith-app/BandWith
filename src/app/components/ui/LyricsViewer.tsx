@@ -18,6 +18,7 @@ import { playTrack, usePlayer } from '@/lib/audioPlayer';
 import { PracticeEmbed, PracticeNextRow, PracticePlayerBar, PracticeQueueBar, PracticeStartBar } from './PracticePlayer';
 import { practiceStep } from '@/lib/practiceSession';
 import { useSystemBack } from '@/lib/backStack';
+import { useMusicPage } from '@/lib/musicPlace';
 import { useT } from '@/lib/i18n';
 import { availableViews, hasInlineChords, normalizeLyrics, resolveView, sectionLabel } from '@/lib/songFormat';
 import { SongBody, SongViewTabs, songViewLabel, useSongViewPreference } from './SongViews';
@@ -339,9 +340,10 @@ export const LyricsViewer: React.FC = () => {
     closeLyrics();
     return true;
   });
-  // A notification or a menu item opens its page in front, never behind the reader. The music
-  // goes on, in the mini player.
+  // A notification or a menu item opens its page in front, never behind the reader.
   useCloseOnNavigate(!!doc, closeLyrics);
+  // Opened with no page that plays under it (from Home), the song is the reader's own.
+  useMusicPage(doc?.songId ? `reader:${doc.songId}` : null);
 
   const isThisTrack = !!doc?.songId && player.track?.id === doc.songId;
   // Admins fix the chords from the reader (the band song, the same for everyone).

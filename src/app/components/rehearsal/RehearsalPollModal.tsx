@@ -28,6 +28,7 @@ import { toLocalDateString } from '../../../lib/dates';
 import { DatePicker } from '@/app/components/ui/DatePicker';
 import { personName, personInitials } from '@/lib/personName';
 import { useT, intlLocale, shortWeekday } from '@/lib/i18n';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { userMessage } from '@/lib/userError';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { useBandFreeDays, useCandidateFreeCounts, slotKey } from '@/lib/bandAvailability';
@@ -105,6 +106,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   carry,
 }) => {
   const t = useT();
+  // A message ("Practice stopped · Resume") shows above its buttons.
+  const barRef = useToastClear();
   // iPad (data-bw-wide, no Duo rail): the poll opens as a one-screen composer
   // (Figma iPad · 05 "Rehearsal / New · Poll availability").
   const { composer: composerOn, landscape } = useComposerLayout();
@@ -1539,6 +1542,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
 
         {/* CTA bar (hidden while typing: it covered the venue suggestions) */}
         <div
+          ref={barRef}
           className="bw-poll-cta shrink-0 px-4 pt-3 bg-background"
           style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}
         >

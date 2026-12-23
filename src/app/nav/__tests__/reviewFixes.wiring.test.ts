@@ -167,7 +167,7 @@ describe('local e2e 12-21', () => {
     expect(app).toMatch(/behind=\{inboxPageInFront\}/);
     // The pages mounted over the whole app close too: To practice, Band files, the lyrics reader.
     const fronts = app.slice(app.indexOf('closeFrontsRef.current = (sheet) => {'), app.indexOf('emitNavigate(nav.lit);'));
-    for (const close of ['closeToPractise', 'closeBandFiles', 'closeLyrics', 'closeChordEditor', 'closeSuggestChange']) expect(fronts).toContain(`${close}();`);
+    for (const close of ['closeToPractise', 'closeBandFiles', 'closeLyricsToLeave', 'closeChordEditor', 'closeSuggestChange']) expect(fronts).toContain(`${close}();`);
     // They hold typed text (chords): a quote opened from Home or from its toast asks about it first.
     const quoteOpens = [...app.matchAll(/(.{0,24})closeLayersFor\("card"\); setQuoteFocus\((?:quoteId|savedQuoteId)\)/g)].map((m) => m[1]);
     expect(quoteOpens).toHaveLength(2);

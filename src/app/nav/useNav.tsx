@@ -55,6 +55,8 @@ export interface Nav {
   /** One step back; false when there is nowhere to go. */
   back: () => boolean;
   update: (id: LayerId, arg: unknown | ((prev: unknown) => unknown)) => void;
+  /** A place left earlier (`now()` taken then), on screen again. */
+  restore: (to: NavState) => void;
   /** What Back returns to, for "← {name}"; null at the start. */
   backName: ReturnType<typeof placeName> | null;
   /** The latest state, for handlers that run after a render (timers, listeners). */
@@ -199,6 +201,7 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
     (id: LayerId, arg: unknown | ((prev: unknown) => unknown)) => dispatch({ type: 'update', id, arg }),
     [dispatch],
   );
+  const restore = useCallback((to: NavState) => dispatch({ type: 'restore', to }), [dispatch]);
   const now = useCallback(() => latest.current, []);
   const twoPane = useRef(false);
   const front = useRef<false | 'front' | 'again' | 'own'>(false);
@@ -225,6 +228,7 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
       close,
       back,
       update,
+      restore,
       twoPane,
       inFront,
       isInFront,
@@ -233,7 +237,7 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
       now,
       backFloor,
     };
-  }, [state, go, openTab, openHub, openDetail, close, back, update, now, backFloor, inFront, isInFront]);
+  }, [state, go, openTab, openHub, openDetail, close, back, update, restore, now, backFloor, inFront, isInFront]);
 }
 
 export const NavProvider: React.FC<{ value: Nav; children: React.ReactNode }> = ({ value, children }) => (
@@ -258,7 +262,7 @@ const chatOverBoth = () => {
 };
 
 /** The open hub `id` is beneath something: a page over it, or the detail (beside it on two columns, unless that keeps another aside or is a chat over both). */
-function hubCovered(nav: Nav, top: Place, id: LayerId): boolean {
+export function hubCovered(nav: Nav, top: Place, id: LayerId): boolean {
   if (top.over) return top.over.id !== id;
   return top.hub?.id === id && !!top.detail
     && (!nav.twoPane.current || !!top.aside || (top.detail.id === 'chat' && chatOverBoth()));

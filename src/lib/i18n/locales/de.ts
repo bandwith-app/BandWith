@@ -7508,6 +7508,8 @@ const dict: Dictionary = {
   "Each singer gets a color. Tap a name, then their lines.": "Jeder Sänger hat eine Farbe. Tippe auf einen Namen, dann auf seine Zeilen.",
   "Lines you don’t sing are dimmed. Tap Everyone to see them all.": "Zeilen, die du nicht singst, sind abgedunkelt. Tippe auf Alle, um alle zu sehen.",
   "Practice setlist": "Setlist üben",
+  "Practice stopped": "Üben gestoppt",
+  "Music stopped": "Musik gestoppt",
   "Starts by itself": "Startet von selbst",
   "Last song of the setlist": "Letzter Song der Setlist",
   "{n} of {total} · {name}": "{n} von {total} · {name}",
