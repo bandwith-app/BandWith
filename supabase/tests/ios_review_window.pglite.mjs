@@ -173,6 +173,35 @@ const HIDDEN = (o) => o?.ok === false && o?.reason === 'off' && o?.sandbox === f
   await refused('Apple sandbox, Bandleader of someone who runs no band', 'apple', { subscription_id: 'a5', payer_user_id: MIXED, sku: 'bw_bandleader_monthly' });
 }
 
+// ----------------------------------- a real plan is never replaced --
+{
+  const h = await fresh(OPEN);
+  await h.apply('paddle', { subscription_id: 'r1', type: 'subscription.created', payer_user_id: REVIEW, band_id: N1, price_id: 'pri_pm', period_end: iso(20) }, false);
+  const paid = await h.q1(`SELECT billing_account_id AS a FROM public.band_plans WHERE band_id = '${N1}'`);
+  await h.apply('apple', { subscription_id: 'a6', payer_user_id: REVIEW, sku: 'bw_bandleader_monthly' }, true);
+  await h.db.exec('SELECT public.bw_bandleader_sync_all()');
+  const now = await h.q1(`SELECT billing_account_id AS a FROM public.band_plans WHERE band_id = '${N1}'`);
+  ok(!!paid.a && now.a === paid.a && (await h.plan(N1)) === 'pro', 'a new band with a real Pro keeps it when its payer buys a sandbox Bandleader');
+}
+{
+  const h = await fresh(OPEN);
+  await h.apply('paddle', { subscription_id: 'r2', type: 'subscription.created', payer_user_id: REVIEW, price_id: 'pri_bm', period_end: iso(20) }, false);
+  const paid = await h.rows();
+  await h.apply('apple', { subscription_id: 'a7', payer_user_id: REVIEW, sku: 'bw_bandleader_monthly' }, true);
+  await h.db.exec('SELECT public.bw_bandleader_sync_all()');
+  const accounts = (r) => JSON.stringify(JSON.parse(r).map((x) => [x.band_id, x.billing_account_id, x.plan]));
+  ok(paid.includes('bandleader') && accounts(await h.rows()) === accounts(paid), 'and so do the bands of a real Bandleader');
+}
+{
+  // The window closes with a sandbox Bandleader running: the daily job stops covering, and a real plan can start.
+  const h = await fresh(OPEN);
+  await h.apply('apple', { subscription_id: 'a8', payer_user_id: REVIEW, sku: 'bw_bandleader_monthly' }, true);
+  const open = [await h.plan(N1), await h.plan(N2)];
+  await h.window(undefined);
+  await h.db.exec('SELECT public.bw_bandleader_sync_all(); SELECT public.bw_billing_reconcile();');
+  ok(open.join() === 'bandleader,bandleader' && (await h.plan(N1)) === 'free' && (await h.plan(N2)) === 'free', `closed, then the daily job: the sandbox Bandleader covers no new band (was ${open})`);
+}
+
 // ------------------------------------ the demo account, window open --
 {
   const h = await fresh(OPEN);
@@ -231,6 +260,8 @@ for (const w of [undefined, OPEN]) {
   const r = await h.apply('apple', { subscription_id: 'live1', payer_user_id: OLD, band_id: O1, sku: 'bw_pro_monthly' }, false);
   const a = await h.q1(`SELECT sandbox FROM public.billing_accounts WHERE provider_subscription_id = 'live1'`);
   ok(r.result === 'applied' && a.sandbox === false && (await h.plan(O1)) === 'pro', `window ${w ? 'open' : 'closed'}: a real Apple payment is handled as before (got ${JSON.stringify(r)})`);
+  const r2 = await h.apply('apple', { subscription_id: 'live2', payer_user_id: REVIEW, band_id: N1, sku: 'bw_pro_monthly' }, false);
+  ok(r2.result === 'applied' && (await h.plan(N1)) === 'pro', `window ${w ? 'open' : 'closed'}: on a new band too (got ${JSON.stringify(r2)})`);
 }
 
 // ------------------------------------------------------ who may call --

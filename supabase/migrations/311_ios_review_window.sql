@@ -12,7 +12,10 @@
 -- Both are a date and a time with its zone. Missing or malformed = closed, never an error.
 -- CLOSE IT BEFORE THE APP IS RELEASED: a customer's App Store app looks the same to
 -- the server as the reviewer's, so with the window open a new band would be offered
--- the plans, and pay for real, before plans_checkout is on.
+-- the plans, and pay for real, before plans_checkout is on. A TestFlight tester's looks the
+-- same too: one who makes a band in the window is offered free test purchases.
+-- "Made since" is bands.created_at, which a band's admin can write (002): the most they get
+-- is a test plan on a band of their own, never one of someone else's or a real payment.
 --
 -- Not changed: plans_checkout and plans_enforced; bands from before the window and listed
 -- bands; real (production) events, Google's and Paddle's; signatures and grants.
@@ -120,7 +123,8 @@ $function$;
 REVOKE ALL ON FUNCTION public.bw_ios_review_payer(uuid) FROM PUBLIC, anon, authenticated;
 
 -- The bands a sandbox account may cover: the listed ones and, for an App Store account
--- in the window, the new ones among its own and its payer's.
+-- in the window, the new ones among its own and its payer's. Never one with a real plan
+-- running: a test purchase must not take its place.
 CREATE OR REPLACE FUNCTION public.bw_billing_sandbox_bands(p_account_id uuid)
  RETURNS uuid[]
  LANGUAGE sql
@@ -135,7 +139,9 @@ AS $function$
                   UNION
                   SELECT m.band_id FROM band_members m
                    WHERE m.user_id = a.payer_user_id AND m.role = 'admin' AND COALESCE(m.is_active, true)) x
-                WHERE a.id = p_account_id AND a.provider = 'apple' AND public.bw_ios_review_band(x.band_id));
+                WHERE a.id = p_account_id AND a.provider = 'apple' AND public.bw_ios_review_band(x.band_id)
+                  AND NOT EXISTS (SELECT 1 FROM band_plans q JOIN billing_accounts o ON o.id = q.billing_account_id
+                                   WHERE q.band_id = x.band_id AND NOT o.sandbox AND o.status IN ('active', 'trialing', 'past_due')));
 $function$;
 REVOKE ALL ON FUNCTION public.bw_billing_sandbox_bands(uuid) FROM PUBLIC, anon, authenticated;
 
