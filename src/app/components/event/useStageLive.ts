@@ -222,6 +222,12 @@ const SAVE_DELAY_MS = 700;
 /** The highest seq this phone sent per gig (kept across closing Stage): its next ones never go below it (Claude on #280). */
 const ownSeqs = new Map<string, number>();
 /**
+ * A state this phone sends is always newer than the one it holds. Who built it may have read a state
+ * from before the last send: the stage manager's full screen changes song (a Stop) and plays in the
+ * same tick, and two states with the same seq are one to the band, the second is dropped.
+ */
+const newerThan = <S extends { seq: number }>(next: S, held: { seq: number } | null): S => (held && next.seq <= held.seq ? { ...next, seq: nextSeq(held.seq) } : next);
+/**
  * The last state, unless its seq is far ahead of now (a clock that ran fast,
  * since fixed): then it counts as none, so the next state (ours, or that
  * leader's) applies at once instead of waiting for the clock to catch up
@@ -1555,7 +1561,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     (next: PlayheadState) => {
       // Switched off (follow_tempo): no playhead, here or sent.
       if (!followTempoOnRef.current) return;
-      const state = { ...next, from: clientId };
+      const state = { ...newerThan(next, playheadRef.current), from: clientId };
       playheadRef.current = state;
       setPlayheadState(state);
       if (state.on) setResumedId(null);
@@ -1588,7 +1594,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     (next: CountInState) => {
       // Switched off (count_in): no count-in, here or sent.
       if (!countInOnRef.current) return;
-      const state = { ...next, from: clientId };
+      const state = { ...newerThan(next, countInRef.current), from: clientId };
       countInRef.current = state;
       countInBleRef.current = false;
       setCountInState(state);
@@ -1919,10 +1925,11 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   const pausedBy = playhead?.paused && playhead.from !== clientId ? playhead.from : null;
   const pauseOrphan = !!pausedBy && !rtLeaders.has(pausedBy) && presenceGoneRef.current.has(pausedBy) && (leads || rtLeaders.size > 0);
   useEffect(() => {
-    if (!pauseOrphan) return;
+    // The lead just passed to this phone and it made the pause its own (above): that one stays.
+    if (!pauseOrphan || playheadRef.current?.from === clientId) return;
     playheadRef.current = null;
     setPlayheadState(null);
-  }, [pauseOrphan]);
+  }, [pauseOrphan, clientId]);
   // The band moved to another song after the pause (an older app stops only what plays): forgotten.
   // Here for whoever leads; a member's phone does it as the leader's state comes in (receive).
   const pauseLeft = leads && !!playhead?.paused && lastRef.current?.from === clientId && lastRef.current.songId !== playhead.songId;
