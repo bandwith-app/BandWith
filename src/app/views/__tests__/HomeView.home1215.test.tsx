@@ -83,7 +83,7 @@ describe('Home, 12-15', () => {
     renderHome({ isAdmin: true, dashboardData: { upcomingEvents: [], recentQuotes: [], eventStats: { totalRevenue: 0, confirmedEvents: 0 } } });
     expect(screen.getByTestId('get-started')).toBeTruthy();
     expect(screen.queryByText('You’re all caught up')).toBeNull();
-    expect(screen.queryByText('REVENUE')).toBeNull();
+    expect(screen.queryByText(/^BOOKED/)).toBeNull();
     await waitFor(() => expect(screen.getByText('3 invites sent · waiting for them to join')).toBeTruthy());
     const more = screen.getByRole('button', { name: 'Invite more: Invite the band' });
     expect(more.className).not.toMatch(/bg-accent/);

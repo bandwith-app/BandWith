@@ -87,9 +87,11 @@ describe('Home money', () => {
     expect(onReviewPayouts).not.toHaveBeenCalled();
   });
 
-  it('admin: personal gigs are shown apart from REVENUE', () => {
+  it('admin: the year’s fees are Booked and open Analytics; personal gigs are apart', () => {
     role.isAdmin = true;
+    const onQuickAction = vi.fn();
     renderHome({
+      onQuickAction,
       isAdmin: true,
       dashboardData: {
         upcomingEvents: [],
@@ -98,7 +100,9 @@ describe('Home money', () => {
         quoteStats: { totalQuotes: 0, pendingQuotes: 0, acceptedQuotes: 0, totalPipeline: 0, acceptedRevenue: 0 },
       },
     });
-    expect(screen.getByTestId('home-personal-revenue').textContent).toMatch(/400\. Not in revenue/);
+    expect(screen.getByTestId('home-personal-revenue').textContent).toMatch(/400\. Not in this total/);
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`BOOKED · ${new Date().getFullYear()}`) }));
+    expect(onQuickAction).toHaveBeenCalledWith('View Analytics');
   });
 
   // Codex delta 12-17 (M1): a USD band's euros are never added into REVENUE; they show apart, in euros.

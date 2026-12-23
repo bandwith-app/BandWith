@@ -931,10 +931,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onClick={() => setExpandedCard('quotes')}
             />
             <Metric
-              label={t('REVENUE')}
+              // The band's fees of the year, called Booked in Analytics too: it opens there.
+              label={t('BOOKED · {year}', { year: memberStats?.year ?? new Date().getFullYear() })}
               value={dashboardLoading ? '-' : revenueDots}
               fill={revenueFill}
-              onClick={() => setExpandedCard('finance')}
+              onClick={onQuickAction ? () => onQuickAction('View Analytics') : undefined}
             />
           </>
         ) : (
@@ -956,7 +957,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         {isAdmin && !isSolo && personalRevenue > 0 && (
           // A-1: the admin's own personal gigs, apart from the band's revenue.
           <p className="col-span-full -mt-4 bw-body-sm text-muted-foreground" data-testid="home-personal-revenue">
-            {t('Your personal gigs this year: {amount}. Not in revenue.', { amount: shortMoney(personalRevenue) })}
+            {t('Your personal gigs this year: {amount}. Not in this total.', { amount: shortMoney(personalRevenue) })}
           </p>
         )}
         {!isSolo && otherMoney && (

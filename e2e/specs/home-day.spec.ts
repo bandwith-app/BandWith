@@ -435,7 +435,7 @@ test.describe('a member', () => {
     await expect(mine).toContainText(app.t('Your fee'));
     await expect(day(app).getByTestId('day-lineup')).toHaveCount(0);
     await expect(day(app).getByTestId('day-missing')).toHaveCount(0);
-    await expect(day(app)).not.toContainText(app.t('REVENUE'));
+    await expect(day(app)).not.toContainText(app.t('BOOKED · {year}', { year: '' }).trim());
     // An answer told to someone who was an admin then: not theirs to see now.
     await expect(day(app).getByTestId('day-changes')).not.toContainText(app.t('{name} is in', { name: '' }).trim());
     await shot(app, 'day-member');
