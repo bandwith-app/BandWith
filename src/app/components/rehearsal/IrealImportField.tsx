@@ -7,6 +7,7 @@ import { lyricsSummary, openLyrics } from '@/lib/lyrics';
 import { normalizeLyrics } from '@/lib/songFormat';
 import { useT } from '@/lib/i18n';
 import type { ImportedSong } from '@/lib/songImport';
+import type { TimesFor } from './LineTimesNotes';
 import { ChordImportSheet } from './ChordImportSheet';
 
 /** The import sheet's way out, and its focus back on the button that opened it. */
@@ -30,7 +31,9 @@ export const IrealImportField: React.FC<{
   onRemoveLyrics: () => void;
   /** Brought in just now: what saves them. */
   savedBy?: string | null;
-}> = ({ chart, onChange, onImport, title, artist, lyrics, onRemoveLyrics, savedBy }) => {
+  /** The song a .lrc's line times would land on. */
+  timesFor?: TimesFor;
+}> = ({ chart, onChange, onImport, title, artist, lyrics, onRemoveLyrics, savedBy, timesFor }) => {
   const t = useT();
   const [open, setOpen] = React.useState(false);
   const hasLyrics = !!lyrics.trim();
@@ -52,7 +55,7 @@ export const IrealImportField: React.FC<{
     setImports((n) => n + 1);
   };
 
-  const sheet = <ChordImportSheet open={open} onClose={() => setOpen(false)} onPick={pick} title={title} artist={artist} hasLyrics={hasLyrics} />;
+  const sheet = <ChordImportSheet open={open} onClose={() => setOpen(false)} onPick={pick} title={title} artist={artist} hasLyrics={hasLyrics} timesFor={timesFor} />;
 
   const { first, lines } = lyricsSummary(normalizeLyrics(lyrics));
   const lyricsCard = hasLyrics ? (

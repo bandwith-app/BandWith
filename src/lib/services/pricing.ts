@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { getBandPrivate } from './bandPrivate';
-import { setActiveCurrency } from '@/lib/currency';
+import { bandCurrencyIfActive, COUNTRY_TAX_PRESETS, setActiveCurrency, type CurrencyCode } from '@/lib/currency';
 import { accountEpoch, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { translate, type Locale } from '@/lib/i18n';
 import type { PerformanceType } from '@/app/data/quotes';
@@ -45,6 +45,11 @@ export interface CustomService {
 
 export interface BandPricingSettings {
   band_id: string;
+  /**
+   * False: the list was written for something else (the logo, the bank, the currency) and the
+   * rates in it are the app's, which nobody set (Dec 22). Read it with `ratesNeverSet`.
+   */
+  rates_set?: boolean;
   currency: 'EUR' | 'USD' | 'GBP' | 'CHF' | string;
   /** ISO country code the band invoices from (drives the default currency + VAT preset). */
   country?: string;
@@ -859,6 +864,56 @@ export function isNeverSavedPricing(settings: BandPricingSettings): boolean {
   return neverSavedAnswers.has(settings);
 }
 
+/** The answers with the app's rates because the reader is no admin of the band. */
+const notAdminAnswers = new WeakSet<BandPricingSettings>();
+
+/**
+ * True when the rates in these settings are the band's own: a saved price list, read now
+ * or from this device's copy. False for the app's starting rates, which nobody set: an
+ * example to show, never a fee to save (Dec 22: a new band's gig was saved with $250).
+ */
+export function hasBandRates(settings: BandPricingSettings): boolean {
+  return !ratesNeverSet(settings) && !fallbackAnswers.has(settings) && !notAdminAnswers.has(settings);
+}
+
+/** What a musician's fee comes from. */
+const MUSICIAN_RATE_KEYS = ['base_musician_rate', 'core_member_rate', 'session_musician_rate', 'external_sub_rate', 'core_members_count'] as const;
+
+/**
+ * True when the band's settings were read and nobody ever set its rates: no price list, or one
+ * written for something else. The mark counts only over the app's own rates: an app from
+ * before it changes a rate and leaves the mark where it was.
+ */
+export function ratesNeverSet(settings: BandPricingSettings): boolean {
+  return neverSavedAnswers.has(settings)
+    || (settings.rates_set === false && MUSICIAN_RATE_KEYS.every((key) => settings[key] === DEFAULT_BAND_PRICING[key]));
+}
+
+/** A new band's settings: its currency and nothing else (services/bands createBand). Not a price list. */
+const onlyCurrency = (settings: unknown): settings is { currency: string } =>
+  !!settings && typeof settings === 'object' && Object.keys(settings).length === 1 && typeof (settings as { currency?: unknown }).currency === 'string';
+
+/**
+ * The tax a band starts with in this currency. Dollars, pounds and francs are one country's
+ * here: its tax, as picking that country does. 21% is a euro country's: a new band's first
+ * quote in New York had it (Dec 22).
+ */
+export const startingTax = (currency: string): number =>
+  (currency === DEFAULT_BAND_PRICING.currency ? undefined : COUNTRY_TAX_PRESETS.find((c) => c.currency === currency)?.vatRate) ?? DEFAULT_BAND_PRICING.default_vat_rate;
+
+/** The app's starting settings for a band, in its own currency where known. */
+const startingPricing = (bandId: string, currency?: string): BandPricingSettings => {
+  const code = currency ?? bandCurrencyIfActive(bandId) ?? DEFAULT_BAND_PRICING.currency;
+  return normalizeBandPricingSettings({ ...DEFAULT_BAND_PRICING, currency: code, default_vat_rate: startingTax(code), band_id: bandId }, bandId);
+};
+
+/** What a form starts from until the band's settings are read: the app's, in the band's currency, and no band rates. */
+export function unreadPricing(bandId: string | null | undefined): BandPricingSettings {
+  const starting = startingPricing(bandId || 'default');
+  fallbackAnswers.add(starting);
+  return starting;
+}
+
 export async function getBandPricing(bandId: string): Promise<BandPricingSettings> {
   const effectiveId = bandId || 'default';
   const localKey = `${STORAGE_KEY_PREFIX}${effectiveId}`;
@@ -883,15 +938,22 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
       if (!error && data.length === 0) {
         // Not an admin of this band: drop any copy an older version cached.
         try { localStorage.removeItem(localKey); } catch { /* storage unavailable */ }
-        return normalizeBandPricingSettings(DEFAULT_BAND_PRICING, effectiveId);
+        const notMine = startingPricing(effectiveId);
+        notAdminAnswers.add(notMine);
+        return notMine;
       }
 
       const settings = data[0]?.private?.pricing_settings;
-      if (!error && !settings) {
+      if (!error && (!settings || onlyCurrency(settings))) {
         // No price list saved yet: a copy left on this device is from before (another band
         // state, or a list taken back) and must not be written back as the band's.
-        try { localStorage.removeItem(localKey); } catch { /* storage unavailable */ }
-        const defaults = normalizeBandPricingSettings(DEFAULT_BAND_PRICING, effectiveId);
+        const currency = onlyCurrency(settings) ? settings.currency : undefined;
+        try {
+          if (currency) localStorage.setItem(localKey, JSON.stringify({ currency }));
+          else localStorage.removeItem(localKey);
+        } catch { /* storage unavailable */ }
+        const defaults = startingPricing(effectiveId, currency);
+        if (currency) setActiveCurrency(currency, effectiveId);
         neverSavedAnswers.add(defaults);
         return defaults;
       }
@@ -910,8 +972,16 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
 
   try {
     const cached = localStorage.getItem(localKey);
-    if (cached) {
-      const normalized = normalizeBandPricingSettings(JSON.parse(cached), effectiveId);
+    const kept: unknown = cached ? JSON.parse(cached) : null;
+    if (onlyCurrency(kept)) {
+      // Its currency is known, its prices aren't: another device may have set them since.
+      const starting = startingPricing(effectiveId, kept.currency);
+      setActiveCurrency(starting.currency, effectiveId);
+      fallbackAnswers.add(starting);
+      return starting;
+    }
+    if (kept) {
+      const normalized = normalizeBandPricingSettings(kept as Partial<BandPricingSettings>, effectiveId);
       setActiveCurrency(normalized.currency, effectiveId);
       if (!readBand) cachedAnswers.add(normalized);
       return normalized;
@@ -920,7 +990,7 @@ export async function getBandPricing(bandId: string): Promise<BandPricingSetting
     // Ignore JSON parse errors
   }
 
-  const defaults = normalizeBandPricingSettings(DEFAULT_BAND_PRICING, effectiveId);
+  const defaults = startingPricing(effectiveId);
   if (!readBand) fallbackAnswers.add(defaults);
   return defaults;
 }
@@ -964,6 +1034,29 @@ export async function saveBandPricing(
   return normalized;
 }
 
+/**
+ * The band's currency, alone: on a band with no price list yet nothing else is written
+ * (it stays in its first setup); in a saved list only the currency changes. Throws like
+ * saveBandPricingChanges, writing nothing, when the prices can't be read.
+ */
+export async function saveBandCurrency(bandId: string, currency: CurrencyCode): Promise<void> {
+  const current = await getBandPricing(bandId);
+  if (!isNeverSavedPricing(current)) {
+    await saveBandPricingChanges(bandId, { currency });
+    return;
+  }
+  if (current.currency === currency) return;
+  const asked = accountEpoch();
+  const { data, error } = await supabase.from('bands').update({ pricing_settings: { currency } }).eq('id', bandId).select('id');
+  if (error) throw new Error(error.message || 'Currency not saved');
+  // RLS filters silently: no row back means nothing was saved.
+  if (!Array.isArray(data) || data.length === 0) throw new Error('Currency not saved');
+  if (asked !== accountEpoch()) return;
+  setActiveCurrency(currency, bandId);
+  try { localStorage.setItem(`${STORAGE_KEY_PREFIX}${bandId}`, JSON.stringify({ currency })); } catch { /* storage unavailable */ }
+  notifyBandPricingSaved(bandId);
+}
+
 /** The keys of `edited` that differ from `base` (what the form was loaded with), with their new values. */
 export function changedPricingKeys(
   base: BandPricingSettings,
@@ -1001,6 +1094,8 @@ export async function saveBandPricingChanges(
     // Written only on a first setup (no price list saved yet) and only where the fresh read is
     // still empty: the band's logo and home base reach the quotes, nothing saved is overwritten.
     fillIfEmpty?: Partial<BandPricingSettings>;
+    // Saved with the rates on the screen: they are the band's from now on, changed or not.
+    ratesShown?: boolean;
   },
 ): Promise<BandPricingSettings> {
   const current = await getBandPricing(bandId);
@@ -1011,7 +1106,11 @@ export async function saveBandPricingChanges(
         Object.entries(opts?.fillIfEmpty ?? {}).filter(([key]) => !current[key as keyof BandPricingSettings]),
       ) as Partial<BandPricingSettings>)
     : {};
-  return saveBandPricing({ ...current, ...fills, ...changes, band_id: bandId || 'default' });
+  const next: BandPricingSettings = { ...current, ...fills, ...changes, band_id: bandId || 'default' };
+  // The whole list is written, the app's rates too: said in it when they are still nobody's.
+  if (ratesNeverSet(current) && !opts?.ratesShown && !MUSICIAN_RATE_KEYS.some((key) => key in changes)) next.rates_set = false;
+  else delete next.rates_set;
+  return saveBandPricing(next);
 }
 
 /** The same JSON whatever the key order (the database keeps object keys in its own order). */
@@ -1024,13 +1123,14 @@ const stableJson = (value: unknown): string =>
  * Takes back a price list written on a first setup (the band had none) when what was just
  * written is still there: the row goes back to no price list, so the band stays in its first
  * setup. Changed meanwhile, or the prices can't be read: nothing is written. True when cleared.
+ * `currency`: the band's before that list, which stays its own.
  */
-export async function clearBandPricingIfUnchanged(bandId: string, written: BandPricingSettings): Promise<boolean> {
+export async function clearBandPricingIfUnchanged(bandId: string, written: BandPricingSettings, currency?: string): Promise<boolean> {
   if (!bandId || bandId === 'default') return false;
   const current = await getBandPricing(bandId);
   if (isFallbackPricing(current) || isCachedPricing(current) || isNeverSavedPricing(current)) return false;
   if (stableJson(current) !== stableJson(normalizeBandPricingSettings(written, bandId))) return false;
-  const { data, error } = await supabase.from('bands').update({ pricing_settings: null }).eq('id', bandId).select('id');
+  const { data, error } = await supabase.from('bands').update({ pricing_settings: currency ? { currency } : null }).eq('id', bandId).select('id');
   if (error) throw new Error(error.message || 'Pricing not cleared');
   if (!Array.isArray(data) || data.length === 0) throw new Error('Pricing not cleared');
   try { localStorage.removeItem(`${STORAGE_KEY_PREFIX}${bandId}`); } catch { /* storage unavailable */ }

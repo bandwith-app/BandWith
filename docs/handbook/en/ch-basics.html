@@ -105,7 +105,7 @@
   <h3 id="art-create-your-band" data-roles="admin">Set up your band (first run)</h3>
   <p>After you create an account and pick <b class="ui">Manage my band</b>, a short five-step wizard sets up your band. The top bar shows <b class="ui">Step N of M</b> and a back button on each step.</p>
   <ol class="steps">
-    <li>On <b class="ui">Name your band</b>, type the <b class="ui">Band name</b> (at least 2 characters). Tap the round photo to add a <b class="ui">Band avatar</b>, or skip it. The preview card shows how members and clients will see it. Tap <b class="ui">Continue</b>: your band is created now.</li>
+    <li>On <b class="ui">Name your band</b>, type the <b class="ui">Band name</b> (at least 2 characters). Under <b class="ui">Currency</b>, check the one already picked: it follows where the device is. Tap the round photo to add a <b class="ui">Band avatar</b>, or skip it. The preview card shows how members and clients will see it. Tap <b class="ui">Continue</b>: your band is created now.</li>
     <li>On <b class="ui">Tell us about you</b>, the name you gave when you signed up is already there (tap <b class="ui">Change</b> to edit it). Tap at least one instrument under <b class="ui">Your instrument</b>. Tap <b class="ui">Other…</b> to type one that isn’t listed. The card <b class="ui">You’re the band admin</b> confirms you have full control. Tap <b class="ui">Continue</b>.</li>
     <li>On <b class="ui">Invite your bandmates</b>, type an <b class="ui">Email address</b> and tap the add button. In <b class="ui">Invite details</b>, add a <b class="ui">Name (optional)</b>, their <b class="ui">Instrument</b> and their <b class="ui">Access</b>: <b class="ui">Member</b> (sees gigs, rehearsals and songs, and only their own fee) or <b class="ui">Admin</b> (edits everything, sees clients and money). Tap <b class="ui">Add to list</b>. Repeat for everyone, then tap the send button, which counts them (<b class="ui">Send 3 invites</b>), or <b class="ui">Skip for now</b>. An email typed but not added yet goes too. Each person gets an email with a link to join.</li>
     <li><b class="ui">Build your repertoire</b>: tap songs under <b class="ui">Popular songs</b>, use <b class="ui">+ Add song</b> to type your own (title, artist, key, BPM and length) or <b class="ui">Import</b> to load a CSV or TXT file, paste a list or bring songs in from iReal Pro. Tap <b class="ui">Continue</b>, or <b class="ui">Skip for now</b>.</li>
@@ -205,7 +205,7 @@
   <p class="steps-title">Create another band</p>
   <ol class="steps">
     <li>Open <b class="ui">Switch band</b> and tap <b class="ui">New band</b>, or in the menu tap <b class="ui">New band</b> (<b class="ui">Playing in another act?</b>).</li>
-    <li>Type the <b class="ui">Band name</b> and, if you like, the <b class="ui">Home base city</b> and a <b class="ui">Band bio / tagline (optional)</b>: the same fields you edit later in the menu.</li>
+    <li>Type the <b class="ui">Band name</b> and, if you like, the <b class="ui">Home base city</b> and a <b class="ui">Band bio / tagline (optional)</b>: the same fields you edit later in the menu. <b class="ui">Currency</b> is already picked from where the device is; one tap changes it.</li>
     <li>Check the line under the name: the city, <b class="ui">1 member</b> and the plan the band starts on, <b class="ui">Free</b>.</li>
     <li>Tap <b class="ui">Create band</b>. You are the admin of the new band and the app switches to it.</li>
     <li>If your account already runs as many Free bands as the plan allows, <b class="ui">No room for another Free band</b> opens instead of the form.</li>
@@ -265,7 +265,7 @@
       <tr><td><b class="ui">Next up</b></td><td>The next gig or rehearsal: date, times, place, load-in and soundcheck. For a gig, also who is in and how ready the show is</td><td>The next gig or rehearsal: date, times, place, load-in and soundcheck, with your own fee</td></tr>
       <tr><td><b class="ui">Coming up</b></td><td>Up to 3 events after that; gigs show the band fee</td><td>Up to 3 events after that; gigs show your own fee</td></tr>
       <tr><td><b class="ui">Drafts</b></td><td>Your unfinished gigs, rehearsals and quotes (<a data-ref="drafts">Drafts</a>)</td><td>Not shown</td></tr>
-      <tr><td>Number cards (2 × 2)</td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">ACTIVE QUOTES</b>, <b class="ui">REVENUE</b></td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">PAY COMING UP</b>, <b class="ui">PLAYED · {year}</b> (your own fees only; both open <b class="ui">My money</b>)</td></tr>
+      <tr><td>Number cards (2 × 2)</td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">ACTIVE QUOTES</b>, <b class="ui">BOOKED · {year}</b></td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">PAY COMING UP</b>, <b class="ui">PLAYED · {year}</b> (your own fees only; both open <b class="ui">My money</b>)</td></tr>
       <tr><td><b class="ui">Band tools</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear &amp; inventory</b>, <b class="ui">To-do lists</b>, <b class="ui">Contracts &amp; docs</b>, <b class="ui">Analytics</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear &amp; inventory</b>, <b class="ui">To-do lists</b></td></tr>
     </tbody>
   </table>
@@ -304,7 +304,7 @@
     <li>A tap anywhere on the <b class="ui">Next up</b> card, or on <b class="ui">Open</b>, opens the event; <b class="ui">Directions</b> opens its place in your maps app. A show that runs past midnight stays there, marked <b class="ui">Until {time}</b>, until it ends.</li>
     <li>On the day of the event the card says <b class="ui">Today</b> and its big button is <b class="ui">Live</b>, which opens the event in Live (<a data-ref="stage-mode">Live</a>).</li>
     <li>A row in <b class="ui">Coming up</b> opens that event.</li>
-    <li><b class="ui">CONFIRMED GIGS</b> and <b class="ui">UPCOMING REHEARSALS</b> open the calendar filtered to that kind. <b class="ui">ACTIVE QUOTES</b> and <b class="ui">REVENUE</b> (admins) open the quotes and finance cards.</li>
+    <li><b class="ui">CONFIRMED GIGS</b> and <b class="ui">UPCOMING REHEARSALS</b> open the calendar filtered to that kind. For admins, <b class="ui">ACTIVE QUOTES</b> opens the quotes card and <b class="ui">BOOKED · {year}</b> opens <b class="ui">Analytics</b>.</li>
     <li>The arrow next to <b class="ui">Band tools</b> opens all band assets. Each tile has one line with its count, such as 19 songs · 1 learning.</li>
   </ul>
   <aside class="note privacy">Members never see other people’s fees, quote totals or the band’s revenue on Home: their money cards count only their own fees.</aside>

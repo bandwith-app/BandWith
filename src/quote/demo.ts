@@ -49,8 +49,8 @@ export function demoQuoteApi(state: string, brand = '') {
       discount: 0,
       discountNote: null,
       net: 4700,
-      // A New York band: no sales tax on the quote.
-      vatLabel: 'Sales tax (exempt)',
+      // A New York band at 0%, not marked exempt: no tax line (quoteTax.ts).
+      vatLabel: '',
       vat: 0,
       total: 4700,
       totalLabel: '$4,700.00',

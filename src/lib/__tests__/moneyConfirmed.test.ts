@@ -1,11 +1,12 @@
 /**
  * M1 (migration 221): in the band's money, paid = confirmed by the member.
- * A payout the band only SENT is not paid yet: not in the months, not in
+ * A payout the band only SENT is not paid yet:  not in
  * the payouts CSV, not in the year-end "paid" nor in the 1099 check. It is
  * shown apart ("sent, not confirmed") until the member taps "Received".
  */
 import { describe, expect, it } from 'vitest';
 import { isPaidOut, isSentUnconfirmed, moneyOverview, parseOverviewRows, withReceipts } from '@/lib/moneyOverview';
+import { moneyFlow } from '@/lib/moneyFlow';
 import { payoutsCsv, yearEndCsv, yearEndPack, type ExportLabels } from '@/lib/moneyExports';
 
 const raw = {
@@ -94,11 +95,13 @@ describe('payouts CSV and the overview', () => {
     ]);
     expect(out[out.length - 2]).toBe(',,,Total,2200.00,USD,');
   });
-  it('a musician’s year: paid is what they confirmed; the rest is still due to them', () => {
+  it('a musician’s year: paid is what they confirmed, what was sent is apart, and nothing sent is still to pay', () => {
     const o = moneyOverview(confirmed, { year: 2026, today: '2026-12-10' });
-    expect(o.musicians.find((m) => m.userId === 'leo')).toMatchObject({ total: 2100, paid: 1300, due: 800 });
-    // December: the 800 sent to Leo has not left the books yet.
-    expect(o.months.find((m) => m.month === '2026-12')?.out).toBe(0);
-    expect(o.months.find((m) => m.month === '2026-07')?.out).toBe(2200);
+    expect(o.musicians.find((m) => m.userId === 'leo')).toMatchObject({ total: 2100, paid: 1300, sent: 800, due: 0 });
+    // Money out (hub, Dec 22): the 800 sent to Leo in December is money that went out, said apart until he confirms.
+    const flow = moneyFlow(confirmed, { year: 2026 });
+    expect(flow.months['2026-12'].out).toBe(800);
+    expect(flow.months['2026-07'].out).toBe(2200);
+    expect(flow).toMatchObject({ out: 3000, sent: 800 });
   });
 });

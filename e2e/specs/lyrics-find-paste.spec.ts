@@ -1,7 +1,9 @@
 import { fileURLToPath } from 'node:url';
-import type { TestInfo } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
+import { openEvent, SEED } from '../support/flows';
 import { cutText, largeText } from '../support/largeText';
+import { becomeMember, secondDevice } from '../support/twoDevices';
 import { openRepertoire, openSong, songPage } from '../support/songs';
 
 /**
@@ -51,6 +53,14 @@ async function fits(app: App) {
   expect(await app.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 }
 
+async function openEditorEmpty(app: App) {
+  await openRepertoire(app);
+  await openSong(app, 'Superstition');
+  await songPage(app).getByRole('button', { name: app.t('Editor'), exact: true }).click();
+  await app.settle();
+  await editor(app).getByRole('group', { name: app.t('Editor mode') }).getByRole('button', { name: app.t('Easy'), exact: true }).click();
+}
+
 async function openEditor(app: App, title = 'Paper Boats') {
   await openRepertoire(app);
   await openSong(app, title);
@@ -60,6 +70,36 @@ async function openEditor(app: App, title = 'Paper Boats') {
   await editor(app).getByRole('group', { name: app.t('Editor mode') }).getByRole('button', { name: app.t('Easy'), exact: true }).click();
   await editor(app).getByRole('button', { name: app.t('Edit the words'), exact: true }).click();
 }
+
+/**
+ * Every line as Live lights it: seen in a frame at `to`, not yet three frames before, at `from`. On a quiet machine
+ * that's 50 ms; a machine that froze for half a second says so, instead of passing it off as a line that's late.
+ */
+type Lit = { text: string; from: number; to: number };
+const recordLit = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __lit: { text: string; from: number; to: number }[]; __go: number };
+    w.__lit = [];
+    w.__go = 0;
+    const frames: number[] = [];
+    const read = () => {
+      const now = performance.timeOrigin + performance.now();
+      frames.push(now);
+      if (frames.length > 4) frames.shift();
+      if (!w.__go && document.querySelector('.bw-countin')?.getAttribute('data-stage') === 'go') w.__go = now;
+      for (const l of document.querySelectorAll('[data-line][data-follow-now]')) {
+        const text = (l.textContent ?? '').trim();
+        if (text && w.__lit[w.__lit.length - 1]?.text !== text) w.__lit.push({ text, from: frames[0], to: now });
+      }
+      requestAnimationFrame(read);
+    };
+    read();
+  });
+const litLine = async (page: Page, words: string): Promise<Lit | null> =>
+  (await page.evaluate(() => (window as unknown as { __lit: Lit[] }).__lit)).filter((l) => l.text.includes(words)).pop() ?? null;
+/** How far `b` is from `ms` after `a`, past what the frames can't tell. */
+const offBy = (a: Lit, b: Lit, ms = 0) => Math.max(0, b.from - a.to - ms, ms - (b.to - a.from));
+const told = (...l: Lit[]) => l.map((x) => `${x.text}: ${Math.round(x.from - l[0].from)}–${Math.round(x.to - l[0].from)} ms`).join('; ');
 
 test.describe('Find and paste lyrics', () => {
   test('@smoke the editor: search, paste, preview, use, undo', async ({ app }, info) => {
@@ -135,5 +175,192 @@ test.describe('Find and paste lyrics', () => {
     await shot(app, info, 'lyrics-large');
     expect(await cutText(sheet), 'the preview').toEqual([]);
     await fits(app);
+  });
+});
+
+/**
+ * A .lrc file: words with a time on each line, so Live lights them with
+ * nobody tapping (songs.line_timing, the same one Lyrics timing writes).
+ */
+const DB = 'bw-demo-db-v7';
+// Uneven on purpose: Live's own estimate would light them elsewhere.
+const LRC = [
+  '[ti:Superstition]',
+  '[ar:Somebody else]',
+  '[length:00:20]',
+  '[00:02.00]Harbor lanterns on the water',
+  '[00:03.00]Counting every passing train',
+  '',
+  '[00:09.00]Hold the light, hold the light',
+  '[00:12.00]Till the morning comes again',
+  '[00:16.00]',
+].join('\r\n');
+
+async function timedSong(app: App, over: Record<string, unknown> = {}) {
+  await app.page.evaluate(
+    ({ k, over }) => {
+      const db = JSON.parse(localStorage.getItem(k) || '{}');
+      const s = db.songs.find((x: { title: string }) => x.title === 'Superstition');
+      Object.assign(s, {
+        bpm: 120, time_signature: '4/4', count_in_bars: 1, pickup_beats: 0, chord_chart: null, line_timing: null, backing_track: false,
+        audio_url: null, chart_url: null, tempo_map: null, first_downbeat_ms: null, duration_seconds: 20,
+        lyrics: '# Verse\n[Am]Harbor lanterns on the [G]water\nCounting every passing train\n\n# Chorus\n[F]Hold the light, hold the light\nTill the morning comes [C]again',
+        ...over,
+      });
+      localStorage.setItem(k, JSON.stringify(db));
+      localStorage.setItem('bw-live-v2', 'on');
+    },
+    { k: DB, over },
+  );
+  await app.open();
+}
+
+/** Picks the .lrc in the editor; the preview shows its times. */
+async function pickLrc(app: App) {
+  const chosen = app.page.waitForEvent('filechooser');
+  await editor(app).getByRole('button', { name: app.t('From a file'), exact: true }).click();
+  const sheet = app.page.getByRole('dialog', { name: app.t('Import chords and lyrics') });
+  await sheet.getByRole('button', { name: app.t('Choose a file'), exact: true }).click();
+  await (await chosen).setFiles({ name: 'superstition.lrc', mimeType: 'application/octet-stream', buffer: Buffer.from(LRC) });
+  await expect(sheet.getByText(app.t('{n} lines with their times: Live lights them by itself.', { n: 4 }))).toBeVisible();
+  return sheet;
+}
+const savedSong = async (app: App) => (await app.readDb()).songs.find((s) => s.title === 'Superstition')! as Record<string, unknown>;
+
+test.describe('A .lrc file', () => {
+  test('@smoke only the times go on the song; in Live each line lights at its time, with nobody tapping', async ({ app }, info) => {
+    test.slow();
+    await timedSong(app);
+    const before = (await savedSong(app)).lyrics;
+    await openEditor(app, 'Superstition');
+    const sheet = await pickLrc(app);
+    await expect(sheet.getByText(app.t('The song has these words already: add only the times, and your words and chords stay as they are.'))).toBeVisible();
+    await shot(app, info, 'lrc-preview');
+    await fits(app);
+    await sheet.getByRole('button', { name: app.t('Add only the times'), exact: true }).click();
+    await expect(app.page.locator('[data-lyrics-undo]').filter({ visible: true })).toContainText(app.t('The line times are in.'));
+    await shot(app, info, 'lrc-in');
+    await editor(app).getByRole('button', { name: app.t('Save'), exact: true }).click();
+    await expect.poll(async () => (await savedSong(app)).line_timing as object | null).toMatchObject({ at: [4, 6, 18, 24], from: 'lrc' });
+    expect((await savedSong(app)).lyrics, 'the words and chords are the band’s').toBe(before);
+    expect((await savedSong(app)).artist, 'an artist already written stays').not.toBe('Somebody else');
+
+    await app.open();
+    await openEvent(app, SEED.gigToday);
+    await app.button('Open Live', { exact: true }).first().click();
+    await app.settle();
+    await recordLit(app.page);
+    await app.page.getByRole('button', { name: app.t('Play: count in the band, then the song starts'), exact: true }).filter({ visible: true }).last().click();
+    await expect.poll(() => litLine(app.page, 'hold the light'), { timeout: 30_000 }).not.toBeNull();
+    await app.page.screenshot({ path: `${SHOTS}lrc-live-${info.project.name}.png` });
+    await expect.poll(() => litLine(app.page, 'Till the morning'), { timeout: 10_000 }).not.toBeNull();
+    const [hold, till] = [(await litLine(app.page, 'hold the light'))!, (await litLine(app.page, 'Till the morning'))!];
+    const go = await app.page.evaluate(() => (window as unknown as { __go: number }).__go);
+    expect(go).toBeGreaterThan(0);
+    // Live lights a line LINE_LEAD_MS before it starts (playhead.ts).
+    for (const [line, at] of [[hold, 9000], [till, 12000]] as const) expect(offBy({ text: 'the song starts', from: go, to: go }, line, at - 300), told({ text: 'the song starts', from: go, to: go }, line)).toBeLessThan(700);
+    // And as far from each other as in the file.
+    expect(offBy(hold, till, 3000), told(hold, till)).toBeLessThan(300);
+  });
+
+  test('the tempo changes, the leader jumps: a member’s phone lights the same line at the same moment, as far apart as in the file', async ({ app }, info) => {
+    test.slow();
+    test.skip(!['phone-portrait', 'android'].includes(info.project.name), 'the times are the same on every screen: the two phones are enough');
+    // Ferry Lights' track: bar 1 at 1 s, 120 BPM, then 92 from 17 s.
+    const ferry = (await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')! as Record<string, unknown>;
+    const words = ['Harbor lanterns on the water', 'Counting every passing train', 'Hold the light, hold the light', 'Till the morning comes again', 'Silver ferries for my daughter', 'Folding letters in the rain', 'Porch light burning by the river', 'Two more stops until the end'];
+    const at = [3, 6.2, 9.1, 15.5, 19.3, 23.1, 27.3, 30];
+    const lrc = at.map((s, i) => `[00:${s.toFixed(2).padStart(5, '0')}]${words[i]}`).join('\n');
+    await timedSong(app, { lyrics: '', duration_seconds: 32, audio_url: ferry.audio_url, tempo_map: ferry.tempo_map, first_downbeat_ms: ferry.first_downbeat_ms });
+    await openEditorEmpty(app);
+    const chosen = app.page.waitForEvent('filechooser');
+    await editor(app).getByRole('button', { name: app.t('From a file'), exact: true }).click();
+    const sheet = app.page.getByRole('dialog', { name: app.t('Import chords and lyrics') });
+    await sheet.getByRole('button', { name: app.t('Choose a file'), exact: true }).click();
+    await (await chosen).setFiles({ name: 'song.lrc', mimeType: 'application/octet-stream', buffer: Buffer.from(lrc) });
+    await sheet.getByRole('button', { name: app.t('Use lyrics and times'), exact: true }).click();
+    await editor(app).getByRole('button', { name: app.t('Save'), exact: true }).click();
+    await expect.poll(async () => (await savedSong(app)).line_timing as object | null).toMatchObject({ from: 'lrc', ms: at.map((s) => s * 1000) });
+
+    const openLive = async (one: App) => {
+      await openEvent(one, SEED.gigToday);
+      await one.button('Open Live', { exact: true }).first().click();
+      await one.settle();
+    };
+    await app.open();
+    await openLive(app);
+    await becomeMember(app);
+    const { page, other } = await secondDevice(app);
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
+    await other.settle();
+    await openLive(other);
+    await recordLit(app.page);
+    await recordLit(page);
+    await app.page.getByRole('button', { name: app.t('Play: count in the band, then the song starts'), exact: true }).filter({ visible: true }).last().click();
+
+    /** Both phones light it, together; when. */
+    const both = async (i: number) => {
+      await expect.poll(() => litLine(page, words[i]), { timeout: 30_000 }).not.toBeNull();
+      await expect.poll(() => litLine(app.page, words[i]), { timeout: 5_000 }).not.toBeNull();
+      const [mine, theirs] = [(await litLine(app.page, words[i]))!, (await litLine(page, words[i]))!];
+      expect(offBy(mine, theirs), `on both phones, ${told(mine, theirs)}`).toBeLessThan(300);
+      return theirs;
+    };
+    const second = await both(1);
+    const third = await both(2);
+    expect(offBy(second, third, 2900), told(second, third)).toBeLessThan(300);
+    // The leader jumps past the tempo change: a long press on the line, then Sync the band here.
+    const box = (await app.page.locator('[data-line]').filter({ hasText: words[4], visible: true }).first().boundingBox())!;
+    await app.page.mouse.move(box.x + 40, box.y + box.height / 2);
+    await app.page.mouse.down();
+    const here = app.page.getByRole('button', { name: app.t('Sync the band here'), exact: true }).filter({ visible: true });
+    await expect(here).toBeVisible();
+    await app.page.mouse.up();
+    // A held line opens "Note on this line" too, over the question: closed first.
+    const note = app.page.getByRole('dialog', { name: app.t('Note on this line') });
+    if (await note.isVisible()) await note.getByRole('button', { name: app.t('Close'), exact: true }).first().click();
+    await here.click();
+    const sixth = await both(5);
+    const seventh = await both(6);
+    expect(offBy(sixth, seventh, 4200), `at the new tempo, ${told(sixth, seventh)}`).toBeLessThan(300);
+    await app.page.screenshot({ path: `${SHOTS}lrc-live-jump-${info.project.name}.png` });
+    await page.screenshot({ path: `${SHOTS}lrc-live-member-${info.project.name}.png` });
+    await both(7);
+    // The line jumped over never lit, on either phone.
+    expect(await litLine(app.page, words[3])).toBeNull();
+    expect(await litLine(page, words[3])).toBeNull();
+  });
+
+  test('no BPM: the preview asks for it; 200% text is whole', async ({ app }, info) => {
+    await timedSong(app, { bpm: null, lyrics: '' });
+    await openEditorEmpty(app);
+    const sheet = await pickLrc(app);
+    const use = sheet.getByRole('button', { name: app.t('Use lyrics and times'), exact: true });
+    await expect(use).toBeDisabled();
+    await sheet.getByLabel('BPM', { exact: true }).fill('120');
+    await expect(use).toBeEnabled();
+    await largeText(app);
+    await shot(app, info, 'lrc-large');
+    expect(await cutText(sheet)).toEqual([]);
+    await use.click();
+    await editor(app).getByRole('button', { name: app.t('Save'), exact: true }).click();
+    await expect.poll(async () => (await savedSong(app)).line_timing as object | null).toMatchObject({ at: [4, 6, 18, 24] });
+    expect((await savedSong(app)).bpm).toBe(120);
+  });
+
+  test('a new song from a .lrc: title, words and times in one go', async ({ app }, info) => {
+    await openRepertoire(app);
+    await app.button('Add song').first().click();
+    await app.settle();
+    const sheet = app.page.getByTestId('add-song-sheet');
+    await sheet.locator('[data-quick-add-file]').setInputFiles({ name: 'ferry.lrc', mimeType: '', buffer: Buffer.from(LRC.replace('Superstition', 'Ferry by night')) });
+    await expect(sheet.getByLabel(app.t('Song title'))).toHaveValue('Ferry by night');
+    const ask = sheet.locator('[data-times-need-bpm]');
+    await ask.getByLabel('BPM', { exact: true }).fill('120');
+    await shot(app, info, 'lrc-add');
+    await fits(app);
+    await app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: app.t('Add song'), exact: true }).click();
+    await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Ferry by night')?.line_timing as object | null).toMatchObject({ at: [4, 6, 18, 24], from: 'lrc' });
   });
 });

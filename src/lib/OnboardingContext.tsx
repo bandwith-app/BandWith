@@ -26,6 +26,8 @@ import {
   previewInvitation,
 } from './services/invitations';
 import { createBand, deleteBand, updateBand } from './services/bands';
+import { saveBandCurrency } from './services/pricing';
+import type { CurrencyCode } from './currency';
 import { insertSongRows, type SongSource } from './services/songs';
 import { storeOnboardingBandLogo } from './onboardingBandLogo';
 import {
@@ -152,6 +154,8 @@ interface OnboardingState {
   bandData: {
     name: string;
     avatarUrl?: string;
+    /** What its fees and quotes are in, as picked on "Name your band". */
+    currency?: CurrencyCode;
   } | null;
 
   profileData: {
@@ -213,7 +217,7 @@ interface OnboardingContextType extends OnboardingState {
    * "Name your band" → Continue: creates the band (or renames the one made
    * already, after Back). Never throws; `ok: false` with a message to show.
    */
-  saveBand: (data: { name: string; avatarUrl?: string }) => Promise<{ ok: true } | { ok: false; error: string }>;
+  saveBand: (data: { name: string; avatarUrl?: string; currency?: CurrencyCode }) => Promise<{ ok: true } | { ok: false; error: string }>;
   /** "Just my own gigs" chosen after the band was made: the empty band goes. */
   /** False when the server kept the band (nothing changed here then). */
   discardOnboardingBand: () => Promise<boolean>;
@@ -455,7 +459,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
 
   const savingBandRef = useRef<Promise<{ ok: true } | { ok: false; error: string }> | null>(null);
   const saveBand = useCallback(
-    async (data: { name: string; avatarUrl?: string }): Promise<{ ok: true } | { ok: false; error: string }> => {
+    async (data: { name: string; avatarUrl?: string; currency?: CurrencyCode }): Promise<{ ok: true } | { ok: false; error: string }> => {
       setState((prev) => ({ ...prev, bandData: data }));
       if (!user || stateRef.current.path !== 'creator') return { ok: true };
       if (savingBandRef.current) return savingBandRef.current;
@@ -467,13 +471,14 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
             // Back to "Name your band" and Continue again: the same band, renamed.
             const { error } = await updateBand(existing, { name: data.name });
             if (error) throw error;
+            if (data.currency) await saveBandCurrency(existing, data.currency);
             await storeOnboardingBandLogo(existing, data.avatarUrl);
             return { ok: true };
           }
           if (!(await ensureBandTier())) return { ok: true };
           // Left meanwhile: the band would be made as the next person's.
           if (!isDeviceAccount(user.id)) return { ok: true };
-          const { data: band, error } = await createBand({ name: data.name, logo_url: data.avatarUrl });
+          const { data: band, error } = await createBand({ name: data.name, logo_url: data.avatarUrl, currency: data.currency });
           if (error || !band) throw error ?? new Error('Band creation failed');
           // The creator's admin row (handle_new_band adds it on the server; the
           // same upsert the last screen always did, now right after the band).
@@ -925,6 +930,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     const { data: band, error: bandError } = await createBand({
       name: state.bandData!.name,
       logo_url: state.bandData!.avatarUrl,
+      currency: state.bandData!.currency,
     });
 
     if (bandError || !band) {

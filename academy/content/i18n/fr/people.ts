@@ -293,7 +293,7 @@ const people: AreaText = {
       keywords: ["cachet habituel", "cachet par défaut", "tarif", "instrument", "rôle", "paie"],
       related: ["who-sees-what", "deputies", "gig-workspace"],
       body: [
-        { type: "p", text: "Chaque personne d’un groupe peut avoir un cachet habituel. Quand un admin l’ajoute à un nouveau concert ou devis, son cachet est prérempli avec ce montant (les répétitions n’ont pas de cachet) ; sans cachet habituel, c’est le tarif membre du groupe dans **Tarifs, cachets et prestations** qui s’applique. L’admin peut changer le cachet sur chaque concert." },
+        { type: "p", text: "Chaque personne d’un groupe peut avoir un cachet habituel. Quand un admin l’ajoute à un nouveau concert ou devis, son cachet est prérempli avec ce montant (les répétitions n’ont pas de cachet) ; sans cachet habituel, c’est le tarif membre du groupe dans **Tarifs, cachets et prestations** qui s’applique. Si le groupe n’a pas enregistré ses tarifs, un nouveau concert commence sans cachet. L’admin peut changer le cachet sur chaque concert." },
         {
           type: "steps",
           title: "Admins : changer l’instrument ou le cachet habituel d’un membre",

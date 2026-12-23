@@ -26,6 +26,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { CreateBandModal } from '../CreateBandModal';
+import { placeCurrency } from '@/lib/currency';
 
 afterEach(() => {
   cleanup();
@@ -58,7 +59,7 @@ describe('New band (E-9)', () => {
     fireEvent.change(screen.getByLabelText('Band bio / tagline (optional)'), { target: { value: 'Second-line brass' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create band' }));
     await waitFor(() =>
-      expect(h.createBand).toHaveBeenCalledWith({ name: 'Brass Tacks', home_base_address: 'Brooklyn, United States', description: 'Second-line brass' }),
+      expect(h.createBand).toHaveBeenCalledWith({ name: 'Brass Tacks', currency: placeCurrency(), home_base_address: 'Brooklyn, United States', description: 'Second-line brass' }),
     );
   });
 });

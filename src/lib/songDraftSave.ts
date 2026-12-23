@@ -12,8 +12,13 @@ import { isStoredSongFile, removeSongFiles } from '@/lib/services/songFiles';
 import { songFieldsChanged } from '@/lib/setlistChanges';
 import { replacedFiles } from '@/lib/songPayload';
 import { draftChanges, mergeWithTheirs, type DraftConflict, type SongDraft } from '@/lib/songDraft';
-import { formValuesOf, SONG_SAVED, timingForNewWords } from '@/lib/songEdit';
+import { formValuesOf, lrcTimesAfter, SONG_SAVED, timingForNewWords } from '@/lib/songEdit';
+import { lyricsHash } from '@/lib/lineTiming';
 import { bar1Marker, markedAudio } from '@/lib/trackBar1';
+import { clockOf, timingFromLineTimes, type LineTimes } from '@/lib/lrc';
+import { trackArrangementFor } from '@/lib/arrangement';
+import type { CarriedTiming } from '@/lib/lineTimingCarry';
+import { UserError } from '@/lib/userError';
 
 export interface DraftSaveConflict {
   /** The song as stored now: the draft is rebased on it. */
@@ -64,7 +69,7 @@ export async function saveSongDraft(
   let mine = draft;
   for (let attempt = 0; attempt < 4; attempt++) {
     const { status, ...changes } = draftChanges(base, mine, chordsLabel);
-    if (Object.keys(changes).length === 0) {
+    if (Object.keys(changes).length === 0 && !mine.lineTimes) {
       // Only the status, which is written after this without looking: another one set meanwhile is asked about.
       const now = status === undefined ? null : await readSongNow(base.id).catch(() => null);
       if (!now || (now.updated_at || null) === (base.updated_at || null)) return { saved: base };
@@ -75,8 +80,13 @@ export async function saveSongDraft(
     }
     const marker = await bar1KeptWithOldFile(base, changes);
     if (marker) (changes as Record<string, unknown>).tempo_map = marker;
-    const carried = 'lyrics' in changes ? await timingForNewWords(base, changes.lyrics, { must: true }) : null;
+    const fromFile = mine.lineTimes ? await timingFromFile(base, changes, mine.lineTimes) : null;
+    const carried = fromFile ?? ('lyrics' in changes ? await timingForNewWords(base, changes.lyrics, { must: true }) : null);
+    // Only the times were changed, and none of the words they belong to is left.
+    if (Object.keys(changes).length === 0 && !carried) return { saved: base };
     if (carried) (changes as Record<string, unknown>).line_timing = carried.timing;
+    const placed = fromFile ? null : await lrcTimesAfter(base, changes, carried?.timing);
+    if (placed) (changes as Record<string, unknown>).line_timing = placed;
     const at = base.updated_at || null;
     const q = supabase.from('songs').update(changes as Record<string, unknown>).eq('id', base.id);
     const res = await (at ? q.eq('updated_at', at) : q.is('updated_at', null)).select('id, updated_at');
@@ -85,7 +95,8 @@ export async function saveSongDraft(
     if (rows.length > 0) {
       const saved = { ...base, ...(changes as Partial<Song>), updated_at: rows[0].updated_at ?? base.updated_at } as Song;
       await afterSave(base, changes);
-      return carried ? { saved, timing: { kept: true, retap: carried.retap } } : { saved };
+      // A file's times are new, not kept: only the lines it had no time for are named.
+      return carried && (!fromFile || carried.retap.length) ? { saved, timing: { kept: true, retap: carried.retap } } : { saved };
     }
     // Nothing written: someone saved meanwhile, or this user may not change it.
     const now = await readSongNow(base.id);
@@ -98,6 +109,25 @@ export async function saveSongDraft(
     mine = merged.draft;
   }
   throw new NotSavedError(t('Not saved: the song keeps changing. Try again in a moment.'));
+}
+
+/**
+ * Times from a .lrc file → songs.line_timing, with the BPM, the meter and the
+ * recording this very save writes, and bar 1 and the tempo map as stored.
+ */
+async function timingFromFile(base: Song, changes: SongColumns, times: LineTimes): Promise<CarriedTiming | null> {
+  const next = { ...base, ...changes } as Song;
+  if (!(next.bpm && next.bpm > 0)) throw new UserError(t('Write the BPM: the line times need it.'));
+  const { data, error } = await supabase.from('songs').select('lyrics, tempo_map, first_downbeat_ms').eq('id', base.id).maybeSingle();
+  if (error) throw error;
+  const row = (data ?? {}) as { lyrics?: string | null; tempo_map?: unknown; first_downbeat_ms?: number | null };
+  const map = (changes as Record<string, unknown>).tempo_map ?? row.tempo_map;
+  // A track that plays only some of its sections: times along the whole of it can't be placed.
+  if (trackArrangementFor((next as { track_arrangement?: unknown }).track_arrangement, next.audio_url)) return null;
+  const timing = timingFromLineTimes(times, next.lyrics ?? '', clockOf({ ...next, tempo_map: map, first_downbeat_ms: row.first_downbeat_ms }));
+  // Lyrics stored the old way (chords on their own line) count their lines otherwise: saved as the editor reads them, with the times.
+  if (timing && !('lyrics' in changes) && lyricsHash(row.lyrics) !== timing.timing.hash) (changes as Record<string, unknown>).lyrics = next.lyrics;
+  return timing;
 }
 
 /**

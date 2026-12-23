@@ -228,7 +228,7 @@ const basics: AreaModule = {
         {
           type: "steps",
           items: [
-            "On **Name your band**, type the **Band name** (at least 2 characters). Tap the round photo to add a **Band avatar**, or skip it. The preview card shows how members and clients will see it. Tap **Continue**: your band is created now.",
+            "On **Name your band**, type the **Band name** (at least 2 characters). Under **Currency**, check the one picked for you: it follows where your device is. Tap the round photo to add a **Band avatar**, or skip it. The preview card shows how members and clients will see it. Tap **Continue**: your band is created now.",
             "On **Tell us about you**, the name you gave when you signed up is already there (tap **Change** to edit it). Tap at least one instrument under **Your instrument**. Tap **Other…** to type one that isn't listed. The card **You’re the band admin** confirms you have full control. Tap **Continue**.",
             "On **Invite your bandmates**, type an **Email address** and tap the add button. In **Invite details**, add a **Name (optional)**, their **Instrument** and their **Access**: **Member** (sees gigs, rehearsals and songs, and only their own fee) or **Admin** (edits everything, sees clients and money). Tap **Add to list**. Repeat for everyone, then tap the send button, which counts them (**Send 3 invites**), or **Skip for now**. An email typed but not added yet goes too. Each person gets an email with a link to join.",
             "On **Build your repertoire**, tap songs under **Popular songs**, tap **+ Add song** to type your own (title, artist, key, BPM and length), or tap **Import** to load a CSV or TXT file, paste a list or bring songs in from iReal Pro. Tap **Continue**, or **Skip for now**.",
@@ -423,7 +423,7 @@ const basics: AreaModule = {
           title: "Create another band",
           items: [
             "Open **Switch band** and tap **New band**, or in the menu tap **New band** (\"Playing in another act?\").",
-            "Type the **Band name** and, if you like, the **Home base city** and a **Band bio / tagline (optional)**: the same fields you edit later in the menu.",
+            "Type the **Band name** and, if you like, the **Home base city** and a **Band bio / tagline (optional)**: the same fields you edit later in the menu. **Currency** is already picked from where your device is: one tap changes it.",
             "Check the line under the name: the city, **1 member** and the plan the band starts on, **Free**.",
             "Tap **Create band**. You are the admin of the new band and the app switches to it.",
             "If your account already runs as many Free bands as the plan allows, **No room for another Free band** opens instead of the form.",
@@ -524,7 +524,7 @@ const basics: AreaModule = {
             ["**Next up**", "The next gig or rehearsal: date, times, place, load-in and soundcheck. For a gig, also who is in and how ready the show is", "The next gig or rehearsal: date, times, place, load-in and soundcheck, with your own fee"],
             ["**Coming up**", "Up to 3 events after that; gigs show the band fee", "Up to 3 events after that; gigs show your own fee"],
             ["**Drafts**", "Your unfinished gigs, rehearsals and quotes ([[drafts]])", "Not shown"],
-            ["Number cards (2 × 2)", "**CONFIRMED GIGS**, **UPCOMING REHEARSALS**, **ACTIVE QUOTES**, **REVENUE**", "**CONFIRMED GIGS**, **UPCOMING REHEARSALS**, **PAY COMING UP**, **PLAYED · {year}** (your own fees only; both open **My money**)"],
+            ["Number cards (2 × 2)", "**CONFIRMED GIGS**, **UPCOMING REHEARSALS**, **ACTIVE QUOTES**, **BOOKED · {year}**", "**CONFIRMED GIGS**, **UPCOMING REHEARSALS**, **PAY COMING UP**, **PLAYED · {year}** (your own fees only; both open **My money**)"],
             ["**Band tools**", "**Repertoire**, **Members**, **Gear & inventory**, **To-do lists**, **Contracts & docs**, **Analytics**", "**Repertoire**, **Members**, **Gear & inventory**, **To-do lists**"],
           ],
         },
@@ -569,7 +569,7 @@ const basics: AreaModule = {
             "A tap anywhere on the **Next up** card, or on **Open**, opens the event; **Directions** opens its place in your maps app. A show that runs past midnight stays there, marked **Until {time}**, until it ends.",
             "On the day of the event the card says **Today** and its big button is **Live**, which opens the event in Live ([[stage-mode]]).",
             "A row in **Coming up** opens that event.",
-            "**CONFIRMED GIGS** and **UPCOMING REHEARSALS** open the calendar filtered to that kind. **ACTIVE QUOTES** and **REVENUE** (admins) open the quotes and finance cards.",
+            "**CONFIRMED GIGS** and **UPCOMING REHEARSALS** open the calendar filtered to that kind. For admins, **ACTIVE QUOTES** opens the quotes card and **BOOKED · {year}** opens **Analytics**.",
             "The arrow next to **Band tools** opens all band assets. Each tile has one line with its count, such as 19 songs · 1 learning.",
           ],
         },

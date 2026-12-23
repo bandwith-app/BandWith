@@ -224,7 +224,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Gib bei **Bandname** den **Bandname** ein (mindestens 2 Zeichen). Tippe auf das runde Foto, um einen **Band-Avatar** hinzuzufügen, oder lass es weg. Die Vorschaukarte zeigt, wie Mitglieder und Kunden die Band sehen. Tippe auf **Weiter**: Die Band wird jetzt erstellt.",
+            "Gib bei **Bandname** den **Bandname** ein (mindestens 2 Zeichen). Prüfe unter **Währung** die vorausgewählte: Sie richtet sich danach, wo dein Gerät ist. Tippe auf das runde Foto, um einen **Band-Avatar** hinzuzufügen, oder lass es weg. Die Vorschaukarte zeigt, wie Mitglieder und Kunden die Band sehen. Tippe auf **Weiter**: Die Band wird jetzt erstellt.",
             "Bei **Erzähl uns von dir** steht schon der Name aus der Registrierung (mit **Ändern** passt du ihn an). Tippe unter **Dein Instrument** mindestens ein Instrument an. Mit **Andere…** tippst du eines ein, das nicht in der Liste steht. Die Karte **Du bist Admin der Band** bestätigt, dass du die volle Kontrolle hast. Tippe auf **Weiter**.",
             "Gib bei **Lade deine Mitmusiker ein** eine **E-Mail-Adresse** ein und tippe auf den Hinzufügen-Button. Ergänze unter **Einladungsdetails** einen **Name (optional)**, das **Instrument** und den **Zugriff**: **Mitglied** (sieht Gigs, Proben und Songs und nur die eigene Gage) oder **Admin** (bearbeitet alles, sieht Kunden und Geld). Tippe auf **Zur Liste hinzufügen**. Wiederhole das für alle und tippe dann auf den Senden-Button, der sie zählt (**3 Einladungen senden**), oder auf **Überspringen**. Eine eingetippte, noch nicht hinzugefügte E-Mail geht mit. Jede Person bekommt eine E-Mail mit einem Link zum Beitreten.",
             "Tippe bei **Repertoire anlegen** Songs unter **Beliebte Songs** an, tippe auf **+ Song**, um eigene einzugeben (Titel, Interpret, Tonart, BPM und Länge), oder auf **Import**, um eine CSV- oder TXT-Datei zu laden, eine Liste einzufügen oder Songs aus iReal Pro zu holen. Tippe auf **Weiter** oder **Überspringen**.",
@@ -429,7 +429,7 @@ const basics: AreaText = {
           title: "Eine weitere Band gründen",
           items: [
             "Öffne **Band wechseln** und tippe auf **Neue Band**, oder tippe im Menü auf **Neue Band** („Spielst du noch in einer anderen Band?“).",
-            "Gib den **Bandname** ein und, wenn du magst, die **Heimatstadt** und eine **Band-Bio / Slogan (optional)**: dieselben Felder, die du später im Menü bearbeitest.",
+            "Gib den **Bandname** ein und, wenn du magst, die **Heimatstadt** und eine **Band-Bio / Slogan (optional)**: dieselben Felder, die du später im Menü bearbeitest. Die **Währung** ist schon danach ausgewählt, wo dein Gerät ist: Ein Tipp ändert sie.",
             "Prüfe die Zeile unter dem Namen: die Stadt, **1 Mitglied** und den Tarif, mit dem die Band startet, **Free**.",
             "Tippe auf **Band erstellen**. Du bist Admin der neuen Band und die App wechselt zu ihr.",
             "Führt dein Konto schon so viele Free-Bands, wie der Tarif erlaubt, öffnet sich statt des Formulars **Kein Platz für eine weitere Free-Band**.",
@@ -530,7 +530,7 @@ const basics: AreaText = {
             ["**Als Nächstes**", "Der nächste Gig oder die nächste Probe: Datum, Zeiten, Ort, Load-in und Soundcheck. Bei einem Gig auch, wer dabei ist und wie bereit die Show ist", "Der nächste Gig oder die nächste Probe: Datum, Zeiten, Ort, Load-in und Soundcheck, mit deiner eigenen Gage"],
             ["**Demnächst**", "Bis zu 3 Termine danach; Gigs zeigen die Band-Gage", "Bis zu 3 Termine danach; Gigs zeigen deine eigene Gage"],
             ["**Entwürfe**", "Deine unfertigen Gigs, Proben und Angebote ([[drafts]])", "Nicht angezeigt"],
-            ["Zahlenkarten (2 × 2)", "**BESTÄTIGTE GIGS**, **NÄCHSTE PROBEN**, **OFFENE ANGEBOTE**, **EINNAHMEN**", "**BESTÄTIGTE GIGS**, **NÄCHSTE PROBEN**, **KOMMENDE GAGE**, **GESPIELT · {year}** (nur deine eigenen Gagen; beide öffnen **Mein Geld**)"],
+            ["Zahlenkarten (2 × 2)", "**BESTÄTIGTE GIGS**, **NÄCHSTE PROBEN**, **OFFENE ANGEBOTE**, **GEBUCHT · {year}**", "**BESTÄTIGTE GIGS**, **NÄCHSTE PROBEN**, **KOMMENDE GAGE**, **GESPIELT · {year}** (nur deine eigenen Gagen; beide öffnen **Mein Geld**)"],
             ["**Band-Werkzeuge**", "**Repertoire**, **Mitglieder**, **Equipment**, **To-dos**, **Verträge & Docs**, **Statistiken**", "**Repertoire**, **Mitglieder**, **Equipment**, **To-dos**"],
           ],
         },
@@ -575,7 +575,7 @@ const basics: AreaText = {
             "Ein Tipp irgendwo auf die Karte **Als Nächstes** oder auf **Öffnen** öffnet den Termin; **Route** öffnet den Ort in deiner Karten-App. Eine Show über Mitternacht bleibt dort, mit **Bis {time}**, bis sie endet.",
             "Am Tag des Termins zeigt die Karte **Heute** und ihr großer Button ist **Live**, der den Termin in Live öffnet ([[stage-mode]]).",
             "Eine Zeile unter **Demnächst** öffnet diesen Termin.",
-            "**BESTÄTIGTE GIGS** und **NÄCHSTE PROBEN** öffnen den Kalender, gefiltert auf diese Art. **OFFENE ANGEBOTE** und **EINNAHMEN** (Admins) öffnen die Karten zu Angeboten und Finanzen.",
+            "**BESTÄTIGTE GIGS** und **NÄCHSTE PROBEN** öffnen den Kalender, gefiltert auf diese Art. Für Admins öffnet **OFFENE ANGEBOTE** die Karte zu Angeboten und **GEBUCHT · {year}** die **Statistiken**.",
             "Der Pfeil neben **Band-Werkzeuge** öffnet alle Band-Ressourcen. Jede Kachel hat eine Zeile mit ihrer Anzahl, zum Beispiel 19 Songs · 1 in Arbeit.",
           ],
         },

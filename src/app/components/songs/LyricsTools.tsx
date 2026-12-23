@@ -1,7 +1,8 @@
 import React from 'react';
-import { FileText, RotateCcw, Search } from '@/app/components/icons';
+import { FileText, RotateCcw, Search, Upload } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
+import type { TimesFor } from '@/app/components/rehearsal/LineTimesNotes';
 import { ChordImportSheet, type PasteStart } from '@/app/components/rehearsal/ChordImportSheet';
 import { readClipboardText } from '@/lib/clipboardText';
 import { lyricsSearchUrl } from '@/lib/lyricsSearch';
@@ -53,8 +54,10 @@ export const LyricsTools: React.FC<{
   artist?: string;
   hasLyrics: boolean;
   onImport: (song: ImportedSong) => void;
+  /** The song a file's line times (.lrc) would land on. */
+  timesFor?: TimesFor;
   zIndex?: number;
-}> = ({ title, artist, hasLyrics, onImport, zIndex }) => {
+}> = ({ title, artist, hasLyrics, onImport, timesFor, zIndex }) => {
   const t = useT();
   const [start, setStart] = React.useState<PasteStart | null>(null);
   const [open, setOpen] = React.useState(false);
@@ -71,6 +74,18 @@ export const LyricsTools: React.FC<{
         <PillButton size="md" variant={hasLyrics ? 'outline' : 'dark'} fullWidth={false} icon={<FileText className="w-4 h-4" />} onClick={() => void paste()}>
           {t('Paste lyrics')}
         </PillButton>
+        <PillButton
+          size="md"
+          variant="outline"
+          fullWidth={false}
+          icon={<Upload className="w-4 h-4" />}
+          onClick={() => {
+            setStart(null);
+            setOpen(true);
+          }}
+        >
+          {t('From a file')}
+        </PillButton>
       </div>
       <p className={cn('bw-body-sm text-muted-foreground', hasLyrics && title.trim() && !(noSignal && !online) && 'sr-only')} role={noSignal && !online ? 'status' : undefined}>
         {noSignal && !online
@@ -86,20 +101,21 @@ export const LyricsTools: React.FC<{
         title={title}
         artist={artist}
         hasLyrics={hasLyrics}
-        initialTab="lyrics"
+        initialTab={start ? 'lyrics' : 'file'}
         start={start}
+        timesFor={timesFor}
         {...(zIndex === undefined ? {} : { zIndex })}
       />
     </div>
   );
 };
 
-/** What an import changed can be put back, until the words change again. */
-export const LyricsUndo: React.FC<{ onUndo: () => void }> = ({ onUndo }) => {
+/** What an import changed can be put back, until the words change again. `times`: a .lrc's times came too, or alone. */
+export const LyricsUndo: React.FC<{ onUndo: () => void; times?: 'too' | 'only' }> = ({ onUndo, times }) => {
   const t = useT();
   return (
     <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 rounded-[20px] bg-card text-card-foreground" data-lyrics-undo>
-      <span className="bw-body-md flex-1 min-w-[12ch]">{t('The new lyrics are in.')}</span>
+      <span className="bw-body-md flex-1 min-w-[12ch]">{times === 'only' ? t('The line times are in.') : times ? t('The new lyrics are in, with their times.') : t('The new lyrics are in.')}</span>
       <PillButton size="sm" variant="outline" fullWidth={false} icon={<RotateCcw className="w-4 h-4" />} onClick={onUndo}>
         {t('Undo')}
       </PillButton>

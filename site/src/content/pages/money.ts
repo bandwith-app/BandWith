@@ -21,7 +21,7 @@ export const page: ChannelPage = {
     steps: [
       { title: 'Set each fee', body: 'In the gig wizard every musician gets a fee, from their own default or the band’s rates. Type any amount, or tick Fee to be discussed (TBD): the date is confirmed now, the money later.', shot: 'gig-wizard-step1', region: [0.46, 0.89], badge: 'Roster · 5 of 5' },
       { title: 'Pay after the show', body: 'Once the gig is over, Your turn on Home shows Payouts due. Pay opens Fee & payouts: tap Pay next to each musician. The payout reads Sent until the musician taps Received, then Paid. The shares stay locked until the client has paid in full.', shot: 'basics-home-admin', region: [0.64, 0.88], badge: '5 musicians due' },
-      { title: 'Keep the ledger', body: 'REVENUE on Home adds up this year’s gig fees. Tap it for Money flow, the band ledger: record income and expenses, and see Net profit for the year.', shot: 'basics-home-admin', region: [0.14, 0.5], badge: 'Admins only' },
+      { title: 'Follow the money', body: 'BOOKED on Home adds up this year’s gig fees, paid or not. Tap it for Analytics, then open Money flow: money in, money out and what is left, by the day it moved.', shot: 'basics-home-admin', region: [0.14, 0.5], badge: 'Admins only' },
       { title: 'See the year', body: 'Analytics, at the bottom of Home, opens Data insights: total revenue, the change on the previous period, the months, revenue by event type and each member’s year.', shot: 'analytics', region: [0.07, 0.49], badge: 'Data insights' },
     ],
   },
@@ -49,9 +49,9 @@ export const page: ChannelPage = {
     lead: 'Three things to know first. The other four are sorted by gig and by year.',
     featured: [
       {
-        title: 'Two kinds of revenue',
+        title: 'Booked is not money in',
         tag: 'On Home',
-        body: 'REVENUE on Home adds up this year’s gig fees; Money flow adds up the income you record.',
+        body: 'BOOKED on Home adds up this year’s gig fees, paid or not; Money in is what has already arrived. The two are never mixed.',
         ui: { shot: 'basics-home-admin', region: [0.15, 0.5], alt: 'Data insights for an admin: total events, confirmed and upcoming, and revenue against the previous period' },
       },
       {
@@ -88,7 +88,7 @@ export const page: ChannelPage = {
     { id: 'fee-and-payouts-on-a-gig', title: 'Fee and payouts on a gig', line: 'The band fee, each musician’s fee, and who’s paid.' },
     { id: 'payouts-due', title: 'Payouts due', line: 'Who the band still owes, and paying them.' },
     { id: 'gig-lineup-and-fees', title: 'Lineup and fees', line: 'Fees in the gig wizard, Fee TBD and the band fee.' },
-    { id: 'money-on-home', title: 'Money on Home', line: 'Revenue, your pay and the Money flow ledger.' },
+    { id: 'money-on-home', title: 'Money on Home', line: 'What is booked, your pay and Money flow.' },
     { id: 'analytics', title: 'Analytics', line: 'The band’s year in numbers.' },
     { id: 'what-members-see-of-money', title: 'What members see', line: 'Their own fee and whether it was paid.' },
   ],

@@ -293,7 +293,7 @@ const people: AreaText = {
       keywords: ["compenso abituale", "compenso di default", "tariffa", "strumento", "ruolo", "paga"],
       related: ["who-sees-what", "deputies", "gig-workspace"],
       body: [
-        { type: "p", text: "Ogni persona di una band può avere un compenso abituale. Quando un admin la aggiunge a un nuovo gig o preventivo, il suo compenso viene già compilato con quello (le prove non hanno compenso); se non c’è, si usa la tariffa del membro impostata in **Prezzi, compensi e servizi**. L’admin può cambiare il compenso su ogni gig." },
+        { type: "p", text: "Ogni persona di una band può avere un compenso abituale. Quando un admin la aggiunge a un nuovo gig o preventivo, il suo compenso viene già compilato con quello (le prove non hanno compenso); se non c’è, si usa la tariffa del membro impostata in **Prezzi, compensi e servizi**. Se la band non ha salvato le sue tariffe, un nuovo gig parte senza compenso. L’admin può cambiare il compenso su ogni gig." },
         {
           type: "steps",
           title: "Admin: cambiare lo strumento o il compenso abituale di un membro",

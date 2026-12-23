@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Text-Timing öffnen",
         items: [
           "Tippe im Repertoire auf den Song, dann auf **Editor**, **Profi** und den Tab **Timing**.",
-          "Tippe auf **Text-Timing**. Die Zeile zeigt, was gespeichert ist: **Aus der Länge des Songs geschätzt.**, **Synchronisiert: zur Aufnahme getippt** oder **Synchronisiert: Takte pro Zeile**.",
+          "Tippe auf **Text-Timing**. Die Zeile zeigt, was gespeichert ist: **Aus der Länge des Songs geschätzt.**, **Synchronisiert: zur Aufnahme getippt**, **Synchronisiert: Takte pro Zeile** oder **Synchronisiert: Zeiten aus einer .lrc-Datei** (siehe [[import-chords-and-lyrics]]).",
         ],
       },
       {
@@ -532,6 +532,15 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Text-Timing, während der Track läuft: drei Zeilen getippt, die nächste auf der großen Taste." },
+      {
+        type: "steps",
+        title: "Alle Zeilen zusammen verschieben",
+        items: [
+          "Leuchten alle Zeilen etwas zu früh oder zu spät? Öffne **Text-Timing** bei einem Song, der zu seinem Track getippt ist: Unter den Tasten steht **Alle Zeilen verschieben**.",
+          "Tippe auf **Abspielen** oder auf eine Zeile der Liste, um kurz davor zu starten. **Leuchtet jetzt in Live** zeigt die Zeile, die Live in diesem Moment beleuchten würde.",
+          "Tippe unter **Früher** oder **Später** auf 0,1 s oder 0,5 s, bis es stimmt, dann auf **Speichern**.",
+        ],
+      },
       {
         type: "steps",
         title: "Ohne Track: Takte pro Zeile",

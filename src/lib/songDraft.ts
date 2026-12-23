@@ -21,6 +21,8 @@ import { songUpdatePayload, type SongFormValues } from './songPayload';
 import { chartSectionChords, parseLine, textSections } from './songFormat';
 import { isChordToken } from './lyrics';
 import { isStoredSongFile, safeHttpsUrl } from './services/songFiles';
+import type { LineTimes } from './lrc';
+import { validLineTiming } from './lineTiming';
 
 /** A recording or a score: a stored file, a link, or a file picked and not uploaded yet. */
 export interface FileSlot {
@@ -53,6 +55,11 @@ export interface SongDraft {
   /** Band notes and the chords link share songs.notes ("Chords: https://…"), kept apart here. */
   bandNotes: string;
   chordsUrl: string;
+  /**
+   * Times read from a .lrc file (lrc.ts), not saved yet: null, the song keeps the
+   * timing it has. Save turns them into songs.line_timing (songDraftSave.ts).
+   */
+  lineTimes?: LineTimes | null;
 }
 
 export type DraftField = keyof SongDraft;
@@ -92,6 +99,7 @@ export function draftOf(song: Song): SongDraft {
     spotify: spotifyLink(song.spotify_id),
     bandNotes: notes.notes,
     chordsUrl: notes.chordsUrl,
+    lineTimes: null,
   };
 }
 
@@ -114,7 +122,7 @@ const sameField = (k: DraftField, a: SongDraft, b: SongDraft): boolean => {
 
 export const DRAFT_FIELDS: readonly DraftField[] = [
   'title', 'artist', 'genres', 'status', 'lyrics', 'chart', 'key', 'bpm', 'timeSignature', 'countInBars', 'pickupBeats',
-  'backingTrack', 'durationSeconds', 'audio', 'score', 'youtubeUrl', 'spotify', 'bandNotes', 'chordsUrl',
+  'backingTrack', 'durationSeconds', 'audio', 'score', 'youtubeUrl', 'spotify', 'bandNotes', 'chordsUrl', 'lineTimes',
 ];
 
 /** The fields of the draft that differ from the song as stored. */
@@ -195,6 +203,9 @@ export function mergeWithTheirs(
     if (!iChanged) (draft as unknown as Record<string, unknown>)[k] = now[k];
     else if (theyChanged && !sameField(k, now, mine)) conflicts.push({ field: k, mine: mine[k], theirs: now[k] });
   }
+  // They timed the lines meanwhile: times from my file never go over theirs without asking.
+  if (mine.lineTimes && stable(theirs.line_timing) !== stable(base.line_timing) && validLineTiming(theirs.line_timing, theirs.lyrics))
+    conflicts.push({ field: 'lineTimes', mine: mine.lineTimes, theirs: null });
   return { draft, write: conflicts.length ? {} : draftChanges(theirs, draft, chordsLabel), conflicts };
 }
 

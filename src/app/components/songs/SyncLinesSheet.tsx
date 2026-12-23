@@ -27,7 +27,8 @@ import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import type { Meter } from '@/lib/meter';
 import type { SongChart } from '@/lib/ireal';
 import type { TempoSegment } from '@/lib/tempoMap';
-import { barsPerLineEstimate, TAP_START, tapLines, tapReducer, timingFromLineBars, timingFromTaps } from '@/lib/syncLines';
+import { barsPerLineEstimate, moveLines, msOfTicks, TAP_START, tapLines, tapReducer, timingFromLineBars, timingFromTaps } from '@/lib/syncLines';
+import { MoveLines, MOVE_LIMIT_MS } from './MoveLines';
 import { clockMs } from './TempoMapSheet';
 
 const BACK_S = 5;
@@ -69,6 +70,9 @@ interface SyncDraft {
   mode: Mode;
   taps: number[];
   bars?: number[];
+  /** All lines moved together and not saved, ms (moveLines), and the starts they were moved from. */
+  shift?: number;
+  from?: number[];
 }
 const DRAFT_PREFIX = 'bw:sync-lines-draft:';
 const draftKeyOf = (songId: string | undefined, lyrics: string) => (songId ? `${DRAFT_PREFIX}${songId}:${lyricsHash(lyrics)}` : null);
@@ -77,7 +81,7 @@ function readDraft(key: string | null): SyncDraft | null {
   try {
     const v = JSON.parse(localStorage.getItem(key) || 'null') as SyncDraft | null;
     if (!v || v.v !== 1 || !Array.isArray(v.taps) || !v.taps.every((x) => typeof x === 'number' && Number.isFinite(x))) return null;
-    return { v: 1, mode: v.mode === 'bars' ? 'bars' : 'tap', taps: v.taps, ...(Array.isArray(v.bars) ? { bars: v.bars } : {}) };
+    return { v: 1, mode: v.mode === 'bars' ? 'bars' : 'tap', taps: v.taps, ...(Array.isArray(v.bars) ? { bars: v.bars } : {}), ...(typeof v.shift === 'number' && Math.abs(v.shift) <= MOVE_LIMIT_MS ? { shift: v.shift, from: Array.isArray(v.from) ? v.from : [] } : {}) };
   } catch {
     return null;
   }
@@ -190,6 +194,26 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     if (playing) el.pause();
     else void el.play()?.catch?.(() => setTrackFailed(true));
   };
+  // ── Move all lines: timed on this track already, and nothing tapped anew ──
+  const [shift, setShift] = React.useState(() => (draft?.shift && stored && draft.from?.join() === stored.at.join() ? draft.shift : 0)); // timed anew since: not on top of that
+  const trackClock = React.useMemo(() => ({ bpm, meter, firstDownbeatMs, tempo }), [bpm, meter, firstDownbeatMs, tempo]);
+  /** The saved starts, moved: null when they aren't of this track, or lines are tapped anew. */
+  const shifted = React.useMemo(() => (stored?.mode === 'tap' && !done ? moveLines(stored, shift, trackClock) : null), [stored, done, shift, trackClock]);
+  /** Moved and not saved, whatever tab is open. */
+  const moved = shift !== 0 ? shifted : null;
+  const starts = React.useMemo(
+    () => (mode === 'tap' && shifted ? order.map((o) => ({ text: o.text || t('Chords only'), ms: Math.max(0, Math.round(msOfTicks(shifted.at[o.line], trackClock))) })) : null),
+    [mode, shifted, order, trackClock, t],
+  );
+  /** From just before a line, to hear if it lights at the right moment. */
+  const playFrom = (ms: number) => {
+    const el = audio.current;
+    if (!el || !url) return;
+    haptic.tap();
+    el.currentTime = Math.max(0, ms / 1000 - 2);
+    setNow(el.currentTime);
+    if (!playing) void el.play()?.catch?.(() => setTrackFailed(true));
+  };
   // A keyboard: Space taps (the tap button keeps the focus on a phone).
   React.useEffect(() => {
     if (mode !== 'tap') return;
@@ -254,18 +278,18 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   };
 
   // ── Save ─────────────────────────────────────────────────────────────
-  const timing: LineTiming | null =
-    mode === 'bars' ? timingFromLineBars(lyrics, bars, meter) : timingFromTaps(lyrics, tap.taps, { bpm, meter, firstDownbeatMs, tempo });
   // ── Leaving with lines not saved (case 38) ─────────────────────────
   const barsChanged = bars.some((b, i) => b !== barsStart[i]);
+  const timing: LineTiming | null =
+    mode === 'bars' ? (barsChanged ? null : moved) ?? timingFromLineBars(lyrics, bars, meter) : moved ?? timingFromTaps(lyrics, tap.taps, trackClock);
   /** Saved: nothing left to keep or ask about (the sheet is closing). */
   const [saved, setSaved] = React.useState(false);
-  const dirty = !saving && !saved && (tap.taps.length > 0 || barsChanged);
+  const dirty = !saving && !saved && (tap.taps.length > 0 || barsChanged || !!moved);
   // Kept on this device as I go (also if the app is closed meanwhile).
   React.useEffect(() => {
     if (saving || saved) return;
-    writeDraft(draftKey, dirty ? { v: 1, mode, taps: tap.taps, ...(barsChanged ? { bars } : {}) } : null);
-  }, [draftKey, dirty, mode, tap.taps, bars, barsChanged, saving, saved]);
+    writeDraft(draftKey, dirty ? { v: 1, mode, taps: tap.taps, ...(barsChanged ? { bars } : {}), ...(moved && stored ? { shift, from: stored.at } : {}) } : null);
+  }, [draftKey, dirty, mode, tap.taps, bars, barsChanged, moved, stored, shift, saving, saved]);
   const [asking, setAsking] = React.useState<null | { then?: () => void; cancel?: () => void }>(null);
   // "Save and finish later" on a device that can't keep the taps: the question stays, with the reason.
   const [notKept, setNotKept] = React.useState(false);
@@ -356,12 +380,14 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     const panel = controlsRef.current?.closest('.bw-sheet');
     if (panel) setSheetBg(getComputedStyle(panel).backgroundColor);
   }, [laptop]);
+  // Not over Move all lines: with the text at twice its size they left it no room, and each line plays by itself.
+  const pinned = !laptop && !short && !starts;
   const controls = (
     <div
       ref={controlsRef}
       data-sync-controls
-      className={cn('flex flex-col gap-4', !laptop && !short && 'sticky -top-3 z-10 -mx-5 px-5 pt-3 pb-1')}
-      style={!laptop && !short ? { background: sheetBg } : undefined}
+      className={cn('flex flex-col gap-4', pinned && 'sticky -top-3 z-10 -mx-5 px-5 pt-3 pb-1')}
+      style={pinned ? { background: sheetBg } : undefined}
     >
       <div className="flex items-center gap-2">
         <PillButton
@@ -404,6 +430,16 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
       )}
     </div>
   );
+  const move = starts && url && (
+    <MoveLines
+      lines={starts}
+      shift={shift}
+      onShift={setShift}
+      position={() => (audio.current?.currentTime ?? 0) * 1000}
+      playing={playing}
+      now={now}
+    />
+  );
   const lines = (
     <section className="flex flex-col gap-2" aria-label={t('Lyric lines')}>
       <p role="status" className="bw-label-sm text-white/60">
@@ -417,13 +453,31 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
             aria-current={k === done ? 'step' : undefined}
             className={cn('flex items-center gap-3 min-h-11 border-b border-white/10', k === done ? 'text-white' : k < done ? 'text-white/70' : 'text-white/40')}
           >
-            <span className="bw-body-sm flex-1 min-w-0 truncate">
-              {o.text}
-              {o.row && <span className="ml-2 bw-label-xs text-white/50">{t('Chords only')}</span>}
-            </span>
-            <span className="bw-num text-[13px] shrink-0" style={{ fontFamily: 'var(--font-mono)' }}>
-              {k < done ? clockMs(tap.taps[k]) : ''}
-            </span>
+            {starts ? (
+              <button
+                type="button"
+                disabled={!url}
+                onClick={() => playFrom(starts[k].ms)}
+                aria-label={t('Play from “{line}”', { line: starts[k].text })}
+                className="flex items-center gap-3 flex-1 min-w-0 min-h-11 text-left text-white/80"
+              >
+                <Play className="w-3.5 h-3.5 shrink-0 text-white/50" aria-hidden />
+                <span className="bw-body-sm flex-1 min-w-0 truncate">{starts[k].text}</span>
+                <span className="bw-num text-[13px] shrink-0" style={{ fontFamily: 'var(--font-mono)' }}>
+                  {clockMs(starts[k].ms)}
+                </span>
+              </button>
+            ) : (
+              <>
+                <span className="bw-body-sm flex-1 min-w-0 truncate">
+                  {o.text}
+                  {o.row && <span className="ml-2 bw-label-xs text-white/50">{t('Chords only')}</span>}
+                </span>
+                <span className="bw-num text-[13px] shrink-0" style={{ fontFamily: 'var(--font-mono)' }}>
+                  {k < done ? clockMs(tap.taps[k]) : ''}
+                </span>
+              </>
+            )}
           </li>
         ))}
       </ol>
@@ -511,8 +565,9 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     shut();
     then?.();
   };
-  const questionTitle =
-    mode === 'tap'
+  const questionTitle = moved && timing === moved
+    ? t('Save your changes?')
+    : mode === 'tap'
       ? tap.taps.length === 1
         ? t('Save 1 line?')
         : t('Save {n} lines?', { n: tap.taps.length })
@@ -612,6 +667,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
                 {tapping ? (
                   <>
                     {controls}
+                    {move}
                     {tabs}
                     {notes}
                   </>
@@ -641,6 +697,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
             // Start over and the tabs right after the controls (nothing is pinned here): a short scroll reaches them.
             <>
               {controls}
+              {move}
               <div>{startOverButton}</div>
               {tabs}
               {notes}
@@ -650,6 +707,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
             // The controls right under the tabs, the how-to after them: the closed Duo shows Back 5 s and Undo as it opens.
             <>
               {controls}
+              {move}
               {notes}
               {lines}
             </>

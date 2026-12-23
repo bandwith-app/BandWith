@@ -312,7 +312,7 @@ const gigs: AreaText = {
           title: "Comment le cachet de chaque musicien est rempli",
           items: [
             "Le cachet par défaut du musicien dans l’effectif du groupe, s’il en a un.",
-            "Sinon, les réglages de tarifs du groupe : le tarif des membres permanents pour les premiers membres permanents et le tarif des musiciens de session pour les autres. Voir [[payouts-due]].",
+            "Sinon, les réglages de tarifs du groupe : le tarif des membres permanents pour les premiers membres permanents et le tarif des musiciens de session pour les autres. Voir [[payouts-due]]. Si le groupe n’a pas enregistré ses tarifs, aucun cachet n’est rempli : le concert est enregistré sans cachet tant que tu ne le saisis pas.",
             "Tu peux saisir n’importe quel montant dans le champ à côté du nom (**Cachet de {name}**).",
           ],
         },
@@ -1672,7 +1672,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Encaissé en {year}** est ce que les clients ont payé pendant l’année, au jour où c’est enregistré : les acomptes des concerts pas encore joués comptent aussi, comme celui que tu as gardé d’un concert annulé. Pour un seul groupe, c’est le même chiffre que **Entrées {year}** dans les Statistiques. **Encore à encaisser** est le reste, concerts impayés des années précédentes compris. **Payé par le client** et **Non payé par le client** indiquent si le client a payé le groupe." },
+            { role: "admin", text: "**Encaissé en {year}** est ce que les clients ont payé pendant l’année, au jour où c’est enregistré : les acomptes des concerts pas encore joués comptent aussi, comme celui que tu as gardé d’un concert annulé. Pour un seul groupe, c’est la part de **Entrées {year}** dans les Statistiques qui vient des concerts : les autres recettes saisies à la main ne sont que là. **Encore à encaisser** est le reste, concerts impayés des années précédentes compris. **Payé par le client** et **Non payé par le client** indiquent si le client a payé le groupe." },
             { role: "member", text: "**Encaissé en {year}** additionne tes propres cachets sur les concerts du groupe une fois le paiement arrivé et confirmé avec **Reçu** dans Mon argent ; un paiement envoyé et pas encore confirmé reste à encaisser. **Encore à encaisser** est le reste, années précédentes comprises. **Tu as été payé** et **Pas encore payé** indiquent si ton cachet a été envoyé. Les devis n’apparaissent jamais." },
           ],
         },

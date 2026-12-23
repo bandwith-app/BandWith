@@ -57,7 +57,7 @@
   <ol class="steps">
     <li>Al passo 3 aprire <b class="ui">Billing, discounts, VAT &amp; deposit</b>.</li>
     <li>In <b class="ui">Package discount</b> scegliere <b class="ui">None</b>, <b class="ui">% off</b> o <b class="ui">{currency} off</b> e inserire il <b class="ui">Discount value</b>.</li>
-    <li>Cambiare la <b class="ui">VAT rate</b> se il preventivo richiede un'aliquota diversa, oppure attivare <b class="ui">VAT exempt</b> (<b class="ui">Quote at 0% VAT</b>).</li>
+    <li>Cambiare la <b class="ui">VAT rate</b> se il preventivo richiede un'aliquota diversa, oppure attivare <b class="ui">VAT exempt</b> (<b class="ui">Quote at 0% VAT</b>). Allo 0% senza l'esenzione, il cliente non vede nessuna riga per l'IVA.</li>
     <li>Impostare la percentuale di <b class="ui">Deposit</b> (<b class="ui">Booking deposit</b>) oppure <b class="ui">None</b>.</li>
     <li>Scegliere la <b class="ui">Validity</b>: il preventivo vale quel numero di giorni da oggi, indicato come <b class="ui">Valid until {date}</b>. La validità della band è nell'elenco, segnata <b class="ui">· yours</b>, e un nuovo preventivo parte da quella.</li>
     <li>Lasciare attivo <b class="ui">Show bank details on PDF</b> per stampare il conto sul PDF. Se compare <b class="ui">Add your bank account in Branding &amp; payment</b>, aggiungerlo prima (<a data-ref="branding-and-payment">Logo, firma e dati bancari</a>).</li>
@@ -480,20 +480,25 @@
   <table class="grid">
     <thead><tr><th>Su Home</th><th>Cosa conta</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">REVENUE</b> (admin)</td><td>I compensi dell'anno in corso dei gig confermati e completati. Toccandolo si apre <b class="ui">Money flow</b>.</td></tr>
+      <tr><td><b class="ui">BOOKED · {year}</b> (admin)</td><td>I compensi dell'anno in corso dei gig confermati e completati, pagati o no: lo stesso numero di <b class="ui">Booked</b> in Analytics. Toccandolo si apre <b class="ui">Analytics</b>.</td></tr>
       <tr><td><b class="ui">ACTIVE QUOTES</b> (admin)</td><td>I preventivi ancora aperti: le bozze e quelli mandati al cliente non scaduti, con la stessa regola di <b class="ui">Pipeline potential</b> in Quotes. Un preventivo con il giorno del gig già passato non conta. Toccandolo si apre Quotes.</td></tr>
       <tr><td><b class="ui">PAY COMING UP</b> (membri)</td><td>I propri compensi per i gig confermati in arrivo. Toccandola si apre <b class="ui">My money</b>.</td></tr>
       <tr><td><b class="ui">PLAYED · {year}</b> (membri)</td><td>I propri compensi per i gig della band suonati quest’anno, pagati o no. Toccandola si apre <b class="ui">My money</b>.</td></tr>
     </tbody>
   </table>
-  <p><b class="ui">Money flow</b> è il registro della band: <b class="ui">Net profit</b>, <b class="ui">Revenue</b> ed <b class="ui">Expenses</b> dell'anno, e <b class="ui">Recent activity</b>, cioè entrate e uscite registrate. <b class="ui">+</b> (<b class="ui">Add transaction</b>) ne aggiunge una (vedi <a data-ref="add-a-transaction">Registrare entrate e uscite</a>).</p>
-  <aside class="note tip">I due ricavi sono diversi: <b class="ui">REVENUE</b> su Home somma i compensi dei gig, <b class="ui">Revenue</b> in Money flow somma le entrate registrate. Un pagamento compare in Money flow solo se registrato come entrata.</aside>
+  <p><b class="ui">Money flow</b> dice cosa è successo ai soldi nell'anno: <b class="ui">Money in {year}</b> (entrate), <b class="ui">Money out {year}</b> (uscite) e <b class="ui">Left</b>, cioè quanto è rimasto. Sotto, <b class="ui">Recent activity</b> elenca le entrate e le spese scritte a mano. Per aprirlo, su Home toccare <b class="ui">BOOKED · {year}</b>, poi <b class="ui">Open Money flow</b>. <b class="ui">+</b> (<b class="ui">Add transaction</b>) aggiunge una voce (vedi <a data-ref="add-a-transaction">Registrare entrate e uscite</a>).</p>
+  <ul>
+    <li>Quello che è sui gig c'è già: i pagamenti dei clienti e quanto è stato inviato ai musicisti. Conta il giorno in cui i soldi si sono mossi, non la data del gig.</li>
+    <li>I soldi inviati a un musicista che non ha ancora confermato sono in <b class="ui">Money out</b>, e una riga dice quanti sono. Se il pagamento viene annullato, escono subito dal conto.</li>
+    <li>Un pagamento scritto a mano che è anche su un gig conta una volta sola, e la voce dice quale pagamento è. Quando l'app non può saperlo, somma la voce e la mette in <b class="ui">To check</b>.</li>
+  </ul>
+  <aside class="note tip"><b class="ui">BOOKED</b> e <b class="ui">Money in</b> sono due cose diverse: <b class="ui">BOOKED</b> è quanto valgono i gig dell'anno, pagati o no; <b class="ui">Money in</b> è quanto è già arrivato. Money flow e Analytics mostrano gli stessi Money in, Money out e Left.</aside>
   <p>In <b class="ui">Coming up</b> gli admin vedono il compenso della band per ogni gig; i membri vedono il proprio compenso (<b class="ui">Your fee</b>) o l'orario.</p>
-  <aside class="note privacy">Money flow, REVENUE e ACTIVE QUOTES sono riservati agli admin; il registro stesso è leggibile nel database solo dagli admin.</aside>
+  <aside class="note privacy">Money flow, BOOKED e ACTIVE QUOTES sono riservati agli admin; il registro stesso è leggibile nel database solo dagli admin.</aside>
 
   <h3 id="art-add-a-transaction" data-roles="admin">Registrare un'entrata o una spesa</h3>
   <ol class="steps">
-    <li>Su Home toccare <b class="ui">REVENUE</b> per aprire <b class="ui">Money flow</b>.</li>
+    <li>Su Home toccare <b class="ui">BOOKED · {year}</b>, poi <b class="ui">Open Money flow</b>.</li>
     <li>Toccare <b class="ui">+</b> (<b class="ui">Add transaction</b>) in alto a destra.</li>
     <li>Scegliere <b class="ui">Income</b> o <b class="ui">Expense</b>.</li>
     <li>Inserire <b class="ui">Description</b> (ad esempio <b class="ui">Jazz Night @ Blue Note</b>), <b class="ui">Amount</b> e <b class="ui">Date</b>.</li>
@@ -527,7 +532,7 @@
     <li>In <b class="ui">3. Tax, deposit &amp; validity</b> regolare la <b class="ui">Default VAT rate</b>; gli spettacoli dal vivo possono rientrare in un'aliquota ridotta.</li>
     <li>Toccare <b class="ui">Save changes</b>.</li>
   </ol>
-  <p>Tutte le etichette monetarie dell'app seguono la valuta della band; ogni preventivo mantiene la valuta con cui è stato creato.</p>
+  <p>Una nuova band parte con la valuta scelta alla creazione. Tutte le etichette monetarie dell'app seguono la valuta della band; ogni preventivo mantiene la valuta con cui è stato creato.</p>
   <aside class="note tip">Chilometri o miglia è un'impostazione personale, non della band: Settings &gt; <b class="ui">Distance</b>. Cambia solo come distanze e tariffe sono mostrate sul proprio dispositivo; preventivi salvati e prezzi restano invariati.</aside>
 
   <h3 id="art-what-members-see-of-money" data-roles="admin,member,deputy">Cosa vedono i membri del denaro</h3>
@@ -539,10 +544,10 @@
       <tr><td>Compenso del gig</td><td><b class="ui">Band fee</b>, compenso di ogni musicista, fondo band, acconto</td><td>Solo <b class="ui">Your fee</b></td></tr>
       <tr><td>Pagamenti</td><td>Tutti i musicisti da pagare, come e quando è stato pagato ognuno, l'estratto di ogni musicista</td><td>Il proprio pagamento, da confermare con <b class="ui">Received</b> quando i soldi arrivano; come si vuole essere pagati (<b class="ui">HOW I GET PAID</b>); e il proprio anno in <b class="ui">My money</b></td></tr>
       <tr><td>Richieste di saldo e ricevute</td><td>Ogni saldo finale, con il suo numero e il suo PDF</td><td>Niente</td></tr>
-      <tr><td>Panoramica dei soldi ed esportazioni</td><td>Prenotato, incassato, netto, clienti che devono pagare, i file CSV e i totali di fine anno</td><td>Niente</td></tr>
+      <tr><td>Panoramica dei soldi ed esportazioni</td><td>Confermato, incassato, utile previsto, clienti che devono pagare, i file CSV e i totali di fine anno</td><td>Niente</td></tr>
       <tr><td>Contratti e rider</td><td>Tutto</td><td>Nulla</td></tr>
       <tr><td>Money flow</td><td>Tutto</td><td>Nulla</td></tr>
-      <tr><td>Metriche su Home</td><td><b class="ui">REVENUE</b>, <b class="ui">ACTIVE QUOTES</b></td><td><b class="ui">PAY COMING UP</b>, <b class="ui">PLAYED · {year}</b> (propri)</td></tr>
+      <tr><td>Metriche su Home</td><td><b class="ui">BOOKED · {year}</b>, <b class="ui">ACTIVE QUOTES</b></td><td><b class="ui">PAY COMING UP</b>, <b class="ui">PLAYED · {year}</b> (propri)</td></tr>
       <tr><td>Analytics</td><td>Tutta la band</td><td>Nessun accesso</td></tr>
       <tr><td>Liste di cose da fare</td><td>Creazione e modifica</td><td>Lettura; spunta delle cose da fare sui propri eventi</td></tr>
     </tbody>
@@ -576,10 +581,10 @@
   <table class="grid">
     <thead><tr><th>Scheda</th><th>Cosa mostra</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Money overview</b></td><td>Sei riquadri per l'anno: <b class="ui">Booked</b> (lo stesso numero di <b class="ui">REVENUE</b> su Home), <b class="ui">Collected</b>, <b class="ui">To collect</b>, <b class="ui">Musicians</b>, <b class="ui">Expenses</b> e <b class="ui">Net</b> (vedi <a data-ref="money-overview">Panoramica dei soldi</a>).</td></tr>
+      <tr><td><b class="ui">Money overview</b></td><td>Sei riquadri per l'anno: <b class="ui">Booked</b> (lo stesso numero di <b class="ui">BOOKED · {year}</b> su Home), <b class="ui">Collected</b>, <b class="ui">To collect</b>, <b class="ui">Musicians</b>, <b class="ui">Expenses</b> e <b class="ui">Expected profit</b> (vedi <a data-ref="money-overview">Panoramica dei soldi</a>).</td></tr>
       <tr><td><b class="ui">Total events</b>, <b class="ui">Confirmed</b>, <b class="ui">Upcoming</b></td><td>Quanti eventi ha la band, quanti sono confermati e quanti devono ancora svolgersi.</td></tr>
       <tr><td><b class="ui">Revenue vs previous period</b></td><td>La variazione percentuale dei ricavi; <b class="ui">--</b> quando non c'è nulla da confrontare.</td></tr>
-      <tr><td><b class="ui">Money in and out</b></td><td>Gli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti, in uscita musicisti e spese, con i totali dell'anno sotto. Un tocco su un mese lo apre nel calendario.</td></tr>
+      <tr><td><b class="ui">Money in and out</b></td><td>Gli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti e gli altri incassi, in uscita musicisti e spese, con <b class="ui">Money in</b>, <b class="ui">Money out</b> e <b class="ui">Left</b> dell'anno sotto, gli stessi di Money flow; <b class="ui">Open Money flow</b> ci porta. Un tocco su un mese lo apre nel calendario.</td></tr>
       <tr><td><b class="ui">Clients who owe</b></td><td>Chi deve ancora soldi alla band, prima quelli in ritardo, con <b class="ui">Ask for the balance</b> o <b class="ui">Send a reminder</b>; un tocco sulla riga apre il foglio del saldo finale.</td></tr>
       <tr><td><b class="ui">Profit per gig</b></td><td>Il compenso di ogni gig meno i suoi musicisti e le sue spese.</td></tr>
       <tr><td><b class="ui">Revenue by event type</b></td><td>I gig prenotati dell'anno raggruppati per tipo (Wedding, Corporate, Private party, Festival, Club, Pub, Gig, Other), dal più alto, con numero di gig, importo e quota. Prove e gig personali sono esclusi.</td></tr>
@@ -594,25 +599,25 @@
   <div class="devnote" data-devices="duoBook,duoLand">Con il Duo aperto, <b class="ui">Profit per gig</b>, <b class="ui">Revenue by event type</b>, <b class="ui">Payouts due</b>, <b class="ui">Musicians · year totals</b> ed <b class="ui">Exports &amp; year-end</b> passano al secondo schermo, intitolato <b class="ui">Where it comes from</b>.</div>
   <div class="devnote" data-devices="duoLaptop">In postura laptop la panoramica dei soldi e i totali degli eventi stanno nella metà superiore.</div>
 
-  <h3 id="art-money-overview" data-roles="admin">Panoramica dei soldi: prenotato, incassato e netto</h3>
+  <h3 id="art-money-overview" data-roles="admin">Panoramica dei soldi: confermato, incassato e utile previsto</h3>
   <p><b class="ui">Analytics</b> si apre su <b class="ui">Money overview</b>, per l'anno in corso. È riservata agli admin, e ogni importo ha due decimali.</p>
   <table class="grid">
     <thead><tr><th>Riquadro</th><th>Cosa conta</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">Booked</b></td><td>I compensi dei gig confermati e completati di quest'anno.</td></tr>
       <tr><td><b class="ui">Collected</b></td><td>Quanto i clienti hanno pagato finora: gli acconti registrati e l'intero compenso di ogni gig segnato come pagato.</td></tr>
-      <tr><td><b class="ui">To collect</b></td><td>Prenotato meno incassato.</td></tr>
+      <tr><td><b class="ui">To collect</b></td><td>Confermato meno incassato.</td></tr>
       <tr><td><b class="ui">Musicians</b></td><td>I compensi di ogni musicista di quei gig che non ha rifiutato.</td></tr>
       <tr><td><b class="ui">Expenses</b></td><td>Le spese dei gig più le altre spese della band; la riga sotto i riquadri separa le due.</td></tr>
-      <tr><td><b class="ui">Net</b></td><td>Prenotato meno musicisti meno spese.</td></tr>
+      <tr><td><b class="ui">Expected profit</b></td><td>Confermato meno musicisti meno spese: quanto resta alla band quando tutti avranno pagato e saranno stati pagati.</td></tr>
     </tbody>
   </table>
   <ul>
-    <li><b class="ui">Money in and out</b> è un grafico degli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti, in uscita musicisti e spese, con le entrate e le uscite dell'anno sotto. Ogni importo sta nel giorno in cui è stato registrato, non nella data del gig: un gig di dicembre pagato a gennaio conta a gennaio.</li>
+    <li><b class="ui">Money in and out</b> è un grafico degli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti e gli altri incassi, in uscita musicisti e spese, con <b class="ui">Money in</b>, <b class="ui">Money out</b> e <b class="ui">Left</b> dell'anno sotto, gli stessi numeri di Money flow. Ogni importo sta nel giorno in cui è stato registrato, non nella data del gig: un gig di dicembre pagato a gennaio conta a gennaio.</li>
     <li>I pagamenti registrati prima che si tenesse il giorno di pagamento stanno nella data del gig, e la scheda lo dice. Un tocco su un mese lo apre nel calendario.</li>
     <li>Una caparra trattenuta da un gig annullato in seguito resta tra le entrate, nel giorno in cui è arrivata. Se è stata restituita, aprire il preventivo, toccare <b class="ui">Change</b> accanto a <b class="ui">Deposit</b>, poi <b class="ui">Mark as not received</b>: viene tolta.</li>
-    <li>I riquadri contano i gig con data nell'anno; solo il grafico va per data di pagamento, quindi i due possono essere diversi.</li>
-    <li><b class="ui">Profit per gig</b> è il compenso di ogni gig meno i suoi musicisti meno le sue spese: lo stesso numero della cassa della band nella scheda del compenso del gig. <b class="ui">Musicians · year totals</b> elenca i gig di ogni musicista, il totale, il pagato e quanto resta da pagare.</li>
+    <li>I riquadri contano i gig con data nell'anno, pagati o no; il grafico e i suoi totali vanno per il giorno in cui i soldi si sono mossi, quindi <b class="ui">Expected profit</b> e <b class="ui">Left</b> possono essere diversi.</li>
+    <li><b class="ui">Profit per gig</b> è il compenso di ogni gig meno i suoi musicisti meno le sue spese: lo stesso numero della cassa della band nella scheda del compenso del gig. <b class="ui">Musicians · year totals</b> elenca i gig di ogni musicista, il totale, il pagato, quanto è inviato ma non confermato e quanto resta da pagare.</li>
     <li><b class="ui">Clients who owe</b> elenca prima i clienti in ritardo, in rosso, con i giorni di ritardo, il numero della richiesta di saldo quando c'è e la scadenza. Su un gig nato da un preventivo accettato, <b class="ui">Ask for the balance</b> (o <b class="ui">Send a reminder</b> se già chiesto) apre il foglio del saldo finale. Niente parte mai da solo.</li>
   </ul>
   <div class="roles">
@@ -754,8 +759,8 @@
     <dd>Sì: la sua pagina mostra la nuova versione con <b class="ui">Updated on</b>. <b class="ui">Send the update</b> sul preventivo lo avvisa.</dd>
     <dt>Si può inviare il preventivo in italiano con l'app in inglese?</dt>
     <dd>Sì: scegliere IT in <b class="ui">Client language</b> nella schermata di condivisione. La scelta viene ricordata per quel cliente sul dispositivo.</dd>
-    <dt>Perché REVENUE su Home è diverso da Revenue in Money flow?</dt>
-    <dd><b class="ui">REVENUE</b> su Home somma i compensi dei gig confermati dell'anno; Money flow somma le entrate registrate.</dd>
+    <dt>Perché BOOKED su Home è diverso da Money in?</dt>
+    <dd><b class="ui">BOOKED</b> somma i compensi dei gig confermati dell'anno, pagati o no; <b class="ui">Money in</b>, in Money flow e in Analytics, è quanto è già arrivato nell'anno.</dd>
     <dt>Come si paga un sostituto o un membro?</dt>
     <dd>Il pagamento avviene fuori dall'app; poi lo si segna come pagato nel pannello <b class="ui">Fee &amp; payouts</b> del gig o con <b class="ui">Mark all as sent</b>.</dd>
     <dt>Un membro può cambiare il proprio compenso?</dt>

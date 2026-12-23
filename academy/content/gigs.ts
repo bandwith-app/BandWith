@@ -321,7 +321,7 @@ const gigs: AreaModule = {
           title: 'How the fee of each musician is filled in',
           items: [
             'The musician’s own default fee from the band roster, when they have one.',
-            'Otherwise the band’s pricing settings: the core-member rate for the first core members and the session-musician rate for the others. See [[payouts-due]].',
+            'Otherwise the band’s pricing settings: the core-member rate for the first core members and the session-musician rate for the others. See [[payouts-due]]. If the band has not saved its rates, no fee is filled in: the gig is saved without one until you type it.',
             'You can type any amount in the field next to the name (**Fee for {name}**).',
           ],
         },
@@ -1681,7 +1681,7 @@ const gigs: AreaModule = {
         {
           type: 'roles',
           rows: [
-            { role: 'admin', text: '**Received in {year}** is what clients paid during the year, on the day it was recorded: deposits of gigs still to play count too, and so does a deposit you kept from a cancelled gig. For one band, it is the same figure as **Money in {year}** in Analytics. **Still to collect** is the rest, unpaid gigs of earlier years included. **Client paid** and **Client unpaid** follow whether the client has paid the band.' },
+            { role: 'admin', text: '**Received in {year}** is what clients paid during the year, on the day it was recorded: deposits of gigs still to play count too, and so does a deposit you kept from a cancelled gig. For one band, it is the part of **Money in {year}** in Analytics that comes from gigs: other income you typed is only there. **Still to collect** is the rest, unpaid gigs of earlier years included. **Client paid** and **Client unpaid** follow whether the client has paid the band.' },
             { role: 'member', text: '**Received in {year}** adds up your own fees on band gigs once your payout is in and you confirmed it with **Received** in My money; a payout sent and not confirmed yet is still to collect. **Still to collect** is the rest, earlier years included. **Paid to you** and **Not paid yet** follow whether your own fee was sent. Quotes never appear.' },
           ],
         },

@@ -160,7 +160,9 @@ describe('defaults shared with the PDF', () => {
 
   it('a dollar quote from a band with no country set: sales tax, like the app screens (12-14)', () => {
     expect(buildClientQuoteSnapshot({ ...quote, currency: 'USD', vatRate: 8.875 }, 'en').vatLabel).toBe('Sales tax 8.875%');
-    expect(buildClientQuoteSnapshot({ ...quote, currency: 'USD', vatRate: 0 }, 'en').vatLabel).toBe('Sales tax (exempt)');
+    expect(buildClientQuoteSnapshot({ ...quote, currency: 'USD', vatRate: 0, vatExempt: true }, 'en').vatLabel).toBe('Sales tax (exempt)');
+    // Not marked exempt: no line on the client's page, the total as it was.
+    expect(buildClientQuoteSnapshot({ ...quote, currency: 'USD', vatRate: 0 }, 'en')).toMatchObject({ vatLabel: '', vat: 0, total: 3800 });
   });
 
   it("the dollar fallback is wording only: the version key keeps the client's terms apart, as before", () => {
