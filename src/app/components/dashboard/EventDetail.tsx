@@ -3229,7 +3229,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       )}
                       {expenseTotal > 0 && (
                         <KeyValueRow
-                          label={t('Expenses ({count})', { count: gigExpenses.expenses.length })}
+                          label={t('Expenses ({count})', { count: spent.length })}
                           value={`−${formatMoneyCents(expenseTotal)}`}
                         />
                       )}

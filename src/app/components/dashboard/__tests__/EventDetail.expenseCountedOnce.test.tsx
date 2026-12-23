@@ -144,7 +144,7 @@ describe('a pay typed again as an expense of its gig', () => {
       await waitFor(() => expect(funds()).toEqual(['760', '760']));
       expect(within(list).getByTestId('expense-once').textContent).toBe('Counted once: it’s Marta C.’s pay for Rooftop wedding, Nov 29.');
       expect(within(list).getByText(/EXPENSES · 2/).textContent).toContain('$40');
-      expect(screen.getByText('Expenses (2)').parentElement!.textContent).toContain('$40');
+      expect(screen.getByText('Expenses (1)').parentElement!.textContent).toContain('$40');
       // Read with the row by a screen reader too.
       const row = within(list).getByRole('button', { name: 'Edit Cash to Marta' });
       expect(row.getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)?.textContent).join(' ')).toContain('Counted once');
