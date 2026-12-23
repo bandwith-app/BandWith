@@ -251,7 +251,7 @@ test.describe('one new band in New York, on every page', () => {
       });
       await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), String(quote.id));
       await expect(seen(app, /[$]1,200\b/)).toBeVisible({ timeout: 15_000 });
-      await expect(app.page.getByText(/21\s?%/).filter({ visible: true })).toHaveCount(0);
+      await expect(app.page.getByText(/21\s?%|sales tax/i).filter({ visible: true }), 'no tax line at 0%').toHaveCount(0);
       await onlyDollars(app, 'the quote');
       await shot(app, 'm9-quote');
     });

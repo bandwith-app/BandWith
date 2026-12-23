@@ -104,7 +104,7 @@ const business: AreaText = {
           items: [
             "Öffne in Schritt 3 **Abrechnung, Rabatte, MwSt. & Anzahlung**.",
             "Wähle unter **Paketrabatt** **Keiner**, **% Rabatt** oder **{currency} Rabatt** und gib den **Rabattwert** ein.",
-            "Ändere den **MwSt.-Satz**, wenn dieses Angebot einen anderen braucht, oder schalte **MwSt.-befreit** ein („Angebot mit 0% MwSt.“).",
+            "Ändere den **MwSt.-Satz**, wenn dieses Angebot einen anderen braucht, oder schalte **MwSt.-befreit** ein („Angebot mit 0% MwSt.“). Bei 0% ohne Befreiung sieht der Kunde keine Steuerzeile.",
             "Lege den Prozentsatz für **Anzahlung** (**Anzahlung für die Buchung**) fest oder **Keiner**.",
             "Wähle die **Gültigkeit**: Das Angebot gilt ab heute so viele Tage, angezeigt als „Gültig bis {date}“. Die Gültigkeit deiner Band steht in der Liste, markiert mit „· deins“, und ein neues Angebot beginnt damit.",
             "Lass **Bankdaten im PDF anzeigen** an, damit dein Bankkonto im PDF steht. Steht dort „Füge dein Bankkonto unter Branding & Zahlung hinzu“, ergänze es zuerst: siehe [[branding-and-payment]].",

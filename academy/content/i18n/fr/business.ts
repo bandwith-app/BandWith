@@ -104,7 +104,7 @@ const business: AreaText = {
           items: [
             "À l’étape 3, ouvre **Facturation, remises, TVA et acompte**.",
             "Sous **Remise sur la formule**, choisis **Aucun**, **% remise** ou **{currency} remise**, puis saisis le **Montant de la remise**.",
-            "Change le **Taux de TVA** si ce devis en demande un autre, ou active **Exonéré de TVA** (« Devis à 0 % de TVA »).",
+            "Change le **Taux de TVA** si ce devis en demande un autre, ou active **Exonéré de TVA** (« Devis à 0 % de TVA »). À 0 % sans l’exonération, le client ne voit aucune ligne de TVA.",
             "Règle le pourcentage d’**Acompte** (**Acompte de réservation**), ou **Aucun**.",
             "Choisis la **Validité** : le devis est valable ce nombre de jours à partir d’aujourd’hui, affiché « Valable jusqu’au {date} ». La validité de ton groupe est dans la liste, marquée « · le tien », et un nouveau devis part de celle-ci.",
             "Laisse **Afficher les coordonnées bancaires sur le PDF** activé pour imprimer ton compte bancaire sur le PDF. S’il est indiqué « Ajoute ton compte bancaire dans Image et paiement », ajoute-le d’abord : voir [[branding-and-payment]].",

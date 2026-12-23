@@ -78,9 +78,13 @@ afterEach(() => {
 
 describe('quote tax rows in the app', () => {
   it("the event's line items: a US band reads Sales tax, never VAT 0%", () => {
-    render(<QuoteLineItems quote={quote()} fallbackTotal={0} />);
+    render(<QuoteLineItems quote={quote({ vatExempt: true })} fallbackTotal={0} />);
     expect(document.body.textContent).not.toMatch(/VAT/);
     expect(screen.getByText('Sales tax (exempt)')).toBeTruthy();
+    cleanup();
+    // At 0% with nothing said: no line that promises no tax is due.
+    render(<QuoteLineItems quote={quote()} fallbackTotal={0} />);
+    expect(document.body.textContent).not.toMatch(/VAT|Sales tax/);
   });
 
   it("the event's line items: a dollar quote of a band with no country set is a US one", () => {
@@ -149,9 +153,12 @@ describe('quote tax rows in the app', () => {
   });
 
   it("the quote's page: a US band reads Sales tax, never VAT 0%", () => {
-    render(<QuoteDetailModal quote={quote()} onClose={vi.fn()} />);
+    render(<QuoteDetailModal quote={quote({ vatExempt: true })} onClose={vi.fn()} />);
     expect(document.body.textContent).not.toMatch(/VAT/);
     expect(screen.getByText('Sales tax (exempt)')).toBeTruthy();
+    cleanup();
+    render(<QuoteDetailModal quote={quote()} onClose={vi.fn()} />);
+    expect(document.body.textContent).not.toMatch(/VAT|Sales tax/);
   });
 
   it('the message to the client: no VAT for a US band, no "incl. 0% VAT" anywhere', () => {

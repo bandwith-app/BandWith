@@ -112,7 +112,7 @@ const business: AreaModule = {
           items: [
             'In step 3, open **Billing, discounts, sales tax & deposit**. Outside the US the app says VAT instead of sales tax, here and in the fields below.',
             'Under **Package discount** choose **None**, **% off** or **{currency} off**, then type the **Discount value**.',
-            'Change the **Sales tax rate** if this quote needs a different one, or turn on **Sales tax exempt** ("Quote at 0% sales tax").',
+            'Change the **Sales tax rate** if this quote needs a different one, or turn on **Sales tax exempt** ("Quote at 0% sales tax"). At 0% without the exemption, the client sees no tax line.',
             'Set the **Deposit** (**Booking deposit**) percentage, or **None**.',
             'Pick the **Validity**: the quote is valid for that many days from today, shown as "Valid until {date}". Your band’s own validity is in the list, marked “· yours”, and a new quote starts on it.',
             'Leave **Show bank details on PDF** on to print your bank account on the PDF. If it says "Add your bank account in Branding & payment", add it first: see [[branding-and-payment]].',

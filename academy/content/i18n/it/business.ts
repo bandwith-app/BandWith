@@ -104,7 +104,7 @@ const business: AreaText = {
           items: [
             "Al passo 3, apri **Fatturazione, sconti, IVA e acconto**.",
             "Sotto **Sconto pacchetto** scegli **Nessuno**, **% sconto** o **{currency} sconto**, poi scrivi il **Valore dello sconto**.",
-            "Cambia l’**Aliquota IVA** se questo preventivo ne richiede una diversa, oppure attiva **Esente IVA** (“Preventivo con IVA allo 0%”).",
+            "Cambia l’**Aliquota IVA** se questo preventivo ne richiede una diversa, oppure attiva **Esente IVA** (“Preventivo con IVA allo 0%”). Allo 0% senza l’esenzione, il cliente non vede nessuna riga per l’IVA.",
             "Imposta la percentuale dell’**Acconto** (**Acconto di prenotazione**), oppure **Nessuno**.",
             "Scegli la **Validità**: il preventivo vale per quel numero di giorni da oggi, e compare come “Valido fino al {date}”. La validità della tua band è nella lista, segnata «· il tuo», e un nuovo preventivo parte da quella.",
             "Lascia attivo **Mostra i dati bancari nel PDF** per stampare il tuo conto bancario nel PDF. Se dice “Aggiungi il tuo conto in Branding e pagamenti”, aggiungilo prima: vedi [[branding-and-payment]].",

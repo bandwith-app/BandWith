@@ -103,7 +103,7 @@ const business: AreaText = {
           items: [
             "En el paso 3, abre **Facturación, descuentos, IVA y anticipo**.",
             "En **Descuento del paquete**, elige **Ninguno**, **% dto.** o **{currency} dto.**, y escribe el **Valor del descuento**.",
-            "Cambia el **Tipo de IVA** si este presupuesto necesita otro, o activa **Exento de IVA** («Presupuesto con IVA al 0%»).",
+            "Cambia el **Tipo de IVA** si este presupuesto necesita otro, o activa **Exento de IVA** («Presupuesto con IVA al 0%»). Al 0% sin la exención, el cliente no ve ninguna línea de IVA.",
             "Fija el porcentaje del **Anticipo** (**Anticipo de reserva**), o **Ninguno**.",
             "Elige la **Validez**: el presupuesto es válido durante esos días a partir de hoy, y aparece como «Válido hasta el {date}». La validez de tu banda está en la lista, marcada «· el tuyo», y un presupuesto nuevo empieza con ella.",
             "Deja activado **Mostrar datos bancarios en el PDF** para imprimir tu cuenta bancaria en el PDF. Si dice «Añade tu cuenta bancaria en Marca y pagos», añádela primero: consulta [[branding-and-payment]].",

@@ -104,7 +104,7 @@ const business: AreaText = {
           items: [
             "Na etapa 3, abra **Cobrança, descontos, IVA e sinal**.",
             "Em **Desconto do pacote**, escolha **Nenhum**, **% desc.** ou **{currency} desc.** e digite o **Valor do desconto**.",
-            "Mude a **Taxa de IVA** se este orçamento precisar de outra, ou ative **Isento de IVA** (“Orçamento com IVA de 0%”).",
+            "Mude a **Taxa de IVA** se este orçamento precisar de outra, ou ative **Isento de IVA** (“Orçamento com IVA de 0%”). Com 0% e sem a isenção, o cliente não vê nenhuma linha de imposto.",
             "Defina a porcentagem do **Sinal** (**Sinal da reserva**), ou **Nenhum**.",
             "Escolha a **Validade**: o orçamento vale por esse número de dias a partir de hoje, mostrado como “Válido até {date}”. A validade da sua banda está na lista, marcada “· o seu”, e um novo orçamento começa com ela.",
             "Deixe **Mostrar dados bancários no PDF** ativado para imprimir a sua conta bancária no PDF. Se aparecer “Adicione sua conta bancária em Marca e pagamento”, adicione-a antes: veja [[branding-and-payment]].",
