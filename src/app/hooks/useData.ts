@@ -1740,9 +1740,15 @@ export const useChats = (bandId?: string) => {
   // its chats went, once for a whole series.
   useEffect(() => {
     let again: ReturnType<typeof setTimeout> | undefined;
-    const off = onChatsGone((gone) => {
+    // All that went since: two at once never write each other's chat back.
+    const all: { chatIds: string[]; eventIds: string[] } = { chatIds: [], eventIds: [] };
+    const off = onChatsGone((now) => {
+      all.chatIds.push(...(now.chatIds ?? []));
+      all.eventIds.push(...(now.eventIds ?? []));
+      const gone = { chatIds: [...all.chatIds], eventIds: [...all.eventIds] };
       const stay = (list: chatsService.ChatWithDetails[]) => (list.some((c) => isGone(c, gone)) ? list.filter((c) => !isGone(c, gone)) : list);
-      let went = stay(shownRef.current) !== shownRef.current;
+      // No list read yet: the one on its way may still have it.
+      let went = freshKey.current !== cacheKey || stay(shownRef.current) !== shownRef.current;
       setChats(stay);
       void getOfflineItem<chatsService.ChatWithDetails[]>(cacheKey)
         .then((kept) => {

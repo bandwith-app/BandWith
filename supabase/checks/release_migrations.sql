@@ -556,6 +556,7 @@ marker(m, f, txt) AS (VALUES
   ('308', 'bw_trg_dispatch_push', '''type'', ''event_task_assigned'','),
   ('310', 'bw_pack_gear', 'ELSE g.packed <> excluded.packed AND g.changed_at <= excluded.changed_at END;'),
   ('310', 'bw_can_pack_gear', 'NOT IN (''declined'', ''dropped_out'', ''removed'')'),
+  ('314', 'bw_chat_file_unsent', 'SELECT NOT public.bw_chat_file_used(p_name, false)'),
   ('314', 'bw_chat_files_orphans', 'WHERE r.kind = ''message'' AND r.file_ref = o.name AND r.handled_at IS NULL)'),
   ('314', 'bw_trg_message_words', 'RAISE EXCEPTION ''message_words'' USING ERRCODE = ''23514'', HINT = ''bw_message_words'';'),
   ('314', 'bw_icon_unread', 'AND NOT EXISTS (SELECT 1 FROM public.user_blocks b WHERE b.blocker_id = p_user AND b.blocked_id = m.sender_id)) u'),
@@ -1354,8 +1355,10 @@ FROM (VALUES
           AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.user_blocks'), 'SELECT, INSERT, UPDATE, DELETE'), true)
           AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polname = 'messages_not_from_blocked' AND p.polrelid = to_regclass('public.messages') AND NOT p.polpermissive)
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_message_words' AND tg.tgrelid = to_regclass('public.messages'))
-          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_00_blocked' AND tg.tgrelid = to_regclass('public.notifications')),
-          'tables user_blocks and content_reports, RLS on and closed to signed-in users; policy messages_not_from_blocked; triggers bw_message_words and bw_notifications_00_blocked; report and block RPCs, signed-in users only'),
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_00_blocked' AND tg.tgrelid = to_regclass('public.notifications'))
+          AND (SELECT count(*) FROM pg_policies p WHERE p.schemaname = 'storage' AND p.tablename = 'objects'
+                 AND p.policyname IN ('bw_chat_files_select', 'bw_chat_files_delete') AND strpos(p.qual, 'bw_chat_file_unsent') > 0) = 2,
+          'tables user_blocks and content_reports, RLS on and closed to signed-in users; policy messages_not_from_blocked; triggers bw_message_words and bw_notifications_00_blocked; the select and delete policies on chat-files with bw_chat_file_unsent; report and block RPCs, signed-in users only'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

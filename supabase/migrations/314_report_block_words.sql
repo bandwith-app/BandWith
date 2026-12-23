@@ -397,11 +397,13 @@ BEGIN
              emailed_at = CASE WHEN c.revision < 5 THEN NULL ELSE c.emailed_at END,
              email_tries = CASE WHEN c.revision < 5 THEN 0 ELSE c.email_tries END
        WHERE c.id = p_id;
-      BEGIN
-        PERFORM public.bw_report_dispatch(p_id);
-      EXCEPTION WHEN others THEN
-        RAISE WARNING 'bw_report_content: %', SQLERRM;
-      END;
+      IF v_old.revision < 5 THEN
+        BEGIN
+          PERFORM public.bw_report_dispatch(p_id);
+        EXCEPTION WHEN others THEN
+          RAISE WARNING 'bw_report_content: %', SQLERRM;
+        END;
+      END IF;
     END IF;
     RETURN jsonb_build_object('id', p_id, 'blocked', v_old.also_blocked OR v_block);
   END IF;
@@ -473,13 +475,34 @@ GRANT EXECUTE ON FUNCTION public.bw_report_content(uuid, text, uuid, text, text,
 -- its sender can't tell a reported file from another, a file a message has
 -- carried is no longer theirs to remove or to read once that message is
 -- deleted: 299's job takes it, within ten minutes, or keeps it.
+
+-- An upload of mine that no message carries (still being sent, or its send
+-- failed). Not one of a chat that is gone, nor one named by an open report
+-- (its message was erased with the history). Anyone else's path: no.
+CREATE OR REPLACE FUNCTION public.bw_chat_file_unsent(p_name text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  SELECT NOT public.bw_chat_file_used(p_name, false)
+     AND EXISTS (SELECT 1 FROM public.chats c WHERE c.id::text = split_part(p_name, '/', 1))
+     AND NOT EXISTS (SELECT 1 FROM public.content_reports r
+                      WHERE r.kind = 'message' AND r.file_ref = p_name AND r.handled_at IS NULL)
+$$;
+REVOKE ALL ON FUNCTION public.bw_chat_file_unsent(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_chat_file_unsent(text) TO authenticated;
+
+-- A day: a message that waits longer is not sent any more, and 299's job has the file.
 DROP POLICY IF EXISTS bw_chat_files_delete ON storage.objects;
 CREATE POLICY bw_chat_files_delete ON storage.objects
   FOR DELETE TO authenticated
   USING (
     bucket_id = 'chat-files'
     AND (storage.foldername(name))[2] = auth.uid()::text
-    AND NOT public.bw_chat_file_used(name, false)
+    AND coalesce(created_at, now()) > now() - interval '1 day'
+    AND public.bw_chat_file_unsent(name)
   );
 DROP POLICY IF EXISTS bw_chat_files_select ON storage.objects;
 CREATE POLICY bw_chat_files_select ON storage.objects
@@ -488,7 +511,8 @@ CREATE POLICY bw_chat_files_select ON storage.objects
     bucket_id = 'chat-files'
     AND (
       ((storage.foldername(name))[2] = auth.uid()::text
-        AND (NOT public.bw_chat_file_used(name, false) OR public.bw_chat_file_used(name, true)))
+        AND (public.bw_chat_file_used(name, true)
+             OR (coalesce(created_at, now()) > now() - interval '1 day' AND public.bw_chat_file_unsent(name))))
       OR EXISTS (
         SELECT 1 FROM public.messages m
          WHERE m.file_path = storage.objects.name

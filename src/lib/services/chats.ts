@@ -1573,8 +1573,8 @@ export const removeChatFromList = async (
  */
 export const deleteMessageForEveryone = async (
   messageId: string,
-  // Its file (299): nobody reads it once the message is deleted; the
-  // sender's copy in the bucket goes too (best effort).
+  // Its file (299): nobody reads it once the message is deleted. Before 314
+  // the sender removes it here; since then the server's ten-minute job does.
   filePath?: string | null,
 ): Promise<{ error: Error | null }> => {
   try {

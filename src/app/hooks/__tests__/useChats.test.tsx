@@ -232,6 +232,17 @@ describe('A chat that is gone, a person that is blocked', () => {
     expect(getChats.mock.calls.length).toBe(asked + 1);
   });
 
+  it('deleted while the first list is on its way: it is read again', async () => {
+    const { chatsGone } = await import('@/lib/chatsGone');
+    let first: (v: unknown) => void = () => {};
+    getChats.mockImplementationOnce(() => new Promise((r) => { first = r; }));
+    getChats.mockResolvedValue({ data: [chat('c1')], error: null });
+    const { result } = renderHook(() => useChats());
+    await act(async () => { chatsGone({ eventIds: ['e1'] }); });
+    await act(async () => { first({ data: [{ ...chat('gig'), type: 'event', event_id: 'e1' }, chat('c1')], error: null }); });
+    await waitFor(() => expect(result.current.chats.map((c) => c.id)).toEqual(['c1']));
+  });
+
   it('blocked, even if the list can’t be read again: no direct chat, no preview of theirs, no number', async () => {
     const { blockPerson, unblockPerson } = await import('@/lib/blockedPeople');
     const { supabase } = await import('@/lib/supabase');
