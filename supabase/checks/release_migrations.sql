@@ -568,6 +568,8 @@ marker(m, f, txt) AS (VALUES
   ('311', 'bw_bandleader_offer', 'v_listed := public.bw_billing_sandbox_bands(v_acct.id);'),
   ('313', 'bw_band_entitlements', 'public.bw_plans_start_on() END'),
   ('313', 'bw_founding_grant', '''early_accounts'', public.bw_early_months_grant());'),
+  ('313', 'bw_founding_grant', 'IS DISTINCT FROM ''founding'' AND bp.grant_until < EXCLUDED.grant_until); -- 313: an offer that ends sooner'),
+  ('313', 'bw_early_months_grant', 'OR (bp.source = ''grant'' AND bp.grant_until < EXCLUDED.grant_until); -- an offer that ends sooner'),
   ('313', 'bw_founder_status', 'public.bw_founding_upcoming(p_band_id)'),
   ('313', 'bw_plan_ending_notices', '(p.grant_until AT TIME ZONE ''America/New_York'')::date'),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
