@@ -15,6 +15,7 @@ vi.mock('@/lib/services/transactions', () => ({
 vi.setConfig({ testTimeout: 60_000 });
 
 import { FinanceExpanded } from '../FinanceExpanded';
+import { moneyFlowOf } from '@/test/moneyFlowOf';
 import type { Transaction } from '@/lib/services/transactions';
 import { setActiveCurrency } from '@/lib/currency';
 
@@ -40,12 +41,7 @@ describe('Money: a gig expense in another currency (review M5)', () => {
       <FinanceExpanded
         bandId="b1"
         onClose={() => {}}
-        financialStats={{
-          totalIncome: 3200,
-          totalExpenses: 45,
-          netProfit: 3155,
-          otherTotals: [{ currency: 'EUR', totalIncome: 0, totalExpenses: 120, netProfit: -120 }],
-        }}
+        flow={moneyFlowOf(3200, 45, { others: [{ currency: 'EUR', in: 0, out: 120, left: -120, sent: 0 }] })}
         transactions={[train]}
       />,
     );
@@ -53,8 +49,8 @@ describe('Money: a gig expense in another currency (review M5)', () => {
     expect(row.textContent).toContain('-€120.00');
     expect(row.textContent).not.toContain('$');
     const eur = screen.getByTestId('finance-other-EUR');
-    expect(eur.textContent).toContain('Expenses -€120.00');
-    expect(eur.textContent).toContain('Net profit -€120.00');
+    expect(eur.textContent).toContain('Money out €120.00');
+    expect(eur.textContent).toContain('Left −€120.00');
     expect(eur.textContent).not.toContain('$');
   });
 });

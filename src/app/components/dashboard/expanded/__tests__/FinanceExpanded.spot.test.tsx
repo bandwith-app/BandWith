@@ -14,6 +14,7 @@ vi.mock('@/lib/services/transactions', () => ({
 }));
 
 import { FinanceExpanded } from '../FinanceExpanded';
+import { moneyFlowOf } from '@/test/moneyFlowOf';
 import { askSpot, clearSpot, onSpotGone } from '@/lib/spotlight';
 import type { Transaction } from '@/lib/services/transactions';
 
@@ -31,7 +32,7 @@ const wait = async (ms: number) => {
 const ask = (id: string) => act(() => askSpot({ kind: 'transaction', id }));
 type Props = Partial<React.ComponentProps<typeof FinanceExpanded>>;
 const page = (over: Props = {}) => (
-  <FinanceExpanded bandId="b1" onClose={() => {}} financialStats={{ totalIncome: 900, totalExpenses: 100, netProfit: 800 }} transactions={list} {...over} />
+  <FinanceExpanded bandId="b1" onClose={() => {}} flow={moneyFlowOf(900, 100)} transactions={list} {...over} />
 );
 const titles = () => screen.getAllByRole('button').map((b) => b.textContent ?? '').filter((x) => /Year-end|Rooftop|Strings|Summer/.test(x)).map((x) => x.replace(/GIG.*/, ''));
 

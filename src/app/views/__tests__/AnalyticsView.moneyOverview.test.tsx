@@ -51,6 +51,7 @@ vi.setConfig({ testTimeout: 30_000 });
 
 import { AnalyticsView } from '../AnalyticsView';
 import { moneyOverview, parseOverviewRows } from '@/lib/moneyOverview';
+import { moneyFlow } from '@/lib/moneyFlow';
 import { gigBandFund } from '@/lib/gigExpenses';
 import { formatMoneyExact } from '@/lib/services/quoteMath';
 import { setActiveCurrency } from '@/lib/currency';
@@ -130,8 +131,22 @@ describe('Analytics: money overview (plan F6)', () => {
     expect(nov.getAttribute('data-out')).toBe('1050.58');
     // The Montauk deposit came in October, before the gig.
     expect(months[3].getAttribute('data-in')).toBe('700');
-    expect(chart.textContent).toContain(usd(expected.cash.in));
-    expect(chart.textContent).toContain(usd(expected.cash.out));
+    expect(chart.textContent).toContain(usd(moneyFlow(rows, { year: 2026, currency: 'USD' }).in));
+    expect(chart.textContent).toContain(usd(moneyFlow(rows, { year: 2026, currency: 'USD' }).out));
+  });
+
+  it('money in, out and left are Money flow’s, typed entries in, and it opens from here (hub, Dec 22)', async () => {
+    const sent = { ...rows, payouts: rows.payouts.map((p) => (p.userId === 'marta' ? { ...p, receivedAt: null } : p)), income: [{ id: 'i1', type: 'income' as const, eventId: null, date: '2026-11-20', title: 'T-shirts', category: 'MERCHANDISE', amount: 140, currency: null }] };
+    mocks.rows.mockResolvedValue({ data: sent, missing: false, error: null });
+    const onOpenMoneyFlow = vi.fn();
+    render(<AnalyticsView onClose={() => {}} dashboardData={dashboard} isAdmin onOpenMoneyFlow={onOpenMoneyFlow} />);
+    const chart = await screen.findByTestId('money-cash-chart');
+    // 3,160 from clients + 140; 550.25 to musicians (250.25 not confirmed) + 500.33 of expenses.
+    for (const text of ['$3,300.00', '$1,050.58', '$2,249.42', 'Left', 'Money out includes $250.25 sent to musicians and not confirmed yet.']) expect(chart.textContent).toContain(text);
+    expect(screen.getByTestId('money-musicians').textContent).toContain('sent, not confirmed $250.25 · still to pay $0.00');
+    expect(tile('net').textContent).toContain('Expected profit');
+    fireEvent.click(within(chart).getByRole('button', { name: 'Open Money flow' }));
+    expect(onOpenMoneyFlow).toHaveBeenCalledTimes(1);
   });
 
   it('clients who owe: the late one first and marked, with its invoice number', async () => {

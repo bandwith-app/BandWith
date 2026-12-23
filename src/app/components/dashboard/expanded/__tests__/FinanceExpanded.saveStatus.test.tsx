@@ -27,6 +27,7 @@ vi.mock('@/lib/haptics', () => ({
 vi.setConfig({ testTimeout: 60_000 });
 
 import { FinanceExpanded } from '../FinanceExpanded';
+import { moneyFlowOf } from '@/test/moneyFlowOf';
 import type { Transaction } from '@/lib/services/transactions';
 
 const strings: Transaction = {
@@ -46,7 +47,7 @@ const renderMoney = (refetch = vi.fn()) => {
     <FinanceExpanded
       bandId="b1"
       onClose={() => {}}
-      financialStats={{ totalIncome: 0, totalExpenses: 45, netProfit: -45 }}
+      flow={moneyFlowOf(0, 45)}
       transactions={[strings]}
       onTransactionAdded={refetch}
     />,

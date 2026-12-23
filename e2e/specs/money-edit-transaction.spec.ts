@@ -2,7 +2,7 @@ import { test, expect, type App } from '../fixtures';
 import { escapeRe } from '../support/flows';
 
 /**
- * Case 184 (Dec 20 feedback): Home > Revenue (Money flow). A movement typed
+ * Case 184 (Dec 20 feedback): Money flow (from Analytics). A movement typed
  * wrong ("Strings" at $4,500 instead of $45) could not be fixed: tapping its
  * row did nothing. Now the row opens it with its fields, Save corrects it and
  * Delete removes it after asking. New York demo band, made-up amounts.
@@ -28,7 +28,8 @@ const row = async (app: App) => (await app.readDb()).transactions.find((t) => t.
 
 async function openMoney(app: App) {
   await app.tab('Home');
-  await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('REVENUE'))) }).filter({ visible: true }).first().click();
+  await app.page.getByRole('button', { name: new RegExp(`^(${app.t('View Analytics')}|${app.t('Analytics')})$`, 'i') }).filter({ visible: true }).first().click();
+  await app.page.getByRole('button', { name: app.t('Open Money flow') }).filter({ visible: true }).first().click();
   await expect(app.page.getByRole('heading', { name: app.t('Money flow') }).first()).toBeVisible();
 }
 const editSheet = (app: App) => app.page.getByRole('dialog', { name: app.t('Edit transaction') });

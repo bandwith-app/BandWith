@@ -18,9 +18,9 @@ vi.mock('@/lib/offline/storage', () => ({
   onCachedRolesChanged: () => () => {},
 }));
 vi.mock('@/lib/services/transactions', () => ({
-  getFinancialStats: (...a: unknown[]) => getStats(...a),
   getTransactions: (...a: unknown[]) => getTx(...a),
 }));
+vi.mock('@/lib/services/moneyOverview', () => ({ getMoneyFlow: (...a: unknown[]) => getStats(...a) }));
 vi.mock('@/lib/supabase', () => {
   const ch: any = { on: () => ch, subscribe: () => ch };
   return { supabase: { channel: () => ch, removeChannel: () => {} }, getSafeUser: async () => ({ data: { user: { id: 'me' } } }) };
@@ -29,8 +29,10 @@ vi.mock('@/lib/supabase', () => {
 vi.setConfig({ testTimeout: 60_000 });
 
 import { useExpandedFinanceData } from '../useData';
+import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
+import { moneyFlowOf } from '@/test/moneyFlowOf';
 
-const okStats = { data: { totalIncome: 900, totalExpenses: 100, netProfit: 800, transactionCount: 1 }, error: null };
+const okStats = { data: moneyFlowOf(900, 100), error: null };
 const okTx = { data: [], error: null };
 
 beforeEach(() => {
@@ -43,13 +45,13 @@ describe('useExpandedFinanceData error', () => {
     getStats.mockResolvedValueOnce(okStats);
     getTx.mockResolvedValue(okTx);
     const { result } = renderHook(() => useExpandedFinanceData('b1'));
-    await waitFor(() => expect(result.current.data.financialStats?.netProfit).toBe(800));
+    await waitFor(() => expect(result.current.data.flow?.left).toBe(800));
     expect(result.current.error).toBeNull();
 
     getStats.mockResolvedValueOnce({ data: null, error: new Error('currency unreadable') });
     await act(async () => { await result.current.refetch(); });
     expect(result.current.error).toBeTruthy();
-    expect(result.current.data.financialStats?.netProfit).toBe(800);
+    expect(result.current.data.flow?.left).toBe(800);
 
     getStats.mockResolvedValueOnce(okStats);
     await act(async () => { await result.current.refetch(); });
@@ -63,19 +65,29 @@ describe('useExpandedFinanceData error', () => {
     await waitFor(() => expect(result.current.error).toBeTruthy());
   });
 
+  it('a payout sent or undone on another screen is read again at once', async () => {
+    getStats.mockResolvedValueOnce(okStats);
+    getTx.mockResolvedValue(okTx);
+    const { result } = renderHook(() => useExpandedFinanceData('b1'));
+    await waitFor(() => expect(result.current.data.flow?.out).toBe(100));
+    getStats.mockResolvedValueOnce({ data: moneyFlowOf(900, 350), error: null });
+    act(() => void window.dispatchEvent(new Event(PAYOUTS_CHANGED)));
+    await waitFor(() => expect(result.current.data.flow?.out).toBe(350));
+  });
+
   it('switching band: the old band totals are never shown as the new band, and its error stands alone (M4)', async () => {
     getStats.mockResolvedValueOnce(okStats);
     getTx.mockResolvedValue(okTx);
     const { result, rerender } = renderHook(({ id }) => useExpandedFinanceData(id), { initialProps: { id: 'bandA' } });
-    await waitFor(() => expect(result.current.data.financialStats?.netProfit).toBe(800));
+    await waitFor(() => expect(result.current.data.flow?.left).toBe(800));
     expect(result.current.savedAt).toBeGreaterThan(0);
 
     getStats.mockResolvedValue({ data: null, error: new Error('band B unreadable') });
     rerender({ id: 'bandB' });
     // Not even for one render does B show A's totals.
-    expect(result.current.data.financialStats).toBeNull();
+    expect(result.current.data.flow).toBeNull();
     await waitFor(() => expect(result.current.error).toBeTruthy());
-    expect(result.current.data.financialStats).toBeNull();
+    expect(result.current.data.flow).toBeNull();
     expect(result.current.savedAt).toBeNull();
   });
 

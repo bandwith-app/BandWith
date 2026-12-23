@@ -1672,7 +1672,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Recebido em {year}** é o que os clientes pagaram durante o ano, no dia em que foi registrado: contam também os sinais de shows ainda não tocados e o sinal que você manteve de um show cancelado. Para uma só banda, é o mesmo valor de **Entradas {year}** em Estatísticas. **Ainda a receber** é o resto, incluindo shows não pagos de anos anteriores. **Pago pelo cliente** e **Não pago pelo cliente** indicam se o cliente pagou a banda." },
+            { role: "admin", text: "**Recebido em {year}** é o que os clientes pagaram durante o ano, no dia em que foi registrado: contam também os sinais de shows ainda não tocados e o sinal que você manteve de um show cancelado. Para uma só banda, é a parte de **Entradas {year}** em Estatísticas que vem dos shows: outras receitas digitadas à mão ficam só lá. **Ainda a receber** é o resto, incluindo shows não pagos de anos anteriores. **Pago pelo cliente** e **Não pago pelo cliente** indicam se o cliente pagou a banda." },
             { role: "member", text: "**Recebido em {year}** soma os seus próprios cachês nos shows da banda quando o pagamento chegou e você confirmou com **Recebido** em Meu dinheiro; um pagamento enviado e ainda não confirmado continua a receber. **Ainda a receber** é o resto, anos anteriores incluídos. **Pago a você** e **Ainda não pago** indicam se o seu cachê foi enviado. Orçamentos nunca aparecem." },
           ],
         },
