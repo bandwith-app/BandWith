@@ -279,7 +279,7 @@ test.describe('Founding bands (L6, plan §0.4)', () => {
     await app.editDb(plansOn((db, band) => foundingBand(db, band, daysFromNow(80))));
     await openPlan(app);
     await expect(founding(app)).toContainText(app.t('Founding band'));
-    const [before, after] = parts(app, 'Pro is free until {date}. Choose a plan before then and the founding price stays for as long as the plan is active.');
+    const [before, after] = parts(app, 'Pro is free until {date}. Choose a plan by then and the founding price stays for as long as the plan is active.');
     await expect(founding(app)).toContainText(new RegExp(`${before}.+${after}`));
     expect(await founding(app).innerText()).not.toMatch(/€|\$|£/);
     await app.check('Plan of a founding band');
