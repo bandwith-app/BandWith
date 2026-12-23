@@ -2012,6 +2012,8 @@ export default function AuthenticatedApp() {
   );
   const askBandForRef = useRef(askBandFor);
   askBandForRef.current = askBandFor;
+  const bandsReadRef = useRef({ again: refreshBands, error: bandsError });
+  bandsReadRef.current = { again: refreshBands, error: bandsError };
 
   // Push navigation - deep link to the relevant screen
   const isAdminRef = useRef(isAdmin);
@@ -2061,6 +2063,25 @@ export default function AuthenticatedApp() {
       let waiting: (typeof reopensRef.current)[number] | null = null;
       /** Home in front of the page on screen; Back returns to that page. */
       const openHome = () => { closeLayersFor("view"); nav.openTab("Home", { again: !!reopen }); };
+      // To-dos given on several gigs (308) are on their own band's Home.
+      const todosBand = d.screen === "home" && d.todos && d.bandId ? String(d.bandId) : null;
+      const todosBandKnown = () => !todosBand || !!realBandsRef.current?.some((b) => b.id === todosBand);
+      /** Its bands could not be read: that band's to-dos can't be on this Home. */
+      let todosUnread = false;
+      if (!todosBandKnown()) {
+        // A push can start the app before its bands are read, or with a copy older than this one.
+        const goes = nav.goes.current;
+        const at = nav.now();
+        const began = Date.now();
+        let readAt = 0;
+        void bandsReadRef.current.again().catch(() => {}).finally(() => { readAt = Date.now(); });
+        // A read that failed is tried again on its own, for a moment after it came back.
+        while (!todosBandKnown() && Date.now() - began < 8000 && !(readAt && Date.now() - readAt > 2500)) await new Promise((r) => setTimeout(r, 100));
+        // Tapped or opened something else meanwhile: that stays in front.
+        if (tap !== notificationTapRef.current || goes !== nav.goes.current || nav.now().stack.length !== at.stack.length || placeKey(topOf(nav.now())) !== placeKey(topOf(at))) return;
+        // Read, and not one of theirs any more: nothing to come back for.
+        todosUnread = !todosBandKnown() && (!readAt || !!bandsReadRef.current.error || navigator.onLine === false);
+      }
       // A form or a setlist with changes asks first (Keep editing: nothing
       // opens, and the band stays the one of that form: review M3).
       const answered = new Set<Guard>();
@@ -2069,8 +2090,8 @@ export default function AuthenticatedApp() {
       await new Promise<void>((resolve) => askToLeaveLive(resolve));
       // Another band's notification: band screens (quotes, finance, members)
       // show the active band, so they need the switch; events and chats can
-      // also just be viewed from here.
-      if (d.bandId && d.screen !== "invites" && d.screen !== "home" && d.screen !== "bandFiles" && d.screen !== "notice") {
+      // also just be viewed from here. Home answers a date hold of any band (178), but lists only its own band's to-dos.
+      if (d.bandId && d.screen !== "invites" && (d.screen !== "home" || todosBand) && d.screen !== "bandFiles" && d.screen !== "notice") {
         const viewable = d.screen === "event" || d.screen === "chat" || d.screen === "poll";
         const choice = await askBandForRef.current(
           d.bandId,
@@ -2229,7 +2250,7 @@ export default function AuthenticatedApp() {
       // A gig is read once it opens (ask, above), or its message says why it can't.
       if (d.screen === "event" && d.eventId) unreadGigRef.current = done;
       else {
-        done();
+        if (!todosUnread) done();
         // A poll is a sheet over the page the person was on.
         if (d.screen !== "poll") markNoticeInFront();
         // Another quote may still be on screen while this one loads; a gig beside the Repertoire has a setlist of its own.
