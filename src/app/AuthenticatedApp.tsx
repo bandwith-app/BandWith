@@ -1939,6 +1939,16 @@ export default function AuthenticatedApp() {
   realBandRef.current = realBand;
   const realBandsRef = useRef(realBands);
   realBandsRef.current = realBands;
+  const openGigBandRef = useRef<string | null>(null);
+  openGigBandRef.current = openEventLayer?.band_id ?? null;
+  /**
+   * To another band: asks first only when it closes the gig beside Home (see `prevShownBandRef`).
+   * That band's own gig stays open, and so does a personal gig being typed: nothing to ask.
+   */
+  const toBand = useCallback((bandId: string, go: () => void, stay?: () => void) => {
+    if (openGigBandRef.current && openGigBandRef.current !== bandId) runGuarded(go, stay);
+    else go();
+  }, []);
   const [bandSwitchRequest, setBandSwitchRequest] = useState<BandSwitchRequest | null>(null);
   const bandSwitchResolveRef = useRef<((choice: BandSwitchChoice) => void) | null>(null);
   const chooseBandSwitch = useCallback((choice: BandSwitchChoice) => {
@@ -1960,13 +1970,12 @@ export default function AuthenticatedApp() {
       return new Promise((resolve) => {
         bandSwitchResolveRef.current = (choice) => {
           if (choice !== 'switch') return resolve(choice);
-          // Changing band closes the gig beside Home: with something typed in it, that asks first.
-          runGuarded(() => { selectBand(band.id); resolve(choice); }, () => resolve('cancel'));
+          toBand(band.id, () => { selectBand(band.id); resolve(choice); }, () => resolve('cancel'));
         };
         setBandSwitchRequest({ bandName: band.name, activeBandName: realBandRef.current?.name, action, allowStay });
       });
     },
-    [selectBand],
+    [selectBand, toBand],
   );
   /** Runs `run` in the item's band, switching first if the user agrees. */
   const inItemBand = useCallback(
@@ -6687,7 +6696,7 @@ export default function AuthenticatedApp() {
             onAnswer={appLockAsk.answer}
             onDismiss={appLockAsk.dismiss}
           />
-          {showCreateBand && <CreateBandModal key="create-band" isOpen={showCreateBand} onClose={() => setShowCreateBand(false)} onBandCreated={(id) => runGuarded(() => { selectBand(id); })} />}
+          {showCreateBand && <CreateBandModal key="create-band" isOpen={showCreateBand} onClose={() => setShowCreateBand(false)} onBandCreated={(id) => toBand(id, () => { selectBand(id); })} />}
           <PendingInvitesPrompt
             key="pending-invites"
             userId={user?.id}
@@ -6699,7 +6708,7 @@ export default function AuthenticatedApp() {
             onJoined={(bandId) => {
               refreshBands()
                 // Joined either way. The new band opens, unless a gig is being changed beside Home: that asks first.
-                .then(() => runGuarded(() => { void selectBand(bandId); }))
+                .then(() => toBand(bandId, () => { void selectBand(bandId); }))
                 .catch((e) => console.error('Error refreshing bands after joining:', e));
             }}
           />
