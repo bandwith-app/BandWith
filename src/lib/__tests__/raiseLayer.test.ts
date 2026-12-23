@@ -63,6 +63,24 @@ describe('a page lifted over a pane that then goes', () => {
   });
 });
 
+// A song's Suggestions over a setlist Resume brought back, that one still over the form as it closes.
+describe('two lifted pages, one over the other', () => {
+  it('both come down as the form closes, the newer one still over the older', async () => {
+    const form = pane(100);
+    const older = pane(80);
+    raiseAboveOpenPanes(older.probe);
+    const newer = pane(74);
+    raiseAboveOpenPanes(newer.probe);
+    expect([z(older.el), z(newer.el)]).toEqual([101, 102]);
+    form.el.remove();
+    await drawn();
+    expect([z(older.el), z(newer.el)]).toEqual([80, 81]);
+    older.el.remove();
+    await drawn();
+    expect(z(newer.el)).toBe(74);
+  });
+});
+
 describe('a page opened while another pane is on its way', () => {
   it('is above the profile editor that shows once the closing hub is gone', async () => {
     const hub = document.body.appendChild(document.createElement('div'));
