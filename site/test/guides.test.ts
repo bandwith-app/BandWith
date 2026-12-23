@@ -4,7 +4,9 @@
  * it, a comparison that stays fair (ours has a limit too, every other app links
  * to its source), and links that lead somewhere.
  */
+import { readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
+import { padsLeft } from '../src/look3d/padsLeft';
 import { JSDOM } from 'jsdom';
 import { PAGES, englishPage } from '../tools/pages';
 import { finalizePage } from '../tools/i18n';
@@ -136,6 +138,22 @@ describe('every page that answers a search', () => {
     const foot = page('pricing/index.html').querySelector('footer')!;
     for (const rel of GUIDES.filter((r) => r !== 'compare/bandhelper/index.html')) expect(foot.querySelector(`a[href="/${rel.replace('index.html', '')}"]`), rel).not.toBeNull();
     expect(page('compare/index.html').querySelector('main a[href="/compare/bandhelper/"]')).not.toBeNull();
+  });
+});
+
+describe('what a look at the pages turned up', () => {
+  it('the hour is divided by the song and its gap together', () => {
+    const sum = page('guides/how-many-songs-in-a-setlist/index.html').querySelector('.gsumx')!;
+    expect([...sum.querySelectorAll('b, u')].map((e) => e.textContent).join('')).toBe('60÷(4:00+0:45)=12');
+    expect(Math.floor(60 / (4 + 45 / 60))).toBe(12);
+  });
+  it('the pads start after the longest of headline, text and buttons', () => {
+    expect(padsLeft(1000, 500, 300)).toBe(535);
+    expect(padsLeft(1000, 300, 560)).toBe(572);
+    expect(padsLeft(1000, 300, 400, 560)).toBe(595);
+  });
+  it('the mask of a headline leaves room for the accent of a capital', () => {
+    expect(readFileSync('site/src/look/kit.css', 'utf8')).toMatch(/\.hero\.fh h1 \.l\{padding-top:\.2em;margin-top:-\.2em\}/);
   });
 });
 

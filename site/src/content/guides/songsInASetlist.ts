@@ -14,7 +14,7 @@ const answer = table('How many songs fit in a set', ['You play for', 'Music', 'M
   return { cells: [label, `${m} min`, `<strong>${n(m, USUAL)}</strong>`, String(n(m, SHORT)), String(n(m, LONG))] };
 }), 'gt-n');
 
-const sum = `<div class="gsumx"><p><span>One hour</span><b>60</b><i>min</i></p><u>÷</u><p><span>A song</span><b>4:00</b></p><u>+</u><p><span>The gap after it</span><b>0:45</b></p><u>=</u><p class="tot"><span>Songs</span><b>12</b></p></div>
+const sum = `<div class="gsumx"><p><span>One hour</span><b>60</b><i>min</i></p><u>÷</u><div class="par"><u>(</u><p><span>A song</span><b>4:00</b></p><u>+</u><p><span>The gap after it</span><b>0:45</b></p><u>)</u></div><u>=</u><p class="tot"><span>Songs</span><b>12</b></p></div>
 <div class="gtx"><p>Four minutes is a common length for a cover played live. The 45 seconds are for the applause, a word to the crowd and a guitar change. Time your own band once: record a rehearsal, count the songs, divide.</p><p>Breaks don’t count as music. A three-hour bar gig with two 15-minute breaks is two and a half hours of playing.</p></div>`;
 
 /** A night drawn as blocks: sets as wide as their minutes, breaks between them. */
