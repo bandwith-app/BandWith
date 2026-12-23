@@ -104,7 +104,9 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     };
   }, [open, bandId, year, t]);
 
-  const code = (bandCurrency || rows?.gigs.find((g) => g.currency)?.currency || 'USD').toUpperCase();
+  // The band's unknown: a gig's of the year, before one of the month around it.
+  const gigCurrency = (rows?.gigs.find((g) => g.currency && g.date.startsWith(`${year}-`)) ?? rows?.gigs.find((g) => g.currency))?.currency;
+  const code = (bandCurrency || gigCurrency || 'USD').toUpperCase();
   const money = (v: number) => formatMoneyExact(v, currencySymbol(code), intlLocale());
   const usPack = us && !w9Missing;
   // One total per currency (180): the band's currency; a gig in another one apart, in its own.

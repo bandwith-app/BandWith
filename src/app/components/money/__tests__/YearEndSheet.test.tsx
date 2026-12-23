@@ -175,7 +175,7 @@ describe('YearEndSheet (plan F7)', () => {
   it('the month before and after the year are read to compare, and are in no file and no total', async () => {
     const wide = parseOverviewRows({
       gigs: [
-        { id: 'before', title: 'Holiday party', event_date: '2025-12-20', status: 'completed', event_type: 'corporate', currency: 'USD', fee: 900, payment_status: 'paid', paid_on: '2025-12-21' },
+        { id: 'before', title: 'Holiday party', event_date: '2025-12-20', status: 'completed', event_type: 'corporate', currency: 'EUR', fee: 900, payment_status: 'paid', paid_on: '2025-12-21' },
         { id: 'after', title: 'Winter wedding', event_date: '2027-01-16', status: 'confirmed', event_type: 'wedding', currency: 'USD', fee: 800, payment_status: 'pending' },
       ],
       payouts: [
@@ -185,12 +185,13 @@ describe('YearEndSheet (plan F7)', () => {
       deputies: [{ event_id: 'after', deputy_id: 'd-dana', name: 'Dana Ruiz', fee: 220 }],
       expenses: [{ id: 'x1', event_id: null, date: '2025-12-23', title: 'Strings', category: 'EQUIPMENT', amount: 40 }],
     });
-    const both = { gigs: [...rows.gigs, ...wide.gigs], payouts: [...rows.payouts, ...wide.payouts], deputies: [...rows.deputies, ...wide.deputies], expenses: [...rows.expenses, ...wide.expenses] };
-    const files = async (data: typeof rows) => {
+    const both = { gigs: [...wide.gigs, ...rows.gigs], payouts: [...rows.payouts, ...wide.payouts], deputies: [...rows.deputies, ...wide.deputies], expenses: [...rows.expenses, ...wide.expenses] };
+    const files = async (data: typeof rows, us = true) => {
       mocks.share.mockClear();
       mocks.rows.mockResolvedValue({ data, missing: false, error: null });
       open();
-      await screen.findByTestId('year-end-us-note');
+      await screen.findByTestId('export-income');
+      await waitFor(() => expect(!!screen.queryByTestId('year-end-us-note')).toBe(us));
       const seen = screen.getByTestId('year-end-sheet').textContent;
       const out: string[] = [];
       for (const button of [screen.getByTestId('export-income'), screen.getByTestId('export-expenses'), screen.getByTestId('export-payouts'), screen.getByRole('button', { name: 'Year-end totals (CSV)' })]) {
@@ -203,6 +204,9 @@ describe('YearEndSheet (plan F7)', () => {
       return [seen, ...out];
     };
     expect(await files(both)).toEqual(await files(rows));
+    // The band's currency not read: the year's gigs say it, not last December's in euros.
+    mocks.pricing.mockResolvedValue(null);
+    expect(await files(both, false)).toEqual(await files(rows, false));
   });
 
   // Block 7 review H1 (180): a gig saved in euros in a dollar band was added into the dollars.

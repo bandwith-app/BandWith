@@ -676,6 +676,19 @@ describe('What the client gets, before Send', () => {
       await settled();
       expect(within(form).queryByTestId('gig-changed')).toBeNull();
     });
+    it('its quote can’t be read: nothing about the client, and Update the draft leaves the name', async () => {
+      h.rows = [draft({ client_name: 'Acme Corp', client_email: 'dana@example.com' })];
+      wrote({ client: 'Acme Corp', email: 'dana@example.com' });
+      h.terms.mockRejectedValue(new Error('Failed to fetch'));
+      h.gig.mockResolvedValue(live({ ...HELD, venue_name: 'Pier 17 Loft' }));
+      show();
+      const form = await edit();
+      const said = await within(form).findByTestId('gig-changed');
+      expect(said.textContent).toContain('Pier 17 Loft');
+      expect(said.textContent).not.toContain('Client');
+      fireEvent.click(within(form).getByRole('button', { name: 'Update the draft' }));
+      expect((within(form).getByLabelText('Client / venue *') as HTMLInputElement).value).toBe('Acme Corp');
+    });
     it('a client that really changed is said, and Update the draft puts in the new one', async () => {
       h.rows = [draft({ client_name: 'Acme Corp', client_email: 'dana@example.com' })];
       wrote({ client: 'Acme Corp', email: 'dana@example.com' });
