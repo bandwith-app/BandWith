@@ -29,9 +29,23 @@ tags: [ios, android, keyboard]
 # out of sight, and Android kept scrolling for that one (12-22).
 - scrollUntilVisible:
     element: "(?i).*no end date"
-    centerElement: true
     timeout: 40000
-- tapOn: "(?i).*no end date"
+# The row is the page's last, so it can't be centred. After a swipe that moves
+# nothing (the page already at its end) Maestro can read it higher than it is
+# on Android, and the tap lands on the document (12-22: 5 times out of 6). So:
+# back a little, then to the end, then the tap; again if it is still closed.
+- repeat:
+    times: 3
+    while:
+      notVisible: "(?i)client email"
+    commands:
+      - swipe:
+          start: 50%, 45%
+          end: 50%, 60%
+      - swipe:
+          start: 50%, 70%
+          end: 50%, 25%
+      - tapOn: "(?i).*no end date"
 - scrollUntilVisible:
     element: "(?i)client email"
     centerElement: true
