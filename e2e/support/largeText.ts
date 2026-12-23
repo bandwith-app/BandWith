@@ -23,6 +23,8 @@ export async function largeText(app: App, factor = 2): Promise<void> {
       el.matches('input, textarea, select') || Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && !!n.nodeValue?.trim());
     const apply = () => {
       seen.disconnect();
+      // Small again for a moment, a long list would lose its place.
+      const places = Array.from(document.querySelectorAll('*')).filter((el) => el.scrollTop || el.scrollLeft).map((el) => [el, el.scrollTop, el.scrollLeft] as const);
       // From the page's own sizes every time: a child of a doubled element inherits the double.
       own.forEach(([size, line], el) => { el.style.fontSize = size; el.style.lineHeight = line; });
       own.clear();
@@ -33,6 +35,10 @@ export async function largeText(app: App, factor = 2): Promise<void> {
         el.style.setProperty('font-size', `${sizes[i][0] * k}px`, 'important');
         // "normal" follows the size by itself.
         if (!Number.isNaN(sizes[i][1])) el.style.setProperty('line-height', `${sizes[i][1] * k}px`, 'important');
+      });
+      places.forEach(([el, y, x]) => {
+        if (el.scrollTop !== y) el.scrollTop = y;
+        if (el.scrollLeft !== x) el.scrollLeft = x;
       });
       seen.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] });
     };
@@ -77,8 +83,17 @@ export function cutText(root: Locator): Promise<string[]> {
         let swipeX = false;
         let swipeY = false;
         let pin: Element | null = null;
+        // The part of it that is drawn: what a scrolling box has under its edge is over nothing.
+        let [left, right, upper, lower] = [r.left, r.right, r.top, r.bottom];
+        let fixed = false;
         for (let box: Element | null = el; box; box = box.parentElement) {
           const c = getComputedStyle(box);
+          if (!fixed) {
+            const edge = box.getBoundingClientRect();
+            if (/auto|scroll/.test(c.overflowX)) [left, right] = [Math.max(left, edge.left), Math.min(right, edge.right)];
+            if (/auto|scroll/.test(c.overflowY)) [upper, lower] = [Math.max(upper, edge.top), Math.min(lower, edge.bottom)];
+            fixed = c.position === 'fixed';
+          }
           if (!pin && (c.position === 'sticky' || c.position === 'fixed')) pin = box;
           if (c.display === 'inline' || c.display === 'contents') continue;
           const inside = top.contains(box);
@@ -104,7 +119,7 @@ export function cutText(root: Locator): Promise<string[]> {
           swipeY ||= /auto|scroll/.test(c.overflowY) && box.scrollHeight > box.clientHeight + 1;
         }
         if (!hidden && !swipeX && (r.left < -1 || r.right > window.innerWidth + 1)) say('off the screen', text);
-        if (!hidden) placed.push({ text, r, el, pin });
+        if (!hidden && right > left && lower > upper) placed.push({ text, r: new DOMRect(left, upper, right - left, lower - upper), el, pin });
       }
     }
     placed.forEach((a, i) => placed.slice(i + 1).forEach((b) => {
