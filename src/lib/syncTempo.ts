@@ -12,7 +12,7 @@
  * Pure: no React, no clock.
  */
 import { tickMs, type Meter } from './meter';
-import { barStarts, playheadAt, type PlayheadState, type Timeline } from './playhead';
+import { barStarts, heldFrom, jumpTo, playheadAt, type PlayheadState, type Timeline } from './playhead';
 import { nextSeq } from './stageLive';
 
 /** Taps needed for a tempo. */
@@ -61,7 +61,7 @@ const keepHold = (hold: PlayheadState['hold'], bar: number) => (hold && hold[0] 
 export function syncHere(state: PlayheadState, timeline: Timeline, target: number, now: number): PlayheadState {
   const [bar, ticks] = onBeat(timeline, target);
   const at = (t: number) => t - ticks * tickMs(timeline.bars[bar].meter, bpmOfBar(timeline, bar, state.bpm));
-  const base = { ...state, seq: nextSeq(state.seq), on: true, bar, hold: keepHold(state.hold, bar) };
+  const base = { ...jumpTo(state, timeline, target, now), seq: nextSeq(state.seq), on: true, bar, hold: keepHold(state.hold, bar) };
   if (!state.on) return { ...base, startAt: at(now) };
   const pos = playheadAt(timeline, state, now, 0);
   if (pos.before || pos.waiting || pos.done) return { ...base, startAt: at(now) };
@@ -110,11 +110,15 @@ export function nudgeTempo(state: PlayheadState, timeline: Timeline, bpm: number
   // A held section: past its last bar is its first bar again (the loop), never
   // the bar after it, which would end the hold for the whole band.
   const hold = state.hold && state.hold[0] <= pos.bar && pos.bar <= state.hold[1] ? state.hold : null;
+  let again = false;
   if (hold) {
     // Read on the unrounded tap: a hold ending on the song's last bar has no
     // bar after it, so onBeat keeps the last beat there instead.
     const m = timeline.bars[pos.bar].meter;
-    if (bar > hold[1] || (pos.bar === hold[1] && nearestBeat(m, pos.phase * m.num) >= m.num)) [bar, ticks] = [hold[0], 0];
+    if (bar > hold[1] || (pos.bar === hold[1] && nearestBeat(m, pos.phase * m.num) >= m.num)) {
+      [bar, ticks] = [hold[0], 0];
+      again = !!timeline.overlaps;
+    }
   }
-  return { ...base, bar, startAt: lastTap - ticks * tickMs(timeline.bars[bar].meter, bpmOfBar(timeline, bar, base.bpm)) };
+  return { ...base, ...heldFrom(state, pos, again), bar, startAt: lastTap - ticks * tickMs(timeline.bars[bar].meter, bpmOfBar(timeline, bar, base.bpm)) };
 }

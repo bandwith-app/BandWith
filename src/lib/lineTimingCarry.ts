@@ -9,11 +9,13 @@
  *   · any other new line gets a time in between its neighbours and is named
  *     in `retap`, so I tap just that one again (Lyrics timing).
  * Bars per line: the bars follow their lines, a new line gets 2 bars.
+ * Two voices at once (`over`): kept where the two lines are still neighbors.
  * Nothing of the old lines left (a new song): null, the timing goes.
  *
  * Pure: no React, no I/O.
  */
 import { liveLines, lyricsHash, validLineTiming, type LineTiming } from './lineTiming';
+import { overlapPairs } from './lineOverlap';
 import { tapLines } from './syncLines';
 
 const NEW_LINE_BARS = 2;
@@ -92,6 +94,7 @@ export function carryLineTiming(oldLyrics: string | null | undefined, newLyrics:
   const before = new Set(saved.retap ?? []);
   const retap = from.flatMap((o, i) => (o == null || before.has(o) ? [i] : []));
   const hash = lyricsHash(newLyrics);
+  const over = carryOver(saved.over, from, oldLyrics, newLyrics);
 
   if (saved.mode === 'bars' && saved.bars?.length === oldLines.length) {
     const perBar = ticksPerBar(saved);
@@ -99,7 +102,7 @@ export function carryLineTiming(oldLyrics: string | null | undefined, newLyrics:
       const bars = from.map((o) => (o == null ? NEW_LINE_BARS : saved.bars![o]));
       const at: number[] = [];
       bars.reduce((tick, b) => (at.push(tick), tick + Math.max(0, b) * perBar), saved.at[0] ?? 0);
-      return { timing: withRetap({ v: 1, hash, at, mode: 'bars', bars }, retap), retap };
+      return { timing: withRetap({ v: 1, hash, at, mode: 'bars', bars, ...over }, retap), retap };
     }
   }
 
@@ -107,7 +110,7 @@ export function carryLineTiming(oldLyrics: string | null | undefined, newLyrics:
   const at = placed(from, saved.at, 4);
   // A .lrc's lines keep the moments of the file the same way (2 s a new line at the end).
   const file = saved.from ? { from: saved.from, ...(saved.ms ? { ms: placed(from, saved.ms, 2000) } : {}) } : {};
-  return { timing: withRetap({ v: 1, hash, at, mode: saved.mode, ...file }, retap), retap };
+  return { timing: withRetap({ v: 1, hash, at, mode: saved.mode, ...file, ...over }, retap), retap };
 }
 
 /** Where each line starts now: a known one where it was, a run of new ones shares the span between two known ones. */
@@ -129,6 +132,27 @@ function placed(from: (number | null)[], was: readonly number[], each: number): 
   // In order: a moved line never starts before the one above it.
   for (let i = 1; i < at.length; i++) if (at[i] < at[i - 1]) at[i] = at[i - 1];
   return at;
+}
+
+/** The overlaps whose two lines are both still there, one right after the other, sung by different voices. */
+function carryOver(over: LineTiming['over'], from: (number | null)[], oldLyrics: string | null | undefined, newLyrics: string | null | undefined): Pick<LineTiming, 'over'> {
+  if (!over?.length) return {};
+  const ticks = new Map(over);
+  const was = new Map(overlapPairs(oldLyrics).map((p) => [p.line, p.with]));
+  const out = overlapPairs(newLyrics).flatMap((p): [number, number][] => {
+    const o = from[p.line];
+    if (o == null || !ticks.has(o) || from[p.with] == null || was.get(o) !== from[p.with]) return [];
+    return [[p.line, ticks.get(o)!]];
+  });
+  return out.length ? { over: out } : {};
+}
+
+/** The same for a song whose lines get new times (a .lrc file): what was lit together with them stays so, where the lines are still there. */
+export function overKept(timing: unknown, oldLyrics: string | null | undefined, newLyrics: string | null | undefined): Pick<LineTiming, 'over'> {
+  const saved = validLineTiming(timing, oldLyrics);
+  if (!saved?.over) return {};
+  const words = (lyrics: string | null | undefined) => liveLines(lyrics).map((l) => norm(l.text));
+  return carryOver(saved.over, lineMap(words(oldLyrics), words(newLyrics)).from, oldLyrics, newLyrics);
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;

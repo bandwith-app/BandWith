@@ -15,8 +15,8 @@ const STEPS = [-500, -100, 100, 500];
 const seconds = (ms: number) => (Math.abs(ms) / 1000).toLocaleString(intlLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export const MoveLines: React.FC<{
-  /** Each line's words, and where it starts now (ms into the track), in singing order. */
-  lines: { text: string; ms: number }[];
+  /** Each line's words, and where it starts now (ms into the track), in singing order. `until`: two voices at once, where it goes off. */
+  lines: { text: string; ms: number; until?: number }[];
   /** Moved so far, ms: minus is earlier. */
   shift: number;
   onShift: (ms: number) => void;
@@ -33,9 +33,12 @@ export const MoveLines: React.FC<{
     lines.forEach((l, k) => {
       if (l.ms - LINE_LEAD_MS <= ms) i = k;
     });
-    return i;
+    // The other voice's line before it, not over yet.
+    const held = i > 0 && ms < (lines[i - 1].until ?? 0);
+    return held ? `${i - 1},${i}` : String(i);
   };
-  const [lit, setLit] = React.useState(-1);
+  const [lit, setLit] = React.useState('-1');
+  const words = lit.split(',').flatMap((i) => lines[Number(i)] ?? []);
   const read = React.useRef(() => {});
   read.current = () => setLit(litAt(position()));
   React.useEffect(() => read.current(), [now, lines, playing]);
@@ -62,8 +65,8 @@ export const MoveLines: React.FC<{
       <p className="bw-body-sm text-white/70">{t('Do the lines light too early or too late? Play the track and move them all together.')}</p>
       <div className="flex flex-col gap-1 border-l-2 border-primary pl-3 min-h-12 justify-center">
         <span className="bw-label-sm text-white/60">{t('Lit in Live now')}</span>
-        <span className="bw-body [overflow-wrap:anywhere]" data-move-lit>
-          {lit < 0 ? '…' : lines[lit].text}
+        <span className="bw-body [overflow-wrap:anywhere] flex flex-col" data-move-lit>
+          {words.length ? words.map((l, i) => <span key={i}>{l.text}</span>) : '…'}
         </span>
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-2">

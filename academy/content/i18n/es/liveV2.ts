@@ -550,6 +550,14 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "steps",
+        title: "Dos voces a la vez",
+        items: [
+          "Cuando dos cantantes se solapan, en **Compases por línea** activa **Juntas** entre sus dos líneas (aparece cuando dos líneas seguidas tienen voces distintas, marcadas en la letra). Las dos siguen encendidas hasta que empieza la línea siguiente o un solo, cada una con sus acordes.",
+          "Toca **Guardar**. El inicio de las líneas no cambia.",
+        ],
+      },
+      {
         type: "note",
         tone: "tip",
         text: "Los tiempos cuentan desde el compás 1 y siguen los cambios de tempo: si la pista tiene cuenta de entrada, fija primero el compás 1 en **Cambios de tempo**. Un cambio de tempo después no los pierde, ni editar la letra: al guardar, la app dice “Guardado. Tiempos conservados”, o nombra las líneas nuevas que hay que marcar otra vez. El paso necesita la letra: sin ella dice “Necesita la letra: añádela en Palabras.”",
