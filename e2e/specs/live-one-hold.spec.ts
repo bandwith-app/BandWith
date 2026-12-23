@@ -35,6 +35,7 @@ async function hold(app: App, page: Page, line: string) {
     await page.waitForTimeout(600);
     const { down, gone } = await press.jsonValue();
     const answered = (await note(app, page).count()) + (await ask(page).count()) > 0;
+    console.log('HOLD', test.info().project.name, line, 'answered', answered, 'slid after ms', Math.round(gone - down), 'tries left', left);
     if (answered || gone - down > 500 || !left) return;
   }
 }
