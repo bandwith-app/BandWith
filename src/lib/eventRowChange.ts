@@ -13,6 +13,7 @@
 import { eventStartTime } from '@/lib/inviteWhen';
 import { mergeRecurrenceRule } from '@/lib/recurrenceSkips';
 import { savedValue, type EditableEvent } from '@/lib/eventOverviewEdit';
+import { notNeededOf } from '@/lib/readiness';
 import { t } from '@/lib/i18n';
 
 export type EventRow = Record<string, unknown>;
@@ -41,7 +42,7 @@ const UNITS: Record<string, readonly string[]> = {
 const SERIES = [...UNITS.when, ...UNITS.repeat];
 const SINGLES = [
   'title', 'event_type', 'load_in_time', 'soundcheck_time', 'indoor_outdoor', 'notes', 'estimated_guests',
-  'performance_minutes', 'dress_code', 'client_name', 'client_phone', 'client_email', 'fee',
+  'performance_minutes', 'dress_code', 'client_name', 'client_phone', 'client_email', 'fee', 'not_needed',
 ] as const;
 /** Every field checked. `venue` is venue_name's older copy: written with it, never compared. */
 export const CHECKED_COLUMNS: readonly string[] = [...SERIES, ...UNITS.place, ...SINGLES];
@@ -87,6 +88,8 @@ function valueOf(row: EventRow, column: string): string {
     }
     case 'event_type':
       return text(row.event_type).toLowerCase();
+    case 'not_needed':
+      return [...notNeededOf(row.not_needed)].sort().join();
     default:
       return text(row[column]);
   }
@@ -147,6 +150,15 @@ export function compareRow({ updates, opened }: RowEdit, current: EventRow): { w
   for (const unit of units) {
     const columns = columnsOf(unit);
     const changed = mine.filter((c) => columns.includes(c));
+    if (unit === 'not_needed') {
+      // One check at a time, so never a question: what was left out or brought back here goes over the list as it is now.
+      const [was, wants, now] = [opened, updates, current].map((r) => notNeededOf(r.not_needed));
+      const next = [...now.filter((k) => wants.includes(k) || !was.includes(k)), ...wants.filter((k) => !was.includes(k) && !now.includes(k))];
+      // A check a later version knows stays as it is.
+      const others = (Array.isArray(current.not_needed) ? (current.not_needed as string[]) : []).filter((k) => notNeededOf([k]).length === 0);
+      if (!same('not_needed', { not_needed: next }, current)) write.not_needed = [...next, ...others];
+      continue;
+    }
     // Mine already (an earlier send whose answer was lost, or the same change made there).
     if (changed.every((c) => same(c, updates, current))) continue;
     if (theirs.some((c) => columns.includes(c))) {

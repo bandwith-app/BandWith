@@ -19,15 +19,20 @@ import { Segmented } from '@/app/components/composer/Composer';
 
 export interface ResidencyEntryProps extends Omit<ResidencyFormProps, 'onCreated' | 'onPreview'> {
   /** Every night was created: close the wizard, refresh, say so. */
-  onCreated: (created: CreatedResidency, lineup: string[]) => void;
+  onCreated: ResidencyFormProps['onCreated'];
   /** The residency as typed, for the wizard's live preview; null once the form is closed. */
   onPreview?: (preview: ResidencyPreview | null) => void;
   className?: string;
 }
 
-export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPreview, className, initial, onChange, ...form }) => {
+export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPreview, className, initial, onChange, onSaving, ...form }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
+  // While the nights are being made the form stays: closed and opened again, it could make them twice.
+  const [busy, setBusy] = useState(false);
+  const leave = () => {
+    if (!busy) setOpen(false);
+  };
   const previewRef = useRef(onPreview);
   previewRef.current = onPreview;
   // Dec 20 feedback 98: what was typed stays when the form closes ("One
@@ -43,7 +48,7 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPre
   const layerRef = useRef<HTMLDivElement>(null);
   useFocusTrap(layerRef, open);
   useSystemBack(open, () => {
-    setOpen(false);
+    leave();
     return true;
   });
 
@@ -53,7 +58,7 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPre
         <Segmented
           label={t('How often')}
           value={open ? 'residency' : 'one'}
-          onChange={(v) => setOpen(v === 'residency')}
+          onChange={(v) => (v === 'residency' ? setOpen(true) : leave())}
           options={[
             { value: 'one', label: t('One night') },
             { value: 'residency', label: t('Residency'), icon: <Repeat className="w-4 h-4 shrink-0" aria-hidden /> },
@@ -80,7 +85,7 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPre
               >
                 <header className="shrink-0 px-4" style={{ paddingTop: 'var(--safe-top)' }}>
                   <div className="h-14 flex items-center gap-3">
-                    <NavBackButton pane label={t('Back')} size="sm" onClick={() => setOpen(false)} />
+                    <NavBackButton pane label={t('Back')} size="sm" onClick={leave} />
                     <h2 className="bw-h2 flex-1 min-w-0 truncate">{t('New residency')}</h2>
                   </div>
                 </header>
@@ -90,10 +95,15 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPre
                       {...form}
                       initial={kept}
                       onChange={keep}
+                      onSaving={(saving) => {
+                        setBusy(saving);
+                        onSaving?.(saving);
+                      }}
                       onPreview={(p) => previewRef.current?.(p)}
-                      onCreated={(c, lineup) => {
+                      onCreated={(...made) => {
+                        setBusy(false);
                         setOpen(false);
-                        onCreated(c, lineup);
+                        onCreated(...made);
                       }}
                     />
                   </div>

@@ -68,10 +68,14 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+const shell = vi.hoisted(() => ({ now: null as 'rail' | 'top' | 'book' | null }));
+vi.mock('@/app/components/bw/HubLayout', async (orig) => ({ ...(await orig<object>()), useHubShell: () => shell.now }));
+
 import { BandMembersView } from '../BandMembersView';
 import { NotSavedError, RefusedError } from '@/lib/saveAction';
 import { AlreadyInBandError } from '@/lib/services/invitations';
 import { handleBackFromStack } from '@/lib/backStack';
+import { askSpot, clearSpot } from '@/lib/spotlight';
 
 const NOT_ADMIN = 'Not saved: you’re not an admin anymore.';
 const offline = () => new TypeError('Failed to fetch');
@@ -279,4 +283,30 @@ it('the band switched while its members were on their way: they never land under
   expect(screen.getAllByText(/Dana/).length).toBeGreaterThan(0);
   expect(screen.queryByText(/just joined/i)).toBeNull();
   now.band = band;
+});
+
+describe('"Marta joined" opens on her row, lit (owner, Dec 22)', () => {
+  it('her row only, with focus on it', async () => {
+    render(<BandMembersView onClose={() => {}} />);
+    act(() => askSpot({ kind: 'member', id: 'u2' }));
+    await waitFor(() => expect(document.querySelectorAll('[data-spotlight]')).toHaveLength(1));
+    expect(document.querySelector('[data-spotlight]')?.textContent).toContain('Marta Diaz');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open Marta Diaz' }));
+    clearSpot();
+  });
+  it.each([[null, false], ['top', false], ['rail', true], ['book', true]] as const)('someone else open (layout %s): they stay only where they are beside the list', async (layout, stays) => {
+    shell.now = layout;
+    try {
+      render(<BandMembersView onClose={() => {}} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Open Leo M.' }));
+      const open = () => screen.queryAllByText('leo@example.com').length > 0;
+      await waitFor(() => expect(open()).toBe(true));
+      act(() => askSpot({ kind: 'member', id: 'u2' }));
+      await waitFor(() => expect(document.querySelectorAll('[data-spotlight]')).toHaveLength(1), { timeout: 3000 });
+      await waitFor(() => expect(open()).toBe(stays), { timeout: 3000 });
+    } finally {
+      clearSpot();
+      shell.now = null;
+    }
+  });
 });

@@ -64,6 +64,8 @@ export const PayoutSheet: React.FC<{
   editing?: boolean;
   initial?: PayoutDetails | null;
   onConfirm: (details: PayoutDetails) => void;
+  /** The lineup could not be read again: nothing is paid or undone until it is. */
+  old?: boolean;
   saving?: boolean;
   error?: string | null;
   /** One musician about to be paid (221): their method and the pay button. */
@@ -84,9 +86,9 @@ export const PayoutSheet: React.FC<{
   /** The sheet's title and its button, when the caller asks it as a question. */
   title?: string;
   confirmLabel?: string;
-}> = ({ open, onClose, who, amount, today, editing, initial, onConfirm, saving, error, pay, awaitsReceipt, bulk, onUndo, lines, formatAmount, title, confirmLabel }) => {
+}> = ({ open, onClose, who, amount, today, editing, initial, onConfirm, old, saving, error, pay, awaitsReceipt, bulk, onUndo, lines, formatAmount, title, confirmLabel }) => {
   const t = useT();
-  const { methods } = usePayoutWords();
+  const { methods, old: oldLine } = usePayoutWords();
   const [method, setMethod] = useState<PayoutMethod | null>(null);
   const [paidOn, setPaidOn] = useState(today);
   const [note, setNote] = useState('');
@@ -160,7 +162,7 @@ export const PayoutSheet: React.FC<{
 
   const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(paidOn) && paidOn <= today;
   const confirm = () => {
-    if (!dateOk || saving) return;
+    if (!dateOk || saving || old) return;
     try {
       if (method) localStorage.setItem(LAST_METHOD, method);
     } catch {
@@ -191,12 +193,17 @@ export const PayoutSheet: React.FC<{
       overline={t('Admin only')}
       title={editing ? t('Payout details') : title ?? markLabel}
       footer={
-        <PillButton variant="primary" onClick={confirm} disabled={!dateOk} loading={saving}>
+        <PillButton variant="primary" onClick={confirm} disabled={!dateOk || old} loading={saving}>
           {editing ? t('Save') : confirmLabel ?? markLabel}
         </PillButton>
       }
     >
       <div className="dark flex flex-col gap-4">
+        {old && (
+          <p role="status" className="bw-body-sm text-warning">
+            {oldLine}
+          </p>
+        )}
         {lines && lines.length > 0 ? (
           <ul className="flex flex-col rounded-[20px] bg-foreground/[0.08] px-4 py-1" aria-label={t('Who is paid')}>
             {(allLines || lines.length <= 2 ? lines : lines.slice(0, 1)).map((l, i) => (
@@ -243,7 +250,7 @@ export const PayoutSheet: React.FC<{
               <>
                 <span className="bw-label-md break-all">{action?.recipient ? `${methods[pay.pref.method]} · ${action.recipient}` : methods[pay.pref.method]}</span>
                 {action?.way === 'open' && (
-                  <PillButton variant="white" onClick={openAndPay} trailingIcon={<ArrowUpRight className="w-4 h-4" />}>
+                  <PillButton variant="white" onClick={openAndPay} disabled={old} trailingIcon={<ArrowUpRight className="w-4 h-4" />}>
                     {t('Open and pay')}
                   </PillButton>
                 )}
@@ -259,7 +266,7 @@ export const PayoutSheet: React.FC<{
                   </p>
                 )}
                 {action?.way === 'copy' && (
-                  <PillButton variant="white" onClick={copyAndPay} icon={<Copy className="w-4 h-4" />}>
+                  <PillButton variant="white" onClick={copyAndPay} disabled={old} icon={<Copy className="w-4 h-4" />}>
                     {t('Copy and pay')}
                   </PillButton>
                 )}
@@ -354,7 +361,7 @@ export const PayoutSheet: React.FC<{
           <button
             type="button"
             onClick={onUndo}
-            disabled={saving}
+            disabled={saving || old}
             className="self-start min-h-11 bw-label-sm text-destructive underline underline-offset-4 cursor-pointer disabled:opacity-60"
           >
             {t('Undo this payout')}

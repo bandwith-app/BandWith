@@ -19,6 +19,8 @@ import { TimePicker } from '@/app/components/ui/TimePicker';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { venueFields } from '@/lib/services/location';
 import { createResidency, type CreatedResidency } from '@/lib/services/residency';
+import { setNightsNeeds } from '@/lib/services/nightsNeeds';
+import type { ReadinessKey } from '@/lib/readiness';
 import { useRequestId } from '@/lib/useRequestId';
 import { residencyDates, residencyErrorText, residencySummary } from '@/lib/residency';
 import { getIsNetworkOnline, isOfflineError } from '@/lib/offline/useNetworkStatus';
@@ -48,8 +50,14 @@ export interface ResidencyFormProps {
   defaultFees?: Record<string, string>;
   /** Admins see and set fees. */
   isAdmin?: boolean;
-  /** Every night is created; `lineup` is who plays them (user ids). */
-  onCreated: (created: CreatedResidency, lineup: string[]) => void;
+  /** "What does this gig need?" (307), as the gig wizard asks it: the same answer for every night. */
+  needs?: React.ReactNode;
+  /** What was left out, in one line right above Create. */
+  leftOut?: React.ReactNode;
+  /** The answer, saved on every night; null when nobody chose. */
+  notNeeded?: readonly ReadinessKey[] | null;
+  /** Every night is created; `lineup` is who plays them (user ids). `needsNotSaved`: some still ask for everything. */
+  onCreated: (created: CreatedResidency, lineup: string[], needsNotSaved?: boolean) => void;
   /** What one tap will create, as it is typed: the wizard's live preview shows it (Duo, Laptop pose). */
   onPreview?: (preview: ResidencyPreview) => void;
   /** What was typed before (the form closed with "One night" or Back, or a gig draft): the form opens with it. */
@@ -114,6 +122,9 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
   initial,
   onChange,
   onSaving,
+  needs,
+  leftOut,
+  notNeeded,
 }) => {
   const t = useT();
   const sym = currencySymbol(currency || 'USD');
@@ -224,9 +235,9 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
       fee: isAdmin ? amount(fees[id]) : null,
     }));
     // 260: the same request on a retry (a lost answer), so the nights are made once.
-    const { data, error: err } = await createResidency(bandId, series, lineup, requestId(JSON.stringify([bandId, series, lineup])));
-    setSaving(false);
+    const { data, error: err } = await createResidency(bandId, series, lineup, requestId(JSON.stringify([bandId, series, lineup]))).catch((e: Error) => ({ data: null, error: e }));
     if (err || !data) {
+      setSaving(false);
       onSaving?.(false);
       setError(
         isOfflineError(err)
@@ -235,8 +246,13 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
       );
       return;
     }
+    // The nights are there now, whatever happens here: one that can't be saved asks for everything.
+    const unsaved = notNeeded ? (await setNightsNeeds(data.event_ids, notNeeded)).failed.length : 0;
+    setSaving(false);
     haptic.confirm();
-    onCreated(data, selected);
+    // Everything needed is what they ask for anyway: nothing to say then.
+    if (unsaved > 0 && notNeeded && notNeeded.length > 0) onCreated(data, selected, true);
+    else onCreated(data, selected);
   };
 
   return (
@@ -319,6 +335,8 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
         )}
       </Section>
 
+      {needs}
+
       <Section label={t("Who's playing")} hint={isAdmin ? t('Fee per night. Each musician sees only their own.') : undefined}>
         <div className="flex flex-col">
           {members.map((m) => {
@@ -397,6 +415,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
             {error}
           </p>
         )}
+        {leftOut}
         <PillButton variant="primary" disabled={!ready} loading={saving} onClick={create}>
           {nights > 0 && !pattern.error ? t('Create {n} nights', { n: nights }) : t('Create residency')}
         </PillButton>

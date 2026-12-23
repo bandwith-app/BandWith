@@ -264,6 +264,11 @@ function hubCovered(nav: Nav, top: Place, id: LayerId): boolean {
     && (!nav.twoPane.current || !!top.aside || (top.detail.id === 'chat' && chatOverBoth()));
 }
 
+/** What was deleted leaves: also the copy beneath a page it was opened in front of. */
+export function closeEveryCopy(nav: Pick<Nav, 'now' | 'close'>, id: LayerId, is: (arg: unknown) => boolean) {
+  for (let l = layerIn(topOf(nav.now()), id); l && is(l.arg); l = layerIn(topOf(nav.now()), id)) nav.close(id);
+}
+
 type SetState<T> = (v: T | ((prev: T) => T)) => void;
 
 /**
@@ -327,7 +332,11 @@ export function useLayerValue<T>(
       if (nav.isInFront() && !isHubId(id)) {
         const shown = top.detail?.id === id ? (top.detail.arg as T) : null;
         const same = shown !== null && (v === shown || !!optsRef.current.same?.(shown, v));
-        if (same && nav.isInFront() === 'again') nav.openDetail(id, v, 'detail', { again: true });
+        // A page over it (its residency, the prices): in front of that page, which Back returns to.
+        if (same && top.over) nav.openDetail(id, v, 'detail');
+        // The gig Home shows by itself, asked for: the user's own now, a step over Home. One copy, so closing it once closes it.
+        else if (same && top.detail?.own) nav.openDetail(id, v, 'list');
+        else if (same && nav.isInFront() === 'again') nav.openDetail(id, v, 'detail', { again: true });
         else if (same) nav.update(id, v);
         else nav.openDetail(id, v, 'detail');
         return;

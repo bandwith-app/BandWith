@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useReload } from './useReload';
 import { supabase } from '@/lib/supabase';
 import { initialsOf, type ResolvedMember } from './parts';
 import { personName } from '@/lib/personName';
@@ -42,6 +43,8 @@ interface Options {
  */
 const paidFields = (r: PayoutStamp) => ({ paidAt: r.paid_at, paidMethod: r.paid_method, paidOn: r.paid_on, paidNote: r.paid_note });
 
+const NOTHING_SHOWN = { rows: null, lineupOld: false, payoutsOld: false };
+
 export function useEventMembers({
   eventId,
   bandId,
@@ -52,7 +55,17 @@ export function useEventMembers({
   selectedBand,
 }: Options) {
   const t = useT();
-  const [members, setMembers] = useState<ResolvedMember[] | null>(null);
+  /**
+   * The rows on screen, with what is known about them. In one value on purpose: only new rows
+   * can say "current" again, so nothing pays from old ones however many reads there are.
+   */
+  const [shown, setShown] = useState<{ rows: ResolvedMember[] | null; lineupOld: boolean; payoutsOld: boolean }>(NOTHING_SHOWN);
+  const members = shown.rows;
+  /** What was just saved from here, on the rows as they are. */
+  const setMembers = useCallback(
+    (change: (rows: ResolvedMember[] | null) => ResolvedMember[] | null) => setShown((v) => ({ ...v, rows: change(v.rows) })),
+    [],
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paidSupported, setPaidSupported] = useState(false);
@@ -62,17 +75,30 @@ export function useEventMembers({
   const [markingPaid, setMarkingPaid] = useState(false);
   const [markError, setMarkError] = useState<string | null>(null);
   // Bumped to reload the lineup (someone changed it while it's open).
-  const [reloadKey, setReloadKey] = useState(0);
-  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  const { key: reloadKey, reload, ended } = useReload();
   const shownForRef = useRef<string | undefined>(undefined);
-  const [moneyFailed, setMoneyFailed] = useState(false);
-  // The fees failed to load: try again once the device is back online.
+  /** The lineup on screen is an old one: reading it again failed, and no read has landed since. */
+  const stale = shown.lineupOld;
+  /** How many times in a row the fees failed to load: only when to try again, never whether to pay. */
+  const [moneyFailed, setMoneyFailed] = useState(0);
+  // Again once the device is back online and, online already, after a short wait (as the lineup below).
   useEffect(() => {
     if (!moneyFailed) return;
-    const again = () => setReloadKey((k) => k + 1);
+    const again = () => void reload();
     window.addEventListener('online', again);
-    return () => window.removeEventListener('online', again);
-  }, [moneyFailed]);
+    const timer = navigator.onLine ? window.setTimeout(again, Math.min(30_000, 3_000 * 2 ** (moneyFailed - 1))) : undefined;
+    return () => {
+      window.removeEventListener('online', again);
+      window.clearTimeout(timer);
+    };
+  }, [moneyFailed, reload]);
+  /**
+   * Who was paid may have changed since: nothing is paid, confirmed or undone from these rows
+   * until they are read again. A ref too: a question asked before the read failed is answered after.
+   */
+  const old = shown.lineupOld || shown.payoutsOld;
+  const oldRef = useRef(old);
+  oldRef.current = old;
 
   // The lineup failed to load (sim gate 12-18: "TypeError: Failed to fetch" stayed until a refresh):
   // it loads again when the connection comes back, and, online already, after a short wait
@@ -80,7 +106,7 @@ export function useEventMembers({
   const retries = useRef(0);
   useEffect(() => {
     if (!error) return;
-    const again = () => setReloadKey((k) => k + 1);
+    const again = () => void reload();
     window.addEventListener('online', again);
     const timer =
       typeof navigator === 'undefined' || navigator.onLine ? window.setTimeout(again, Math.min(30_000, 3_000 * 2 ** retries.current++)) : undefined;
@@ -89,16 +115,19 @@ export function useEventMembers({
       if (timer !== undefined) window.clearTimeout(timer);
     };
     // Each new failure (a load clears the error first) waits again, a little longer.
-  }, [error]);
+  }, [error, reload]);
 
   useEffect(() => {
     if (!eventId || disabled) {
-      setMembers(null);
+      setShown(NOTHING_SHOWN);
       shownForRef.current = undefined;
       setError(null);
+      setMoneyFailed(0);
+      ended(false);
       return;
     }
     let cancelled = false;
+    let read = false;
     // Never the raw error ("TypeError: Failed to fetch"): what happened and what happens next.
     const failedText = () =>
       typeof navigator !== 'undefined' && !navigator.onLine
@@ -119,7 +148,9 @@ export function useEventMembers({
       if (cancelled) return;
       if (res.error) {
         setError(failedText());
-        setMembers(null);
+        // Read again and failed: the lineup of this event stays on screen.
+        const keep = shownForRef.current === eventId;
+        setShown((v) => ({ ...v, rows: keep ? v.rows : null, lineupOld: true }));
         setLoading(false);
         return;
       }
@@ -128,7 +159,11 @@ export function useEventMembers({
       // 05 #5: no fees loaded is not "every fee is 0": the edit sheets stay
       // off until the real fees are in (reloaded when the connection is back).
       const feesUnknown = !!money.error;
-      setMoneyFailed(feesUnknown);
+      if (feesUnknown) {
+        // Said at once, the names can take a while.
+        setMoneyFailed((n) => n + 1);
+        setShown((v) => ({ ...v, payoutsOld: true }));
+      }
       const moneyOf = new Map(money.data.map((m) => [m.user_id, m]));
       const rows = (res.data || []).map((r: any) => {
         const m = moneyOf.get(r.user_id);
@@ -177,30 +212,49 @@ export function useEventMembers({
           // Before 221 there are no receipts: left out, paid reads as closed.
           ...(money.receiptsSupported ? { receivedAt: em.paid_at ? em.received_at : null } : {}),
           ...(em.paid_at && em.received_at && em.closed_by_admin ? { closedByAdmin: true } : {}),
-          ...(feesUnknown ? { feeUnknown: true } : {}),
+          ...(feesUnknown ? { feeUnknown: true, feeNotRead: true } : {}),
           // L7 (review of #736): said no because they left the band (292), not "declined".
           ...(status === 'declined' && !info && roster.size > 0 ? { leftBand: true } : {}),
         };
       });
 
       setPaidSupported(withPaid);
-      setPayoutDetailsSupported(money.detailsSupported);
-      setReceiptsSupported(!!money.receiptsSupported);
-      receiptsRef.current = !!money.receiptsSupported;
-      setMembers(resolved);
+      // Only the fees failed: what this event's rows already said of them stays readable (never "$0").
+      const keepMoney = feesUnknown && shownForRef.current === eventId;
+      if (!keepMoney) {
+        setPayoutDetailsSupported(money.detailsSupported);
+        setReceiptsSupported(!!money.receiptsSupported);
+        receiptsRef.current = !!money.receiptsSupported;
+      }
+      setShown((v) => {
+        const was = new Map(keepMoney ? v.rows?.map((m) => [m.userId, m]) : []);
+        const rows = resolved.map((m) => {
+          const before = was.get(m.userId);
+          return before ? { ...before, name: m.name, initials: m.initials, role: m.role, status: m.status, leftBand: m.leftBand, feeUnknown: true } : m;
+        });
+        return { rows, lineupOld: false, payoutsOld: feesUnknown };
+      });
+      if (!feesUnknown) setMoneyFailed(0);
       retries.current = 0;
+      read = true;
       shownForRef.current = eventId;
       setLoading(false);
     };
-    load().catch((e) => {
-      if (cancelled) return;
-      setError(failedText());
-      setLoading(false);
-    });
+    void load()
+      .catch(() => {
+        if (cancelled) return;
+        setError(failedText());
+        setShown((v) => ({ ...v, lineupOld: true }));
+        setLoading(false);
+      })
+      // Read again meanwhile: the later one ends it.
+      .then(() => {
+        if (!cancelled) ended(read);
+      });
     return () => {
       cancelled = true;
     };
-  }, [eventId, bandId, createdBy, currentUserId, disabled, bands, selectedBand, t, reloadKey]);
+  }, [eventId, bandId, createdBy, currentUserId, disabled, bands, selectedBand, t, reloadKey, ended]);
 
   // 221: a payout just sent waits for the member's "Received"; the payer's
   // own share is closed at once (nobody confirms to themselves).
@@ -218,7 +272,7 @@ export function useEventMembers({
 
   /** Admins: everyone owed (confirmed, a fee above 0, unpaid: 186) paid, with how and when (207). */
   const markAllPaid = useCallback(async (details?: PayoutDetails | null): Promise<boolean> => {
-    if (!eventId || !paidSupported || markingPaid) return false;
+    if (!eventId || !paidSupported || markingPaid || oldRef.current) return false;
     setMarkingPaid(true);
     setMarkError(null);
     const { data, error: upErr } = await payEventMembers(eventId, details);
@@ -242,7 +296,7 @@ export function useEventMembers({
   const [settingPaid, setSettingPaid] = useState<string | null>(null);
   const setPaid = useCallback(
     async (userId: string, paid: boolean, details?: PayoutDetails | null): Promise<boolean> => {
-      if (!eventId || !paidSupported || settingPaid) return false;
+      if (!eventId || !paidSupported || settingPaid || oldRef.current) return false;
       setSettingPaid(userId);
       setMarkError(null);
       // Shown at once; put back if the server says no.
@@ -285,7 +339,7 @@ export function useEventMembers({
   /** The viewer: "Received" for their own payout of this gig (221). Resolves to whether it was saved. */
   const [confirming, setConfirming] = useState(false);
   const confirmReceived = useCallback(async (): Promise<boolean> => {
-    if (!eventId || !currentUserId || confirming) return false;
+    if (!eventId || !currentUserId || confirming || oldRef.current) return false;
     setConfirming(true);
     setMarkError(null);
     const { data, error: upErr } = await confirmPayoutReceived(eventId);
@@ -325,7 +379,7 @@ export function useEventMembers({
   const [closing, setClosing] = useState<string | null>(null);
   const closeUnconfirmed = useCallback(
     async (userId: string): Promise<boolean> => {
-      if (!eventId || !receiptsRef.current || closing) return false;
+      if (!eventId || !receiptsRef.current || closing || oldRef.current) return false;
       setClosing(userId);
       setMarkError(null);
       const { data, error: upErr } = await closeUnconfirmedPayout(eventId, userId);
@@ -352,6 +406,8 @@ export function useEventMembers({
     members,
     loading,
     error,
+    stale,
+    payoutsOld: old,
     paidSupported,
     payoutDetailsSupported,
     receiptsSupported,

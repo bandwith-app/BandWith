@@ -42,6 +42,7 @@ import { isQuoteExpired } from '@/lib/quoteExpiry';
 import { parseLocalDate } from '@/lib/dates';
 import { quoteDepositPercent } from '@/lib/services/quoteMath';
 import { noteQuoteGigStatus, useQuoteConfirmFailure } from '@/lib/quoteConfirmFailures';
+import { askSpot, spot, useSpotAsk, useSpotLoaded, type SpotAsk } from '@/lib/spotlight';
 
 /**
  * The client's confirmation link of a quote (migration 099), in the quote
@@ -148,6 +149,21 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   onStatusSeenRef.current = onStatusSeen;
 
   const alive = useAlive();
+  // The spot a notification asked for here: the client's answer, their message, or that they opened it.
+  const ask = useSpotAsk('quote', String(quote.id));
+  const [asked, setAsked] = useState<{ quoteId: string; ask: SpotAsk } | null>(ask ? { quoteId: quote.id, ask } : null);
+  // Asked while another quote was still in this panel: it is about the one that opens now.
+  if (ask && (ask.at !== asked?.ask.at || asked.quoteId !== quote.id)) setAsked({ quoteId: quote.id, ask });
+  // Another quote in the same panel: nothing was asked of it.
+  const wanted = asked?.quoteId === quote.id ? asked.ask : null;
+  const wantedAt = wanted?.at ?? 0;
+  const wantedAtRef = useRef(wantedAt);
+  wantedAtRef.current = wantedAt;
+  // Which ask the link was read for: before that, what is on screen may be older than the notification.
+  const [readFor, setReadFor] = useState(0);
+  const upToDate = wantedAt > 0 && readFor >= wantedAt;
+  // Never "gone": an answer undone or a link replaced still has its state to show (spotAt, below).
+  useSpotLoaded('quote', false, String(quote.id));
   const quoteIdRef = useRef(quote.id);
   quoteIdRef.current = quote.id;
   // Another quote: nothing of the previous one's link stays on screen.
@@ -158,6 +174,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   }, [quote.id]);
   const load = useCallback(async () => {
     const id = quote.id;
+    // Any read started after the ask will do: the first one can fail while the phone is still getting its signal.
+    const forAsk = wantedAtRef.current;
     const { data, error } = await getQuoteLinkState(id);
     if (!alive.current || quoteIdRef.current !== id) return;
     if (error || !data) {
@@ -171,11 +189,12 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     const status = data.link?.status ?? null;
     if (status && lastStatus.current && status !== lastStatus.current) onStatusSeenRef.current?.(status);
     lastStatus.current = status;
+    setReadFor((n) => Math.max(n, forAsk));
   }, [quote.id]);
 
   useEffect(() => {
     void load();
-  }, [load, refreshKey]);
+  }, [load, refreshKey, wantedAt]);
 
   // 148, 142: after the yes, the gig as it is (confirmed or not, the deposit recorded on it).
   const wantsSteps = quote.status === 'ACCEPTED' && !!(onCreateGig || onDeposit || onBalance);
@@ -205,6 +224,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
 
   const retryRead = async () => {
     setRetrying(true);
+    // What the notification was about is lit once the read goes through.
+    if (wanted && !upToDate) askSpot(wanted, { scope: String(quote.id) });
     await load();
     if (alive.current) setRetrying(false);
   };
@@ -565,6 +586,21 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     void load();
   };
 
+  // Where that spot is: the accepted card or the reason, the client's latest message, else the row that says how far the quote is.
+  const lastFromClient = messages.filter((m) => m.kind === 'client_message').slice(-1)[0];
+  const spotAt = (here: 'accepted' | 'declined' | 'message' | 'steps', shown: { accepted: boolean; declined: boolean }) => {
+    if (!wanted?.id || !upToDate) return {};
+    const place =
+      wanted.id === 'message' && lastFromClient
+        ? 'message'
+        : wanted.id === 'answer' && shown.accepted
+          ? 'accepted'
+          : wanted.id === 'answer' && shown.declined
+            ? 'declined'
+            : 'steps';
+    return place === here ? spot('quote', wanted.id) : {};
+  };
+
   if (!loaded) {
     return (
       <section className="flex flex-col gap-4" aria-busy="true">
@@ -595,7 +631,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       return (
         <section className="@container flex flex-col gap-4">
           <h2 className="bw-h1">{t('Next steps')}</h2>
-          <Card className="gap-2">{nextSteps(false, { heading: false })}</Card>
+          <Card className="gap-2" {...spotAt('steps', { accepted: false, declined: false })}>{nextSteps(false, { heading: false })}</Card>
         </section>
       );
     }
@@ -641,6 +677,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     },
   ];
   const revoked = !!link.revoked_at;
+  const declineReason = status === 'declined' ? link.decline_reason : null;
+  const answer = { accepted: status === 'accepted', declined: !!declineReason };
 
   return (
     <section className="@container flex flex-col gap-4" aria-labelledby="client-confirmation">
@@ -652,7 +690,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       </div>
 
       {/* Sent → Viewed → Discussing → Accepted / Declined */}
-      <ol className="grid grid-cols-4 gap-1.5" aria-label={t('Client confirmation')}>
+      <ol className="grid grid-cols-4 gap-1.5" aria-label={t('Client confirmation')} data-spot-around="" {...spotAt('steps', answer)}>
         {steps.map((s) => (
           <li key={s.key} className="flex flex-col gap-1.5 min-w-0" aria-current={s.current ? 'step' : undefined}>
             <span
@@ -676,6 +714,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       )}
 
       {status === 'accepted' && (
+        // The spot is on the wrapper, its outline around it in the page's ink: inside, dark on the dark card, it could not be seen.
+        <div className="rounded-[24px]" data-spot-around="" {...spotAt('accepted', answer)}>
         <Card className="dark bg-sheet text-sheet-foreground">
           <p className="bw-body-md">
             {answeredInApp
@@ -695,6 +735,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           {!answeredInApp && <p className="bw-body-sm text-sheet-foreground/70">{t('A recorded acceptance, not a signature: formal signing stays in Contracts.')}</p>}
           {nextSteps(true)}
         </Card>
+        </div>
       )}
 
       {/* 156: past its date the client can't accept it: the way on is a new date, not a reminder. */}
@@ -713,9 +754,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
         </Card>
       )}
 
-      {status === 'declined' && link.decline_reason && (
-        <Card>
-          <p className="bw-body-md">{t('Declined: “{reason}”', { reason: link.decline_reason })}</p>
+      {declineReason && (
+        <Card {...spotAt('declined', answer)}>
+          <p className="bw-body-md">{t('Declined: “{reason}”', { reason: declineReason })}</p>
         </Card>
       )}
 
@@ -746,6 +787,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
                 </li>
               )}
               <li
+                {...(m === lastFromClient ? spotAt('message', answer) : {})}
                 className={cn(
                   'max-w-[88%] rounded-[18px] px-4 py-3 bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]',
                   m.kind === 'band_reply' ? 'self-end bg-surface-inverse text-surface-inverse-foreground rounded-br-[6px]' : 'self-start bg-foreground/[0.06] rounded-bl-[6px]',

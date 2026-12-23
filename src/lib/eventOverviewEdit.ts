@@ -95,6 +95,8 @@ export interface EditableEvent {
   guests?: number;
   /** events.performance_minutes (247): unset = start to end. */
   performanceMinutes?: number;
+  /** events.not_needed (307): checks this gig goes without. */
+  notNeeded?: string[];
   dressCode?: string;
   clientPhone?: string;
   clientEmail?: string;
@@ -428,6 +430,8 @@ export function savedValue(ev: EditableEvent, column: string): unknown {
       return ev.guests ?? null;
     case 'performance_minutes':
       return ev.performanceMinutes ?? null;
+    case 'not_needed':
+      return ev.notNeeded ?? null;
     case 'dress_code':
       return ev.dressCode ?? null;
     case 'client_phone':
@@ -538,6 +542,9 @@ export function eventDataPatch(patch: Record<string, unknown>, ev: EditableEvent
         break;
       case 'performance_minutes':
         out.performanceMinutes = value == null ? undefined : Number(value);
+        break;
+      case 'not_needed':
+        out.notNeeded = Array.isArray(value) ? value.map(String) : undefined;
         break;
       case 'dress_code':
         out.dressCode = str(value);

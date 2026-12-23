@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useReload } from '../useReload';
 import { stageSavedByHand } from '@/lib/unsavedEventParts';
 import { getLocale, useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
@@ -17,6 +18,8 @@ import { stageChangedAfterAgreed } from '@/lib/readiness';
 
 interface Options {
   eventId?: string;
+  /** The gig's own creation time: a stage saved at that very moment is the band rider's copy. */
+  eventCreatedAt?: string | null;
   bandId?: string | null;
   eventTitle: string;
   eventDate?: string;
@@ -202,7 +205,7 @@ export function stageStart(
  * from the lineup until they save it), the linked rider and the actions on
  * them. `available` is false on databases without migrations 092 / 093.
  */
-export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueName, lineup, isAdmin, disabled, units = 'metric', times }: Options): EventStageShape {
+export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueName, lineup, eventCreatedAt, isAdmin, disabled, units = 'metric', times }: Options): EventStageShape {
   const t = useT();
   const [stage, setStage] = useState<StageData | null>(null);
   const [saved, setSaved] = useState(false);
@@ -220,44 +223,69 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   });
   const [available, setAvailable] = useState(true);
   const [rider, setRider] = useState<EventRider | null>(null);
+  // When the stage was last saved, and whether anyone changed it since it was made (300 counts the changes).
+  const [touched, setTouched] = useState<{ at: string | null; changed: boolean }>({ at: null, changed: false });
+  // What was read: until then (or with no signal) nobody knows what this gig has.
+  const [stageRead, setStageRead] = useState(false);
+  const [riderRead, setRiderRead] = useState(false);
+  // The first read is over, well or badly.
+  const [settled, setSettled] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  const { key: reloadKey, reload, ended } = useReload();
   const band = useBandRiderOf(bandId, isAdmin && !disabled);
+  /** The event read at least once: a later read that fails leaves what is on the page. */
+  const readFor = useRef<string | null>(null);
 
   useEffect(() => {
     if (!eventId || !bandId || disabled) {
       setStage(null);
       setRider(null);
+      readFor.current = null;
+      ended(false);
       return;
     }
     let cancelled = false;
+    let read = false;
     setLoading(true);
     (async () => {
       const [s, r] = await Promise.all([getEventStage(eventId), getEventRider(eventId)]);
       if (cancelled) return;
-      if (s.error) {
-        console.warn('[rider] load:', s.error);
-        setError(t('Could not load the rider & stage.'));
-      } else setError(null);
-      setAvailable(s.data !== null || !!s.error);
-      setStage(s.data?.data ?? null);
-      setSaved(!!s.data?.saved);
-      known.current = { saved: !!s.data?.saved, revision: s.data?.revision ?? null, base: s.data?.saved ? s.data.data : null };
-      setAgreedResetAt(s.data?.agreedResetAt ?? null);
-      setRider(r.data);
+      const again = readFor.current === eventId;
+      readFor.current = eventId;
+      if (s.error) console.warn('[rider] load:', s.error);
+      if (!s.error || !again) {
+        setError(s.error ? t('Could not load the rider & stage.') : null);
+        setAvailable(s.data !== null || !!s.error);
+        setStage(s.data?.data ?? null);
+        setSaved(!!s.data?.saved);
+        setTouched({ at: s.data?.updatedAt ?? null, changed: (s.data?.revision ?? 0) > 0 });
+        setStageRead(!s.error);
+        known.current = { saved: !!s.data?.saved, revision: s.data?.revision ?? null, base: s.data?.saved ? s.data.data : null };
+        setAgreedResetAt(s.data?.agreedResetAt ?? null);
+      }
+      if (!r.error || !again) {
+        setRiderRead(!r.error);
+        setRider(r.data);
+      }
+      setSettled(true);
       setLoading(false);
-    })().catch((e) => {
-      if (cancelled) return;
-      console.warn('[rider] load:', e);
-      setError(t('Could not load the rider & stage.'));
-      setLoading(false);
-    });
+      read = !s.error && !r.error;
+    })()
+      .catch((e) => {
+        if (cancelled) return;
+        console.warn('[rider] load:', e);
+        if (readFor.current !== eventId) setError(t('Could not load the rider & stage.'));
+        setSettled(true);
+        setLoading(false);
+      })
+      .then(() => {
+        if (!cancelled) ended(read);
+      });
     return () => {
       cancelled = true;
     };
-  }, [eventId, bandId, disabled, reloadKey, t]);
+  }, [eventId, bandId, disabled, reloadKey, t, ended]);
 
   // Nothing saved yet: admins start from the band rider when the band has
   // one (plan R6), else from the lineup. Shown as a suggestion until saved.
@@ -272,6 +300,9 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     return { ...start.stage, ...(hasMixes && !start.stage.monitorMixes ? { monitorMixes: [] } : {}) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin, saved, lineupKey, units, t, band.rider, hasMixes]);
+  // The band rider's copy is made with the gig (208), so it has the gig's own time; a stage made or
+  // changed for this gig was saved later (its revision starts at 0 too, 300).
+  const edited = saved && (touched.changed || !touched.at || !eventCreatedAt || Date.parse(touched.at) !== Date.parse(eventCreatedAt));
   const shown: StageData | null = saved ? stage : stage && !isStageEmpty(stage) ? stage : suggestion ?? stage;
   const isSuggestion = !saved && !!suggestion && shown === suggestion;
   // A first save starts from what the screen showed (the suggestion): only
@@ -304,6 +335,12 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     [isAdmin, band.loaded, band.available, fromBand, changes, saveFromGig],
   );
 
+  // Saved, or met another admin's: this screen knows the stage now, whatever the first read did.
+  const ownStage = useCallback(() => {
+    setSaved(true);
+    setStageRead(true);
+    setTouched((v) => ({ ...v, changed: true }));
+  }, []);
   /**
    * Saves the stage over the revision this screen loaded (case 260). The
    * screen keeps showing what is stored until the save went through, so a
@@ -323,7 +360,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
         const stored = res.venueAgreed !== undefined ? { ...next, venueAgreed: res.venueAgreed } : next;
         known.current = { saved: true, revision: res.revision, base: stored };
         setStage(stored);
-        setSaved(true);
+        ownStage();
         if (res.agreedResetAt !== undefined) setAgreedResetAt(res.agreedResetAt);
         setConflict(null);
         // The wizard's stage waiting for Try again is not to be written over it (79).
@@ -344,7 +381,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
         if (mineChanged && mineChanged.length === 0 && (!firstSave || STAGE_FIELDS.every((f) => sameSection(f, mine[f], theirs[f])))) {
           known.current = { saved: true, revision: res.revision, base: res.theirs };
           setStage(res.theirs);
-          setSaved(true);
+          ownStage();
           setAgreedResetAt(res.agreedResetAt);
           setConflict(null);
           stageSavedByHand(eventId);
@@ -359,7 +396,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
           me = null;
         }
         setStage(res.theirs);
-        setSaved(true);
+        ownStage();
         setAgreedResetAt(res.agreedResetAt);
         setConflict({
           by: res.by,
@@ -379,7 +416,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       setError(`${t('Could not save the changes.')} ${t('Check your connection and try again.')}`);
       return false;
     },
-    [eventId, bandId, t],
+    [eventId, bandId, ownStage, t],
   );
 
   /**
@@ -441,6 +478,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     }
     const r = await getEventRider(eventId);
     setRider(r.data);
+    setRiderRead(!r.error);
     return true;
   }, [eventId, bandId, eventTitle, eventDate, venueName, units, bandTerms, t]);
 
@@ -566,6 +604,10 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     lineup,
     stage: shown,
     saved,
+    edited,
+    stageRead,
+    riderRead,
+    settled,
     isSuggestion,
     suggestionFrom,
     bandRider,
@@ -596,13 +638,21 @@ export interface EventStageShape {
   lineup: LineupPlayer[];
   stage: StageData | null;
   saved: boolean;
+  /** This gig's own stage, not just the band rider's copy. True too when it can't be told. */
+  edited?: boolean;
+  /** The stage, and the rider, were read: false while loading and when it failed. */
+  stageRead?: boolean;
+  riderRead?: boolean;
+  /** The first read is over, well or badly. */
+  settled?: boolean;
   isSuggestion: boolean;
   suggestionFrom: 'band' | 'lineup';
   bandRider: GigBandRider | undefined;
   rider: EventRider | null;
   /** `from`: the stage the editor opened with; `expected`: the revision it was stored at. */
   save: (next: StageData, from?: StageData | null, expected?: number | null) => Promise<boolean>;
-  reload: () => void;
+  /** Ends when it is read again. */
+  reload: () => void | Promise<unknown>;
   createRider: () => Promise<boolean>;
   shareRiderLink: () => Promise<'shared' | 'copied' | 'cancelled' | 'failed'>;
   shareRiderPdf: () => Promise<void>;
@@ -678,7 +728,7 @@ export function useDraftStage({
       setStage(next);
       return true;
     },
-    reload: () => {},
+    reload: () => Promise.resolve(),
     createRider: async () => {
       setRiderWanted((w) => !w);
       return true;

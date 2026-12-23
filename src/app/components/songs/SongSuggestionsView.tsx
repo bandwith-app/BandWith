@@ -48,6 +48,7 @@ import {
 } from '@/lib/services/songSuggestions';
 import { hasVoiceMarkers, keepVoiceParts, stripVoiceMarkers } from '@/lib/voiceParts';
 import { useVoiceSafeText } from './VoiceSafeText';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 
 type SongRow = Pick<Song, 'id' | 'band_id' | 'title' | 'artist' | 'key' | 'bpm' | 'duration_seconds' | 'status' | 'lyrics' | 'notes' | 'audio_url' | 'chart_url' | 'youtube_url' | 'genre' | 'chord_chart' | 'created_at' | 'updated_at' | 'priority'>;
@@ -355,7 +356,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
           // Laptop pose: a form that scrolls as one (`.bw-fold-form`): its
           // header (the first child) holds the Display and the review
           // scrolls on the Deck, so nothing rests across the fold.
-          className="bw-pane-detail bw-fold-form fixed inset-0 z-[74] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+          className="bw-pane-detail bw-fold-form bw-suggestion fixed inset-0 z-[74] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
           style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
           role="dialog"
           aria-label={t('Suggestions')}
@@ -438,7 +439,8 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
             </>
           )}
           {/* The last suggestion rests above the mini player (12-20 case 26). */}
-          <MiniPlayerEndSpacer />
+          {/* (One to answer: its bar does.) */}
+          {!(selected && isAdmin && selected.status === 'pending') && <MiniPlayerEndSpacer />}
           <span ref={raiseAboveOpenPanes} hidden aria-hidden />
         </motion.div>
       )}
@@ -586,6 +588,8 @@ export const SuggestionDetail: React.FC<{
 
   const pending = s.status === 'pending';
   const canReview = isAdmin && pending;
+  // The app's messages show above it, not over Accept.
+  const answerBarRef = useToastClear();
   const author = authorName(s.created_by, s.author, t('Member'), t('Former member'));
   const changedSince = pending && songChangedSince(s, song);
 
@@ -817,41 +821,6 @@ export const SuggestionDetail: React.FC<{
                 className="w-full bg-transparent outline-none bw-body-lg text-foreground placeholder:text-muted-foreground/60 min-h-[56px] resize-none"
               />
             </label>
-            {error && <FormError>{error}</FormError>}
-            {/* Wraps on the real width: in the iPad/Duo pane a viewport breakpoint squeezed three labels into one row. */}
-            <div className="flex flex-wrap gap-2 [&>*]:flex-[1_1_13rem]">
-              {details ? (
-                <>
-                  <PillButton size="md" icon={<Edit3 className="w-4 h-4" />} onClick={() => setApplyOpen(true)} disabled={!!busy || !song} className="!flex-[2_1_13rem]">
-                    {t('Apply in Song info')}
-                  </PillButton>
-                  <PillButton size="md" variant="outline" icon={<X className="w-4 h-4" />} onClick={() => void run('reject')} loading={busy === 'reject'} disabled={!!busy}>
-                    {t('Reject')}
-                  </PillButton>
-                </>
-              ) : editing ? (
-                <>
-                  <PillButton size="md" icon={<Check className="w-4 h-4" />} onClick={() => void run('edit')} loading={busy === 'edit'} disabled={!!busy} className="!flex-[2_1_13rem]">
-                    {t('Accept with these changes')}
-                  </PillButton>
-                  <PillButton size="md" variant="outline" onClick={() => setEditing(false)} disabled={!!busy}>
-                    {t('Cancel')}
-                  </PillButton>
-                </>
-              ) : (
-                <>
-                  <PillButton size="md" icon={<Check className="w-4 h-4" />} onClick={() => void run('accept')} loading={busy === 'accept'} disabled={!!busy || !song}>
-                    {t('Accept')}
-                  </PillButton>
-                  <PillButton size="md" variant="outline" icon={<Edit3 className="w-4 h-4" />} onClick={startEdit} disabled={!!busy || !song}>
-                    {t('Accept with changes')}
-                  </PillButton>
-                  <PillButton size="md" variant="outline" icon={<X className="w-4 h-4" />} onClick={() => void run('reject')} loading={busy === 'reject'} disabled={!!busy}>
-                    {t('Reject')}
-                  </PillButton>
-                </>
-              )}
-            </div>
           </>
         )}
 
@@ -879,6 +848,48 @@ export const SuggestionDetail: React.FC<{
           </>
         )}
       </div>
+
+      {/* The answer stays in view, however long the lyrics are (1.0.37: opened from a notification to answer). */}
+      {canReview && (
+        <div ref={answerBarRef} className="bw-answer-bar @container px-4 pt-3 bg-background" data-testid="suggestion-answer">
+          {error && <FormError className="pb-3">{error}</FormError>}
+          {/* Wraps on the real width: in the iPad/Duo pane a viewport breakpoint squeezed three labels into one row. */}
+          <div className="flex flex-wrap gap-2 [&>*]:flex-[1_1_13rem]">
+            {details ? (
+              <>
+                <PillButton size="md" icon={<Edit3 className="w-4 h-4" />} onClick={() => setApplyOpen(true)} disabled={!!busy || !song} className="!flex-[2_1_13rem]">
+                  {t('Apply in Song info')}
+                </PillButton>
+                <PillButton size="md" variant="outline" icon={<X className="w-4 h-4" />} onClick={() => void run('reject')} loading={busy === 'reject'} disabled={!!busy}>
+                  {t('Reject')}
+                </PillButton>
+              </>
+            ) : editing ? (
+              <>
+                <PillButton size="md" icon={<Check className="w-4 h-4" />} onClick={() => void run('edit')} loading={busy === 'edit'} disabled={!!busy} className="!flex-[2_1_13rem]">
+                  {t('Accept with these changes')}
+                </PillButton>
+                <PillButton size="md" variant="outline" onClick={() => setEditing(false)} disabled={!!busy}>
+                  {t('Cancel')}
+                </PillButton>
+              </>
+            ) : (
+              <>
+                <PillButton size="md" icon={<Check className="w-4 h-4" />} onClick={() => void run('accept')} loading={busy === 'accept'} disabled={!!busy || !song} className="!flex-[1_1_8rem]">
+                  {t('Accept')}
+                </PillButton>
+                <PillButton size="md" variant="outline" icon={<X className="w-4 h-4" />} onClick={() => void run('reject')} loading={busy === 'reject'} disabled={!!busy} className="!flex-[1_1_8rem]">
+                  {t('Reject')}
+                </PillButton>
+                {/* Narrow: a line of its own, so the bar is two lines and not three. */}
+                <PillButton size="md" variant="outline" icon={<Edit3 className="w-4 h-4" />} onClick={startEdit} disabled={!!busy || !song} className="!flex-[1_1_100%] @min-[560px]:!flex-[1_1_13rem]">
+                  {t('Accept with changes')}
+                </PillButton>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {details && song && (
         // Saving there marks the suggestion handled; the band notes stay as they are.

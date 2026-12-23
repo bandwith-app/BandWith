@@ -257,10 +257,10 @@ export function navReducer(s: NavState, a: NavAction): NavState {
         return { ...push(s, { ...top, detail: layer, aside: top.detail }), seq };
       }
       if (top.detail) {
+        // The one the app showed, or another in its place: this one is the user's, a step over that place.
+        if (top.detail.own) return { ...push(replaceTop(s, { ...top, detail: null, aside: null }), { ...top, detail: layer, aside: null }), seq };
         // The same thing again (a reload, a second tap): only its data.
         if (top.detail.id === a.id && top.detail.arg === a.arg) return s;
-        // In place of the one the app showed: this one is the user's, a step over that place.
-        if (top.detail.own) return { ...push(replaceTop(s, { ...top, detail: null, aside: null }), { ...top, detail: layer, aside: null }), seq };
         return { ...replaceTop(s, { ...top, detail: layer, aside: null }), seq };
       }
       return { ...push(s, { ...top, detail: layer, aside: null }), seq };

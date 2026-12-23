@@ -1,10 +1,16 @@
 import { t } from '@/lib/i18n';
+import type { SpotFocus } from '@/lib/spotlight';
 /**
  * Where a notification leads. Shared by push taps and the in-app inbox so both
  * open the same screen. The result is the `detail` of the `push-navigate`
  * window event handled in AuthenticatedApp.
  */
-export type NotificationTarget =
+export type NotificationTarget = NotificationScreen & {
+  /** The exact spot on that screen, lit once it is there (src/lib/spotlight.ts). */
+  focus?: SpotFocus;
+};
+
+type NotificationScreen =
   | { screen: 'chat'; chatId: string }
   // livePack: open its "setlist without signal" consent sheet (170).
   // date: the date of a repeating rehearsal it is about (a session summary, 133).
@@ -30,11 +36,79 @@ export type NotificationTarget =
 const str = (v: unknown): string | undefined =>
   typeof v === 'string' && v.trim() ? v : typeof v === 'number' ? String(v) : undefined;
 
-/** The screen a notification opens, or null when it has no screen of its own. */
+/** A list in the payload: an array in the Inbox and on iPhone, joined by commas on Android (send-push). */
+const list = (v: unknown): string[] | undefined => {
+  const items = Array.isArray(v) ? v.map(String) : typeof v === 'string' ? v.split(',') : [];
+  const kept = items.map((x) => x.trim()).filter(Boolean);
+  return kept.length ? kept : undefined;
+};
+
+/** The screen a notification opens and the spot on it, or null when it has no screen of its own. */
 export function notificationTarget(
   type: string | undefined | null,
   data?: Record<string, unknown> | null
 ): NotificationTarget | null {
+  const screen = notificationScreen(type, data);
+  const focus = screen && notificationFocus(String(type || data?.type || ''), data || {}, screen);
+  return screen && focus ? { ...screen, focus } : screen;
+}
+
+/** The spot to light, from what the payload already carries; undefined: the screen itself is the answer. */
+function notificationFocus(kind: string, d: Record<string, unknown>, target: NotificationScreen): SpotFocus | undefined {
+  const spotOf = (k: SpotFocus['kind'], id?: unknown, more: Partial<SpotFocus> = {}): SpotFocus => {
+    const own = str(id);
+    return { kind: k, ...(own ? { id: own } : {}), ...more };
+  };
+  if (target.screen === 'repertoire') {
+    // Without its id (a row from before, a song not saved yet) the list opens as it always did.
+    if (kind === 'setlist_updated') return str(d.setlist_id) ? spotOf('setlist', d.setlist_id, Number(d.added) > 0 ? { added: Number(d.added) } : {}) : undefined;
+    const parts = list(d.fields);
+    return str(d.song_id) ? spotOf('song', d.song_id, parts ? { parts } : {}) : undefined;
+  }
+  if (target.screen === 'quotes' && target.quoteId) {
+    if (kind === 'quote_accepted' || kind === 'quote_declined') return spotOf('quote', 'answer');
+    if (kind === 'quote_message') return spotOf('quote', 'message');
+    if (kind === 'quote_viewed') return spotOf('quote', 'viewed');
+    return undefined;
+  }
+  if (target.screen === 'finance') return str(d.transaction_id) ? spotOf('transaction', d.transaction_id) : undefined;
+  if (target.screen === 'bandFiles') {
+    // 301: [{ id, name }].
+    const parts = Array.isArray(d.files) ? d.files.map((f) => str((f as { id?: unknown } | null)?.id)).filter((id): id is string => !!id) : [];
+    return parts.length ? spotOf('files', undefined, { parts }) : undefined;
+  }
+  if (target.screen === 'deputyGigs') return target.requestId ? spotOf('request', target.requestId) : undefined;
+  if (target.screen === 'bandMembers') return kind === 'member_joined' && str(d.member_user_id) ? spotOf('member', d.member_user_id) : undefined;
+  // A setlist ready for offline has its own sheet; the calendar has no spot.
+  if (target.screen !== 'event' || !target.eventId || target.livePack) return undefined;
+
+  if (d.kind === 'payout_flagged' || d.kind === 'payout_received') return spotOf('payout', d.user_id);
+  if (kind === 'fee_changed' || kind.startsWith('payment_')) return spotOf('fee');
+  if (kind === 'task_assigned' || kind === 'event_task_assigned') return spotOf('todo', (list(d.task_ids)?.length ?? 0) > 1 ? undefined : d.task_id);
+  if (kind === 'setlist_updated') return spotOf('setlist');
+  if (kind === 'event_invite' || d.kind === 'date_changed_declined') return spotOf('answer');
+  if (kind === 'member_dropped_out' || (kind === 'event_confirmed' && !!d.response) || d.kind === 'answer_note') {
+    // Rows written before Dec 22 have only the name: the lineup.
+    return spotOf('lineup', d.member_user_id);
+  }
+  if (d.kind === 'schedule_conflict') return spotOf('lineup', d.conflict_user_id);
+  if (kind === 'deputy_reply') return spotOf('sub', d.deputy_request_id);
+  if (kind === 'deputy_joined' || d.kind === 'sub_booked') return spotOf('lineup');
+  if (d.kind === 'stage_manager') return spotOf('stage');
+  if (d.kind === 'rider_answer') return spotOf('rider');
+  if (kind === 'rehearsal_notes_added') return spotOf('sessionNotes');
+  if (kind === 'event_update') {
+    const parts = list(d.details) ?? list(d.changes);
+    if (!parts) return undefined;
+    return parts.length === 1 && parts[0] === 'notes' ? spotOf('notes') : spotOf('details', undefined, { parts });
+  }
+  return undefined;
+}
+
+function notificationScreen(
+  type: string | undefined | null,
+  data?: Record<string, unknown> | null
+): NotificationScreen | null {
   const kind = String(type || data?.type || '');
   const d = data || {};
   // A hold's push (178) travels as event_date_hold so old builds just open
@@ -68,6 +142,8 @@ export function notificationTarget(
   if (kind === 'event_update' && d.kind === 'lineup_removed') return null;
   // UX audit B-17: "Your fee changed" opens its gig.
   if (kind === 'fee_changed') return eventId ? { screen: 'event', eventId, gig: true } : null;
+  // "A task for you" (291): its gig or rehearsal, where it is ticked.
+  if (kind === 'task_assigned') return eventId ? { screen: 'event', eventId } : null;
   if (kind === 'chat_message' || kind === 'chat_mention') {
     return chatId ? { screen: 'chat', chatId } : null;
   }

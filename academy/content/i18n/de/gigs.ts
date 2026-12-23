@@ -231,6 +231,7 @@ const gigs: AreaText = {
           items: [
             "Wähle **Ein Abend** oder **Residency** (eine Residency bucht dieselbe Location jede Woche in einem Schritt: siehe [[gig-residency]]).",
             "Gib einen **Eventtitel** ein (leer gelassen, bildet die App einen: „Hochzeit - Emma Parker“ aus Typ und Kunde, „Gig im Blue Lantern“ aus der Location oder „Club-Gig“), den **Kunde / Veranstalter** und den **Eventtyp** (anfangs **Club**). Alle drei sind optional. Tippe auf **Weiter**.",
+            "Schalte unter **Was braucht dieser Gig?** **Rider & Bühne** oder **Vertrag** ab, wenn dieser Gig ohne auskommt. Was du abschaltest, steht über **Gig erstellen**, und der nächste Gig beginnt genauso.",
           ],
         },
         { type: "shot", id: "gig-wizard-step1", caption: "Schritt 1 des Gig-Assistenten: der Titel, der Kunde und die Art der Veranstaltung. Auf Tablet und Computer die Karte Event." },
@@ -391,6 +392,7 @@ const gigs: AreaText = {
           items: [
             "Tippe auf **Erstellen** und wähle **Neuer Gig**.",
             "Wähle in der Karte **1 Event** den Eventtyp und trag Titel und Kunde ein.",
+            "Schalte unter **Was braucht dieser Gig?** **Rider & Bühne** oder **Vertrag** ab, wenn dieser Gig ohne auskommt. Was du abschaltest, steht über **Gig erstellen**, und der nächste Gig beginnt genauso.",
             "Tippe in der Karte **2 Datum & Uhrzeit** auf einen Tag im Monat und lege **Beginn** und **Ende** fest. Unter dem Monat steht, wie viele frei sind.",
             "Such in der Karte **3 Location** die Location.",
             "Wähle in der Karte **4 Besetzung** eine Vorlage oder hak Musiker an und prüfe ihre Gagen.",
@@ -676,6 +678,9 @@ const gigs: AreaText = {
             ["**Aufgaben · {done} von {total} erledigt**", "Jede Aufgabe ist abgehakt. Nur aufgeführt, wenn der Gig Aufgaben hat."],
           ],
         },
+        { type: "p", text: "Ein Gig kann auf manches verzichten. Bei **Noch kein Rider**, **Noch kein Vertrag**, **Noch keine Setlist** oder einer offenen Zeile für Texte tippen Admins auf **Überspringen**: Die Zeile bleibt mit **Für diesen Gig nicht nötig** und **Rückgängig** stehen und zählt nicht mehr mit. Öffnest du den Gig wieder, steht sie unter **Für diesen Gig nicht nötig · {count}**; **Zurückholen** nimmt sie wieder auf. Auch Start und die Haupttaste des Gigs nennen sie nicht mehr." },
+        { type: "p", text: "Überspringen lässt sich nur, was es noch nicht gibt. Ein Rider oder ein Vertrag, den es gibt, bleibt immer auf der Liste, ebenso Zeit, Location, Besetzung, Aufgaben und Anzahlung." },
+        { type: "p", text: "An einem Abend einer Residency fragen **Überspringen** und **Zurückholen**, wo: **Dieser Abend** oder **Alle kommenden Abende**. Abende, die schon gespielt sind, bleiben, wie sie sind." },
         {
           type: "roles",
           rows: [
@@ -1463,6 +1468,7 @@ const gigs: AreaText = {
             "Beginne einen neuen Gig ([[create-a-gig]]) und wähl oben im ersten Schritt **Residency** (**Ein Abend** ist ein einzelner Gig).",
             "Such die **Location**, wähl die Tage (zum Beispiel Freitag und Samstag) und stell Beginn und Ende ein.",
             "Der erste Abend beginnt heute; ändere **Von** bei Bedarf. Dann wähl, wann sie endet: **Ein letztes Datum** oder **Eine Anzahl Abende**.",
+            "Schalte unter **Was braucht dieser Gig?** **Rider & Bühne** oder **Vertrag** ab, wenn die Abende ohne auskommen. Das gilt für alle Abende, auch für die, die du später mit **Verlängern** hinzufügst.",
             "Das Line-up startet mit dem üblichen der Band, wie bei einem neuen Gig; hak an, wer spielt, und prüf die Gage pro Abend jeder Musikerin und jedes Musikers. Admins können auch angeben, was die Location pro Abend zahlt.",
             "Prüf die Zusammenfassung, zum Beispiel „29 Abende · jeden Fr. und Sa. · 19. Dez. – 27. März · Blue Note“, und tippe auf den Button, der alle Abende anlegt.",
           ],

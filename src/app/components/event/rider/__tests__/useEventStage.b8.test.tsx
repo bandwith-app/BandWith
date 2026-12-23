@@ -441,3 +441,24 @@ describe("260: a suggestion saved or shared while another admin saved the gig's 
     expect(result.current.conflict ?? null).toBeNull();
   });
 });
+
+describe('307: the first read failed, then this screen saves', () => {
+  const failed = async () => {
+    svc.getEventStage.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
+    const { result } = renderHook(() => useEventStage({ ...opts, eventCreatedAt: '2026-11-02T10:00:00Z' }));
+    await waitFor(() => expect(result.current.settled).toBe(true));
+    expect([result.current.stageRead, result.current.edited]).toEqual([false, false]);
+    return result;
+  };
+  it('saved: the stage is known, and this gig’s own', async () => {
+    const result = await failed();
+    await act(async () => void (await result.current.save(stored)));
+    expect([result.current.stageRead, result.current.edited]).toEqual([true, true]);
+  });
+  it('another admin’s met instead: the same', async () => {
+    const result = await failed();
+    svc.saveEventStageChecked.mockResolvedValue({ status: 'conflict', theirs: stored, revision: 2, by: 'u-2', byName: 'Marta Reyes', agreedResetAt: null });
+    await act(async () => void (await result.current.save({ ...stored, mixer: 'X32' })));
+    expect([result.current.stageRead, result.current.edited]).toEqual([true, true]);
+  });
+});

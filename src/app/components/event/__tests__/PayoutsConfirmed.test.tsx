@@ -44,6 +44,40 @@ describe('Fee & payouts for admins: pay, sent, confirmed', () => {
     expect(screen.queryByTestId('shares-locked')).toBeNull();
   });
 
+  it('rows that could not be read again: they stay, say so, and nothing on them pays, confirms or closes', () => {
+    const [onSetPaid, onEditPayout, onConfirmReceived, onCloseUnconfirmed] = [vi.fn(), vi.fn(), vi.fn(), vi.fn()];
+    const members = [member({}), member({ userId: 'u2', name: 'Jonah R.', initials: 'JR', ...sent }), member({ userId: 'u3', name: 'Lena P.', initials: 'LP', ...sent, paidAt: '2026-10-01T20:00:00Z' })];
+    const all = { ...base, isAdmin: true, old: true, viewerId: 'u2', onSetPaid, onEditPayout, onConfirmReceived, onCloseUnconfirmed, now: new Date('2026-12-22T12:00:00Z') };
+    const page = render(<FeePayoutsContent {...all} members={members} />);
+    expect(screen.getByTestId('payouts-old')).toHaveTextContent(/may be out of date/);
+    expect(screen.getByText(/Marta C\./)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pay Marta C.' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Received' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Close the payout of Lena P.' })).toBeDisabled();
+    screen.getAllByRole('button').forEach((b) => fireEvent.click(b));
+    // Before 221: the tick.
+    page.rerender(<FeePayoutsContent {...all} receiptsOn={false} members={[member({})]} />);
+    expect(screen.getByRole('switch', { name: 'Marta C. paid' })).toBeDisabled();
+    // The musician's own.
+    page.rerender(<FeePayoutsContent {...all} isAdmin={false} members={[]} ownPayout={member(sent)} />);
+    expect(screen.getByRole('button', { name: 'Received' })).toBeDisabled();
+    for (const f of [onSetPaid, onEditPayout, onConfirmReceived, onCloseUnconfirmed]) expect(f).not.toHaveBeenCalled();
+  });
+
+  it('the payout sheet already open when they could not be read again: it waits', () => {
+    const [onConfirm, onUndo] = [vi.fn(), vi.fn()];
+    const sheet = { open: true, onClose: vi.fn(), who: 'Marta C.', amount: '$250.00', today: '2026-12-22', onConfirm, onUndo };
+    const page = render(<PayoutSheet {...sheet} old awaitsReceipt />);
+    expect(screen.getByText(/may be out of date/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mark as sent' })).toBeDisabled();
+    page.rerender(<PayoutSheet {...sheet} old editing />);
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Undo this payout' })).toBeDisabled();
+    page.rerender(<PayoutSheet {...sheet} editing />);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
   it('client not settled: the shares are locked and nobody can be paid', () => {
     const onSetPaid = vi.fn();
     render(<FeePayoutsContent {...base} isAdmin locked members={[member({}), member({ userId: 'u2', name: 'Jonah R.', initials: 'JR' })]} onSetPaid={onSetPaid} />);

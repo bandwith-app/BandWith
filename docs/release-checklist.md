@@ -99,13 +99,14 @@ bw_apply 288
 
 Before the builds go to the stores, so that whoever reviews them finds a database that knows them.
 
-1. **First half**, in this order: 288, 293, 280, 281, 299, 300, 303, 282, 294, 295, 297, 284, 285, 304, 289
+1. **First half**, in this order: 288, 293, 280, 281, 299, 300, 303, 282, 294, 295, 297, 284, 285, 304, 289, 307
+   - **307 before any build**: the new app reads its column with every event, so without it no event loads or saves. If the rest of the first half is already in, apply 307 alone, before step 2.
 2. Three functions, each right after its migration:
    - after 293: `invite-member`. Before it, the name and the instrument typed for an invite are lost. Old apps work with it.
    - after 280: `revenuecat-webhook`. Without it, a refunded store plan that starts again keeps the founding price.
    - after 299: `delete-account`, which also removes the chat files left behind. `SELECT jobname FROM cron.job WHERE jobname = 'bw-chat-files-cleanup';` returns one row.
 3. **Not `send-email`, not now.** Of the first half, 297 has something for it (emailing a contract to the client) and 295 (the reason an email did not leave). Only the new app does that, and the page its email links to (`/contract.html`) comes with the web app in step 5 anyway. With the new `send-email` already out, 292's emails would leave during step 5, before the page behind their "Stop these emails" link is online.
-4. Check: `release_migrations.sql` shows the 15 rows `true` and the second half still `false`.
+4. Check: `release_migrations.sql` shows the 16 rows `true` and the second half still `false`.
 
 **The database can stay like this for days.** Old apps work as before. The new app, until step 5:
 - a contract can't go to the client by email ("The email could not be sent") or by link: use the PDF;

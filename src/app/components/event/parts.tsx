@@ -3,6 +3,7 @@ import type { PayoutMethod } from '@/lib/payouts';
 import { cn } from '@/app/components/ui/utils';
 import { Tag } from '@/app/components/bw/Screen';
 import { useT } from '@/lib/i18n';
+import { spot } from '@/lib/spotlight';
 
 /* Figma kit pieces shared by the event detail screens (Figma 22:674 · 22:895 · 23:862 · 23:993 · 23:1104). */
 
@@ -30,9 +31,17 @@ export const SectionTitle: React.FC<{
   onAction?: () => void;
 }> = ({ title, meta, actionLabel, onAction }) => (
   <div className="flex items-center justify-between gap-3 min-h-10">
-    <h2 className="bw-h1 min-w-0">
-      {title}
-      {meta && <span className="bw-label-md normal-case text-muted-foreground align-middle">{` · ${meta}`}</span>}
+    {/* The dot hangs left of the meta: on a line of its own it is clipped, so no line starts with it. */}
+    <h2 className="bw-h1 min-w-0 [overflow-x:clip]">
+      {meta ? <span className="pr-3.5">{title}</span> : title}
+      {meta && (
+        <>
+          {' '}
+          <span className="relative inline-block -ml-3.5 pl-3.5 bw-label-md normal-case text-muted-foreground align-middle">
+            <span className="absolute left-0">·</span> {meta}
+          </span>
+        </>
+      )}
     </h2>
     {actionLabel && onAction && (
       <button
@@ -71,6 +80,8 @@ export interface ResolvedMember {
   closedByAdmin?: boolean;
   /** The fees could not be loaded (05 #5): `fee` is not the real one, so nothing may save it. */
   feeUnknown?: boolean;
+  /** Never loaded, not even before: there is no amount to show, nor whether it was paid (never "$0"). */
+  feeNotRead?: boolean;
   /**
    * Declined because they are no longer in the band (292 frees a leaver's
    * gigs to come): reads "NOT IN THE BAND", never "DECLINED" (review of #736, L7).
@@ -102,7 +113,12 @@ export const memberRoleLabel = (role: string, t: ReturnType<typeof useT>): strin
   return leader ? t('{instrument} · Band leader', { instrument: shown }) : shown;
 };
 
-export const MemberRow: React.FC<{ member: ResolvedMember; availability?: boolean }> = ({ member, availability }) => {
+export const MemberRow: React.FC<{
+  member: ResolvedMember;
+  availability?: boolean;
+  /** A notification about this person lights this row. */
+  spotted?: boolean;
+}> = ({ member, availability, spotted }) => {
   const t = useT();
   const shownLabel: Record<string, string> = {
     CONFIRMED: t('CONFIRMED'),
@@ -122,7 +138,7 @@ export const MemberRow: React.FC<{ member: ResolvedMember; availability?: boolea
   const declined = member.status === 'declined' && !member.leftBand;
   const faded = member.status === 'declined';
   return (
-    <span className="flex items-center gap-3 flex-1 min-w-0 w-full">
+    <span className="flex items-center gap-3 flex-1 min-w-0 w-full" {...(spotted && member.userId ? { ...spot('lineup', member.userId), 'data-spot-around': '' } : {})}>
       <span
         className={cn(
           'w-11 h-11 rounded-full bg-white text-black border-[1.5px] border-black/15 flex items-center justify-center bw-h3 shrink-0',

@@ -11,8 +11,9 @@ import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { askToLeaveLive } from '@/lib/liveAsk';
 import { useHandOver } from '@/app/hooks/useHandOver';
 import { savedOverList } from '@/lib/savedOverList';
-import { NavProvider, emitNavigate, useCloseOnNavigate, useLayerFlag, useLayerValue, useNavStore, useWaitsBehind } from '@/app/nav/useNav';
+import { NavProvider, closeEveryCopy, emitNavigate, useCloseOnNavigate, useLayerFlag, useLayerValue, useNavStore, useWaitsBehind } from '@/app/nav/useNav';
 import { layerIn, openedSince, placeKey, topOf } from '@/app/nav/navModel';
+import { useNoticeInFront } from '@/app/nav/useNoticeInFront';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -250,6 +251,7 @@ import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
 import { NotificationDetailModal } from "@/app/components/notifications/NotificationDetailModal";
+import { askSpot, clearSpot, onSpotGone } from "@/lib/spotlight";
 import { navigateToNotificationTarget, notificationBandId, notificationTarget, shownToReader, strictAdminOf } from "@/lib/notificationRouting";
 import { BandSwitchPrompt, type BandSwitchChoice, type BandSwitchRequest } from "@/app/components/modals/BandSwitchPrompt";
 import { EventRSVPSheet } from "@/app/components/notifications/EventRSVPSheet";
@@ -369,6 +371,8 @@ const eventToEventItem = (event: Event): EventItem => {
     // 247: the wizard's Estimated guests and Performance duration.
     guests: event.estimated_guests ?? undefined,
     performanceMinutes: event.performance_minutes ?? undefined,
+    notNeeded: event.not_needed ?? undefined,
+    createdAt: event.created_at ?? undefined,
     _isPendingSync: event._isPendingSync,
   };
 };
@@ -601,6 +605,8 @@ export default function AuthenticatedApp() {
     isOpen: (id) => nav.now().stack.some((p) => (layerIn(p, 'event')?.arg as EventData | undefined)?.eventId === id),
     read: (eventId, me, known) => readPageAnswer(eventId, me, known),
   });
+  /** The gigs whose answer could not be read the last time: their page shows what was known. */
+  const answerUnreadRef = useRef(new Set<string>());
   const selectedEventMembership = pageAnswers.answer?.membership ?? null;
   /** The open event's answer given with no signal, still waiting on this phone (C-14). */
   const rsvpWaiting = pageAnswers.answer?.waiting ?? null;
@@ -999,7 +1005,10 @@ export default function AuthenticatedApp() {
     if (user?.id) markFinanceSeen(user.id, ids);
     setFinanceSeenTick((n) => n + 1);
   }, [user?.id]);
-  const layerOpen = useLayerOpen(!!urgentNotification || financePending.length > 0 || analyticsAsk.due);
+  const anyLayer = useLayerOpen(!!urgentNotification || financePending.length > 0 || analyticsAsk.due);
+  // A page just opened from a notification counts as one: nothing comes up by itself over what was tapped.
+  const { inFront: noticeInFront, mark: markNoticeInFront, clear: clearNoticeInFront } = useNoticeInFront(nav);
+  const layerOpen = anyLayer || noticeInFront;
 
   // App icon badge = the exact unread count on the server, refreshed whenever
   // the list changes (read, deleted, new) and when the app comes back.
@@ -1092,6 +1101,8 @@ export default function AuthenticatedApp() {
   }, [realNotifications, user?.id, rsvpNotification, pollNotification, urgentNotification]);
 
   const handleOpenUrgentNotification = useCallback(async (notif: import('@/lib/services/notifications').Notification) => {
+    // Answered now: the spot another notification asked for must not light behind the sheet.
+    clearSpot();
     // UX audit B-16: opening the sheet is not an answer. The invite leaves
     // the bell's number, and keeps "Needs your answer" (and its pop-up on the
     // next launch) until it is answered; the sheet marks it read then.
@@ -2016,6 +2027,8 @@ export default function AuthenticatedApp() {
       const d = (ev as CustomEvent).detail;
       const tap = ++notificationTapRef.current;
       unreadGigRef.current = null;
+      // The last notification tapped wins: what an earlier one was looking for isn't lit any more.
+      clearSpot();
       // UX audit B-16: an inbox row counts as opened once its screen is open
       // (never deleted: Clear and swipe do that); unread when the user cancels.
       const done = () => { if (d.notificationId) markRowsOpenedRef.current([d.notificationId]); };
@@ -2077,16 +2090,22 @@ export default function AuthenticatedApp() {
           stopAsking();
           // Keep editing, or Stay: the gig stays closed, its notification unread, and nothing waits for a Back.
           const stay = () => {
-            if (tap === notificationTapRef.current) unreadGigRef.current = null;
+            if (tap === notificationTapRef.current) {
+              unreadGigRef.current = null;
+              clearNoticeInFront();
+            }
             reopensRef.current = reopensRef.current.filter((r) => r !== waiting);
           };
-          runGuarded(() => askToLeaveLive(() => { if (go()) done(); }, stay), stay, answered);
+          runGuarded(() => askToLeaveLive(() => { if (go()) { done(); markNoticeInFront(); if (d.focus) askSpot(d.focus, { scope: String(d.eventId) }); } }, stay), stay, answered);
         };
+        markNoticeInFront(true);
         // After it: a deleted event is named from this notification.
-        await navigateToEvent(d.eventId, typeof d.date === 'string' ? d.date : null, undefined, { again, ask });
+        const passedOver = () => { if (tap === notificationTapRef.current) clearNoticeInFront(); };
+        await navigateToEvent(d.eventId, typeof d.date === 'string' ? d.date : null, passedOver, { again, ask });
       } else if (d.screen === "poll" && d.pollId) {
-        // A sheet: the page on screen stays beneath it.
+        // A sheet: the page on screen stays beneath it. A gig that was on its way doesn't come any more.
         closeLayersFor("sheet");
+        clearNoticeInFront();
         setVotePollId(String(d.pollId));
       } else if (d.screen === "event") {
         closeLayersFor("view");
@@ -2140,8 +2159,8 @@ export default function AuthenticatedApp() {
       } else if (d.screen === "repertoire") {
         closeLayersFor("view");
         setShowSetlistManager(true);
-        // Its list, not the song or setlist left open there.
-        window.dispatchEvent(new Event(REPERTOIRE_LIST));
+        // Its list, not the song or setlist left open there. One asked for: the Repertoire opens it (useSpotAsk).
+        if (!d.focus) window.dispatchEvent(new Event(REPERTOIRE_LIST));
       } else if (d.screen === "newGig") {
         // "Add a gig" in the quiet band reminder email (230): the new gig form.
         if (isAdminRef.current) {
@@ -2161,7 +2180,6 @@ export default function AuthenticatedApp() {
         openSongSuggestions(d.suggestionId ? { suggestionId: String(d.suggestionId) } : {});
       } else if (d.screen === "deputyGigs") {
         closeLayersFor("view");
-        setDeputyGigsFocus(d.requestId ?? null);
         setShowDeputyGigs(true);
         window.dispatchEvent(new CustomEvent("bw:refresh-deputy-gigs"));
       } else if (d.screen === "bandFiles") {
@@ -2186,11 +2204,22 @@ export default function AuthenticatedApp() {
         reopensRef.current.push((waiting = { depth: from.stack.length, place: placeKey(topOf(from)), goes, left, open: reopen }));
       // A gig is read once it opens (ask, above), or its message says why it can't.
       if (d.screen === "event" && d.eventId) unreadGigRef.current = done;
-      else done();
+      else {
+        done();
+        // A poll is a sheet over the page the person was on.
+        if (d.screen !== "poll") markNoticeInFront();
+        // Another quote may still be on screen while this one loads; a gig beside the Repertoire has a setlist of its own.
+        const scope = d.focus?.kind === "quote" && d.quoteId ? String(d.quoteId) : d.screen === "repertoire" ? "repertoire" : undefined;
+        if (d.focus) askSpot(d.focus, scope ? { scope } : {});
+      }
     };
     window.addEventListener("push-navigate", handler);
     return () => window.removeEventListener("push-navigate", handler);
-  }, [navigateToEvent, closeLayersFor]);
+  }, [navigateToEvent, closeLayersFor, markNoticeInFront, clearNoticeInFront]);
+  // Its gig could not open: nothing to hold back for.
+  useEffect(() => { if (eventLoadError) clearNoticeInFront(); }, [eventLoadError, clearNoticeInFront]);
+  // The item of a notification is gone: one line says so, on the nearest place.
+  useEffect(() => onSpotGone((line) => setSaveToast({ message: line, type: 'info' })), []);
 
   // A button in the quiet band reminder email (230, src/lib/emailAction.ts):
   // once the bands are known, open its step in its band, once.
@@ -2374,7 +2403,6 @@ export default function AuthenticatedApp() {
   });
   // Requests from other bands to this account as a deputy (086).
   const [showDeputyGigs, setShowDeputyGigs] = useLayerFlag(nav, 'deputy');
-  const [deputyGigsFocus, setDeputyGigsFocus] = useState<string | null>(null);
   const [deputyBandCount, setDeputyBandCount] = useState(0);
   const deputyClaim = useDeputyClaim();
   useEffect(() => {
@@ -2390,7 +2418,6 @@ export default function AuthenticatedApp() {
   // Just opened the app from a deputy link: show what happened.
   useEffect(() => {
     if (deputyClaim.result) {
-      setDeputyGigsFocus(null);
       setShowDeputyGigs(true);
     }
   }, [deputyClaim.result]);
@@ -3108,7 +3135,7 @@ export default function AuthenticatedApp() {
     if (!shownBandId || prev === shownBandId) return;
     const openBand = selectedEvent?.band_id;
     if (openBand && openBand !== shownBandId) {
-      setSelectedEvent(null);
+      closeEveryCopy(nav, 'event', (e) => (e as EventData).band_id === openBand);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a band switch
   }, [shownBandId]);
@@ -4257,9 +4284,11 @@ export default function AuthenticatedApp() {
     if (!selectedEvent?.eventId) return;
     // Another event opened while this one was being deleted stays open.
     const deletedId = selectedEvent.eventId;
+    // One date of a repeating rehearsal: its other dates have the same id, and stay.
+    const onlyDay = scope === 'date' ? selectedEvent.date : null;
     const closeDeleted = () => {
       if (!isOpenEvent(deletedId)) return;
-      setSelectedEvent(null);
+      closeEveryCopy(nav, 'event', (e) => (e as EventData).eventId === deletedId && (!onlyDay || (e as EventData).date === onlyDay));
     };
     haptic.delete();
     try {
@@ -4337,7 +4366,7 @@ export default function AuthenticatedApp() {
     if (outcome === 'done') return;
     if (outcome === 'changed') {
       // The row is something else now (a quote again): the open page is stale.
-      setSelectedEvent(null);
+      closeEveryCopy(nav, 'event', (e) => (e as EventData).eventId === eventId);
       refetchEvents();
       refetchDashboard?.();
       throw new UserError(t('This gig changed meanwhile. Open it again.'));
@@ -4593,6 +4622,8 @@ export default function AuthenticatedApp() {
     // Taken as this read begins: what the lineup says after it is newer than it.
     const lineupNews = lineupNewsRef.current.delete(eventId);
     const fetched = await getUserEventMembership(eventId, me);
+    if (fetched.error) answerUnreadRef.current.add(eventId);
+    else answerUnreadRef.current.delete(eventId);
     if (fetched.error && lineupNews) lineupNewsRef.current.add(eventId);
     // An answer given with no signal still waiting: it is the answer shown,
     // with a line saying it goes out on reconnect (C-14).
@@ -5088,8 +5119,9 @@ export default function AuthenticatedApp() {
     const closeAnswered = () => {
       if (eventIdToHide) setOptimisticallyHiddenEventIds(prev => [...prev, eventIdToHide]);
       // Not while its chat is in front: closing the gig would take the chat with it.
+      // Beneath the gig, a chat with this gig beside it stops the closing: Back to the chat.
       if (isOpenEvent(eventIdToHide ?? null) && topOf(nav.now()).detail?.id === 'event') {
-        setSelectedEvent(null);
+        closeEveryCopy(nav, 'event', (e) => topOf(nav.now()).detail?.id === 'event' && ((e as EventData).eventId || (e as EventData).id?.toString()) === eventIdToHide);
         markOpenEvent(null);
       }
       // Still open beneath its chat or another gig: on the answer given.
@@ -6423,7 +6455,6 @@ export default function AuthenticatedApp() {
           onOpenDeputyGigs={() => runGuarded(() => {
             closeLyrics();
             closeChordEditor();
-            setDeputyGigsFocus(null);
             setShowDeputyGigs(true);
           })}
         />
@@ -6590,7 +6621,6 @@ export default function AuthenticatedApp() {
           {showDeputyGigs && (
             <DeputyGigsScreen
               key="deputy-gigs"
-              focusId={deputyGigsFocus}
               onClose={() => {
                 setShowDeputyGigs(false);
                 deputyClaim.dismiss();
@@ -7150,7 +7180,12 @@ export default function AuthenticatedApp() {
             canRespond={!!selectedEventMembership}
             allEvents={events}
             onNotifyConflict={handleNotifyConflict}
-            onEventUpdated={() => { refetchEvents(); if (refetchDashboard) refetchDashboard().catch(() => {}); }}
+            onEventUpdated={() => Promise.all([refetchEvents(), refetchDashboard?.().catch(() => {})]).then(([read]) => read)}
+            onReadAnswer={async () => {
+              const id = selectedEvent.eventId;
+              if (id) await pageAnswers.reload(id);
+              return !id || !answerUnreadRef.current.has(id);
+            }}
             onToast={(message, type) => setSaveToast({ message, type })}
             onEdit={() => inItemBand(selectedEvent.band_id, "edit this event", handleEventEdit)}
             onAddRehearsal={((gigId?: string) => gigId ? () => inItemBand(selectedEvent.band_id, "add a rehearsal", () => void handleAddRehearsalForGig(gigId)) : undefined)(selectedEvent.eventId)}

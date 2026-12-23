@@ -233,6 +233,15 @@
 [data-bw-posture="tabletop"] .bw-sticky-cta {
   padding-bottom: calc(max(12px, calc(var(--safe-bottom, 0px) - 4px)) + 60px) !important;
 }
+/* ...and a page that scrolls to its last row ends above it, and above the mini player (Money flow). */
+[data-bw-posture="tabletop"] .bw-clear-deck-bar {
+  padding-bottom: max(calc(max(12px, calc(var(--safe-bottom, 0px) - 4px)) + 76px), var(--bw-mini-player-clear, 0px)) !important;
+}
+
+/* Money flow opened: the totals fill the Display, the list starts on the Deck (no row across the fold). */
+[data-bw-posture="tabletop"] .bw-totals-on-display {
+  min-height: calc(var(--bw-deck-top, 0px) - var(--safe-top, 0px) - 88px);
+}
 
 /* ── Part U · U1.5 (d) hubs as a book (designs a/19 a/23) ───────────────
    HubLayout "book": the hub is the leading page (.bw-pane-hub); its detail

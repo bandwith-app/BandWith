@@ -170,10 +170,12 @@ describe('the draft holds the residency (98)', () => {
 });
 
 describe('the draft holds the rider & stage (97)', () => {
+  // Not the switch under "What does this gig need?" (307).
+  const riderSection = () => screen.getAllByRole('button', { name: /Rider & stage/ }).filter((b) => !b.closest('[data-testid="gig-needs"]'))[0];
   it('only the rider edited: leaving asks; the draft stores it and brings it back', async () => {
     layout.composer = true;
     const onClose = open();
-    fireEvent.click(screen.getAllByRole('button', { name: /Rider & stage/ })[0]);
+    fireEvent.click(riderSection());
     fireEvent.click(screen.getByRole('button', { name: 'Set the day of show contact' }));
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Close gig wizard' })[0]);
@@ -184,7 +186,7 @@ describe('the draft holds the rider & stage (97)', () => {
     expect(saved.state.riderStage).toEqual({ dayOfShowContact: 'Dana Stage' });
     cleanup();
     open({ draft: { id: 'd1', userId: 'u-me', bandId: 'band-1', title: 'x', savedAt: '2026-12-20T00:00:00Z', state: saved.state } });
-    fireEvent.click(screen.getAllByRole('button', { name: /Rider & stage/ })[0]);
+    fireEvent.click(riderSection());
     expect(screen.getByText(/Dana Stage/)).toBeTruthy();
   });
 });

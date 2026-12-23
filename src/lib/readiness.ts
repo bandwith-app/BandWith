@@ -50,7 +50,28 @@ export interface ReadinessInput {
   tasks: { is_completed: boolean }[];
   /** Admins only. Counts only when a deposit is due. */
   deposit?: { amount: number; paid: boolean };
+  /** What the admins said this gig doesn't need. Only counts while there is nothing there. */
+  notNeeded?: readonly string[] | null;
 }
+
+/** Optional checks: a gig can go without them. Deposit and to-dos are only listed once there is one. */
+export const OPTIONAL_KEYS: readonly ReadinessKey[] = ['rider', 'contract', 'setlist', 'lyrics'];
+
+/** events.not_needed as a list of the checks known here. */
+export const notNeededOf = (v: unknown): ReadinessKey[] => (Array.isArray(v) ? OPTIONAL_KEYS.filter((k) => v.includes(k)) : []);
+
+type T = (key: string, vars?: Record<string, string | number>) => string;
+/** The check's plain name, for what is left out. */
+export const readinessName = (key: ReadinessKey, t: T): string =>
+  key === 'rider' ? t('Rider & stage') : key === 'contract' ? t('Contract') : key === 'setlist' ? t('Setlist') : t('Lyrics & charts');
+/** "2 not needed". */
+export const leftOutCount = (count: number, t: T): string => (count === 1 ? t('1 not needed') : t('{count} not needed', { count }));
+/** "Rider & stage, Contract". */
+export const notNeededWords = (v: unknown, t: T): string => notNeededOf(v).map((k) => readinessName(k, t)).join(', ');
+
+/** Nothing made yet: only then can a check be "not needed" (what exists or was sent is never hidden). */
+export const canSkip = (i: ReadinessItem): boolean =>
+  !i.done && OPTIONAL_KEYS.includes(i.key) && (i.key === 'rider' || i.key === 'contract' ? i.state === 'none' : i.key === 'setlist' ? !i.count?.total : true);
 
 export interface Readiness {
   items: ReadinessItem[];
@@ -58,6 +79,10 @@ export interface Readiness {
   total: number;
   /** The first item still to do, or null when the gig is ready. */
   next: ReadinessItem | null;
+  /** Not needed for this gig: left out of the list and the count. */
+  skipped: ReadinessItem[];
+  /** Both, in the list's order. */
+  all: ReadinessItem[];
 }
 
 /** A song counts as covered with lyrics or a chord chart (iReal import). */
@@ -101,17 +126,17 @@ export function computeReadiness(input: ReadinessInput): Readiness {
   const tasksDone = input.tasks.filter((task) => task.is_completed).length;
 
   // Time and venue show on the gig's header: they only count while missing.
-  const items: ReadinessItem[] = [];
-  if (!input.timeSet) items.push({ key: 'time', done: false });
-  if (!input.venueSet) items.push({ key: 'venue', done: false });
-  items.push({ key: 'setlist', done: input.setlistSongs > 0, count: { done: input.setlistSongs, total: input.setlistSongs } });
+  const every: ReadinessItem[] = [];
+  if (!input.timeSet) every.push({ key: 'time', done: false });
+  if (!input.venueSet) every.push({ key: 'venue', done: false });
+  every.push({ key: 'setlist', done: input.setlistSongs > 0, count: { done: input.setlistSongs, total: input.setlistSongs } });
   if (input.setlistSongs > 0 && input.lyricsCovered !== undefined) {
     const covered = Math.min(input.lyricsCovered, input.setlistSongs);
-    items.push({ key: 'lyrics', done: covered === input.setlistSongs, count: { done: covered, total: input.setlistSongs } });
+    every.push({ key: 'lyrics', done: covered === input.setlistSongs, count: { done: covered, total: input.setlistSongs } });
   }
   if (input.rider !== undefined) {
     const r = input.rider;
-    items.push({
+    every.push({
       key: 'rider',
       // The venue asking for changes puts a sent rider back on the list.
       // A change after the venue agreed (259) puts it back on the list too.
@@ -121,18 +146,22 @@ export function computeReadiness(input: ReadinessInput): Readiness {
     });
   }
   if (input.contract !== undefined) {
-    items.push({ key: 'contract', done: !!input.contract?.signed, state: !input.contract ? 'none' : input.contract.signed ? 'signed' : 'unsigned' });
+    every.push({ key: 'contract', done: !!input.contract?.signed, state: !input.contract ? 'none' : input.contract.signed ? 'signed' : 'unsigned' });
   }
-  items.push({ key: 'lineup', done: places.total > 0 && places.done === places.total, count: places });
+  every.push({ key: 'lineup', done: places.total > 0 && places.done === places.total, count: places });
   if (input.tasks.length > 0) {
-    items.push({ key: 'tasks', done: tasksDone === input.tasks.length, count: { done: tasksDone, total: input.tasks.length } });
+    every.push({ key: 'tasks', done: tasksDone === input.tasks.length, count: { done: tasksDone, total: input.tasks.length } });
   }
   if (input.deposit && input.deposit.amount > 0) {
-    items.push({ key: 'deposit', done: input.deposit.paid });
+    every.push({ key: 'deposit', done: input.deposit.paid });
   }
+
+  const isSkipped = (i: ReadinessItem) => !!input.notNeeded?.includes(i.key) && canSkip(i);
+  const skipped = every.filter(isSkipped);
+  const items = every.filter((i) => !isSkipped(i));
 
   const done = items.filter((i) => i.done).length;
   // Listed in the design's order; the next step goes by urgency.
   const next = NEXT_ORDER.map((k) => items.find((i) => i.key === k && !i.done)).find(Boolean) ?? null;
-  return { items, done, total: items.length, next };
+  return { items, done, total: items.length, next, skipped, all: every };
 }

@@ -97,3 +97,18 @@ describe('event rows cached for another role', () => {
     await waitFor(() => expect(result.current.events[0]?.client_name).toBeUndefined());
   });
 });
+
+describe('refetch answers whether the events were read', () => {
+  it('true when the server answered, false when it did not', async () => {
+    getEvents.mockResolvedValue({ data: [adminRow], error: null });
+    const { result } = renderHook(() => useEvents(BANDS));
+    await waitFor(() => expect(result.current.events).toHaveLength(1));
+    let read: unknown;
+    await act(async () => { read = await result.current.refetch(); });
+    expect(read).toBe(true);
+    getEvents.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
+    await act(async () => { read = await result.current.refetch(); });
+    expect(read).toBe(false);
+    expect(result.current.events).toHaveLength(1);
+  });
+});

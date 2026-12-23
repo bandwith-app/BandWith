@@ -1,0 +1,34 @@
+/* The spot a notification leads to (src/lib/spotlight.ts), for about two seconds:
+   the chat's accent tint plus a solid outline, so it never relies on color alone.
+   Nothing moves, with or without reduced motion. */
+[data-spotlight] {
+  outline: 3px solid var(--fg) !important;
+  /* Inside the element: it never runs over the row above, nor is cut by its box. */
+  outline-offset: -3px !important;
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--accent) 22%, transparent) !important;
+}
+/* An element with square corners (a row, a section). */
+[data-spotlight-flat] {
+  border-radius: 12px !important;
+}
+/* A bar from edge to edge with room inside: a few pixels in from the screen's edges. */
+[data-spotlight][data-spot-inset] {
+  outline-offset: -9px !important;
+}
+/* A group of buttons with no room of its own, in a box that has some: just around them. */
+[data-spotlight][data-spot-around] {
+  outline-offset: 3px !important;
+}
+/* On the gig's colored header the outline takes the text's color: dark on a dark one (a past gig) would not show. */
+.bw-event-detail [data-spotlight]:is([data-spot-part="title"], [data-spot-part="venue"], [data-spot-part="address"], [data-spot-part="date"]) {
+  outline-color: currentColor !important;
+}
+/* What has the focus, on it or inside it: no second frame until a key is used. */
+[data-spot-quiet]:not([data-spotlight]),
+[data-spot-quiet]::after {
+  outline: none !important;
+}
+/* A tall card of a quote: never flush with the top of the screen. */
+[data-spot="quote"] {
+  scroll-margin-top: calc(var(--safe-top, 0px) + 24px);
+}

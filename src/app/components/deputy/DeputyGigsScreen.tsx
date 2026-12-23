@@ -4,6 +4,7 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useT } from '@/lib/i18n';
 import { useDeputyClaim } from '@/lib/deputyClaim';
 import { listMyDeputyGigs, type DeputyClaimResult, type DeputyGig, type MyDeputyGigs } from '@/lib/services/deputies';
+import { onSpotGone, useSpotRead } from '@/lib/spotlight';
 import { DeputyGigsList } from './DeputyGigsList';
 
 /** What the claim did, in a sentence (null while nothing to say). */
@@ -35,6 +36,7 @@ export function useMyDeputyGigs(enabled = true) {
       setError(false);
       setData(d);
     }
+    return !e;
   }, []);
   React.useEffect(() => {
     if (!enabled) return;
@@ -64,13 +66,27 @@ export function useMyDeputyGigs(enabled = true) {
 export const DeputyGigsScreen: React.FC<{
   onClose?: () => void;
   standalone?: boolean;
-  focusId?: string | null;
   /** Standalone: the way to a band of one's own, and out. */
   footer?: React.ReactNode;
-}> = ({ onClose, standalone = false, focusId, footer }) => {
+}> = ({ onClose, standalone = false, footer }) => {
   const t = useT();
   const { result, pending, failed, retry, dismiss } = useDeputyClaim();
   const { data, error, reload, update } = useMyDeputyGigs(true);
+
+  // The request a notification is about: its card is lit (spot('request')).
+  useSpotRead('request', !!data && !error, reload);
+  // Gone: one line. Inside the app its toast says it.
+  const [gone, setGone] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!standalone) return;
+    const off = onSpotGone(setGone);
+    const clear = () => setGone(null);
+    window.addEventListener('push-navigate', clear);
+    return () => {
+      off();
+      window.removeEventListener('push-navigate', clear);
+    };
+  }, [standalone]);
 
   // A claim that just finished: show its gigs.
   const lastClaim = React.useRef(result);
@@ -113,12 +129,13 @@ export const DeputyGigsScreen: React.FC<{
           </button>
         </section>
       )}
+      {gone && <p role="status" className="bw-body-md text-foreground">{gone}</p>}
       {bands.length > 0 && (
         <p className="bw-body-md text-muted-foreground">
           {t('Bands that call you as a sub: {bands}', { bands: bands.join(', ') })}
         </p>
       )}
-      <DeputyGigsList gigs={data?.gigs ?? null} onChanged={update} focusId={focusId} error={error && !data} onRetry={() => void reload()} />
+      <DeputyGigsList gigs={data?.gigs ?? null} onChanged={update} error={error && !data} onRetry={() => void reload()} />
       {footer}
     </div>
   );

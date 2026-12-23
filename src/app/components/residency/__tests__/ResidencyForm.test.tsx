@@ -3,6 +3,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 const createResidency = vi.fn();
 vi.mock('@/lib/services/residency', () => ({ createResidency: (...a: unknown[]) => createResidency(...a) }));
+const setNightsNeeds = vi.fn();
+vi.mock('@/lib/services/nightsNeeds', () => ({ setNightsNeeds: (...a: unknown[]) => setNightsNeeds(...a) }));
 let online = true;
 vi.mock('@/lib/offline/useNetworkStatus', () => ({
   getIsNetworkOnline: () => online,
@@ -162,5 +164,43 @@ describe('ResidencyForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/must be in the band/));
     expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  it('307: what the nights don’t need is saved on every one of them; if not, the wizard is told', async () => {
+    createResidency.mockResolvedValue({ data: { series_id: 's', event_ids: ['n1', 'n2'], nights: 2, first: '', last: '' }, error: null });
+    setNightsNeeds.mockResolvedValueOnce({ changed: ['n1', 'n2'], failed: [] }).mockResolvedValueOnce({ changed: ['n1'], failed: ['n2'] });
+    const onCreated = vi.fn();
+    render(<ResidencyForm bandId="b1" members={members} onCreated={onCreated} notNeeded={['rider']} needs={<p>What does this gig need?</p>} leftOut={<p>Not needed: Rider & stage</p>} />);
+    expect(screen.getByText('What does this gig need?')).toBeTruthy();
+    expect(screen.getByText('Not needed: Rider & stage')).toBeTruthy();
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(setNightsNeeds).toHaveBeenCalledWith(['n1', 'n2'], ['rider']);
+    expect(onCreated.mock.calls[0][2]).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(2));
+    expect(onCreated.mock.calls[1][2]).toBe(true);
+  });
+
+  it('307: both needed and that could not be written: nothing to say, they ask for everything anyway', async () => {
+    createResidency.mockResolvedValue({ data: { series_id: 's', event_ids: ['n1'], nights: 1, first: '', last: '' }, error: null });
+    setNightsNeeds.mockResolvedValueOnce({ changed: [], failed: ['n1'] });
+    const onCreated = vi.fn();
+    render(<ResidencyForm bandId="b1" members={members} onCreated={onCreated} notNeeded={[]} />);
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(onCreated.mock.calls[0][2]).toBeUndefined();
+  });
+
+  it('an unexpected failure: it says so, and the form can be closed or tried again', async () => {
+    createResidency.mockRejectedValueOnce(new Error('boom'));
+    const onSaving = vi.fn();
+    render(<ResidencyForm bandId="b1" members={members} onCreated={vi.fn()} onSaving={onSaving} />);
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Create 29 nights' }));
+    await waitFor(() => expect(onSaving).toHaveBeenLastCalledWith(false));
+    expect(screen.getByRole('alert').textContent).toBeTruthy();
   });
 });

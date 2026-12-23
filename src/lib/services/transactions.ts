@@ -125,6 +125,25 @@ export const getTransactions = async (
   }
 };
 
+/** One movement of a band by id: Money flow lists the latest ones only, and a notice can name an older one. `data: null` with no error: it is gone. */
+export const getTransaction = async (bandId: string, transactionId: string): Promise<{ data: Transaction | null; error: Error | null }> => {
+  try {
+    const { data, error } = await supabase
+      .from('transactions')
+      .select('*')
+      .eq('band_id', bandId)
+      .eq('id', transactionId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return { data: null, error: null };
+    const row = data as Transaction;
+    const curOf = await gigCurrencies([row.event_id]);
+    return { data: { ...row, currency: row.event_id ? curOf.get(String(row.event_id)) ?? null : null }, error: null };
+  } catch (error: any) {
+    return { data: null, error };
+  }
+};
+
 export const createTransaction = async (
   transactionData: Partial<Transaction>
 ): Promise<{ data: Transaction | null; error: Error | null }> => {
