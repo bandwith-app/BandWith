@@ -18,6 +18,7 @@
 import { countInPlan, startCountIn, type CountInState, type CountInStyle } from './countIn';
 import type { Meter } from './meter';
 import { barStarts, startPlayhead, type PlayheadState, type Timeline } from './playhead';
+import { nextSeq } from './stageLive';
 
 export interface PlaySong {
   /** setlist_songs row id. */
@@ -72,6 +73,41 @@ export function planPlay(opts: {
   const bar1At = countIn.startAt + countInPlan(countIn).endAt;
   const playhead = startPlayhead({ from: opts.from, songId: song.id, bpm: song.bpm, startAt: bar1At, prev: (opts.prev?.playhead as PlayheadState | null) ?? null });
   return { countIn, playhead, bar1At, audio: song.audio ? { zeroAt: bar1At - downbeatOf(song.firstDownbeatMs) } : null };
+}
+
+/**
+ * Resume a paused song: counted in like Play, then from the start of the bar
+ * it was paused in, in that bar's meter and at the tempo of that point (the
+ * band's, with its taps and rehearsal speed, times the bar's own). The song's
+ * pickup leads into bar 1 only: none here. Null: not paused.
+ */
+export function planResume(opts: {
+  from: string;
+  state: PlayheadState;
+  timeline: Timeline;
+  countInBars?: number | null;
+  style: CountInStyle;
+  now: number;
+  prev?: { countIn?: { seq: number } | null };
+}): { countIn: CountInState; playhead: PlayheadState; startAt: number } | null {
+  const { state, timeline } = opts;
+  if (!state.paused || !timeline.bars.length) return null;
+  const at = Math.min(Math.max(0, state.bar), timeline.bars.length - 1);
+  const bar = timeline.bars[at];
+  const countIn = startCountIn({
+    from: opts.from,
+    songId: state.songId,
+    bpm: state.bpm * (bar.tempo ?? 1),
+    meter: bar.meter,
+    bars: opts.countInBars,
+    pickup: 0,
+    style: opts.style,
+    now: opts.now,
+    prev: opts.prev?.countIn ?? null,
+  });
+  const startAt = countIn.startAt + countInPlan(countIn).endAt;
+  const { paused: _paused, ...rest } = state;
+  return { countIn, playhead: { ...rest, seq: nextSeq(state.seq), from: opts.from, on: true, bar: at, startAt, hold: null }, startAt };
 }
 
 /**

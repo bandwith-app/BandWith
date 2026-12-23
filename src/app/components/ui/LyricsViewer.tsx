@@ -435,7 +435,8 @@ export const LyricsViewer: React.FC = () => {
   };
   const hasMore = availableViews(song).length > 1 || hasChords || !!mine || practice.showSwitch;
   // Counting in (case 48): the first line to sing is already lit, so the eye is there on 1.
-  const counting = practice.counting;
+  // Counting in again after a pause, the line it comes back on is lit instead.
+  const counting = practice.counting && !practice.resuming;
   React.useEffect(() => {
     const root = bodyRef.current;
     if (!counting || !root) return;
