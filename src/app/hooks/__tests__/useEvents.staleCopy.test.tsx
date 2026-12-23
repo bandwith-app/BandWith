@@ -8,13 +8,14 @@ import { renderHook, waitFor } from '@testing-library/react';
 
 const store = new Map<string, unknown>();
 let cacheDelay = 0;
+let online = true;
 const roleListeners = new Set<() => void>();
 const getEvents = vi.fn();
 
 // One user object, as the real AuthContext keeps it between renders.
 const auth = { isAuthenticated: true, user: { id: 'me' } };
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => auth }));
-vi.mock('@/lib/offline/useNetworkStatus', () => ({ getIsNetworkOnline: () => true }));
+vi.mock('@/lib/offline/useNetworkStatus', () => ({ getIsNetworkOnline: () => online }));
 vi.mock('@/lib/offline/syncQueue', () => ({ getPendingMutations: async () => [] }));
 vi.mock('@/lib/offline/storage', () => ({
   getCacheKey: (u: string, b: string | null, k: string) => `bw:${u}:${b || 'global'}:${k}`,
@@ -50,6 +51,7 @@ beforeEach(() => {
   store.clear();
   roleListeners.clear();
   cacheDelay = 0;
+  online = true;
   getEvents.mockReset();
 });
 
@@ -115,5 +117,57 @@ describe('a musician with no band (audit Dec 22, M2)', () => {
     await new Promise((r) => setTimeout(r, 30));
     expect(result.current.events.map((e) => e.id)).toEqual(['gig']);
     expect(store.get(FALLBACK)).toEqual([row]);
+  });
+});
+
+describe('no events: an answer, or not read yet', () => {
+  const NONE: string[] = [];
+  const FALLBACK = 'bw:me:global:events_fallback_{}';
+
+  it('read and none: known, and still so with no signal, in this start and in the next', async () => {
+    getEvents.mockResolvedValue({ data: [], error: null });
+    const first = renderHook(() => useEvents(BANDS));
+    expect(first.result.current.known).toBe(false);
+    await waitFor(() => expect(first.result.current.known).toBe(true));
+    online = false;
+    await first.result.current.refetch();
+    expect(first.result.current.known).toBe(true);
+    first.unmount();
+    const second = renderHook(() => useEvents(BANDS));
+    await waitFor(() => expect(second.result.current.known).toBe(true));
+    expect(second.result.current.events).toEqual([]);
+  });
+
+  it('no signal and no copy: not known, until the signal is back and they are read', async () => {
+    online = false;
+    getEvents.mockResolvedValue({ data: [], error: null });
+    const { result } = renderHook(() => useEvents(BANDS));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.known).toBe(false);
+    online = true;
+    await result.current.refetch(true);
+    await waitFor(() => expect(result.current.known).toBe(true));
+  });
+
+  it('the empty copy of before joining a band says nothing about that band', async () => {
+    store.set(FALLBACK, []);
+    let answer: (v: unknown) => void = () => {};
+    getEvents.mockImplementation(() => new Promise((r) => { answer = r; }));
+    const { result } = renderHook(() => useEvents(BANDS));
+    await waitFor(() => expect(getEvents).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 30));
+    expect(result.current.known).toBe(false);
+    answer({ data: [], error: null });
+    await waitFor(() => expect(result.current.known).toBe(true));
+  });
+
+  it('"nothing" asked before the bands are known is no answer; for a musician with no band it is', async () => {
+    getEvents.mockResolvedValue({ data: [], error: null });
+    const { result, rerender } = renderHook(({ none }) => useEvents(NONE, undefined, none), { initialProps: { none: false } });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.known).toBe(false);
+    expect(store.get(FALLBACK)).toBeUndefined();
+    rerender({ none: true });
+    await waitFor(() => expect(result.current.known).toBe(true));
   });
 });

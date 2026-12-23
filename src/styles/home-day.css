@@ -1,0 +1,28 @@
+/* Home on two panes: the band's day on the trailing pane (HomeDay), where a
+   detail opens over it. Same box as .bw-pane-placeholder. */
+.bw-home-day {
+  display: none;
+}
+[data-bw-two-pane] .bw-home-day:not([hidden]) {
+  display: block;
+  position: fixed;
+  top: 0;
+  bottom: var(--bw-nav-bottom, 0px);
+  left: var(--bw-pane-trailing-x);
+  right: 0;
+  z-index: 5;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--safe-top, 0px) + 20px) 24px calc(var(--bw-nav-clear, 16px) + 16px);
+}
+[data-bw-two-pane][data-bw-rail] .bw-home-day:not([hidden]) {
+  padding-inline: 16px calc(var(--bw-rail-w) + 10px);
+}
+/* The rail on the other edge: nothing to leave room for here. */
+[data-bw-two-pane][data-bw-rail][data-bw-rail-edge="left"] .bw-home-day:not([hidden]) {
+  padding-inline: 24px;
+}
+/* A hub alone on a tablet takes the whole window. */
+[data-bw-wide] body:has(.bw-hub-shell) .bw-home-day {
+  display: none;
+}

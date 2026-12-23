@@ -2842,6 +2842,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               if (place.tab) setGigTab(place.tab);
               setActiveSheet(place.sheet ?? null);
               setRiderOpen(!!place.rider);
+              if (place.findSub) setDeputyFor(resolvedMembers.find((m) => m.userId === place.findSub) ?? null);
             }}
           />
 

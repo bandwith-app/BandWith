@@ -3738,6 +3738,11 @@ export const createDemoClient = () => {
   // e2e: another admin's change while a sheet is open, without a reload (a
   // reload closes it). The demo's own data, on this device only.
   (globalThis as { __bwDemoDb?: () => DemoDB }).__bwDemoDb = getDB;
+  // e2e: a bandmate's change arriving live, in a table the demo doesn't share between tabs.
+  (globalThis as { __bwDemoLive?: (c: DbChange) => void }).__bwDemoLive = (c) => {
+    applyRemote(c);
+    dbListeners.forEach((l) => l(c));
+  };
   return {
     from: (name: string) => new DemoQuery(name),
     rpc,

@@ -297,6 +297,7 @@ const basics: AreaText = {
             "**Annulla un gig e ripristinalo**: Un admin può annullare un gig e tenere soldi e note. Hai cambiato idea? Tocca Annulla nel messaggio, oppure Rimetti il gig più tardi (vedi [[delete-a-gig]]).",
             "**I sostituti alle prove**: Un sostituto confermato per un gig vede le prove di quel gig e risponde, nell’app o dal suo link (vedi [[deputy-in-the-app]]).",
             "**Le notifiche si aprono davanti**: Tocca una notifica e la sua pagina si apre davanti a quello che stavi facendo; Indietro ti riporta lì. I moduli chiedono prima di perdere ciò che hai scritto (vedi [[notifications-inbox]]).",
+            "**La prossima data, accanto alla Home**: Su tablet, computer o telefono a doppio schermo aperto, la parte destra della Home mostra la prossima data, cosa manca ancora e cosa è cambiato (vedi [[home-screen]]).",
           ],
         },
         { type: "note", tone: "tip", text: "I nuovi account ricevono invece il tour guidato: per loro è tutto nuovo." },
@@ -585,8 +586,8 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Quando la Home ha la finestra tutta per sé (per esempio su un tablet in verticale), ha due colonne: **Tocca a te** e **In arrivo** a sinistra, **A seguire** e le schede con i numeri a destra, e **Tocca a te** mostra tutte le righe. Accanto a un evento aperto, la Home resta su una colonna." },
-            { devices: ["duoBook", "duoLand"], text: "Con due pagine, la Home resta su una colonna nella pagina sinistra; la pagina destra mostra il prossimo evento, oppure **Scegli un evento** finché non ne apri uno. Quando lo schermo aperto conta come una pagina sola, la Home ha le due colonne." },
+            { devices: ["tablet"], text: "Quando la Home ha la finestra tutta per sé (per esempio su un tablet in verticale), ha due colonne: **Tocca a te** e **In arrivo** a sinistra, **A seguire** e le schede con i numeri a destra, e **Tocca a te** mostra tutte le righe. Quando la finestra ha due riquadri (un tablet in orizzontale, un computer), la Home resta su una colonna e la parte destra è dedicata alla prossima data: gli orari in ordine, l’indirizzo e, per gli admin, **Formazione** (chi non può esserci, chi non ha risposto) e **Manca ancora**; i membri vedono **Per te**, con la loro risposta, il loro compenso e i brani da provare. Sotto ci sono **Cosa è cambiato** negli ultimi 7 giorni e **Numeri**. Quello che tocchi si apre lì; quando lo chiudi torna la prossima data." },
+            { devices: ["duoBook", "duoLand"], text: "Con due pagine, la Home resta su una colonna nella pagina sinistra e la pagina destra è dedicata alla prossima data, come su un tablet largo: gli orari, chi c’è, cosa manca ancora, cosa è cambiato e i numeri. Quando lo schermo aperto conta come una pagina sola, la Home ha le due colonne." },
             { devices: ["duoClosed"], text: "Da chiuso, la Home è come su un telefono: una colonna e le prime 5 righe di **Tocca a te**." },
             { devices: ["duoLaptop"], text: "La Home diventa la scrivania della band: il prossimo gig come una locandina nella metà alta (o la prossima prova se non c’è un gig confermato) e, nella metà bassa, lo stesso elenco **Tocca a te** della Home (con i suoi pulsanti, come **Conferma** o **Ho capito**) più i pulsanti per creare. I membri hanno **Gig personale** e **Proponi**. Gli admin ci trovano anche **Vedi statistiche**." },
           ],
@@ -1191,7 +1192,7 @@ const basics: AreaText = {
             { devices: ["phoneLand"], text: "Stesso layout del verticale. Le schermate scorrono come un blocco unico quando la tastiera lascia poco spazio." },
             { devices: ["tablet"], text: "Elenco e dettaglio affiancati; i fogli diventano schede centrate; la navigazione è ancorata: una barra a sinistra in orizzontale, in basso in verticale." },
             { devices: ["duoClosed"], text: "La barra laterale sostituisce la barra delle schede e Indietro e Cerca di ogni schermata." },
-            { devices: ["duoBook"], text: "Elenchi sulla pagina sinistra, dettagli a destra; la pagina destra vuota dice **Scegli un evento** o **Scegli una chat**." },
+            { devices: ["duoBook"], text: "Elenchi sulla pagina sinistra, dettagli a destra; la pagina destra vuota dice **Scegli un evento** o **Scegli una chat**, e nella Home mostra la prossima data." },
             { devices: ["duoLaptop"], text: "I contenuti da guardare sul Display, tutti i comandi sul Deck, niente a cavallo della piega." },
             { devices: ["duoLand"], text: "Due pagine uguali su tutto il display aperto, come a libro." },
             { devices: ["android"], text: "Indietro segue i livelli dell’app; Indietro nella Home chiede **Tocca di nuovo per uscire**." },
@@ -1274,7 +1275,7 @@ const basics: AreaText = {
       keywords: ["duo", "libro", "due pagine", "doppio schermo", "esteso"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Aperta come un libro, l’app usa entrambe le pagine. Gli elenchi restano sulla pagina sinistra e l’elemento che apri è a destra. Finché non ne apri uno, la pagina destra dice **Scegli un evento**, **Scegli una chat** o **La tua band, fianco a fianco**, con **I dettagli si aprono su questo lato.**" },
+        { type: "p", text: "Aperta come un libro, l’app usa entrambe le pagine. Gli elenchi restano sulla pagina sinistra e l’elemento che apri è a destra. Nella Home la pagina destra mostra la prossima data e cosa è cambiato. Nelle altre schermate, finché non apri qualcosa, dice **Scegli un evento**, **Scegli una chat** o **La tua band, fianco a fianco**, con **I dettagli si aprono su questo lato.**" },
         {
           type: "list",
           title: "Esempi",

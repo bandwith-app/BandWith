@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventSpotPlace, type EventSpotState } from '../EventSpots';
+import { eventSpotPlace, FIND_SUB, type EventSpotState } from '../EventSpots';
 
 const people = (n: number) => Array.from({ length: n }, (_, i) => ({ userId: `u-${i + 1}`, status: 'confirmed' }));
 const phone: EventSpotState = { me: 'u-1', isAdmin: true, tabs: false, members: people(8), canFindSub: true, confirmPayout: false };
@@ -35,5 +35,14 @@ describe('eventSpotPlace: what to open before the spot is on screen', () => {
     expect(at({ kind: 'fee' }, { isAdmin: false, confirmPayout: true, tabs: true })).toEqual({ sheet: 'fee' });
     expect(at({ kind: 'fee' }, { confirmPayout: true, tabs: true })).toEqual({ tab: 'money' });
     expect(at({ kind: 'fee' }, { members: null })).toBeNull();
+  });
+
+  it('Find a sub: straight to it for who said no; the lineup when it can’t be done', () => {
+    const ask = { kind: 'lineup', id: 'u-3', parts: [FIND_SUB] } as const;
+    const saidNo = people(3).map((m) => (m.userId === 'u-3' ? { ...m, status: 'declined' } : m));
+    expect(at({ ...ask, parts: [...ask.parts] }, { members: saidNo })).toMatchObject({ findSub: 'u-3' });
+    expect(at({ ...ask, parts: [...ask.parts] }, { members: saidNo, canFindSub: false })?.findSub).toBeUndefined();
+    // They said yes in the meantime.
+    expect(at({ ...ask, parts: [...ask.parts] })?.findSub).toBeUndefined();
   });
 });

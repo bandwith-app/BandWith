@@ -68,6 +68,7 @@ import "@fontsource/inter/900.css";
 import "./styles/index.css";
 import "./styles/duo-panes.css";
 import "./styles/tablet.css";
+import "./styles/home-day.css";
 import "./styles/large-text.css";
 import "./styles/store-banner.css";
 
