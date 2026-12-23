@@ -102,8 +102,8 @@ describe('useStageLive: the playhead on every phone', () => {
     expect(leader.result.current.playhead.state).toBeNull();
     const newer = { ...start, seq: start.seq + 5 };
     act(() => leader.result.current.playhead.set(newer));
-    act(() => leader.result.current.playhead.set({ ...newer, seq: start.seq + 1, bpm: 60 }));
-    // The second (older seq) never replaces the newer one on the member's phone.
+    // The first one again, late on the channel: its older seq never replaces the newer one on the member's phone.
+    act(() => bus.send(leader.result.current.clientId, phones[0].topic, 'playhead', { ...newer, from: leader.result.current.clientId, seq: start.seq + 1, bpm: 60 }));
     expect(member.result.current.playhead.state?.bpm).toBe(100);
   });
 

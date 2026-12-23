@@ -729,6 +729,30 @@ describe('paused', () => {
     expect(head(lee)).toMatchObject({ paused: true, bar: 11 });
   });
 
+  it('the leader’s phone died while paused, another admin takes the lead: theirs to resume, for everyone', () => {
+    const maya = phone('Maya Chen');
+    // Already in Live as the pause comes: it is Maya's on their phone.
+    const sam = phone('Sam Ortiz');
+    const lee = phone('Lee Park', false);
+    wait(3_000);
+    play(maya, 2);
+    pauseIt(maya);
+    wait(1_000);
+    expect(head(sam)).toMatchObject({ paused: true, bar: 11, from: maya.result.current.clientId });
+    // No goodbye: only its presence goes.
+    const dead = maya.result.current.clientId;
+    act(() => {
+      for (const p of phones)
+        if (p.key !== dead) p.handlers.filter((h) => h.type === 'presence' && h.event === 'leave').forEach((h) => h.cb({ key: dead, currentPresences: [] }));
+      for (let i = phones.length - 1; i >= 0; i--) if (phones[i].key === dead) phones.splice(i, 1);
+    });
+    wait(3_000);
+    act(() => sam.result.current.takeLead());
+    wait(500);
+    expect(sam.result.current.isLeader).toBe(true);
+    for (const p of [sam, lee]) expect(head(p)).toMatchObject({ paused: true, bar: 11, songId: 'row-3', from: sam.result.current.clientId });
+  });
+
   it('another admin takes the lead from another song: forgotten, also on coming back', () => {
     const maya = phone('Maya Chen');
     const lee = phone('Lee Park', false);
