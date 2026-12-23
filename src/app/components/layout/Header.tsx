@@ -15,6 +15,7 @@ import { RailHeaderActions, useRailOwnsChrome } from '@/lib/railActions';
 import { HEADER_SPRING, durations } from '@/styles/motion';
 import { FIT, FitText } from '@/app/components/bw/FitText';
 import { primeKeyboard } from '@/lib/keyboardSafeTap';
+import { personInitials } from '@/lib/personName';
 import { useT } from '@/lib/i18n';
 import { badgeText, unreadName, withVisibleText } from '@/lib/a11yNames';
 import { longestWord } from '@/lib/textScale';
@@ -79,11 +80,7 @@ export const Header: React.FC<HeaderProps> = ({
       return profile.full_name.substring(0, 2).toUpperCase();
     }
     
-    if (profile?.email) {
-      return profile.email.substring(0, 2).toUpperCase();
-    }
-    
-    return '?'; // no name or email yet
+    return personInitials(profile); // '?' with no name or email yet
   };
 
   const initials = getInitials();

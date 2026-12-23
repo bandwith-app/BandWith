@@ -1022,7 +1022,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             ? t('Your Pro plan for {band} is canceled with your account. {band} goes back to Free.', { band: p.name })
                             : p.source === 'apple'
                               ? t('You pay for Pro on {band} through the App Store. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })
-                              : t('You pay for Pro on {band} through Google Play. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })}
+                              : Capacitor.getPlatform() === 'ios'
+                                ? // An iOS app names no other platform's store (App Review 2.3.10).
+                                  t('You pay for Pro on {band} through another app store. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })
+                                : t('You pay for Pro on {band} through Google Play. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })}
                         </p>
                         {p.source !== 'paddle' && (
                           <PillButton variant="outline" size="sm" onClick={() => void openStoreManage(p.source as 'apple' | 'google')}>
@@ -1033,7 +1036,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     ))}
                     {deleteCheck.planUnknown && deleteCheck.paid.length === 0 && (
                       <p className="bw-body-sm text-muted-foreground">
-                        {t('If you pay for Pro in the App Store or Google Play, cancel it there too: deleting your account doesn’t stop it.')}
+                        {t('If you pay for Pro in an app store, cancel it there too: deleting your account doesn’t stop it.')}
                       </p>
                     )}
                     {deleteCheck.alone.length > 0 && (

@@ -2,7 +2,8 @@ import React from 'react';
 import { Check } from '@/app/components/icons';
 import { useOptionalBand } from '@/lib/BandContext';
 import { useOptionalAuth } from '@/lib/AuthContext';
-import { useT } from '@/lib/i18n';
+import { isHiddenAppleEmail } from '@/lib/appleAccount';
+import { t, useT } from '@/lib/i18n';
 import { assignedParts, instrumentVoicePart, isMyPart, singersOf, whoSingsLine, type VocalParts, type VoicePart } from '@/lib/voiceParts';
 import { cn } from './utils';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
@@ -84,7 +85,7 @@ export function useMemberNames(): Map<string, string> {
     const m = new Map<string, string>();
     for (const x of members ?? []) {
       if (x.is_active === false) continue;
-      const name = x.stage_name?.trim() || x.profile?.full_name?.trim() || x.profile?.email?.split('@')[0] || '';
+      const name = x.stage_name?.trim() || x.profile?.full_name?.trim() || (isHiddenAppleEmail(x.profile?.email) ? t('Member') : x.profile?.email?.split('@')[0]) || '';
       if (x.user_id && name) m.set(x.user_id, name);
     }
     return m;

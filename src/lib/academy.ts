@@ -8,6 +8,7 @@
  * (port 5190) or set VITE_ACADEMY_URL.
  */
 
+import { Capacitor } from '@capacitor/core';
 import { getLocale } from './i18n';
 
 export type AcademyRole = 'admin' | 'member' | 'deputy';
@@ -46,5 +47,7 @@ export function academyDevice(f: {
 
 export function academyUrl(target: AcademyTarget, theme: 'light' | 'dark', device?: AcademyDevice): string {
   const hash = !target ? '#/' : 'article' in target ? `#/a/${target.article}` : `#/role/${target.role}`;
-  return `${base()}index.html?embed=1&theme=${theme}${device ? `&device=${device}` : ''}&lang=${getLocale()}${hash}`;
+  // The iPhone and iPad app's guide leaves other mobile platforms out (academy/content/ios.ts).
+  const os = Capacitor.getPlatform() === 'ios' ? '&os=ios' : '';
+  return `${base()}index.html?embed=1&theme=${theme}${device ? `&device=${device}` : ''}${os}&lang=${getLocale()}${hash}`;
 }

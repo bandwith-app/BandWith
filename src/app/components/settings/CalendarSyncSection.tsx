@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Calendar, CalendarPlus, ChevronRight, Copy, Check, RefreshCw, Eye } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
+import { Capacitor } from '@capacitor/core';
 import { useT } from '@/lib/i18n';
 import { openExternal } from '@/lib/nativeFiles';
 import { CalendarLinkNotice } from '@/app/components/calendar/CalendarLinkNotice';
@@ -102,7 +103,11 @@ export const CalendarSyncSection: React.FC = () => {
           <Tile>
             <CalendarPlus />
           </Tile>
-          <Text title={t('Google Calendar')} hint={t('Android and the web; it then shows on every device signed in to Google')} />
+          <Text title={t('Google Calendar')} hint={
+              Capacitor.getPlatform() === 'ios'
+                ? t('In the browser; it then shows on every device signed in to Google')
+                : t('Android and the web; it then shows on every device signed in to Google')
+            } />
           <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
         </button>
         <button type="button" disabled={!feed} onClick={() => void copy()} className={cn(ROW, PRESSABLE, 'border-t border-border')}>

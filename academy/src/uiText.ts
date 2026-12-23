@@ -35,6 +35,8 @@ const IT: Dict = {
   'You stand in for a band member on some gigs: you reply to the request, see your fee and the logistics, and can follow it all in the app.':
     'Sostituisci un membro della band in alcuni gig: rispondi alla richiesta, vedi il tuo compenso e la logistica, e puoi seguire tutto nell’app.',
   'Everything your band can do, step by step.': 'Tutto quello che la tua band può fare, passo dopo passo.',
+  '{n} guides for admins, members and deputies, on phone, iPad, dual-screen and the web.':
+    '{n} guide per admin, membri e sostituti, su telefono, iPad, doppio schermo e web.',
   '{n} guides for admins, members and deputies, on phone, iPad, dual-screen, Android and the web.':
     '{n} guide per admin, membri e sostituti, su telefono, iPad, doppio schermo, Android e web.',
   'Search the Academy': 'Cerca nell’Academy',
@@ -116,6 +118,8 @@ const ES: Dict = {
   'You stand in for a band member on some gigs: you reply to the request, see your fee and the logistics, and can follow it all in the app.':
     'Sustituyes a un miembro de la banda en algunos bolos: respondes a la solicitud, ves tu caché y la logística, y puedes seguirlo todo en la app.',
   'Everything your band can do, step by step.': 'Todo lo que tu banda puede hacer, paso a paso.',
+  '{n} guides for admins, members and deputies, on phone, iPad, dual-screen and the web.':
+    '{n} guías para admins, miembros y sustitutos, en móvil, iPad, doble pantalla y web.',
   '{n} guides for admins, members and deputies, on phone, iPad, dual-screen, Android and the web.':
     '{n} guías para admins, miembros y sustitutos, en móvil, iPad, doble pantalla, Android y web.',
   'Search the Academy': 'Buscar en la Academy',
@@ -197,6 +201,8 @@ const FR: Dict = {
   'You stand in for a band member on some gigs: you reply to the request, see your fee and the logistics, and can follow it all in the app.':
     'Tu remplaces un membre du groupe sur certains concerts : tu réponds à la demande, tu vois ton cachet et la logistique, et tu peux tout suivre dans l’app.',
   'Everything your band can do, step by step.': 'Tout ce que ton groupe peut faire, étape par étape.',
+  '{n} guides for admins, members and deputies, on phone, iPad, dual-screen and the web.':
+    '{n} guides pour admins, membres et remplaçants, sur téléphone, iPad, double écran et web.',
   '{n} guides for admins, members and deputies, on phone, iPad, dual-screen, Android and the web.':
     '{n} guides pour admins, membres et remplaçants, sur téléphone, iPad, double écran, Android et web.',
   'Search the Academy': 'Rechercher dans l’Academy',
@@ -278,6 +284,8 @@ const DE: Dict = {
   'You stand in for a band member on some gigs: you reply to the request, see your fee and the logistics, and can follow it all in the app.':
     'Du vertrittst ein Bandmitglied bei einigen Gigs: Du antwortest auf die Anfrage, siehst deine Gage und die Logistik und kannst alles in der App verfolgen.',
   'Everything your band can do, step by step.': 'Alles, was deine Band kann, Schritt für Schritt.',
+  '{n} guides for admins, members and deputies, on phone, iPad, dual-screen and the web.':
+    '{n} Anleitungen für Admins, Mitglieder und Vertretungen, auf Handy, iPad, Dual-Screen und im Web.',
   '{n} guides for admins, members and deputies, on phone, iPad, dual-screen, Android and the web.':
     '{n} Anleitungen für Admins, Mitglieder und Vertretungen, auf Handy, iPad, Dual-Screen, Android und im Web.',
   'Search the Academy': 'In der Academy suchen',
@@ -359,6 +367,8 @@ const PT: Dict = {
   'You stand in for a band member on some gigs: you reply to the request, see your fee and the logistics, and can follow it all in the app.':
     'Você substitui um membro da banda em alguns shows: responde ao pedido, vê seu cachê e a logística e pode acompanhar tudo no app.',
   'Everything your band can do, step by step.': 'Tudo o que sua banda pode fazer, passo a passo.',
+  '{n} guides for admins, members and deputies, on phone, iPad, dual-screen and the web.':
+    '{n} guias para admins, membros e substitutos, no celular, iPad, tela dupla e na web.',
   '{n} guides for admins, members and deputies, on phone, iPad, dual-screen, Android and the web.':
     '{n} guias para admins, membros e substitutos, no celular, iPad, tela dupla, Android e na web.',
   'Search the Academy': 'Buscar na Academy',

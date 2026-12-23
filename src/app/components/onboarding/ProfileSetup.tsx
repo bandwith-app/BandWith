@@ -7,6 +7,7 @@ import { AuthScreen, Kicker, PillButton, PillField } from '@/app/components/bw/F
 import { ChoicePill, WizardTop, wizardStep, CLOCK_CLEAR_END } from './OnboardingChrome';
 import { useT } from '@/lib/i18n';
 import { inviteDetails } from '@/lib/services/invitations';
+import { isAppleAccount, isHiddenAppleEmail } from '@/lib/appleAccount';
 
 interface ProfileSetupProps {
   onBack: () => void;
@@ -22,12 +23,11 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
   const { user, profile } = useAuth();
 
   // Pre-fill from OAuth if available
-  const [fullName, setFullName] = useState(
-    profileData?.fullName ||
-      profile?.full_name ||
-      user?.user_metadata?.full_name ||
-      ''
-  );
+  const knownName: string = profile?.full_name || user?.user_metadata?.full_name || '';
+  const [fullName, setFullName] = useState(profileData?.fullName || knownName);
+  // Sign in with Apple gives the name once, or not at all: the name is never
+  // required from an Apple account, it can be added here or later.
+  const fromApple = isAppleAccount(user);
   const [selectedInstruments, setSelectedInstruments] = useState<string[]>(
     profileData?.instruments || []
   );
@@ -38,7 +38,16 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   // The name is asked once (UX review 12-13, #5): the one typed on Create
   // account, or given by Google / Apple, shows here with a way to change it.
-  const [editingName, setEditingName] = useState(() => fullName.trim().length < 2);
+  const [editingName, setEditingName] = useState(() => !fromApple && fullName.trim().length < 2);
+
+  // Apple's name is saved just after the sign-in: it can land while this screen is open.
+  useEffect(() => {
+    if (!knownName || fullName.trim()) return;
+    setFullName(knownName);
+    setEditingName(false);
+    // Only when the known name arrives: a name cleared by hand stays cleared.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [knownName]);
 
   // Dec 20 feedback 220: joining from an invite, the name and instrument the
   // admin typed fill in what is still empty, marked "From your invite".
@@ -73,7 +82,8 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
   }, [path, inviteToken]);
 
   const isCreator = path === 'creator';
-  const isValid = fullName.trim().length >= 2 && selectedInstruments.length > 0;
+  const isValid = (fromApple || fullName.trim().length >= 2) && selectedInstruments.length > 0;
+  const noName = !fullName.trim();
 
   const toggleInstrument = (id: string) => {
     if (id === 'other') {
@@ -145,7 +155,7 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
       {/* Name: asked only when it isn't known yet */}
       {editingName ? (
         <PillField
-          label={t('Your name *')}
+          label={fromApple ? t('Your name') : t('Your name *')}
           type="text"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
@@ -160,17 +170,24 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
           <User className="w-5 h-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden />
           <div className="flex flex-col min-w-0 flex-1">
             <span className="bw-label-sm text-muted-foreground">{fromInvite.name ? t('Your name · from your invite') : t('Your name')}</span>
-            <span className="text-[16px] leading-[1.35] font-medium text-foreground truncate">{fullName}</span>
+            <span className={noName ? 'bw-body-md text-foreground truncate' : 'text-[16px] leading-[1.35] font-medium text-foreground truncate'}>
+              {noName ? t('No name yet') : fullName}
+            </span>
           </div>
           <button
             type="button"
             onClick={() => setEditingName(true)}
-            aria-label={t('Change your name')}
+            aria-label={noName ? t('Add your name') : t('Change your name')}
             className="bw-label-sm underline underline-offset-4 text-foreground shrink-0 min-h-11 px-1"
           >
-            {t('Change')}
+            {noName ? t('Add') : t('Change')}
           </button>
         </div>
+      )}
+      {!editingName && noName && path !== 'solo' && (
+        <p className="bw-body-sm text-muted-foreground -mt-3 px-4">
+          {isHiddenAppleEmail(user?.email) ? t('Your band sees “Member” until you do.') : t('Your band sees your email until you do.')}
+        </p>
       )}
 
       {/* Instruments */}
