@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { EyeOff } from '@/app/components/icons';
 import { NewBadge, useOptionalNewBadge } from '@/app/components/onboarding/NewBadge';
@@ -45,6 +46,9 @@ import { bandMarks } from '@/lib/bandColor';
 import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
 import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
+import { DayFirstStep, DayMine, DayNews, DayNext, Waiting, type DayChanges } from '@/app/components/home/HomeDay';
+import { daysFromToday, relativeDays } from '@/app/components/duo/modes/shared';
+import { askSpot, type SpotFocus } from '@/lib/spotlight';
 import { clockLabel } from '@/lib/clock';
 import { endsAfterMidnightNow, onePerEvent, stillOn } from '@/lib/upcomingList';
 import { collapseResidencyNights } from '@/lib/residency';
@@ -148,7 +152,25 @@ interface HomeViewProps {
   onOpenMyMoney?: (eventId?: string, date?: string) => void;
   /** Admins: a series ending in two weeks, 3 more months (owner request Dec 15). */
   onExtendSeries?: (eventId: string) => void;
+  /** Two panes: the next date and the numbers move to the right side, with what changed (HomeDay). */
+  day?: {
+    /** Where it is drawn; null until it is on the page. */
+    host: HTMLElement | null;
+    changes: DayChanges;
+    /** Who is on an event: read, not yet, or it failed. A copy from before may be in eventMembersMap. */
+    lineups: (eventId: string) => 'read' | 'waiting' | 'failed';
+    /** No date to show, and that is not an answer yet: they weren't read. */
+    datesUnread?: 'waiting' | 'failed';
+    /** Someone who is not in the band (a sub), by name. */
+    nameOf: (m: { userId?: string; name: string }) => string;
+    onRetryLineups: () => void;
+    onPersonalGig: () => void;
+    /** Nothing is open over it. */
+    inView: boolean;
+  };
 }
+
+const NO_LINEUP: NonNullable<HomeViewProps['eventMembersMap']>[string] = [];
 
 const formatEventTime = (timeStr?: string): string => {
   if (!timeStr) return '';
@@ -296,6 +318,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenQuote,
   onOpenMyMoney,
   onExtendSeries,
+  day,
 }) => {
   useCurrency(); // re-render money labels when the band currency changes
   const t = useT();
@@ -653,7 +676,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   };
   // One column on phones and narrow panes; two from 720 px (iPad, Duo open).
   const [columnsRef, columnsWidth] = useElementWidth();
-  const twoCol = columnsWidth >= 720;
+  const twoCol = !day && columnsWidth >= 720;
   // A new band (admin, nobody else, nothing planned): the Get started steps.
   const bandMembers = contextBand?.members?.length ?? 0;
   const maybeNewBand = !!isAdmin && !isSolo && !!contextBand?.id && (dashboardData?.upcomingEvents || []).length === 0;
@@ -695,6 +718,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     return (
       <div className={cn("flex flex-col gap-8 sm:gap-10 relative z-10", isHidden && "opacity-0 pointer-events-none")} {...coveredProps}>
         <HomeSkeleton />
+        {day?.host && !underDesk && createPortal(<HomeSkeleton />, day.host)}
         {bandDesk}
       </div>
     );
@@ -830,6 +854,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const nextIsToday = nextDate === todayIso || onPastMidnight;
   // A-9: the next date is today and it isn't a rehearsal.
   const gigDay = !!nextEvent && nextIsToday && !isRehearsalEvent(nextEvent);
+  const nextFee = !nextEvent ? undefined : upcomingKind(nextEvent) === 'personal' ? personalFeeFor(nextEvent) : myFeeFor(nextEvent);
+  const openNext = () => (onSelectEvent && nextId ? onSelectEvent(nextId, nextEvent.event_date || nextEvent.date || undefined) : onViewChange?.('Events'));
   const nextUpSection = (
     <div className="flex flex-col gap-3">
       <HomeLabel link={{ label: t('Calendar'), onClick: () => onViewChange?.('Events') }}>{t('Next up')}</HomeLabel>
@@ -845,12 +871,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
           isToday={nextIsToday}
           until={onPastMidnight ? clockLabel(nextEvent.end_time || nextEvent.endTime) || undefined : undefined}
           lineup={eventMembersMap ? eventMembersMap[String(nextEvent.occurrence_of || nextId)] ?? [] : undefined}
-          myFee={upcomingKind(nextEvent) === 'personal' ? personalFeeFor(nextEvent) : myFeeFor(nextEvent)}
-          onOpen={() => (onSelectEvent ? onSelectEvent(nextId, nextEvent.event_date || nextEvent.date || undefined) : onViewChange?.('Events'))}
+          myFee={nextFee}
+          day={day && { when: relativeDays(daysFromToday(nextDate)) ?? t('TBD') }}
+          onOpen={openNext}
           onLive={onGoLive ? () => onGoLive(String(nextEvent.occurrence_of || nextId)) : undefined}
         />
       ) : (
-        <NextUpEmpty isAdmin={!!isAdmin && !isSolo} onNewGig={onCreateGig} onDateOnHold={onCreateQuote} />
+        <NextUpEmpty isAdmin={!!isAdmin && !isSolo} onNewGig={onCreateGig} onDateOnHold={onCreateQuote} onPersonalGig={day && isSolo ? day.onPersonalGig : undefined} />
       )}
     </div>
   );
@@ -879,7 +906,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       : null;
 
   const metricsGrid = (
-    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8 gap-y-8">
+    <div className={cn('grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8 gap-y-8', day && '@min-[760px]:grid-cols-4')}>
         <Metric
           label={t('CONFIRMED GIGS')}
           kind="gig"
@@ -904,10 +931,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onClick={() => setExpandedCard('quotes')}
             />
             <Metric
-              label={t('REVENUE')}
+              // The band's fees of the year, called Booked in Analytics too: it opens there.
+              label={t('BOOKED · {year}', { year: memberStats?.year ?? new Date().getFullYear() })}
               value={dashboardLoading ? '-' : revenueDots}
               fill={revenueFill}
-              onClick={() => setExpandedCard('finance')}
+              onClick={onQuickAction ? () => onQuickAction('View Analytics') : undefined}
             />
           </>
         ) : (
@@ -928,16 +956,69 @@ export const HomeView: React.FC<HomeViewProps> = ({
         )}
         {isAdmin && !isSolo && personalRevenue > 0 && (
           // A-1: the admin's own personal gigs, apart from the band's revenue.
-          <p className="col-span-2 -mt-4 bw-body-sm text-muted-foreground" data-testid="home-personal-revenue">
-            {t('Your personal gigs this year: {amount}. Not in revenue.', { amount: shortMoney(personalRevenue) })}
+          <p className="col-span-full -mt-4 bw-body-sm text-muted-foreground" data-testid="home-personal-revenue">
+            {t('Your personal gigs this year: {amount}. Not in this total.', { amount: shortMoney(personalRevenue) })}
           </p>
         )}
         {!isSolo && otherMoney && (
-          <p className="col-span-2 -mt-4 bw-body-sm text-muted-foreground" data-testid="home-other-currencies">
+          <p className="col-span-full -mt-4 bw-body-sm text-muted-foreground" data-testid="home-other-currencies">
             {t('Not in the totals above, in other currencies: {amounts}.', { amounts: otherMoney })}
           </p>
         )}
       </div>
+  );
+
+  // ── Two panes: the band's day, on the right ──
+  const openNextAt = (focus: SpotFocus) => {
+    openNext();
+    askSpot(focus, { scope: nextId });
+  };
+  const runsNext = !!nextEvent && !!isAdmin && !isSolo && upcomingKind(nextEvent) !== 'personal';
+  const lineupId = nextEvent ? String(nextEvent.occurrence_of || nextId) : '';
+  const lineupRead = day && nextEvent ? day.lineups(lineupId) : 'waiting';
+  const readLineup = nextEvent ? eventMembersMap?.[lineupId] ?? (lineupRead === 'read' ? NO_LINEUP : undefined) : undefined;
+  const nameOf = day?.nameOf;
+  const nextLineup = nameOf ? readLineup?.map((m) => ({ ...m, name: nameOf(m) })) : readLineup;
+  // A failed read of the events has its own message, in Next up.
+  const datesUnread = day && !nextEvent && !eventsLoadFailed ? day.datesUnread : undefined;
+  const theDay = day?.host && !underDesk && createPortal(
+    <div className="@container mx-auto w-full max-w-[920px] flex flex-col gap-8" data-testid="home-day">
+      {datesUnread === 'waiting' ? <Waiting label={t('Loading…')} />
+        : getStartedSteps && !nextEvent && !eventsLoadFailed ? <DayFirstStep steps={getStartedSteps} />
+        : datesUnread ? <LoadFailed message={t('Couldn’t load your dates')} onRetry={day.onRetryLineups} />
+        : nextUpSection}
+      {nextEvent && nextId && (runsNext ? (
+        <DayNext
+          key={nextId}
+          gig={isRehearsalEvent(nextEvent) ? null : { ...nextEvent, eventId: nextId }}
+          lineup={nextLineup}
+          unread={lineupRead === 'read' ? undefined : lineupRead}
+          onRetryLineup={day.onRetryLineups}
+          me={currentUserId}
+          inView={day.inView}
+          onOpen={openNextAt}
+        />
+      ) : (
+        <DayMine
+          answer={upcomingKind(nextEvent) === 'personal' ? undefined : nextLineup?.find((m) => m.userId === currentUserId)?.status}
+          fee={nextFee}
+          practise={isSolo ? 0 : practiseGroups.length}
+          unread={isSolo || upcomingKind(nextEvent) === 'personal' || lineupRead === 'read' ? undefined : lineupRead}
+          onRetry={day.onRetryLineups}
+          onAnswer={() => openNextAt({ kind: 'answer' })}
+          onFee={!isSolo && upcomingKind(nextEvent) !== 'personal' && onOpenMyMoney ? () => onOpenMyMoney(nextId, nextDate) : undefined}
+          onPractise={contextBand?.id ? () => openToPractise('home', contextBand.id) : undefined}
+        />
+      ))}
+      <DayNews changes={day.changes} above={runsNext && nextId && nextLineup?.length ? { eventIds: [nextId, String(nextEvent.occurrence_of || nextId)], kinds: ['in', 'out'] } : null} />
+      {!getStartedSteps && (
+        <section className="flex flex-col gap-4">
+          <HomeLabel>{t('Numbers')}</HomeLabel>
+          {metricsGrid}
+        </section>
+      )}
+    </div>,
+    day.host,
   );
 
   return (
@@ -969,7 +1050,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="flex-1 flex flex-col gap-8 min-w-0">
           {getStartedSteps && <GetStarted steps={getStartedSteps} />}
           {/* A-9: on the day of the next gig, it comes first on one column (its Live button in sight). */}
-          {!twoCol && gigDay && nextUpSection}
+          {!twoCol && !day && gigDay && nextUpSection}
           {/* A-5: under Get started, no "You're all caught up" for a band with nothing in it yet. */}
           {(turnItems.length > 0 || !getStartedSteps) && (
             <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} limit={twoCol ? undefined : TURN_PHONE_LIMIT} />
@@ -987,7 +1068,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {practiseBadge.shown && <NewBadge />}
             </button>
           )}
-          {!twoCol && !gigDay && nextUpSection}
+          {!twoCol && !day && !gigDay && nextUpSection}
           {comingUp.length > 0 && (
             <div className="flex flex-col gap-3">
               <HomeLabel>{t('Coming up')}</HomeLabel>
@@ -1065,7 +1146,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Dot cards (one column: after the lists; two columns: on the right). */}
       {/* A-5: a new band's four zeros wait until a step is done. */}
-      {!twoCol && !getStartedSteps && <motion.div variants={dashboardItemVariants}>{metricsGrid}</motion.div>}
+      {!twoCol && !day && !getStartedSteps && <motion.div variants={dashboardItemVariants}>{metricsGrid}</motion.div>}
 
       {/* ═══ QUICK ACTIONS ═══ */}
       {filteredQuickActions.length > 0 && (
@@ -1093,6 +1174,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </motion.div>
       )}
 
+      {theDay}
       {bandDesk}
 
       {/* Bottom clearance spacer ensuring last card cleanly clears floating navbar */}

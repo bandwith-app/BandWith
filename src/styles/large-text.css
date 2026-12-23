@@ -109,4 +109,16 @@
       display: none;
     }
   }
+
+  /* ── Home's right side: the next date's title, 36px seen, less for a word longer than its line ── */
+  .bw-large-text [data-day-head] {
+    container-type: inline-size;
+  }
+  .bw-large-text [data-day-title] {
+    font-size: calc(min(36px, 100cqi / (var(--longest) * 0.7)) / var(--bw-text-scale)) !important;
+  }
+  /* Who is in and what is missing: one under the other. */
+  .bw-large-text [data-day-columns] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

@@ -15,13 +15,18 @@ export const HomeLabel: React.FC<{
   /** A lime dot before the name: something is the viewer's turn. */
   turn?: boolean;
   link?: { label: string; onClick: () => void };
+  /** Quiet words on the right ("Ready 5/7"). */
+  meta?: string;
+  /** Inside another section: h3. */
+  as?: 'h2' | 'h3';
   className?: string;
-}> = ({ children, id, turn, link, className }) => (
+}> = ({ children, id, turn, link, meta, as: Heading = 'h2', className }) => (
   <div className={cn('flex items-center gap-3', link && 'min-h-11', className)}>
-    <h2 id={id} className="flex-1 min-w-0 flex items-center gap-2 bw-label-md text-foreground">
+    <Heading id={id} className="flex-1 min-w-0 flex items-center gap-2 bw-label-md text-foreground">
       {turn && <span aria-hidden className="w-2 h-2 rounded-full bg-accent shrink-0" />}
       {children}
-    </h2>
+    </Heading>
+    {meta && <span className="bw-label-sm text-muted-foreground">{meta}</span>}
     {link && (
       <button
         type="button"

@@ -200,6 +200,9 @@ export const useEvents = (
   // Dec 20 feedback 303: after a failed read the list is the copy saved on
   // this device; when it was saved (null when not known).
   const [staleSince, setStaleSince] = useState<number | null>(null);
+  // The list is an answer, an empty one too: read from the server, or the copy of such a read.
+  // Kept with the list it is about: other bands, not known yet.
+  const [knownFor, setKnownFor] = useState<string | null>(null);
   const hasLoadedOnce = useRef(false);
   const freshKey = useFreshKey();
   const eventsRef = useRef<eventsService.Event[]>([]);
@@ -276,6 +279,9 @@ export const useEvents = (
       const merged = await mergePendingEvents(source);
       if (isMounted && freshKey.current !== cacheKey) {
         setEvents(merged);
+        // An empty copy is an answer for these bands only with both: "nothing" asked before the bands
+        // were known is saved under its own key alone, other bands' "nothing" under the shared one.
+        if (source.length > 0 || (cached && fallbackCached)) setKnownFor(cacheKey);
         hasLoadedOnce.current = true;
         setLoading(false);
       }
@@ -298,11 +304,12 @@ export const useEvents = (
     }
 
     if (!getIsNetworkOnline()) {
-      const cached = (await getOfflineItem<eventsService.Event[]>(cacheKey))
-        || (await getOfflineItem<eventsService.Event[]>(fallbackCacheKey))
-        || eventsRef.current.filter(e => !e._isPendingSync);
+      const own = await getOfflineItem<eventsService.Event[]>(cacheKey);
+      const fallback = await getOfflineItem<eventsService.Event[]>(fallbackCacheKey);
+      const cached = own || fallback || eventsRef.current.filter(e => !e._isPendingSync);
       const merged = await mergePendingEvents(cached || []);
       setEvents(merged);
+      if (cached.length > 0 || (own && fallback)) setKnownFor(cacheKey);
       if (merged.length > 0) {
         hasLoadedOnce.current = true;
       }
@@ -332,6 +339,7 @@ export const useEvents = (
 
       const merged = await mergePendingEvents(data);
       setEvents(merged);
+      if (data.length > 0 || hasBands || noBands) setKnownFor(cacheKey);
       freshKey.current = cacheKey;
       setOfflineItem(cacheKey, data).catch(() => {});
       setOfflineItem(`${cacheKey}:at`, Date.now()).catch(() => {});
@@ -399,7 +407,7 @@ export const useEvents = (
     };
   }, [bandId, fetchEvents]);
 
-  return { events, loading, error, staleSince, refetch: fetchEvents };
+  return { events, loading, error, staleSince, known: knownFor === cacheKey, refetch: fetchEvents };
 };
 
 export const useEvent = (eventId: string | null) => {
@@ -991,6 +999,8 @@ export const useDashboardData = (bandId: string | null, userId?: string | null) 
   const effectiveUserId = userId || user?.id;
   const cacheKey = getCacheKey(effectiveUserId, bandId, 'dashboard_data');
   const fallbackCacheKey = getCacheKey(effectiveUserId, 'global', 'dashboard_data_fallback');
+  /** Goes up when someone's answer, fee or payout changed live (event_members). */
+  const [membersNews, setMembersNews] = useState(0);
   
   const [data, setData] = useState<{
     eventStats: {
@@ -1165,10 +1175,13 @@ export const useDashboardData = (bandId: string | null, userId?: string | null) 
     const uniqueChannelName = `dash-events-sync-${Math.random().toString(36).substring(2, 9)}`;
     // One refresh per burst: saving an event rewrites its line-up row by row.
     let burst: ReturnType<typeof setTimeout> | null = null;
+    let members = false;
     const refresh = () => {
       if (burst) clearTimeout(burst);
       burst = setTimeout(() => {
         burst = null;
+        if (members) setMembersNews((n) => n + 1);
+        members = false;
         console.log('[useDashboardData] Events or fees changed, refreshing all counters...');
         fetchData(true).catch((err) => {
           console.error('[useDashboardData] Error refreshing:', err);
@@ -1190,7 +1203,10 @@ export const useDashboardData = (bandId: string | null, userId?: string | null) 
       )
       // Fees, payouts and line-ups live in event_members (RLS: only rows this
       // user may see), so a fee change shows at once instead of on a timer.
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_members' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'event_members' }, () => {
+        members = true;
+        refresh();
+      })
       .subscribe((status) => {
         if (status !== 'SUBSCRIBED') {
           console.log('[useDashboardData] Events subscription status:', status);
@@ -1205,7 +1221,7 @@ export const useDashboardData = (bandId: string | null, userId?: string | null) 
     };
   }, [bandId, fetchData]);
 
-  return { data, loading, error, refetch: fetchData };
+  return { data, loading, error, refetch: fetchData, membersNews };
 };
 
 // ============================================

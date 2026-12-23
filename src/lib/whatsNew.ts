@@ -166,6 +166,13 @@ export const RELEASES: WhatsNewRelease[] = [
         body: 'Tap a notification and its page opens in front of what you were doing; Back returns you there. Forms ask before losing what you typed.',
         article: 'notifications-inbox',
       },
+      {
+        id: 'home-wide',
+        title: 'The next date, beside Home',
+        body: 'On a tablet, a computer or an open dual-screen phone, Home’s right side shows the next date, what is still missing and what changed.',
+        article: 'home-screen',
+        bandOnly: true,
+      },
     ],
   },
   {

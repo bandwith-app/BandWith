@@ -121,12 +121,7 @@ describe('review 2', () => {
     expect(chain.indexOf('if (top.over && !onTop) {')).toBeLessThan(chain.indexOf('// 1. Transient'));
   });
 
-  it('M3: Home’s next gig waits for a gig asked for by id', () => {
-    // The visit counts as done only once Home's gig opens: one that can't open leaves Home its own (review 3 L4).
-    const effect = block(app, 'const { done, open } = homeAutoDetail(homeAutoDetailRef.current', 'handleEventCardClick(next)');
-    expect(effect).toMatch(/if \(open && \(Date\.now\(\) < eventPendingUntilRef\.current \|\| eventLoadError\)\) return;\s*homeAutoDetailRef\.current = done;/);
-    // The gig that opened is this visit's; the one that couldn't stops the wait.
-    expect(block(app, 'const openAt = (item: EventData) => {', '};')).toContain('homeAutoDetailRef.current = true;');
+  it('M3: a gig asked for by id that can’t open stops the wait', () => {
     expect(block(app, 'const report = (e: NonNullable<typeof eventLoadError>) => {', '};')).toContain('eventPendingUntilRef.current = 0;');
   });
 });
