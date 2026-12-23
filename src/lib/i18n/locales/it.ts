@@ -7874,6 +7874,8 @@ const dict: Dictionary = {
   "Pro is free for this band until {date}": "Pro è gratis per questa band fino al {date}",
   "Create a rehearsal or gig before {date} to get the founding price too.": "Crea una prova o un gig prima del {date} per avere anche il prezzo fondatori.",
   "You can choose a plan from {date}.": "Potrai scegliere un piano dal {date}.",
+  "Your Bandleader plan covers this band from {date}.": "Il tuo piano Bandleader coprirà questa band dal {date}.",
+  "You can choose Pro for this band from {date}.": "Potrai scegliere Pro per questa band dal {date}.",
 };
 
 export default dict;

@@ -77,6 +77,17 @@ export function parseBandleaderOffer(v: unknown): BandleaderOffer | null {
   };
 }
 
+/**
+ * The reader's Bandleader takes the bands on free months when those end: true when it is
+ * still running then and has room for every one of them (which goes first is the server's).
+ */
+export function bandleaderTakesOver(offer: BandleaderOffer | null | undefined, grantUntil: string | null | undefined): boolean {
+  if (!offer?.account || !offer.cap || !grantUntil) return false;
+  if (offer.account.cancelAt && !(Date.parse(offer.account.cancelAt) > Date.parse(grantUntil))) return false;
+  const waiting = offer.bands.filter((b) => !b.covered && b.paidBy === 'bandwith' && b.grantUntil).length;
+  return offer.bands.filter((b) => b.covered).length + waiting <= offer.cap;
+}
+
 export type BandleaderAdvice = { kind: 'payer' | 'pro_cheaper' | 'bandleader' | 'none'; text: string };
 
 /** What to tell the caller before paying, or null when Bandleader is not offered. */

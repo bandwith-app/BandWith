@@ -29,7 +29,7 @@ describe('Terms §6: founding bands', () => {
     const text = item('Founding bands.');
     const definition = FOUNDING.who.split('. ')[0] + '.';
     expect(definition).toBe('A band that created at least one rehearsal or gig before paid plans start is a founding band.');
-    // The same sentence in the Terms, which also give the planned month.
+    // The same sentence in the Terms, which also give the day.
     expect(text.replace(' (January 1, 2027)', '').startsWith(definition)).toBe(true);
     expect(text).toContain('before paid plans start (January 1, 2027)');
     expect(TERMS).not.toMatch(/\bbeta\b/i);

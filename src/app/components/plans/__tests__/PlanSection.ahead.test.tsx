@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
   bought: vi.fn(async () => ({ error: null })),
   /** The Bandleader answer waits for this. */
   leaderWait: null as Promise<void> | null,
+  founderWait: null as Promise<void> | null,
 }));
 
 vi.mock('@capacitor/core', async (orig) => ({
@@ -27,7 +28,7 @@ vi.mock('@capacitor/core', async (orig) => ({
 vi.mock('@/lib/supabase', () => ({
   isDemoMode: false,
   supabase: {
-    rpc: async (fn: string, args: { p_plan?: string }) => (fn === 'bw_bandleader_offer' && (await h.leaderWait), { data: h.rpc[args?.p_plan ? `${fn}:${args.p_plan}` : fn] ?? null, error: null }),
+    rpc: async (fn: string, args: { p_plan?: string }) => (fn === 'bw_bandleader_offer' && (await h.leaderWait), fn === 'bw_founder_status' && (await h.founderWait), { data: h.rpc[args?.p_plan ? `${fn}:${args.p_plan}` : fn] ?? null, error: null }),
     functions: { invoke: async () => ({ data: null, error: new Error('off') }) },
   },
 }));
@@ -55,15 +56,20 @@ const plans = () => screen.getByTestId('plans-ahead');
 const buttons = () => screen.queryAllByRole('button').map((b) => b.textContent);
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T12:00:00Z') });
   h.ent = OFF;
   h.store = null;
   h.prices = {};
   h.rpc = { 'bw_checkout_offer:pro': offer('pro'), 'bw_checkout_offer:bandleader': offer('bandleader', { reason: 'needs_two_bands' }), bw_founder_status: status({ upcoming: { founding: true, starts_on: '2027-01-01', free_until: '2027-03-31' } }) };
   h.leaderWait = null;
+  h.founderWait = null;
   h.openExternal.mockClear();
   h.bought.mockClear();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe('Plan before the plans start', () => {
   it('an admin of one band reads both plans, the date and the founding line, with no button that sells', async () => {
@@ -189,5 +195,61 @@ describe('Plan once the plans are on', () => {
     expect(await screen.findByRole('button', { name: '$1.00 a month' })).toBeEnabled();
     expect(await screen.findByTestId('plan-founding')).toHaveTextContent('Pro is free until March 31, 2099.');
     expect(screen.queryByTestId('plan-choose-from')).toBeNull();
+  });
+
+  describe('an admin of a founding band and of one on free months, on the second', () => {
+    const UNTIL = '2027-04-01T03:59:59Z';
+    const bands = (founding: Any) => [
+      { band_id: 'b0', name: 'Hudson Horns', plan: 'pro', needs_pro: true, ...founding },
+      { band_id: 'b1', name: 'Velvet Static', plan: 'pro', paid_by: 'bandwith', grant_until: UNTIL, needs_pro: false },
+    ];
+    beforeEach(() => {
+      h.store = 'apple';
+      h.ent = { ...OFF, enforced: true, checkout: true, startsOn: null, plan: 'pro', source: 'grant', status: 'active', grantUntil: UNTIL };
+      h.prices = { 'bandleader:founder': { month: '$2.00', year: '$20.00' } };
+      h.rpc['bw_checkout_offer:pro'] = offer('pro', { reason: 'granted' });
+      h.rpc.bw_founder_status = status({ bandleader_founder: true });
+    });
+
+    it('Bandleader on sale: its buttons, and from when Pro can be chosen for this band', async () => {
+      h.rpc['bw_checkout_offer:bandleader'] = offer('bandleader', { ok: true, reason: null, offering: 'founder' });
+      h.rpc.bw_bandleader_offer = { eligible: true, cap: 5, account: null, bands: bands({ paid_by: 'bandwith', founding_until: UNTIL }) };
+      render(<PlanSection />);
+      expect(await screen.findByRole('button', { name: '$2.00 a month' })).toBeEnabled();
+      expect(await screen.findByTestId('plan-choose-from')).toHaveTextContent('You can choose Pro for this band from April 1, 2027.');
+    });
+
+    it('already paying Bandleader: it takes this band that day, nothing else to buy', async () => {
+      h.rpc['bw_checkout_offer:bandleader'] = offer('bandleader', { reason: 'already_paid' });
+      const paid = (o: Any = {}) => ({ eligible: true, cap: 5, account: { status: 'active', ...o }, bands: bands({ paid_by: 'me', covered: true }) });
+      h.rpc.bw_bandleader_offer = paid();
+      render(<PlanSection />);
+      expect(await screen.findByTestId('plan-choose-from')).toHaveTextContent('Your Bandleader plan covers this band from April 1, 2027.');
+      // Not when it ends before that day, or has no room.
+      for (const o of [paid({ cancel_at: '2027-03-01T00:00:00Z' }), { ...paid(), cap: 1 }]) {
+        cleanup();
+        h.rpc.bw_bandleader_offer = o;
+        render(<PlanSection />);
+        expect(await screen.findByTestId('plan-choose-from')).toHaveTextContent('You can choose a plan from April 1, 2027.');
+      }
+    });
+
+    it('slow answers: no Manage subscription and no line that turns into something else', async () => {
+      let founder = () => {};
+      let leader = () => {};
+      h.founderWait = new Promise((r) => (founder = r));
+      h.leaderWait = new Promise((r) => (leader = r));
+      h.rpc['bw_checkout_offer:bandleader'] = offer('bandleader', { ok: true, reason: null, offering: 'founder' });
+      h.rpc.bw_bandleader_offer = { eligible: true, cap: 5, account: null, bands: bands({ paid_by: 'bandwith' }) };
+      render(<PlanSection />);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(screen.queryByTestId('plan-manage')).toBeNull();
+      founder();
+      await new Promise((r) => setTimeout(r, 20));
+      expect(screen.queryByTestId('plan-choose-from')).toBeNull();
+      leader();
+      expect(await screen.findByTestId('plan-choose-from')).toHaveTextContent('You can choose Pro for this band from April 1, 2027.');
+      expect(screen.queryByTestId('plan-manage')).toBeNull();
+    });
   });
 });

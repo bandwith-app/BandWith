@@ -56,13 +56,17 @@ export const offerDate = (iso: string): string => longDate(newYorkDay(Date.parse
 
 /**
  * From January 1 a band on free months without the founding price (313) has nothing to
- * buy until they end: this says from when. Null when it can choose now, or has no end.
+ * buy until they end: this says from when. `then`: what happens that day: it chooses a
+ * plan ('plan'), or Pro when Bandleader is on sale now ('pro'), or the reader's own
+ * Bandleader takes it ('bandleader'). Null when it can choose now, or has no end.
  */
-export function chooseFrom(ent: Entitlements | null | undefined, founder: boolean | undefined, now: Date): string | null {
+export function chooseFrom(ent: Entitlements | null | undefined, founder: boolean | undefined, now: Date, then: 'plan' | 'pro' | 'bandleader' = 'plan'): string | null {
   if (!ent?.enforced || !ent.isAdmin || ent.source !== 'grant' || ent.status !== 'active' || !ent.grantUntil || founder !== false) return null;
   const until = Date.parse(ent.grantUntil);
   if (!(until > now.getTime())) return null;
-  return t('You can choose a plan from {date}.', { date: longDate(newYorkDay(until + 1000)) });
+  const date = longDate(newYorkDay(until + 1000));
+  if (then === 'bandleader') return t('Your Bandleader plan covers this band from {date}.', { date });
+  return then === 'pro' ? t('You can choose Pro for this band from {date}.', { date }) : t('You can choose a plan from {date}.', { date });
 }
 
 /** One line under the plan's name. */
@@ -185,9 +189,11 @@ export const noticeDate = (n: PlanNotice): string => longDate(n.date);
  * buy buttons and the date show together. Its own field (313), apart from the notice
  * on Home; that notice's date if only that one is written.
  */
-export function planStart(ent: Entitlements | null | undefined): PlanNotice | null {
+export function planStart(ent: Entitlements | null | undefined, now = new Date()): PlanNotice | null {
   if (!ent?.isAdmin || ent.checkout) return null;
-  return ent.startsOn && !Number.isNaN(Date.parse(ent.startsOn)) ? { date: ent.startsOn } : planNotice(ent);
+  if (!ent.startsOn || Number.isNaN(Date.parse(ent.startsOn))) return planNotice(ent);
+  // The device's copy may be older than the start: a day already here is not announced.
+  return ent.startsOn > newYorkDay(now.getTime()) ? { date: ent.startsOn } : null;
 }
 
 // ------------------------------------------------------------ branding --

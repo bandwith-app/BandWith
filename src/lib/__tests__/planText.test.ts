@@ -150,14 +150,18 @@ describe('plan text: the launch notice', () => {
 
   it('Dec 23: the Plan screen shows the start until anyone can buy, on a test band too, apart from the Home notice', () => {
     const startsOn = '2027-01-01';
-    expect(planStart(ent({ enforced: false, startsOn }))).toEqual({ date: startsOn });
+    const dec23 = new Date('2026-12-23T12:00:00Z');
+    expect(planStart(ent({ enforced: false, startsOn }), dec23)).toEqual({ date: startsOn });
     expect(planNotice(ent({ enforced: false, startsOn }))).toBeNull();
-    expect(planStart(ent({ enforced: true, startsOn }))).toEqual({ date: startsOn });
-    expect(planStart(ent({ enforced: true, checkout: true, startsOn }))).toBeNull();
-    expect(planStart(ent({ enforced: true }))).toBeNull();
-    expect(planStart(ent({ enforced: false, isAdmin: false, startsOn }))).toBeNull();
-    expect(planStart(ent({ enforced: false, notice: { date: '2027-01-02' } }))).toEqual({ date: '2027-01-02' });
-    expect(planStart(null)).toBeNull();
+    expect(planStart(ent({ enforced: true, startsOn }), dec23)).toEqual({ date: startsOn });
+    expect(planStart(ent({ enforced: true, checkout: true, startsOn }), dec23)).toBeNull();
+    expect(planStart(ent({ enforced: true }), dec23)).toBeNull();
+    expect(planStart(ent({ enforced: false, isAdmin: false, startsOn }), dec23)).toBeNull();
+    expect(planStart(ent({ enforced: false, notice: { date: '2027-01-02' } }), dec23)).toEqual({ date: '2027-01-02' });
+    expect(planStart(null, dec23)).toBeNull();
+    // A copy kept on the device since before the start: not announced as still to come (New York's day).
+    expect(planStart(ent({ enforced: false, startsOn }), new Date('2027-01-01T04:59:00Z'))).toEqual({ date: startsOn });
+    expect(planStart(ent({ enforced: false, startsOn }), new Date('2027-01-01T05:01:00Z'))).toBeNull();
   });
 
   it('Dec 23: before the start each plan says the numbers of the pricing page', () => {
@@ -269,6 +273,8 @@ describe('Dec 23: dates of what BandWith offers', () => {
   it('from when a plan can be chosen: only on free months without the founding price, for admins', () => {
     expect(chooseFrom(free, true, feb)).toBeNull(); // a founding band chooses now
     expect(chooseFrom(free, undefined, feb)).toBeNull(); // not answered yet
+    expect(chooseFrom(free, false, feb, 'pro')).toBe('You can choose Pro for this band from April 1, 2027.');
+    expect(chooseFrom(free, false, feb, 'bandleader')).toBe('Your Bandleader plan covers this band from April 1, 2027.');
     expect(chooseFrom({ ...free, grantUntil: null }, false, feb)).toBeNull(); // a partner band: no end
     expect(chooseFrom({ ...free, isAdmin: false }, false, feb)).toBeNull();
     expect(chooseFrom({ ...free, enforced: false }, false, feb)).toBeNull();

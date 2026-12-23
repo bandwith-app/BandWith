@@ -5,7 +5,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useOptionalBand } from '@/lib/BandContext';
 import { invalidatePlan, usePlan } from '@/lib/usePlan';
 import { startTrial, useTrialOffer } from '@/lib/trial';
-import { bandleaderAdvice, useBandleaderOffer } from '@/lib/bandleader';
+import { bandleaderAdvice, bandleaderTakesOver, useBandleaderOffer } from '@/lib/bandleader';
 import { BandleaderCard } from './BandleaderCard';
 import { PlansAhead } from './PlansAhead';
 import { founderCheckoutNote, founderLines, foundingPromise, useFounderStatus } from '@/lib/founding';
@@ -119,9 +119,15 @@ export const PlanSection: React.FC = () => {
   // Manage subscription (TestFlight 12-07: a build without the store key showed neither).
   const offersSettled = !store || (proOffer !== null && (!(buyHere && !!leader?.eligible) || leaderOffer !== null));
   const paidBand = ent?.source === 'paddle' || ent?.source === 'apple' || ent?.source === 'google';
-  // Free months without the founding price: nothing to buy, or to manage in the store, until they end.
-  const from = buyPlans.length === 0 ? chooseFrom(ent, founderStatus?.founder, new Date()) : null;
-  const noWayToBuy = !from && !!appStore && !!ent?.enforced && !paidBand && !canLinkOut && buyPlans.length === 0 && offersSettled;
+  // Free months without the founding price: Pro can't be bought until they end. Said once every
+  // answer is in, so the line never turns into buttons.
+  const from =
+    leader === undefined || (buyHere && (!proOffer || (!!leader?.eligible && !leaderOffer)))
+      ? null
+      : chooseFrom(ent, founderStatus?.founder, new Date(), bandleaderTakesOver(leader, ent?.grantUntil) ? 'bandleader' : buyPlans.length > 0 ? 'pro' : 'plan');
+  // Nor is there anything to manage in the store: only a founding band has something to buy then.
+  const offered = ent?.source === 'grant' && !!ent.grantUntil && founderStatus?.founder !== true;
+  const noWayToBuy = !offered && !!appStore && !!ent?.enforced && !paidBand && !canLinkOut && buyPlans.length === 0 && offersSettled;
   // The store's Manage subscription: for the band it pays, whenever the store account already has one of
   // our plans, and whenever there is nothing to buy here.
   const storeManage = !!appStore && ((!!ent?.isPayer && ent.source === appStore) || storeHasOne || needsManage || noWayToBuy);
