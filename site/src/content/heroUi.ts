@@ -77,7 +77,7 @@ export const HERO_UI: Record<string, HeroUi> = {
       `<p class="hs-h">Show readiness · 5/6</p>` +
       `<ul class="hs-list hs-card">${mark(3)}` +
         `<li>${tick(true)}<span>Setlist · 8 songs</span></li>` +
-        `<li>${tick(false)}<span>Lyrics &amp; charts · 0 of 8 songs</span><span class="hs-tag">To do</span></li>` +
+        `<li>${tick(false)}<span><span class="hs-check">Lyrics &amp; charts · 0 of 8 songs</span><span class="hs-tag">To do</span></span><span class="hs-tag hs-tag--line">Skip</span></li>` +
         `<li>${tick(true)}<span>Lineup · 5 of 5 confirmed</span></li>` +
       `</ul>`,
     notes: notes(

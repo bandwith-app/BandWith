@@ -20,7 +20,7 @@ export const page: ChannelPage = {
     heading: { lines: ['From a free day', 'to a full lineup.'] },
     steps: [
       { title: 'See the month', body: 'Gigs, rehearsals, quotes and personal dates share one grid, each day in its event’s color. Filter by type with ALL, GIGS, REHEARSALS, QUOTES and DRAFTS, or by band if you play in more than one. Tap a free day to start a gig on it.', shot: 'calendar-month', region: [0.585, 0.885], badge: '9 events' },
-      { title: 'Pick who plays', body: 'Step 1 of the wizard: the event type, then Solo, Duo, Trio or Full band. Each musician’s fee is filled in from the roster; change any of them. Money not agreed yet? Turn on Fee to be discussed (TBD).', shot: 'gig-wizard-step1', region: [0.46, 0.89], badge: 'Step 1 of 3' },
+      { title: 'Pick who plays', body: 'Step 1 of the wizard: the event type, then Solo, Duo, Trio or Full band. Each musician’s fee is filled in when you’ve saved their usual fee or the band’s rates; change any of them. Money not agreed yet? Turn on Fee to be discussed (TBD).', shot: 'gig-wizard-step1', region: [0.46, 0.89], badge: 'Step 1 of 3' },
       { title: 'Set the date and venue', body: 'Step 2: search the venue and pick the date. The picker tints each day by how many members are free. Add load-in and soundcheck, and they show on the gig as call times.', shot: 'gig-workspace-admin', region: [0.262, 0.507], badge: 'Call times set' },
       { title: 'Create it, then run it', body: 'Tap Create gig. Each musician gets an invitation with their own fee only. On the gig’s page, SHOW READINESS lists what’s settled and marks the rest To do.', shot: 'gig-workspace-admin', region: [0.517, 0.97], badge: '5 of 6 ready' },
     ],

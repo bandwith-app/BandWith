@@ -433,7 +433,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Si le morceau joue dans le mini-lecteur, un bouton lecture/pause apparaît dans l’en-tête du lecteur. Les admins y voient aussi **Modifier les accords**. L’écran reste allumé pendant la lecture.",
+          text: "Si le morceau joue dans le mini-lecteur, son lecteur audio apparaît en bas de l’écran. Les admins voient aussi **Modifier les accords** dans l’en-tête. L’écran reste allumé pendant la lecture.",
         },
         {
           type: "devices",

@@ -1404,7 +1404,7 @@ const gigs: AreaText = {
           title: "Depuis les alertes",
           items: [
             "Ouvre la cloche et touche l’**Invitation concert**.",
-            "Vérifie les **Détails de l’invitation** : date, **Horaires**, salle et **Ton cachet**.",
+            "Vérifie les **Détails de l’événement** : date, **Horaires**, salle et **Ton cachet**.",
             "Vérifie **Conflit d’agenda**, ou **Aucun conflit dans ton calendrier**.",
             "Touche **Présent** : une seule touche répond, et l’invitation reste ouverte avec ta réponse, **Ajouter une note** et **Modifier ta réponse**. Si tu as un autre événement le même jour, la fiche de réponse s’ouvre à la place, pour que tu le vérifies d’abord.",
             "Touche **Je ne peux pas** : la fiche de réponse s’ouvre avec ton choix déjà fait, pour que tu ajoutes une note avant de l’envoyer. **Ajouter au calendrier** ajoute la date à ton calendrier.",
@@ -1701,7 +1701,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Avec deux volets, l’accueil ouvre le prochain événement à venir (pas un brouillon ni un devis) à côté du tableau de bord, une fois par visite. Si tu le fermes, il reste fermé jusqu’à ce que tu quittes l’accueil et que tu y reviennes. Plier l’appareil ou changer d’app ne le rouvre pas." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "Avec deux volets, le côté droit de l’accueil concerne la prochaine date : ses horaires, qui est là, ce qui manque encore et ce qui a changé (voir [[home-screen]]). Un concert s’y ouvre quand tu le touches." },
           ],
         },
       ],

@@ -433,7 +433,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Se a música estiver tocando no mini player, aparece um botão de play/pausa no cabeçalho do leitor. Os admins também veem **Editar acordes** ali. A tela fica ligada enquanto você lê.",
+          text: "Se a música estiver tocando no mini player, o player dela aparece embaixo no leitor. Os admins também veem **Editar acordes** no cabeçalho. A tela fica ligada enquanto você lê.",
         },
         {
           type: "devices",

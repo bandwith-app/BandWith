@@ -433,7 +433,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Läuft der Song im Mini-Player, erscheint in der Kopfzeile des Readers ein Play/Pause-Button. Admins sehen dort außerdem **Akkorde bearbeiten**. Der Bildschirm bleibt beim Lesen an.",
+          text: "Läuft der Song im Mini-Player, erscheint sein Player unten im Reader. Admins sehen außerdem **Akkorde bearbeiten** in der Kopfzeile. Der Bildschirm bleibt beim Lesen an.",
         },
         {
           type: "devices",

@@ -1399,7 +1399,7 @@ const gigs: AreaText = {
           title: "Im Posteingang",
           items: [
             "Öffne die Glocke und tippe auf die **Gig-Einladung**.",
-            "Prüfe die **Einladungsdetails**: Datum, **Zeiten**, Location und **Deine Gage**.",
+            "Prüfe die **Eventdetails**: Datum, **Zeiten**, Location und **Deine Gage**.",
             "Prüfe **Terminkonflikt** oder **Keine Terminkonflikte in deinem Kalender**.",
             "Tippe auf **Dabei**: ein Tippen antwortet, und die Einladung bleibt offen mit deiner Antwort, **Notiz hinzufügen** und **Antwort ändern**. Hast du am selben Tag ein anderes Event, öffnet sich stattdessen das Antwortblatt, damit du es zuerst prüfst.",
             "Tippe auf **Kann nicht**: Das Antwortblatt öffnet sich mit deiner Wahl, damit du vor dem Senden eine Notiz hinzufügen kannst. **Zum Kalender hinzufügen** trägt das Datum in deinen Kalender ein.",
@@ -1696,7 +1696,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Mit zwei Bereichen öffnet Start einmal pro Besuch den nächsten anstehenden Termin (keinen Entwurf und kein Angebot) neben dem Dashboard. Schließt du ihn, bleibt er zu, bis du Start verlässt und zurückkommst. Zuklappen des Geräts oder ein App-Wechsel öffnen ihn nicht wieder." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "Mit zwei Bereichen geht es auf der rechten Seite von Start um den nächsten Termin: die Zeiten, wer dabei ist, was noch fehlt und was sich geändert hat (siehe [[home-screen]]). Ein Gig öffnet sich dort, wenn du ihn antippst." },
           ],
         },
       ],

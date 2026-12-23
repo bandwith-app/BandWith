@@ -1413,7 +1413,7 @@ const gigs: AreaModule = {
           title: 'From the inbox',
           items: [
             'Open the bell and tap the **Gig invitation**.',
-            'Check **Invitation details**: date, **Timings**, venue and **Your fee**.',
+            'Check **Event specifications**: date, **Timings**, venue and **Your fee**.',
             'Check **Schedule conflict**, or **No schedule conflicts in your calendar**.',
             'Tap **Going**: one tap answers, and the invitation stays open with your answer, **Add a note** and **Change your answer**. If another event of yours is on the same day, the RSVP sheet opens instead, so you can check it first.',
             'Tap **Can\'t make it**: the RSVP sheet opens with your answer chosen, so you can add a note before you send it. **Add to calendar** adds the date to your calendar.',
@@ -1710,7 +1710,7 @@ const gigs: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet', 'duoBook', 'duoLand'], text: 'With two panes, Home opens the next upcoming event (not a draft or a quote) beside the dashboard, once per visit. If you close it, it stays closed until you leave Home and come back. Folding the device or switching apps does not reopen it.' },
+            { devices: ['tablet', 'duoBook', 'duoLand'], text: 'With two panes, the right side of Home is about the next date: its times, who is in, what is still missing and what changed (see [[home-screen]]). A gig opens there when you tap it.' },
           ],
         },
       ],

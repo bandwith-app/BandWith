@@ -437,7 +437,7 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "If the song is playing in the mini player, a play/pause button shows in the reader's header. Admins also see **Edit chords** there. The screen stays on while you read.",
+          text: "If the song is playing in the mini player, its player shows at the bottom of the reader. Admins also see **Edit chords** in the header. The screen stays on while you read.",
         },
         {
           type: "devices",

@@ -86,7 +86,7 @@ export const page: ChannelPage = {
       {
         label: 'In the room',
         items: [
-          { title: 'Songs and prep tasks', line: 'Pick focus songs from the repertoire or a setlist. Add tasks like Bring chord charts, ticked off on the page.' },
+          { title: 'Songs and to-dos', line: 'Pick focus songs from the repertoire or a setlist. Add to-dos like Bring chord charts, ticked off on the page.' },
           { title: 'Mark now, write later', line: 'Tap Mark when something needs work and keep playing. At the pause, To write lists the marks to finish.' },
         ],
       },
@@ -98,6 +98,6 @@ export const page: ChannelPage = {
     { id: 'lock-in-a-poll-date', title: 'Lock in a date', line: 'Pick the winner and create the rehearsal.' },
     { id: 'create-a-rehearsal', title: 'Create a rehearsal', line: 'Schedule it directly when you know the date.' },
     { id: 'stage-mode', title: 'Live at a rehearsal', line: 'The timer, the marks, the notes and what to practice.' },
-    { id: 'the-rehearsal-page', title: 'The rehearsal page', line: 'Attendance, focus songs, tasks and the room.' },
+    { id: 'the-rehearsal-page', title: 'The rehearsal page', line: 'Attendance, focus songs, to-dos and the room.' },
   ],
 };

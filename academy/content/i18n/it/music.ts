@@ -433,7 +433,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Se il brano sta suonando nel mini player, nell’intestazione del lettore compare un pulsante play/pausa. Gli admin vedono lì anche **Modifica accordi**. Lo schermo resta acceso mentre leggi.",
+          text: "Se il brano sta suonando nel mini player, il suo player compare in basso nel lettore. Gli admin vedono anche **Modifica accordi** nell’intestazione. Lo schermo resta acceso mentre leggi.",
         },
         {
           type: "devices",

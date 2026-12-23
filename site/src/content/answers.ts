@@ -87,7 +87,7 @@ export const ANSWERS: Record<string, QA[]> = {
   money: [
     {
       q: 'How do I keep track of what the band owes each musician?',
-      a: 'Every musician has a fee on every gig in BandWith, or Fee to be discussed until it’s set. After the show, once the client has paid in full, Home lists Payouts due: the admin taps Pay, the payout reads Sent, and it is Paid when the musician taps Received.',
+      a: 'In BandWith you set each musician’s fee on the gig, or Fee to be discussed until it’s agreed. After the show, once the client has paid in full, Home lists Payouts due: the admin taps Pay, the payout reads Sent, and it is Paid when the musician taps Received.',
     },
     {
       q: 'Can a gig be confirmed before the fee is agreed?',

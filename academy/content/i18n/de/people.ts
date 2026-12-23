@@ -856,7 +856,7 @@ const people: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Kits gibt es für Gigs der Band: Proben, Angebote und persönliche Gigs haben keinen Bereich EQUIPMENT-KIT. Ein Kit zu nutzen ändert den Status der Teile nicht." },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "Der Bereich EQUIPMENT-KIT steht im Rider-Tab des Gigs." }] },
+        { type: "devices", rows: [{ devices: ["tablet"], text: "Der Bereich EQUIPMENT-KIT steht im Rider-Tab des Gigs, oder in ÜBERSICHT, wenn der Rider nicht nötig ist und sein Tab fehlt." }] },
       ],
     },
 

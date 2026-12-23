@@ -1396,7 +1396,7 @@ const gigs: AreaText = {
           title: "Desde el buzón",
           items: [
             "Abre la campana y toca la **Invitación a concierto**.",
-            "Revisa los **Detalles de la invitación**: fecha, **Horarios**, lugar y **Tu caché**.",
+            "Revisa los **Detalles del evento**: fecha, **Horarios**, lugar y **Tu caché**.",
             "Revisa el **Conflicto de agenda**, o **Sin conflictos en tu calendario**.",
             "Toca **Voy**: un toque responde, y la invitación sigue abierta con tu respuesta, **Añadir una nota** y **Cambiar tu respuesta**. Si ese mismo día tienes otro evento, se abre la hoja de respuesta, para que lo revises antes.",
             "Toca **No puedo ir**: se abre la hoja de respuesta con tu opción ya elegida, para que añadas una nota antes de enviarla. **Añadir al calendario** añade la fecha a tu calendario.",
@@ -1693,7 +1693,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Con dos paneles, Inicio abre el próximo evento (no un borrador ni un presupuesto) junto al panel, una vez por visita. Si lo cierras, sigue cerrado hasta que salgas de Inicio y vuelvas. Plegar el dispositivo o cambiar de app no lo vuelve a abrir." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "Con dos paneles, la parte derecha de Inicio trata de la próxima fecha: los horarios, quién está, qué falta aún y qué ha cambiado (mira [[home-screen]]). Un concierto se abre ahí cuando lo tocas." },
           ],
         },
       ],

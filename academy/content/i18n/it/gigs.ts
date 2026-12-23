@@ -1404,7 +1404,7 @@ const gigs: AreaText = {
           title: "Dalle notifiche",
           items: [
             "Apri la campanella e tocca l’**Invito al gig**.",
-            "Controlla i **Dettagli invito**: data, **Orari**, locale e **Il tuo compenso**.",
+            "Controlla i **Dettagli evento**: data, **Orari**, locale e **Il tuo compenso**.",
             "Controlla **Conflitto di calendario**, oppure **Nessun conflitto nel tuo calendario**.",
             "Tocca **Ci sono**: basta un tocco per rispondere, e l’invito resta aperto con la tua risposta, **Aggiungi una nota** e **Cambia risposta**. Se nello stesso giorno hai un altro evento, si apre invece il foglio della risposta, così puoi controllarlo prima.",
             "Tocca **Non posso esserci**: si apre il foglio della risposta con la tua scelta già fatta, così puoi aggiungere una nota prima di inviarla. **Aggiungi al calendario** aggiunge la data al tuo calendario.",
@@ -1701,7 +1701,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Con due riquadri, la Home apre il prossimo evento in arrivo (non una bozza o un preventivo) accanto alla dashboard, una volta per visita. Se lo chiudi, resta chiuso finché non esci dalla Home e ci torni. Piegare il dispositivo o cambiare app non lo riapre." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "Con due riquadri, la parte destra della Home riguarda la prossima data: orari, chi c’è, cosa manca ancora e cosa è cambiato (vedi [[home-screen]]). Un gig si apre lì quando lo tocchi." },
           ],
         },
       ],

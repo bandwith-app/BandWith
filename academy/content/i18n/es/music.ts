@@ -419,7 +419,7 @@ const music: AreaText = {
             "El tamaño del texto se guarda en este dispositivo y se comparte con el Live.",
           ],
         },
-        { type: "p", text: "Si la canción está sonando en el minirreproductor, aparece un botón de reproducir/pausa en la cabecera del lector. Los admins también ven ahí **Editar acordes**. La pantalla sigue encendida mientras lees." },
+        { type: "p", text: "Si la canción está sonando en el minirreproductor, su reproductor aparece abajo en el lector. Los admins también ven **Editar acordes** en la cabecera. La pantalla sigue encendida mientras lees." },
         {
           type: "devices",
           rows: [
