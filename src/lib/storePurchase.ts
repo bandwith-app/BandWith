@@ -170,21 +170,33 @@ export async function buyInStore(store: Store, bandId: string, offer: CheckoutOf
   }
 }
 
+/** `found`: the account has one of our plans (its band: `restoredOn`); `elsewhere`: the store keeps it for another BandWith account. */
+export type RestoreResult = { status: 'found' | 'none' | 'elsewhere' | 'cancelled' } | { status: 'error'; error: string };
+
 /** Restore purchases (App Store review asks for it): the webhook brings the plan back. */
-export async function restoreInStore(store: Store, onDone: () => void): Promise<StoreResult> {
+export function restoreInStore(store: Store): Promise<RestoreResult> {
+  const failed: RestoreResult = { status: 'error', error: t('Could not restore your purchases. Try again.') };
+  return answerWithin(askRestore(store, failed), failed, RESTORE_MS);
+}
+
+/** Long enough to sign in to the store. */
+const RESTORE_MS = 120_000;
+
+async function askRestore(store: Store, failed: RestoreResult): Promise<RestoreResult> {
   try {
-    if (isDemoMode) {
-      onDone();
-      return { status: 'done' };
+    let active: readonly string[];
+    if (isDemoMode) active = await demoActiveSubscriptions(store);
+    else {
+      const userId = await currentUserId();
+      if (!userId) return failed;
+      const P = (await purchases(store, userId)).api;
+      active = (await P.restorePurchases()).customerInfo.activeSubscriptions ?? [];
     }
-    const userId = await currentUserId();
-    if (!userId) return storeOutcome(null);
-    const P = (await purchases(store, userId)).api;
-    await P.restorePurchases();
-    onDone();
-    return { status: 'done' };
+    return { status: active.some(isOurSubscription) ? 'found' : 'none' };
   } catch (e) {
-    return storeOutcome(e);
+    const code = e && typeof e === 'object' && 'code' in e ? String((e as { code: unknown }).code) : '';
+    if (code === '7' || code === '13') return { status: 'elsewhere' };
+    return storeOutcome(e).status === 'cancelled' ? { status: 'cancelled' } : failed;
   }
 }
 
