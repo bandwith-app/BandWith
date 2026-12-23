@@ -521,7 +521,7 @@ const basics: AreaModule = {
           head: ["Section", "Admin", "Member"],
           rows: [
             ["**Your turn**", "What waits on you: your answers to gigs and rehearsals, possible gigs, payouts due after a show, rehearsal polls and proposals, musicians who haven't answered, quotes with no reply, to-dos given to you and songs to practice", "Your answers to gigs and rehearsals, possible gigs, what you are owed, rehearsal polls to vote on, to-dos given to you and songs to practice"],
-            ["**Next up**", "The next gig or rehearsal: date, times, place and load-in. For a gig, also who is in and how ready the show is", "The next gig or rehearsal: date, times, place and load-in, with your own fee and your call time"],
+            ["**Next up**", "The next gig or rehearsal: date, times, place, load-in and soundcheck. For a gig, also who is in and how ready the show is", "The next gig or rehearsal: date, times, place, load-in and soundcheck, with your own fee"],
             ["**Coming up**", "Up to 3 events after that; gigs show the band fee", "Up to 3 events after that; gigs show your own fee"],
             ["**Drafts**", "Your unfinished gigs, rehearsals and quotes ([[drafts]])", "Not shown"],
             ["Number cards (2 × 2)", "**CONFIRMED GIGS**, **UPCOMING REHEARSALS**, **ACTIVE QUOTES**, **REVENUE**", "**CONFIRMED GIGS**, **UPCOMING REHEARSALS**, **PAY COMING UP**, **PLAYED · {year}** (your own fees only; both open **My money**)"],

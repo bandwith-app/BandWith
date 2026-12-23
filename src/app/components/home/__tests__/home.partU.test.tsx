@@ -174,13 +174,21 @@ describe('Next up', () => {
     expect(onLive).toHaveBeenCalled();
   });
 
-  it('member: own fee and call time, never the line-up or readiness', () => {
-    render(<NextUpCard event={gig} isAdmin={false} isToday={false} lineup={lineup} myFee={300} onOpen={vi.fn()} />);
+  it('member: own fee, and each time by its own name (N2), never the line-up or readiness', () => {
+    render(<NextUpCard event={{ ...gig, load_in_time: '17:00', soundcheck_time: '18:30' }} isAdmin={false} isToday={false} lineup={lineup} myFee={300} onOpen={vi.fn()} />);
     const card = screen.getByTestId('next-up');
     expect(within(card).getByText(/Your fee/)).toBeTruthy();
-    expect(within(card).getByText(/Call time/)).toBeTruthy();
+    expect(card.textContent).toMatch(/Load-in 5(:00)? PM · Soundcheck 6:30 PM/);
+    expect(card.textContent).not.toMatch(/Call time/);
     expect(within(card).queryByText(/of 2 in/)).toBeNull();
     expect(within(card).queryByText(/Ready/)).toBeNull();
+  });
+
+  it('only a soundcheck: it is called that', () => {
+    render(<NextUpCard event={{ ...gig, load_in_time: null, soundcheck_time: '18:30' }} isAdmin={false} isToday={false} lineup={lineup} onOpen={vi.fn()} />);
+    const card = screen.getByTestId('next-up');
+    expect(card.textContent).toContain('Soundcheck 6:30 PM');
+    expect(card.textContent).not.toMatch(/Call time|Load-in/);
   });
 
   it('no dates: the admin gets New gig (lime) and New quote (A-8: what it opens); a member a calm line', () => {
