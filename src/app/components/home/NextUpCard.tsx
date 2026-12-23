@@ -75,6 +75,8 @@ export const NextUpCard: React.FC<{
   lineup?: { name: string; userId?: string; status?: string }[];
   /** Member: their own fee for this event. */
   myFee?: number;
+  /** The gig's own; none: the band's. */
+  feeCurrency?: string | null;
   onOpen: () => void;
   onLive?: () => void;
   /** Began the day before and still on (a show past midnight, case 85): its end time, said instead of "Today". */
@@ -87,7 +89,7 @@ export const NextUpCard: React.FC<{
    * their own sections there.
    */
   day?: { when: string };
-}> = ({ event, kind: kindProp, isAdmin, isToday, lineup, myFee, onOpen, onLive, band, until, day }) => {
+}> = ({ event, kind: kindProp, isAdmin, isToday, lineup, myFee, feeCurrency, onOpen, onLive, band, until, day }) => {
   const t = useT();
   const read = eventKindOf({ event_type: event.event_type ?? undefined, status: event.status ?? undefined });
   const kind: NextUpKind = kindProp ?? (read === 'past' ? 'gig' : read);
@@ -211,7 +213,7 @@ export const NextUpCard: React.FC<{
 
       {!day && !isAdmin && !!myFee && (
         <div className="flex flex-wrap gap-2">
-          <Tag>{t('Your fee {amount}', { amount: money(myFee, 'auto') })}</Tag>
+          <Tag>{t('Your fee {amount}', { amount: money(myFee, 'auto', feeCurrency) })}</Tag>
         </div>
       )}
 

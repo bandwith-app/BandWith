@@ -58,6 +58,8 @@ describe('only what is still true', () => {
 
   it('my fee and my payout: while they are the ones I have', () => {
     expect(told([row('fee_changed', { new_fee: 250 })])[0]).toMatchObject({ kind: 'fee', amount: 250 });
+    // In the gig's own currency.
+    expect(told([row('fee_changed', { new_fee: 250 })], present({ gig: { ...base().gig, currency: 'EUR' } as ReturnType<typeof base>['gig'] }))[0]).toMatchObject({ amount: 250, currency: 'EUR' });
     expect(kinds([row('fee_changed', { new_fee: 200 })])).toEqual([]);
     expect(kinds([row('fee_changed', { new_fee: 250 })], present({ myFee: undefined }))).toEqual([]);
     expect(kinds([row('fee_changed', { kind: 'payout_sent' })])).toEqual([]);

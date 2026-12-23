@@ -9,7 +9,7 @@ export interface ChangeRow extends InboxRow {
 
 /** The app's own data now: what a line is checked against. Undefined: gone, or not read. */
 export interface Present {
-  event: (eventId: string) => { title: string; date: string; time?: string | null; status?: string | null; setlistId?: string | null; over: boolean } | undefined;
+  event: (eventId: string) => { title: string; date: string; time?: string | null; status?: string | null; setlistId?: string | null; over: boolean; currency?: string | null } | undefined;
   answer: (eventId: string, userId: string) => { name: string; status?: string | null } | undefined;
   /** The reader's own fee and payout. */
   mine: (eventId: string) => { fee?: number; paid: boolean };
@@ -30,6 +30,8 @@ export interface Change<T extends ChangeRow = ChangeRow> {
   time?: string | null;
   name?: string;
   amount?: number;
+  /** The amount's, when the gig has one saved; none: the band's. */
+  currency?: string | null;
 }
 
 /** What the page already shows, above the list, about the next date. */
@@ -95,7 +97,7 @@ function changeOf(row: ChangeRow, now: Present, today: string): Omit<Change, 'ro
       return text(d.setlist_id) && d.setlist_id === event.setlistId ? { kind: 'setlist', ...about } : null;
     case 'fee_changed': {
       const mine = now.mine(eventId);
-      return d.new_fee != null && mine.fee !== undefined && Number(d.new_fee) === mine.fee ? { kind: 'fee', amount: mine.fee, ...about } : null;
+      return d.new_fee != null && mine.fee !== undefined && Number(d.new_fee) === mine.fee ? { kind: 'fee', amount: mine.fee, currency: event.currency, ...about } : null;
     }
     default:
       return null;
