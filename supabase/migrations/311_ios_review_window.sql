@@ -4,7 +4,9 @@
 -- must find the subscriptions there. While plans_checkout is off only the bands of
 -- plan_settings.billing_sandbox (224) are offered the store's sandbox purchases.
 -- With the window open a band made from its start on is offered them too, in the
--- iPhone and iPad app only, and Apple's sandbox events for it are accepted.
+-- iPhone and iPad app only, and Apple's sandbox events for it are accepted. Bandleader, which
+-- is for people with two or more bands, is offered there with one: a reviewer looks for every
+-- subscription and makes one band.
 --
 -- Off by default. The owner opens and closes it by hand (service role), never a migration:
 --   plan_settings 'ios_review_window' = {"since": "2026-01-31T09:00:00-05:00"}
@@ -202,7 +204,9 @@ BEGIN
       OR (public.bw_ios_app_request() AND public.bw_ios_review_band(p_band_id));
   ELSE
     IF (SELECT count(*) FROM band_members m
-         WHERE m.user_id = v_uid AND m.role = 'admin' AND COALESCE(m.is_active, true)) < 2 THEN
+         WHERE m.user_id = v_uid AND m.role = 'admin' AND COALESCE(m.is_active, true)) < 2
+       -- 311: in the review window one new band is enough, so every subscription is found.
+       AND NOT (public.bw_ios_app_request() AND public.bw_ios_review_payer(v_uid)) THEN
       v_reason := 'needs_two_bands';
     ELSIF EXISTS (
       SELECT 1 FROM billing_accounts a
@@ -887,7 +891,7 @@ BEGIN
     ) x;
 
   RETURN jsonb_build_object(
-    'eligible', v_count >= 2,
+    'eligible', v_count >= 2 OR (public.bw_ios_app_request() AND public.bw_ios_review_payer(v_uid)), -- 311: as bw_checkout_offer
     'cap', public.bw_bandleader_cap(),
     'account', CASE WHEN v_acct.id IS NOT NULL THEN jsonb_build_object(
       'status', v_acct.status, 'current_period_end', v_acct.current_period_end, 'cancel_at', v_acct.cancel_at) END,
