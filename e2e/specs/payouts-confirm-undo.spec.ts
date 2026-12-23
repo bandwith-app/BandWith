@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { sheetTitled } from '../support/flows';
-import { hubRow, openHub } from '../support/hub';
+import { hubRow, openHub, analyticsName } from '../support/hub';
 
 /**
  * 12-20, cases 175 and 176: money marks that can't go wrong for good.
@@ -26,7 +26,7 @@ const festPayouts = async (app: App): Promise<Row[]> => {
 /** Home → Analytics (on the Duo Laptop pose: View Analytics on the Band desk's Deck). */
 async function openAnalytics(app: App) {
   await app.page
-    .getByRole('button', { name: new RegExp(`^(${app.t('View Analytics')}|${app.t('Analytics')})$`, 'i') })
+    .getByRole('button', { name: analyticsName(app) })
     .filter({ visible: true })
     .first()
     .click();

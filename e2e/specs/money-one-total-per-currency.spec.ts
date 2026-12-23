@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { addGigAbroad, ABROAD_TITLE } from '../support/abroad';
+import { analyticsName } from '../support/hub';
 
 /**
  * Case 180 (feedback 12-20): one total per currency. The band plays one date abroad,
@@ -9,7 +10,7 @@ import { addGigAbroad, ABROAD_TITLE } from '../support/abroad';
  */
 const openAnalytics = async (app: App) => {
   await app.editDb((db) => addGigAbroad(db));
-  await app.page.getByRole('button', { name: new RegExp(`^(${app.t('View Analytics')}|${app.t('Analytics')})$`, 'i') }).filter({ visible: true }).first().click();
+  await app.page.getByRole('button', { name: analyticsName(app) }).filter({ visible: true }).first().click();
   await app.settle();
 };
 

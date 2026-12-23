@@ -225,18 +225,22 @@ export const getBandGenres = async (bandId: string): Promise<Array<{ genre?: str
 
 /**
  * How many songs the band's library holds (archived ones left out), or with
- * one status. 0 when it can't be read.
+ * one status. null when it can't be read (offline, an error): unknown is not zero.
  */
-export const countSongs = async (bandId: string, status?: Exclude<SongStatus, 'archived'>): Promise<number> => {
+export const readSongCount = async (bandId: string, status?: Exclude<SongStatus, 'archived'>): Promise<number | null> => {
   try {
     let query = supabase.from('songs').select('id', { count: 'exact', head: true }).eq('band_id', bandId);
     query = status ? query.eq('status', status) : query.or(NOT_ARCHIVED);
     const { count } = await query;
-    return count ?? 0;
+    return count ?? null;
   } catch {
-    return 0;
+    return null;
   }
 };
+
+/** The same count, 0 when it can't be read. */
+export const countSongs = async (bandId: string, status?: Exclude<SongStatus, 'archived'>): Promise<number> =>
+  (await readSongCount(bandId, status)) ?? 0;
 
 /** Postgres 42703 / PostgREST PGRST204 about songs.source: 199 isn't applied yet. */
 export const isMissingSourceColumn = (error: { code?: string; message?: string } | null | undefined): boolean =>

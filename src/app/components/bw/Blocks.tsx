@@ -96,38 +96,6 @@ export const StepPad: React.FC<StepPadProps> = ({ day, date, time, votes = [], s
   );
 };
 
-/* ────────────────────────────── Action Tile ───────────────────────────── */
-
-interface ActionTileProps {
-  label: string;
-  onClick?: () => void;
-  icon?: React.ReactNode;
-  /** One live line ("19 songs · 1 learning"); nothing when unknown. */
-  detail?: string;
-  /** The line needs a look (gear in repair, a task overdue). */
-  attention?: boolean;
-}
-
-/**
- * Band tool tile: label + ↗ and one live line (UX audit 12-15 W-4: no grey
- * placeholder bars that read as a page still loading).
- */
-export const ActionTile: React.FC<ActionTileProps> = ({ label, onClick, icon, detail, attention }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="flex-1 min-w-0 flex flex-col gap-1.5 text-left text-foreground cursor-pointer active:scale-[0.97] transition-transform group"
-  >
-    <span className="flex items-start justify-between gap-2 w-full">
-      <span className="bw-label-md break-words hyphens-auto min-w-0">{label}</span>
-      {icon ?? <ArrowUpRight className="w-3.5 h-3.5 mt-0.5 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />}
-    </span>
-    {detail && (
-      <span className={cn('bw-body-sm break-words', attention ? 'text-foreground font-semibold' : 'text-muted-foreground')}>{detail}</span>
-    )}
-  </button>
-);
-
 /* ────────────────────────── Date Tile + Upcoming Row ──────────────────── */
 
 interface DateTileProps {

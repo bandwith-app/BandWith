@@ -577,7 +577,7 @@ const basics: AreaText = {
             "Il giorno dell’evento la scheda dice **Oggi** e il suo pulsante grande è **Live**, che apre l’evento in Live ([[stage-mode]]).",
             "Una riga in **In arrivo** apre quell’evento.",
             "**GIG CONFERMATI** e **PROSSIME PROVE** aprono il calendario filtrato su quel tipo. Per gli admin, **PREVENTIVI ATTIVI** apre la scheda dei preventivi e **CONFERMATO · {year}** apre **Statistiche**.",
-            "La freccia accanto a **Strumenti della band** apre tutte le risorse della band. Ogni riquadro ha una riga con il suo conteggio, per esempio 19 brani · 1 in studio.",
+            "In **Strumenti della band** prepari la band: brani, musicisti, attrezzatura, liste e contratti. Uno strumento vuoto dice a cosa serve e gli admin vedono **Prepara**; dopo, la sua riga mostra il conteggio, per esempio 19 brani · 1 in studio. **Vedi tutto** apre tutti gli strumenti della band.",
           ],
         },
         { type: "note", tone: "privacy", text: "Nella Home i membri non vedono mai i compensi degli altri, i totali dei preventivi o gli incassi della band. Le loro schede sui soldi contano solo i propri compensi." },

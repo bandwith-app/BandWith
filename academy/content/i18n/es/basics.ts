@@ -574,7 +574,7 @@ const basics: AreaText = {
             "El día del evento la tarjeta dice **Hoy** y su botón grande es **Live**, que abre el evento en el Live ([[stage-mode]]).",
             "Una fila de **Próximamente** abre ese evento.",
             "**FECHAS CONFIRMADAS** y **PRÓXIMOS ENSAYOS** abren el calendario filtrado por ese tipo. Para los admins, **PRESUPUESTOS ACTIVOS** abre la tarjeta de presupuestos y **CONTRATADO · {year}** abre **Estadísticas**.",
-            "La flecha junto a **Herramientas de la banda** abre todos los recursos de la banda. Cada casilla tiene una línea con su número, por ejemplo 19 canciones · 1 en estudio.",
+            "En **Herramientas de la banda** preparas la banda: canciones, miembros, equipo, listas y contratos. Una herramienta vacía dice para qué sirve y los admins ven **Preparar**; después, su línea muestra el número, por ejemplo 19 canciones · 1 en estudio. **Ver todo** abre todas las herramientas de la banda.",
           ],
         },
         { type: "note", tone: "privacy", text: "Los miembros nunca ven en Inicio los cachés de los demás, los totales de los presupuestos ni los ingresos de la banda. Sus tarjetas de dinero solo cuentan sus propios cachés." },

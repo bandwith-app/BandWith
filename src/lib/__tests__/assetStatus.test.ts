@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { assetStatusParts, countDueTasks, EMPTY_ASSET_STATUS } from '../assetStatus';
+import { assetStatusParts, countDueTasks, EMPTY_ASSET_STATUS, mergeAssetCounts } from '../assetStatus';
 
 const totals = { repertoire: 40, inventory: 5, documents: 3, templates: 2 };
 
@@ -46,5 +46,36 @@ describe('countDueTasks', () => {
         today,
       ),
     ).toEqual({ due: 2, overdue: 1 });
+  });
+});
+
+describe('mergeAssetCounts: a count that was not read is not zero', () => {
+  const none = { repertoire: 0, inventory: 0, documents: 0, templates: 0, status: EMPTY_ASSET_STATUS };
+  const all = {
+    REPERTOIRE: { total: 19, status: { songsReady: 17, songsLearning: 1 } },
+    INVENTORY: { total: 16, status: { gearRepair: 1, gearMissing: 0 } },
+    DOCUMENTS: { total: 3, status: { contractsToSign: 2, contractsDraft: 0 } },
+    TEMPLATES: { total: 4, status: { tasksDue: 1, tasksOverdue: 0 } },
+  };
+  const nothing = { REPERTOIRE: null, INVENTORY: null, DOCUMENTS: null, TEMPLATES: null };
+
+  it('everything read', () => {
+    const c = mergeAssetCounts(none, 'b1', all);
+    expect(c).toMatchObject({ bandId: 'b1', repertoire: 19, inventory: 16, documents: 3, templates: 4, unread: [] });
+    expect(c.status).toMatchObject({ songsReady: 17, gearRepair: 1, contractsToSign: 2, tasksDue: 1 });
+  });
+
+  it('a recount offline keeps the numbers and the status of this band', () => {
+    const before = mergeAssetCounts(none, 'b1', all);
+    expect(mergeAssetCounts(before, 'b1', nothing)).toEqual(before);
+  });
+
+  it('never the numbers of another band, nor a zero, when nothing was read', () => {
+    const c = mergeAssetCounts(mergeAssetCounts(none, 'b1', all), 'b2', nothing);
+    expect(c).toMatchObject({ bandId: 'b2', repertoire: 0, inventory: 0 });
+    expect([...c.unread!].sort()).toEqual(['DOCUMENTS', 'INVENTORY', 'REPERTOIRE', 'TEMPLATES']);
+    // Still unknown after a second failure; known once read.
+    expect(mergeAssetCounts(c, 'b2', nothing).unread).toHaveLength(4);
+    expect(mergeAssetCounts(c, 'b2', { ...nothing, INVENTORY: all.INVENTORY }).unread).not.toContain('INVENTORY');
   });
 });

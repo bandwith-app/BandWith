@@ -9,7 +9,7 @@
  */
 import React from 'react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 const role = { isAdmin: true, members: 1 };
 vi.mock('@/lib/BandContext', async (orig) => ({
@@ -147,5 +147,63 @@ describe('Home, 12-15', () => {
     expect(screen.getByRole('button', { name: /^Gear.*6 items · 1 in repair/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Contracts & docs/ })).toBeTruthy();
     expect(screen.queryByText('Gear list')).toBeNull();
+  });
+
+  // Owner, 12-23: Band tools is where a new band is set up. It was loose text in
+  // three narrow columns, and an empty tool only said "0 songs".
+  const EMPTY = { songsReady: 0, songsLearning: 0, gearRepair: 0, gearMissing: 0, contractsToSign: 0, contractsDraft: 0, tasksDue: 0, tasksOverdue: 0 };
+  const booked = { eventStats: { totalRevenue: 0, confirmedEvents: 0 }, recentQuotes: [], upcomingEvents: [{ id: 'g', title: 'Gig', event_date: '2099-01-01', status: 'confirmed', band_id: 'b1' }] };
+  const none = { repertoire: 0, inventory: 0, documents: 0, templates: 0, status: EMPTY };
+  const tools = () => within(screen.getByTestId('band-tools'));
+
+  it('an empty tool says what it is for and Set up opens it; the count of what is ready', () => {
+    const onQuickAction = vi.fn();
+    renderHome({ isAdmin: true, onQuickAction, dashboardData: booked, assetCounts: { ...none, inventory: 1 } });
+    expect(tools().getByText('1 of 5 set up')).toBeTruthy();
+    expect(tools().getByText('Set these up once. Every gig and rehearsal uses them.')).toBeTruthy();
+    expect(tools().getByRole('button', { name: /^Gear.*1 item · All in order$/ })).toBeTruthy();
+    fireEvent.click(tools().getByRole('button', { name: /^Repertoire.*The songs you play, with keys and lyrics.*Set up$/ }));
+    expect(onQuickAction).toHaveBeenCalledWith('Setlist & Repertoire');
+  });
+
+  it('under Get started, one count only', () => {
+    renderHome({ isAdmin: true, dashboardData: { ...booked, upcomingEvents: [] }, assetCounts: none });
+    expect(screen.getByTestId('get-started')).toBeTruthy();
+    expect(screen.queryByText(/set up$/)).toBeNull();
+    expect(tools().getAllByText('Set up')).toHaveLength(5);
+  });
+
+  it('a count that could not be read is not an empty tool', () => {
+    renderHome({ isAdmin: true, dashboardData: booked, assetCounts: { ...none, unread: ['REPERTOIRE', 'INVENTORY', 'DOCUMENTS', 'TEMPLATES'] } });
+    expect(tools().getByRole('button', { name: 'Repertoire' })).toBeTruthy();
+    expect(tools().getAllByText('Set up')).toHaveLength(1); // Members: known, only the admin
+    expect(tools().queryByText(/of 5 set up/)).toBeNull();
+    cleanup();
+    renderHome({ isAdmin: true, dashboardData: booked, assetCounts: undefined });
+    expect(tools().getByRole('button', { name: 'Repertoire' })).toBeTruthy();
+  });
+
+  it('once the band has songs and people, no count and no reason to set up', () => {
+    role.members = 4;
+    renderHome({ isAdmin: true, dashboardData: booked, assetCounts: { ...none, repertoire: 1, status: { ...EMPTY, songsReady: 1 } } });
+    expect(tools().queryByText(/of 5 set up/)).toBeNull();
+    expect(tools().queryByText(/Set these up once/)).toBeNull();
+    expect(tools().getByRole('button', { name: /^Repertoire.*1 song · All ready$/ })).toBeTruthy();
+    expect(tools().getAllByText('Set up')).toHaveLength(3);
+  });
+
+  it('one person who plays alone, with songs and dates, is not told to set the band up for ever', () => {
+    renderHome({ isAdmin: true, dashboardData: booked, assetCounts: { ...none, repertoire: 12 } });
+    expect(tools().queryByText(/Set these up once/)).toBeNull();
+    expect(tools().queryByText(/of 5 set up/)).toBeNull();
+  });
+
+  it('members read: no Set up, no Contracts, no Analytics', () => {
+    role.isAdmin = false;
+    role.members = 4;
+    renderHome({ isAdmin: false, dashboardData: booked, assetCounts: none });
+    expect(tools().queryByText('Set up')).toBeNull();
+    expect(tools().getAllByText('Nothing here yet')).toHaveLength(3);
+    expect(tools().queryByRole('button', { name: /Contracts|Analytics/ })).toBeNull();
   });
 });

@@ -1,15 +1,15 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import { EyeOff } from '@/app/components/icons';
+import { BarChart3, Box, CheckSquare, EyeOff, FileSignature, Music, Users } from '@/app/components/icons';
 import { NewBadge, useOptionalNewBadge } from '@/app/components/onboarding/NewBadge';
-import { Metric, SectionHeader, ActionTile, UpcomingRow, eventKindOf, BwSheet } from '@/app/components/bw';
+import { Metric, UpcomingRow, eventKindOf, BwSheet } from '@/app/components/bw';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { cn } from '@/app/components/ui/utils';
 import { HomeSkeleton } from '@/app/components/ui/HomeSkeleton';
 import { dashboardContainerVariants, dashboardItemVariants } from '@/styles/motion';
 import { QUICK_ACTIONS } from '@/app/data/metrics';
-import { assetStatusParts, statusPartText, type AssetId, type AssetStatusCounts } from '@/lib/assetStatus';
+import { assetStatusParts, statusPartText, type AssetCounts, type AssetId } from '@/lib/assetStatus';
 import { EventItem } from '@/app/data/events';
 import { Band } from '@/app/data/bands';
 import { ExpandedCardType } from '@/app/types';
@@ -47,6 +47,7 @@ import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpL
 import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
 import { feeCurrency } from '@/lib/homeMoney';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
+import { BandTools, type BandTool } from '@/app/components/home/BandTools';
 import { DayFirstStep, DayMine, DayNews, DayNext, Waiting, type DayChanges } from '@/app/components/home/HomeDay';
 import { daysFromToday, relativeDays } from '@/app/components/duo/modes/shared';
 import { askSpot, type SpotFocus } from '@/lib/spotlight';
@@ -131,7 +132,7 @@ interface HomeViewProps {
   /** Opens the Identity hub's "Band tools" (the ↗ of Home's Band tools). */
   onOpenAllAssets?: () => void;
   /** The band's library counts (the hub's), for one live line per band tool (W-4). */
-  assetCounts?: { repertoire: number; inventory: number; documents: number; templates: number; status: AssetStatusCounts };
+  assetCounts?: AssetCounts;
   /** Opens Settings → Plan (the launch notice, paid plans P3a). */
   onOpenPlan?: () => void;
   // ── iPhone Duo · Laptop pose (BandDeskMode) ──
@@ -277,6 +278,16 @@ function useElementWidth(): [(el: HTMLElement | null) => void, number] {
 }
 
 // --- Main Dashboard ---
+
+/** The menu's own icons, one per band tool. */
+const TOOL_ICONS: Record<string, BandTool['icon']> = {
+  'Setlist & Repertoire': Music,
+  'Band Members': Users,
+  Inventory: Box,
+  'Task Templates': CheckSquare,
+  'Contracts & Riders': FileSignature,
+  'View Analytics': BarChart3,
+};
 
 export const HomeView: React.FC<HomeViewProps> = ({
   selectedBand,
@@ -746,29 +757,35 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const assetParts = assetCounts
     ? assetStatusParts(assetCounts.status, assetCounts)
     : null;
-  const toolLine = (label: string): { detail?: string; attention?: boolean } => {
+  const bandTools: BandTool[] = filteredQuickActions.map(({ label }) => {
+    const base = { key: label, label: QUICK_LABELS[label] ?? label, icon: TOOL_ICONS[label] ?? Music, onOpen: () => onQuickAction?.(label) };
+    if (label === 'View Analytics') return { ...base, state: 'filled', line: t('Money and gigs this year') };
     if (label === 'Band Members') {
-      const n = contextBand?.members?.length ?? 0;
-      return n > 0 ? { detail: n === 1 ? t('1 member') : t('{count} members', { count: n }) } : {};
+      if (bandMembers === 0) return { ...base, state: 'unknown' };
+      // An admin alone in the band: the band is still to invite.
+      if (bandMembers === 1 && isAdmin) return { ...base, state: 'empty', line: t('Invite the people you play with') };
+      return { ...base, state: 'filled', line: bandMembers === 1 ? t('1 member') : t('{count} members', { count: bandMembers }) };
     }
-    if (!assetCounts || !assetParts) return {};
     const tool = (
       {
-        'Setlist & Repertoire': ['REPERTOIRE', assetCounts.repertoire, t('songs')],
-        Inventory: ['INVENTORY', assetCounts.inventory, t('items')],
-        'Task Templates': ['TEMPLATES', assetCounts.templates, t('lists')],
-        'Contracts & Riders': ['DOCUMENTS', assetCounts.documents, t('files')],
-      } as Record<string, [AssetId, number, string]>
+        'Setlist & Repertoire': ['REPERTOIRE', assetCounts?.repertoire, t('songs'), t('1 song'), t('The songs you play, with keys and lyrics')],
+        Inventory: ['INVENTORY', assetCounts?.inventory, t('items'), t('1 item'), t('What you bring to every gig')],
+        'Task Templates': ['TEMPLATES', assetCounts?.templates, t('lists'), t('1 list'), t('Checklists to reuse for every gig')],
+        'Contracts & Riders': ['DOCUMENTS', assetCounts?.documents, t('files'), t('1 file'), t('Contracts and riders, ready to sign')],
+      } as Record<string, [AssetId, number | undefined, string, string, string]>
     )[label];
-    if (!tool) return {};
-    const [id, count, unit] = tool;
-    const parts = assetParts[id] ?? [];
+    // Not read yet, or the read failed: the name only, never "Set up" on a guess.
+    if (!tool || tool[1] === undefined || assetCounts?.unread?.includes(tool[0])) return { ...base, state: 'unknown' };
+    const [id, count, unit, one, purpose] = tool;
+    if (count === 0) return { ...base, state: 'empty', line: isAdmin ? purpose : t('Nothing here yet') };
+    const parts = assetParts?.[id] ?? [];
     return {
-      detail: [`${count} ${unit}`, ...parts.map(statusPartText)].join(' · '),
+      ...base,
+      state: 'filled',
+      line: [count === 1 ? one : `${count} ${unit}`, ...parts.map(statusPartText)].join(' · '),
       attention: parts.some((p) => p.attention),
     };
-  };
-
+  });
   const shortMoney = (value: number, code?: string | null) => formatRevenue(value, code).replace('.0k', 'k');
 
   const isRehearsalEvent = (event: any): boolean => {
@@ -908,6 +925,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
           { key: 'date' as const, done: false, onGo: () => onCreateGig?.() },
         ]
       : null;
+
+  // The engine of a new band: why to set it up, and how much is done, until it has songs.
+  // Then the empty rows speak for themselves (a band may never use contracts, or be one person).
+  const setUpTools = bandTools.filter((tool) => tool.key !== 'View Analytics');
+  const setUpKnown = setUpTools.every((tool) => tool.state !== 'unknown');
+  const noSongs = setUpTools.some((tool) => tool.key === 'Setlist & Repertoire' && tool.state === 'empty');
+  const newEngine = !!isAdmin && setUpKnown && (noSongs || !!getStartedSteps);
+  const setUpProgress = newEngine && !getStartedSteps
+    ? { done: setUpTools.filter((tool) => tool.state === 'filled').length, total: setUpTools.length }
+    : null;
 
   const metricsGrid = (
     <div className={cn('grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8 gap-y-8', day && '@min-[760px]:grid-cols-4')}>
@@ -1153,29 +1180,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* A-5: a new band's four zeros wait until a step is done. */}
       {!twoCol && !day && !getStartedSteps && <motion.div variants={dashboardItemVariants}>{metricsGrid}</motion.div>}
 
-      {/* ═══ QUICK ACTIONS ═══ */}
+      {/* ═══ BAND TOOLS ═══ */}
       {filteredQuickActions.length > 0 && (
         <motion.div variants={dashboardItemVariants} className="flex flex-col gap-8">
-          {/* Figma: ↗ only, no "See all" text — the label stays for screen readers. */}
-          <SectionHeader
+          <BandTools
             title={t('Band tools')}
+            tools={bandTools}
+            canSetUp={!!isAdmin}
+            intro={newEngine}
+            progress={setUpProgress}
             onSeeAll={onOpenAllAssets}
-            seeAllLabel={t('See all')}
-            className="[&_button>span]:sr-only"
           />
-          <div
-            className="grid gap-4 gap-y-6"
-            style={{ gridTemplateColumns: `repeat(${Math.min(3, filteredQuickActions.length)}, minmax(0, 1fr))` }}
-          >
-            {filteredQuickActions.map((action) => (
-              <ActionTile
-                key={action.id}
-                label={QUICK_LABELS[action.label] ?? action.label}
-                {...toolLine(action.label)}
-                onClick={() => onQuickAction?.(action.label)}
-              />
-            ))}
-          </div>
         </motion.div>
       )}
 

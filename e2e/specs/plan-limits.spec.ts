@@ -1,6 +1,6 @@
 import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
 import { escapeRe, openEvent, SEED } from '../support/flows';
-import { openHub, openHubPage } from '../support/hub';
+import { openHub, openHubPage, analyticsName } from '../support/hub';
 import { bandOf, planSection, switchPlansOn, type Db } from '../support/plans';
 import { openAddGear } from '../support/gear';
 
@@ -201,7 +201,7 @@ test.describe('Analytics window (analytics_days)', () => {
   /** Home → View Analytics (in the Duo Laptop pose, on the Band desk's Deck). */
   const openAnalytics = async (app: App) => {
     // Part U: an "Analytics" quick action on Home (on the Duo Laptop Deck: View Analytics).
-    await app.page.getByRole('button', { name: new RegExp(`^(${app.t('View Analytics')}|${app.t('Analytics')})$`, 'i') }).filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: analyticsName(app) }).filter({ visible: true }).first().click();
     await app.settle();
   };
 
