@@ -7,7 +7,7 @@ import { MAX_OVERLAP_BARS, overlapPairs, overlapPlayed } from '../lineOverlap';
 import { nudgeTempo, syncHere } from '../syncTempo';
 import { planResume } from '../playSequence';
 import { carryLineTiming } from '../lineTimingCarry';
-import { timingForShown } from '../practiceFollow';
+import { timingForShown, waitingPlayhead } from '../practiceFollow';
 import { meterOf } from '../meter';
 import type { SongChart } from '../ireal';
 
@@ -572,6 +572,37 @@ describe('paused while two lines are lit', () => {
     const near = movePause(pausePlayhead(syncHere(playing, tl, 6, 1_000), 3_000, tl), 1, tl);
     const next = planResume({ from: 'y', state: near, timeline: tl, countInBars: 1, style: 'down', now: 900_000 })!;
     expect(playheadAt(tl, next.playhead, next.startAt + 5_000).held).toBe(0);
+  });
+});
+
+/** Tapped a little after the downbeat, as a tap often is. */
+describe('paused on a line that starts just after its bar', () => {
+  const at = [0, 8.2, 16.2, 24];
+  const words = ['# Verse', '[C]Late again', '{v2}[G]Wait for me{/v2}', '[Am]On the line', '[F]Almost home'].join('\n');
+  const chart = { sections: [{ label: 'Verse', bars: ['C', 'C', 'G', 'G', 'Am', 'Am', 'F', 'F'].map((c) => ({ chords: [c] })) }] } as SongChart;
+  const max = MAX_OVERLAP_BARS * 4;
+  const build = (over?: [number, number][]) => buildTimeline({ chart, lyrics: words, bpm: 120, timeSignature: '4/4', lineTiming: timing(over, at, words) })!;
+  const lit = (p: { line: number; held?: number }) => [p.held ?? null, p.line];
+  it.each([
+    ['one voice', undefined, 2, [null, 1]],
+    ['two lit', [[0, max], [1, max]] as [number, number][], 2, [0, 1]],
+    ['one voice, further on', undefined, 4, [null, 2]],
+  ])('%s: the same while paused, all through the count-in, and on the first beat', (_name, over, bar, want) => {
+    const tl = build(over as [number, number][] | undefined);
+    const paused = pausePlayhead({ ...RUN, bpm: 120, speed: 1, seq: 1, on: true, from: 'x', songId: null } as PlayheadState, bar * 2_000 + 900, tl);
+    expect(paused.bar).toBe(bar);
+    const { playhead, startAt } = planResume({ from: 'x', state: paused, timeline: tl, countInBars: 1, style: 'down', now: 900_000 })!;
+    expect(lit(pausedPosition(tl, paused))).toEqual(want);
+    for (const ms of [-1_900, -1_000, -301, -280, -20, 0, 120, 500]) expect([ms, ...lit(playheadAt(tl, playhead, startAt + ms))]).toEqual([ms, ...want]);
+    // Practice draws its paused place this way.
+    expect(lit(playheadAt(tl, waitingPlayhead('s', 120, bar), 900_000))).toEqual(want);
+  });
+
+  it('from the top, the count-in is as it was: the line lights a touch before its beat', () => {
+    const tl = build();
+    const run = { ...RUN, bpm: 120, startAt: 10_000 } as PlayheadState;
+    for (const ms of [-2_000, -301]) expect(playheadAt(tl, run, 10_000 + ms)).toMatchObject({ before: true, lineAt: 0 });
+    expect(playheadAt(tl, run, 9_850).lineAt).toBeCloseTo(0.075);
   });
 });
 

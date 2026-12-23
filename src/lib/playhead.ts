@@ -709,7 +709,10 @@ export function playheadAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' 
   // fermata or past the end (the next downbeat is the leader's tap, not the clock).
   const beatLen = len / Math.max(1, m.starts.length);
   const lead = waiting || done ? 0 : Math.min(LINE_LEAD_MS, beatLen);
-  let lt = before ? starts[from] + Math.max(0, elapsed + lead) : t + lead;
+  // Before a bar further on (Resume's count-in, Practice's paused place): the line that was lit while
+  // paused (pausedPosition) and will be on its first beat, all along, also one that starts just after the bar.
+  const resuming = before && from > 0;
+  let lt = before && !resuming ? starts[from] + Math.max(0, elapsed + lead) : t + lead;
   if (hold && !over) {
     const a = starts[hold[0]];
     const b = starts[Math.min(n, hold[1] + 1)];
@@ -719,7 +722,7 @@ export function playheadAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' 
   // leader's tap, so its line lit, then went back to this one while waiting.
   // (Waiting on it: the playhead sits a hair before the next downbeat, the line is this bar's.)
   let stopBar: number | null = waiting ? bar : null;
-  if (!hold && !over && !waiting && !before) {
+  if (!hold && !over && !waiting && (!before || resuming)) {
     for (let i = bar; i < n && starts[i] <= lt; i++) {
       if (!timeline.bars[i].hold) continue;
       if (lt >= starts[i + 1]) {

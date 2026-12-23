@@ -762,6 +762,9 @@ export const StageMode: React.FC<StageModeProps> = ({
   // Paused: the stage manager's time stays where the file comes back in, wherever it is shown, whoever leads.
   const pausedFile = pausedHead && follow.ctx ? pausedFileMs(pausedHead, follow.ctx.timeline, songs.find((s) => s.id === pausedHead.songId)?.firstDownbeatMs) : undefined;
   const regiaTimed = regia && pausedFile != null && regia.loadedId === pausedHead?.songId && regia.status !== 'playing' ? { ...regia, positionMs: pausedFile } : regia;
+  // …and on the other phones, where it reads what the stage manager's device last sent.
+  const file = regia?.nowPlaying;
+  const fileTimed = file && pausedFile != null && !file.state.playing && file.state.songId === pausedHead?.songId ? { ...file, state: { ...file.state, positionMs: pausedFile } } : file;
   // One button under the thumb: the second of two quick taps does nothing.
   const flippedAt = useRef(-Infinity);
   const tooQuick = () => {
@@ -1408,7 +1411,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           {regiaBar && !regiaInOptions && !regiaInDeck && regiaBar}
           {regia?.nowPlaying && live && (
             <NowPlayingStrip
-              nowPlaying={regia.nowPlaying}
+              nowPlaying={fileTimed ?? regia.nowPlaying}
               inView={regia.nowPlaying.state.songId === songs[Math.max(0, current)]?.id}
               onGo={!live.isLeader ? () => live.setFollowing(true) : undefined}
               accent={accentColor}

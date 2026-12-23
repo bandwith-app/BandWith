@@ -419,6 +419,26 @@ describe('paused while two lines are lit', () => {
     expect(lit()).toEqual(['0:1']);
   });
 
+  it.each([['the leader', true], ['a member', false]])('the second line tapped just after its bar, %s: both stay lit through the count-in too', (_who, leader) => {
+    const late: StageSong[] = [{ ...duet[0], lineTiming: { ...duet[0].lineTiming!, at: [0, 8.2, 16, 24] } }, songs[1]];
+    const tl = buildTimeline({ chart, lyrics: words, bpm: 120, timeSignature: '4/4', lineTiming: late[0].lineTiming })!;
+    show({ start: playing(BOTH), leader, list: late });
+    const paused = pausePlayhead(playing(BOTH), nowMs(), tl);
+    act(() => wire.head(paused));
+    wait(300);
+    expect(lit()).toEqual(['0:0', '0:1']);
+    const count = startCountIn({ from: 'me', songId: 'r1', bpm: 120, bars: 1, meter: meterOf('4/4'), now: nowMs() });
+    const startAt = count.startAt + countInPlan(count).endAt;
+    act(() => {
+      wire.count(count);
+      wire.head({ ...paused, paused: undefined, seq: paused.seq + 1, on: true, startAt });
+    });
+    for (const before of [1_500, 600, 200, -300]) {
+      wait(startAt - before - nowMs());
+      expect([before, ...lit()]).toEqual([before, '0:0', '0:1']);
+    }
+  });
+
   it('a gig: both lit, and Stop as always', () => {
     show({ start: playing(BOTH), kind: 'gig', list: duet });
     wait(100);
@@ -485,6 +505,22 @@ describe('the stage manager’s full screen in a rehearsal', () => {
     fireEvent.click(within(card()).getByRole('button', { name: /^Pause/ }));
     wait(700);
     expect(card()).toHaveTextContent('0:10');
+  });
+
+  it('the same on the other phones', () => {
+    const file = { seq: 1, from: 'desk', on: true, name: 'Dana', songId: 'r1', title: 'Late Train', playing: false, positionMs: 0, durationMs: 90_000 };
+    const strip = (songId: string) => {
+      render(<Live start={playing(IN_CHORUS_2)} leader={false} regia={regia({ on: false, status: 'idle', loadedId: null, nowPlaying: { state: { ...file, songId }, receivedAt: Date.now() } as StageRegia['nowPlaying'] })} />);
+      openSong();
+      act(() => wire.head({ ...playing(IN_CHORUS_2), seq: 9e9, on: false, paused: true, bar: 5 }));
+      wait(300);
+    };
+    strip('r1');
+    expect(screen.getByText(/0:10/)).toBeInTheDocument();
+    cleanup();
+    // Another song's file: its own time.
+    strip('r2');
+    expect(screen.queryByText(/0:10/)).toBeNull();
   });
 
   it('the same when somebody else leads', () => {

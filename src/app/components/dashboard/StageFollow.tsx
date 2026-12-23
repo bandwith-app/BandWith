@@ -318,6 +318,8 @@ export interface FollowTempo {
   paused: boolean;
   /** The bar the count-in leads to (playSequence.countStartBar): 0 from the top, null not known yet. */
   fromBar: number | null;
+  /** The tempo it goes on at. */
+  fromBpm?: number;
   /** Leader: a tap on the song (a bar, a line, a section heading) moves everyone there. */
   tap: (target: EventTarget | null) => boolean;
   /** Live v2: chord-level sync is on (the chord now and the next one light, not just the bar). */
@@ -597,6 +599,7 @@ export function useFollowTempo(opts: {
     pause,
     paused,
     fromBar: (state?.songId ?? null) === (song?.id ?? null) ? countStartBar(state, countIn) : 0,
+    fromBpm: state?.bpm,
     tap,
     chords: !!chordSync,
     v2,
@@ -1262,7 +1265,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
 
   // Counting in: the song starts under the strip, its first line lit (after Follow's own marks above).
   // Resumed from the middle: where it goes on from, never the song's first line.
-  const resumedAt = follow.fromBar && follow.ctx ? followFrame(follow.ctx, pausedPosition(follow.ctx.timeline, { bpm: 120, bar: follow.fromBar }), { hold: null }) : null;
+  const resumedAt = follow.fromBar && follow.ctx ? followFrame(follow.ctx, pausedPosition(follow.ctx.timeline, { bpm: follow.fromBpm ?? 120, bar: follow.fromBar }), { hold: null }) : null;
   const firstPlayed = follow.ctx?.timeline.cues[0]?.line;
   const firstLine = firstPlayed != null ? follow.ctx?.lines[firstPlayed] : undefined;
   const firstBar = follow.ctx?.timeline.source === 'chart' ? follow.ctx.timeline.bars[0] : undefined;
