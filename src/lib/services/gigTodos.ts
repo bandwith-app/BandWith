@@ -70,6 +70,8 @@ interface Kept {
   local: Map<string, Local>;
   /** Taken out, while Undo is offered and until the list is read again. */
   hidden: Set<string>;
+  /** Written here, in order: they keep it whichever is saved first. */
+  order: string[];
   chain: Promise<void>;
   /** Set by the page on screen: reads the list again (false: it could not). */
   reload?: () => Promise<boolean>;
@@ -84,7 +86,7 @@ const emit = () => {
 };
 const kept = (eventId: string): Kept => {
   let k = store.get(eventId);
-  if (!k) store.set(eventId, (k = { local: new Map(), hidden: new Set(), chain: Promise.resolve() }));
+  if (!k) store.set(eventId, (k = { local: new Map(), hidden: new Set(), order: [], chain: Promise.resolve() }));
   return k;
 };
 /** Nothing of one account is left on screen, or saved, for the next. */
@@ -352,12 +354,15 @@ export function useGigTodos(eventId: string | null | undefined, event: { date?: 
       return l ? { ...withMine(task, l), waiting: l.state === 'saving' ? false : task.waiting, ...(l.state === 'failed' ? { failed: l.error, discardable: !!l.saved } : {}) } : task;
     });
     const there = new Set(saved.map((task) => task.id));
-    for (const [id, l] of k.local) if (!there.has(id) && !l.saved) shown.push({ ...l.now, ...(l.state === 'failed' ? { failed: l.error } : {}) });
-    // Just saved, the list not read yet.
+    // Not in the list yet: being saved, refused, or just saved and the list not read since.
     for (const [id, l] of k.local) {
-      if (!there.has(id) && l.saved && (l.state !== 'failed' || l.ahead)) shown.push({ ...l.now, ...(l.state === 'failed' ? { failed: l.error, discardable: true } : {}) });
+      if (there.has(id) || (l.saved && l.state === 'failed' && !l.ahead)) continue;
+      shown.push({ ...l.now, ...(l.state === 'failed' ? { failed: l.error, ...(l.saved ? { discardable: true } : {}) } : {}) });
     }
-    return shown.filter((task) => !k.hidden.has(task.id));
+    // Those written here, among themselves in the order they were written: one refused stays where it is.
+    const written = new Map(shown.filter((task) => k.order.includes(task.id)).map((task) => [task.id, task]));
+    const inOrder = k.order.filter((id) => written.has(id));
+    return shown.map((task) => (written.has(task.id) ? written.get(inOrder.shift()!)! : task)).filter((task) => !k.hidden.has(task.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `mark`: the store changed
   }, [saved, k, mark]);
 
@@ -409,6 +414,7 @@ export function useGigTodos(eventId: string | null | undefined, event: { date?: 
         saved: null,
         state: 'saving',
       });
+      k.order.push(id);
       return id;
     });
     emit();

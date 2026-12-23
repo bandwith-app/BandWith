@@ -177,9 +177,14 @@ function keepClear(el: HTMLElement): void {
   while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
   const view = box?.getBoundingClientRect();
   const at = el.getBoundingClientRect();
-  const { scrollMarginTop, scrollMarginBottom } = getComputedStyle(el);
-  if (at.bottom + px(scrollMarginBottom) > Math.min(view?.bottom ?? Infinity, window.innerHeight)) el.scrollIntoView?.({ block: 'end' });
-  else if (at.top - px(scrollMarginTop) < Math.max(view?.top ?? 0, 0)) el.scrollIntoView?.({ block: 'start' });
+  const margins = getComputedStyle(el);
+  const [over, under] = [px(margins.scrollMarginTop), px(margins.scrollMarginBottom)];
+  const top = Math.max(view?.top ?? 0, 0);
+  const bottom = Math.min(view?.bottom ?? Infinity, window.innerHeight);
+  // Little room over the keys (the Duo's Laptop pose): the space kept for the page's head would push it under them.
+  const tight = over + at.height + under > bottom - top;
+  if (at.bottom + under > bottom || (tight && at.top - over < top)) el.scrollIntoView?.({ block: 'end' });
+  else if (at.top - over < top) el.scrollIntoView?.({ block: 'start' });
 }
 
 export const TodoEditor = React.forwardRef<TodoEditorHandle, TodoEditorProps>(({
