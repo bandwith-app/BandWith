@@ -52,7 +52,7 @@ export const IrealImportField: React.FC<{
     setImports((n) => n + 1);
   };
 
-  const sheet = <ChordImportSheet open={open} onClose={() => setOpen(false)} onPick={pick} title={title} hasLyrics={hasLyrics} />;
+  const sheet = <ChordImportSheet open={open} onClose={() => setOpen(false)} onPick={pick} title={title} artist={artist} hasLyrics={hasLyrics} />;
 
   const { first, lines } = lyricsSummary(normalizeLyrics(lyrics));
   const lyricsCard = hasLyrics ? (
