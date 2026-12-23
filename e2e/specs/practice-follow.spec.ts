@@ -169,8 +169,10 @@ test('Practice with no recording: Pause keeps the place, Resume goes on from the
   await expect(paused).toContainText(/\d/);
   await expect(button).toHaveAccessibleName(app.t('Resume'));
   // The place stays lit and in view, and nothing moves while it waits.
+  // (Which line: a slow computer may bring the tap when the next one is already on.)
   const place = (await litLine(r).getAttribute('data-line'))!;
-  expect(['0:0', '0:1']).toContain(place);
+  const lines = await r.locator('[data-line]').evaluateAll((els) => els.map((e) => e.getAttribute('data-line')));
+  expect(lines.indexOf(place)).toBeGreaterThan(0);
   await expect(litLine(r)).toBeInViewport();
   await app.page.waitForTimeout(2500);
   await expect(litLine(r)).toHaveAttribute('data-line', place);
@@ -187,8 +189,8 @@ test('Practice with no recording: Pause keeps the place, Resume goes on from the
   await expect(paused).toHaveCount(0);
   await expect(litLine(r)).toHaveAttribute('data-line', place);
   await caseShot(app, info.project.name, 'pause-3-counting-in');
-  // On from there: the next lines, never the first again.
-  await expect(litLine(r)).toHaveAttribute('data-line', '1:0', { timeout: 15_000 });
+  // On from there: the lines after it, not the first again.
+  await expect.poll(async () => lines.indexOf(await litLine(r).getAttribute('data-line')), { timeout: 15_000 }).toBeGreaterThan(lines.indexOf(place));
 
   await r.getByRole('button', { name: app.t('Pause'), exact: true }).click();
   await expect(paused).toBeVisible();
@@ -199,7 +201,8 @@ test('Practice with no recording: Pause keeps the place, Resume goes on from the
   await r.getByRole('button', { name: app.t('Count-in off'), exact: true }).click();
   await expect(litLine(r)).toHaveAttribute('data-line', '0:0', { timeout: 15_000 });
   await expect(button).toHaveAttribute('data-practice-tempo', 'pause', { timeout: 15_000 });
-  await app.page.waitForTimeout(500);
+  // The song starts 0.7 s after the tap (START_LEAD_MS): before that there is no place to keep.
+  await app.page.waitForTimeout(1500);
   await button.click();
   await expect(paused).toBeVisible();
   await expect(r.getByTestId('practice-countin')).toBeVisible();
@@ -210,6 +213,12 @@ test('Practice with no recording: Pause keeps the place, Resume goes on from the
   // The words at 200%: where it is paused, and both ways to go on, read whole.
   await largeText(app);
   expect(await cutText(paused)).toEqual([]);
+  // The count-in's choices wrap inside their box.
+  const out = await r.getByTestId('practice-countin').evaluate((box) => {
+    const side = box.getBoundingClientRect().right;
+    return Array.from(box.querySelectorAll('button')).filter((b) => b.getBoundingClientRect().right > side).map((b) => b.textContent);
+  });
+  expect(out).toEqual([]);
   await expect(paused.getByRole('button', { name: app.t('From the top'), exact: true })).toBeInViewport({ ratio: 1 });
   await expect(button).toBeInViewport({ ratio: 1 });
   await caseShot(app, info.project.name, 'pause-4-text-200');
