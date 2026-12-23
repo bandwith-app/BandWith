@@ -61,7 +61,8 @@ const APP_LANGS = ['en', 'it', 'es', 'fr', 'de', 'pt'];
 export function cardKey(rel: string): string {
   if (rel === 'index.html' || UNLISTED.includes(rel)) return 'home';
   const m = /^features\/([a-z-]+)\//.exec(rel);
-  return m ? m[1] : rel.split('/')[0];
+  // A page under another one has its own card: compare/bandhelper → compare-bandhelper.
+  return m ? m[1] : rel.replace(/\/index\.html$/, '').replace(/\//g, '-');
 }
 export const cardPath = (rel: string, lang: Lang) => `/og/${cardKey(rel)}-${lang}.jpg`;
 
@@ -196,7 +197,10 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
  * Short names of the pages that are not channels (breadcrumbs, llms.txt): their
  * <title> is written for search results, too long for a breadcrumb.
  */
-const PAGE_NAMES: Record<string, string> = { 'app/index.html': 'The app', 'community/index.html': 'Community', 'agencies/index.html': 'Agencies', 'get/index.html': 'Get the app', 'faq/index.html': 'Questions & answers', 'pricing/index.html': 'Pricing' };
+const PAGE_NAMES: Record<string, string> = { 'app/index.html': 'The app', 'community/index.html': 'Community', 'agencies/index.html': 'Agencies', 'get/index.html': 'Get the app', 'faq/index.html': 'Questions & answers', 'pricing/index.html': 'Pricing',
+  // The pages that answer a search (content/guides/).
+  'band-management-app/index.html': 'Band management app', 'compare/index.html': 'Compare apps', 'compare/bandhelper/index.html': 'BandWith vs BandHelper',
+  'guides/split-band-pay/index.html': 'How to split band pay', 'guides/how-many-songs-in-a-setlist/index.html': 'How many songs in a setlist' };
 
 /** The second breadcrumb step: the channel's name, or the page's short name (Get, FAQ). Home has none. */
 function crumbName(enRel: string, title: string, tr: (s: string) => string): string | null {
@@ -217,12 +221,19 @@ export function robotsTxt(): string {
   );
 }
 
+/** Where the words of the pages that answer a search live (content/guides/). */
+const GUIDE_FILES: Record<string, string[]> = {
+  'band-management-app/index.html': ['bandManagementApp'], 'compare/index.html': ['compare', 'compareData'], 'compare/bandhelper/index.html': ['compareBandhelper'],
+  'guides/split-band-pay/index.html': ['splitBandPay'], 'guides/how-many-songs-in-a-setlist/index.html': ['songsInASetlist'],
+};
+
 /** The last commit that touched a page's sources (YYYY-MM-DD), or today outside git. */
 export function gitLastmod(rel: string, lang: Lang): string {
   const slug = /^features\/([a-z-]+)\//.exec(rel)?.[1];
   const files = [
     rel, 'partials', 'src/content/answers.ts', 'src/content/features.ts',
     ...(slug ? [`src/content/pages/${slug}.ts`] : []),
+    ...(GUIDE_FILES[rel] ?? []).map((f) => `src/content/guides/${f}.ts`),
     ...(lang === 'en' ? [] : [`src/i18n/dict/${lang}.json`]),
   ];
   try {

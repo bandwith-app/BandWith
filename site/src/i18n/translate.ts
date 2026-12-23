@@ -96,6 +96,9 @@ function compilePatterns(dict: Dict): Pattern[] {
   return out.sort((a, b) => b.re.source.length - a.re.source.length);
 }
 
+/** An amount on its own, with a minus when it is taken away ("–$300"). */
+const BARE_USD = /^([–−-]?)\$(\d[\d,]*(?:\.\d+)?)$/;
+
 export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = []): Translator {
   const locale = INTL_LOCALE[lang];
   // The examples are in dollars. Italian writes 1.900 $; Spanish groups from five digits (1900 $, 12.500 $), as its
@@ -148,8 +151,8 @@ export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = 
   function text(s0: string): string | null {
     const s = norm(s0);
     if (plain.has(s)) { hits.add(s); return plain.get(s)!; }
-    const bare = /^\$(\d[\d,]*(?:\.\d+)?)$/.exec(s);
-    if (bare) return known(usd(bare[1]));
+    const bare = BARE_USD.exec(s);
+    if (bare) return known(bare[1] + usd(bare[2]));
     const tm = time24(s);
     if (tm) return known(tm);
     // A day ("Tue, Dec 8"): formatted, so a day that moves needs no key (i18n/dates.ts).
@@ -166,7 +169,7 @@ export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = 
   };
   const fixed = (s0: string) => {
     const s = norm(s0);
-    if (/^\$\d[\d,]*(?:\.\d+)?$/.test(s)) return false; // a bare amount: re-formatted
+    if (BARE_USD.test(s)) return false; // a bare amount: re-formatted
     return !HAS_LETTER.test(s) || sameSet.has(s) || SAME_RE.test(s);
   };
   // A {x} pattern's output around a name already in the language ("Descubre Calendario y conciertos" for
@@ -183,7 +186,9 @@ export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = 
     const m = re.exec(s);
     return !!m && m.slice(1).every((x) => values.has(norm(x)) || fixed(x));
   });
-  const skip = (s0: string) => fixed(s0) || values.has(norm(s0)) || produced(norm(s0)) || isLocalDay(norm(s0), lang);
+  // Words with their own entry are English, even when they look like a pattern's output ("Songs per set" and "{x} per {n}" in Italian).
+  const own = (s: string) => plain.has(s) || htmlMap.has(s);
+  const skip = (s0: string) => fixed(s0) || values.has(norm(s0)) || (!own(norm(s0)) && produced(norm(s0))) || isLocalDay(norm(s0), lang);
   return { lang, text, html, skip, fixed, misses, hits };
 }
 

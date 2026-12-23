@@ -8,6 +8,7 @@
  * Run after a build (no server: the browser is handed site/dist as
  * https://bandwith.fun, the origin Typekit serves the display font to):
  *   pnpm build:site && node site/tools/og-cards.mjs
+ * With names, only those pages (all languages): … og-cards.mjs compare guides-split-band-pay
  * The cards are committed; site/test/seo.test.ts fails when one is missing.
  */
 import { chromium } from '@playwright/test';
@@ -29,6 +30,7 @@ const walk = (d) => readdirSync(d).flatMap((f) => {
 /** Only the logo stays in the header; the cards that come up (language, cookies, store) stay away. */
 const CARD_CSS = `.nav nav,.nav .btn,#burger,.lsg,.cns,.sb,.iab{display:none!important}.nav{transform:none!important}html{scrollbar-width:none}`;
 
+const only = process.argv.slice(2);
 const pages = walk(DIST).filter((f) => !f.includes(`${path.sep}404`));
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -55,7 +57,8 @@ for (const file of pages) {
   const lang = m[1] ?? 'en';
   const base = m[2];
   if (base.startsWith('g/')) continue; // the shared-gig page is never indexed: it uses the home's card
-  const key = base === '' ? 'home' : base.startsWith('features/') ? base.split('/')[1] : base.replace(/\/$/, '');
+  const key = base === '' ? 'home' : base.startsWith('features/') ? base.split('/')[1] : base.replace(/\/$/, '').replace(/\//g, '-');
+  if (only.length && !only.includes(key)) continue;
   // The card is the page's own first screen: its headline (already in this language) and the pads.
   const page = await ctx.newPage(); // a fresh tab per card: nothing carried over from the last page
   await page.goto(`${ORIGIN}${lang === 'en' ? '' : `/${lang}`}/${base}`, { waitUntil: 'load' });

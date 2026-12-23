@@ -6,6 +6,8 @@ export const I: Record<string, string> = { left: 'M19 12H5M11 6l-6 6 6 6', right
 
 // "check": the same tick as "ck" (pages ask for it by its full name).
 I.check = I.ck;
+I.plus = 'M12 5v14M5 12h14';
+I.minus = 'M5 12h14';
 
 export const ic = (n: string) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n] ?? ''}"/></svg>`;
 /** Every <i data-i="name"></i> in a piece of HTML, as its icon. */

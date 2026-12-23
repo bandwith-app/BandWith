@@ -9,6 +9,8 @@ import type { Dict } from '../translate';
 import strings from './it.json';
 // Community and Agencies (the previews of what comes next) keep their own file.
 import preview from './preview.it.json';
+// So do the pages that answer a search (content/guides/).
+import guides from './guides.it.json';
 import { LIVE } from './live';
 
-export const it: Dict = { ...(preview as Dict), ...(strings as Dict), ...LIVE.it };
+export const it: Dict = { ...(preview as Dict), ...(guides as Dict), ...(strings as Dict), ...LIVE.it };
