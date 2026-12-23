@@ -39,9 +39,9 @@ const type = (name: string, value: string) => fireEvent.change(screen.getByLabel
 /** The sheet over `first`; the returned function puts the next lineup under it. */
 const open = (card: 'fee' | 'lineup', first: any) => {
   const a = api();
-  const sheet = (rows: any) => <OverviewEditSheets card={card} onClose={() => {}} event={gig} kind="gig" api={a as any} tasks={[]} lineup={rows} />;
+  const sheet = (rows: any, event = gig) => <OverviewEditSheets card={card} onClose={() => {}} event={event} kind="gig" api={a as any} tasks={[]} lineup={rows} />;
   const { rerender } = render(sheet(first));
-  return { a, now: (rows: any) => rerender(sheet(rows)) };
+  return { a, now: (rows: any, event = gig) => rerender(sheet(rows, event)) };
 };
 /** What the save sends for the two of them: the fee it replaces and the new one. */
 const sentFor = (card: 'fee' | 'lineup', a: ReturnType<typeof api>) => {
@@ -91,6 +91,16 @@ describe.each(['fee', 'lineup'] as const)('%s open while the payouts are read ag
     now(lineup(275, 300));
     expect(fee('Leo M.')).toBe('275');
   });
+});
+
+it('never loaded, one typed, and another admin made the gig TBD meanwhile: it stays TBD', () => {
+  const { a, now } = open('fee', never);
+  type('Leo M.', '400');
+  now(lineup(0, 0), { ...gig, price: '0', paymentStatus: 'tbd' });
+  expect(screen.getByText('TBD')).toBeTruthy();
+  expect(screen.queryByLabelText('Fee for Leo M.')).toBeNull();
+  fireEvent.click(save());
+  expect(a.saveFees).not.toHaveBeenCalled();
 });
 
 it('a preset picked while the fees never loaded: a made-up fee never takes the place of the real one', () => {

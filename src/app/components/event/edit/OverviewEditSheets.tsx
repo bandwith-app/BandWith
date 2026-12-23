@@ -993,6 +993,8 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
         setBase({ ...latest, fees: { ...latest.fees, ...pick(base.fees, read) } });
         setFees({ ...latest.fees, ...pick(fees, typed) });
         setExtra(latest.extra);
+        // To be discussed or not, as it is now, unless it was switched here.
+        if (tbd === base.wasTbd) setTbd(latest.wasTbd);
       }
     }
     feesWereUnknown.current = feesUnknown;
