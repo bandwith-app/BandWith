@@ -527,7 +527,7 @@ const basics: AreaText = {
           head: ["Section", "Admin", "Membre"],
           rows: [
             ["**À vous**", "Ce qui t’attend : tes réponses aux concerts et répétitions, les concerts possibles, les paiements à faire après un concert, les sondages et propositions de répétition, les musiciens qui n’ont pas répondu, les devis sans réponse, les tâches pour toi et les morceaux à travailler", "Tes réponses aux concerts et répétitions, les concerts possibles, ce qu’on te doit, les sondages de répétition où voter, les tâches pour toi et les morceaux à travailler"],
-            ["**À suivre**", "Le prochain concert ou la prochaine répétition : date, horaires, lieu et arrivée. Pour un concert, aussi qui en est et où en est la préparation du show", "Le prochain concert ou la prochaine répétition : date, horaires, lieu et arrivée, avec ton propre cachet et ta convocation"],
+            ["**À suivre**", "Le prochain concert ou la prochaine répétition : date, horaires, lieu, arrivée et balance. Pour un concert, aussi qui en est et où en est la préparation du show", "Le prochain concert ou la prochaine répétition : date, horaires, lieu, arrivée et balance, avec ton propre cachet"],
             ["**À venir**", "Jusqu’à 3 événements suivants ; les concerts affichent le cachet du groupe", "Jusqu’à 3 événements suivants ; les concerts affichent ton propre cachet"],
             ["**Brouillons**", "Tes concerts, répétitions et devis inachevés ([[drafts]])", "Non affiché"],
             ["Cartes de chiffres (2 × 2)", "**CONCERTS CONFIRMÉS**, **RÉPÉTITIONS À VENIR**, **DEVIS EN COURS**, **RECETTES**", "**CONCERTS CONFIRMÉS**, **RÉPÉTITIONS À VENIR**, **PAIE À VENIR**, **JOUÉ · {year}** (tes propres cachets uniquement ; les deux ouvrent **Mon argent**)"],

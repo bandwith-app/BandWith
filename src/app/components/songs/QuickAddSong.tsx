@@ -15,6 +15,8 @@ import { keyLabel, type SongChart } from '@/lib/ireal';
 import { readSongFile, SONG_FILE_ACCEPT, songFileTooLarge, type ImportedSong } from '@/lib/songImport';
 import type { CatalogSong } from '@/lib/songCatalog';
 import { ChordImportSheet } from '@/app/components/rehearsal/ChordImportSheet';
+import { LyricsTools, LyricsUndo } from './LyricsTools';
+import { clearFormDraft, formDraftKey, listFormDraftKeys, readFormDraft, useFormDraft } from '@/lib/formDraft';
 import { IrealForumImport } from '@/app/components/rehearsal/IrealForumImport';
 import { CatalogSuggestions, useCatalogSearch } from './CatalogSuggestions';
 import { KeyField } from './KeyField';
@@ -22,6 +24,7 @@ import { BpmField } from './BpmField';
 import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
 import { DurationField } from './DurationField';
 import { songIdentity } from '@/lib/songPayload';
+import { newUuid } from '@/lib/uuid';
 import { useOnline } from '@/lib/offline/useOnline';
 import { showAppToast } from '@/lib/appToast';
 
@@ -66,13 +69,50 @@ export interface QuickAddOptions {
   zIndex?: number;
   /** Several songs added at once (From iReal Pro): without it, onSaved / onKept run for each. */
   onSavedMany?: (songs: Song[], info: ManyInfo) => void;
+  /** The form is on screen: what is typed is kept on the device (the phone may close the app while the lyrics are looked for). */
+  active?: boolean;
+}
+
+/** What is typed and not added yet, as kept on the device (files picked can't be). */
+interface KeptSong {
+  title: string;
+  artist: string;
+  key: string;
+  bpm: string;
+  duration: number | null;
+  genre: string | null;
+  status: 'ready' | 'learning';
+  lyrics: string;
+  link: string;
+  chart: SongChart | null;
+  picked: CatalogSong | null;
+  fileLost?: boolean;
+  /** The title the form opened with (the picker's search). */
+  from?: string;
+}
+
+/**
+ * Songs typed and not added yet, one draft each: another song never writes
+ * over the one that waits. The picker's search finds its own song again, Add
+ * song the last one typed; one that is being saved right now is left alone.
+ */
+const savingDrafts = new Set<string>();
+const sameName = (a: string | undefined, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase();
+function keptSong(form: string | null, from: string): { key: string; value: KeptSong } | null {
+  if (!form) return null;
+  const all = listFormDraftKeys(form).flatMap((key) => {
+    const d = savingDrafts.has(key) ? null : readFormDraft<KeptSong>(key);
+    return d ? [{ key, ...d }] : [];
+  });
+  const mine = from.trim() ? all.filter((d) => sameName(d.value.title, from) || sameName(d.value.from, from)) : all;
+  return mine.sort((a, b) => b.savedAt.localeCompare(a.savedAt))[0] ?? null;
 }
 
 /** Text files with lyrics or chords (read here), as opposed to a recording or a PDF (uploaded). */
 const LYRICS_FILE = /\.(musicxml|mxl|xml|cho|chordpro|chopro|pro|crd|txt)$/i;
 type Step = 'choose' | 'write' | 'ireal';
 
-export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany, initialTitle = '', zIndex = 120 }: QuickAddOptions) {
+export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany, initialTitle = '', zIndex = 120, active = false }: QuickAddOptions) {
   const t = useT();
   const { user, profile } = useAuth();
   const online = useOnline();
@@ -144,8 +184,19 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     setTypedIn(null);
   };
 
+  /** The lyrics an import replaced, to put back (gone once the words change again). */
+  const [beforeImport, setBeforeImport] = React.useState<{ lyrics: string; to: string; filled: Partial<Record<'title' | 'artist' | 'key' | 'bpm', string>>; chart: SongChart | null; toChart: SongChart | null } | null>(null);
+
   // Imported chords and/or lyrics fill what the form doesn't have yet.
   const handleImport = (song: ImportedSong) => {
+    // What the import fills, for Undo: a wrong file takes its title and artist away with it.
+    const filled = {
+      ...(!title.trim() && (song.chart?.title || song.title) ? { title: song.chart?.title || song.title } : {}),
+      ...(!artist.trim() && (song.chart?.composer || song.artist) ? { artist: song.chart?.composer || song.artist } : {}),
+      ...(!key.trim() && (song.key || keyLabel(song.chart?.key)) ? { key: song.chart?.key ? keyLabel(song.chart.key) || '' : (song.key ?? '').slice(0, 8) } : {}),
+      ...(!bpm && (song.chart?.bpm || song.bpm) ? { bpm: String(song.chart?.bpm || song.bpm).slice(0, 3) } : {}),
+    };
+    setBeforeImport(song.lyrics ? { filled, chart, toChart: song.chart ?? chart, lyrics, to: song.lyrics } : null);
     if (song.chart) {
       setChart(song.chart);
       if (!key.trim() && song.chart.key) setKey(keyLabel(song.chart.key) || '');
@@ -351,6 +402,22 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     ? !!waitingValues && formValues !== waitingValues
     : !!((title.trim() && title.trim() !== startTitle.current.trim()) || artist.trim() || key || bpm || duration || lyrics || chart || recording || chartFile || link.trim());
 
+  // Kept on the device while it is typed, and offered again at the next opening (a waiting song has its own copy).
+  const keptForm = formDraftKey('song-add', user?.id, bandId);
+  const [keptKey, setKeptKey] = React.useState<string | null>(null);
+  const [keptBack, setKeptBack] = React.useState<{ fileLost: boolean } | null>(null);
+  const toKeep: KeptSong = { title, artist, key, bpm, duration: duration ?? null, genre, status, lyrics, link, chart, picked, fileLost: !!recording || !!chartFile || !!keptBack?.fileLost, from: startTitle.current };
+  const { clear: clearKept, store: storeKept } = useFormDraft(keptKey, toKeep, active && dirty && !waitingId && step === 'write');
+  // Emptied by hand: nothing left to keep.
+  const wasDirty = React.useRef(dirty);
+  React.useEffect(() => {
+    if (active && !waitingId && wasDirty.current && !dirty) {
+      clearKept();
+      setKeptBack(null);
+    }
+    wasDirty.current = dirty;
+  }, [active, waitingId, dirty, clearKept]);
+
   const save = async () => {
     if (savingRef.current || !title.trim()) {
       if (!title.trim()) setError(t('Song title is required'));
@@ -358,6 +425,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     }
     savingRef.current = true;
     const opening = openingRef.current;
+    const savedKey = waitingId ? null : keptKey;
+    if (savedKey) savingDrafts.add(savedKey);
     setSaving(true);
     setError(null);
     const res = await quickAddSong({
@@ -376,12 +445,18 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       ...(waitingId ? { waitingId } : {}),
     });
     const late = openingRef.current !== opening;
+    if (savedKey) savingDrafts.delete(savedKey);
     if (!late) {
       savingRef.current = false;
       setSaving(false);
     }
     // The library couldn't be asked for the same song: never let that read as "there is none".
     const notChecked = res.unchecked ? t('We couldn’t check whether it’s already in your library.') : '';
+    // Added, or kept to be sent: its draft goes. Not added: it stays, also when the sheet was closed meanwhile.
+    if (savedKey && (res.queued || res.song)) {
+      if (late) clearFormDraft(savedKey);
+      else clearKept();
+    }
     if (res.queued) {
       showAppToast(
         [
@@ -421,7 +496,13 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     onSaved(res.song);
   };
 
-  const reset = (from = initialTitle, waiting?: Song | null) => {
+  const reset = (from = initialTitle, waiting?: Song | null, empty = false) => {
+    // Left from last time: this song, or the last one when nothing says which.
+    const found = waiting || empty ? null : keptSong(keptForm, from);
+    const kept = found?.value ?? null;
+    setKeptKey(found?.key ?? (keptForm && `${keptForm}:${newUuid()}`));
+    setKeptBack(kept ? { fileLost: !!kept.fileLost } : null);
+    setBeforeImport(null);
     // A new opening: a save still running from the last one no longer acts on this one.
     openingRef.current += 1;
     setOpened(openingRef.current);
@@ -433,28 +514,33 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     importedRef.current = [];
     uncheckedRef.current = false;
     setImportFailed(false);
-    setStep(waiting ? 'write' : firstStep(from));
-    setMore(!!waiting);
+    setStep(waiting || kept ? 'write' : firstStep(from));
+    setMore(!!waiting || !!(kept && (kept.key || kept.bpm || kept.duration || kept.chart || kept.link)));
     setSearch(from);
     setImporting(false);
-    setTitle(waiting ? waiting.title : from);
-    setArtist(waiting?.artist ?? '');
+    setTitle(waiting ? waiting.title : kept?.title ?? from);
+    setArtist(waiting?.artist ?? kept?.artist ?? '');
     setTypedIn(null);
-    setPicked(null);
-    setKey(waiting?.key ?? '');
-    setBpm(waiting?.bpm ? String(waiting.bpm) : '');
-    setDuration(waiting?.duration_seconds || undefined);
-    setGenre(waiting?.genre ?? null);
-    setStatus(waiting?.status === 'learning' ? 'learning' : 'ready');
-    setLyrics(waiting?.lyrics ?? '');
-    setChart((waiting?.chord_chart as SongChart | null | undefined) ?? null);
+    setPicked(kept?.picked ?? null);
+    setKey(waiting?.key ?? kept?.key ?? '');
+    setBpm(waiting?.bpm ? String(waiting.bpm) : kept?.bpm ?? '');
+    setDuration(waiting?.duration_seconds || kept?.duration || undefined);
+    setGenre(waiting?.genre ?? kept?.genre ?? null);
+    setStatus((waiting ? waiting.status : kept?.status) === 'learning' ? 'learning' : 'ready');
+    setLyrics(waiting?.lyrics ?? kept?.lyrics ?? '');
+    setChart((waiting?.chord_chart as SongChart | null | undefined) ?? kept?.chart ?? null);
     setRecording(null);
     setChartFile(null);
     setLeftOut('');
-    setLink('');
-    setLinkOpen(!isAdmin);
+    setLink(kept?.link ?? '');
+    setLinkOpen(!isAdmin || !!kept?.link);
     setError(null);
     setDuplicateOf(null);
+  };
+  /** Throws away what was kept from last time and starts empty. */
+  const startOver = () => {
+    clearKept();
+    reset(initialTitle, null, true);
   };
 
   const lyricsLines = lyrics.split('\n').filter((l) => l.trim()).length;
@@ -551,6 +637,17 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   const fields = step === 'choose' ? chooseStep : step === 'ireal' ? irealStep : (
     <div className="flex flex-col gap-4" data-quick-add data-quick-add-step="write">
       {isAdmin && !startTitle.current.trim() && backToChoose}
+      {keptBack && (
+        <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 rounded-[20px] bg-card text-card-foreground" data-kept-song>
+          <span className="bw-body-md flex-1 min-w-[16ch]">
+            {t('The song you were adding is back.')}
+            {keptBack.fileLost && ` ${t('Choose the file again: it wasn’t uploaded yet.')}`}
+          </span>
+          <PillButton size="sm" variant="outline" fullWidth={false} onClick={startOver}>
+            {t('Start over')}
+          </PillButton>
+        </div>
+      )}
       <PillField
         label={t('Song title *')}
         value={title}
@@ -575,6 +672,22 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       />
       {typedIn === 'artist' && <CatalogSuggestions songs={shownMatches} onPick={pickCatalogSong} />}
 
+      {isAdmin && beforeImport && lyrics === beforeImport.to && (
+        <LyricsUndo
+          onUndo={() => {
+            setLyrics(beforeImport.lyrics);
+            // Only what it filled, and only if it wasn't changed since.
+            const { filled } = beforeImport;
+            if (filled.title && title === filled.title) setTitle('');
+            if (filled.artist && artist === filled.artist) setArtist('');
+            if (filled.key && key === filled.key) setKey('');
+            if (filled.bpm && bpm === filled.bpm) setBpm('');
+            if (chart === beforeImport.toChart) setChart(beforeImport.chart);
+            setBeforeImport(null);
+          }}
+        />
+      )}
+      {isAdmin && <LyricsTools title={title} artist={artist} hasLyrics={!!lyrics.trim()} onImport={handleImport} zIndex={zIndex + 10} />}
       {isAdmin && (
         <label className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-2 focus-within:border-foreground transition-[border-color]">
           <span className="bw-label-sm text-muted-foreground">{t('Lyrics')}</span>
@@ -714,18 +827,20 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
         </p>
       )}
       {errorLine}
-      <ChordImportSheet open={importOpen} onClose={() => setImportOpen(false)} onPick={handleImport} title={title} hasLyrics={!!lyrics.trim()} zIndex={zIndex + 10} />
+      <ChordImportSheet open={importOpen} onClose={() => setImportOpen(false)} onPick={handleImport} title={title} artist={artist} hasLyrics={!!lyrics.trim()} zIndex={zIndex + 10} />
     </div>
   );
 
   /** Closed while saving: the add goes on, its result goes to the list (317). */
   const leave = () => {
+    // Whole on the device until the answer: a save that fails after this has it to offer again.
+    storeKept();
     openingRef.current += 1;
     savingRef.current = false;
     setSaving(false);
     setImporting(false);
   };
-  return { fields, save, canSave, saving, dirty, reset, duplicateOf, title, withoutFiles, leave, waitingId, step, importing, reportImported };
+  return { fields, save, canSave, saving, dirty, reset, duplicateOf, title, withoutFiles, leave, waitingId, step, importing, reportImported, clearKept };
 }
 
 const BigOption: React.FC<{ icon: React.ReactNode; label: string; hint: string; onClick: () => void; pressed?: boolean }> = ({ icon, label, hint, onClick, pressed }) => (
@@ -806,6 +921,7 @@ export const AddSongSheet: React.FC<{
     bandId,
     isAdmin,
     zIndex,
+    active: open,
     onSaved,
     onKept: (song, how) => {
       onKept?.(song, how);
@@ -824,6 +940,9 @@ export const AddSongSheet: React.FC<{
     title: form.waitingId ? t('Discard your changes?') : t('Discard this song?'),
     body: form.waitingId ? t('The song stays as it was, waiting to be sent.') : t('It isn’t added yet: what you typed and attached here goes away.'),
     onLeave: onClose,
+    onDiscard: () => {
+      if (!form.waitingId) form.clearKept();
+    },
   });
   const close = () => {
     // 317: Add was tapped: closing never traps you (weak signal) and doesn't drop it.

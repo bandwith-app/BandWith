@@ -20,7 +20,7 @@
   <ul>
     <li>Colore e tipo (<b class="ui">GIG</b>, <b class="ui">REHEARSAL</b>, <b class="ui">QUOTE</b>, <b class="ui">DRAFT</b>, <b class="ui">PERSONAL</b>) e chip di stato, per esempio <b class="ui">CONFIRMED</b>, <b class="ui">WEEKLY</b>, <b class="ui">SENT</b>, <b class="ui">DRAFT · ONLY YOU</b>.</li>
     <li>Nome della band (se si è in più band); data, ora di inizio, locale e indirizzo.</li>
-    <li>Due indicatori: a sinistra <b class="ui">LINEUP</b> (gig e preventivi) o <b class="ui">GOING</b> (prove); a destra <b class="ui">FEE</b> (admin), <b class="ui">YOUR FEE</b> (membri), <b class="ui">QUOTE</b> (preventivi) o <b class="ui">LENGTH</b> (prove).</li>
+    <li>Due indicatori: a sinistra <b class="ui">LINEUP</b> (gig e preventivi) o <b class="ui">GOING</b> (prove: quanti hanno detto sì, su tutti quelli invitati); a destra <b class="ui">FEE</b> (admin), <b class="ui">YOUR FEE</b> (membri), <b class="ui">QUOTE</b> (preventivi) o <b class="ui">LENGTH</b> (prove).</li>
     <li>Un pulsante di avviso come <b class="ui">2 details missing</b> se mancano locale, data o compenso. Toccarlo mostra l'elenco <b class="ui">Missing info</b>. Gli admin toccano una riga e l'evento si apre con quel campo pronto da compilare (per esempio <b class="ui">Missing venue</b> apre <b class="ui">Venue &amp; location</b>); <b class="ui">Edit</b> apre l'evento. Gli admin vedono anche avvisi come <b class="ui">No start time yet</b>, <b class="ui">No end time</b>, <b class="ui">No client info</b> o <b class="ui">No team assigned</b>.</li>
     <li><b class="ui">Sync</b> con freccia rotante: evento salvato offline non ancora sul server (<a data-ref="live-updates-and-offline">offline</a>).</li>
   </ul>
@@ -768,7 +768,7 @@
 
   <h3 id="art-gig-on-home" data-roles="admin,member">I gig nella Home</h3>
   <ul>
-    <li>La scheda <b class="ui">Next up</b> mostra il prossimo gig o la prossima prova: data e orari, il luogo e il load-in. Su un gig, gli admin vedono anche chi ha confermato e <b class="ui">Ready {done}/{total}</b>; i membri vedono <b class="ui">Your fee {amount}</b> e <b class="ui">Call time {time}</b>. Uno spettacolo che supera la mezzanotte resta qui, segnato <b class="ui">Until {time}</b>, fino alla fine.</li>
+    <li>La scheda <b class="ui">Next up</b> mostra il prossimo gig o la prossima prova: data e orari, il luogo, il load-in e il soundcheck. Su un gig, gli admin vedono anche chi ha confermato e <b class="ui">Ready {done}/{total}</b>; i membri vedono <b class="ui">Your fee {amount}</b>. Uno spettacolo che supera la mezzanotte resta qui, segnato <b class="ui">Until {time}</b>, fino alla fine.</li>
     <li>Il giorno del gig il pulsante grande della scheda è <b class="ui">Live</b>, che apre il gig direttamente in Live. Negli altri giorni, <b class="ui">Open</b> apre il gig, come un tocco in qualsiasi altro punto della scheda.</li>
     <li><b class="ui">Your turn</b> elenca <b class="ui">Payouts due</b> per gli admin o <b class="ui">You're owed {amount}</b> per i membri (<a data-ref="fee-and-payouts-on-a-gig">pagamenti</a>).</li>
     <li><b class="ui">Drafts</b> (admin): gig, prove e preventivi non finiti, con <b class="ui">Only you can see these.</b></li>

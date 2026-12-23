@@ -6,22 +6,32 @@
  *
  * 12-20 feedback case 264: with no kit in the band yet, admins see a Gear row "No kit yet" with
  * "Make a gear kit" (the new kit goes on this gig); a read that failed says so, with Try again.
+ *
+ * Owner, Dec 22: whoever is on the gig ticks the kit off while loading the van (GigPackingList).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Check, Loader2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BwSheet, FormError, PillButton } from '@/app/components/bw';
 import { SectionTitle } from './parts';
-import { KitItemRow, KitReadyMeter, kitCountsLine } from '@/app/components/gear/KitParts';
+import { PILL_WRAPS, kitCountsLine } from '@/app/components/gear/KitParts';
+import { generateClientId } from '@/lib/offline/syncQueue';
+import { useGearForKit } from '@/app/components/gear/useAddGear';
 import { summarizeKit, type KitSummary } from '@/lib/gearKits';
+import { useOptionalAuth } from '@/lib/AuthContext';
+import { isTransientSyncError } from '@/lib/offline/syncQueue';
+import { isOfflineError } from '@/lib/offline/networkErrors';
+import { onAppResume } from '@/lib/appResume';
+import { getCacheKey, getOfflineItem, setOfflineItem } from '@/lib/offline/storage';
+import { useAlive } from '@/lib/useAlive';
+import { GigPackingList } from './GigPackingList';
+import { useGigPacked } from './useGigPacked';
 import { loadGigKits, removeKitFromGig, addKitToGig, createKit, type GigKits } from '@/lib/services/gearKits';
 import { KitEditorSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
 import { isRefusal } from '@/lib/saveAction';
 import { useT } from '@/lib/i18n';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { userMessage } from '@/lib/userError';
-
-const SHOWN = 6;
 
 export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit: boolean }> = ({ eventId, bandId, canEdit }) => {
   const t = useT();
@@ -32,25 +42,74 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
   const [picking, setPicking] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pickError, setPickError] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState(false);
   const [making, setMaking] = useState(false);
   const [makeSaving, setMakeSaving] = useState(false);
   const [makeError, setMakeError] = useState<string | null>(null);
   const [makeRefused, setMakeRefused] = useState(false);
-  // A kit made here but not yet put on the gig (the link failed): a retry only links it.
-  const madeKitId = useRef<string | null>(null);
+  /** The kit being made keeps its id at every try, so it is never made twice. */
+  const newKitId = useRef<string | null>(null);
+
+  const alive = useAlive();
+  const myId = useOptionalAuth()?.user?.id ?? null;
+  const packing = useGigPacked(eventId, bandId, myId);
+  const kept = getCacheKey(myId, bandId, `gig-kit:${eventId}`);
+  /** The reads asked, the newest one shown, how many have no answer yet, and what is on screen. */
+  const now = useRef({ asked: 0, shown: 0, open: 0, data: null as GigKits | null });
+  /** On screen, and on the phone for when there is no signal. */
+  const keep = useCallback(
+    (next: GigKits) => {
+      now.current.data = next;
+      setData(next);
+      void setOfflineItem(kept, next);
+    },
+    [kept],
+  );
 
   const load = useCallback(async () => {
-    const { data: next, error } = await loadGigKits(eventId, bandId);
-    if (error) setLoadError(true);
-    else {
+    const gig = now.current;
+    const turn = ++gig.asked;
+    gig.open += 1;
+    const asking = loadGigKits(eventId, bandId);
+    // The van is often loaded where the signal is weak or gone: the kit as this device last saw it,
+    // until the server answers.
+    const before = await getOfflineItem<GigKits>(kept);
+    if (before && alive.current && gig === now.current && !gig.data) {
+      gig.data = before;
+      setData(before);
       setLoadError(false);
-      setData(next);
     }
-  }, [eventId, bandId]);
+    const { data: next, error } = await asking;
+    gig.open -= 1;
+    // An older read that comes back late says nothing.
+    if (!alive.current || gig !== now.current || turn < gig.shown) return;
+    setLoadError(!next && !(before && (isOfflineError(error) || isTransientSyncError(error))));
+    if (next) {
+      gig.shown = turn;
+      keep(next);
+    }
+  }, [eventId, bandId, kept, keep, alive]);
+  /** Changed from here and saved: a read asked before knows nothing of it, and is asked again. */
+  const change = (f: (d: GigKits) => GigKits) => {
+    const gig = now.current;
+    if (!gig.data) return;
+    gig.shown = ++gig.asked;
+    keep(f(gig.data));
+    if (gig.open > 0) void load();
+  };
+  const addForKit = useGearForKit(bandId, data?.inventory ?? [], (item) => change((d) => ({ ...d, inventory: [...d.inventory.filter((i) => i.id !== item.id), item] })));
 
   useEffect(() => {
-    load();
+    now.current = { asked: 0, shown: 0, open: 0, data: null };
+    setData(null);
+    void load();
+    // The kit may have changed while the phone was in a pocket or had no signal.
+    const again = () => void load();
+    const stop = onAppResume(again);
+    window.addEventListener('online', again);
+    return () => {
+      stop();
+      window.removeEventListener('online', again);
+    };
   }, [load]);
 
   const inventoryById = useMemo(() => new Map((data?.inventory ?? []).map((i) => [i.id, i])), [data]);
@@ -73,11 +132,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
       setPickError(userMessage(error, t('Not saved')));
       return;
     }
-    setData((prev) =>
-      prev
-        ? { ...prev, uses: linked ? prev.uses.filter((u) => u.kit_id !== kitId) : [...prev.uses, { kit_id: kitId, event_id: eventId }] }
-        : prev,
-    );
+    change((d) => ({ ...d, uses: linked ? d.uses.filter((u) => u.kit_id !== kitId) : [...d.uses, { kit_id: kitId, event_id: eventId }] }));
   };
 
   // Case 264: a new kit made from this gig goes on this gig.
@@ -85,19 +140,15 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
   const makeKit = async (value: KitEditorValue): Promise<boolean> => {
     setMakeSaving(true);
     setMakeError(null);
-    let kitId = madeKitId.current;
-    if (!kitId) {
-      const made = await createKit(bandId, value.name, value.notes, value.itemIds);
-      if (made.error || !made.data) {
-        setMakeSaving(false);
-        setMakeError(userMessage(made.error, t('Could not save the kit.')));
-        setMakeRefused(isRefusal(made.error));
-        return false;
-      }
-      kitId = made.data.id;
-      madeKitId.current = kitId;
+    const res = await createKit(bandId, value.name, value.notes, value.itemIds, (newKitId.current ??= generateClientId()));
+    if (res.data) newKitId.current = res.data.id;
+    if (res.error || !res.data) {
+      setMakeSaving(false);
+      setMakeError(userMessage(res.error, t('Could not save the kit.')));
+      setMakeRefused(isRefusal(res.error));
+      return false;
     }
-    const linked = await addKitToGig(kitId, eventId);
+    const linked = await addKitToGig(res.data.id, eventId);
     setMakeSaving(false);
     if (linked.error) {
       // The kit exists but isn't on the gig: said in the sheet, which stays open; the list
@@ -105,14 +156,14 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
       setMakeError(userMessage(linked.error, t('Could not add the kit to the gig.')));
       return false;
     }
-    madeKitId.current = null;
+    newKitId.current = null;
     setMaking(false);
     void load();
     return true;
   };
 
   // 12-20 feedback 263: the gear didn't load; the section stays and says so, to members too.
-  if (loadError) {
+  if (loadError && !making) {
     const retry = async () => {
       setRetrying(true);
       await load();
@@ -127,7 +178,8 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
   }
   if (!data) return null;
   const noKitYet = canEdit && gigKits.length === 0 && data.kits.length === 0;
-  if (noKitYet)
+  // The kit being made stays open, also once a read finds it (or another admin's) in the band.
+  if (noKitYet || making)
     return (
       <section className="flex flex-col gap-3" aria-label={t('Gear')}>
         <SectionTitle title={t('GEAR KIT')} />
@@ -135,14 +187,12 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
           <Box className="w-5 h-5 shrink-0 text-muted-foreground" />
           <span className="flex-1 min-w-[10rem] flex flex-col gap-1">
             <span className="bw-body-sm text-muted-foreground">{t('No kit yet')}</span>
-            {/* No gear in the band yet: a kit would be empty, so it says where to add gear first. */}
-            {data.inventory.length === 0 && <span className="bw-body-sm text-muted-foreground">{t('Add your gear in Gear & inventory first, then make a kit here.')}</span>}
+            {/* Also with no gear in the band yet: it is typed in the kit. */}
+            <span className="bw-body-sm text-muted-foreground">{t('List what you take, and this gig shows what to pack.')}</span>
           </span>
-          {data.inventory.length > 0 && (
-            <PillButton size="md" variant="dark" fullWidth={false} onClick={() => setMaking(true)}>
-              {t('Make a gear kit')}
-            </PillButton>
-          )}
+          <PillButton size="md" variant="dark" fullWidth={false} className={cn(PILL_WRAPS, 'min-h-11')} onClick={() => setMaking(true)}>
+            {t('Make a gear kit')}
+          </PillButton>
         </div>
         <KitEditorSheet
           open={making}
@@ -155,12 +205,14 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
           zIndex={120}
           onClose={() => {
             setMaking(false);
-            madeKitId.current = null;
+            newKitId.current = null;
             if (makeError) void load();
             setMakeError(null);
             setMakeRefused(false);
           }}
           onSave={makeKit}
+          onAddNew={addForKit.add}
+          onForgetNew={addForKit.forget}
         />
       </section>
     );
@@ -185,36 +237,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
           <span className="bw-body-sm">{t('Pick a kit from your inventory: its items go with the band on this date.')}</span>
         </button>
       ) : (
-        gigKits.map((kit) => {
-          const s = summaries.get(kit.id)!;
-          const needs = s.total - s.ready;
-          const items = expanded ? s.items : s.items.slice(0, SHOWN);
-          return (
-            <div key={kit.id} className="bg-card rounded-[16px] p-4 flex flex-col gap-3">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="inline-flex items-center h-7 px-3 rounded-full bg-foreground text-background bw-label-xs max-w-full truncate">{kit.name}</span>
-                <span className={cn('bw-label-xs', needs > 0 ? 'text-destructive' : 'text-muted-foreground')}>
-                  {needs === 0 ? t('All ready') : needs === 1 ? t('1 needs a look') : t('{count} need a look', { count: needs })}
-                </span>
-                <span className="flex-1" />
-                <span className="bw-label-xs text-muted-foreground">{kitCountsLine(s)}</span>
-              </div>
-              <KitReadyMeter items={s.items} ready={s.ready} total={s.total} />
-              {s.items.length > 0 && (
-                <ul className="flex flex-col divide-y divide-border">
-                  {items.map((item) => (
-                    <KitItemRow key={item.id} item={item} compact />
-                  ))}
-                </ul>
-              )}
-              {s.items.length > SHOWN && (
-                <button type="button" onClick={() => setExpanded((v) => !v)} className="self-start h-9 bw-button-sm text-muted-foreground hover:text-foreground">
-                  {expanded ? t('Show less') : t('+ {count} MORE ITEMS', { count: s.items.length - SHOWN })}
-                </button>
-              )}
-            </div>
-          );
-        })
+        gigKits.map((kit) => <GigPackingList key={kit.id} name={kit.name} summary={summaries.get(kit.id)!} packing={packing} />)
       )}
 
       <BwSheet
@@ -240,16 +263,16 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
                     aria-checked={on}
                     disabled={!!busyId}
                     onClick={() => toggle(kit.id)}
-                    className="w-full flex items-center gap-3 py-3 text-left disabled:opacity-60"
+                    className="w-full flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-left disabled:opacity-60"
                   >
-                    <span className="flex-1 min-w-0 flex flex-col gap-1">
-                      <span className="bw-body-md font-semibold leading-tight truncate">{kit.name}</span>
+                    <span className="grow basis-[9rem] min-w-0 flex flex-col gap-1">
+                      <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">{kit.name}</span>
                       <span className="bw-label-xs opacity-60">{kitCountsLine(s)} · {t('{ready}/{total} ready', { ready: s.ready, total: s.total })}</span>
                     </span>
                     {busyId === kit.id ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
                     ) : (
-                      <span className={cn('h-8 px-3 rounded-full inline-flex items-center gap-1.5 bw-label-xs shrink-0', on ? 'bg-white text-black' : 'border border-white/40')}>
+                      <span className={cn('min-h-8 px-3 py-1 rounded-full inline-flex items-center gap-1.5 bw-label-xs shrink-0', on ? 'bg-white text-black' : 'border border-white/40')}>
                         {on && <Check className="w-3.5 h-3.5" />}
                         {on ? t('Kit added') : t('Add kit')}
                       </span>

@@ -1111,7 +1111,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
     })();
     const feeNum = feeNumOf(event);
 
-    const left = { label: isRehearsal ? t('GOING') : isQuote || isGig ? t('LINEUP') : t('TEAM'), value: String(memberCount), fill: memberCount / 16 };
+    const going = event.goingCount ?? 0;
+    const left = isRehearsal
+      ? { label: t('GOING'), value: memberCount > 0 ? `${going}/${memberCount}` : '0', fill: memberCount > 0 ? going / memberCount : 0 }
+      : { label: isQuote || isGig ? t('LINEUP') : t('TEAM'), value: String(memberCount), fill: memberCount / 16 };
     const right = isRehearsal
       ? { label: t('LENGTH'), value: hours ? `${hours}H` : '--', fill: hours ? hours / 4 : 0 }
       : { label: isQuote ? t('QUOTE') : getFeeLabel(event) === 'YOUR FEE' ? t('YOUR FEE') : t('FEE'), value: feeNum > 0 ? getDisplayFee(event) : '--', fill: maxUpcomingFee > 0 ? feeNum / maxUpcomingFee : 0 };

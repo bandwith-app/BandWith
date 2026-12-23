@@ -21,6 +21,7 @@ import { isStuck, keepRefused, LIVE_REFUSED_EVENT, readRefusedLiveOps, refusedId
 import { newOfflineId } from '@/lib/uuid';
 import { takePass } from './oneTabPass';
 import { requestSync } from './syncNow';
+import { packGear } from '@/lib/services/gearPacked';
 import {
   isRepertoireMutation,
   isRepertoireTransient,
@@ -48,8 +49,9 @@ export interface OfflineMutation {
    * rsvp: the user's own answer to an event invite, made with no signal (C-14).
    * create_song / create_setlist / save_setlist: the repertoire made with no signal (317,
    * repertoireReplay.ts), with ids made on the phone.
+   * pack_gear: an item of a gig's gear ticked or unticked with no signal (310, useGigPacked.ts).
    */
-  type: 'create_event' | 'update_event' | 'delete_event' | 'rsvp' | 'create_song' | 'create_setlist' | 'save_setlist';
+  type: 'create_event' | 'update_event' | 'delete_event' | 'rsvp' | 'create_song' | 'create_setlist' | 'save_setlist' | 'pack_gear';
   timestamp: number;
   payload: any;
   retryCount: number;
@@ -541,6 +543,8 @@ export const enqueueMutation = async (
         m.type === 'rsvp' && (opts.keepOthers ? !!payload?.requestId && m.payload?.requestId === payload.requestId : rsvpKey(m.payload) === rsvpKey(payload));
       current = current.filter((m) => !replaced(m));
     }
+    // An item ticked, then unticked: only how it is now is sent.
+    if (type === 'pack_gear') current = current.filter((m) => !(m.type === type && m.payload?.gigId === payload.gigId && m.payload?.itemId === payload.itemId));
     // A form opened on a gig made offline, sent since: kept with its real id (the map of the two is
     // lost when the app closes).
     const waiting = new Set(current.filter((m) => m.type === 'create_event').flatMap(tempIdsOf));
@@ -914,6 +918,11 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
   if (isRepertoireMutation(mutation.type)) {
     const out = await replayRepertoire(mutation.type, mutation.payload, owner);
     return out.ok ? { ok: true } : { ok: false, error: out.error, ...(out.refused ? { refused: true } : {}) };
+  }
+  if (mutation.type === 'pack_gear') {
+    // Refused: off the lineup since, or the gig or the item is gone.
+    const { error } = await packGear(mutation.payload);
+    return error ? { ok: false, error, refused: !isTransientSyncError(error) } : { ok: true };
   }
   if (mutation.type === 'rsvp') {
     const p = (mutation.payload || {}) as QueuedRsvp;

@@ -52,7 +52,7 @@ const gigs: AreaModule = {
             'The event color and type (**GIG**, **REHEARSAL**, **QUOTE**, **DRAFT** or **PERSONAL**), and a status chip such as **CONFIRMED**, **WEEKLY**, **SENT** or **DRAFT · ONLY YOU**.',
             'The band name, when you are in more than one band.',
             'Date, start time, venue and address.',
-            'Two meters. Left: **LINEUP** (gigs and quotes) or **GOING** (rehearsals). Right: **FEE** for admins, **YOUR FEE** for members, **QUOTE** on quotes, or **LENGTH** on rehearsals.',
+            'Two meters. Left: **LINEUP** (gigs and quotes) or **GOING** (rehearsals: how many said yes, out of everyone asked). Right: **FEE** for admins, **YOUR FEE** for members, **QUOTE** on quotes, or **LENGTH** on rehearsals.',
             'A warning button such as **2 details missing** when the venue, date or fee is missing. Tap it to see the list under **Missing info**. Admins tap a line to open the event with that field ready to fill in (for example **Missing venue** opens **Venue & location**); **Edit** opens the event. Admins also see hints such as **No start time yet**, **No end time**, **No client info** or **No team assigned**.',
             '**Sync**, with a turning arrow, on an event saved offline that has not reached the server yet. See [[live-updates-and-offline]].',
           ],
@@ -1701,7 +1701,7 @@ const gigs: AreaModule = {
         {
           type: 'list',
           items: [
-            'The **Next up** card shows the next gig or rehearsal: its date and times, the place and the load-in. On a gig, admins also see who is in and **Ready {done}/{total}**; members see **Your fee {amount}** and **Call time {time}**. A show that runs past midnight stays here, marked **Until {time}**, until it ends.',
+            'The **Next up** card shows the next gig or rehearsal: its date and times, the place, the load-in and the soundcheck. On a gig, admins also see who is in and **Ready {done}/{total}**; members see **Your fee {amount}**. A show that runs past midnight stays here, marked **Until {time}**, until it ends.',
             'On the day of the gig the card\'s big button is **Live**, which opens the gig straight in Live. On other days, **Open** opens the gig, as does a tap anywhere else on the card.',
             '**Your turn** lists **Payouts due** for admins or **You\'re owed {amount}** for members. See [[fee-and-payouts-on-a-gig]].',
             '**Drafts** (admins): your unfinished gigs, rehearsals and quotes. **Only you can see these.**',

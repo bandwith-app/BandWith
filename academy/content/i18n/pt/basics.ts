@@ -527,7 +527,7 @@ const basics: AreaText = {
           head: ["Seção", "Admin", "Membro"],
           rows: [
             ["**Sua vez**", "O que espera por você: suas respostas a shows e ensaios, os possíveis shows, os pagamentos pendentes depois de um show, as enquetes e propostas de ensaio, os músicos que não responderam, os orçamentos sem resposta, as tarefas para você e as músicas para praticar", "Suas respostas a shows e ensaios, os possíveis shows, o que você tem a receber, as enquetes de ensaio para votar, as tarefas para você e as músicas para praticar"],
-            ["**A seguir**", "O próximo show ou ensaio: data, horários, local e montagem. Em um show, também quem confirmou e como está a preparação do show", "O próximo show ou ensaio: data, horários, local e montagem, com o seu próprio cachê e a sua chamada"],
+            ["**A seguir**", "O próximo show ou ensaio: data, horários, local, montagem e passagem de som. Em um show, também quem confirmou e como está a preparação do show", "O próximo show ou ensaio: data, horários, local, montagem e passagem de som, com o seu próprio cachê"],
             ["**Em breve**", "Até 3 eventos depois desse; os shows mostram o cachê da banda", "Até 3 eventos depois desse; os shows mostram o seu próprio cachê"],
             ["**Rascunhos**", "Seus shows, ensaios e orçamentos inacabados ([[drafts]])", "Não aparece"],
             ["Cartões de números (2 × 2)", "**SHOWS CONFIRMADOS**, **PRÓXIMOS ENSAIOS**, **ORÇAMENTOS ATIVOS**, **RECEITA**", "**SHOWS CONFIRMADOS**, **PRÓXIMOS ENSAIOS**, **PAGAMENTO A VIR**, **TOCADO · {year}** (só os seus cachês; os dois abrem **Meu dinheiro**)"],

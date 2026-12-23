@@ -199,7 +199,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Can BandWith track the band’s gear?',
-      a: 'Yes. Each piece of gear in BandWith has an owner, a status (Available, In use, Maintenance or Lost) and who has it. Bundle items into kits, then pick a kit on the gig.',
+      a: 'Yes. Each piece of gear in BandWith has an owner, a status (Available, In use, In repair or Missing) and who has it. Bundle items into kits, then pick a kit on the gig and tick it off as you load the van.',
     },
   ],
   privacy: [

@@ -20,9 +20,9 @@ test('@smoke Band members: one Invite member', async ({ app }) => {
   await expect(visible(app, app.t('Invite member'))).toHaveCount(1);
 });
 
-test('@smoke Gear: one Add equipment; delete is in the row Options', async ({ app }) => {
+test('@smoke Gear: one Add gear; delete is in the row Options', async ({ app }) => {
   await openHubPage(app, 'Gear & inventory');
-  await expect(visible(app, app.t('Add equipment'))).toHaveCount(1);
+  await expect(visible(app, app.t('Add gear'))).toHaveCount(1);
   // No bin on the rows: each row has "…" with Edit and Delete.
   await expect(visible(app, new RegExp(`^${app.t('Delete {name}', { name: '' })}`))).toHaveCount(0);
   const more = visible(app, new RegExp(`^${app.t('Actions for {name}', { name: '' })}`)).first();

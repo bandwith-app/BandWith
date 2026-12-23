@@ -81,14 +81,27 @@ async function insertLinks(kitId: string, bandId: string, itemIds: string[], fro
   return null;
 }
 
-export async function createKit(bandId: string, name: string, notes: string, itemIds: string[]): Promise<Result<GearKit>> {
+/**
+ * `id`: the phone's own (then the one that came back), the same at every try. A kit that is there already (its answer got lost, or
+ * its items weren't saved) is gone on with, never made twice.
+ */
+export async function createKit(bandId: string, name: string, notes: string, itemIds: string[], id: string): Promise<Result<GearKit>> {
   const invalid = nameError(name);
   if (invalid) return { data: null, error: invalid };
-  const { data, error } = await supabase
-    .from('gear_kits')
-    .insert({ band_id: bandId, name: validateKitName(name).name, notes: notes.trim() || null })
-    .select(KIT_COLUMNS)
-    .single();
+  const row = { band_id: bandId, name: validateKitName(name).name, notes: notes.trim() || null };
+  const insert = (values: object) => supabase.from('gear_kits').insert(values).select(KIT_COLUMNS).single();
+  let { data, error } = await insert({ ...row, id });
+  if (error?.code === '23505' || error?.code === '42501') {
+    const [kit, links] = await Promise.all([
+      supabase.from('gear_kits').select(KIT_COLUMNS).eq('id', id).maybeSingle(),
+      supabase.from('gear_kit_items').select(LINK_COLUMNS).eq('kit_id', id).order('position', { ascending: true }),
+    ]);
+    const unread = kit.error || links.error;
+    if (unread) return { data: null, error: asError(unread, t('Could not create the kit.')) };
+    if (kit.data) return updateKit(kit.data as GearKit, name, notes, ((links.data || []) as GearKitItemLink[]).map((l) => l.inventory_id), itemIds);
+    // A database without 310 takes no id: it gives its own.
+    if (error.code === '42501') ({ data, error } = await insert(row));
+  }
   if (error) return { data: null, error: asError(error, t('Could not create the kit.')) };
   if (!data) return { data: null, error: new RefusedError(adminOnly()) };
   const kit = data as GearKit;
