@@ -33,8 +33,6 @@ export interface CountedOnce {
   musician: string | null;
   /** The day of the recorded payment. */
   date: string;
-  /** A musician's pay sent and not confirmed by them yet. */
-  sent?: true;
 }
 
 export interface MoneyFlowTotals {
@@ -68,7 +66,7 @@ const cents = (v: number): number => Math.round((Number(v) || 0) * 100);
 const dayNumber = (ymd: string): number => Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10))) / 86_400_000;
 
 /** Categories that say the entry was for something else than a client's payment or a musician's pay. */
-const OTHER_THINGS = new Set([
+export const OTHER_THINGS = new Set([
   'MERCHANDISE', 'ROYALTIES', 'REHEARSAL',
   'EQUIPMENT', 'TRAVEL', 'STUDIO', 'MARKETING', 'RENTAL', 'COMMISSION', 'PARKING', 'FOOD',
 ]);
@@ -147,7 +145,7 @@ export function moneyFlow(rows: OverviewRows, opts: { year: number; currency?: s
       continue;
     }
     taken.add(free);
-    once[t.id] = { gig: free.gig, musician: all.length === 1 ? free.musician : null, date: free.date, ...(free.sent ? { sent: true } : {}) };
+    once[t.id] = { gig: free.gig, musician: all.length === 1 ? free.musician : null, date: free.date };
   }
 
   // Typed on no gig: only when one payment, and one entry, can be meant. The nearest day goes first.
@@ -168,7 +166,7 @@ export function moneyFlow(rows: OverviewRows, opts: { year: number; currency?: s
       continue;
     }
     taken.add(could[0]);
-    once[t.id] = { gig: could[0].gig, musician: could[0].musician, date: could[0].date, ...(could[0].sent ? { sent: true } : {}) };
+    once[t.id] = { gig: could[0].gig, musician: could[0].musician, date: could[0].date };
   }
 
   // Left on the category an expense starts with: nobody said what it was for.

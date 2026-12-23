@@ -1182,7 +1182,7 @@ const business: AreaText = {
           head: ["File", "Una riga per ogni"],
           rows: [
             ["**Entrata**", "Pagamento di un cliente, nel giorno in cui è stato registrato: un acconto, un saldo o un compenso intero."],
-            ["**Spese**", "Spesa. Il rimborso chilometrico tiene la distanza e la tariffa che hai registrato, e una colonna riporta la tariffa chilometrica IRS in quella data. Il compenso di un musicista che hai scritto anche come spesa resta fuori quando è nel file **Compensi** dello stesso anno, così i due file insieme lo contano una volta sola."],
+            ["**Spese**", "Spesa. Il rimborso chilometrico tiene la distanza e la tariffa che hai registrato, e una colonna riporta la tariffa chilometrica IRS in quella data. Il compenso di un musicista che hai scritto anche nel gig come spesa **Altro**, con il suo nome nel titolo, resta fuori quando è nel file **Compensi** dello stesso anno, così i due file insieme lo contano una volta sola. Se non è chiaro, la spesa resta."],
             ["**Compensi**", "Compenso pagato a un musicista, nel giorno in cui è stato pagato, con il metodo."],
           ],
         },

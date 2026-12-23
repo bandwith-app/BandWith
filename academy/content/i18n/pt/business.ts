@@ -1182,7 +1182,7 @@ const business: AreaText = {
           head: ["Arquivo", "Uma linha para cada"],
           rows: [
             ["**Receita**", "Pagamento de cliente, no dia em que foi registrado: um sinal, um saldo ou um cachê inteiro."],
-            ["**Despesas**", "Despesa. A quilometragem mantém a distância e a taxa que você registrou, e uma coluna traz a taxa de quilometragem do IRS naquela data. O pagamento de um músico que você também digitou como despesa fica de fora quando está no arquivo **Pagamentos** do mesmo ano: os dois arquivos juntos contam uma vez só."],
+            ["**Despesas**", "Despesa. A quilometragem mantém a distância e a taxa que você registrou, e uma coluna traz a taxa de quilometragem do IRS naquela data. O pagamento de um músico que você também digitou no show como despesa **Outro**, com o nome dele no título, fica de fora quando está no arquivo **Pagamentos** do mesmo ano: os dois arquivos juntos contam uma vez só. Se não estiver claro, a despesa fica."],
             ["**Pagamentos**", "Pagamento a um músico, no dia em que foi pago, com a forma de pagamento."],
           ],
         },

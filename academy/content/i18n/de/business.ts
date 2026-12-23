@@ -1181,7 +1181,7 @@ const business: AreaText = {
           head: ["Datei", "Eine Zeile für jede"],
           rows: [
             ["**Einnahme**", "Kundenzahlung, an dem Tag, an dem sie erfasst wurde: eine Anzahlung, ein Restbetrag oder eine ganze Gage."],
-            ["**Ausgaben**", "Ausgabe. Fahrtkosten behalten die Strecke und den Satz, die du erfasst hast, und eine Spalte nennt den IRS-Meilensatz an diesem Datum. Die Gage eines Musikers, die du auch als Ausgabe eingetragen hast, bleibt weg, wenn sie in der Datei **Auszahlungen** desselben Jahres steht: Beide Dateien zusammen zählen sie einmal."],
+            ["**Ausgaben**", "Ausgabe. Fahrtkosten behalten die Strecke und den Satz, die du erfasst hast, und eine Spalte nennt den IRS-Meilensatz an diesem Datum. Die Gage eines Musikers, die du beim Gig auch als Ausgabe **Sonstiges** mit seinem Namen im Titel eingetragen hast, bleibt weg, wenn sie in der Datei **Auszahlungen** desselben Jahres steht: Beide Dateien zusammen zählen sie einmal. Ist es nicht eindeutig, bleibt die Ausgabe drin."],
             ["**Auszahlungen**", "Auszahlung an einen Musiker, an dem Tag, an dem sie bezahlt wurde, mit der Zahlungsart."],
           ],
         },

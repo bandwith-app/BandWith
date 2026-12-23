@@ -309,7 +309,7 @@ describe('a pay typed again as an expense: once in the year’s files', () => {
   };
 
   it('confirmed in the year: in the payouts, not in the expenses', () => expect(files(make())).toEqual({ typed: false, expenses: 40, payouts: 200 }));
-  it('typed on no gig, within two weeks: the same', () => expect(files(make({ typed: { event_id: null, date: '2026-12-05' } }))).toEqual({ typed: false, expenses: 40, payouts: 200 }));
+  it('typed on no gig: it stays, whoever it names', () => expect(files(make({ typed: { event_id: null } }))).toEqual({ typed: true, expenses: 240, payouts: 200 }));
   it('sent and not confirmed: no payout in the file, so the expense stays', () => expect(files(make({ pay: { received_at: null } }))).toEqual({ typed: true, expenses: 240, payouts: 0 }));
   it('paid in another year: the expense stays in its own', () => {
     const r = make({ pay: { paid_at: '2027-01-04T15:00:00Z', paid_on: '2027-01-04' }, typed: { date: '2026-12-30' } });
@@ -319,6 +319,73 @@ describe('a pay typed again as an expense: once in the year’s files', () => {
   it('for something else, or one the app can’t place: it stays', () => {
     expect(files(make({ typed: { category: 'RENTAL' } })).typed).toBe(true);
     expect(files(make({ typed: { category: 'TRAVEL' } })).typed).toBe(true);
+  });
+  /** The expenses of $200 left in the file, on a gig with these musicians and subs (all paid $200 and confirmed, unless told). */
+  const left = (titles: string[], people: ({ name: string } & Record<string, unknown>)[] = [{ name: 'Marta C.' }], subs: string[] = []) => {
+    const base = make();
+    const [pay] = base.payouts;
+    const text = expensesCsv(
+      {
+        ...base,
+        payouts: people.map((p, i) => ({ ...pay, userId: `u${i}`, ...p })),
+        deputies: subs.map((name, i) => ({ eventId: 'g', deputyId: `d${i}`, name, fee: 200 })),
+        expenses: titles.map((title, i) => ({ ...base.expenses[0], id: `x${i}`, title })),
+      },
+      2026, L, { us: true, currency: 'USD' },
+    );
+    return titles.filter((title) => text.includes(title.includes(',') ? `,"${title}",` : `,${title},`));
+  };
+  it('another expense of the same amount as a pay: it stays', () => {
+    expect(left(['Sound engineer'])).toEqual(['Sound engineer']);
+    // Part of a word is not a name.
+    expect(left(['Martas van', 'Smarta lights'])).toEqual(['Martas van', 'Smarta lights']);
+    // The one that names the musician goes, whichever was typed first.
+    expect(left(['Sound engineer', 'Marta'])).toEqual(['Sound engineer']);
+  });
+  it('a sub with the same fee, who is never in the payouts file: it stays', () => {
+    expect(left(['Rosa Diaz', 'Cash for Rosa'], undefined, ['Rosa Diaz'])).toEqual(['Rosa Diaz', 'Cash for Rosa']);
+    // The sub has the musician's first name.
+    expect(left(['Marta'], undefined, ['Marta Ruiz'])).toEqual(['Marta']);
+    expect(left(['Marta Ruiz'], undefined, ['Marta Ruiz'])).toEqual(['Marta Ruiz']);
+    expect(left(['Marta C.'], undefined, ['Marta Ruiz'])).toEqual([]);
+  });
+  it('the musician’s name, first or full, any case, with or without accents', () => {
+    for (const title of ['Marta', 'Marta’s pay', 'Cash for Marta C.', 'MARTA pay', 'marta c', 'Màrta (drums)']) expect(left([title]), title).toEqual([]);
+    expect(left(['Jose'], [{ name: 'José Álvarez' }])).toEqual([]);
+    expect(left(['José A.', 'jose alvarez'], [{ name: 'José Álvarez' }])).toEqual(['jose alvarez']);
+    expect(left(['Marta R.'])).toEqual(['Marta R.']);
+    expect(left(['Marta'], [{ name: null as unknown as string }])).toEqual(['Marta']);
+  });
+  it('someone else with that first name, or a name that is also a word: it stays', () => {
+    for (const title of ['Marta Ruiz', 'Cash for Marta Ruiz', 'marta ruiz', 'MARTA RUIZ']) expect(left([title]), title).toEqual([title]);
+    for (const [name, title] of [['A. Rossi', 'A new cable'], ['J. Smith', 'J hooks'], ['DJ Max', 'DJ controller'], ['Big Joe', 'Big amp'], ['St. Vincent', 'St. Mary hall fee'], ['Van Morrison', 'Van rental'], ['Bill Evans', 'Bill from the venue'], ['मीरा', 'मोर पंख']])
+      expect(left([title], [{ name }]), title).toEqual([title]);
+    for (const [name, title] of [['A. Rossi', 'Cash for A. Rossi'], ['DJ Max', 'DJ Max'], ['Bill Evans', 'bill evans pay'], ['Łukasz Nowak', 'Cash for Lukasz'], ['मीरा', 'मीरा']])
+      expect(left([title], [{ name }]), title).toEqual([]);
+  });
+  it('two musicians with the same first name', () => {
+    const both = [{ name: 'Marta C.' }, { name: 'Marta R.' }];
+    // Each pay is one line, no more.
+    expect(left(['Marta'], both)).toEqual([]);
+    expect(left(['Cash Marta', 'Marta C.', 'Marta'], both)).toHaveLength(1);
+    // Only one of them is in the file: which one is meant isn't sure without the rest of the name.
+    const one = [both[0], { ...both[1], receivedAt: null }];
+    expect(left(['Marta'], one)).toEqual(['Marta']);
+    expect(left(['Marta C.'], one)).toEqual([]);
+    expect(left(['Marta R.'], one)).toEqual(['Marta R.']);
+    expect(left(['Marta'], [both[0], { ...both[1], fee: 300 }])).toEqual(['Marta']);
+  });
+  it('two people named: not one’s pay', () => {
+    const both = [{ name: 'Marta C.' }, { name: 'Leo M.' }];
+    expect(left(['Marta and Leo', 'Marta C. + Leo'], both)).toEqual(['Marta and Leo', 'Marta C. + Leo']);
+    for (const title of ['Marta + Leo', 'Marta & Leo', 'Marta, Leo', 'Marta/Leo']) expect(left([title], both), title).toEqual([title]);
+    // A short name, or one that is also a word, is someone else too: a musician's or a sub's.
+    const cash = [{ name: 'Marta C.' }];
+    expect(left(['Marta and Jo'], [...cash, { name: 'Jo Smith' }])).toEqual(['Marta and Jo']);
+    expect(left(['Marta and Jo'], cash, ['Jo Smith'])).toEqual(['Marta and Jo']);
+    expect(left(['Marta and Bill'], cash, ['Bill Evans'])).toEqual(['Marta and Bill']);
+    for (const title of ['Marta', 'Cash for Marta C.', 'MARTA pay']) expect(left([title], both, ['Jo Smith']), title).toEqual([]);
+    expect(left(['Marta C. and Marta R.'], [{ name: 'Marta C.' }, { name: 'Marta R.' }])).toEqual(['Marta C. and Marta R.']);
   });
   it('a gig in euros: in its own currency', () => {
     const r = make({ gig: { currency: 'EUR' } });

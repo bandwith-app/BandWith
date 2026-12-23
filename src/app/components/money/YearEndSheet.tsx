@@ -85,15 +85,14 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     };
   }, [open, bandId, currency]);
 
-  // The year's rows, and a month more on each side: a pay typed again as an expense around New Year is found
-  // (expensesCsv). Every file and total keeps to the year by itself.
+  // The year's rows.
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     setRows(null);
     setLoadError(null);
     setError(null);
-    void getMoneyOverviewRows(bandId, `${year - 1}-12-01`, `${year + 1}-01-31`).then((res) => {
+    void getMoneyOverviewRows(bandId, `${year}-01-01`, `${year}-12-31`).then((res) => {
       if (cancelled) return;
       if (res.missing) setLoadError(t('Exports arrive with the next update.'));
       else if (res.error || !res.data) setLoadError(t('The numbers could not be loaded. Check your connection and try again.'));
@@ -104,9 +103,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     };
   }, [open, bandId, year, t]);
 
-  // The band's unknown: a gig's of the year, before one of the month around it.
-  const gigCurrency = (rows?.gigs.find((g) => g.currency && g.date.startsWith(`${year}-`)) ?? rows?.gigs.find((g) => g.currency))?.currency;
-  const code = (bandCurrency || gigCurrency || 'USD').toUpperCase();
+  const code = (bandCurrency || rows?.gigs.find((g) => g.currency)?.currency || 'USD').toUpperCase();
   const money = (v: number) => formatMoneyExact(v, currencySymbol(code), intlLocale());
   const usPack = us && !w9Missing;
   // One total per currency (180): the band's currency; a gig in another one apart, in its own.
