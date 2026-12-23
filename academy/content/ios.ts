@@ -17,7 +17,7 @@ import type { AreaModule, Article, Block } from './types';
 type Lang = 'en' | 'it' | 'es' | 'fr' | 'de' | 'pt';
 
 /** What must not be read in the iOS app, in any language. */
-export const OTHER_PLATFORMS = /android|google\s*play|play\s*store|\bapk\b|testflight|surface duo|samsung|galaxy/i;
+export const OTHER_PLATFORMS = /android|google\s*play|play\s*store|\bapk\b|testflight|surface duo|samsung|galaxy|keystore/i;
 
 /** Articles about another platform. */
 export const DROP_ARTICLES = ['android-app'];
@@ -36,6 +36,22 @@ export const EDITS: Record<string, Record<Lang, Edit>> = {
     fr: [' (Récents sur Android)', ''],
     de: [' (unter Android „Zuletzt verwendet“)', ''],
     pt: [' (Recentes no Android)', ''],
+  },
+  'quick-sign-in/0': {
+    en: ['(Keychain or Keystore)', '(Keychain)'],
+    it: ['Portachiavi o Keystore', 'Portachiavi'],
+    es: ['Keychain o Keystore', 'Keychain'],
+    fr: ['Trousseau ou Keystore', 'Trousseau'],
+    de: ['Schlüsselbund oder Keystore', 'Schlüsselbund'],
+    pt: ['Keychain ou Keystore', 'Keychain'],
+  },
+  'quote-drafts/0.0': {
+    en: ['(**Close quote wizard**) or **Cancel**, or use the system back gesture.', '(**Close quote wizard**) or **Cancel**.'],
+    it: ['o **Annulla**, oppure usa il gesto indietro di sistema.', 'o **Annulla**.'],
+    es: ['o **Cancelar**, o usa el gesto de volver del sistema.', 'o **Cancelar**.'],
+    fr: ['ou **Annuler**, ou utilise le geste retour du système.', 'ou **Annuler**.'],
+    de: ['oder **Abbrechen** oder nutze die Zurück-Geste des Systems.', 'oder **Abbrechen**.'],
+    pt: ['ou em **Cancelar**, ou use o gesto de voltar do sistema.', 'ou em **Cancelar**.'],
   },
   'back-behaviour/3.2': {
     en: ["the browser's Back works like Android Back but never exits;", "the browser's Back closes one layer at a time;"],

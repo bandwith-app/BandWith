@@ -5,15 +5,15 @@
  * - The legal and help pages ship in every app: neutral words only.
  * - The app's own texts: a text may name another platform only when it is
  *   listed in NOT_ON_IOS with why an iPhone never shows it.
- * - The guide: academyIos.test.ts.
+ * - The guide: src/lib/__tests__/academyIos.test.ts.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { OTHER_PLATFORMS } from '../../../academy/content/ios';
+import { OTHER_PLATFORMS } from '../academy/content/ios';
 
-const ROOT = path.resolve(__dirname, '../../..');
+const ROOT = path.resolve(__dirname, '..');
 const read = (p: string) => readFileSync(path.join(ROOT, p), 'utf8');
 
 const APK_FAREWELL = 'the last APK before Google Play (isApkFarewellBuild: Android only)';
@@ -84,7 +84,7 @@ describe('the iOS app names no other mobile platform', () => {
   });
 
   it.each(['it', 'es', 'fr', 'de', 'pt'])('a translation names one only where the English does (%s)', async (l) => {
-    const dict = (await import(`../i18n/locales/${l}.ts`)).default as Record<string, string>;
+    const dict = (await import(`../src/lib/i18n/locales/${l}.ts`)).default as Record<string, string>;
     const wrong = Object.entries(dict).filter(([en, tr]) => (OTHER_PLATFORMS.test(tr) || OTHER_PLATFORMS.test(en)) && !(en in NOT_ON_IOS));
     expect(wrong).toEqual([]);
   });

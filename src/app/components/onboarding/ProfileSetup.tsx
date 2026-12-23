@@ -177,8 +177,8 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
           <button
             type="button"
             onClick={() => setEditingName(true)}
-            aria-label={noName ? t('Add your name') : t('Change your name')}
-            className="bw-label-sm underline underline-offset-4 text-foreground shrink-0 min-h-11 px-1"
+            aria-label={noName ? `${t('Add')}: ${t('Your name')}` : t('Change your name')}
+            className="bw-label-sm underline underline-offset-4 text-foreground shrink-0 min-h-11 min-w-11 px-1 text-right"
           >
             {noName ? t('Add') : t('Change')}
           </button>

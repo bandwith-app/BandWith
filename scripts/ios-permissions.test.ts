@@ -71,7 +71,7 @@ function fileInputs(file: string): FileInput[] {
     if (ts.isJsxSelfClosingElement(n) || ts.isJsxOpeningElement(n)) {
       const attr = (name: string) => n.attributes.properties.find((p): p is ts.JsxAttribute => ts.isJsxAttribute(p) && p.name.getText() === name)?.initializer;
       const type = attr('type')?.getText();
-      if (type && /^\{?['"]file['"]\}?$/.test(type)) {
+      if (type && /['"]file['"]/.test(type)) {
         const a = attr('accept');
         const inner = a && ts.isJsxExpression(a) ? a.expression : a;
         const literal = inner && ts.isStringLiteralLike(inner) ? inner.text : undefined;
@@ -84,6 +84,13 @@ function fileInputs(file: string): FileInput[] {
     }
     // document.createElement('input') with type = 'file'
     if (ts.isBinaryExpression(n) && /\.type$/.test(n.left.getText()) && /^['"]file['"]$/.test(n.right.getText())) {
+      found.push({ at: `${file}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}`, accept: undefined, expression: 'made in code' });
+    }
+    // setAttribute('type', 'file') and createElement('input', { type: 'file' })
+    if (
+      (ts.isCallExpression(n) && /\.setAttribute$/.test(n.expression.getText()) && /^['"]type['"]$/.test(n.arguments[0]?.getText() ?? '') && /^['"]file['"]$/.test(n.arguments[1]?.getText() ?? '')) ||
+      (ts.isPropertyAssignment(n) && /^['"]?type['"]?$/.test(n.name.getText()) && /^['"]file['"]$/.test(n.initializer.getText()) && /createElement\(/.test(n.parent.parent.getText().slice(0, 40)))
+    ) {
       found.push({ at: `${file}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}`, accept: undefined, expression: 'made in code' });
     }
     ts.forEachChild(n, visit);
@@ -165,18 +172,24 @@ describe('iOS permission texts', () => {
   });
 
   it('knows every native plugin, with a text for what it reaches', () => {
-    const pods = [...new Set([...read('ios/App/Podfile').matchAll(/^\s*pod '([^']+)'/gm)].map((m) => m[1]))];
+    const pods = [...new Set([...read('ios/App/Podfile').matchAll(/^\s*pod ['"]([^'"]+)['"]/gm)].map((m) => m[1]))];
     expect(pods.filter((p) => !(p in PODS))).toEqual([]);
     for (const p of pods) for (const key of PODS[p]) hasText(key);
   });
 
   it('knows every framework of the app’s own Swift, with a text for what it reaches', () => {
-    const swift = readdirSync(path.join(ROOT, 'ios/App/App')).filter((f) => f.endsWith('.swift')).map((f) => read(`ios/App/App/${f}`)).join('\n');
-    const used = [...new Set([...swift.matchAll(/^import (\w+)/gm)].map((m) => m[1]))];
+    const swift = (readdirSync(path.join(ROOT, 'ios/App/App'), { recursive: true }) as string[]).filter((f) => f.endsWith('.swift') && !f.startsWith('public')).map((f) => read(`ios/App/App/${f}`)).join('\n');
+    const used = [...new Set([...swift.matchAll(/^\s*(?:@\w+\s+)*import (?:(?:class|struct|enum|protocol|func|var|let|typealias) )?(\w+)/gm)].map((m) => m[1]))];
     expect(used.filter((f) => !(f in FRAMEWORKS))).toEqual([]);
     for (const f of used) for (const key of FRAMEWORKS[f]) hasText(key);
     // AVFoundation plays; recording would need the microphone's reason in its text.
     expect(swift).not.toMatch(/\.playAndRecord|\.record\b|AVAudioRecorder|AVCaptureDevice|requestRecordPermission/);
+  });
+
+  it('has no file input in the pages that ship as they are', () => {
+    const pages = (readdirSync(path.join(ROOT, 'public'), { recursive: true }) as string[]).filter((f) => f.endsWith('.html'));
+    expect(pages.length).toBeGreaterThan(5);
+    expect(pages.filter((f) => /type=["']?file/i.test(read(`public/${f}`)))).toEqual([]);
   });
 
   it('asks the web view for nothing else (microphone, camera, location)', () => {

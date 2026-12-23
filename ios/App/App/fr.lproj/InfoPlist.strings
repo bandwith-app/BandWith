@@ -1,5 +1,5 @@
 "CFBundleDisplayName" = "BandWith";
-"NSFaceIDUsageDescription" = "BandWith utilise Face ID pour déverrouiller l'app et vous connecter rapidement et en toute sécurité.";
+"NSFaceIDUsageDescription" = "BandWith utilise Face ID pour déverrouiller l'app et te connecter rapidement et en toute sécurité.";
 "NSBluetoothAlwaysUsageDescription" = "Quand Live est ouvert, BandWith utilise le Bluetooth pour que l'appareil du leader garde ceux des autres membres du groupe sur le même morceau quand il n'y a pas d'internet.";
 "NSCameraUsageDescription" = "BandWith utilise l’appareil photo quand tu prends une photo ou une vidéo pour un chat, ou une photo pour un morceau, les fichiers du groupe, un contrat signé, ton profil, le logo du groupe ou ta signature.";
 "NSMicrophoneUsageDescription" = "BandWith utilise le micro quand tu enregistres une vidéo dans l’app, par exemple pour l’envoyer dans un chat. Il n’écoute à aucun autre moment.";

@@ -357,10 +357,18 @@ export function mentionedInMessage(content: string | null | undefined, people: {
   const byLength = people
     .filter((p) => p.id && p.id !== excludeId && p.name.trim())
     .sort((a, b) => b.name.trim().length - a.name.trim().length);
+  // Two people with one name ("Member" twice, with no name given): both are told.
+  const read = new Set<string>();
   for (const p of byLength) {
+    const key = p.name.trim().toLowerCase();
+    if (read.has(key)) {
+      if (!found.includes(p.id)) found.push(p.id);
+      continue;
+    }
     const re = new RegExp(`@${escapeRe(p.name.trim())}(?=$|[\\s.,;:!?)\\]}'"’])`, 'giu');
     if (re.test(rest)) {
       if (!found.includes(p.id)) found.push(p.id);
+      read.add(key);
       rest = rest.replace(re, ' ');
     }
   }

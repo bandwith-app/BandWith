@@ -82,6 +82,10 @@ describe('chat push: only the caller’s own recent message', () => {
     expect(words).toHaveLength(6);
     for (const w of words) expect(mentionsAmong(`@${w} load-in at 6`, roster, ['sam', 'dana']), w).toEqual(['sam']);
     expect(mentionsAmong('@Dana Cole hi', roster, ['sam', 'dana'])).toEqual(['dana']);
+    // Two of them in one chat: both are told, whoever the app asked for.
+    const two = ['sam', 'kim'].flatMap((id) => mentionNames(null, hidden).map((name) => ({ id, name })));
+    expect(mentionsAmong('@Member hi', two, ['sam'])).toEqual(['sam']);
+    expect(mentionsAmong('@Member hi', two, ['kim'])).toEqual(['kim']);
     expect(mentionNames(null, 'alex@example.com')).toEqual(['alex@example.com']);
     expect(mentionNames(null, null)).toEqual([]);
   });

@@ -59,7 +59,7 @@ describe('Tell us about you, signed in with Apple', () => {
 
   it('a name can be added, of any length', async () => {
     screenUp();
-    fireEvent.click(screen.getByRole('button', { name: 'Add your name' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add: Your name' }));
     fireEvent.change(screen.getByPlaceholderText('Your name'), { target: { value: 'J' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guitar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
