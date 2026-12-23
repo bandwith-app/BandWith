@@ -524,7 +524,7 @@ const basics: AreaText = {
           head: ["Sección", "Admin", "Miembro"],
           rows: [
             ["**Te toca**", "Lo que te espera: tus respuestas a conciertos y ensayos, los posibles conciertos, los pagos pendientes después de un show, las encuestas y propuestas de ensayo, los músicos que no han respondido, los presupuestos sin respuesta, las tareas para ti y las canciones para practicar", "Tus respuestas a conciertos y ensayos, los posibles conciertos, lo que te deben, las encuestas de ensayo por votar, las tareas para ti y las canciones para practicar"],
-            ["**Siguiente**", "El próximo concierto o ensayo: fecha, horas, lugar y montaje. En un concierto, también quién se apunta y cómo va la preparación del show", "El próximo concierto o ensayo: fecha, horas, lugar y montaje, con tu propio caché y tu citación"],
+            ["**Siguiente**", "El próximo concierto o ensayo: fecha, horas, lugar, montaje y prueba de sonido. En un concierto, también quién se apunta y cómo va la preparación del show", "El próximo concierto o ensayo: fecha, horas, lugar, montaje y prueba de sonido, con tu propio caché"],
             ["**Próximamente**", "Hasta 3 eventos después de ese; los conciertos muestran el caché de la banda", "Hasta 3 eventos después de ese; los conciertos muestran tu propio caché"],
             ["**Borradores**", "Tus conciertos, ensayos y presupuestos sin terminar ([[drafts]])", "No se muestra"],
             ["Tarjetas de cifras (2 × 2)", "**FECHAS CONFIRMADAS**, **PRÓXIMOS ENSAYOS**, **PRESUPUESTOS ACTIVOS**, **INGRESOS**", "**FECHAS CONFIRMADAS**, **PRÓXIMOS ENSAYOS**, **PAGO POR VENIR**, **TOCADO · {year}** (solo tus propios cachés; los dos abren **Mi dinero**)"],

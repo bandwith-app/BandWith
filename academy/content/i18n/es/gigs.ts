@@ -42,7 +42,7 @@ const gigs: AreaText = {
             "El color y el tipo del evento (**CONCIERTO**, **ENSAYO**, **PRESUPUESTO**, **BORRADOR** o **PERSONAL**) y una etiqueta de estado como **CONFIRMADO**, **SEMANAL**, **ENVIADO** o **BORRADOR · SOLO TÚ**.",
             "El nombre de la banda, si estás en más de una.",
             "La fecha, la hora de inicio, el lugar y la dirección.",
-            "Dos indicadores. A la izquierda: **FORMACIÓN** (conciertos y presupuestos) o **VOY** (ensayos). A la derecha: **CACHÉ** para los admins, **TU CACHÉ** para los miembros, **PRESUPUESTO** en los presupuestos o **DURACIÓN** en los ensayos.",
+            "Dos indicadores. A la izquierda: **FORMACIÓN** (conciertos y presupuestos) o **VOY** (ensayos: cuántos han dicho que sí, de todos los convocados). A la derecha: **CACHÉ** para los admins, **TU CACHÉ** para los miembros, **PRESUPUESTO** en los presupuestos o **DURACIÓN** en los ensayos.",
             "Un botón de aviso como **Faltan 2 datos** cuando falta el lugar, la fecha o el caché. Tócalo para ver la lista en **Faltan datos**. Los admins tocan una línea para abrir el evento con ese campo listo para rellenar (por ejemplo **Falta la sala** abre **Sala y ubicación**); **Editar** abre el evento. Los admins también ven avisos como **Aún sin hora de inicio**, **Sin hora de fin**, **Sin datos del cliente** o **Sin equipo asignado**.",
             "**Sinc.**, con una flecha que gira, en un evento guardado sin conexión que aún no ha llegado al servidor. Consulta [[live-updates-and-offline]].",
           ],
@@ -1684,7 +1684,7 @@ const gigs: AreaText = {
         {
           type: "list",
           items: [
-            "La tarjeta **Siguiente** muestra el próximo concierto o ensayo: su fecha y sus horas, el lugar y el montaje. En un concierto, los admins ven también quién se apunta y **Listo {done}/{total}**; los miembros ven **Tu caché {amount}** y **Citación {time}**. Un show que pasa de medianoche sigue aquí, con **Hasta las {time}**, hasta que termina.",
+            "La tarjeta **Siguiente** muestra el próximo concierto o ensayo: su fecha y sus horas, el lugar, el montaje y la prueba de sonido. En un concierto, los admins ven también quién se apunta y **Listo {done}/{total}**; los miembros ven **Tu caché {amount}**. Un show que pasa de medianoche sigue aquí, con **Hasta las {time}**, hasta que termina.",
             "El día del concierto el botón grande de la tarjeta es **Live**, que abre el concierto directamente en el Live. Los demás días, **Abrir** abre el concierto, igual que un toque en cualquier otra parte de la tarjeta.",
             "**Te toca** muestra **Pagos pendientes** a los admins o **Te deben {amount}** a los miembros. Consulta [[fee-and-payouts-on-a-gig]].",
             "**Borradores** (admins): tus conciertos, ensayos y presupuestos sin terminar. **Solo tú los ves.**",

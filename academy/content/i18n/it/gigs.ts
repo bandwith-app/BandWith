@@ -43,7 +43,7 @@ const gigs: AreaText = {
             "Il colore e il tipo dell’evento (**GIG**, **PROVA**, **PREVENTIVO**, **BOZZA** o **PERSONALE**) e un’etichetta di stato come **CONFERMATO**, **SETTIMANALE**, **INVIATO** o **BOZZA · SOLO TU**.",
             "Il nome della band, se fai parte di più band.",
             "Data, orario di inizio, locale e indirizzo.",
-            "Due indicatori. A sinistra: **FORMAZIONE** (gig e preventivi) o **CI SONO** (prove). A destra: **COMPENSO** per gli admin, **IL TUO COMPENSO** per i membri, **PREVENTIVO** sui preventivi o **DURATA** sulle prove.",
+            "Due indicatori. A sinistra: **FORMAZIONE** (gig e preventivi) o **CI SONO** (prove: quanti hanno detto sì, su tutti gli invitati). A destra: **COMPENSO** per gli admin, **IL TUO COMPENSO** per i membri, **PREVENTIVO** sui preventivi o **DURATA** sulle prove.",
             "Un pulsante di avviso come **2 dati mancanti** quando manca il locale, la data o il compenso. Toccalo per vedere l’elenco sotto **Dati mancanti**. Gli admin toccano una riga per aprire l’evento con quel campo pronto da compilare (per esempio **Manca il locale** apre **Locale e indirizzo**); **Modifica** apre l’evento. Gli admin vedono anche suggerimenti come **Orario di inizio da definire**, **Nessun orario di fine**, **Nessun dato cliente** o **Nessun team assegnato**.",
             "**Sincr.**, con una freccia che gira, su un evento salvato offline che non ha ancora raggiunto il server. Vedi [[live-updates-and-offline]].",
           ],
@@ -1692,7 +1692,7 @@ const gigs: AreaText = {
         {
           type: "list",
           items: [
-            "La scheda **A seguire** mostra il prossimo gig o la prossima prova: data e orari, il luogo e il carico. Su un gig, gli admin vedono anche chi c’è e **Pronto {done}/{total}**; i membri vedono **Il tuo cachet {amount}** e **Convocazione {time}**. Uno show che va oltre la mezzanotte resta qui, con **Fino alle {time}**, finché non finisce.",
+            "La scheda **A seguire** mostra il prossimo gig o la prossima prova: data e orari, il luogo, il carico e il soundcheck. Su un gig, gli admin vedono anche chi c’è e **Pronto {done}/{total}**; i membri vedono **Il tuo cachet {amount}**. Uno show che va oltre la mezzanotte resta qui, con **Fino alle {time}**, finché non finisce.",
             "Il giorno del gig il pulsante grande della scheda è **Live**, che apre il gig direttamente in Live. Negli altri giorni, **Apri** apre il gig, come un tocco in qualsiasi altro punto della scheda.",
             "**Tocca a te** elenca **Pagamenti da fare** per gli admin o **Ti spettano {amount}** per i membri. Vedi [[fee-and-payouts-on-a-gig]].",
             "**Bozze** (admin): i tuoi gig, prove e preventivi non finiti. **Le vedi solo tu.**",

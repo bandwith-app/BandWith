@@ -527,7 +527,7 @@ const basics: AreaText = {
           head: ["Bereich", "Admin", "Mitglied"],
           rows: [
             ["**Du bist dran**", "Was auf dich wartet: deine Antworten auf Gigs und Proben, mögliche Gigs, offene Auszahlungen nach einem Auftritt, Probenumfragen und Probenvorschläge, Musiker, die nicht geantwortet haben, Angebote ohne Antwort, Aufgaben für dich und Songs zum Üben", "Deine Antworten auf Gigs und Proben, mögliche Gigs, was dir zusteht, Probenumfragen, in denen du abstimmen sollst, Aufgaben für dich und Songs zum Üben"],
-            ["**Als Nächstes**", "Der nächste Gig oder die nächste Probe: Datum, Zeiten, Ort und Load-in. Bei einem Gig auch, wer dabei ist und wie bereit die Show ist", "Der nächste Gig oder die nächste Probe: Datum, Zeiten, Ort und Load-in, mit deiner eigenen Gage und deinem Treffpunkt"],
+            ["**Als Nächstes**", "Der nächste Gig oder die nächste Probe: Datum, Zeiten, Ort, Load-in und Soundcheck. Bei einem Gig auch, wer dabei ist und wie bereit die Show ist", "Der nächste Gig oder die nächste Probe: Datum, Zeiten, Ort, Load-in und Soundcheck, mit deiner eigenen Gage"],
             ["**Demnächst**", "Bis zu 3 Termine danach; Gigs zeigen die Band-Gage", "Bis zu 3 Termine danach; Gigs zeigen deine eigene Gage"],
             ["**Entwürfe**", "Deine unfertigen Gigs, Proben und Angebote ([[drafts]])", "Nicht angezeigt"],
             ["Zahlenkarten (2 × 2)", "**BESTÄTIGTE GIGS**, **NÄCHSTE PROBEN**, **OFFENE ANGEBOTE**, **EINNAHMEN**", "**BESTÄTIGTE GIGS**, **NÄCHSTE PROBEN**, **KOMMENDE GAGE**, **GESPIELT · {year}** (nur deine eigenen Gagen; beide öffnen **Mein Geld**)"],

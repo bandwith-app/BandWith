@@ -43,7 +43,7 @@ const gigs: AreaText = {
             "La couleur et le type d’événement (**CONCERT**, **RÉPÉTITION**, **DEVIS**, **BROUILLON** ou **PERSO**), et une pastille d’état comme **CONFIRMÉ**, **HEBDO**, **ENVOYÉ** ou **BROUILLON · TOI SEUL**.",
             "Le nom du groupe, quand tu fais partie de plusieurs groupes.",
             "Date, heure de début, salle et adresse.",
-            "Deux jauges. À gauche : **LINE-UP** (concerts et devis) ou **PRÉSENT** (répétitions). À droite : **CACHET** pour les admins, **TON CACHET** pour les membres, **DEVIS** sur les devis, ou **DURÉE** sur les répétitions.",
+            "Deux jauges. À gauche : **LINE-UP** (concerts et devis) ou **PRÉSENT** (répétitions : combien ont dit oui, sur toutes les personnes invitées). À droite : **CACHET** pour les admins, **TON CACHET** pour les membres, **DEVIS** sur les devis, ou **DURÉE** sur les répétitions.",
             "Un bouton d’alerte comme **2 infos manquantes** quand la salle, la date ou le cachet manque. Touche-le pour voir la liste sous **Infos manquantes**. Les admins touchent une ligne pour ouvrir l’événement avec ce champ prêt à remplir (par exemple **Salle manquante** ouvre **Salle & adresse**) ; **Modifier** ouvre l’événement. Les admins voient aussi des indications comme **Pas encore d’heure de début**, **Pas d’heure de fin**, **Pas d’infos client** ou **Aucune équipe assignée**.",
             "**Synchro**, avec une flèche qui tourne, sur un événement enregistré hors ligne qui n’a pas encore atteint le serveur. Voir [[live-updates-and-offline]].",
           ],
@@ -1692,7 +1692,7 @@ const gigs: AreaText = {
         {
           type: "list",
           items: [
-            "La carte **À suivre** montre le prochain concert ou la prochaine répétition : sa date et ses horaires, le lieu et l’arrivée. Sur un concert, les admins voient aussi qui en est et **Prêt {done}/{total}** ; les membres voient **Votre cachet {amount}** et **Convocation {time}**. Un concert qui dépasse minuit reste ici, avec **Jusqu’à {time}**, jusqu’à sa fin.",
+            "La carte **À suivre** montre le prochain concert ou la prochaine répétition : sa date et ses horaires, le lieu, l’arrivée et la balance. Sur un concert, les admins voient aussi qui en est et **Prêt {done}/{total}** ; les membres voient **Votre cachet {amount}**. Un concert qui dépasse minuit reste ici, avec **Jusqu’à {time}**, jusqu’à sa fin.",
             "Le jour du concert, le grand bouton de la carte est **Live**, qui ouvre directement le concert dans le Live. Les autres jours, **Ouvrir** ouvre le concert, tout comme toucher la carte n’importe où ailleurs.",
             "**À vous** liste **Paiements à faire** pour les admins ou **On te doit {amount}** pour les membres. Voir [[fee-and-payouts-on-a-gig]].",
             "**Brouillons** (admins) : tes concerts, répétitions et devis inachevés. **Toi seul les vois.**",
