@@ -5,11 +5,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 
-const db = vi.hoisted(() => ({ status: 'confirmed', fail: false, wait: null as Promise<void> | null }));
+const db = vi.hoisted(() => ({ user: 'u-2', status: 'confirmed', fail: false, wait: null as Promise<void> | null }));
 vi.mock('@/lib/supabase', () => {
   const answer = async () => {
     await db.wait;
-    return db.fail ? { data: null, error: { message: 'down' } } : { data: [{ user_id: 'u-2', status: db.status, role: 'Bass' }], error: null };
+    return db.fail ? { data: null, error: { message: 'down' } } : { data: [{ user_id: db.user, status: db.status, role: 'Bass' }], error: null };
   };
   const chain: any = new Proxy(function () {}, {
     get: (_t, prop) => (prop === 'then' ? (ok: any, no: any) => answer().then(ok, no) : chain),
@@ -31,6 +31,7 @@ vi.mock('@/lib/services/payouts', async (orig) => ({
 }));
 vi.mock('@/lib/services/lineupNames', () => ({ lineupNames: vi.fn(async () => new Map()) }));
 
+import { lineupNames } from '@/lib/services/lineupNames';
 import { useEventMembers } from '../useEventMembers';
 
 const band = { id: 'band-1', members: [{ user_id: 'u-2', profile: { full_name: 'Sam Ortiz' }, role: 'member' }] };
@@ -39,7 +40,7 @@ const opts = { eventId: 'evt-1', bandId: 'band-1', currentUserId: 'u-1', bands: 
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
-  Object.assign(db, { status: 'confirmed', fail: false, wait: null });
+  Object.assign(db, { user: 'u-2', status: 'confirmed', fail: false, wait: null });
 });
 
 describe('useEventMembers reload', () => {
@@ -124,5 +125,65 @@ describe('useEventMembers reload', () => {
     expect(result.current.payoutsOld).toBe(true);
     await nothing(result.current);
     await waitFor(() => expect(result.current.payoutsOld).toBe(false), { timeout: 5000 });
+  });
+
+  it('only the fees could not be read again: what the rows said of them stays, and payments come back with the new rows, not before', async () => {
+    const money = (paid: boolean) => ({
+      data: [{ event_id: 'evt-1', user_id: 'u-9', fee: 250, paid_at: paid ? '2026-12-22T20:00:00Z' : null, paid_method: paid ? 'cash' : null }],
+      error: null, detailsSupported: true, receiptsSupported: true,
+    });
+    // Not on the band's roster: the name comes from a read of its own, after the fees.
+    const guest = { ...opts, bands: [{ ...band, members: [] }], selectedBand: { ...band, members: [] } };
+    db.user = 'u-9';
+    pay.money.mockResolvedValueOnce(money(false));
+    const { result } = renderHook(() => useEventMembers(guest));
+    await waitFor(() => expect(result.current.members?.[0].fee).toBe(250));
+
+    // Meanwhile someone else pays them in cash; only the fees fail to load.
+    pay.money.mockResolvedValueOnce({ data: [], error: new Error('down'), detailsSupported: true, receiptsSupported: true });
+    act(() => void result.current.reload());
+    await waitFor(() => expect(result.current.payoutsOld).toBe(true));
+    expect(result.current.members?.[0]).toMatchObject({ fee: 250, paidAt: null, feeUnknown: true });
+
+    // The fees arrive, the name not yet: still the old rows, still no payment.
+    let name = () => {};
+    pay.money.mockResolvedValueOnce(money(true));
+    vi.mocked(lineupNames).mockImplementationOnce(() => new Promise((ok) => (name = () => ok(new Map([['u-9', 'Ana Ruiz']])))));
+    act(() => void result.current.reload());
+    await waitFor(() => expect(pay.money).toHaveBeenCalledTimes(3));
+    await act(() => new Promise((r) => setTimeout(r, 30)));
+    expect(result.current.members?.[0].paidAt).toBeNull();
+    expect(result.current.payoutsOld).toBe(true);
+    await act(async () => void expect(await result.current.setPaid('u-9', true)).toBe(false));
+    expect(pay.one).not.toHaveBeenCalled();
+
+    await act(async () => name());
+    await waitFor(() => expect(result.current.payoutsOld).toBe(false));
+    expect(result.current.members?.[0]).toMatchObject({ fee: 250, paidAt: '2026-12-22T20:00:00Z', paidMethod: 'cash' });
+    expect(result.current.members?.[0].feeUnknown).toBeFalsy();
+  });
+
+  it('paid while a read was on its way: its older answer does not undo the payment, it is read again', async () => {
+    const money = (paid: boolean) => ({
+      data: [{ event_id: 'evt-1', user_id: 'u-2', fee: 250, paid_at: paid ? '2026-12-22T20:00:00Z' : null }],
+      error: null, detailsSupported: true, receiptsSupported: true,
+    });
+    pay.money.mockResolvedValueOnce(money(false));
+    const { result } = renderHook(() => useEventMembers(opts));
+    await waitFor(() => expect(result.current.members?.[0].fee).toBe(250));
+
+    let late = () => {};
+    pay.money.mockImplementationOnce(() => new Promise((ok) => (late = () => ok(money(false))))).mockResolvedValueOnce(money(true));
+    const ended = vi.fn();
+    act(() => void result.current.reload().then(ended));
+    await waitFor(() => expect(pay.money).toHaveBeenCalledTimes(2));
+    await act(async () => void expect(await result.current.setPaid('u-2', true)).toBe(true));
+    const seen: unknown[] = [];
+    await act(async () => late());
+    seen.push(result.current.members?.[0].paidAt);
+    await waitFor(() => expect(pay.money).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(ended).toHaveBeenCalledWith(true));
+    expect(ended).toHaveBeenCalledTimes(1);
+    expect([...seen, result.current.members?.[0].paidAt]).toEqual(['2026-12-22T20:00:00Z', '2026-12-22T20:00:00Z']);
   });
 });

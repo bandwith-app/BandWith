@@ -85,7 +85,9 @@ test('@smoke iPad composer: Rider & stage → Edit list from the keyboard opens 
   const composer = app.page.locator('[data-bw-composer]').last();
   await expect(composer).toBeVisible();
   // Keyboard only: focus the button, press Enter.
-  const riderButton = composer.getByRole('button', { name: new RegExp(`^${app.t('Rider & stage')}`) }).first();
+  // The row that opens it, not the "What does this gig need?" chip of the same name.
+  const chips = await composer.getByTestId('gig-needs').getByRole('button', { name: new RegExp(`^${app.t('Rider & stage')}`) }).count();
+  const riderButton = composer.getByRole('button', { name: new RegExp(`^${app.t('Rider & stage')}`) }).nth(chips);
   await riderButton.focus();
   await app.page.keyboard.press('Enter');
   const sheet = app.page.getByRole('dialog').filter({ hasText: app.t('Rider & stage') }).last();

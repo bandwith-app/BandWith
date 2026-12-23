@@ -387,41 +387,44 @@
     <li><b class="ui">Search documents</b> per titolo, cliente o evento.</li>
     <li>Schede <b class="ui">All</b>, <b class="ui">Contracts</b> e <b class="ui">Riders</b>, ciascuna con il suo conteggio.</li>
     <li><b class="ui">Total docs</b>, <b class="ui">Signed</b> e <b class="ui">Pending</b> (bozza, inviato o visto).</li>
-    <li>Una scheda per documento con stato, cliente, data dell'evento e gig collegato. Toccandola si visualizza; <b class="ui">⋯</b> apre le azioni.</li>
-    <li><b class="ui">+</b> (<b class="ui">Create document</b>) in alto a destra.</li>
+    <li>Una scheda per documento dice a parole a che punto è, con cliente, data dell’evento e gig collegato. Aprendolo si vedono le date Sent, Viewed e Signed, cosa fare ora, il documento e un solo pulsante lime per quel passo; <b class="ui">⋯</b> apre le azioni.</li>
+    <li><b class="ui">New contract</b> in basso; nella scheda Riders diventa <b class="ui">New rider</b>.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Vede, crea, invia, segna come firmati ed elimina tutti i documenti della band.</div>
     <div data-role="member">Nessun accesso: i contratti contengono il cliente e il prezzo del gig, quindi la voce è nascosta e il database non restituisce nulla ai membri.</div>
     <div data-role="deputy">Nessun accesso.</div>
   </div>
-  <div class="devnote" data-devices="tablet">In orizzontale una colonna a sinistra contiene la ricerca, le schede <b class="ui">All</b>, <b class="ui">Contracts</b> e <b class="ui">Riders</b> con i loro conteggi, i tre totali e <b class="ui">Create document</b> in fondo. Il documento toccato si apre accanto all'elenco e la sua riga è evidenziata con un segno di spunta. In verticale le schede stanno in alto, i totali sopra l'elenco e il documento scorre sopra l'elenco da destra.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca e <b class="ui">Create document</b> accanto. Il documento toccato si apre sulla pagina destra.</div>
+  <div class="devnote" data-devices="tablet">In orizzontale una colonna a sinistra contiene la ricerca, le schede <b class="ui">All</b>, <b class="ui">Contracts</b> e <b class="ui">Riders</b> con i loro conteggi, i tre totali e <b class="ui">New contract</b> in fondo. Il documento toccato si apre accanto all'elenco e la sua riga è evidenziata con un segno di spunta. In verticale le schede stanno in alto, i totali sopra l'elenco e il documento scorre sopra l'elenco da destra.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca e <b class="ui">New contract</b> accanto. Il documento toccato si apre sulla pagina destra.</div>
   <div class="devnote" data-devices="duoLaptop">In postura laptop i tre totali stanno nella metà superiore.</div>
 
   <h3 id="art-create-a-contract" data-roles="admin">Creare o modificare un contratto</h3>
   <ol class="steps">
-    <li>In <b class="ui">Contracts &amp; docs</b> toccare <b class="ui">+</b> (<b class="ui">Create document</b>).</li>
-    <li>In <b class="ui">Document type</b> lasciare <b class="ui">Contract</b>.</li>
-    <li>In <b class="ui">For a band event</b> toccare uno dei gig futuri, oppure <b class="ui">None</b>. Un gig <b class="ui">Fills in the event, date and client from the gig.</b> Scegliendo un altro gig si sostituisce tutto ciò che il primo aveva compilato, email del cliente e titolo compresi (un gig senza email mostra <b class="ui">Not in the gig, add it</b>); ciò che si è scritto a mano resta.</li>
-    <li>Verificare <b class="ui">Document title *</b>, <b class="ui">Event name</b>, <b class="ui">Client / venue *</b> e <b class="ui">Client email</b>.</li>
-    <li>Impostare la <b class="ui">Event date</b> ed eventualmente <b class="ui">Valid until</b>.</li>
-    <li>Scrivere le <b class="ui">Notes &amp; terms</b>, oppure toccare <b class="ui">Use standard terms</b> per partire dalle clausole standard (esibizione, compenso e pagamento, cancellazione, locale, ospitalità, pause, registrazioni, forza maggiore) e modificarle.</li>
-    <li>Toccare <b class="ui">Create contract</b>. <b class="ui">Contract created</b>: il contratto nuovo si apre subito, in una scheda che lo mostra.</li>
+    <li>In <b class="ui">Contracts &amp; docs</b> toccare <b class="ui">New contract</b>, poi scegliere un gig in arrivo. Un documento scritto e lasciato a metà è segnato <b class="ui">Not finished</b>.</li>
+    <li>Un gig con l’etichetta <b class="ui">From the quote</b> riporta quanto accettato dal cliente. Con <b class="ui">Has a contract</b> si apre quel contratto, senza crearne un altro; per farne un secondo di proposito, vedere sotto.</li>
+    <li>Nessun gig da scegliere? Toccare <b class="ui">Without a gig</b>, oppure <b class="ui">Blank document</b> per scrivere da zero. Da nove gig in su c’è anche la ricerca.</li>
+    <li>In <b class="ui">Read it, then send it</b> compilare solo ciò che viene chiesto in alto, per esempio il cliente e la <b class="ui">Client email</b> (senza gig anche nome e data dell’evento; in un documento vuoto il titolo). Il resto è in <b class="ui">Details</b>, con <b class="ui">Valid until</b>.</li>
+    <li>Leggere il contratto come lo leggerà il cliente. Per cambiare il testo toccare <b class="ui">Edit the text</b>, poi <b class="ui">Done</b>.</li>
+    <li>Toccare <b class="ui">Send</b>: il contratto viene salvato e si apre subito <b class="ui">Send to {client}</b>. Se manca qualcosa, lo dice accanto al campo.</li>
+    <li>Non è il momento di inviarlo? Toccare <b class="ui">Save for later</b>: resta una bozza.</li>
   </ol>
-  <p>Da un preventivo accettato, <b class="ui">Prepare contract</b> apre questo modulo già compilato con gig, cliente, email e data, con il titolo <b class="ui">Performance agreement · {event}</b>. <b class="ui">From the quote</b> mostra <b class="ui">Fee</b>, <b class="ui">Deposit</b>, <b class="ui">When and where</b> e <b class="ui">Cancellation</b> accettati dal cliente, e le <b class="ui">Notes &amp; terms</b> partono da lì: acconto del preventivo (la cifra già registrata sul gig, se è stato segnato come ricevuto) e cancellazione del preventivo, mai quelli standard.</p>
-  <p>Da un gig, la riga di preparazione <b class="ui">No contract yet</b> apre lo stesso modulo compilato per quel gig (<a data-ref="show-readiness">preparazione dello spettacolo</a>); <b class="ui">Contract signed</b> o <b class="ui">Contract not signed yet</b> apre il contratto di quel gig. Indietro, dal modulo o da <b class="ui">Contracts &amp; docs</b>, riporta al gig.</p>
-  <figure class="shot" data-shot="contracts-new-for-gig" data-device="phone"><figcaption>Create contract aperto da «No contract yet» su un gig: titolo, evento, cliente, email e data già compilati.</figcaption></figure>
-  <p>Per modificare un documento: toccarlo e poi <b class="ui">Edit</b>, oppure <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>, e confermare con <b class="ui">Save changes</b>. Un contratto firmato non è più modificabile. Modificare un contratto che il cliente ha già (Sent) lo riporta in <b class="ui">Draft</b>: il contratto dice <b class="ui">Changed after sending: the client still has the version sent before.</b> e il pulsante diventa <b class="ui">Send again</b>.</p>
+  <p>Da un preventivo accettato, <b class="ui">Prepare contract</b> porta direttamente a quella pagina, compilata con gig, cliente, email e data, con il titolo <b class="ui">Performance agreement · {event}</b>. <b class="ui">What the client gets · From the quote</b> mostra <b class="ui">Fee</b>, <b class="ui">Deposit</b>, <b class="ui">Date</b>, <b class="ui">Venue</b> e <b class="ui">Cancellation</b> accettati dal cliente, e le <b class="ui">Notes &amp; terms</b> partono da lì: acconto del preventivo (la cifra già registrata sul gig, se è stato segnato come ricevuto) e cancellazione del preventivo, mai quelli standard. Senza un preventivo accettato usa le condizioni standard e avvisa che il compenso non c’è: va aggiunto prima di inviare.</p>
+  <p><b class="ui">What the client gets</b> resta in vista sopra il testo, anche con <b class="ui">Details</b> chiuso: compenso, data, locale ed email. Ciò che il testo non dice è segnalato, per esempio <b class="ui">Not in the text</b>. <b class="ui">Add the venue to the text</b> inserisce il locale.</p>
+  <p>Se data, locale, cliente o email del gig cambiano prima dell’invio, la bozza lo dice ed elenca cosa è cambiato. <b class="ui">Update the draft</b> cambia solo quello e lascia le parole della band. Se le condizioni del preventivo non sono nel testo, l’app chiede prima di metterle al suo posto. <b class="ui">Undo</b> rimette tutto com’era; <b class="ui">Keep it as it is</b> non tocca la bozza. Un contratto che il cliente ha già non viene mai riscritto: l’app dice solo cosa è cambiato.</p>
+  <p>Rifiutato, scaduto, o serve un secondo documento per lo stesso gig? Sul contratto del gig toccare <b class="ui">⋯</b> &gt; <b class="ui">Another contract for this gig</b>. Il primo resta com’è.</p>
+  <p>Da un gig, la riga di preparazione <b class="ui">No contract yet</b> porta direttamente alla stessa pagina per quel gig (<a data-ref="show-readiness">preparazione dello spettacolo</a>); <b class="ui">Contract signed</b> o <b class="ui">Contract not signed yet</b> apre il contratto di quel gig. Indietro, da quella pagina o da <b class="ui">Contracts &amp; docs</b>, riporta al gig. Se il gig ha già un contratto, la pagina lo dice, con un pulsante per aprirlo.</p>
+  <figure class="shot" data-shot="contracts-new-for-gig" data-device="phone"><figcaption>Il nuovo contratto aperto da «No contract yet» su un gig, già compilato: si legge e si invia.</figcaption></figure>
+  <p>Per modificare un documento salvato: toccarlo e poi <b class="ui">Edit</b>, oppure <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>, qui ci sono tutti i campi, anche il tipo di documento. Confermare con <b class="ui">Save changes</b>. Un contratto firmato non è più modificabile. Modificare un contratto che il cliente ha già (Sent) lo riporta in <b class="ui">Draft</b>: il contratto dice <b class="ui">Changed after sending: the client still has the version sent before.</b> e il pulsante diventa <b class="ui">Send again</b>.</p>
   <aside class="note tip">Le condizioni di pagamento vanno in <b class="ui">Notes &amp; terms</b>. Senza preventivo, il testo standard prevede che l'acconto confermi la prenotazione e il saldo sia dovuto alla data dell'evento: va adattato a quanto concordato.</aside>
   <p>Il PDF del contratto termina con due righe di firma, <b class="ui">For {band}</b> e <b class="ui">For {client}</b>, da firmare su carta o con lo strumento del cliente. BandWith non raccoglie firme: registra la data di firma quando si tocca <b class="ui">Mark as signed</b>.</p>
-  <div class="devnote" data-devices="tablet">Il modulo si apre nel pannello di dettaglio, accanto all'elenco in orizzontale, e <b class="ui">Create contract</b> sta sul suo bordo inferiore.</div>
-  <div class="devnote" data-devices="duoLaptop">In postura Laptop l'intestazione resta sulla metà superiore, i campi e <b class="ui">Create contract</b> sulla metà inferiore. Il campo in cui si scrive resta in vista, sopra la tastiera o appena sopra la piega.</div>
+  <div class="devnote" data-devices="tablet">Il nuovo contratto si apre nel pannello di dettaglio, accanto all'elenco in orizzontale, e <b class="ui">Send</b> sta sul suo bordo inferiore.</div>
+  <div class="devnote" data-devices="duoLaptop">In postura Laptop l'intestazione resta sulla metà superiore, i campi e <b class="ui">Send</b> sulla metà inferiore. Il campo in cui si scrive resta in vista, sopra la tastiera o appena sopra la piega.</div>
 
   <h3 id="art-send-a-contract" data-roles="admin">Inviare, esportare e segnare come firmato un contratto</h3>
   <p class="steps-title">Inviare al cliente</p>
   <ol class="steps">
-    <li>Toccare il contratto, poi <b class="ui">Send</b> (o <b class="ui">⋯</b> &gt; <b class="ui">Send to client</b>). <b class="ui">Send to {client}</b> si apre sui modi di invio: <b class="ui">Email</b>, <b class="ui">Copy link</b> e <b class="ui">WhatsApp</b>; <b class="ui">Preview the PDF</b> mostra cosa riceve il cliente.</li>
+    <li>Toccare il contratto, poi <b class="ui">Send</b> (o <b class="ui">⋯</b> &gt; <b class="ui">Send to client</b>). <b class="ui">Send to {client}</b> si apre sui modi di invio: <b class="ui">Email</b>, <b class="ui">Copy link</b> e <b class="ui">WhatsApp</b>. Sopra ci sono compenso, data e locale scritti nel contratto, e l’indirizzo a cui va l’email. <b class="ui">Preview the PDF</b> mostra il documento intero.</li>
     <li>Scegliere la <b class="ui">Client language</b>: la pagina del contratto, il suo PDF e il messaggio sono in quella lingua. Solo <b class="ui">Email</b> richiede la <b class="ui">Client email</b>.</li>
     <li><b class="ui">Email</b>: BandWith manda al cliente un'email con il link al contratto, da telefono, tablet e computer allo stesso modo. Niente da allegare: il cliente apre la pagina del contratto e scarica lì il PDF. La sua risposta arriva alla vostra email, così può rimandare la copia firmata (<b class="ui">Email sent to {email}</b>).</li>
     <li><b class="ui">Copy link</b> copia il messaggio con il link (<b class="ui">Link copied</b>); <b class="ui">WhatsApp</b> si apre con lo stesso messaggio. Il contratto risulta <b class="ui">Sent</b> appena parte (<b class="ui">Marked as sent</b>).</li>
@@ -434,7 +437,7 @@
   </ol>
   <p class="steps-title">Registrare la firma</p>
   <ol class="steps">
-    <li>Al ritorno della copia firmata, toccare il contratto e poi <b class="ui">Mark as signed</b>. Lo stato diventa <b class="ui">Signed</b> con la data del giorno, e modifica e invio vengono disattivati. <b class="ui">Marked as signed</b>: toccare <b class="ui">Undo</b> sul messaggio per tornare indietro.</li>
+    <li>Al ritorno della copia firmata, toccare il contratto e poi <b class="ui">Mark as signed</b>. Lo stato diventa <b class="ui">Marked as signed</b> con la data del giorno, e modifica e invio vengono disattivati. <b class="ui">Marked as signed</b>: toccare <b class="ui">Undo</b> sul messaggio per tornare indietro.</li>
     <li>Toccare <b class="ui">Attach the signed copy</b> e scegliere il PDF o una foto. Resta con il contratto (<b class="ui">Signed copy</b> &gt; <b class="ui">View</b>, o <b class="ui">Replace</b>), dove solo gli admin della band possono aprirla, e se ne va quando il contratto viene eliminato.</li>
   </ol>
   <p>Quando il gig si sposta a un altro giorno, il suo contratto dice <b class="ui">The gig moved to {date}.</b> Toccare <b class="ui">Update and send again</b>: il contratto prende la nuova data e torna in <b class="ui">Draft</b>, e si apre la schermata di invio; <b class="ui">Date updated</b> ha <b class="ui">Undo</b>. Un contratto firmato chiede prima (<b class="ui">Update the signed contract?</b>): va firmato di nuovo, e la sua <b class="ui">Signed copy of the earlier version</b> resta. Un rider diventa la versione successiva. Toccare <b class="ui">Keep this date</b> per lasciare il documento com'è: l'avviso sparisce finché il gig non si sposta di nuovo. Se la vecchia data non è nel testo, l'app dice <b class="ui">Check the date in Notes &amp; terms</b>.</p>
@@ -447,11 +450,11 @@
   <h3 id="art-contract-riders" data-roles="admin">I rider in Contracts &amp; docs</h3>
   <p>I rider tecnici si conservano insieme ai contratti, si condividono come link web e se ne inviano nuove versioni.</p>
   <ol class="steps">
-    <li>Toccare <b class="ui">+</b> (<b class="ui">Create document</b>) e scegliere <b class="ui">Rider</b> in <b class="ui">Document type</b>.</li>
-    <li>Collegarlo a un gig in <b class="ui">For a band event</b>, così riporta stage plot, lista input e chi porta cosa di quel gig.</li>
-    <li>Scrivere <b class="ui">Requirements &amp; notes</b>, oppure toccare <b class="ui">Use standard rider</b> (palco, corrente, audio, orari, backstage, ospitalità, parcheggio).</li>
-    <li>Toccare <b class="ui">Create rider</b>.</li>
-    <li>Per inviarlo, usare <b class="ui">Send</b> come per un contratto, oppure <b class="ui">Web link</b> (<b class="ui">⋯</b> &gt; <b class="ui">Share web link</b>) per condividere una pagina in sola lettura per il locale.</li>
+    <li>Toccare <b class="ui">New rider</b> nella scheda <b class="ui">Riders</b>, oppure <b class="ui">New contract</b> e poi <b class="ui">Rider</b>.</li>
+    <li>Scegliere il gig, così il rider riporta stage plot, lista input e chi porta cosa di quel gig, oppure toccare <b class="ui">Without a gig</b>.</li>
+    <li>Leggerlo: parte dal rider standard. Per cambiare il testo toccare <b class="ui">Edit the text</b>, poi <b class="ui">Done</b>.</li>
+    <li>Toccare <b class="ui">Send</b> per salvarlo e aprire la schermata di invio.</li>
+    <li>Non è pronto? Toccare <b class="ui">Save for later</b>. Su un rider salvato, <b class="ui">Web link</b> (<b class="ui">⋯</b> &gt; <b class="ui">Share web link</b>) condivide una pagina in sola lettura per il locale.</li>
   </ol>
   <p>Il <b class="ui">PDF</b> di un rider stampa il tech pack (vedi <a data-ref="tech-pack-and-day-of-show">Tech pack e giorno dello show</a>), lo stesso documento del PDF del rider dal gig: pianta del palco, input list e chi porta cosa del suo gig oppure, quando il gig non ne ha di salvati o il rider non ha un gig, del <b class="ui">Band rider</b>. Il formato segue la band: US Letter per una band degli Stati Uniti, A4 altrove.</p>
   <p>Una volta condiviso, il rider risulta <b class="ui">Sent</b>. Dopo una modifica, <b class="ui">⋯</b> &gt; <b class="ui">New version</b> riporta il rider a <b class="ui">Draft</b> come versione successiva, da condividere di nuovo perché il locale la veda.</p>
@@ -461,14 +464,14 @@
   <table class="grid">
     <thead><tr><th>Stato</th><th>Significato</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Draft</b></td><td>Creato, non ancora inviato.</td></tr>
-      <tr><td><b class="ui">Sent</b></td><td>Condiviso con il cliente.</td></tr>
-      <tr><td><b class="ui">Viewed</b></td><td>Il cliente ha aperto il link del contratto. Solo contratti: un rider resta <b class="ui">Sent</b>.</td></tr>
-      <tr><td><b class="ui">Signed</b></td><td>È stato toccato <b class="ui">Mark as signed</b>. Definitivo: si può visualizzare, scaricare o eliminare, non modificare.</td></tr>
-      <tr><td><b class="ui">Expired</b></td><td>Mostrato quando la data <b class="ui">Valid until</b> è passata, o quando è passata la data dell'evento senza firma. Il documento non viene modificato: cambia solo come è mostrato.</td></tr>
+      <tr><td><b class="ui">Draft</b></td><td>Salvato, non inviato. La scheda dice <b class="ui">Not sent yet</b>.</td></tr>
+      <tr><td><b class="ui">Sent</b></td><td>Condiviso con il cliente. La scheda dice, per esempio, <b class="ui">Sent Nov 10 · not opened yet</b>. Finché il cliente non lo apre, il pulsante principale è <b class="ui">Resend</b>; poi diventa <b class="ui">Mark as signed</b>.</td></tr>
+      <tr><td><b class="ui">Viewed</b></td><td>Il cliente ha aperto il link del contratto. Solo contratti: un rider resta <b class="ui">Sent</b>. La scheda dice <b class="ui">Viewed Nov 14 · not signed yet</b>.</td></tr>
+      <tr><td><b class="ui">Marked as signed</b></td><td>È stato toccato <b class="ui">Mark as signed</b>: è una nota della band, non una firma fatta dal cliente in BandWith. Definitivo: si può visualizzare, scaricare o eliminare, non modificare. La scheda dice <b class="ui">Marked as signed Nov 20 · no signed copy yet</b>, oppure <b class="ui">signed copy saved</b>.</td></tr>
+      <tr><td><b class="ui">Expired</b></td><td>Mostrato quando la data <b class="ui">Valid until</b> è passata, o quando è passata la data dell'evento senza firma. Il documento non viene modificato: cambia solo come è mostrato. La scheda dice <b class="ui">Expired · never signed</b>.</td></tr>
     </tbody>
   </table>
-  <p><b class="ui">Changed</b>: un contratto modificato dopo l'invio. Il cliente ha ancora la versione inviata prima: toccare <b class="ui">Send again</b>. Il PDF del cliente non mostra mai lo stato, solo la data in cui è stato creato.</p>
+  <p><b class="ui">Changed since you sent it</b>: un contratto modificato dopo l'invio. Il cliente ha ancora la versione inviata prima: toccare <b class="ui">Send again</b>. Il PDF del cliente non mostra mai lo stato, solo la data in cui è stato creato.</p>
   <p>Il pannello account conta i documenti ancora da firmare e le bozze.</p>
 
   <h2>Il denaro della band</h2>

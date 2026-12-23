@@ -158,6 +158,8 @@
 -- re-creates; the move, the leaver's trigger and the sub email gate with its cron job are its own),
 -- 306 (final audit S1: a task is brought into an event only by who runs that event; a line of 071's guard, last here;
 -- and S7: 009's send_push_notification is only the server's),
+-- 308 (Dec 22: the to-dos given to someone are one notice and one push; a line of 291's trigger function and of
+-- 301's dispatch it re-creates, and of its job; its two tables, closed to everyone, and its cron job),
 -- 302 (follow-up of 12-20 #118: a deposit given back after the gig was cancelled can be marked as not
 -- received; a line of 183's deposit function it re-creates),
 -- 290 (Dec 20 feedback #74, #75: a past gig removed from the archive tells nobody, a cancelled gig
@@ -543,6 +545,11 @@ marker(m, f, txt) AS (VALUES
   ('309', 'bw_icon_unread', 'AND m.created_at > mine.since'),
   ('309', 'bw_icon_number_flush', 'INSERT INTO public.icon_number_changes (user_id, attempt) VALUES (g.user_id, g.attempt + 1);'),
   ('306', 'bw_guard_rehearsal_task_update', 'AND NOT coalesce(public.bw_can_manage_event(NEW.event_id), false) THEN'),
+  ('308', 'bw_trg_task_assignees_notify', 'ON CONFLICT (task_id, user_id) DO UPDATE SET queued_at = now();'),
+  ('308', 'bw_task_notice_flush', 'FOR UPDATE SKIP LOCKED'),
+  ('308', 'bw_task_notice_waits', 'AND public.bw_event_quote_private(e.id, e.status::text, e.event_type::text, e.quote_id)'),
+  ('308', 'bw_trg_task_removed_known', 'INSERT INTO public.task_notice_known (task_id, user_id, event_id)'),
+  ('308', 'bw_trg_dispatch_push', '''type'', ''event_task_assigned'','),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('305', 'bw_trg_event_stays_cancelled', 'IF current_user = ''authenticated'' THEN NEW.status := OLD.status; END IF;'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
@@ -682,6 +689,7 @@ source(m, pr) AS (VALUES
   ('305', '#770'),
   ('306', '#770'),
   ('307', '#779'),
+  ('308', '#0'),
   ('309', '#0')
 ),
 marked(m, ok, fns) AS (
@@ -1304,6 +1312,17 @@ FROM (VALUES
                       AND has_column_privilege('authenticated', a.attrelid, a.attnum, 'SELECT')
                       AND NOT has_column_privilege('anon', a.attrelid, a.attnum, 'SELECT')),
           'column events.not_needed, its check, readable by signed-in users only'),
+  -- 308 (Dec 22): one notice for the to-dos given to someone (the proof is its lines, markers above, and its table and trigger).
+  ('308', EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.task_notice_queue') AND c.relrowsecurity)
+          AND NOT coalesce(has_table_privilege('anon', to_regclass('public.task_notice_queue'), 'SELECT, INSERT, UPDATE, DELETE'), false)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.task_notice_queue'), 'SELECT, INSERT, UPDATE, DELETE'), false)
+          AND EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.task_notice_known') AND c.relrowsecurity)
+          AND NOT coalesce(has_table_privilege('anon', to_regclass('public.task_notice_known'), 'SELECT, INSERT, UPDATE, DELETE'), false)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.task_notice_known'), 'SELECT, INSERT, UPDATE, DELETE'), false)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_tasks_removed_known' AND tg.tgrelid = to_regclass('public.rehearsal_tasks'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_tasks_assignees_notify' AND tg.tgrelid = to_regclass('public.rehearsal_tasks')
+                      AND strpos(pg_get_triggerdef(tg.oid), 'assigned_to') > 0),
+          'tables task_notice_queue and task_notice_known, RLS on and closed to anon and signed-in users; trigger bw_rehearsal_tasks_removed_known; trigger bw_rehearsal_tasks_assignees_notify follows assigned_to too'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

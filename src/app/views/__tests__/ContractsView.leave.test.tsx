@@ -37,6 +37,7 @@ vi.mock('@/lib/services/contracts', async (orig) => ({
   saveContractEdits: svc.saveContractEdits,
   fetchBandName: vi.fn(async () => 'Velvet Static'),
 }));
+vi.mock('@/lib/services/contractStart', () => ({ quoteTermsByGig: vi.fn(async () => ({})) }));
 vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -70,7 +71,8 @@ afterEach(cleanup);
 
 const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
 const openNew = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: 'Create document' }));
+  if (!screen.queryByTestId('contract-gig-picker')) fireEvent.click(await screen.findByRole('button', { name: 'New contract' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Blank document' }));
   await screen.findByLabelText('Document title *');
 };
 const type = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
@@ -123,9 +125,15 @@ describe('Contracts: leaving the form (164)', () => {
 
   it('a new rider asks too; Discard clears the draft', async () => {
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
-    await openNew();
-    fireEvent.click(screen.getByRole('button', { name: 'Rider' }));
-    type('Document title *', 'Technical rider');
+    const openRider = async () => {
+      if (!screen.queryByTestId('contract-gig-picker')) fireEvent.click(await screen.findByRole('button', { name: 'New contract' }));
+      const rider = screen.queryByRole('button', { name: 'Rider' });
+      if (rider) fireEvent.click(rider);
+      fireEvent.click(await screen.findByRole('button', { name: 'Without a gig' }));
+      await screen.findByLabelText('Client / venue *');
+    };
+    await openRider();
+    type('Client / venue *', 'Brooklyn Steel');
     // The draft was written meanwhile (a reload would find it).
     await act(async () => {
       await new Promise((r) => setTimeout(r, 600));
@@ -133,9 +141,9 @@ describe('Contracts: leaving the form (164)', () => {
     formBack();
     expect(question()).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
-    await waitFor(() => expect(screen.queryByLabelText('Document title *')).toBeNull(), { timeout: 4000 });
-    await openNew();
-    expect(field('Document title *').value).toBe('');
+    await waitFor(() => expect(screen.queryByLabelText('Client / venue *')).toBeNull(), { timeout: 4000 });
+    await openRider();
+    expect(field('Client / venue *').value).toBe('');
   });
 
   it('a real save clears the draft and closes without asking', async () => {
@@ -146,7 +154,7 @@ describe('Contracts: leaving the form (164)', () => {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 600));
     });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Create contract' }).slice(-1)[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Save for later' }));
     await waitFor(() => expect(screen.queryByLabelText('Document title *')).toBeNull(), { timeout: 4000 });
     expect(question()).toBeNull();
     expect(svc.createContract).toHaveBeenCalledTimes(1);
@@ -175,7 +183,7 @@ describe('Contracts: gigs not loaded (172)', () => {
   it('says the gigs could not be loaded, with Try again, where the choice was', async () => {
     svc.listLinkableEvents.mockRejectedValueOnce(new Error('Failed to fetch'));
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
-    await openNew();
+    fireEvent.click(await screen.findByRole('button', { name: 'New contract' }));
     expect(await screen.findByText('Couldn’t load your gigs')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Rooftop Session/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -290,8 +298,8 @@ describe('Contracts: the band switched while it is open', () => {
   it('what it was opened with (the first band’s quote) is not put in the other band’s form', async () => {
     const prefill = { eventId: 'e-1', eventName: 'Rooftop Session', clientName: 'Emma Parker', clientEmail: '', eventDate: '2026-11-16', notes: '' };
     const { rerender } = render(<ContractsView onBack={() => {}} bandId="b-1" prefill={prefill} />);
-    expect((await screen.findByLabelText('Document title *') as HTMLInputElement).value).toContain('Rooftop Session');
+    expect((await screen.findByTestId('contract-paper')).textContent).toContain('Rooftop Session');
     rerender(<ContractsView onBack={() => {}} bandId="b-2" prefill={prefill} />);
-    await waitFor(() => expect(screen.queryByLabelText('Document title *')).toBeNull(), { timeout: 4000 });
+    await waitFor(() => expect(screen.queryByTestId('contract-form')).toBeNull(), { timeout: 4000 });
   });
 });

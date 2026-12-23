@@ -64,7 +64,7 @@ const roster = [
   { id: 'bm-2', user_id: 'u2', name: 'Marta C.', role: 'member', fee: '250', initials: 'MC', instrument: 'Drums' },
   { id: 'bm-3', user_id: 'u3', name: 'Jonah R.', role: 'member', fee: '250', initials: 'JR', instrument: 'Bass' },
 ];
-const review = (selectedMembers: string[]) => ({
+const review = (selectedMembers: string[], state: Record<string, unknown> = {}) => ({
   id: 'draft-1',
   userId: 'me',
   bandId: 'band-1',
@@ -77,13 +77,14 @@ const review = (selectedMembers: string[]) => ({
     titleManuallyEdited: true,
     selectedMembers,
     memberFees: Object.fromEntries(selectedMembers.map(id => [id, '300'])),
+    ...state,
   },
 });
 afterEach(() => cleanup());
 
-const create = async (members: string[]) => {
+const create = async (members: string[], state: Record<string, unknown> = {}) => {
   const onCreate = vi.fn(async () => true);
-  render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={review(members) as any} currentUserId="me" bandMembers={roster} />);
+  render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={review(members, state) as any} currentUserId="me" bandMembers={roster} />);
   // The band rider loads first.
   await new Promise(r => setTimeout(r, 50));
   fireEvent.click(screen.getByText('Create gig'));
@@ -102,5 +103,26 @@ describe('a solo gig’s stage', () => {
   it('a band lineup keeps the band rider (nothing sent)', async () => {
     const data = await create(['bm-me', 'bm-2', 'bm-3']);
     expect(data._stage).toBeUndefined();
+  });
+
+  // 307: the database copies the band's plot into this gig too, so Rider & stage
+  // brought back later would show the whole band.
+  it('is saved also with Rider & stage off, without a rider', async () => {
+    const data = await create(['bm-me'], { notNeeded: ['rider'] });
+    expect(data.notNeeded).toEqual(['rider']);
+    expect(playersOf(data._stage.plots[0])).toHaveLength(1);
+    expect(data._createRider).toBe(false);
+  });
+
+  it('with Rider & stage off, what was typed in it stays out: the solo setup goes in', async () => {
+    const data = await create(['bm-me'], { notNeeded: ['rider'], riderStage: { dayOfShowContact: 'Dana Stage' }, riderWanted: true });
+    expect(playersOf(data._stage.plots[0])).toHaveLength(1);
+    expect(data._stage.dayOfShowContact).not.toBe('Dana Stage');
+    expect(data._createRider).toBe(false);
+  });
+
+  it('a band lineup with Rider & stage off sends nothing', async () => {
+    const data = await create(['bm-me', 'bm-2', 'bm-3'], { notNeeded: ['rider'] });
+    expect(data).not.toHaveProperty('_stage');
   });
 });

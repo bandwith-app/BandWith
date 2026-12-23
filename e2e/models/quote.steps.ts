@@ -70,12 +70,9 @@ export const quoteSteps = stepsFor(quote, {
       await app.check('quote accepted');
     },
     contractForm: async ({ app }) => {
-      await expect(app.page.getByText(app.t('Create contract')).first()).toBeVisible();
-      await expect(app.page.locator('input').filter({ visible: true }).first()).toBeVisible();
-      await expect
-        .poll(() => app.page.locator('input').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value)))
-        .toContain(`Performance agreement · ${EVENT}`);
-      await app.check('create contract');
+      await expect(app.page.getByText(app.t('Read it, then send it')).first()).toBeVisible();
+      await expect(app.page.getByTestId('contract-paper')).toContainText(`Performance agreement · ${EVENT}`);
+      await app.check('new contract');
     },
     contract: async ({ app }) => {
       await expect(app.page.getByText(`Performance agreement · ${EVENT}`).first()).toBeVisible();
@@ -174,7 +171,7 @@ export const quoteSteps = stepsFor(quote, {
       await app.settle();
     },
     CREATE_CONTRACT: async ({ app }) => {
-      await app.page.getByRole('button', { name: app.t('Create contract'), exact: true }).filter({ visible: true }).last().click();
+      await app.page.getByRole('button', { name: app.t('Save for later'), exact: true }).filter({ visible: true }).last().click();
       await app.settle();
     },
     OPEN_RIDER: async ({ app }) => {

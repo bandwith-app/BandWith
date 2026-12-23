@@ -5,6 +5,7 @@
  * wasn't is never counted as skipped.
  */
 import { supabase } from '@/lib/supabase';
+import { isCancelledStatus } from '@/lib/eventStatus';
 import { bandToday } from '@/lib/residency';
 import { notNeededOf, type ReadinessKey } from '@/lib/readiness';
 
@@ -88,13 +89,21 @@ export async function upcomingNights(seriesId: string, bandId: string, eventId: 
   return [...new Set([eventId, ...((data || []) as { id: string }[]).map((r) => r.id)])];
 }
 
-/** Nights added to a residency go without what its last night did. False: they couldn't be saved, so they ask for everything. */
-export async function carryNightsNeeds(seriesId: string, added: string[]): Promise<boolean> {
+/**
+ * Nights added to a residency go without what its coming nights all go without:
+ * a choice made for one night only stays on that night, and a cancelled night
+ * doesn't count. With one night left, its choice could be only its own: the last
+ * two nights have to agree, played or not. `today` is the band's.
+ * False: they couldn't be saved, so they ask for everything.
+ */
+export async function carryNightsNeeds(seriesId: string, added: string[], today: string): Promise<boolean> {
   if (added.length === 0) return true;
-  const { data, error } = await supabase.from('events').select('id, not_needed').eq('series_id', seriesId).order('event_date', { ascending: false }).limit(added.length + 1);
+  const { data, error } = await supabase.from('events').select('id, event_date, status, not_needed').eq('series_id', seriesId).order('event_date', { ascending: false });
   if (error) return false;
-  const last = ((data || []) as Row[]).find((r) => !added.includes(r.id));
-  const keys = notNeededOf(last?.not_needed);
+  const nights = ((data || []) as (Row & { event_date: string; status: string | null })[]).filter((r) => !added.includes(r.id) && !isCancelledStatus(r.status));
+  const coming = nights.filter((r) => r.event_date >= today);
+  const from = coming.length > 1 ? coming : nights.slice(0, 2);
+  const keys = notNeededOf(from[0]?.not_needed).filter((k) => from.every((r) => notNeededOf(r.not_needed).includes(k)));
   if (keys.length === 0) return true;
   return (await setNightsNeeds(added, keys)).failed.length === 0;
 }

@@ -6,14 +6,14 @@ import { openHubPage } from '../support/hub';
  * Release check 12-02: two things that drew outside their box.
  *
  * - Contracts & docs: a card's raised parts (the rider's "Linked to …" chip,
- *   the "…" button) painted over the pinned "Create document".
+ *   the "…" button) painted over the pinned "New contract".
  * - Live: "11:30 PM" was wider than its run-of-show tile on the Duo closed on
  *   its side (678×466) and spilled past the tile's border.
  */
 
-test('@smoke Contracts: the list scrolls under the pinned Create document', async ({ app }) => {
+test('@smoke Contracts: the list scrolls under the pinned New contract', async ({ app }) => {
   await openHubPage(app, 'Contracts & docs');
-  const cta = app.page.locator('.bw-sticky-cta').filter({ visible: true }).getByRole('button', { name: app.t('Create document'), exact: true });
+  const cta = app.page.locator('.bw-sticky-cta').filter({ visible: true }).getByRole('button', { name: app.t('New contract'), exact: true });
   // Tablets keep the primary in the rail: nothing pinned over the list there.
   test.skip((await cta.count()) === 0, 'no pinned primary in this layout');
   await expect(cta).toBeVisible();
@@ -45,7 +45,7 @@ test('@smoke Contracts: the list scrolls under the pinned Create document', asyn
     }
     return { tried, over };
   });
-  expect(result.over, 'parts of a card drawn over the pinned "Create document"').toEqual([]);
+  expect(result.over, 'parts of a card drawn over the pinned "New contract"').toEqual([]);
   // The Duo in Laptop pose (where it showed) has more documents than fit: the check did run.
   if (test.info().project.name === 'duo-laptop') expect(result.tried).toBeGreaterThan(0);
 });

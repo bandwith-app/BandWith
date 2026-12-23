@@ -1313,7 +1313,7 @@ const basics: AreaModule = {
         { type: "shot", id: "music-stage", device: "duoLaptop", caption: "Floor wedge: song, key, BPM and the next song on black, big Prev / Next pads below." },
         { type: "shot", id: "quote-wizard-review", device: "duoLaptop", caption: "Quote desk: the quote as the client reads it on top, the quote form below." },
         { type: "p", text: "Sheets, menus and the keyboard open on the Deck; short messages (toasts) show on the Display. The rail lies along the bottom edge of the Deck." },
-        { type: "p", text: "Forms keep their header on the Display and every field on the Deck: **Sign in**, creating an account, **What brings you here?**, **Sub gigs**, the gig, rehearsal and poll forms, **Create contract** and the inbox. While you type, the field you are in stays in sight: just above the keyboard or, when the keyboard covers the whole Deck, whole on the Display just above the fold." },
+        { type: "p", text: "Forms keep their header on the Display and every field on the Deck: **Sign in**, creating an account, **What brings you here?**, **Sub gigs**, the gig, rehearsal and poll forms, **New contract** and the inbox. While you type, the field you are in stays in sight: just above the keyboard or, when the keyboard covers the whole Deck, whole on the Display just above the fold." },
         { type: "p", text: "The guided tour's card sits on the lower half, never across the fold ([[welcome-tour]])." },
         {
           type: "steps",

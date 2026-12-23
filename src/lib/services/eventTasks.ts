@@ -352,16 +352,41 @@ export async function setEventTaskDone(id: string, done: boolean): Promise<{ err
   if (!data || (Array.isArray(data) && data.length === 0)) {
     return { error: new UserError(t("This change wasn't saved: you can't edit this event's to-dos.")) };
   }
+  todosChanged();
   return { error: null };
 }
 
-/** Tasks of one event, with an optimistic done/undone toggle. */
-export function useEventTasks(eventId: string | null | undefined) {
+/**
+ * Tasks of one event, with an optimistic done/undone toggle. `ownUnread`: while the list was never
+ * read (no signal), the to-dos Home keeps on this device for this person are there to tick; `loaded`
+ * stays false, so nobody takes them for the whole list.
+ */
+export function useEventTasks(eventId: string | null | undefined, ownUnread = false) {
   const [tasks, setTasks] = useState<EventTask[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** The event whose list was read, whatever happened after. */
   const [readFor, setReadFor] = useState<string | null>(null);
+  const known = useRef<string | null>(null);
+  /** The event asked for last: the rows on screen are its. */
+  const of = useRef<string | null>(null);
+
+  const show = useCallback(async (id: string, res: Awaited<ReturnType<typeof listEventTasks>>, still: () => boolean): Promise<boolean> => {
+    const waiting = res.waiting ?? [];
+    const own = res.error && ownUnread && known.current !== id ? await import('./myTodos').then((m) => m.myTodosOf(id, waiting)).catch(() => []) : [];
+    if (!still()) return false;
+    if (!res.error) known.current = id;
+    // Drawn before the caller hears of it: it then lets go of its own copy, and a row in neither
+    // would leave the page for a moment, with the focus and what is typed in it (gigTodos).
+    flushSync(() => {
+      // A read that failed leaves what is on screen (with what waits to be sent).
+      setTasks((prev) => (res.error ? withWaitingTasks([...own.filter((x) => !prev.some((p) => p.id === x.id)), ...prev], waiting, id) : res.data));
+      setError(res.error ? res.error.message : null);
+      if (!res.error) setReadFor(id);
+      setLoading(false);
+    });
+    return !res.error;
+  }, [ownUnread]);
 
   // Of several reads on their way, the last one asked for is the one shown.
   const turn = useRef(0);
@@ -372,19 +397,8 @@ export function useEventTasks(eventId: string | null | undefined) {
     }
     setLoading(true);
     const mine = ++turn.current;
-    const res = await listEventTasks(eventId);
-    if (mine !== turn.current) return false;
-    // Drawn before the caller hears of it: it then lets go of its own copy, and a row in neither
-    // would leave the page for a moment, with the focus and what is typed in it (gigTodos).
-    flushSync(() => {
-      // A read that failed leaves what is on screen (with what waits to be sent).
-      setTasks((prev) => (res.error ? withWaitingTasks(prev, res.waiting ?? [], eventId) : res.data));
-      setError(res.error ? res.error.message : null);
-      if (!res.error) setReadFor(eventId);
-      setLoading(false);
-    });
-    return !res.error;
-  }, [eventId]);
+    return show(eventId, await listEventTasks(eventId), () => mine === turn.current);
+  }, [eventId, show]);
 
   useEffect(() => {
     let cancelled = false;
@@ -394,17 +408,18 @@ export function useEventTasks(eventId: string | null | undefined) {
     }
     setLoading(true);
     const mine = ++turn.current;
-    listEventTasks(eventId).then((res) => {
-      if (cancelled || mine !== turn.current) return;
-      setTasks(res.data);
-      setError(res.error ? res.error.message : null);
-      if (!res.error) setReadFor(eventId);
-      setLoading(false);
-    });
+    // Another event's are no part of this one.
+    if (of.current !== eventId) {
+      if (of.current) setTasks([]);
+      known.current = null;
+      setReadFor(null);
+    }
+    of.current = eventId;
+    void listEventTasks(eventId).then((res) => show(eventId, res, () => !cancelled && mine === turn.current));
     return () => {
       cancelled = true;
     };
-  }, [eventId]);
+  }, [eventId, show]);
 
   const toggle = useCallback(async (id: string) => {
     const current = tasks.find((t) => t.id === id);

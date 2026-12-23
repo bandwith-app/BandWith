@@ -1319,7 +1319,7 @@ const basics: AreaText = {
         { type: "shot", id: "music-stage", device: "duoLaptop", caption: "Retour de scène : morceau, tonalité, BPM et morceau suivant sur fond noir, grands pavés Préc. / Suiv. en bas." },
         { type: "shot", id: "quote-wizard-review", device: "duoLaptop", caption: "Bureau des devis : le devis tel que le client le lit en haut, le formulaire du devis en bas." },
         { type: "p", text: "Les feuilles, les menus et le clavier s’ouvrent sur le Deck ; les messages courts (toasts) s’affichent sur le Display. Le rail se place le long du bord inférieur du Deck." },
-        { type: "p", text: "Les formulaires gardent leur en-tête sur le Display et tous leurs champs sur le Deck : **Se connecter**, la création du compte, **Qu’est-ce qui t’amène ?**, **Dates de remplaçant**, les formulaires de concert, de répétition et de sondage, **Créer un contrat** et les alertes. Pendant la saisie, le champ où tu écris reste visible : juste au-dessus du clavier ou, quand le clavier couvre tout le Deck, en entier sur le Display, juste au-dessus de la charnière." },
+        { type: "p", text: "Les formulaires gardent leur en-tête sur le Display et tous leurs champs sur le Deck : **Se connecter**, la création du compte, **Qu’est-ce qui t’amène ?**, **Dates de remplaçant**, les formulaires de concert, de répétition et de sondage, **Nouveau contrat** et les alertes. Pendant la saisie, le champ où tu écris reste visible : juste au-dessus du clavier ou, quand le clavier couvre tout le Deck, en entier sur le Display, juste au-dessus de la charnière." },
         { type: "p", text: "La carte de la visite guidée reste sur la moitié basse, jamais à cheval sur le pli ([[welcome-tour]])." },
         {
           type: "steps",

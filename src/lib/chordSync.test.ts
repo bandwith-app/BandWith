@@ -6,6 +6,7 @@ import { barSlots, buildChordSync, chordFrame, lineChords, passingChords, simpli
 import { barsAndGaps, chartSong, chordsOverWords, introRowTwice, roadMapWords, rowAboveEachLine, rowThenLines, rowWrittenOnce, type FixtureSong } from './__fixtures__/liveReadySongs';
 import type { SongChart } from './ireal';
 import { lyricsHash } from './lineTiming';
+import { transposeChart, transposeLyrics } from './transpose';
 
 const m44 = meterOf('4/4');
 
@@ -552,5 +553,371 @@ describe('simplified chords: passing chords (a beat or less) hidden, per musicia
     const f = chordFrame(simple.chart, simple, playheadAt(tl, head, 4_600), { anticipation: 0 });
     expect(f.now?.chord).toBe('F');
     expect(f.next?.chord).toBe('G');
+  });
+});
+
+// Mirage medley (12-22): a synced line often starts on a pickup, beat 4 of the bar before its
+// section. It was cut at the end of the section it starts in: one beat for all its chords.
+describe('a synced line sung across a section boundary', () => {
+  const bars = (...names: string[]) => names.map((n) => ({ chords: n.split(' ') }));
+  const song = (sections: SongChart['sections']): SongChart => ({ v: 1, source: 'ireal', title: 'Hudson Pickup', time: '4/4', sections });
+  const built = (chart: SongChart | null, lyrics: string, at: number[] | null, extra: Partial<Parameters<typeof buildTimeline>[0]> = {}) => {
+    const lineTiming = at ? { v: 1, hash: lyricsHash(lyrics), at, mode: 'tap' } : undefined;
+    const timeline = buildTimeline({ chart, lyrics, bpm: 120, lineTiming, ...extra })!;
+    expect(timeline.timedLines).toBe(!!at);
+    return { timeline, sync: buildChordSync(followContext(timeline, lyrics), chart, lyrics) };
+  };
+  const ev = (s: ChordSync) => s.lyric.map((e) => [e.chord, e.tick, e.end]);
+
+  const threeParts = song([
+    { label: 'Intro', bars: bars('C', 'C', 'C', 'G') },
+    { label: 'Verse', bars: bars('C', 'F', 'Am', 'G') },
+    { label: 'Chorus', bars: bars('F', 'G', 'C', 'C') },
+  ]);
+  const pickups = '# Verse\n[G]The [C]last train [F]out of [Am]Hoboken [G]tonight\n# Chorus\n[G]And [F]I will [G]wait for [C]you';
+
+  it('a line on the pickup runs until the next synced line: each chord on the chart\'s change', () => {
+    // Beat 4 of bar 4 (tick 15) and of bar 8 (tick 31).
+    const { sync } = built(threeParts, pickups, [15, 31]);
+    expect(ev(sync)).toEqual([
+      ['G', 15, 16],
+      ['C', 16, 20],
+      ['F', 20, 24],
+      ['Am', 24, 28],
+      ['G', 28, 31],
+      ['G', 31, 32],
+      ['F', 32, 36],
+      ['G', 36, 40],
+      ['C', 40, 48],
+    ]);
+  });
+
+  it('while the pickup line is sung, the chord to play now is the chart\'s on every beat', () => {
+    const { timeline, sync } = built(threeParts, pickups, [15, 31]);
+    const head = startPlayhead({ from: 'x', songId: 'r1', bpm: 120, startAt: 0 });
+    for (let beat = 15; beat < 48; beat++) {
+      const pos = playheadAt(timeline, head, beat * 500 + 100);
+      expect([beat, chordFrame(sync.lyric, sync, pos, { anticipation: 0 }).now?.chord]).toEqual([beat, chordFrame(sync.chart, sync, pos, { anticipation: 0 }).now?.chord]);
+    }
+  });
+
+  it('a pickup before a solo with no words fills its own section, not the solo', () => {
+    const withSolo = song([...threeParts.sections, { label: 'Solo', bars: bars('Dm', 'Dm', 'Dm', 'Dm') }]);
+    const { sync } = built(withSolo, pickups, [15, 31]);
+    expect(sync.lyric[sync.lyric.length - 1]).toMatchObject({ chord: 'C', tick: 40, end: 48 });
+  });
+
+  it('the last words of a section, short and in its last bar, do not ring through the solo after it', () => {
+    const c = song([{ label: 'Verse', bars: bars('C', 'F', 'G', 'C') }, { label: 'Solo', bars: bars('Dm', 'C', 'Dm', 'C') }]);
+    const { sync } = built(c, '# Verse\n[C]Down on [F]Canal [G]Street\n[C]Tonight', [0, 13]);
+    expect(sync.lyric[sync.lyric.length - 1]).toMatchObject({ chord: 'C', tick: 13, end: 16 });
+  });
+
+  // Review of #778: only a real pickup crosses into the next section.
+  it('a last line that is not a pickup ends with its section, also when the next line comes late', () => {
+    const c = song([{ label: 'Verse', bars: bars('C', 'F', 'G', 'C') }, { label: 'Chorus', bars: bars('Am', 'Em', 'G', 'C') }]);
+    const { sync } = built(c, '# Verse\n[C]Down\n[G]Walking [E]home [Em]alone\n# Chorus\n[G]Hold on', [0, 8, 24]);
+    expect(ev(sync)).toEqual([
+      ['C', 0, 8],
+      ['G', 8, 12],
+      ['E', 12, 14],
+      ['Em', 14, 16],
+      ['G', 24, 32],
+    ]);
+  });
+
+  it('a section\'s only line, late in its last bar, does not ring through the solo after it', () => {
+    const c = song([{ label: 'Verse', bars: bars('C', 'F', 'G', 'C') }, { label: 'Solo', bars: bars('Am', 'Em', 'Am', 'Em') }]);
+    const { sync } = built(c, '# Verse\n[C]Good[G]night [Em]now', [13]);
+    expect(sync.lyric[sync.lyric.length - 1]).toMatchObject({ chord: 'Em', tick: 15, end: 16 });
+    // The same before a section with words of its own.
+    const d = song([{ label: 'Verse', bars: bars('C', 'F', 'G', 'C') }, { label: 'Chorus', bars: bars('Am', 'Em', 'Am', 'Em') }]);
+    const verse = built(d, '# Verse\n[C]Good[G]night [Em]now\n# Chorus\n[Am]Hold on', [13, 24]).sync.lyric.filter((e) => e.key?.startsWith('0:'));
+    expect(verse.every((e) => e.end <= 16)).toBe(true);
+  });
+
+  it('one short line in a section, then instrumental bars: it ends with its section', () => {
+    const c = song([{ label: 'Verse', bars: bars('C', 'F', 'G', 'C') }, { label: 'Solo', bars: bars('C', '/', '/', '/') }, { label: 'Chorus', bars: bars('F', 'G') }]);
+    const end = (at: number) => built(c, '# Verse\n[C]Tonight\n# Chorus\n[F]Hold on', [at, 32]).sync.lyric[0].end;
+    expect([4, 12, 13, 15].map(end)).toEqual([16, 16, 16, 16]);
+  });
+
+  it('a pickup a whole bar early, or of two lines, runs on too', () => {
+    const whole = built(threeParts, '# Verse\n[G]The [C]last train [F]out of [Am]Hoboken [G]tonight', [12]).sync;
+    expect(ev(whole)).toEqual([
+      ['G', 12, 16],
+      ['C', 16, 20],
+      ['F', 20, 24],
+      ['Am', 24, 28],
+      ['G', 28, 32],
+    ]);
+    const two = built(threeParts, '# Verse\n[G]Oh the\n[G]Last [C]train [F]out of [Am]Hoboken [G]tonight', [13, 15]).sync;
+    expect(ev(two)).toEqual([
+      ['G', 13, 15],
+      ['G', 15, 16],
+      ['C', 16, 20],
+      ['F', 20, 24],
+      ['Am', 24, 28],
+      ['G', 28, 32],
+    ]);
+  });
+
+  it('names that do not tell: a pickup when the section\'s next line is sung in the section after', () => {
+    const c = song([{ label: 'Part one', bars: bars('C', 'C', 'C', 'G') }, { label: 'Part two', bars: bars('C', 'F', 'G', 'C') }]);
+    const last = (lyrics: string, at: number[]) => built(c, lyrics, at).sync.lyric.filter((e) => e.key?.startsWith('0:0:')).map((e) => [e.chord, e.tick, e.end]);
+    // No names at all, the song's first line: its next line is in the section after.
+    expect(last('[G]Down [C]on [F]Canal\n[G]Hold on', [15, 24])).toEqual([
+      ['G', 15, 16],
+      ['C', 16, 20],
+      ['F', 20, 24],
+    ]);
+    // Its only line, another section's words after it: it ends with its section.
+    expect(last('# Hook\n[G]Good[C]night\n# Tail\n[G]Hold on', [13, 24]).every(([, , end]) => Number(end) <= 16)).toBe(true);
+    // Its only line, nothing after it.
+    expect(last('[G]Good[C]night', [13]).every(([, , end]) => Number(end) <= 16)).toBe(true);
+  });
+
+  it('a pickup into a section in another meter', () => {
+    const c = song([
+      { label: 'Intro', bars: bars('C', 'G') },
+      { label: 'Verse', bars: [{ chords: ['C'], time: '3/4' }, { chords: ['F'] }, { chords: ['G'] }] },
+    ]);
+    // 4/4, 4/4, then 3/4: bars at 0, 4, 8, 11, 14. The pickup is on beat 4 of bar 2 (tick 7).
+    const { timeline, sync } = built(c, '# Verse\n[G]The [C]last train [F]out of [G]Hoboken', [7]);
+    expect(timeline.bars.map((b) => b.meter.num)).toEqual([4, 4, 3, 3, 3]);
+    expect(ev(sync)).toEqual([
+      ['G', 7, 8],
+      ['C', 8, 11],
+      ['F', 11, 14],
+      ['G', 14, 17],
+    ]);
+  });
+
+  it('a track\'s tempo map changes the clock, not the beats the chords are on', () => {
+    const tempoMap = { firstDownbeatMs: 0, segments: [{ at: 0, bpm: 120 }, { at: 8_000, bpm: 96 }] };
+    const { timeline, sync } = built(threeParts, pickups, [15, 31], { tempoMap });
+    expect(timeline.bars.some((b) => b.tempo != null)).toBe(true);
+    expect(sync.lyric).toEqual(built(threeParts, pickups, [15, 31]).sync.lyric);
+  });
+
+  it('where the chart changes to a chord the pickup line does not write, its chord goes off', () => {
+    // The chorus goes F G C C: the line writes only G and F.
+    const { sync } = built(threeParts, '# Verse\n[C]Down on Canal\n# Chorus\n[G]And [F]I will wait', [16, 31]);
+    expect(ev(sync).slice(-2)).toEqual([
+      ['G', 31, 32],
+      ['F', 32, 36],
+    ]);
+  });
+
+  it('a chord of the pickup line that would light on another chord of the chart stays off', () => {
+    // No Bm on the chart: its place in the words is not where the band plays it.
+    const { sync } = built(threeParts, '# Verse\n[C]Down on Canal\n# Chorus\n[G]And [F]I will wait [Bm]for you', [16, 31]);
+    expect(sync.lyric.map((e) => e.chord)).not.toContain('Bm');
+  });
+
+  it('in the bar before the section too, a chord of the pickup lights only where the chart plays it', () => {
+    // No Bm on the chart; F is written on the pickup, and the chart comes to it on bar 2 of the verse.
+    const at = (line: string) => ev(built(threeParts, `# Verse\n${line}`, [13]).sync);
+    expect(at('[Bm]Oh the [C]last train')).toEqual([['C', 16, 20]]);
+    expect(at('[F]Oh the last train')).toEqual([['F', 20, 24]]);
+  });
+
+  it('NEXT never counts down to a chord with no time of its own', () => {
+    // The words are headed as the section that ends, so they stay in its last beat: G and C both land on it.
+    const c = song([{ label: 'Chorus', bars: bars('C', 'C', 'C', 'G') }, { label: 'Chorus 2', bars: bars('C', 'F', 'Am', 'G') }]);
+    const { timeline, sync } = built(c, '# Chorus\n[G]The [C]last train\n[Am]Hold on', [15, 24]);
+    expect(sync.lyric.filter((e) => e.end <= e.tick)).toEqual([]);
+    const head = startPlayhead({ from: 'x', songId: 'r1', bpm: 120, startAt: 0 });
+    // Beat 8: the next chord is the one that lights on beat 15.
+    const next = chordFrame(sync.lyric, sync, playheadAt(timeline, head, 8 * 500), { anticipation: 0 }).next;
+    expect(next).toMatchObject({ chord: 'C', beatsLeft: 7 });
+    expect(chordFrame(sync.lyric, sync, playheadAt(timeline, head, 15 * 500 + 100), { anticipation: 0 }).now?.chord).toBe('C');
+  });
+
+  it('with no chart too: a synced pickup line keeps its whole length', () => {
+    const words = '# Verse\n[C]Down on Canal\n# Chorus\n[G]Hold [C]on\n[F]Hold on';
+    // The chorus starts on bar 5 (tick 16), its first line a beat before; the next one on bar 7.
+    const { sync } = built(null, words, [0, 15, 24]);
+    const on = sync.lyric.filter((e) => e.key?.startsWith('1:0'));
+    expect(on.map((e) => e.chord)).toEqual(['G', 'C']);
+    expect(on[0].tick).toBe(15);
+    expect(on[1].tick).toBeGreaterThan(16);
+    expect(on[1].end).toBe(24);
+  });
+
+  describe('a chord held from before the line, that comes back later in it', () => {
+    const held = song([{ label: 'Verse', bars: bars('G', '/', 'B', 'G') }, { label: 'Chorus', bars: bars('C', 'C', 'C', 'C') }]);
+    const words = '# Verse\n[G]Ooh\n[G]Walking down [B]Bleecker [G]alone';
+
+    it('G, B, G on a held G: the first G stays at the line\'s start', () => {
+      const { sync } = built(held, words, [0, 3]);
+      expect(ev(sync)).toEqual([
+        ['G', 0, 3],
+        ['G', 3, 8],
+        ['B', 8, 12],
+        ['G', 12, 16],
+      ]);
+    });
+
+    it('also when the line is a pickup and the chart writes the held chord again on the downbeat', () => {
+      const c = song([{ label: 'Intro', bars: bars('C', 'C', 'C', 'G') }, { label: 'Verse', bars: bars('G', 'B', 'G', 'C') }]);
+      const { sync } = built(c, '# Verse\n[G]Walking [B]down [G]Bleecker [C]alone', [15]);
+      expect(ev(sync)).toEqual([
+        ['G', 15, 20],
+        ['B', 20, 24],
+        ['G', 24, 28],
+        ['C', 28, 32],
+      ]);
+    });
+
+    it('a line that skips chords of the chart: its chord goes off where the chart changes', () => {
+      // The chart goes round twice (Gm F Eb Cm); the line leaves out F and Cm the second time.
+      const c = song([{ label: 'Chorus', bars: bars('G- F', 'Eb C-', 'G- F', 'Eb C-', 'G- F') }]);
+      const { sync } = built(c, '# Chorus\n[Gm]Ooh\n[Gm]Hold [F]on [Eb]to [Cm]me [Gm]all [Eb]night [Gm]long', [0, 1]);
+      expect(ev(sync)).toEqual([
+        ['Gm', 0, 1],
+        ['Gm', 1, 2],
+        ['F', 2, 4],
+        ['Eb', 4, 6],
+        ['Cm', 6, 8],
+        ['Gm', 8, 10],
+        ['Eb', 12, 14],
+        ['Gm', 16, 18],
+      ]);
+    });
+
+    it('goes off while the chart plays another chord, and lights again when the chart comes back to it', () => {
+      const on = (...names: string[]) => ev(built(song([{ label: 'Intro', bars: bars('D') }, { label: 'Verse', bars: bars(...names) }]), `# Verse\n[${names[0]}]Down on Canal`, [6]).sync).map(([, a, z]) => [a, z]);
+      expect(on('G', 'Gsus4 G', 'G', 'G')).toEqual([
+        [6, 8],
+        [10, 20],
+      ]);
+      expect(on('G', 'G', 'C', 'G', 'G', 'G')).toEqual([
+        [6, 12],
+        [16, 28],
+      ]);
+      expect(on('C', 'C/E', 'C', 'C')).toEqual([
+        [6, 8],
+        [12, 20],
+      ]);
+    });
+
+    it('comes back only until the next chord the line writes', () => {
+      const c = song([{ label: 'Verse', bars: bars('G', 'C', 'G', 'D', 'G') }]);
+      const { sync } = built(c, '# Verse\n[G]Down on [D]Canal', [2]);
+      expect(ev(sync)).toEqual([
+        ['G', 2, 4],
+        ['G', 8, 12],
+        ['D', 12, 16],
+      ]);
+      // One chord drawn once: both times it is the same token.
+      expect(sync.lyric.map((e) => e.key)).toEqual(['0:0:0', '0:0:0', '0:0:1']);
+    });
+
+    it('a chord written twice while the chart leaves it and comes back: the second one is the return', () => {
+      const c = song([{ label: 'Verse', bars: bars('C', 'G', 'C', 'D-', 'C') }]);
+      const { sync } = built(c, '# Verse\n[C]Ooh\n[C]Down on [C]Canal [Dm]Street', [0, 1]);
+      expect(ev(sync)).toEqual([
+        ['C', 0, 1],
+        ['C', 1, 4],
+        ['C', 8, 12],
+        ['Dm', 12, 16],
+      ]);
+    });
+
+    it('A# in the words is the chart\'s Bb: ringing, coming back, and where it goes off', () => {
+      const c = song([{ label: 'Verse', bars: bars('Bb', '/', 'Eb', 'Bb') }]);
+      const { sync } = built(c, '# Verse\n[A#]Ooh\n[A#]Walking down [D#]Bleecker [A#]alone', [0, 3]);
+      expect(ev(sync)).toEqual([
+        ['A#', 0, 3],
+        ['A#', 3, 8],
+        ['D#', 8, 12],
+        ['A#', 12, 16],
+      ]);
+    });
+
+    it('a transposed song lights the same beats, sharps in the words and flats on the chart', () => {
+      const ticks = (s: ChordSync) => s.lyric.map((e) => [e.tick, e.end, e.key]);
+      for (const [c, w, at] of [[held, words, [0, 3]], [{ ...threeParts, key: 'C' }, pickups, [15, 31]]] as const) {
+        const as = ticks(built(c, w, [...at]).sync);
+        for (let n = 1; n < 12; n++) {
+          for (const flats of [true, false]) expect(ticks(built(transposeChart(c, n), transposeLyrics(w, n, flats), [...at]).sync)).toEqual(as);
+        }
+      }
+    });
+
+    it('a first chord written later in the words still takes its change', () => {
+      const { sync } = built(held, '# Verse\n[G]Ooh\nWalking down Bleecker [G]alone', [0, 3]);
+      expect(sync.lyric[sync.lyric.length - 1]).toMatchObject({ chord: 'G', tick: 12 });
+    });
+  });
+
+  describe('as before', () => {
+    it('lines with no timing of their own end with their section', () => {
+      const { sync } = built(threeParts, '# Verse\n[C]The last train [F]out of [Am]Hoboken [G]tonight\n# Chorus\n[F]I will [G]wait for [C]you', null);
+      expect(ev(sync)).toEqual([
+        ['C', 16, 20],
+        ['F', 20, 24],
+        ['Am', 24, 28],
+        ['G', 28, 32],
+        ['F', 32, 36],
+        ['G', 36, 40],
+        ['C', 40, 48],
+      ]);
+    });
+
+    it('a line with no timing of its own that starts on a held chord: its chords take the chart\'s changes', () => {
+      // Two lines share the four bars: the second one's start (bar 3) is an estimate.
+      const c = song([{ label: 'Verse', bars: bars('C', 'G', '/', 'B G') }]);
+      const { sync } = built(c, '# Verse\n[C]Down on Canal\n[G]Walking down Bleecker', null);
+      expect(ev(sync)).toEqual([
+        ['C', 0, 8],
+        ['G', 14, 16],
+      ]);
+    });
+
+    it('a section played again with no lines of its own: its last line ends with it', () => {
+      const twice = song([{ label: 'Chorus', bars: bars('F', 'G') }, { label: 'Chorus', bars: bars('F', 'G') }, { label: 'Verse', bars: bars('C', 'C') }]);
+      const { sync } = built(twice, '# Chorus\n[F]Hold on [G]tight\n# Verse\n[C]Down on Canal', [0, 16]);
+      expect(ev(sync)).toEqual([
+        ['F', 0, 4],
+        ['G', 4, 8],
+        ['C', 16, 24],
+      ]);
+    });
+
+    it('"Chorus x2" with a late first line: the first time through ends with its section', () => {
+      const { sync } = built(null, '# Chorus x2\n[F]Hold on\n[G]Hold on tight\n# Verse\n[C]Down', [1, 8, 32]);
+      expect(sync.lyric.filter((e) => e.chord === 'G').map((e) => [e.tick, e.end])).toEqual([
+        [8, 16],
+        [24, 32],
+      ]);
+    });
+
+    it('an arrangement: the pickup runs on only into the section it leads to', () => {
+      const order = (...at: number[]) => ({ arrangement: { v: 1, order: at.map((k) => ({ at: k, label: threeParts.sections[k].label })) } });
+      const on = (at: number[]) => built(threeParts, pickups, [15, 31], order(...at)).sync.lyric.filter((e) => e.key?.startsWith('1:0'));
+      // Verse, Chorus, Verse: the chorus line has its section after it, then (last Verse) nothing.
+      expect(on([1, 2, 1]).map((e) => [e.chord, e.tick]).slice(0, 4)).toEqual([
+        ['G', 15],
+        ['F', 16],
+        ['G', 20],
+        ['C', 24],
+      ]);
+      // Verse, Intro: the chorus is not played; its pickup stays in the verse's last beat.
+      expect(on([1, 0]).every((e) => e.end <= 16)).toBe(true);
+    });
+
+    it('a one-bar section before a solo keeps its line', () => {
+      const c = song([{ label: 'Tag', bars: bars('C') }, { label: 'Solo', bars: bars('Dm', 'C') }]);
+      const { sync } = built(c, '# Tag\n[C]Hey', [0]);
+      expect(ev(sync)).toEqual([['C', 0, 4]]);
+    });
+
+    it('a row of chords ends with its section', () => {
+      const c = song([{ label: 'Intro', bars: bars('C', 'G') }, { label: 'Verse', bars: bars('Am', 'F', 'C', 'G') }]);
+      const { sync } = built(c, '# Intro\n[C] [G]\n# Verse\n[F]Down on [C]Canal [G]Street', [0, 12]);
+      expect(ev(sync)[1]).toEqual(['G', 4, 8]);
+    });
   });
 });

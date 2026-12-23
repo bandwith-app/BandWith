@@ -7,9 +7,11 @@ import { describe, expect, it } from 'vitest';
 import app from '@/app/AuthenticatedApp.tsx?raw';
 
 describe('a band switch over something typed', () => {
-  it('the band list, a gig for another band and an invitation accepted all ask first', () => {
+  it('the band list, a new band, something of another band and an invitation accepted all ask first', () => {
     expect(app).toMatch(/onSelectBand=\{\(band\) => runGuarded\(\(\) => setSelectedBand\(band\)\)\}/);
     expect(app).toMatch(/runGuarded\(\(\) => \{ selectBand\(switchTo\); create\(\); \}\)/);
     expect(app).toMatch(/refreshBands\(\)\s*(?:\/\/[^\n]*\s*)?\.then\(\(\) => runGuarded\(\(\) => \{ void selectBand\(bandId\); \}\)\)/);
+    expect(app).toMatch(/onBandCreated=\{\(id\) => runGuarded\(\(\) => \{ selectBand\(id\); \}\)\}/);
+    expect(app).toMatch(/runGuarded\(\(\) => \{ selectBand\(band\.id\); resolve\(choice\); \}, \(\) => resolve\('cancel'\)\)/);
   });
 });

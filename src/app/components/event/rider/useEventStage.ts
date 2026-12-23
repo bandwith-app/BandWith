@@ -703,14 +703,14 @@ export function useDraftStage({
   const band = useBandRiderOf(bandId, isAdmin);
   const lineupKey = lineup.map((p) => `${p.name}:${p.instrument ?? ''}`).join('|');
   const start = useMemo(
-    () => (!isAdmin || stage ? null : stageStart(band.rider, lineup, t, units)),
+    () => (isAdmin ? stageStart(band.rider, lineup, t, units) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isAdmin, !!stage, lineupKey, units, t, band.rider],
+    [isAdmin, lineupKey, units, t, band.rider],
   );
-  const suggestion = start?.stage ?? null;
+  const suggestion = stage ? null : (start?.stage ?? null);
   // A solo gig of a band with a rider: the database copies the band rider
   // into every new gig (208), so the solo setup is saved over it.
-  const soloOverride = !stage && start?.from === 'lineup' && hasBandRider(band.rider) ? suggestion : null;
+  const soloSetup = start?.from === 'lineup' && hasBandRider(band.rider) ? start.stage : null;
   const shown = stage ?? suggestion;
   const state: EventStageState = {
     units,
@@ -721,7 +721,7 @@ export function useDraftStage({
     stage: shown,
     saved: !!stage,
     isSuggestion: !stage && !!suggestion,
-    suggestionFrom: start?.from ?? (hasBandRider(band.rider) && lineup.length > 1 ? 'band' : 'lineup'),
+    suggestionFrom: (stage ? null : start?.from) ?? (hasBandRider(band.rider) && lineup.length > 1 ? 'band' : 'lineup'),
     bandRider: undefined,
     rider: null,
     save: async (next: StageData) => {
@@ -739,6 +739,6 @@ export function useDraftStage({
     markRiderSent: async () => true,
   };
   /** What to save with the gig: the edited stage, the suggestion when a rider is wanted, or a solo gig's own setup. */
-  const pending: StageData | null = stage ?? (riderWanted ? suggestion : soloOverride);
-  return { state, riderWanted, pending, edited: !!stage };
+  const pending: StageData | null = stage ?? (riderWanted ? suggestion : soloSetup);
+  return { state, riderWanted, pending, soloSetup, edited: !!stage };
 }

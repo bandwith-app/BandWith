@@ -200,7 +200,7 @@ test('@smoke Contracts on the Duo in Laptop pose: summary and filters above the 
   await app.check('Contracts, Duo laptop');
 });
 
-test('@smoke Contracts with the mini player on: the last card and "Create document" scroll clear of it (gate 2)', async ({ app }) => {
+test('@smoke Contracts with the mini player on: the last card and "New contract" scroll clear of it (gate 2)', async ({ app }) => {
   // Release gate 2: with a recording loaded, the mini player floated over the last card of
   // Contracts & docs and nothing scrolled it clear. A Drive link keeps the player up (with its
   // error, its tallest state) without any audio.
@@ -265,10 +265,10 @@ test('@smoke Contracts with the mini player on: the last card and "Create docume
     b.x < p.x + p.width && b.x + b.width > p.x && b.y < p.y + p.height && b.y + b.height > p.y;
   const card = (await last.boundingBox())!;
   expect(overlaps(card), `last card ${JSON.stringify(card)} under the player ${JSON.stringify(p)}`).toBe(false);
-  const create = page.getByRole('button', { name: app.t('Create document') }).filter({ visible: true });
+  const create = page.getByRole('button', { name: app.t('New contract') }).filter({ visible: true });
   if (await create.count()) {
     const c = (await create.first().boundingBox())!;
-    expect(overlaps(c), `"Create document" ${JSON.stringify(c)} under the player ${JSON.stringify(p)}`).toBe(false);
+    expect(overlaps(c), `"New contract" ${JSON.stringify(c)} under the player ${JSON.stringify(p)}`).toBe(false);
   }
   await app.check('Contracts, mini player on, scrolled to the end');
 });
