@@ -163,7 +163,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'How does the band count in a song?',
-      a: 'In BandWith Live the leader taps Play and every phone shows the same countdown at the top, with the song readable under it, one or two bars in the song’s meter, then GO, and the song starts. Stop ends it on every phone. Each player can add vibration or a click in headphones. With no internet it reaches the phone and tablet apps over Bluetooth, if the gig was opened once online before; in a browser it needs the internet.',
+      a: 'In BandWith Live the leader taps Play and every phone shows the same countdown, with the song readable under it, one or two bars in the song’s meter, then GO. Stop ends it on every phone; in a rehearsal, Pause keeps the place. Each player can add vibration or a click in headphones. With no internet it reaches the phone and tablet apps over Bluetooth, if the gig was opened once online before; in a browser it needs the internet.',
     },
     {
       q: 'Can every phone follow the song bar by bar?',

@@ -1741,7 +1741,7 @@ const music: AreaText = {
             "Con **2 compases** en la canción, el primer compás se cuenta a medio tiempo y el segundo a tempo.",
             "Una canción que empieza antes del tiempo 1 (por ejemplo **Primera nota en el tiempo 4**) tiene el **YA** en su primera nota, no en el 1.",
             "La banda cuenta hacia atrás (4 3 2 1, la opción predeterminada) o hacia delante (1 2 3 4). Lo elige el líder en **Para toda la banda**, en las opciones de la cuenta, y todos los teléfonos de la banda cuentan así.",
-            "Cuando termina la cuenta, la canción empieza desde el compás 1 en todos los teléfonos y el resaltado se mueve con la banda (consulta [[follow-the-tempo]]). Si la luz del pulso está en marcha, sigue a tempo. La cuenta de entrada nunca inicia la luz del pulso por sí sola.",
+            "Cuando termina la cuenta, la canción empieza desde el compás 1 en todos los teléfonos (después de **Reanudar**, desde el compás en que se pausó) y el resaltado se mueve con la banda (consulta [[follow-the-tempo]]). Si la luz del pulso está en marcha, sigue a tempo. La cuenta de entrada nunca inicia la luz del pulso por sí sola.",
           ],
         },
         {
@@ -1831,7 +1831,7 @@ const music: AreaText = {
             "Si la banda alarga o acorta una parte, mantén pulsado el compás, la línea o la sección donde estáis y toca **Sincronizar la banda aquí**: todos saltan ahí, en el pulso más cercano. Un toque simple no mueve a nadie, así que un toque por error no puede mover a la banda.",
             "Para repetir la sección actual (un vamp, un solo), toca **Opciones** y luego **Repetir** en **Mientras suena la canción**. Toca **Soltar** para seguir adelante.",
             "En un calderón la canción espera y la línea dice **Esperando al líder**: toca **Seguir**.",
-            "Toca **Detener** para terminar. Pasar a otra canción también lo detiene, y cerrar el Live también.",
+            "Toca **Detener** para terminar; en un ensayo, **Pausa** la para y guarda el punto. Pasar a otra canción también lo detiene, y cerrar el Live también.",
           ],
         },
         {

@@ -52,7 +52,7 @@ export const page: ChannelPage = {
       {
         title: 'One clock for the band',
         tag: 'Admin starts it',
-        body: 'Start rehearsal, Pause for the break, then End. The Rehearsal summary keeps the time played and every song you went through.',
+        body: 'Start rehearsal, Pause timer for the break, then End. The Rehearsal summary keeps the time played and every song you went through.',
         ui: { shot: 'music-rehearsal-live', region: [0, 0.3], alt: 'Live at a weekly rehearsal: Start rehearsal, then Mark and Notes' },
       },
       {

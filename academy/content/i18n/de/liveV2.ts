@@ -49,7 +49,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Leitet. Die mittlere Taste ist **Play** oder **Stopp**, und der Wechsel zu einem anderen Song bewegt die ganze Band." },
+          { role: "admin", text: "Leitet. Die mittlere Taste ist **Play** oder **Stopp** (in der Probe **Pause**), und der Wechsel zu einem anderen Song bewegt die ganze Band." },
           { role: "member", text: "Folgt. Die mittlere Taste ist **Du folgst**, und der Wechsel zu einem anderen Song ist ein Blick, der von selbst zum Song des Leaders zurückgeht." },
         ],
       },
@@ -285,7 +285,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           {
             role: "admin",
-            text: "Jeder Schritt bewegt die ganze Band. Nach einem Wischen erscheint 3 Sekunden lang **Rückgängig: zurück zu …**: Tippe darauf, um die Band zum Song davor zurückzubringen. Während die Band einen Song spielt, geht das Pedal stattdessen durch seine Teile (siehe [[live-v2-lead-a-song]]).",
+            text: "Jeder Schritt bewegt die ganze Band. Nach einem Wischen erscheint 3 Sekunden lang **Rückgängig: zurück zu …**: Tippe darauf, um die Band zum Song davor zurückzubringen. Während die Band einen Song spielt oder der Song pausiert ist, geht das Pedal stattdessen durch seine Teile (siehe [[live-v2-lead-a-song]]).",
           },
           { role: "member", text: "Ein Schritt ist ein Blick auf einen anderen Song: Dein Bildschirm geht von selbst zum Song des Leaders zurück (siehe [[live-v2-follow-the-leader]])." },
         ],
