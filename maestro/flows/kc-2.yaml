@@ -33,11 +33,12 @@ tags: [ios, android, keyboard]
 # The row is the page's last, so it can't be centred. After a swipe that moves
 # nothing (the page already at its end) Maestro can read it higher than it is
 # on Android, and the tap lands on the document (12-22: 5 times out of 6). So:
-# back a little, then to the end, then the tap; again if it is still closed.
+# back a little, then to the end, then the tap; again if it is still closed
+# (the line "… No end date" is there only while Details is closed).
 - repeat:
     times: 3
     while:
-      notVisible: "(?i)client email"
+      visible: "(?i).*no end date"
     commands:
       - swipe:
           start: 50%, 45%
