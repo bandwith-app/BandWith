@@ -740,7 +740,7 @@ const business: AreaText = {
             "Noch nicht bereit zum Senden? Tippe auf **Für später speichern**: Er bleibt ein Entwurf.",
           ],
         },
-        { type: "p", text: "Aus einem angenommenen Angebot führt **Vertrag vorbereiten** direkt zu dieser Seite, ausgefüllt mit Gig, Kunde, E-Mail und Datum, mit dem Titel „Auftrittsvertrag · {event}“. **Was der Kunde bekommt · Aus dem Angebot** zeigt die **Gage**, die **Anzahlung**, das **Datum**, die **Location** und die **Stornierung**, die der Kunde angenommen hat, und die **Notizen & Bedingungen** bauen darauf auf: die Anzahlung aus dem Angebot selbst (der bereits beim Gig erfasste Betrag, wenn du ihn als erhalten markiert hast) und dessen Stornierung, nie die Standardwerte. Ohne angenommenes Angebot nutzt er den Standardtext und weist darauf hin, dass eure Gage nicht drinsteht: Ergänze sie vor dem Senden." },
+        { type: "p", text: "Aus einem angenommenen Angebot führt **Vertrag vorbereiten** direkt zu dieser Seite, ausgefüllt mit Gig, Kunde (die Firma, wenn es eine gibt, sonst die Person), E-Mail und Datum, mit dem Titel „Auftrittsvertrag · {event}“. **Was der Kunde bekommt · Aus dem Angebot** zeigt die **Gage**, die **Anzahlung**, das **Datum**, die **Location** und die **Stornierung**, die der Kunde angenommen hat, und die **Notizen & Bedingungen** bauen darauf auf: die Anzahlung aus dem Angebot selbst (der bereits beim Gig erfasste Betrag, wenn du ihn als erhalten markiert hast) und dessen Stornierung, nie die Standardwerte. Ohne angenommenes Angebot nutzt er den Standardtext und weist darauf hin, dass eure Gage nicht drinsteht: Ergänze sie vor dem Senden." },
         { type: "p", text: "**Was der Kunde bekommt** bleibt über dem Text sichtbar, auch wenn **Details** zu ist: Gage, Datum, Location und E-Mail. Was nicht im Text steht, ist markiert, zum Beispiel **Nicht im Text**. **Location in den Text einfügen** ergänzt die Location." },
         { type: "p", text: "Ändern sich Datum, Location, Kunde oder E-Mail des Gigs vor dem Senden, sagt der Entwurf das und listet die Änderungen auf. Tippe auf **Entwurf aktualisieren**: Nur das ändert sich, deine eigenen Worte bleiben. Stehen die Bedingungen aus dem Angebot nicht in deinem Text, fragt die App, bevor sie ihn ersetzen. **Rückgängig** stellt alles wieder her; **So lassen** ändert nichts. Ein Vertrag, den der Kunde schon hat, wird nie umgeschrieben: Die App sagt dir nur, was sich geändert hat." },
         { type: "p", text: "Abgelehnt, abgelaufen oder ein zweites Dokument für denselben Gig? Tippe beim Vertrag des Gigs auf **⋯** > **Weiterer Vertrag für diesen Gig**. Der erste bleibt, wie er ist." },
@@ -1122,7 +1122,7 @@ const business: AreaText = {
           type: "list",
           title: "Gig für Gig, Musiker für Musiker",
           items: [
-            "**Gewinn pro Gig**: die Gage jedes Gigs minus seine Musiker minus seine Ausgaben. Es ist dieselbe Zahl wie die Bandkasse auf der Gagen-Karte des Gigs.",
+            "**Gewinn pro Gig**: die Gage jedes Gigs minus seine Musiker minus seine Ausgaben. Es ist dieselbe Zahl wie die Bandkasse auf der Gagen-Karte des Gigs. Die Gage eines Musikers, die du auch als Ausgabe des Gigs eingetragen hast, zählt einmal, und ihre Zeile im Gig sagt es.",
             "**Musiker · Jahressummen**: die Gigs jedes Musikers, seine Summe für das Jahr, was bezahlt wurde, was du gesendet hast und noch nicht bestätigt ist, und was noch offen ist.",
           ],
         },
@@ -1181,7 +1181,7 @@ const business: AreaText = {
           head: ["Datei", "Eine Zeile für jede"],
           rows: [
             ["**Einnahme**", "Kundenzahlung, an dem Tag, an dem sie erfasst wurde: eine Anzahlung, ein Restbetrag oder eine ganze Gage."],
-            ["**Ausgaben**", "Ausgabe. Fahrtkosten behalten die Strecke und den Satz, die du erfasst hast, und eine Spalte nennt den IRS-Meilensatz an diesem Datum."],
+            ["**Ausgaben**", "Ausgabe. Fahrtkosten behalten die Strecke und den Satz, die du erfasst hast, und eine Spalte nennt den IRS-Meilensatz an diesem Datum. Die Gage eines Musikers, die du auch als Ausgabe eingetragen hast, bleibt weg, wenn sie in der Datei **Auszahlungen** desselben Jahres steht: Beide Dateien zusammen zählen sie einmal."],
             ["**Auszahlungen**", "Auszahlung an einen Musiker, an dem Tag, an dem sie bezahlt wurde, mit der Zahlungsart."],
           ],
         },

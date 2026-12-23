@@ -740,7 +740,7 @@ const business: AreaText = {
             "Pas prêt à l’envoyer ? Touche **Enregistrer pour plus tard** : il reste en brouillon.",
           ],
         },
-        { type: "p", text: "Depuis un devis accepté, **Préparer le contrat** mène directement à cette page, remplie avec le concert, le client, l’e-mail et la date, intitulé « Contrat de prestation · {event} ». **Ce que reçoit le client · Du devis** montre le **Cachet**, l’**Acompte**, la **Date**, la **Salle** et l’**Annulation** que le client a acceptés, et les **Notes & conditions** partent de là : l’acompte du devis (le montant déjà enregistré sur le concert, si tu l’as marqué comme reçu) et son annulation, jamais ceux par défaut. Sans devis accepté, il utilise les conditions standard et signale que ton cachet n’y figure pas : ajoute-le avant d’envoyer." },
+        { type: "p", text: "Depuis un devis accepté, **Préparer le contrat** mène directement à cette page, remplie avec le concert, le client (l’entreprise s’il y en a une, sinon la personne), l’e-mail et la date, intitulé « Contrat de prestation · {event} ». **Ce que reçoit le client · Du devis** montre le **Cachet**, l’**Acompte**, la **Date**, la **Salle** et l’**Annulation** que le client a acceptés, et les **Notes & conditions** partent de là : l’acompte du devis (le montant déjà enregistré sur le concert, si tu l’as marqué comme reçu) et son annulation, jamais ceux par défaut. Sans devis accepté, il utilise les conditions standard et signale que ton cachet n’y figure pas : ajoute-le avant d’envoyer." },
         { type: "p", text: "**Ce que reçoit le client** reste visible au-dessus du texte, même avec **Détails** fermé : cachet, date, salle et e-mail. Ce que le texte ne dit pas est signalé, par exemple **Pas dans le texte**. **Ajouter la salle au texte** y met la salle." },
         { type: "p", text: "Si la date, la salle, le client ou l’e-mail du concert change avant l’envoi, le brouillon le dit et liste ce qui a changé. Touche **Mettre à jour le brouillon** : seul cela change, tes mots restent. Si les conditions du devis ne sont pas dans ton texte, l’app demande avant de les mettre à sa place. **Annuler** remet tout comme avant ; **Laisser comme ça** ne touche pas au brouillon. Un contrat que le client a déjà n’est jamais réécrit : l’app te dit seulement ce qui a changé." },
         { type: "p", text: "Refusé, expiré, ou besoin d’un deuxième document pour le même concert ? Sur le contrat du concert, touche **⋯** > **Un autre contrat pour ce concert**. Le premier reste tel quel." },
@@ -1123,7 +1123,7 @@ const business: AreaText = {
           type: "list",
           title: "Concert par concert, musicien par musicien",
           items: [
-            "**Bénéfice par concert** : le cachet de chaque concert moins ses musiciens moins ses dépenses. C’est le même chiffre que la caisse du groupe sur la carte du cachet du concert.",
+            "**Bénéfice par concert** : le cachet de chaque concert moins ses musiciens moins ses dépenses. C’est le même chiffre que la caisse du groupe sur la carte du cachet du concert. Le paiement d’un musicien que tu as aussi saisi comme dépense du concert est compté une seule fois, et sa ligne dans le concert le dit.",
             "**Musiciens · totaux de l’année** : les concerts de chaque musicien, son total de l’année, ce qui a été payé, ce que tu as envoyé et qui n’est pas encore confirmé, et ce qui reste à payer.",
           ],
         },
@@ -1182,7 +1182,7 @@ const business: AreaText = {
           head: ["Fichier", "Une ligne pour chaque"],
           rows: [
             ["**Recette**", "Paiement d’un client, au jour où il a été enregistré : un acompte, un solde ou un cachet entier."],
-            ["**Dépenses**", "Dépense. Le kilométrage garde la distance et le taux que tu as enregistrés, et une colonne donne le taux kilométrique de l’IRS à cette date."],
+            ["**Dépenses**", "Dépense. Le kilométrage garde la distance et le taux que tu as enregistrés, et une colonne donne le taux kilométrique de l’IRS à cette date. Le paiement d’un musicien que tu as aussi saisi comme dépense est laissé de côté quand il est dans le fichier **Paiements** de la même année : les deux fichiers ensemble le comptent une seule fois."],
             ["**Paiements**", "Paiement à un musicien, au jour où il a été payé, avec le mode de paiement."],
           ],
         },

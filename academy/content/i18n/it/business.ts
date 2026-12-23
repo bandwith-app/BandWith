@@ -740,7 +740,7 @@ const business: AreaText = {
             "Non vuoi ancora inviarlo? Tocca **Salva per dopo**: resta una bozza.",
           ],
         },
-        { type: "p", text: "Da un preventivo accettato, **Prepara il contratto** porta direttamente a quella pagina, compilata con gig, cliente, email e data, intitolato “Contratto di esibizione · {event}”. **Cosa riceve il cliente · Dal preventivo** mostra il **Compenso**, l’**Acconto**, la **Data**, il **Locale** e la **Cancellazione** accettati dal cliente, e le **Note e condizioni** partono da questi: l’acconto del preventivo (l’importo già registrato sul gig, se lo hai segnato come ricevuto) e la sua cancellazione, mai quelli standard. Senza un preventivo accettato usa le condizioni tipo e avvisa che non riportano il tuo compenso: aggiungilo prima di inviare." },
+        { type: "p", text: "Da un preventivo accettato, **Prepara il contratto** porta direttamente a quella pagina, compilata con gig, cliente (l’azienda se c’è, altrimenti la persona), email e data, intitolato “Contratto di esibizione · {event}”. **Cosa riceve il cliente · Dal preventivo** mostra il **Compenso**, l’**Acconto**, la **Data**, il **Locale** e la **Cancellazione** accettati dal cliente, e le **Note e condizioni** partono da questi: l’acconto del preventivo (l’importo già registrato sul gig, se lo hai segnato come ricevuto) e la sua cancellazione, mai quelli standard. Senza un preventivo accettato usa le condizioni tipo e avvisa che non riportano il tuo compenso: aggiungilo prima di inviare." },
         { type: "p", text: "**Cosa riceve il cliente** resta in vista sopra il testo, anche con **Dettagli** chiuso: compenso, data, locale ed email. Ciò che il testo non dice è segnalato, per esempio **Non è nel testo**. **Aggiungi il locale al testo** inserisce il locale." },
         { type: "p", text: "Se data, locale, cliente o email del gig cambiano prima dell’invio, la bozza lo dice ed elenca cosa è cambiato. Tocca **Aggiorna la bozza**: cambia solo quello, le tue parole restano. Se le condizioni del preventivo non sono nel testo, l’app chiede prima di metterle al suo posto. **Annulla** rimette tutto com’era; **Lascia così** non tocca la bozza. Un contratto che il cliente ha già non viene mai riscritto: l’app ti dice solo cosa è cambiato." },
         { type: "p", text: "Rifiutato, scaduto, o serve un secondo documento per lo stesso gig? Sul contratto del gig tocca **⋯** > **Altro contratto per questo gig**. Il primo resta com’è." },
@@ -1123,7 +1123,7 @@ const business: AreaText = {
           type: "list",
           title: "Gig per gig, musicista per musicista",
           items: [
-            "**Utile per gig**: il compenso di ogni gig meno i suoi musicisti meno le sue spese. È lo stesso numero della cassa della band nella scheda del compenso del gig.",
+            "**Utile per gig**: il compenso di ogni gig meno i suoi musicisti meno le sue spese. È lo stesso numero della cassa della band nella scheda del compenso del gig. Il compenso di un musicista che hai scritto anche come spesa del gig conta una volta sola, e la sua riga nel gig lo dice.",
             "**Musicisti · totali dell’anno**: i gig di ogni musicista, il suo totale dell’anno, quanto è stato pagato, quanto hai inviato e non è ancora confermato, e quanto resta da pagare.",
           ],
         },
@@ -1182,7 +1182,7 @@ const business: AreaText = {
           head: ["File", "Una riga per ogni"],
           rows: [
             ["**Entrata**", "Pagamento di un cliente, nel giorno in cui è stato registrato: un acconto, un saldo o un compenso intero."],
-            ["**Spese**", "Spesa. Il rimborso chilometrico tiene la distanza e la tariffa che hai registrato, e una colonna riporta la tariffa chilometrica IRS in quella data."],
+            ["**Spese**", "Spesa. Il rimborso chilometrico tiene la distanza e la tariffa che hai registrato, e una colonna riporta la tariffa chilometrica IRS in quella data. Il compenso di un musicista che hai scritto anche come spesa resta fuori quando è nel file **Compensi** dello stesso anno, così i due file insieme lo contano una volta sola."],
             ["**Compensi**", "Compenso pagato a un musicista, nel giorno in cui è stato pagato, con il metodo."],
           ],
         },

@@ -740,7 +740,7 @@ const business: AreaText = {
             "Ainda não quer enviar? Toque em **Salvar para depois**: ele continua como rascunho.",
           ],
         },
-        { type: "p", text: "A partir de um orçamento aceito, **Preparar contrato** leva direto a essa página, preenchida com o show, o cliente, o e-mail e a data, com o título “Contrato de apresentação · {event}”. **O que o cliente recebe · Do orçamento** mostra o **Cachê**, o **Sinal**, a **Data**, o **Local** e o **Cancelamento** que o cliente aceitou, e as **Notas e condições** partem deles: o sinal do próprio orçamento (o valor já registrado no show, se você o marcou como recebido) e o seu cancelamento, nunca os padrão. Sem um orçamento aceito, usa os termos padrão e avisa que o seu cachê não está neles: adicione antes de enviar." },
+        { type: "p", text: "A partir de um orçamento aceito, **Preparar contrato** leva direto a essa página, preenchida com o show, o cliente (a empresa, se houver, ou a pessoa), o e-mail e a data, com o título “Contrato de apresentação · {event}”. **O que o cliente recebe · Do orçamento** mostra o **Cachê**, o **Sinal**, a **Data**, o **Local** e o **Cancelamento** que o cliente aceitou, e as **Notas e condições** partem deles: o sinal do próprio orçamento (o valor já registrado no show, se você o marcou como recebido) e o seu cancelamento, nunca os padrão. Sem um orçamento aceito, usa os termos padrão e avisa que o seu cachê não está neles: adicione antes de enviar." },
         { type: "p", text: "**O que o cliente recebe** fica à vista acima do texto, mesmo com **Detalhes** fechado: cachê, data, local e e-mail. O que o texto não diz é sinalizado, por exemplo **Não está no texto**. **Adicionar o local ao texto** inclui o local." },
         { type: "p", text: "Se a data, o local, o cliente ou o e-mail do show mudar antes do envio, o rascunho avisa e lista o que mudou. Toque em **Atualizar o rascunho**: só isso muda, as suas palavras ficam. Se as condições do orçamento não estiverem no texto, o app pergunta antes de colocá-las no lugar dele. **Desfazer** volta tudo ao que era; **Deixar como está** não mexe no rascunho. Um contrato que o cliente já tem nunca é reescrito: o app só diz o que mudou." },
         { type: "p", text: "Recusado, expirado, ou precisa de um segundo documento para o mesmo show? No contrato do show, toque em **⋯** > **Outro contrato para este show**. O primeiro fica como está." },
@@ -1123,7 +1123,7 @@ const business: AreaText = {
           type: "list",
           title: "Show por show, músico por músico",
           items: [
-            "**Lucro por show**: o cachê de cada show menos os músicos menos as despesas. É o mesmo número da caixa da banda no cartão do cachê do show.",
+            "**Lucro por show**: o cachê de cada show menos os músicos menos as despesas. É o mesmo número da caixa da banda no cartão do cachê do show. O pagamento de um músico que você também digitou como despesa do show conta uma vez só, e a linha dele no show diz isso.",
             "**Músicos · totais do ano**: os shows de cada músico, o total do ano, o que foi pago, o que você enviou e ainda não foi confirmado, e o que ainda falta pagar.",
           ],
         },
@@ -1182,7 +1182,7 @@ const business: AreaText = {
           head: ["Arquivo", "Uma linha para cada"],
           rows: [
             ["**Receita**", "Pagamento de cliente, no dia em que foi registrado: um sinal, um saldo ou um cachê inteiro."],
-            ["**Despesas**", "Despesa. A quilometragem mantém a distância e a taxa que você registrou, e uma coluna traz a taxa de quilometragem do IRS naquela data."],
+            ["**Despesas**", "Despesa. A quilometragem mantém a distância e a taxa que você registrou, e uma coluna traz a taxa de quilometragem do IRS naquela data. O pagamento de um músico que você também digitou como despesa fica de fora quando está no arquivo **Pagamentos** do mesmo ano: os dois arquivos juntos contam uma vez só."],
             ["**Pagamentos**", "Pagamento a um músico, no dia em que foi pago, com a forma de pagamento."],
           ],
         },

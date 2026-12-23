@@ -748,7 +748,7 @@ const business: AreaModule = {
             'Not ready to send? Tap **Save for later**: it stays a draft.',
           ],
         },
-        { type: 'p', text: 'From an accepted quote, **Prepare contract** goes straight to that page, filled with the gig, client, email and date, titled "Performance agreement · {event}". **What the client gets · From the quote** shows the **Fee**, the **Deposit**, the **Date**, the **Venue** and the **Cancellation** the client accepted, and **Notes & terms** start from them: the quote\'s own deposit (the amount already recorded on the gig, if you marked it received) and cancellation, never the standard ones. With no accepted quote it uses the standard terms and says they don\'t state your fee: add it before you send.' },
+        { type: 'p', text: 'From an accepted quote, **Prepare contract** goes straight to that page, filled with the gig, client (the company when there is one, else the person), email and date, titled "Performance agreement · {event}". **What the client gets · From the quote** shows the **Fee**, the **Deposit**, the **Date**, the **Venue** and the **Cancellation** the client accepted, and **Notes & terms** start from them: the quote\'s own deposit (the amount already recorded on the gig, if you marked it received) and cancellation, never the standard ones. With no accepted quote it uses the standard terms and says they don\'t state your fee: add it before you send.' },
         { type: 'p', text: '**What the client gets** stays in view above the text, even with **Details** closed: fee, date, venue and email. Whatever the text doesn\'t say is marked, for example **Not in the text**. **Add the venue to the text** puts the venue in.' },
         { type: 'p', text: 'If the gig\'s date, venue, client or email changes before you send, the draft says so and lists what changed. Tap **Update the draft**: only that changes, your own words stay. If the quote\'s terms aren\'t in your text, the app asks before they take its place. **Undo** puts everything back; **Keep it as it is** leaves the draft alone. A contract the client already has is never rewritten: the app only tells you what changed.' },
         { type: 'p', text: 'Turned down, expired, or a second document for the same gig? On the contract the gig has, tap **⋯** > **Another contract for this gig**. The first one stays as it is.' },
@@ -1131,7 +1131,7 @@ const business: AreaModule = {
           type: 'list',
           title: 'Gig by gig, musician by musician',
           items: [
-            '**Profit per gig**: each gig’s fee minus its musicians minus its expenses. It is the same number as the band fund on the gig’s fee card.',
+            '**Profit per gig**: each gig’s fee minus its musicians minus its expenses. It is the same number as the band fund on the gig’s fee card. A musician’s pay you also typed as an expense of the gig is counted once, and its row on the gig says so.',
             '**Musicians · year totals**: each musician’s gigs, their total for the year, what was paid, what you sent and they haven’t confirmed yet, and what is still to pay.',
           ],
         },
@@ -1190,7 +1190,7 @@ const business: AreaModule = {
           head: ['File', 'One row for each'],
           rows: [
             ['**Income**', 'Client payment, on the day it was recorded: a deposit, a balance or a whole fee.'],
-            ['**Expenses**', 'Expense. Mileage keeps the distance and the rate you recorded, and a column gives the IRS mileage rate on that date.'],
+            ['**Expenses**', 'Expense. Mileage keeps the distance and the rate you recorded, and a column gives the IRS mileage rate on that date. A musician’s pay you also typed as an expense is left out when it is in the **Payouts** file of the same year, so the two files together count it once.'],
             ['**Payouts**', 'Payout to a musician, on the day it was paid, with the method.'],
           ],
         },
