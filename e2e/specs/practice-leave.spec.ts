@@ -271,6 +271,29 @@ test('a form from the + menu: beside the list it plays on; a new gig takes the w
   await expect(mini(app)).toContainText('Ferry Lights');
 });
 
+test('a setlist left with its lyrics open: Resume brings them back in front of its page; closed by hand, they stay closed @smoke', async ({ app }) => {
+  test.slow();
+  await prepare(app);
+  await practiseSetlist(app);
+  await mini(app).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
+  await expect(reader(app)).toBeVisible();
+  await push(app, { screen: 'newGig' });
+  await stopped(app, 'Practice stopped');
+  await resume(app).click();
+  await expect(reader(app)).toContainText('Ferry Lights');
+  await app.settle();
+  // In front, not only there: a tap reaches it.
+  await reader(app).getByRole('button', { name: new RegExp(`^(${app.t('Close lyrics')}|${app.t('Close')})$`) }).first().click({ trial: true });
+  // Closed and left at once: the player comes back, not the lyrics.
+  await closeReader(app);
+  await push(app, { screen: 'newGig' });
+  await stopped(app, 'Practice stopped');
+  await resume(app).click();
+  await expect(mini(app)).toContainText('Ferry Lights');
+  await expect(reader(app)).toHaveCount(0);
+  await mini(app).getByRole('button', { name: app.t('Pause') }).click({ trial: true });
+});
+
 test('two columns: a quote edited beside the list, it plays on @smoke', async ({ app }) => {
   test.slow();
   test.skip(!(await twoPane(app)), 'One page at a time: the gig alone already stopped it.');

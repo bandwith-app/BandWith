@@ -99,6 +99,12 @@ export function closeLyricsToLeave(): void {
   if (open) closed = { doc: open, until: Date.now() + LEAVING_MS };
 }
 
+/** Closed by the reader's own X or Back: they stay closed, also when the page is left right after. */
+export function closeLyricsByHand(): void {
+  closeLyrics();
+  closed = null;
+}
+
 const setlistKey = (s: PracticeSession | null) => (s?.name && s.setlistId ? `setlist:${s.setlistId}` : null);
 /** The session of the song in the player (or of a setlist on a song with no recording). */
 const playing = (): PracticeSession | null => {
@@ -250,7 +256,7 @@ function resume(o: Offer) {
         wanted = o.owner.place;
         backListeners.forEach((l) => l(o.owner.place));
       }
-      if (o.doc) openLyrics({ ...o.doc, autoStart: false });
+      if (o.doc) openLyrics({ ...o.doc, autoStart: false, overPage: true });
       const play = () => void playTrack(o.track, o.ref, o.at);
       if (o.session) returnToPractice(o.session, play);
       else play();

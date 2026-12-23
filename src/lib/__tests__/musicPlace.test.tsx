@@ -21,7 +21,7 @@ import { playerState, playTrack, stopPlayer, togglePlay } from '../audioPlayer';
 import { resetDeferredDeletes, scheduleDelete } from '../deferredDelete';
 import { __resetDeviceAccount, setDeviceAccount } from '../deviceAccount';
 import { closeLyrics, currentLyricsDoc, openLyrics, useLyricsDoc } from '../lyrics';
-import { __resetMusicPlace, closeLyricsToLeave, formTakesAll, playsFrom, stopMusicForGood, useMusicBack, useMusicCovered, useMusicHost, useMusicList, useMusicPage, usePlayerSide } from '../musicPlace';
+import { __resetMusicPlace, closeLyricsByHand, closeLyricsToLeave, formTakesAll, playsFrom, stopMusicForGood, useMusicBack, useMusicCovered, useMusicHost, useMusicList, useMusicPage, usePlayerSide } from '../musicPlace';
 import { __resetPracticeSession, practiceSession, practiceStep, startPractice } from '../practiceSession';
 import { askSpot, clearSpot } from '../spotlight';
 
@@ -359,7 +359,17 @@ describe('Resume', () => {
     closeLyrics();
     await leaveTo({ nav: 'calendar' });
     await resume();
-    expect(currentLyricsDoc()).toMatchObject({ songId: 's1', queue: { index: 0, total: 2 } });
+    // Over the page that comes back with them.
+    expect(currentLyricsDoc()).toMatchObject({ songId: 's1', queue: { index: 0, total: 2 }, overPage: true });
+  });
+
+  it('the lyrics, closed by hand just before leaving, stay closed', async () => {
+    await setlist();
+    act(() => closeLyricsByHand());
+    await leaveTo({ nav: 'calendar' });
+    await resume();
+    expect(plays()).toBe(true);
+    expect(currentLyricsDoc()).toBeNull();
   });
 
   it('closed for a page that takes seconds to load, they are open again too', async () => {

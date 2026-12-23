@@ -17,6 +17,8 @@ export function raiseAboveOpenPanes(probe: HTMLElement | null): void {
   let top = own;
   document.querySelectorAll<HTMLElement>('.bw-pane-detail').forEach((other) => {
     if (other === el || other.contains(el) || el.contains(other)) return;
+    // The lyrics that came back with this page: they belong over it.
+    if (other.hasAttribute('data-over-page')) return;
     if (other.getClientRects().length === 0) return;
     const z = Number.parseInt(window.getComputedStyle(other).zIndex, 10);
     if (Number.isFinite(z) && z >= top) top = z + 1;
