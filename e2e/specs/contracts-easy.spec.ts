@@ -129,6 +129,25 @@ test('@smoke @desktop Contracts: from an accepted quote, three taps from the lis
   expect(made[0].status).toBe('draft');
 });
 
+test('@smoke @desktop Contracts: a client with a company, by the company, and the gig has not changed', async ({ app }) => {
+  await seed(app);
+  // Held from its quote, the gig has only the person.
+  await app.editDb((db) => {
+    (db.events as Row[]).find((e) => e.title === QUOTED)!.client_name = 'Dana Lee';
+    Object.assign((db.quotes as Row[]).find((q) => q.quote_number === 'Q-2026-0099')!, { client_name: 'Dana Lee', client_company: 'Northwind Conferences' });
+  });
+  await open(app);
+  const gig = picker(app).getByRole('button', { name: new RegExp(`${QUOTED}.*Northwind Conferences`) });
+  await expect(gig).toBeVisible();
+  await shot(app, 'c2-pick-company');
+  await gig.click();
+  await expect(paper(app)).toContainText('Northwind Conferences');
+  await app.settle();
+  await expect(app.page.getByTestId('gig-changed').filter({ visible: true })).toHaveCount(0);
+  await shot(app, 'c3-read-company');
+  await app.check('the document, with the company');
+});
+
 test('@smoke @desktop Contracts: from a gig without a quote, what is missing is said by its field; Save for later keeps it', async ({ app }) => {
   await seed(app);
   await app.editDb((db) => {
