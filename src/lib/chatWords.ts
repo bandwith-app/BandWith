@@ -2,7 +2,7 @@
  * The words that can't be sent in a chat (App Store guideline 1.2): slurs
  * nobody can take for something else, in the app's six languages, as whole
  * words, whatever the case and the accents. The server refuses the same ones
- * (bw_blocked_words, migration 312; the test compares the two lists), so an
+ * (bw_blocked_words, migration 314; the test compares the two lists), so an
  * older app can't go round it.
  *
  * Left out on purpose, as they are also something else a band may write:

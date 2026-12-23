@@ -49,7 +49,7 @@ test.describe('as member', () => {
     await expect(app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last()).toBeVisible();
   });
 
-  // Holding somebody else's message opens Reply and Report (312); a swipe still replies at once.
+  // Holding somebody else's message opens Reply and Report (314); a swipe still replies at once.
   test('hold a message, then Reply', async ({ app }) => {
     test.skip(!(await app.page.evaluate(() => matchMedia('(hover: none)').matches)), 'touch screens only');
     await openChatTab(app);

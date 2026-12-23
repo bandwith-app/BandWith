@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { supabase } from '@/lib/supabase';
 
 /**
- * Who I blocked (312). The server keeps their chat messages and notices from
+ * Who I blocked (314). The server keeps their chat messages and notices from
  * me by itself, whatever the app; this is only for what the screens say and
  * leave out (their direct chat, Block or Unblock).
  */
@@ -50,7 +50,7 @@ export async function fetchBlockedIds(uid: string): Promise<ReadonlySet<string>>
     // A block made, or another account in, while this was asked: the newer wins.
     if (mine === turn && owner === uid) set(uid, next);
   } catch {
-    /* offline, or a database from before 312 */
+    /* offline, or a database from before 314 */
   }
   return owner === uid ? ids : NONE;
 }

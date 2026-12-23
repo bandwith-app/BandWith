@@ -5,7 +5,7 @@ import { escapeRe } from '../support/flows';
 
 /**
  * Report, block and the word filter in chat (App Store guideline 1.2,
- * migration 312), on every device profile.
+ * migration 314), on every device profile.
  */
 
 const chatItem = (app: App, name: string) =>

@@ -1,15 +1,15 @@
-// Migration 312: report, block and the word filter in the chat.
+// Migration 314: report, block and the word filter in the chat.
 //
 // PGlite with the pieces it needs: the real notice writers (192, 194) and the
 // real icon number (309), stand-ins for the rest, then the migration under
 // test. Failing first: with /dev/null as the migration the cases FAIL.
 //
-//   cd <dir with @electric-sql/pglite> && node report_block_words.pglite.mjs <repo> [312-file]
+//   cd <dir with @electric-sql/pglite> && node report_block_words.pglite.mjs <repo> [314-file]
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
-const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/312_report_block_words.sql`;
+const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/314_report_block_words.sql`;
 const file = (n) => readFileSync(`${REPO}/supabase/migrations/${n}`, 'utf8');
 /** One function of a migration, as it is written there. */
 const fn = (n, name) => {

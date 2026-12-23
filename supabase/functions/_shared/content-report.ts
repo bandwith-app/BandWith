@@ -1,4 +1,4 @@
-// The email to us about a report (migration 312, App Store guideline 1.2): what
+// The email to us about a report (migration 314, App Store guideline 1.2): what
 // was reported, why, and by its ids where to find it. Plain text, to our own
 // support inbox only. It says a report came in, never from whom: a forwarded
 // or quoted email must not tell the band who reported.

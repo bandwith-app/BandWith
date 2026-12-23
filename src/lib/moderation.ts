@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 
 /**
- * Reporting and blocking (App Store guideline 1.2, migration 312). Any screen
+ * Reporting and blocking (App Store guideline 1.2, migration 314). Any screen
  * opens the one sheet for it with `openReport` / `openBlock`; ModerationHost
  * shows it.
  */

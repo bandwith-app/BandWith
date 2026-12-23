@@ -1,5 +1,5 @@
 /**
- * Report, block and the word filter in the demo (migration 312), with the
+ * Report, block and the word filter in the demo (migration 314), with the
  * database's rules: reports are written and never read back, a blocked
  * person's messages and chat notices don't reach the one who blocked them.
  *

@@ -42,7 +42,7 @@ export const ACTIVE_MEMBER = 'is_active.is.null,is_active.eq.true';
 /** A chat rule said no (who may write to whom). The message is translated and safe to show. */
 export class ChatRuleError extends Error {}
 
-/** What to say about a word that can't be sent (312, src/lib/chatWords.ts). */
+/** What to say about a word that can't be sent (314, src/lib/chatWords.ts). */
 export const wordsNotAllowed = (where: 'text' | 'file'): string =>
   where === 'file'
     ? t('This file’s name has a word that isn’t allowed on BandWith. Rename it to send it.')
@@ -252,7 +252,7 @@ export const getChats = async (
     }
 
     const chatIds = participations.map(p => p.chat_id);
-    // Who I blocked (312): the server already keeps their messages from me.
+    // Who I blocked (314): the server already keeps their messages from me.
     const blocked = fetchBlockedIds(user.id);
 
     // Get chats (separate query - avoid Supabase join which may 400 on FK cache miss)

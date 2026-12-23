@@ -1173,7 +1173,7 @@ async function sendSubRehearsal(admin: SupabaseClient, data: { outboxId?: string
 }
 
 /**
- * A report to look at (312's bw_report_dispatch, again until emailed_at is
+ * A report to look at (314's bw_report_dispatch, again until emailed_at is
  * set): to our support inbox, without who reported it.
  */
 async function sendContentReport(admin: ReturnType<typeof adminClient>, data: { reportId?: unknown }): Promise<Response> {

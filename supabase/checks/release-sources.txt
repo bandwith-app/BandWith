@@ -114,6 +114,7 @@
 # until then: col events.for_event_id, col rehearsal_polls.for_event_id, col rehearsal_tasks.assignee_ids, col rehearsal_tasks.required
 # until then: rpc bw_deputy_poll_answer, rpc bw_deputy_polls, rpc bw_deputy_request_move, rpc bw_deputy_request_rehearsal, rpc bw_gig_hidden_from_subs
 # until then: rpc bw_gig_subs_for_rehearsal, rpc bw_poll_sub_answers, rpc bw_poll_subs_to_tell, rpc bw_rehearsal_date_to_tell
+# until then: rpc bw_block_user, rpc bw_my_blocks, rpc bw_report_content, rpc bw_unblock_user
 # until then: rpc bw_gear_packed, rpc bw_my_icon_number, rpc bw_pack_gear
 # until then: rpc bw_rehearsal_invite_subs, rpc bw_rehearsal_new_date_subs, rpc bw_sub_email_results, rpc bw_sub_email_stop, rpc bw_sub_email_stop_state
 292 #736 b45/h2-lineup d25502bc
@@ -127,3 +128,4 @@
 308 #781 train-next 3efef4a3
 309 #781 train-next 3efef4a3
 310 #781 train-next 3efef4a3
+314 #787 feat/report-block-filter 997ba110

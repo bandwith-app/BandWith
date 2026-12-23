@@ -1,5 +1,5 @@
 -- ============================================================================
--- 312: report, block, and a word filter in the chat (App Store guideline 1.2)
+-- 314: report, block, and a word filter in the chat (App Store guideline 1.2)
 -- ----------------------------------------------------------------------------
 -- People write to each other and send photos and files: an app like that needs
 -- a way to report something, to block somebody and to keep the worst words out.
@@ -45,13 +45,13 @@ SET LOCAL lock_timeout = '900ms';
 DO $guard$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass('public.messages') AND attname = 'file_name' AND NOT attisdropped) THEN
-    RAISE EXCEPTION '312 needs 299 (messages.file_name)';
+    RAISE EXCEPTION '314 needs 299 (messages.file_name)';
   END IF;
   IF to_regclass('public.chat_push_only_log') IS NULL THEN
-    RAISE EXCEPTION '312 needs 194 (chat_push_only_log)';
+    RAISE EXCEPTION '314 needs 194 (chat_push_only_log)';
   END IF;
   IF to_regprocedure('public.bw_icon_unread(uuid, uuid)') IS NULL OR to_regclass('public.icon_number_changes') IS NULL THEN
-    RAISE EXCEPTION '312 needs 309 (bw_icon_unread, icon_number_changes)';
+    RAISE EXCEPTION '314 needs 309 (bw_icon_unread, icon_number_changes)';
   END IF;
 END
 $guard$;
@@ -70,7 +70,7 @@ CREATE INDEX IF NOT EXISTS user_blocks_blocked_idx ON public.user_blocks (blocke
 ALTER TABLE public.user_blocks ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.user_blocks FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.user_blocks TO service_role;
-COMMENT ON TABLE public.user_blocks IS '312: who blocked whom; only through bw_block_user, bw_unblock_user, bw_my_blocks.';
+COMMENT ON TABLE public.user_blocks IS '314: who blocked whom; only through bw_block_user, bw_unblock_user, bw_my_blocks.';
 
 -- The caller's own list, for the rule on messages (once per query, as 175's).
 CREATE OR REPLACE FUNCTION public.bw_my_blocked_ids()
@@ -275,7 +275,7 @@ AS $$
         AND m.sender_id IS DISTINCT FROM p_user
         AND m.created_at > mine.since
         AND NOT coalesce(m.created_at <@ mine.hidden, false)
-        -- 312: nothing from who they blocked.
+        -- 314: nothing from who they blocked.
         AND NOT EXISTS (SELECT 1 FROM public.user_blocks b WHERE b.blocker_id = p_user AND b.blocked_id = m.sender_id)) u
 $$;
 REVOKE ALL ON FUNCTION public.bw_icon_unread(uuid, uuid) FROM PUBLIC, anon, authenticated;
@@ -312,7 +312,7 @@ CREATE INDEX IF NOT EXISTS content_reports_reported_idx ON public.content_report
 ALTER TABLE public.content_reports ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.content_reports FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.content_reports TO service_role;
-COMMENT ON TABLE public.content_reports IS '312: what people reported. Read by the owner only; never show who reported to anyone in the band.';
+COMMENT ON TABLE public.content_reports IS '314: what people reported. Read by the owner only; never show who reported to anyone in the band.';
 
 CREATE OR REPLACE FUNCTION public.bw_report_dispatch(p_id uuid)
 RETURNS void
@@ -443,7 +443,7 @@ GRANT EXECUTE ON FUNCTION public.bw_report_content(uuid, text, uuid, text, text,
 DO $c$
 BEGIN
   IF to_regclass('cron.job') IS NULL THEN
-    RAISE WARNING '312: pg_cron is missing, bw_report_email_flush is not scheduled';
+    RAISE WARNING '314: pg_cron is missing, bw_report_email_flush is not scheduled';
     RETURN;
   END IF;
   PERFORM cron.unschedule('bw-report-emails')

@@ -673,7 +673,7 @@ class DemoQuery implements PromiseLike<Result> {
         return this.shape(this.matches());
       case 'insert': {
         const rows = (Array.isArray(this.payload) ? this.payload : [this.payload!]).map((r) => this.withDefaults(r));
-        // 312's trigger: a message with a word that can't be sent.
+        // 314's trigger: a message with a word that can't be sent.
         const words = this.name === 'messages' ? demoWordsRefusal(rows) : null;
         if (words) return { data: null, error: words, count: null, status: 400, statusText: 'Bad Request' };
         // 265's notifications_answer_request_once: an answer's notice, once per admin and request.
@@ -1222,7 +1222,7 @@ function demoReadable(name: string, r: Row): boolean {
       return r.user_id === demoUid();
     case 'chats':
       return !(r.type === 'event' && demoQuoteHidden(r.event_id));
-    // 312: nothing from who I blocked.
+    // 314: nothing from who I blocked.
     case 'messages':
       return !isDemoBlocked(table, demoUid(), r.sender_id);
     case 'notifications':
@@ -1788,7 +1788,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     const res = { data: answer.data ?? null, error: answer.error ?? null, count: null, status: answer.error ? 400 : 200, statusText: answer.error ? 'Bad Request' : 'OK' };
     return chainable(Promise.resolve(res));
   }
-  // 312: report, block, unblock, who I blocked.
+  // 314: report, block, unblock, who I blocked.
   const moderation = demoModerationRpc(fn, args, { table, persist, uid: demoUid() });
   if (moderation.handled) {
     const res = { data: moderation.data ?? null, error: moderation.error ?? null, count: null, status: moderation.error ? 400 : 200, statusText: moderation.error ? 'Bad Request' : 'OK' };
