@@ -33,6 +33,14 @@ describe('usePlan: fetching the band plan', () => {
     expect((await fetchBandPlan('b1'))?.plan).toBe('pro');
   });
 
+  it('the copy on the device keeps every field, the start day too', async () => {
+    rpc.mockResolvedValue({ data: { enforced: false, plan: 'free', is_admin: true, limits: {}, notice: { date: '2027-01-01' }, starts_on: '2027-01-01' }, error: null });
+    const fresh = await fetchBandPlan('b1');
+    expect(fresh?.startsOn).toBe('2027-01-01');
+    __resetPlanCache();
+    expect(knownPlan('b1')).toEqual(fresh);
+  });
+
   it('after a limit refusal it asks again at once', async () => {
     rpc.mockResolvedValue({ data: { enforced: true, plan: 'free', limits: {} }, error: null });
     await fetchBandPlan('b1');

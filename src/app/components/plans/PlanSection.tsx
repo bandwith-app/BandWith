@@ -62,7 +62,7 @@ export const PlanSection: React.FC = () => {
   const storePrices = useStorePrices(store, buyPlans);
   // Not the ones that can be bought here already (a test band: its buttons are below), and
   // nothing until its offers have answered, so a card never turns into buttons.
-  const asking = !!ent?.enforced && buyHere && (!proOffer || (!!leader?.eligible && !leaderOffer));
+  const asking = !!ent?.enforced && buyHere && (!proOffer || leader === undefined || (!!leader?.eligible && !leaderOffer));
   const ahead = notice && !asking ? AHEAD.filter((o) => !buyPlans.some((b) => b.plan === o.plan)) : NONE;
   const aheadPrices = useStorePrices(store, ahead);
   // E-5: the web shows Paddle's prices on the buttons too (the stores' come from RevenueCat).

@@ -111,7 +111,8 @@ REVOKE ALL ON FUNCTION public.bw_founding_upcoming(uuid) FROM PUBLIC, anon, auth
 -- The free months of early accounts, on launch day: called by bw_founding_grant, after the
 -- founding bands. Whose band: its creator's account, by auth.users' own date (a band's date
 -- can be written by its admin). A creator who deleted the account: the band's date.
--- As the founding months: over a trial or an ended plan, never over a paid one or an offer.
+-- As the founding months: over a trial, an ended plan or an offer that ends sooner, never over a
+-- paid plan or a longer offer.
 CREATE OR REPLACE FUNCTION public.bw_early_months_grant()
  RETURNS integer
  LANGUAGE plpgsql
@@ -137,7 +138,8 @@ BEGIN
   ON CONFLICT (band_id) DO UPDATE
     SET plan = 'pro', source = 'grant', status = 'active', grant_reason = 'early_account', grant_until = EXCLUDED.grant_until,
         billing_account_id = NULL, trial_ends_at = NULL, past_due_since = NULL, updated_at = now()
-    WHERE bp.source = 'trial' OR public.bw_band_effective_plan(bp.band_id, now()) = 'free';
+    WHERE bp.source = 'trial' OR public.bw_band_effective_plan(bp.band_id, now()) = 'free'
+       OR (bp.source = 'grant' AND bp.grant_until < EXCLUDED.grant_until); -- an offer that ends sooner
   GET DIAGNOSTICS v_n = ROW_COUNT;
   RETURN v_n;
 END;
@@ -228,7 +230,8 @@ BEGIN
           billing_account_id = NULL, trial_ends_at = NULL, past_due_since = NULL, updated_at = now()
       WHERE bp.source = 'trial'
          OR (bp.source <> 'grant' AND public.bw_band_effective_plan(bp.band_id, now()) = 'free')
-         OR (bp.source = 'grant' AND public.bw_band_effective_plan(bp.band_id, now()) = 'free');
+         OR (bp.source = 'grant' AND public.bw_band_effective_plan(bp.band_id, now()) = 'free')
+         OR (bp.source = 'grant' AND bp.grant_reason IS DISTINCT FROM 'founding' AND bp.grant_until < EXCLUDED.grant_until); -- 313: an offer that ends sooner
     GET DIAGNOSTICS v_n = ROW_COUNT;
     v_granted := v_granted + v_n;
   END LOOP;

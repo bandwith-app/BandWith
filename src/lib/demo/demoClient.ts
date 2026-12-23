@@ -13,7 +13,7 @@ import { voicesKey } from '@/lib/voicesKey';
 import { toLocalDateString } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
 import { freeSlotsFromRows, type MemberCommitment } from '@/lib/freeSlots';
-import { computeEntitlements, limitFor, resolvePlan, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
+import { computeEntitlements, entitlementsRow, limitFor, resolvePlan, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
 import { reportPlanLimit } from '@/lib/planLimit';
 import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { isCancelledStatus } from '@/lib/eventStatus';
@@ -1484,22 +1484,7 @@ function demoUsage(band: string): Record<string, number> {
 }
 
 /** The server's shape of bw_band_entitlements (snake_case). */
-function snakeEntitlements(e: Entitlements | null) {
-  return e && {
-    enforced: e.enforced,
-    plan: e.plan,
-    source: e.source,
-    status: e.status,
-    trial_ends_at: e.trialEndsAt,
-    grant_until: e.grantUntil,
-    is_payer: e.isPayer,
-    is_admin: e.isAdmin,
-    limits: e.limits,
-    usage: e.usage,
-    checkout: e.checkout,
-    notice: e.notice,
-  };
-}
+const snakeEntitlements = (e: Entitlements | null) => e && entitlementsRow(e);
 
 /** 222 bw_bandleader_offer, for the demo user: same rules as the server. */
 function demoBandleaderOffer() {

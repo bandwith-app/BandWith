@@ -143,6 +143,17 @@ const ALL = { free_months: 'all' };
   ok(q.source === 'apple' && (await reason(h, LATE3)).r === 'early_account', `a paid plan stays, a trial becomes the free months (got ${JSON.stringify(q)})`);
 }
 {
+  // An offer from BandWith already running: one that ends sooner becomes the free months, a longer one stays.
+  const h = await fresh({ launch_date: day(-2), ...ALL });
+  await h.make(OLD, LATE3);
+  await h.db.exec(`INSERT INTO public.band_plans (band_id, plan, source, status, grant_reason, grant_until) VALUES
+    ('${ACTIVE}', 'pro', 'grant', 'active', 'support', now() + interval '10 days'), ('${QUIET}', 'pro', 'grant', 'active', 'support', now() + interval '10 days'),
+    ('${LATE3}', 'pro', 'grant', 'active', 'support', now() + interval '300 days')`);
+  await h.grant();
+  const r = [await reason(h, ACTIVE), await reason(h, QUIET), await reason(h, LATE3)].map((x) => x.r);
+  ok(r.join() === 'founding,early_account,support', `an offer that ends sooner becomes the free months, a longer one stays (got ${JSON.stringify(r)})`);
+}
+{
   const h = await fresh({ launch_date: day(-120), ...ALL });
   const g = await h.grant();
   await h.make(OLD, LATE1);

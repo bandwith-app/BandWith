@@ -141,6 +141,23 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : nul
 const SOURCES: readonly string[] = ['paddle', 'apple', 'google', 'grant', 'trial'];
 const STATUSES: readonly string[] = ['active', 'trialing', 'past_due', 'paused', 'canceled', 'ended'];
 
+/** An answer back in the shape of `bw_band_entitlements`: for the device's copy and the demo. Every field `parseEntitlements` reads. */
+export const entitlementsRow = (e: Entitlements) => ({
+  enforced: e.enforced,
+  plan: e.plan,
+  source: e.source,
+  status: e.status,
+  trial_ends_at: e.trialEndsAt,
+  grant_until: e.grantUntil,
+  is_payer: e.isPayer,
+  is_admin: e.isAdmin,
+  limits: e.limits,
+  usage: e.usage,
+  checkout: e.checkout,
+  notice: e.notice,
+  starts_on: e.startsOn ?? null,
+});
+
 /** What `bw_band_entitlements` returns, or null if unreadable. */
 export function parseEntitlements(v: unknown): Entitlements | null {
   if (!isObj(v)) return null;

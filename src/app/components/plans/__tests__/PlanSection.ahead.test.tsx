@@ -16,6 +16,8 @@ const h = vi.hoisted(() => ({
   prices: {} as Record<string, { month?: string; year?: string } | null>,
   openExternal: vi.fn(),
   bought: vi.fn(async () => ({ error: null })),
+  /** The Bandleader answer waits for this. */
+  leaderWait: null as Promise<void> | null,
 }));
 
 vi.mock('@capacitor/core', async (orig) => ({
@@ -25,7 +27,7 @@ vi.mock('@capacitor/core', async (orig) => ({
 vi.mock('@/lib/supabase', () => ({
   isDemoMode: false,
   supabase: {
-    rpc: async (fn: string, args: { p_plan?: string }) => ({ data: h.rpc[args?.p_plan ? `${fn}:${args.p_plan}` : fn] ?? null, error: null }),
+    rpc: async (fn: string, args: { p_plan?: string }) => (fn === 'bw_bandleader_offer' && (await h.leaderWait), { data: h.rpc[args?.p_plan ? `${fn}:${args.p_plan}` : fn] ?? null, error: null }),
     functions: { invoke: async () => ({ data: null, error: new Error('off') }) },
   },
 }));
@@ -57,6 +59,7 @@ beforeEach(() => {
   h.store = null;
   h.prices = {};
   h.rpc = { 'bw_checkout_offer:pro': offer('pro'), 'bw_checkout_offer:bandleader': offer('bandleader', { reason: 'needs_two_bands' }), bw_founder_status: status({ upcoming: { founding: true, starts_on: '2027-01-01', free_until: '2027-03-31' } }) };
+  h.leaderWait = null;
   h.openExternal.mockClear();
   h.bought.mockClear();
 });
@@ -128,6 +131,19 @@ describe('Plan in the App Store review window', () => {
     expect(screen.queryByTestId('plan-bandleader')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '$2.00 a month' }));
     await waitFor(() => expect(h.bought).toHaveBeenCalledTimes(1));
+  });
+
+  it('a slow answer about Bandleader: never its description first and its buttons after', async () => {
+    let answer = () => {};
+    h.leaderWait = new Promise((r) => (answer = r));
+    h.rpc['bw_checkout_offer:bandleader'] = offer('bandleader', { sandbox: true });
+    h.rpc.bw_bandleader_offer = { eligible: true, cap: 5, account: null, bands: [] };
+    render(<PlanSection />);
+    expect(await screen.findByRole('button', { name: '$1.00 a month' })).toBeEnabled();
+    expect(screen.queryByTestId('plans-ahead')).toBeNull();
+    answer();
+    expect(await screen.findByRole('button', { name: '$2.00 a month' })).toBeEnabled();
+    expect(screen.queryByTestId('plans-ahead')).toBeNull();
   });
 
   it('a plan the server does not offer is described, without buttons', async () => {

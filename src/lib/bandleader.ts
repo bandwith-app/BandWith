@@ -134,17 +134,17 @@ export async function fetchBandleaderOffer(): Promise<BandleaderOffer | null> {
   }
 }
 
-/** The offer, asked again when `key` changes (null while loading, off or none). */
-export function useBandleaderOffer(enabled: boolean, key: unknown = null): BandleaderOffer | null {
-  const [offer, setOffer] = useState<BandleaderOffer | null>(null);
+/** The offer, asked again when `key` changes: undefined until the server answers, null when off or none. */
+export function useBandleaderOffer(enabled: boolean, key: unknown = null): BandleaderOffer | null | undefined {
+  const [got, setGot] = useState<{ key: unknown; offer: BandleaderOffer | null } | null>(null);
   useEffect(() => {
     let alive = true;
-    setOffer(null);
     if (!enabled) return;
-    void fetchBandleaderOffer().then((o) => alive && setOffer(o));
+    void fetchBandleaderOffer().then((offer) => alive && setGot({ key, offer }));
     return () => {
       alive = false;
     };
   }, [enabled, key]);
-  return offer;
+  if (!enabled) return null;
+  return got && got.key === key ? got.offer : undefined;
 }
