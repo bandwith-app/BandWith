@@ -321,7 +321,7 @@ const gigs: AreaModule = {
           title: 'How the fee of each musician is filled in',
           items: [
             'The musician’s own default fee from the band roster, when they have one.',
-            'Otherwise the band’s pricing settings: the core-member rate for the first core members and the session-musician rate for the others. See [[payouts-due]].',
+            'Otherwise the band’s pricing settings: the core-member rate for the first core members and the session-musician rate for the others. See [[payouts-due]]. If the band has not saved its rates, no fee is filled in: the gig is saved without one until you type it.',
             'You can type any amount in the field next to the name (**Fee for {name}**).',
           ],
         },

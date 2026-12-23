@@ -141,6 +141,29 @@ describe('Band Service', () => {
       expect(insert).toHaveBeenCalledWith(expect.objectContaining({ time_zone: 'America/Los_Angeles' }));
     });
 
+    // Dec 22: no currency was sent, so the column's default made every band a euro one.
+    const insertedIn = async (timeZone: string, input: Parameters<typeof createBand>[0]) => {
+      mockFrom.mockReset();
+      const insert = vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({ single: vi.fn().mockResolvedValue({ data: { id: 'b4', name: 'Coast' }, error: null }) }),
+      });
+      mockFrom.mockReturnValueOnce({ insert });
+      const spy = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions);
+      await createBand(input);
+      spy.mockRestore();
+      return (insert.mock.calls[0][0] as { pricing_settings?: unknown }).pricing_settings;
+    };
+
+    it('a new band has the currency of where the device is', async () => {
+      expect(await insertedIn('America/New_York', { name: 'Coast' })).toEqual({ currency: 'USD' });
+      expect(await insertedIn('Europe/London', { name: 'Coast' })).toEqual({ currency: 'GBP' });
+      expect(await insertedIn('Pacific/Auckland', { name: 'Coast' })).toEqual({ currency: 'USD' });
+    });
+
+    it('the currency picked on the form wins', async () => {
+      expect(await insertedIn('America/New_York', { name: 'Coast', currency: 'EUR' })).toEqual({ currency: 'EUR' });
+    });
+
     it('creates the band without a time zone when the server has no such column yet', async () => {
       mockFrom.mockReset();
       const first = vi.fn().mockReturnValue({

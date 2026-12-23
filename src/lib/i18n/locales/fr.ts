@@ -7673,6 +7673,8 @@ const dict: Dictionary = {
   "Saved on every night.": "Enregistré pour toutes les soirées.",
   "The nights are created, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "Les soirées sont créées, mais ce qui n’est pas nécessaire n’a pas été enregistré. Ouvre une soirée et touche Passer, puis « Toutes les prochaines soirées ».",
   "The nights are added, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "Les soirées sont ajoutées, mais ce qui n’est pas nécessaire n’a pas été enregistré. Ouvre une soirée et touche Passer, puis « Toutes les prochaines soirées ».",
+  "For your fees and quotes. You can change it later in Settings.": "Pour tes cachets et tes devis. Tu peux la changer plus tard dans les Réglages.",
+  "No fees yet. Type them here, or set your usual rates in Settings.": "Pas encore de cachets. Écris-les ici, ou indique tes tarifs habituels dans les Réglages.",
 };
 
 export default dict;

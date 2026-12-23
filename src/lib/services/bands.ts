@@ -5,6 +5,7 @@ import { requireWritten } from '@/lib/saveAction';
 import { deleteBandRow } from './deleteRow';
 import { t } from '@/lib/i18n';
 import { BAND_PUBLIC_COLUMNS, attachBandPrivate } from './bandPrivate';
+import { placeCurrency, type CurrencyCode } from '@/lib/currency';
 
 // Types
 export interface Band {
@@ -273,6 +274,8 @@ export const createBand = async (bandData: {
   genre?: string;
   website?: string;
   home_base_address?: string;
+  /** What its fees and quotes are in; without it, the currency of where the device is. */
+  currency?: CurrencyCode;
 }): Promise<{ data: Band | null; error: Error | null }> => {
   try {
     if (!bandData.name?.trim()) throw new Error('Band name is required');
@@ -295,6 +298,10 @@ export const createBand = async (bandData: {
       home_base_address: bandData.home_base_address?.trim() || null,
       slug,
       created_by: user.id,
+      // Never the column's default, which is euros (Dec 22). Only the currency: a band
+      // with nothing else here has no price list yet (isNeverSavedPricing). 077's
+      // trigger copies it to pricing_currency, which every member reads.
+      pricing_settings: { currency: bandData.currency ?? placeCurrency() },
     };
     // The band's own time zone sets its month for the plan counts (216).
     // A server without the column yet (42703) still creates the band.

@@ -293,7 +293,7 @@ const people: AreaText = {
       keywords: ['cachê padrão', 'cachê habitual', 'valor', 'instrumento', 'função', 'pagamento'],
       related: ['who-sees-what', 'deputies', 'gig-workspace'],
       body: [
-        { type: 'p', text: 'Cada pessoa numa banda pode ter um cachê padrão. Quando um admin a adiciona a um novo show ou orçamento, o cachê vem preenchido com ele (ensaios não têm cachê); sem cachê padrão, é usado o valor por músico da banda em **Preços, cachês e serviços**. O admin pode mudar o cachê em cada show.' },
+        { type: 'p', text: 'Cada pessoa numa banda pode ter um cachê padrão. Quando um admin a adiciona a um novo show ou orçamento, o cachê vem preenchido com ele (ensaios não têm cachê); sem cachê padrão, é usado o valor por músico da banda em **Preços, cachês e serviços**. Se a banda não salvou os seus valores, um novo show começa sem cachê. O admin pode mudar o cachê em cada show.' },
         {
           type: 'steps',
           title: 'Admins: mudar o instrumento ou o cachê padrão de um membro',

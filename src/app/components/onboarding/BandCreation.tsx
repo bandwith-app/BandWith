@@ -5,6 +5,8 @@ import { useOnboarding } from '@/lib/OnboardingContext';
 import { AuthScreen, FormError, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
 import { WizardTop, wizardStep, CLOCK_CLEAR_END } from './OnboardingChrome';
 import { useT } from '@/lib/i18n';
+import { CurrencyPicker } from '@/app/components/bw/CurrencyPicker';
+import { placeCurrency, type CurrencyCode } from '@/lib/currency';
 import { resizeImageToDataUrl } from '@/lib/imageResize';
 
 interface BandCreationProps {
@@ -20,6 +22,7 @@ export const BandCreation: React.FC<BandCreationProps> = ({
   const { saveBand, bandData, path } = useOnboarding();
   const [bandName, setBandName] = useState(bandData?.name || '');
   const [avatarUrl, setAvatarUrl] = useState(bandData?.avatarUrl || '');
+  const [currency, setCurrency] = useState<CurrencyCode>(() => bandData?.currency ?? placeCurrency());
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
@@ -63,6 +66,7 @@ export const BandCreation: React.FC<BandCreationProps> = ({
     const saved = await saveBand({
       name: bandName.trim(),
       avatarUrl: avatarUrl || undefined,
+      currency,
     });
     if (!saved.ok) {
       setSaveError(saved.error);
@@ -188,6 +192,8 @@ export const BandCreation: React.FC<BandCreationProps> = ({
           </span>
         }
       />
+
+      <CurrencyPicker value={currency} onChange={setCurrency} disabled={isSubmitting} />
 
       {/* Avatar Upload */}
       <div className="flex items-center gap-4">

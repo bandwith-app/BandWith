@@ -172,8 +172,10 @@ describe('M1: a failed lineup or money read overwrites nothing', () => {
       expect((screen.getByLabelText('Fee for Bo Bass') as HTMLInputElement).value).toBe('400');
       expect((screen.getByLabelText('Extra band fee / services') as HTMLInputElement).value).toBe('500');
       fireEvent.click(box(/Cy Keys/)!);
-      const fee = Number((screen.getByLabelText('Fee for Cy Keys') as HTMLInputElement).value);
-      expect(fee).toBeGreaterThan(0);
+      // The band's prices never came: no rate is made up (Dec 22), the fee is the one typed.
+      expect((screen.getByLabelText('Fee for Cy Keys') as HTMLInputElement).value).toBe('');
+      const fee = 250;
+      fireEvent.change(screen.getByLabelText('Fee for Cy Keys'), { target: { value: String(fee) } });
       const { sent, fees, added } = await save(onCreate);
       expect(fees).toEqual({ u3: fee });
       expect(sent._loadedMemberFees).toEqual({ me: '300', u2: '400' });

@@ -224,7 +224,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur **Nom du groupe**, saisis le **Nom du groupe** (au moins 2 caractères). Touche la photo ronde pour ajouter un **Avatar du groupe**, ou passe. La carte d’aperçu montre ce que verront les membres et les clients. Touche **Continuer** : le groupe est créé à ce moment-là.",
+            "Sur **Nom du groupe**, saisis le **Nom du groupe** (au moins 2 caractères). Sous **Devise**, vérifie celle déjà choisie : elle dépend de l’endroit où se trouve ton appareil. Touche la photo ronde pour ajouter un **Avatar du groupe**, ou passe. La carte d’aperçu montre ce que verront les membres et les clients. Touche **Continuer** : le groupe est créé à ce moment-là.",
             "Sur **Parle-nous de toi**, le nom donné à l’inscription est déjà là (touche **Changer** pour le modifier). Touche au moins un instrument sous **Ton instrument**. Touche **Autre…** pour en saisir un qui n’est pas dans la liste. La carte **Tu es l’admin du groupe** confirme que tu as le contrôle total. Touche **Continuer**.",
             "Sur **Invite les membres de ton groupe**, saisis une **Adresse e-mail** et touche le bouton d’ajout. Dans **Détails de l’invitation**, ajoute un **Nom (facultatif)**, son **Instrument** et son **Accès** : **Membre** (voit les concerts, les répétitions et les morceaux, et seulement son propre cachet) ou **Admin** (modifie tout, voit les clients et l’argent). Touche **Ajouter à la liste**. Recommence pour chacun, puis touche le bouton d’envoi, qui les compte (**Envoyer 3 invitations**), ou **Passer pour l’instant**. Un e-mail saisi mais pas encore ajouté part aussi. Chacun reçoit un e-mail avec un lien pour rejoindre le groupe.",
             "Sur **Crée ton répertoire**, touche des morceaux sous **Morceaux populaires**, touche **+ Ajouter** pour saisir les tiens (titre, artiste, tonalité, BPM et durée), ou **Importer** pour charger un fichier CSV ou TXT, coller une liste ou importer des morceaux depuis iReal Pro. Touche **Continuer**, ou **Passer pour l’instant**.",
@@ -429,7 +429,7 @@ const basics: AreaText = {
           title: "Créer un autre groupe",
           items: [
             "Ouvre **Changer de groupe** et touche **Nouveau groupe**, ou, dans le menu, touche **Nouveau groupe** (« Tu joues dans un autre projet ? »).",
-            "Saisis le **Nom du groupe** et, si tu veux, la **Ville d’attache** et une **Bio / slogan du groupe (facultatif)** : les mêmes champs que tu modifies ensuite dans le menu.",
+            "Saisis le **Nom du groupe** et, si tu veux, la **Ville d’attache** et une **Bio / slogan du groupe (facultatif)** : les mêmes champs que tu modifies ensuite dans le menu. La **Devise** est déjà choisie selon l’endroit où se trouve ton appareil : une touche suffit pour la changer.",
             "Vérifie la ligne sous le nom : la ville, **1 membre** et la formule de départ du groupe, **Free**.",
             "Touche **Créer un groupe**. Tu es l’admin du nouveau groupe et l’app bascule dessus.",
             "Si ton compte gère déjà autant de groupes Free que la formule le permet, **Plus de place pour un autre groupe Free** s’ouvre à la place du formulaire.",

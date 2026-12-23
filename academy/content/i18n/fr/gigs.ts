@@ -312,7 +312,7 @@ const gigs: AreaText = {
           title: "Comment le cachet de chaque musicien est rempli",
           items: [
             "Le cachet par défaut du musicien dans l’effectif du groupe, s’il en a un.",
-            "Sinon, les réglages de tarifs du groupe : le tarif des membres permanents pour les premiers membres permanents et le tarif des musiciens de session pour les autres. Voir [[payouts-due]].",
+            "Sinon, les réglages de tarifs du groupe : le tarif des membres permanents pour les premiers membres permanents et le tarif des musiciens de session pour les autres. Voir [[payouts-due]]. Si le groupe n’a pas enregistré ses tarifs, aucun cachet n’est rempli : le concert est enregistré sans cachet tant que tu ne le saisis pas.",
             "Tu peux saisir n’importe quel montant dans le champ à côté du nom (**Cachet de {name}**).",
           ],
         },

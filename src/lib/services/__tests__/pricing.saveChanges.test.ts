@@ -22,7 +22,7 @@ vi.mock('@/lib/supabase', () => ({
 vi.mock('@/lib/currency', async (orig) => ({ ...(await orig<typeof import('@/lib/currency')>()), setActiveCurrency: vi.fn() }));
 
 import { onBandPricingSaved } from '../pricingEvents';
-import { changedPricingKeys, clearBandPricingIfUnchanged, getBandPricing, isCachedPricing, isFallbackPricing, isNeverSavedPricing, saveBandPricingChanges, PricesNotReadError } from '../pricing';
+import { changedPricingKeys, clearBandPricingIfUnchanged, getBandPricing, isCachedPricing, isFallbackPricing, hasBandRates, isNeverSavedPricing, saveBandCurrency, saveBandPricingChanges, PricesNotReadError } from '../pricing';
 
 const KEY = 'bandwith_pricing_settings_b1';
 // The band's row read, with no price list saved yet (first setup).
@@ -74,6 +74,66 @@ describe('isNeverSavedPricing', () => {
     expect(isNeverSavedPricing(await getBandPricing('b1'))).toBe(false);
     rpc.mockRejectedValue(new Error('Failed to fetch'));
     expect(isNeverSavedPricing(await getBandPricing('b1'))).toBe(false);
+  });
+});
+
+// Dec 22: a new band is written with its currency and nothing else.
+describe('a band with a currency and no price list yet', () => {
+  const onlyCurrency = () => rpc.mockResolvedValue({ data: [{ band_id: 'b1', private: { pricing_settings: { currency: 'USD' } } }], error: null });
+
+  it('keeps its currency, and is still on its first setup, with no rates of its own', async () => {
+    onlyCurrency();
+    const s = await getBandPricing('b1');
+    expect(s.currency).toBe('USD');
+    expect(isNeverSavedPricing(s)).toBe(true);
+    expect(hasBandRates(s)).toBe(false);
+  });
+
+  it('with no signal later: still its own currency, and still no rates', async () => {
+    onlyCurrency();
+    await getBandPricing('b1');
+    rpc.mockRejectedValue(new Error('Failed to fetch'));
+    const s = await getBandPricing('b1');
+    expect(s.currency).toBe('USD');
+    expect(hasBandRates(s)).toBe(false);
+    expect(isFallbackPricing(s)).toBe(true);
+  });
+
+  it('a first price list taken back leaves the currency, never euros', async () => {
+    server({ currency: 'USD', base_musician_rate: 400 });
+    const written = await getBandPricing('b1');
+    expect(await clearBandPricingIfUnchanged('b1', written, 'USD')).toBe(true);
+    expect(update).toHaveBeenCalledWith({ pricing_settings: { currency: 'USD' } });
+  });
+
+  it('another currency on the first setup: only the currency is written', async () => {
+    onlyCurrency();
+    await saveBandCurrency('b1', 'GBP');
+    expect(update).toHaveBeenCalledWith({ pricing_settings: { currency: 'GBP' } });
+  });
+
+  it('another currency on a band with a price list: the list stays', async () => {
+    server({ currency: 'USD', base_musician_rate: 400 });
+    await saveBandCurrency('b1', 'GBP');
+    expect((update.mock.calls[0][0] as { pricing_settings: Record<string, unknown> }).pricing_settings).toMatchObject({ currency: 'GBP', base_musician_rate: 400 });
+  });
+});
+
+describe('hasBandRates: the rates are the band’s, not the app’s', () => {
+  it('a saved price list, also from this device’s copy: yes', async () => {
+    server({ base_musician_rate: 250 });
+    expect(hasBandRates(await getBandPricing('b1'))).toBe(true);
+    rpc.mockRejectedValue(new Error('Failed to fetch'));
+    expect(hasBandRates(await getBandPricing('b1'))).toBe(true);
+  });
+
+  it('nothing saved, nothing readable, or not an admin: no', async () => {
+    neverSaved();
+    expect(hasBandRates(await getBandPricing('b1'))).toBe(false);
+    rpc.mockRejectedValue(new Error('Failed to fetch'));
+    expect(hasBandRates(await getBandPricing('b1'))).toBe(false);
+    rpc.mockResolvedValue({ data: [], error: null });
+    expect(hasBandRates(await getBandPricing('b1'))).toBe(false);
   });
 });
 

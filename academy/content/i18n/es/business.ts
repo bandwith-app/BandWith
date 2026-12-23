@@ -943,7 +943,7 @@ const business: AreaText = {
             "Toca **Guardar cambios**.",
           ],
         },
-        { type: "p", text: "Todos los importes de la app siguen la moneda de la banda. Cada presupuesto conserva la moneda con la que se creó." },
+        { type: "p", text: "Una banda nueva empieza con la moneda elegida al crearla. Todos los importes de la app siguen la moneda de la banda. Cada presupuesto conserva la moneda con la que se creó." },
         { type: "note", tone: "tip", text: "Kilómetros o millas es un ajuste personal, no de la banda: Ajustes > **Distancia**. Solo cambia cómo se muestran las distancias y las tarifas en tu dispositivo; los presupuestos y precios guardados no cambian." },
       ],
     },

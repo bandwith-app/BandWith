@@ -9,6 +9,7 @@
  * can come back as they were. A `bw:` key: signing out clears it with the
  * rest of the account's local data (clearOfflineCache).
  */
+import type { CurrencyCode } from '@/lib/currency';
 import type { MemberInvite, OnboardingSong } from './OnboardingContext';
 
 export const ONBOARDING_RESUME_KEY = 'bw:onboarding-resume';
@@ -32,7 +33,7 @@ export interface SavedOnboarding {
   currentStep: number;
   /** The band made on "Name your band" (null before it, and on the solo path). */
   bandId: string | null;
-  bandData: { name: string; avatarUrl?: string } | null;
+  bandData: { name: string; avatarUrl?: string; currency?: CurrencyCode } | null;
   profileData: { fullName: string; instruments: string[]; customInstrument?: string; phone?: string } | null;
   invites: MemberInvite[];
   /** Invites already sent, by email (sending again would email twice). */

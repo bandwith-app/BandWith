@@ -948,7 +948,7 @@ const business: AreaText = {
             "Touche **Enregistrer les modifications**.",
           ],
         },
-        { type: "p", text: "Chaque montant de l’app suit la devise du groupe. Chaque devis garde la devise avec laquelle il a été créé." },
+        { type: "p", text: "Un nouveau groupe commence avec la devise choisie à sa création. Chaque montant de l’app suit la devise du groupe. Chaque devis garde la devise avec laquelle il a été créé." },
         { type: "note", tone: "tip", text: "Kilomètres ou miles est un réglage personnel, pas un réglage du groupe : Réglages > **Distance**. Il change seulement l’affichage des distances et des tarifs sur ton appareil ; les devis et prix enregistrés restent les mêmes." },
       ],
     },

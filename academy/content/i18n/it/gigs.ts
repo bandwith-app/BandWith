@@ -312,7 +312,7 @@ const gigs: AreaText = {
           title: "Come si compila il compenso di ogni musicista",
           items: [
             "Il compenso predefinito del musicista nell’organico della band, se ne ha uno.",
-            "Altrimenti le impostazioni prezzi della band: la tariffa dei membri fissi per i primi membri fissi e la tariffa dei turnisti per gli altri. Vedi [[payouts-due]].",
+            "Altrimenti le impostazioni prezzi della band: la tariffa dei membri fissi per i primi membri fissi e la tariffa dei turnisti per gli altri. Vedi [[payouts-due]]. Se la band non ha salvato le sue tariffe, non viene inserito nessun compenso: il gig si salva senza, finché non lo scrivi.",
             "Puoi scrivere qualsiasi importo nel campo accanto al nome (**Compenso di {name}**).",
           ],
         },

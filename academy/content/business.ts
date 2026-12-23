@@ -956,7 +956,7 @@ const business: AreaModule = {
             'Tap **Save changes**.',
           ],
         },
-        { type: 'p', text: 'Every money label in the app follows the band currency. Each quote keeps the currency it was created with.' },
+        { type: 'p', text: 'A new band starts with the currency picked when it was created. Every money label in the app follows the band currency. Each quote keeps the currency it was created with.' },
         { type: 'note', tone: 'tip', text: 'Kilometers or miles is a personal setting, not a band one: Settings > **Distance**. It only changes how distances and rates are shown on your device; saved quotes and prices stay the same.' },
       ],
     },

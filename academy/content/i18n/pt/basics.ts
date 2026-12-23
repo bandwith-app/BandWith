@@ -224,7 +224,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Na etapa **Nome da banda**, preencha o campo **Nome da banda** (pelo menos 2 caracteres). Toque na foto redonda para adicionar um **Avatar da banda**, ou pule. O cartão de prévia mostra como os membros e os clientes vão ver a banda. Toque em **Continuar**: a banda é criada nesse momento.",
+            "Na etapa **Nome da banda**, preencha o campo **Nome da banda** (pelo menos 2 caracteres). Em **Moeda**, confira a que já vem escolhida: ela depende de onde está o seu dispositivo. Toque na foto redonda para adicionar um **Avatar da banda**, ou pule. O cartão de prévia mostra como os membros e os clientes vão ver a banda. Toque em **Continuar**: a banda é criada nesse momento.",
             "Em **Fale sobre você**, o nome que você deu no cadastro já aparece (toque em **Trocar** para editar). Toque em pelo menos um instrumento em **Seu instrumento**. Toque em **Outro…** para digitar um que não está na lista. O cartão **Você é o admin da banda** confirma que você tem controle total. Toque em **Continuar**.",
             "Em **Convide seus colegas de banda**, digite um **Endereço de e-mail** e toque no botão de adicionar. Em **Detalhes do convite**, preencha **Nome (opcional)**, o **Instrumento** e o **Acesso**: **Membro** (vê shows, ensaios e músicas, e apenas o próprio cachê) ou **Admin** (edita tudo, vê clientes e dinheiro). Toque em **Adicionar à lista**. Repita para todo mundo e toque no botão de enviar, que conta os convites (**Enviar 3 convites**), ou em **Pular por agora**. Um e-mail digitado e ainda não adicionado também vai. Cada pessoa recebe um e-mail com um link para entrar.",
             "Em **Monte o repertório**, toque em músicas de **Músicas populares**, toque em **+ Adicionar** para digitar as suas (título, artista, tom, BPM e duração) ou em **Importar** para carregar um arquivo CSV ou TXT, colar uma lista ou trazer músicas do iReal Pro. Toque em **Continuar** ou em **Pular por agora**.",
@@ -429,7 +429,7 @@ const basics: AreaText = {
           title: "Criar outra banda",
           items: [
             "Abra **Trocar banda** e toque em **Nova banda**, ou no menu toque em **Nova banda** (“Toca em outro projeto?”).",
-            "Digite o **Nome da banda** e, se quiser, a **Cidade-base** e uma **Bio / slogan da banda (opcional)**: os mesmos campos que você edita depois no menu.",
+            "Digite o **Nome da banda** e, se quiser, a **Cidade-base** e uma **Bio / slogan da banda (opcional)**: os mesmos campos que você edita depois no menu. A **Moeda** já vem escolhida conforme o lugar onde está o seu dispositivo: um toque muda.",
             "Confira a linha abaixo do nome: a cidade, **1 membro** e o plano com que a banda começa, **Free**.",
             "Toque em **Criar banda**. Você é o admin da nova banda e o app passa para ela.",
             "Se sua conta já tem tantas bandas Free quanto o plano permite, no lugar do formulário abre **Sem espaço para outra banda Free**.",

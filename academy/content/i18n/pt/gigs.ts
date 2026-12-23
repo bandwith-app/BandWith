@@ -312,7 +312,7 @@ const gigs: AreaText = {
           title: "Como o cachê de cada músico é preenchido",
           items: [
             "O cachê padrão do próprio músico no elenco da banda, quando ele tem um.",
-            "Se não, os ajustes de preços da banda: o valor de membro fixo para os primeiros membros fixos e o valor de músico contratado para os demais. Veja [[payouts-due]].",
+            "Se não, os ajustes de preços da banda: o valor de membro fixo para os primeiros membros fixos e o valor de músico contratado para os demais. Veja [[payouts-due]]. Se a banda não salvou os seus valores, nenhum cachê é preenchido: o show é salvo sem cachê até você digitar.",
             "Você pode digitar qualquer valor no campo ao lado do nome (**Cachê de {name}**).",
           ],
         },

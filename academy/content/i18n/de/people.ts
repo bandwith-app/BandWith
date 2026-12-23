@@ -293,7 +293,7 @@ const people: AreaText = {
       keywords: ["Standardgage", "übliche Gage", "Satz", "Instrument", "Rolle", "Bezahlung"],
       related: ["who-sees-what", "deputies", "gig-workspace"],
       body: [
-        { type: "p", text: "Jede Person in einer Band kann eine Standardgage haben. Fügt ein Admin sie zu einem neuen Gig oder Angebot hinzu, ist ihre Gage damit vorausgefüllt (Proben haben keine Gage); ohne Standardgage gilt der Mitgliedersatz der Band aus **Preise, Gagen & Leistungen**. Der Admin kann die Gage bei jedem Gig ändern." },
+        { type: "p", text: "Jede Person in einer Band kann eine Standardgage haben. Fügt ein Admin sie zu einem neuen Gig oder Angebot hinzu, ist ihre Gage damit vorausgefüllt (Proben haben keine Gage); ohne Standardgage gilt der Mitgliedersatz der Band aus **Preise, Gagen & Leistungen**. Hat die Band ihre Sätze nicht gespeichert, startet ein neuer Gig ohne Gage. Der Admin kann die Gage bei jedem Gig ändern." },
         {
           type: "steps",
           title: "Admins: Instrument oder Standardgage eines Mitglieds ändern",

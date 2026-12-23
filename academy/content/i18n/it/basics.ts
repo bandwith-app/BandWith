@@ -224,7 +224,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "In **Nome della band**, scrivi il **Nome della band** (almeno 2 caratteri). Tocca la foto rotonda per aggiungere un **Avatar della band**, oppure salta. La scheda di anteprima mostra come la vedranno membri e clienti. Tocca **Continua**: la band viene creata adesso.",
+            "In **Nome della band**, scrivi il **Nome della band** (almeno 2 caratteri). In **Valuta** controlla quella già scelta: segue il luogo in cui si trova il tuo dispositivo. Tocca la foto rotonda per aggiungere un **Avatar della band**, oppure salta. La scheda di anteprima mostra come la vedranno membri e clienti. Tocca **Continua**: la band viene creata adesso.",
             "In **Parlaci di te** c’è già il nome che hai dato alla registrazione (tocca **Cambia** per modificarlo). Tocca almeno uno strumento sotto **Il tuo strumento**. Tocca **Altro…** per scriverne uno che non è in elenco. La scheda **Sei l’admin della band** conferma che hai il controllo completo. Tocca **Continua**.",
             "In **Invita i tuoi compagni di band**, scrivi un **Indirizzo email** e tocca il pulsante per aggiungerlo. In **Dettagli invito** aggiungi **Nome (facoltativo)**, lo **Strumento** e l’**Accesso**: **Membro** (vede gig, prove e brani, e solo il proprio compenso) o **Admin** (modifica tutto, vede clienti e soldi). Tocca **Aggiungi alla lista**. Ripeti per tutti, poi tocca il pulsante di invio, che li conta (**Invia 3 inviti**), oppure **Salta per ora**. Parte anche un’email scritta ma non ancora aggiunta. Ognuno riceve un’email con un link per entrare.",
             "In **Crea il repertorio**, tocca i brani sotto **Brani popolari**, tocca **+ Aggiungi** per scriverne di tuoi (titolo, artista, tonalità, BPM e durata), oppure **Importa** per caricare un file CSV o TXT, incollare una lista o portare brani da iReal Pro. Tocca **Continua** oppure **Salta per ora**.",
@@ -429,7 +429,7 @@ const basics: AreaText = {
           title: "Creare un’altra band",
           items: [
             "Apri **Cambia band** e tocca **Nuova band**, oppure nel menu tocca **Nuova band** (“Suoni in un altro progetto?”).",
-            "Scrivi il **Nome della band** e, se vuoi, la **Città di base** e una **Bio / slogan della band (facoltativo)**: gli stessi campi che poi modifichi nel menu.",
+            "Scrivi il **Nome della band** e, se vuoi, la **Città di base** e una **Bio / slogan della band (facoltativo)**: gli stessi campi che poi modifichi nel menu. La **Valuta** è già scelta in base a dove si trova il tuo dispositivo: la cambi con un tocco.",
             "Controlla la riga sotto il nome: la città, **1 membro** e il piano con cui parte la band, **Free**.",
             "Tocca **Crea band**. Sei l’admin della nuova band e l’app passa a quella band.",
             "Se il tuo account gestisce già tutte le band Free che il piano consente, al posto del modulo si apre **Nessuno spazio per un’altra band Free**.",

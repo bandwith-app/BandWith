@@ -228,7 +228,7 @@ const basics: AreaModule = {
         {
           type: "steps",
           items: [
-            "On **Name your band**, type the **Band name** (at least 2 characters). Tap the round photo to add a **Band avatar**, or skip it. The preview card shows how members and clients will see it. Tap **Continue**: your band is created now.",
+            "On **Name your band**, type the **Band name** (at least 2 characters). Under **Currency**, check the one picked for you: it follows where your device is. Tap the round photo to add a **Band avatar**, or skip it. The preview card shows how members and clients will see it. Tap **Continue**: your band is created now.",
             "On **Tell us about you**, the name you gave when you signed up is already there (tap **Change** to edit it). Tap at least one instrument under **Your instrument**. Tap **Other…** to type one that isn't listed. The card **You’re the band admin** confirms you have full control. Tap **Continue**.",
             "On **Invite your bandmates**, type an **Email address** and tap the add button. In **Invite details**, add a **Name (optional)**, their **Instrument** and their **Access**: **Member** (sees gigs, rehearsals and songs, and only their own fee) or **Admin** (edits everything, sees clients and money). Tap **Add to list**. Repeat for everyone, then tap the send button, which counts them (**Send 3 invites**), or **Skip for now**. An email typed but not added yet goes too. Each person gets an email with a link to join.",
             "On **Build your repertoire**, tap songs under **Popular songs**, tap **+ Add song** to type your own (title, artist, key, BPM and length), or tap **Import** to load a CSV or TXT file, paste a list or bring songs in from iReal Pro. Tap **Continue**, or **Skip for now**.",
@@ -423,7 +423,7 @@ const basics: AreaModule = {
           title: "Create another band",
           items: [
             "Open **Switch band** and tap **New band**, or in the menu tap **New band** (\"Playing in another act?\").",
-            "Type the **Band name** and, if you like, the **Home base city** and a **Band bio / tagline (optional)**: the same fields you edit later in the menu.",
+            "Type the **Band name** and, if you like, the **Home base city** and a **Band bio / tagline (optional)**: the same fields you edit later in the menu. **Currency** is already picked from where your device is: one tap changes it.",
             "Check the line under the name: the city, **1 member** and the plan the band starts on, **Free**.",
             "Tap **Create band**. You are the admin of the new band and the app switches to it.",
             "If your account already runs as many Free bands as the plan allows, **No room for another Free band** opens instead of the form.",

@@ -312,7 +312,7 @@ const gigs: AreaText = {
           title: "Wie die Gage jedes Musikers ausgefüllt wird",
           items: [
             "Mit der eigenen Standardgage des Musikers aus der Bandbesetzung, wenn er eine hat.",
-            "Sonst mit den Preiseinstellungen der Band: dem Satz für Stammmitglieder bei den ersten Stammmitgliedern und dem Satz für Session-Musiker bei den anderen. Siehe [[payouts-due]].",
+            "Sonst mit den Preiseinstellungen der Band: dem Satz für Stammmitglieder bei den ersten Stammmitgliedern und dem Satz für Session-Musiker bei den anderen. Siehe [[payouts-due]]. Hat die Band ihre Sätze nicht gespeichert, wird keine Gage eingetragen: Der Gig wird ohne Gage gespeichert, bis du sie eingibst.",
             "Im Feld neben dem Namen (**Gage für {name}**) kannst du jeden Betrag eintragen.",
           ],
         },

@@ -309,7 +309,7 @@ const gigs: AreaText = {
           title: "Cómo se rellena el caché de cada músico",
           items: [
             "El caché por defecto del propio músico en la plantilla de la banda, si lo tiene.",
-            "Si no, los precios de la banda: la tarifa de miembro fijo para los primeros miembros fijos y la de músico de sesión para los demás. Consulta [[payouts-due]].",
+            "Si no, los precios de la banda: la tarifa de miembro fijo para los primeros miembros fijos y la de músico de sesión para los demás. Consulta [[payouts-due]]. Si la banda no ha guardado sus tarifas, no se rellena ningún caché: el concierto se guarda sin él hasta que lo escribas.",
             "Puedes escribir cualquier importe en el campo junto al nombre (**Caché de {name}**).",
           ],
         },
