@@ -70,7 +70,14 @@ test('@smoke to-dos of another band, Cancel: nothing moves and the notice stays 
   await app.settle();
   expect(await noticeRead(app)).toBe(false);
   await app.tab('Home');
-  await expect(app.page.getByText(TODOS[0])).toHaveCount(0);
+  // Still the band of before: its own to-do is there, the other's are not.
+  const list = app.page.getByTestId('your-turn').filter({ visible: true }).last();
+  const more = list.getByRole('button', { name: new RegExp(`^${app.t('{count} more', { count: '\\d+' })}$`) });
+  await expect.poll(async () => {
+    if (await more.isVisible()) await more.click();
+    return list.getByRole('listitem').filter({ hasText: 'Bring the new in-ear mixer' }).count();
+  }, { timeout: 15_000 }).toBe(1);
+  for (const title of TODOS) await expect(app.page.getByText(title)).toHaveCount(0);
 });
 
 test('@smoke to-dos of a band just joined, from a push that starts the app: it waits for the band', async ({ app }) => {
@@ -92,12 +99,26 @@ test('@smoke to-dos of a band just joined, from a push that starts the app: it w
   secondBand(db, '10000001-0000-4000-8000-000000000001');
   await app.page.evaluate(({ k, v }) => localStorage.setItem(k, v), { k: DB_KEY, v: JSON.stringify(db) });
   await app.page.reload();
+  // It starts from its copy, on the band it knows: the new one is not there to ask about yet.
+  await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(question(app)).toHaveCount(0);
   await answer(app, app.t('Switch to {band}', { band: BAND }));
   await onItsHome(app);
 });
 
+test('to-dos of a band they left: Home opens and the notice is read, as before', async ({ app }) => {
+  await seedNotice(app, NOTICE);
+  await app.tab('Calendar');
+  await tapPush(app, NOTICE);
+  await expect.poll(() => noticeRead(app), { timeout: 15_000 }).toBe(true);
+  await expect(question(app)).toHaveCount(0);
+});
+
 test('@smoke a date hold of another band still opens at once', async ({ app }) => {
-  await app.editDb((db, { me }) => secondBand(db, me));
+  await app.editDb((db, { me }) => {
+    secondBand(db, me);
+    db.events.find((e) => e.title === SEED.tentativeGig)!.band_id = OTHER;
+  });
   const hold: Notice = { type: 'date_hold', data: { event_id: (await app.readDb()).events.find((e) => e.title === SEED.tentativeGig)!.id, band_id: OTHER } };
   await seedNotice(app, hold);
   await app.tab('Calendar');
