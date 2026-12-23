@@ -6476,8 +6476,8 @@ const dict: Dictionary = {
   "Bands you run": "Groupes que tu gères",
   "this band": "ce groupe",
   "Founding band": "Groupe fondateur",
-  "Pro is free until {date}. Choose a plan before then and the founding price stays for as long as the plan is active.": "Pro est gratuit jusqu’au {date}. Choisissez une formule avant cette date et le prix fondateur reste tant que la formule est active.",
-  "Choose a plan before {date} and the founding price stays for as long as the plan is active.": "Choisissez une formule avant le {date} et le prix fondateur reste tant que la formule est active.",
+  "Pro is free until {date}. Choose a plan by then and the founding price stays for as long as the plan is active.": "Pro est gratuit jusqu’au {date}. Choisissez une formule d’ici là et le prix fondateur reste tant que la formule est active.",
+  "Choose a plan by {date} and the founding price stays for as long as the plan is active.": "Choisissez une formule d’ici le {date} et le prix fondateur reste tant que la formule est active.",
   "Your plan keeps the founding price for as long as it stays active.": "Votre formule garde le prix fondateur tant qu’elle reste active.",
   "Choose Pro for this band": "Choisir Pro pour ce groupe",
   "Choose Bandleader": "Choisir Bandleader",
@@ -7864,13 +7864,15 @@ const dict: Dictionary = {
   "The text still has the fee of the other gig, {fee}. Change it before you send.": "Le texte a encore le cachet de l’autre concert, {fee}. Change-le avant d’envoyer.",
   "The text still says {date}, not the gig’s date. Change it before you send.": "Le texte dit encore {date}, pas la date du concert. Change-la avant d’envoyer.",
   "To-do: {title}": "Tâche : {title}",
-  "You signed up early: the founding price is yours": "Tu t’es inscrit tôt : le prix fondateur est à toi",
-  "When plans start, this band has Pro free until {date}. Choose a plan before then and the founding price stays for as long as the plan is active.": "Quand les formules commenceront, ce groupe aura Pro gratuit jusqu’au {date}. Choisis une formule avant cette date et le prix fondateur reste tant que la formule est active.",
   "For one band that works with clients every month.": "Pour un groupe qui travaille avec des clients chaque mois.",
   "For people who run two or more bands.": "Pour qui gère deux groupes ou plus.",
   "See the prices": "Voir les prix",
   "That’s when they open to every band. This band can already subscribe, below.": "Ce jour-là, elles s’ouvrent à tous les groupes. Ce groupe peut déjà s’abonner, ci-dessous.",
   "Your founding price isn’t in the store yet. Check again soon: there’s nothing you need to do.": "Ton prix fondateur n’est pas encore dans le store. Reviens bientôt : tu n’as rien à faire.",
+  "The founding price is yours": "Le prix fondateur est à toi",
+  "Pro is free for this band until {date}. Choose a plan by then and the founding price stays for as long as the plan is active.": "Pro est gratuit pour ce groupe jusqu’au {date}. Choisis une formule d’ici là et le prix fondateur reste tant que la formule est active.",
+  "Pro is free for this band until {date}": "Pro est gratuit pour ce groupe jusqu’au {date}",
+  "Create a rehearsal or gig before {date} to get the founding price too.": "Crée une répétition ou un concert avant le {date} pour avoir aussi le prix fondateur.",
 };
 
 export default dict;

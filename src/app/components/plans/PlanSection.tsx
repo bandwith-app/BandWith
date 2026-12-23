@@ -298,7 +298,8 @@ export const PlanSection: React.FC = () => {
         </p>
       )}
 
-      {leader && advice && band && <BandleaderCard offer={leader} advice={advice} currentBandId={String(band.id)} />}
+      {/* Before the start a card that advises against Bandleader next to its buttons only confuses. */}
+      {leader && advice && band && !(notice && !leader.account) && <BandleaderCard offer={leader} advice={advice} currentBandId={String(band.id)} />}
 
       {rows.length > 0 && (
         <ul className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-4" aria-label={t('What your band uses')}>

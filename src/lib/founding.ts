@@ -20,8 +20,8 @@ export interface FounderStatus {
   windowUntil: string | null;
   /** The caller gets the founding Bandleader price. */
   bandleaderFounder: boolean;
-  /** Before the plans start: what the band will get (312), or null. `before`: the last day to choose a plan is the one before it. */
-  upcoming?: { before: string; freePro: boolean } | null;
+  /** Before the plans start: what the band will get as it is now (313), or null. Days, "YYYY-MM-DD"; `freeUntil` is the last free one. */
+  upcoming?: { founding: boolean; startsOn: string; freeUntil: string } | null;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -33,21 +33,33 @@ export function parseFounderStatus(v: unknown): FounderStatus | null {
     partner: v.partner === true,
     windowUntil: typeof v.window_until === 'string' && v.window_until ? v.window_until : null,
     bandleaderFounder: v.bandleader_founder === true,
-    upcoming: isObj(v.upcoming) && typeof v.upcoming.before === 'string' && v.upcoming.before ? { before: v.upcoming.before, freePro: v.upcoming.free_pro === true } : null,
+    upcoming: parseUpcoming(v.upcoming),
   };
 }
 
-/** Before the plans start: what this admin's band gets for having signed up early, or null. */
+function parseUpcoming(v: unknown): FounderStatus['upcoming'] {
+  if (!isObj(v) || typeof v.starts_on !== 'string' || typeof v.free_until !== 'string') return null;
+  return { founding: v.founding === true, startsOn: v.starts_on, freeUntil: v.free_until };
+}
+
+/**
+ * Before the plans start (owner, Dec 23): what this band gets, as it is now. The
+ * founding price needs a rehearsal or gig before the start; the free months are for
+ * every band of someone who signed up before it.
+ */
 export function foundingPromise(status: FounderStatus | null | undefined): { title: string; body: string } | null {
   const up = status?.upcoming;
   if (!up) return null;
-  const vars = { date: longDate(up.before) };
-  return {
-    title: t('You signed up early: the founding price is yours'),
-    body: up.freePro
-      ? t('When plans start, this band has Pro free until {date}. Choose a plan before then and the founding price stays for as long as the plan is active.', vars)
-      : t('Choose a plan before {date} and the founding price stays for as long as the plan is active.', vars),
-  };
+  const date = longDate(up.freeUntil);
+  return up.founding
+    ? {
+        title: t('The founding price is yours'),
+        body: t('Pro is free for this band until {date}. Choose a plan by then and the founding price stays for as long as the plan is active.', { date }),
+      }
+    : {
+        title: t('Pro is free for this band until {date}', { date }),
+        body: t('Create a rehearsal or gig before {date} to get the founding price too.', { date: longDate(up.startsOn) }),
+      };
 }
 
 /**
@@ -66,8 +78,8 @@ export function founderLines(status: FounderStatus | null | undefined, ent: Enti
       title: t('Founding band'),
       body:
         ent.source === 'grant'
-          ? t('Pro is free until {date}. Choose a plan before then and the founding price stays for as long as the plan is active.', { date: longDate(status.windowUntil!) })
-          : t('Choose a plan before {date} and the founding price stays for as long as the plan is active.', { date: longDate(status.windowUntil!) }),
+          ? t('Pro is free until {date}. Choose a plan by then and the founding price stays for as long as the plan is active.', { date: longDate(status.windowUntil!) })
+          : t('Choose a plan by {date} and the founding price stays for as long as the plan is active.', { date: longDate(status.windowUntil!) }),
     };
   }
   return { title: t('Founding band'), body: t('Your plan keeps the founding price for as long as it stays active.') };

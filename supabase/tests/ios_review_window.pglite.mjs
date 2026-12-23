@@ -119,13 +119,45 @@ const HIDDEN = (o) => o?.ok === false && o?.reason === 'off' && o?.sandbox === f
   ok((await h.offer(OLD, N1, 'pro'))?.reason === 'not_admin' && (await h.ent(OLD, N1))?.enforced === false, 'a member of the new band sees no plans');
   ok((await h.leader(REVIEW))?.eligible === true, 'with two bands Bandleader is offered');
 }
+const NEEDS2 = (o) => o?.ok === false && o?.reason === 'needs_two_bands' && o?.sandbox === false;
 {
-  // One band only: Bandleader needs two, for the reviewer as for everyone.
+  // One band only: Bandleader needs two everywhere else; a reviewer with one new band must find all four products.
   const h = await fresh(OPEN);
-  await h.db.exec(`DELETE FROM public.band_members WHERE band_id = '${N2}'`);
-  const o = await h.offer(REVIEW, N1, 'bandleader');
-  ok(o?.reason === 'needs_two_bands' && o?.sandbox === false && (await h.leader(REVIEW))?.eligible === false, 'with one band Bandleader is not offered, as for everyone');
-  ok(SHOWN(await h.offer(REVIEW, N1, 'pro')), 'with one band Pro is offered');
+  await h.db.exec(`DELETE FROM public.band_members WHERE band_id IN ('${N2}', '${O2}', '${L2}')`);
+  for (const ua of [IPAD, IPHONE]) {
+    ok(SHOWN(await h.offer(REVIEW, N1, 'pro', app(ua))) && SHOWN(await h.offer(REVIEW, N1, 'bandleader', app(ua))), 'one new band: Pro and Bandleader are both offered in the app');
+  }
+  ok((await h.leader(REVIEW))?.eligible === true, 'one new band: the app asks for Bandleader');
+  for (const [who, headers] of Object.entries(OUTSIDE)) {
+    ok((await h.offer(REVIEW, N1, 'bandleader', headers))?.reason === 'needs_two_bands'
+      && (await h.as(REVIEW, headers, 'SELECT public.bw_bandleader_offer() AS r'))?.eligible === false, `${who}, one new band: still two bands for Bandleader`);
+  }
+  ok(NEEDS2(await h.offer(OLD, O1, 'bandleader')) && (await h.leader(OLD))?.eligible === false, 'one band from before, in the app: still two bands');
+
+  // The purchases, in either order.
+  const buy = (type, sku) => h.apply('apple', { subscription_id: 'o1', type, payer_user_id: REVIEW, band_id: N1, sku }, true);
+  let r = await buy('INITIAL_PURCHASE', 'bw_bandleader_monthly');
+  ok(r.result === 'applied' && (await h.plan(N1)) === 'bandleader' && (await h.ent(REVIEW, N1))?.plan === 'bandleader', `one new band: a sandbox Bandleader applies and the band reads it (got ${JSON.stringify(r)})`);
+  const l = await h.leader(REVIEW);
+  ok(l?.account?.status === 'active' && l.bands.length === 1 && l.bands[0].covered === true && (await h.offer(REVIEW, N1, 'bandleader'))?.reason === 'already_paid', 'and the app says the band is covered');
+  await h.db.exec('SELECT public.bw_bandleader_sync_all(); SELECT public.bw_billing_reconcile();');
+  ok((await h.plan(N1)) === 'bandleader', 'the daily jobs keep it');
+  r = await buy('PRODUCT_CHANGE', 'bw_pro_annual');
+  ok(r.result === 'applied' && (await h.plan(N1)) === 'pro', `then Pro (got ${JSON.stringify(r)})`);
+  ok(SHOWN(await h.offer(REVIEW, N1, 'bandleader')) && (await h.leader(REVIEW))?.eligible === true, 'on Pro, Bandleader is still offered');
+  r = await buy('PRODUCT_CHANGE', 'bw_bandleader_annual');
+  ok(r.result === 'applied' && (await h.plan(N1)) === 'bandleader', `then Bandleader again (got ${JSON.stringify(r)})`);
+
+  // Restore on another new account with one new band (RevenueCat's TRANSFER): the plan moves there.
+  await h.db.exec(`INSERT INTO public.profiles VALUES ('${id(24)}')`);
+  await h.band(X1, -0.02, id(24));
+  r = await h.apply('apple', { event_id: 'tr_1:o1', subscription_id: 'o1', type: 'TRANSFER', payer_user_id: id(24), customer_id: id(24), band_id: X1, sku: 'bw_bandleader_annual', transfer_from: [REVIEW] }, true);
+  await h.db.exec('SELECT public.bw_bandleader_sync_all()');
+  const [there, here] = [await h.plan(X1), await h.plan(N1)];
+  ok(r.result === 'applied' && there === 'bandleader', `Restore on another new account with one band: it has the plan (got ${JSON.stringify([r, there, here])})`);
+
+  await h.window(undefined);
+  ok(NEEDS2(await h.offer(REVIEW, N1, 'bandleader')) && (await h.leader(REVIEW))?.eligible === false, 'window closed: still two bands');
 }
 
 // ------------------------------------------------------- purchases --

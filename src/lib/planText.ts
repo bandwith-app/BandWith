@@ -159,11 +159,13 @@ export const noticeDate = (n: PlanNotice): string => longDate(n.date);
 
 /**
  * Settings → Plan before the plans start (owner, Dec 23): the start date, for every
- * admin until anyone can buy. A test band's too, whose plans are already on (312):
- * there the buy buttons and the date show together.
+ * admin until anyone can buy. A test band's too, whose plans are already on: there the
+ * buy buttons and the date show together. Its own field (313), apart from the notice
+ * on Home; that notice's date if only that one is written.
  */
 export function planStart(ent: Entitlements | null | undefined): PlanNotice | null {
-  return !ent || ent.checkout ? null : planNotice({ ...ent, enforced: false });
+  if (!ent?.isAdmin || ent.checkout) return null;
+  return ent.startsOn && !Number.isNaN(Date.parse(ent.startsOn)) ? { date: ent.startsOn } : planNotice(ent);
 }
 
 // ------------------------------------------------------------ branding --

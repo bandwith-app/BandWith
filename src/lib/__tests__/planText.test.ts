@@ -147,13 +147,15 @@ describe('plan text: the launch notice', () => {
     }
   });
 
-  it('Dec 23: the Plan screen shows the start until anyone can buy, on a test band too', () => {
-    const notice = { date: '2027-01-01' };
-    expect(planStart(ent({ enforced: false, notice }))).toEqual(notice);
-    expect(planStart(ent({ enforced: true, notice }))).toEqual(notice);
-    expect(planStart(ent({ enforced: true, checkout: true, notice }))).toBeNull();
-    expect(planStart(ent({ enforced: true, notice: null }))).toBeNull();
-    expect(planStart(ent({ enforced: false, isAdmin: false, notice }))).toBeNull();
+  it('Dec 23: the Plan screen shows the start until anyone can buy, on a test band too, apart from the Home notice', () => {
+    const startsOn = '2027-01-01';
+    expect(planStart(ent({ enforced: false, startsOn }))).toEqual({ date: startsOn });
+    expect(planNotice(ent({ enforced: false, startsOn }))).toBeNull();
+    expect(planStart(ent({ enforced: true, startsOn }))).toEqual({ date: startsOn });
+    expect(planStart(ent({ enforced: true, checkout: true, startsOn }))).toBeNull();
+    expect(planStart(ent({ enforced: true }))).toBeNull();
+    expect(planStart(ent({ enforced: false, isAdmin: false, startsOn }))).toBeNull();
+    expect(planStart(ent({ enforced: false, notice: { date: '2027-01-02' } }))).toEqual({ date: '2027-01-02' });
     expect(planStart(null)).toBeNull();
   });
 
