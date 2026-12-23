@@ -52,6 +52,10 @@ globalThis.ResizeObserver = class {
 
 import { SetlistManagerView } from '../SetlistManagerView';
 import { flushDeletes, pendingDeletes, resetDeferredDeletes, undoDelete } from '@/lib/deferredDelete';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+
+// Signed in, as the app says it to the offline queue (a song's save looks there first).
+beforeEach(() => setOfflineQueueUser('me'));
 
 beforeEach(() => {
   resetDeferredDeletes();

@@ -22,7 +22,7 @@ import { refusedText } from '@/app/components/settings/RefusedLiveChanges';
 import { sendMineAgain } from '@/lib/offline/mineAgain';
 import { ClashVersions } from '@/app/components/event/edit/ChangedMeanwhileSheet';
 import { userMessage } from '@/lib/userError';
-import { enqueueMutation } from '@/lib/offline/syncQueue';
+import { queueRefusedAgain } from '@/lib/offline/repertoireQueue';
 import { syncAll } from '@/lib/offline/syncAll';
 
 /** Opens the "not saved" sheet from elsewhere (317: a "Not saved" row in Repertoire). */
@@ -123,7 +123,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
     setUndo(null);
   };
   // Sent again: out of this list; refused again, it comes back with why.
-  const tryAgain = async (item: RefusedLiveOp) => {
+  const tryAgain = async (item: RefusedLiveOp, over = false) => {
     const op = asLiveOp(item);
     if (!userId || (!op && item.kind !== 'repertoire')) return;
     const rid = refusedId(item);
@@ -133,7 +133,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
       setBusy(rid);
       try {
         // Queued first; only then out of this list. Once queued it goes with the next pass anyway.
-        await enqueueMutation(item.mutation.type, item.mutation.payload, undefined, { owner: userId });
+        await queueRefusedAgain(item.mutation, userId, over);
       } catch (error) {
         setSaid({ rid, text: userMessage(error, t('Couldn’t send it. Try again.')) });
         setBusy(null);
@@ -246,12 +246,16 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                             ? t('New song')
                             : item.what === 'newSetlist'
                               ? t('New setlist')
-                              : t('Setlist changes')
+                              : item.what === 'songEdit'
+                                ? t('Song changes')
+                                : t('Setlist changes')
                           : null;
             const rid = refusedId(item);
             const changed = item.kind === 'order' && item.reason === 'changed';
             // A setlist someone else changed meanwhile (317): sending it again would meet the same.
-            const theirs = item.kind === 'repertoire' && item.reason === 'changed';
+            const theirs = item.kind === 'repertoire' && item.what !== 'songEdit' && item.reason === 'changed';
+            // A song's field a bandmate changed too (Dec 23): mine can go over it.
+            const songClash = item.kind === 'repertoire' && item.what === 'songEdit' && item.reason === 'changed';
             // A gig's fees someone else changed meanwhile (282).
             const clash = item.kind === 'eventChange' ? item.clash : undefined;
             const feesChanged = item.kind === 'eventChange' && item.reason === 'changed' && !clash;
@@ -271,7 +275,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                   <span className="bw-body-sm text-sheet-foreground/80">{t('Your new song order wasn’t saved. Someone changed the setlist.')}</span>
                 ) : theirs ? (
                   <span className="bw-body-sm text-sheet-foreground/80">{t('Someone changed this setlist meanwhile, so yours wasn’t saved.')}</span>
-                ) : clash ? (
+                ) : clash || songClash ? (
                   <span className="bw-body-sm text-sheet-foreground/80">{t('This was changed elsewhere too, so yours wasn’t saved. Pick the one to keep.')}</span>
                 ) : feesChanged ? (
                   <span className="bw-body-sm text-sheet-foreground/80">{t('Someone else changed the fees of this gig meanwhile, so yours weren’t saved.')}</span>
@@ -285,9 +289,9 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                   )
                 )}
                 <div className="flex flex-wrap gap-2 pt-1">
-                  {clash ? (
+                  {clash || songClash ? (
                     <>
-                      <PillButton size="sm" fullWidth={false} className={TAP_44} loading={busy === rid} onClick={() => void keepMine(item)}>
+                      <PillButton size="sm" fullWidth={false} className={TAP_44} loading={busy === rid} onClick={() => void (songClash ? tryAgain(item, true) : keepMine(item))}>
                         {t('Use mine')}
                       </PillButton>
                       <PillButton variant="ghost" size="sm" fullWidth={false} className={TAP_44} disabled={busy === rid} onClick={() => remove(item)}>

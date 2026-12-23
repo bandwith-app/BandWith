@@ -30,6 +30,7 @@ import { UpdateRequired, softUpdateKey } from '../UpdateRequired';
 beforeEach(() => {
   st.status = 'soft';
   st.platform = 'ios';
+  st.storeUrl = 'https://apps.apple.com/app/id6833975020';
   st.latest = '202612200900';
   st.live = false;
   st.farewell = false;
@@ -48,6 +49,18 @@ describe('A new version is out (soft update)', () => {
 
   it('Update opens the App Store page on iOS', async () => {
     render(<UpdateRequired />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+    });
+    expect(st.open).toHaveBeenCalledWith('https://apps.apple.com/app/id6833975020');
+  });
+
+  // App Review 2.3.10: an iPhone build says "Update", never "Open TestFlight".
+  it.each([null, 'itms-beta://'])('too old on iOS, with the store page %j: Update, to the App Store', async (url) => {
+    st.status = 'blocked';
+    st.storeUrl = url;
+    render(<UpdateRequired />);
+    expect(document.body.textContent).not.toMatch(/TestFlight/);
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Update' }));
     });

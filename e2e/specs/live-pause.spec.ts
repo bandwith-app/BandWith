@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { SEED } from '../support/flows';
+import { brokenWords, cutText, largeText } from '../support/largeText';
 import { WEEKLY } from '../support/live';
 import { big, member, openLiveOn, state, transport } from '../support/liveBand';
 
@@ -68,6 +69,38 @@ test.describe('Rehearsal: pause, and resume from there', () => {
     await transport(page).getByRole('button', { name: t('From the top'), exact: true }).click();
     await expect(page.locator('[data-line="0:0"][data-follow-now]').first()).toBeAttached({ timeout: 15_000 });
   });
+
+  // "RES…" in the book pose, Dec 23: Options takes room in the bar too.
+  for (const lang of ['en', 'de'] as const) {
+    test.describe(`paused, in ${lang}`, () => {
+      test.use({ lang });
+      test('@smoke Resume is a whole word, also with the phone\'s text at 200%', async ({ app }) => {
+        test.slow();
+        await openLiveOn(app, WEEKLY);
+        const { page, t } = app;
+        await big(page).click();
+        await state(page, 'pause');
+        await page.waitForTimeout(3_000);
+        const pause = (await big(page).boundingBox())!;
+        await big(page).click();
+        await state(page, 'paused');
+        // A second tap where Pause was never starts the song again from the top.
+        const under = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-from-top]'), [pause.x + 20, pause.y + pause.height / 2]);
+        expect(under, 'From the top is not where Pause was').toBe(false);
+        const shot = (name: string) => page.screenshot({ path: `${process.env.SHOTS_DIR || 'e2e/.results/shots'}/live-paused-${lang}-${name}-${test.info().project.name}.png` });
+        await shot('100');
+        await expect(big(page)).toContainText(t('Resume'));
+        await fits(page);
+        expect(await cutText(transport(page)), 'the bar').toEqual([]);
+        await largeText(app);
+        await shot('200');
+        const words = await cutText(transport(page));
+        expect(words.filter((w) => w.includes(t('Resume')) || w.includes(t('From the top'))), 'Resume and From the top at 200%').toEqual([]);
+        // On the closed Duo on its side (under 300 px) the longest one has a hyphen instead.
+        if ((await transport(page).boundingBox())!.width >= 300) expect(await brokenWords(big(page)), 'words broken at 200%').not.toContain(t('Resume'));
+      });
+    });
+  }
 
   test('@smoke a member reads Paused, also when Live is opened while the band is paused', async ({ app }) => {
     test.slow();

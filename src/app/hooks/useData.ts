@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { BLOCKS_CHANGED, withoutBlocked } from '@/lib/blockedPeople';
+import { chatsGone, isGone, onChatsGone, type ChatsGone } from '@/lib/chatsGone';
 import { onAppResume } from '@/lib/appResume';
 import { startCatchUp, startSafetyNetPoll } from '@/lib/safetyNetPoll';
 import { createChatSync, CHAT_LIST_FALLBACK_POLL_MS } from '@/lib/chatSync';
@@ -16,7 +18,8 @@ import { getMoneyFlow } from '@/lib/services/moneyOverview';
 import { MONEY_FLOW_CHANGED, type MoneyFlow } from '@/lib/moneyFlow';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import * as chatsService from '@/lib/services/chats';
-import { dropRefusedOutsideChats } from '@/lib/chatOutbox';
+import { CHAT_OUTBOX_EVENT, type ChatOutboxResult } from '@/lib/chatOutbox';
+import { tellUnsentText, type KnownChat } from '@/lib/unsentText';
 import * as rehearsalPollsService from '@/lib/services/rehearsalPolls';
 import { supabase, getSafeUser } from '@/lib/supabase';
 import { getOfflineItem, setOfflineItem, getCacheKey, onCachedRolesChanged } from '@/lib/offline/storage';
@@ -47,6 +50,13 @@ const useRefetchOnRoleChange = (refetch: () => unknown) => {
   const refetchRef = useRef(refetch);
   refetchRef.current = refetch;
   useEffect(() => onCachedRolesChanged(() => { void refetchRef.current(); }), []);
+};
+
+/** A read that failed is asked again when the signal or the app comes back. */
+const useCatchUpWhen = (failed: boolean, refresh: () => unknown) => {
+  const ref = useRef(refresh);
+  ref.current = refresh;
+  useEffect(() => (failed ? startCatchUp(() => ref.current()) : undefined), [failed]);
 };
 
 // ============================================
@@ -391,7 +401,10 @@ export const useEvents = (
           table: 'events',
           filter: Array.isArray(bandId) ? undefined : (bandId ? `band_id=eq.${bandId}` : undefined),
         },
-        () => {
+        (change) => {
+          // Deleted, also by somebody else: its chat went with it.
+          const deleted = change?.eventType === 'DELETE' ? (change.old as { id?: string } | null)?.id : undefined;
+          if (deleted) chatsGone({ eventIds: [deleted] });
           // Refetch events on any insert/update/delete (silent background)
           fetchEvents(true);
         }
@@ -883,6 +896,13 @@ export const useNotifications = (options?: {
 
   useEffect(() => {
     fetchNotifications();
+  }, [fetchNotifications]);
+
+  // Somebody blocked: the server took their chat notices away.
+  useEffect(() => {
+    const again = () => { void fetchNotifications(true); };
+    window.addEventListener(BLOCKS_CHANGED, again);
+    return () => window.removeEventListener(BLOCKS_CHANGED, again);
   }, [fetchNotifications]);
 
   // Subscribe to realtime notifications (INSERT and UPDATE)
@@ -1445,6 +1465,9 @@ export const useExpandedEventsData = (bandId: string | null, statusFilter?: stri
   const [error, setError] = useState<Error | null>(null);
   const hasLoadedOnce = useRef(false);
   const cacheKey = getCacheKey(user?.id, bandId, `expanded_events_${JSON.stringify(statusFilter || [])}`);
+  // Which list a read failed for, and which one is known (read, or kept on the device; empty too).
+  const [failedFor, setFailedFor] = useState<string | null>(null);
+  const [knownFor, setKnownFor] = useState<string | null>(null);
   const freshKey = useFreshKey();
   // The band shown now: answers for a band the user switched away from are dropped.
   const bandRef = useRef(bandId);
@@ -1454,6 +1477,7 @@ export const useExpandedEventsData = (bandId: string | null, statusFilter?: stri
     let isMounted = true;
     if (bandId) {
       getOfflineItem<eventsService.Event[]>(cacheKey).then((cached) => {
+        if (isMounted && cached) setKnownFor(cacheKey);
         if (isMounted && freshKey.current !== cacheKey && cached?.length) {
           setEvents(cached);
           hasLoadedOnce.current = true;
@@ -1483,12 +1507,18 @@ export const useExpandedEventsData = (bandId: string | null, statusFilter?: stri
       if (fetchError) throw fetchError;
       if (data) {
         setEvents(data);
+        setKnownFor(cacheKey);
+        setFailedFor(null);
+        setError(null);
         freshKey.current = cacheKey;
         setOfflineItem(cacheKey, data).catch(() => {});
         hasLoadedOnce.current = true;
       }
     } catch (err: any) {
-      if (bandRef.current === bandId) setError(err);
+      if (bandRef.current === bandId) {
+        setError(err);
+        setFailedFor(cacheKey);
+      }
     } finally {
       if (bandRef.current === bandId) setLoading(false);
     }
@@ -1532,7 +1562,9 @@ export const useExpandedEventsData = (bandId: string | null, statusFilter?: stri
 
   useRefetchOnRoleChange(() => fetchEvents(true));
 
-  return { events, loading, error, refetch: fetchEvents };
+  useCatchUpWhen(failedFor === cacheKey, () => fetchEvents(true));
+
+  return { events, loading, error, unread: failedFor === cacheKey && knownFor !== cacheKey, refetch: fetchEvents };
 };
 
 type QuotesData = {
@@ -1630,6 +1662,7 @@ export const useExpandedQuotesData = (bandId: string | null) => {
   }, [fetchData]);
 
   useRefetchOnRoleChange(fetchData);
+  useCatchUpWhen(sameKey && !!error, fetchData);
 
   return { quotes: data.quotes, stats: data.stats, loading: sameKey ? loading : true, error: sameKey ? error : null, refetch: fetchData };
 };
@@ -1655,28 +1688,50 @@ export const useChats = (bandId?: string) => {
   const bandRef = useRef(bandId);
   const readAtRef = useRef(0);
   bandRef.current = bandId;
+  // Gone since the last list was asked for (src/lib/chatsGone.ts). A chat may come
+  // back (its person put back on the gig, a gig made offline sent again under
+  // the same id): a list asked for later settles it.
+  const goneRef = useRef<ChatsGone[]>([]);
+  const asksRef = useRef(0);
+  const shownAskRef = useRef(0);
+  // Every chat a list had, also once it is gone: whose event it was (src/lib/unsentText.ts).
+  const knownRef = useRef(new Map<string, KnownChat>());
+  const heardRef = useRef(new Set<string>());
+  const know = (list: readonly KnownChat[]) => list.forEach((c) => knownRef.current.set(c.id, { id: c.id, event_id: c.event_id }));
 
   useEffect(() => {
     let isMounted = true;
     getOfflineItem<chatsService.ChatWithDetails[]>(cacheKey).then((cached) => {
+      if (cached?.length) know(cached);
       if (isMounted && freshKey.current !== cacheKey && cached?.length) {
-        setChats((prev) => (prev.length ? prev : cached));
+        setChats((prev) => (prev.length ? prev : withoutBlocked(cached, user?.id)));
         setLoading(false);
       }
     }).catch(() => {});
     return () => { isMounted = false; };
-  }, [cacheKey]);
+  }, [cacheKey, user?.id]);
 
   const fetchChats = useCallback(async () => {
     if (!isAuthenticated) { setLoading(false); return; }
     
     setLoading(true);
     const askedAt = Date.now();
-    const { data: read, error, allChatIds } = await chatsService.getChats(bandId);
+    const ask = ++asksRef.current;
+    const goneBefore = goneRef.current;
+    const { data: answer, error, allChatIds } = await chatsService.getChats(bandId);
     if (bandRef.current !== bandId) return;
     // Signed out, or somebody else is in: read under their session my chats look like none, and
     // my messages that weren't sent would go with them (below).
     if (!isDeviceAccount(user?.id)) return;
+    // Older than the list shown (two reads crossed): that one knows better.
+    if (answer && ask < shownAskRef.current) return;
+    // Gone while this answer was on its way: it may still have it.
+    const goneSince = goneRef.current.filter((g) => !goneBefore.includes(g));
+    const read = answer?.filter((c) => !goneSince.some((g) => isGone(c, g))) ?? answer;
+    if (answer) {
+      shownAskRef.current = ask;
+      goneRef.current = goneSince;
+    }
     // A failed refetch (offline, network blip) keeps the list on screen.
     const known = !read?.some((c) => c.unread_unknown);
     // A count that could not be read: the one shown stays.
@@ -1694,10 +1749,11 @@ export const useChats = (bandId?: string) => {
       freshKey.current = cacheKey;
       setOfflineItem(cacheKey, data).catch(() => {});
     }
-    // "Not sent" messages for a chat this account can no longer use go
-    // (Claude #291 r5; waiting ones stay), only after a complete list
-    // (CR6 M3: every chat of the account, whatever band is shown).
-    if (data && allChatIds && user?.id) void dropRefusedOutsideChats(user.id, allChatIds);
+    // "Not sent" messages for a chat this account can no longer use are shown,
+    // to copy, only after a complete list (CR6 M3: every chat of the account,
+    // whatever band is shown).
+    if (data) know(data);
+    if (data && allChatIds && user?.id) void tellUnsentText(user.id, allChatIds, knownRef.current, heardRef.current).catch(() => {});
     setError(error);
     setLoading(false);
   }, [isAuthenticated, bandId, cacheKey, user?.id]);
@@ -1705,6 +1761,67 @@ export const useChats = (bandId?: string) => {
   useEffect(() => {
     fetchChats();
   }, [fetchChats]);
+
+  // A message written offline that its chat no longer takes: is the chat still there?
+  useEffect(() => {
+    const onRefused = (e: Event) => {
+      const r = (e as CustomEvent<ChatOutboxResult>).detail;
+      if (r?.userId === user?.id && r?.refused.some((x) => x.denied)) void fetchChats();
+    };
+    window.addEventListener(CHAT_OUTBOX_EVENT, onRefused);
+    return () => window.removeEventListener(CHAT_OUTBOX_EVENT, onRefused);
+  }, [fetchChats, user?.id]);
+
+  // Off the list at once, here and in the copy kept on the phone (also when the
+  // read that follows fails): no number that opens onto nothing.
+  const drop = useCallback((left: (list: chatsService.ChatWithDetails[]) => chatsService.ChatWithDetails[]) => {
+    setChats((prev) => left(prev));
+    getOfflineItem<chatsService.ChatWithDetails[]>(cacheKey)
+      .then((kept) => (kept?.length ? setOfflineItem(cacheKey, left(kept)) : undefined))
+      .catch(() => {})
+      .then(() => fetchChats());
+  }, [cacheKey, fetchChats]);
+
+  // Somebody blocked or unblocked: their direct chat leaves the list or comes back.
+  useEffect(() => {
+    const again = () => drop((list) => withoutBlocked(list, user?.id));
+    window.addEventListener(BLOCKS_CHANGED, again);
+    return () => window.removeEventListener(BLOCKS_CHANGED, again);
+  }, [drop, user?.id]);
+
+  // An event deleted takes its chat with it (src/lib/chatsGone.ts). Every event
+  // deleted by any band is told here: the list is read again only when one of
+  // its chats went, once for a whole series.
+  useEffect(() => {
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const off = onChatsGone((now) => {
+      // With all that went before: two at once never write each other's chat back.
+      const all = [...goneRef.current, now];
+      goneRef.current = all;
+      now.eventIds?.forEach((id) => heardRef.current.add(id));
+      const left = (c: chatsService.ChatWithDetails) => all.some((g) => isGone(c, g));
+      const stay = (list: chatsService.ChatWithDetails[]) => (list.some(left) ? list.filter((c) => !left(c)) : list);
+      // No list read yet: the one on its way may still have it.
+      let went = freshKey.current !== cacheKey || stay(shownRef.current) !== shownRef.current;
+      setChats(stay);
+      void getOfflineItem<chatsService.ChatWithDetails[]>(cacheKey)
+        .then((kept) => {
+          if (!kept?.length || stay(kept) === kept) return undefined;
+          went = true;
+          return setOfflineItem(cacheKey, stay(kept));
+        })
+        .catch(() => {})
+        .then(() => {
+          if (!went) return;
+          clearTimeout(again);
+          again = setTimeout(() => { void fetchChats(); }, 300);
+        });
+    });
+    return () => {
+      off();
+      clearTimeout(again);
+    };
+  }, [cacheKey, fetchChats]);
 
   // Subscribe to new messages for real-time updates
   useEffect(() => {
@@ -1837,6 +1954,7 @@ export const useRehearsalPolls = (bandId: string | null, userId?: string | null,
     const request = ++requestRef.current;
     if (!isAuthenticated || !bandId) {
       setPolls([]);
+      setError(null);
       setLoading(false);
       return;
     }
@@ -1844,11 +1962,13 @@ export const useRehearsalPolls = (bandId: string | null, userId?: string | null,
     if (shownBandRef.current !== bandId) {
       shownBandRef.current = bandId;
       setPolls([]);
+      setError(null);
     }
     setLoading(true);
     const { data, error: fetchErr } = await rehearsalPollsService.getRehearsalPolls(bandId, userId, viewerIsAdmin);
     if (request !== requestRef.current) return;
-    setPolls(data || []);
+    // A failed refresh keeps the polls already read.
+    if (data) setPolls(data);
     setError(fetchErr);
     setLoading(false);
   }, [isAuthenticated, bandId, userId, viewerIsAdmin]);
@@ -1867,6 +1987,8 @@ export const useRehearsalPolls = (bandId: string | null, userId?: string | null,
 
     return unsubscribe;
   }, [isAuthenticated, bandId, fetchPolls]);
+
+  useCatchUpWhen(!!error, fetchPolls);
 
   return { polls, loading, error, refetch: fetchPolls };
 };

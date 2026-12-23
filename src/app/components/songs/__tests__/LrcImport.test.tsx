@@ -41,6 +41,10 @@ import { AddSongSheet } from '../QuickAddSong';
 import { timingFromBars } from '@/lib/lineTiming';
 import type { Song } from '@/lib/services/songs';
 import type { SongDraft } from '@/lib/songDraft';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+
+// Signed in, as the app says it to the offline queue (a song's save looks there first).
+beforeEach(() => setOfflineQueueUser('me'));
 
 const LRC = '[ti:Paper Boats]\n[ar:The Test Band]\n[length:3:05]\n[00:12.00]Lanterns on the water\n[00:14.00]Counting every train\n\n[00:18.00]Hold the light';
 const WORDS = '# Verse 1\nLanterns on the water\nCounting every train\n\n# Verse 2\nHold the light';

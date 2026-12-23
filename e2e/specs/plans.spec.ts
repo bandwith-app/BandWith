@@ -147,6 +147,40 @@ test.describe('Launch notice on Home', () => {
   });
 });
 
+test.describe('Plan before the plans start (Dec 23)', () => {
+  // Three weeks from now, whenever this runs.
+  const launch = new Date(Date.now() + 21 * 86_400_000);
+  const launchDay = [launch.getFullYear(), launch.getMonth() + 1, launch.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  const before = (db: Db) => {
+    db.plan_settings = [{ key: 'founding_rules', value: { launch_date: launchDay, window_months: 3, free_months: 'all' } }];
+  };
+
+  test('@smoke admin: both plans, the start date and what the band gets, nothing to buy', async ({ app }) => {
+    await app.editDb(before);
+    await openPlan(app);
+    const s = section(app);
+    await expect(s).toContainText(app.t('The founding price is yours'));
+    await expect(s).toContainText(String(launch.getFullYear()));
+    await expect(s.getByTestId('plans-ahead').locator('[data-plan]')).toHaveCount(2);
+    await expect(s).toContainText(app.t('For people who run two or more bands.'));
+    await expect(s.getByTestId('plan-checkout')).toHaveCount(0);
+    await expect(s.getByRole('button')).toHaveText([app.t('See the prices')]);
+    await app.check('Plan before the plans start');
+  });
+
+  test('a band whose rehearsals and gigs are gone: Pro free all the same, and what to do for the founding price', async ({ app }) => {
+    await app.editDb((db, { me }) => {
+      before(db);
+      const band = bandOf(db, me);
+      db.events = db.events.filter((e) => e.band_id !== band);
+    });
+    await openPlan(app);
+    const s = section(app);
+    await expect(s).toContainText(app.t('Create a rehearsal or gig before {date} to get the founding price too.').split('{date}')[0]);
+    await expect(s).not.toContainText(app.t('The founding price is yours'));
+  });
+});
+
 test.describe('Grants: the Pro trial and its end (P5)', () => {
   const trialOpen = (db: Db) => {
     switchPlansOn(db);
@@ -245,7 +279,7 @@ test.describe('Founding bands (L6, plan §0.4)', () => {
     await app.editDb(plansOn((db, band) => foundingBand(db, band, daysFromNow(80))));
     await openPlan(app);
     await expect(founding(app)).toContainText(app.t('Founding band'));
-    const [before, after] = parts(app, 'Pro is free until {date}. Choose a plan before then and the founding price stays for as long as the plan is active.');
+    const [before, after] = parts(app, 'Pro is free until {date}. Choose a plan by then and the founding price stays for as long as the plan is active.');
     await expect(founding(app)).toContainText(new RegExp(`${before}.+${after}`));
     expect(await founding(app).innerText()).not.toMatch(/€|\$|£/);
     await app.check('Plan of a founding band');
@@ -284,6 +318,51 @@ test.describe('Founding bands (L6, plan §0.4)', () => {
     await expect(app.page.getByTestId('plan-checkout')).toHaveCount(0);
     await expect(founding(app)).toContainText(app.t('Your plan keeps the founding price for as long as it stays active.'));
     await app.check('Plan of a founding band after subscribing');
+  });
+
+  test('the two prices never run into each other: side by side when they fit, else one under the other', async ({ app }) => {
+    await app.editDb(
+      plansOn((db, band) => {
+        foundingBand(db, band, daysFromNow(80));
+        db.platform_switches = [...db.platform_switches.filter((r) => r.key !== 'plans_checkout'), { key: 'plans_checkout', enabled: true }];
+      }),
+    );
+    await openPlan(app);
+    const prices = app.page.getByTestId('plan-prices').filter({ visible: true }).first();
+    await expect(prices.getByRole('button')).toHaveCount(2);
+    // The room a 320, 360 and 400 px phone leaves; the demo has no prices, so the longest ones are written in.
+    const look = (words: [string, string] | null, size: number) =>
+      prices.evaluate(
+        (box, { words, size }) =>
+          [256, 296, 336].map((width) => {
+            box.style.width = `${width}px`;
+            const buttons = Array.from(box.querySelectorAll('button'));
+            buttons.forEach((b, i) => {
+              if (words) b.querySelector('span')!.textContent = words[i];
+              b.style.fontSize = `${size}px`;
+            });
+            const [a, b] = buttons.map((x) => x.getBoundingClientRect());
+            const right = box.getBoundingClientRect().right;
+            return {
+              side: Math.abs(a.top - b.top) < 1,
+              even: Math.abs(a.width - b.width) < 1,
+              apart: a.right <= b.left || a.bottom <= b.top,
+              inside: buttons.every((x) => {
+                const [q, w] = [x.getBoundingClientRect(), x.querySelector('span')!.getBoundingClientRect()];
+                return q.right <= right + 1 && w.left >= q.left - 1 && w.right <= q.right + 1 && w.top >= q.top - 1 && w.bottom <= q.bottom + 1;
+              }),
+            };
+          }),
+        { words, size },
+      );
+    for (const r of await look(null, 14)) expect(r).toEqual({ side: true, even: true, apart: true, inside: true });
+    for (const words of [
+      ['$19.99 a month', '$199.99 a year'],
+      ['199,99 € pro Monat', '199,99 € pro Jahr · 17 % gespart'],
+      ['R$ 109,90 por mês', 'R$ 1.099,90 por ano · economize 17%'],
+    ] as [string, string][]) {
+      for (const r of await look(words, 28)) expect(r, words.join(' / ')).toMatchObject({ side: false, apart: true, inside: true });
+    }
   });
 
   test('an offer from BandWith that is not the founding months: nothing to buy', async ({ app }) => {

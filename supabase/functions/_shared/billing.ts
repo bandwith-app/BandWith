@@ -353,7 +353,14 @@ export async function transferEvents(
     try {
       const subs = await api.subscriptions(customer);
       const attrs = subs.length ? await api.attributes(customer) : {};
-      for (const s of subs) {
+      // Live ones first, and an ended one only where its store has none live: the database
+      // matches both to the payer's one account, so an old end would close the live plan.
+      const over = (s: RcSubscription) => RC_V2_STATUS[s.status] === "ended";
+      const known = subs.filter((s) => RC_V2_STATUS[s.status]);
+      const place = (s: RcSubscription) => `${s.store}:${s.environment}`;
+      const livePlaces = new Set(known.filter((s) => !over(s)).map(place));
+      const toSend = [...known.filter((s) => !over(s)), ...known.filter((s) => over(s) && !livePlaces.has(place(s)))];
+      for (const s of toSend) {
         const provider = RC_V2_STORE[s.store];
         const status = RC_V2_STATUS[s.status];
         if (!provider || !status) continue;

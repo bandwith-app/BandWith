@@ -4,6 +4,7 @@
 // supabase/email-templates/_source/build.py (the approved designs). Edit the
 // designs there, never the HTML here.
 
+import { CONTENT_REPORT_COLUMNS, contentReportEmail, reportInbox, type ContentReportRow } from "../_shared/content-report.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import {
   activeBandIds,
@@ -30,6 +31,7 @@ import {
   type QuoteBalanceKind,
 } from "../_shared/quote-email-strings.ts";
 import { replyTo } from "../_shared/email-reply-to.ts";
+import { shownEmail } from "../_shared/chat-push.ts";
 import { bandNudgeVars, type NudgeBand } from "../_shared/band-nudge.ts";
 import { subWithdrawnEmail, type SubWithdrawnRow } from "../_shared/sub-withdrawn.ts";
 import { rehearsalOff, subRehearsalEmail, type RehearsalEmailRow } from "../_shared/sub-rehearsal.ts";
@@ -509,7 +511,7 @@ async function resolveDispatch(
     if (inv.invited_by) {
       const inviter = await authUser(admin, inv.invited_by);
       inviterName = (await nameOf(admin, inv.invited_by, inviter?.email, inviter?.user_metadata)).name ||
-        (inviter?.email ?? "");
+        shownEmail(inviter?.email);
     }
     return {
       to: inv.email,
@@ -1171,6 +1173,31 @@ async function sendSubRehearsal(admin: SupabaseClient, data: { outboxId?: string
   }
 }
 
+/**
+ * A report to look at (314's bw_report_dispatch, again until emailed_at is
+ * set): to our support inbox, without who reported it.
+ */
+async function sendContentReport(admin: ReturnType<typeof adminClient>, data: { reportId?: unknown }): Promise<Response> {
+  const id = data?.reportId;
+  if (!isOutboxId(id)) throw new HttpError(400, "Missing report");
+  if (!RESEND_API_KEY) throw new HttpError(503, "Email sending is not configured");
+  const { data: row, error } = await admin.from("content_reports").select(CONTENT_REPORT_COLUMNS).eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!row) throw new HttpError(404, "Report not found");
+  const report = row as unknown as ContentReportRow;
+  if (report.emailed_at) {
+    return new Response(JSON.stringify({ success: true, skipped: "already sent" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  }
+  const { subject, text } = contentReportEmail(report);
+  const result = await resend("/emails", { from: FROM_EMAIL, to: [reportInbox(REPLY_TO)], ...REPLY, subject, text }, `content-report-${id}-${report.revision}`);
+  // Changed meanwhile: that one goes too.
+  const { error: stampError } = await admin.from("content_reports").update({ emailed_at: new Date().toISOString() }).eq("id", id).eq("revision", report.revision);
+  // Sent: the next try meets the same key and stamps it.
+  if (stampError) console.error("content_reports.emailed_at not saved:", stampError.message);
+  console.log("Content report email sent:", result.id);
+  return new Response(JSON.stringify({ success: true, id: result.id }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -1223,6 +1250,10 @@ serve(async (req) => {
     if ((type as string) === "sub_rehearsal") {
       if (!dispatchSecret) throw new HttpError(403, "Sub emails are sent by the server only");
       return await sendSubRehearsal(admin, requestData as never);
+    }
+    if ((type as string) === "content_report") {
+      if (!dispatchSecret) throw new HttpError(403, "Reports are sent by the server only");
+      return await sendContentReport(admin, requestData as never);
     }
     const template = TEMPLATE_FOR[type];
     if (!template) throw new HttpError(400, "Unsupported email type");
@@ -1328,7 +1359,7 @@ serve(async (req) => {
         let inviter = clean(rawData.inviterName);
         if (caller.kind === "user") {
           const me = await authUser(admin, caller.id);
-          inviter = clean((await nameOf(admin, caller.id, me?.email, me?.user_metadata)).name) || clean(me?.email);
+          inviter = clean((await nameOf(admin, caller.id, me?.email, me?.user_metadata)).name) || clean(shownEmail(me?.email));
         }
         vars.InviterName = inviter || "Your bandmate";
         vars.InviteURL = safeLink(rawData.inviteUrl);
@@ -1342,7 +1373,7 @@ serve(async (req) => {
         // Name first; without one, the address. The big headline can't fit an
         // address, so there it falls back to "A new member".
         const name = clean(realName([rawData.newMemberName], rawData.newMemberEmail));
-        const email = clean(rawData.newMemberEmail);
+        const email = clean(shownEmail(rawData.newMemberEmail));
         vars.NewMemberName = name || email || "A new member";
         vars.HeroName = name || "A new member";
       }

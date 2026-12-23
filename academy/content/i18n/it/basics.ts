@@ -577,7 +577,7 @@ const basics: AreaText = {
             "Il giorno dell’evento la scheda dice **Oggi** e il suo pulsante grande è **Live**, che apre l’evento in Live ([[stage-mode]]).",
             "Una riga in **In arrivo** apre quell’evento.",
             "**GIG CONFERMATI** e **PROSSIME PROVE** aprono il calendario filtrato su quel tipo. Per gli admin, **PREVENTIVI ATTIVI** apre la scheda dei preventivi e **CONFERMATO · {year}** apre **Statistiche**.",
-            "La freccia accanto a **Strumenti della band** apre tutte le risorse della band. Ogni riquadro ha una riga con il suo conteggio, per esempio 19 brani · 1 in studio.",
+            "In **Strumenti della band** prepari la band: brani, musicisti, attrezzatura, liste e contratti. Uno strumento vuoto dice a cosa serve e gli admin vedono **Prepara**; dopo, la sua riga mostra il conteggio, per esempio 19 brani · 1 in studio. **Vedi tutto** apre tutti gli strumenti della band.",
           ],
         },
         { type: "note", tone: "privacy", text: "Nella Home i membri non vedono mai i compensi degli altri, i totali dei preventivi o gli incassi della band. Le loro schede sui soldi contano solo i propri compensi." },
@@ -1041,7 +1041,7 @@ const basics: AreaText = {
           ],
         },
         { type: "p", text: "Prima di chiederti `DELETE`, l’app controlla le tue band. Se sei l’unico admin di una band che ha altri membri, te lo dice e ti dà un pulsante con il nome della band per passarla: scegli chi diventa admin e tu diventi membro ([[make-admin]]). Se paghi Pro su App Store o Google Play, ti avvisa che l’abbonamento continua a rinnovarsi finché non lo annulli lì e ti offre **Gestisci abbonamento**; un Pro pagato sul web viene annullato insieme all’account. In ogni caso la band torna a Free. Le band in cui ci sei solo tu sono elencate: vengono eliminate insieme all’account." },
-        { type: "p", text: "L’eliminazione rimuove da questo dispositivo anche l’accesso con Face ID / impronta per quell’account." },
+        { type: "p", text: "L’eliminazione rimuove da questo dispositivo anche l’accesso con Face ID / impronta per quell’account. Se ti sei registrato con Apple, l’app ti chiede di confermare con Apple, e BandWith viene tolta dal tuo Apple Account. Dove non può farlo, ti dice dove toglierla da te." },
       ],
     },
     {

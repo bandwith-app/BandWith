@@ -1,3 +1,4 @@
+import { readAllPages } from './allPages';
 import { supabase, getSafeUser } from '../supabase';
 import { removeSongFiles } from './songFiles';
 import type { SongChart } from '../ireal';
@@ -225,18 +226,22 @@ export const getBandGenres = async (bandId: string): Promise<Array<{ genre?: str
 
 /**
  * How many songs the band's library holds (archived ones left out), or with
- * one status. 0 when it can't be read.
+ * one status. null when it can't be read (offline, an error): unknown is not zero.
  */
-export const countSongs = async (bandId: string, status?: Exclude<SongStatus, 'archived'>): Promise<number> => {
+export const readSongCount = async (bandId: string, status?: Exclude<SongStatus, 'archived'>): Promise<number | null> => {
   try {
     let query = supabase.from('songs').select('id', { count: 'exact', head: true }).eq('band_id', bandId);
     query = status ? query.eq('status', status) : query.or(NOT_ARCHIVED);
     const { count } = await query;
-    return count ?? 0;
+    return count ?? null;
   } catch {
-    return 0;
+    return null;
   }
 };
+
+/** The same count, 0 when it can't be read. */
+export const countSongs = async (bandId: string, status?: Exclude<SongStatus, 'archived'>): Promise<number> =>
+  (await readSongCount(bandId, status)) ?? 0;
 
 /** Postgres 42703 / PostgREST PGRST204 about songs.source: 199 isn't applied yet. */
 export const isMissingSourceColumn = (error: { code?: string; message?: string } | null | undefined): boolean =>
@@ -511,15 +516,17 @@ export const getSetlists = async (
     // (the duration was never written), so count from the setlist's songs.
     const ids = (data || []).map((s: Setlist) => s.id);
     if (ids.length > 0) {
-      const { data: rows, error: rowsError } = await supabase
-        .from('setlist_songs')
-        .select(options?.withRows ? '*, song:songs (duration_seconds)' : 'setlist_id, song:songs (duration_seconds)')
-        .in('setlist_id', ids);
+      // Page by page: past 1,000 rows in all, no setlist was kept with its songs, so none opened offline (Dec 23).
+      const { data: rows, error: rowsError } = await readAllPages<unknown>((from, to) =>
+        supabase
+          .from('setlist_songs')
+          .select(options?.withRows ? '*, song:songs (duration_seconds)' : 'id, setlist_id, song:songs (duration_seconds)')
+          .in('setlist_id', ids)
+          .order('id')
+          .range(from, to));
       if (!rowsError && rows) {
         const totals = new Map<string, { count: number; seconds: number }>();
         const all = rows as unknown as Array<{ setlist_id: string; song?: { duration_seconds?: number | null } | null }>;
-        // A full page: some rows may be missing, so no setlist is kept as whole.
-        const whole = options?.withRows && all.length < 1000;
         const inOrder = (id: string) =>
           (all as unknown as SetlistSong[])
             .filter((r) => r.setlist_id === id)
@@ -534,7 +541,7 @@ export const getSetlists = async (
         return {
           data: (data || []).map((s: Setlist) => {
             const t = totals.get(s.id);
-            return { ...s, song_count: t?.count ?? 0, total_duration_seconds: t?.seconds ?? 0, ...(whole ? { rows: inOrder(s.id) } : {}) };
+            return { ...s, song_count: t?.count ?? 0, total_duration_seconds: t?.seconds ?? 0, ...(options?.withRows ? { rows: inOrder(s.id) } : {}) };
           }),
           error: null,
         };

@@ -64,6 +64,7 @@ describe('native-web-strip', () => {
       'academy/llms-full.txt',
       ...['en', 'it', 'es', 'fr', 'de', 'pt'].map((l) => `academy/${l}/a/create-a-gig/index.html`),
       'academy/en/index.html',
+      'badges/google-play-en.png',
     ];
     [...keep, ...gone].forEach(put);
     const removed = stripWebOnly(dir);

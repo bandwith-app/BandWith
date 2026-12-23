@@ -63,6 +63,7 @@ import {
   type BandPricingSettings,
 } from '@/lib/services/pricing';
 import { personName, personInitials, hasRealName } from '@/lib/personName';
+import { isHiddenAppleEmail } from '@/lib/appleAccount';
 import { wipeAfterFailedSignOut } from '@/lib/signOutWipe';
 import { markSignOutFailed } from '@/lib/signOutNotice';
 import { useT } from '@/lib/i18n';
@@ -728,7 +729,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
         >
           <span className="flex flex-col gap-0.5 min-w-0">
             <span className="bw-label-md">{t('Add your name')}</span>
-            <span className="bw-body-sm opacity-80">{t('Your band sees your email until you do.')}</span>
+            <span className="bw-body-sm opacity-80">{isHiddenAppleEmail(user?.email) ? t('Your band sees “Member” until you do.') : t('Your band sees your email until you do.')}</span>
           </span>
           <ArrowUpRight aria-hidden className="w-4 h-4 shrink-0" />
         </button>

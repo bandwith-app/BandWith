@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { Capacitor } from '@capacitor/core';
+import { describe, expect, it, vi } from 'vitest';
 import { ARTICLES, BY_ID, SHOTS } from '../../academy/content';
 import { SHOT_FILES } from '../../academy/content/shotFiles';
 import { academyDevice, academyUrl } from './academy';
@@ -94,6 +95,12 @@ describe('BandWith Academy links', () => {
     expect(academyUrl({ role: 'member' }, 'light')).toMatch(/#\/role\/member$/);
     expect(academyUrl(null, 'light')).toMatch(/#\/$/);
     expect(academyUrl({ role: 'admin' }, 'dark', 'duoBook')).toMatch(/\?embed=1&theme=dark&device=duoBook&lang=en#\/role\/admin$/);
+    // The iPhone and iPad app asks for the guide without other mobile platforms.
+    const spy = vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios');
+    expect(academyUrl(null, 'light', 'phone')).toMatch(/&device=phone&os=ios&lang=en#\/$/);
+    spy.mockReturnValue('android');
+    expect(academyUrl(null, 'light', 'phone')).not.toContain('os=');
+    spy.mockRestore();
   });
 
   it('tells the guide which device it is on', () => {

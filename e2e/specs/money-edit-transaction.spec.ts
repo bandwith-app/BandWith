@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { escapeRe } from '../support/flows';
+import { analyticsName } from '../support/hub';
 
 /**
  * Case 184 (Dec 20 feedback): Money flow (from Analytics). A movement typed
@@ -28,7 +29,7 @@ const row = async (app: App) => (await app.readDb()).transactions.find((t) => t.
 
 async function openMoney(app: App) {
   await app.tab('Home');
-  await app.page.getByRole('button', { name: new RegExp(`^(${app.t('View Analytics')}|${app.t('Analytics')})$`, 'i') }).filter({ visible: true }).first().click();
+  await app.page.getByRole('button', { name: analyticsName(app) }).filter({ visible: true }).first().click();
   await app.page.getByRole('button', { name: app.t('Open Money flow') }).filter({ visible: true }).first().click();
   await expect(app.page.getByRole('heading', { name: app.t('Money flow') }).first()).toBeVisible();
 }

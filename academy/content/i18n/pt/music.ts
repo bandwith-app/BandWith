@@ -28,7 +28,7 @@ const music: AreaText = {
           type: "steps",
           title: "Abrir o Repertório",
           items: [
-            "Na tela Início, toque no bloco **Repertório** em **Ferramentas da banda**.",
+            "Na tela Início, toque em **Repertório** em **Ferramentas da banda**.",
             "Ou toque no seu avatar no alto (**Abrir perfil e conta**) e toque em **Repertório** em **Ferramentas da banda**.",
           ],
         },
@@ -2150,7 +2150,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Abra o menu, toque em **Ajustes e conta** e depois em **Offline e ao vivo**.",
-            "Ligue o **Download automático** para receber sozinho as músicas e letras das suas bandas e todas as setlists dos seus próximos 7 dias. Desligue para receber a pergunta a cada show.",
+            "Ligue o **Download automático** para receber sozinho todas as setlists dos seus próximos 7 dias, com os arquivos. Desligue para receber a pergunta a cada show.",
             "Ligue **Só com Wi-Fi** se os downloads automáticos devem esperar pelo Wi-Fi neste dispositivo.",
             "Olhe o **Espaço usado**: ele mostra quantas setlists estão guardadas e quanto espaço ocupam, por exemplo “2 setlists · 1,4 MB”.",
             "Para liberar o espaço, toque em **Apagar tudo** e de novo em **Apagar tudo** para confirmar. As setlists voltam quando você abre o show com sinal. **Gravações** mostra o áudio das músicas salvo neste dispositivo; **Apagar gravações** remove só daqui.",
@@ -2161,7 +2161,8 @@ const music: AreaText = {
           items: [
             "O **Download automático** segue a sua conta em todos os dispositivos. **Só com Wi-Fi** e o que está guardado valem só para este dispositivo.",
             "O texto de uma setlist é pequeno. Os seus próprios arquivos nas músicas ocupam a maior parte do espaço.",
-            "O Repertório também abre sem sinal, com as músicas, letras e setlists carregadas da última vez neste dispositivo.",
+            "O Repertório também abre sem sinal. Os apps de celular e tablet mantêm sozinhos em dia as músicas, letras e setlists das suas bandas, mesmo com o **Download automático** desligado; na web você encontra o que foi carregado da última vez neste dispositivo.",
+            "Os admins podem mudar uma música ou uma setlist sem sinal: aparece “Aguardando envio” e chega à banda quando o sinal volta.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Ajustes › Offline e ao vivo: Download automático, Só com Wi-Fi e Espaço usado." },

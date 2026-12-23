@@ -35,6 +35,7 @@ vi.mock('@/lib/supabase', () => {
 vi.mock('../songs', () => ({ deleteSetlist: vi.fn(async () => ({ error: null })) }));
 
 import { deleteBandEvent, deleteLinkedQuotes } from '../eventDelete';
+import { onChatsGone } from '@/lib/chatsGone';
 
 const QUOTE_EVENT = { eventId: 'ev-1', status: 'QUOTE', quoteId: null, setlistId: null };
 
@@ -47,6 +48,17 @@ beforeEach(() => {
 });
 
 describe('deleteBandEvent (#114)', () => {
+  it('says that the chat of the event went with it; not when nothing was deleted', async () => {
+    const gone: unknown[] = [];
+    const off = onChatsGone((g) => gone.push(g));
+    await deleteBandEvent({ ...QUOTE_EVENT, status: 'CONFIRMED' });
+    expect(gone).toEqual([{ eventIds: ['ev-1'] }]);
+    answers['events.delete'] = [{ data: [], error: null }];
+    await expect(deleteBandEvent({ ...QUOTE_EVENT, status: 'CONFIRMED' })).rejects.toThrow();
+    expect(gone).toHaveLength(1);
+    off();
+  });
+
   it('a quote event: its quote is found first, then deleted with it', async () => {
     answers['quotes.delete'] = [{ data: [{ id: 'q-9' }], error: null }];
     const r = await deleteBandEvent(QUOTE_EVENT);

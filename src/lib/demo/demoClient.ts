@@ -13,7 +13,7 @@ import { voicesKey } from '@/lib/voicesKey';
 import { toLocalDateString } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
 import { freeSlotsFromRows, type MemberCommitment } from '@/lib/freeSlots';
-import { computeEntitlements, limitFor, resolvePlan, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
+import { computeEntitlements, entitlementsRow, limitFor, resolvePlan, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
 import { reportPlanLimit } from '@/lib/planLimit';
 import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { isCancelledStatus } from '@/lib/eventStatus';
@@ -21,6 +21,7 @@ import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
 import { demoStageRpc, demoStageVersion } from './demoStage';
+import { demoModerationRpc, isDemoBlocked, demoWordsRefusal } from './demoModeration';
 import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
 import { demoCopySong } from './demoCopySong';
 import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
@@ -451,12 +452,13 @@ const demoReadFault = (table: string): 'fail' | 'empty' | 'slow' | null => {
  * refusal, Dec 20 feedback 219); 'keep': an update answers the row as it
  * was (the server kept the detail, 276). Nothing is written.
  * 'slow': written, and answered, only after 2.5 s (a tap while it saves).
+ * 'hang': no answer ever, nothing written (a venue's Wi-Fi with no internet).
  */
-const demoWriteFault = (table: string, op: string): 'fail' | 'refuse' | 'zero' | 'keep' | 'slow' | null => {
+const demoWriteFault = (table: string, op: string): 'fail' | 'refuse' | 'zero' | 'keep' | 'slow' | 'hang' | null => {
   if (!import.meta.env.DEV || typeof window === 'undefined') return null;
   const w = (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites;
   const f = w?.[`${table}.${op}`] ?? w?.[table];
-  return f === 'fail' || f === 'refuse' || f === 'zero' || f === 'keep' || f === 'slow' ? f : null;
+  return f === 'fail' || f === 'refuse' || f === 'zero' || f === 'keep' || f === 'slow' || f === 'hang' ? f : null;
 };
 
 /** PostgREST answers at most this many rows a request (max-rows), whatever range is asked (case 88). */
@@ -672,6 +674,9 @@ class DemoQuery implements PromiseLike<Result> {
         return this.shape(this.matches());
       case 'insert': {
         const rows = (Array.isArray(this.payload) ? this.payload : [this.payload!]).map((r) => this.withDefaults(r));
+        // 314's trigger: a message with a word that can't be sent.
+        const words = this.name === 'messages' ? demoWordsRefusal(rows) : null;
+        if (words) return { data: null, error: words, count: null, status: 400, statusText: 'Bad Request' };
         // 265's notifications_answer_request_once: an answer's notice, once per admin and request.
         if (this.name === 'notifications' && rows.some((r) => r.data?.answer_request != null
           && t.some((x) => x.user_id === r.user_id && x.data?.answer_request === r.data.answer_request))) {
@@ -695,6 +700,8 @@ class DemoQuery implements PromiseLike<Result> {
         return this.shape(rows);
       }
       case 'upsert': {
+        const words = this.name === 'messages' ? demoWordsRefusal(Array.isArray(this.payload) ? this.payload : [this.payload!]) : null;
+        if (words) return { data: null, error: words, count: null, status: 400, statusText: 'Bad Request' };
         const keys = this.onConflict ?? UNIQUE_KEYS[this.name] ?? ['id'];
         const out: Row[] = [];
         for (const r of Array.isArray(this.payload) ? this.payload : [this.payload!]) {
@@ -799,6 +806,15 @@ class DemoQuery implements PromiseLike<Result> {
             if (ids.has(r.deputy_id)) r.deputy_id = null;
           }
         }
+        // An event's chat goes with it (on delete cascade), with its people and messages.
+        if (this.name === 'events') {
+          const ids = new Set(rows.map((r) => r.id));
+          const chats = new Set(table('chats').filter((c) => c.event_id && ids.has(c.event_id)).map((c) => c.id));
+          if (chats.size) {
+            getDB().chats = table('chats').filter((c) => !chats.has(c.id));
+            for (const child of ['chat_participants', 'messages']) getDB()[child] = table(child).filter((r) => !chats.has(r.chat_id));
+          }
+        }
         // A poll's dates, votes and "none work" go with it (038, 102: on delete cascade).
         if (this.name === 'rehearsal_polls') {
           const ids = new Set(rows.map((r) => r.id));
@@ -832,6 +848,7 @@ class DemoQuery implements PromiseLike<Result> {
       if (this.op === 'update') this.op = 'select';
       writeFault = null;
     }
+    if (writeFault === 'hang') return new Promise<Result>(() => {}).then(onFulfilled, onRejected);
     if (writeFault === 'slow') {
       const real = () => { try { return this.run(); } catch (e: any) { return { data: null, error: { message: String(e?.message ?? e), code: '500' }, status: 500, statusText: 'Error' } as Result; } };
       return new Promise<Result>((r) => setTimeout(() => r(real()), 2500)).then(onFulfilled, onRejected);
@@ -896,6 +913,18 @@ const makeSession = () => ({
 const isSignedIn = () => readLS(SESSION_KEY) === '1';
 // e2e only: a person who never gave a name (a new account made from an invite, 220).
 if (import.meta.env.DEV && readLS('bw-e2e-no-name') === '1') DEMO_USER.user_metadata.full_name = '';
+// e2e only: an account made with Sign in with Apple (its deletion, guideline 5.1.1(v)).
+if (import.meta.env.DEV && readLS('bw-e2e-apple-delete') === '1') {
+  Object.assign(DEMO_USER, {
+    app_metadata: { provider: 'apple', providers: ['apple'] },
+    identities: [{ provider: 'apple', id: 'demo-apple', identity_data: { sub: 'demo-apple' } }],
+  });
+}
+// Browser tests: signed in with Apple, with Hide My Email and no name given.
+if (import.meta.env.DEV && readLS('bw-e2e-apple') === '1') {
+  Object.assign(DEMO_USER, { email: 'x7k2pq9w@privaterelay.appleid.com', app_metadata: { provider: 'apple', providers: ['apple'] } });
+  DEMO_USER.user_metadata.full_name = '';
+}
 const emit = (event: string) => {
   const s = isSignedIn() ? makeSession() : null;
   listeners.forEach((cb) => {
@@ -1216,6 +1245,9 @@ function demoReadable(name: string, r: Row): boolean {
       return r.user_id === demoUid();
     case 'chats':
       return !(r.type === 'event' && demoQuoteHidden(r.event_id));
+    // 314: nothing from who I blocked.
+    case 'messages':
+      return !isDemoBlocked(table, demoUid(), r.sender_id);
     case 'notifications':
       // Hold notices go to members only; other notices about a quote, to admins only.
       if (isDateHoldType(r.type)) return !r.band_id || !isDemoAdmin(r.band_id);
@@ -1484,22 +1516,7 @@ function demoUsage(band: string): Record<string, number> {
 }
 
 /** The server's shape of bw_band_entitlements (snake_case). */
-function snakeEntitlements(e: Entitlements | null) {
-  return e && {
-    enforced: e.enforced,
-    plan: e.plan,
-    source: e.source,
-    status: e.status,
-    trial_ends_at: e.trialEndsAt,
-    grant_until: e.grantUntil,
-    is_payer: e.isPayer,
-    is_admin: e.isAdmin,
-    limits: e.limits,
-    usage: e.usage,
-    checkout: e.checkout,
-    notice: e.notice,
-  };
-}
+const snakeEntitlements = (e: Entitlements | null) => e && entitlementsRow(e);
 
 /** 222 bw_bandleader_offer, for the demo user: same rules as the server. */
 function demoBandleaderOffer() {
@@ -1623,7 +1640,23 @@ function demoFounderStatus(band: string) {
     partner: mine?.reason === 'partner' && !mine.ended_at,
     window_until: mine && founder(mine) ? mine.window_until ?? null : null,
     bandleader_founder: table('plan_founders').some((f) => founder(f) && admin(f.band_id)),
+    upcoming: demoFoundingUpcoming(band),
   };
+}
+
+/** 313 bw_founding_upcoming: before the launch, what the band gets when the plans start. */
+function demoFoundingUpcoming(band: string) {
+  const r = table('plan_settings').find((x) => x.key === 'founding_rules')?.value as Record<string, unknown> | undefined;
+  const months = r?.window_months;
+  if (!r || typeof r.launch_date !== 'string' || typeof months !== 'number') return null;
+  const launch = new Date(`${r.launch_date}T00:00:00`);
+  if (!(launch.getTime() > Date.now())) return null;
+  if ([r.partner_band_ids, r.exclude_band_ids].some((l) => Array.isArray(l) && l.includes(band))) return null;
+  const founding = table('events').some((e) => e.band_id === band);
+  if (!founding && r.free_months !== 'all') return null;
+  const last = new Date(launch.getFullYear(), launch.getMonth() + months, launch.getDate() - 1);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return { founding, starts_on: r.launch_date, free_until: `${last.getFullYear()}-${two(last.getMonth() + 1)}-${two(last.getDate())}` };
 }
 
 /** 164 bw_trial_days: plan_settings.trial_days, 1–90. */
@@ -1777,6 +1810,12 @@ const rpcOnline = (fn: string, args: Row = {}) => {
   const answer = demoQuoteAnswersRpc(fn, args, { table, uuid, persist, uid: demoUid(), isAdmin: (b) => isDemoAdmin(b) });
   if (answer.handled) {
     const res = { data: answer.data ?? null, error: answer.error ?? null, count: null, status: answer.error ? 400 : 200, statusText: answer.error ? 'Bad Request' : 'OK' };
+    return chainable(Promise.resolve(res));
+  }
+  // 314: report, block, unblock, who I blocked.
+  const moderation = demoModerationRpc(fn, args, { table, persist, uid: demoUid() });
+  if (moderation.handled) {
+    const res = { data: moderation.data ?? null, error: moderation.error ?? null, count: null, status: moderation.error ? 400 : 200, statusText: moderation.error ? 'Bad Request' : 'OK' };
     return chainable(Promise.resolve(res));
   }
   // The gig's stage, saved over the revision the screen loaded (300).

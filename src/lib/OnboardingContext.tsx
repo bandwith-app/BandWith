@@ -123,6 +123,12 @@ export interface OnboardingSong {
 }
 
 /** songs.source (199) for a song added during onboarding. */
+/**
+ * The name as the profile saves it. None given (Sign in with Apple without a
+ * name): the column is left as it is, never overwritten with an empty name.
+ */
+const nameToSave = (name: string | null | undefined): { full_name?: string } => (name?.trim() ? { full_name: name.trim() } : {});
+
 export const onboardingSongSource = (s: OnboardingSong['source']): SongSource =>
   s === 'catalog' ? 'catalog' : s === 'import' || s === 'spotify' || s === 'apple' ? 'import' : 'manual';
 
@@ -525,7 +531,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     const { error: profileError } = await supabase
       .from('profiles')
       .update({
-        full_name: s.profileData.fullName,
+        ...nameToSave(s.profileData.fullName),
         instrument: s.profileData.instruments?.join(', '),
         phone: s.profileData.phone,
       })
@@ -554,7 +560,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
           bandId,
           email: invite.email,
           role: invite.permission === 'admin' ? 'admin' : 'member',
-          inviterName: stateRef.current.profileData?.fullName,
+          inviterName: stateRef.current.profileData?.fullName || undefined,
           // 220: they join with the name and instrument typed here.
           inviteeName: invite.name,
           inviteeInstrument: invite.instruments?.length ? invite.instruments.join(', ') : invite.role,
@@ -741,7 +747,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       await supabase
         .from('profiles')
         .update({
-          full_name: state.profileData.fullName,
+          ...nameToSave(state.profileData.fullName),
           instrument: state.profileData.instruments?.join(', '),
           phone: state.profileData.phone,
         })
@@ -770,7 +776,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
         await supabase
           .from('profiles')
           .update({
-            full_name: state.profileData.fullName,
+            ...nameToSave(state.profileData.fullName),
             instrument: state.profileData.instruments?.join(', '),
             phone: state.profileData.phone,
           })
@@ -807,7 +813,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       const { error: profileError } = await supabase
         .from('profiles')
         .update({
-          full_name: state.profileData.fullName,
+          ...nameToSave(state.profileData.fullName),
           instrument: state.profileData.instruments?.join(', '),
           phone: state.profileData.phone,
           user_mode: isGoingSolo ? 'solo' : 'band_admin',
@@ -964,7 +970,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
           bandId: band.id,
           email: invite.email,
           role: invite.permission === 'admin' ? 'admin' : 'member',
-          inviterName: state.profileData?.fullName,
+          inviterName: state.profileData?.fullName || undefined,
         });
       } catch (inviteError) {
         console.error('Failed to send invitation to', invite.email, inviteError);

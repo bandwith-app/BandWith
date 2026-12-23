@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 
 const getChats = vi.fn();
+const eventsNotThere = vi.fn();
 const store = new Map<string, unknown>();
 let cacheDelay = 0;
 const rt = vi.hoisted(() => ({ onStatus: null as null | ((s: string) => void) }));
@@ -9,6 +10,7 @@ const rt = vi.hoisted(() => ({ onStatus: null as null | ((s: string) => void) })
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true, user: { id: 'me' } }) }));
 vi.mock('@/lib/services/chats', () => ({
   getChats: (...a: unknown[]) => getChats(...a),
+  eventsNotThere: (...a: unknown[]) => eventsNotThere(...a),
   subscribeToNewMessages: (_cb: unknown, opts?: { onStatus?: (s: string) => void }) => {
     rt.onStatus = opts?.onStatus ?? null;
     return () => {};
@@ -107,16 +109,70 @@ describe('useChats', () => {
     await waitFor(() => expect(result.current.chats.map((c) => c.id)).toEqual(['c9']));
   });
 
-  // Claude #291 r5 (4): a "Not sent" chat message for a chat that is no
-  // longer in the list can't be tried again: it goes; a waiting one stays.
-  it('the list loaded without a chat: its refused messages leave the outbox', async () => {
-    const { putChatOutbox, listChatOutbox } = await import('@/lib/chatOutbox');
-    await putChatOutbox('me', { chatId: 'gone', clientId: 'r1', body: 'Not sent one', createdAt: '2026-11-22T10:00:00.000Z', refused: '' });
-    await putChatOutbox('me', { chatId: 'gone', clientId: 'w1', body: 'Waiting one', createdAt: '2026-11-22T10:01:00.000Z' });
-    getChats.mockResolvedValue({ data: [chat('c1')], error: null, allChatIds: ['c1'] });
-    const { result } = renderHook(() => useChats());
-    await waitFor(() => expect(result.current.chats).toHaveLength(1));
-    await waitFor(async () => expect((await listChatOutbox('me')).map((x) => x.clientId)).toEqual(['w1']));
+  // Typed text is never dropped in silence (hub, Dec 23): what was written for a
+  // chat that went meanwhile is said, with its reason, and stays on the phone.
+  describe('a message that its chat no longer takes', () => {
+    const inChat = (chatId: string, clientId: string, refused?: string) => ({ chatId, clientId, body: `Text ${clientId}`, createdAt: '2026-12-22T10:00:00.000Z', ...(refused === undefined ? {} : { refused }) });
+    const of = (id: string, event_id: string | null, band_id = 'b1') => ({ ...chat(id), type: event_id ? 'event' : 'group', event_id, band_id });
+    const told: unknown[] = [];
+    let off = () => {};
+    beforeEach(async () => {
+      told.length = 0;
+      eventsNotThere.mockReset().mockResolvedValue(new Set(['e1']));
+      off = (await import('@/lib/unsentText')).onUnsentText((x) => told.push(x));
+    });
+    afterEach(() => off());
+
+    it('its event deleted by somebody else: said so, and nothing leaves the outbox', async () => {
+      const { putChatOutbox, listChatOutbox } = await import('@/lib/chatOutbox');
+      await putChatOutbox('me', inChat('gig', 'r1', ''));
+      await putChatOutbox('me', inChat('gig', 'w1'));
+      store.set('bw:me:global:chats_list', [of('gig', 'e1'), of('band', null)]);
+      getChats.mockResolvedValue({ data: [of('band', null)], error: null, allChatIds: ['band'] });
+      renderHook(() => useChats());
+      await waitFor(() => expect(told).toEqual([{ userId: 'me', items: [{ clientId: 'r1', body: 'Text r1', why: 'event' }] }]));
+      expect(eventsNotThere).toHaveBeenCalledWith(['e1']);
+      expect((await listChatOutbox('me')).map((x) => x.clientId)).toEqual(['r1', 'w1']);
+    });
+
+    it('the chat open when its event goes: said as well, once it is off the list', async () => {
+      const { putChatOutbox } = await import('@/lib/chatOutbox');
+      const { chatsGone } = await import('@/lib/chatsGone');
+      getChats.mockResolvedValue({ data: [of('gig', 'e1'), of('band', null)], error: null, allChatIds: ['gig', 'band'] });
+      const { result } = renderHook(() => useChats());
+      await waitFor(() => expect(result.current.chats).toHaveLength(2));
+      await putChatOutbox('me', inChat('gig', 'r1', ''));
+      getChats.mockResolvedValue({ data: [of('band', null)], error: null, allChatIds: ['band'] });
+      act(() => chatsGone({ chatIds: ['gig'] })); // what the open chat says
+      await waitFor(() => expect(told).toEqual([{ userId: 'me', items: [{ clientId: 'r1', body: 'Text r1', why: 'event' }] }]));
+    });
+
+    it('its deletion heard here: the words say deleted; a gig I was only taken off: they speak of the chat', async () => {
+      const { putChatOutbox } = await import('@/lib/chatOutbox');
+      const { chatsGone } = await import('@/lib/chatsGone');
+      getChats.mockResolvedValue({ data: [of('gig', 'e1'), of('gig2', 'e2')], error: null, allChatIds: ['gig', 'gig2'] });
+      const { result } = renderHook(() => useChats());
+      await waitFor(() => expect(result.current.chats).toHaveLength(2));
+      await putChatOutbox('me', inChat('gig', 'r1', ''));
+      await putChatOutbox('me', inChat('gig2', 'r2', ''));
+      eventsNotThere.mockResolvedValue(new Set());
+      getChats.mockResolvedValue({ data: [], error: null, allChatIds: [] });
+      act(() => chatsGone({ eventIds: ['e1'] }));
+      await waitFor(() => expect(told).toHaveLength(1));
+      expect((told[0] as { items: { why: string }[] }).items.map((x) => x.why)).toEqual(['deleted', 'chat']);
+      expect(eventsNotThere).toHaveBeenCalledWith(['e2']);
+    });
+
+    it('refused after the list was read, the chat closed: the list is read again', async () => {
+      const { putChatOutbox, CHAT_OUTBOX_EVENT } = await import('@/lib/chatOutbox');
+      getChats.mockResolvedValue({ data: [of('gig', 'e1'), of('band', null)], error: null, allChatIds: ['gig', 'band'] });
+      const { result } = renderHook(() => useChats());
+      await waitFor(() => expect(result.current.chats).toHaveLength(2));
+      getChats.mockResolvedValue({ data: [of('band', null)], error: null, allChatIds: ['band'] });
+      await putChatOutbox('me', inChat('gig', 'r1', ''));
+      act(() => { window.dispatchEvent(new CustomEvent(CHAT_OUTBOX_EVENT, { detail: { userId: 'me', sent: [], refused: [{ chatId: 'gig', clientId: 'r1', reason: '', denied: true }] } })); });
+      await waitFor(() => expect(told).toEqual([{ userId: 'me', items: [{ clientId: 'r1', body: 'Text r1', why: 'event' }] }]));
+    });
   });
 
   // Asked for me, answered once somebody else is in: with their session my chats read as none,
@@ -138,14 +194,19 @@ describe('useChats', () => {
     }
   });
 
-  it("a band-filtered list keeps another band's chat (the account's whole list decides)", async () => {
+  it("a band-filtered list says nothing of another band's chat (the account's whole list decides)", async () => {
     const { putChatOutbox, listChatOutbox } = await import('@/lib/chatOutbox');
+    const { onUnsentText } = await import('@/lib/unsentText');
+    const told: string[][] = [];
+    const off = onUnsentText((x) => told.push(x.items.map((i) => i.clientId)));
     await putChatOutbox('me', { chatId: 'other-band-chat', clientId: 'r2', body: 'Not sent', createdAt: '2026-11-22T10:00:00.000Z', refused: '' });
     await putChatOutbox('me', { chatId: 'gone', clientId: 'r3', body: 'Not sent either', createdAt: '2026-11-22T10:01:00.000Z', refused: '' });
     getChats.mockResolvedValue({ data: [chat('c1')], error: null, allChatIds: ['c1', 'other-band-chat'] });
     const { result } = renderHook(() => useChats('band-1'));
     await waitFor(() => expect(result.current.chats).toHaveLength(1));
-    await waitFor(async () => expect((await listChatOutbox('me')).map((x) => x.clientId)).toEqual(['r2']));
+    await waitFor(() => expect(told).toEqual([['r3']]));
+    expect(await listChatOutbox('me')).toHaveLength(2);
+    off();
   });
 
   // Claude #291 CR6 M3: a list that isn't known to be complete (a lookup
@@ -195,5 +256,127 @@ describe('useChats', () => {
       await flush(CHAT_LIST_FALLBACK_POLL_MS * 4);
       expect(getChats.mock.calls.length).toBe(calls);
     });
+  });
+});
+
+// Owner, Dec 23: an event deleted, its chat stayed on the phone, opened empty
+// and could not be removed. And who I blocked must leave no number behind.
+describe('A chat that is gone, a person that is blocked', () => {
+  const offline = () => getChats.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
+  const kept = () => store.get('bw:me:global:chats_list') as Array<{ id: string; unread_count: number; last_message?: unknown }>;
+
+  it('an event deleted: its chat, its number and the offline copy go, and the list is read again', async () => {
+    const { chatsGone } = await import('@/lib/chatsGone');
+    getChats.mockResolvedValueOnce({ data: [{ ...chat('gig'), type: 'event', event_id: 'e1', unread_count: 2 }, { ...chat('c1'), unread_count: 1 }], error: null });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats).toHaveLength(2));
+    offline();
+    const asked = getChats.mock.calls.length;
+    await act(async () => { chatsGone({ eventIds: ['e1'] }); });
+    await waitFor(() => expect(getChats.mock.calls.length).toBeGreaterThan(asked));
+    expect(result.current.chats.map((c) => c.id)).toEqual(['c1']);
+    expect(kept().map((c) => c.id)).toEqual(['c1']);
+  });
+
+  it('events of other bands deleted: nothing is read again; a whole series of mine: once', async () => {
+    const { chatsGone } = await import('@/lib/chatsGone');
+    getChats.mockResolvedValue({ data: [{ ...chat('gig'), type: 'event', event_id: 'e1' }, { ...chat('gig2'), type: 'event', event_id: 'e2' }, chat('c1')], error: null });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats).toHaveLength(3));
+    const asked = getChats.mock.calls.length;
+    const wait = () => act(async () => { await new Promise((r) => setTimeout(r, 450)); });
+    await act(async () => { for (let i = 0; i < 20; i++) chatsGone({ eventIds: [`far-${i}`] }); });
+    await wait();
+    expect(getChats.mock.calls.length).toBe(asked);
+    await act(async () => { chatsGone({ eventIds: ['e1'] }); chatsGone({ eventIds: ['e2'] }); });
+    await wait();
+    expect(getChats.mock.calls.length).toBe(asked + 1);
+  });
+
+  it('deleted while the first list is on its way: it is read again', async () => {
+    const { chatsGone } = await import('@/lib/chatsGone');
+    let first: (v: unknown) => void = () => {};
+    getChats.mockImplementationOnce(() => new Promise((r) => { first = r; }));
+    getChats.mockResolvedValue({ data: [chat('c1')], error: null });
+    const { result } = renderHook(() => useChats());
+    await act(async () => { chatsGone({ eventIds: ['e1'] }); });
+    await act(async () => { first({ data: [{ ...chat('gig'), type: 'event', event_id: 'e1' }, chat('c1')], error: null }); });
+    await waitFor(() => expect(result.current.chats.map((c) => c.id)).toEqual(['c1']));
+  });
+
+  it('an answer asked for before the deletion and come after it does not bring the chat back', async () => {
+    const { chatsGone } = await import('@/lib/chatsGone');
+    const gig = { ...chat('gig'), type: 'event', event_id: 'e1' };
+    getChats.mockResolvedValueOnce({ data: [gig, chat('c1')], error: null });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats).toHaveLength(2));
+    let late: (v: unknown) => void = () => {};
+    getChats.mockImplementationOnce(() => new Promise((r) => { late = r; }));
+    act(() => { void result.current.refetch(); });
+    offline();
+    await act(async () => { chatsGone({ eventIds: ['e1'] }); });
+    await act(async () => { late({ data: [gig, chat('c1')], error: null }); });
+    expect(result.current.chats.map((c) => c.id)).toEqual(['c1']);
+    expect(kept().map((c) => c.id)).toEqual(['c1']);
+  });
+
+  it('off a gig and back on it: its chat stays, whatever else is deleted later', async () => {
+    const { chatsGone } = await import('@/lib/chatsGone');
+    getChats.mockResolvedValue({ data: [chat('gig'), chat('c1')], error: null });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats).toHaveLength(2));
+    await act(async () => { chatsGone({ chatIds: ['gig'] }); });
+    expect(result.current.chats.map((c) => c.id)).toEqual(['c1']);
+    await waitFor(() => expect(result.current.chats).toHaveLength(2)); // put back: the list read again has it
+    offline();
+    await act(async () => { chatsGone({ eventIds: ['far'] }); });
+    expect(result.current.chats.map((c) => c.id)).toEqual(['gig', 'c1']);
+  });
+
+  // The offline queue: its lineup refused, the gig is taken back and sent again under the same id.
+  it('a gig taken back and made again with the same id: its chat is in the list', async () => {
+    const { chatsGone } = await import('@/lib/chatsGone');
+    getChats.mockResolvedValue({ data: [chat('c1')], error: null });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats).toHaveLength(1));
+    await act(async () => { chatsGone({ eventIds: ['e1'] }); });
+    getChats.mockResolvedValue({ data: [{ ...chat('gig'), type: 'event', event_id: 'e1', unread_count: 1 }, chat('c1')], error: null });
+    await act(() => result.current.refetch());
+    expect(result.current.chats.map((c) => c.id)).toEqual(['gig', 'c1']);
+  });
+
+  it('two reads that crossed: the older one, answered last, changes nothing', async () => {
+    const { chatsGone } = await import('@/lib/chatsGone');
+    getChats.mockResolvedValueOnce({ data: [chat('gig'), chat('c1')], error: null });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats).toHaveLength(2));
+    let late: (v: unknown) => void = () => {};
+    getChats.mockImplementationOnce(() => new Promise((r) => { late = r; }));
+    act(() => { void result.current.refetch(); });
+    await act(async () => { chatsGone({ chatIds: ['gig'] }); });
+    getChats.mockResolvedValue({ data: [chat('c1')], error: null });
+    await act(() => result.current.refetch());
+    await act(async () => { late({ data: [chat('gig'), chat('c1')], error: null }); });
+    expect(result.current.chats.map((c) => c.id)).toEqual(['c1']);
+    expect(result.current.loading).toBe(false);
+  });
+
+  it('blocked, even if the list can’t be read again: no direct chat, no preview of theirs, no number', async () => {
+    const { blockPerson, unblockPerson } = await import('@/lib/blockedPeople');
+    const { supabase } = await import('@/lib/supabase');
+    const rpc = vi.spyOn(supabase, 'rpc').mockResolvedValue({ data: null, error: null } as never);
+    getChats.mockResolvedValueOnce({ data: [
+      { ...chat('dm'), participants: [{ user_id: 'me' }, { user_id: 'rude' }], unread_count: 1 },
+      { ...chat('band'), type: 'band', participants: [{ user_id: 'me' }, { user_id: 'rude' }], unread_count: 3, last_message: { sender_id: 'rude', content: 'x' } },
+      { ...chat('other'), type: 'band', unread_count: 4, last_message: { sender_id: 'sam', content: 'y' } },
+    ], error: null });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats).toHaveLength(3));
+    offline();
+    await act(() => blockPerson('me', 'rude'));
+    await waitFor(() => expect(kept().map((c) => [c.id, c.unread_count, !!c.last_message])).toEqual([['band', 2, false], ['other', 4, true]]));
+    expect(result.current.chats.map((c) => [c.id, c.unread_count, !!c.last_message])).toEqual([['band', 2, false], ['other', 4, true]]);
+    await act(() => unblockPerson('me', 'rude'));
+    rpc.mockRestore();
   });
 });

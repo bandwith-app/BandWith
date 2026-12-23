@@ -38,7 +38,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Open the Repertoire",
           items: [
-            "On Home, tap the **Repertoire** tile under **Band tools**.",
+            "On Home, tap **Repertoire** under **Band tools**.",
             "Or tap your avatar at the top (**Open Identity and Account Hub**) and tap **Repertoire** under **Band tools**.",
           ],
         },
@@ -2149,7 +2149,7 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "Open the menu, tap **Settings & account**, then **Offline & live**.",
-            "Turn **Automatic download** on to get your bands' songs and lyrics, and every setlist of your next 7 days, by themselves. Turn it off to be asked for each gig.",
+            "Turn **Automatic download** on to get every setlist of your next 7 days, with its files, by itself. Turn it off to be asked for each gig.",
             "Turn **Wi-Fi only** on if automatic downloads should wait for Wi-Fi on this device.",
             "**Space used** shows how many setlists are kept and how much space they take, for example “2 setlists · 1.4 MB”.",
             "To free the space, tap **Delete all**, then **Delete all** again to confirm. The setlists come back when you open the gig with signal. **Recordings** shows the songs' audio saved on this device; **Delete recordings** takes it off this device only.",
@@ -2160,7 +2160,8 @@ const music: AreaModule = {
           items: [
             "**Automatic download** follows your account on every device. **Wi-Fi only** and what is kept are for this device only.",
             "The text of a setlist is small. Your own files on the songs take most of the space.",
-            "The Repertoire opens with no signal too, with the songs, lyrics and setlists it last loaded on this device.",
+            "The Repertoire opens with no signal too. The phone and tablet apps keep the songs, lyrics and setlists of your bands up to date by themselves, even with **Automatic download** off; on the web you get what it last loaded on this device.",
+            "Admins can change a song or a setlist with no signal: it says “Waiting to send” and goes to the band when the signal is back.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Settings › Offline & live: Automatic download, Wi-Fi only and Space used." },

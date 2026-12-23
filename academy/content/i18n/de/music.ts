@@ -28,7 +28,7 @@ const music: AreaText = {
           type: "steps",
           title: "Repertoire öffnen",
           items: [
-            "Tippe auf Start unter **Band-Werkzeuge** auf die Kachel **Repertoire**.",
+            "Tippe auf Start unter **Band-Werkzeuge** auf **Repertoire**.",
             "Oder tippe oben auf deinen Avatar (**Profil und Konto öffnen**) und dann unter **Band-Werkzeuge** auf **Repertoire**.",
           ],
         },
@@ -2131,7 +2131,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Öffne das Menü, tippe auf **Einstellungen & Konto** und dann auf **Offline & live**.",
-            "Schalte **Automatischer Download** ein, um die Songs und Texte deiner Bands und jede Setlist deiner nächsten 7 Tage von selbst zu bekommen. Schalte es aus, um bei jedem Gig gefragt zu werden.",
+            "Schalte **Automatischer Download** ein, um jede Setlist deiner nächsten 7 Tage mit ihren Dateien von selbst zu bekommen. Schalte es aus, um bei jedem Gig gefragt zu werden.",
             "Schalte **Nur über WLAN** ein, wenn automatische Downloads auf diesem Gerät auf WLAN warten sollen.",
             "**Belegter Speicher** zeigt, wie viele Setlists gespeichert sind und wie viel Platz sie brauchen, zum Beispiel „2 Setlists · 1.4 MB“.",
             "Um Platz zu schaffen, tippe auf **Alle löschen** und zur Bestätigung noch einmal auf **Alle löschen**. Die Setlists kommen zurück, wenn du den Gig mit Empfang öffnest. **Aufnahmen** zeigt das auf diesem Gerät gespeicherte Audio der Songs; **Aufnahmen löschen** entfernt es nur von hier.",
@@ -2142,7 +2142,8 @@ const music: AreaText = {
           items: [
             "**Automatischer Download** folgt deinem Konto auf jedem Gerät. **Nur über WLAN** und was gespeichert ist, gelten nur für dieses Gerät.",
             "Der Text einer Setlist ist klein. Deine eigenen Dateien zu den Songs brauchen den meisten Platz.",
-            "Auch das Repertoire öffnet ohne Empfang, mit den Songs, Texten und Setlists, die es zuletzt auf diesem Gerät geladen hat.",
+            "Auch das Repertoire öffnet ohne Empfang. Die Apps für Handy und Tablet halten Songs, Texte und Setlists deiner Bands von selbst aktuell, auch wenn **Automatischer Download** aus ist; im Web siehst du, was zuletzt auf diesem Gerät geladen wurde.",
+            "Admins können einen Song oder eine Setlist ohne Empfang ändern: Dort steht „Wartet auf Senden“, und die Band bekommt es, sobald der Empfang zurück ist.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Einstellungen › Offline & live: Automatischer Download, Nur über WLAN und Belegter Speicher." },

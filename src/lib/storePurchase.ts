@@ -19,11 +19,12 @@
  * carries `manage`, and the screen offers it right there (TestFlight 12-07:
  * on a band still on Free there was no way to it).
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { supabase, isDemoMode } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import type { CheckoutOffer, PaidPlan, Period } from '@/lib/checkout';
+import { answerWithin, askTwice } from '@/lib/askTwice';
 import { isPlayBuild } from '@/lib/androidStore';
 
 export type Store = 'apple' | 'google';
@@ -112,7 +113,12 @@ let sdk: Promise<PurchasesBox> | null = null;
 let configuredFor: string | null = null;
 
 async function purchases(store: Store, userId: string): Promise<PurchasesBox> {
-  sdk ??= import('@revenuecat/purchases-capacitor').then((m) => ({ api: m.Purchases }));
+  sdk ??= import('@revenuecat/purchases-capacitor')
+    .then((m) => ({ api: m.Purchases }))
+    .catch((e: unknown) => {
+      sdk = null; // the next try loads it again
+      throw e;
+    });
   const box = await sdk;
   const P = box.api;
   const key = storeKey(store);
@@ -164,21 +170,33 @@ export async function buyInStore(store: Store, bandId: string, offer: CheckoutOf
   }
 }
 
+/** `found`: the account has one of our plans (its band: `restoredOn`); `elsewhere`: the store keeps it for another BandWith account. */
+export type RestoreResult = { status: 'found' | 'none' | 'elsewhere' | 'cancelled' } | { status: 'error'; error: string };
+
 /** Restore purchases (App Store review asks for it): the webhook brings the plan back. */
-export async function restoreInStore(store: Store, onDone: () => void): Promise<StoreResult> {
+export function restoreInStore(store: Store): Promise<RestoreResult> {
+  const failed: RestoreResult = { status: 'error', error: t('Could not restore your purchases. Try again.') };
+  return answerWithin(askRestore(store, failed), failed, RESTORE_MS);
+}
+
+/** Long enough to sign in to the store. */
+const RESTORE_MS = 120_000;
+
+async function askRestore(store: Store, failed: RestoreResult): Promise<RestoreResult> {
   try {
-    if (isDemoMode) {
-      onDone();
-      return { status: 'done' };
+    let active: readonly string[];
+    if (isDemoMode) active = await demoActiveSubscriptions(store);
+    else {
+      const userId = await currentUserId();
+      if (!userId) return failed;
+      const P = (await purchases(store, userId)).api;
+      active = (await P.restorePurchases()).customerInfo.activeSubscriptions ?? [];
     }
-    const userId = await currentUserId();
-    if (!userId) return storeOutcome(null);
-    const P = (await purchases(store, userId)).api;
-    await P.restorePurchases();
-    onDone();
-    return { status: 'done' };
+    return { status: active.some(isOurSubscription) ? 'found' : 'none' };
   } catch (e) {
-    return storeOutcome(e);
+    const code = e && typeof e === 'object' && 'code' in e ? String((e as { code: unknown }).code) : '';
+    if (code === '7' || code === '13') return { status: 'elsewhere' };
+    return storeOutcome(e).status === 'cancelled' ? { status: 'cancelled' } : failed;
   }
 }
 
@@ -242,6 +260,10 @@ export function useStoreHasOne(store: Store | null, key: string): boolean {
 
 export type StorePrices = Partial<Record<Period, string>>;
 
+/** The store answered and has no product for this offer (not approved there yet): a button would only fail. */
+export const storeHasNone = (offer: CheckoutOffer, prices: StorePrices | null | undefined): boolean =>
+  !isDemoMode && offer.offering === 'founder' && !!prices && !prices.month && !prices.year;
+
 /** The store's own price strings for these packages, in the buyer's currency (none in the demo). */
 export function storePriceStrings<P extends PkgLike & { product?: { priceString?: string } }>(
   offerings: OfferingsLike<P> | null | undefined,
@@ -255,33 +277,62 @@ export function storePriceStrings<P extends PkgLike & { product?: { priceString?
   return out;
 }
 
-export async function fetchStorePrices(store: Store, offer: CheckoutOffer): Promise<StorePrices> {
+/** Null when the store could not be asked. */
+export async function fetchStorePrices(store: Store, offer: CheckoutOffer): Promise<StorePrices | null> {
   if (isDemoMode) return {};
   try {
     const userId = await currentUserId();
-    if (!userId) return {};
+    if (!userId) return null;
     const P = (await purchases(store, userId)).api;
     return storePriceStrings(await P.getOfferings(), offer);
   } catch {
-    return {};
+    return null;
   }
 }
 
-/** The store prices for the offers on screen, by plan (empty while loading, in the demo, or on any error). */
-export function useStorePrices(store: Store | null, offers: readonly CheckoutOffer[]): Partial<Record<PaidPlan, StorePrices>> {
-  const [prices, setPrices] = useState<Partial<Record<PaidPlan, StorePrices>>>({});
-  const key = offers.map((o) => `${o.plan}:${o.offering}`).join(',');
+/** A buy button needs its price (App Store 3.1.2). The demo, never in a published build, has no store to ask. */
+export const priceNeeded = !isDemoMode;
+
+/** Both periods have the store's price. */
+export const pricesWhole = (p: StorePrices | null | undefined): boolean => !!p?.month && !!p.year;
+
+type PlanPrices = Partial<Record<PaidPlan, StorePrices | null>>;
+
+export interface StorePriceState {
+  /** By plan: null when the store could not be asked, no entry while loading. */
+  prices: PlanPrices;
+  loading: boolean;
+  /** Asks the store again, for the person's "Try again". */
+  retry: () => void;
+}
+
+const askStore = async (store: Store, offers: readonly CheckoutOffer[]): Promise<PlanPrices> =>
+  Object.fromEntries(await Promise.all(offers.map(async (o) => [o.plan, await answerWithin<StorePrices | null>(fetchStorePrices(store, o), null)] as const)));
+
+/** The store prices for the offers on screen. Asked once more by itself when one is missing. */
+export function useStorePrices(store: Store | null, offers: readonly CheckoutOffer[]): StorePriceState {
+  const [got, setGot] = useState<{ key: string; prices: PlanPrices } | null>(null);
+  const [tries, setTries] = useState(0);
+  const retry = useCallback(() => setTries((n) => n + 1), []);
+  const asks = !!store && offers.length > 0;
+  const key = `${store}|${offers.map((o) => `${o.plan}:${o.offering}`).join(',')}|${tries}`;
   useEffect(() => {
     let alive = true;
-    setPrices({});
-    if (!store || offers.length === 0) return;
-    void Promise.all(offers.map(async (o) => [o.plan, await fetchStorePrices(store, o)] as const)).then((rows) => {
-      if (alive) setPrices(Object.fromEntries(rows));
+    setGot(null); // the same offers coming back are asked again, not shown from before
+    if (!store || !asks) return;
+    void askTwice(
+      () => askStore(store, offers),
+      (p) => alive && priceNeeded && offers.some((o) => !pricesWhole(p[o.plan])),
+      // A second try that says less keeps what the first one said.
+      (first, second) => Object.fromEntries(offers.map((o) => [o.plan, pricesWhole(first[o.plan]) ? first[o.plan] : (second[o.plan] ?? first[o.plan])])),
+    ).then((prices) => {
+      if (alive) setGot({ key, prices });
     });
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for the offers
-  }, [store, key]);
-  return prices;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for the store and the offers
+  }, [key]);
+  const ready = asks && got?.key === key;
+  return { prices: ready ? got.prices : {}, loading: asks && !ready, retry };
 }

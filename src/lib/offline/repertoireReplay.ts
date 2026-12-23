@@ -14,11 +14,13 @@ import { notifySongAdded } from '@/lib/services/notifications';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { diffSetlist, entriesFromRows } from '@/lib/setlistChanges';
 import { readRefusedLiveOps, type RefusedRepertoireChange } from '@/lib/liveOutbox';
-import { isOfflineError, isServerUnreachable } from './networkErrors';
+import { isNoAnswer, isOfflineError, isServerUnreachable } from './networkErrors';
+import { draftFieldLabel } from '@/lib/songDraft';
+import { draftValueText, replaySongEdit, touchedFields, type QueuedSongEdit } from './songEditReplay';
 
-export type RepertoireMutationType = 'create_song' | 'create_setlist' | 'save_setlist';
+export type RepertoireMutationType = 'create_song' | 'create_setlist' | 'save_setlist' | 'edit_song';
 export const isRepertoireMutation = (type: string): type is RepertoireMutationType =>
-  type === 'create_song' || type === 'create_setlist' || type === 'save_setlist';
+  type === 'create_song' || type === 'create_setlist' || type === 'save_setlist' || type === 'edit_song';
 
 /** A new song, as the Add song sheet made it (no files: those need a connection). */
 export interface QueuedSong {
@@ -101,6 +103,7 @@ export function refusedSongIds(owner: string | null): Set<string> {
 
 /** Sends one queued song or setlist. `owner`: the queue's account. */
 export async function replayRepertoire(type: RepertoireMutationType, payload: unknown, owner: string | null): Promise<ReplayOutcome> {
+  if (type === 'edit_song') return replaySongEdit(payload as QueuedSongEdit);
   const fail = (error: unknown): ReplayOutcome => ({ ok: false, error, ...(isRefusal(error) ? { refused: true } : {}) });
   if (type === 'create_song') {
     const p = payload as QueuedSong;
@@ -198,7 +201,7 @@ export async function replayRepertoire(type: RepertoireMutationType, payload: un
 }
 
 /** A network or server outage, not a refusal: the change waits (it never counts towards a drop). */
-export const isRepertoireTransient = (err: unknown) => isOfflineError(err) || isServerUnreachable(err);
+export const isRepertoireTransient = (err: unknown) => isOfflineError(err) || isNoAnswer(err) || isServerUnreachable(err);
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -209,6 +212,11 @@ export function refusedRepertoireChange(type: RepertoireMutationType, payload: u
     const head = [p.row.title, p.row.artist].filter(Boolean).join(' · ');
     const lyrics = typeof p.row.lyrics === 'string' && p.row.lyrics.trim() ? `\n\n${p.row.lyrics.trim()}` : '';
     return { kind: 'repertoire', what: 'song', bandId: p.bandId, itemId: p.clientId, title: p.row.title, words: `${head}${lyrics}`, mutation: { type, payload } };
+  }
+  if (type === 'edit_song') {
+    const p = payload as QueuedSongEdit;
+    const lines = touchedFields(p).map((k) => `${draftFieldLabel(k, t)}: ${draftValueText(k, p.draft, t)}`);
+    return { kind: 'repertoire', what: 'songEdit', bandId: p.bandId, itemId: p.songId, title: p.title, words: [p.title, ...lines].join('\n'), mutation: { type, payload } };
   }
   const p = payload as QueuedSetlist;
   const named = p.songs.map((s) => s.title || titles[s.song_id] || t('Song'));

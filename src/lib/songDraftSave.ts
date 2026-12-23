@@ -38,7 +38,7 @@ export interface DraftSaveResult {
 }
 
 /** The song as stored now, with who last saved it (null when 285 is not applied yet). */
-async function readSongNow(id: string): Promise<(Song & { updated_by?: string | null }) | null> {
+export async function readSongNow(id: string): Promise<(Song & { updated_by?: string | null }) | null> {
   for (const cols of [`${songFullColumns()}, updated_by`, songFullColumns()]) {
     const { data, error } = await supabase.from('songs').select(cols).eq('id', id).maybeSingle();
     if (error && /updated_by/.test(String((error as { message?: unknown }).message ?? ''))) continue;

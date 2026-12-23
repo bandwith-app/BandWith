@@ -51,6 +51,7 @@ import type { AcademyTarget } from '@/lib/academy';
 import { useAppVersion } from '@/lib/appVersion';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { asFinishedDeletion, deleteMyAccount } from '@/lib/services/account';
+import { confirmDeletionWithApple, hasNativeAppleSignIn, tellMaybeInAppleAccount, usesAppleSignIn } from '@/lib/appleSignIn';
 import { deletionCheck, type DeletionCheck } from '@/lib/deletionCheck';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { openStoreManage } from '@/lib/storeManage';
@@ -70,8 +71,9 @@ import { useT, useLocalePref, setLocalePref, getLocale, deviceLocale, formatList
 import { userMessage } from '@/lib/userError';
 import { appLockSupported, authenticateDevice, setAppLockEnabled, useAppLockEnabled } from '@/lib/appLock';
 import { analyticsAvailable, setAnalyticsConsent, useAnalyticsConsent, useAnalyticsConsentSaveFailed } from '@/lib/appAnalytics';
-import { CARD, IconTile, ROW, RowText } from '@/app/components/settings/rows';
+import { CARD, IconTile, PRESSABLE, ROW, RowText } from '@/app/components/settings/rows';
 import { CrashReportsRow } from '@/app/components/settings/CrashReportsRow';
+import { BlockedPeople } from '@/app/components/settings/BlockedPeople';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { saveErrorText } from '@/lib/offline/saveErrorText';
 
@@ -96,9 +98,6 @@ interface SettingsViewProps {
 }
 
 /* Card / Icon tile building blocks: ../components/settings/rows.tsx */
-
-const PRESSABLE =
-  'transition-colors hover:bg-foreground/[0.03] active:bg-foreground/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   onClose,
@@ -345,6 +344,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  // Sign in with Apple: on iPhone and iPad Apple's sheet confirms, then BandWith leaves the Apple Account too.
+  const appleAccount = usesAppleSignIn(user);
+  const appleSheet = appleAccount && hasNativeAppleSignIn();
+  const [appleNotConfirmed, setAppleNotConfirmed] = useState(false);
+
   // E-2: what deleting does to the bands, checked before the dialog asks for DELETE.
   const [deleteCheck, setDeleteCheck] = useState<DeletionCheck | null>(null);
   const [checkingDelete, setCheckingDelete] = useState(false);
@@ -373,17 +377,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setShowDeleteConfirm(false);
     setDeleteText('');
     setDeleteError(null);
+    setAppleNotConfirmed(false);
   };
   // Android Back and Escape cancel the delete confirm before leaving the section.
   useSystemBack(showDeleteConfirm, closeDeleteConfirm);
 
-  const handleDeleteAccount = async () => {
-    if (deleteText.trim().toUpperCase() !== 'DELETE' || deleting) return;
+  const deleteTyped = deleteText.trim().toUpperCase() === 'DELETE';
+  const handleDeleteAccount = async (withoutApple = false) => {
+    if (!deleteTyped || deleting) return;
     setDeleting(true);
     setDeleteError(null);
+    setAppleNotConfirmed(false);
+    const confirmed = user && appleSheet && !withoutApple ? await confirmDeletionWithApple(user) : null;
+    // Closed or failed: nothing is deleted, and there is a way on without Apple.
+    if (confirmed?.kind === 'not_confirmed') {
+      setDeleting(false);
+      setAppleNotConfirmed(true);
+      return;
+    }
     // Committed (round 6, Claude): the server finishes it within minutes,
     // so this device signs out as after a deletion that finished.
-    const result = asFinishedDeletion(await deleteMyAccount());
+    const result = asFinishedDeletion(await deleteMyAccount(confirmed?.kind === 'code' ? confirmed.code : undefined));
     if (result.ok) {
       // Its unsent chat messages go with it (sign-out alone keeps them).
       await import('@/lib/chatOutbox').then((m) => m.discardChatOutbox(user?.id)).catch(() => {});
@@ -394,6 +408,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       // The account no longer exists: clear the local session and its unsent changes.
       await signOut({ discardPendingWrites: true }).catch(() => {});
       onClose();
+      if (appleSheet && result.apple !== 'revoked') tellMaybeInAppleAccount();
       return;
     }
     setDeleting(false);
@@ -662,6 +677,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       )}
       <CrashReportsRow />
+      <BlockedPeople userId={user?.id} />
       {/* Personal gigs are private by design (only their creator can read them,
           migration 056): bands never see their title or venue. */}
       <div className={cn(CARD, 'p-4 flex items-center gap-3')}>
@@ -983,12 +999,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               role="alertdialog"
               aria-modal="true"
               aria-labelledby="delete-account-title"
-              aria-describedby="delete-account-desc"
+              aria-describedby={appleAccount && !blocked ? 'delete-account-desc delete-account-apple' : 'delete-account-desc'}
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[342px] rounded-[24px] bg-[var(--bg)] text-foreground p-6 flex flex-col gap-4"
+              className="w-full max-w-[342px] max-h-full overflow-y-auto overscroll-contain rounded-[24px] bg-[var(--bg)] text-foreground p-6 flex flex-col gap-4"
             >
               <div className="w-14 h-14 rounded-full bg-destructive-solid text-white flex items-center justify-center shrink-0">
                 <AlertCircle aria-hidden className="w-6 h-6" />
@@ -1022,7 +1038,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             ? t('Your Pro plan for {band} is canceled with your account. {band} goes back to Free.', { band: p.name })
                             : p.source === 'apple'
                               ? t('You pay for Pro on {band} through the App Store. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })
-                              : t('You pay for Pro on {band} through Google Play. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })}
+                              : Capacitor.getPlatform() === 'ios'
+                                ? // An iOS app names no other platform's store (App Review 2.3.10).
+                                  t('You pay for Pro on {band} through another app store. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })
+                                : t('You pay for Pro on {band} through Google Play. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })}
                         </p>
                         {p.source !== 'paddle' && (
                           <PillButton variant="outline" size="sm" onClick={() => void openStoreManage(p.source as 'apple' | 'google')}>
@@ -1033,7 +1052,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     ))}
                     {deleteCheck.planUnknown && deleteCheck.paid.length === 0 && (
                       <p className="bw-body-sm text-muted-foreground">
-                        {t('If you pay for Pro in the App Store or Google Play, cancel it there too: deleting your account doesn’t stop it.')}
+                        {t('If you pay for Pro in an app store, cancel it there too: deleting your account doesn’t stop it.')}
                       </p>
                     )}
                     {deleteCheck.alone.length > 0 && (
@@ -1043,6 +1062,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     )}
                   </div>
                 )
+              )}
+              {appleAccount && !blocked && (
+                <p id="delete-account-apple" className="bw-body-sm text-muted-foreground">
+                  {appleSheet
+                    ? t('If Apple asks, confirm: BandWith is then removed from your Apple Account too.')
+                    : t('BandWith stays in your Apple Account until you remove it: account.apple.com › Sign-In & Security › Sign in with Apple.')}
+                </p>
               )}
               {!blocked && (
               <div className="flex flex-col gap-2">
@@ -1063,7 +1089,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     autoFocus
                     value={deleteText}
                     onChange={(e) => setDeleteText(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleDeleteAccount(); }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') void handleDeleteAccount(); }}
                     disabled={deleting}
                     aria-invalid={!!deleteError}
                     className="flex-1 min-w-0 bg-transparent bw-body-lg text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
@@ -1077,6 +1103,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     {deleteError}
                   </p>
                 )}
+                {appleNotConfirmed && (
+                  <>
+                    <p role="alert" className="bw-body-sm text-destructive">
+                      {t('Apple didn’t confirm, so nothing was deleted. Try again, or go on without Apple.')}
+                    </p>
+                    <PillButton
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void handleDeleteAccount(true)}
+                      disabled={deleting || !deleteTyped}
+                    >
+                      {t('Delete without Apple')}
+                    </PillButton>
+                  </>
+                )}
               </div>
               )}
               <div className="flex gap-3">
@@ -1087,8 +1128,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <PillButton
                   variant="dark"
                   className="flex-1 bg-destructive-solid text-white"
-                  onClick={handleDeleteAccount}
-                  disabled={deleting || deleteText.trim().toUpperCase() !== 'DELETE'}
+                  onClick={() => void handleDeleteAccount()}
+                  disabled={deleting || !deleteTyped}
                   aria-busy={deleting}
                   loading={deleting}
                   icon={<Trash2 aria-hidden className="w-5 h-5" />}

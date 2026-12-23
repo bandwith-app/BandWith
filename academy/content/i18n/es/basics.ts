@@ -574,7 +574,7 @@ const basics: AreaText = {
             "El día del evento la tarjeta dice **Hoy** y su botón grande es **Live**, que abre el evento en el Live ([[stage-mode]]).",
             "Una fila de **Próximamente** abre ese evento.",
             "**FECHAS CONFIRMADAS** y **PRÓXIMOS ENSAYOS** abren el calendario filtrado por ese tipo. Para los admins, **PRESUPUESTOS ACTIVOS** abre la tarjeta de presupuestos y **CONTRATADO · {year}** abre **Estadísticas**.",
-            "La flecha junto a **Herramientas de la banda** abre todos los recursos de la banda. Cada casilla tiene una línea con su número, por ejemplo 19 canciones · 1 en estudio.",
+            "En **Herramientas de la banda** preparas la banda: canciones, miembros, equipo, listas y contratos. Una herramienta vacía dice para qué sirve y los admins ven **Preparar**; después, su línea muestra el número, por ejemplo 19 canciones · 1 en estudio. **Ver todo** abre todas las herramientas de la banda.",
           ],
         },
         { type: "note", tone: "privacy", text: "Los miembros nunca ven en Inicio los cachés de los demás, los totales de los presupuestos ni los ingresos de la banda. Sus tarjetas de dinero solo cuentan sus propios cachés." },
@@ -1036,7 +1036,7 @@ const basics: AreaText = {
           ],
         },
         { type: "p", text: "Antes de pedirte `DELETE`, la app revisa tus bandas. Si eres el único admin de una banda que tiene otros miembros, te lo dice y te da un botón con el nombre de la banda para pasarla: elige quién será el admin y tú pasas a ser miembro ([[make-admin]]). Si pagas Pro en el App Store o Google Play, te avisa de que la suscripción se sigue renovando hasta que la canceles allí y te ofrece **Gestionar suscripción**; un Pro pagado en la web se cancela con la cuenta. En ambos casos la banda vuelve a Free. Las bandas en las que solo estás tú aparecen en una lista: se borran con tu cuenta." },
-        { type: "p", text: "Al eliminarla también se quita de este dispositivo el acceso con Face ID / huella de esa cuenta." },
+        { type: "p", text: "Al eliminarla también se quita de este dispositivo el acceso con Face ID / huella de esa cuenta. Si te registraste con Apple, la app te pide que confirmes con Apple, y BandWith se quita de tu cuenta de Apple. Donde no puede hacerlo, te dice dónde quitarla tú." },
       ],
     },
     {

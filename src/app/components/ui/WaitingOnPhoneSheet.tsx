@@ -10,7 +10,7 @@ type T = ReturnType<typeof useT>;
 
 export interface WaitingItem {
   key: string;
-  group: 'event' | 'live';
+  group: 'event' | 'repertoire' | 'live';
   text: string;
 }
 
@@ -19,7 +19,7 @@ const titleOf = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 /**
  * What waits on this phone, one line each (audit 12-15 C-18: the bar said
  * "3 changes waiting" and nothing could tell which): gig and rehearsal
- * changes from the offline queue, then notes, suggestions and setlist
+ * changes from the offline queue, songs and setlists, then notes, suggestions and setlist
  * orders made in Live. Named by title when the change carries one.
  */
 export function waitingItems(mutations: readonly OfflineMutation[], live: readonly LiveOp[], t: T): WaitingItem[] {
@@ -35,8 +35,17 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
     } else if (m.type === 'update_event') {
       const title = titleOf(p.updates?.title);
       out.push({ key: m.id, group: 'event', text: title ? t('Changed: {title}', { title }) : t('Changes to a gig or rehearsal') });
-    } else {
+    } else if (m.type === 'delete_event') {
       out.push({ key: m.id, group: 'event', text: t('A gig or rehearsal deleted') });
+    } else if (m.type === 'rsvp') {
+      out.push({ key: m.id, group: 'event', text: t('Your answer to an invite') });
+    } else {
+      // Songs and setlists of the band (Dec 23: they were all said as a gig deleted).
+      const r = m.payload as { title?: unknown; name?: unknown; row?: { title?: unknown } } | undefined;
+      const title = titleOf(m.type === 'create_song' ? r?.row?.title : m.type === 'edit_song' ? r?.title : r?.name);
+      const made = m.type === 'create_song' || m.type === 'create_setlist';
+      const unnamed = m.type === 'edit_song' ? t('Song changes') : m.type === 'create_song' ? t('New song') : made ? t('New setlist') : t('Setlist changes');
+      out.push({ key: m.id, group: 'repertoire', text: title ? (made ? t('New: {title}', { title }) : t('Changed: {title}', { title })) : unnamed });
     }
   }
   if (ticks.length > 0) {
@@ -89,6 +98,7 @@ export const WaitingOnPhoneSheet: React.FC<{
 
   const items = waitingItems(mutations, live, t);
   const events = items.filter((i) => i.group === 'event');
+  const repertoire = items.filter((i) => i.group === 'repertoire');
   const liveItems = items.filter((i) => i.group === 'live');
   const nothing = items.length === 0 && chat === 0;
 
@@ -132,6 +142,7 @@ export const WaitingOnPhoneSheet: React.FC<{
         </p>
         {nothing && <p className="bw-body-md">{t('Nothing is waiting any more')}</p>}
         {section(t('Gigs and rehearsals'), events)}
+        {section(t('Songs & setlists'), repertoire)}
         {section(t('From Live'), liveItems)}
         {chat > 0 && (
           <section className="flex flex-col gap-2">

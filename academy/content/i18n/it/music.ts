@@ -28,7 +28,7 @@ const music: AreaText = {
           type: "steps",
           title: "Aprire il Repertorio",
           items: [
-            "Nella Home, tocca il riquadro **Repertorio** sotto **Strumenti della band**.",
+            "Nella Home, tocca **Repertorio** sotto **Strumenti della band**.",
             "Oppure tocca il tuo avatar in alto (**Apri profilo e account**) e tocca **Repertorio** sotto **Strumenti della band**.",
           ],
         },
@@ -2154,7 +2154,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Apri il menu, tocca **Impostazioni e account**, poi **Offline e live**.",
-            "Attiva **Download automatico** per ricevere da soli i brani e i testi delle tue band e ogni scaletta dei tuoi prossimi 7 giorni. Spegnilo perché te lo chieda per ogni gig.",
+            "Attiva **Download automatico** per ricevere da sola ogni scaletta dei tuoi prossimi 7 giorni, con i suoi file. Spegnilo perché te lo chieda per ogni gig.",
             "Attiva **Solo con Wi-Fi** se su questo dispositivo i download automatici devono aspettare il Wi-Fi.",
             "**Spazio occupato** mostra quante scalette sono salvate e quanto spazio occupano, per esempio “2 scalette · 1,4 MB”.",
             "Per liberare lo spazio, tocca **Elimina tutto**, poi di nuovo **Elimina tutto** per confermare. Le scalette tornano quando apri il gig con il campo. **Registrazioni** mostra gli audio dei brani salvati su questo dispositivo; **Elimina registrazioni** li toglie solo da qui.",
@@ -2165,7 +2165,8 @@ const music: AreaText = {
           items: [
             "**Download automatico** segue il tuo account su ogni dispositivo. **Solo con Wi-Fi** e ciò che è salvato valgono solo per questo dispositivo.",
             "Il testo di una scaletta occupa poco. Sono i tuoi file sui brani a prendere quasi tutto lo spazio.",
-            "Anche il Repertorio si apre senza campo, con i brani, i testi e le scalette caricati l’ultima volta su questo dispositivo.",
+            "Anche il Repertorio si apre senza campo. Le app per telefono e tablet tengono aggiornati da sole i brani, i testi e le scalette delle tue band, anche con **Download automatico** spento; sul web trovi quelli caricati l’ultima volta su questo dispositivo.",
+            "Gli admin possono modificare un brano o una scaletta senza campo: compare “In attesa di invio” e arriva alla band quando torna il segnale.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Impostazioni › Offline e live: Download automatico, Solo con Wi-Fi e Spazio occupato." },

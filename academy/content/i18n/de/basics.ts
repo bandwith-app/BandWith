@@ -577,7 +577,7 @@ const basics: AreaText = {
             "Am Tag des Termins zeigt die Karte **Heute** und ihr großer Button ist **Live**, der den Termin in Live öffnet ([[stage-mode]]).",
             "Eine Zeile unter **Demnächst** öffnet diesen Termin.",
             "**BESTÄTIGTE GIGS** und **NÄCHSTE PROBEN** öffnen den Kalender, gefiltert auf diese Art. Für Admins öffnet **OFFENE ANGEBOTE** die Karte zu Angeboten und **GEBUCHT · {year}** die **Statistiken**.",
-            "Der Pfeil neben **Band-Werkzeuge** öffnet alle Band-Ressourcen. Jede Kachel hat eine Zeile mit ihrer Anzahl, zum Beispiel 19 Songs · 1 in Arbeit.",
+            "Unter **Band-Werkzeuge** richtest du die Band ein: Songs, Mitglieder, Equipment, To-do-Listen und Verträge. Ein leeres Werkzeug sagt, wofür es da ist, und Admins sehen **Einrichten**; danach zeigt die Zeile die Anzahl, zum Beispiel 19 Songs · 1 in Arbeit. **Alle ansehen** öffnet alle Band-Werkzeuge.",
           ],
         },
         { type: "note", tone: "privacy", text: "Mitglieder sehen auf Start nie die Gagen anderer, Angebotssummen oder die Einnahmen der Band. Ihre Geld-Karten zählen nur ihre eigenen Gagen." },
@@ -1041,7 +1041,7 @@ const basics: AreaText = {
           ],
         },
         { type: "p", text: "Bevor sie nach `DELETE` fragt, prüft die App deine Bands. Bist du der einzige Admin einer Band mit weiteren Mitgliedern, sagt sie dir das und gibt dir einen Button mit dem Namen der Band, um sie zu übergeben: Wähle, wer Admin wird, und du wirst Mitglied ([[make-admin]]). Zahlst du Pro über den App Store oder Google Play, weist sie darauf hin, dass sich das Abo verlängert, bis du es dort kündigst, und bietet **Abo verwalten** an; ein im Web bezahltes Pro wird mit dem Konto gekündigt. In beiden Fällen geht die Band zurück zu Free. Bands, in denen du die einzige Person bist, werden aufgelistet: Sie werden mit deinem Konto gelöscht." },
-        { type: "p", text: "Beim Löschen wird auch die Anmeldung per Face ID / Fingerabdruck für dieses Konto vom Gerät entfernt." },
+        { type: "p", text: "Beim Löschen wird auch die Anmeldung per Face ID / Fingerabdruck für dieses Konto vom Gerät entfernt. Hast du dich mit Apple registriert, bittet dich die App, mit Apple zu bestätigen, und BandWith wird aus deinem Apple Account entfernt. Wo das nicht geht, sagt sie dir, wo du es selbst entfernst." },
       ],
     },
     {

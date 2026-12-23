@@ -1,4 +1,6 @@
 import { inviteRehearsalSubs, loadRehearsalGigSeed, type InvitedSub, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
+import { ModerationHost } from '@/app/components/moderation/ModerationHost';
+import { UnsentTextSheet } from '@/app/components/chat/UnsentTextSheet';
 import { closeRehearsalTell, openRehearsalTell, rehearsalWhen, restoreAndTell, tellSubsNotEmailed, useNoNoticeOverTell, useRehearsalTell, useRehearsalTellCount } from '@/lib/rehearsalTell';
 import { RehearsalSubsToTellSheet } from '@/app/components/rehearsal/RehearsalSubsToTellSheet';
 import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
@@ -78,7 +80,8 @@ import { noteSeen } from "@/lib/inboxSeen";
 import { respondToOwnInvite, respondToOwnResidencyInvite, InviteResponseError, invitePrompt } from "@/lib/services/inviteResponse";
 import { residencyInviteAnswer, residencyOfflineRefusal } from "@/lib/residency";
 import { bookedUserIds, goingCount } from "@/lib/whoIsFree";
-import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
+import { keptSongCounts } from "@/lib/offline/repertoire";
+import { readSongCount, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
 import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
@@ -186,7 +189,7 @@ import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
 import { getActiveSymbol, useCurrency } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { effectiveStatus, type Contract } from '@/lib/services/contracts';
-import { addDaysLocal, countDueTasks, EMPTY_ASSET_STATUS, type AssetStatusCounts } from '@/lib/assetStatus';
+import { addDaysLocal, countDueTasks, EMPTY_ASSET_STATUS, mergeAssetCounts, type AssetCounts } from '@/lib/assetStatus';
 
 import { lazyLayer } from '@/app/components/ui/lazyLayer';
 const BandMembersView = lazyLayer(() => import("@/app/views/BandMembersView").then(m => ({ default: m.BandMembersView })));
@@ -527,8 +530,8 @@ export default function AuthenticatedApp() {
   // Data hooks
   const { data: dashboardData, loading: dashboardLoading, refetch: refetchDashboard, membersNews } = useDashboardData(realBand?.id || null, !isAdmin ? user?.id : null);
   const { data: financeData, loading: financeLoading, error: financeError, savedAt: financeSavedAt, refetch: refetchFinance } = useExpandedFinanceData((isAdmin && realBand?.id) || null);
-  const { events: confirmedEvents, loading: confirmedEventsLoading } = useExpandedEventsData(realBand?.id || null, ["confirmed"]);
-  const { events: pendingEvents, loading: pendingEventsLoading } = useExpandedEventsData(realBand?.id || null, ["draft", "pending", "quoted"]);
+  const { events: confirmedEvents, loading: confirmedEventsLoading, unread: confirmedUnread, refetch: refetchConfirmed } = useExpandedEventsData(realBand?.id || null, ["confirmed"]);
+  const { events: pendingEvents, loading: pendingEventsLoading, unread: pendingUnread, refetch: refetchPending } = useExpandedEventsData(realBand?.id || null, ["draft", "pending", "quoted"]);
   const { quotes: realQuotes, stats: quotesStats, loading: quotesLoading, error: quotesError, refetch: refetchExpandedQuotes } = useExpandedQuotesData(realBand?.id || null);
 
   // Navigation: one model for the menu, the two columns and Back
@@ -661,7 +664,7 @@ export default function AuthenticatedApp() {
   } | null>(null);
 
   // Rehearsal Polls & Proposals
-  const { polls: rehearsalPolls, refetch: refetchRehearsalPolls } = useRehearsalPolls(realBand?.id || null, user?.id || null, isAdminOfBand(realBand?.id));
+  const { polls: rehearsalPolls, error: pollsError, refetch: refetchRehearsalPolls } = useRehearsalPolls(realBand?.id || null, user?.id || null, isAdminOfBand(realBand?.id));
   const [showProposeRehearsalModal, setShowProposeRehearsalModal] = useState(false);
   const [showNoBandRehearsalModal, setShowNoBandRehearsalModal] = useState(false);
   // What the account with no band asked for (the dialog's sentence).
@@ -2633,9 +2636,7 @@ export default function AuthenticatedApp() {
     });
   }, [realBands]);
 
-  const [entityCounts, setEntityCounts] = useState<{
-    templates: number; documents: number; inventory: number; repertoire: number; status: AssetStatusCounts;
-  }>({ templates: 0, documents: 0, inventory: 0, repertoire: 0, status: EMPTY_ASSET_STATUS });
+  const [entityCounts, setEntityCounts] = useState<AssetCounts>({ templates: 0, documents: 0, inventory: 0, repertoire: 0, status: EMPTY_ASSET_STATUS });
 
   const [selectedNotification, setSelectedNotification] = useLayerValue<{
     id: string; type: string; title: string; body?: string;
@@ -2894,6 +2895,7 @@ export default function AuthenticatedApp() {
         date: eventDateStr,
         month: eventMonthStr,
         eventType: look?.kind,
+        eventId: chat.event_id ?? undefined,
         eventDate: look?.date,
         eventPast: look?.past,
         lastMessageAt: lastTime,
@@ -3086,16 +3088,18 @@ export default function AuthenticatedApp() {
     const bandId = realBand.id;
     const isBandAdmin = isAdminOfBand(bandId);
     const today = todayLocal();
+    let alive = true;
     const fetchCounts = async () => {
-      const count = (q: PromiseLike<{ count: number | null }>) => Promise.resolve(q).then((r) => r.count ?? 0, () => 0);
+      // null: the read failed.
+      const count = (q: PromiseLike<{ count: number | null }>) => Promise.resolve(q).then((r) => r.count ?? null, () => null);
       const [inventory, documents, templates, repertoire, songsReady, songsLearning, gear, contractRows, taskRows] = await Promise.all([
         count(supabase.from('inventory').select('id', { count: 'exact', head: true }).eq('band_id', bandId)),
         count(supabase.from('contracts').select('id', { count: 'exact', head: true }).eq('band_id', bandId)),
         count(supabase.from('task_templates').select('id', { count: 'exact', head: true }).eq('band_id', bandId)),
         // Archived songs (catalogue clean-up) are not part of the repertoire.
-        countSongs(bandId),
-        countSongs(bandId, 'ready'),
-        countSongs(bandId, 'learning'),
+        readSongCount(bandId),
+        readSongCount(bandId, 'ready'),
+        readSongCount(bandId, 'learning'),
         supabase.from('inventory').select('status').eq('band_id', bandId).in('status', ['maintenance', 'lost']),
         // Contracts are admin-only (migration 075): members don't ask.
         isBandAdmin
@@ -3109,6 +3113,7 @@ export default function AuthenticatedApp() {
           .not('due_date', 'is', null)
           .lte('due_date', addDaysLocal(today, 7)),
       ]);
+      const failed = (r: unknown) => !!(r as { error?: unknown }).error;
       const gearRows = (gear.data || []) as { status: string }[];
       const contracts = ((contractRows as { data?: unknown }).data || []) as Pick<Contract, 'status' | 'expires_at' | 'event_date'>[];
       const tasks = ((taskRows.data || []) as { due_date: string | null; events: { band_id: string; event_date: string | null } | { band_id: string; event_date: string | null }[] | null }[])
@@ -3116,27 +3121,34 @@ export default function AuthenticatedApp() {
         .filter((r) => r.ev?.band_id === bandId)
         .map((r) => ({ due_date: r.due_date, event_date: r.ev?.event_date ?? null }));
       const { due, overdue } = countDueTasks(tasks, today);
-      setEntityCounts({
-        inventory,
-        documents,
-        templates,
-        repertoire,
-        status: {
-          songsReady,
-          songsLearning,
-          gearRepair: gearRows.filter((g) => g.status === 'maintenance').length,
-          gearMissing: gearRows.filter((g) => g.status === 'lost').length,
-          contractsToSign: contracts.filter((c) => ['sent', 'viewed'].includes(effectiveStatus(c, today))).length,
-          contractsDraft: contracts.filter((c) => effectiveStatus(c, today) === 'draft').length,
-          tasksDue: due,
-          tasksOverdue: overdue,
+      const songsRead = repertoire === null || songsReady === null || songsLearning === null ? null : { all: repertoire, ready: songsReady, learning: songsLearning };
+      // No signal: the songs kept on this phone, the ones Repertoire opens with.
+      const songs = songsRead ?? (await keptSongCounts(user?.id, bandId));
+      if (!alive) return; // another band is open by now
+      setEntityCounts((prev) => mergeAssetCounts(prev, bandId, {
+        REPERTOIRE: songs && { total: songs.all, status: { songsReady: songs.ready, songsLearning: songs.learning } },
+        INVENTORY: inventory === null || failed(gear) ? null : {
+          total: inventory,
+          status: {
+            gearRepair: gearRows.filter((g) => g.status === 'maintenance').length,
+            gearMissing: gearRows.filter((g) => g.status === 'lost').length,
+          },
         },
-      });
+        DOCUMENTS: documents === null || failed(contractRows) ? null : {
+          total: documents,
+          status: {
+            contractsToSign: contracts.filter((c) => ['sent', 'viewed'].includes(effectiveStatus(c, today))).length,
+            contractsDraft: contracts.filter((c) => effectiveStatus(c, today) === 'draft').length,
+          },
+        },
+        TEMPLATES: templates === null || failed(taskRows) ? null : { total: templates, status: { tasksDue: due, tasksOverdue: overdue } },
+      }));
     };
     fetchCounts();
+    return () => { alive = false; };
     // Recount when a library screen closes or the hub opens, so the numbers
     // follow what was just added or removed.
-  }, [realBand?.id, isAdminOfBand, isIdentityOpen, isControlDeckOpen, showInventory, showContracts, showTaskTemplates, showSetlistManager]);
+  }, [realBand?.id, user?.id, isAdminOfBand, isIdentityOpen, isControlDeckOpen, showInventory, showContracts, showTaskTemplates, showSetlistManager]);
 
   useEffect(() => {
     if (rehearsalIndex >= upcomingRehearsals.length && upcomingRehearsals.length > 0) setRehearsalIndex(upcomingRehearsals.length - 1);
@@ -3257,6 +3269,15 @@ export default function AuthenticatedApp() {
   useEffect(() => {
     if (inboxListInFront) refillInboxList.current();
   }, [inboxListInFront]);
+  // Opened while the list couldn't be read ("Couldn't load your notifications"): filled once it is, never "none".
+  const inboxUnread = useRef(false);
+  useEffect(() => {
+    if (notificationsError && !notificationsReadAt()) inboxUnread.current = true;
+    else if (inboxUnread.current && !notificationsError && notificationsReadAt()) {
+      inboxUnread.current = false;
+      if (inboxListInFront) refillInboxList.current();
+    }
+  }, [notificationsError, notificationsReadAt, inboxNotifications, inboxListInFront]);
 
   const toggleIdentity = () => {
     // The Settings item: a fresh Settings hub over the tab, with everything
@@ -6314,6 +6335,28 @@ export default function AuthenticatedApp() {
     };
   }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, homeCurrency, isAdmin, user?.id, eventMembersMap, realQuotes, quotesLoading]);
 
+  // Not read and no kept copy: unknown, never "0" or "nothing" ("—", "Couldn’t load").
+  const datesUnknown = !eventsKnown && !masterEventsList?.length;
+  const readsFailing = !isOnline || !!eventsError || !!bandsError;
+  // (Read, with nobody on any date: known.)
+  const lineupsUnknown = !isAdmin && !isSolo && !!masterEventsList?.length && !Object.keys(eventMembersMap).length && !lineupsRead.ids.size;
+  const lineupsUnread = lineupsUnknown && (lineupsRead.failed || !isOnline);
+  const listUnread = (datesUnknown && readsFailing) || lineupsUnread;
+  const homeUnread = {
+    dates: datesUnknown,
+    revenue: datesUnknown && !dashboardData?.eventStats,
+    mine: datesUnknown || lineupsUnknown,
+    quotes: !!realBand?.id && !realQuotes && !dashboardData?.quoteStats && !computedDashboardData.quoteStats.totalQuotes,
+    turn: listUnread || (!!pollsError && !rehearsalPolls.length) || (isAdmin && !!quotesError && !realQuotes && !dashboardData?.recentQuotes?.length),
+  };
+  const retryUnread = () => {
+    void refetchEvents();
+    void refetchDashboard?.();
+    void refetchRehearsalPolls();
+    void refetchExpandedQuotes();
+    setMembersRefreshKey((k) => k + 1);
+  };
+
   const scrollerMask =
     isCreateEventOpen || activeTab === 'Chat' || !!selectedChat || !!expandedCard || isIdentityOpen || isBandSwitcherOpen
       ? 'none'
@@ -6323,6 +6366,8 @@ export default function AuthenticatedApp() {
     <NavProvider value={nav}>
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent/50">
       <MapsChooserHost />
+      <ModerationHost userId={user?.id} />
+      <UnsentTextSheet userId={user?.id} />
       {/* Paid plans P3b: the limit prompt, for every screen. */}
       <PlanLimitSheet
         bandId={realBand?.id ? String(realBand.id) : null}
@@ -6399,7 +6444,7 @@ export default function AuthenticatedApp() {
             own content per band, so the new band still animates in. */}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");
@@ -6426,7 +6471,7 @@ export default function AuthenticatedApp() {
             currentUserId={user?.id}
             userFeeMap={userFeeMap}
             onOpenAllAssets={isSolo ? undefined : openIdentity}
-            assetCounts={isSolo ? undefined : entityCounts}
+            assetCounts={isSolo || !realBand?.id || entityCounts.bandId !== realBand.id ? undefined : entityCounts}
             eventMembersMap={eventMembersMap}
             onOpenPoll={(poll) => setVotePollId(poll.id)}
             onCreateGig={() => { setCreateEventInitialDate(null); setEditingEventData(null); if (!isAdmin || isSolo) { setEditingPersonalGig(null); setShowPersonalGigModal(true); } else { setCreateEventType(null); setIsCreateEventOpen(true); } }}
@@ -6543,9 +6588,9 @@ export default function AuthenticatedApp() {
 
         <AnimatePresence>
           {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} flow={financeData.flow} transactions={financeData.recentTransactions} loading={financeLoading} error={financeError} savedAt={financeSavedAt} onRefetch={refetchFinance} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
-          {expandedCard === "pending" && <PendingExpanded key="pending-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} eventFilter={eventFilter} setEventFilter={setEventFilter} events={pendingEvents} loading={pendingEventsLoading} />}
+          {expandedCard === "pending" && <PendingExpanded key="pending-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} eventFilter={eventFilter} setEventFilter={setEventFilter} events={pendingEvents} loading={pendingEventsLoading} loadFailed={pendingUnread} onRetry={() => void refetchPending()} />}
           {isAdmin && expandedCard === "quotes" && <QuotesExpanded key={`quotes-expanded-${nav.top.hub?.key}`} bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} loadFailed={!!quotesError} onRetryLoad={() => void refetchExpandedQuotes()} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} frontKey={frontKey} pageInFrontRef={quotePageInFrontRef} focusQuoteId={quoteFocus?.id ?? null} focusAskedAt={quoteFocus?.at} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
-          {expandedCard === "confirmed" && <ConfirmedExpanded key="confirmed-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} events={myConfirmedEvents} loading={confirmedEventsLoading} />}
+          {expandedCard === "confirmed" && <ConfirmedExpanded key="confirmed-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} events={myConfirmedEvents} loading={confirmedEventsLoading} loadFailed={confirmedUnread || (lineupsUnread && confirmedEvents.length > 0)} onRetry={() => { void refetchConfirmed(); setMembersRefreshKey((k) => k + 1); }} />}
           {expandedCard === "rehearsal" && currentRehearsal ? (
             <RehearsalExpanded key="rehearsal-expanded" upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} rehearsalIndex={rehearsalIndex} setRehearsalIndex={setRehearsalIndex} rehearsalViewMode={rehearsalViewMode} setRehearsalViewMode={setRehearsalViewMode} onGoLive={() => { const id = currentRehearsal.eventId; setExpandedCard(null); if (id) handleGoLive(id); }} onClose={() => setExpandedCard(null)} onDecline={handleRehearsalDecline} />
           ) : expandedCard === "rehearsal" ? (
@@ -6716,6 +6761,8 @@ export default function AuthenticatedApp() {
             <PastEventsView
               key="past-events"
               onClose={() => setShowPastEvents(false)}
+              loadFailed={listUnread}
+              onRetry={retryUnread}
               // Its own filters: the calendar's (Drafts, a search) would empty it.
               allEvents={visibleEvents}
               onEventClick={handleEventCardClick}
@@ -7035,6 +7082,9 @@ export default function AuthenticatedApp() {
             onClose={closeInbox}
             notification={shownSelectedNotification}
             notifications={shownSelectedNotifications}
+            loadFailed={!!notificationsError && !notificationsReadAt()}
+            retrying={notificationsLoading}
+            onRetry={() => void refetchNotifications()}
             // Conflicts: the member's calendar (not declined, theirs). The invite's own event, for
             // its day and time: every event this phone has, a declined one too (Codex rev4 of #703 #8).
             calendarEvents={events}
@@ -7161,7 +7211,7 @@ export default function AuthenticatedApp() {
 
       <AnimatePresence>
         {selectedChat && selectedChat.uuid && (
-          <ChatDetailModal key="chat-detail" chat={{ id: selectedChat.uuid, type: selectedChat.type, name: selectedChat.name, initials: selectedChat.initials, avatarUrl: selectedChat.avatarUrl, unread: selectedChat.unread, members: selectedChat.members, isOnline: selectedChat.isOnline, bandLabel: selectedChat.bandLabel ?? convertedChats.find((c) => c.uuid === selectedChat.uuid)?.bandLabel, eventType: convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventType ?? selectedChat.eventType, eventPast: convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventPast ?? selectedChat.eventPast }} focusMessage={selectedChat.focusMessage} onClose={() => { setSelectedChat(null); refetchChats?.(); }} onOpenEvent={(eventId) => { refetchChats?.(); void navigateToEvent(eventId); }} />
+          <ChatDetailModal key="chat-detail" chat={{ id: selectedChat.uuid, type: selectedChat.type, name: selectedChat.name, initials: selectedChat.initials, avatarUrl: selectedChat.avatarUrl, unread: selectedChat.unread, members: selectedChat.members, isOnline: selectedChat.isOnline, bandLabel: selectedChat.bandLabel ?? convertedChats.find((c) => c.uuid === selectedChat.uuid)?.bandLabel, eventType: convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventType ?? selectedChat.eventType, eventPast: convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventPast ?? selectedChat.eventPast, eventId: selectedChat.eventId ?? convertedChats.find((c) => c.uuid === selectedChat.uuid)?.eventId }} focusMessage={selectedChat.focusMessage} onClose={() => { setSelectedChat(null); refetchChats?.(); }} onGone={(deleted) => { closeEveryCopy(nav, 'chat', (c) => (c as ChatItem).uuid === selectedChat.uuid); refetchChats?.(); setSaveToast({ message: deleted ? t('This event was deleted, and its chat with it.') : t('This chat is no longer available.'), type: 'info' }); }} onOpenEvent={(eventId) => { refetchChats?.(); void navigateToEvent(eventId); }} />
         )}
         {selectedChat && !selectedChat.uuid && (
           <motion.div key="demo-chat" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-6" onClick={() => setSelectedChat(null)}>

@@ -577,7 +577,7 @@ const basics: AreaText = {
             "Le jour de l’événement, la carte indique **Aujourd’hui** et son grand bouton est **Live**, qui ouvre l’événement dans le Live ([[stage-mode]]).",
             "Une ligne dans **À venir** ouvre cet événement.",
             "**CONCERTS CONFIRMÉS** et **RÉPÉTITIONS À VENIR** ouvrent le calendrier filtré sur ce type. Pour les admins, **DEVIS EN COURS** ouvre la carte des devis et **CONFIRMÉ · {year}** ouvre **Statistiques**.",
-            "La flèche à côté de **Outils du groupe** ouvre toutes les ressources du groupe. Chaque tuile a une ligne avec son compteur, par exemple 19 morceaux · 1 en apprentissage.",
+            "Dans **Outils du groupe**, tu prépares le groupe : morceaux, membres, matériel, listes et contrats. Un outil vide dit à quoi il sert et les admins voient **Préparer** ; ensuite, sa ligne affiche le compteur, par exemple 19 morceaux · 1 en apprentissage. **Tout voir** ouvre tous les outils du groupe.",
           ],
         },
         { type: "note", tone: "privacy", text: "Les membres ne voient jamais les cachets des autres, les totaux des devis ni les recettes du groupe sur l’accueil. Leurs cartes d’argent ne comptent que leurs propres cachets." },
@@ -1036,12 +1036,12 @@ const basics: AreaText = {
           items: [
             "Ouvre le menu, touche **Réglages et compte**, puis **Confidentialité et compte**.",
             "Dans la carte rouge **Supprimer le compte**, touche **Supprimer le compte**.",
-            "Sur **Supprimer le compte ?**, saisis `DELETE` dans **Tapez DELETE pour confirmer**.",
+            "Sur **Supprimer le compte ?**, saisis `DELETE` dans **Tape DELETE pour confirmer**.",
             "Touche **Supprimer**. L’app te déconnecte.",
           ],
         },
         { type: "p", text: "Avant de te demander `DELETE`, l’app vérifie tes groupes. Si tu es le seul admin d’un groupe qui a d’autres membres, elle te le dit et te donne un bouton au nom du groupe pour le confier : choisis qui devient admin et tu deviens membre ([[make-admin]]). Si tu paies Pro sur l’App Store ou Google Play, elle t’indique que l’abonnement continue de se renouveler jusqu’à ce que tu l’annules là-bas et te propose **Gérer l’abonnement** ; un Pro payé sur le web est annulé avec le compte. Dans les deux cas, le groupe repasse en Free. Les groupes dont tu es le seul membre sont listés : ils sont supprimés avec ton compte." },
-        { type: "p", text: "La suppression retire aussi de cet appareil la connexion par Face ID / empreinte pour ce compte." },
+        { type: "p", text: "La suppression retire aussi de cet appareil la connexion par Face ID / empreinte pour ce compte. Si tu t’es inscrit avec Apple, l’app te demande de confirmer avec Apple, et BandWith est retirée de ton compte Apple. Là où ce n’est pas possible, elle te dit où la retirer toi-même." },
       ],
     },
     {

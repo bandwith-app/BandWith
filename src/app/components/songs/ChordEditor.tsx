@@ -25,7 +25,7 @@ import {
   checkKey,
   chordsMissingFromChart,
   copySectionChords,
-  jsonLyricsAsText,
+  editableLyrics,
   matchChartSection,
   normalizeLyrics,
   parseLine,
@@ -102,20 +102,6 @@ interface EditedSong {
   stored: string | null;
   chart: SongChart | null;
 }
-
-/**
- * Stored lyrics → the text the editor works on, line by line. Songs written
- * before the unified format (chords on their own line above the words) are
- * edited in it, else a chord placed on a word would sit under the old chord
- * line and both would be saved. JSON lyrics become sections of lines (a
- * chord on the JSON itself broke the song, audit 09 #8); they are saved as
- * text, a format every reader shows.
- */
-export const editableLyrics = (raw: string | null): string => {
-  const fromJson = jsonLyricsAsText(raw);
-  if (fromJson !== null) return normalizeLyrics(fromJson) || fromJson;
-  return normalizeLyrics(raw) || raw || '';
-};
 
 type Pos = { line: number; word: number };
 const samePos = (a: Pos | null, b: Pos | null) => !!a && !!b && a.line === b.line && a.word === b.word;

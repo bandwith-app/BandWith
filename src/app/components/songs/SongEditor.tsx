@@ -41,9 +41,13 @@ import type { ImportedSong } from '@/lib/songImport';
 import { timingSavedText, type SongStep } from '@/lib/songEdit';
 import { retapLineNumbers } from '@/lib/lineTimingCarry';
 import { saveSongDraft, type DraftSaveConflict } from '@/lib/songDraftSave';
+import { keptOnPhoneText, saveSongEditOrQueue } from '@/lib/offline/repertoireQueue';
 import {
+  asEdited,
   changedFields,
   DRAFT_FIELDS,
+  draftChanges,
+  draftFieldLabel as labelOf,
   draftOf,
   keepBothNotes,
   slotValue,
@@ -61,7 +65,7 @@ import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { useMemberNames, VoiceLegend } from '@/app/components/ui/VoiceParts';
 import { SongLiveSection, type LiveStep } from './SongLiveSection';
-import { editableLyrics, useChordPlacer } from './ChordEditor';
+import { useChordPlacer } from './ChordEditor';
 import { useVoiceSuggestions } from './useVoiceSuggestions';
 import { useVoiceSafeText, VoicePartsKept } from './VoiceSafeText';
 import { KeyField } from './KeyField';
@@ -140,6 +144,9 @@ export function placeOfStep(step: SongStep | null | undefined): { mode?: EditorM
   }
 }
 
+/** False: not written. 'queued' / 'timedOut': kept on the phone, sent when the signal is back. */
+export type SetStatusResult = boolean | 'queued' | 'timedOut' | void;
+
 export interface SongEditorProps {
   song: Song;
   pane: boolean;
@@ -150,48 +157,16 @@ export interface SongEditorProps {
   onDone: () => void;
   onSaved: (song: Song) => void;
   /** The repertoire writes the status (its storage check and files); false when it wasn't written. */
-  onSetStatus: (song: Song, status: Song['status'], how?: { quiet?: boolean }) => Promise<boolean | void> | boolean | void;
+  onSetStatus: (song: Song, status: Song['status'], how?: { quiet?: boolean }) => Promise<SetStatusResult> | SetStatusResult;
   liveV2: boolean;
 }
-
-/** What a field is called in the "changed meanwhile" question. */
-const labelOf = (k: DraftField, t: ReturnType<typeof useT>): string =>
-  ({
-    title: t('Title'),
-    artist: t('Artist'),
-    genres: t('Genre'),
-    status: t('Status'),
-    lyrics: t('Lyrics'),
-    chart: t('Chord chart'),
-    key: t('Key'),
-    bpm: 'BPM',
-    timeSignature: t('Time signature'),
-    countInBars: t('Count-in'),
-    pickupBeats: t('Count-in'),
-    backingTrack: t('Played with a backing track'),
-    durationSeconds: t('Length'),
-    audio: t('Recording'),
-    score: t('Score'),
-    youtubeUrl: t('YouTube video'),
-    spotify: t('Spotify'),
-    bandNotes: t('Band notes'),
-    chordsUrl: t('Chords link'),
-    lineTimes: t('Lyrics timing'),
-  })[k] ?? '';
-
-/** The song as the editor edits it: its lyrics as words with chords inline (JSON or the old chord-line
- *  format turned into that, like the chord editor), so a chord never lands on JSON (audit 09 #8) and
- *  opening the editor changes nothing by itself. */
-const asEdited = (s: Song): Song => {
-  const lyrics = editableLyrics(s.lyrics ?? null);
-  return lyrics === (s.lyrics || '') ? s : ({ ...s, lyrics } as Song);
-};
 
 export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRev = 0, onDone, onSaved, onSetStatus, liveV2 }) => {
   const t = useT();
   const names = useMemberNames();
   /** The song as stored, the draft's base (moved on after a save or a bandmate's). */
-  const keptKey = songEditorDraftKey(useOptionalAuth()?.user?.id, song.id);
+  const userId = useOptionalAuth()?.user?.id;
+  const keptKey = songEditorDraftKey(userId, song.id);
   const [atOpen] = React.useState(() => readKeptEdit(keptKey, asEdited(song)));
   const [loaded, setLoaded] = React.useState<Song>(() => atOpen?.loaded ?? asEdited(song));
   const [draft, setDraft] = React.useState<SongDraft>(() => atOpen?.draft ?? draftOf(asEdited(song)));
@@ -331,7 +306,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
   /** Lines to tap again after a save whose status then failed: said by the save that ends well. */
   const retapOwed = React.useRef<number[] | undefined>(undefined);
   const persist = useSaveAction(
-    async (): Promise<{ saved: Song; chordsOnly: boolean; retap?: number[] } | null> => {
+    async (): Promise<{ saved: Song; chordsOnly: boolean; retap?: number[]; waits?: 'queued' | 'timedOut' } | null> => {
       if (!draft.title.trim()) throw new UserError(t('Song title is required'));
       if (tooLong) throw new UserError(tooLongText);
       // Only links changed here are checked: an old link stored on the song never blocks another change.
@@ -341,6 +316,10 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       if (changed.includes('spotify') && draft.spotify.trim() && !linkFields(draft.spotify).spotify_id) throw new UserError(t('Paste a Spotify track link, like https://open.spotify.com/track/…'));
       const chordsOnly = changed.length === 1 && changed[0] === 'lyrics' && wordsOf(loaded.lyrics || '') === wordsOf(draft.lyrics);
 
+      // Everything else waits on the phone with no signal; a file has to go up now.
+      if ((draft.audio.file || draft.score.file) && navigator.onLine === false) {
+        throw new UserError(t('You’re offline. A new file needs a connection: nothing is lost, save again when you’re back online.'));
+      }
       // Picked files go up first; the song then points at them (removed again if the save fails).
       const uploaded: string[] = [];
       const up = async (slot: FileSlot): Promise<FileSlot> => {
@@ -353,7 +332,18 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       let result: Awaited<ReturnType<typeof saveSongDraft>>;
       try {
         const toWrite: SongDraft = { ...draft, audio: await up(draft.audio), score: await up(draft.score), lyrics: changed.includes('lyrics') ? normalizeLyrics(draft.lyrics) : draft.lyrics };
-        result = await saveSongDraft(loaded, toWrite, t('Chords'), asEdited);
+        const chordsLabel = t('Chords');
+        const sent = await saveSongEditOrQueue({
+          loaded,
+          draft: toWrite,
+          owner: userId,
+          chordsLabel,
+          send: () => saveSongDraft(loaded, toWrite, chordsLabel, asEdited),
+        });
+        if ('queued' in sent) {
+          return { saved: { ...loaded, ...(draftChanges(loaded, toWrite, chordsLabel) as Partial<Song>) } as Song, chordsOnly, waits: sent.timedOut ? 'timedOut' : 'queued' };
+        }
+        result = sent.sent;
         if (result.conflict) {
           if (uploaded.length) await removeSongFiles(uploaded);
           // Those uploads are gone again: the draft kept for the choice holds the picked files, uploaded on the next save.
@@ -369,6 +359,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
         throw e;
       }
       let saved = result.saved!;
+      let waits: 'queued' | 'timedOut' | undefined;
       // The status only when I changed it (a bandmate's status, taken in the merge, is never put back).
       if (draft.status !== loaded.status && draft.status !== saved.status) {
         const ok = await onSetStatus(saved, draft.status, { quiet: true });
@@ -385,9 +376,10 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
           onSaved(saved);
           throw new NotSavedError(t('Not saved. Nothing is lost.'));
         }
+        if (ok === 'queued' || ok === 'timedOut') waits = ok;
         saved = { ...saved, status: draft.status };
       }
-      return { saved, chordsOnly, retap: result.timing?.retap ?? retapOwed.current };
+      return { saved, chordsOnly, waits, retap: result.timing?.retap ?? retapOwed.current };
     },
     {
       fallback: t('Not saved. Nothing is lost.'),
@@ -399,7 +391,8 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
         setDraft(draftOf(r.saved));
         onSaved(r.saved);
         retapOwed.current = undefined;
-        showAppToast(r.chordsOnly && !retapLineNumbers(r.saved.lyrics, r.retap).length ? t('Chords saved') : r.retap ? timingSavedText(r.saved.lyrics, r.retap) : t('Saved'), 'success');
+        if (r.waits) showAppToast(keptOnPhoneText(t, r.waits === 'timedOut'), 'info');
+        else showAppToast(r.chordsOnly && !retapLineNumbers(r.saved.lyrics, r.retap).length ? t('Chords saved') : r.retap ? timingSavedText(r.saved.lyrics, r.retap) : t('Saved'), 'success');
         onDone();
       },
     },

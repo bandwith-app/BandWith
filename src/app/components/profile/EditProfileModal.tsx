@@ -5,7 +5,7 @@ import { IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabase';
-import { realName } from '@/lib/personName';
+import { personInitials, realName } from '@/lib/personName';
 import { t, useT } from '@/lib/i18n';
 import { uploadAvatar } from '@/lib/avatarUpload';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
@@ -251,10 +251,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     Other: tr('Other'),
   };
 
-  const initials =
-    fullName?.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase() ||
-    user?.email?.slice(0, 2).toUpperCase() ||
-    'U';
+  const initials = personInitials({ full_name: fullName, email: user?.email });
 
   return (
     <AnimatePresence>

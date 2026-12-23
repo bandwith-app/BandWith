@@ -12,6 +12,7 @@ import { ApkFarewell } from "./app/components/layout/ApkFarewell";
 import { StoreBanner } from "./app/components/layout/StoreBanner";
 import { UnsentChangesSignOut } from './app/components/layout/UnsentChangesSignOut';
 import { OfflineSignOutSheet } from './app/components/layout/OfflineSignOutSheet';
+import { AppleAccountNotice } from './app/components/layout/AppleAccountNotice';
 import { enableEdgeToEdge } from "./lib/systemBars";
 import { resyncBackdropAfterSplash } from "./lib/androidBackdrop";
 import { installDuoLayout } from "./lib/deviceRegions";
@@ -92,6 +93,8 @@ void localeReady().then(() => createRoot(document.getElementById("root")!).rende
               <UnsentChangesSignOut />
               {/* Signing out with no internet asks first: getting back in needs it. */}
               <OfflineSignOutSheet />
+              {/* A deleted account Apple could not be told about: where to remove BandWith there. */}
+              <AppleAccountNotice />
             </ErrorBoundary>
           </BandProvider>
         </OnboardingProvider>

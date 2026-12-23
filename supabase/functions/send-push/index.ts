@@ -23,6 +23,7 @@ import {
   pushAllowed,
   notMuted,
   resolveChatId,
+  mentionNames,
   senderDisplayName,
   storedAnnouncement,
   retypedNotices,
@@ -577,7 +578,7 @@ async function chatRoster(
   const { data: people, error: peopleError } = await supabase.from('profiles').select('id, full_name, email').in('id', ids);
   if (peopleError) throw peopleError;
   return ((people || []) as { id: string; full_name?: string | null; email?: string | null }[])
-    .map((p) => ({ id: String(p.id), name: senderDisplayName(p.full_name, p.email, '') }));
+    .flatMap((p) => mentionNames(p.full_name, p.email).map((name) => ({ id: String(p.id), name })));
 }
 
 Deno.serve(async (req: Request) => {
@@ -908,8 +909,9 @@ Deno.serve(async (req: Request) => {
         }
       }
       if (!done) {
+        // The same words as with no device below: the sender can't tell who blocked them (314).
         return new Response(
-          JSON.stringify({ success: true, sent: 0, message: 'Already announced' }),
+          JSON.stringify({ success: true, sent: 0, message: 'Nothing to ring' }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
@@ -956,7 +958,7 @@ Deno.serve(async (req: Request) => {
       // Nobody to deliver to (no device, push off): nothing to retry.
       await markPushed(ringIds);
       return new Response(
-        JSON.stringify({ success: true, sent: 0, message: 'No active tokens found' }),
+        JSON.stringify({ success: true, sent: 0, message: 'Nothing to ring' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }

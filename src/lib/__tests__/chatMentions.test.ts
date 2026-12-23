@@ -19,6 +19,13 @@ describe('mentionedUserIds', () => {
     expect(mentionedUserIds('@Ana Maria and @Ana, both', people).sort()).toEqual(['ana', 'anam']);
   });
 
+  it('tells both when two people share a name, whatever the order', () => {
+    const two = [{ id: 'a', name: 'Member' }, { id: 'b', name: 'Member' }, { id: 'c', name: 'Dana Cole' }];
+    expect(mentionedUserIds('@Member load-in at 6', two).sort()).toEqual(['a', 'b']);
+    expect(mentionedUserIds('@Member load-in at 6', [...two].reverse()).sort()).toEqual(['a', 'b']);
+    expect(mentionedUserIds('@Dana Cole hi', two)).toEqual(['c']);
+  });
+
   it('needs the whole name and skips the sender', () => {
     expect(mentionedUserIds('@Anabel hi', people)).toEqual([]);
     expect(mentionedUserIds('@Marco Rossi note to self', people, 'me')).toEqual([]);

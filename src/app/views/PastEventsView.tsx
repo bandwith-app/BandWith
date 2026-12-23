@@ -8,6 +8,7 @@ import { BandDot, Metric } from '@/app/components/bw';
 import type { BandColor } from '@/lib/bandColor';
 import { BackButton, Selector } from '@/app/components/bw/Form';
 import { Card } from '@/app/components/bw/Screen';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { currencySymbol, getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
@@ -30,6 +31,9 @@ interface PastEventsViewProps {
   userFeeMap?: Record<string, number>;
   /** The viewer's own payout (paid or not), by event id, on gigs they don't manage. */
   userPaidMap?: Record<string, boolean>;
+  /** The events could not be read and there is no kept copy. */
+  loadFailed?: boolean;
+  onRetry?: () => void;
 }
 
 const normalizeDateStr = (rawDate: string | undefined): string | null => {
@@ -70,6 +74,8 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
   bandFilter = ALL_BANDS,
   userFeeMap = {},
   userPaidMap = {},
+  loadFailed,
+  onRetry,
 }) => {
   const t = useT();
   const { code: currencyCode } = useCurrency(); // re-render money labels when the band currency changes
@@ -93,6 +99,8 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
       return true;
     });
   }, [allEvents, todayStr, isAdmin]);
+
+  const unread = !!loadFailed && rawPastEvents.length === 0;
 
   // Review L2: the deposit recorded as received (the overview's rule) and whether a payout sent to
   // the viewer was confirmed (My money's rule), for the gigs where it matters.
@@ -226,11 +234,11 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         {/* Metrics (Figma Metric: label, dot value, 4×12 meter) */}
         <div className="grid grid-cols-2 min-[720px]:grid-cols-3 gap-x-8 gap-y-6">
           {/* 186: only the money that came in counts as received; the rest is still to collect. One dot per 500. */}
-          <Metric label={t('Received in {year}', { year: currentYear })} value={metrics.receivedText} fill={metrics.received / (48 * 500)} />
+          <Metric label={t('Received in {year}', { year: currentYear })} value={unread ? '—' : metrics.receivedText} fill={metrics.received / (48 * 500)} />
           {/* Review L8: earlier years' unpaid gigs too (on January 1, December's stay). */}
-          <Metric label={t('Still to collect')} value={metrics.toCollectText} fill={metrics.toCollect / (48 * 500)} />
+          <Metric label={t('Still to collect')} value={unread ? '—' : metrics.toCollectText} fill={metrics.toCollect / (48 * 500)} />
           {/* One dot per gig played */}
-          <Metric label={t('Played in {year}', { year: currentYear })} value={metrics.gigsCount} fill={metrics.gigsCount / 48} />
+          <Metric label={t('Played in {year}', { year: currentYear })} value={unread ? '—' : metrics.gigsCount} fill={metrics.gigsCount / 48} />
         </div>
         {(metrics.otherIn || metrics.otherDue) && (
           // 180: a gig saved in another currency is never added into the figures above.
@@ -270,7 +278,9 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         )}
 
         {/* Event rows grouped by month */}
-        {groups.length > 0 ? (
+        {unread ? (
+          <LoadFailed message={t('Couldn’t load your dates')} onRetry={onRetry} />
+        ) : groups.length > 0 ? (
           groups.map((group) => (
             <section key={group.key} className="flex flex-col gap-4">
               <h2 className="bw-label-md text-foreground">{group.label}</h2>

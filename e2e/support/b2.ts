@@ -8,7 +8,7 @@ import type { App } from '../fixtures';
  */
 
 export type ReadFault = 'fail' | 'empty' | 'slow';
-export type WriteFault = 'fail' | 'refuse' | 'zero' | 'keep' | 'slow';
+export type WriteFault = 'fail' | 'refuse' | 'zero' | 'keep' | 'slow' | 'hang';
 
 /** Demo reads of these tables fail (or are slow / empty) from the first page load on (dev builds only). */
 export const readFaultsFromStart = (app: App, faults: Record<string, ReadFault>) =>

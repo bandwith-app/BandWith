@@ -227,6 +227,15 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('244', '280');
     before('241', '280');
     expect(orderDoc).toMatch(/\*\*244 → 280\*\* and \*\*241 → 280\*\*, soft[^\n]*owner's OK/);
+    // 311 re-creates 280's billing functions (the App Store review window): hard, owner's OK.
+    before('280', '311');
+    expect(orderDoc).toMatch(/\*\*280 → 311\*\* and \*\*227 → 311\*\*, \*\*hard\*\*[^\n]*owner's OK/);
+    // 313 re-creates 311's entitlements (Pro free for early accounts, the start date): hard, owner's OK.
+    before('311', '313');
+    expect(orderDoc).toMatch(/\*\*311 → 313\*\*, \*\*hard\*\*[^\n]*owner's OK/);
+    // 315 re-creates 311's billing writer (a subscription bought again after it ended): hard.
+    before('311', '315');
+    expect(orderDoc).toMatch(/\*\*311 → 315\*\*, \*\*hard\*\*/);
     // 281 adds the member's undo of "Received" over 221's receipts (12-20 #176): its guard raises without 221.
     before('221', '281');
     expect(orderDoc).toMatch(/\*\*221 → 281\*\*, \*\*hard\*\*/);
@@ -286,6 +295,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     before('298', '301');
     before('182', '301');
     before('255', '301');
+    for (const n of ['194', '299', '309']) before(n, '314');
+    expect(orderDoc).toMatch(/\*\*309 → 314\*\*, \*\*299 → 314\*\* and \*\*194 → 314\*\*, \*\*hard\*\*/);
     expect(orderDoc).toMatch(/\*\*250 → 298\*\*, \*\*hard\*\*/);
     expect(orderDoc).toMatch(/\*\*298 → 301\*\*, \*\*hard\*\*/);
   });
@@ -426,6 +437,25 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 310 (owner, Dec 22): the packed gear, its table and the function that writes it.
     expect(checkSql).toMatch(/\('310', to_regprocedure\('public\.bw_gear_packed\(uuid\)'\) IS NOT NULL/);
     expect(checkSql).toMatch(/to_regclass\('public\.event_gear_packed'\)/);
+    // 311 (Dec 23): the App Store review window, a line of each function it re-creates; its helpers closed to the app.
+    for (const fn of ['bw_checkout_offer', 'bw_band_entitlements', 'bw_billing_apply', 'bw_bandleader_sync', 'bw_bandleader_offer'])
+      expect(markers.some((k) => k.m === '311' && k.fn === fn)).toBe(true);
+    expect(checkSql).toMatch(/\('public\.bw_ios_review_payer\(uuid\)'\), \('public\.bw_billing_sandbox_bands\(uuid\)'\)\) AS h\(sig\)/);
+    // 312 (Dec 23): a hidden Apple address is never a name.
+    expect(markers.some((k) => k.m === '312' && k.fn === 'bw_display_name')).toBe(true);
+    // 313 (Dec 23): Pro free for early accounts, a line of each function it re-creates; its trigger, reason and closed helpers.
+    for (const fn of ['bw_band_entitlements', 'bw_founding_grant', 'bw_founder_status', 'bw_plan_ending_notices'])
+      expect(markers.some((k) => k.m === '313' && k.fn === fn)).toBe(true);
+    expect(checkSql).toMatch(/\('313', EXISTS \(SELECT 1 FROM pg_trigger t[^\n]*'bw_early_months_new_band'/);
+    // And its rules, written by hand: forgotten, their own row reads as not in. No band's id in the repository.
+    expect(checkSql).toMatch(/\('313 rules', EXISTS \(SELECT 1 FROM public\.plan_settings s WHERE s\.key = 'founding_rules'/);
+    expect(checklist).toMatch(/Right after 313, by hand[\s\S]*'launch_date', '2027-01-01', 'window_months', 3, 'free_months', 'all'/);
+    expect(checklist.slice(checklist.indexOf('Right after 313, by hand'), checklist.indexOf('every row is `true` but 177'))).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}/);
+    // 314 (Dec 23, App Store 1.2): its tables closed to users, and its line of 309's count.
+    expect(checkSql).toMatch(/\('314', to_regprocedure\('public\.bw_my_blocks\(\)'\) IS NOT NULL/);
+    expect(markers.some((k) => k.m === '314' && k.fn === 'bw_icon_unread')).toBe(true);
+    // 315 (Dec 23): a subscription bought again after it ended, a line of the billing writer.
+    expect(markers.some((k) => k.m === '315' && k.fn === 'bw_billing_apply')).toBe(true);
     // 248 (owner L2): the busy days table, and a line of its final free slots.
     expect(checkSql).toMatch(/\('248', EXISTS \(SELECT 1 FROM col WHERE t = 'member_busy_days'/);
     expect(markers.some((k) => k.m === '248' && k.fn === 'bw_band_free_slots')).toBe(true);

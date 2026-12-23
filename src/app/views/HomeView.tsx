@@ -1,15 +1,15 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import { EyeOff } from '@/app/components/icons';
+import { BarChart3, Box, CheckSquare, EyeOff, FileSignature, Music, Users } from '@/app/components/icons';
 import { NewBadge, useOptionalNewBadge } from '@/app/components/onboarding/NewBadge';
-import { Metric, SectionHeader, ActionTile, UpcomingRow, eventKindOf, BwSheet } from '@/app/components/bw';
+import { Metric, UpcomingRow, eventKindOf, BwSheet } from '@/app/components/bw';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { cn } from '@/app/components/ui/utils';
 import { HomeSkeleton } from '@/app/components/ui/HomeSkeleton';
 import { dashboardContainerVariants, dashboardItemVariants } from '@/styles/motion';
 import { QUICK_ACTIONS } from '@/app/data/metrics';
-import { assetStatusParts, statusPartText, type AssetId, type AssetStatusCounts } from '@/lib/assetStatus';
+import { assetStatusParts, statusPartText, type AssetCounts, type AssetId } from '@/lib/assetStatus';
 import { EventItem } from '@/app/data/events';
 import { Band } from '@/app/data/bands';
 import { ExpandedCardType } from '@/app/types';
@@ -39,7 +39,10 @@ import { useMyDateHolds, useMyQuoteReminders } from '@/app/hooks/useDateHolds';
 import { ackQuoteReminder, confirmedEventIds, shownReminders } from '@/lib/quoteReminders';
 import { holdDay, holdPlace, holdTime } from '@/lib/dateHolds';
 import { yourTurn, TURN_PHONE_LIMIT } from '@/lib/yourTurn';
-import { useMyTodos } from '@/lib/services/myTodos';
+import { useMyTodos, useMyTodosUnread } from '@/lib/services/myTodos';
+import { todosChanged } from '@/lib/todos';
+import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
+import { DATE_HOLDS_CHANGED } from '@/lib/dateHolds';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
 import { bandMarks } from '@/lib/bandColor';
@@ -47,6 +50,7 @@ import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpL
 import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
 import { feeCurrency } from '@/lib/homeMoney';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
+import { BandTools, type BandTool } from '@/app/components/home/BandTools';
 import { DayFirstStep, DayMine, DayNews, DayNext, Waiting, type DayChanges } from '@/app/components/home/HomeDay';
 import { daysFromToday, relativeDays } from '@/app/components/duo/modes/shared';
 import { askSpot, type SpotFocus } from '@/lib/spotlight';
@@ -96,7 +100,23 @@ interface DashboardData {
   recentQuotes: any[];
 }
 
+/** What could not be read and has no kept copy: unknown, never 0 or "nothing". */
+export interface HomeUnread {
+  /** The dates: gigs and rehearsals. */
+  dates?: boolean;
+  /** An admin's "Booked". */
+  revenue?: boolean;
+  /** A member's own numbers. */
+  mine?: boolean;
+  quotes?: boolean;
+  /** A read behind Your turn failed (dates, line-ups, polls, quotes). */
+  turn?: boolean;
+}
+
 interface HomeViewProps {
+  unread?: HomeUnread;
+  /** Ask again for what `unread` names. */
+  onRetryUnread?: () => void;
   selectedBand: Band;
   /** The events read failed (Dec 20 feedback 87/303): Next up says so, never "No upcoming dates". */
   eventsLoadFailed?: boolean;
@@ -131,7 +151,7 @@ interface HomeViewProps {
   /** Opens the Identity hub's "Band tools" (the ↗ of Home's Band tools). */
   onOpenAllAssets?: () => void;
   /** The band's library counts (the hub's), for one live line per band tool (W-4). */
-  assetCounts?: { repertoire: number; inventory: number; documents: number; templates: number; status: AssetStatusCounts };
+  assetCounts?: AssetCounts;
   /** Opens Settings → Plan (the launch notice, paid plans P3a). */
   onOpenPlan?: () => void;
   // ── iPhone Duo · Laptop pose (BandDeskMode) ──
@@ -278,6 +298,16 @@ function useElementWidth(): [(el: HTMLElement | null) => void, number] {
 
 // --- Main Dashboard ---
 
+/** The menu's own icons, one per band tool. */
+const TOOL_ICONS: Record<string, BandTool['icon']> = {
+  'Setlist & Repertoire': Music,
+  'Band Members': Users,
+  Inventory: Box,
+  'Task Templates': CheckSquare,
+  'Contracts & Riders': FileSignature,
+  'View Analytics': BarChart3,
+};
+
 export const HomeView: React.FC<HomeViewProps> = ({
   selectedBand,
   eventsLoadFailed = false,
@@ -320,6 +350,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenMyMoney,
   onExtendSeries,
   day,
+  unread,
+  onRetryUnread,
 }) => {
   useCurrency(); // re-render money labels when the band currency changes
   const t = useT();
@@ -537,14 +569,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const practiseBadge = useOptionalNewBadge('to-practise');
   const practiseGroups = useMemo(() => splitHidden(practiseAll, bandNotes.hidden).home, [practiseAll, bandNotes.hidden]);
   // Possible gigs still at quote stage (178): members keep the date free.
-  const [dateHolds] = useMyDateHolds(!isSolo);
+  const [dateHolds, , holdsUnread] = useMyDateHolds(!isSolo);
   // Duo Laptop pose: Home sits under the desk, so a hold opens in a sheet.
   const [holdSheetId, setHoldSheetId] = useState<string | null>(null);
   const holdInSheet = dateHolds?.find((h) => h.eventId === holdSheetId) ?? null;
   // A quote accepted (246): admins "create the gig" (this band's quotes),
   // members "Date confirmed" until Got it. A confirmed date is no longer a
   // possible gig to answer.
-  const [quoteReminders, setQuoteReminders] = useMyQuoteReminders(!isSolo);
+  const [quoteReminders, setQuoteReminders, remindersUnread] = useMyQuoteReminders(!isSolo);
   const dueReminders = useMemo(() => shownReminders(quoteReminders, contextBand?.id), [quoteReminders, contextBand?.id]);
   const confirmedIds = useMemo(() => confirmedEventIds(quoteReminders), [quoteReminders]);
   const ackDate = useCallback(
@@ -619,6 +651,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
   })();
   // To-dos given to me: read again whenever Home is.
   const myTodos = useMyTodos(currentUserId, isSolo ? null : contextBand?.id, dashboardData?.upcomingEvents);
+  const todosUnread = useMyTodosUnread(currentUserId, isSolo ? null : contextBand?.id);
+  const turnUnread = !!(unread?.turn || (payoutsStatus.failed && !payoutsDueRaw) || holdsUnread || remindersUnread || todosUnread);
+  const retryTurn = () => {
+    onRetryUnread?.();
+    window.dispatchEvent(new CustomEvent(PAYOUTS_CHANGED));
+    window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED));
+    todosChanged();
+  };
   const turnItems = useMemo(
     () =>
       yourTurn({
@@ -702,7 +742,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       nextGig={deskNextGig}
       isAdmin={!!isAdmin}
       // A-2: Home's own Your turn (same rows, same actions, "Got it" included).
-      turn={<YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} />}
+      turn={<YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} unread={turnUnread} onRetry={retryTurn} />}
       // A-4: what the buttons open for this role (BottomNavigation's create menu says the same).
       gigIsPersonal={!isAdmin || isSolo}
       rehearsalIsProposal={!isAdmin && !isSolo}
@@ -746,29 +786,35 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const assetParts = assetCounts
     ? assetStatusParts(assetCounts.status, assetCounts)
     : null;
-  const toolLine = (label: string): { detail?: string; attention?: boolean } => {
+  const bandTools: BandTool[] = filteredQuickActions.map(({ label }) => {
+    const base = { key: label, label: QUICK_LABELS[label] ?? label, icon: TOOL_ICONS[label] ?? Music, onOpen: () => onQuickAction?.(label) };
+    if (label === 'View Analytics') return { ...base, state: 'filled', line: t('Money and gigs this year') };
     if (label === 'Band Members') {
-      const n = contextBand?.members?.length ?? 0;
-      return n > 0 ? { detail: n === 1 ? t('1 member') : t('{count} members', { count: n }) } : {};
+      if (bandMembers === 0) return { ...base, state: 'unknown' };
+      // An admin alone in the band: the band is still to invite.
+      if (bandMembers === 1 && isAdmin) return { ...base, state: 'empty', line: t('Invite the people you play with') };
+      return { ...base, state: 'filled', line: bandMembers === 1 ? t('1 member') : t('{count} members', { count: bandMembers }) };
     }
-    if (!assetCounts || !assetParts) return {};
     const tool = (
       {
-        'Setlist & Repertoire': ['REPERTOIRE', assetCounts.repertoire, t('songs')],
-        Inventory: ['INVENTORY', assetCounts.inventory, t('items')],
-        'Task Templates': ['TEMPLATES', assetCounts.templates, t('lists')],
-        'Contracts & Riders': ['DOCUMENTS', assetCounts.documents, t('files')],
-      } as Record<string, [AssetId, number, string]>
+        'Setlist & Repertoire': ['REPERTOIRE', assetCounts?.repertoire, t('songs'), t('1 song'), t('The songs you play, with keys and lyrics')],
+        Inventory: ['INVENTORY', assetCounts?.inventory, t('items'), t('1 item'), t('What you bring to every gig')],
+        'Task Templates': ['TEMPLATES', assetCounts?.templates, t('lists'), t('1 list'), t('Checklists to reuse for every gig')],
+        'Contracts & Riders': ['DOCUMENTS', assetCounts?.documents, t('files'), t('1 file'), t('Contracts and riders, ready to sign')],
+      } as Record<string, [AssetId, number | undefined, string, string, string]>
     )[label];
-    if (!tool) return {};
-    const [id, count, unit] = tool;
-    const parts = assetParts[id] ?? [];
+    // Not read yet, or the read failed: the name only, never "Set up" on a guess.
+    if (!tool || tool[1] === undefined || assetCounts?.unread?.includes(tool[0])) return { ...base, state: 'unknown' };
+    const [id, count, unit, one, purpose] = tool;
+    if (count === 0) return { ...base, state: 'empty', line: isAdmin ? purpose : t('Nothing here yet') };
+    const parts = assetParts?.[id] ?? [];
     return {
-      detail: [`${count} ${unit}`, ...parts.map(statusPartText)].join(' · '),
+      ...base,
+      state: 'filled',
+      line: [count === 1 ? one : `${count} ${unit}`, ...parts.map(statusPartText)].join(' · '),
       attention: parts.some((p) => p.attention),
     };
-  };
-
+  });
   const shortMoney = (value: number, code?: string | null) => formatRevenue(value, code).replace('.0k', 'k');
 
   const isRehearsalEvent = (event: any): boolean => {
@@ -909,19 +955,33 @@ export const HomeView: React.FC<HomeViewProps> = ({
         ]
       : null;
 
+  // The engine of a new band: why to set it up, and how much is done, until it has songs.
+  // Then the empty rows speak for themselves (a band may never use contracts, or be one person).
+  const setUpTools = bandTools.filter((tool) => tool.key !== 'View Analytics');
+  const setUpKnown = setUpTools.every((tool) => tool.state !== 'unknown');
+  const noSongs = setUpTools.some((tool) => tool.key === 'Setlist & Repertoire' && tool.state === 'empty');
+  const newEngine = !!isAdmin && setUpKnown && (noSongs || !!getStartedSteps);
+  const setUpProgress = newEngine && !getStartedSteps
+    ? { done: setUpTools.filter((tool) => tool.state === 'filled').length, total: setUpTools.length }
+    : null;
+
+  // Unread numbers show "—" with an empty meter.
+  const gigsUnread = !!(unread?.dates || (!isAdmin && unread?.mine));
+  const rehearsalsUnread = !!unread?.dates && rehearsalCount === 0;
+  const metric = (isUnread: boolean | undefined, value: string | number) => (dashboardLoading ? '-' : isUnread ? '—' : value);
   const metricsGrid = (
     <div className={cn('grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8 gap-y-8', day && '@min-[760px]:grid-cols-4')}>
         <Metric
           label={t('CONFIRMED GIGS')}
           kind="gig"
-          value={dashboardLoading ? '-' : confirmedCount}
-          fill={countFill(confirmedCount)}
+          value={metric(gigsUnread, confirmedCount)}
+          fill={gigsUnread ? 0 : countFill(confirmedCount)}
           onClick={() => onFilterEvents ? onFilterEvents('GIGS') : onViewChange?.('Events')}
         />
         <Metric
           label={t('UPCOMING REHEARSALS')}
           kind="rehearsal"
-          value={dashboardLoading ? '-' : rehearsalCount}
+          value={metric(rehearsalsUnread, rehearsalCount)}
           fill={countFill(rehearsalCount)}
           onClick={() => onFilterEvents ? onFilterEvents('REHEARSALS') : onViewChange?.('Events')}
         />
@@ -930,15 +990,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <Metric
               label={t('ACTIVE QUOTES')}
               kind="quote"
-              value={dashboardLoading ? '-' : quotesCount}
-              fill={countFill(quotesCount)}
+              value={metric(unread?.quotes, quotesCount)}
+              fill={unread?.quotes ? 0 : countFill(quotesCount)}
               onClick={() => setExpandedCard('quotes')}
             />
             <Metric
               // The band's fees of the year, called Booked in Analytics too: it opens there.
               label={t('BOOKED · {year}', { year: memberStats?.year ?? new Date().getFullYear() })}
-              value={dashboardLoading ? '-' : revenueDots}
-              fill={revenueFill}
+              value={metric(unread?.revenue, revenueDots)}
+              fill={unread?.revenue ? 0 : revenueFill}
               onClick={onQuickAction ? () => onQuickAction('View Analytics') : undefined}
             />
           </>
@@ -946,14 +1006,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <>
             <Metric
               label={t('PAY COMING UP')}
-              value={dashboardLoading ? '-' : formatRevenue(memberStats?.confirmedFee || 0).replace('.0k', 'k')}
-              fill={(memberStats?.confirmedFee || 0) / Math.max((memberStats?.confirmedFee || 0) + (memberStats?.pendingFee || 0), 1)}
+              value={metric(unread?.mine, formatRevenue(memberStats?.confirmedFee || 0).replace('.0k', 'k'))}
+              fill={unread?.mine ? 0 : (memberStats?.confirmedFee || 0) / Math.max((memberStats?.confirmedFee || 0) + (memberStats?.pendingFee || 0), 1)}
               onClick={onOpenMyMoney ? () => onOpenMyMoney() : undefined}
             />
             <Metric
               label={t('PLAYED · {year}', { year: memberStats?.year ?? new Date().getFullYear() })}
-              value={dashboardLoading ? '-' : formatRevenue(memberStats?.totalEarned || 0).replace('.0k', 'k')}
-              fill={(memberStats?.totalEarned || 0) / Math.max((memberStats?.totalEarned || 0) + (memberStats?.confirmedFee || 0), 1)}
+              value={metric(unread?.mine, formatRevenue(memberStats?.totalEarned || 0).replace('.0k', 'k'))}
+              fill={unread?.mine ? 0 : (memberStats?.totalEarned || 0) / Math.max((memberStats?.totalEarned || 0) + (memberStats?.confirmedFee || 0), 1)}
               onClick={onOpenMyMoney ? () => onOpenMyMoney() : undefined}
             />
           </>
@@ -1057,8 +1117,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {/* A-9: on the day of the next gig, it comes first on one column (its Live button in sight). */}
           {!twoCol && !day && gigDay && nextUpSection}
           {/* A-5: under Get started, no "You're all caught up" for a band with nothing in it yet. */}
-          {(turnItems.length > 0 || !getStartedSteps) && (
-            <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} limit={twoCol ? undefined : TURN_PHONE_LIMIT} />
+          {(turnItems.length > 0 || turnUnread || !getStartedSteps) && (
+            <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} onRetry={retryTurn} />
           )}
           {practiseAll.length > 0 && contextBand?.id && (
             // Q4: every song to practise, the hidden ones too (Show on Home there).
@@ -1153,29 +1213,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* A-5: a new band's four zeros wait until a step is done. */}
       {!twoCol && !day && !getStartedSteps && <motion.div variants={dashboardItemVariants}>{metricsGrid}</motion.div>}
 
-      {/* ═══ QUICK ACTIONS ═══ */}
+      {/* ═══ BAND TOOLS ═══ */}
       {filteredQuickActions.length > 0 && (
         <motion.div variants={dashboardItemVariants} className="flex flex-col gap-8">
-          {/* Figma: ↗ only, no "See all" text — the label stays for screen readers. */}
-          <SectionHeader
+          <BandTools
             title={t('Band tools')}
+            tools={bandTools}
+            canSetUp={!!isAdmin}
+            intro={newEngine}
+            progress={setUpProgress}
             onSeeAll={onOpenAllAssets}
-            seeAllLabel={t('See all')}
-            className="[&_button>span]:sr-only"
           />
-          <div
-            className="grid gap-4 gap-y-6"
-            style={{ gridTemplateColumns: `repeat(${Math.min(3, filteredQuickActions.length)}, minmax(0, 1fr))` }}
-          >
-            {filteredQuickActions.map((action) => (
-              <ActionTile
-                key={action.id}
-                label={QUICK_LABELS[action.label] ?? action.label}
-                {...toolLine(action.label)}
-                onClick={() => onQuickAction?.(action.label)}
-              />
-            ))}
-          </div>
         </motion.div>
       )}
 
