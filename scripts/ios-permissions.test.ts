@@ -206,3 +206,41 @@ describe('iOS permission texts', () => {
     }
   });
 });
+
+/** App Privacy on App Store Connect (read Dec 23, 2026): the app's own manifest says the same, type by type. */
+describe('the privacy manifest matches App Privacy on App Store Connect', () => {
+  const xml = read('ios/App/App/PrivacyInfo.xcprivacy');
+  const T = 'NSPrivacyCollectedDataType';
+  const found = Object.fromEntries(
+    [...xml.matchAll(/<key>NSPrivacyCollectedDataType<\/key>([\s\S]*?)<\/dict>/g)].map(([, d]) => {
+      const flag = (key: string) => new RegExp(`<key>${T}${key}</key>\\s*<(true|false)/>`).exec(d)?.[1];
+      const type = new RegExp(`<string>${T}(?!Purpose)(\\w+)</string>`).exec(d)![1];
+      const purposes = [...d.matchAll(new RegExp(`<string>${T}Purpose(\\w+)</string>`, 'g'))].map((m) => m[1]);
+      return [type, `${flag('Linked') === 'true' ? 'linked' : 'not linked'}, ${purposes.join(' + ')}${flag('Tracking') === 'false' ? '' : ', TRACKING'}`];
+    }),
+  );
+  it('has the 16 types, with the same use', () => {
+    expect(found).toEqual({
+      Name: 'linked, AppFunctionality',
+      EmailAddress: 'linked, AppFunctionality',
+      PhoneNumber: 'linked, AppFunctionality',
+      Contacts: 'linked, AppFunctionality',
+      EmailsOrTextMessages: 'linked, AppFunctionality',
+      PhotosorVideos: 'linked, AppFunctionality',
+      AudioData: 'linked, AppFunctionality',
+      OtherUserContent: 'linked, AppFunctionality',
+      OtherFinancialInfo: 'linked, AppFunctionality',
+      PurchaseHistory: 'linked, AppFunctionality',
+      UserID: 'linked, AppFunctionality',
+      DeviceID: 'linked, AppFunctionality + Analytics',
+      CoarseLocation: 'not linked, Analytics',
+      ProductInteraction: 'not linked, Analytics',
+      CrashData: 'not linked, AppFunctionality',
+      OtherDiagnosticData: 'not linked, AppFunctionality',
+    });
+    expect(xml.match(/<key>NSPrivacyCollectedDataType<\/key>/g)).toHaveLength(16);
+  });
+  it('never tracks', () => {
+    expect(xml).toMatch(/<key>NSPrivacyTracking<\/key>\s*<false\/>\s*<key>NSPrivacyTrackingDomains<\/key>\s*<array\/>/);
+  });
+});
