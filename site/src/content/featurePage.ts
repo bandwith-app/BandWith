@@ -40,6 +40,12 @@ const cell = (v: unknown) => v === true ? '<b class="y">Yes</b>' : v === false ?
   : typeof v === 'string' ? `<b>${esc(v)}</b>` : `<b class="na">${esc((v as { dash: string }).dash)}</b>`;
 const lines = (h: { lines: string[] }) => h.lines.map(esc).join('<br>');
 
+/** The page outside the tools that answers the next question (content/guides/). */
+const READ: Record<string, [href: string, name: string]> = {
+  money: ['/guides/split-band-pay/', 'How to split band pay'], songs: ['/guides/how-many-songs-in-a-setlist/', 'How many songs in a setlist'],
+  'calendar-gigs': ['/band-management-app/', 'What a band management app does'], 'quotes-contracts': ['/compare/', 'Ten band apps compared'],
+};
+
 export const FEATURE_ORDER = MENU.flatMap((g) => g.slugs);
 
 export function featurePage(slug: string) {
@@ -73,7 +79,7 @@ ${demo ? `<section class="try" id="try"><div class="in"><h2 data-split>${lines(P
 <section class="rol" id="who"><div class="in"><h2 data-split>${lines(P.roles.heading)}</h2><p class="lead">${esc(P.roles.lead)}</p>
   <div class="seg" role="group" aria-label="Role">${['Admin', 'Member', 'Sub'].map((r, i) => `<button type="button" aria-pressed="${!i}">${r}</button>`).join('')}</div>
   <table data-role="0"><caption class="vh">What each role can do</caption><thead class="vh"><tr><th>What</th><th>Admin</th><th>Member</th><th>Sub</th></tr></thead><tbody>${P.roles.rows.map((r) => `<tr><th scope="row">${esc(r.what)}</th>${[r.admin, r.member, r.deputy].map((c, i) => `<td data-k="${i}">${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
-<section class="qa" id="guide"><div class="in"><div><h2 data-split>Learn it in the Academy</h2><ul class="learn">${P.learn.map((l) => `<li><a href="${academyArticle(l.id)}"><b>${esc(l.title)}</b><span>${esc(l.line)}</span><i data-i="up"></i></a></li>`).join('')}</ul></div>
+<section class="qa" id="guide"><div class="in"><div><h2 data-split>Learn it in the Academy</h2><ul class="learn">${P.learn.map((l) => `<li><a href="${academyArticle(l.id)}"><b>${esc(l.title)}</b><span>${esc(l.line)}</span><i data-i="up"></i></a></li>`).join('')}</ul>${READ[slug] ? `<a class="allq" href="${READ[slug][0]}">${esc(READ[slug][1])}<i data-i="right"></i></a>` : ''}</div>
   ${qa.length ? `<div class="ask faq__list"><h2 data-split>People ask</h2>${qa.map((q) => `<details><summary>${esc(q.q)}<i></i></summary>${answerHtml(q)}</details>`).join('')}<a class="allq" href="/faq/">All questions<i data-i="right"></i></a></div>` : ''}</div></section>
 <a class="nextf" href="/features/${next.slug}/"><div class="in"><span>Next</span><b>${esc(next.name)}</b><p>${esc(next.line)}</p><i data-i="right"></i></div></a>`;
 }

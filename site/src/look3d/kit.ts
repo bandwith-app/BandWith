@@ -1,7 +1,7 @@
 // @ts-nocheck
 // What every page shares: smooth scroll, menu, headings, the pads in the hero, device frames.
 import gsap from 'gsap'; import { ScrollTrigger } from 'gsap/ScrollTrigger'; import { SplitText } from 'gsap/SplitText'; import Lenis from 'lenis';
-import { createStage } from './stage'; import { ic } from './app-ui'; import { faces, forPhone } from './print'; import { faceTr } from './faces';
+import { createStage } from './stage'; import { ic } from './app-ui'; import { faces, forPhone } from './print'; import { faceTr } from './faces'; import { padsLeft } from './padsLeft';
 gsap.registerPlugin(ScrollTrigger, SplitText); gsap.defaults({ ease: 'expo.out', duration: .9 }); ScrollTrigger.config({ ignoreMobileResize: true });
 export { gsap, ScrollTrigger, SplitText, ic };
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], root = document.documentElement;
@@ -26,7 +26,8 @@ export async function heroPads(sets) {
   const cv = $('#gl'), hero = $('.hero'); if (!cv || !hero) return null; await fonts(); fitHead(); let stage; try { stage = await createStage(cv, { faces, reduced: still, tr: faceTr }); } catch (e) { cv.remove(); return null; }
   let k = 0, vis = true; const h1 = $('h1', hero), nav = $('.nav');
   const size = () => { const w = hero.clientWidth, h = hero.clientHeight; stage.resize(w, h); const top = nav.offsetTop + nav.offsetHeight, g = nav.offsetLeft, say = $('.say', hero);
-    stage.box = w < h * .95 ? [g + 2, top + 12, w - g - 2, h1.offsetTop - (hero.dataset.gap || 14)] : (() => { let x = 0; $$('.l>b', h1).forEach(b => { const r = document.createRange(); r.selectNodeContents(b); x = Math.max(x, r.getBoundingClientRect().right - hero.getBoundingClientRect().left); }); const s = say ? say.offsetLeft + say.offsetWidth : 0; return [Math.max(x, h < 520 || 'clear' in hero.dataset ? s : 0) + w * .035, top + 18, w - g * .8, h - 34]; })(); };
+    stage.box = w < h * .95 ? [g + 2, top + 12, w - g - 2, h1.offsetTop - (hero.dataset.gap || 14)] : (() => { let x = 0; $$('.l>b', h1).forEach(b => { const r = document.createRange(); r.selectNodeContents(b); x = Math.max(x, r.getBoundingClientRect().right - hero.getBoundingClientRect().left); }); const s = say ? say.offsetLeft + say.offsetWidth : 0; let t = 0; $$('p,.btn', say || h1).forEach(e => { const r = document.createRange(); r.selectNodeContents(e); t = Math.max(t, (e.matches('.btn') ? e : r).getBoundingClientRect().right - hero.getBoundingClientRect().left); });
+      return [padsLeft(w, x, t, h < 520 || 'clear' in hero.dataset ? s : 0), top + 18, w - g * .8, h - 34]; })(); };
   size(); sets[0].forEach((d, i) => stage.print(i, d)); document.fonts.addEventListener?.('loadingdone', () => { sets[k].forEach((d, i) => stage.print(i, d)); size(); }); stage.groove = GROOVE;
   let t, w0 = innerWidth; addEventListener('resize', () => { if (small() && innerWidth === w0) return; w0 = innerWidth; clearTimeout(t); t = setTimeout(size, 150); });
   addEventListener('pointermove', e => stage.pointer(e.clientX, e.clientY + scrollY, e.pointerType !== 'touch'), { passive: true });

@@ -6,7 +6,8 @@
  *   card) and the Schema.org JSON-LD graph, built from the finished page in its
  *   own language, so the markup always says what the page shows. FAQPage
  *   markup sits on /faq/ and /get/ only (FAQ_SCHEMA): one URL per question.
- * - robots.txt, sitemap.xml (every page × language with hreflang alternates),
+ * - robots.txt, sitemap.xml (every page × language with hreflang alternates;
+ *   the same file also at /sitemap-pages.xml, see SITEMAPS),
  *   llms.txt / llms-full.txt, and the hosting config (redirects, cache headers).
  * - 404.html: noindex, no canonical, never in the sitemap.
  */
@@ -25,6 +26,10 @@ export const INDEXED: string[] = Object.values(PAGES);
 export const NOT_FOUND = '404.html';
 /** The public page of a gig shared from the app, served for every /g/<code>: one file, never indexed, no language copies. */
 export const GIG_PAGE = 'g/index.html';
+/** The site's sitemap, one file at two addresses. Search Console kept saying "Couldn't fetch" for the
+ *  first one without Googlebot ever asking for it (12-2026), so Google gets a new address; Bing and the
+ *  others keep the one they know. */
+export const SITEMAPS = ['sitemap.xml', 'sitemap-pages.xml'];
 /** Pages outside the index: no canonical, no sitemap entry, no schema. */
 export const UNLISTED = [NOT_FOUND, GIG_PAGE];
 
@@ -61,7 +66,8 @@ const APP_LANGS = ['en', 'it', 'es', 'fr', 'de', 'pt'];
 export function cardKey(rel: string): string {
   if (rel === 'index.html' || UNLISTED.includes(rel)) return 'home';
   const m = /^features\/([a-z-]+)\//.exec(rel);
-  return m ? m[1] : rel.split('/')[0];
+  // A page under another one has its own card: compare/bandhelper → compare-bandhelper.
+  return m ? m[1] : rel.replace(/\/index\.html$/, '').replace(/\//g, '-');
 }
 export const cardPath = (rel: string, lang: Lang) => `/og/${cardKey(rel)}-${lang}.jpg`;
 
@@ -196,7 +202,10 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
  * Short names of the pages that are not channels (breadcrumbs, llms.txt): their
  * <title> is written for search results, too long for a breadcrumb.
  */
-const PAGE_NAMES: Record<string, string> = { 'app/index.html': 'The app', 'community/index.html': 'Community', 'agencies/index.html': 'Agencies', 'get/index.html': 'Get the app', 'faq/index.html': 'Questions & answers', 'pricing/index.html': 'Pricing' };
+const PAGE_NAMES: Record<string, string> = { 'app/index.html': 'The app', 'community/index.html': 'Community', 'agencies/index.html': 'Agencies', 'get/index.html': 'Get the app', 'faq/index.html': 'Questions & answers', 'pricing/index.html': 'Pricing',
+  // The pages that answer a search (content/guides/).
+  'band-management-app/index.html': 'Band management app', 'compare/index.html': 'Compare apps', 'compare/bandhelper/index.html': 'BandWith vs BandHelper',
+  'guides/split-band-pay/index.html': 'How to split band pay', 'guides/how-many-songs-in-a-setlist/index.html': 'How many songs in a setlist' };
 
 /** The second breadcrumb step: the channel's name, or the page's short name (Get, FAQ). Home has none. */
 function crumbName(enRel: string, title: string, tr: (s: string) => string): string | null {
@@ -213,9 +222,15 @@ export function robotsTxt(): string {
     `# About BandWith for language models: ${SITE_ORIGIN}/llms.txt\n\n` +
     'User-agent: *\nAllow: /\nDisallow: /api/\n\n' +
     named + '\n' +
-    `Sitemap: ${SITE_ORIGIN}/sitemap.xml\n`
+    SITEMAPS.map((f) => `Sitemap: ${SITE_ORIGIN}/${f}\n`).join('')
   );
 }
+
+/** Where the words of the pages that answer a search live (content/guides/). */
+const GUIDE_FILES: Record<string, string[]> = {
+  'band-management-app/index.html': ['bandManagementApp'], 'compare/index.html': ['compare', 'compareData'], 'compare/bandhelper/index.html': ['compareBandhelper'],
+  'guides/split-band-pay/index.html': ['splitBandPay'], 'guides/how-many-songs-in-a-setlist/index.html': ['songsInASetlist'],
+};
 
 /** The last commit that touched a page's sources (YYYY-MM-DD), or today outside git. */
 export function gitLastmod(rel: string, lang: Lang): string {
@@ -223,7 +238,8 @@ export function gitLastmod(rel: string, lang: Lang): string {
   const files = [
     rel, 'partials', 'src/content/answers.ts', 'src/content/features.ts',
     ...(slug ? [`src/content/pages/${slug}.ts`] : []),
-    ...(lang === 'en' ? [] : [`src/i18n/dict/${lang}.json`]),
+    ...(GUIDE_FILES[rel] ?? []).map((f) => `src/content/guides/${f}.ts`),
+    ...(lang === 'en' ? [] : [`src/i18n/dict/${GUIDE_FILES[rel] ? 'guides.' : ''}${lang}.json`]),
   ];
   try {
     const out = execFileSync('git', ['log', '-1', '--format=%cs', '--', ...files], { cwd: SITE_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -418,9 +434,10 @@ export function hostingConfig(): { redirects: Redirect[]; rewrites: Rewrite[]; h
 
 /** Everything the build writes next to the pages (site/dist), from the finished English pages. */
 export function seoFiles(englishPages: { rel: string; html: string }[]): Record<string, string> {
+  const sitemap = sitemapXml();
   return {
     'robots.txt': robotsTxt(),
-    'sitemap.xml': sitemapXml(),
+    ...Object.fromEntries(SITEMAPS.map((f) => [f, sitemap])),
     'llms.txt': llmsTxt(),
     'llms-full.txt': llmsFullTxt(englishPages),
     'vercel.json': JSON.stringify(hostingConfig(), null, 2) + '\n',

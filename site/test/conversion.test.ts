@@ -101,7 +101,7 @@ describe('every link to the app’s sign-up names its spot', () => {
   it('every page has the header one; the pages with a big hero their hero one; the home its last screen, the Get page its web door, Rehearsals the poll’s next step', () => {
     for (const rel of FILES) {
       const own = links.filter((l) => l.rel === rel).map((l) => l.src).sort();
-      const hero = rel === 'index.html' || rel === 'app/index.html' || rel.startsWith('features/') ? ['site-hero'] : [];
+      const hero = rel === 'index.html' || rel === 'app/index.html' || /^(features|band-management-app|compare|guides)\//.test(rel) ? ['site-hero'] : [];
       const extra = rel === 'index.html' ? ['site-footer'] : rel === 'get/index.html' ? ['site-get-ios', 'site-get-web'] : rel === 'features/rehearsals-polls/index.html' ? ['site-poll'] : rel === 'pricing/index.html' ? ['site-pricing'] : [];
       expect(own, rel).toEqual(['site-nav', ...hero, ...extra].sort());
     }

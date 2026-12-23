@@ -13,7 +13,7 @@ import path from 'path';
 import { PAGES, englishPage } from '../tools/pages';
 import { finalizePage, pagePath } from '../tools/i18n';
 import { LANGS, SITE_ORIGIN, pathIn, type Lang } from '../src/i18n/langs';
-import { INDEXED, NOT_FOUND, FAQ_SCHEMA, OFFER_AVAILABILITY, SAME_AS, robotsTxt, sitemapXml, llmsTxt, llmsFullTxt, hostingConfig, AI_CRAWLERS } from '../tools/seo';
+import { INDEXED, NOT_FOUND, FAQ_SCHEMA, OFFER_AVAILABILITY, SAME_AS, SITEMAPS, robotsTxt, seoFiles, sitemapXml, llmsTxt, llmsFullTxt, hostingConfig, AI_CRAWLERS } from '../tools/seo';
 import { ANSWERS, DEFINITION, HOME_ANSWERS } from '../src/content/answers';
 import { PLAN_ANSWERS } from '../src/content/pricing';
 import { CHANNELS } from '../src/content/features';
@@ -48,6 +48,9 @@ const ofType = (g: Node[], t: string) => g.filter((n) => ([] as unknown[]).conca
 
 describe('robots.txt', () => {
   const txt = robotsTxt();
+  test('names both addresses of the sitemap, each once', () => {
+    expect(txt.match(/^Sitemap: .*$/gm)).toEqual([`Sitemap: ${SITE_ORIGIN}/sitemap.xml`, `Sitemap: ${SITE_ORIGIN}/sitemap-pages.xml`]);
+  });
   test('lets every crawler read the site and points to the sitemap', () => {
     expect(txt).toMatch(/^User-agent: \*$/m);
     expect(txt).toMatch(/^Allow: \/$/m);
@@ -73,6 +76,14 @@ describe('sitemap.xml', () => {
     const want = INDEXED.flatMap((rel) => LANGS.map((l) => SITE_ORIGIN + pathIn(pagePath(rel), l))).sort();
     expect(urls.map(loc).sort()).toEqual(want);
     expect(want.length).toBe(Object.keys(PAGES).length * LANGS.length);
+  });
+
+  test('the build writes the same list at both addresses', () => {
+    const files = seoFiles([]);
+    const locs = (f: string) => [...(files[f] ?? '').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    expect(SITEMAPS).toEqual(['sitemap.xml', 'sitemap-pages.xml']);
+    expect(locs('sitemap-pages.xml')).toEqual(urls.map(loc));
+    expect(files['sitemap-pages.xml']).toBe(files['sitemap.xml']);
   });
 
   test('every URL has its hreflang alternates, x-default and a lastmod', () => {

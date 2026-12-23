@@ -19,3 +19,6 @@
 
 /* the headline fits before any script: the build stamps the longest line (--n) on the h1; fitHead() fine-tunes it */
 .hero.fh h1{--fit:calc((100vw - 2 * var(--g)) / var(--n, 1) / .66)}@media(min-aspect-ratio:19/20){.hero.fh h1{--fit:calc(52vw / var(--n, 1) / .66)}}
+
+/* room for the accents of a capital (CÓMO, ¿CUÁNTAS) inside the line's mask */
+.hero.fh h1 .l{padding-top:.2em;margin-top:-.2em}

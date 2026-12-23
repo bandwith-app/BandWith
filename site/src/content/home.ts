@@ -93,6 +93,6 @@ export const footTools = () => MENU.map((g) => `<section><h2>${esc(g.name)}</h2>
  * assistants read the same answers (content/answers.ts).
  */
 export function homeWhat() {
-  return `<section class="qa what" id="what" aria-labelledby="what-h"><div class="in"><div><h2 id="what-h" data-split>What is<br>BandWith?</h2><p class="lead" data-definition>${esc(DEFINITION)}</p><a class="allq" href="/faq/">All questions<i data-i="right"></i></a></div>` +
+  return `<section class="qa what" id="what" aria-labelledby="what-h"><div class="in"><div><h2 id="what-h" data-split>What is<br>BandWith?</h2><p class="lead" data-definition>${esc(DEFINITION)}</p><a class="allq" href="/band-management-app/">What a band management app does<i data-i="right"></i></a><br><a class="allq" href="/faq/">All questions<i data-i="right"></i></a></div>` +
     `<div class="ask faq__list">${HOME_ANSWERS.map((q) => `<details><summary>${esc(q.q)}<i></i></summary>${answerHtml(q)}</details>`).join('')}</div></div></section>`;
 }

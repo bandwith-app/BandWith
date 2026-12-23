@@ -28,6 +28,11 @@ export const PAGES: Record<string, string> = {
   get: 'get/index.html',
   faq: 'faq/index.html',
   pricing: 'pricing/index.html',
+  bandManagementApp: 'band-management-app/index.html',
+  compare: 'compare/index.html',
+  compareBandhelper: 'compare/bandhelper/index.html',
+  splitBandPay: 'guides/split-band-pay/index.html',
+  songsInASetlist: 'guides/how-many-songs-in-a-setlist/index.html',
 };
 
 const read = (name: string) => readFileSync(path.resolve(SITE_ROOT, 'partials', `${name}.html`), 'utf8');
