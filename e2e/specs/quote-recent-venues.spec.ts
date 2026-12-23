@@ -83,6 +83,25 @@ test('recent venues instead of made-up ones; each pick works the distance out ag
   await expect(pill).toHaveCount(0);
 });
 
+test('@smoke a venue with no route: the distance is typed whole, then the pill says it', async ({ app }) => {
+  await openVenueStep(app);
+  // Nobody knows this place: the band types the distance.
+  await app.page.route(/photon\.komoot\.io/, (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ type: 'FeatureCollection', features: [] }) }));
+  await app.page.getByPlaceholder(app.t('Search venue or location…')).filter({ visible: true }).first().fill('Corner Room Nobody Knows');
+  const pill = app.page.getByTestId('quote-travel-pill').filter({ visible: true });
+  const box = pill.getByRole('spinbutton');
+  await expect(box).toBeVisible({ timeout: 15_000 });
+  await box.click();
+  // Digit by digit: a fill would hide a box that goes away under the first one.
+  await app.page.keyboard.type('45', { delay: 40 });
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue('45');
+  await box.blur();
+  await expect(pill).toContainText('45 mi');
+  await expect(box).toHaveCount(0);
+});
+
 test('"Change" opens the price list where the band HQ is set', async ({ app }) => {
   const chips = await openVenueStep(app);
   await chips.getByRole('button', { name: 'Glenwood Manor' }).click();

@@ -996,6 +996,8 @@ const QuoteWizardForm: React.FC<
     initialData?.travelDistanceKm
   );
   const [isCalculatingDistance, setIsCalculatingDistance] = useState(false);
+  // The pill's distance being typed: its box stays until it is left, or the first digit would turn it into text.
+  const [typingDistance, setTypingDistance] = useState(false);
   // Each route asked gets a number: an answer for an older one (another band's origin,
   // a distance typed since, a route given up on) is dropped.
   const routeSeqRef = useRef(0);
@@ -2955,7 +2957,7 @@ const QuoteWizardForm: React.FC<
           <div className="flex-1 min-w-0">
             {isCalculatingDistance ? (
               <span className="bw-label-sm">{t('Calculating travel distance…')}</span>
-            ) : travelDistanceKm != null && travelDistanceKm > 0 ? (
+            ) : travelDistanceKm != null && travelDistanceKm > 0 && !typingDistance ? (
               <span className="bw-label-sm block truncate">
                 {/* Measured from the band HQ (named on the line below the pill). */}
                 {t('{distance} one way', { distance: formatDistance(travelDistanceKm, distanceUnit) })}
@@ -2973,6 +2975,8 @@ const QuoteWizardForm: React.FC<
                   type="number"
                   min="0"
                   value={travelDistanceKm != null ? toUnit(travelDistanceKm, distanceUnit) : ''}
+                  onFocus={() => setTypingDistance(true)}
+                  onBlur={() => setTypingDistance(false)}
                   onChange={e =>
                     handleManualDistanceChange(
                       e.target.value ? fromUnit(Math.max(0, parseFloat(e.target.value)), distanceUnit) : undefined,

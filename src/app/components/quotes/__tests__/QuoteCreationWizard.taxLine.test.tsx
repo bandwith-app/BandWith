@@ -141,3 +141,21 @@ describe('quote composer: the rates shown are the rates used', () => {
     expect(text).toMatch(/12\.35%/);
   }, 20_000);
 });
+
+// Hub, 12-23: the first digit turned the box into "4 mi one way", and the rest of the number was lost.
+describe('quote travel pill: a distance typed by hand', () => {
+  it('the same box stays while typing; left, the pill says the whole number', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };
+    render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    const box = (await screen.findAllByLabelText('One-way travel distance in miles')).find((n) => n.tagName === 'INPUT') as HTMLInputElement;
+    box.focus();
+    fireEvent.change(box, { target: { value: '4' } });
+    expect(box.isConnected).toBe(true);
+    expect(document.activeElement).toBe(box);
+    fireEvent.change(box, { target: { value: '45' } });
+    expect(box.value).toBe('45');
+    fireEvent.blur(box);
+    expect(screen.getByTestId('quote-travel-pill').textContent).toContain('45 mi one way');
+  }, 20_000);
+});
