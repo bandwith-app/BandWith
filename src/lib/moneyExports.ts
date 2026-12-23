@@ -141,33 +141,41 @@ export function incomeCsv(rows: OverviewRows, year: number, l: ExportLabels, cur
   ]);
 }
 
-/** The words of a title or a name, without case, accents and "'s": "Cash for Màrta's gig" = cash, for, marta, gig. */
+/** The words of a title or a name, with their capitals, without accents and "'s": "Cash for Màrta's gig" = Cash, for, Marta, gig. */
 const wordsOf = (text: string | null | undefined): string[] =>
   (text ?? '')
     .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/['’]s(?![\p{L}\p{N}])/gu, '')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[łŁ]/g, (c) => (c === 'ł' ? 'l' : 'L'))
+    .replace(/[øØ]/g, (c) => (c === 'ø' ? 'o' : 'O'))
+    .replace(/['’]s(?![\p{L}\p{N}])/giu, '')
     .replace(/['’]/g, '')
-    .match(/[\p{L}\p{N}]+/gu) ?? [];
+    .match(/[\p{L}\p{N}\p{M}]+/gu) ?? [];
+
+/** First words of a name that alone don't say who: titles, stage names, everyday words. One or two letters don't either. */
+const NOT_ALONE = new Set(['the', 'mrs', 'miss', 'big', 'lil', 'little', 'old', 'kid', 'van', 'bill', 'art']);
 
 /**
  * How surely a title names someone: 2 = the full name, or the first name and an initial ("Marta C."), 1 = the first
- * name, 0 = not at all, another initial included ("Marta R." isn't Marta C.).
+ * name, 0 = not at all. Another initial or surname is someone else ("Marta R.", "Marta Ruiz" for Marta C.): after a
+ * first name alone only a number or a small word can follow ("Marta pay"), and only where the name has its capital.
  */
-function namedIn(title: string[], name: string[]): 0 | 1 | 2 {
+function namedIn(typed: string[], name: string[]): 0 | 1 | 2 {
+  const title = typed.map((w) => w.toLowerCase());
   const [first, ...rest] = name;
   if (!first) return 0;
+  const alone = first.length > 2 && !NOT_ALONE.has(first);
   let sure: 0 | 1 = 0;
   for (let i = 0; i < title.length; i++) {
     if (title[i] !== first) continue;
     const next = title[i + 1];
-    if (rest.length > 0 && rest.every((w, k) => title[i + 1 + k] === w)) return 2;
+    if (rest.length > 0 && name.join('').length > 2 && rest.every((w, k) => title[i + 1 + k] === w)) return 2;
+    if (!alone) continue;
     if (rest.length > 0 && next && /^\p{L}$/u.test(next)) {
       if (rest.some((w) => w.startsWith(next))) return 2;
       continue;
     }
-    sure = 1;
+    if (!next || /^\p{N}/u.test(next) || (/^\p{Lu}/u.test(typed[i]) && /^\p{Ll}/u.test(typed[i + 1]))) sure = 1;
   }
   return sure;
 }
@@ -185,16 +193,18 @@ function paysTypedAgain(rows: OverviewRows, year: number): Set<string> {
   const maybe = rows.expenses.flatMap((e) => {
     if (!e.eventId || !inYear(e.date, year) || toCents(e.amount) <= 0 || OTHER_THINGS.has(String(e.category ?? '').trim().toUpperCase())) return [];
     const title = wordsOf(e.title);
+    const nameOf = (name: string | null) => wordsOf(name).map((w) => w.toLowerCase());
     const people = [
-      ...rows.payouts.filter((p) => p.eventId === e.eventId).map((p) => ({ name: wordsOf(p.name), userId: p.userId as string | null })),
+      ...rows.payouts.filter((p) => p.eventId === e.eventId).map((p) => ({ name: nameOf(p.name), userId: p.userId as string | null })),
       // A sub is never in the payouts file.
-      ...rows.deputies.filter((d) => d.eventId === e.eventId).map((d) => ({ name: wordsOf(d.name), userId: null })),
+      ...rows.deputies.filter((d) => d.eventId === e.eventId).map((d) => ({ name: nameOf(d.name), userId: null })),
     ]
       .map((p) => ({ ...p, sure: namedIn(title, p.name) }))
       .filter((p) => p.sure > 0);
     // "Marta C." names Marta C., not Marta R. too.
     const named = people.filter((p) => !people.some((q) => q.name[0] === p.name[0] && q.sure > p.sure));
-    if (named.length === 0 || named.some((p) => p.name[0] !== named[0].name[0])) return [];
+    // Nobody, or two people: "Marta and Leo", "Marta C. and Marta R.".
+    if (named.length === 0 || (named.length > 1 && named[0].sure === 2) || named.some((p) => p.name[0] !== named[0].name[0])) return [];
     const theirs = named.map((p) => pays.find((x) => x.eventId === e.eventId && x.userId === p.userId && toCents(x.fee) === toCents(e.amount)));
     return theirs.every((x): x is PaidPayout => !!x) ? [{ e, theirs, sure: named[0].sure }] : [];
   });

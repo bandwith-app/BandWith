@@ -356,6 +356,13 @@ describe('a pay typed again as an expense: once in the year’s files', () => {
     expect(left(['Marta R.'])).toEqual(['Marta R.']);
     expect(left(['Marta'], [{ name: null as unknown as string }])).toEqual(['Marta']);
   });
+  it('someone else with that first name, or a name that is also a word: it stays', () => {
+    for (const title of ['Marta Ruiz', 'Cash for Marta Ruiz', 'marta ruiz', 'MARTA RUIZ']) expect(left([title]), title).toEqual([title]);
+    for (const [name, title] of [['A. Rossi', 'A new cable'], ['J. Smith', 'J hooks'], ['DJ Max', 'DJ controller'], ['Big Joe', 'Big amp'], ['St. Vincent', 'St. Mary hall fee'], ['Van Morrison', 'Van rental'], ['Bill Evans', 'Bill from the venue'], ['मीरा', 'मोर पंख']])
+      expect(left([title], [{ name }]), title).toEqual([title]);
+    for (const [name, title] of [['A. Rossi', 'Cash for A. Rossi'], ['DJ Max', 'DJ Max'], ['Bill Evans', 'bill evans pay'], ['Łukasz Nowak', 'Cash for Lukasz'], ['मीरा', 'मीरा']])
+      expect(left([title], [{ name }]), title).toEqual([]);
+  });
   it('two musicians with the same first name', () => {
     const both = [{ name: 'Marta C.' }, { name: 'Marta R.' }];
     // Each pay is one line, no more.
@@ -371,6 +378,7 @@ describe('a pay typed again as an expense: once in the year’s files', () => {
   it('two people named: not one’s pay', () => {
     const both = [{ name: 'Marta C.' }, { name: 'Leo M.' }];
     expect(left(['Marta and Leo', 'Marta C. + Leo'], both)).toEqual(['Marta and Leo', 'Marta C. + Leo']);
+    expect(left(['Marta C. and Marta R.'], [{ name: 'Marta C.' }, { name: 'Marta R.' }])).toEqual(['Marta C. and Marta R.']);
   });
   it('a gig in euros: in its own currency', () => {
     const r = make({ gig: { currency: 'EUR' } });
