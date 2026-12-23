@@ -710,6 +710,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   const songOnly = songOnlyOn && showLyrics && !!lyricsSong && !live?.v2;
   // Live v2 (plan part D): with a song open, the strip, the transport and one Options sheet.
   const v2Song = !!live?.v2 && showLyrics && !!lyricsSong;
+  // The Duo folded like a laptop: the song is on the upright half, over the page.
+  const laptopSong = v2Song && laptop && !regiaFull && !summaryOpen;
   // Live v2 owns the screen: no rail, pill or nav over it (src/lib/stageChrome.ts).
   useLiveOwnsScreen(!!live?.v2);
   // Live v2: this song's backing track is playing (on this phone as the Regia, or on the Regia's device).
@@ -1562,7 +1564,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                     : undefined
                 }
               >
-              {mine && <MyNotesBar className="shrink-0 pb-2" parts={v2Song ? 'content' : 'all'} />}
+              {mine && !laptopSong && <MyNotesBar className="shrink-0 pb-2" parts={v2Song ? 'content' : 'all'} />}
               {/* Inside the scope: My notes' buttons live in Options (the sheet portals to body). */}
               {v2Song && (
                 <StageV2Options
@@ -1671,6 +1673,50 @@ export const StageMode: React.FC<StageModeProps> = ({
                 </VoiceAssignmentScope>
               </div>
               </TransposeProvider>
+              {/* Live v2, Duo in Laptop pose (part D): the song on the upright half, B's deck on the flat half.
+                  Drawn over the page (a portal), but inside the notes' scope: a line held up there opens the note too. */}
+              {laptopSong && live && (
+                <FoldSplit
+                  variant="stage"
+                  // Explicit, as FloorWedgeMode: over Stage mode (120), and kept when a hub pane is open
+                  // (index.css hides splits without their own z-index while a hub fills the screen).
+                  zIndex={125}
+                  displayLabel={t('Song')}
+                  deckLabel={t('Controls')}
+                  display={
+                    <div className="bw-fold-pad flex flex-col gap-3 px-4 pt-3 pb-6 text-white">
+                      {/* Pinned: the display half scrolls to the lit line, the title stays in sight. */}
+                      <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
+                      {mine && <MyNotesBar className="shrink-0" parts="content" />}
+                      <TransposeProvider semitones={semitones} songKey={lyricsKey}>
+                        <FollowArea follow={follow} accent={accentColor}>
+                          <div data-v2-laptop-song>
+                            <SongBody
+                              song={lyricsContent}
+                              view={songView}
+                              songId={lyricsSong?.songId}
+                              title={lyricsSong?.title}
+                              size={lyricsSize.size}
+                              muted="text-white/60"
+                              line="border-white/25"
+                              className="w-full flex flex-col gap-6 pt-1 text-white"
+                              chartClassName="w-full flex flex-col gap-5 pt-1 text-white"
+                            />
+                          </div>
+                        </FollowArea>
+                      </TransposeProvider>
+                    </div>
+                  }
+                  deck={
+                    <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource} regia={regiaInDeck ? regiaBar : null}>
+                      {resumeLine}
+                      {/* The rehearsal's Pause, End and Summary (case 245): Live's timer bar is under the fold split. */}
+                      {session && <RehearsalDeckControls session={session} onShowSummary={() => setSummaryAsked(true)} />}
+                      {renderV2Transport({ onOptions: () => setOptionsOpen(true) })}
+                    </StageV2LaptopDeck>
+                  }
+                />
+              )}
               </PersonalLayerScope>
             </div>
           ) : (
@@ -1946,48 +1992,6 @@ export const StageMode: React.FC<StageModeProps> = ({
           }
         />
         </VoiceAssignmentScope>
-      )}
-      {/* Live v2, Duo in Laptop pose (part D): the song on the upright half, B's deck on the flat half. */}
-      {v2Song && laptop && live && !regiaFull && !summaryOpen && (
-        <FoldSplit
-          variant="stage"
-          // Explicit, as FloorWedgeMode: over Stage mode (120), and kept when a hub pane is open
-          // (index.css hides splits without their own z-index while a hub fills the screen).
-          zIndex={125}
-          displayLabel={t('Song')}
-          deckLabel={t('Controls')}
-          display={
-            <div className="bw-fold-pad flex flex-col gap-3 px-4 pt-3 pb-6 text-white">
-              {/* Pinned: the display half scrolls to the lit line, the title stays in sight. */}
-              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
-              <TransposeProvider semitones={semitones} songKey={lyricsKey}>
-                <FollowArea follow={follow} accent={accentColor}>
-                  <div data-v2-laptop-song>
-                    <SongBody
-                      song={lyricsContent}
-                      view={songView}
-                      songId={lyricsSong?.songId}
-                      title={lyricsSong?.title}
-                      size={lyricsSize.size}
-                      muted="text-white/60"
-                      line="border-white/25"
-                      className="w-full flex flex-col gap-6 pt-1 text-white"
-                      chartClassName="w-full flex flex-col gap-5 pt-1 text-white"
-                    />
-                  </div>
-                </FollowArea>
-              </TransposeProvider>
-            </div>
-          }
-          deck={
-            <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource} regia={regiaInDeck ? regiaBar : null}>
-              {resumeLine}
-              {/* The rehearsal's Pause, End and Summary (case 245): Live's timer bar is under the fold split. */}
-              {session && <RehearsalDeckControls session={session} onShowSummary={() => setSummaryAsked(true)} />}
-              {renderV2Transport({ onOptions: () => setOptionsOpen(true) })}
-            </StageV2LaptopDeck>
-          }
-        />
       )}
       {live?.countIn?.state?.on && (
         <StageCountInOverlay

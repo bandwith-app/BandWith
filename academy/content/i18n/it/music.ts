@@ -1561,7 +1561,7 @@ const music: AreaText = {
             "In Live tocca **Segna** quando qualcosa va sistemato: tiene il brano in corso e il minuto, e continuate a suonare.",
             "In pausa (o nel riepilogo) tocca **Da scrivere** e **Scrivi** su ogni segno: scegli su cosa lavorare (**Tempo**, **Tonalità**, **Finale**, **Solo**, **Da rivedere**, **Perfetto**, o **Ripetere una sezione** se il brano ha una struttura), aggiungi due parole e indica **Per chi è**.",
             "Ogni nota su un brano può dire **Dove nel brano**: una sezione e, se vuoi, una delle sue righe (**Riga (facoltativa)**).",
-            "In Live puoi anche tenere premuta una riga del testo e toccare **Nota per la band**: la nota si apre già su quel brano, sezione e riga. Mentre guidi un brano, tenere premuta una riga chiede invece di spostare la band: tocca **Note**.",
+            "In Live puoi anche tenere premuta una riga del testo e toccare **Nota per la band**: la nota si apre già su quel brano, sezione e riga. Mentre guidi un brano, tenere premuta una riga chiede invece di spostare la band: tocca **Note**, poi **Nuova nota**.",
             "Gli admin scrivono per tutta la band o per qualsiasi membro; i membri per la band o per sé. Tutta la band legge tutte le note.",
             "Chi riceve una nota tocca **Provato** dopo averci lavorato; un admin tocca **OK** quando la band ce l’ha (anche l’autore, per una nota ai membri).",
             "**Modifica** apre la nota; **Elimina** la toglie per la band con **Nota eliminata** e **Annulla** per 10 secondi. Chiuderla con modifiche chiede prima “Salvare le modifiche?”.",

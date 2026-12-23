@@ -1561,7 +1561,7 @@ const music: AreaText = {
             "No Live toque em **Marcar** quando algo precisar de trabalho: guarda a música que está tocando e o minuto, e vocês continuam tocando.",
             "Na pausa (ou no resumo) toque em **Para escrever** e em **Escrever** em cada marca: escolha no que trabalhar (**Andamento**, **Tom**, **Final**, **Solo**, **Revisar**, **Arrasou**, ou **Repetir uma seção** se a música tiver estrutura), escreva algumas palavras e diga **Para quem é**.",
             "Qualquer nota sobre uma música pode dizer **Onde na música**: uma seção e, se você quiser, uma das linhas dela (**Linha (opcional)**).",
-            "No Live, você também pode segurar uma linha da letra e tocar em **Nota para a banda**: a nota já abre nessa música, seção e linha. Enquanto você conduz uma música, segurar uma linha pergunta se é para mover a banda: toque em **Notas**.",
+            "No Live, você também pode segurar uma linha da letra e tocar em **Nota para a banda**: a nota já abre nessa música, seção e linha. Enquanto você conduz uma música, segurar uma linha pergunta se é para mover a banda: toque em **Notas** e depois em **Nova nota**.",
             "Admins escrevem para a banda toda ou para qualquer membro; membros, para a banda ou para si mesmos. A banda toda lê todas as notas.",
             "Quem recebe a nota toca em **Praticado** depois de trabalhar nela; um admin toca em **OK** quando a banda já tem (o autor também, numa nota para membros).",
             "**Editar** abre a nota; **Excluir** a remove para a banda com **Nota excluída** e **Desfazer** por 10 segundos. Fechá-la com alterações pergunta antes “Salvar as alterações?”.",

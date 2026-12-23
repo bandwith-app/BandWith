@@ -919,6 +919,9 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     if (press.current) window.clearTimeout(press.current.timer);
   };
 
+  // The song changed under the finger (a pedal, the setlist): the place held is another song's now.
+  useEffect(() => () => window.clearTimeout(press.current?.timer), [follow.songId]);
+
   const on = follow.active && !!frame;
   // Placing a note (Options, Add note): the line is for the note, held or tapped.
   const noting = !!usePersonalScope()?.picking;

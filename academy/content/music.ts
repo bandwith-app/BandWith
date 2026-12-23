@@ -1558,7 +1558,7 @@ const music: AreaModule = {
             "In Live tap **Mark** when something needs work: it keeps the song playing and the minute, and you go on playing.",
             "At the pause (or in the summary) tap **To write** and **Write** each mark: pick what to work on (**Tempo**, **Key**, **Ending**, **Solo**, **Review**, **Nailed it**, or **Repeat a section** when the song has a structure), add a few words, and say **Who it’s for**.",
             "Any note on a song can say **Where in the song**: a section and, if you want, one of its lines (**Line (optional)**).",
-            "In Live you can also hold a line of the lyrics and tap **Note for the band**: the note opens already on that song, section and line. While you lead a song, holding a line asks to move the band instead: tap **Notes**.",
+            "In Live you can also hold a line of the lyrics and tap **Note for the band**: the note opens already on that song, section and line. While you lead a song, holding a line asks to move the band instead: tap **Notes**, then **New note**.",
             "Admins write for the whole band or for any member; members write for the band or for themselves. The whole band reads every note.",
             "Whoever a note is for taps **Practiced** after working on it; an admin taps **OK** when the band has it (the author can too, on a note to members).",
             "**Edit** opens the note; **Delete** removes it for the band with **Note deleted** and **Undo** for 10 seconds. Closing it with changes asks “Save your changes?” first.",

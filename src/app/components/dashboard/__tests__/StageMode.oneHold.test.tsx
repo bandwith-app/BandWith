@@ -20,6 +20,7 @@ import { StageMode, type StageLiveControls, type StageSong } from '../StageMode'
 import { PersonalLayerSheets } from '@/app/components/songs/PersonalLayer';
 import { nowMs } from '@/lib/stageClick';
 import { startPlayhead, type PlayheadState } from '@/lib/playhead';
+import { computePosture, updatePosture, SETTLE_MS } from '@/lib/posture';
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -37,6 +38,7 @@ afterEach(() => {
   const close = screen.queryByRole('dialog', { name: 'Note on this line' });
   if (close) fireEvent.click(within(close).getByRole('button', { name: 'Close' }));
   cleanup();
+  act(() => updatePosture(computePosture({ viewport: { w: 393, h: 852 } })));
   vi.useRealTimers();
 });
 
@@ -60,11 +62,15 @@ const UNTIMED: StageSong = { id: 'r1', songId: 's1', title: 'Canal Street', key:
 
 const playing = (ms = 2_500): PlayheadState => startPlayhead({ from: 'leader-phone', songId: 'r1', bpm: 120, startAt: nowMs() - ms });
 
-function show({ head, leader = true, song = TIMED }: { head: PlayheadState | null; leader?: boolean; song?: StageSong }) {
+/** The next song, with a line in the same place. */
+const OTHER: StageSong = { ...TIMED, id: 'r2', songId: 's2', title: 'Rooftop' };
+let changeSong = () => {};
+
+function show({ head, leader = true, song = TIMED, kind }: { head: PlayheadState | null; leader?: boolean; song?: StageSong; kind?: 'gig' | 'rehearsal' }) {
   const set = vi.fn();
-  const live: StageLiveControls = {
+  const live = (index: number): StageLiveControls => ({
     v2: true,
-    index: 0,
+    index,
     select: vi.fn(),
     go: vi.fn(),
     following: true,
@@ -78,13 +84,15 @@ function show({ head, leader = true, song = TIMED }: { head: PlayheadState | nul
     skipped: new Set(),
     click: { state: null, mine: false, offset: 0, setOn: vi.fn() },
     playhead: { state: head, mine: leader, offset: 0, set, clientId: leader ? 'leader-phone' : 'member-phone' },
-  };
-  render(
+  });
+  const page = (index: number) => (
     <>
-      <StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={[song]} bandId="b1" live={live} onClose={vi.fn()} />
+      <StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" kind={kind} steps={[]} songs={[song, OTHER]} bandId="b1" live={live(index)} onClose={vi.fn()} />
       <PersonalLayerSheets />
-    </>,
+    </>
   );
+  const { rerender } = render(page(0));
+  changeSong = () => rerender(page(1));
   const tabs = screen.queryByRole('tablist', { name: 'Setlist' });
   if (tabs) fireEvent.click(within(tabs).getAllByRole('tab')[1]);
   return set;
@@ -100,6 +108,12 @@ const hold = (el: Element = LINE()) => {
   fireEvent.click(el);
   wait(50);
 };
+/** The Duo folded like a laptop: the song on the upright half, over the page. */
+const fold = () => {
+  act(() => updatePosture(computePosture({ viewport: { w: 669, h: 900 }, division: { x: 0, y: 440, w: 669, h: 20 }, hinge: 'half-open' })));
+  wait(SETTLE_MS);
+};
+const UP = () => document.querySelector('.bw-fold-display [data-line="1:1"]')!;
 const note = () => screen.queryByRole('dialog', { name: 'Note on this line' });
 const ask = () => screen.queryByRole('alertdialog');
 
@@ -165,5 +179,65 @@ describe('a line held in Live: one press, one answer', () => {
     hold();
     expect(ask()).toBeNull();
     expect(note()).not.toBeNull();
+  });
+
+  it('a second right click on the same line answers too', () => {
+    show({ head: playing() });
+    const rightClick = () => {
+      fireEvent.pointerDown(LINE(), { clientX: 10, clientY: 10, button: 2, pointerType: 'mouse', isPrimary: true });
+      fireEvent.contextMenu(LINE());
+    };
+    rightClick();
+    fireEvent.click(within(ask()!).getByRole('button', { name: 'Cancel' }));
+    expect(ask()).toBeNull();
+    rightClick();
+    expect(ask()).not.toBeNull();
+    expect(note()).toBeNull();
+  });
+
+  it('the song changes under the finger: nothing opens for the new one', () => {
+    show({ head: { ...playing(), songId: 'r2' } });
+    fireEvent.pointerDown(LINE(), { clientX: 10, clientY: 10, button: 0, isPrimary: true });
+    wait(300);
+    act(() => changeSong());
+    wait(1_000);
+    expect(ask()).toBeNull();
+    expect(note()).toBeNull();
+  });
+});
+
+describe('the Duo folded like a laptop: the same answers on the upright half', () => {
+  it('a member, and the leader with the song stopped: the note', () => {
+    fold();
+    show({ head: playing(), leader: false });
+    hold(UP());
+    expect(note()).not.toBeNull();
+    fireEvent.click(within(note()!).getByRole('button', { name: 'Close' }));
+    cleanup();
+    show({ head: { ...playing(), on: false } });
+    hold(UP());
+    expect(note()).not.toBeNull();
+    expect(ask()).toBeNull();
+  });
+
+  it('the leader, the song playing: only the question', () => {
+    fold();
+    show({ head: playing() });
+    hold(UP());
+    expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+    expect(note()).toBeNull();
+  });
+
+  it('Options, Note: the song up there takes the note, with one bar that says so', () => {
+    fold();
+    show({ head: playing() });
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add note' }));
+    wait(500);
+    expect(screen.getAllByRole('status', { name: 'Adding a note' })).toHaveLength(1);
+    fireEvent.click(UP().closest('[role="button"]')!);
+    wait(50);
+    expect(screen.getByRole('button', { name: 'Save note' })).toBeTruthy();
+    expect(ask()).toBeNull();
   });
 });
