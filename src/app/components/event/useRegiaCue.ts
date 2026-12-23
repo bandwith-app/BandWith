@@ -6,9 +6,9 @@
  */
 import { useMemo } from 'react';
 import { liveArrangement } from '@/lib/arrangement';
-import { countInPlan, type CountInState } from '@/lib/countIn';
+import type { CountInState } from '@/lib/countIn';
 import { buildTimeline, type PlayheadState } from '@/lib/playhead';
-import { audioCue } from '@/lib/playSequence';
+import { audioCue, countedIn } from '@/lib/playSequence';
 import { normalizeLyrics } from '@/lib/songFormat';
 import { songTempo } from '@/lib/tempoMap';
 import type { SongChart } from '@/lib/ireal';
@@ -33,10 +33,6 @@ export interface CueSong {
   /** D4: the sections the cut track plays (songs.track_arrangement, raw). */
   trackArrangement?: unknown;
 }
-
-/** The count-in this playhead starts on (Play, Resume): it ends where the playhead begins. */
-const countedIn = (state: PlayheadState, countIn: CountInState | null | undefined) =>
-  !!countIn?.on && countIn.songId === state.songId && Math.abs(countIn.startAt + countInPlan(countIn).endAt - state.startAt) < 1;
 
 export function regiaCueOf(state: PlayheadState | null | undefined, offset: number, songs: CueSong[], countIn?: CountInState | null): RegiaCue | null {
   if (!state?.on) return null;

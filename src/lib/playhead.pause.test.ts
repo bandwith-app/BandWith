@@ -12,6 +12,7 @@ import {
   pausedPosition,
   pausePlayhead,
   playheadAt,
+  releaseHold,
   setPlayheadSpeed,
   startPlayhead,
   stopPlayhead,
@@ -61,11 +62,22 @@ describe('pause', () => {
     expect(pausePlayhead(again, 91_000, tl)).toMatchObject({ paused: true, bar: 11 });
   });
 
-  it('during Hold: the bar of the round being played, and the Hold ends', () => {
+  it('during Hold: the bar of the round being played, still on Hold', () => {
     const held = holdSection(play(), 9 * 2_000, tl);
     // The Chorus (bars 9 to 16) a second time round: bar 10 again.
     const s = pausePlayhead(held, 17 * 2_000 + 100, tl);
-    expect(s).toMatchObject({ paused: true, bar: 9, hold: null });
+    expect(s).toMatchObject({ on: false, paused: true, bar: 9, hold: [8, 15] });
+    // Resumed, the section goes on repeating; stopped in the count-in, it still does.
+    const again = resume(s)!.playhead;
+    expect(again).toMatchObject({ on: true, bar: 9, hold: [8, 15] });
+    expect(playheadAt(tl, again, again.startAt + 7 * 2_000 + 100).bar).toBe(8);
+    expect(pausePlayhead(again, again.startAt - 500, tl)).toMatchObject({ paused: true, bar: 9, hold: [8, 15] });
+    // Another bar of the section keeps it, one outside ends it, like a jump.
+    expect(movePause(s, 12, tl).hold).toEqual([8, 15]);
+    expect(movePause(s, 3, tl).hold).toBeNull();
+    // Let go while paused: paused there, without it.
+    expect(releaseHold(s, 99_000, tl)).toMatchObject({ on: false, paused: true, bar: 9, hold: null });
+    expect(stopPlayhead(s).hold).toBeNull();
   });
 
   it('waiting on a fermata: that bar', () => {

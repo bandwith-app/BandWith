@@ -33,7 +33,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Les boutons en bas",
         items: [
           "**Précédent** et **Suivant** vont au morceau précédent et au suivant. Sur un écran étroit, ce sont seulement des flèches.",
-          "Le bouton du milieu change selon le moment. Pour l’admin qui mène, c’est **Play**, **Arrêter**, ou **Tu mènes** sur un morceau sans BPM (voir [[live-v2-lead-a-song]]).",
+          "Le bouton du milieu change selon le moment. Pour l’admin qui mène, c’est **Play**, **Arrêter** (en répétition, **Pause**), ou **Tu mènes** sur un morceau sans BPM (voir [[live-v2-lead-a-song]]).",
           "Pour un membre, c’est **Tu suis**, **Revenir** ou **Suivre** (voir [[live-v2-follow-the-leader]]).",
         ],
       },
@@ -131,7 +131,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Va au morceau avec **Suivant**, **Précédent** ou depuis la setlist.",
           "Touche **Play**. Dessous tu lis le tempo du décompte, par exemple « Décompte · 100 BPM ».",
           "Regarde le décompte : il défile sur tous les téléphones. Sur son dernier temps, l’écran affiche **Premier accord** avec l’accord sur lequel partir.",
-          "Joue : le morceau démarre à la mesure 1 pour tout le monde. Le bouton est maintenant **Arrêter**. Touche-le pour arrêter le décompte ou le morceau pour tout le groupe.",
+          "Joue : le morceau démarre à la mesure 1 pour tout le monde. Le bouton est maintenant **Arrêter**. Touche-le pour arrêter le décompte ou le morceau pour tout le groupe. En répétition, c’est **Pause**, puis **Reprendre** depuis cette mesure ou **Du début** (voir [[stage-mode]]).",
         ],
       },
       {

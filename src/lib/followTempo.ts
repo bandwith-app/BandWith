@@ -78,7 +78,8 @@ export function followContext(timeline: Timeline, lyrics: string | null | undefi
 export type FollowStatus =
   | { kind: 'starting' }
   | { kind: 'waiting' }
-  | { kind: 'paused' }
+  /** `held`: the section goes on repeating after Resume. */
+  | { kind: 'paused'; held?: boolean; label: string | null }
   | { kind: 'end' }
   | { kind: 'holding'; label: string | null }
   | { kind: 'last'; label: string | null }
@@ -135,7 +136,7 @@ export function followFrame(ctx: FollowContext, pos: PlayheadPosition, state: Pi
   const line = li >= 0 && ctx.lines[li] ? `${ctx.lines[li].section}:${ctx.lines[li].line}` : null;
   const chart = timeline.source === 'chart';
   let status: FollowStatus;
-  if (state.paused) status = { kind: 'paused' };
+  if (state.paused) status = { kind: 'paused', ...(state.hold ? { held: true } : {}), label };
   else if (pos.before) status = { kind: 'starting' };
   else if (pos.waiting) status = { kind: 'waiting' };
   else if (pos.done) status = { kind: 'end' };

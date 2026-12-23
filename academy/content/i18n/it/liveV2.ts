@@ -33,7 +33,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "I pulsanti in basso",
         items: [
           "**Indietro** e **Avanti** portano al brano precedente e al successivo. Su uno schermo stretto sono solo frecce.",
-          "Il pulsante al centro cambia secondo il momento. Per l’admin che guida è **Play**, **Stop**, oppure **Guidi tu** su un brano senza BPM (vedi [[live-v2-lead-a-song]]).",
+          "Il pulsante al centro cambia secondo il momento. Per l’admin che guida è **Play**, **Stop** (in prova, **Pausa**), oppure **Guidi tu** su un brano senza BPM (vedi [[live-v2-lead-a-song]]).",
           "Per un membro è **Stai seguendo**, **Torna ora** oppure **Segui** (vedi [[live-v2-follow-the-leader]]).",
         ],
       },
@@ -131,7 +131,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Vai al brano con **Avanti**, **Indietro** o dalla scaletta.",
           "Tocca **Play**. Sotto leggi il tempo del conteggio, per esempio “Conteggio · 100 BPM”.",
           "Guarda il conteggio: scorre su ogni telefono. Sull’ultimo movimento lo schermo mostra **Primo accordo** con l’accordo su cui partire.",
-          "Suona: il brano parte dalla battuta 1 per tutti. Il pulsante ora è **Stop**. Toccalo per fermare il conteggio o il brano per tutta la band.",
+          "Suona: il brano parte dalla battuta 1 per tutti. Il pulsante ora è **Stop**. Toccalo per fermare il conteggio o il brano per tutta la band. In prova è **Pausa**, poi **Riprendi** da quella battuta o **Dall’inizio** (vedi [[stage-mode]]).",
         ],
       },
       {

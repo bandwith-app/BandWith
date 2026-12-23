@@ -305,6 +305,8 @@ export interface FollowTempo {
   pause: () => void;
   /** The band is paused on this song (state.bar: where it resumes from). */
   paused: boolean;
+  /** Playing since a bar in the middle of the song (Resume, Sync here): that bar; 0 from the top. */
+  fromBar: number;
   /** Leader: a tap on the song (a bar, a line, a section heading) moves everyone there. */
   tap: (target: EventTarget | null) => boolean;
   /** Live v2: chord-level sync is on (the chord now and the next one light, not just the bar). */
@@ -447,13 +449,14 @@ export function useFollowTempo(opts: {
     const startAt = leaderStartAt({ now: nowMs(), click: clickState, barMs: barMs(ctx.timeline.bars[0].meter, song.bpm * (ctx.timeline.bars[0].tempo ?? 1)) });
     send(startPlayhead({ from: playhead.clientId, songId: song.id ?? null, bpm: song.bpm, startAt, prev: state }));
   };
+  const letGo = (s: PlayheadState, now: number, c: FollowContext) => releaseHold(s, now, c.timeline);
   const withState = (fn: (s: PlayheadState, now: number, c: FollowContext) => PlayheadState) => () => {
     const s = mineNow();
-    if (!leader || !ctx || !s?.on) return;
+    if (!leader || !ctx || !s || !(s.on || (fn === letGo && s.paused))) return;
     send(fn(s, nowMs(), ctx));
   };
   const hold = withState((s, now, c) => holdSection(s, now, c.timeline));
-  const release = withState((s, now, c) => releaseHold(s, now, c.timeline));
+  const release = withState(letGo);
   const goOn = withState((s, now, c) => continuePlayhead(s, now, c.timeline));
   const stop = withState((s) => stopPlayhead(s));
   const pause = withState((s, now, c) => pausePlayhead(s, now, c.timeline));
@@ -575,6 +578,7 @@ export function useFollowTempo(opts: {
     stop,
     pause,
     paused,
+    fromBar: state?.on && (state.songId ?? null) === (song?.id ?? null) ? state.bar : 0,
     tap,
     chords: !!chordSync,
     v2,
@@ -610,7 +614,7 @@ export function statusText(status: FollowStatus, t: T): string {
     case 'starting':
       return t('Starting…');
     case 'paused':
-      return t('Paused');
+      return status.held ? `${t('Paused')} · ${status.label ? t('Repeating {section}', { section: nameOf(status.label, t)! }) : t('Repeating this section')}` : t('Paused');
     case 'waiting':
       return t('Waiting for the leader');
     case 'end':
@@ -720,10 +724,11 @@ export const FollowLeaderButtons: React.FC<{
   const frame = useFrame(follow);
   if (!follow.leader || !follow.shown) return null;
   const running = follow.active && !!frame && frame.status.kind !== 'end' && frame.status.kind !== 'paused';
-  const held = frame?.status.kind === 'holding';
+  // Paused with Hold on: it can be let go before Resume.
+  const held = frame?.status.kind === 'holding' || (frame?.status.kind === 'paused' && !!frame.status.held);
   return (
     <span className={cn('flex items-center gap-2 shrink-0', className)}>
-      {!running ? (
+      {!running && !held ? (
         // Live v2: Play (count-in, then the song) is the one start: no second Start here.
         noStart ? null : (
           <FollowButton onPress={follow.start} tone="accent" accent={accent} big={big}>
@@ -789,7 +794,7 @@ export const FollowStrip: React.FC<{
   // Over a live v2 song only what needs a hand: a section being repeated (Let go) or a wait (Go on).
   // Hold and Tap tempo are in Options; where we are is the strip / deck / rail.
   // (And while bar 1 is coming, the leader is told how to re-align.)
-  if (compact && !(follow.active && frame && (frame.status.kind === 'holding' || frame.status.kind === 'waiting' || (follow.leader && frame.status.kind === 'starting' && !countingIn)))) return null;
+  if (compact && !(follow.active && frame && (frame.status.kind === 'holding' || frame.status.kind === 'waiting' || (frame.status.kind === 'paused' && frame.status.held) || (follow.leader && frame.status.kind === 'starting' && !countingIn)))) return null;
   if (noStatus && !follow.leader) return null;
   const text =
     follow.active && frame
@@ -1190,6 +1195,8 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
   });
 
   // Counting in: the song starts under the strip, its first line lit (after Follow's own marks above).
+  // Resumed from the middle: where it goes on from, never the song's first line.
+  const resumedAt = follow.fromBar && follow.ctx ? followFrame(follow.ctx, pausedPosition(follow.ctx.timeline, { bpm: 120, bar: follow.fromBar }), { hold: null }) : null;
   const firstPlayed = follow.ctx?.timeline.cues[0]?.line;
   const firstLine = firstPlayed != null ? follow.ctx?.lines[firstPlayed] : undefined;
   const firstBar = follow.ctx?.timeline.source === 'chart' ? follow.ctx.timeline.bars[0] : undefined;
@@ -1198,8 +1205,9 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     running: follow.running,
     // "Hide moving highlight" on this phone (new Live): no light here either.
     light: !follow.v2 || follow.on,
-    firstLine: firstLine ? `${firstLine.section}:${firstLine.line}` : null,
-    firstCell: firstBar ? `${firstBar.section}:${firstBar.bar}` : null,
+    firstLine: resumedAt ? resumedAt.line : firstLine ? `${firstLine.section}:${firstLine.line}` : null,
+    firstCell: resumedAt ? resumedAt.cell : firstBar ? `${firstBar.section}:${firstBar.bar}` : null,
+    resumed: !!resumedAt,
   });
 
   return (

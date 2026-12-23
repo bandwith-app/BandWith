@@ -780,6 +780,7 @@ export function holdSection(state: PlayheadState, now: number, timeline: Timelin
 }
 
 export function releaseHold(state: PlayheadState, now: number, timeline: Timeline): PlayheadState {
+  if (state.paused) return { ...state, seq: nextSeq(state.seq), hold: null };
   return { ...state, ...rebase(timeline, state, now), seq: nextSeq(state.seq), hold: null };
 }
 
@@ -812,7 +813,8 @@ export function stopPlayhead(state: PlayheadState): PlayheadState {
 export const inPlace = (state: PlayheadState | null | undefined): boolean => !!state && (state.on || !!state.paused);
 
 /**
- * Pause: Resume goes on from the start of the bar being played (a Hold ends).
+ * Pause: Resume goes on from the start of the bar being played, still repeating
+ * the section if it is on Hold.
  * During Resume's own count-in: back to the same place. During the first
  * count-in, or past the end: a plain stop, there is no place to keep.
  */
@@ -820,17 +822,19 @@ export function pausePlayhead(state: PlayheadState, now: number, timeline: Timel
   const pos = playheadAt(timeline, state, now, 0);
   const off = stopPlayhead(state);
   if (pos.done || (pos.before && state.bar === 0)) return off;
-  return { ...off, bar: pos.bar, paused: true };
+  return { ...off, bar: pos.bar, hold: state.hold, paused: true };
 }
 
-/** While paused, another place to resume from: the bar `at` (a bar position) is in. */
+/** While paused, another place to resume from: the bar `at` (a bar position) is in. Hold ends unless the bar is in it. */
 export function movePause(state: PlayheadState, at: number, timeline: Timeline): PlayheadState {
   if (!state.paused) return state;
-  return { ...state, seq: nextSeq(state.seq), bar: Math.min(Math.max(0, Math.floor(at + 1e-9)), timeline.bars.length - 1) };
+  const bar = Math.min(Math.max(0, Math.floor(at + 1e-9)), timeline.bars.length - 1);
+  const hold = state.hold && state.hold[0] <= bar && bar <= state.hold[1] ? state.hold : null;
+  return { ...state, seq: nextSeq(state.seq), bar, hold };
 }
 
 /** Where a paused song is: the start of its bar, whatever the clocks say. */
-export function pausedPosition(timeline: Timeline, state: PlayheadState): PlayheadPosition {
+export function pausedPosition(timeline: Timeline, state: Pick<PlayheadState, 'bpm' | 'bar'>): PlayheadPosition {
   return playheadAt(timeline, { bpm: state.bpm, bar: Math.min(state.bar, timeline.bars.length - 1), startAt: 0, hold: null }, 0);
 }
 

@@ -250,7 +250,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   // the band's lines and chords running over a silent file).
   const syncHere = !!sync?.songId && sync.songId === shown.id && !cued;
   const syncPause = syncHere ? sync?.pause : undefined;
-  const syncPaused = !cued && sync?.paused?.songId === shown.id ? sync.paused : undefined;
+  const syncPaused = !cued && sync?.paused && sync.paused.songId === shown.id ? sync.paused : undefined;
   const playLabel = loading
     ? t('Loading…')
     : syncPaused

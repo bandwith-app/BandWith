@@ -772,7 +772,7 @@ export const CloseWhenPicking: React.FC<{ onPick: () => void }> = ({ onPick }) =
 export const V2LeaderTools: React.FC<{ follow: FollowTempo; accent: string }> = ({ follow, accent }) => {
   const t = useT();
   const frame = useFollowFrame(follow);
-  if (!follow.leader || !follow.active || !frame || frame.status.kind === 'end') return null;
+  if (!follow.leader || !follow.active || !frame || frame.status.kind === 'end' || (frame.status.kind === 'paused' && !frame.status.held)) return null;
   return (
     <div data-v2-leader-tools className="flex flex-wrap items-center justify-between gap-3 py-2 border-b border-white/10">
       <span className="bw-body">{t('While the song plays')}</span>

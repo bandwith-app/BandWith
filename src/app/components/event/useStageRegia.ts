@@ -525,7 +525,7 @@ export function useStageRegia({
   }, []);
 
   // Live v2: the file follows the shared playhead (Play counted in, Sync here, Stop).
-  const cueKey = cue ? `${cue.songId}:${Math.round(cue.zeroAt)}` : null;
+  const cueKey = cue ? `${cue.songId}:${Math.round(cue.zeroAt)}:${cue.startAt != null ? Math.round(cue.startAt) : ''}` : null;
   const cueNow = useRef(cue);
   cueNow.current = cue;
   useEffect(() => {
@@ -535,6 +535,11 @@ export function useStageRegia({
     if (!next) {
       // The playhead stopped: so does a file that was playing on it.
       if (prev) void stop();
+      return;
+    }
+    // The same cue, its count-in over and gone: nothing moved.
+    if (prev && prev.songId === next.songId && Math.round(prev.zeroAt) === Math.round(next.zeroAt) && next.startAt == null) {
+      cueRef.current = next;
       return;
     }
     const song = ctx.current.songs.find((s) => s.id === next.songId);
@@ -548,6 +553,13 @@ export function useStageRegia({
     if (prev && prev.songId === song.id && fileRef.current === song.id && snapNow?.status === 'playing') {
       // Same song, moved (Sync here): back on the playhead if it drifted.
       cueRef.current = next;
+      // Resume, its count-in heard after it (this device just opened Live): silent until its bar.
+      if (next.startAt != null && next.startAt > clockNow()) {
+        void player!.stop(0).then(() => {
+          if (cueRef.current === next) void start({ id: song.id, title: song.title, audio: song.audio }, next.zeroAt, next.startAt);
+        });
+        return;
+      }
       const want = clockNow() - next.zeroAt;
       if (Math.abs(want - snapNow.positionMs) > CUE_DRIFT_MS) player?.seek?.(Math.max(0, want));
       publish({ on: true });

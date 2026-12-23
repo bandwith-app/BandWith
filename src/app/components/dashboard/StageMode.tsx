@@ -66,6 +66,7 @@ import type { LiveSongFields } from '@/lib/stageSongs';
 import { arrangementOrder, arrangementWords, resolveArrangement, trackArrangementFor } from '@/lib/arrangement';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { buildTimeline, stopPlayhead } from '@/lib/playhead';
+import { countedIn } from '@/lib/playSequence';
 import { saveArrangement } from '@/lib/services/arrangements';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { ArrangementSheet } from './ArrangementSheet';
@@ -728,7 +729,10 @@ export const StageMode: React.FC<StageModeProps> = ({
           : t('Offline');
   // Live v2: the first chord on the count-in's last beat (the start cue's, else the song's; transposed for me).
   const countSong = live?.countIn?.state?.on ? songs.find((s) => !!s.id && s.id === live.countIn!.state!.songId) : undefined;
-  const countFirstRaw = live?.v2 && countSong ? (resolveStartCue(countSong.startCue, countSong.setlistStartCue)?.first ?? (countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline) : undefined)) : undefined;
+  // Resume (rehearsals): the chord of the bar it comes back on.
+  const headNow = live?.playhead?.state;
+  const resumeBar = headNow?.on && headNow.bar > 0 && countedIn(headNow, live?.countIn?.state) ? headNow.bar : 0;
+  const countFirstRaw = live?.v2 && countSong && resumeBar ? (countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline, resumeBar) : undefined) : live?.v2 && countSong ? (resolveStartCue(countSong.startCue, countSong.setlistStartCue)?.first ?? (countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline) : undefined)) : undefined;
   const countFirst = countFirstRaw ? chordLabel(countSong === lyricsSong ? transposeChord(countFirstRaw, semitones) : countFirstRaw) : null;
   // The count starts while the setlist is up here: the song opens, its first line lit, there is
   // about a bar to find it (owner 12-22). Once per count: back to the setlist by hand stays. Not for
@@ -759,7 +763,12 @@ export const StageMode: React.FC<StageModeProps> = ({
   };
   const pauseSong = flip(follow.pause);
   const resumeSong = flip(() => follow.ctx && countUi.resume(follow.ctx.timeline));
-  const stopCounting = flip(countUi.stop);
+  const playSong = flip(countUi.start);
+  // The setlist on a phone has the same Pause and Resume (Play there would start from bar 1).
+  const bandButton =
+    canPause && !countUi.counting && (follow.paused || (playheadHere && !songEnded)) ? (
+      <CountInButton counting={false} band={follow.paused ? 'resume' : 'pause'} place={pausedAt} onPress={follow.paused ? resumeSong : pauseSong} />
+    ) : null;
   // The rehearsal is over: so is the pause.
   const sessionOver = session?.status === 'ended';
   const forgetPause = useRef(() => {});
@@ -1063,12 +1072,11 @@ export const StageMode: React.FC<StageModeProps> = ({
         canNext={current < songs.length - 1}
         onPrev={() => live.go(-1)}
         onNext={() => live.go(1)}
-        onPlay={countUi.start}
-        onStop={() => {
-          if (countUi.counting && canPause) return stopCounting();
+        onPlay={playSong}
+        onStop={flip(() => {
           if (countUi.counting) countUi.stop();
-          follow.stop();
-        }}
+          if (!countUi.counting || !canPause) follow.stop();
+        })}
         onPause={pauseSong}
         onResume={resumeSong}
         place={pausedAt}
@@ -1918,7 +1926,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 accent={accentColor}
               />
             )}
-            {countButton}
+            {bandButton ?? countButton}
             <button
               type="button"
               disabled={current >= songs.length - 1}

@@ -6678,7 +6678,7 @@ const dict: Dictionary = {
   "Another admin took the lead": "Un altro admin ha preso la guida",
   "Back at {title}": "Di nuovo su {title}",
   "Start from the top": "Ricomincia dall’inizio",
-  "From the top": "Da capo",
+  "From the top": "Dall’inizio",
   "Pause the song for everyone": "Metti in pausa il brano per tutti",
   "Resume from {place}, counted in": "Riprendi da {place}, con il conteggio",
   "Resume from here?": "Riprendere da qui?",

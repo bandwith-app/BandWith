@@ -1,8 +1,8 @@
 import React from 'react';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { createPortal } from 'react-dom';
-import { Play, Square, Timer, X } from '@/app/components/icons';
-import { planPlay, planResume } from '@/lib/playSequence';
+import { Pause, Play, Square, Timer, X } from '@/app/components/icons';
+import { countedIn, planPlay, planResume } from '@/lib/playSequence';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -230,8 +230,8 @@ export function useCountInUi(opts: {
     countIn.set(stopCountIn(state));
     const head = playhead?.state;
     if (!head?.on) return;
-    // Counting a resume in (from the middle of the song): back to paused, in the same place.
-    playhead!.set(head.bar > 0 ? { ...stopPlayhead(head), paused: true } : stopPlayhead(head));
+    // Counting a Resume in (from the middle of the song): back to paused, in the same place.
+    playhead!.set(head.bar > 0 && countedIn(head, state) ? { ...stopPlayhead(head), hold: head.hold, paused: true } : stopPlayhead(head));
   };
   return { state, counting, available, forceable, start, resume, startFor, canStartFor, stop, mine: !!countIn?.mine };
 }
@@ -551,8 +551,28 @@ function usePane(over: string | undefined): { left: number; width: number } | nu
 }
 
 /** The leader's Count in, next to the click: starts it for the band, or stops it. Live v2: "Play" (count-in, then the song). */
-export const CountInButton: React.FC<{ counting: boolean; onPress: () => void; className?: string; play?: boolean }> = ({ counting, onPress, className, play }) => {
+export const CountInButton: React.FC<{
+  counting: boolean;
+  onPress: () => void;
+  className?: string;
+  play?: boolean;
+  /** Rehearsals: the band plays this song (Pause) or is paused in it (Resume, from `place`). */
+  band?: 'pause' | 'resume';
+  place?: string;
+}> = ({ counting, onPress, className, play, band, place }) => {
   const t = useT();
+  if (band)
+    return (
+      <button
+        type="button"
+        onClick={onPress}
+        aria-label={band === 'pause' ? t('Pause the song for everyone') : place ? t('Resume from {place}, counted in', { place }) : t('Resume')}
+        className={cn('min-h-14 min-w-16 px-3 rounded-[20px] flex flex-col items-center justify-center leading-none bg-white/10 text-white', className)}
+      >
+        {band === 'pause' ? <Pause className="w-5 h-5" aria-hidden /> : <Play className="w-5 h-5" aria-hidden />}
+        <span className="bw-label-xs mt-1">{band === 'pause' ? t('Pause') : t('Resume')}</span>
+      </button>
+    );
   const Icon = play && !counting ? Play : Timer;
   return (
     <button

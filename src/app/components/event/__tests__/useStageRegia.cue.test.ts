@@ -195,7 +195,30 @@ describe('useStageRegia v2: the file follows the shared playhead', () => {
     expect(seeks(p)).toEqual([40_000]);
     await advance(10);
     expect(p.play).toHaveBeenCalledTimes(1);
-    expect(seeks(p).at(-1)).toBe(40_000);
+    expect(seeks(p).slice(-1)).toEqual([40_000]);
+  });
+
+  it('Resume heard before its count-in (this device just opened Live): silent again until its bar', async () => {
+    const { result, rerender, players } = setup();
+    act(() => result.current.turnOn());
+    const bar = clock() + 3_000;
+    rerender({ cue: cueAt(bar - 40_000) });
+    const p = withSeek(players[0]);
+    await advance(200);
+    expect(p.play).toHaveBeenCalledTimes(1);
+    rerender({ cue: { ...cueAt(bar - 40_000), startAt: bar } });
+    await advance(100);
+    expect(p.snapshot().status).not.toBe('playing');
+    await advance(2_690);
+    expect(p.play).toHaveBeenCalledTimes(1);
+    await advance(10);
+    expect(p.play).toHaveBeenCalledTimes(2);
+    expect(seeks(p).slice(-1)).toEqual([40_000]);
+    // The count-in is over and gone: it plays on.
+    rerender({ cue: cueAt(bar - 40_000) });
+    await advance(1_000);
+    expect(p.play).toHaveBeenCalledTimes(2);
+    expect(p.snapshot().status).toBe('playing');
   });
 
   it('Resume stopped during its count-in: the file never starts', async () => {

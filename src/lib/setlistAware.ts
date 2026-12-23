@@ -89,8 +89,8 @@ export function resolveStartCue(song: unknown, override: unknown): StartCue | nu
 }
 
 /** The first chord played (prefills "first chord or note"). */
-export function firstChordOf(timeline: Timeline | null | undefined): string | undefined {
-  for (const bar of timeline?.bars ?? []) {
+export function firstChordOf(timeline: Timeline | null | undefined, from = 0): string | undefined {
+  for (const bar of timeline?.bars.slice(from) ?? []) {
     const chord = bar.chords?.find((c) => c && c !== 'N.C.' && c !== '/' && c !== '%');
     if (chord) return chord;
   }

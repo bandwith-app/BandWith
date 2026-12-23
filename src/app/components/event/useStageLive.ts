@@ -1572,7 +1572,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   // resumes it, tells who comes later, and the one who paused it can close Live).
   useEffect(() => {
     const head = playheadRef.current;
-    if (leads && head?.paused && head.from !== clientId) setPlayhead({ ...head, seq: nextSeq(head.seq) });
+    if (leads && head?.paused && head.from !== clientId) setPlayhead(lastRef.current?.from === clientId && lastRef.current.songId !== head.songId ? stopPlayhead(head) : { ...head, seq: nextSeq(head.seq) });
     // Only as the lead passes, never at each other's pause: two leaders would answer each other for ever.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [leads]);
@@ -1917,6 +1917,16 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     playheadRef.current = null;
     setPlayheadState(null);
   }, [pauseOrphan]);
+  // The band moved to another song after the pause (an older app stops only what plays): forgotten.
+  const pauseLeft = !!playhead?.paused && !!lastRef.current && lastRef.current.songId !== playhead.songId && lastRef.current.seq > playhead.seq;
+  useEffect(() => {
+    if (!pauseLeft) return;
+    const head = playheadRef.current;
+    if (leads && head) return setPlayhead(stopPlayhead(head));
+    playheadRef.current = null;
+    setPlayheadState(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the band leaves the paused song
+  }, [pauseLeft]);
   // The same for its count-in that came over Bluetooth only. Meanwhile the count has run on
   // the shared clock and ended on its own (it is worked out from its start, never frozen);
   // this forgets it, so the leader back in reach starts from what its phone serves then.

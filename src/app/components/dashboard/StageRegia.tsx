@@ -493,7 +493,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
           >
             {loading ? (
               <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden />
-            ) : playing ? (
+            ) : (band ? !band.paused : playing) ? (
               <Pause className="w-6 h-6 shrink-0" />
             ) : (
               <Play className="w-6 h-6 shrink-0" />
@@ -501,10 +501,10 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             <span className="truncate">
               {loading
                 ? t('Loading…')
-                : playing
+                : band?.paused
+                  ? t('Resume')
+                : band || playing
                   ? t('Pause')
-                  : band?.paused
-                    ? t('Resume')
                   : ended && next
                     ? t('Next: {title}', { title: next.title })
                     : playNext && nextOk
