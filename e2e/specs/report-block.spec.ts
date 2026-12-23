@@ -114,7 +114,9 @@ test('@smoke block from a person’s card, then unblock in Settings', async ({ a
   await expect(chatItem(app, 'Marta C.')).toHaveCount(0);
 
   await app.open();
-  await openHubPage(app, 'Privacy & account');
+  await openHubPage(app, 'Settings & account');
+  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Privacy & account'))}`) }).filter({ visible: true }).first().click();
+  await app.settle();
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Blocked people'))}`) }).click();
   const list = app.page.getByRole('dialog', { name: app.t('Blocked people') });
   await expect(list.getByText('Marta C.')).toBeVisible();
