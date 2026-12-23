@@ -39,7 +39,7 @@ const type = (name: string, value: string) => fireEvent.change(screen.getByLabel
 /** The sheet over `first`; the returned function puts the next lineup under it. */
 const open = (card: 'fee' | 'lineup', first: any) => {
   const a = api();
-  const sheet = (rows: any, event = gig) => <OverviewEditSheets card={card} onClose={() => {}} event={event} kind="gig" api={a as any} tasks={[]} lineup={rows} />;
+  const sheet = (rows: any, event = gig) => <OverviewEditSheets card={card} onClose={() => {}} event={event} kind="gig" api={a as any} lineup={rows} />;
   const { rerender } = render(sheet(first));
   return { a, now: (rows: any, event = gig) => rerender(sheet(rows, event)) };
 };
