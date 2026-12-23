@@ -39,9 +39,9 @@ export const gearCategoryLabel = (category: string): string => {
 };
 
 export const GearStatus: React.FC<{ status: string; className?: string }> = ({ status, className }) => (
-  <span className={cn('flex items-center gap-1.5 shrink-0', className)}>
-    <span className={cn('w-2 h-2 rounded-full', GEAR_STATUS_DOT[status] ?? 'bg-muted-foreground')} aria-hidden />
-    <span className="bw-label-xs">{gearStatusLabel(status)}</span>
+  <span className={cn('flex items-center gap-1.5 min-w-0 max-w-full', className)}>
+    <span className={cn('w-2 h-2 rounded-full shrink-0', GEAR_STATUS_DOT[status] ?? 'bg-muted-foreground')} aria-hidden />
+    <span className="bw-label-xs [overflow-wrap:anywhere]">{gearStatusLabel(status)}</span>
   </span>
 );
 

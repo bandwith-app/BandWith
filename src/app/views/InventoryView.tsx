@@ -808,7 +808,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                         aria-current={selected ? 'true' : undefined}
                         className="grow basis-[6.5rem] min-w-0 flex flex-col gap-1 text-left after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
                       >
-                        <span className="bw-label-md line-clamp-4 [overflow-wrap:anywhere]">
+                        <span className="bw-label-md [overflow-wrap:anywhere]">
                           {item.name}
                           {Number(item.quantity) > 1 && <span className="opacity-70 font-normal"> ×{item.quantity}</span>}
                         </span>
@@ -830,17 +830,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                         aria-haspopup="dialog"
                         className="grow basis-[6.5rem] min-w-0 flex flex-col gap-1 text-left after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
                       >
-                        <span className="bw-label-md line-clamp-4 [overflow-wrap:anywhere]">
+                        <span className="bw-label-md [overflow-wrap:anywhere]">
                           {item.name}
                           {Number(item.quantity) > 1 && <span className="opacity-70 font-normal"> ×{item.quantity}</span>}
                         </span>
                         <span className={cn('bw-body-sm [overflow-wrap:anywhere]', selected ? 'text-surface-inverse-foreground/70' : 'text-muted-foreground')}>{meta}</span>
                       </button>
                     )}
-                    {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
                     {/* What is fine says nothing: only what isn't stands out. */}
                     {item.status !== 'available' && <GearStatus status={item.status} />}
                   </span>
+                  {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
                   {editable ? (
                     // Part U · U1.1: one row action ("…"), the delete inside it.
                     <IconButton

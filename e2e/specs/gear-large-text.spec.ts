@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, SEED } from '../support/flows';
+import { openEvent, SEED, systemBack } from '../support/flows';
 import { gigKit, itemForm, openAddGear, openDetails, seen, shot } from '../support/gear';
 import { openHubPage } from '../support/hub';
 import { cutText, largeText } from '../support/largeText';
@@ -122,4 +122,27 @@ test('gear at 200% text: a gig’s kit, ticked, and another one picked @smoke', 
   await app.settle();
   expect.soft(await cutText(pick), 'the kits to pick').toEqual([]);
   await shot(app, 'gear-text-12-pick');
+});
+
+/* The longest status (In Reparatur) on the narrowest phone. */
+test.describe('in German, 320 px wide', () => {
+  test.use({ lang: 'de', viewport: { width: 320, height: 640 } });
+  test.beforeEach(() => test.skip(test.info().project.name !== 'phone-portrait', 'one narrow phone is enough'));
+
+  test('gear at 200% text: the list and a gig’s kit', async ({ app }) => {
+    await longName(app);
+    await openHubPage(app, 'Gear & inventory');
+    await largeText(app);
+    expect.soft(await cutText(hub(app).locator('ul').first()), 'the list').toEqual([]);
+    await app.page.getByRole('button', { name: app.t('Edit {name}', { name: LONG }) }).filter({ visible: true }).first().evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await shot(app, 'gear-text-13-list-de');
+    await systemBack(app);
+    await systemBack(app);
+    await openEvent(app, SEED.wedding);
+    const kit = await gigKit(app);
+    await app.settle();
+    expect.soft(await cutText(kit), 'the kit').toEqual([]);
+    await kit.getByRole('checkbox').first().evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await shot(app, 'gear-text-14-kit-de');
+  });
 });
