@@ -39,12 +39,16 @@ export const contractClient = (who: Pick<GigLike, 'client_name' | 'client_compan
 
 /**
  * The gig with its client in full. A gig held from a quote keeps only the person, and the company stays on
- * the quote: taken from there while it is still the same person. The gig's own company always wins.
+ * the quote: taken from there while it is still the same person. A gig made from a quote has a copy of it, which
+ * stays behind when another person is typed on the gig: not theirs. Any other company of the gig wins.
  */
 export const gigWithClient = <G extends Pick<GigLike, 'client_name' | 'client_company'>>(gig: G, terms?: Pick<QuoteTerms, 'client'> | null): G => {
   const quoted = terms?.client;
   const own = (gig.client_name ?? '').trim();
-  if ((gig.client_company ?? '').trim() || !quoted?.client_company || (own && !same(own, quoted.client_name ?? ''))) return gig;
+  const company = (gig.client_company ?? '').trim();
+  if (!quoted?.client_company) return gig;
+  if (own && !same(own, quoted.client_name ?? '')) return company && same(company, quoted.client_company) ? { ...gig, client_company: null } : gig;
+  if (company) return gig;
   return { ...gig, client_company: quoted.client_company, client_name: own || quoted.client_name };
 };
 

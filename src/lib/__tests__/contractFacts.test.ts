@@ -87,9 +87,17 @@ describe('contractFacts', () => {
       expect(gigChanges({ client: 'Acme Corp', contact: 'Dana Lee' }, other, here('Dana Lee'))).toEqual([{ what: 'client', was: 'Dana Lee', now: 'Acme Corp' }]);
       expect(gigChanges({ client: 'Acme Corp', contact: 'Dana Lee' }, other, here('Acme Corp'))).toEqual([]);
     });
+    it('another person typed on a gig made from its quote: the quote’s company is not theirs', () => {
+      // The gig's page writes only the person; the company copied from the quote stayed behind.
+      const bob = { ...gig, client_name: 'Bob Stone' };
+      expect(gigFill(gigWithClient(bob, quoted), 'Agreement').clientName).toBe('Bob Stone');
+      for (const says of ['Acme Corp', 'Dana Lee'])
+        expect(gigChanges({ client: says }, factsOfGig(bob, quoted), here(says))).toEqual([{ what: 'client', was: says, now: 'Bob Stone' }]);
+      expect(gigFill(gigWithClient({ ...bob, client_name: null }, quoted), 'Agreement').clientName).toBe('Acme Corp');
+    });
     it('its quote not read: nothing is claimed about the client', () => {
       expect(gigChanges({ client: 'Acme Corp' }, factsOfGig(held, undefined), here('Acme Corp'))).toEqual([]);
-      expect(factsOfGig(gig, undefined).client).toBe('Acme Corp');
+      expect(factsOfGig(gig, undefined).client).toBeUndefined();
     });
   });
   it('a place is found as words of its own, and another room is another place', () => {

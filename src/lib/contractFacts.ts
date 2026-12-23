@@ -18,17 +18,16 @@ export interface GigFacts {
 type Facts = Required<Omit<GigFacts, 'contact'>>;
 
 /**
- * `terms`: its quote's, null when it has none. Undefined, not read (yet): the company may be there, so nothing is
- * claimed about the client of a gig that has none of its own.
+ * `terms`: its quote's, null when it has none. Undefined, not read (yet): the quote says whose the company is, so
+ * nothing is claimed about the client.
  */
 export const factsOfGig = (gig: GigLike, terms: Pick<QuoteTerms, 'client'> | null | undefined): GigFacts & Omit<Facts, 'client'> => {
   const full = gigWithClient(gig, terms);
-  const known = terms !== undefined || !!gig.client_company?.trim();
   return {
     date: gig.event_date?.slice(0, 10) ?? '',
     venue: (gig.venue_name ?? '').trim(),
     email: (gig.client_email ?? '').trim(),
-    ...(known ? { client: contractClient(full), contact: (full.client_name ?? '').trim() } : {}),
+    ...(terms !== undefined ? { client: contractClient(full), contact: (full.client_name ?? '').trim() } : {}),
   };
 };
 
