@@ -1,14 +1,15 @@
 import { useEffect, useRef } from 'react';
 
-/** A press that opened nothing by then (Try again, a link to another place) is not what is closed later. */
-const OPENS_WITHIN_MS = 2000;
+/** A press that opened nothing by then (Try again) is not what is closed later. Long: a gig can be slow to open on a weak signal. */
+const OPENS_WITHIN_MS = 15_000;
 /** A button that is leaving (the Duo rail's Back) holds the focus until it is gone. */
 const LEAVING_MS = 400;
 
 /**
  * Home's right side goes out of reach under what it opened (`inert` or
  * hidden, which drops the focus). When that closes, the focus goes back to
- * the row that opened it; not when the person has moved it somewhere else.
+ * the row that opened it; not when the person has moved it somewhere else, or
+ * tapped something else before it opened.
  */
 export function useFocusReturn(host: HTMLElement | null, covered: boolean) {
   const opener = useRef<{ el: HTMLElement; at: number } | null>(null);
@@ -26,6 +27,16 @@ export function useFocusReturn(host: HTMLElement | null, covered: boolean) {
       opener.current = null;
     };
   }, [host]);
+
+  // Tapped somewhere else while the section is in front: whatever opens now, the row didn't open it.
+  useEffect(() => {
+    if (!host || covered) return;
+    const forget = (e: MouseEvent) => {
+      if (!host.contains(e.target as Node | null)) opener.current = null;
+    };
+    document.addEventListener('click', forget, true);
+    return () => document.removeEventListener('click', forget, true);
+  }, [host, covered]);
 
   useEffect(() => {
     if (!host) return;

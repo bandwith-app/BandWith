@@ -55,10 +55,39 @@ describe('useFocusReturn', () => {
     expect(document.activeElement).toBe(elsewhere);
   });
 
+  it('a gig that takes a while to open (weak signal) still goes back to its row', () => {
+    const { rerender } = start();
+    row.click();
+    vi.advanceTimersByTime(6000);
+    rerender({ covered: true });
+    vi.advanceTimersByTime(60_000);
+    rerender({ covered: false });
+    expect(document.activeElement).toBe(row);
+  });
+
+  it('something else tapped before it is covered: that is what opened it, not the row', () => {
+    const { rerender } = start();
+    row.click();
+    vi.advanceTimersByTime(500);
+    elsewhere.click();
+    rerender({ covered: true });
+    rerender({ covered: false });
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('closing it with a tap outside the section keeps the row', () => {
+    const { rerender } = start();
+    row.click();
+    rerender({ covered: true });
+    elsewhere.click();
+    rerender({ covered: false });
+    expect(document.activeElement).toBe(row);
+  });
+
   it('a press that opened nothing (Try again) is not returned to when something else closes', () => {
     const { rerender } = start();
     row.click();
-    vi.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(20_000);
     rerender({ covered: true });
     rerender({ covered: false });
     expect(document.activeElement).toBe(document.body);
