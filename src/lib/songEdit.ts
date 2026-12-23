@@ -18,6 +18,8 @@ import { isStoredSongFile, removeSongFiles } from '@/lib/services/songFiles';
 import { songFieldsChanged } from '@/lib/setlistChanges';
 import { replacedFiles, songUpdatePayload, type SongChanges, type SongFormValues } from '@/lib/songPayload';
 import { parseGenres } from '@/lib/songGenres';
+import { asLineTiming, type LineTiming } from '@/lib/lineTiming';
+import { lrcPlacedAgain, type ClockRow } from '@/lib/lrc';
 import { carryLineTiming, retapLabel, retapLineNumbers } from '@/lib/lineTimingCarry';
 import { showAppToast } from '@/lib/appToast';
 import { supabase } from '@/lib/supabase';
@@ -220,6 +222,26 @@ export async function timingForNewWords(
   return carryLineTiming(now.lyrics !== undefined ? now.lyrics : lyricsBase !== undefined ? lyricsBase : song.lyrics, words, now.timing);
 }
 
+/**
+ * The lines a .lrc file timed, when this save changes what their beats are
+ * counted with (BPM, meter, recording): placed again so they keep their
+ * moment (lrc.lrcPlacedAgain). null: nothing to move.
+ */
+export async function lrcTimesAfter(song: Song, changes: Partial<Song> | SongChanges, carried?: LineTiming): Promise<LineTiming | null> {
+  // Read from the song as it is stored: the one at hand may not have its timing (a list), or an older one.
+  if (carried && carried.from !== 'lrc') return null;
+  return lrcTimesFor(song.id, changes, carried);
+}
+
+/** The same with only the song's id at hand (a tempo set from a rehearsal note). */
+export async function lrcTimesFor(songId: string, changes: Partial<Song> | SongChanges, carried?: LineTiming): Promise<LineTiming | null> {
+  if (!['bpm', 'time_signature', 'chord_chart', 'audio_url', 'tempo_map'].some((k) => k in changes)) return null;
+  const { data, error } = await supabase.from('songs').select('bpm, time_signature, chord_chart, audio_url, tempo_map, first_downbeat_ms, line_timing').eq('id', songId).maybeSingle();
+  if (error) throw error;
+  const row = (data ?? {}) as ClockRow & { line_timing?: unknown };
+  return lrcPlacedAgain(carried ?? row.line_timing, row, { ...row, ...(changes as ClockRow) });
+}
+
 /** Said while saving, wherever the words were edited: "Saved. Timing kept", or the lines to tap again. */
 export function timingSavedText(words: string | null | undefined, retap: readonly number[]): string {
   const lines = retapLineNumbers(words, retap);
@@ -237,6 +259,8 @@ export async function saveSongEdit(
   const carried = 'lyrics' in changes ? await timingForNewWords(song, changes.lyrics, { lyricsBase: opts.lyricsBase }) : null;
   if (carried) changes.line_timing = carried.timing;
   try {
+    const placed = await lrcTimesAfter(song, changes, carried?.timing);
+    if (placed) changes.line_timing = placed;
     if (opts.chartBase !== undefined && 'chord_chart' in changes) {
       const lyricsBase = 'lyrics' in changes ? (opts.lyricsBase !== undefined ? opts.lyricsBase : song.lyrics ?? null) : undefined;
       const res = await saveSongIfChartUnchanged(song.id, changes as SongChanges, { chart: opts.chartBase, lyrics: lyricsBase });

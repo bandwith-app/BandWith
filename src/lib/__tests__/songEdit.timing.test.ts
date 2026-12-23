@@ -28,7 +28,7 @@ vi.mock('@/lib/supabase', () => {
 });
 
 import { saveSongEdit } from '../songEdit';
-import { liveLines, timingFromBars, validLineTiming } from '../lineTiming';
+import { liveLines, lyricsHash, timingFromBars, validLineTiming } from '../lineTiming';
 import { tapLines } from '../syncLines';
 import { rowThenLines } from '../__fixtures__/liveReadySongs';
 import type { Song } from '../services/songs';
@@ -86,5 +86,19 @@ describe('saving the lyrics keeps the line timing (case 40)', () => {
     const fields = svc.saveLyrics.mock.calls[0][3] as Record<string, unknown>;
     expect(validLineTiming(fields.line_timing, edited)).not.toBeNull();
     expect(res.timing).toEqual({ kept: true, retap: [] });
+  });
+});
+
+describe('lines timed by a .lrc file, saved from where their timing isn’t known (review 12-22)', () => {
+  it('a BPM accepted from a suggestion: they keep their moment of the recording', async () => {
+    const words = 'Hold the light\nTill the morning';
+    db.stored = {
+      lyrics: words,
+      bpm: 60,
+      audio_url: 'b1/take.m4a',
+      line_timing: { v: 1, hash: lyricsHash(words), at: [10, 20], mode: 'tap', from: 'lrc', ms: [10_000, 20_000] },
+    } as never;
+    await saveSongEdit(song({ lyrics: words, bpm: 60, line_timing: undefined }), { bpm: '120' });
+    expect(svc.updateSong).toHaveBeenLastCalledWith('s1', expect.objectContaining({ bpm: 120, line_timing: expect.objectContaining({ at: [20, 40] }) }));
   });
 });

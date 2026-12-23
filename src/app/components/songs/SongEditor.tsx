@@ -46,6 +46,7 @@ import {
   DRAFT_FIELDS,
   draftOf,
   keepBothNotes,
+  slotValue,
   structureRows,
   wordsOf,
   type DraftField,
@@ -69,6 +70,9 @@ import { DurationField } from './DurationField';
 import { RecordingSources } from './RecordingSources';
 import type { RecordingSource } from '@/lib/recordingLinks';
 import { LyricsTools, LyricsUndo } from './LyricsTools';
+import type { TimesFor } from '@/app/components/rehearsal/LineTimesNotes';
+import { validLineTiming } from '@/lib/lineTiming';
+import { trackArrangementFor } from '@/lib/arrangement';
 import { cleanBpm } from '@/lib/songFields';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useFormDraft } from '@/lib/formDraft';
@@ -172,7 +176,8 @@ const labelOf = (k: DraftField, t: ReturnType<typeof useT>): string =>
     spotify: t('Spotify'),
     bandNotes: t('Band notes'),
     chordsUrl: t('Chords link'),
-  })[k];
+    lineTimes: t('Lyrics timing'),
+  })[k] ?? '';
 
 /** The song as the editor edits it: its lyrics as words with chords inline (JSON or the old chord-line
  *  format turned into that, like the chord editor), so a chord never lands on JSON (audit 09 #8) and
@@ -193,7 +198,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
   /** Work found on the device from last time: said, until it is saved or thrown away. */
   const [keptBack, setKeptBack] = React.useState<{ fileLost: boolean } | null>(() => (atOpen ? { fileLost: atOpen.fileLost } : null));
   /** What an import changed, to put back (gone once the words change again). */
-  const [beforeImport, setBeforeImport] = React.useState<{ from: Partial<SongDraft>; to: Partial<SongDraft>; lyrics: string } | null>(null);
+  const [beforeImport, setBeforeImport] = React.useState<{ from: Partial<SongDraft>; to: Partial<SongDraft>; lyrics: string; times?: 'too' | 'only' } | null>(null);
   const [mode, setModeState] = React.useState<EditorMode>(() => placeOfStep(step).mode ?? storedMode());
   const [tab, setTab] = React.useState<EditorTab>(() => placeOfStep(step).tab ?? 'words');
   const [liveFocus, setLiveFocus] = React.useState<LiveStep | null>(() => placeOfStep(step).live ?? null);
@@ -475,6 +480,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     if (k === 'status') return v === 'ready' ? t('Ready') : v === 'learning' ? t('Learning') : t('Suggested');
     if (k === 'genres') return (v as string[]).join(', ');
     if (k === 'backingTrack') return v ? t('Yes') : t('No');
+    if (k === 'lineTimes') return v ? t('Times from a .lrc file') : t('Lines timed in the app');
     return String(v ?? '');
   };
 
@@ -526,9 +532,11 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       ...(!d.key.trim() && (imp.key || imp.chart?.key) ? { key: (imp.key ?? keyLabel(imp.chart?.key) ?? '').slice(0, 8) } : {}),
       ...(imp.chart ? { chart: imp.chart } : {}),
       ...(imp.lyrics ? { lyrics: imp.lyrics } : {}),
+      // Other words without times: a file's times read before are not theirs.
+      ...(imp.times || imp.lyrics ? { lineTimes: imp.times ?? null } : {}),
     };
     const from = Object.fromEntries((Object.keys(to) as DraftField[]).map((k) => [k, d[k]])) as Partial<SongDraft>;
-    setBeforeImport(imp.lyrics ? { from, to, lyrics: imp.lyrics } : null);
+    setBeforeImport(imp.lyrics || imp.times ? { from, to, lyrics: imp.lyrics ?? d.lyrics, ...(imp.times ? { times: imp.lyrics ? 'too' : 'only' } : {}) } : null);
     setDraft((now) => ({ ...now, ...to }));
   };
   /** Back to before the import: what was typed since then in another field stays. */
@@ -539,13 +547,24 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
   const undoImport =
     beforeImport && draft.lyrics === beforeImport.lyrics ? (
       <LyricsUndo
+        times={beforeImport.times}
         onUndo={() => {
           setDraft((d) => undoOf(d, beforeImport));
           setBeforeImport(null);
         }}
       />
     ) : null;
-  const lyricsTools = <LyricsTools title={draft.title} artist={draft.artist} hasLyrics={!!draft.lyrics.trim()} onImport={handleImport} />;
+  const timesFor: TimesFor = {
+    bpm: draft.bpm,
+    lyrics: draft.lyrics,
+    // The recording's length: none known while another file is picked.
+    durationSeconds: slotValue(draft.audio) && !draft.audio.file ? draft.durationSeconds : null,
+    recording: draft.audio.file ?? slotValue(draft.audio),
+    // Against the words as stored too: the old format counts its lines otherwise.
+    timed: !!draft.lineTimes || !!validLineTiming(loaded.line_timing, loaded.lyrics) || !!validLineTiming(song.line_timing, song.lyrics),
+    cut: !!trackArrangementFor((loaded as { track_arrangement?: unknown }).track_arrangement, loaded.audio_url),
+  };
+  const lyricsTools = <LyricsTools title={draft.title} artist={draft.artist} hasLyrics={!!draft.lyrics.trim()} onImport={handleImport} timesFor={timesFor} />;
   const handleChart = (c: SongChart | null) =>
     setDraft((d) => ({ ...d, chart: c, key: c?.key && !d.key.trim() ? keyLabel(c.key) || '' : d.key }));
 
@@ -781,6 +800,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
         artist={draft.artist}
         lyrics={draft.lyrics}
         onRemoveLyrics={() => set('lyrics', '')}
+        timesFor={timesFor}
       />
       {undoImport}
       {draft.chart?.source === 'audio-analysis' && beforeAnalysis && (
@@ -877,6 +897,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
             setTab('words');
             window.setTimeout(() => (bodyRef.current?.querySelector('[data-editor-step="files"]') as HTMLElement | null)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }), 50);
           }}
+          pendingTimes={!!draft.lineTimes}
           onSaved={(s) => {
             // A step on the recording (tempo map, parts, lines) saves itself: the base follows it.
             setLoaded((l) => asEdited({ ...l, ...s, bpm: l.bpm, time_signature: l.time_signature } as Song));

@@ -5,6 +5,7 @@
  * on the song straight away (not with the form).
  */
 import React from 'react';
+import type { LineTiming } from '@/lib/lineTiming';
 import { ChevronRight, Play } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { safeDecode } from '@/lib/safeDecode';
@@ -31,7 +32,7 @@ export const TempoMapField: React.FC<{
   meter: Meter;
   onBpm: (bpm: number) => void;
   /** Saved: the page shows the step done at once (case 39). */
-  onSaved?: (saved: { tempoMap: TempoMap | null; firstDownbeatMs: number | null }) => void;
+  onSaved?: (saved: { tempoMap: TempoMap | null; firstDownbeatMs: number | null; lines?: LineTiming }) => void;
 }> = ({ bandId, isAdmin, songId, songTitle, audio, pendingAudio, bpm, meter, onBpm, onSaved }) => {
   const t = useT();
   const v2 = useLiveV2(bandId);
@@ -121,11 +122,11 @@ export const TempoMapField: React.FC<{
           onSave={async (map, firstDownbeatMs) => {
             const set = typeof firstDownbeatMs === 'number' && firstDownbeatMs >= 0 ? Math.round(firstDownbeatMs) : null;
             // Bar 1 alone keeps which file it was tapped on (case 67).
-            const { error } = await saveTempoMap({ songId, tempoMap: map ?? (set != null ? bar1Marker(audio) : null), firstDownbeatMs });
+            const { error, lines } = await saveTempoMap({ songId, tempoMap: map ?? (set != null ? bar1Marker(audio) : null), firstDownbeatMs });
             if (!error) {
               const saved = { tempoMap: map, firstDownbeatMs: set };
               setStored({ ...saved, bar1On: map || set != null ? audioKey(audio) : null });
-              onSaved?.(saved);
+              onSaved?.(lines ? { ...saved, lines } : saved);
             }
             return error;
           }}

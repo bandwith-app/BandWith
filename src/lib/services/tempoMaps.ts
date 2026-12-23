@@ -4,6 +4,8 @@
  * Admins only (songs' RLS and column grants). Every phone gets it through
  * the live pack (its trigger follows tempo_map).
  */
+import type { LineTiming } from '../lineTiming';
+import { lrcPlacedAgain, type ClockRow } from '../lrc';
 import { supabase } from '../supabase';
 import { parseTempoMap, type TempoMap } from '../tempoMap';
 import { markedAudio, type Bar1Marker } from '../trackBar1';
@@ -16,13 +18,20 @@ export async function saveTempoMap(args: {
   /** The map, or bar 1 alone's marker (trackBar1.bar1Marker: which file it was set on). */
   tempoMap: TempoMap | Bar1Marker | null;
   firstDownbeatMs: number | null;
-}): Promise<{ error: unknown }> {
+  /** `lines`: the .lrc lines placed again by this save (undefined: none moved). */
+}): Promise<{ error: unknown; lines?: LineTiming }> {
   if (!args.songId) return { error: new Error('No song to save the tempo map on.') };
+  const clock = { tempo_map: args.tempoMap, first_downbeat_ms: downbeat(args.firstDownbeatMs) };
+  // Lines timed by a .lrc file start at a moment of the recording: a new bar 1 or map doesn't move them.
+  const now = await supabase.from('songs').select('bpm, time_signature, chord_chart, audio_url, tempo_map, first_downbeat_ms, line_timing').eq('id', args.songId).maybeSingle();
+  if (now.error) return { error: now.error };
+  const row = (now.data ?? {}) as ClockRow & { line_timing?: unknown };
+  const lines = lrcPlacedAgain(row.line_timing, row, { ...row, ...clock });
   const { error } = await supabase
     .from('songs')
-    .update({ tempo_map: args.tempoMap, first_downbeat_ms: downbeat(args.firstDownbeatMs) })
+    .update({ ...clock, ...(lines ? { line_timing: lines } : {}) })
     .eq('id', args.songId);
-  return { error: error ?? null };
+  return { error: error ?? null, ...(lines && !error ? { lines } : {}) };
 }
 
 export async function loadTempoMap(

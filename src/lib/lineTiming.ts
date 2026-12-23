@@ -36,6 +36,13 @@ export interface LineTiming {
    * (lineTimingCarry.ts, case 40): tap them again. Gone once synced again.
    */
   retap?: number[];
+  /** The times came from a .lrc file (lrc.ts), not from tapping along: said so where the timing is shown. */
+  from?: 'lrc';
+  /**
+   * With `from`: the moment of the file's recording each line starts at, ms (as many as `at`). The
+   * beats are counted from it again when the BPM, bar 1 or the recording changes (lrc.lrcPlacedAgain).
+   */
+  ms?: number[];
 }
 
 /** Voice part markers (plan §5.3): {bv}…{/bv}, {v2}, {all}, {sp}. */
@@ -97,6 +104,8 @@ export function asLineTiming(v: unknown): LineTiming | null {
     mode: o.mode === 'bars' ? 'bars' : 'tap',
     ...(bars?.some((b) => b > 0) ? { bars } : {}),
     ...(retap.length ? { retap: [...new Set(retap)].sort((a, b) => a - b) } : {}),
+    ...(o.from === 'lrc' ? { from: 'lrc' as const } : {}),
+    ...(o.from === 'lrc' && Array.isArray(o.ms) && o.ms.length === at.length && o.ms.every((x) => typeof x === 'number' && Number.isFinite(x)) ? { ms: o.ms as number[] } : {}),
   };
 }
 

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Case 317: songs and setlists made with no signal (or a weak one) are kept on
 // the phone with ids made there, and sent once when the signal is back.
+import { lyricsHash, validLineTiming } from '@/lib/lineTiming';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -146,6 +147,16 @@ describe('317: a song added with no signal', () => {
     const p = queued()[0].payload;
     expect(p.cleared).toEqual(['key']);
     expect(p.row.key).toBeUndefined();
+  });
+
+  it('a waiting song timed by a .lrc, a word corrected: its times follow the lines', async () => {
+    setOnline(false);
+    const lyrics = 'Lanterns on the water\nHold the light';
+    const line_timing = { v: 1, hash: lyricsHash(lyrics), at: [12, 40], mode: 'tap', from: 'lrc' };
+    const added = await r.createSongOrQueue({ ...song('Paper Boats'), bpm: 60, lyrics, line_timing } as never, { bandId: 'band-1', owner: USER });
+    const words = 'Lanterns on the river\nHold the light';
+    await r.editQueuedSong(added.queued!.id, { title: 'Paper Boats', bpm: 60, lyrics: words } as never, USER);
+    expect(validLineTiming(queued()[0].payload.row.line_timing, words)?.at).toEqual([12, 40]);
   });
 
   it('saved already (23505) and edited meanwhile: only the emptied field is cleared on the server', async () => {

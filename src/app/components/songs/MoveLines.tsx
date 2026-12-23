@@ -1,0 +1,95 @@
+/**
+ * Lyrics timing: every line lights a touch too early or too late (another
+ * recording of the song, a longer intro, a slow finger): I move them all
+ * together, while the track plays and shows the line Live would light.
+ * Nothing is written until Save.
+ */
+import React from 'react';
+import { haptic } from '@/lib/haptics';
+import { intlLocale, useT } from '@/lib/i18n';
+import { LINE_LEAD_MS } from '@/lib/playhead';
+
+export const MOVE_LIMIT_MS = 30_000;
+const STEPS = [-500, -100, 100, 500];
+
+const seconds = (ms: number) => (Math.abs(ms) / 1000).toLocaleString(intlLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+export const MoveLines: React.FC<{
+  /** Each line's words, and where it starts now (ms into the track), in singing order. */
+  lines: { text: string; ms: number }[];
+  /** Moved so far, ms: minus is earlier. */
+  shift: number;
+  onShift: (ms: number) => void;
+  /** The track's position, ms. */
+  position: () => number;
+  playing: boolean;
+  /** The track's position when it last said so: redraws a paused track that was moved. */
+  now: number;
+}> = ({ lines, shift, onShift, position, playing, now }) => {
+  const t = useT();
+  // Lit as Live lights it: a touch before the line is sung.
+  const litAt = (ms: number) => {
+    let i = -1;
+    lines.forEach((l, k) => {
+      if (l.ms - LINE_LEAD_MS <= ms) i = k;
+    });
+    return i;
+  };
+  const [lit, setLit] = React.useState(-1);
+  const read = React.useRef(() => {});
+  read.current = () => setLit(litAt(position()));
+  React.useEffect(() => read.current(), [now, lines, playing]);
+  React.useEffect(() => {
+    if (!playing) return;
+    let frame = 0;
+    const loop = () => {
+      read.current();
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+  }, [playing]);
+
+  // The first line can't start before the track does.
+  const least = Math.max(-MOVE_LIMIT_MS, shift - Math.max(0, lines[0]?.ms ?? 0));
+  const move = (by: number) => {
+    haptic.tap();
+    onShift(shift + by);
+  };
+  return (
+    <section className="flex flex-col gap-3 rounded-[20px] bg-white/10 px-4 py-4" aria-label={t('Move all lines')} data-move-lines>
+      <p className="bw-label-md">{t('Move all lines')}</p>
+      <p className="bw-body-sm text-white/70">{t('Do the lines light too early or too late? Play the track and move them all together.')}</p>
+      <div className="flex flex-col gap-1 border-l-2 border-primary pl-3 min-h-12 justify-center">
+        <span className="bw-label-sm text-white/60">{t('Lit in Live now')}</span>
+        <span className="bw-body [overflow-wrap:anywhere]" data-move-lit>
+          {lit < 0 ? '…' : lines[lit].text}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+        {(['earlier', 'later'] as const).map((way) => (
+          <div key={way} className="flex flex-col gap-1.5 min-w-0">
+            <span className="bw-label-sm text-white/70">{way === 'earlier' ? t('Earlier') : t('Later')}</span>
+            <div className="flex flex-wrap gap-2">
+              {STEPS.filter((s) => (way === 'earlier' ? s < 0 : s > 0)).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => move(s)}
+                  disabled={s < 0 ? shift + s < least : shift + s > MOVE_LIMIT_MS}
+                  aria-label={s < 0 ? t('All lines {s} s earlier', { s: seconds(s) }) : t('All lines {s} s later', { s: seconds(s) })}
+                  className="flex-1 min-w-[64px] min-h-11 px-2 rounded-full border border-white/30 text-white bw-label-sm active:bg-white active:text-black disabled:opacity-30"
+                >
+                  {seconds(s)} s
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p role="status" className="bw-body-sm text-white/70" data-move-shift>
+        {shift === 0 ? t('Not moved.') : shift < 0 ? t('{s} s earlier than before. Save to keep it.', { s: seconds(shift) }) : t('{s} s later than before. Save to keep it.', { s: seconds(shift) })}
+      </p>
+    </section>
+  );
+};

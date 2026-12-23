@@ -104,23 +104,31 @@ export function carryLineTiming(oldLyrics: string | null | undefined, newLyrics:
   }
 
   // Taps (or bars that can't be read back): known times stay, the others in between.
-  const at = from.map((o) => (o == null ? NaN : saved.at[o]));
+  const at = placed(from, saved.at, 4);
+  // A .lrc's lines keep the moments of the file the same way (2 s a new line at the end).
+  const file = saved.from ? { from: saved.from, ...(saved.ms ? { ms: placed(from, saved.ms, 2000) } : {}) } : {};
+  return { timing: withRetap({ v: 1, hash, at, mode: saved.mode, ...file }, retap), retap };
+}
+
+/** Where each line starts now: a known one where it was, a run of new ones shares the span between two known ones. */
+function placed(from: (number | null)[], was: readonly number[], each: number): number[] {
+  const at = from.map((o) => (o == null ? NaN : was[o]));
   for (let i = 0; i < at.length; i++) {
     if (!Number.isNaN(at[i])) continue;
     let j = i;
     while (j < at.length && Number.isNaN(at[j])) j++;
     const prev = i > 0 ? at[i - 1] : null;
     const next = j < at.length ? at[j] : null;
-    // A run of new lines between two known ones shares the span; at the end, a bar each (4 ticks).
+    // At the end, `each` a line (a bar: 4 ticks).
     // Never before the song's start (new lines added above the first timed one).
-    const lo = prev ?? (next != null ? Math.max(0, next - (j - i) * 4) : 0);
-    const hi = next ?? lo + (j - i + 1) * 4;
+    const lo = prev ?? (next != null ? Math.max(0, next - (j - i) * each) : 0);
+    const hi = next ?? lo + (j - i + 1) * each;
     for (let k = i; k < j; k++) at[k] = round2(lo + ((hi - lo) * (k - i + 1)) / (j - i + 1));
     i = j - 1;
   }
   // In order: a moved line never starts before the one above it.
   for (let i = 1; i < at.length; i++) if (at[i] < at[i - 1]) at[i] = at[i - 1];
-  return { timing: withRetap({ v: 1, hash, at, mode: saved.mode }, retap), retap };
+  return at;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
