@@ -294,6 +294,49 @@ test.describe('one new band in New York, on every page', () => {
   });
 });
 
+test('@smoke @desktop the sales tax is chosen inside the quote, and a saved quote keeps its own', async ({ app }) => {
+  test.slow();
+  await openCreate(app, 'New quote');
+  const wizard = app.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last();
+  await wizard.getByPlaceholder(app.t('Client full name')).fill('Maya Chen');
+  const next = () => wizard.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Next'))}`) }).filter({ visible: true }).last();
+  if (!(await wizard.getByRole('button', { name: app.t('Pick a date') }).first().isVisible().catch(() => false))) await next().click();
+  await app.settle();
+  await pickQuoteDate(app);
+  const rate = app.page.getByRole('spinbutton', { name: app.t('Sales tax rate') }).filter({ visible: true }).last();
+  // On the last step the row with the tax is there (open on a phone); on a tablet, one tap from the quote.
+  const terms = wizard.getByRole('button', { name: new RegExp(`${escapeRe(app.t('Billing, discounts, sales tax & deposit'))}|${escapeRe(app.t('Edit billing & terms'))}`) }).filter({ visible: true }).first();
+  for (let i = 0; i < 4 && !(await terms.isVisible().catch(() => false)); i++) {
+    await next().click();
+    await app.settle();
+  }
+  if (!(await rate.isVisible().catch(() => false))) await terms.click();
+  await app.settle();
+  await expect(rate).toBeVisible();
+  await rate.fill('8.875');
+  await rate.blur();
+  await app.check('the tax, inside the quote');
+  await shot(app, 'm13-tax-in-quote');
+  if (await button(app, 'Done').isVisible().catch(() => false)) await button(app, 'Done').click();
+  await wizard.getByRole('button', { name: app.t('Save draft'), exact: true }).filter({ visible: true }).last().click();
+  const mine = async () => ((await app.readDb()).quotes as Row[]).find((q) => q.client_name === 'Maya Chen');
+  await expect.poll(async () => Number((await mine())?.vat_rate ?? -1), { timeout: 15_000 }).toBe(8.875);
+
+  // The band's own rate changes: the saved quote doesn't.
+  await app.editDb((db) => {
+    for (const b of db.bands as Row[]) b.pricing_settings = { ...(b.pricing_settings as Row), default_vat_rate: 5 };
+  });
+  await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), String((await mine())!.id));
+  await expect(seen(app, /8[.]875\s?%/)).toBeVisible({ timeout: 15_000 });
+  await button(app, 'Edit quote').click();
+  await expect(wizard).toBeVisible();
+  await app.settle();
+  await wizard.getByLabel(app.t('Event title')).filter({ visible: true }).first().fill('Chen wedding');
+  await wizard.getByRole('button', { name: app.t('Save'), exact: true }).filter({ visible: true }).last().click();
+  await expect.poll(async () => (await mine())?.event_name, { timeout: 15_000 }).toBe('Chen wedding');
+  expect(Number((await mine())!.vat_rate)).toBe(8.875);
+});
+
 test.describe('another band, made in London', () => {
   test.use({ timezoneId: 'Europe/London' });
 
