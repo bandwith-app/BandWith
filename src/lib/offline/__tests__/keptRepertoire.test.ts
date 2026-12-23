@@ -36,4 +36,14 @@ describe('the repertoire kept on the phone (Dec 23)', () => {
     expect((await readRepertoire('me', 'b'))?.songs.map((s) => s.id)).toEqual(['new']);
     expect(REPERTOIRE_MAX_AGE_MS).toBeLessThanOrEqual(3 * 3600_000);
   });
+  it('a setlist whose songs couldn’t be read: the ones it had stay, and it is asked again soon', async () => {
+    const rows = [{ id: 'r', setlist_id: 'l', song_id: '1', position: 1, set_number: 1 }] as never;
+    await keepRepertoire('me', 'b', { songs: [song('1', 'ready')], setlists: [{ id: 'l', name: 'Rooftop Set', rows } as never], savedAt: 1 });
+    svc.getSetlists.mockResolvedValue({ data: [{ id: 'l', name: 'Rooftop Set (new)' }], error: null });
+    expect(await refreshKeptRepertoire('me', 'b', 9e12)).toBe(false);
+    expect((await readRepertoire('me', 'b'))?.savedAt).toBe(1);
+    // Repertoire opened in the same moment keeps its lists: still with songs to open offline.
+    await keepRepertoire('me', 'b', { songs: [song('1', 'ready')], setlists: [{ id: 'l', name: 'Rooftop Set (new)' } as never], savedAt: 2 });
+    expect((await readRepertoire('me', 'b'))?.setlists[0]).toMatchObject({ name: 'Rooftop Set (new)', rows });
+  });
 });

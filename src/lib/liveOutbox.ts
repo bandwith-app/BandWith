@@ -175,6 +175,8 @@ export type RefusedRepertoireChange = {
   what: 'song' | 'newSetlist' | 'setlist' | 'songEdit';
   bandId: string;
   /** The song's or setlist's id (made on the phone for a new one). */
+  /** The queued entry's id: refused again with what was changed since, the newer one takes its place. */
+  entry?: string;
   itemId: string;
   title: string;
   words: string;
@@ -271,7 +273,7 @@ export function keepRefused(
   // The same song or setlist filed by two tabs (one took the other's pass over): once.
   if (op.kind === 'repertoire' && list.some((o) => o.kind === 'repertoire' && o.what === op.what && o.itemId === op.itemId && JSON.stringify(o.mutation) === JSON.stringify(op.mutation))) return true;
   // Filed before the app was closed: the newer one takes its place (it has the edits made since).
-  const again = op.kind === 'eventChange' && op.entry ? list.findIndex((o) => o.kind === 'eventChange' && o.entry === op.entry) : -1;
+  const again = (op.kind === 'eventChange' || op.kind === 'repertoire') && op.entry ? list.findIndex((o) => o.kind === op.kind && (o as { entry?: string }).entry === op.entry) : -1;
   if (again < 0 && list.length >= REFUSED_LIMIT) return false;
   const kept = { ...withoutTries(op as LiveOpTries & typeof op), rid: newRid(), ...(why ? { why } : {}), ...(reason ? { reason } : {}) } as RefusedLiveOp;
   if (again >= 0) return writeRefused(userId, list.map((o, i) => (i === again ? { ...kept, rid: refusedId(o) } : o)), op.kind);

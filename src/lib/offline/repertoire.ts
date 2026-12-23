@@ -31,7 +31,11 @@ export async function readRepertoire(userId: string | null | undefined, bandId: 
 export async function keepRepertoire(userId: string | null | undefined, bandId: string, kept: KeptRepertoire): Promise<void> {
   // Signed out (or someone else) by now: nothing is left behind.
   if (!userId || (await sessionUserId()) !== userId) return;
-  await setOfflineItem(keyOf(userId, bandId), kept).catch(() => undefined);
+  // A setlist whose songs couldn't be read this time keeps the ones it had here: older ones open, none don't.
+  const before = kept.setlists.some((s) => !s.rows) ? await readRepertoire(userId, bandId) : null;
+  const rowsOf = new Map(before?.setlists.map((s) => [s.id, s.rows]));
+  const setlists = before ? kept.setlists.map((s) => (s.rows || !rowsOf.get(s.id) ? s : { ...s, rows: rowsOf.get(s.id) })) : kept.setlists;
+  await setOfflineItem(keyOf(userId, bandId), { ...kept, setlists }).catch(() => undefined);
 }
 
 /** A kept setlist with its songs, as getSetlist gives it; null when it wasn't kept whole. */
@@ -51,7 +55,8 @@ export async function refreshKeptRepertoire(userId: string, bandId: string, now 
   const kept = await readRepertoire(userId, bandId);
   if (kept && now - kept.savedAt < REPERTOIRE_MAX_AGE_MS) return false;
   const [songs, setlists] = await Promise.all([getSongs(bandId), getSetlists(bandId, { withRows: true })]);
-  if (!songs.data || !setlists.data) return false;
+  // Without a setlist's songs it wouldn't open offline: asked again at the next chance, not in 3 hours.
+  if (!songs.data || !setlists.data || setlists.data.some((s) => !(s as KeptSetlist).rows)) return false;
   await keepRepertoire(userId, bandId, { songs: songs.data, setlists: setlists.data, savedAt: now });
   return true;
 }

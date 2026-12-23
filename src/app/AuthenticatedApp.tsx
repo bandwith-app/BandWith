@@ -3269,6 +3269,15 @@ export default function AuthenticatedApp() {
   useEffect(() => {
     if (inboxListInFront) refillInboxList.current();
   }, [inboxListInFront]);
+  // Opened while the list couldn't be read ("Couldn't load your notifications"): filled once it is, never "none".
+  const inboxUnread = useRef(false);
+  useEffect(() => {
+    if (notificationsError && !notificationsReadAt()) inboxUnread.current = true;
+    else if (inboxUnread.current && !notificationsError && notificationsReadAt()) {
+      inboxUnread.current = false;
+      if (inboxListInFront) refillInboxList.current();
+    }
+  }, [notificationsError, notificationsReadAt, inboxNotifications, inboxListInFront]);
 
   const toggleIdentity = () => {
     // The Settings item: a fresh Settings hub over the tab, with everything
@@ -6329,7 +6338,8 @@ export default function AuthenticatedApp() {
   // Not read and no kept copy: unknown, never "0" or "nothing" ("—", "Couldn’t load").
   const datesUnknown = !eventsKnown && !masterEventsList?.length;
   const readsFailing = !isOnline || !!eventsError || !!bandsError;
-  const lineupsUnknown = !isAdmin && !isSolo && !!masterEventsList?.length && !Object.keys(eventMembersMap).length;
+  // (Read, with nobody on any date: known.)
+  const lineupsUnknown = !isAdmin && !isSolo && !!masterEventsList?.length && !Object.keys(eventMembersMap).length && !lineupsRead.ids.size;
   const lineupsUnread = lineupsUnknown && (lineupsRead.failed || !isOnline);
   const listUnread = (datesUnknown && readsFailing) || lineupsUnread;
   const homeUnread = {

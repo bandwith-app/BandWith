@@ -208,6 +208,15 @@ export function draftChanges(song: Song, draft: SongDraft, chordsLabel = 'Chords
   return out;
 }
 
+/**
+ * The draft as the song will hold it once written: spaces around a title go, a Spotify share link becomes
+ * the track's. What is kept to be sent later is this, so that, met on the server, it is seen as mine.
+ */
+export const draftAsStored = (song: Song, draft: SongDraft, chordsLabel?: string): SongDraft => ({
+  ...draftOf(asEdited({ ...song, ...draftChanges(song, draft, chordsLabel) } as Song)),
+  lineTimes: draft.lineTimes ?? null,
+});
+
 export interface DraftConflict {
   field: DraftField;
   /** The value in my draft and the one stored now, as the draft holds them. */

@@ -615,13 +615,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   useEffect(() => {
     if (!isAdmin) return;
     // (Not over the copy kept on the device: its files may have moved since.)
-    if (songsFor === selectedBand?.id) for (const song of songs) if (hasUnadoptedFiles(song) && !adoptTried.current.has(song.id)) void adoptFiles(song);
+    // (The stored status: an approval still waiting to be sent moves nothing yet.)
+    if (songsFor === selectedBand?.id) for (const song of storedSongs) if (hasUnadoptedFiles(song) && !adoptTried.current.has(song.id)) void adoptFiles(song);
     const bandId = selectedBand?.id;
     if (bandId && songsFor === bandId && swept.current !== bandId) {
       swept.current = bandId;
       void sweepAdoptedFiles(bandId);
     }
-  }, [songs, songsFor, isAdmin, adoptFiles, selectedBand?.id]);
+  }, [storedSongs, songsFor, isAdmin, adoptFiles, selectedBand?.id]);
 
   /**
    * Admins move a suggested song to Learning / Ready (and back). With no

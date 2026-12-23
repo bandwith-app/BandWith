@@ -45,6 +45,26 @@ describe('what waits on this phone (C-18)', () => {
     ]);
   });
 
+  it('songs, setlists and answers by name, never as a gig deleted (Dec 23)', () => {
+    const m = (type: string, payload: object) => ({ id: type, type, timestamp: 1, retryCount: 0, payload });
+    const items = waitingItems([
+      m('edit_song', { songId: 's', title: 'Ferry Lights' }),
+      m('create_song', { clientId: 'c', row: { title: 'Brooklyn Bridge Blues' } }),
+      m('create_setlist', { setlistId: 'l', name: 'Asbury Park Friday' }),
+      m('save_setlist', { setlistId: 'l2', name: 'Rooftop Set' }),
+      m('edit_song', { songId: 's2' }),
+      m('rsvp', { eventId: 'e' }),
+    ] as never[], [], t);
+    expect(items.map((i) => [i.group, i.text])).toEqual([
+      ['repertoire', 'Changed: Ferry Lights'],
+      ['repertoire', 'New: Brooklyn Bridge Blues'],
+      ['repertoire', 'New: Asbury Park Friday'],
+      ['repertoire', 'Changed: Rooftop Set'],
+      ['repertoire', 'Song changes'],
+      ['event', 'Your answer to an invite'],
+    ]);
+  });
+
   it('ticks on a gig’s gear (310): one line, however many', () => {
     const tick = (id: string) => ({ id, type: 'pack_gear', timestamp: 1, retryCount: 0, payload: { gigId: 'e1', itemId: id, packed: true, at: 1 } });
     expect(waitingItems([tick('a')] as never[], [], t).map((i) => i.text)).toEqual(['1 tick on a gig’s gear']);

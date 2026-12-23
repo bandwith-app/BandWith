@@ -9,6 +9,8 @@
  * the rows show "Waiting to send", and "Not saved" once the server refused one
  * (it is then in the not-saved list, Settings › Offline & live).
  */
+import { t } from '@/lib/i18n';
+import { UserError } from '@/lib/userError';
 import { useEffect, useState } from 'react';
 import {
   changeQueuedMutation,
@@ -32,7 +34,7 @@ import { lrcPlacedAgain, type ClockRow } from '@/lib/lrc';
 import { tellSongAdded, type QueuedSetlist, type QueuedSetlistSong, type QueuedSong } from './repertoireReplay';
 
 import { MINE_KEPT, touchedFields, withSongEdit, type QueuedSongEdit } from './songEditReplay';
-import { DRAFT_FIELDS, draftOf, sameField, type SongDraft } from '@/lib/songDraft';
+import { DRAFT_FIELDS, draftAsStored, draftOf, sameField, type SongDraft } from '@/lib/songDraft';
 
 export type { QueuedSetlistSong } from './repertoireReplay';
 export { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
@@ -274,7 +276,10 @@ export async function saveSongEditOrQueue<R>(opts: {
   send: () => Promise<R>;
   cutoffAt?: number;
 }): Promise<SongEditSent<R>> {
-  const { loaded, draft } = opts;
+  const { loaded } = opts;
+  const draft = draftAsStored(loaded, opts.draft, opts.chordsLabel);
+  // Said now, not after days in the queue: a file's times can't be placed without it.
+  if (draft.lineTimes && !(Number(draft.bpm) > 0)) throw new UserError(t('Write the BPM: the line times need it.'));
   const cutoffAt = opts.cutoffAt ?? Date.now() + SEND_CUTOFF_MS;
   const opened = draftOf(loaded);
   // On top of one that waits: only what changed since it (its base stays, except for fields first changed now).
@@ -413,19 +418,20 @@ export async function queueRefusedAgain(mutation: RefusedRepertoireChange['mutat
         const newer = touchedFields(p);
         const mineToo = touchedFields(old).filter((k) => !newer.includes(k));
         const take = (on: SongDraft, from: SongDraft) => ({ ...on, ...Object.fromEntries(mineToo.map((k) => [k, from[k]])) }) as SongDraft;
-        return { ...p, base: take(p.base, old.base), draft: take(p.draft, old.draft), mine: (p.mine ?? []).map((v) => take(v, old.base)), ...(over ? { over: true } : {}) };
+        return { ...p, base: take(p.base, old.base), draft: take(p.draft, old.draft), mine: (p.mine ?? []).map((v) => take(v, old.base)), ...(over ? { over: [...(p.over ?? []), ...mineToo] } : {}) };
       },
       owner,
     );
     if (merged) return;
   }
-  const payload = over ? { ...(mutation.payload as object), over: true } : mutation.payload;
+  // Only the fields shown in "Not saved": one changed later, while it waits, is asked about again.
+  const payload = over && mutation.type === 'edit_song' ? { ...(mutation.payload as QueuedSongEdit), over: touchedFields(mutation.payload as QueuedSongEdit) } : mutation.payload;
   await enqueueMutation(mutation.type, payload, undefined, { owner });
 }
 
-/** Said after a save that waits on the phone. */
+/** Said after a save that waits on the phone. Not "you're offline" to a phone that is online: its server didn't answer. */
 export const keptOnPhoneText = (t: (key: string) => string, timedOut: boolean): string =>
-  timedOut
+  timedOut || !offlineNow()
     ? t('No answer from the server. Saved on this phone, it will be sent when the signal is back.')
     : t('Saved on this phone, sent when you’re back online.');
 

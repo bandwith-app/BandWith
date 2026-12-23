@@ -6770,6 +6770,7 @@ const dict: Dictionary = {
   "A new gig or rehearsal": "Un nuevo concierto o ensayo",
   "Changed: {title}": "Cambiado: {title}",
   "Changes to a gig or rehearsal": "Cambios en un concierto o ensayo",
+  "Your answer to an invite": "Tu respuesta a una invitación",
   "A gig or rehearsal deleted": "Un concierto o ensayo eliminado",
   "A note on a song": "Una nota en una canción",
   "A note deleted": "Una nota eliminada",

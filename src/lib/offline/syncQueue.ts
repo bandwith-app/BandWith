@@ -1466,7 +1466,7 @@ export const processSyncQueue = async (
     /** A refused song or setlist goes to the not-saved list; with no room there it waits, never dropped. */
     const fileRefused = (m: OfflineMutation, error: unknown): boolean => {
       const changed = /^BW_(SETLIST|SONG)_CHANGED$/.test(String((error as { code?: unknown } | null)?.code ?? ''));
-      return keepRefused(userId, refusedRepertoireChange(m.type as 'create_song', m.payload, t), 'refused', changed ? 'changed' : undefined);
+      return keepRefused(userId, { ...refusedRepertoireChange(m.type as 'create_song', m.payload, t), entry: m.id }, 'refused', changed ? 'changed' : undefined);
     };
     const droppedCreates = new Set<string>();
     const now = Date.now();
@@ -1789,7 +1789,9 @@ export const processSyncQueue = async (
       // real id now: the temp -> real map lives in memory only, and after a
       // restart they would be dropped as orphaned.
       const real = (m: OfflineMutation) => withRealGig(withRealGig(withRealEventId(withRealEventId(m, realIds)), realIds));
-      const newer = (m: OfflineMutation) => (m.rev ?? 0) > (snapshotRev.get(m.id) ?? 0) && !droppedIds.has(m.id);
+      // A song or setlist changed again while its older copy was being refused: the newer one stays, to be
+      // sent (or refused) with what was added. Its older copy in "Not saved" is replaced then (same id).
+      const newer = (m: OfflineMutation) => (m.rev ?? 0) > (snapshotRev.get(m.id) ?? 0) && (!droppedIds.has(m.id) || isRepertoireMutation(m.type));
       /** What is left of an entry this pass worked on. */
       const leftOf = (m: OfflineMutation): OfflineMutation[] => {
         const follow = followUps.get(m.id);
@@ -1810,7 +1812,7 @@ export const processSyncQueue = async (
         if (newer(m)) {
           const u = updated.get(m.id);
           const retry = u ? { retryCount: u.retryCount, late: u.late, lastError: u.lastError, nextRetryAt: u.nextRetryAt } : {};
-          return [{ ...m, ...retry, ...(m.type === 'create_song' && processed.has(m.id) ? { payload: { ...m.payload, edited: true } } : {}) }];
+          return [{ ...m, ...retry, ...(m.type === 'create_song' && processed.has(m.id) && !droppedIds.has(m.id) ? { payload: { ...m.payload, edited: true } } : {}) }];
         }
         if (followUps.has(m.id) || processed.has(m.id)) return leftOf(m);
         if (m.type === 'create_event') {

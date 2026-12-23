@@ -1,3 +1,4 @@
+import { readAllPages } from './allPages';
 import { supabase, getSafeUser } from '../supabase';
 import { removeSongFiles } from './songFiles';
 import type { SongChart } from '../ireal';
@@ -515,15 +516,17 @@ export const getSetlists = async (
     // (the duration was never written), so count from the setlist's songs.
     const ids = (data || []).map((s: Setlist) => s.id);
     if (ids.length > 0) {
-      const { data: rows, error: rowsError } = await supabase
-        .from('setlist_songs')
-        .select(options?.withRows ? '*, song:songs (duration_seconds)' : 'setlist_id, song:songs (duration_seconds)')
-        .in('setlist_id', ids);
+      // Page by page: past 1,000 rows in all, no setlist was kept with its songs, so none opened offline (Dec 23).
+      const { data: rows, error: rowsError } = await readAllPages<unknown>((from, to) =>
+        supabase
+          .from('setlist_songs')
+          .select(options?.withRows ? '*, song:songs (duration_seconds)' : 'id, setlist_id, song:songs (duration_seconds)')
+          .in('setlist_id', ids)
+          .order('id')
+          .range(from, to));
       if (!rowsError && rows) {
         const totals = new Map<string, { count: number; seconds: number }>();
         const all = rows as unknown as Array<{ setlist_id: string; song?: { duration_seconds?: number | null } | null }>;
-        // A full page: some rows may be missing, so no setlist is kept as whole.
-        const whole = options?.withRows && all.length < 1000;
         const inOrder = (id: string) =>
           (all as unknown as SetlistSong[])
             .filter((r) => r.setlist_id === id)
@@ -538,7 +541,7 @@ export const getSetlists = async (
         return {
           data: (data || []).map((s: Setlist) => {
             const t = totals.get(s.id);
-            return { ...s, song_count: t?.count ?? 0, total_duration_seconds: t?.seconds ?? 0, ...(whole ? { rows: inOrder(s.id) } : {}) };
+            return { ...s, song_count: t?.count ?? 0, total_duration_seconds: t?.seconds ?? 0, ...(options?.withRows ? { rows: inOrder(s.id) } : {}) };
           }),
           error: null,
         };

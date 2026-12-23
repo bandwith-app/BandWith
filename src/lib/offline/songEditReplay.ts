@@ -31,8 +31,8 @@ export interface QueuedSongEdit {
   chordsLabel?: string;
   /** Earlier versions of this change, maybe already sent: met on the server, they are mine. */
   mine?: SongDraft[];
-  /** "Use mine": written over a bandmate's change too. */
-  over?: boolean;
+  /** "Use mine", for these fields: written over a bandmate's change too. */
+  over?: DraftField[];
 }
 
 /** How many earlier versions are kept (each holds the lyrics). */
@@ -81,11 +81,10 @@ export async function replaySongEdit(p: QueuedSongEdit): Promise<SongEditOutcome
       if (!now) return { ok: false, error: { code: 'PGRST116', message: 'song not found' }, refused: true };
       const song = asEdited(now);
       const have = draftOf(song);
-      if (!p.over) {
-        const theirs = fields.some((k) =>
-          k === 'lineTimes' ? timedByThem(now, p) : !sameField(k, have, p.base) && !versions.some((v) => v[k] !== undefined && sameField(k, have, v)));
-        if (theirs) return changedBy();
-      }
+      const theirs = fields.some((k) =>
+        !p.over?.includes(k) &&
+        (k === 'lineTimes' ? timedByThem(now, p) : !sameField(k, have, p.base) && !versions.some((v) => v[k] !== undefined && sameField(k, have, v))));
+      if (theirs) return changedBy();
       const next = withFields(have, p.draft, fields);
       const res = await saveSongDraft(song, next, p.chordsLabel, asEdited);
       // Saved by someone between the read and the write: looked at again.

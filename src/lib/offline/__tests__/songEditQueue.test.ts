@@ -10,6 +10,8 @@ const db = vi.hoisted(() => ({
   net: 'ok' as string,
   /** Runs once right before the next write lands. */
   before: null as null | (() => void),
+  /** Runs before a read answers. */
+  onRead: null as null | (() => Promise<void>),
 }));
 
 vi.mock('@/lib/supabase', () => {
@@ -38,7 +40,10 @@ vi.mock('@/lib/supabase', () => {
       update: (f: Record<string, any>) => ((fields = f), chain),
       eq: (k: string, v: unknown) => (eqs.push([k, v]), chain),
       is: (k: string, v: unknown) => (eqs.push([k, v]), chain),
-      maybeSingle: run,
+      maybeSingle: async () => {
+        await db.onRead?.();
+        return run();
+      },
       single: async () => {
         const r = await run();
         return Array.isArray(r.data) ? (r.data.length ? { data: r.data[0], error: r.error } : { data: null, error: { code: 'PGRST116', message: '0 rows' } }) : r;
@@ -86,7 +91,7 @@ const shown = async () => r.songsWithEdits([{ ...db.row } as any], (await r.pend
 beforeEach(async () => {
   localStorage.clear();
   vi.resetModules();
-  Object.assign(db, { row: { ...SONG }, writes: [], net: 'ok', before: null });
+  Object.assign(db, { row: { ...SONG }, writes: [], net: 'ok', before: null, onRead: null });
   setOnline(true);
   q = await import('../syncQueue');
   r = await import('../repertoireQueue');
@@ -184,6 +189,76 @@ describe('a song changed with no signal', () => {
   it('songs with no change waiting show as they are', () => {
     const other = { ...SONG, id: 'song-b' } as any;
     expect(r.songsWithEdits([other], {})[0]).toBe(other);
+  });
+});
+
+describe('review of Dec 23', () => {
+  it('what the server stores a little differently is still mine: a space after the title, a Spotify share link', async () => {
+    vi.useFakeTimers();
+    db.net = 'hung';
+    const change = { title: 'Harlem Nocturne (live) ', spotify: 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc123' };
+    const saving = save(change);
+    await vi.advanceTimersByTimeAsync(r.SEND_CUTOFF_MS + 50);
+    expect(await saving).toEqual({ queued: true, timedOut: true });
+    vi.useRealTimers();
+    Object.assign(db.row!, { title: 'Harlem Nocturne (live)', spotify_id: '4uLU6hMCjMI75M1A2tKUQC', updated_at: 'late' });
+    db.net = 'ok';
+    await q.processSyncQueue(undefined, { force: true });
+    expect(refused()).toEqual([]);
+    expect(db.writes).toEqual([]);
+  });
+
+  it('changed again while its older copy is being refused: nothing is lost, "Not saved" has both', async () => {
+    setOnline(false);
+    await save({ key: 'Am' });
+    Object.assign(db.row!, { key: 'Bbm', updated_at: 'theirs' });
+    const now = await shown();
+    setOnline(true);
+    const read = db.onRead;
+    db.onRead = async () => {
+      db.onRead = read;
+      setOnline(false);
+      await save({ bandNotes: 'Slow start, sax solo' }, { ...now, key: 'Am' });
+      setOnline(true);
+    };
+    await q.processSyncQueue(undefined, { force: true });
+    await q.processSyncQueue(undefined, { force: true });
+    expect(queued()).toEqual([]);
+    expect(refused()).toHaveLength(1);
+    expect(refused()[0].words).toContain('Key: Am');
+    expect(refused()[0].words).toContain('sax solo');
+  });
+
+  it('Use mine covers the field shown, not one a bandmate changed later', async () => {
+    setOnline(false);
+    await save({ key: 'Am' });
+    Object.assign(db.row!, { key: 'Bbm', updated_at: 'theirs' });
+    setOnline(true);
+    await q.processSyncQueue();
+    const mine = refused()[0].mutation;
+    localStorage.removeItem('bw:live_refused:me');
+    setOnline(false);
+    await r.queueRefusedAgain(mine, 'me', true);
+    await save({ bpm: '96' }, await shown());
+    Object.assign(db.row!, { bpm: 120, updated_at: 'theirs2' });
+    setOnline(true);
+    await q.processSyncQueue();
+    expect(db.row).toMatchObject({ key: 'Bbm', bpm: 120 });
+    expect(refused()).toHaveLength(1);
+  });
+
+  it('times from a file with no BPM: said at once, not after days in the queue', async () => {
+    setOnline(false);
+    db.row = { ...SONG, bpm: null };
+    await expect(save({ lineTimes: { lines: [] } as never }, { ...SONG, bpm: null })).rejects.toThrow('Write the BPM');
+    expect(queued()).toEqual([]);
+  });
+
+  it('online with no answer is never said as "you’re offline"', () => {
+    const say = (k: string) => k;
+    expect(r.keptOnPhoneText(say, false)).toContain('No answer from the server');
+    setOnline(false);
+    expect(r.keptOnPhoneText(say, false)).toContain('back online');
   });
 });
 
