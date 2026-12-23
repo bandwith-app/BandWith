@@ -49,6 +49,8 @@ vi.mock('@/lib/wizardDrafts', async (orig) => ({
 
 import { CreateEventModal } from '../CreateEventModal';
 import { getSetlist } from '@/lib/services/songs';
+import { listEventTasks } from '@/lib/services/eventTasks';
+import { APP_TOAST_EVENT } from '@/lib/appToast';
 import { addressWithoutCity } from '@/lib/eventAddress';
 
 const gig = {
@@ -116,6 +118,30 @@ describe('editing a gig (Phase 3)', () => {
     fireEvent.click(screen.getByText('Save changes'));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(((onCreate.mock.calls[0] as unknown[])[0] as any).setting).toBe('hybrid');
+  });
+});
+
+describe('the to-dos of a saved gig in its form', () => {
+  // Third review, Dec 22: Undo put back a copy, so Save deleted the to-do and wrote a new one (its tick and notes gone).
+  it('removed and put back with Undo: the same one, not a new one', async () => {
+    vi.mocked(listEventTasks).mockResolvedValueOnce({
+      data: [{ id: 'pa', event_id: 'evt-3', title: 'Rent PA', is_completed: true, due_date: null, assigned_to: null, assignee_ids: [], required: false, notes: 'Two speakers' }],
+      error: null,
+    } as never);
+    const said: any[] = [];
+    const hear = (e: Event) => void said.push((e as CustomEvent).detail);
+    window.addEventListener(APP_TOAST_EVENT, hear);
+    const onCreate = vi.fn(async () => true);
+    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} editingEvent={gig} currentUserId="me" />);
+    fireEvent.click(await screen.findByText('Setlist, to-dos & notes'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Who and when: Rent PA' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Rent PA' }));
+    expect(screen.queryByRole('button', { name: 'Who and when: Rent PA' })).toBeNull();
+    act(() => said.find((x) => x.action?.label === 'Undo').action.onClick());
+    fireEvent.click(screen.getByText('Save changes'));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    window.removeEventListener(APP_TOAST_EVENT, hear);
+    expect(((onCreate.mock.calls[0] as unknown[])[0] as any).tasks).toMatchObject([{ id: 'pa', title: 'Rent PA', completed: true, was: { title: 'Rent PA', done: true } }]);
   });
 });
 

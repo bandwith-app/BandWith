@@ -61,11 +61,10 @@ const Harness = () => {
     kind: 'gig',
     onPatched: (p) => set((prev: any) => ({ ...prev, ...p })),
     reloadMembers: () => {},
-    reloadTasks: () => {},
   });
   const [lineup, setL] = useState<any[]>(startLineup);
   setLineup = setL;
-  return <OverviewEditSheets card={card} onClose={() => {}} event={event} kind="gig" api={api} lineup={lineup} tasks={[]} />;
+  return <OverviewEditSheets card={card} onClose={() => {}} event={event} kind="gig" api={api} lineup={lineup} />;
 };
 let card: 'fee' | 'lineup' = 'fee';
 let startLineup: any[] = [];

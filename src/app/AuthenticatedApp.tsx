@@ -278,6 +278,8 @@ import { personName, personFirstName, personInitials } from "@/lib/personName";
 import { directChatName } from "@/lib/formerMember";
 import { t, useLocale, dateName, intlLocale, clockTime } from "@/lib/i18n";
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from "@/lib/services/eventTasks";
+import { listTodoDrafts, formTaskDrafts } from '@/lib/todos';
+import { bandTaskPeople } from '@/app/components/tasks/people';
 import { getEventMemberMoney, moneyLookup, saveEventLineup, type LineupRow } from "@/lib/services/eventMemberMoney";
 import { readEditLineup, type LineupChanges } from "@/lib/services/editLineup";
 import { changeGigStatus } from "@/lib/services/gigStatus";
@@ -3368,7 +3370,7 @@ export default function AuthenticatedApp() {
     refetchNotifications?.();
   };
 
-  const [createEventInitialTasks, setCreateEventInitialTasks] = useState<{ title: string; templateId?: string; dueOffset?: number; required?: boolean }[] | undefined>(undefined);
+  const [createEventInitialTasks, setCreateEventInitialTasks] = useState<{ title: string; templateId?: string; dueOffset?: number; required?: boolean; who?: string[] }[] | undefined>(undefined);
   // "New gig" reopened from Drafts on the home screen (lib/wizardDrafts).
   const [activeEventDraft, setActiveEventDraft] = useState<EventDraft | null>(null);
   const openEventDraft = (d: EventDraft) => {
@@ -3920,7 +3922,7 @@ export default function AuthenticatedApp() {
   const saveNewQuote = async (
     q: NewQuoteInput,
     opts: NewQuoteOptions,
-    ctx: { close: () => void; templateTasks?: { title: string; templateId?: string; dueOffset?: number; required?: boolean }[]; openShare?: (quote: NewQuoteInput, autoSend: boolean) => void },
+    ctx: { close: () => void; templateTasks?: { title: string; templateId?: string; dueOffset?: number; required?: boolean; who?: string[] }[]; openShare?: (quote: NewQuoteInput, autoSend: boolean) => void },
   ): Promise<boolean> => {
     // False: nothing was saved (the wizard stays open with the quote as typed).
     if (quoteSaveRunningRef.current) return false;
@@ -3928,6 +3930,7 @@ export default function AuthenticatedApp() {
     /** The gig made for it is settled once the quote's own save is over (quoteSaveSteps). */
     let settleHold: ((saved: boolean) => Promise<void>) | null = null;
     const templateTasks = ctx.templateTasks;
+    const quoteTodos = () => listTodoDrafts(templateTasks);
     // The share sheet / PDF opens only after the quote is saved, so it
     // carries the number assigned by the database.
     const wantsShare = !!opts?.share;
@@ -4029,7 +4032,7 @@ export default function AuthenticatedApp() {
               if (miss === 'date' && r.eventId && templateTasks?.length) {
                 const { error: taskErr } = await syncEventTasks(
                   r.eventId,
-                  templateTasks.map((x) => ({ title: x.title, dueOffset: x.dueOffset })),
+                  quoteTodos(),
                   q.eventDate || todayLocal(),
                   [],
                 );
@@ -4057,7 +4060,7 @@ export default function AuthenticatedApp() {
           if (templateTasks?.length && createdEventId) {
             const { error: taskErr } = await syncEventTasks(
               createdEventId,
-              templateTasks.map((t) => ({ title: t.title, dueOffset: t.dueOffset, required: t.required })),
+              quoteTodos(),
               q.eventDate || todayLocal(),
               [],
             );
@@ -5362,31 +5365,12 @@ export default function AuthenticatedApp() {
       // Event to-dos (create modal, template or rehearsal wizard). Ids count
       // as saved only when the form loaded them from this event.
       const originalTaskIds: string[] = Array.isArray(data._originalTaskIds) ? data._originalTaskIds : [];
+      // Their days are the ones the form shows, counted from its own date, whoever moved the event meanwhile.
       // Built once, with the ids of new to-dos: the first try and the
       // offline queue send the same ones (Codex #297 round 3).
       let draftsOnce: EventTaskDraft[] | null = null;
-      const taskDrafts = (): EventTaskDraft[] => (draftsOnce ??= withTaskClientIds(buildTaskDrafts()));
-      const buildTaskDrafts = (): EventTaskDraft[] => {
-        const knownUserIds = new Set((realBand?.members || []).map((m: any) => m.user_id).filter(Boolean));
-        return (Array.isArray(data.tasks) ? data.tasks : []).map((t: any) => {
-          // Who does it (235): the band's members picked ('all' = nobody in
-          // particular). No list = the form doesn't know: a saved task keeps its people.
-          const assigneeIds: string[] | undefined = Array.isArray(t.assignedTo)
-            ? t.assignedTo.filter((uid: unknown) => typeof uid === 'string' && knownUserIds.has(uid))
-            : undefined;
-          return {
-            id: t.id && originalTaskIds.includes(t.id) ? t.id : undefined,
-            title: String(t.title ?? t.text ?? ''),
-            dueOffset: typeof t.dueOffset === 'number' ? t.dueOffset : undefined,
-            assigneeIds,
-            // A to-do list's Required stays on the task (239).
-            required: typeof t.required === 'boolean' ? t.required : undefined,
-            notes: typeof t.notes === 'string' ? t.notes : null,
-            // As the form read it: only what was changed is written.
-            was: t.id && originalTaskIds.includes(t.id) ? t.was : undefined,
-          };
-        });
-      };
+      const taskDrafts = (): EventTaskDraft[] =>
+        (draftsOnce ??= withTaskClientIds(formTaskDrafts(data.tasks, (realBand?.members || []).map((m: any) => m.user_id), originalTaskIds, date)));
       // Dec 20 feedback 79: what did not save is named on the event's page. The user
       // opened something else meanwhile: said here, with Open (#742 T2).
       const openUnsaved = (id: string, said: { message: string; type: 'success' | 'error' | 'info' }) => {
@@ -6603,9 +6587,9 @@ export default function AuthenticatedApp() {
             />
           )}
           {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} openForEvent={contractForEvent} stageUnits={stageUnitsFor(realBand)} />}
-          {showTaskTemplates && realBand && <TaskTemplatesView key="task-templates" onBack={() => setShowTaskTemplates(false)} bandId={realBand.id} userId={user?.id} canEdit={isAdminOfBand(realBand.id)} events={isAdminOfBand(realBand.id) ? templateTargetEvents : []} onNotify={(message) => setSaveToast({ message, type: 'success' })} onUseTemplate={(template, kind) => {
+          {showTaskTemplates && realBand && <TaskTemplatesView key="task-templates" onBack={() => setShowTaskTemplates(false)} bandId={realBand.id} userId={user?.id} canEdit={isAdminOfBand(realBand.id)} events={isAdminOfBand(realBand.id) ? templateTargetEvents : []} people={bandTaskPeople(realBand.members, t('Member'))} onNotify={(message, undo) => setSaveToast({ message, type: 'success', ...(undo ? { action: { label: t('Undo'), onClick: undo } } : {}) })} onUseTemplate={(template, kind) => {
             setShowTaskTemplates(false);
-            setCreateEventInitialTasks((template.tasks || []).map((t) => ({ title: t.title, templateId: template.id, dueOffset: t.dueOffset, required: !!t.required })));
+            setCreateEventInitialTasks((template.tasks || []).map((t) => ({ title: t.title, templateId: template.id, dueOffset: t.dueOffset, required: !!t.required, who: t.who?.filter((id) => (realBand.members || []).some((m: any) => m.user_id === id)) })));
             handleCreateEvent(kind);
           }} />}
           {showDeputyGigs && (

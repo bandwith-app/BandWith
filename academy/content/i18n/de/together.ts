@@ -61,7 +61,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet"],
-              text: "Auf einem Tablet ist der Assistent ein Bildschirm mit vier Karten: **Session**, **Datum & Uhrzeit**, **Ort & Kosten** und **Fokus, Notiz & Aufgaben**, dazu eine **Live-Vorschau** „So sieht es die Band“. Die Datumsleiste zeigt **Nächste 7 Tage** und wie viele Mitglieder an jedem Tag frei sind, **Aus den Band-Kalendern**. Du kannst der Band außerdem ein **Ziel / Notizen (optional)** schreiben. Tippe auf **Probe planen**, wenn der Kartenzähler vollständig ist.",
+              text: "Auf einem Tablet ist der Assistent ein Bildschirm mit vier Karten: **Session**, **Datum & Uhrzeit**, **Ort & Kosten** und **Schwerpunkt, Notiz & Aufgaben**, dazu eine **Live-Vorschau** „So sieht es die Band“. Die Datumsleiste zeigt **Nächste 7 Tage** und wie viele Mitglieder an jedem Tag frei sind, **Aus den Band-Kalendern**. Du kannst der Band außerdem ein **Ziel / Notizen (optional)** schreiben. Tippe auf **Probe planen**, wenn der Kartenzähler vollständig ist.",
             },
             {
               devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"],
@@ -106,14 +106,14 @@ const together: AreaText = {
           type: "steps",
           title: "Vorbereitungsaufgaben",
           items: [
-            "Tippe in der Karte **Vorbereitung** auf einen Vorschlag unter **Schnell hinzufügen**, etwa **Akkorde mitbringen** oder **Audio aufnehmen**.",
-            "Oder gib unter **Neue Aufgabe** eine eigene Aufgabe ein und tippe auf **Hinzufügen**.",
-            "Entferne eine Aufgabe mit dem X daneben unter **Band-Aufgaben**.",
+            "Schreib in der Karte **Vorbereitung** in **Aufgabe hinzufügen** und tippe auf **+**, oder tippe unter **Oder eine Liste verwenden** auf eine Liste. Auf dem Telefon gibt es auch Vorschläge unter **Schnell hinzufügen**, etwa **Akkorde mitbringen** oder **Audio aufnehmen**.",
+            "Wähle unter der eben hinzugefügten Aufgabe, **Wer** sie macht und **Wann**. Beides kann leer bleiben.",
+            "Tippe auf den Pfeil einer Aufgabe, um sie zu ändern oder zu entfernen.",
           ],
         },
         {
           type: "p",
-          text: "Bei einer geplanten Probe öffnet **ÄNDERN** neben **AUFGABEN** das Fenster **Aufgaben**, mit **Hinzufügen** und, solange es keine gibt, **To-do-Liste laden**, das alle Aufgaben einer gespeicherten To-do-Vorlage hinzufügt. Siehe [[todo-and-task-templates]].",
+          text: "Bei einer geplanten Probe schreibst du Aufgaben direkt auf ihrer Seite, unter **AUFGABEN**: Sie werden beim Hinzufügen gespeichert. Siehe [[event-tasks]].",
         },
         {
           type: "note",
@@ -135,7 +135,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Öffne die Probe im **Kalender** oder auf Start.",
-            "Tippe auf das, was du ändern willst: **Optionen** (…) → **Titel, Datum und Zeiten bearbeiten** die Kacheln **START**, **ENDE** und **DAUER**, den Stift neben dem Ort, oder **ÄNDERN** neben **ANWESENHEIT**, **FOKUS-SONGS**, **NOTIZEN FÜR DIE BAND**, **AUFGABEN** oder **STUDIOKOSTEN**.",
+            "Tippe auf das, was du ändern willst: **Optionen** (…) → **Titel, Datum und Zeiten bearbeiten** die Kacheln **START**, **ENDE** und **DAUER**, den Stift neben dem Ort, oder **ÄNDERN** neben **ANWESENHEIT**, **FOKUS-SONGS**, **NOTIZEN FÜR DIE BAND** oder **STUDIOKOSTEN**. Aufgaben schreibst du direkt auf der Seite, unter **AUFGABEN**.",
             "Ein Fenster öffnet sich nur mit diesem Teil. **Titel, Datum & Zeiten** hat auch **Wiederholung**; **Besetzung** hat **Alle wählen**.",
             "Tippe auf **Speichern**. Der Button bleibt aus, bis sich etwas geändert hat.",
           ],
@@ -275,7 +275,7 @@ const together: AreaText = {
             "**ANWESENHEIT**: wer eingeladen ist und was geantwortet wurde.",
             "**FOKUS-SONGS**: bis zu acht Songs, mit **+ … WEITERE** und **SETLIST** für die ganze Liste.",
             "**NOTIZEN FÜR DIE BAND**: das Ziel oder die Notiz zur Probe, falls es eine gibt (die Notizen pro Song stehen unter **PROBENNOTIZEN**).",
-            "**AUFGABEN**: die Vorbereitungsaufgaben und wie viele erledigt sind. Tippe auf eine Aufgabe, um sie abzuhaken.",
+            "**AUFGABEN**: was vorzubereiten ist, wer es macht und wie viele erledigt sind. Tippe auf eine Aufgabe, um sie abzuhaken.",
             "**STUDIOKOSTEN**: der Raum, die Stunden, die Summe und **Geteilt durch … Zusagen**, mit dem Betrag **PRO PERSON**.",
             "Unten: **PROBEN-CHAT** für Admins und für Mitglieder, die mit dabei geantwortet haben. In **Optionen** (…): **Zum Kalender hinzufügen**, dazu **Diese Probe löschen** für Admins (die alles andere mit **ÄNDERN** im jeweiligen Teil ändern) oder **Aus dieser Probe aussteigen** für Mitglieder.",
           ],

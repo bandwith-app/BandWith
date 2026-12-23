@@ -253,7 +253,7 @@ export const Selector: React.FC<{
   children: React.ReactNode;
   selected?: boolean;
   size?: 'sm' | 'md';
-  onClick?: () => void;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   count?: number | string;
   className?: string;
   /** Accessible name when the visible text is an abbreviation (e.g. "IT" → "Italiano"). */
@@ -261,7 +261,9 @@ export const Selector: React.FC<{
   /** A leading icon. Never as a child: inside the truncating label an svg (display:block)
    * breaks onto its own line (the Contract / Rider chips, 12-14). */
   icon?: React.ReactElement<{ className?: string }>;
-}> = ({ children, selected = true, size = 'sm', onClick, count, className, ariaLabel, icon }) => {
+  /** Does something once (adds, opens) instead of being on or off: not said as a toggle. */
+  action?: boolean;
+}> = ({ children, selected = true, size = 'sm', onClick, count, className, ariaLabel, icon, action }) => {
   const cls = cn(
     // max-w-full + min-w-0: a label wider than the row (a long medley title) truncates instead of pushing the sheet sideways.
     'inline-flex items-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap shrink-0 max-w-full min-w-0 transition-colors',
@@ -285,7 +287,7 @@ export const Selector: React.FC<{
     </>
   );
   return onClick ? (
-    <button type="button" aria-pressed={selected} aria-label={ariaLabel} title={tooltip} onClick={onClick} className={cls}>
+    <button type="button" aria-pressed={action ? undefined : selected} aria-label={ariaLabel} title={tooltip} onClick={onClick} className={cls}>
       {body}
     </button>
   ) : (

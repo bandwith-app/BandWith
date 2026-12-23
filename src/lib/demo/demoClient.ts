@@ -315,7 +315,8 @@ const safeJSON = (s: string) => {
   try {
     return JSON.parse(s);
   } catch {
-    return s;
+    // An array as Postgres writes it, "{a,b}".
+    return /^\{[^"]*\}$/.test(s) ? s.slice(1, -1).split(',').filter(Boolean) : s;
   }
 };
 

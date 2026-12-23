@@ -541,7 +541,7 @@
       <tr><td>Money flow</td><td>Everything</td><td>Nothing</td></tr>
       <tr><td>Home metrics</td><td><b class="ui">REVENUE</b>, <b class="ui">ACTIVE QUOTES</b></td><td><b class="ui">PAY COMING UP</b>, <b class="ui">PLAYED · {year}</b> (their own)</td></tr>
       <tr><td>Analytics</td><td>The whole band</td><td>No entry point</td></tr>
-      <tr><td>To-do lists</td><td>Create and edit</td><td>Read; tick off tasks on their events</td></tr>
+      <tr><td>To-do lists</td><td>Create and edit</td><td>Read; tick off to-dos on their events</td></tr>
     </tbody>
   </table>
   <p>Admins change fees; a member can never change a fee or a role, even their own. On a payout, a member does one thing: confirm it with <b class="ui">Received</b>.</p>
@@ -667,18 +667,18 @@
   <h2>To-do lists</h2>
 
   <h3 id="art-todo-and-task-templates" data-roles="admin,member">To-do lists</h3>
-  <p>A to-do list is a template: a named set of tasks, each due a number of days before or after the event. Using a list on a gig, rehearsal or quote copies its tasks onto that event, with real due dates; from then on the tasks are ticked off on the event itself. They work as reusable checklists for gigs, weddings, rehearsals or festivals.</p>
-  <p>Open <b class="ui">To-do lists</b> from Home &gt; <b class="ui">Band tools</b> &gt; <b class="ui">To-do lists</b>, or from your account hub. The header reads <b class="ui">Workflows &amp; checklists</b>.</p>
+  <p>A to-do list is a set of to-dos with a name, written once and used many times: what to do, who does it and when, counted from the event’s day. Using a list on a gig, a rehearsal or a quote copies its to-dos onto that event, with real dates. From then on they belong to the event: changing them there doesn’t change the list.</p>
+  <p>Open <b class="ui">To-do lists</b> from Home &gt; <b class="ui">Band tools</b> &gt; <b class="ui">To-do lists</b>, or from your account hub. Above the title it says <b class="ui">Ready for every gig</b>.</p>
   <ul>
-    <li><b class="ui">Search to-do lists</b> by name or description.</li>
-    <li>One card per list with its category tag (<b class="ui">Wedding</b>, <b class="ui">Corporate</b>, <b class="ui">Festival</b>, <b class="ui">Private party</b>, <b class="ui">Rehearsal</b>, <b class="ui">Other</b>), the number of tasks and the description. Starter lists carry <b class="ui">Default list</b>: they can't be deleted, and an admin opens one and taps <b class="ui">Edit a copy</b> to change a copy of it.</li>
-    <li>Tap a list to see its <b class="ui">Tasks ({count})</b> with due offsets and <b class="ui">Required</b> tags, and <b class="ui">Use this list</b>.</li>
-    <li><b class="ui">⋯</b> on a card: <b class="ui">Duplicate</b>, <b class="ui">Edit</b> and <b class="ui">Delete</b> (starter lists can't be deleted).</li>
+    <li>One card per list, with its name, how many to-dos it has and the first ones. Starter lists begin with <b class="ui">Default list</b>.</li>
+    <li>With more than 6 lists, <b class="ui">Search to-do lists</b> finds one by its name, its description or its to-dos.</li>
+    <li>Admins tap one of the band’s lists to change it, see <a data-ref="create-a-todo-list">Create or edit a to-do list</a>. A default list stays as it is: a tap shows its to-dos, with <b class="ui">Use on a gig</b> and <b class="ui">Edit a copy</b>.</li>
+    <li><b class="ui">⋯</b> on a card: <b class="ui">Use on a gig</b>, <b class="ui">Edit</b>, <b class="ui">Duplicate</b> and <b class="ui">Delete</b>. On a default list: <b class="ui">Use on a gig</b> and <b class="ui">Edit a copy</b>.</li>
     <li>With no lists yet: <b class="ui">New to-do list</b> or <b class="ui">Add starter lists</b> (Wedding gig checklist, Corporate event, Festival set, Rehearsal session).</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Creates, edits, duplicates, deletes and uses lists, and edits the tasks on events.</div>
-    <div data-role="member">Opens To-do lists from the account hub and reads them, without <b class="ui">+</b>, <b class="ui">⋯</b> or <b class="ui">Use this list</b>: a line under a list says admins add lists to gigs. On events they can tick tasks off, not add, rename or delete them.</div>
+    <div data-role="admin">Creates, changes, duplicates, deletes and uses lists, and writes the to-dos on events.</div>
+    <div data-role="member">Opens To-do lists from the account hub and reads them, without <b class="ui">+</b> or <b class="ui">⋯</b>: a line in the list says admins add lists to gigs. On events they tick to-dos off.</div>
     <div data-role="deputy">No to-do lists.</div>
   </div>
   <aside class="note tip">Starter lists are written in English and shown in your app language until you edit them.</aside>
@@ -686,43 +686,55 @@
   <h3 id="art-create-a-todo-list" data-roles="admin">Create or edit a to-do list</h3>
   <ol class="steps">
     <li>In <b class="ui">To-do lists</b>, tap <b class="ui">+</b> (<b class="ui">New to-do list</b>).</li>
-    <li>Type the <b class="ui">List name</b> (for example <b class="ui">Festival preparation</b>) and a <b class="ui">Description</b>.</li>
-    <li>Pick a <b class="ui">Category</b>.</li>
-    <li>Under <b class="ui">New task</b>, type a task (for example <b class="ui">Charge in-ears</b>).</li>
-    <li>Pick when it is <b class="ui">Due</b>: 14, 7, 3 or 1 day before, <b class="ui">Day of event</b>, or 1 day after.</li>
-    <li>If needed, tap <b class="ui">Required</b> to switch it to <b class="ui">Optional</b>, then <b class="ui">Add task</b>.</li>
-    <li>Repeat for each task; ✕ removes one.</li>
-    <li>Tap <b class="ui">Create list ({count} tasks)</b>.</li>
+    <li>Type the <b class="ui">List name</b> (for example "Festival preparation").</li>
+    <li>Under <b class="ui">To-dos</b>, type in <b class="ui">Add a to-do</b> (for example "Charge in-ears") and press Enter or tap <b class="ui">+</b>. Pasting several lines adds one to-do per line.</li>
+    <li>Under the one you just added, pick <b class="ui">Who</b> does it each time and <b class="ui">When</b>: <b class="ui">2 weeks before</b>, <b class="ui">1 week before</b>, <b class="ui">3 days before</b>, <b class="ui">The day before</b>, <b class="ui">On the day</b> or <b class="ui">The day after</b>. Both can stay empty. The field is ready for the next one.</li>
+    <li>Open <b class="ui">Details</b> to add a <b class="ui">Description</b> or the <b class="ui">Kind of event</b> (<b class="ui">Wedding</b>, <b class="ui">Corporate</b>, <b class="ui">Festival</b>, <b class="ui">Private party</b>, <b class="ui">Rehearsal</b>, <b class="ui">Other</b>).</li>
+    <li>Tap <b class="ui">Save list</b>.</li>
   </ol>
-  <p>A task still in the field when you save is saved too. To change a list, tap <b class="ui">⋯</b> &gt; <b class="ui">Edit</b> (or open it and tap <b class="ui">Edit</b>): tap a task's text to correct it, long-press a task and drag it to change the order (or focus its grip and use the arrow keys), then <b class="ui">Save changes</b>. <b class="ui">⋯</b> &gt; <b class="ui">Duplicate</b> copies it.</p>
-  <aside class="note warning"><b class="ui">Delete</b> removes the list for the whole band; <b class="ui">Events already created keep their tasks.</b></aside>
-  <p>Closing a list with changes not saved asks first: <b class="ui">Save this list?</b> for a new one, <b class="ui">Save your changes?</b> for one you are editing.</p>
+  <p>A to-do typed and not added is saved too. To change a list, tap it (or <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>). Tap a to-do to correct its words, its people or its day, to mark it <b class="ui">Required</b>, or to remove it with the trash can. Long-press a to-do and drag it to change the order (or focus its grip and use the arrow keys). Then tap <b class="ui">Save changes</b>. When nothing has changed, the button is <b class="ui">Use on a gig</b>. <b class="ui">⋯</b> &gt; <b class="ui">Duplicate</b> copies the list.</p>
+  <aside class="note warning"><b class="ui">Delete</b> removes the list for the whole band, at once and with no question. <b class="ui">Undo</b> brings it back for ten seconds. Events that used it keep their to-dos.</aside>
+  <p>Closing a list with changes not saved asks first: <b class="ui">Save this list?</b> for a new one, <b class="ui">Save your changes?</b> for one you are editing. What you type also stays on this device until you save or discard it: if the app closes, it is there when you open the list again.</p>
 
   <h3 id="art-use-a-todo-list" data-roles="admin">Use a to-do list on a gig, rehearsal or quote</h3>
   <p class="steps-title">From To-do lists</p>
   <ol class="steps">
-    <li>Tap a list, then <b class="ui">Use this list</b>.</li>
-    <li>Under <b class="ui">Start new, with these tasks</b>, tap <b class="ui">New gig</b>, <b class="ui">New rehearsal</b> or <b class="ui">New quote</b>. The gig and rehearsal forms open with the tasks filled in; for a quote, the tasks are added when the quote is saved.</li>
-    <li>Or tap <b class="ui">An existing gig, rehearsal or quote</b> and pick an upcoming event or one of your <b class="ui">Saved drafts</b>.</li>
+    <li>On a list, tap <b class="ui">⋯</b> &gt; <b class="ui">Use on a gig</b> (or open it and tap <b class="ui">Use on a gig</b>).</li>
+    <li><b class="ui">Add to…</b> shows the band’s next gigs, rehearsals and quotes, then your <b class="ui">Saved drafts</b>. Tap one: the to-dos are added right away. On an event, the message has <b class="ui">Undo</b>.</li>
+    <li>Or, under <b class="ui">Start new, with these to-dos</b>, tap <b class="ui">New gig</b>, <b class="ui">New rehearsal</b> or <b class="ui">New quote</b>. The gig and rehearsal forms open with the to-dos filled in; for a quote, they are added when the quote is saved.</li>
   </ol>
-  <p class="steps-title">From the gig form</p>
+  <p class="steps-title">From the gig or rehearsal</p>
   <ol class="steps">
-    <li>In a new gig, open the tasks section and tap a list under <b class="ui">Load a to-do list</b>; you can then add or delete tasks.</li>
+    <li>Go to the to-dos on its page, or in the form of a new one. While there are none, tap a list under <b class="ui">Or use a list</b>. A band with no lists finds the ready-made ones there.</li>
+    <li>On its page, with to-dos already there, tap <b class="ui">Use a list</b> to add another list, or <b class="ui">Save as a list</b> to keep these to-dos as a new list, with who does them and when.</li>
   </ol>
-  <p>Due dates are worked out from the event date: a task due "7 days before" a gig on June 20 is due on June 13. Tasks the event already has (same title) are skipped: <b class="ui">"{title}" already has these tasks</b>.</p>
+  <p>Days are counted from the event’s day: a to-do set to <b class="ui">1 week before</b> a gig on June 20 is due on June 13. To-dos the event already has (same words) are skipped: <b class="ui">"{title}" already has these to-dos</b>. Whoever has left the band by then is skipped too.</p>
 
-  <h3 id="art-event-tasks" data-roles="admin,member">Tick off an event's tasks</h3>
+  <h3 id="art-event-tasks" data-roles="admin,member">Write and tick off to-dos</h3>
+  <p class="steps-title">Write them (admins)</p>
   <ol class="steps">
-    <li>Open the gig or rehearsal.</li>
-    <li>Scroll to <b class="ui">TASKS</b>: it says <b class="ui">{done} of {total} done</b> and lists each task with who does it and <b class="ui">Due {date}</b>. A task from a to-do list marked <b class="ui">Required</b> says so and stays at the top until it is done.</li>
-    <li>Tap a task to tick it off; tap it again to untick it.</li>
+    <li>Open the gig or rehearsal and scroll to <b class="ui">TO-DOS</b>.</li>
+    <li>Type in <b class="ui">Add a to-do</b> and press Enter or tap <b class="ui">+</b>. It is saved at once.</li>
+    <li>Under it, pick <b class="ui">Who</b> (one or more members) and <b class="ui">When</b>: from <b class="ui">2 weeks before</b> to <b class="ui">The day after</b>, or <b class="ui">Pick a day</b>. A day already gone isn’t offered. Both can stay empty.</li>
+    <li>Type the next one: the field is ready. Pasting several lines, for example from a note, adds one to-do per line.</li>
   </ol>
-  <p>Everyone on the event sees the same list and the ticks update for everyone. Open tasks count in the gig's show readiness, and the account hub counts the tasks due this week and those overdue.</p>
-  <p>To add, rename or remove tasks, an admin edits the event and changes its tasks there (see <a data-ref="create-a-gig">Create a gig</a>).</p>
-  <p>Any task, on a gig or a rehearsal, can be given to one or more members with <b class="ui">Who does it?</b> under the task, in the new gig or rehearsal form or in <b class="ui">EDIT</b> on <b class="ui">TASKS</b>. They are told and see their name on the task.</p>
+  <p class="steps-title">Change or remove one (admins)</p>
+  <ol class="steps">
+    <li>Tap the arrow on its row.</li>
+    <li>Correct the words, the people or the day, or tap <b class="ui">Required</b>: a required to-do says so and stays at the top until it is done.</li>
+    <li>The trash can removes it. <b class="ui">Undo</b> brings it back for ten seconds.</li>
+  </ol>
+  <p class="steps-title">Tick them off (everyone)</p>
+  <ol class="steps">
+    <li>Tap a to-do to tick it off; tap again to untick it.</li>
+    <li>The top of the section says <b class="ui">{done} of {total} done</b>. Each row shows who does it and <b class="ui">Due {date}</b>, or <b class="ui">Was due {date}</b> when its day has passed.</li>
+  </ol>
+  <p>Everyone on the event sees the same to-dos, and the ticks update for everyone. Open to-dos count in the gig’s show readiness, and the account hub counts the ones due this week and overdue.</p>
+  <p>Whoever is given a to-do gets a notification, and finds it on Home under <b class="ui">Your turn</b> (<a data-ref="home-screen">The Home screen</a>). Several given within a few minutes arrive as one: "3 to-dos for you". Giving one to yourself sends nothing. On a quote, members are told once it is confirmed.</p>
+  <p>With no signal, a to-do says <b class="ui">Waiting for connection</b> and is sent by itself when the signal is back. One that could not be saved stays on the page, with <b class="ui">Try again</b>.</p>
   <div class="roles">
-    <div data-role="admin">Adds, renames, removes and ticks tasks.</div>
-    <div data-role="member">Ticks tasks on their own events. Anything else is refused: <b class="ui">Only band admins can edit tasks; members can only mark them done</b>.</div>
+    <div data-role="admin">Adds, changes, removes and ticks to-dos.</div>
+    <div data-role="member">Ticks to-dos. The field and the arrows are only there for admins.</div>
   </div>
 
   <h2>FAQ</h2>

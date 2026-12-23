@@ -68,8 +68,8 @@ test('@smoke to-do, answer, payout and sections: the page opens on each', async 
   const task = ((await app.readDb()) as Rows).rehearsal_tasks.find((x) => x.title === 'Bring the new in-ear mixer')!.id;
 
   const todo = await opensOn(app, SEED.rehearsalTomorrow, { kind: 'todo', id: task }, `todo:${task}`, 'Bring the new in-ear mixer');
-  await todo.click();
-  await expect(todo).toHaveAttribute('aria-checked', 'true');
+  await todo.getByRole('checkbox').click();
+  await expect(todo.getByRole('checkbox')).toBeChecked();
 
   await opensOn(app, SEED.rehearsalTomorrow, { kind: 'sessionNotes' }, 'sessionNotes', /note/i);
   await opensOn(app, SEED.rehearsalTomorrow, { kind: 'setlist' }, 'setlist', app.t('FOCUS SONGS'));
@@ -85,7 +85,7 @@ test('@smoke to-do, answer, payout and sections: the page opens on each', async 
 test('@smoke gone since: the page opens as usual, one line says it', async ({ app }) => {
   await push(app, { screen: 'event', eventId: await eventId(app, SEED.rehearsalTomorrow), focus: { kind: 'todo', id: '00000000-0000-4000-8000-000000000000' } });
   await expect(eventDetail(app)).toContainText(SEED.rehearsalTomorrow, { timeout: 15_000 });
-  await expect(app.page.getByText(app.t('This task is no longer there.')).first()).toBeVisible();
+  await expect(app.page.getByText(app.t('This to-do is no longer there.')).first()).toBeVisible();
   await app.check('Gone since');
 });
 

@@ -231,7 +231,7 @@ export function useSpotRead(kind: SpotKind, loaded: boolean, read: () => Promise
 export function spotGoneLine(kind: SpotKind): string {
   switch (kind) {
     case 'todo':
-      return t('This task is no longer there.');
+      return t('This to-do is no longer there.');
     case 'song':
       return t('This song is no longer in the repertoire.');
     case 'setlist':

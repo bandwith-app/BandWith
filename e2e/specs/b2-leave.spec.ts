@@ -234,8 +234,9 @@ test.describe('leaving a form asks', () => {
     await add.click();
     const name = app.page.getByLabel(app.t('List name'));
     await name.fill('Festival load-in');
-    await app.page.getByLabel(app.t('New task')).fill('Pack the truck');
-    await app.page.getByRole('button', { name: app.t('Add task'), exact: true }).click();
+    const todo = app.page.getByRole('textbox', { name: app.t('Add a to-do') }).filter({ visible: true });
+    await todo.fill('Pack the truck');
+    await todo.press('Enter');
     await systemBack(app);
     const q = await expectQuestion(app, 'Save this list?', 'Save');
     await shot(app, '237-todo-question');

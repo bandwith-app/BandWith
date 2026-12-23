@@ -12,6 +12,8 @@ const db = vi.hoisted(() => ({
   answer: null as null | ((c: { op: string }) => { data: any; error: any }),
 }));
 
+// Nothing waits for signal here.
+vi.mock('@/lib/offline/syncQueue', () => ({ waitingTaskChanges: async () => [] }));
 vi.mock('@/lib/supabase', () => {
   const from = () => {
     const call: { op: string; arg?: any; filters: [string, unknown][]; select?: string } = { op: 'select', filters: [] };
@@ -40,7 +42,8 @@ vi.mock('@/lib/supabase', () => {
   return { supabase: { from } };
 });
 
-import { listEventTasks, orderTasks, syncEventTasks, type EventTask } from '../eventTasks';
+import { orderTasks } from '@/lib/todos';
+import { listEventTasks, syncEventTasks, type EventTask } from '../eventTasks';
 
 beforeEach(() => {
   db.calls.length = 0;

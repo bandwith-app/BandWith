@@ -100,6 +100,7 @@ export function refusedEventChange(d: DroppedMutation, t: T, titleOf: (eventId: 
   // More than those: one taken out, or given to someone else.
   const { drafts: allTasks = [], originalIds = [] } = (p.extras?.tasks as QueuedEventExtras['tasks']) ?? {};
   const moreTasks = originalIds.some((id) => !allTasks.some((d) => d.id === id)) ||
+    allTasks.some((d) => d.id && (d.dueOffset != null || d.dueDate !== undefined || d.done !== undefined)) ||
     allTasks.some((d) => d.id && d.assigneeIds && [...d.assigneeIds].sort().join() !== [...(d.was?.assigneeIds ?? [])].sort().join());
   const others = Object.keys(p.extras ?? {}).filter((k) => !(k === 'tasks' && tasks.length && !moreTasks) && !(names.length && k.startsWith('lineup')) && !['lineupSheet', 'invite', 'removal', 'subs'].includes(k));
   if (others.length) fields.push(t('lineup, setlist or to-dos'));

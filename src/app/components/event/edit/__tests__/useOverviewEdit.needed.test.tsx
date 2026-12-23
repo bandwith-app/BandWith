@@ -21,7 +21,7 @@ const onToast = vi.fn();
 const setup = (notNeeded?: string[]) =>
   renderHook(() => {
     const [event, setEvent] = useState({ eventId: 'e1', band_id: 'b1', title: 'Friday at Harbor Bar', seriesId: 's1', notNeeded } as any);
-    const api = useOverviewEdit({ event, kind: 'gig' as any, openedAs: null, onPatched: (p) => setEvent((e: any) => ({ ...e, ...p })), onToast, reloadMembers: vi.fn(), reloadTasks: vi.fn() });
+    const api = useOverviewEdit({ event, kind: 'gig' as any, openedAs: null, onPatched: (p) => setEvent((e: any) => ({ ...e, ...p })), onToast, reloadMembers: vi.fn() });
     return { api, event, refresh: (notNeeded: string[]) => setEvent((e: any) => ({ ...e, notNeeded })) };
   });
 const edits = () => save.mock.calls.map((c) => c[1]);

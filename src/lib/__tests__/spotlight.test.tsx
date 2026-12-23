@@ -66,7 +66,7 @@ describe('spotlight', () => {
     await wait(SPOT_GRACE_MS - 500);
     expect(said).toEqual([]);
     await wait(1000);
-    expect(said).toEqual(['This task is no longer there.']);
+    expect(said).toEqual(['This to-do is no longer there.']);
     expect(lit()).toEqual(['To-dosa']);
     await wait(SPOT_WAIT_MS);
     expect(said).toHaveLength(1);
@@ -142,7 +142,7 @@ describe('spotlight', () => {
     await wait(SPOT_GRACE_MS - 500);
     expect(said).toEqual([]);
     await wait(1000);
-    expect(said).toEqual(['This task is no longer there.']);
+    expect(said).toEqual(['This to-do is no longer there.']);
   });
 
   it('a page read again for each tap, with no signal: what is here is lit, or its section, soon', async () => {
@@ -239,7 +239,7 @@ describe('spotlight', () => {
     await wait(1000);
     expect(said).toEqual([]);
     await wait(SPOT_GRACE_MS);
-    expect(said).toEqual(['This task is no longer there.']);
+    expect(said).toEqual(['This to-do is no longer there.']);
 
     said = [];
     page.rerender(<Todos ids={[]} loaded={false} />);

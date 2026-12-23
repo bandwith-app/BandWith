@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Folder, MapPin, Plus, X } from '@/app/components/icons';
-import { BwSheet, IconButton } from '@/app/components/bw/Screen';
+import { MapPin } from '@/app/components/icons';
+import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
@@ -17,9 +17,6 @@ import { useT, intlLocale } from '@/lib/i18n';
 import { getActiveSymbol as sym } from '@/lib/currency';
 import { venueFields } from '@/lib/services/location';
 import { getBandPricing, DEFAULT_BAND_PRICING, type BandPricingSettings } from '@/lib/services/pricing';
-import type { EventTask } from '@/lib/services/eventTasks';
-import { listTemplates, type TaskTemplate } from '@/lib/services/taskTemplates';
-import { TaskAssignees, bandTaskPeople, mergeTaskPeople } from '@/app/components/tasks/TaskAssignees';
 import { changedInForm, openedRow } from '@/lib/eventRowChange';
 import { newLineupLeaving } from '@/lib/services/editPageSave';
 import type { LineupRow } from '@/lib/services/eventMemberMoney';
@@ -1214,164 +1211,6 @@ const CostSheet: React.FC<SheetBase & { going: number }> = ({ open, onClose, eve
   );
 };
 
-/* ─────────────── To-dos ─────────────── */
-
-type TaskRow = { key: string; id?: string; title: string; dueOffset?: number; required?: boolean; assigneeIds: string[] };
-const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
-
-const TasksSheet: React.FC<SheetBase & { tasks: EventTask[]; lineup: ResolvedMember[] }> = ({ open, onClose, event, api, tasks, lineup }) => {
-  const t = useT();
-  const { bands, selectedBand } = useBand();
-  const { saving, error, setError, run } = useSaving(onClose);
-  const [rows, setRows] = useState<TaskRow[]>([]);
-  // The to-dos as the sheet opened: `tasks` follows what others change meanwhile.
-  const [opened, setOpened] = useState<EventTask[]>([]);
-  const [newText, setNewText] = useState('');
-  const [newAssignees, setNewAssignees] = useState<string[]>([]);
-  // Who a task can be given to (235): the band, and who is on this event (subs too).
-  const people = useMemo(() => {
-    const roster = (bands ?? []).find((b) => b.id === event.band_id) ?? (selectedBand?.id === event.band_id || !event.band_id ? selectedBand : undefined);
-    return mergeTaskPeople(
-      bandTaskPeople(roster?.members, t('Member')),
-      lineup.filter((m) => m.userId).map((m) => ({ id: m.userId as string, name: m.name })),
-    );
-  }, [bands, selectedBand, event.band_id, lineup, t]);
-  // The band's to-do lists, offered while the event has no tasks (as on the Edit page).
-  const [templates, setTemplates] = useState<TaskTemplate[]>([]);
-  useEffect(() => {
-    if (!open) return;
-    setOpened(tasks);
-    setRows(tasks.map((task) => ({ key: task.id, id: task.id, title: task.title, assigneeIds: task.assignee_ids ?? [] })));
-    setNewText('');
-    setNewAssignees([]);
-    setError(null);
-    if (!event.band_id) return;
-    let cancelled = false;
-    listTemplates(event.band_id).then(({ data }) => {
-      if (!cancelled && data) setTemplates(data.filter((tpl) => tpl.tasks.length > 0));
-    });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-  const add = () => {
-    const title = newText.trim();
-    if (!title) return;
-    setRows((prev) => [...prev, { key: `new-${Date.now()}-${prev.length}`, title, assigneeIds: newAssignees }]);
-    setNewText('');
-    setNewAssignees([]);
-  };
-  // A task typed but not added with the button still counts.
-  const was = new Map(opened.map((task) => [task.id, { title: task.title, assigneeIds: task.assignee_ids ?? [] }]));
-  const drafts: { id?: string; title: string; dueOffset?: number; required?: boolean; assigneeIds: string[]; was?: { title: string; assigneeIds: string[] } }[] = [
-    ...rows.map((r) => ({
-      id: r.id,
-      title: r.title,
-      assigneeIds: r.assigneeIds,
-      ...(r.id ? { was: was.get(r.id) } : {}),
-      ...(r.dueOffset != null ? { dueOffset: r.dueOffset } : {}),
-      // From a to-do list: its Required stays (239). Saved rows keep theirs.
-      ...(r.required != null ? { required: r.required } : {}),
-    })),
-    ...(newText.trim() ? [{ title: newText.trim(), assigneeIds: newAssignees }] : []),
-  ];
-  const dirty =
-    drafts.length !== opened.length ||
-    drafts.some((d, i) => d.id !== opened[i].id || d.title.trim() !== opened[i].title.trim() || !sameIds(d.assigneeIds, opened[i].assignee_ids ?? []));
-  const setRowPeople = (key: string, ids: string[]) => setRows((prev) => prev.map((r) => (r.key === key ? { ...r, assigneeIds: ids } : r)));
-  return (
-    <EditSheet
-      open={open}
-      onClose={onClose}
-      overline={event.title}
-      title={t('Tasks')}
-      dirty={dirty}
-      saving={saving}
-      error={error}
-      onSave={() => run(() => api.saveTasks(drafts, opened.map((task) => task.id)))}
-    >
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <PillField
-            label={t('New task')}
-            hideLabel
-            className="flex-1"
-            value={newText}
-            onChange={(e) => setNewText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                add();
-              }
-            }}
-            placeholder={t('Add a preparation task...')}
-          />
-          <PillButton variant="primary" size="md" fullWidth={false} onClick={add} disabled={!newText.trim()} icon={<Plus className="w-4 h-4" />}>
-            {t('Add')}
-          </PillButton>
-        </div>
-        <TaskAssignees label={t('Who does the new task?')} people={people} value={newAssignees} onChange={setNewAssignees} className="px-4" />
-      </div>
-      {rows.length === 0 && templates.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <Label>{t('Load a to-do list')}</Label>
-          <div className="flex flex-wrap gap-2">
-            {templates.map((tpl) => (
-              <Selector
-                key={tpl.id}
-                size="sm"
-                selected={false}
-                onClick={() =>
-                  setRows(
-                    tpl.tasks.map((task, i) => ({
-                      key: `tpl-${tpl.id}-${i}`,
-                      title: task.title,
-                      dueOffset: task.dueOffset,
-                      required: !!task.required,
-                      assigneeIds: [],
-                    })),
-                  )
-                }
-                icon={<Folder className="w-3.5 h-3.5" />}
-              >
-                {tpl.name}
-                <span className="opacity-60">({tpl.tasks.length})</span>
-              </Selector>
-            ))}
-          </div>
-        </div>
-      )}
-      {rows.length === 0 ? (
-        <p className="bw-body-sm text-muted-foreground">{t('No tasks assigned yet.')}</p>
-      ) : (
-        <div className="flex flex-col gap-4">
-          {rows.map((row, i) => (
-            <div key={row.key} className="flex flex-col gap-2">
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  aria-label={t('Task {number}', { number: i + 1 })}
-                  value={row.title}
-                  onChange={(e) => setRows((prev) => prev.map((r) => (r.key === row.key ? { ...r, title: e.target.value } : r)))}
-                  className="flex-1 min-w-0 h-11 px-4 rounded-full bg-field border border-border bw-body-md text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-foreground"
-                />
-                <IconButton label={t('Delete task')} variant="ghost" size="sm" icon={<X />} onClick={() => setRows((prev) => prev.filter((r) => r.key !== row.key))} />
-              </div>
-              <div className="flex items-center gap-2 px-4 min-w-0">
-                {(row.required ?? tasks.find((x) => x.id === row.id)?.required) && (
-                  <span className="bw-label-xs text-foreground shrink-0">{t('Required')}</span>
-                )}
-                <TaskAssignees task={row.title.trim() || t('Task {number}', { number: i + 1 })} people={people} value={row.assigneeIds} onChange={(ids) => setRowPeople(row.key, ids)} className="flex-1" />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </EditSheet>
-  );
-};
-
 /* ─────────────── Client & notes ─────────────── */
 
 const NotesSheet: React.FC<SheetBase> = ({ open, onClose, event, kind, api }) => {
@@ -1466,7 +1305,6 @@ export const OverviewEditSheets: React.FC<{
   kind: EditKind;
   api: OverviewEditApi;
   lineup: ResolvedMember[];
-  tasks: EventTask[];
   allEvents?: EventData[];
   currentUserId?: string;
   /** Another card's editor was asked for while `card` is open. */
@@ -1477,7 +1315,7 @@ export const OverviewEditSheets: React.FC<{
   agreed?: AgreedAmount | null;
   /** Case 80: Find a sub for someone on the lineup who can't make it (admins, upcoming gigs). */
   onFindSub?: (m: ResolvedMember) => void;
-}> = ({ card, onClose, event, kind, api, lineup, tasks, allEvents, currentUserId, switchTo, onSwitch, agreed, onFindSub }) => {
+}> = ({ card, onClose, event, kind, api, lineup, allEvents, currentUserId, switchTo, onSwitch, agreed, onFindSub }) => {
   const base = { onClose, event, kind, api };
   const going = lineup.filter((m) => m.status === 'confirmed').length;
   const switchRequest = useMemo(
@@ -1491,7 +1329,6 @@ export const OverviewEditSheets: React.FC<{
       <LineupSheet {...base} open={card === 'lineup'} lineup={lineup} currentUserId={currentUserId} onFindSub={kind === 'gig' ? onFindSub : undefined} />
       {kind === 'gig' && <FeeSheet {...base} open={card === 'fee'} lineup={lineup} agreed={agreed} />}
       {kind === 'rehearsal' && <CostSheet {...base} open={card === 'cost'} going={going || lineup.length} />}
-      <TasksSheet {...base} open={card === 'tasks'} tasks={tasks} lineup={lineup} />
       <NotesSheet {...base} open={card === 'notes'} />
     </SwitchRequest.Provider>
   );

@@ -11,6 +11,7 @@ const db = vi.hoisted(() => ({
   carry: null as unknown,
   carryError: null as null | { code?: string; message: string },
   votes: [] as { user_id: string }[],
+  invited: [] as string[],
 }));
 
 vi.mock('@/lib/supabase', () => {
@@ -25,7 +26,7 @@ vi.mock('@/lib/supabase', () => {
       }
       if (table === 'rehearsal_polls' && op === 'select' && cols === 'carry') return db.carryError ? { data: null, error: db.carryError } : { data: { carry: db.carry }, error: null };
       if (table === 'rehearsal_polls' && op === 'select' && single) {
-        return { data: { id: 'p1', band_id: 'b1', title: 'Extra rehearsal', status: 'polling', invited_user_ids: [] }, error: null };
+        return { data: { id: 'p1', band_id: 'b1', title: 'Extra rehearsal', status: 'polling', invited_user_ids: db.invited }, error: null };
       }
       if (table === 'rehearsal_poll_options' && single) return { data: { id: 'o1', proposed_date: '2026-12-01', start_time: '19:00', end_time: '21:00' }, error: null };
       if (table === 'rehearsal_polls' && op === 'update') return { data: [{ id: 'p1' }], error: null };
@@ -72,6 +73,7 @@ beforeEach(() => {
   db.carry = null;
   db.carryError = null;
   db.votes = [];
+  db.invited = [];
   bulk.mockClear();
   clearUnsavedPartsForTests();
   createEvent.mockReset();
@@ -114,6 +116,20 @@ describe('what New rehearsal set travels with the published poll (104)', () => {
     expect(drafts[1].assignedTo).toBe('bass');
   });
 
+  it('everyone still in the band is on their to-do again, with Required and the day picked', async () => {
+    db.carry = { tasks: [{ title: 'Rent PA', dueDate: '2026-11-20', assignedTo: 'admin', assigneeIds: ['admin', 'bass', 'gone'], required: true }] };
+    await finalizePollIntoRehearsal({ pollId: 'p1', winningOptionId: 'o1', bandId: 'b1', location: 'Studio', adminId: 'admin' });
+    const drafts = (syncEventTasks.mock.calls[0] as unknown as [string, unknown[]])[1];
+    expect(drafts).toMatchObject([{ title: 'Rent PA', dueDate: '2026-11-20', assigneeIds: ['admin', 'bass'], required: true }]);
+  });
+
+  it('a to-do stays with someone in the band who was not asked for a date', async () => {
+    db.invited = ['admin'];
+    db.carry = { tasks: [{ title: 'Rent PA', assignedTo: 'bass', assigneeIds: ['bass', 'gone'] }] };
+    await finalizePollIntoRehearsal({ pollId: 'p1', winningOptionId: 'o1', bandId: 'b1', location: 'Studio', adminId: 'admin' });
+    expect((syncEventTasks.mock.calls[0] as unknown as [string, unknown[]])[1]).toMatchObject([{ assigneeIds: ['bass'] }]);
+  });
+
   it('a poll with no carry makes a plain one-off rehearsal with no tasks', async () => {
     await finalizePollIntoRehearsal({ pollId: 'p1', winningOptionId: 'o1', bandId: 'b1', location: 'Studio', adminId: 'admin' });
     const made = createEvent.mock.calls[0][0] as { is_recurring?: boolean };
@@ -131,7 +147,7 @@ describe('the carry at lock-in: said when it does not arrive', () => {
     syncEventTasks.mockResolvedValueOnce({ error: new Error('refused') } as never);
     const res = await lockIn();
     expect(res.unsaved).toEqual({ songs: 0, link: false, tasks: 2 });
-    expect(lockedInMessage(res.unsaved)).toEqual({ text: 'Rehearsal confirmed, but its tasks weren’t saved. Open it to try again.', type: 'error' });
+    expect(lockedInMessage(res.unsaved)).toEqual({ text: 'Rehearsal confirmed, but its to-dos weren’t saved. Open it to try again.', type: 'error' });
     expect(unsavedParts('e1').map((p) => [p.key, p.count])).toEqual([['tasks', 2]]);
     expect(await retryUnsavedParts('e1')).toBe(true);
     const [first, second] = syncEventTasks.mock.calls as unknown as [string, { title: string }[]][];

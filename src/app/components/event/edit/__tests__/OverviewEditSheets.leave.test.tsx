@@ -47,7 +47,7 @@ const Host: React.FC<{ card: 'lineup' | 'event'; api: any }> = ({ card, api }) =
   return (
     <>
       <span>{open ? 'sheet open' : 'sheet closed'}</span>
-      <OverviewEditSheets card={open ? card : null} onClose={() => setOpen(false)} event={rehearsal} kind="rehearsal" api={api} lineup={lineup} tasks={[]} />
+      <OverviewEditSheets card={open ? card : null} onClose={() => setOpen(false)} event={rehearsal} kind="rehearsal" api={api} lineup={lineup} />
     </>
   );
 };

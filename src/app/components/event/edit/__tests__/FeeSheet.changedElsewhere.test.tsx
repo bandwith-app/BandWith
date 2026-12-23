@@ -50,9 +50,8 @@ const Harness = () => {
     onPatched: (p) => setEvent((prev: any) => ({ ...prev, ...p })),
     onToast: (m) => toasts.push(m),
     reloadMembers: () => {},
-    reloadTasks: () => {},
   });
-  return <OverviewEditSheets card="fee" onClose={() => {}} event={event} kind="gig" api={api} lineup={[]} tasks={[]} />;
+  return <OverviewEditSheets card="fee" onClose={() => {}} event={event} kind="gig" api={api} lineup={[]} />;
 };
 const extraField = () => screen.getByLabelText('Extra band fee / services') as HTMLInputElement;
 const save = () => screen.getAllByRole('button', { name: 'Save' }).slice(-1)[0] as HTMLButtonElement;

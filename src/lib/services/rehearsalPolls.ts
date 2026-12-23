@@ -476,7 +476,8 @@ export const createMemberRehearsalProposal = async ({
  * date is locked in.
  */
 export interface PollCarry {
-  tasks?: { title: string; dueOffset?: number; assignedTo?: string | null; notes?: string | null }[];
+  /** `assignedTo`: the first one, for older builds. */
+  tasks?: { title: string; dueOffset?: number; dueDate?: string | null; assignedTo?: string | null; assigneeIds?: string[]; required?: boolean; notes?: string | null }[];
   recurrence?: 'weekly' | 'biweekly' | 'monthly' | 'custom';
   seriesEnd?: SeriesEnd;
 }
@@ -1268,7 +1269,12 @@ export const finalizePollIntoRehearsal = async ({
 
     const carriedTasks: EventTaskDraft[] = (carried?.tasks ?? [])
       .filter((x) => x && typeof x.title === 'string' && x.title.trim())
-      .map((x) => ({ title: x.title, dueOffset: x.dueOffset, assignedTo: x.assignedTo ?? null, notes: x.notes ?? null }));
+      .map((x) => ({
+        title: x.title, dueOffset: x.dueOffset, dueDate: x.dueDate ?? null, assignedTo: x.assignedTo ?? null, notes: x.notes ?? null,
+        ...(typeof x.required === 'boolean' ? { required: x.required } : {}),
+        // Who left the band since is not given it; who was not asked for a date still is.
+        ...(Array.isArray(x.assigneeIds) ? { assigneeIds: x.assigneeIds.filter((id) => ((bandMembers || []) as any[]).some((bm: any) => bm.user_id === id)) } : {}),
+      }));
     let tasksNotSaved = 0;
     if (carriedTasks.length > 0) {
       // Ids chosen now: a try again never adds them twice.
