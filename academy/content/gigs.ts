@@ -310,8 +310,8 @@ const gigs: AreaModule = {
           type: 'list',
           title: 'Choosing who plays',
           items: [
-            '**Lineup preset** picks the first 1, 2 or 3 people of the roster, or everyone for **Full band**. A preset always includes you.',
-            'The roster card reads **Roster · {count} of {total}**. Tick or untick each musician. Your own row says **You · {role}** and starts ticked: untick it when you don’t play. You still manage the gig, with no fee, invitation or RSVP of your own.',
+            'Under **Who’s playing**, **Solo**, **Duo** and **Trio** pick the first 1, 2 or 3 people of the roster, and **Full band** picks everyone. You are always included.',
+            'The card reads **Musicians · {count} of {total}**. Tap **Customize** to tick or untick each musician. Your own row says **You · {role}** and starts ticked: untick it when you don’t play. You still manage the gig, with no fee, invitation or RSVP of your own.',
             'Each row shows the musician’s instrument from the band roster (or **Admin** / **Member** when no instrument is set).',
             'Folded, the card shows up to five avatars, the musician count and **{amount} est. total**.',
           ],

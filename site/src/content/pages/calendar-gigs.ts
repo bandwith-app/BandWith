@@ -86,7 +86,7 @@ export const page: ChannelPage = {
   },
   learn: [
     { id: 'calendar-overview', title: 'The calendar', line: 'Filters, the month grid, the legend and the cards.' },
-    { id: 'create-a-gig', title: 'Create a gig', line: 'The three-step wizard, from lineup to Create gig.' },
+    { id: 'create-a-gig', title: 'Create a gig', line: 'The four-step wizard, from What to Create gig.' },
     { id: 'free-slots-and-conflicts', title: 'Who’s free', line: 'Availability counts and schedule conflicts.' },
     { id: 'gig-workspace', title: 'The gig workspace', line: 'Everything on a gig’s page, top to bottom.' },
     { id: 'show-readiness', title: 'Show readiness', line: 'What’s settled for a gig, and what’s still to do.' },

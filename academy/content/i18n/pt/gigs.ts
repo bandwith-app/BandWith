@@ -301,8 +301,8 @@ const gigs: AreaText = {
           type: "list",
           title: "Escolher quem toca",
           items: [
-            "**Formação padrão** escolhe as 1, 2 ou 3 primeiras pessoas do elenco, ou todo mundo em **Banda completa**. Uma formação padrão sempre inclui você.",
-            "O cartão do elenco diz **Elenco · {count} de {total}**. Marque ou desmarque cada músico. A sua própria linha diz **Você · {role}** e já vem marcada: desmarque se você não toca. Você continua gerenciando o show, sem cachê, convite ou resposta sua.",
+            "Em **Quem toca**, **Solo**, **Duo** e **Trio** escolhem as 1, 2 ou 3 primeiras pessoas do elenco, e **Banda completa** escolhe todo mundo. Você está sempre incluído.",
+            "O cartão diz **Músicos · {count} de {total}**. Toque em **Ajustar** para marcar ou desmarcar cada músico. A sua própria linha diz **Você · {role}** e já vem marcada: desmarque se você não toca. Você continua gerenciando o show, sem cachê, convite ou resposta sua.",
             "Cada linha mostra o instrumento do músico segundo o elenco da banda (ou **Admin** / **Membro** quando não há instrumento definido).",
             "Recolhido, o cartão mostra até cinco avatares, o número de músicos e **{amount} total estimado**.",
           ],

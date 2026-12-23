@@ -144,17 +144,19 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
         (s.tbd ? `<span class="cgr__tbd">TBD</span>` : `<label class="cgr__fee"><span aria-hidden="true">$</span><input data-k="f-${m.id}" data-fee="${m.id}" inputmode="numeric" maxlength="5" value="${s.fees[m.id] || ''}" aria-label="Fee for ${m.name}" ${on ? '' : 'disabled'} /></label>`) +
         `</li>`;
     }).join('');
-    return `<p class="cgp__lbl">Lineup preset</p><div class="cgp__pre" role="group" aria-label="Lineup preset">${PRESETS.map(([l, n]) => `<button type="button" data-k="p-${n}" data-act="preset" data-i="${n}" aria-pressed="${presetOn(n)}">${l}</button>`).join('')}</div>` +
-      `<div class="cgp__roster"><p class="cgp__rh"><span>Roster · ${s.picked.length} of ${ROSTER.length}</span><em data-cg-total>${s.tbd ? 'Fee TBD' : `${usd(total())} est. total`}</em></p><ul>${rows}</ul></div>` +
+    return `<p class="cgp__lbl">Who’s playing</p><div class="cgp__pre" role="group" aria-label="Who’s playing">${PRESETS.map(([l, n]) => `<button type="button" data-k="p-${n}" data-act="preset" data-i="${n}" aria-pressed="${presetOn(n)}">${l}</button>`).join('')}</div>` +
+      `<div class="cgp__roster"><p class="cgp__rh"><span>Musicians · ${s.picked.length} of ${ROSTER.length}</span><em data-cg-total>${s.tbd ? 'Fee TBD' : `${usd(total())} est. total`}</em></p><ul>${rows}</ul></div>` +
       `<button type="button" class="cgp__sw" role="switch" aria-checked="${s.tbd}" data-k="tbd" data-act="tbd"><span class="cgp__swi" aria-hidden="true"><i></i></span>Fee to be discussed (TBD)</button>`;
   };
 
   const step4 = () => {
     const d = s.day!;
+    const left = NEEDS.filter((n) => !s.needs.includes(n));
     const rows = lineup().map((m) => `<li><span>${m.name}${m.you ? ' · you' : ''}</span><b>${s.tbd ? 'TBD' : usd(s.fees[m.id] || 0)}</b></li>`).join('');
     return `<div class="cgp__sum"><p class="cgp__kick"><span class="cgp__dot"></span>Gig · ${s.tbd ? 'To be discussed' : 'Wedding'}</p><p class="cgp__title">${TITLE}</p>` +
       `<p class="cgp__meta">${dateLong(d)} · 8:30 PM–12:30 AM</p><p class="cgp__meta">Load-in 3:00 PM · Soundcheck 4:30 PM</p><p class="cgp__meta">Glenwood Manor · 14 Orchard Rd, Rhinebeck, NY</p>` +
       `<ul class="cgp__fees">${rows}${s.tbd ? '' : `<li><span>Extra band fee / services</span><b>${usd(EXTRA)}</b></li>`}</ul><p class="cgp__band"><span>Band fee</span><b>${s.tbd ? 'To be discussed' : usd(bandFee())}</b></p></div>` +
+      (left.length ? `<p class="cgp__hint">Not needed: ${left.join(', ')}</p>` : '') +
       `<p class="cgp__edits"><button type="button" data-k="ed" data-act="seg" data-i="2">Edit date &amp; venue</button></p>`;
   };
 
@@ -232,7 +234,7 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
       case 'preset': {
         const n = Number(b.dataset.i);
         s = { ...s, picked: presetIds(n) };
-        say(`Lineup preset <b>${PRESETS.find((p) => p[1] === n)![0]}</b> · ${lineup().map((x) => x.name).join(', ')}`);
+        say(`Lineup <b>${PRESETS.find((p) => p[1] === n)![0]}</b> · ${lineup().map((x) => x.name).join(', ')}`);
         break;
       }
       case 'need': { const n = NEEDS[Number(b.dataset.i)]; s = { ...s, needs: NEEDS.filter((x) => (x === n) !== s.needs.includes(x)) }; break; }
@@ -301,9 +303,9 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
     minute = 0;
     if (log) log.innerHTML = '';
     render('step');
-    say('New gig · Full band picked, each fee from the roster');
+    say('New gig');
   });
 
   render();
-  say('New gig · Full band picked, each fee from the roster');
+  say('New gig');
 }

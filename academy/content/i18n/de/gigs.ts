@@ -301,8 +301,8 @@ const gigs: AreaText = {
           type: "list",
           title: "Festlegen, wer spielt",
           items: [
-            "**Besetzungsvorlage** wählt die ersten 1, 2 oder 3 Personen der Besetzung, bei **Ganze Band** alle. Eine Vorlage schließt dich immer ein.",
-            "Die Besetzungskarte zeigt **Besetzung · {count} von {total}**. Hak jeden Musiker an oder ab. Deine eigene Zeile zeigt **Du · {role}** und ist schon angehakt: Hak sie ab, wenn du nicht spielst. Du verwaltest den Gig weiter, ohne eigene Gage, Einladung oder Antwort.",
+            "Unter **Wer spielt** wählen **Solo**, **Duo** und **Trio** die ersten 1, 2 oder 3 Personen der Besetzung, **Ganze Band** wählt alle. Du bist immer dabei.",
+            "Die Karte zeigt **Musiker · {count} von {total}**. Tippe auf **Anpassen**, um jeden Musiker an- oder abzuhaken. Deine eigene Zeile zeigt **Du · {role}** und ist schon angehakt: Hak sie ab, wenn du nicht spielst. Du verwaltest den Gig weiter, ohne eigene Gage, Einladung oder Antwort.",
             "Jede Zeile zeigt das Instrument des Musikers aus der Bandbesetzung (oder **Admin** / **Mitglied**, wenn kein Instrument eingetragen ist).",
             "Zugeklappt zeigt die Karte bis zu fünf Avatare, die Zahl der Musiker und **{amount} geschätzt gesamt**.",
           ],

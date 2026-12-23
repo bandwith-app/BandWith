@@ -301,8 +301,8 @@ const gigs: AreaText = {
           type: "list",
           title: "Scegliere chi suona",
           items: [
-            "**Formazione tipo** sceglie le prime 1, 2 o 3 persone dell’organico, oppure tutti con **Band al completo**. Una formazione tipo include sempre te.",
-            "La scheda dell’organico dice **Organico · {count} di {total}**. Spunta o togli la spunta a ogni musicista. La tua riga dice **Tu · {role}** ed è già spuntata: togli la spunta se non suoni. Continui a gestire il gig, senza compenso, invito o risposta tua.",
+            "In **Chi suona**, **Solo**, **Duo** e **Trio** scelgono le prime 1, 2 o 3 persone dell’organico, e **Band al completo** sceglie tutti. Tu sei sempre incluso.",
+            "La scheda dice **Musicisti · {count} di {total}**. Tocca **Modifica** per spuntare o togliere ogni musicista. La tua riga dice **Tu · {role}** ed è già spuntata: togli la spunta se non suoni. Continui a gestire il gig, senza compenso, invito o risposta tua.",
             "Ogni riga mostra lo strumento del musicista preso dall’organico della band (oppure **Admin** / **Membro** se non c’è uno strumento).",
             "Chiusa, la scheda mostra fino a cinque avatar, il numero di musicisti e **{amount} totale stimato**.",
           ],

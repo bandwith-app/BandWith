@@ -184,11 +184,11 @@
 ]
 },
 "rehearsals-polls/2": {
-"shot": "calendar-month",
+"shot": "shot-poll-card",
 "device": "phone",
 "region": [
-0.229,
-0.5995
+0.14,
+0.7
 ]
 },
 "rehearsals-polls/3": {
@@ -267,16 +267,16 @@
 "shot": "people-deputy-gigs",
 "device": "phone",
 "region": [
-0.1256,
-0.4514
+0.66,
+1
 ]
 },
 "people/f2": {
-"shot": "people-band-members",
+"shot": "people-invite",
 "device": "phone",
 "region": [
-0.2124,
-0.7758
+0.54,
+1
 ]
 },
 "chat/0": {
@@ -387,8 +387,8 @@
 "shot": "voice-picker",
 "device": "phone",
 "region": [
-0.2844,
-0.5231
+0.62,
+0.95
 ]
 },
 "stage/0": {
@@ -525,8 +525,8 @@
 "shot": "basics-settings-privacy",
 "device": "phone",
 "region": [
-0.2841,
-0.5021
+0.44,
+1
 ]
 },
 "devices/0": {

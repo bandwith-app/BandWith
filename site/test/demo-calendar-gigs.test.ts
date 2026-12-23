@@ -9,6 +9,7 @@ import path from 'path';
 import { markup } from '../src/content/demos/calendar-gigs';
 import { initCalendarGigsDemo } from '../src/ui/demos/calendar-gigs';
 import { PAGES } from '../src/content/pages';
+import { bySlug } from '../src/content/features';
 
 const app = readFileSync(path.resolve(__dirname, '../../src/app/components/dashboard/CreateEventModal.tsx'), 'utf8');
 const APP_STEPS = [...app.match(/title: \[(t\('[^']+'\)(?:, )?)+\]\[i\]/)![0].matchAll(/t\('([^']+)'\)/g)].map((m) => m[1]);
@@ -41,19 +42,23 @@ describe('the site’s gig wizard demo', () => {
     click('button.cgd[data-day="28"]');
     expect(next().disabled).toBe(false);
     next().click();
-    expect(text()).toContain('Roster · 5 of 5');
+    // The lineup's own words, as the app's step 3 has them.
+    for (const label of ['Who’s playing', 'Musicians · {count} of {total}', 'Not needed: {items}']) expect(app).toContain(label);
+    expect(text()).toContain('Who’s playing');
+    expect(text()).toContain('Musicians · 5 of 5');
     click('[data-act="preset"][data-i="3"]');
-    expect(text()).toContain('Roster · 3 of 5');
+    expect(text()).toContain('Musicians · 3 of 5');
     next().click();
     expect(text()).toContain('Step 4 of 4');
+    expect(text()).toContain('Not needed: Contract');
     click('[data-act="create"]');
     expect(document.querySelectorAll('.cgm.is-in')).toHaveLength(2);
   });
 
   it('the page says as many steps as there are', () => {
-    const page = JSON.stringify(PAGES['calendar-gigs']);
+    const page = JSON.stringify([PAGES['calendar-gigs'], bySlug('calendar-gigs')]);
     expect(page).toContain('Four steps.');
-    expect(page).not.toMatch(/three steps/i);
+    expect(page.match(/three[- ]steps?/gi)).toBeNull();
     expect(PAGES['calendar-gigs'].flow.steps.map((s) => s.title)).toEqual(['See the month', 'Set the date and venue', 'Pick who plays', 'Create it, then run it']);
   });
 });

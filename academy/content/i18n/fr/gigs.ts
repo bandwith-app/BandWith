@@ -301,8 +301,8 @@ const gigs: AreaText = {
           type: "list",
           title: "Choisir qui joue",
           items: [
-            "**Line-up type** prend les 1, 2 ou 3 premières personnes de l’effectif, ou tout le monde pour **Groupe complet**. Un line-up type t’inclut toujours.",
-            "La carte de l’effectif indique **Effectif · {count} sur {total}**. Coche ou décoche chaque musicien. Ta propre ligne indique **Toi · {role}** et est déjà cochée : décoche-la si tu ne joues pas. Tu gères toujours le concert, sans cachet, invitation ni réponse de ta part.",
+            "Sous **Qui joue**, **Solo**, **Duo** et **Trio** prennent les 1, 2 ou 3 premières personnes de l’effectif, et **Groupe complet** prend tout le monde. Tu es toujours inclus.",
+            "La carte indique **Musiciens · {count} sur {total}**. Touche **Modifier** pour cocher ou décocher chaque musicien. Ta propre ligne indique **Toi · {role}** et est déjà cochée : décoche-la si tu ne joues pas. Tu gères toujours le concert, sans cachet, invitation ni réponse de ta part.",
             "Chaque ligne montre l’instrument du musicien d’après l’effectif du groupe (ou **Admin** / **Membre** si aucun instrument n’est indiqué).",
             "Repliée, la carte montre jusqu’à cinq avatars, le nombre de musiciens et **{amount} total estimé**.",
           ],
