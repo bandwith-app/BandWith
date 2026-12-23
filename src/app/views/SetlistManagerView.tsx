@@ -99,7 +99,7 @@ import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
 import { keepRepertoire, keptSetlist, readRepertoire, type KeptSetlist } from '@/lib/offline/repertoire';
-import { beforeCutoff, createSetlistOrQueue, keptOnPhoneText, saveSetlistOrQueue, saveSongEditOrQueue, SEND_CUTOFF_MS, songsWithEdits, usePendingRepertoire } from '@/lib/offline/repertoireQueue';
+import { beforeCutoff, createSetlistOrQueue, keptOnPhoneText, saveSetlistOrQueue, saveSongEditOrQueue, SEND_CUTOFF_MS, songsWithEdits, usePendingRepertoire, waitingSongEdit } from '@/lib/offline/repertoireQueue';
 import { asEdited, draftOf } from '@/lib/songDraft';
 import { enqueueMutation, getPendingMutations, removeQueuedMutations, type OfflineMutation } from '@/lib/offline/syncQueue';
 import { WaitingChangesTag, OPEN_NOT_SAVED_EVENT } from '@/app/components/event/WaitingChangesTag';
@@ -600,6 +600,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const adoptTried = useRef(new Set<string>());
   const adoptFiles = useCallback(async (song: Pick<Song, 'id' | 'audio_url' | 'chart_url'>) => {
     adoptTried.current.add(song.id);
+    // Its approval still waits on this phone: the server would refuse. Tried once it is sent (the list is read again).
+    if (await waitingSongEdit(song.id)) {
+      adoptTried.current.delete(song.id);
+      return;
+    }
     const { refs, error } = await adoptSuggestionFiles(song);
     if (!alive.current) return;
     if (Object.keys(refs).length) setSongs((prev) => prev.map((s) => (s.id === song.id ? { ...s, ...refs } : s)));
@@ -615,7 +620,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   useEffect(() => {
     if (!isAdmin) return;
     // (Not over the copy kept on the device: its files may have moved since.)
-    // (The stored status: an approval still waiting to be sent moves nothing yet.)
     if (songsFor === selectedBand?.id) for (const song of storedSongs) if (hasUnadoptedFiles(song) && !adoptTried.current.has(song.id)) void adoptFiles(song);
     const bandId = selectedBand?.id;
     if (bandId && songsFor === bandId && swept.current !== bandId) {

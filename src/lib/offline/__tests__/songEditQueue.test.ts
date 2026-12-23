@@ -229,6 +229,41 @@ describe('review of Dec 23', () => {
     expect(refused()[0].words).toContain('sax solo');
   });
 
+  /** Refused for the key, with a note added meanwhile that still waits. */
+  const refusedWithNewer = async () => {
+    setOnline(false);
+    await save({ key: 'Am' });
+    Object.assign(db.row!, { key: 'Bbm', updated_at: 'theirs' });
+    const now = await shown();
+    setOnline(true);
+    db.onRead = async () => {
+      db.onRead = null;
+      setOnline(false);
+      await save({ bandNotes: 'NEW' }, { ...now, key: 'Am' });
+      setOnline(true);
+    };
+    await q.processSyncQueue(undefined, { force: true });
+    expect(queued()).toHaveLength(1);
+    expect(refused()).toHaveLength(1);
+  };
+
+  it('refused, then sent after all: no longer "Not saved"', async () => {
+    await refusedWithNewer();
+    Object.assign(db.row!, { key: 'Gm', updated_at: 'back' });
+    await q.processSyncQueue(undefined, { force: true });
+    expect(db.row).toMatchObject({ key: 'Am', notes: 'NEW' });
+    expect(refused()).toEqual([]);
+  });
+
+  it('Use mine while the newer one waits: once is enough', async () => {
+    await refusedWithNewer();
+    await r.queueRefusedAgain(refused()[0].mutation, 'me', true);
+    await q.processSyncQueue(undefined, { force: true });
+    expect(db.row).toMatchObject({ key: 'Am', notes: 'NEW' });
+    expect(queued()).toEqual([]);
+    expect(refused()).toEqual([]);
+  });
+
   it('Use mine covers the field shown, not one a bandmate changed later', async () => {
     setOnline(false);
     await save({ key: 'Am' });

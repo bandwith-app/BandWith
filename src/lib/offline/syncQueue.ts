@@ -1779,6 +1779,11 @@ export const processSyncQueue = async (
     // sync survive and a queue cleared during the sync (logout) is not revived.
     const snapshotRev = new Map(snapshot.map((m) => [m.id, m.rev ?? 0] as const));
     const droppedIds = new Set(result.droppedMutations.map((d) => d.mutation.id));
+    // Refused before, sent now with what was changed since: no longer "Not saved".
+    if (userId) {
+      const sent = new Set(snapshot.filter((m) => isRepertoireMutation(m.type) && processed.has(m.id) && !droppedIds.has(m.id)).map((m) => m.id));
+      for (const o of sent.size ? readRefusedLiveOps(userId) : []) if (o.kind === 'repertoire' && o.entry && sent.has(o.entry)) removeRefusedLiveOp(userId, refusedId(o));
+    }
     if (snapshot.some((m) => m.type === 'rsvp' && processed.has(m.id))) answersLeft++;
     await withQueueLock(async () => {
       const stored = await readQueue(key);

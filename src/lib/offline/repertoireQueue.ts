@@ -417,8 +417,10 @@ export async function queueRefusedAgain(mutation: RefusedRepertoireChange['mutat
         const p = m.payload as QueuedSongEdit;
         const newer = touchedFields(p);
         const mineToo = touchedFields(old).filter((k) => !newer.includes(k));
+        // In both, with the same value: the one just picked.
+        const picked = touchedFields(old).filter((k) => newer.includes(k) && sameField(k, old.draft, p.draft));
         const take = (on: SongDraft, from: SongDraft) => ({ ...on, ...Object.fromEntries(mineToo.map((k) => [k, from[k]])) }) as SongDraft;
-        return { ...p, base: take(p.base, old.base), draft: take(p.draft, old.draft), mine: (p.mine ?? []).map((v) => take(v, old.base)), ...(over ? { over: [...(p.over ?? []), ...mineToo] } : {}) };
+        return { ...p, base: take(p.base, old.base), draft: take(p.draft, old.draft), mine: (p.mine ?? []).map((v) => take(v, old.base)), ...(over ? { over: [...(p.over ?? []), ...mineToo, ...picked] } : {}) };
       },
       owner,
     );
