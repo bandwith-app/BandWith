@@ -264,7 +264,8 @@
   //   "bw-kb ok (top …)"         in sight, uncovered, got there in one move
   //                              (its path: top, h web view height, vh 100vh,
   //                              v/o visual viewport height/offset, sb env()
-  //                              bottom inset, k keyboard flag)
+  //                              bottom inset, k keyboard flag, + ms since
+  //                              the focus)
   //   "bw-kb fail: <why>"        no keyboard came up, the field is hidden
   //                              (below the web view's bottom, which ends at
   //                              the keyboard), covered by something else,
@@ -329,6 +330,7 @@
       v: vv ? Math.round(vv.height) : window.innerHeight,
       o: vv ? Math.round(vv.offsetTop + window.scrollY) : Math.round(window.scrollY),
       k: keyboardUp() ? 1 : 0,
+      t: Math.round(performance.now()),
     };
   };
   var STEP = 100; // ms between samples
@@ -379,9 +381,9 @@
     var path = [];
     var last = null;
     f.samples.forEach(function (x) {
-      if (last === null || Math.abs(x.top - last) > 2) {
-        path.push(x.top + ' h' + x.h + ' vh' + x.vh + ' v' + x.v + ' o' + x.o + ' sb' + x.sb + ' k' + x.k);
-        last = x.top;
+      if (last === null || Math.abs(x.top - last.top) > 2 || x.h !== last.h || x.k !== last.k) {
+        path.push(x.top + ' h' + x.h + ' vh' + x.vh + ' v' + x.v + ' o' + x.o + ' sb' + x.sb + ' k' + x.k + ' +' + (x.t - f.samples[0].t));
+        last = x;
       }
     });
     var up = 0, down = 0;
@@ -397,8 +399,8 @@
     var heights = f.samples.map(function (x) { return x.h; });
     var strip = Math.max.apply(null, heights) - Math.min.apply(null, heights);
     var spare = strip > 0 && strip <= STRIP && f.samples.every(function (x) { return x.k === 1; }) ? strip + 4 : 0;
-    if (Math.min(up, down) > Math.max(24, spare)) why.push(name + ' jumped (top ' + path.slice(0, 12).join(' > ') + ')');
-    say(why.length ? 'bw-kb fail: ' + why.join('; ') : 'bw-kb ok (top ' + path.slice(0, 12).join(' > ') + ')');
+    if (Math.min(up, down) > Math.max(24, spare)) why.push(name + ' jumped');
+    say((why.length ? 'bw-kb fail: ' + why.join('; ') : 'bw-kb ok') + ' (top ' + path.slice(0, 12).join(' > ') + ')');
   };
   var tick = function () {
     var f = follow;
@@ -413,7 +415,11 @@
     f.tops.push(top);
     f.samples.push(x);
     var now = performance.now();
-    if (Math.abs(top - last) > 1 || !keyboardUp()) {
+    // The web view changing size too: on iOS it shrinks to the keyboard up to
+    // a second after keyboardWillShow on a slow device, and the app brings the
+    // field up only then. A second at rest is counted from the last change.
+    var before = f.samples[f.samples.length - 2];
+    if (Math.abs(top - last) > 1 || x.h !== before.h || x.v !== before.v || !keyboardUp()) {
       f.still = now;
       f.quiet = 0;
     } else f.quiet++;

@@ -99,4 +99,11 @@ describe('Maestro keyboard probe: what is on the screen (the gate of 12-23)', ()
   it('a field drawn under the keyboard for longer than a second fails', () => {
     expect(follow([{ top: 638, h: 636, ms: 1500 }, { top: 350, h: 636 }])).toMatch(/out of sight/);
   });
+  it('the view shrinks to the keyboard late, the field goes up right after: in sight', () => {
+    // The Mac's trace: flag +428, view 636 at +1165, field up at +1266. Slower on GitHub: over a second.
+    expect(follow([{ top: 638, h: 956, k: 0, ms: 400 }, { top: 638, h: 956, ms: 1000 }, { top: 638, h: 636, ms: 100 }, { top: 350, h: 636 }])).toMatch(/^bw-kb ok/);
+  });
+  it('a field left there once the view has shrunk still fails, with its path', () => {
+    expect(follow([{ top: 638, h: 956, k: 0 }, { top: 638, h: 636, ms: 1500 }, { top: 350, h: 636 }])).toMatch(/out of sight .*\(top 638 h956/);
+  });
 });
