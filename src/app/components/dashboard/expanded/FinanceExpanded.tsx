@@ -14,7 +14,9 @@ import { PillButton, PillField, Selector, SectionHeader, Metric } from '@/app/co
 import { useConfirm } from '@/app/components/bw/Sheets';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
 import { createTransaction, deleteTransaction, getTransaction, updateTransaction } from '@/lib/services/transactions';
-import type { LedgerOtherTotals, Transaction } from '@/lib/services/transactions';
+import type { Transaction } from '@/lib/services/transactions';
+import { FIRST_EXPENSE_CATEGORY, type CountedOnce, type MoneyFlow } from '@/lib/moneyFlow';
+import { formatMoneyExact } from '@/lib/services/quoteMath';
 import { todayLocal } from '../../../../lib/dates';
 import { parseLocalDate } from '@/lib/dates';
 import { currencySymbol, getActiveSymbol as sym, useCurrency } from '@/lib/currency';
@@ -30,13 +32,8 @@ import { askSpot, spot, spotGone, useSpotAsk, useSpotLoaded } from '@/lib/spotli
 interface FinanceExpandedProps {
   bandId: string;
   onClose: () => void;
-  financialStats?: {
-    totalIncome: number;
-    totalExpenses: number;
-    netProfit: number;
-    /** Review M5: gig expenses on gigs in other currencies, per currency, never in the totals. */
-    otherTotals?: LedgerOtherTotals[];
-  } | null;
+  /** What came in, went out and is left this year (moneyFlow.ts): the numbers Analytics shows. */
+  flow?: MoneyFlow | null;
   transactions?: Transaction[];
   loading?: boolean;
   /** The totals read failed: say so, never show old totals with no sign. */
@@ -46,6 +43,12 @@ interface FinanceExpandedProps {
   onRefetch?: () => void;
   onTransactionAdded?: () => void;
 }
+
+/** Two decimals, as Analytics prints it; in the band's currency unless given another. */
+const exactMoney = (v: number, currency?: string | null): string => formatMoneyExact(v, currency ? currencySymbol(currency) : sym(), intlLocale());
+
+/** A row's words on as many lines as they need: with the phone's large text a title was cut to a few letters. */
+const Whole: React.FC<{ children: React.ReactNode }> = ({ children }) => <span className="block whitespace-normal [overflow-wrap:anywhere]">{children}</span>;
 
 /** A row in the form's fields. */
 const fieldsOf = (tr: Transaction): { type: 'income' | 'expense'; title: string; amount: string; category: string; date: string } => ({
@@ -59,7 +62,7 @@ const fieldsOf = (tr: Transaction): { type: 'income' | 'expense'; title: string;
 export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   bandId,
   onClose,
-  financialStats,
+  flow,
   transactions: realTransactions,
   loading,
   error,
@@ -177,7 +180,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     [
       tr.title,
       categoryLabel[fieldsOf(tr).category] ?? categoryLabel[fieldsOf(tr).category.toUpperCase()] ?? fieldsOf(tr).category,
-      `${tr.type === 'income' ? '+' : '-'}${symOf(tr)}${Math.abs(Number(tr.amount) || 0).toFixed(2)}`,
+      `${tr.type === 'income' ? '+' : '-'}${exactMoney(Math.abs(Number(tr.amount) || 0), tr.currency)}`,
       parseLocalDate(tr.date).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric', year: 'numeric' }),
     ].join(' · ');
 
@@ -335,7 +338,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     const tr = editing;
     const ok = await confirm({
       title: t('Delete this transaction?'),
-      body: `${tr.title} · ${symOf(tr)}${Math.abs(Number(tr.amount) || 0).toFixed(2)}`,
+      body: `${tr.title} · ${exactMoney(Math.abs(Number(tr.amount) || 0), tr.currency)}`,
       confirmLabel: t('Delete'),
       destructive: true,
       zIndex: 200,
@@ -363,7 +366,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     // The type already on keeps the category picked (a gig expense's own included).
     if (type === txType || typeLocked) return;
     setTxType(type);
-    setTxCategory(type === 'income' ? 'GIG' : 'EQUIPMENT');
+    setTxCategory(type === 'income' ? 'GIG' : FIRST_EXPENSE_CATEGORY);
   };
 
   // ── The entry a notification is about ("Payment received"), lit in the list ──
@@ -435,8 +438,6 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     };
   }, [wanted, settled, loading, error, realTransactions, bandId]);
 
-  const stats = financialStats || { totalIncome: 0, totalExpenses: 0, netProfit: 0 };
-
   const shown = [...(realTransactions ?? [])];
   if (older && wanted?.id === older.id && older.band_id === bandId && !inList) {
     const at = shown.findIndex((tr) => tr.date < older.date);
@@ -455,26 +456,43 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
           }),
           amount:
             tr.type === 'income'
-              ? `+${symOf(tr)}${Number(tr.amount).toFixed(2)}`
-              : `-${symOf(tr)}${Math.abs(Number(tr.amount)).toFixed(2)}`,
+              ? `+${exactMoney(Number(tr.amount), tr.currency)}`
+              : `-${exactMoney(Math.abs(Number(tr.amount)), tr.currency)}`,
           type: tr.type as 'income' | 'expense',
           tag: tr.category || 'OTHER',
         }))
       : [];
 
-  const fmt = (v: number) => (v >= 1000 ? `${localDecimal((v / 1000).toFixed(1))}k` : v.toFixed(0));
+  const dots = (v: number) => {
+    const abs = Math.abs(v);
+    return `${v < 0 ? '-' : ''}${sym()}${abs >= 1000 ? `${localDecimal((abs / 1000).toFixed(1))}k` : abs.toFixed(0)}`;
+  };
+  const dayOf = (ymd: string) => parseLocalDate(ymd).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+  /** Why a typed entry isn't added: the payment is already on a gig. */
+  const onceText = (tr: Transaction, m: CountedOnce) => {
+    const gig = m.gig || t('Untitled');
+    const date = dayOf(m.date);
+    if (tr.type === 'income') return t('Counted once: it’s the client’s payment for {gig}, {date}.', { gig, date });
+    return m.musician
+      ? t('Counted once: it’s {name}’s pay for {gig}, {date}.', { name: m.musician, gig, date })
+      : t('Counted once: it’s a musician’s pay for {gig}, {date}.', { gig, date });
+  };
 
   // A failed read: nothing loaded yet -> "Couldn’t load"; older totals on screen -> kept, with a note.
   const readFailed = !!error && !loading;
-  const hasOlderCopy = !!financialStats || (realTransactions?.length ?? 0) > 0;
+  const hasOlderCopy = !!flow || (realTransactions?.length ?? 0) > 0;
   const loadFailedNothing = readFailed && !hasOlderCopy;
   const staleCopy = readFailed && hasOlderCopy;
 
-  const income = Math.max(0, stats.totalIncome);
-  const expenses = Math.abs(stats.totalExpenses);
-  // Review M5 (180): never added to the band's figures; each currency apart, in its own.
-  const others = (financialStats?.otherTotals ?? []).filter((o) => o.totalIncome !== 0 || o.totalExpenses !== 0);
-  const exact = (v: number, code: string) => `${v < 0 ? '-' : ''}${currencySymbol(code)}${Math.abs(v).toFixed(2)}`;
+  const moving = (flow?.in ?? 0) + (flow?.out ?? 0);
+  const year = flow?.year ?? new Date().getFullYear();
+  const toCheck = new Set((flow?.check ?? []).map((c) => c.id));
+  /** The three numbers: dots for the glance, the exact amount under them (the one Analytics shows). */
+  const numbers = [
+    { id: 'in', label: t('Money in {year}', { year }), value: flow?.in, fill: moving > 0 ? (flow?.in ?? 0) / moving : 0 },
+    { id: 'out', label: t('Money out {year}', { year }), value: flow?.out, fill: moving > 0 ? (flow?.out ?? 0) / moving : 0 },
+    { id: 'left', label: t('Left', { context: 'money' }), value: flow?.left, fill: flow && flow.in > 0 ? Math.max(0, flow.left) / flow.in : 0 },
+  ];
 
   return (
     <ExpandedCardWrapper
@@ -504,38 +522,53 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
           transition={{ delay: 0.2 }}
           className="bw-totals-on-display content-start grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8 gap-y-8"
         >
-          <Metric
-            label={t('Net profit')}
-            value={loading ? '-' : `${sym()}${fmt(stats.netProfit)}`}
-            fill={income > 0 ? Math.max(0, stats.netProfit) / income : 0}
-          />
-          <Metric
-            label={t('Revenue')}
-            value={loading ? '-' : `${sym()}${fmt(stats.totalIncome)}`}
-            fill={income + expenses > 0 ? income / (income + expenses) : 0}
-          />
-          <Metric
-            label={t('Expenses')}
-            value={loading ? '-' : `-${sym()}${fmt(expenses)}`}
-            fill={income + expenses > 0 ? expenses / (income + expenses) : 0}
-          />
-        </motion.div>
-
-        {!loading &&
-          others.map((o) => (
-            <div key={o.currency} className="flex flex-col gap-1 min-w-0 -mt-4" data-testid={`finance-other-${o.currency}`}>
-              <p className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">{t('Gigs in {currency}, not in the totals above', { currency: o.currency })}</p>
-              <p className="bw-body-sm tabular-nums min-w-0 [overflow-wrap:anywhere]">
-                {[
-                  o.totalIncome !== 0 ? `${t('Revenue')} ${exact(o.totalIncome, o.currency)}` : null,
-                  `${t('Expenses')} ${exact(-Math.abs(o.totalExpenses), o.currency)}`,
-                  `${t('Net profit')} ${exact(o.netProfit, o.currency)}`,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
+          {numbers.map((n) => (
+            <div key={n.id} className="flex flex-col gap-2 min-w-0" data-testid={`flow-${n.id}`}>
+              <Metric className="flex-1" label={n.label} value={n.value === undefined ? '-' : dots(n.value)} fill={n.fill} />
+              {n.value !== undefined && <span className="bw-label-md tabular-nums [overflow-wrap:anywhere]">{exactMoney(n.value)}</span>}
             </div>
           ))}
+        </motion.div>
+
+        {flow && (
+          <div className="flex flex-col gap-2 min-w-0 -mt-2 bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="flow-notes">
+            <p>{t('By the day the money moved: client payments and other income in, musicians and expenses out.')}</p>
+            {flow.sent > 0 && <p>{t('Money out includes {amount} sent to musicians and not confirmed yet.', { amount: exactMoney(flow.sent) })}</p>}
+            {flow.approx && <p>{t('Payments with no day recorded are on the gig’s date.')}</p>}
+          </div>
+        )}
+
+        {flow?.others.map((o) => (
+          <div key={o.currency} className="flex flex-col gap-1 min-w-0 -mt-4" data-testid={`finance-other-${o.currency}`}>
+            <p className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">{t('Gigs in {currency}, not in the totals above', { currency: o.currency })}</p>
+            <p className="bw-body-sm tabular-nums min-w-0 [overflow-wrap:anywhere]">
+              {[
+                `${t('Money in')} ${exactMoney(o.in, o.currency)}`,
+                `${t('Money out')} ${exactMoney(o.out, o.currency)}`,
+                `${t('Left', { context: 'money' })} ${exactMoney(o.left, o.currency)}`,
+              ].join(' · ')}
+            </p>
+          </div>
+        ))}
+
+        {flow && flow.check.length > 0 && (
+          <section className="flex flex-col gap-3 min-w-0" data-testid="flow-check">
+            <SectionHeader title={t('To check')} />
+            <p className="bw-body-sm text-muted-foreground">
+              {t('These entries are in the totals, but they have the same amount as a payment already on a gig. If one is that payment, delete it here.')}
+            </p>
+            {flow.check.map((c) => (
+              <ListRow
+                key={c.id}
+                icon={c.type === 'income' ? <ArrowDownLeft /> : <ArrowUpRight />}
+                title={<Whole>{c.title || t('Untitled')}</Whole>}
+                subtitle={dayOf(c.date)}
+                onClick={() => askSpot({ kind: 'transaction', id: c.id })}
+                trailing={<span className="bw-label-md shrink-0">{`${c.type === 'income' ? '+' : '-'}${exactMoney(c.amount, c.currency)}`}</span>}
+              />
+            ))}
+          </section>
+        )}
 
         {/* Recent activity */}
         <section className="flex flex-col gap-4">
@@ -560,8 +593,17 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
                 >
                   <ListRow
                     icon={tx.type === 'income' ? <ArrowDownLeft /> : <ArrowUpRight />}
-                    title={tx.title}
-                    subtitle={`${categoryLabel[tx.tag] ?? tx.tag} · ${tx.date}`}
+                    title={<Whole>{tx.title}</Whole>}
+                    subtitle={
+                      <>
+                        <Whole>{`${categoryLabel[tx.tag] ?? tx.tag} · ${tx.date}`}</Whole>
+                        {flow?.once[tx.row.id] ? (
+                          <span className="block whitespace-normal [overflow-wrap:anywhere] mt-1 text-foreground" data-testid="flow-once">{onceText(tx.row, flow.once[tx.row.id])}</span>
+                        ) : toCheck.has(tx.row.id) ? (
+                          <span className="block whitespace-normal [overflow-wrap:anywhere] mt-1 text-foreground">{t('Check it isn’t a payment already on a gig.')}</span>
+                        ) : null}
+                      </>
+                    }
                     onClick={() => openEdit(tx.row)}
                     // The one asked for, once it was read (with no connection, as it was).
                     {...(!loading && tx.row.id === wanted?.id && (readFor === wanted.at || readFailed) ? spot('transaction', tx.row.id) : {})}

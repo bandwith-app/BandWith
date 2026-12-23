@@ -57,7 +57,7 @@ const gigCurrencies = async (eventIds: (string | null | undefined)[], strict = f
 };
 
 /** The band's own currency, read when not given. A failed read is an error (review 12-21 (5)). */
-const bandPricingCurrency = async (bandId: string): Promise<string | null> => {
+export const bandPricingCurrency = async (bandId: string): Promise<string | null> => {
   const { data, error } = await supabase.from('bands').select('pricing_currency').eq('id', bandId).maybeSingle();
   if (error) throw error;
   return (data as { pricing_currency?: string | null } | null)?.pricing_currency ?? null;
@@ -83,6 +83,8 @@ export const getTransactions = async (
     fromDate?: string;
     toDate?: string;
     limit?: number;
+    /** For totals: a gig's currency that can't be read is an error, not the band's. */
+    strictCurrency?: boolean;
   }
 ): Promise<{ data: Transaction[] | null; error: Error | null }> => {
   try {
@@ -118,7 +120,7 @@ export const getTransactions = async (
 
     // Review M5: a gig's expense says its gig's currency.
     const rows = (data || []) as Transaction[];
-    const curOf = await gigCurrencies(rows.map((r) => r.event_id));
+    const curOf = await gigCurrencies(rows.map((r) => r.event_id), options?.strictCurrency);
     return { data: rows.map((r) => ({ ...r, currency: r.event_id ? curOf.get(String(r.event_id)) ?? null : null })), error: null };
   } catch (error: any) {
     return { data: null, error };

@@ -292,7 +292,7 @@ const people: AreaText = {
       keywords: ["caché habitual", "caché de siempre", "tarifa", "instrumento", "rol", "pago"],
       related: ["who-sees-what", "deputies", "gig-workspace"],
       body: [
-        { type: "p", text: "Cada persona de una banda puede tener un caché habitual. Cuando un admin la añade a un concierto o presupuesto nuevo, su caché se rellena con él (los ensayos no llevan caché); sin él, se usa la tarifa de miembro de la banda de **Precios, cachés y servicios**. El admin puede cambiar el caché en cada concierto." },
+        { type: "p", text: "Cada persona de una banda puede tener un caché habitual. Cuando un admin la añade a un concierto o presupuesto nuevo, su caché se rellena con él (los ensayos no llevan caché); sin él, se usa la tarifa de miembro de la banda de **Precios, cachés y servicios**. Si la banda no ha guardado sus tarifas, un concierto nuevo empieza sin caché. El admin puede cambiar el caché en cada concierto." },
         {
           type: "steps",
           title: "Admins: cambia el instrumento o el caché habitual de un miembro",

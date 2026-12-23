@@ -223,7 +223,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "En **Nombre de la banda**, escribe el **Nombre de la banda** (al menos 2 caracteres). Toca la foto redonda para añadir un **Avatar de la banda**, o sáltatelo. La tarjeta de vista previa muestra cómo la verán los miembros y los clientes. Toca **Continuar**: la banda se crea en ese momento.",
+            "En **Nombre de la banda**, escribe el **Nombre de la banda** (al menos 2 caracteres). En **Moneda**, comprueba la que ya está elegida: depende de dónde está tu dispositivo. Toca la foto redonda para añadir un **Avatar de la banda**, o sáltatelo. La tarjeta de vista previa muestra cómo la verán los miembros y los clientes. Toca **Continuar**: la banda se crea en ese momento.",
             "En **Cuéntanos de ti** ya aparece el nombre que diste al registrarte (toca **Cambiar** para editarlo). Toca al menos un instrumento en **Tu instrumento**. Toca **Otro…** para escribir uno que no esté en la lista. La tarjeta **Eres el admin de la banda** confirma que tienes control total. Toca **Continuar**.",
             "En **Invita a tus compañeros de banda**, escribe un **Correo electrónico** y toca el botón de añadir. En **Detalles de la invitación**, añade un **Nombre (opcional)**, su **Instrumento** y su **Acceso**: **Miembro** (ve conciertos, ensayos y canciones, y solo su propio caché) o **Admin** (edita todo, ve clientes y dinero). Toca **Añadir a la lista**. Repite con cada persona y toca el botón de enviar, que las cuenta (**Enviar 3 invitaciones**), o **Omitir por ahora**. Un correo escrito pero aún no añadido también se envía. Cada persona recibe un correo con un enlace para unirse.",
             "En **Crea tu repertorio**, toca canciones de **Canciones populares**, toca **+ Añadir** para escribir las tuyas (título, artista, tono, BPM y duración) o toca **Importar** para cargar un archivo CSV o TXT, pegar una lista o traer canciones de iReal Pro. Toca **Continuar**, o **Omitir por ahora**.",
@@ -428,7 +428,7 @@ const basics: AreaText = {
           title: "Crea otra banda",
           items: [
             "Abre **Cambiar banda** y toca **Nueva banda**, o en el menú toca **Nueva banda** («¿Tocas en otro proyecto?»).",
-            "Escribe el **Nombre de la banda** y, si quieres, la **Ciudad de origen** y una **Bio / eslogan de la banda (opcional)**: los mismos campos que luego editas en el menú.",
+            "Escribe el **Nombre de la banda** y, si quieres, la **Ciudad de origen** y una **Bio / eslogan de la banda (opcional)**: los mismos campos que luego editas en el menú. La **Moneda** ya está elegida según dónde está tu dispositivo: la cambias con un toque.",
             "Revisa la línea bajo el nombre: la ciudad, **1 miembro** y el plan con el que empieza la banda, **Free**.",
             "Toca **Crear banda**. Eres el admin de la banda nueva y la app cambia a ella.",
             "Si tu cuenta ya lleva todas las bandas Free que permite el plan, en lugar del formulario se abre **No hay sitio para otra banda Free**.",
@@ -527,7 +527,7 @@ const basics: AreaText = {
             ["**Siguiente**", "El próximo concierto o ensayo: fecha, horas, lugar, montaje y prueba de sonido. En un concierto, también quién se apunta y cómo va la preparación del show", "El próximo concierto o ensayo: fecha, horas, lugar, montaje y prueba de sonido, con tu propio caché"],
             ["**Próximamente**", "Hasta 3 eventos después de ese; los conciertos muestran el caché de la banda", "Hasta 3 eventos después de ese; los conciertos muestran tu propio caché"],
             ["**Borradores**", "Tus conciertos, ensayos y presupuestos sin terminar ([[drafts]])", "No se muestra"],
-            ["Tarjetas de cifras (2 × 2)", "**FECHAS CONFIRMADAS**, **PRÓXIMOS ENSAYOS**, **PRESUPUESTOS ACTIVOS**, **INGRESOS**", "**FECHAS CONFIRMADAS**, **PRÓXIMOS ENSAYOS**, **PAGO POR VENIR**, **TOCADO · {year}** (solo tus propios cachés; los dos abren **Mi dinero**)"],
+            ["Tarjetas de cifras (2 × 2)", "**FECHAS CONFIRMADAS**, **PRÓXIMOS ENSAYOS**, **PRESUPUESTOS ACTIVOS**, **CONTRATADO · {year}**", "**FECHAS CONFIRMADAS**, **PRÓXIMOS ENSAYOS**, **PAGO POR VENIR**, **TOCADO · {year}** (solo tus propios cachés; los dos abren **Mi dinero**)"],
             ["**Herramientas de la banda**", "**Repertorio**, **Miembros**, **Equipo e inventario**, **Tareas**, **Contratos y docs**, **Estadísticas**", "**Repertorio**, **Miembros**, **Equipo e inventario**, **Tareas**"],
           ],
         },
@@ -572,7 +572,7 @@ const basics: AreaText = {
             "Un toque en cualquier parte de la tarjeta **Siguiente**, o en **Abrir**, abre el evento; **Cómo llegar** abre el lugar en tu app de mapas. Un show que pasa de medianoche sigue ahí, con **Hasta las {time}**, hasta que termina.",
             "El día del evento la tarjeta dice **Hoy** y su botón grande es **Live**, que abre el evento en el Live ([[stage-mode]]).",
             "Una fila de **Próximamente** abre ese evento.",
-            "**FECHAS CONFIRMADAS** y **PRÓXIMOS ENSAYOS** abren el calendario filtrado por ese tipo. **PRESUPUESTOS ACTIVOS** e **INGRESOS** (admins) abren las tarjetas de presupuestos y finanzas.",
+            "**FECHAS CONFIRMADAS** y **PRÓXIMOS ENSAYOS** abren el calendario filtrado por ese tipo. Para los admins, **PRESUPUESTOS ACTIVOS** abre la tarjeta de presupuestos y **CONTRATADO · {year}** abre **Estadísticas**.",
             "La flecha junto a **Herramientas de la banda** abre todos los recursos de la banda. Cada casilla tiene una línea con su número, por ejemplo 19 canciones · 1 en estudio.",
           ],
         },

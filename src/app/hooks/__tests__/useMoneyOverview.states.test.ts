@@ -13,6 +13,7 @@ vi.setConfig({ testTimeout: 60_000 });
 
 import { useMoneyOverview } from '../useMoneyOverview';
 import { parseOverviewRows } from '@/lib/moneyOverview';
+import { MONEY_FLOW_CHANGED } from '@/lib/moneyFlow';
 
 const rows = parseOverviewRows({
   gigs: [{ id: 'fest', title: 'Summer Fest Opening', event_date: '2026-11-25', status: 'completed', event_type: 'festival', fee: 1500, payment_status: 'paid', paid_on: '2026-11-26' }],
@@ -34,6 +35,14 @@ describe('useMoneyOverview states (179 review L9)', () => {
     rerender({ band: 'band-2' });
     expect(result.current.status).toBe('loading');
     expect(result.current.overview).toBeNull();
+  });
+
+  it('Money flow read other numbers (an entry added, a duplicate deleted): read again at once', async () => {
+    const { result } = renderHook(() => useMoneyOverview('band-1'));
+    await waitFor(() => expect(result.current.flow?.in).toBe(1500));
+    reads.rows.mockResolvedValue({ data: { ...rows, income: [{ id: 'shirts', type: 'income', eventId: null, date: `${new Date().getFullYear()}-02-03`, title: 'Shirts', category: 'MERCHANDISE', amount: 500, currency: null }] }, missing: false, error: null });
+    act(() => void window.dispatchEvent(new Event(MONEY_FLOW_CHANGED)));
+    await waitFor(() => expect(result.current.flow?.in).toBe(2000));
   });
 
   it('a failed reload keeps the numbers and says they are a saved copy, from when', async () => {

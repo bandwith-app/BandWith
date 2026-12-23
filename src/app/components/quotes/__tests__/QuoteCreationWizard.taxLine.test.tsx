@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, within, fireEvent } from '@testing-library/react';
 
 // The tablet composer's Live PDF shows the tax line the client will get
-// (quoteTax.ts): a New York band reads "Sales tax (exempt)", never "VAT 0%";
+// (quoteTax.ts): "Sales tax (exempt)" only when marked exempt, never "VAT 0%";
 // a band with no tax at all gets no tax line. Made-up client (New York).
 
 vi.mock('@/lib/haptics', () => ({
@@ -65,10 +65,10 @@ async function livePdfText() {
 }
 
 describe('quote composer Live PDF: the tax line', () => {
-  it('a New York band with no tax reads Sales tax (exempt), not VAT 0%', async () => {
+  it('a New York band at 0%, not marked exempt: no tax line, and no VAT 0%', async () => {
     pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };
     const text = await livePdfText();
-    expect(text).toContain('Sales tax (exempt)');
+    expect(text).not.toContain('Sales tax (exempt)');
     expect(text).not.toMatch(/VAT 0%/);
   }, 20_000);
 

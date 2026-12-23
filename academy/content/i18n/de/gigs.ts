@@ -312,7 +312,7 @@ const gigs: AreaText = {
           title: "Wie die Gage jedes Musikers ausgefüllt wird",
           items: [
             "Mit der eigenen Standardgage des Musikers aus der Bandbesetzung, wenn er eine hat.",
-            "Sonst mit den Preiseinstellungen der Band: dem Satz für Stammmitglieder bei den ersten Stammmitgliedern und dem Satz für Session-Musiker bei den anderen. Siehe [[payouts-due]].",
+            "Sonst mit den Preiseinstellungen der Band: dem Satz für Stammmitglieder bei den ersten Stammmitgliedern und dem Satz für Session-Musiker bei den anderen. Siehe [[payouts-due]]. Hat die Band ihre Sätze nicht gespeichert, wird keine Gage eingetragen: Der Gig wird ohne Gage gespeichert, bis du sie eingibst.",
             "Im Feld neben dem Namen (**Gage für {name}**) kannst du jeden Betrag eintragen.",
           ],
         },
@@ -1667,7 +1667,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**{year} erhalten** ist, was Kunden im Lauf des Jahres gezahlt haben, am Tag der Erfassung: Auch Anzahlungen für noch nicht gespielte Gigs zählen und eine Anzahlung, die du von einem abgesagten Gig behalten hast. Für eine einzelne Band ist es dieselbe Zahl wie **Einnahmen {year}** in den Statistiken. **Noch offen** ist der Rest, unbezahlte Gigs früherer Jahre eingeschlossen. **Vom Kunden bezahlt** und **Vom Kunden nicht bezahlt** zeigen, ob der Kunde die Band bezahlt hat." },
+            { role: "admin", text: "**{year} erhalten** ist, was Kunden im Lauf des Jahres gezahlt haben, am Tag der Erfassung: Auch Anzahlungen für noch nicht gespielte Gigs zählen und eine Anzahlung, die du von einem abgesagten Gig behalten hast. Für eine einzelne Band ist es der Teil von **Einnahmen {year}** in den Statistiken, der von Gigs kommt: Andere von Hand eingetragene Einnahmen stehen nur dort. **Noch offen** ist der Rest, unbezahlte Gigs früherer Jahre eingeschlossen. **Vom Kunden bezahlt** und **Vom Kunden nicht bezahlt** zeigen, ob der Kunde die Band bezahlt hat." },
             { role: "member", text: "**{year} erhalten** addiert deine eigenen Gagen aus Band-Gigs, sobald die Zahlung da ist und du sie mit **Erhalten** in Mein Geld bestätigt hast; eine gesendete, noch nicht bestätigte Zahlung bleibt offen. **Noch offen** ist der Rest, frühere Jahre eingeschlossen. **An dich bezahlt** und **Noch nicht bezahlt** zeigen, ob deine eigene Gage gesendet wurde. Angebote erscheinen nie." },
           ],
         },

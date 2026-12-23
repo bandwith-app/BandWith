@@ -312,7 +312,7 @@ const gigs: AreaText = {
           title: "Come si compila il compenso di ogni musicista",
           items: [
             "Il compenso predefinito del musicista nell’organico della band, se ne ha uno.",
-            "Altrimenti le impostazioni prezzi della band: la tariffa dei membri fissi per i primi membri fissi e la tariffa dei turnisti per gli altri. Vedi [[payouts-due]].",
+            "Altrimenti le impostazioni prezzi della band: la tariffa dei membri fissi per i primi membri fissi e la tariffa dei turnisti per gli altri. Vedi [[payouts-due]]. Se la band non ha salvato le sue tariffe, non viene inserito nessun compenso: il gig si salva senza, finché non lo scrivi.",
             "Puoi scrivere qualsiasi importo nel campo accanto al nome (**Compenso di {name}**).",
           ],
         },
@@ -1672,7 +1672,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Incassato nel {year}** è quanto i clienti hanno pagato durante l’anno, nel giorno in cui è stato registrato: contano anche gli acconti dei gig ancora da suonare e l’acconto che hai tenuto da un gig annullato. Per una singola band è la stessa cifra di **Entrate {year}** nelle Statistiche. **Ancora da incassare** è il resto, compresi i gig non pagati degli anni precedenti. **Pagato dal cliente** e **Non pagato dal cliente** dicono se il cliente ha pagato la band." },
+            { role: "admin", text: "**Incassato nel {year}** è quanto i clienti hanno pagato durante l’anno, nel giorno in cui è stato registrato: contano anche gli acconti dei gig ancora da suonare e l’acconto che hai tenuto da un gig annullato. Per una singola band è la parte di **Entrate {year}** nelle Statistiche che viene dai gig: gli altri incassi scritti a mano sono solo lì. **Ancora da incassare** è il resto, compresi i gig non pagati degli anni precedenti. **Pagato dal cliente** e **Non pagato dal cliente** dicono se il cliente ha pagato la band." },
             { role: "member", text: "**Incassato nel {year}** somma i tuoi compensi sui gig della band quando il pagamento è arrivato e lo hai confermato con **Ricevuto** in I miei compensi; un pagamento inviato e non ancora confermato resta da incassare. **Ancora da incassare** è il resto, anni precedenti compresi. **Pagato a te** e **Non ancora pagato** dicono se il tuo compenso è stato inviato. I preventivi non compaiono mai." },
           ],
         },

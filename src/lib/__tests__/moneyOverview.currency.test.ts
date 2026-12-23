@@ -6,6 +6,7 @@
  * line says the currency it is in.
  */
 import { describe, expect, it } from 'vitest';
+import { moneyFlow } from '@/lib/moneyFlow';
 import { bandCurrencyRows, moneyOverview, parseOverviewRows } from '@/lib/moneyOverview';
 
 const gig = (over: Record<string, unknown>) => ({
@@ -57,9 +58,11 @@ describe('one total per currency (180)', () => {
     expect(o.musicians.find((m) => m.userId === 'leo')).toMatchObject({ total: 300, paid: 0, due: 300, other: { EUR: 250 } });
   });
 
-  it('the cash chart is in the band’s currency only', () => {
-    expect(o.months.find((m) => m.month === '2026-09')).toMatchObject({ in: 0 });
-    expect(o.months.find((m) => m.month === '2026-10')).toMatchObject({ in: 8300, out: 0 });
+  it('money in and out is in the band’s currency only, the euros apart', () => {
+    const flow = moneyFlow(rows, { year: 2026, currency: 'USD' });
+    expect(flow.months['2026-09']).toBeUndefined();
+    expect(flow.months['2026-10']).toMatchObject({ in: 8300, out: 0 });
+    expect(flow.others).toEqual([{ currency: 'EUR', in: 600, out: 340, left: 260, sent: 0 }]);
     const usd = bandCurrencyRows(rows, 'USD');
     expect(usd.gigs.map((g) => g.id)).toEqual(['brooklyn', 'nocur']);
     expect(usd.payouts.map((p) => p.eventId)).toEqual(['brooklyn']);

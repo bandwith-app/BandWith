@@ -93,7 +93,7 @@ export const currencySymbol = (code?: string | null): string => {
 
 /** Regions whose money is the euro (EU members using it, plus the euro-using microstates). */
 const EURO_REGIONS = new Set([
-  'AT', 'BE', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK',
+  'AT', 'BE', 'BG', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK',
   'AD', 'MC', 'SM', 'VA', 'ME', 'XK',
 ]);
 
@@ -134,6 +134,52 @@ export const deviceCurrency = (languages: readonly string[] = deviceLanguages())
   return 'USD';
 };
 
+/** Time zones of the places that use the euro; Büsingen is Germany, the islands and overseas towns their country's. */
+const EURO_ZONES = new Set([
+  'Africa/Ceuta', 'America/Cayenne', 'America/Guadeloupe', 'America/Marigot', 'America/Martinique', 'America/Miquelon',
+  'America/St_Barthelemy', 'Asia/Famagusta', 'Asia/Nicosia', 'Atlantic/Azores', 'Atlantic/Canary', 'Atlantic/Madeira',
+  'Europe/Amsterdam', 'Europe/Andorra', 'Europe/Athens', 'Europe/Berlin', 'Europe/Bratislava', 'Europe/Brussels',
+  'Europe/Busingen', 'Europe/Dublin', 'Europe/Helsinki', 'Europe/Lisbon', 'Europe/Ljubljana', 'Europe/Luxembourg',
+  'Europe/Madrid', 'Europe/Malta', 'Europe/Mariehamn', 'Europe/Monaco', 'Europe/Nicosia', 'Europe/Paris', 'Europe/Podgorica',
+  'Europe/Riga', 'Europe/Rome', 'Europe/San_Marino', 'Europe/Sofia', 'Europe/Tallinn', 'Europe/Vatican', 'Europe/Vienna',
+  'Europe/Vilnius', 'Europe/Zagreb', 'Indian/Mayotte', 'Indian/Reunion',
+]);
+const POUND_ZONES = new Set(['Europe/London', 'Europe/Belfast', 'Europe/Guernsey', 'Europe/Isle_of_Man', 'Europe/Jersey']);
+const FRANC_ZONES = new Set(['Europe/Zurich', 'Europe/Vaduz']);
+
+const deviceZone = (): string | null => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The currency of where the device is: what a new band starts with (Dec 22:
+ * every band started in euros). The time zone says the place, whatever language
+ * the phone is in; a clock with no place in it (UTC) leaves it to the device's
+ * region. A place with another currency than the app's four, or none: US dollars.
+ */
+export const placeCurrency = (zone: string | null = deviceZone(), languages: readonly string[] = deviceLanguages()): CurrencyCode => {
+  if (!zone || !zone.includes('/') || zone.startsWith('Etc/')) return deviceCurrency(languages);
+  if (EURO_ZONES.has(zone)) return 'EUR';
+  if (POUND_ZONES.has(zone)) return 'GBP';
+  if (FRANC_ZONES.has(zone)) return 'CHF';
+  return 'USD';
+};
+
+/** The currency's name in the app's language ("US Dollar", "Dollaro statunitense"); the English one where Intl can't name it. */
+export const currencyName = (code: CurrencyCode): string => {
+  const fallback = CURRENCIES.find((c) => c.code === code)?.label ?? code;
+  try {
+    const DisplayNames = (Intl as unknown as { DisplayNames: new (l: string[], o: object) => { of: (code: string) => string | undefined } }).DisplayNames;
+    return new DisplayNames([intlLocale()], { type: 'currency' }).of(code) || fallback;
+  } catch {
+    return fallback;
+  }
+};
+
 // ── Active currency store ───────────────────────────────────────
 
 let activeCode: CurrencyCode = 'EUR';
@@ -147,8 +193,8 @@ const isCurrency = (code: unknown): code is CurrencyCode =>
 export const setActiveCurrency = (code: string | null | undefined, bandId?: string | null, makeActive = false) => {
   if (makeActive) activeBandId = bandId ?? null;
   else if (bandId && activeBandId && bandId !== activeBandId) return;
-  // No band selected: no band currency, so the device's region decides.
-  const next = isCurrency(code) ? code : makeActive && !bandId ? deviceCurrency() : 'EUR';
+  // No band selected: no band currency, so where the device is decides, as for its first band.
+  const next = isCurrency(code) ? code : makeActive && !bandId ? placeCurrency() : 'EUR';
   if (next === activeCode) return;
   activeCode = next;
   listeners.forEach((l) => l());

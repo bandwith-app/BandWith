@@ -309,7 +309,7 @@ const gigs: AreaText = {
           title: "Cómo se rellena el caché de cada músico",
           items: [
             "El caché por defecto del propio músico en la plantilla de la banda, si lo tiene.",
-            "Si no, los precios de la banda: la tarifa de miembro fijo para los primeros miembros fijos y la de músico de sesión para los demás. Consulta [[payouts-due]].",
+            "Si no, los precios de la banda: la tarifa de miembro fijo para los primeros miembros fijos y la de músico de sesión para los demás. Consulta [[payouts-due]]. Si la banda no ha guardado sus tarifas, no se rellena ningún caché: el concierto se guarda sin él hasta que lo escribas.",
             "Puedes escribir cualquier importe en el campo junto al nombre (**Caché de {name}**).",
           ],
         },
@@ -1664,7 +1664,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Cobrado en {year}** es lo que los clientes han pagado durante el año, en el día en que se registró: también cuentan los anticipos de conciertos que aún no has tocado y el que te quedaste de un concierto cancelado. Para una sola banda, es la misma cifra que **Entradas {year}** en Estadísticas. **Por cobrar** es el resto, incluidos los conciertos sin pagar de años anteriores. **Pagado por el cliente** y **Sin pagar por el cliente** indican si el cliente ha pagado a la banda." },
+            { role: "admin", text: "**Cobrado en {year}** es lo que los clientes han pagado durante el año, en el día en que se registró: también cuentan los anticipos de conciertos que aún no has tocado y el que te quedaste de un concierto cancelado. Para una sola banda, es la parte de **Entradas {year}** en Estadísticas que viene de los conciertos: los demás ingresos escritos a mano solo están allí. **Por cobrar** es el resto, incluidos los conciertos sin pagar de años anteriores. **Pagado por el cliente** y **Sin pagar por el cliente** indican si el cliente ha pagado a la banda." },
             { role: "member", text: "**Cobrado en {year}** suma tus propios cachés en los conciertos de la banda cuando el pago ha llegado y lo has confirmado con **Recibido** en Mi dinero; un pago enviado y aún sin confirmar sigue por cobrar. **Por cobrar** es el resto, años anteriores incluidos. **Te han pagado** y **Aún sin pagar** indican si se ha enviado tu propio caché. Los presupuestos nunca aparecen." },
           ],
         },

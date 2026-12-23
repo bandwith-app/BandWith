@@ -5,7 +5,8 @@
  * them only when the rule changes.
  */
 import { describe, expect, it } from 'vitest';
-import { cashByMonth, clientPayments, limitOverviewRows, moneyOverview, parseOverviewRows, type OverviewRows } from '@/lib/moneyOverview';
+import { clientPayments, limitOverviewRows, moneyOverview, parseOverviewRows, type OverviewRows } from '@/lib/moneyOverview';
+import { moneyFlow } from '@/lib/moneyFlow';
 import { gigBandFund } from '@/lib/gigExpenses';
 
 const raw = {
@@ -118,10 +119,8 @@ describe('clients who owe', () => {
 });
 
 describe('month chart on cash basis (by payment date)', () => {
-  const month = (m: string) => o.months.find((x) => x.month === m)!;
-  it('has the twelve months of the year', () => {
-    expect(o.months.map((m) => m.month)).toEqual(['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
-  });
+  const flow = moneyFlow(rows, { year: 2026 });
+  const month = (m: string) => flow.months[m];
   it('money in lands on the day it was recorded, not on the gig date', () => {
     // Montauk: 500 deposit on Aug 1, the other 1700 on Sep 14.
     expect(month('2026-08').in).toBe(500);
@@ -136,28 +135,26 @@ describe('month chart on cash basis (by payment date)', () => {
   });
   it('money out: payouts on the day they were paid, expenses on their date', () => {
     // January: the 150 paid for last year's gig + its 35 parking ticket.
-    expect(month('2026-01')).toMatchObject({ in: 0, out: 185, net: -185 });
+    expect(month('2026-01')).toMatchObject({ in: 0, out: 185 });
     // July: 300 + 200.10 payouts + 91.20 mileage.
-    expect(month('2026-07')).toMatchObject({ out: 591.3, net: 908.7 });
+    expect(month('2026-07')).toMatchObject({ out: 591.3 });
     // September: 300 payout + 180 van + 50 lost deposit.
-    expect(month('2026-09')).toMatchObject({ out: 530, net: 1170 });
+    expect(month('2026-09')).toMatchObject({ out: 530 });
     expect(month('2026-11').out).toBe(320.33);
   });
   it('cash in of the year is what was collected for gigs paid in it', () => {
-    const cashIn = Math.round(o.months.reduce((n, m) => n + m.in * 100, 0)) / 100;
-    expect(cashIn).toBe(4660.05);
-    expect(o.cash).toEqual({ in: 4660.05, out: 1626.63, net: 3033.42 });
+    expect(flow).toMatchObject({ in: 4660.05, out: 1626.63, left: 3033.42, sent: 0 });
   });
 });
 
 describe('cash by month across years, and the plan window', () => {
-  it('cashByMonth covers every month with money, whatever the year', () => {
-    const by = cashByMonth(rows);
+  it('every month with money, whatever the year', () => {
+    const by = moneyFlow(rows, { year: 2026 }).months;
     // Last year's club night: paid before payment days, so on its own date.
-    expect(by.get('2025-10')).toEqual({ in: 800, out: 0, approx: true });
-    expect(by.get('2026-07')).toEqual({ in: 1500, out: 591.3, approx: true });
-    expect(by.get('2026-08')).toEqual({ in: 500, out: 0, approx: false });
-    expect(by.has('2026-02')).toBe(false);
+    expect(by['2025-10']).toEqual({ in: 800, out: 0, approx: true });
+    expect(by['2026-07']).toEqual({ in: 1500, out: 591.3, approx: true });
+    expect(by['2026-08']).toEqual({ in: 500, out: 0, approx: false });
+    expect(by['2026-02']).toBeUndefined();
   });
   it('a plan window keeps only the gigs and expenses from its first day on', () => {
     const cut = limitOverviewRows(rows, '2026-09-10');
@@ -183,10 +180,10 @@ describe('musicians’ year totals', () => {
 });
 
 describe('edges', () => {
-  it('no rows: zeros everywhere, twelve empty months', () => {
+  it('no rows: zeros everywhere', () => {
     const empty = moneyOverview(parseOverviewRows(null), { year: 2026, today: '2026-12-01' });
     expect(empty.totals).toEqual({ booked: 0, collected: 0, toCollect: 0, musicians: 0, expenses: 0, gigExpenses: 0, otherExpenses: 0, net: 0 });
-    expect(empty.months).toHaveLength(12);
+    expect(moneyFlow(parseOverviewRows(null), { year: 2026 })).toMatchObject({ in: 0, out: 0, left: 0, sent: 0, others: [], once: {}, check: [] });
     expect(empty.gigs).toEqual([]);
     expect(empty.owing).toEqual([]);
   });

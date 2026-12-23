@@ -18,7 +18,8 @@ import {
   yearEndPack,
   type ExportLabels,
 } from '@/lib/moneyExports';
-import { moneyOverview, parseOverviewRows } from '@/lib/moneyOverview';
+import { parseOverviewRows } from '@/lib/moneyOverview';
+import { moneyFlow } from '@/lib/moneyFlow';
 import { irsMileageRate } from '@/lib/gigExpenses';
 
 const rows = parseOverviewRows({
@@ -91,8 +92,8 @@ describe('income, by payment date', () => {
       ',,,,Total,6070.05,USD,',
     ]);
   });
-  it('adds up to the overview’s cash in', () => {
-    expect(moneyOverview(rows, { year: 2026, today: '2026-12-31' }).cash.in).toBe(6070.05);
+  it('adds up to the overview’s money in', () => {
+    expect(moneyFlow(rows, { year: 2026 }).in).toBe(6070.05);
   });
 });
 
@@ -247,7 +248,7 @@ describe('H1: exports, one total per currency', () => {
     expect(out).toContain(',,,,Total,1500.00,USD,');
     expect(out).toContain(',,,,Total,3000.00,EUR,');
     expect(out.join('\n')).not.toContain('4500.00');
-    expect(moneyOverview(abroad, { year: 2026, today: '2026-12-31', currency: 'USD' }).cash.in).toBe(1500);
+    expect(moneyFlow(abroad, { year: 2026, currency: 'USD' }).in).toBe(1500);
   });
 
   it('expenses: a gig’s expense in its gig’s currency, a band expense in the band’s', () => {

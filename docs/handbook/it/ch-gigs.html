@@ -157,7 +157,7 @@
   </ul>
   <p class="steps-title">Compenso di ogni musicista</p>
   <ul>
-    <li>Il suo compenso predefinito nell'elenco della band, se esiste; altrimenti le impostazioni prezzi della band: tariffa da membro fisso per i primi membri fissi, da turnista per gli altri (<a data-ref="payouts-due">pagamenti e incassi</a>).</li>
+    <li>Il suo compenso predefinito nell'elenco della band, se esiste; altrimenti le impostazioni prezzi della band: tariffa da membro fisso per i primi membri fissi, da turnista per gli altri (<a data-ref="payouts-due">pagamenti e incassi</a>). Se la band non ha salvato le sue tariffe, non viene inserito nessun compenso e il gig si salva senza finché non viene scritto.</li>
     <li>Nel campo <b class="ui">Fee for {name}</b> si può scrivere qualsiasi importo.</li>
   </ul>
   <p class="steps-title">Soldi della band</p>
@@ -760,7 +760,7 @@
   </ol>
   <p>Eventi per mese, dal più recente; ogni riga ha data, titolo, luogo e stato: per i gig <b class="ui">Client paid</b> / <b class="ui">Client unpaid</b> (admin) o <b class="ui">Paid to you</b> / <b class="ui">Not paid yet</b> (membri); <b class="ui">Rehearsal</b>, <b class="ui">Quote</b> o <b class="ui">Draft</b> per il resto. I filtri usano le stesse diciture.</p>
   <div class="roles">
-    <div data-role="admin"><b class="ui">Received in {year}</b> è quanto i clienti hanno pagato nell'anno, nel giorno in cui è stato registrato: contano anche le caparre dei gig ancora da suonare e una caparra trattenuta da un gig annullato. Per una band, è la stessa cifra di <b class="ui">Money in {year}</b> in Analytics. <b class="ui">Still to collect</b> è il resto, compresi i gig non pagati degli anni precedenti. <b class="ui">Client paid</b> e <b class="ui">Client unpaid</b> dicono se il cliente ha pagato la band.</div>
+    <div data-role="admin"><b class="ui">Received in {year}</b> è quanto i clienti hanno pagato nell'anno, nel giorno in cui è stato registrato: contano anche le caparre dei gig ancora da suonare e una caparra trattenuta da un gig annullato. Per una band, è la parte di <b class="ui">Money in {year}</b> in Analytics che viene dai gig: gli altri incassi scritti a mano sono solo lì. <b class="ui">Still to collect</b> è il resto, compresi i gig non pagati degli anni precedenti. <b class="ui">Client paid</b> e <b class="ui">Client unpaid</b> dicono se il cliente ha pagato la band.</div>
     <div data-role="member"><b class="ui">Received in {year}</b> somma i propri compensi quando il pagamento è arrivato ed è confermato con <b class="ui">Received</b>; un pagamento inviato e non confermato resta da incassare, come i compensi non pagati degli anni prima; <b class="ui">Paid to you</b> / <b class="ui">Not paid yet</b> dicono se il proprio compenso è stato inviato. I preventivi non compaiono.</div>
   </div>
   <p>Un gig salvato in un'altra valuta rispetto a quella della band non viene mai sommato: una riga sotto le cifre mostra a parte ogni altra valuta.</p>

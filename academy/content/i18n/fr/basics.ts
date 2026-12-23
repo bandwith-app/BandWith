@@ -224,7 +224,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur **Nom du groupe**, saisis le **Nom du groupe** (au moins 2 caractères). Touche la photo ronde pour ajouter un **Avatar du groupe**, ou passe. La carte d’aperçu montre ce que verront les membres et les clients. Touche **Continuer** : le groupe est créé à ce moment-là.",
+            "Sur **Nom du groupe**, saisis le **Nom du groupe** (au moins 2 caractères). Sous **Devise**, vérifie celle déjà choisie : elle dépend de l’endroit où se trouve ton appareil. Touche la photo ronde pour ajouter un **Avatar du groupe**, ou passe. La carte d’aperçu montre ce que verront les membres et les clients. Touche **Continuer** : le groupe est créé à ce moment-là.",
             "Sur **Parle-nous de toi**, le nom donné à l’inscription est déjà là (touche **Changer** pour le modifier). Touche au moins un instrument sous **Ton instrument**. Touche **Autre…** pour en saisir un qui n’est pas dans la liste. La carte **Tu es l’admin du groupe** confirme que tu as le contrôle total. Touche **Continuer**.",
             "Sur **Invite les membres de ton groupe**, saisis une **Adresse e-mail** et touche le bouton d’ajout. Dans **Détails de l’invitation**, ajoute un **Nom (facultatif)**, son **Instrument** et son **Accès** : **Membre** (voit les concerts, les répétitions et les morceaux, et seulement son propre cachet) ou **Admin** (modifie tout, voit les clients et l’argent). Touche **Ajouter à la liste**. Recommence pour chacun, puis touche le bouton d’envoi, qui les compte (**Envoyer 3 invitations**), ou **Passer pour l’instant**. Un e-mail saisi mais pas encore ajouté part aussi. Chacun reçoit un e-mail avec un lien pour rejoindre le groupe.",
             "Sur **Crée ton répertoire**, touche des morceaux sous **Morceaux populaires**, touche **+ Ajouter** pour saisir les tiens (titre, artiste, tonalité, BPM et durée), ou **Importer** pour charger un fichier CSV ou TXT, coller une liste ou importer des morceaux depuis iReal Pro. Touche **Continuer**, ou **Passer pour l’instant**.",
@@ -429,7 +429,7 @@ const basics: AreaText = {
           title: "Créer un autre groupe",
           items: [
             "Ouvre **Changer de groupe** et touche **Nouveau groupe**, ou, dans le menu, touche **Nouveau groupe** (« Tu joues dans un autre projet ? »).",
-            "Saisis le **Nom du groupe** et, si tu veux, la **Ville d’attache** et une **Bio / slogan du groupe (facultatif)** : les mêmes champs que tu modifies ensuite dans le menu.",
+            "Saisis le **Nom du groupe** et, si tu veux, la **Ville d’attache** et une **Bio / slogan du groupe (facultatif)** : les mêmes champs que tu modifies ensuite dans le menu. La **Devise** est déjà choisie selon l’endroit où se trouve ton appareil : une touche suffit pour la changer.",
             "Vérifie la ligne sous le nom : la ville, **1 membre** et la formule de départ du groupe, **Free**.",
             "Touche **Créer un groupe**. Tu es l’admin du nouveau groupe et l’app bascule dessus.",
             "Si ton compte gère déjà autant de groupes Free que la formule le permet, **Plus de place pour un autre groupe Free** s’ouvre à la place du formulaire.",
@@ -530,7 +530,7 @@ const basics: AreaText = {
             ["**À suivre**", "Le prochain concert ou la prochaine répétition : date, horaires, lieu, arrivée et balance. Pour un concert, aussi qui en est et où en est la préparation du show", "Le prochain concert ou la prochaine répétition : date, horaires, lieu, arrivée et balance, avec ton propre cachet"],
             ["**À venir**", "Jusqu’à 3 événements suivants ; les concerts affichent le cachet du groupe", "Jusqu’à 3 événements suivants ; les concerts affichent ton propre cachet"],
             ["**Brouillons**", "Tes concerts, répétitions et devis inachevés ([[drafts]])", "Non affiché"],
-            ["Cartes de chiffres (2 × 2)", "**CONCERTS CONFIRMÉS**, **RÉPÉTITIONS À VENIR**, **DEVIS EN COURS**, **RECETTES**", "**CONCERTS CONFIRMÉS**, **RÉPÉTITIONS À VENIR**, **PAIE À VENIR**, **JOUÉ · {year}** (tes propres cachets uniquement ; les deux ouvrent **Mon argent**)"],
+            ["Cartes de chiffres (2 × 2)", "**CONCERTS CONFIRMÉS**, **RÉPÉTITIONS À VENIR**, **DEVIS EN COURS**, **CONFIRMÉ · {year}**", "**CONCERTS CONFIRMÉS**, **RÉPÉTITIONS À VENIR**, **PAIE À VENIR**, **JOUÉ · {year}** (tes propres cachets uniquement ; les deux ouvrent **Mon argent**)"],
             ["**Outils du groupe**", "**Répertoire**, **Membres**, **Matériel & stock**, **Tâches**, **Contrats & docs**, **Statistiques**", "**Répertoire**, **Membres**, **Matériel & stock**, **Tâches**"],
           ],
         },
@@ -575,7 +575,7 @@ const basics: AreaText = {
             "Toucher la carte **À suivre** n’importe où, ou **Ouvrir**, ouvre l’événement ; **Itinéraire** ouvre le lieu dans ton app de cartes. Un concert qui dépasse minuit y reste, avec **Jusqu’à {time}**, jusqu’à sa fin.",
             "Le jour de l’événement, la carte indique **Aujourd’hui** et son grand bouton est **Live**, qui ouvre l’événement dans le Live ([[stage-mode]]).",
             "Une ligne dans **À venir** ouvre cet événement.",
-            "**CONCERTS CONFIRMÉS** et **RÉPÉTITIONS À VENIR** ouvrent le calendrier filtré sur ce type. **DEVIS EN COURS** et **RECETTES** (admins) ouvrent les cartes des devis et des finances.",
+            "**CONCERTS CONFIRMÉS** et **RÉPÉTITIONS À VENIR** ouvrent le calendrier filtré sur ce type. Pour les admins, **DEVIS EN COURS** ouvre la carte des devis et **CONFIRMÉ · {year}** ouvre **Statistiques**.",
             "La flèche à côté de **Outils du groupe** ouvre toutes les ressources du groupe. Chaque tuile a une ligne avec son compteur, par exemple 19 morceaux · 1 en apprentissage.",
           ],
         },

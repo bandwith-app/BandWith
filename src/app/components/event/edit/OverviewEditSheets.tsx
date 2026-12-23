@@ -16,7 +16,7 @@ import { useBand } from '@/lib/BandContext';
 import { useT, intlLocale } from '@/lib/i18n';
 import { getActiveSymbol as sym } from '@/lib/currency';
 import { venueFields } from '@/lib/services/location';
-import { getBandPricing, DEFAULT_BAND_PRICING, type BandPricingSettings } from '@/lib/services/pricing';
+import { getBandPricing, hasBandRates, unreadPricing, type BandPricingSettings } from '@/lib/services/pricing';
 import { changedInForm, openedRow } from '@/lib/eventRowChange';
 import { newLineupLeaving } from '@/lib/services/editPageSave';
 import type { LineupRow } from '@/lib/services/eventMemberMoney';
@@ -599,7 +599,7 @@ function usePeople(event: EventData, kind: EditKind, lineup: ResolvedMember[], c
 }
 
 function usePricing(bandId: string | undefined, enabled: boolean): BandPricingSettings {
-  const [pricing, setPricing] = useState<BandPricingSettings>(DEFAULT_BAND_PRICING);
+  const [pricing, setPricing] = useState<BandPricingSettings>(() => unreadPricing(bandId));
   useEffect(() => {
     if (!enabled || !bandId) return;
     let cancelled = false;
@@ -696,14 +696,28 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
     if (isStale) setError(null);
   };
 
-  // A new musician's fee: their default, else the band's core / session rate.
+  // A new musician's fee: their default, else the band's core / session rate. Rates nobody set
+  // are no fee (Dec 22); who comes back on the lineup keeps the fee the gig had for them.
   const autoFee = (p: Person | undefined, index: number) => {
     // Already on it, with a fee that never loaded: theirs is coming, nothing takes its place.
     if (p && lineup.some((m) => m.userId === p.userId && m.feeNotRead)) return '';
     if (p && p.defaultFee > 0) return String(p.defaultFee);
     const core = index < (pricing.core_members_count ?? 1);
-    return String((core ? pricing.core_member_rate : pricing.session_musician_rate) || (core ? 300 : 250));
+    if (!hasBandRates(pricing)) return (p && openedFees.current[p.userId]) || '';
+    return String((core ? pricing.core_member_rate : pricing.session_musician_rate) || 0);
   };
+  // Someone added before the band's rates came takes them as soon as they do.
+  useEffect(() => {
+    if (!open || kind !== 'gig' || !hasBandRates(pricing)) return;
+    setFees((prev) => {
+      const next = { ...prev };
+      selected.forEach((id, i) => {
+        if (next[id] === '' && !openedIds.current.includes(id)) next[id] = autoFee(people.find((x) => x.userId === id), i);
+      });
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pricing]);
   const toggle = (userId: string) => {
     edited();
     if (selected.includes(userId)) {

@@ -14,6 +14,8 @@ import { useAuth } from '@/lib/AuthContext';
 import { t, useT } from '@/lib/i18n';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { useSystemBack } from '@/lib/backStack';
+import { CurrencyPicker } from '@/app/components/bw/CurrencyPicker';
+import { placeCurrency, type CurrencyCode } from '@/lib/currency';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 
 interface CreateBandModalProps {
@@ -42,6 +44,7 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
   // The hub's band editor asks for the same three things, with the same names (UX audit 12-15 E-9).
   const [city, setCity] = useState('');
   const [description, setDescription] = useState('');
+  const [currency, setCurrency] = useState<CurrencyCode>(() => placeCurrency());
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +78,7 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
     try {
       const { data, error: createError } = await createBand({
         name: name.trim(),
+        currency,
         ...(city.trim() ? { home_base_address: city.trim() } : {}),
         ...(description.trim() ? { description: description.trim() } : {}),
       });
@@ -106,6 +110,7 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
     setName('');
     setCity('');
     setDescription('');
+    setCurrency(placeCurrency());
     setSuccess(false);
     setError(null);
   };
@@ -195,6 +200,8 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
             onChange={(e) => setDescription(e.target.value)}
             placeholder={tr('e.g. Live Funk, Soul & Disco Collective')}
           />
+
+          <CurrencyPicker value={currency} onChange={setCurrency} disabled={saving} />
 
         </div>
       </PeekingScrollContainer>
