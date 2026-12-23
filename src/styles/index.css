@@ -15,6 +15,15 @@
   }
 }
 
+/* A chat message held by a finger (src/lib/holdSelection.ts): iOS never starts
+   its own selection, nor its Copy / Look Up bar, on the sheet that opens.
+   Text fields keep theirs. */
+html.bw-holding,
+html.bw-holding *:not(input, textarea, [contenteditable], [contenteditable] *) {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
 /* ── iPhone Duo: system status column ───────────────────────────────────────
    On iPhone Duo the clock, battery and Wi-Fi sit in a column at the top-right
    of the display. The native shell (ios/App/App/BandWithBridgeViewController)

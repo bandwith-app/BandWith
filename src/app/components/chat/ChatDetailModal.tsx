@@ -18,6 +18,7 @@ import {
   MoreHorizontal,
   EyeOff,
   Ban,
+  Copy,
   Flag,
   CheckCheck,
   BellOff,
@@ -392,6 +393,15 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     if (!canReplyTo(message)) return;
     setReplyingTo(message);
     inputRef.current?.focus();
+  };
+  /** The words of a message, to the clipboard: the bubble itself can't be selected by touch. */
+  const copyMessage = async (message: Message) => {
+    try {
+      await navigator.clipboard.writeText(message.content);
+      showAppToast(t('Copied'), 'success');
+    } catch {
+      showAppToast(t('That didn’t work. Try again.'), 'error');
+    }
   };
   // Touch screens have no hover to reveal Reply: swipe a message to the right
   // instead (the button stays for the mouse, the keyboard and VoiceOver).
@@ -1801,6 +1811,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         zIndex={101}
         actions={messageMenu ? [
           { key: 'reply', label: t('Reply'), icon: <Reply />, onSelect: () => handleReply(messageMenu) },
+          ...(!messageMenu.file_name && messageMenu.content.trim() ? [{ key: 'copy', label: t('Copy'), icon: <Copy />, onSelect: () => void copyMessage(messageMenu) }] : []),
           ...(messageMenu.sender_id !== user?.id ? [{ key: 'report', label: t('Report'), icon: <Flag />, onSelect: () => reportMessage(messageMenu) }] : [
           ...(isGroup && !messageMenu.id.startsWith('temp-') ? [{ key: 'info', label: t('Message info'), hint: t('Read by {count} of {total}', { ...readCount(messageMenu) }), icon: <CheckCheck />, onSelect: () => setReadByTarget(messageMenu) }] : []),
           { key: 'erase', label: t('Delete for everyone'), icon: <Trash2 />, danger: true, onSelect: () => setEraseTarget(messageMenu) },
@@ -1910,8 +1921,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                   // What a blocked person wrote isn't quoted either.
                   const replyTo = message.reply_to?.sender_id && blockedIds.has(message.reply_to.sender_id) ? undefined : message.reply_to;
 
-                  // Mouse, keyboard and VoiceOver: what holding the bubble opens. Your own: Reply, Delete
-                  // for everyone (B-2); somebody else's: Reply, Report.
+                  // Mouse, keyboard and VoiceOver: what holding the bubble opens. Your own: Reply, Copy, Delete
+                  // for everyone (B-2); somebody else's: Reply, Copy, Report.
                   const moreButton = canReplyTo(message) && (
                     <button
                       type="button"
@@ -2389,7 +2400,7 @@ const ChatEventStrip: React.FC<{ context: ChatEventContext; onOpen?: () => void 
 
 /**
  * A message bubble you can hold (touch) or right-click (mouse) for what can
- * be done with it: Reply, Report or Delete for everyone. A swipe still replies
+ * be done with it: Reply, Copy, Report or Delete for everyone. A swipe still replies
  * at once. Holding never opens the system's text menu on the bubble; with a
  * mouse, text that is selected keeps the browser's own menu (Copy).
  */
@@ -2411,7 +2422,7 @@ const HoldForMenu: React.FC<{ enabled: boolean; touch: boolean; onHold: () => vo
       }
     : {};
   return (
-    <div {...press} {...mouse} data-hold-reply={enabled && touch ? '' : undefined} className={cn(className, enabled && touch && '[-webkit-touch-callout:none]')}>
+    <div {...press} {...mouse} data-hold-reply={enabled && touch ? '' : undefined} className={cn(className, enabled && touch && 'select-none [-webkit-touch-callout:none]')}>
       {children}
     </div>
   );
