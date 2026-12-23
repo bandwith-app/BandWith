@@ -61,7 +61,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet"],
-              text: "Sur une tablette, l’assistant tient sur un seul écran avec quatre cartes : **Session**, **Date et heure**, **Lieu et coût** et **Objectifs, note et tâches**, plus un **Aperçu en direct** « Tel que le groupe le voit ». La bande des dates affiche **7 prochains jours** avec le nombre de membres libres chaque jour **Des agendas du groupe**. Tu peux aussi écrire un **Objectif / notes (facultatif)** pour le groupe. Touche **Planifier la répétition** quand le compteur des cartes est complet.",
+              text: "Sur une tablette, l’assistant tient sur un seul écran avec quatre cartes : **Session**, **Date et heure**, **Lieu et coût** et **Objectif, note et tâches**, plus un **Aperçu en direct** « Tel que le groupe le voit ». La bande des dates affiche **7 prochains jours** avec le nombre de membres libres chaque jour **Des agendas du groupe**. Tu peux aussi écrire un **Objectif / notes (facultatif)** pour le groupe. Touche **Planifier la répétition** quand le compteur des cartes est complet.",
             },
             {
               devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"],
@@ -106,14 +106,14 @@ const together: AreaText = {
           type: "steps",
           title: "Tâches de préparation",
           items: [
-            "Dans la carte **Préparation**, touche une suggestion d’**Ajout rapide** comme **Apporter les grilles** ou **Enregistrer l’audio**.",
-            "Ou saisis ta propre tâche sous **Nouvelle tâche** et touche **Ajouter**.",
-            "Retire une tâche avec le X à côté sous **Tâches du groupe**.",
+            "Dans la carte **À préparer**, écris dans **Ajouter une tâche** et touche **+**, ou touche une liste sous **Ou utilise une liste**. Sur téléphone, il y a aussi des suggestions d’**Ajout rapide**, comme **Apporter les grilles** ou **Enregistrer l’audio**.",
+            "Sous celle que tu viens d’ajouter, choisis **Qui** s’en charge et **Quand**. Les deux peuvent rester vides.",
+            "Touche la flèche d’une tâche pour la modifier ou la retirer.",
           ],
         },
         {
           type: "p",
-          text: "Sur une répétition planifiée, **MODIFIER** à côté de **TÂCHES** ouvre **Tâches**, avec **Ajouter** et, tant qu’il n’y en a pas, **Charger une liste de tâches**, qui ajoute toutes les tâches d’un modèle de liste de tâches enregistré. Voir [[todo-and-task-templates]].",
+          text: "Sur une répétition planifiée, les tâches s’écrivent directement sur sa page, sous **TÂCHES** : elles sont enregistrées au fur et à mesure. Voir [[event-tasks]].",
         },
         {
           type: "note",
@@ -135,7 +135,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Ouvre la répétition depuis le **Calendrier** ou l’accueil.",
-            "Touche ce que tu veux changer : **Options** (…) → **Modifier le titre, la date et les horaires** les tuiles **DÉBUT**, **FIN** et **DURÉE**, le crayon à côté du lieu, ou **MODIFIER** à côté de **PRÉSENCES**, **MORCEAUX À BOSSER**, **NOTES POUR LE GROUPE**, **TÂCHES** ou **COÛT DU STUDIO**.",
+            "Touche ce que tu veux changer : **Options** (…) → **Modifier le titre, la date et les horaires** les tuiles **DÉBUT**, **FIN** et **DURÉE**, le crayon à côté du lieu, ou **MODIFIER** à côté de **PRÉSENCES**, **MORCEAUX À BOSSER**, **NOTES POUR LE GROUPE** ou **COÛT DU STUDIO**. Les tâches s’écrivent directement sur la page, sous **TÂCHES**.",
             "Une feuille s’ouvre avec seulement cette partie. **Titre, date et horaires** a aussi **Récurrence** ; **Effectif** a **Tout sélectionner**.",
             "Touche **Enregistrer**. Le bouton reste inactif tant que rien n’a changé.",
           ],
@@ -275,7 +275,7 @@ const together: AreaText = {
             "**PRÉSENCES** : qui est invité et ce qu’il a répondu.",
             "**MORCEAUX À BOSSER** : jusqu’à huit morceaux, avec **+ {count} AUTRES** et **SETLIST** pour voir toute la liste.",
             "**NOTES POUR LE GROUPE** : l’objectif ou la note de la répétition, s’il y en a une (les notes par morceau sont sous **NOTES DE RÉPÉTITION**).",
-            "**TÂCHES** : les tâches de préparation et combien sont faites. Touche une tâche pour la cocher.",
+            "**TÂCHES** : ce qu’il faut préparer, qui s’en charge et combien sont faites. Touche une tâche pour la cocher.",
             "**COÛT DU STUDIO** : la salle, les heures, le total et **Partagé entre {count} présents**, avec le montant **CHACUN**.",
             "En bas : **CHAT RÉPÉTITION** pour les admins et pour les membres qui ont répondu présent. Dans **Options** (…) : **Ajouter au calendrier**, plus **Supprimer cette répétition** pour les admins (qui changent tout le reste avec **MODIFIER** sur chaque partie) ou **Me retirer de cette répétition** pour les membres.",
           ],

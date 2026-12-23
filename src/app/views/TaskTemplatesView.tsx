@@ -4,20 +4,20 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Plus,
+  ChevronDown,
   LayoutTemplate,
   CheckSquare,
   Copy,
   MoreHorizontal,
   Edit2,
   Trash2,
-  X,
   Loader2,
   Calendar,
   RefreshCw,
   Sparkles,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet, type TagStyle } from '@/app/components/bw/Screen';
+import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import {
   createTemplate,
@@ -25,17 +25,24 @@ import {
   duplicateTemplate,
   insertStarterTemplates,
   listTemplates,
+  mergeList,
   updateTemplate,
   type TaskTemplate,
   type TemplateCategory,
+  type TemplateInput,
   type TemplateTask,
 } from '@/lib/services/taskTemplates';
-import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { UseTemplateSheet, type TemplateTargetEvent, type TemplateTargetKind } from '@/app/components/templates/UseTemplateSheet';
-import { useT } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useAlive } from '@/lib/useAlive';
-import { SortableSongList } from '@/app/components/ui/SortableSongList';
+import { TodoEditor } from '@/app/components/tasks/TodoEditor';
+import { taskPeopleNames, type TaskPerson } from '@/app/components/tasks/people';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { pendingDeletes, scheduleDelete } from '@/lib/deferredDelete';
+import { dismissAppToast, showAppToast } from '@/lib/appToast';
+import { formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
+import { patchedFormTodo } from '@/lib/todos';
 import { UserError } from '@/lib/userError';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
@@ -57,29 +64,35 @@ interface TaskTemplatesViewProps {
   events?: TemplateTargetEvent[];
   userId?: string | null;
   /** Feedback after the tasks were added to an existing event or draft. */
-  onNotify?: (message: string) => void;
+  onNotify?: (message: string, undo?: () => void) => void;
+  /** The band's members, who a to-do of a list can be given to. */
+  people?: TaskPerson[];
   /** Only active admins write templates (migration 074); members read them. Defaults to true. */
   canEdit?: boolean;
 }
 
 /** What the form holds, to tell whether anything changed since it opened. */
 const formSnapshot = (name: string, description: string, category: TemplateCategory, tasks: TemplateTask[]) =>
-  JSON.stringify([name.trim(), (description ?? '').trim(), category, tasks.map((x) => [x.title, x.dueOffset ?? null, !!x.required])]);
+  JSON.stringify([name.trim(), (description ?? '').trim(), category, tasks.map((x) => [x.title, x.dueOffset ?? null, !!x.required, x.who ?? []])]);
 
-/** Category tag colours follow the event palette (Figma: Templates / Task templates). */
-const CATEGORIES: Record<TemplateCategory, { label: string; tag: TagStyle }> = {
-  wedding: { label: 'Wedding', tag: 'gig' },
-  corporate: { label: 'Corporate', tag: 'quote' },
-  festival: { label: 'Festival', tag: 'personal' },
-  private: { label: 'Private party', tag: 'outline' },
-  rehearsal: { label: 'Rehearsal', tag: 'rehearsal' },
-  other: { label: 'Other', tag: 'subtle' },
-};
+const KINDS: TemplateCategory[] = ['wedding', 'corporate', 'festival', 'private', 'rehearsal', 'other'];
+const NO_PEOPLE: TaskPerson[] = [];
+
+/** A list being written, kept on the device until it is saved or thrown away. */
+interface ListDraft {
+  name: string;
+  description: string;
+  category: TemplateCategory;
+  tasks: TaskItem[];
+  typed: string;
+  /** The list as it was when the writing began: what others changed since stays. */
+  base?: TemplateInput;
+}
 
 /** One screen per band: a list still on its way when the band is switched never lands under the other. */
 export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = (props) => <BandTaskTemplates key={props.bandId} {...props} />;
 
-const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, onUseTemplate, events = [], userId, onNotify, canEdit = true }) => {
+const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, onUseTemplate, events = [], userId, onNotify, canEdit = true, people = NO_PEOPLE }) => {
   const t = useT();
   const categoryLabel: Record<TemplateCategory, string> = {
     wedding: t('Wedding'),
@@ -110,21 +123,60 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
   const [formDescription, setFormDescription] = useState('');
   const [formCategory, setFormCategory] = useState<TemplateCategory>('other');
   const [formTasks, setFormTasks] = useState<TaskItem[]>([]);
-  const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [newTaskOffset, setNewTaskOffset] = useState(-7);
-  const [newTaskRequired, setNewTaskRequired] = useState(true);
+  /** A to-do typed and not added yet. */
+  const [typed, setTyped] = useState('');
+  const [showDetails, setShowDetails] = useState(false);
+  /** Save pressed with something missing: said by its field. */
+  const [missing, setMissing] = useState<'name' | 'todos' | null>(null);
+  const nameField = useRef<HTMLInputElement>(null);
+  const laptop = useLaptopPose();
   /** The form as it opened: anything different is something to keep (237). */
   const [formStart, setFormStart] = useState('');
 
+  /** The list the form began from. */
+  const base = useRef<TemplateInput | undefined>(undefined);
+  /** When what is on screen was written, another time and never saved: said, with a way out. */
+  const [resumed, setResumed] = useState<string | null>(null);
+  /** One more at every opening: no row of the last form stays open in the next. */
+  const [formNo, setFormNo] = useState(0);
+  /** The form's own Undo: it goes with the form. */
+  const undoToast = useRef<string | undefined>(undefined);
+  const dropUndo = () => {
+    dismissAppToast(undoToast.current);
+    undoToast.current = undefined;
+  };
+  useEffect(() => dropUndo, []);
+
   const resetForm = () => {
+    dropUndo();
+    setFormNo((n) => n + 1);
+    base.current = undefined;
+    setResumed(null);
     setEditingId(null);
     setFormName('');
     setFormDescription('');
     setFormCategory('other');
     setFormTasks([]);
-    setNewTaskTitle('');
-    setNewTaskOffset(-7);
-    setNewTaskRequired(true);
+    setTyped('');
+    setShowDetails(false);
+    setMissing(null);
+  };
+
+  const showInForm = (list: TemplateInput) => {
+    setFormName(list.name);
+    setFormDescription(list.description ?? '');
+    setFormCategory(list.category);
+    setFormTasks(list.tasks.map((task) => ({ ...task })));
+  };
+
+  /** What was typed the last time and never saved, on the list as it is now. */
+  const takeDraft = (id: string | null, now?: TemplateInput) => {
+    const found = readFormDraft<ListDraft>(formDraftKey('todo-list', userId, bandId, id ?? 'new'));
+    if (!found) return;
+    const kept = found.value;
+    showInForm(now && kept.base ? mergeList(kept.base, kept, now) : kept);
+    setTyped(kept.typed);
+    setResumed(found.savedAt);
   };
 
   const openCreate = () => {
@@ -132,6 +184,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
     // A list open in its sheet (z-110) would cover the new list's screen.
     setSelectedTemplate(null);
     setFormStart(formSnapshot('', '', 'other', []));
+    takeDraft(null);
     persist.reset();
     setShowCreateModal(true);
   };
@@ -142,50 +195,35 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
     resetForm();
   };
 
-  const handleAddTask = () => {
-    if (!newTaskTitle.trim()) return;
-    const task: TaskItem = {
-      id: crypto.randomUUID(),
-      title: newTaskTitle.trim(),
-      dueOffset: newTaskOffset,
-      required: newTaskRequired,
-    };
-    setFormTasks([...formTasks, task]);
-    setNewTaskTitle('');
-    setNewTaskOffset(-7);
-    setNewTaskRequired(true);
-  };
-
-  const handleRemoveTask = (taskId: string) => {
-    setFormTasks(formTasks.filter(task => task.id !== taskId));
-  };
-
-  // A task typed in the field but not yet added with "Add task" is saved too.
-  const pendingTask: TaskItem | null = newTaskTitle.trim()
-    ? { id: 'pending', title: newTaskTitle.trim(), dueOffset: newTaskOffset, required: newTaskRequired }
-    : null;
-  const tasksToSave = pendingTask ? [...formTasks, pendingTask] : formTasks;
+  // A to-do typed and not added yet is saved too.
+  const tasksToSave: TaskItem[] = typed.trim() ? [...formTasks, { id: 'pending', title: typed.trim(), required: false }] : formTasks;
 
   /** Saves the list; throws (in words) when it wasn't saved. Never closes the form. */
   const writeTemplate = async () => {
-    if (!formName.trim() || tasksToSave.length === 0) throw new UserError(t('Give the list a name and at least one task.'));
+    if (!formName.trim() || tasksToSave.length === 0) throw new UserError(t('Give the list a name and at least one to-do.'));
     // Texts corrected in place (238): trimmed; a task emptied out is dropped.
     const tasks = tasksToSave
       .map((task) => ({ ...task, title: task.title.trim(), ...(task.id === 'pending' ? { id: crypto.randomUUID() } : {}) }))
       .filter((task) => task.title);
-    if (tasks.length === 0) throw new UserError(t('Give the list a name and at least one task.'));
+    if (tasks.length === 0) throw new UserError(t('Give the list a name and at least one to-do.'));
     const input = { name: formName, description: formDescription, category: formCategory, tasks };
-    const { data, error } = editingId ? await updateTemplate(editingId, input) : await createTemplate(bandId, input);
+    const { data, error } = editingId ? await updateTemplate(editingId, input, base.current) : await createTemplate(bandId, input);
     if (error || !data) throw error ?? new UserError(t('The list was not saved'));
     setTemplates((prev) => (editingId ? prev.map((tpl) => (tpl.id === data.id ? data : tpl)) : [data, ...prev]));
     setSelectedTemplate((cur) => (cur && cur.id === data.id ? data : cur));
     return data;
   };
   // The error stays by the button, with Try again (271); "Saved" as the toast, the form closes.
-  const persist = useSaveAction(writeTemplate, { fallback: t('The list was not saved'), toast: true, onSaved: () => closeFormNow() });
+  const clearDraft = useRef<() => void>(() => {});
+  const persist = useSaveAction(writeTemplate, { fallback: t('The list was not saved'), toast: true, onSaved: () => { clearDraft.current(); closeFormNow(); } });
   const saving = persist.saving;
   const handleSaveTemplate = () => {
-    if (!formName.trim() || tasksToSave.length === 0) return;
+    if (!formName.trim()) {
+      setMissing('name');
+      nameField.current?.focus();
+      return;
+    }
+    if (tasksToSave.length === 0) return setMissing('todos');
     void persist.run();
   };
 
@@ -198,13 +236,19 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
     setFormDescription(saved.description);
     setFormCategory(saved.category);
     setFormTasks(saved.tasks.map((task) => ({ ...task })));
-    setNewTaskTitle('');
+    setTyped('');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the refusal comes
   }, [refused]);
 
   // Something typed or changed: Back, the header's Back and the system Back ask first (237).
   const formDirty =
-    showCreateModal && !refused && (formSnapshot(formName, formDescription, formCategory, formTasks) !== formStart || newTaskTitle.trim() !== '');
+    showCreateModal && !refused && (formSnapshot(formName, formDescription, formCategory, formTasks) !== formStart || typed.trim() !== '');
+  const draft = useFormDraft<ListDraft>(
+    showCreateModal ? formDraftKey('todo-list', userId, bandId, editingId ?? 'new') : null,
+    { name: formName, description: formDescription, category: formCategory, tasks: formTasks, typed, base: base.current },
+    formDirty,
+  );
+  clearDraft.current = draft.clear;
   const canSaveForm = !!formName.trim() && tasksToSave.length > 0;
   const guard = useLeaveGuard({
     dirty: formDirty,
@@ -213,6 +257,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
     saveError: persist.error,
     title: editingId ? t('Save your changes?') : t('Save this list?'),
     onLeave: closeFormNow,
+    onDiscard: () => draft.clear(),
     zIndex: 120,
   });
   const closeForm = () => {
@@ -230,7 +275,8 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
   refusedRef.current = refused;
   useEffect(() => {
     if (!refusedRef.current) resetSave();
-  }, [formName, formDescription, formCategory, formTasks, newTaskTitle, resetSave]);
+    setMissing(null);
+  }, [formName, formDescription, formCategory, formTasks, typed, resetSave]);
 
   const alive = useAlive();
   const loadTemplates = useCallback(async () => {
@@ -239,7 +285,11 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
     const { data, error } = await listTemplates(bandId);
     if (!alive.current) return;
     if (error) setLoadError(error.message);
-    else setTemplates(data || []);
+    else {
+      // One just removed, its Undo still offered.
+      const going = new Set(pendingDeletes().map((d) => d.key));
+      setTemplates((data || []).filter((tpl) => !going.has(`todo-list:${tpl.id}`)));
+    }
     setLoading(false);
   }, [bandId]);
 
@@ -262,7 +312,8 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
 
   const filteredTemplates = templates.filter(template =>
     template.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    template.description.toLowerCase().includes(searchQuery.toLowerCase())
+    template.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    template.tasks.some((task) => task.title.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
   const handleDuplicate = async (template: TaskTemplate) => {
@@ -279,32 +330,28 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
     setTemplates((prev) => [data, ...prev]);
   };
 
-  const [pendingDelete, setPendingDelete] = useState<TaskTemplate | null>(null);
-
-  const handleDelete = async (template: TaskTemplate) => {
+  // Off the page at once, with Undo; the band loses it when the time for Undo is over.
+  const handleDelete = (template: TaskTemplate) => {
     setMenuOpenId(null);
-    if (busyId) return;
-    setBusyId(template.id);
-    setListError(null);
-    const { error } = await deleteTemplate(template.id);
-    setBusyId(null);
-    setPendingDelete(null);
-    if (error) {
-      setListError(`${t('Couldn\'t delete "{name}".', { name: template.name })} ${error.message}`);
-      return;
-    }
+    const at = templates.findIndex((tpl) => tpl.id === template.id);
     setTemplates((prev) => prev.filter((tpl) => tpl.id !== template.id));
     setSelectedTemplate((cur) => (cur && cur.id === template.id ? null : cur));
+    scheduleDelete({
+      key: `todo-list:${template.id}`,
+      label: template.name,
+      message: t('“{title}” removed', { title: template.name }),
+      run: () => deleteTemplate(template.id),
+      restore: () => setTemplates((prev) => (prev.some((tpl) => tpl.id === template.id) ? prev : [...prev.slice(0, at), template, ...prev.slice(at)])),
+    });
   };
 
   const handleEdit = (template: TaskTemplate) => {
     resetForm();
     setEditingId(template.id);
-    setFormName(template.name);
-    setFormDescription(template.description);
-    setFormCategory(template.category);
-    setFormTasks(template.tasks.map((task) => ({ ...task })));
+    base.current = { name: template.name, description: template.description, category: template.category, tasks: template.tasks };
+    showInForm(base.current);
     setFormStart(formSnapshot(template.name, template.description, template.category, template.tasks));
+    takeDraft(template.id, base.current);
     persist.reset();
     setShowCreateModal(true);
     setMenuOpenId(null);
@@ -343,14 +390,46 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
     return count === 1 ? t('{count} day after', { count }) : t('{count} days after', { count });
   };
 
-  const offsetOptions = [
-    { value: -14, label: t('{count} days before', { count: 14 }) },
-    { value: -7, label: t('{count} days before', { count: 7 }) },
-    { value: -3, label: t('{count} days before', { count: 3 }) },
-    { value: -1, label: t('{count} day before', { count: 1 }) },
-    { value: 0, label: t('Day of event') },
-    { value: 1, label: t('{count} day after', { count: 1 }) },
-  ];
+  const removeTodo = (id: string) => {
+    const at = formTasks.findIndex((task) => task.id === id);
+    if (at < 0) return;
+    const gone = formTasks[at];
+    setFormTasks((prev) => prev.filter((task) => task.id !== id));
+    dropUndo();
+    undoToast.current = showAppToast(t('“{title}” removed', { title: gone.title }), 'info', {
+      label: t('Undo'),
+      onClick: () => setFormTasks((prev) => (prev.some((task) => task.id === id) ? prev : [...prev.slice(0, at), gone, ...prev.slice(at)])),
+    });
+  };
+  const saved = editingId ? templates.find((tpl) => tpl.id === editingId) : undefined;
+  /** Without what was written another time: the list as it is, or an empty one. */
+  const startOver = () => {
+    const was = { list: { name: formName, description: formDescription, category: formCategory, tasks: formTasks }, typed, from: base.current };
+    draft.clear();
+    if (saved) handleEdit(saved);
+    else openCreate();
+    undoToast.current = showAppToast(t('Draft deleted'), 'info', {
+      label: t('Undo'),
+      onClick: () => {
+        base.current = was.from;
+        showInForm(was.list);
+        setTyped(was.typed);
+      },
+    });
+  };
+  const countText = (n: number) => (n === 1 ? t('{count} to-do', { count: n }) : t('{count} to-dos', { count: n }));
+  const detailsText = [formCategory !== 'other' ? categoryLabel[formCategory] : null, formDescription.trim() || null].filter(Boolean).join(' · ');
+  const nameInput = (
+    <PillField
+      ref={nameField}
+      label={t('List name')}
+      value={formName}
+      autoFocus={!editingId}
+      onChange={(e) => setFormName(e.target.value)}
+      placeholder={t('Festival preparation')}
+      error={missing === 'name' ? t('Give the list a name.') : undefined}
+    />
+  );
 
   return (
     <motion.div
@@ -364,7 +443,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
       <ScreenHeader
         sticky
         onBack={onBack}
-        overline={t('Workflows & checklists')}
+        overline={t('Ready for every gig')}
         title={t('To-do lists')}
         actions={
           <>
@@ -375,7 +454,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
       />
 
       <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
-        <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search to-do lists')} placeholder={t('Search to-do lists…')} />
+        {templates.length > 6 && <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search to-do lists')} placeholder={t('Search to-do lists…')} />}
 
         {listError && <FormError>{listError}</FormError>}
 
@@ -403,7 +482,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                 {searchQuery
                   ? t('Try another name or description.')
                   : canEdit
-                    ? t('Create reusable checklists for gigs, weddings, rehearsals or festival setups.')
+                    ? t('Write once what every gig needs, then add it to a gig in one tap.')
                     : // A-10: a member can't create lists; say who does.
                       t('Your band’s checklists show here once an admin adds them.')}
               </p>
@@ -429,8 +508,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
         ) : (
           <ul className="flex flex-col gap-4">
             {filteredTemplates.map((template, index) => {
-              const category = CATEGORIES[template.category] || { label: template.category, tag: 'subtle' as TagStyle };
-              const summary = [template.tasks.length === 1 ? t('{count} task', { count: 1 }) : t('{count} tasks', { count: template.tasks.length }), template.description]
+              const summary = [template.is_default ? t('Default list') : null, countText(template.tasks.length), template.tasks.map((task) => task.title).join(', ')]
                 .filter(Boolean)
                 .join(' · ');
               return (
@@ -443,17 +521,21 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                 >
                   <Card className="relative">
                     <div className="flex items-center gap-3">
-                      <div className="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
-                        <Tag variant={category.tag}>{categoryLabel[template.category] ?? category.label}</Tag>
-                        {template.is_default && <Tag variant="solid">{t('Default list')}</Tag>}
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => (canEdit && !template.is_default ? handleEdit(template) : setSelectedTemplate(template))}
+                        className="flex-1 min-w-0 min-h-11 text-left flex flex-col gap-1.5 after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
+                      >
+                        <h3 className="bw-h3 text-foreground [overflow-wrap:anywhere]">{template.name}</h3>
+                        <p className="bw-body-sm text-muted-foreground line-clamp-2">{summary}</p>
+                      </button>
                       {canEdit && <button
                         type="button"
                         onClick={() => setMenuOpenId(menuOpenId === template.id ? null : template.id)}
                         aria-label={t('Actions for {name}', { name: template.name })}
                         aria-expanded={menuOpenId === template.id}
                         disabled={busyId === template.id}
-                        className="relative z-10 -m-3 p-3 text-foreground"
+                        className="relative z-10 -mr-3 w-11 h-11 flex items-center justify-center shrink-0 self-start text-foreground"
                       >
                         {busyId === template.id ? (
                           <Loader2 className="w-[18px] h-[18px] animate-spin" />
@@ -462,14 +544,6 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                         )}
                       </button>}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedTemplate(template)}
-                      className="text-left flex flex-col gap-3 after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
-                    >
-                      <h3 className="bw-h3 text-foreground [overflow-wrap:anywhere]">{template.name}</h3>
-                      <p className="bw-body-sm text-muted-foreground line-clamp-2">{summary}</p>
-                    </button>
                   </Card>
 
                   <AnimatePresence>
@@ -482,11 +556,15 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                         role="menu"
                       >
                         {[
-                          { label: t('Duplicate'), icon: <Copy className="w-4 h-4" />, run: () => handleDuplicate(template) },
-                          { label: t('Edit'), icon: <Edit2 className="w-4 h-4" />, run: () => handleEdit(template) },
-                          ...(!template.is_default
-                            ? [{ label: t('Delete'), icon: <Trash2 className="w-4 h-4" />, run: () => { setMenuOpenId(null); setPendingDelete(template); }, danger: true }]
-                            : []),
+                          { label: t('Use on a gig'), icon: <CheckSquare className="w-4 h-4" />, run: () => { setMenuOpenId(null); setUsingTemplate(template); } },
+                          // A default list stays as it is: changes go on a copy (240).
+                          ...(template.is_default
+                            ? [{ label: t('Edit a copy'), icon: <Edit2 className="w-4 h-4" />, run: () => { setMenuOpenId(null); void handleEditCopy(template); } }]
+                            : [
+                                { label: t('Edit'), icon: <Edit2 className="w-4 h-4" />, run: () => handleEdit(template) },
+                                { label: t('Duplicate'), icon: <Copy className="w-4 h-4" />, run: () => handleDuplicate(template) },
+                                { label: t('Delete'), icon: <Trash2 className="w-4 h-4" />, run: () => handleDelete(template), danger: true },
+                              ]),
                         ].map((item) => (
                           <button
                             key={item.label}
@@ -526,10 +604,10 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
           canEdit && selectedTemplate ? (
             <div className="flex flex-col gap-2">
               {copyError && <FormError>{copyError}</FormError>}
-              <PillButton icon={<Copy className="w-[18px] h-[18px]" />} onClick={handleUseTemplate}>
-                {t('Use this list')}
+              <PillButton icon={<CheckSquare className="w-[18px] h-[18px]" />} onClick={handleUseTemplate}>
+                {t('Use on a gig')}
               </PillButton>
-              {selectedTemplate.is_default ? (
+              {selectedTemplate.is_default && (
                 <PillButton
                   variant="outline"
                   icon={<Edit2 className="w-[18px] h-[18px]" />}
@@ -537,18 +615,6 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                   onClick={() => void handleEditCopy(selectedTemplate)}
                 >
                   {t('Edit a copy')}
-                </PillButton>
-              ) : (
-                <PillButton
-                  variant="outline"
-                  icon={<Edit2 className="w-[18px] h-[18px]" />}
-                  onClick={() => {
-                    const tpl = selectedTemplate;
-                    setSelectedTemplate(null);
-                    handleEdit(tpl);
-                  }}
-                >
-                  {t('Edit')}
                 </PillButton>
               )}
             </div>
@@ -569,10 +635,11 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                 {selectedTemplate.is_default ? t('Admins add lists to gigs. Default lists can’t be deleted.') : t('Admins add lists to gigs.')}
               </p>
             )}
-            <p className="bw-label-sm text-sheet-foreground/85">{t('Tasks ({count})', { count: selectedTemplate.tasks.length })}</p>
+            <p className="bw-label-sm text-sheet-foreground/85">{countText(selectedTemplate.tasks.length)}</p>
             <ol className="flex flex-col gap-2">
               {selectedTemplate.tasks.map((task, i) => {
                 const due = formatDueOffset(task.dueOffset);
+                const who = taskPeopleNames(task.who ?? [], people, { id: userId, label: t('You') });
                 return (
                   <li key={task.id} className="flex items-center gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08]">
                     <span className="w-8 h-8 rounded-full border-[1.5px] border-sheet-foreground/40 flex items-center justify-center bw-label-sm shrink-0">
@@ -580,7 +647,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                     </span>
                     <div className="flex-1 min-w-0 flex flex-col gap-1">
                       <p className="bw-body-lg [overflow-wrap:anywhere]">{task.title}</p>
-                      {(due || task.required) && (
+                      {(due || who || task.required) && (
                         <div className="flex items-center gap-2 flex-wrap">
                           {due && (
                             <span className="bw-body-sm text-sheet-foreground/70 inline-flex items-center gap-1.5">
@@ -588,6 +655,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                               {due}
                             </span>
                           )}
+                          {who && <span className="bw-body-sm text-sheet-foreground/70 [overflow-wrap:anywhere]">{who}</span>}
                           {task.required && <Tag variant="accent">{t('Required')}</Tag>}
                         </div>
                       )}
@@ -612,120 +680,96 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
             transition={{ type: 'tween', duration: 0.25 }}
             className="bw-pane-detail bw-fold-form fixed inset-0 z-[100] flex flex-col bg-background text-foreground"
           >
-            <ScreenHeader
+            <div className="flex flex-col shrink-0">
+              <ScreenHeader
                 pane
-              onBack={closeForm}
-              overline={editingId ? t('To-do list') : t('New to-do list')}
-              title={editingId ? t('Edit to-do list') : t('New to-do list')}
-              titleSize="h1"
-            />
+                onBack={closeForm}
+                overline={t('To-do lists')}
+                title={editingId ? t('Edit to-do list') : t('New to-do list')}
+                titleSize="h1"
+              />
+              {/* Half open as a laptop: the name on the upper half, the to-dos under the fold. */}
+              {laptop && <fieldset disabled={refused} className="px-4 pt-4 max-w-xl mx-auto w-full">{nameInput}</fieldset>}
+            </div>
 
             <div className="flex-1 overflow-y-auto px-4 pt-6 pb-8 max-w-xl mx-auto w-full flex flex-col gap-6">
-              <fieldset disabled={refused} className="contents">
-              <PillField
-                label={t('List name')}
-                value={formName}
-                onChange={(e) => setFormName(e.target.value)}
-                placeholder={t('Festival preparation')}
-              />
-              <PillField
-                label={t('Description')}
-                value={formDescription}
-                onChange={(e) => setFormDescription(e.target.value)}
-                placeholder={t('Gear packing and stage protocol')}
-              />
-
-              <fieldset className="flex flex-col gap-2">
-                <legend className="bw-label-sm text-muted-foreground mb-2">{t('Category')}</legend>
-                <div className="flex flex-wrap gap-2">
-                  {(Object.keys(CATEGORIES) as TemplateCategory[]).map((cat) => (
-                    <Selector key={cat} size="md" selected={formCategory === cat} onClick={() => setFormCategory(cat)}>
-                      {categoryLabel[cat]}
-                    </Selector>
-                  ))}
+              {resumed && !refused && (
+                <div role="status" className="rounded-2xl border border-border bg-muted/40 p-4 flex flex-wrap items-center justify-between gap-3">
+                  <p className="bw-body-md min-w-0">{t('Continuing your draft from {date}', { date: dateName(new Date(resumed), { day: 'numeric', month: 'short' }) })}</p>
+                  <PillButton size="sm" variant="outline" fullWidth={false} onClick={startOver}>
+                    {t('Start over')}
+                  </PillButton>
                 </div>
-              </fieldset>
-
+              )}
+              <fieldset disabled={refused} className="contents">
+              {!laptop && nameInput}
               <section className="flex flex-col gap-3">
-                <h2 className="bw-label-sm text-muted-foreground">{t('Tasks ({count})', { count: formTasks.length })}</h2>
-                {/* Tap a task to correct it, drag (or the grip and the arrow keys) to order them (238). */}
-                {formTasks.length > 0 && (
-                  <SortableSongList
-                    songs={formTasks.map((task) => ({ ...task, uid: task.id }))}
-                    canReorder={!refused}
-                    label={t('Tasks')}
-                    className="gap-2"
-                    rowClassName="p-3 pr-1 rounded-[16px] bg-card"
-                    instructions={t('Long-press a task and drag it to change the order. With a keyboard, focus the grip and use the up and down arrow keys.')}
-                    onMove={(from, to) =>
-                      setFormTasks((prev) => {
-                        const next = [...prev];
-                        const [moved] = next.splice(from, 1);
-                        if (moved) next.splice(to, 0, moved);
-                        return next;
-                      })
-                    }
-                    renderRow={(task, { index, overlay }) => (
-                      <>
-                        <span className="w-8 h-8 rounded-full border-[1.5px] border-foreground/30 flex items-center justify-center bw-label-sm shrink-0">
-                          {index + 1}
-                        </span>
-                        <span className="flex-1 min-w-0 flex flex-col gap-1">
-                          {overlay ? (
-                            <span className="bw-body-lg truncate">{task.title}</span>
-                          ) : (
-                            <input
-                              type="text"
-                              aria-label={t('Task {number}', { number: index + 1 })}
-                              value={task.title}
-                              onChange={(e) => setFormTasks((prev) => prev.map((x) => (x.id === task.id ? { ...x, title: e.target.value } : x)))}
-                              // Typing and selecting text never start a drag.
-                              onMouseDown={(e) => e.stopPropagation()}
-                              onTouchStart={(e) => e.stopPropagation()}
-                              onPointerDown={(e) => e.stopPropagation()}
-                              className="w-full min-w-0 h-11 px-4 rounded-full bg-field border border-border bw-body-md text-foreground focus:outline-none focus:border-2 focus:border-foreground"
-                            />
-                          )}
-                          <span className="bw-body-sm text-muted-foreground px-4">
-                            {[formatDueOffset(task.dueOffset), task.required ? t('Required') : t('Optional')].filter(Boolean).join(' · ')}
-                          </span>
-                        </span>
-                      </>
-                    )}
-                    rowAction={(task) => (
-                      <IconButton label={t('Remove {title}', { title: task.title })} variant="ghost" size="sm" icon={<X />} onClick={() => handleRemoveTask(task.id)} />
-                    )}
-                  />
-                )}
+                <h2 className="bw-label-sm text-muted-foreground">{t('To-dos')}</h2>
+                <TodoEditor
+                  key={formNo}
+                  rows={formTasks.map((task) => ({ id: task.id, title: task.title, who: task.who ?? [], offset: task.dueOffset ?? null, required: task.required }))}
+                  people={people}
+                  meId={userId}
+                  disabled={refused}
+                  text={typed}
+                  onText={setTyped}
+                  liveTitles
+                  hint={t('What has to be done, who does it and by when.')}
+                  onAdd={(titles) => {
+                    const add = titles.map((title): TaskItem => ({ id: crypto.randomUUID(), title, required: false }));
+                    setFormTasks((prev) => [...prev, ...add]);
+                    return add.map((task) => task.id);
+                  }}
+                  onChange={(id, patch) =>
+                    setFormTasks((prev) =>
+                      prev.map((task) => {
+                        if (task.id !== id) return task;
+                        const { offset, due: _due, dueTouched, ...next } = patchedFormTodo<TaskItem & { offset?: number | null; due?: string | null; dueTouched?: boolean }>(task, patch);
+                        return dueTouched ? { ...next, dueOffset: offset ?? undefined } : next;
+                      }),
+                    )
+                  }
+                  onRemove={removeTodo}
+                  onMove={(from, to) =>
+                    setFormTasks((prev) => {
+                      const next = [...prev];
+                      const [moved] = next.splice(from, 1);
+                      if (moved) next.splice(to, 0, moved);
+                      return next;
+                    })
+                  }
+                />
+                {missing === 'todos' && <FormError>{t('Add at least one to-do.')}</FormError>}
+              </section>
 
-                <Card className="gap-4">
-                  <PillField
-                    label={t('New task')}
-                    value={newTaskTitle}
-                    onChange={(e) => setNewTaskTitle(e.target.value)}
-                    placeholder={t('Charge in-ears')}
-                    onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTask())}
-                  />
-                  <div className="flex flex-col gap-2">
-                    <p className="bw-label-sm text-muted-foreground">{t('Due')}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {offsetOptions.map((o) => (
-                        <Selector key={o.value} selected={newTaskOffset === o.value} onClick={() => setNewTaskOffset(o.value)}>
-                          {o.label}
-                        </Selector>
-                      ))}
+              <section className="rounded-[24px] bg-card">
+                <button
+                  type="button"
+                  aria-expanded={showDetails}
+                  onClick={() => setShowDetails((v) => !v)}
+                  className="w-full min-h-[56px] px-4 py-2 rounded-[24px] flex items-center gap-3 text-left"
+                >
+                  <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                    <span className="bw-body-md">{t('Details')}</span>
+                    <span className="bw-label-xs text-muted-foreground line-clamp-2 [overflow-wrap:anywhere]">{detailsText || t('Description, kind of event')}</span>
+                  </span>
+                  <ChevronDown aria-hidden className={cn('w-5 h-5 shrink-0 transition-transform motion-reduce:transition-none', showDetails && 'rotate-180')} />
+                </button>
+                {showDetails && (
+                  <div className="px-4 pt-2 pb-4 flex flex-col gap-4">
+                    <PillField label={t('Description')} value={formDescription} onChange={(e) => setFormDescription(e.target.value)} placeholder={t('Gear packing and stage protocol')} />
+                    <div className="flex flex-col gap-2" role="group" aria-label={t('Kind of event')}>
+                      <span className="bw-label-sm text-muted-foreground" aria-hidden>{t('Kind of event')}</span>
+                      <div className="flex flex-wrap gap-2">
+                        {KINDS.map((cat) => (
+                          <Selector key={cat} size="md" selected={formCategory === cat} onClick={() => setFormCategory(cat)}>
+                            {categoryLabel[cat]}
+                          </Selector>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <Selector size="md" selected={newTaskRequired} onClick={() => setNewTaskRequired(!newTaskRequired)}>
-                      {newTaskRequired ? t('Required') : t('Optional')}
-                    </Selector>
-                    <div className="flex-1" />
-                    <PillButton size="md" variant="dark" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={handleAddTask} disabled={!newTaskTitle.trim()}>
-                      {t('Add task')}
-                    </PillButton>
-                  </div>
-                </Card>
+                )}
               </section>
               </fieldset>
             </div>
@@ -733,20 +777,22 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
             <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
               <div className="max-w-xl mx-auto w-full flex flex-col gap-2">
                 <SaveStatus save={persist} />
-                {!refused && (
-                  <PillButton
-                    onClick={handleSaveTemplate}
-                    loading={saving}
-                    disabled={!formName.trim() || tasksToSave.length === 0}
-                    icon={<CheckSquare className="w-[18px] h-[18px]" />}
-                  >
-                    {editingId
-                      ? t('Save changes')
-                      : tasksToSave.length === 1
-                        ? t('Create list ({count} task)', { count: 1 })
-                        : t('Create list ({count} tasks)', { count: tasksToSave.length })}
-                  </PillButton>
-                )}
+                {!refused &&
+                  (saved && !formDirty ? (
+                    <PillButton
+                      icon={<CheckSquare className="w-[18px] h-[18px]" />}
+                      onClick={() => {
+                        closeFormNow();
+                        setUsingTemplate(saved);
+                      }}
+                    >
+                      {t('Use on a gig')}
+                    </PillButton>
+                  ) : (
+                    <PillButton onClick={handleSaveTemplate} loading={saving}>
+                      {editingId ? t('Save changes') : t('Save list')}
+                    </PillButton>
+                  ))}
               </div>
             </div>
           </motion.div>
@@ -763,25 +809,18 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
         events={events}
         userId={userId}
         bandId={bandId}
+        people={people}
         onNew={(kind) => {
           const tpl = usingTemplate;
           setUsingTemplate(null);
           if (tpl) onUseTemplate?.(tpl, kind);
         }}
-        onAdded={(message) => {
+        onAdded={(message, undo) => {
           setUsingTemplate(null);
-          onNotify?.(message);
+          onNotify?.(message, undo);
         }}
       />
 
-      <DeleteChatSheet
-        open={!!pendingDelete}
-        title={pendingDelete ? t('Delete "{name}"?', { name: pendingDelete.name }) : undefined}
-        body={t('The list is removed for the whole band. Events already created keep their tasks.')}
-        deleting={!!pendingDelete && busyId === pendingDelete.id}
-        onCancel={() => setPendingDelete(null)}
-        onConfirm={() => pendingDelete && handleDelete(pendingDelete)}
-      />
     </motion.div>
   );
 };

@@ -1159,6 +1159,15 @@ html[data-keyboard="open"] .bw-poll-cta {
   display: none !important;
 }
 
+/* A gig's page: Open Live (or the answer) took the room of two rows right above
+   the keys, one wrong tap away from the to-do being written. Gone with the
+   keyboard, back after it. On iOS only once the keyboard covers the view: a
+   keyboard of its own (Bluetooth, a case) sends the same first event. */
+:root[data-platform="android"][data-keyboard="open"] :is(.bw-ed-primary-bar, .bw-ed-answer-bar),
+:root[data-keyboard="open"][data-keyboard-covers] :is(.bw-ed-primary-bar, .bw-ed-answer-bar) {
+  display: none;
+}
+
 /* Edit gig / rehearsal on a phone in landscape (~440 px tall): the header and
    the Save bar left a sliver for the sections. The title shrinks, the date
    line goes (each section repeats it) and the bar tightens. */

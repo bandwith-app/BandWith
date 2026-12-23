@@ -53,6 +53,7 @@ test('@smoke @desktop a quote notification opens the quote at what it is about',
   await noPopup(app);
   await push(app, { screen: 'quotes', quoteId: GALA, focus: { kind: 'quote', id: 'message' } });
   await litInView(app, 'Could you add a DJ set', 'quote-message');
+  // As it lands: on the Duo's Laptop fold the reply under the message is off the crease too.
   await app.check('the client’s message');
 
   // From there, another quote: its answer.

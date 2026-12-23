@@ -261,8 +261,8 @@
   <table class="grid">
     <thead><tr><th>Sezione</th><th>Admin</th><th>Membro</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Your turn</b></td><td>Ciò che attende una risposta: le proprie risposte a gig e prove, i possibili gig, i pagamenti da saldare dopo un concerto, sondaggi e proposte di prova, i musicisti che non hanno risposto, i preventivi senza risposta e i brani da studiare</td><td>Le proprie risposte a gig e prove, i possibili gig, quanto spetta al membro, i sondaggi di prova da votare e i brani da studiare</td></tr>
-      <tr><td><b class="ui">Next up</b></td><td>Il prossimo gig o la prossima prova: data, orari, luogo e load-in. Per un gig, anche chi ha confermato e quanto è pronto lo show</td><td>Il prossimo gig o la prossima prova: data, orari, luogo e load-in, con il proprio compenso e la propria convocazione</td></tr>
+      <tr><td><b class="ui">Your turn</b></td><td>Ciò che attende una risposta: le proprie risposte a gig e prove, i possibili gig, i pagamenti da saldare dopo un concerto, sondaggi e proposte di prova, i musicisti che non hanno risposto, i preventivi senza risposta, le cose da fare ricevute e i brani da studiare</td><td>Le proprie risposte a gig e prove, i possibili gig, quanto spetta al membro, i sondaggi di prova da votare, le cose da fare ricevute e i brani da studiare</td></tr>
+      <tr><td><b class="ui">Next up</b></td><td>Il prossimo gig o la prossima prova: data, orari, luogo, load-in e soundcheck. Per un gig, anche chi ha confermato e quanto è pronto lo show</td><td>Il prossimo gig o la prossima prova: data, orari, luogo, load-in e soundcheck, con il proprio compenso</td></tr>
       <tr><td><b class="ui">Coming up</b></td><td>Fino a 3 eventi successivi; i gig mostrano il compenso della band</td><td>Fino a 3 eventi successivi; i gig mostrano il proprio compenso</td></tr>
       <tr><td><b class="ui">Drafts</b></td><td>Gig, prove e preventivi non completati (<a data-ref="drafts">Bozze</a>)</td><td>Non presente</td></tr>
       <tr><td>Schede con i numeri (2 × 2)</td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">ACTIVE QUOTES</b>, <b class="ui">BOOKED · {year}</b></td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">PAY COMING UP</b>, <b class="ui">PLAYED · {year}</b> (solo i propri compensi; entrambe aprono <b class="ui">My money</b>)</td></tr>
@@ -285,6 +285,7 @@
       <tr><td><b class="ui">Pick a rehearsal date</b></td><td>Chi è invitato a un sondaggio e non ha ancora votato</td><td><b class="ui">Vote</b> apre il sondaggio</td></tr>
       <tr><td><b class="ui">Lock in a rehearsal date</b></td><td>Admin, quando i voti sono arrivati e non resta nulla da votare per loro</td><td><b class="ui">Lock in</b> apre il sondaggio</td></tr>
       <tr><td><b class="ui">Rehearsal proposal</b></td><td>Admin</td><td><b class="ui">Build poll</b> apre la creazione del sondaggio</td></tr>
+      <tr><td><b class="ui">{count} to-dos</b></td><td>Chi ha ricevuto cose da fare su un gig o una prova: una riga per evento, con la cosa da fare stessa quando è una sola, e la scadenza</td><td><b class="ui">Open</b> apre l'evento sulla cosa da fare</td></tr>
       <tr><td><b class="ui">{name} hasn't answered</b></td><td>Admin, per gli eventi della band nei 14 giorni successivi</td><td><b class="ui">Open</b> apre l'evento</td></tr>
       <tr><td><b class="ui">Quote: no reply</b></td><td>Admin, 3 giorni dopo l'invio o l'apertura di un preventivo</td><td><b class="ui">Follow up</b> apre i preventivi</td></tr>
       <tr><td><b class="ui">To practice: …</b></td><td>Chi ha note di prova aperte</td><td><b class="ui">Open</b> apre la pagina del brano</td></tr>
@@ -368,7 +369,7 @@
     <li>Toccare la campanella in alto a destra in Home: si apre l'inbox (<b class="ui">Inbox</b>, <b class="ui">Activity &amp; updates</b>).</li>
     <li>Passare tra <b class="ui">All</b> e <b class="ui">Unread</b>. Le voci non lette hanno un pallino rosso. Aprire la campanella non segna nulla come letto: aprire una voce la toglie dal numero.</li>
     <li>Gli inviti ai gig e i sondaggi di prova senza risposta restano in cima sotto <b class="ui">Needs your answer</b> finché non si risponde, anche se già aperti.</li>
-    <li>Toccare una voce. Un invito a un gig apre prima la sua pagina di dettaglio; la maggior parte delle altre voci apre direttamente la schermata relativa (una chat, un evento, un sondaggio, un preventivo). Se riguarda una cosa precisa (un'attività, un brano, una risposta da dare), quel punto si illumina per circa due secondi. La voce resta nella campanella, ma non più come non letta.</li>
+    <li>Toccare una voce. Un invito a un gig apre prima la sua pagina di dettaglio; la maggior parte delle altre voci apre direttamente la schermata relativa (una chat, un evento, un sondaggio, un preventivo). Se riguarda una cosa precisa (una cosa da fare, un brano, una risposta da dare), quel punto si illumina per circa due secondi. La voce resta nella campanella, ma non più come non letta.</li>
     <li>Scorrere una voce verso sinistra e toccare <b class="ui">Delete</b> per rimuoverla.</li>
     <li>Toccare <b class="ui">Mark all read</b> per segnare come letto tutto tranne ciò che attende ancora una risposta. Oppure toccare <b class="ui">Clear</b>, poi <b class="ui">Clear all</b>: se ne va tutto tranne gli inviti ai gig e i sondaggi senza risposta, e l'inbox dice che cosa ha fatto, per esempio <b class="ui">3 cleared. 2 still need your answer.</b></li>
   </ol>

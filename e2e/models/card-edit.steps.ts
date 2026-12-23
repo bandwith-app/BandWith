@@ -83,20 +83,6 @@ const CARD: Record<Card, CardDef> = {
     },
     other: { open: venueBtn, title: 'Venue & location' },
   },
-  'to-dos': {
-    event: SEED.gigToday,
-    open: (app) => sectionEdit(app, 'TASKS'),
-    title: 'Tasks',
-    change: async (app, s) => {
-      await s.getByPlaceholder(app.t('Add a preparation task...')).fill('Print the setlist');
-      await s.getByRole('button', { name: app.t('Add'), exact: true }).click();
-    },
-    changed: (_app, s) =>
-      expect.poll(() => s.locator('input').evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value))).toContain('Print the setlist'),
-    saved: (app) => expect(detail(app).getByText('Print the setlist')).toBeVisible(),
-    unchanged: (app) => expect(detail(app).getByText('Print the setlist')).toHaveCount(0),
-    other: { open: venueBtn, title: 'Venue & location' },
-  },
   'client & notes': {
     event: SEED.gigToday,
     open: (app) => sectionEdit(app, 'CLIENT & NOTES'),
@@ -121,7 +107,7 @@ const CARD: Record<Card, CardDef> = {
     changed: (_app, s) => expect(s.getByRole('spinbutton')).toHaveValue('120'),
     saved: (app) => expect(detail(app).getByText('$120').first()).toBeVisible(),
     unchanged: (app) => expect(detail(app).getByText('$120')).toHaveCount(0),
-    other: { open: (app) => sectionEdit(app, 'TASKS'), title: 'Tasks' },
+    other: { open: (app) => sectionEdit(app, 'NOTES FOR THE BAND'), title: 'Notes' },
   },
 };
 

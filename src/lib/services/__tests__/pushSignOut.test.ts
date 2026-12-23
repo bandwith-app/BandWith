@@ -105,6 +105,37 @@ describe('sign-out stops pushes (Codex review #287 rounds 2-4)', () => {
     h.identity.deleteToken.mockReset().mockImplementation(async () => void h.log.push('deleteToken'));
   });
 
+  // 309: the number on the icon, told so that it can be lowered when something is read elsewhere.
+  it("the icon's number set before this phone is registered is told once it is, with its age", async () => {
+    vi.useFakeTimers();
+    try {
+      const push = await load();
+      h.rpc.mockResolvedValue(SAVED);
+      const told = () => h.rpc.mock.calls.filter((c) => c[0] === 'bw_my_icon_number').map((c) => c[1]);
+      push.tellIconNumber(3);
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(told()).toEqual([]);
+      await signedIn(push, 'alice');
+      expect(told()).toEqual([{ p_token: TOKEN, p_n: 3, p_age_ms: 4000 }]);
+      // Leaving the app: at once, not after the wait; the same number is not said twice.
+      push.tellIconNumber(2);
+      push.sayIconNumber();
+      push.sayIconNumber();
+      await vi.advanceTimersByTimeAsync(4000);
+      push.tellIconNumber(2);
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(told().map((t) => t.p_n)).toEqual([3, 2]);
+      // Signed out with one waiting: not the next person's.
+      push.tellIconNumber(5);
+      await push.unregisterPushToken('alice');
+      await signedIn(push, 'bob');
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(told().map((t) => t.p_n)).toEqual([3, 2]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('no token known yet: delivery still stops on the device', async () => {
     const push = await load();
     h.rpc.mockImplementation(offline);

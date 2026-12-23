@@ -53,3 +53,14 @@ describe('iOS app: fixed layers pinned to the bottom of 100vh', () => {
     expect(pin!.selector).toMatch(/\.bw-pane-detail\.fixed\.inset-0/);
   });
 });
+
+describe("keyboard up: a gig's bottom bar (Open Live, the answer)", () => {
+  it('steps aside, on iOS only once the keyboard covers the view: with a keyboard of its own it stays', async () => {
+    const away = rules(await readCss('index.css')).filter((r) => /bw-ed-primary-bar/.test(r.selector) && /display:\s*none/.test(r.body));
+    expect(away).toHaveLength(1);
+    expect(away[0].selector).toMatch(/bw-ed-answer-bar/);
+    for (const part of away[0].selector.split(/,\s*(?=:root)/)) {
+      expect(/\[data-platform="android"\]/.test(part) || /\[data-keyboard-covers\]/.test(part), part).toBe(true);
+    }
+  });
+});

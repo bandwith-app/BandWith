@@ -24,6 +24,7 @@ import { getPendingMutations } from '@/lib/offline/syncQueue';
 import { isDeviceAccount } from '@/lib/deviceAccount';
 import { getIsNetworkOnline } from '@/lib/offline/useNetworkStatus';
 import { DATE_HOLDS_CHANGED, refreshesDateHolds } from '@/lib/dateHolds';
+import { todosChanged } from '@/lib/todos';
 import type { PipelineTotal } from '@/lib/quotePipeline';
 
 // ============================================
@@ -847,6 +848,7 @@ export const useNotifications = (options?: {
   // Lists can come back out of order: one asked for before the list shown now is old.
   const askedRef = useRef(0);
   const shownRef = useRef(0);
+  const readAtRef = useRef(0);
 
   const fetchNotifications = useCallback(async (isBackground = false) => {
     if (!isAuthenticated) { setLoading(false); return; }
@@ -856,10 +858,13 @@ export const useNotifications = (options?: {
       setLoading(true);
     }
     const turn = ++askedRef.current;
-    const { data, error } = await notificationsService.getNotifications(options);
+    const askedAt = Date.now();
+    const { data, error, incomplete } = await notificationsService.getNotifications(options);
     if (turn < shownRef.current) return;
     if (data) {
       shownRef.current = turn;
+      // A list that isn't whole says nothing to the icon, also after one that was.
+      readAtRef.current = incomplete ? 0 : askedAt;
       setNotifications(data);
       hasLoadedOnce.current = true;
     }
@@ -891,6 +896,8 @@ export const useNotifications = (options?: {
         }
         // A date on hold came, changed or is free again (178): the Home card reloads.
         if (refreshesDateHolds(notification.type)) window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED));
+        // A to-do given to me: in Home's "Your turn" at once.
+        if ((notification.data as { kind?: string } | null)?.kind === 'task') todosChanged();
       },
       // On UPDATE - update existing notification (e.g., marked as read)
       (updatedNotification) => {
@@ -915,7 +922,9 @@ export const useNotifications = (options?: {
 
   // Off: out of the list at once, before the new answer comes.
   const visible = useSwitchedOffHidden(notifications);
-  return { notifications: visible, loading, error, refetch: fetchNotifications, setNotifications };
+  /** When the list shown was asked of the server; 0: never read. */
+  const readAt = useCallback(() => readAtRef.current, []);
+  return { notifications: visible, loading, error, refetch: fetchNotifications, setNotifications, readAt };
 };
 
 /**
@@ -1618,11 +1627,17 @@ export const useChats = (bandId?: string) => {
   const [chats, setChats] = useState<chatsService.ChatWithDetails[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const shownRef = useRef(chats);
+  const triedAgain = useRef(false);
+  const againRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(againRef.current), []);
+  shownRef.current = chats;
   // Last list on this device (per account), shown offline and while loading.
   const cacheKey = getCacheKey(user?.id, bandId, 'chats_list');
   const freshKey = useFreshKey();
   // The band shown now: answers for a band the user switched away from are dropped.
   const bandRef = useRef(bandId);
+  const readAtRef = useRef(0);
   bandRef.current = bandId;
 
   useEffect(() => {
@@ -1640,14 +1655,26 @@ export const useChats = (bandId?: string) => {
     if (!isAuthenticated) { setLoading(false); return; }
     
     setLoading(true);
-    const { data, error, allChatIds } = await chatsService.getChats(bandId);
+    const askedAt = Date.now();
+    const { data: read, error, allChatIds } = await chatsService.getChats(bandId);
     if (bandRef.current !== bandId) return;
     // Signed out, or somebody else is in: read under their session my chats look like none, and
     // my messages that weren't sent would go with them (below).
     if (!isDeviceAccount(user?.id)) return;
     // A failed refetch (offline, network blip) keeps the list on screen.
+    const known = !read?.some((c) => c.unread_unknown);
+    // A count that could not be read: the one shown stays.
+    const data = known ? read : read!.map((c) => (c.unread_unknown ? { ...c, unread_count: shownRef.current.find((s) => s.id === c.id)?.unread_count ?? 0 } : c));
     if (data) {
       setChats(data);
+      if (known) readAtRef.current = Math.max(readAtRef.current, askedAt);
+      // Once more in a moment: nothing else asks for them again while the connection holds.
+      clearTimeout(againRef.current);
+      if (known) triedAgain.current = false;
+      else if (!triedAgain.current) {
+        triedAgain.current = true;
+        againRef.current = setTimeout(() => { void fetchChats(); }, 4000);
+      }
       freshKey.current = cacheKey;
       setOfflineItem(cacheKey, data).catch(() => {});
     }
@@ -1690,7 +1717,10 @@ export const useChats = (bandId?: string) => {
 
     // Back from the background: the realtime connection was asleep, so pick
     // up what arrived meanwhile (and tell senders it reached this device).
-    const offResume = onAppResume(() => { fetchChats(); });
+    const offResume = onAppResume(() => {
+      triedAgain.current = false;
+      fetchChats();
+    });
 
     return () => {
       sync.stop();
@@ -1701,7 +1731,9 @@ export const useChats = (bandId?: string) => {
     };
   }, [isAuthenticated, fetchChats]);
 
-  return { chats, loading, error, refetch: fetchChats };
+  /** When this list, every count in it, was asked of the server; 0: never (what the phone kept from last time). */
+  const readAt = useCallback(() => (freshKey.current === cacheKey ? readAtRef.current : 0), [cacheKey]);
+  return { chats, loading, error, refetch: fetchChats, readAt };
 };
 
 export const useChat = (chatId: string | null) => {

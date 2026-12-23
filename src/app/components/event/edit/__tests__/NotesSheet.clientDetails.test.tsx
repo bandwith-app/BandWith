@@ -27,7 +27,7 @@ const gig = {
 const api = () => ({ saveFields: vi.fn(async () => null), saveLineup: vi.fn(async () => null), saveTasks: vi.fn(), moveDateOnly: vi.fn() });
 const open = (event = gig) => {
   const a = api();
-  render(<OverviewEditSheets card="notes" onClose={() => {}} event={event} kind="gig" api={a as any} lineup={[]} tasks={[]} currentUserId="u1" />);
+  render(<OverviewEditSheets card="notes" onClose={() => {}} event={event} kind="gig" api={a as any} lineup={[]} currentUserId="u1" />);
   return a;
 };
 const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;

@@ -165,7 +165,7 @@ describe('EventDetail: one overview to edit the event', () => {
     await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
 
     const labels = editActions().map((b) => b.getAttribute('aria-label'));
-    expect(labels).toEqual(expect.arrayContaining([expect.stringMatching(/LINEUP/), 'EDIT: TASKS', 'EDIT: NOTES']));
+    expect(labels).toEqual(expect.arrayContaining([expect.stringMatching(/LINEUP/), 'EDIT: NOTES']));
     // The hero's title & times edit is in Options (U2.2 part 2), not a header pencil.
     expect(screen.queryByRole('button', { name: 'Edit title, date & times' })).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Options' }).length).toBeGreaterThan(0);
@@ -213,7 +213,7 @@ describe('EventDetail: one overview to edit the event', () => {
     render(<EventDetail event={rehearsal} onClose={vi.fn()} onEdit={onEdit} onChat={vi.fn()} isAdmin currentUserId="u-1" />);
     await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
     const labels = editActions().map((b) => b.getAttribute('aria-label'));
-    expect(labels).toEqual(expect.arrayContaining(['EDIT: STUDIO COST', 'EDIT: NOTES FOR THE BAND', 'EDIT: TASKS', 'EDIT: FOCUS SONGS']));
+    expect(labels).toEqual(expect.arrayContaining(['EDIT: STUDIO COST', 'EDIT: NOTES FOR THE BAND', 'EDIT: FOCUS SONGS']));
     expect(screen.queryByRole('button', { name: /^EDIT$/ })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'EDIT: STUDIO COST' }));

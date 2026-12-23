@@ -396,8 +396,8 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
               if (/plan_changed/.test(r.error.message)) await reload();
               return residencyErrorText(r.error.message);
             }
-            // 307: the new nights go without what the last one did.
-            const carried = await carryNightsNeeds(s.id, r.data?.event_ids ?? []).catch(() => false);
+            // 307: the new nights go without what the coming ones all go without.
+            const carried = await carryNightsNeeds(s.id, r.data?.event_ids ?? [], today).catch(() => false);
             setSheet(null);
             onNotify?.(
               carried

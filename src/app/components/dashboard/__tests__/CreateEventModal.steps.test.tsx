@@ -105,11 +105,11 @@ describe('the phone gig wizard', () => {
   it('the last is check and create: the extras folded, then the gig as it will be saved, then Create', () => {
     open(draftAt(3, 4));
     expect(screen.getByText('Step 4 of 4')).toBeTruthy();
-    for (const title of [/Setlist & songs/, /Logistics, guests & setting/, /Tasks & band notes/]) {
+    for (const title of [/Setlist & songs/, /Logistics, guests & setting/, /To-dos & band notes/]) {
       expect(screen.getByRole('button', { name: title }).getAttribute('aria-expanded')).toBe('false');
     }
     const summary = screen.getByRole('heading', { name: 'Gig at Blue Lantern' });
-    const tasks = screen.getByRole('button', { name: /Tasks & band notes/ });
+    const tasks = screen.getByRole('button', { name: /To-dos & band notes/ });
     expect(tasks.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('Create gig')).toBeTruthy();
   });

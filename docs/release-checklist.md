@@ -115,7 +115,8 @@ Before the builds go to the stores, so that whoever reviews them finds a databas
 - a to-do given to two people keeps only the first, and "Required" is not saved, without a word;
 - a gig put back on tells nobody;
 - a cancelled gig edited on an older app is on again, as before this release (305 stops that);
-- subs get no email about changes, and nobody gets the reminder the day before.
+- subs get no email about changes, and nobody gets the reminder the day before;
+- a gig's kit can be read but not ticked off (310 brings the ticks).
 
 So whoever tries the new build uses a test band for these.
 
@@ -156,11 +157,12 @@ Until Google Play says **ready to publish**, the phone checks are fine, and sect
 
 **One sitting, about an hour, don't stop halfway.** Early in the morning and before 10 AM in New York, so that the first reminders (301) go out at their usual hour. First, from step 0 again: the dry run (`release-dry-run-second-half.sql`, on the final commit) and the backup.
 
-1. **Second half of the database**, in this order: 292, 291, 298, 301, 290, 302, 305, 306
+1. **Second half of the database**, in this order: 292, 291, 298, 301, 290, 302, 305, 306, 308, 309, 310
+   - **309 before `send-push`**: the new `send-push` asks it for the number on the app icon. Without it pushes still arrive, and the icon keeps the number it has.
    - **Never run 292 again alone** later: it brings back two triggers that 298 removes, and every cancel would send two emails. If it happens, run 298 again right after it, then 290.
    - `release_migrations.sql`: every row is `true` but 177.
    - `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/redefined_functions.sql`: every row `ok = true`. A `false` row means that an earlier body is live: run that function's definition again from the migration it names.
-   - `SELECT jobname FROM cron.job WHERE jobname IN ('bw-sub-email-flush', 'bw-event-reminders');` returns both.
+   - `SELECT jobname FROM cron.job WHERE jobname IN ('bw-sub-email-flush', 'bw-event-reminders', 'bw-icon-number');` returns all three.
 2. **Web app**, right away, from the `vercel-prod` worktree on the release commit. Write down the address it prints.
    ```sh
    scripts/deploy-web.sh

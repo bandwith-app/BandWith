@@ -32,7 +32,7 @@ export const SectionTitle: React.FC<{
 }> = ({ title, meta, actionLabel, onAction }) => (
   <div className="flex items-center justify-between gap-3 min-h-10">
     {/* The dot hangs left of the meta: on a line of its own it is clipped, so no line starts with it. */}
-    <h2 className="bw-h1 min-w-0 [overflow-x:clip]">
+    <h2 className="bw-h1 min-w-0 [overflow-x:clip] [overflow-wrap:anywhere]">
       {meta ? <span className="pr-3.5">{title}</span> : title}
       {meta && (
         <>
@@ -80,6 +80,8 @@ export interface ResolvedMember {
   closedByAdmin?: boolean;
   /** The fees could not be loaded (05 #5): `fee` is not the real one, so nothing may save it. */
   feeUnknown?: boolean;
+  /** Never loaded, not even before: there is no amount to show, nor whether it was paid (never "$0"). */
+  feeNotRead?: boolean;
   /**
    * Declined because they are no longer in the band (292 frees a leaver's
    * gigs to come): reads "NOT IN THE BAND", never "DECLINED" (review of #736, L7).

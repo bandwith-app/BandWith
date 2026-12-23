@@ -1392,7 +1392,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             )}
             <PillButton
               variant="outline"
-              onClick={handleLogout}
+              // The profile can be half-typed in the column beside this one.
+              onClick={() => runGuarded(() => void handleLogout())}
               loading={signingOut}
               title={t('Sign out ({email})', { email: displayEmail })}
               icon={<LogOut aria-hidden className="w-5 h-5" />}

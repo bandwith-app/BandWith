@@ -295,6 +295,29 @@ function useCollapsingHeader(on: boolean) {
 }
 
 /**
+ * A pinned header that takes most of the screen (a phone on its side with larger text) would
+ * leave the page no room: then it scrolls away with the page.
+ */
+function useRoomToPin(on: boolean) {
+  const headerRef = React.useRef<HTMLElement>(null);
+  const [room, setRoom] = React.useState(true);
+  React.useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!on || !header || typeof ResizeObserver === 'undefined') return;
+    const check = () => setRoom(header.offsetHeight <= window.innerHeight * 0.6);
+    check();
+    const seen = new ResizeObserver(check);
+    seen.observe(header);
+    window.addEventListener('resize', check);
+    return () => {
+      seen.disconnect();
+      window.removeEventListener('resize', check);
+    };
+  }, [on]);
+  return { headerRef, room };
+}
+
+/**
  * A hyphenated word in a title ("year-end", "sound-check") stays whole: the
  * browser would otherwise break after the hyphen on a narrow screen and leave
  * "END" alone on the next line. Other words still wrap. Only plain-string
@@ -342,16 +365,18 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   const hasRow = showBack || actionsInRow;
   const collapse = !!collapseTitle && hasRow && !!title;
   const { rowRef, titleRef, collapsed } = useCollapsingHeader(collapse);
+  const { headerRef, room } = useRoomToPin(sticky && !collapse);
   // A long word (German "BANDMITGLIEDER") steps the title down instead of breaking.
   const fitSize = useWordFit(titleRef, title ? WORD_FIT_STEPS[titleSize] : undefined);
   return (
   <header
+    ref={headerRef}
     data-collapsed={collapse ? (collapsed ? 'true' : 'false') : undefined}
     // Collapsing: the header steps out of the layout (`contents`) so its row
     // can stick to the top of the page while the title scrolls under it.
     className={cn(
       collapse ? 'contents' : 'px-4 flex flex-col gap-3 bg-background',
-      sticky && !collapse && 'sticky top-0 z-30',
+      sticky && !collapse && room && 'sticky top-0 z-30',
       !collapse && className,
     )}
     style={collapse ? undefined : { paddingTop: 'calc(var(--safe-top) + 8px)' }}

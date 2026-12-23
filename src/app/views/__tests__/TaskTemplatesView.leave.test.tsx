@@ -12,6 +12,7 @@ const updateResult = vi.fn();
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     from: () => ({
+      select: () => ({ eq: async () => ({ data: [], error: null }) }),
       insert: () => ({ select: () => ({ single: () => insertResult() }) }),
       update: () => ({ eq: () => ({ select: async () => updateResult() }) }),
     }),
@@ -50,8 +51,8 @@ const openNewList = async (onBack = vi.fn()) => {
 };
 const typeList = () => {
   fireEvent.change(screen.getByLabelText('List name'), { target: { value: 'Festival' } });
-  fireEvent.change(screen.getByLabelText('New task'), { target: { value: 'Pack the truck' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Add task' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Add a to-do' }), { target: { value: 'Pack the truck' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 };
 const back = () =>
   act(() => {
@@ -77,7 +78,7 @@ describe('To-do list form: leaving (237)', () => {
     fireEvent.click(within(question).getByRole('button', { name: 'Keep editing' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save this list?' })).toBeNull());
     expect(screen.getByLabelText('List name')).toHaveValue('Festival');
-    expect(screen.getByDisplayValue('Pack the truck')).toBeTruthy(); // corrected in place (238)
+    expect(screen.getByText('Pack the truck')).toBeTruthy();
     back();
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save this list?' })).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(screen.queryByLabelText('List name')).toBeNull());
@@ -98,12 +99,43 @@ describe('To-do list form: leaving (237)', () => {
   });
 });
 
+describe('To-do list form: nothing typed is lost', () => {
+  it('the app closed with a list half written: it is there on opening New to-do list again', async () => {
+    const one = render(<TaskTemplatesView onBack={vi.fn()} bandId="band-1" userId="u1" />);
+    await screen.findByText('Club gig');
+    fireEvent.click(screen.getByRole('button', { name: /new to-do list/i }));
+    await screen.findByLabelText('List name');
+    typeList();
+    one.unmount();
+    render(<TaskTemplatesView onBack={vi.fn()} bandId="band-1" userId="u1" />);
+    await screen.findByText('Club gig');
+    fireEvent.click(screen.getByRole('button', { name: /new to-do list/i }));
+    expect(await screen.findByLabelText('List name')).toHaveValue('Festival');
+    expect(screen.getByText('Pack the truck')).toBeTruthy();
+    back();
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save this list?' })).getByRole('button', { name: 'Discard' }));
+    fireEvent.click(await screen.findByRole('button', { name: /new to-do list/i }));
+    expect(await screen.findByLabelText('List name')).toHaveValue('');
+  });
+
+  it('Save with something missing says what, by its field', async () => {
+    await openNewList();
+    fireEvent.click(screen.getByRole('button', { name: 'Save list' }));
+    expect(screen.getByLabelText('List name')).toHaveAccessibleDescription('Give the list a name.');
+    expect(document.activeElement).toBe(screen.getByLabelText('List name'));
+    fireEvent.change(screen.getByLabelText('List name'), { target: { value: 'Festival' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save list' }));
+    expect(screen.getByText('Add at least one to-do.')).toBeTruthy();
+    expect(insertResult).not.toHaveBeenCalled();
+  });
+});
+
 describe('To-do list form: saving (271, 316)', () => {
   it('a refused save stays by the button in words, with Ask an admin; nothing typed is lost', async () => {
     insertResult.mockResolvedValueOnce({ data: null, error: { message: 'new row violates row-level security policy', code: '42501' } });
     await openNewList();
     typeList();
-    fireEvent.click(screen.getByRole('button', { name: /create list/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save list' }));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Only band admins can do this.');
     expect(alert.textContent).not.toMatch(/row-level|policy/);
@@ -138,7 +170,7 @@ describe('a list this person may no longer change (219)', () => {
     expect(name().matches(':disabled')).toBe(true);
     expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
     // Nor its order: the drag was not a control the read-only form stops.
-    expect(screen.getByLabelText('Task 1')).toBeTruthy();
+    expect(screen.getByText('Load in')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Reorder/ })).toBeNull();
     back();
     await waitFor(() => expect(screen.queryByLabelText('List name')).toBeNull());

@@ -9,6 +9,7 @@ import {
   createNotificationChannel,
   isNative,
   pushTokenAge,
+  sayIconNumber,
   type PushNotificationData,
 } from '@/lib/services/pushNotifications';
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
@@ -140,7 +141,7 @@ export const usePushNotifications = (): UsePushNotificationsReturn => {
     let alive = true;
     let handle: PluginListenerHandle | null = null;
     App.addListener('appStateChange', async ({ isActive }) => {
-      if (!isActive) return;
+      if (!isActive) return sayIconNumber();
       const status = await checkPushPermissions();
       if (!alive) return;
       setPermissionStatus(status);

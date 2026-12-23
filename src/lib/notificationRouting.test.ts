@@ -262,6 +262,13 @@ describe('the spot a notification lights', () => {
 
   it('"A task for you" opens its gig or rehearsal', () => {
     expect(notificationTarget('task_assigned', { event_id: 'e1', task_id: 't1' })).toMatchObject({ screen: 'event', eventId: 'e1' });
-    expect(notificationTarget('task_assigned', { task_id: 't1' })).toBeNull();
+  });
+
+  it('to-dos on several events (308) open Home, where all of them are', () => {
+    const target = notificationTarget('task_assigned', { task_id: 't1', task_ids: ['t1', 't2'], count: 2 });
+    expect(target).toEqual({ screen: 'home', todos: true });
+    expect(notificationTargetLabel(target!)).toBe('Go to Home');
+    // The date on hold keeps its own words.
+    expect(notificationTargetLabel(notificationTarget('date_hold', { event_id: 'e1' })!)).toBe('Answer on Home');
   });
 });

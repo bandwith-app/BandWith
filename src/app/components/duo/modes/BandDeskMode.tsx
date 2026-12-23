@@ -225,7 +225,7 @@ export const BandDeskMode: React.FC<BandDeskModeProps> = ({
       ? { label: t('Propose'), aria: t('Propose rehearsal'), kind: 'rehearsal' as const, run: onCreateRehearsal }
       : { label: t('Rehearsal'), aria: t('New rehearsal'), kind: 'rehearsal' as const, run: onCreateRehearsal },
     { label: t('Quote'), aria: t('New quote'), kind: 'quote' as const, run: onCreateQuote },
-    { label: t('Task'), aria: t('New task'), kind: null, run: onCreateTask },
+    { label: t('To-do'), aria: t('New to-do'), kind: null, run: onCreateTask },
   ].filter((c) => !!c.run);
 
   const deck = (

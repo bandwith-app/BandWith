@@ -33,9 +33,10 @@ export const SendChannels: React.FC<{
         {first.label}
       </PillButton>
       {rest.length > 0 && (
-        <div className={cn('grid gap-2', rest.length > 1 && 'grid-cols-[repeat(auto-fit,minmax(130px,1fr))]')}>
+        // Two to a row where their words fit; with large text, one under the other.
+        <div className="flex flex-wrap gap-2">
           {rest.map((c) => (
-            <PillButton key={c.id} variant="outline" className={outline} icon={c.icon} loading={c.loading} disabled={c.disabled} onClick={c.onClick}>
+            <PillButton key={c.id} variant="outline" fullWidth={false} className={cn('flex-[1_1_130px] min-w-fit', outline)} icon={c.icon} loading={c.loading} disabled={c.disabled} onClick={c.onClick}>
               {c.label}
             </PillButton>
           ))}

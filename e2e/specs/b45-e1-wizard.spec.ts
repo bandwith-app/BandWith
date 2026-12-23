@@ -45,7 +45,7 @@ test('@smoke 96 a new gig asks what, when and where, who and fees, then check an
   await expect(stepOf(app, 4, 4)).toBeVisible();
   // The gig as it will be saved comes last, under the optional extras, right above Create.
   const summary = app.page.getByRole('button', { name: app.t('Edit date & venue'), exact: true }).filter({ visible: true }).first();
-  const extras = app.page.getByRole('button', { name: /^Tasks & band notes/ }).filter({ visible: true }).first();
+  const extras = app.page.getByRole('button', { name: /^To-dos & band notes/ }).filter({ visible: true }).first();
   const [s, e] = [await summary.boundingBox(), await extras.boundingBox()];
   expect(s && e && s.y > e.y, 'the summary is under the extras').toBe(true);
   await summary.scrollIntoViewIfNeeded();

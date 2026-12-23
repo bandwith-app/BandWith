@@ -26,7 +26,7 @@ const gig = {
 } as any;
 const lineup = [{ userId: 'u1', name: 'Leo M.', initials: 'LM', role: 'Vocals', status: 'confirmed', fee: 600 }] as any;
 const open = async () => {
-  render(<OverviewEditSheets card="lineup" onClose={() => {}} event={gig} kind="gig" api={{ saveFields: vi.fn(), saveLineup: vi.fn(async () => null), saveTasks: vi.fn(), moveDateOnly: vi.fn() } as any} tasks={[]} lineup={lineup} />);
+  render(<OverviewEditSheets card="lineup" onClose={() => {}} event={gig} kind="gig" api={{ saveFields: vi.fn(), saveLineup: vi.fn(async () => null), saveTasks: vi.fn(), moveDateOnly: vi.fn() } as any} lineup={lineup} />);
   await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
 };
 const fee = (name: string) => (screen.getByRole('spinbutton', { name: new RegExp(name) }) as HTMLInputElement).value;

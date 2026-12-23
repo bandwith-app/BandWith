@@ -58,7 +58,7 @@ const row = (label: string) => screen.getAllByText(label).slice(-1)[0].parentEle
 const save = () => screen.getAllByRole('button', { name: 'Save' }).slice(-1)[0] as HTMLButtonElement;
 const open = (card: 'lineup' | 'fee' | 'event', event = gig, extra: Record<string, unknown> = {}) => {
   const a = api();
-  render(<OverviewEditSheets card={card} onClose={() => {}} event={event} kind="gig" api={a as any} lineup={lineup} tasks={[]} currentUserId="u1" {...extra} />);
+  render(<OverviewEditSheets card={card} onClose={() => {}} event={event} kind="gig" api={a as any} lineup={lineup} currentUserId="u1" {...extra} />);
   return a;
 };
 

@@ -3,7 +3,6 @@ import { currencySymbol as symbolFor } from '@/lib/currency';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import {
   X,
-  Plus,
   Minus,
   ChevronDown,
   ArrowLeft,
@@ -44,7 +43,9 @@ import { DatePicker, toDatePickerEvents } from '@/app/components/ui/DatePicker';
 import type { EventData } from '@/app/components/dashboard/EventCard';
 import { RehearsalCreationWizard } from '@/app/components/rehearsal/RehearsalCreationWizard';
 import { useBand } from '@/lib/BandContext';
-import { TaskAssignees, bandTaskPeople } from '@/app/components/tasks/TaskAssignees';
+import { bandTaskPeople } from '@/app/components/tasks/people';
+import { FormTodos, useFormUndo } from '@/app/components/tasks/FormTodos';
+import { type FormTodo } from '@/lib/todos';
 import { stageUnitsFor } from '@/lib/stageUnits';
 import { showAppToast } from '@/lib/appToast';
 import { FORM_NEEDS, knownNotNeeded, lastNotNeeded, rememberNotNeeded } from '@/lib/gigNeeds';
@@ -59,7 +60,6 @@ import { SavedSetlistSheet } from '@/app/components/ui/SavedSetlistSheet';
 import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
-import { supabase } from '@/lib/supabase';
 import { listEventTasks } from '@/lib/services/eventTasks';
 import { getBandPricing, hasBandRates, ratesNeverSet, unreadPricing, type BandPricingSettings } from '@/lib/services/pricing';
 import { todayLocal } from '../../../lib/dates';
@@ -105,13 +105,6 @@ export interface BandMember {
   initials: string;
   /** "Guitar / Backing vocals" (band_members.instrument), for the stage plot. */
   instrument?: string | null;
-}
-
-interface TaskTemplate {
-  id: string;
-  name: string;
-  category: string;
-  tasks: { id: string; title: string; dueOffset: number; required: boolean }[];
 }
 
 // 'pub' splits the legacy "Club / pub" chip (Figma). events.event_type is a
@@ -168,7 +161,7 @@ interface CreateEventModalProps {
   /** Band calendar, so the date picker can mark busy days and suggest a free one. */
   existingEvents?: EventData[];
   /** Tasks preloaded from a task template ("Use this template"). */
-  initialTasks?: { title: string; templateId?: string; dueOffset?: number; required?: boolean }[];
+  initialTasks?: { title: string; templateId?: string; dueOffset?: number; required?: boolean; who?: string[] }[];
   editingEvent?: {
     id: number;
     eventId?: string;
@@ -528,31 +521,16 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   };
 
   const [savedSetlists, setSavedSetlists] = useState<Setlist[]>([]);
-  const [taskTemplates, setTaskTemplates] = useState<TaskTemplate[]>([]);
   const [libraryError, setLibraryError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!selectedBand?.id) return;
     let live = true;
     const fetchLibrary = async () => {
-      const [setlistsRes, taskTplRes] = await Promise.all([
-        getSetlists(selectedBand.id),
-        supabase
-          .from('task_templates')
-          .select('*')
-          .eq('band_id', selectedBand.id)
-          .order('created_at', { ascending: false }),
-      ]);
+      const setlistsRes = await getSetlists(selectedBand.id);
       if (!live) return;
       if (setlistsRes.data) setSavedSetlists(setlistsRes.data);
-      if (taskTplRes.data) setTaskTemplates(taskTplRes.data);
-      setLibraryError(
-        setlistsRes.error
-          ? userMessage(setlistsRes.error, t('Could not load your songs and setlists'))
-          : taskTplRes.error
-            ? userMessage(taskTplRes.error, t('Could not load templates.'))
-            : null,
-      );
+      setLibraryError(setlistsRes.error ? userMessage(setlistsRes.error, t('Could not load your songs and setlists')) : null);
     };
     fetchLibrary();
     return () => {
@@ -708,7 +686,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     n === 1 ? t('{count} musician', { count: n }) : t('{count} musicians', { count: n });
   const setsText = (n: number) => (n === 1 ? t('{count} set', { count: n }) : t('{count} sets', { count: n }));
   const songsText = (n: number) => (n === 1 ? t('{count} song', { count: n }) : t('{count} songs', { count: n }));
-  const tasksText = (n: number) => (n === 1 ? t('{count} task', { count: n }) : t('{count} tasks', { count: n }));
+  const tasksText = (n: number) => (n === 1 ? t('{count} to-do', { count: n }) : t('{count} to-dos', { count: n }));
   const guestsText = (n: number) => (n === 1 ? t('{count} guest', { count: n }) : t('{count} guests', { count: n }));
   const stepsShown = STEPS.map((st, i) => ({
     ...st,
@@ -1003,12 +981,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       uid: newRowKey('t-init'),
       title: t.title,
       completed: false,
-      templateId: t.templateId,
       dueOffset: t.dueOffset,
       required: !!t.required,
+      assignedTo: t.who ?? [],
     })),
   );
   const [newTaskText, setNewTaskText] = useState<string>(() => ds?.newTaskText ?? '');
+  const todoUndo = useFormUndo();
+  /** Every to-do of the form as it was, taken-out ones too: Undo puts back the saved one, not a copy of it. */
+  const todosSeen = useRef(new Map<string, any>());
   // Editing: show the tasks already saved on the event, so they can be
   // renamed or removed (ids kept to sync on save).
   const [originalTaskIds, setOriginalTaskIds] = useState<string[]>([]);
@@ -1021,7 +1002,12 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       setOriginalTaskIds(data.map(t => t.id));
       rebaseEdit();
       setTasks(prev => [
-        ...data.map(t => ({ uid: `t-saved-${t.id}`, id: t.id, title: t.title, completed: t.is_completed, was: { title: t.title } })),
+        ...data.map(t => ({
+          uid: `t-saved-${t.id}`, id: t.id, title: t.title, completed: t.is_completed, assignedTo: t.assignee_ids, required: t.required,
+          // Its date, not a count of days from the gig: it stays if the gig moves.
+          dueDate: t.due_date,
+          was: { title: t.title, assigneeIds: t.assignee_ids, dueDate: t.due_date, required: t.required, done: t.is_completed },
+        })),
         ...prev.filter(t => !t.id),
       ]);
     });
@@ -1374,7 +1360,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       _setlistExpected: isEditing ? (editingSetlistId ? savedSetlistRef.current : savedSetlistRef.current ?? { id: null, songs: [] }) : null,
       // A task typed but not yet added with the button still counts.
       tasks: newTaskText.trim()
-        ? [...tasks, { uid: `t-${Date.now()}`, title: newTaskText.trim(), completed: false }]
+        ? [...tasks, { uid: newRowKey('t'), title: newTaskText.trim(), completed: false }]
         : tasks,
       _originalTaskIds: originalTaskIds,
       notes,
@@ -1383,8 +1369,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       status: modalCategory === 'quote' ? 'tentative' : 'confirmed',
       ...(needsShown ? { notNeeded } : {}),
       // Rider & stage turned off: what was typed in it stays in the form, not on the gig.
+      // A solo gig still gets its own setup over the band rider's copy (208).
       ...(riderOff
-        ? {}
+        ? draftStage.soloSetup
+          ? { _stage: draftStage.soloSetup, _createRider: false }
+          : {}
         : riderAllowed && composerLayout.composer && (draftStage.pending || draftStage.riderWanted)
           ? { _stage: draftStage.pending, _createRider: draftStage.riderWanted }
           : riderAllowed && draftStage.pending
@@ -1459,7 +1448,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     details: { ...details, duration: durationManual ? details.duration : undefined },
     members: [...selectedMembers].sort(),
     setlist: setlist.map((s: any) => [s.title, (s.songs || []).map((sg: any) => sg.songId || sg.title)]),
-    tasks: tasks.map((t: any) => t.title),
+    tasks: tasks.map((t: any) => [t.title, t.assignedTo ?? [], t.dueOffset ?? null, t.dueDate ?? null, !!t.required]),
     newTaskText: newTaskText.trim(),
     notes: notes.trim(),
     extraBandFee,
@@ -1794,19 +1783,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     isAdmin && totalSongCount > 1 ? (
       <p className="bw-label-xs text-muted-foreground">{t('Long-press a song and drag to reorder')}</p>
     ) : null;
-
-  const handleAddNewTask = () => {
-    if (!newTaskText.trim()) return;
-    setTasks(prev => [
-      ...prev,
-      {
-        uid: `t-${Date.now()}`,
-        title: newTaskText.trim(),
-        completed: false,
-      },
-    ]);
-    setNewTaskText('');
-  };
 
   const warnField = (field: string) => {
     if (!isEditing) return false;
@@ -2167,7 +2143,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     </div>
   );
 
-  // Call times: shown on the event and the member's Home card.
+  // Load-in and soundcheck: shown on the event, the Home card and in Live.
   const renderCallTimes = () => (
     <div className="grid grid-cols-2 gap-3">
       <div className="flex flex-col gap-2 min-w-0">
@@ -2276,26 +2252,32 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     );
   };
 
-  const renderTaskInput = () => (
-    <div className="flex items-center gap-2">
-      <PillField
-        label={t('New task')}
-        hideLabel
-        className="flex-1"
-        value={newTaskText}
-        onChange={e => setNewTaskText(e.target.value)}
-        onKeyDown={e => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            handleAddNewTask();
-          }
-        }}
-        placeholder={t('Add a preparation task...')}
-      />
-      <PillButton variant="primary" size="md" fullWidth={false} onClick={handleAddNewTask} disabled={!newTaskText.trim()}>
-        {t('Add')}
-      </PillButton>
-    </div>
+  // The same to-do block as on the gig's page; saved with the form.
+  const taskRow = (task: any): FormTodo => ({
+    key: task.uid, title: task.title, who: task.assignedTo ?? [], offset: task.dueOffset ?? null, due: task.dueDate ?? null,
+    required: !!task.required, done: !!task.completed, dueTouched: task.dueTouched,
+  });
+  const renderTodos = () => (
+    <FormTodos
+      undo={todoUndo}
+      todos={tasks.map(taskRow)}
+      onTodos={(change) =>
+        setTasks((prev) => {
+          const was = todosSeen.current;
+          prev.forEach((task: any) => was.set(task.uid, task));
+          return change(prev.map(taskRow)).map(({ key, title, who, offset, due, required, done, dueTouched }) => ({
+            ...was.get(key), uid: key, title, assignedTo: who, dueOffset: offset ?? undefined, dueDate: due, required, completed: !!done, dueTouched,
+          }));
+        })
+      }
+      people={taskPeople}
+      meId={currentUserId}
+      eventDate={details.date || null}
+      bandId={selectedBand?.id}
+      text={newTaskText}
+      onText={setNewTaskText}
+      bare
+    />
   );
 
   const renderNotesField = (label: string, placeholder: string) => (
@@ -2523,68 +2505,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const taskPeople = bandTaskPeople(selectedBand?.members, t('Member'));
   const renderTasksEditor = () => (
     <>
-      {taskTemplates.length > 0 && tasks.length === 0 && (
-        <div className="flex flex-col gap-2">
-          <FieldLabel>{t('Load a to-do list')}</FieldLabel>
-          <div className="flex flex-wrap gap-2">
-            {taskTemplates.map(tpl => (
-              <Selector
-                key={tpl.id}
-                size="sm"
-                selected={false}
-                onClick={() => {
-                  const loaded = tpl.tasks.map((tk: any) => ({
-                    uid: newRowKey('t'),
-                    title: tk.title,
-                    completed: false,
-                    templateId: tpl.id,
-                    dueOffset: tk.dueOffset ?? tk.due_offset,
-                    required: !!tk.required,
-                  }));
-                  setTasks(loaded);
-                }}
-                icon={<Folder className="w-3.5 h-3.5" />}
-              >
-                {tpl.name}
-                <span className="opacity-60">({tpl.tasks.length})</span>
-              </Selector>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {renderTaskInput()}
-
-      {tasks.length > 0 && (
-        <div className="flex flex-col gap-2">
-          {tasks.map((task, idx) => (
-            <div
-              key={task.uid || idx}
-              className="flex flex-col gap-2 rounded-[16px] bg-foreground/[0.08] pl-4 pr-1 py-1"
-            >
-              <div className="flex items-center gap-3 min-h-11 min-w-0">
-                <span className="bw-body-md text-foreground truncate flex-1 min-w-0">{task.title}</span>
-                {task.required && <span className="bw-label-xs text-foreground shrink-0">{t('Required')}</span>}
-                <IconButton
-                  label={t('Delete task')}
-                  variant="ghost"
-                  size="sm"
-                  icon={<X />}
-                  onClick={() => setTasks(tasks.filter((_, i) => i !== idx))}
-                />
-              </div>
-              {/* Who does it (235). */}
-              <TaskAssignees
-                task={task.title}
-                people={taskPeople}
-                value={Array.isArray(task.assignedTo) ? task.assignedTo : []}
-                onChange={(ids) => setTasks((prev) => prev.map((x, i) => (i === idx ? { ...x, assignedTo: ids } : x)))}
-                className="pb-2"
-              />
-            </div>
-          ))}
-        </div>
-      )}
+      {renderTodos()}
 
       {renderNotesField(t('Band notes'), t('Any details, directions, or notes for the band...'))}
     </>
@@ -2739,7 +2660,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       <EditAccordionCard
         isOpen={isReviewTasksExpanded}
         onToggle={() => setIsReviewTasksExpanded(!isReviewTasksExpanded)}
-        title={t('Tasks & band notes')}
+        title={t('To-dos & band notes')}
         summary={tasksSummary}
       >
         {renderTasksEditor()}
@@ -2826,7 +2747,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         isOpen={!!expandedSections.setlist_tasks}
         onToggle={() => toggleEditSection('setlist_tasks')}
         stepNumber="04"
-        title={t('Setlist, tasks & notes')}
+        title={t('Setlist, to-dos & notes')}
         summary={[
           // The song count only once the gig's setlist is in: "0 songs" while it loads would be wrong.
           setlistEditable ? songsText(totalSongCount) : setlistLoad === 'loading' ? t('Loading setlist…') : null,
@@ -2868,31 +2789,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         )}
 
         <div className="flex flex-col gap-2">
-          <FieldLabel>{t('Tasks')}</FieldLabel>
-          {renderTaskInput()}
-          {tasks.map((task, i) => (
-            <div key={task.uid || i} className="flex items-center gap-2">
-              <input
-                type="text"
-                aria-label={t('Task {number}', { number: i + 1 })}
-                value={task.title}
-                onChange={e => {
-                  const newTasks = [...tasks];
-                  newTasks[i] = { ...newTasks[i], title: e.target.value };
-                  setTasks(newTasks);
-                }}
-                placeholder={t('Task description...')}
-                className="flex-1 min-w-0 h-11 px-4 rounded-full bg-field border border-border bw-body-md text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-foreground"
-              />
-              <IconButton
-                label={t('Delete task')}
-                variant="ghost"
-                size="sm"
-                icon={<X />}
-                onClick={() => setTasks(tasks.filter((_, idx) => idx !== i))}
-              />
-            </div>
-          ))}
+          <FieldLabel>{t('To-dos')}</FieldLabel>
+          {renderTodos()}
         </div>
 
         {renderNotesField(t('Notes for the band'), t('Any details or notes for the band...'))}
@@ -3231,7 +3129,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           }]
         : []),
       { key: 'logistics', label: t('Logistics'), icon: <Truck className="w-4 h-4" /> },
-      { key: 'tasks', label: t('Tasks'), icon: <ListChecks className="w-4 h-4" />, count: tasks.length },
+      { key: 'tasks', label: t('To-dos'), icon: <ListChecks className="w-4 h-4" />, count: tasks.length },
     ];
     const extraButtons = (
       <div className={cn('gap-3', landscape ? 'flex flex-wrap' : extras.length > 3 ? 'grid grid-cols-4' : 'grid grid-cols-3')}>
@@ -3351,7 +3249,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         : composerSheet === 'rider'
           ? t('Rider & stage')
           : composerSheet === 'tasks'
-            ? t('Tasks & band notes')
+            ? t('To-dos & band notes')
             : t('Logistics, guests & setting');
 
     return (
