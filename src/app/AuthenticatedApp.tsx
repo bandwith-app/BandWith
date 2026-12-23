@@ -6357,25 +6357,25 @@ export default function AuthenticatedApp() {
           )}
           {activeTab === "Events" && (
             <EventsView key="events" loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarEvents} rawEvents={searchableEvents} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string, inBand?: string) => {
-              if (date) {
-                setCreateEventInitialDate(date);
-              } else {
-                setCreateEventInitialDate(null);
-              }
               // Calendar showing one band: create in that band (make it active),
               // not in the active one. The buttons only show to its admins.
               // Who's free names its band (110).
               const switchTo = inBand ? (inBand !== realBand?.id ? inBand : null) : bandToActivateForCreate(selectedBandPill, realBand?.id);
               const adminHere = switchTo ? isAdminOfBand(switchTo) : isAdmin;
-              if (switchTo && adminHere && !isSolo) selectBand(switchTo);
-              if (!adminHere || isSolo) {
-                setEditingPersonalGig(date ? { id: '', title: '', eventDate: date } : null);
-                setShowPersonalGigModal(true);
-              } else {
-                setCreateEventType(type === 'gig' ? null : type);
-                setEditingEventData(null);
-                setIsCreateEventOpen(true);
-              }
+              const create = () => {
+                setCreateEventInitialDate(date || null);
+                if (!adminHere || isSolo) {
+                  setEditingPersonalGig(date ? { id: '', title: '', eventDate: date } : null);
+                  setShowPersonalGigModal(true);
+                } else {
+                  setCreateEventType(type === 'gig' ? null : type);
+                  setEditingEventData(null);
+                  setIsCreateEventOpen(true);
+                }
+              };
+              // Another band closes the gig that is open: its unsaved changes are asked about first.
+              if (switchTo && adminHere && !isSolo) runGuarded(() => { selectBand(switchTo); create(); });
+              else create();
             }} onOpenPastEvents={() => setShowPastEvents(true)} onProposeRehearsal={isSolo ? undefined : (day?: string) => { setProposalDay(day ?? null); handleCreateEvent('rehearsal'); }} onAddPersonalGig={(day: string) => { setEditingPersonalGig({ id: '', title: '', eventDate: day }); setShowPersonalGigModal(true); }} isAdmin={isAdmin} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} isAdminOfBand={isAdminOfBand} focusMonth={calendarFocusMonth} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })}
               rehearsalPolls={rehearsalPolls}
               onConvertProposal={handleConvertProposal} onOpenPoll={(poll: { id: string }) => setVotePollId(poll.id)}
@@ -6452,7 +6452,8 @@ export default function AuthenticatedApp() {
           onClose={() => setIsBandSwitcherOpen(false)}
           bands={uiBands}
           selectedBand={selectedBand}
-          onSelectBand={setSelectedBand}
+          // Another band closes the gig that is open: its unsaved changes are asked about first.
+          onSelectBand={(band) => runGuarded(() => setSelectedBand(band))}
           onAddNewBand={handleRequestCreateBand}
         />
 

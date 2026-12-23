@@ -859,7 +859,8 @@ export const useNotifications = (options?: {
     if (turn < shownRef.current) return;
     if (data) {
       shownRef.current = turn;
-      if (!incomplete) readAtRef.current = askedAt;
+      // A list that isn't whole says nothing to the icon, also after one that was.
+      readAtRef.current = incomplete ? 0 : askedAt;
       setNotifications(data);
       hasLoadedOnce.current = true;
     }
@@ -1693,7 +1694,10 @@ export const useChats = (bandId?: string) => {
 
     // Back from the background: the realtime connection was asleep, so pick
     // up what arrived meanwhile (and tell senders it reached this device).
-    const offResume = onAppResume(() => { fetchChats(); });
+    const offResume = onAppResume(() => {
+      triedAgain.current = false;
+      fetchChats();
+    });
 
     return () => {
       sync.stop();
