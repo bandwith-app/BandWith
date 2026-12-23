@@ -1216,7 +1216,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (memberFee != null) return memberFee;
     if (currentUserId && dbMembers) {
       const me = dbMembers.find((m) => m.userId === currentUserId);
-      if (me?.fee != null) return me.fee;
+      if (me?.fee != null && !me.feeNotRead) return me.fee;
     }
     return undefined;
   }, [memberFee, currentUserId, dbMembers]);
@@ -2051,15 +2051,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const feeCardLabel = isAdmin ? t('Band fee') : t('Your fee');
   // "Fee TBD": the date is confirmed, the money is still being agreed.
   const feeTbd = event.paymentStatus === 'tbd';
+  // My fee never loaded: neither "$0" nor "to be discussed".
+  const myFeeNotRead = !isAdmin && !feeTbd && myResolvedFee == null && !!dbMembers?.find((m) => m.userId === currentUserId)?.feeNotRead;
   const feeExactValue = feeTbd
     ? 'TBD'
     : isAdmin
     ? formatCurrencyExact(event.price)
     : myResolvedFee != null
       ? formatCurrencyExact(myResolvedFee)
-      : 'TBD';
+      : myFeeNotRead
+        ? '-'
+        : 'TBD';
   // The dot-matrix figure keeps 'TBD' (its glyphs are A–Z only); text shows the translation.
   const feeShownValue = feeExactValue === 'TBD' ? t('TBD') : feeExactValue;
+  // A fee that never loaded: no total is told, and the band fund with it.
+  const feesNotRead = activeMembers.some((m) => m.feeNotRead);
   const payoutTotal = activeMembers.reduce((sum, m) => sum + (Number(m.fee) || 0), 0);
   // Plan F2: the band fund also pays the gig's expenses (admins only), and
   // can go below zero.
@@ -3180,7 +3186,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex flex-col gap-1 min-w-0">
                       <span className="bw-label-sm">{feeCardLabel}</span>
-                      <DotText text={feeExactValue} size={32} label={feeShownValue} />
+                      <DotText text={feeExactValue} size={32} label={myFeeNotRead ? t("Couldn't load this") : feeShownValue} />
                     </div>
                     {isAdmin && depositDue && <Tag variant="accent">{t('DEPOSIT DUE')}</Tag>}
                     {feeTbd && <Tag variant="subtle">{t('To be discussed')}</Tag>}
@@ -3196,7 +3202,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   )}
                   {isAdmin && (activeMembers.length > 0 || depositAmount > 0 || expenseTotal > 0 || (myResolvedFee != null && myResolvedFee > 0)) && (
                     <div className="flex flex-col gap-3">
-                      {activeMembers.length > 0 && (
+                      {activeMembers.length > 0 && !feesNotRead && (
                         <KeyValueRow
                           label={t('Musician payouts ({count})', { count: activeMembers.length })}
                           value={formatCurrencyExact(payoutTotal)}
@@ -3208,7 +3214,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                           value={`−${formatMoneyCents(expenseTotal)}`}
                         />
                       )}
-                      {(activeMembers.length > 0 || expenseTotal > 0) && bandFund !== 0 && (
+                      {(activeMembers.length > 0 || expenseTotal > 0) && bandFund !== 0 && !feesNotRead && (
                         <KeyValueRow
                           label={bandFund < 0 ? t('Band fund · loss') : t('Band fund')}
                           value={bandFund < 0 ? `−${formatMoneyCents(-bandFund)}` : formatMoneyCents(bandFund)}

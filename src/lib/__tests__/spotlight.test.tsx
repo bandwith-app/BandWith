@@ -526,13 +526,13 @@ describe('spotlight', () => {
   describe("the Duo's Laptop pose, a page that scrolls across the fold", () => {
     const FOLD = 300, END = 320;
     /** Where an item of this height, drawn at `at`, is once lit. */
-    const litAt = async (at: number, height: number, { end = 4000, head = 0 } = {}) => {
+    const litAt = async (at: number, height: number, { end = 4000, head = 0, controls = [] as [number, number][] } = {}) => {
       let y = 500;
       const root = document.documentElement;
       root.dataset.bwPosture = 'tabletop';
       root.style.setProperty('--bw-fold-top', `${FOLD}px`);
       root.style.setProperty('--bw-fold-height', `${END - FOLD}px`);
-      render(<div id="scroller" style={{ overflowY: 'auto' }}><i id="bar" style={{ position: 'sticky' }} /><b id="item" {...spot('todo', 'a')}>a</b></div>);
+      render(<div id="scroller" style={{ overflowY: 'auto' }}><i id="bar" style={{ position: 'sticky' }} /><b id="item" {...spot('todo', 'a')}>a</b>{controls.map((_, i) => <button key={i} data-control={i} />)}</div>);
       const item = document.getElementById('item')!;
       const scroller = document.getElementById('scroller')!;
       Object.defineProperties(scroller, {
@@ -542,6 +542,9 @@ describe('spotlight', () => {
       });
       scroller.getBoundingClientRect = () => new DOMRect(0, 0, 400, window.innerHeight);
       item.getBoundingClientRect = () => new DOMRect(0, at + 500 - y, 400, height);
+      controls.forEach(([top, tall], i) => {
+        document.querySelector<HTMLElement>(`[data-control="${i}"]`)!.getBoundingClientRect = () => new DOMRect(0, top + 500 - y, 400, tall);
+      });
       const doc = document as { elementFromPoint?: unknown };
       const bar = document.getElementById('bar')!;
       bar.getBoundingClientRect = () => new DOMRect(0, 0, 400, head);
@@ -580,6 +583,17 @@ describe('spotlight', () => {
       // It would fit above the fold, were it not for the head; and there is no room below for it.
       const r = await litAt(150, 270, { head: 80 });
       expect(r.top).toBeGreaterThanOrEqual(80);
+    });
+
+    it('the reply under it is off the fold too: the message, the box and Send on the same side', async () => {
+      // Lit above the fold already; the box lies across it, and Send comes right after the box.
+      const r = await litAt(150, 60, { controls: [[250, 60], [315, 40]] });
+      // Up by what it takes for Send to end above the fold.
+      expect(r.top).toBe(150 - (355 - (FOLD - 8)));
+    });
+
+    it('a control across the fold that cannot leave it without hiding the item: nothing moves', async () => {
+      expect((await litAt(60, 200, { controls: [[270, 200]] })).top).toBe(60);
     });
 
     it('stays where it is when it is taller than both sides, or off the fold already', async () => {

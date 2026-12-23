@@ -80,6 +80,8 @@ export interface ResolvedMember {
   closedByAdmin?: boolean;
   /** The fees could not be loaded (05 #5): `fee` is not the real one, so nothing may save it. */
   feeUnknown?: boolean;
+  /** Never loaded, not even before: there is no amount to show, nor whether it was paid (never "$0"). */
+  feeNotRead?: boolean;
   /**
    * Declined because they are no longer in the band (292 frees a leaver's
    * gigs to come): reads "NOT IN THE BAND", never "DECLINED" (review of #736, L7).

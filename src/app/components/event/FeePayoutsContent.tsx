@@ -52,7 +52,7 @@ export const FeePayoutsContent: React.FC<{
   /** The gig is still ahead: not paid yet reads COMING UP, not OWED (D-7). */
   gigAhead?: boolean;
   /** Members: how and when they were paid (their own row only). */
-  ownPayout?: Pick<ResolvedMember, 'paidAt' | 'paidMethod' | 'paidOn' | 'paidNote' | 'receivedAt' | 'closedByAdmin'> | null;
+  ownPayout?: Pick<ResolvedMember, 'paidAt' | 'paidMethod' | 'paidOn' | 'paidNote' | 'receivedAt' | 'closedByAdmin' | 'feeNotRead'> | null;
   /** The database has receipts (221): "Pay", "Sent" and "Received". */
   receiptsOn?: boolean;
   /** Admins: the client has not paid the gig in full, nobody can be paid yet. */
@@ -148,6 +148,8 @@ export const FeePayoutsContent: React.FC<{
   const ownState = ownPayout ? payoutState(ownPayout) : null;
   const lockedNow = isAdmin && receiptsOn && locked;
   const at = now ?? new Date();
+  // Someone's fee never loaded: no total and no count can be told.
+  const someNotRead = members.some((m) => m.feeNotRead);
   const due = members.filter((m) => !m.paidAt);
   const dueTotal = due.reduce((sum, m) => sum + (Number(m.fee) || 0), 0);
   return (
@@ -155,10 +157,10 @@ export const FeePayoutsContent: React.FC<{
       <div className="flex items-end justify-between gap-3 pb-2">
         <div className="flex flex-col gap-1 min-w-0">
           <span className="bw-label-sm">{feeLabel}</span>
-          <DotText text={feeValue} size={32} label={feeValue} />
+          <DotText text={feeValue} size={32} label={ownPayout?.feeNotRead && feeValue === '-' ? t("Couldn't load this") : feeValue} />
         </div>
         {isAdmin && onEditFee && <IconButton label={t('Edit fee')} variant="sheet" size="sm" icon={<Pencil />} onClick={onEditFee} />}
-        {!isAdmin && paidSupported && (ownPaidAt !== undefined || ownPayout) && (
+        {!isAdmin && paidSupported && !ownPayout?.feeNotRead && (ownPaidAt !== undefined || ownPayout) && (
           <PaidBadge paid={ownState ? ownState === 'paid' : !!ownPaidAt} sent={ownState === 'sent'} ahead={gigAhead} />
         )}
       </div>
@@ -221,7 +223,7 @@ export const FeePayoutsContent: React.FC<{
         </div>
       )}
 
-      {isAdmin && paidSupported && members.length > 0 && dueTotal > 0 && (
+      {isAdmin && paidSupported && members.length > 0 && dueTotal > 0 && !someNotRead && (
         <div className="flex items-center justify-between gap-3 rounded-[20px] bg-accent text-accent-foreground px-4 py-3">
           <span className="bw-label-sm">{t('PAYOUTS DUE · {count}', { count: due.length })}</span>
           <span className="bw-label-md tabular-nums">{formatMoney(dueTotal)}</span>
@@ -230,7 +232,7 @@ export const FeePayoutsContent: React.FC<{
 
       {isAdmin && members.length > 0 && (
         <div className="flex flex-col gap-2">
-          {paidSupported && (
+          {paidSupported && !someNotRead && (
             <span className="bw-label-xs text-muted-foreground pt-1">
               {receiptsOn
                 ? t('MUSICIANS · {sent} SENT · {paid} CONFIRMED OF {total}', { sent: sentCount, paid: paidCount, total: members.length })
@@ -239,7 +241,7 @@ export const FeePayoutsContent: React.FC<{
           )}
           {members.map((m, idx) => {
             const paid = !!m.paidAt;
-            const canToggle = paidSupported && !!onSetPaid && !!m.userId;
+            const canToggle = paidSupported && !!onSetPaid && !!m.userId && !m.feeNotRead;
             const state = payoutState(m);
             // 221: who is still owed gets "Pay" (off while locked); the tick stays to undo a payout.
             const payButton = receiptsOn && canToggle && !paid;
@@ -289,8 +291,8 @@ export const FeePayoutsContent: React.FC<{
                     </span>
                   </div>
                   <span className="flex items-center gap-2 shrink-0">
-                    <span className="bw-label-md">{formatMoney(m.fee)}</span>
-                    {paidSupported && !paidLine && !payButton && <PaidBadge paid={paid} ahead={gigAhead} />}
+                    {!m.feeNotRead && <span className="bw-label-md">{formatMoney(m.fee)}</span>}
+                    {paidSupported && !m.feeNotRead && !paidLine && !payButton && <PaidBadge paid={paid} ahead={gigAhead} />}
                     {ownSent && (
                       <PillButton data-spot-focus variant="primary" size="sm" fullWidth={false} onClick={onConfirmReceived} disabled={old} loading={confirming}>
                         {t('Received')}
@@ -463,7 +465,7 @@ export const FeePayoutsContent: React.FC<{
         </div>
       )}
 
-      {isAdmin && (members.length > 0 || expenses.length > 0 || subs.length > 0) && bandFund !== 0 && (
+      {isAdmin && (members.length > 0 || expenses.length > 0 || subs.length > 0) && bandFund !== 0 && !someNotRead && (
         <div
           className={cn(
             'flex items-center justify-between gap-3 rounded-full border-[1.5px] pl-4 pr-4 py-2 min-h-12',
