@@ -157,7 +157,7 @@ Until Google Play says **ready to publish**, the phone checks are fine, and sect
 
 **One sitting, about an hour, don't stop halfway.** Early in the morning and before 10 AM in New York, so that the first reminders (301) go out at their usual hour. First, from step 0 again: the dry run (`release-dry-run-second-half.sql`, on the final commit) and the backup.
 
-1. **Second half of the database**, in this order: 292, 291, 298, 301, 290, 302, 305, 306, 308, 309, 310, 311, 312, 313, 314
+1. **Second half of the database**, in this order: 292, 291, 298, 301, 290, 302, 305, 306, 308, 309, 310, 311, 312, 313, 314, 315
    - **309 before `send-push`**: the new `send-push` asks it for the number on the app icon. Without it pushes still arrive, and the icon keeps the number it has.
    - **Never run 292 again alone** later: it brings back two triggers that 298 removes, and every cancel would send two emails. If it happens, run 298 again right after it, then 290.
    - **Right after 313, by hand: the rules of the founding price and the free months.** Until they are written nobody reads the start date and no band gets a month; `release_migrations.sql` shows `313 rules` as `false`. The two lists of band ids are never written here (public repository): test bands and the bands the owner took out in the first, the partner's in the second.

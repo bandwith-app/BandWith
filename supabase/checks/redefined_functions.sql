@@ -33,7 +33,7 @@
 -- 253 → 264, 254 → 264, 255 → 264, 261 → 264, 262 → 264,
 -- 264 → 266, 197 → 267, 246 → 268, 265 → 269, 253 → 270, 185 → 271, 210 → 300, 246 → 294, 268 → 294, 178 → 292, 270 → 292, 292 → 298,
 -- 250 → 298, 253 → 298, 182 → 298, 258 → 298, 298 → 301, 182 → 301, 255 → 301, 178 → 290, 298 → 290, 183 → 302, 182 → 291, 253 → 291, 291 → 308, 298 → 308, 301 → 308,
--- 280 → 311, 227 → 311, 311 → 313,
+-- 280 → 311, 227 → 311, 311 → 313, 311 → 315,
 -- 309 → 314, 299 → 314, 194 → 314.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
@@ -159,7 +159,8 @@ FROM (VALUES
   -- 311 (the App Store review window) re-creates 280's writer, offer, Bandleader sync and
   -- Bandleader offer, and 227's entitlements (280 → 311 and 227 → 311, hard: its guard
   -- raises without them): each keeps the earlier lines, so the marker is 311's own.
-  ('bw_billing_apply', '311', '240, 241, 243, 244, 280', 'AND NOT (p_provider = ''apple'' AND CASE prod.plan'),
+  -- 315 re-creates 311's writer (311 → 315, hard) with the band of a subscription bought again.
+  ('bw_billing_apply', '315', '240, 241, 243, 244, 280, 311', 'IF v_restart AND v_band IS NOT NULL AND public.bw_is_band_admin(v_band, COALESCE(v_payer, a.payer_user_id)) THEN'),
   ('bw_billing_reconcile', '280', '241, 244', 'PERFORM public.bw_billing_attach_waiting(x.band_id) FROM band_plans x WHERE x.billing_account_id = r.id;'),
   ('bw_checkout_offer', '311', '244, 280', 'OR (public.bw_ios_app_request() AND public.bw_ios_review_payer(v_uid));'),
   -- 313 (Pro free for early accounts; the start date in Settings > Plan) re-creates 311's

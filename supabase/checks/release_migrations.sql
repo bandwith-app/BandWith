@@ -95,6 +95,8 @@
 -- 314 (Dec 23, App Store guideline 1.2: report, block and the words a chat refuses; its two
 -- tables, its functions and triggers, new, and a line of its bw_icon_unread, after 309's,
 -- and of its bw_chat_files_orphans, after 299's),
+-- 315 (Dec 23: an App Store subscription that ended and is bought again pays for the band it is bought
+-- for now; a line of 311's bw_billing_apply, which keeps its own),
 -- 247 (ux-gigs 12-15: a gig's estimated guests and performance duration; no function: its two
 -- columns),
 -- 248 (owner L2 12-15: members mark busy days; the table, and a line of its final
@@ -583,6 +585,7 @@ marker(m, f, txt) AS (VALUES
   ('314', 'bw_chat_files_orphans', 'WHERE r.kind = ''message'' AND r.file_ref = o.name AND r.handled_at IS NULL)'),
   ('314', 'bw_trg_message_words', 'RAISE EXCEPTION ''message_words'' USING ERRCODE = ''23514'', HINT = ''bw_message_words'';'),
   ('314', 'bw_icon_unread', 'AND NOT EXISTS (SELECT 1 FROM public.user_blocks b WHERE b.blocker_id = p_user AND b.blocked_id = m.sender_id)) u'),
+  ('315', 'bw_billing_apply', 'IF v_restart AND v_band IS NOT NULL AND public.bw_is_band_admin(v_band, COALESCE(v_payer, a.payer_user_id)) THEN'),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('305', 'bw_trg_event_stays_cancelled', 'IF current_user = ''authenticated'' THEN NEW.status := OLD.status; END IF;'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
@@ -729,7 +732,8 @@ source(m, pr) AS (VALUES
   ('312', '#786'),
   ('313', '#788'),
   ('313 rules', '#788'),
-  ('314', '#787')
+  ('314', '#787'),
+  ('315', '#791')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1413,6 +1417,9 @@ FROM (VALUES
           AND (SELECT count(*) FROM pg_policies p WHERE p.schemaname = 'storage' AND p.tablename = 'objects'
                  AND p.policyname IN ('bw_chat_files_select', 'bw_chat_files_delete') AND strpos(p.qual, 'bw_chat_file_unsent') > 0) = 2,
           'tables user_blocks and content_reports, RLS on and closed to signed-in users; policy messages_not_from_blocked; triggers bw_message_words and bw_notifications_00_blocked; the select and delete policies on chat-files with bw_chat_file_unsent; report and block RPCs, signed-in users only'),
+  -- 315 (Dec 23): an App Store subscription bought again after it ended (the proof is its line, marker above).
+  ('315', NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_billing_apply(text,jsonb,boolean)'), 'EXECUTE'), true),
+          'bw_billing_apply, closed to signed-in users'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

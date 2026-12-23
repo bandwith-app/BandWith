@@ -233,6 +233,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 313 re-creates 311's entitlements (Pro free for early accounts, the start date): hard, owner's OK.
     before('311', '313');
     expect(orderDoc).toMatch(/\*\*311 → 313\*\*, \*\*hard\*\*[^\n]*owner's OK/);
+    // 315 re-creates 311's billing writer (a subscription bought again after it ended): hard.
+    before('311', '315');
+    expect(orderDoc).toMatch(/\*\*311 → 315\*\*, \*\*hard\*\*/);
     // 281 adds the member's undo of "Received" over 221's receipts (12-20 #176): its guard raises without 221.
     before('221', '281');
     expect(orderDoc).toMatch(/\*\*221 → 281\*\*, \*\*hard\*\*/);
@@ -451,6 +454,8 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 314 (Dec 23, App Store 1.2): its tables closed to users, and its line of 309's count.
     expect(checkSql).toMatch(/\('314', to_regprocedure\('public\.bw_my_blocks\(\)'\) IS NOT NULL/);
     expect(markers.some((k) => k.m === '314' && k.fn === 'bw_icon_unread')).toBe(true);
+    // 315 (Dec 23): a subscription bought again after it ended, a line of the billing writer.
+    expect(markers.some((k) => k.m === '315' && k.fn === 'bw_billing_apply')).toBe(true);
     // 248 (owner L2): the busy days table, and a line of its final free slots.
     expect(checkSql).toMatch(/\('248', EXISTS \(SELECT 1 FROM col WHERE t = 'member_busy_days'/);
     expect(markers.some((k) => k.m === '248' && k.fn === 'bw_band_free_slots')).toBe(true);
