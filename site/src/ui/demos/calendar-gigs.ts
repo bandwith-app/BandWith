@@ -3,7 +3,7 @@ import { clock12 } from '../../core/time';
 import { th } from '../../i18n/runtime';
 
 /**
- * Try it: create a gig in three steps as Leo (admin), then see what reaches
+ * Try it: create a gig in four steps as Leo (admin), then see what reaches
  * each musician. Labels and rules follow the app's gig wizard
  * (CreateEventModal, DatePicker, FreeHeat) and the Academy articles
  * create-a-gig, gig-lineup-and-fees, free-slots-and-conflicts and
@@ -57,14 +57,16 @@ export function conflict(d: number) {
 }
 
 type Answer = 'pending' | 'in' | 'out';
-interface S { step: 1 | 2 | 3; reached: number; picked: string[]; fees: Record<string, number>; tbd: boolean; day: number | null; created: boolean; answers: Record<string, Answer> }
-const initial = (): S => ({ step: 1, reached: 1, picked: presetIds(ROSTER.length), fees: Object.fromEntries(ROSTER.map((m) => [m.id, m.fee])), tbd: false, day: null, created: false, answers: {} });
+interface S { step: 1 | 2 | 3 | 4; reached: number; needs: string[]; picked: string[]; fees: Record<string, number>; tbd: boolean; day: number | null; created: boolean; answers: Record<string, Answer> }
+/** What this gig needs (step 1): both on to start with, as in the app. */
+const NEEDS = ['Rider & stage', 'Contract'];
+const initial = (): S => ({ step: 1, reached: 1, needs: [...NEEDS], picked: presetIds(ROSTER.length), fees: Object.fromEntries(ROSTER.map((m) => [m.id, m.fee])), tbd: false, day: null, created: false, answers: {} });
 
 const TITLE = 'Hudson Valley Wedding';
 /** Extra band fee / services on top of the musicians' fees: Full band $1,900 + $500 = band fee $2,400. */
 const EXTRA = 500;
 const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
-const STEP_NAMES = ['Event & lineup', 'Date & venue', 'Review & confirm'];
+const STEP_NAMES = ['What', 'When and where', 'Who and fees', 'Check and create'];
 
 export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) {
   if (!root) return;
@@ -96,21 +98,14 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
   const head = () =>
     `<div class="cgp__top"><p class="cgp__h">New gig</p>` +
     `<div class="cgp__seg" role="group" aria-label="Wizard steps">${STEP_NAMES.map((n, i) => `<button type="button" data-k="seg${i}" data-act="seg" data-i="${i + 1}" aria-label="Step ${i + 1}: ${n}"${s.step === i + 1 ? ' aria-current="step"' : ''}${i + 1 > s.reached ? ' disabled' : ''} class="${i + 1 <= s.step ? 'is-on' : ''}"></button>`).join('')}</div>` +
-    `<p class="cgp__step"><span>Step ${s.step} of 3</span><span>${STEP_NAMES[s.step - 1]}</span></p></div>`;
+    `<p class="cgp__step"><span>Step ${s.step} of 4</span><span>${STEP_NAMES[s.step - 1]}</span></p></div>`;
 
-  const step1 = () => {
-    const rows = ROSTER.map((m) => {
-      const on = s.picked.includes(m.id);
-      return `<li class="cgr${on ? ' is-on' : ''}"><button type="button" class="cgr__tick" role="checkbox" aria-checked="${on}" data-k="t-${m.id}" data-act="tick" data-m="${m.id}" aria-label="${m.name}${m.you ? ' (you)' : ''}"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></button>` +
-        `<span class="cgr__av" aria-hidden="true">${m.ini}</span><span class="cgr__n"><b>${m.name}</b><em>${m.you ? `You · ${m.inst}` : m.inst}</em></span>` +
-        (s.tbd ? `<span class="cgr__tbd">TBD</span>` : `<label class="cgr__fee"><span aria-hidden="true">$</span><input data-k="f-${m.id}" data-fee="${m.id}" inputmode="numeric" maxlength="5" value="${s.fees[m.id] || ''}" aria-label="Fee for ${m.name}" ${on ? '' : 'disabled'} /></label>`) +
-        `</li>`;
-    }).join('');
-    return `<p class="cgp__lbl">Event type</p><p class="cgp__type"><b>Wedding</b>${TITLE}</p>` +
-      `<p class="cgp__lbl">Lineup preset</p><div class="cgp__pre" role="group" aria-label="Lineup preset">${PRESETS.map(([l, n]) => `<button type="button" data-k="p-${n}" data-act="preset" data-i="${n}" aria-pressed="${presetOn(n)}">${l}</button>`).join('')}</div>` +
-      `<div class="cgp__roster"><p class="cgp__rh"><span>Roster · ${s.picked.length} of ${ROSTER.length}</span><em data-cg-total>${s.tbd ? 'Fee TBD' : `${usd(total())} est. total`}</em></p><ul>${rows}</ul></div>` +
-      `<button type="button" class="cgp__sw" role="switch" aria-checked="${s.tbd}" data-k="tbd" data-act="tbd"><span class="cgp__swi" aria-hidden="true"><i></i></span>Fee to be discussed (TBD)</button>`;
-  };
+  const step1 = () =>
+    `<p class="cgp__lbl">Event title</p><p class="cgp__type">${TITLE}</p>` +
+    `<p class="cgp__lbl">Client / promoter</p><p class="cgp__type"><span data-i18n-skip>Emma Parker</span></p>` +
+    `<p class="cgp__lbl">Event type</p><p class="cgp__type"><b>Wedding</b></p>` +
+    `<p class="cgp__lbl">What does this gig need?</p><div class="cgp__pre" role="group" aria-label="What does this gig need?">${NEEDS.map((n, i) => `<button type="button" data-k="n-${i}" data-act="need" data-i="${i}" aria-pressed="${s.needs.includes(n)}">${n.replace('&', '&amp;')}</button>`).join('')}</div>` +
+    `<p class="cgp__hint">Turn off what you don’t use. You can add it later.</p>`;
 
   const dayCell = (d: number) => {
     const free = freeOn(d);
@@ -132,22 +127,35 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
     const c = s.day ? conflict(s.day) : null;
     const status = free == null ? '' : `<p class="cgp__free" data-heat="${heat(free)}" role="status"><i aria-hidden="true"></i>${free >= ROSTER.length ? `${free} of ${ROSTER.length} free · no conflicts` : `${free} of ${ROSTER.length} free`}</p>`;
     const warn = c ? `<p class="cgp__warn" role="status"><svg class="ico" aria-hidden="true"><use href="#i-zap"/></svg><span data-i18n-skip>${th(`${c.text}${c.next ? ` — <button type="button" data-k="nf" data-act="day" data-day="${c.next}">${c.nextLabel}</button> is free.` : ` — ${c.nextLabel} is free.`}`)}</span></p>` : '';
-    return `<p class="cgp__lbl">Venue / location</p><p class="cgp__venue"><svg class="ico" aria-hidden="true"><use href="#i-map-pin"/></svg><span><b>Glenwood Manor</b>14 Orchard Rd, Rhinebeck, NY</span></p>` +
-      `<p class="cgp__lbl">Event date</p><div class="cgp__short" role="group" aria-label="Shortcuts">` +
+    return `<p class="cgp__lbl">Event date</p><div class="cgp__short" role="group" aria-label="Shortcuts">` +
       [['Today', TODAY], ['Tomorrow', TODAY + 1], ['Weekend', 21]].map(([l, d]) => `<button type="button" data-k="sc-${l}" data-act="day" data-day="${d}">${l}</button>`).join('') + `</div>` +
       `<div class="cgm cgm--pick" role="group" aria-label="November 2026"><p class="cgm__h">November 2026</p>${monthGrid(dayCell)}` +
       `<p class="cgm__leg"><span>Free in band calendars · ${ROSTER.length} members</span><span class="cgm__scale" aria-hidden="true">${[0, 1, 2, 3, 4].map((l) => `<i data-heat="${l}"></i>`).join('')}</span></p></div>` +
       status + warn +
-      `<p class="cgp__times"><span><em>Load-in</em>3:00 PM</span><span><em>Soundcheck</em>4:30 PM</span><span><em>Start</em>8:30 PM</span><span><em>End</em>12:30 AM</span></p>`;
+      `<p class="cgp__times"><span><em>Load-in</em>3:00 PM</span><span><em>Soundcheck</em>4:30 PM</span><span><em>Start</em>8:30 PM</span><span><em>End</em>12:30 AM</span></p>` +
+      `<p class="cgp__lbl">Venue / location</p><p class="cgp__venue"><svg class="ico" aria-hidden="true"><use href="#i-map-pin"/></svg><span><b>Glenwood Manor</b>14 Orchard Rd, Rhinebeck, NY</span></p>`;
   };
 
   const step3 = () => {
+    const rows = ROSTER.map((m) => {
+      const on = s.picked.includes(m.id);
+      return `<li class="cgr${on ? ' is-on' : ''}"><button type="button" class="cgr__tick" role="checkbox" aria-checked="${on}" data-k="t-${m.id}" data-act="tick" data-m="${m.id}" aria-label="${m.name}${m.you ? ' (you)' : ''}"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></button>` +
+        `<span class="cgr__av" aria-hidden="true">${m.ini}</span><span class="cgr__n"><b>${m.name}</b><em>${m.you ? `You · ${m.inst}` : m.inst}</em></span>` +
+        (s.tbd ? `<span class="cgr__tbd">TBD</span>` : `<label class="cgr__fee"><span aria-hidden="true">$</span><input data-k="f-${m.id}" data-fee="${m.id}" inputmode="numeric" maxlength="5" value="${s.fees[m.id] || ''}" aria-label="Fee for ${m.name}" ${on ? '' : 'disabled'} /></label>`) +
+        `</li>`;
+    }).join('');
+    return `<p class="cgp__lbl">Lineup preset</p><div class="cgp__pre" role="group" aria-label="Lineup preset">${PRESETS.map(([l, n]) => `<button type="button" data-k="p-${n}" data-act="preset" data-i="${n}" aria-pressed="${presetOn(n)}">${l}</button>`).join('')}</div>` +
+      `<div class="cgp__roster"><p class="cgp__rh"><span>Roster · ${s.picked.length} of ${ROSTER.length}</span><em data-cg-total>${s.tbd ? 'Fee TBD' : `${usd(total())} est. total`}</em></p><ul>${rows}</ul></div>` +
+      `<button type="button" class="cgp__sw" role="switch" aria-checked="${s.tbd}" data-k="tbd" data-act="tbd"><span class="cgp__swi" aria-hidden="true"><i></i></span>Fee to be discussed (TBD)</button>`;
+  };
+
+  const step4 = () => {
     const d = s.day!;
     const rows = lineup().map((m) => `<li><span>${m.name}${m.you ? ' · you' : ''}</span><b>${s.tbd ? 'TBD' : usd(s.fees[m.id] || 0)}</b></li>`).join('');
     return `<div class="cgp__sum"><p class="cgp__kick"><span class="cgp__dot"></span>Gig · ${s.tbd ? 'To be discussed' : 'Wedding'}</p><p class="cgp__title">${TITLE}</p>` +
       `<p class="cgp__meta">${dateLong(d)} · 8:30 PM–12:30 AM</p><p class="cgp__meta">Load-in 3:00 PM · Soundcheck 4:30 PM</p><p class="cgp__meta">Glenwood Manor · 14 Orchard Rd, Rhinebeck, NY</p>` +
       `<ul class="cgp__fees">${rows}${s.tbd ? '' : `<li><span>Extra band fee / services</span><b>${usd(EXTRA)}</b></li>`}</ul><p class="cgp__band"><span>Band fee</span><b>${s.tbd ? 'To be discussed' : usd(bandFee())}</b></p></div>` +
-      `<p class="cgp__edits"><button type="button" data-k="el" data-act="seg" data-i="1">Edit lineup</button><button type="button" data-k="ed" data-act="seg" data-i="2">Edit date &amp; venue</button></p>`;
+      `<p class="cgp__edits"><button type="button" data-k="ed" data-act="seg" data-i="2">Edit date &amp; venue</button></p>`;
   };
 
   const done = () => {
@@ -168,8 +176,8 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
   const foot = () => {
     if (s.created) return '';
     const back = s.step > 1 ? `<button type="button" class="cgp__b" data-k="back" data-act="back">Back</button>` : `<span></span>`;
-    const ok = s.step === 1 ? s.picked.length > 0 : s.step === 2 ? s.day != null : true;
-    const next = s.step < 3
+    const ok = s.step === 2 ? s.day != null : s.step === 3 ? s.picked.length > 0 : true;
+    const next = s.step < 4
       ? `<button type="button" class="cgp__b cgp__b--go" data-k="next" data-act="next" ${ok ? '' : 'disabled'}>Next<svg class="ico" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></button>`
       : `<button type="button" class="cgp__b cgp__b--go" data-k="create" data-act="create">Create gig</button>`;
     return `<div class="cgp__foot">${back}${next}</div>`;
@@ -194,7 +202,7 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
 
   const render = (anim?: 'step' | 'create') => {
     const focusKey = (document.activeElement as HTMLElement | null)?.dataset?.k;
-    const body = s.created ? done() : s.step === 1 ? step1() : s.step === 2 ? step2() : step3();
+    const body = s.created ? done() : s.step === 1 ? step1() : s.step === 2 ? step2() : s.step === 3 ? step3() : step4();
     phone.innerHTML = `<div class="cgp__screen">${s.created ? '' : head()}<div class="cgp__body">${body}</div>${foot()}</div>`;
     ROSTER.filter((m) => !m.you).forEach((m) => { const c = cards.get(m.id); if (c) { c.innerHTML = memberHtml(m); c.classList.toggle('is-in', s.created && s.picked.includes(m.id)); } });
     root.classList.toggle('is-created', s.created);
@@ -227,6 +235,7 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
         say(`Lineup preset <b>${PRESETS.find((p) => p[1] === n)![0]}</b> · ${lineup().map((x) => x.name).join(', ')}`);
         break;
       }
+      case 'need': { const n = NEEDS[Number(b.dataset.i)]; s = { ...s, needs: NEEDS.filter((x) => (x === n) !== s.needs.includes(x)) }; break; }
       case 'tick': s = { ...s, picked: s.picked.includes(id) ? s.picked.filter((x) => x !== id) : ROSTER.map((x) => x.id).filter((x) => x === id || s.picked.includes(x)) }; break;
       case 'tbd':
         s = { ...s, tbd: !s.tbd };

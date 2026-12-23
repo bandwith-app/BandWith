@@ -40,7 +40,7 @@
 .cg button:focus-visible, .cg input:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 .cgp__h { margin: 0; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 34px; line-height: .9; letter-spacing: -0.03em; }
 .cgp__h--cal { font-size: 46px; margin: 6px 0 14px; }
-.cgp__seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0 10px; }
+.cgp__seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 18px 0 10px; }
 .cgp__seg button { height: 18px; padding: 0; border: 0; background: none; position: relative; }
 .cgp__seg button::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 6px; border-radius: 99px; background: #4a4a4a; transition: background-color .4s var(--ease); }
 .cgp__seg button.is-on::before { background: var(--lime); }
@@ -51,6 +51,7 @@
 .cgp__lbl:first-child { margin-top: 2px; }
 .cgp__type { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; font-size: 15px; color: var(--fg-2); }
 .cgp__type b { display: inline-flex; align-items: center; height: 34px; padding: 0 16px; border-radius: 99px; background: var(--lime); color: #000; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: var(--track-mono); text-transform: uppercase; }
+.cgp__hint { margin: 10px 0 0; font-size: 13px; color: var(--fg-2); }
 .cgp__pre { display: flex; flex-wrap: wrap; gap: 6px; }
 .cgp__pre button, .cgp__short button { height: 38px; padding: 0 14px; border: 1px solid rgba(255,255,255,.3); border-radius: 99px; background: none; font-family: var(--font-mono) !important; font-size: 12px !important; font-weight: 500; letter-spacing: var(--track-mono); text-transform: uppercase; transition: background-color .25s, color .25s; }
 .cgp__pre button:hover, .cgp__short button:hover { border-color: #fff; }

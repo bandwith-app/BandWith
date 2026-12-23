@@ -52,7 +52,7 @@ export const page: ChannelPage = {
         title: 'Booked is not money in',
         tag: 'On Home',
         body: 'BOOKED on Home adds up this year’s gig fees, paid or not; Money in is what has already arrived. The two are never mixed.',
-        ui: { shot: 'basics-home-admin', region: [0.15, 0.5], alt: 'Data insights for an admin: total events, confirmed and upcoming, and revenue against the previous period' },
+        ui: { shot: 'basics-home-admin', region: [0.15, 0.5], alt: 'The Money overview for an admin: Booked, Collected, To collect, Musicians, Expenses and Expected profit' },
       },
       {
         title: 'Members see their own',
@@ -64,7 +64,7 @@ export const page: ChannelPage = {
         title: 'The band fund',
         tag: 'Musicians plus band',
         body: 'The band fee is the musicians’ fees plus any extra band fee. What isn’t paid out stays with the band.',
-        ui: { shot: 'gig-wizard-step1', region: [0.566, 0.886], alt: 'The gig wizard’s roster: Leo M., Marta C., Jonah R. and Lena P., each with a fee' },
+        ui: { shot: 'gig-wizard-step1', region: [0.566, 0.886], alt: 'Fee & payouts on a gig: the band fee of $3,200, the payouts due and the musicians with their fees' },
       },
     ],
     groups: [

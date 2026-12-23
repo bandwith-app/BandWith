@@ -56,7 +56,7 @@ export const page: ChannelPage = {
         title: 'Sent means shared',
         tag: 'Show readiness',
         body: 'It reads Rider v3 · sent to the venue once the link or the PDF is shared. Saving the PDF to the phone doesn’t count.',
-        ui: { shot: 'gig-workspace-admin', region: [0.667, 0.967], alt: 'Show readiness on a gig: the setlist, lyrics and charts, and Rider v3 · sent to the venue, ticked' },
+        ui: { shot: 'gig-workspace-admin', region: [0.667, 0.967], alt: 'The rider as the venue sees it: Hudson Valley Wedding, version 3, the date, the venue, who to call on the day and the times' },
       },
       {
         title: 'A tab on a tablet',

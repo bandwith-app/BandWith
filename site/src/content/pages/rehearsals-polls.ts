@@ -59,13 +59,13 @@ export const page: ChannelPage = {
         title: 'Songs to practice',
         tag: 'When it ends',
         body: 'Each person gets one push with their songs. Home shows To practice, and the next rehearsal opens with FROM LAST TIME.',
-        ui: { shot: 'home-to-practise', region: [0.3, 0.68], alt: 'Home, To practice: Harbor Lights, from the rehearsal of Nov 15, tempo 96, with Practiced' },
+        ui: { shot: 'home-to-practise', region: [0.3, 0.68], alt: 'Your turn on Home: To practice, Paper Boats, one note from the rehearsal, with Open' },
       },
       {
         title: 'A vote-by time',
         tag: 'Admin sets it',
         body: 'Pick a day, up to the first date, and a time. Then the poll shows Voting closed, and an admin locks in a date.',
-        ui: { shot: 'shot-poll-card', region: [0.13, 0.47], alt: 'A rehearsal poll on Home: Extra rehearsal next week, 3 of 5 answered, three dates and Vote now' },
+        ui: { shot: 'shot-poll-card', region: [0.13, 0.47], alt: 'A rehearsal poll: Extra rehearsal next week, 3 of 5 answered, and three dates to pick from' },
       },
     ],
     groups: [

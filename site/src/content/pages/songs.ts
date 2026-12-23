@@ -58,7 +58,7 @@ export const page: ChannelPage = {
         title: 'Setlists that travel',
         tag: 'Sets, PDF, live edits',
         body: 'Split a setlist into sets and see the running time. Export a PDF. On a gig, the lineup gets one push with what changed.',
-        ui: { shot: 'music-setlist-editor', region: [0.3, 0.66], alt: 'The setlist editor: Rooftop set, the library filtered by genre and two songs picked' },
+        ui: { shot: 'music-setlist-editor', region: [0.3, 0.66], alt: 'The setlist editor: the songs of set 2 in order, each with its length' },
       },
       {
         title: 'A chord editor',

@@ -81,7 +81,7 @@ export const HERO_UI: Record<string, HeroUi> = {
         `<li>${tick(true)}<span>Lineup · 5 of 5 confirmed</span></li>` +
       `</ul>`,
     notes: notes(
-      ['Book it in three steps', 'Lineup, date and venue: the gig lands on everyone’s calendar.'],
+      ['Book it in four steps', 'Lineup, date and venue: the gig lands on everyone’s calendar.'],
       ['Call times for all', 'Load-in, soundcheck and show reach every phone in the lineup.'],
       ['What’s still to do', 'Show readiness ticks what’s settled and marks the rest To do.'],
     ),

@@ -4,11 +4,11 @@ export const page: ChannelPage = {
   slug: 'calendar-gigs',
   title: 'Calendar & gigs',
   seoTitle: 'Band Calendar & Gig Booking App | BandWith',
-  description: 'One month grid for the band’s gigs, rehearsals and quotes. Book a gig in three steps: every musician gets the date, the call times and their own fee.',
+  description: 'One month grid for the band’s gigs, rehearsals and quotes. Book a gig in four steps: every musician gets the date, the call times and their own fee.',
   ogTitle: 'Calendar & gigs · Every date, every call time.',
   hero: {
     heading: { lines: ['Every date.', 'Every call time.'], em: 'time.' },
-    lead: 'Gigs, rehearsals and quotes share one calendar. Book a gig in three steps and the lineup gets the date, the venue, the call times and their own fee. Then the gig’s page keeps track of what’s still to do.',
+    lead: 'Gigs, rehearsals and quotes share one calendar. Book a gig in four steps and the lineup gets the date, the venue, the call times and their own fee. Then the gig’s page keeps track of what’s still to do.',
     chips: [
       { icon: 'calendar', label: 'Month grid' },
       { icon: 'users', label: 'Lineup & fees' },
@@ -20,15 +20,15 @@ export const page: ChannelPage = {
     heading: { lines: ['From a free day', 'to a full lineup.'] },
     steps: [
       { title: 'See the month', body: 'Gigs, rehearsals, quotes and personal dates share one grid, each day in its event’s color. Filter by type with ALL, GIGS, REHEARSALS, QUOTES and DRAFTS, or by band if you play in more than one. Tap a free day to start a gig on it.', shot: 'calendar-month', region: [0.585, 0.885], badge: '9 events' },
-      { title: 'Pick who plays', body: 'Step 1 of the wizard: the event type, then Solo, Duo, Trio or Full band. Each musician’s fee is filled in when you’ve saved their usual fee or the band’s rates; change any of them. Money not agreed yet? Turn on Fee to be discussed (TBD).', shot: 'gig-wizard-step1', region: [0.46, 0.89], badge: 'Step 1 of 3' },
-      { title: 'Set the date and venue', body: 'Step 2: search the venue and pick the date. The picker tints each day by how many members are free. Add load-in and soundcheck, and they show on the gig as call times.', shot: 'gig-workspace-admin', region: [0.262, 0.507], badge: 'Call times set' },
+      { title: 'Set the date and venue', body: 'Step 2: pick the date and search the venue. The picker tints each day by how many members are free. Add load-in and soundcheck, and they show on the gig as call times.', shot: 'gig-workspace-admin', region: [0.262, 0.507], badge: 'Call times set' },
+      { title: 'Pick who plays', body: 'Step 3 of the wizard: Solo, Duo, Trio or Full band. Each musician’s fee is filled in when you’ve saved their usual fee or the band’s rates; change any of them. Money not agreed yet? Turn on Fee to be discussed (TBD).', shot: 'gig-wizard-step1', region: [0.46, 0.89], badge: 'Step 3 of 4' },
       { title: 'Create it, then run it', body: 'Tap Create gig. Each musician gets an invitation with their own fee only. On the gig’s page, SHOW READINESS lists what’s settled and marks the rest To do.', shot: 'gig-workspace-admin', region: [0.517, 0.97], badge: '5 of 6 ready' },
     ],
   },
   demo: {
     kind: 'calendar-gigs',
-    heading: { lines: ['Three steps.', 'One gig.'] },
-    lead: 'You’re Leo. Pick the lineup, pick a day the band is free, create the gig. Then see what reaches each musician’s phone: their own fee, nobody else’s.',
+    heading: { lines: ['Four steps.', 'One gig.'] },
+    lead: 'You’re Leo. Pick a day the band is free, pick the lineup, create the gig. Then see what reaches each musician’s phone: their own fee, nobody else’s.',
   },
   roles: {
     heading: { lines: ['Admins book.', 'Everyone sees their part.'] },
@@ -52,7 +52,7 @@ export const page: ChannelPage = {
         title: 'A color per kind',
         tag: 'On the month grid',
         body: 'Gigs, rehearsals, quotes and personal dates each take their own color. A small number on a day means several events.',
-        ui: { shot: 'calendar-month', region: [0.55, 0.895, 0.03, 0.97], alt: 'The month grid of November 2026: days with a gig in lime, a rehearsal in blue, a personal date in pink and a quote in brown' },
+        ui: { shot: 'calendar-month', region: [0.55, 0.895, 0.03, 0.97], alt: 'The month grid of December 2026: days with a gig in lime, a rehearsal in blue and a personal date in pink' },
       },
       {
         title: 'Venue and forecast',
@@ -64,7 +64,7 @@ export const page: ChannelPage = {
         title: 'In your own calendar',
         tag: 'Apple, Google, Outlook',
         body: 'Calendar sync is a private link: the gigs and rehearsals you’re on follow by themselves, never fees or clients. Add to calendar saves just one.',
-        ui: { shot: 'gig-workspace-admin', region: [0.407, 0.607], alt: 'A gig’s times, load in 3:00 PM, soundcheck 4:30 PM and show 8:30 PM, above Add to calendar and Google Calendar' },
+        ui: { shot: 'gig-workspace-admin', region: [0.407, 0.607], alt: 'A gig’s times: load in 3:00 PM, soundcheck 4:30 PM and show 8:30 PM' },
       },
     ],
     groups: [
