@@ -5108,8 +5108,8 @@ export default function AuthenticatedApp() {
     const closeAnswered = () => {
       if (eventIdToHide) setOptimisticallyHiddenEventIds(prev => [...prev, eventIdToHide]);
       // Not while its chat is in front: closing the gig would take the chat with it.
+      // Beneath the gig, a chat with this gig beside it stops the closing: Back to the chat.
       if (isOpenEvent(eventIdToHide ?? null) && topOf(nav.now()).detail?.id === 'event') {
-        // Beneath it, a chat with this gig beside it stops the closing: Back to the chat.
         closeEveryCopy(nav, 'event', (e) => topOf(nav.now()).detail?.id === 'event' && ((e as EventData).eventId || (e as EventData).id?.toString()) === eventIdToHide);
         markOpenEvent(null);
       }

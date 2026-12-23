@@ -680,6 +680,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     loading: membersLoading,
     error: membersError,
     stale: membersStale,
+    payoutsOld,
     paidSupported,
     payoutDetailsSupported,
     receiptsSupported,
@@ -1671,6 +1672,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
   // Plan F3: how and when of a payout (one musician, everyone owed, a correction), and the statements.
   const [payoutFor, setPayoutFor] = useState<{ kind: 'one' | 'edit'; userId: string } | { kind: 'all' } | null>(null);
+  // Someone else paid them meanwhile: the sheet about to pay them closes, never to pay twice.
+  const paidMeanwhile = payoutFor?.kind === 'one' && !settingPaid && !!dbMembers?.find((m) => m.userId === payoutFor.userId)?.paidAt;
+  useEffect(() => {
+    if (paidMeanwhile) setPayoutFor(null);
+  }, [paidMeanwhile]);
   // M1 (221): how each musician of this gig wants to be paid. Asked only by
   // an admin, only when they are about to pay; the server gives it to nobody else.
   const [payoutPrefs, setPayoutPrefs] = useState<Record<string, PayoutPref> | null>(null);
@@ -3027,12 +3033,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     {...expenseProps}
                     {...payoutProps}
                     settingPaid={settingPaid}
+                    old={payoutsOld}
                     error={markError || membersError}
                   />
                   {paidSupported && activeMembers.length > 0 && !allPaid && !payoutsLocked && (
                     <PillButton
                       variant="primary"
                       onClick={askMarkAll}
+                      disabled={payoutsOld}
                       loading={markingPaid}
                       icon={<Check className="w-[18px] h-[18px]" />}
                     >
@@ -3917,6 +3925,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <PillButton
                 variant="primary"
                 onClick={askMarkAll}
+                disabled={payoutsOld}
                 loading={markingPaid}
                 icon={<Check className="w-[18px] h-[18px]" />}
               >
@@ -3954,6 +3963,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 {...expenseProps}
                 {...payoutProps}
                 settingPaid={settingPaid}
+                old={payoutsOld}
                 ownPaidAt={!isAdmin && currentUserId ? dbMembers?.find((m) => m.userId === currentUserId)?.paidAt : undefined}
                 ownPayout={!isAdmin && currentUserId ? dbMembers?.find((m) => m.userId === currentUserId) : undefined}
                 error={markError || membersError}
@@ -4603,6 +4613,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 }
               : undefined
           }
+          old={payoutsOld}
           saving={markingPaid || !!settingPaid}
           error={markError}
           awaitsReceipt={receiptsOn && !(payoutFor?.kind === 'one' && payoutFor.userId === currentUserId)}

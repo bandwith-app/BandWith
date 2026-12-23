@@ -57,6 +57,8 @@ export const FeePayoutsContent: React.FC<{
   receiptsOn?: boolean;
   /** Admins: the client has not paid the gig in full, nobody can be paid yet. */
   locked?: boolean;
+  /** The rows could not be read again: they stay, and nothing is paid or confirmed from them. */
+  old?: boolean;
   /** The signed-in person: an admin confirms their own share from their row. */
   viewerId?: string | null;
   /** "Received" for the viewer's own payout. */
@@ -110,6 +112,7 @@ export const FeePayoutsContent: React.FC<{
   ownPayout,
   receiptsOn = false,
   locked = false,
+  old = false,
   viewerId,
   onConfirmReceived,
   confirming,
@@ -186,6 +189,12 @@ export const FeePayoutsContent: React.FC<{
         </div>
       )}
 
+      {old && paidSupported && (
+        <p role="status" className="bw-body-sm text-warning" data-testid="payouts-old">
+          {payoutWords.old}
+        </p>
+      )}
+
       {ownPaidLine && (
         <div className="flex flex-col gap-0.5 rounded-[20px] bg-foreground/[0.08] px-4 py-3" data-testid="own-payout" {...(viewerId ? spot('payout', viewerId) : {})}>
           <span className="bw-label-sm">{ownPaidLine}</span>
@@ -193,7 +202,7 @@ export const FeePayoutsContent: React.FC<{
           {ownState === 'paid' && ownPayout?.closedByAdmin && <span className="bw-body-sm text-muted-foreground">{t('Closed by an admin, not confirmed')}</span>}
           {ownState === 'sent' && onConfirmReceived && (
             <div className="flex flex-col gap-2 pt-2">
-              <PillButton data-spot-focus variant="primary" size="md" onClick={onConfirmReceived} loading={confirming} icon={<Check className="w-[18px] h-[18px]" />}>
+              <PillButton data-spot-focus variant="primary" size="md" onClick={onConfirmReceived} disabled={old} loading={confirming} icon={<Check className="w-[18px] h-[18px]" />}>
                 {t('Received')}
               </PillButton>
               <span className="bw-body-sm text-muted-foreground">{t('Tap when the money has arrived.')}</span>
@@ -254,7 +263,7 @@ export const FeePayoutsContent: React.FC<{
                         {m.name} · {memberRoleLabel(m.role, t)}
                       </span>
                       {paidLine &&
-                        (onEditPayout && m.userId ? (
+                        (onEditPayout && m.userId && !old ? (
                           <button
                             type="button"
                             aria-label={t('Edit the payout of {name}', { name: m.name })}
@@ -283,7 +292,7 @@ export const FeePayoutsContent: React.FC<{
                     <span className="bw-label-md">{formatMoney(m.fee)}</span>
                     {paidSupported && !paidLine && !payButton && <PaidBadge paid={paid} ahead={gigAhead} />}
                     {ownSent && (
-                      <PillButton data-spot-focus variant="primary" size="sm" fullWidth={false} onClick={onConfirmReceived} loading={confirming}>
+                      <PillButton data-spot-focus variant="primary" size="sm" fullWidth={false} onClick={onConfirmReceived} disabled={old} loading={confirming}>
                         {t('Received')}
                       </PillButton>
                     )}
@@ -293,7 +302,7 @@ export const FeePayoutsContent: React.FC<{
                         size="sm"
                         fullWidth={false}
                         aria-label={t('Pay {name}', { name: m.name })}
-                        disabled={!!settingPaid || lockedNow}
+                        disabled={!!settingPaid || lockedNow || old}
                         onClick={() => {
                           haptic.tap();
                           onSetPaid!(m.userId!, true);
@@ -309,7 +318,7 @@ export const FeePayoutsContent: React.FC<{
                         role="switch"
                         aria-checked={paid}
                         aria-label={t('{name} paid', { name: m.name })}
-                        disabled={!!settingPaid}
+                        disabled={!!settingPaid || old}
                         onClick={() => {
                           haptic.tap();
                           onSetPaid!(m.userId!, !paid);
@@ -335,7 +344,7 @@ export const FeePayoutsContent: React.FC<{
                       className="shrink-0"
                       aria-label={t('Close the payout of {name}', { name: m.name })}
                       loading={closing === m.userId}
-                      disabled={!!closing || !!settingPaid}
+                      disabled={!!closing || !!settingPaid || old}
                       onClick={() => {
                         haptic.tap();
                         onCloseUnconfirmed!(m.userId!);

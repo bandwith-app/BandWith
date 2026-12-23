@@ -981,6 +981,7 @@ const dict: Dictionary = {
   "You": "Tú",
   "Unknown musician": "Músico desconocido",
   "Couldn't load the lineup. Trying again in a moment.": "No se pudo cargar la formación. Lo intentamos de nuevo en un momento.",
+  "This may be out of date. Payments are off until it loads again.": "Puede que estos datos no estén al día. Los pagos vuelven a activarse cuando se carguen de nuevo.",
   "Live: {title}": "Live: {title}",
   "Live · {date}": "Live · {date}",
   "Exit Live": "Salir de Live",
