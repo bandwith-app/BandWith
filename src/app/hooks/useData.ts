@@ -52,6 +52,13 @@ const useRefetchOnRoleChange = (refetch: () => unknown) => {
   useEffect(() => onCachedRolesChanged(() => { void refetchRef.current(); }), []);
 };
 
+/** A read that failed is asked again when the signal or the app comes back. */
+const useCatchUpWhen = (failed: boolean, refresh: () => unknown) => {
+  const ref = useRef(refresh);
+  ref.current = refresh;
+  useEffect(() => (failed ? startCatchUp(() => ref.current()) : undefined), [failed]);
+};
+
 // ============================================
 // BANDS HOOKS
 // ============================================
@@ -1458,6 +1465,9 @@ export const useExpandedEventsData = (bandId: string | null, statusFilter?: stri
   const [error, setError] = useState<Error | null>(null);
   const hasLoadedOnce = useRef(false);
   const cacheKey = getCacheKey(user?.id, bandId, `expanded_events_${JSON.stringify(statusFilter || [])}`);
+  // Which list a read failed for, and which one is known (read, or kept on the device; empty too).
+  const [failedFor, setFailedFor] = useState<string | null>(null);
+  const [knownFor, setKnownFor] = useState<string | null>(null);
   const freshKey = useFreshKey();
   // The band shown now: answers for a band the user switched away from are dropped.
   const bandRef = useRef(bandId);
@@ -1467,6 +1477,7 @@ export const useExpandedEventsData = (bandId: string | null, statusFilter?: stri
     let isMounted = true;
     if (bandId) {
       getOfflineItem<eventsService.Event[]>(cacheKey).then((cached) => {
+        if (isMounted && cached) setKnownFor(cacheKey);
         if (isMounted && freshKey.current !== cacheKey && cached?.length) {
           setEvents(cached);
           hasLoadedOnce.current = true;
@@ -1496,12 +1507,18 @@ export const useExpandedEventsData = (bandId: string | null, statusFilter?: stri
       if (fetchError) throw fetchError;
       if (data) {
         setEvents(data);
+        setKnownFor(cacheKey);
+        setFailedFor(null);
+        setError(null);
         freshKey.current = cacheKey;
         setOfflineItem(cacheKey, data).catch(() => {});
         hasLoadedOnce.current = true;
       }
     } catch (err: any) {
-      if (bandRef.current === bandId) setError(err);
+      if (bandRef.current === bandId) {
+        setError(err);
+        setFailedFor(cacheKey);
+      }
     } finally {
       if (bandRef.current === bandId) setLoading(false);
     }
@@ -1545,7 +1562,9 @@ export const useExpandedEventsData = (bandId: string | null, statusFilter?: stri
 
   useRefetchOnRoleChange(() => fetchEvents(true));
 
-  return { events, loading, error, refetch: fetchEvents };
+  useCatchUpWhen(failedFor === cacheKey, () => fetchEvents(true));
+
+  return { events, loading, error, unread: failedFor === cacheKey && knownFor !== cacheKey, refetch: fetchEvents };
 };
 
 type QuotesData = {
@@ -1643,6 +1662,7 @@ export const useExpandedQuotesData = (bandId: string | null) => {
   }, [fetchData]);
 
   useRefetchOnRoleChange(fetchData);
+  useCatchUpWhen(sameKey && !!error, fetchData);
 
   return { quotes: data.quotes, stats: data.stats, loading: sameKey ? loading : true, error: sameKey ? error : null, refetch: fetchData };
 };
@@ -1934,6 +1954,7 @@ export const useRehearsalPolls = (bandId: string | null, userId?: string | null,
     const request = ++requestRef.current;
     if (!isAuthenticated || !bandId) {
       setPolls([]);
+      setError(null);
       setLoading(false);
       return;
     }
@@ -1941,11 +1962,13 @@ export const useRehearsalPolls = (bandId: string | null, userId?: string | null,
     if (shownBandRef.current !== bandId) {
       shownBandRef.current = bandId;
       setPolls([]);
+      setError(null);
     }
     setLoading(true);
     const { data, error: fetchErr } = await rehearsalPollsService.getRehearsalPolls(bandId, userId, viewerIsAdmin);
     if (request !== requestRef.current) return;
-    setPolls(data || []);
+    // A failed refresh keeps the polls already read.
+    if (data) setPolls(data);
     setError(fetchErr);
     setLoading(false);
   }, [isAuthenticated, bandId, userId, viewerIsAdmin]);
@@ -1964,6 +1987,8 @@ export const useRehearsalPolls = (bandId: string | null, userId?: string | null,
 
     return unsubscribe;
   }, [isAuthenticated, bandId, fetchPolls]);
+
+  useCatchUpWhen(!!error, fetchPolls);
 
   return { polls, loading, error, refetch: fetchPolls };
 };

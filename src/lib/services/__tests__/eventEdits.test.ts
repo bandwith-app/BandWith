@@ -115,6 +115,16 @@ describe('saveEventFields', () => {
     expect(updateEvent).not.toHaveBeenCalled();
     expect(enqueueMutation).toHaveBeenCalledWith('update_event', { eventId: 'e1', updates: { notes: 'x', _isPendingSync: true }, opened: {} });
   });
+
+  // Dec 23: a write with no answer ends after 15 s. It waits like the others; a refusal is still said.
+  it('no answer from the server: queued too; a refusal is not', async () => {
+    updateEvent.mockResolvedValueOnce({ data: null, error: { message: 'TypeError: request timed out (write)', code: '' } } as never);
+    expect(await saveEventFields('e1', { updates: { notes: 'x' }, opened: {} }, 'Wedding')).toMatchObject({ error: null, offline: true });
+    expect(enqueueMutation).toHaveBeenCalledTimes(1);
+    updateEvent.mockResolvedValueOnce({ data: null, error: { message: 'permission denied', code: '42501' } } as never);
+    expect((await saveEventFields('e1', { updates: { notes: 'x' }, opened: {} }, 'Wedding')).error).toBeTruthy();
+    expect(enqueueMutation).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('cancelled by another admin while a card was open (review 4)', () => {

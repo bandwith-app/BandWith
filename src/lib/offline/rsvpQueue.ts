@@ -1,6 +1,7 @@
 import { answerOwnInvite, readOwnAnswerRow, respondToEventInvite, type EventMember } from '@/lib/services/events';
 import type { SeriesSeen } from '@/lib/inviteWhen';
 import { isOfflineError } from './networkErrors';
+import { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
 import {
   answersLeftCount, enqueueMutation, forgetOwnAnswerRequest, getPendingMutations, isAnswerSending, isOtherAccountError, isTransientSyncError,
   markAnswerSending, newerOtherAnswer, ownAnswerRequests, removeAnswerRequest, removeMutation, reserveOwnAnswerRequest,
@@ -163,7 +164,9 @@ const sendNow = async ({ owner, membershipId, status, meta, requestId, own, olde
   const notWritten = async (sent: boolean) => {
     if (sent || !again) await forgetOwnAnswerRequest(eventId, requestId, owner);
   };
-  const row = await readOwnAnswerRow(eventId, membershipId ? { memberId: membershipId } : { userId: owner });
+  // No answer in 4 s counts as no signal: the tap is kept, never a spinner (Dec 23).
+  const read = await beforeCutoff(readOwnAnswerRow(eventId, membershipId ? { memberId: membershipId } : { userId: owner }), Date.now() + SEND_CUTOFF_MS);
+  const row: Awaited<ReturnType<typeof readOwnAnswerRow>> = read.done ? read.value : { data: null, error: new TypeError('request timed out') };
   if (row.error) {
     // No signal: kept with what this phone has (its row as last read).
     // Kept with the row as the member saw it (none known: never answered, rev6 #4).

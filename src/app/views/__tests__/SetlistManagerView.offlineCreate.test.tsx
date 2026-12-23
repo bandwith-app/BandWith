@@ -29,8 +29,11 @@ vi.mock('@/lib/supabase', async () => {
     getSessionOfflineSafe: async () => ({ session: { user }, offline: true }),
   };
 });
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'band-1', name: 'Hudson Line' }, isAdmin: true }) }));
-vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me', email: 'me@example.com' }, profile: null }) }));
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'band-1', name: 'Hudson Line' }, isAdmin: true }), useOptionalBand: () => undefined }));
+vi.mock('@/lib/AuthContext', () => {
+  const auth = () => ({ user: { id: 'me', email: 'me@example.com' }, profile: null });
+  return { useAuth: auth, useOptionalAuth: auth };
+});
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
@@ -150,5 +153,27 @@ describe('317: Repertoire with no signal', () => {
     await waitFor(() => expect(rowOf('Rooftop Session').dataset.repertoireRow).toBe('notSaved'));
     fireEvent.click(rowOf('Rooftop Session'));
     expect(await screen.findByRole('button', { name: 'Edit' })).toBeTruthy();
+  }, 30000);
+
+  // Partner, Dec 23: Ready → Learning with no signal went back by itself, its error under the page.
+  it('Back to learning: the song is Learning at once, waiting to send, and said over the page', async () => {
+    const said: string[] = [];
+    const hear = (e: Event) => said.push((e as CustomEvent<{ message: string }>).detail.message);
+    window.addEventListener('bw:toast', hear);
+    render(<SetlistManagerView onClose={() => {}} />);
+    fireEvent.click(await screen.findByText('Harlem Nocturne'));
+    const songPage = await screen.findByTestId('song-page');
+    fireEvent.click(within(songPage).getByRole('button', { name: 'Options' }));
+    await act(async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Back to learning' }));
+    });
+    await waitFor(() => expect(said).toEqual(['Saved on this phone, sent when you’re back online.']));
+    window.removeEventListener('bw:toast', hear);
+    expect(queued().map((m) => m.type)).toEqual(['edit_song']);
+    expect(queued()[0].payload).toMatchObject({ songId: 'song-a', base: { status: 'ready' }, draft: { status: 'learning' } });
+    await waitFor(() => expect(within(rowOf('Harlem Nocturne')).getByText('Waiting to send')).toBeTruthy());
+    // Its page still opens and works: now it offers Mark as ready.
+    fireEvent.click(within(screen.getByTestId('song-page')).getByRole('button', { name: 'Options' }));
+    expect(await screen.findByRole('button', { name: 'Mark as ready' })).toBeTruthy();
   }, 30000);
 });

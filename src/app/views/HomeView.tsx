@@ -39,7 +39,10 @@ import { useMyDateHolds, useMyQuoteReminders } from '@/app/hooks/useDateHolds';
 import { ackQuoteReminder, confirmedEventIds, shownReminders } from '@/lib/quoteReminders';
 import { holdDay, holdPlace, holdTime } from '@/lib/dateHolds';
 import { yourTurn, TURN_PHONE_LIMIT } from '@/lib/yourTurn';
-import { useMyTodos } from '@/lib/services/myTodos';
+import { useMyTodos, useMyTodosUnread } from '@/lib/services/myTodos';
+import { todosChanged } from '@/lib/todos';
+import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
+import { DATE_HOLDS_CHANGED } from '@/lib/dateHolds';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
 import { bandMarks } from '@/lib/bandColor';
@@ -97,7 +100,23 @@ interface DashboardData {
   recentQuotes: any[];
 }
 
+/** What could not be read and has no kept copy: unknown, never 0 or "nothing". */
+export interface HomeUnread {
+  /** The dates: gigs and rehearsals. */
+  dates?: boolean;
+  /** An admin's "Booked". */
+  revenue?: boolean;
+  /** A member's own numbers. */
+  mine?: boolean;
+  quotes?: boolean;
+  /** A read behind Your turn failed (dates, line-ups, polls, quotes). */
+  turn?: boolean;
+}
+
 interface HomeViewProps {
+  unread?: HomeUnread;
+  /** Ask again for what `unread` names. */
+  onRetryUnread?: () => void;
   selectedBand: Band;
   /** The events read failed (Dec 20 feedback 87/303): Next up says so, never "No upcoming dates". */
   eventsLoadFailed?: boolean;
@@ -331,6 +350,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenMyMoney,
   onExtendSeries,
   day,
+  unread,
+  onRetryUnread,
 }) => {
   useCurrency(); // re-render money labels when the band currency changes
   const t = useT();
@@ -548,14 +569,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const practiseBadge = useOptionalNewBadge('to-practise');
   const practiseGroups = useMemo(() => splitHidden(practiseAll, bandNotes.hidden).home, [practiseAll, bandNotes.hidden]);
   // Possible gigs still at quote stage (178): members keep the date free.
-  const [dateHolds] = useMyDateHolds(!isSolo);
+  const [dateHolds, , holdsUnread] = useMyDateHolds(!isSolo);
   // Duo Laptop pose: Home sits under the desk, so a hold opens in a sheet.
   const [holdSheetId, setHoldSheetId] = useState<string | null>(null);
   const holdInSheet = dateHolds?.find((h) => h.eventId === holdSheetId) ?? null;
   // A quote accepted (246): admins "create the gig" (this band's quotes),
   // members "Date confirmed" until Got it. A confirmed date is no longer a
   // possible gig to answer.
-  const [quoteReminders, setQuoteReminders] = useMyQuoteReminders(!isSolo);
+  const [quoteReminders, setQuoteReminders, remindersUnread] = useMyQuoteReminders(!isSolo);
   const dueReminders = useMemo(() => shownReminders(quoteReminders, contextBand?.id), [quoteReminders, contextBand?.id]);
   const confirmedIds = useMemo(() => confirmedEventIds(quoteReminders), [quoteReminders]);
   const ackDate = useCallback(
@@ -630,6 +651,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
   })();
   // To-dos given to me: read again whenever Home is.
   const myTodos = useMyTodos(currentUserId, isSolo ? null : contextBand?.id, dashboardData?.upcomingEvents);
+  const todosUnread = useMyTodosUnread(currentUserId, isSolo ? null : contextBand?.id);
+  const turnUnread = !!(unread?.turn || (payoutsStatus.failed && !payoutsDueRaw) || holdsUnread || remindersUnread || todosUnread);
+  const retryTurn = () => {
+    onRetryUnread?.();
+    window.dispatchEvent(new CustomEvent(PAYOUTS_CHANGED));
+    window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED));
+    todosChanged();
+  };
   const turnItems = useMemo(
     () =>
       yourTurn({
@@ -713,7 +742,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       nextGig={deskNextGig}
       isAdmin={!!isAdmin}
       // A-2: Home's own Your turn (same rows, same actions, "Got it" included).
-      turn={<YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} />}
+      turn={<YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} unread={turnUnread} onRetry={retryTurn} />}
       // A-4: what the buttons open for this role (BottomNavigation's create menu says the same).
       gigIsPersonal={!isAdmin || isSolo}
       rehearsalIsProposal={!isAdmin && !isSolo}
@@ -936,19 +965,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
     ? { done: setUpTools.filter((tool) => tool.state === 'filled').length, total: setUpTools.length }
     : null;
 
+  // Unread numbers show "—" with an empty meter.
+  const gigsUnread = !!(unread?.dates || (!isAdmin && unread?.mine));
+  const rehearsalsUnread = !!unread?.dates && rehearsalCount === 0;
+  const metric = (isUnread: boolean | undefined, value: string | number) => (dashboardLoading ? '-' : isUnread ? '—' : value);
   const metricsGrid = (
     <div className={cn('grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8 gap-y-8', day && '@min-[760px]:grid-cols-4')}>
         <Metric
           label={t('CONFIRMED GIGS')}
           kind="gig"
-          value={dashboardLoading ? '-' : confirmedCount}
-          fill={countFill(confirmedCount)}
+          value={metric(gigsUnread, confirmedCount)}
+          fill={gigsUnread ? 0 : countFill(confirmedCount)}
           onClick={() => onFilterEvents ? onFilterEvents('GIGS') : onViewChange?.('Events')}
         />
         <Metric
           label={t('UPCOMING REHEARSALS')}
           kind="rehearsal"
-          value={dashboardLoading ? '-' : rehearsalCount}
+          value={metric(rehearsalsUnread, rehearsalCount)}
           fill={countFill(rehearsalCount)}
           onClick={() => onFilterEvents ? onFilterEvents('REHEARSALS') : onViewChange?.('Events')}
         />
@@ -957,15 +990,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <Metric
               label={t('ACTIVE QUOTES')}
               kind="quote"
-              value={dashboardLoading ? '-' : quotesCount}
-              fill={countFill(quotesCount)}
+              value={metric(unread?.quotes, quotesCount)}
+              fill={unread?.quotes ? 0 : countFill(quotesCount)}
               onClick={() => setExpandedCard('quotes')}
             />
             <Metric
               // The band's fees of the year, called Booked in Analytics too: it opens there.
               label={t('BOOKED · {year}', { year: memberStats?.year ?? new Date().getFullYear() })}
-              value={dashboardLoading ? '-' : revenueDots}
-              fill={revenueFill}
+              value={metric(unread?.revenue, revenueDots)}
+              fill={unread?.revenue ? 0 : revenueFill}
               onClick={onQuickAction ? () => onQuickAction('View Analytics') : undefined}
             />
           </>
@@ -973,14 +1006,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <>
             <Metric
               label={t('PAY COMING UP')}
-              value={dashboardLoading ? '-' : formatRevenue(memberStats?.confirmedFee || 0).replace('.0k', 'k')}
-              fill={(memberStats?.confirmedFee || 0) / Math.max((memberStats?.confirmedFee || 0) + (memberStats?.pendingFee || 0), 1)}
+              value={metric(unread?.mine, formatRevenue(memberStats?.confirmedFee || 0).replace('.0k', 'k'))}
+              fill={unread?.mine ? 0 : (memberStats?.confirmedFee || 0) / Math.max((memberStats?.confirmedFee || 0) + (memberStats?.pendingFee || 0), 1)}
               onClick={onOpenMyMoney ? () => onOpenMyMoney() : undefined}
             />
             <Metric
               label={t('PLAYED · {year}', { year: memberStats?.year ?? new Date().getFullYear() })}
-              value={dashboardLoading ? '-' : formatRevenue(memberStats?.totalEarned || 0).replace('.0k', 'k')}
-              fill={(memberStats?.totalEarned || 0) / Math.max((memberStats?.totalEarned || 0) + (memberStats?.confirmedFee || 0), 1)}
+              value={metric(unread?.mine, formatRevenue(memberStats?.totalEarned || 0).replace('.0k', 'k'))}
+              fill={unread?.mine ? 0 : (memberStats?.totalEarned || 0) / Math.max((memberStats?.totalEarned || 0) + (memberStats?.confirmedFee || 0), 1)}
               onClick={onOpenMyMoney ? () => onOpenMyMoney() : undefined}
             />
           </>
@@ -1084,8 +1117,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {/* A-9: on the day of the next gig, it comes first on one column (its Live button in sight). */}
           {!twoCol && !day && gigDay && nextUpSection}
           {/* A-5: under Get started, no "You're all caught up" for a band with nothing in it yet. */}
-          {(turnItems.length > 0 || !getStartedSteps) && (
-            <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} limit={twoCol ? undefined : TURN_PHONE_LIMIT} />
+          {(turnItems.length > 0 || turnUnread || !getStartedSteps) && (
+            <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} onRetry={retryTurn} />
           )}
           {practiseAll.length > 0 && contextBand?.id && (
             // Q4: every song to practise, the hidden ones too (Show on Home there).

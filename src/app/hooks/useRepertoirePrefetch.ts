@@ -6,10 +6,12 @@ import { refreshKeptRepertoire } from '@/lib/offline/repertoire';
 import { onCellular } from './useLivePackPrefetch';
 
 /**
- * The apps, with "Automatic download" on (Settings → Offline & live): each
- * band's songs, lyrics and setlists are brought up to date on this phone once
- * a day, so Repertoire opens offline even if it wasn't opened there before.
- * Text only: recordings come down when someone asks.
+ * The apps: each band's songs, lyrics and setlists are kept up to date on
+ * this phone, so Repertoire and every setlist open offline even if they
+ * weren't opened there before (partner, Dec 23: a setlist missing offline).
+ * Text only (under 1 MB for 700 songs), so it doesn't wait for "Automatic
+ * download" (Settings → Offline & live), which is about gigs and recordings;
+ * "Wi-Fi only" is still respected.
  */
 export function useRepertoirePrefetch(userId: string | null | undefined, bandIds: string[] | null) {
   const busy = useRef(false);
@@ -19,7 +21,7 @@ export function useRepertoirePrefetch(userId: string | null | undefined, bandIds
     let alive = true;
     const run = async () => {
       const choice = readChoice(userId);
-      if (busy.current || !choice.auto || navigator.onLine === false || (choice.wifiOnly && onCellular())) return;
+      if (busy.current || navigator.onLine === false || (choice.wifiOnly && onCellular())) return;
       busy.current = true;
       try {
         for (const id of key.split(',')) {

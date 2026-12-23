@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 /*
@@ -39,6 +39,10 @@ vi.mock('@/lib/songDraftSave', () => ({ saveSongDraft: edit.draft }));
 import { SongPage, type SongPageProps } from '../SongPage';
 import { SongInfoSheet } from '../SongSectionSheets';
 import type { Song } from '@/lib/services/songs';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+
+// Signed in, as the app says it to the offline queue (a song's save looks there first).
+beforeEach(() => setOfflineQueueUser('me'));
 
 const song = {
   id: 'song-1',

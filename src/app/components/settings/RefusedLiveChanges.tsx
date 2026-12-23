@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { eventChangeText } from '@/lib/offline/droppedEventChange';
 import { unitText } from '@/lib/eventRowWords';
 import { sendMineAgain } from '@/lib/offline/mineAgain';
+import { queueRefusedAgain } from '@/lib/offline/repertoireQueue';
+import { requestSync } from '@/lib/offline/syncNow';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import {
@@ -156,6 +158,20 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
     await sendMineAgain(userId, op).catch(() => setNotSent(refusedId(op)));
     sending.current = false;
   };
+  // A song's field a bandmate changed too (Dec 23): mine goes again, over theirs.
+  const songMine = async (op: RefusedLiveOp) => {
+    if (sending.current || op.kind !== 'repertoire' || !userId) return;
+    sending.current = true;
+    setNotSent(null);
+    try {
+      await queueRefusedAgain(op.mutation, userId, true);
+      removeRefusedLiveOp(userId, refusedId(op));
+      requestSync(true);
+    } catch {
+      setNotSent(refusedId(op));
+    }
+    sending.current = false;
+  };
   const undo = () => {
     // Only into the list of the account that removed it, and only while it is the one shown.
     if (!removed || removed.uid !== userId || uidRef.current !== removed.uid) {
@@ -194,12 +210,17 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
         {ops.map((op, i) => {
           const rid = refusedId(op);
           const text = refusedText(op, t, titles);
+          const songClash = op.kind === 'repertoire' && op.what === 'songEdit' && op.reason === 'changed';
+          const pick = (op.kind === 'eventChange' && !!op.clash) || songClash;
           const short = text.length > 60 ? `${text.slice(0, 59)}…` : text;
           return (
             <li key={rid} className={cn('flex flex-col gap-2 py-2 border-b border-border last:border-b-0 min-w-0')}>
               <span className="bw-body-sm whitespace-pre-wrap break-words select-text">{text}</span>
               {op.kind === 'eventChange' && op.clash && (
                 <span className="bw-body-sm text-muted-foreground">{t('This was changed elsewhere too, so yours wasn’t saved. Now it’s: {value}', { value: unitText(op.clash.unit, op.clash.theirs, t) })}</span>
+              )}
+              {songClash && (
+                <span className="bw-body-sm text-muted-foreground">{t('This was changed elsewhere too, so yours wasn’t saved. Pick the one to keep.')}</span>
               )}
               {op.kind === 'eventChange' && op.reason === 'changed' && !op.clash && (
                 <span className="bw-body-sm text-muted-foreground">{t('Someone else changed the fees of this gig meanwhile, so yours weren’t saved.')}</span>
@@ -211,13 +232,13 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
                 <button type="button" data-rid={rid} className={pill} aria-label={t('Copy change: {change}', { change: short })} onClick={() => void copy(rid, text)}>
                   {copied === rid ? t('Copied') : t('Copy')}
                 </button>
-                {op.kind === 'eventChange' && op.clash && (
-                  <button type="button" className={pill} aria-label={`${t('Use mine')}: ${short}`} onClick={() => void keepMine(op)}>
+                {pick && (
+                  <button type="button" className={pill} aria-label={`${t('Use mine')}: ${short}`} onClick={() => void (songClash ? songMine(op) : keepMine(op))}>
                     {t('Use mine')}
                   </button>
                 )}
-                <button type="button" className={pill} aria-label={op.kind === 'eventChange' && op.clash ? `${t('Keep theirs')}: ${short}` : t('Remove change: {change}', { change: short })} onClick={() => remove(op, i)}>
-                  {op.kind === 'eventChange' && op.clash ? t('Keep theirs') : t('Remove')}
+                <button type="button" className={pill} aria-label={pick ? `${t('Keep theirs')}: ${short}` : t('Remove change: {change}', { change: short })} onClick={() => remove(op, i)}>
+                  {pick ? t('Keep theirs') : t('Remove')}
                 </button>
               </span>
               <span className="bw-body-sm text-destructive" aria-live="polite">

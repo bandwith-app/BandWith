@@ -1,10 +1,9 @@
 /**
  * Case 42 on a wide screen: a save that fails is said where you work (above the
- * editor's Save), not a second time over the list; an older error goes away once
- * a change is saved.
+ * editor's Save), not a second time over the list.
  */
 import React from 'react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi, beforeEach } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('@/lib/BandContext', () => ({
@@ -37,11 +36,18 @@ globalThis.ResizeObserver = class {
 
 import { SetlistManagerView } from '../SetlistManagerView';
 import { updateSong } from '@/lib/services/songs';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+
+// Signed in, as the app says it to the offline queue (a song's save looks there first).
+beforeEach(() => setOfflineQueueUser('me'));
 
 afterEach(cleanup);
 const ERROR = /Could not update the song/;
 
-it('from the editor: said there only; from the menu: over the list, until a change is saved', async () => {
+it('from the editor: said there only; from the menu: over the page (Dec 23: the list under it was never seen)', async () => {
+  const said: string[] = [];
+  const hear = (e: Event) => said.push((e as CustomEvent<{ message: string }>).detail.message);
+  window.addEventListener('bw:toast', hear);
   render(<SetlistManagerView onClose={() => {}} />);
   fireEvent.click(await screen.findByText('Ferry Lights'));
   await screen.findByText('the song page');
@@ -49,10 +55,12 @@ it('from the editor: said there only; from the menu: over the list, until a chan
   let ok: boolean | undefined;
   await act(async () => void (ok = await page.set!(SONG, 'learning', { quiet: true })));
   expect(ok).toBe(false);
-  expect(screen.queryByText(ERROR)).toBeNull();
+  expect(said).toEqual([]);
   await act(async () => void (await page.set!(SONG, 'learning')));
-  expect(screen.getByText(ERROR)).toBeTruthy();
+  expect(said).toHaveLength(1);
+  expect(said[0]).toMatch(ERROR);
   vi.mocked(updateSong).mockResolvedValue({ data: SONG, error: null } as never);
   await act(async () => void (await page.set!(SONG, 'learning')));
-  expect(screen.queryByText(ERROR)).toBeNull();
+  expect(said).toHaveLength(1);
+  window.removeEventListener('bw:toast', hear);
 });

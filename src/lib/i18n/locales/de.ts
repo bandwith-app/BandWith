@@ -6568,7 +6568,7 @@ const dict: Dictionary = {
   "Delete all saved recordings?": "Alle gespeicherten Aufnahmen löschen?",
   "Only from this device: they stay in the band’s songs.": "Nur von diesem Gerät: In den Songs der Band bleiben sie.",
   "Delete recordings": "Aufnahmen löschen",
-  "Your bands’ songs and lyrics, and every setlist of your next 7 days, updated by itself": "Songs und Texte deiner Bands und jede Setlist der nächsten 7 Tage, automatisch aktuell",
+  "Every setlist of your next 7 days with its files, updated by itself": "Jede Setlist der nächsten 7 Tage mit ihren Dateien, automatisch aktuell",
   "On this device": "Auf diesem Gerät",
   "Saved on this device": "Auf diesem Gerät gespeichert",
   "It plays with no internet.": "Spielt ohne Internet.",
@@ -6770,6 +6770,7 @@ const dict: Dictionary = {
   "A new gig or rehearsal": "Ein neuer Gig oder eine neue Probe",
   "Changed: {title}": "Geändert: {title}",
   "Changes to a gig or rehearsal": "Änderungen an einem Gig oder einer Probe",
+  "Your answer to an invite": "Deine Antwort auf eine Einladung",
   "A gig or rehearsal deleted": "Ein Gig oder eine Probe gelöscht",
   "A note on a song": "Eine Notiz zu einem Song",
   "A note deleted": "Eine Notiz gelöscht",
@@ -7357,6 +7358,9 @@ const dict: Dictionary = {
   "To put this gig back, switch to {band} first.": "Um diesen Gig wieder anzusetzen, wechsle zuerst zu {band}.",
   // 317: songs and setlists made with no signal.
   "Waiting to send": "Wartet auf Senden",
+  "No answer from the server. It may have been saved: check before you try again.": "Keine Antwort vom Server. Vielleicht wurde es gespeichert: Prüf das, bevor du es noch einmal versuchst.",
+  "You’re offline. A new file needs a connection: nothing is lost, save again when you’re back online.": "Du bist offline. Für eine neue Datei brauchst du eine Verbindung: Nichts geht verloren, speichere noch einmal, wenn du wieder online bist.",
+  "Song changes": "Songänderungen",
   "No answer from the server. Saved on this phone, it will be sent when the signal is back.": "Keine Antwort vom Server. Auf diesem Handy gespeichert, wird gesendet, sobald das Signal zurück ist.",
   "Files need a connection. Add the song now and the file later.": "Dateien brauchen eine Verbindung. Füge den Song jetzt hinzu und die Datei später.",
   "Add without the file": "Ohne die Datei hinzufügen",
@@ -7950,6 +7954,8 @@ const dict: Dictionary = {
   "{done} of {total} set up": "{done} von {total} eingerichtet",
   "Set these up once. Every gig and rehearsal uses them.": "Einmal einrichten. Jeder Gig und jede Probe nutzt sie.",
   "Set up|button": "Einrichten",
+  "Couldn’t check what’s waiting for you.": "Was auf dich wartet, konnte nicht geprüft werden.",
+  "Couldn’t load your notifications": "Deine Benachrichtigungen konnten nicht geladen werden",
 };
 
 export default dict;

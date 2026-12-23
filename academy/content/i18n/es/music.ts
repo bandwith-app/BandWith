@@ -2079,7 +2079,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Abre el menú, toca **Ajustes y cuenta** y luego **Sin conexión y en vivo**.",
-            "Activa **Descarga automática** para recibir solas las canciones y letras de tus bandas y todas las setlists de tus próximos 7 días. Desactívala para que se te pregunte en cada concierto.",
+            "Activa **Descarga automática** para recibir solas todas las setlists de tus próximos 7 días, con sus archivos. Desactívala para que se te pregunte en cada concierto.",
             "Activa **Solo con Wi-Fi** si las descargas automáticas deben esperar al Wi-Fi en este dispositivo.",
             "**Espacio usado** muestra cuántas setlists se guardan y cuánto espacio ocupan, por ejemplo «2 setlists · 1,4 MB».",
             "Para liberar el espacio, toca **Borrar todo** y luego otra vez **Borrar todo** para confirmar. Las setlists vuelven cuando abres el concierto con señal. **Grabaciones** muestra el audio de las canciones guardado en este dispositivo; **Borrar grabaciones** lo quita solo de aquí.",
@@ -2090,7 +2090,8 @@ const music: AreaText = {
           items: [
             "**Descarga automática** sigue a tu cuenta en todos los dispositivos. **Solo con Wi-Fi** y lo que se guarda son solo de este dispositivo.",
             "El texto de una setlist ocupa poco. Tus propios archivos de las canciones ocupan la mayor parte del espacio.",
-            "El Repertorio también se abre sin señal, con las canciones, letras y setlists que cargó por última vez en este dispositivo.",
+            "El Repertorio también se abre sin señal. Las apps de móvil y tablet mantienen al día solas las canciones, letras y setlists de tus bandas, también con **Descarga automática** desactivada; en la web tienes lo que se cargó por última vez en este dispositivo.",
+            "Los admins pueden cambiar una canción o una setlist sin señal: muestra “Pendiente de envío” y llega a la banda cuando vuelve la señal.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Ajustes › Sin conexión y en vivo: Descarga automática, Solo con Wi-Fi y Espacio usado." },

@@ -39,6 +39,10 @@ import { ChordImportSheet } from '@/app/components/rehearsal/ChordImportSheet';
 import type { Song } from '@/lib/services/songs';
 import { changedFields, draftOf } from '@/lib/songDraft';
 import { keptEditOf, readKeptEdit, songEditorDraftKey } from '@/lib/songEditorDraft';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+
+// Signed in, as the app says it to the offline queue (a song's save looks there first).
+beforeEach(() => setOfflineQueueUser('me'));
 
 const PAGE = 'Paper Boats Lyrics\nPaper boats on a rainy street\nSailing slow on tired feet\n\nFloat away, float away\nBoats of yesterday\n\nLanterns on a sleeping town\nRain is slowly coming down\n\nFloat away, float away\nBoats of yesterday12Embed';
 const NAMED = '# Verse 1\nPaper boats on a rainy street\nSailing slow on tired feet\n\n# Chorus\nFloat away, float away\nBoats of yesterday\n\n# Verse 2\nLanterns on a sleeping town\nRain is slowly coming down\n\n# Chorus\nFloat away, float away\nBoats of yesterday';

@@ -9,6 +9,7 @@ import { signupSourceMeta } from './signupSource';
 import { authStorageKey, supabaseClientUrl } from './supabaseEndpoint';
 import { capacitorSecureStore, createNativeSessionStorage } from './nativeSessionStorage';
 import { syncedFetch } from './lastSynced';
+import { writeDeadlineFetch } from './writeDeadline';
 import { answerNotingFetch, setServerProbe } from './offline/networkState';
 
 // The project host (<ref>.supabase.co): native apps connect here, and the
@@ -72,7 +73,8 @@ export const supabase = isDemoMode
     // Offline phase 1: every database answer notes the time, for the offline bar (lastSynced.ts).
     // Codex review 12-13 A4: any answer from the server ends an "offline"
     // that a hung request reported (networkState.ts).
-    global: { fetch: planAwareFetch(recoveryExchangeFetch(refreshDeadlineFetch(syncedFetch(answerNotingFetch(fetch.bind(globalThis)))))) },
+    // Dec 23: a write with no answer ends after 15 s, never a form that stays closed (writeDeadline.ts).
+    global: { fetch: planAwareFetch(recoveryExchangeFetch(refreshDeadlineFetch(syncedFetch(answerNotingFetch(writeDeadlineFetch(fetch.bind(globalThis))))))) },
   }
 );
 

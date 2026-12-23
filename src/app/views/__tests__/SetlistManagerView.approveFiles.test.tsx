@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 // Audit 09 #5: "Approve · learning" / "Mark as ready" changed only the status,
@@ -46,6 +46,10 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { SetlistManagerView } from '../SetlistManagerView';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+
+// Signed in, as the app says it to the offline queue (a song's save looks there first).
+beforeEach(() => setOfflineQueueUser('admin-1'));
 
 afterEach(() => {
   cleanup();
@@ -105,8 +109,13 @@ describe('Approving a suggested song from its menu', () => {
     svc.getSongs.mockResolvedValue({ data: [suggested], error: null });
     svc.fit.mockResolvedValue(false);
     render(<SetlistManagerView onClose={() => {}} />);
+    // Over the song's page, which covers the list (Dec 23).
+    const said: string[] = [];
+    const hear = (e: Event) => said.push((e as CustomEvent<{ message: string }>).detail.message);
+    window.addEventListener('bw:toast', hear);
     await songOption(/empire state of mind/i, /approve · learning/i);
-    expect(await screen.findByText('Band storage is full: free up space to add this file.')).toBeTruthy();
+    await waitFor(() => expect(said).toEqual(['Band storage is full: free up space to add this file.']));
+    window.removeEventListener('bw:toast', hear);
     expect(svc.updateSong).not.toHaveBeenCalled();
     expect(svc.adopt).not.toHaveBeenCalled();
   });

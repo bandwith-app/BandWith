@@ -53,6 +53,10 @@ import { OPEN_SONG_SECTION, SongPage, type SongPageProps } from '../SongPage';
 import type { Song } from '@/lib/services/songs';
 import type { SongDraft } from '@/lib/songDraft';
 import { APP_TOAST_EVENT } from '@/lib/appToast';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+
+// Signed in, as the app says it to the offline queue (a song's save looks there first).
+beforeEach(() => setOfflineQueueUser('me'));
 
 const song = {
   id: 'song-1',
@@ -191,16 +195,59 @@ describe('Timing: one Save for tempo, meter and count-in (case 41)', () => {
   });
 });
 
+describe('no signal (partner, Dec 23)', () => {
+  const setOnline = (on: boolean) => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => on });
+  const queue = () => JSON.parse(localStorage.getItem('bw:offline_queue:me') || '[]') as { type: string; payload: any }[];
+  const toasts: string[] = [];
+  const hear = (e: Event) => toasts.push((e as CustomEvent<{ message: string }>).detail.message);
+  beforeEach(() => {
+    localStorage.removeItem('bw:offline_queue:me');
+    toasts.length = 0;
+    window.addEventListener(APP_TOAST_EVENT, hear);
+  });
+  afterEach(() => {
+    setOnline(true);
+    localStorage.removeItem('bw:offline_queue:me');
+    window.removeEventListener(APP_TOAST_EVENT, hear);
+  });
+
+  it('Save keeps it on the phone, says so, and goes back to the song', async () => {
+    edit.save.mockClear();
+    render(<SongPage {...props()} />);
+    const editor = await openEditor('Easy');
+    fireEvent.change(within(editor).getByLabelText('Title'), { target: { value: 'Brooklyn' } });
+    setOnline(false);
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(screen.queryByTestId('song-editor')).toBeNull());
+    expect(edit.save).not.toHaveBeenCalled();
+    expect(queue()).toHaveLength(1);
+    expect(queue()[0]).toMatchObject({ type: 'edit_song', payload: { songId: 'song-1', bandId: 'band-1', draft: { title: 'Brooklyn' }, base: { title: 'Brooklyn Nights' } } });
+    expect(toasts).toEqual(['Saved on this phone, sent when you’re back online.']);
+  });
+
+  it('the save that never answers: 4 s, then the same, never a closed form', async () => {
+    edit.save.mockImplementationOnce(() => new Promise(() => {}));
+    render(<SongPage {...props()} />);
+    const editor = await openEditor('Easy');
+    fireEvent.change(within(editor).getByLabelText('Title'), { target: { value: 'Brooklyn' } });
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(screen.queryByTestId('song-editor')).toBeNull(), { timeout: 6000 });
+    expect(queue()).toHaveLength(1);
+    expect(toasts[0]).toContain('No answer from the server. Saved on this phone');
+  }, 10_000);
+});
+
 describe('a failed save (case 42)', () => {
   it('says so right above Save, keeps the editor open, Try again saves', async () => {
-    edit.save.mockRejectedValueOnce(new Error('Failed to fetch')).mockImplementation(async () => ({ saved: { ...song, title: 'Brooklyn' } }));
+    // (A lost connection is no failure any more: it waits on the phone, see the offline block.)
+    edit.save.mockRejectedValueOnce(new Error('duplicate key value')).mockImplementation(async () => ({ saved: { ...song, title: 'Brooklyn' } }));
     render(<SongPage {...props()} />);
     const editor = await openEditor('Easy');
     fireEvent.change(within(editor).getByLabelText('Title'), { target: { value: 'Brooklyn' } });
     fireEvent.click(saveButton());
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Not saved. Nothing is lost.');
-    expect(alert.textContent).not.toContain('Failed to fetch');
+    expect(alert.textContent).not.toContain('duplicate key');
     // Right above Save, in its bar.
     expect(alert.compareDocumentPosition(saveButton()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByTestId('song-editor')).toBeTruthy();

@@ -2150,7 +2150,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Ouvre le menu, touche **Réglages et compte**, puis **Hors ligne et live**.",
-            "Active **Téléchargement automatique** pour recevoir automatiquement les morceaux et paroles de tes groupes et chaque setlist de tes 7 prochains jours. Désactive-le pour qu’on te demande à chaque concert.",
+            "Active **Téléchargement automatique** pour recevoir automatiquement chaque setlist de tes 7 prochains jours, avec ses fichiers. Désactive-le pour qu’on te demande à chaque concert.",
             "Active **Wi-Fi uniquement** si les téléchargements automatiques doivent attendre le Wi-Fi sur cet appareil.",
             "**Espace utilisé** indique combien de setlists sont gardées et la place qu’elles prennent, par exemple « 2 setlists · 1,4 Mo ».",
             "Pour libérer la place, touche **Tout supprimer**, puis de nouveau **Tout supprimer** pour confirmer. Les setlists reviennent quand tu ouvres le concert avec du réseau. **Enregistrements** montre l’audio des morceaux gardé sur cet appareil ; **Supprimer les enregistrements** le retire d’ici seulement.",
@@ -2161,7 +2161,8 @@ const music: AreaText = {
           items: [
             "**Téléchargement automatique** suit ton compte sur tous tes appareils. **Wi-Fi uniquement** et ce qui est gardé ne valent que pour cet appareil.",
             "Le texte d’une setlist est léger. Ce sont tes propres fichiers sur les morceaux qui prennent le plus de place.",
-            "Le Répertoire s’ouvre aussi sans réseau, avec les morceaux, paroles et setlists chargés la dernière fois sur cet appareil.",
+            "Le Répertoire s’ouvre aussi sans réseau. Les apps pour téléphone et tablette gardent à jour toutes seules les morceaux, paroles et setlists de tes groupes, même avec **Téléchargement automatique** désactivé ; sur le web, tu retrouves ce qui a été chargé la dernière fois sur cet appareil.",
+            "Les admins peuvent modifier un morceau ou une setlist sans réseau : « En attente d’envoi » s’affiche, et le groupe le reçoit au retour du réseau.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Réglages › Hors ligne et live : Téléchargement automatique, Wi-Fi uniquement et Espace utilisé." },

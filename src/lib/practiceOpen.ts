@@ -14,6 +14,8 @@ import { supabase } from './supabase';
 import { currentLyricsDoc, openLyrics, type LyricsDoc } from './lyrics';
 import { practiceDocOf, type PracticeSongRow } from './practiceSession';
 import { readRepertoire } from './offline/repertoire';
+import { waitingSongEdit } from './offline/repertoireQueue';
+import { withSongEdit } from './offline/songEditReplay';
 import { isOfflineError, isServerUnreachable } from './offline/networkErrors';
 import { songFullColumns } from './services/songs';
 import { t } from './i18n';
@@ -25,7 +27,10 @@ const SONG_NOT_READ = () => t('Couldn’t open this song. Check your connection 
 async function keptSong(userId: string | null | undefined, bandId: string, songId: string): Promise<PracticeSongRow | null> {
   try {
     const kept = await readRepertoire(userId, bandId);
-    return (kept?.songs.find((s) => s.id === songId) as PracticeSongRow | undefined) ?? null;
+    const song = kept?.songs.find((s) => s.id === songId);
+    // With what was changed here and still waits to be sent.
+    const edit = song ? await waitingSongEdit(songId) : null;
+    return ((song && edit ? withSongEdit(song, edit) : song) as PracticeSongRow | undefined) ?? null;
   } catch {
     return null;
   }

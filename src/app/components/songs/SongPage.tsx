@@ -43,7 +43,7 @@ import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalL
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { SongReadinessRow } from '@/app/components/songs/LiveReadiness';
 import { LIVE_STEP_OF_CHECK, type LiveStep } from '@/app/components/songs/SongLiveSection';
-import { fileNameOf, SongEditor } from '@/app/components/songs/SongEditor';
+import { fileNameOf, SongEditor, type SetStatusResult } from '@/app/components/songs/SongEditor';
 import { openSuggestChange } from '@/lib/services/songSuggestions';
 import { isStoredSongFile, resolveSongFileUrl } from '@/lib/services/songFiles';
 import { OPEN_SONG_SECTION, splitChordsLink, type SongStep } from '@/lib/songEdit';
@@ -112,7 +112,7 @@ export interface SongPageProps {
   onSpotDone?: (lit: boolean) => void;
   onSuggestChange: (song: Song) => void;
   /** Ready / Learning / approve; resolves false when the status wasn't written (the song keeps its own). */
-  onSetStatus: (song: Song, status: Song['status'], how?: { quiet?: boolean }) => Promise<boolean | void> | boolean | void;
+  onSetStatus: (song: Song, status: Song['status'], how?: { quiet?: boolean }) => Promise<SetStatusResult> | SetStatusResult;
   onDelete: (song: Song) => void;
   onOpenExternal: (song: Song) => void;
   /** More options (e.g. "Copy to my bands"), after the page's own. */

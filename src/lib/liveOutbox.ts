@@ -172,13 +172,15 @@ export type RefusedEventChange = {
  */
 export type RefusedRepertoireChange = {
   kind: 'repertoire';
-  what: 'song' | 'newSetlist' | 'setlist';
+  what: 'song' | 'newSetlist' | 'setlist' | 'songEdit';
   bandId: string;
   /** The song's or setlist's id (made on the phone for a new one). */
+  /** The queued entry's id: refused again with what was changed since, the newer one takes its place. */
+  entry?: string;
   itemId: string;
   title: string;
   words: string;
-  mutation: { type: 'create_song' | 'create_setlist' | 'save_setlist'; payload: unknown };
+  mutation: { type: 'create_song' | 'create_setlist' | 'save_setlist' | 'edit_song'; payload: unknown };
 };
 /**
  * A refused change, with its own id in the list (`rid`). `why`: refused by
@@ -189,7 +191,7 @@ export type RefusedLiveOp = (LiveOp | RefusedGigSetlist | RefusedEventChange | R
   why?: 'refused' | 'stuck';
   /**
    * Refused because someone changed the same thing meanwhile: a Live order (case 244: Use my order /
-   * Keep theirs), a setlist (317), a gig's fees (282). cancelled: the gig was cancelled while it was edited.
+   * Keep theirs), a setlist (317), a song (Dec 23: Use mine / Keep theirs), a gig's fees (282). cancelled: the gig was cancelled while it was edited.
    */
   reason?: 'changed' | 'cancelled';
 };
@@ -271,7 +273,7 @@ export function keepRefused(
   // The same song or setlist filed by two tabs (one took the other's pass over): once.
   if (op.kind === 'repertoire' && list.some((o) => o.kind === 'repertoire' && o.what === op.what && o.itemId === op.itemId && JSON.stringify(o.mutation) === JSON.stringify(op.mutation))) return true;
   // Filed before the app was closed: the newer one takes its place (it has the edits made since).
-  const again = op.kind === 'eventChange' && op.entry ? list.findIndex((o) => o.kind === 'eventChange' && o.entry === op.entry) : -1;
+  const again = (op.kind === 'eventChange' || op.kind === 'repertoire') && op.entry ? list.findIndex((o) => o.kind === op.kind && (o as { entry?: string }).entry === op.entry) : -1;
   if (again < 0 && list.length >= REFUSED_LIMIT) return false;
   const kept = { ...withoutTries(op as LiveOpTries & typeof op), rid: newRid(), ...(why ? { why } : {}), ...(reason ? { reason } : {}) } as RefusedLiveOp;
   if (again >= 0) return writeRefused(userId, list.map((o, i) => (i === again ? { ...kept, rid: refusedId(o) } : o)), op.kind);

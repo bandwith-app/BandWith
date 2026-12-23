@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { AlertCircle, Loader2, MapPin } from '@/app/components/icons';
 import { Card, SearchField, Tag, type TagStyle } from '@/app/components/bw/Screen';
 import { Selector } from '@/app/components/bw/Form';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { EventMark, eventKindOf } from '@/app/components/bw';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
 import { EVENT_FILTERS } from '@/app/data/events';
@@ -21,6 +22,9 @@ interface PendingExpandedProps {
   setEventFilter: (filter: string) => void;
   events?: Event[];
   loading?: boolean;
+  /** The events could not be read and there is no kept copy. */
+  loadFailed?: boolean;
+  onRetry?: () => void;
 }
 
 export const PendingExpanded: React.FC<PendingExpandedProps> = ({
@@ -28,7 +32,9 @@ export const PendingExpanded: React.FC<PendingExpandedProps> = ({
   eventFilter,
   setEventFilter,
   events: realEvents,
-  loading
+  loading,
+  loadFailed,
+  onRetry
 }) => {
   const t = useT();
   useCurrency(); // re-render money labels when the band currency changes
@@ -83,6 +89,7 @@ export const PendingExpanded: React.FC<PendingExpandedProps> = ({
     return t('Upcoming');
   }
   const [query, setQuery] = useState('');
+  const unread = !!loadFailed && !realEvents?.length;
   const q = query.trim().toLowerCase();
   const visibleGroups = q
     ? eventsByDate
@@ -120,7 +127,7 @@ export const PendingExpanded: React.FC<PendingExpandedProps> = ({
       <ExpandedTopBar
         title={t('Pending events')}
         onBack={onClose}
-        meta={<span className="bw-label-sm text-muted-foreground">{realEvents?.length || 0}</span>}
+        meta={<span className="bw-label-sm text-muted-foreground">{unread ? '—' : realEvents?.length || 0}</span>}
       />
 
       <div
@@ -138,7 +145,9 @@ export const PendingExpanded: React.FC<PendingExpandedProps> = ({
           ))}
         </div>
 
-        {loading ? (
+        {unread ? (
+          <LoadFailed message={t('Couldn’t load your dates')} onRetry={onRetry} retrying={loading} />
+        ) : loading ? (
           <div className="flex items-center justify-center py-12">
             <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
           </div>
