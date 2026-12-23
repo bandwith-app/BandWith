@@ -309,7 +309,10 @@ test('@smoke Song only and full screen: the strip lies over the song’s own col
   await shot(app.page, 'song-only');
 });
 
-/** The strip in every frame of a count: its height, anything cut inside it, the words it showed. */
+/**
+ * The strip through a whole count: its height, anything cut inside it, the words it showed. Read in
+ * every frame and at every change: on a slow machine a beat can pass with no frame drawn.
+ */
 const watchCount = (page: Page) =>
   page.evaluate(
     () =>
@@ -318,9 +321,15 @@ const watchCount = (page: Page) =>
         const cut = new Set<string>();
         const numbers: string[] = [];
         let first = false;
+        let over = false;
         const read = () => {
           const s = document.querySelector<HTMLElement>('.bw-countin');
-          if (!s) return heights.size ? done({ heights: [...heights], cut: [...cut], first, numbers }) : void requestAnimationFrame(read);
+          if (over || (!s && !heights.size)) return;
+          if (!s) {
+            over = true;
+            changes.disconnect();
+            return done({ heights: [...heights], cut: [...cut], first, numbers });
+          }
           const box = s.getBoundingClientRect();
           heights.add(Math.round(box.height));
           const button = s.querySelector('.bw-countin-button')?.getBoundingClientRect().left ?? box.right;
@@ -333,9 +342,18 @@ const watchCount = (page: Page) =>
           if (f?.getClientRects().length) first = true;
           const n = s.querySelector('[data-testid="countin-number"]')?.textContent ?? '';
           if (n && n !== numbers[numbers.length - 1]) numbers.push(n);
-          requestAnimationFrame(read);
         };
-        read();
+        // From its first frame on: half built, its size isn't one anybody sees.
+        const changes = new MutationObserver(() => {
+          if (heights.size) read();
+        });
+        // The strip comes and goes on <body>: the whole page is watched.
+        changes.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+        const frame = () => {
+          read();
+          if (!over) requestAnimationFrame(frame);
+        };
+        frame();
       }),
   );
 
@@ -350,7 +368,7 @@ for (const lang of ['de', 'fr'] as const) {
       await play(app, true);
       await expect(number(app.page)).toHaveText(/^\d$/, { timeout: 8_000 });
       await shot(app.page, `${lang}-six-eight`);
-      // On screen for one beat, 0.75 s here: a look once a second can miss it, `seen` reads every frame.
+      // On screen for one beat, 0.75 s here: a look once a second can miss it, `seen` reads every change.
       if (process.env.LIVE_SHOTS) {
         await expect(app.page.locator('.bw-countin-first')).toBeVisible({ timeout: 15_000 });
         await shot(app.page, `${lang}-first-chord`);
