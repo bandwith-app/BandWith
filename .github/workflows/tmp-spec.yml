@@ -1,0 +1,48 @@
+# Temporary: run a few browser tests on GitHub's free Linux instead of this Mac.
+# Copy to .github/workflows/tmp-spec.yml on a branch named tmp/<session>-<topic>, set SPECS, push.
+# Never on a PR branch or in the train: delete the tmp branch when done.
+name: Spec check (temporary)
+on: { push: { branches: ['tmp/**'] } }
+permissions: { contents: read }
+concurrency: { group: '${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  spec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { shard: [1, 2, 3, 4] } }
+    env:
+      SPECS: specs/live-one-hold.spec.ts specs/live-pause.spec.ts specs/rehearsal-session.spec.ts specs/stage-live.spec.ts specs/live-v2-ui.spec.ts specs/live-follow.spec.ts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/e2e-setup
+      - run: pnpm exec playwright test -c e2e/playwright.config.ts $SPECS --retries=0 --shard=${{ matrix.shard }}/4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'spec-${{ matrix.shard }}', path: e2e/.results/, retention-days: 2, include-hidden-files: true, if-no-files-found: ignore }
+  # Unit tests of the area you touched, split in 3. Leave UNIT empty for none.
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { shard: [1, 2, 3] } }
+    env:
+      UNIT: 'src academy'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: if [ -n "$UNIT" ]; then pnpm exec vitest run $UNIT --shard=${{ matrix.shard }}/3; fi
+  types:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc --noEmit -p .
+      - run: pnpm exec tsc --noEmit -p e2e
