@@ -24,13 +24,13 @@ function raise(probe: HTMLElement | null, panes: string): void {
   const was = lifted.get(el);
   const own = was?.own ?? (Number.parseInt(window.getComputedStyle(el).zIndex, 10) || 0);
   let top = own;
-  const over: { pane: HTMLElement; z: number }[] = [];
+  let over: HTMLElement[] = [];
   document.querySelectorAll<HTMLElement>(panes).forEach((other) => {
     if (other === el || other.contains(el) || el.contains(other)) return;
     if (other.getClientRects().length === 0) return;
     const z = Number.parseInt(window.getComputedStyle(other).zIndex, 10);
     if (!Number.isFinite(z) || z < own) return;
-    over.push({ pane: other, z });
+    over.push(other);
     top = Math.max(top, z + 1);
   });
   if (top <= own) return;
@@ -38,11 +38,13 @@ function raise(probe: HTMLElement | null, panes: string): void {
   const inline = was?.inline ?? el.style.zIndex;
   el.style.zIndex = String(Math.min(top, CEILING));
   const mo = typeof MutationObserver === 'undefined' ? null : new MutationObserver(() => {
-    const left = over.filter(({ pane }) => pane.isConnected && pane.getClientRects().length > 0);
+    // Closed, not only hidden: one hidden while a hub is up comes back, and stays under this page.
+    const left = over.filter((pane) => pane.isConnected);
     if (el.isConnected && left.length === over.length) return;
-    over.splice(0, over.length, ...left);
+    over = left;
     if (el.isConnected && left.length) {
-      el.style.zIndex = String(Math.min(Math.max(...left.map((o) => o.z)) + 1, CEILING));
+      const highest = Math.max(...left.map((pane) => Number.parseInt(window.getComputedStyle(pane).zIndex, 10) || 0));
+      el.style.zIndex = String(Math.min(Math.max(highest + 1, own), CEILING));
       return;
     }
     mo?.disconnect();

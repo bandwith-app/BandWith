@@ -52,8 +52,12 @@ describe('a page lifted over a pane that then goes', () => {
     form.el.remove();
     await drawn();
     expect(z(page.el)).toBe(91);
+    // Hidden for a moment (Settings' profile editor while a hub is up): it comes back under the page.
     chat.el.style.display = 'none';
     document.body.appendChild(document.createElement('div'));
+    await drawn();
+    expect(z(page.el)).toBe(91);
+    chat.el.remove();
     await drawn();
     expect(z(page.el)).toBe(80);
   });
