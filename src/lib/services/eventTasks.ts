@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { supabase } from '../supabase';
 import { dueDateFor, todosChanged } from '@/lib/todos';
 import { t } from '@/lib/i18n';
@@ -373,11 +374,15 @@ export function useEventTasks(eventId: string | null | undefined) {
     const mine = ++turn.current;
     const res = await listEventTasks(eventId);
     if (mine !== turn.current) return false;
-    // A read that failed leaves what is on screen (with what waits to be sent).
-    setTasks((prev) => (res.error ? withWaitingTasks(prev, res.waiting ?? [], eventId) : res.data));
-    setError(res.error ? res.error.message : null);
-    if (!res.error) setReadFor(eventId);
-    setLoading(false);
+    // Drawn before the caller hears of it: it then lets go of its own copy, and a row in neither
+    // would leave the page for a moment, with the focus and what is typed in it (gigTodos).
+    flushSync(() => {
+      // A read that failed leaves what is on screen (with what waits to be sent).
+      setTasks((prev) => (res.error ? withWaitingTasks(prev, res.waiting ?? [], eventId) : res.data));
+      setError(res.error ? res.error.message : null);
+      if (!res.error) setReadFor(eventId);
+      setLoading(false);
+    });
     return !res.error;
   }, [eventId]);
 
