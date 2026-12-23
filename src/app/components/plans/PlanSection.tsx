@@ -187,10 +187,10 @@ export const PlanSection: React.FC = () => {
   useEffect(() => {
     if (planBefore.current === planNow) return;
     planBefore.current = planNow;
-    if (!needsManage) return;
+    if (!needsManage || store !== 'apple') return;
     setNeedsManage(false);
     setBuyNote(null);
-  }, [planNow, needsManage]);
+  }, [planNow, needsManage, store]);
   // The webhook came after the answer: the plan is on this band after all.
   const arrived = restoreOpen && paying && !!ent?.isPayer && ent.source === store;
   useEffect(() => {

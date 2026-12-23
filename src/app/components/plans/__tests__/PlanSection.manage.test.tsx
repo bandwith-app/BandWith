@@ -22,6 +22,7 @@ const h = vi.hoisted(() => ({
   portalUrl: vi.fn(async () => null),
   invalidatePlan: vi.fn(async () => {}),
   hasOneKeys: [] as string[],
+  band: 'b2',
   playBuild: false,
   web: false,
   webPrices: {} as Record<string, { month?: string; year?: string; yearSaves?: number }>,
@@ -36,7 +37,7 @@ vi.mock('@capacitor/core', async (orig) => ({
   ...(await orig<typeof import('@capacitor/core')>()),
   Capacitor: { getPlatform: () => h.platform ?? (h.store === 'google' ? 'android' : 'ios'), isNativePlatform: () => true },
 }));
-vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: 'b2', name: 'App Review Band' } }) }));
+vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: h.band, name: 'App Review Band' } }) }));
 vi.mock('@/lib/usePlan', () => ({ usePlan: () => h.ent, invalidatePlan: h.invalidatePlan }));
 vi.mock('@/lib/trial', () => ({ useTrialOffer: () => null, startTrial: vi.fn() }));
 vi.mock('@/lib/bandleader', () => ({ bandleaderTakesOver: () => false, useBandleaderOffer: () => ({ eligible: true, cap: 5 }), bandleaderAdvice: () => null }));
@@ -106,8 +107,12 @@ beforeEach(() => {
   h.openExternal.mockClear();
   h.portalUrl.mockClear();
   h.invalidatePlan.mockClear();
-  h.openStoreManage.mockClear();
+  h.openStoreManage.mockReset().mockImplementation(async (s: string) => {
+    await h.openExternal(await h.storeManageUrl(s));
+    return 'page';
+  });
   h.hasOneKeys = [];
+  h.band = 'b2';
 });
 afterEach(cleanup);
 
@@ -178,6 +183,33 @@ describe('Plan: Manage subscription is never out of reach in the store apps', ()
     close();
     await waitFor(() => expect(h.invalidatePlan).toHaveBeenCalledWith('b2'));
     expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('iOS: another band is open when the sheet closes → nothing is said on it', async () => {
+    h.buyInStore.mockResolvedValue({ status: 'error', error: APPLE_HAS_ONE, manage: true });
+    let close!: () => void;
+    h.openStoreManage.mockImplementationOnce(() => new Promise((r) => (close = () => r('sheet'))));
+    const { rerender } = render(<PlanSection />);
+    buyBandleaderMonthly();
+    await waitFor(() => expect(h.openStoreManage).toHaveBeenCalled());
+    h.band = 'b3';
+    rerender(<PlanSection />);
+    close();
+    await waitFor(() => expect(h.invalidatePlan).toHaveBeenCalledWith('b2'));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(manageRow()).toBeNull();
+  });
+
+  it('Android: a plan change leaves the message and its Manage row together', async () => {
+    h.store = 'google';
+    h.buyInStore.mockResolvedValue({ status: 'error', error: PLAY_HAS_ONE, manage: true });
+    const { rerender } = render(<PlanSection />);
+    buyBandleaderMonthly();
+    await screen.findByRole('alert');
+    h.ent = { ...h.ent, plan: 'pro' } as typeof h.ent;
+    rerender(<PlanSection />);
+    expect(screen.getByRole('alert')).toHaveTextContent(PLAY_HAS_ONE);
+    expect(manageRow()).not.toBeNull();
   });
 
   it('iOS: the App Store cannot be opened → the button is free again and the row is there', async () => {
