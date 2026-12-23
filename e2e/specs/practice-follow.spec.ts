@@ -163,6 +163,8 @@ test('Practice with no recording: Pause keeps the place, Resume goes on from the
   await expect(button).toHaveAttribute('data-practice-tempo', 'pause', { timeout: 15_000 });
   await caseShot(app, info.project.name, 'pause-1-playing');
   await expect(litLine(r)).toHaveAttribute('data-line', '0:1', { timeout: 15_000 });
+  // A line lights 0.3 s before its bar (LINE_LEAD_MS), and Pause keeps the bar being played: into that bar first.
+  await app.page.waitForTimeout(600);
   await r.getByRole('button', { name: app.t('Pause'), exact: true }).click();
   const paused = r.getByTestId('practice-paused');
   await expect(paused).toContainText(app.t('Paused'));
