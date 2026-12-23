@@ -28,6 +28,10 @@ const NOT_ON_IOS: Record<string, string> = {
   'You pay for Pro on {band} through Google Play. Cancel it there first, or it keeps renewing. {band} goes back to Free.': 'iOS says another app store (SettingsView.deleteCheck.test.tsx)',
   'Android and the web; it then shows on every device signed in to Google': 'iOS says in the browser (CalendarSyncSection.test.tsx)',
 };
+/** The store's name alone, put into a text: only in these files, only for the Google store. */
+const STORE_NAME_IN: Record<string, string> = {
+  'src/app/components/plans/PlanSection.tsx': 'the Restore purchases answer: iOS says App Store (PlanSection.ahead.test.tsx)',
+};
 /** Texts outside t(), with where they are. */
 const NOT_ON_IOS_FILES: Record<string, string> = {
   'src/lib/storeBanner.ts': 'the web banner to the stores (never inside the native app)',
@@ -75,7 +79,7 @@ describe('the iOS app names no other mobile platform', () => {
     const found = files('src').filter((f) => !(f in NOT_ON_IOS_FILES)).flatMap((f) => texts(f).map((t) => [f, t]));
     // The scan works: it finds the texts of the other builds.
     expect(new Set(found.map(([, t]) => t)).size).toBeGreaterThanOrEqual(8);
-    expect(found.filter(([, t]) => !(t in NOT_ON_IOS))).toEqual([]);
+    expect(found.filter(([f, t]) => !(t in NOT_ON_IOS) && !(t === 'Google Play' && f in STORE_NAME_IN))).toEqual([]);
   });
 
   it('every listed text is still in the app', () => {
