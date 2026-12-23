@@ -773,7 +773,7 @@ const together: AreaText = {
           type: "steps",
           title: "Rispondere a un messaggio",
           items: [
-            "Su un telefono o un tablet, scorri il messaggio verso destra, oppure tieni premuto il suo fumetto (tenendo premuto un tuo messaggio si apre un menu: tocca **Rispondi**). Con il mouse, passaci sopra e fai clic su **Rispondi al messaggio**.",
+            "Su un telefono o un tablet, scorri il messaggio verso destra, oppure tieni premuto il suo fumetto e tocca **Rispondi**. Con il mouse, passaci sopra e fai clic su **Rispondi al messaggio**.",
             "Il campo di scrittura mostra **Rispondi a …**. Scrivi e invia. Tocca **Annulla risposta** per lasciar perdere.",
           ],
         },
@@ -792,6 +792,7 @@ const together: AreaText = {
             "Nelle chat della band e degli eventi ogni messaggio mostra il nome di chi scrive, con “ · Admin” per gli admin.",
             "La chat carica gli ultimi 50 messaggi. Scorri verso l’alto e tocca **Carica messaggi precedenti** per vederne altri.",
             "Per ora niente reazioni o modifiche. Per eliminare un tuo messaggio per tutti, tienilo premuto (con il mouse, passaci sopra e fai clic sul pulsante …), tocca **Elimina per tutti** e conferma. Tutti vedranno al suo posto **Messaggio eliminato**.",
+            "Per segnalarci un messaggio o un file di un’altra persona, tienilo premuto (con il mouse, clic destro) e tocca **Segnala**: nessuno nella band sa chi ha segnalato. Per non ricevere più i messaggi di una persona, apri la sua scheda in **Membri** e tocca **Blocca**. Per annullare: Impostazioni › **Privacy e account** › **Persone bloccate**.",
             "Senza connessione, il messaggio resta nella chat con la scritta **In attesa di connessione** e viene inviato da solo quando torni online, anche se chiudi la chat. Un messaggio che non è stato possibile inviare dice **Non inviato**: tocca **Riprova** o **Elimina**.",
             "La persona che menzioni riceve una notifica “{name} ti ha menzionato”.",
           ],

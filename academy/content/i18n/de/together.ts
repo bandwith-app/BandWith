@@ -773,7 +773,7 @@ const together: AreaText = {
           type: "steps",
           title: "Auf eine Nachricht antworten",
           items: [
-            "Wisch auf Handy oder Tablet die Nachricht nach rechts oder halte ihre Blase gedrückt (hältst du deine eigene Nachricht gedrückt, öffnet sich ein Menü: tippe auf **Antworten**). Mit der Maus fährst du darüber und klickst auf **Auf Nachricht antworten**.",
+            "Wisch auf Handy oder Tablet die Nachricht nach rechts oder halte ihre Blase gedrückt und tippe auf **Antworten**. Mit der Maus fährst du darüber und klickst auf **Auf Nachricht antworten**.",
             "Das Eingabefeld zeigt **Antwort an …**. Schreib und sende. Tippe auf **Antwort abbrechen**, um aufzuhören.",
           ],
         },
@@ -792,6 +792,7 @@ const together: AreaText = {
             "In Band- und Event-Chats zeigt jede Nachricht den Namen des Absenders, bei Admins mit „ · Admin“.",
             "Der Chat lädt die letzten 50 Nachrichten. Scroll nach oben und tippe auf **Frühere Nachrichten laden**, um mehr zu sehen.",
             "Reaktionen und Bearbeiten gibt es noch nicht. Um eine eigene Nachricht für alle zu löschen, halte sie gedrückt (mit der Maus fährst du darüber und klickst auf den …-Button), tippe auf **Für alle löschen** und bestätige. Danach sehen alle an ihrer Stelle **Nachricht gelöscht**.",
+            "Um uns eine Nachricht oder Datei einer anderen Person zu melden, halte sie gedrückt (mit der Maus: Rechtsklick) und tippe auf **Melden**: Niemand in der Band erfährt, wer gemeldet hat. Willst du von jemandem keine Nachrichten mehr bekommen, öffne die Karte der Person unter **Mitglieder** und tippe auf **Blockieren**. Rückgängig machen: Einstellungen › **Datenschutz & Konto** › **Blockierte Personen**.",
             "Ohne Verbindung bleibt die Nachricht im Chat mit dem Hinweis **Warte auf Verbindung** und wird von selbst gesendet, sobald du wieder online bist, auch wenn du den Chat schließt. Eine Nachricht, die nicht gesendet werden konnte, zeigt **Nicht gesendet**: Tippe auf **Erneut versuchen** oder **Löschen**.",
             "Die erwähnte Person bekommt eine Mitteilung „{name} hat dich erwähnt“.",
           ],

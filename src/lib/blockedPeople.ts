@@ -1,0 +1,92 @@
+import { useSyncExternalStore } from 'react';
+import { supabase } from '@/lib/supabase';
+
+/**
+ * Who I blocked (312). The server keeps their chat messages and notices from
+ * me by itself, whatever the app; this is only for what the screens say and
+ * leave out (their direct chat, Block or Unblock).
+ */
+export interface BlockedPerson {
+  id: string;
+  /** Null: no name, or one that is an email address. */
+  name: string | null;
+  avatarUrl: string | null;
+}
+
+/** Fired when I block or unblock somebody: the chats and the inbox are read again. */
+export const BLOCKS_CHANGED = 'bw:blocks-changed';
+
+const NONE: ReadonlySet<string> = new Set();
+let owner: string | null = null;
+let ids: ReadonlySet<string> = NONE;
+let turn = 0;
+const listeners = new Set<() => void>();
+
+const same = (a: ReadonlySet<string>, b: ReadonlySet<string>) => a.size === b.size && [...a].every((x) => b.has(x));
+const set = (uid: string, next: ReadonlySet<string>) => {
+  owner = uid;
+  if (same(ids, next)) return;
+  ids = next;
+  listeners.forEach((l) => l());
+};
+
+/** The list, newest first; throws when it can't be read. */
+export async function getBlockedPeople(): Promise<BlockedPerson[]> {
+  const { data, error } = await supabase.rpc('bw_my_blocks');
+  if (error) throw error;
+  return ((data ?? []) as Array<{ user_id: string; full_name: string | null; avatar_url: string | null }>).map((r) => ({
+    id: r.user_id,
+    name: r.full_name,
+    avatarUrl: r.avatar_url,
+  }));
+}
+
+/** Read again for the chat list. No answer: what was known for this account. Never throws. */
+export async function fetchBlockedIds(uid: string): Promise<ReadonlySet<string>> {
+  if (owner !== uid) set(uid, NONE);
+  const mine = ++turn;
+  try {
+    const next = new Set((await getBlockedPeople()).map((p) => p.id));
+    // A block made, or another account in, while this was asked: the newer wins.
+    if (mine === turn && owner === uid) set(uid, next);
+  } catch {
+    /* offline, or a database from before 312 */
+  }
+  return owner === uid ? ids : NONE;
+}
+
+const change = (uid: string, person: string, on: boolean) => {
+  turn++;
+  const next = new Set(owner === uid ? ids : NONE);
+  if (on) next.add(person);
+  else next.delete(person);
+  set(uid, next);
+  window.dispatchEvent(new CustomEvent(BLOCKS_CHANGED));
+};
+
+export async function blockPerson(uid: string, person: string): Promise<void> {
+  const { error } = await supabase.rpc('bw_block_user', { p_user: person });
+  if (error) throw error;
+  change(uid, person, true);
+}
+
+export async function unblockPerson(uid: string, person: string): Promise<void> {
+  const { error } = await supabase.rpc('bw_unblock_user', { p_user: person });
+  if (error) throw error;
+  change(uid, person, false);
+}
+
+/** Blocked together with a report: the server did it, the app follows. */
+export const notePersonBlocked = (uid: string, person: string) => change(uid, person, true);
+
+export function useBlockedIds(uid: string | null | undefined): ReadonlySet<string> {
+  const all = useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => ids,
+    () => NONE,
+  );
+  return uid && owner === uid ? all : NONE;
+}

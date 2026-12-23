@@ -1,0 +1,20 @@
+// App Store guideline 1.2: the Terms say it, and every way in accepts them.
+import { describe, expect, it } from 'vitest';
+import terms from '../../../public/legal/terms.html?raw';
+import privacy from '../../../public/legal/privacy.html?raw';
+import signUp from '@/app/components/onboarding/AccountCreation.tsx?raw';
+import signIn from '@/app/components/onboarding/SignInScreen.tsx?raw';
+
+describe('Terms: no tolerance for objectionable content or abusive people', () => {
+  it('says what is not allowed, and that content goes and accounts close', () => {
+    expect(terms).toMatch(/No tolerance for objectionable content or abusive people/);
+    expect(terms).toMatch(/every report within 24 hours, remove what breaks this rule and close the accounts/);
+  });
+  it('the privacy page says what a report keeps', () => {
+    expect(privacy).toMatch(/id="reports"/);
+  });
+  it('sign-up (email, Apple, Google) and sign-in with Apple or Google accept them', () => {
+    expect(signUp).toContain('<AcceptTerms />');
+    expect(signIn.indexOf('<AcceptTerms />')).toBeGreaterThan(signIn.indexOf("t('Continue with Apple')"));
+  });
+});

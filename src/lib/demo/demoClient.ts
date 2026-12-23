@@ -21,6 +21,7 @@ import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
 import { demoStageRpc, demoStageVersion } from './demoStage';
+import { demoModerationRpc, isDemoBlocked, demoWordsRefusal } from './demoModeration';
 import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
 import { demoCopySong } from './demoCopySong';
 import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
@@ -672,6 +673,9 @@ class DemoQuery implements PromiseLike<Result> {
         return this.shape(this.matches());
       case 'insert': {
         const rows = (Array.isArray(this.payload) ? this.payload : [this.payload!]).map((r) => this.withDefaults(r));
+        // 312's trigger: a message with a word that can't be sent.
+        const words = this.name === 'messages' ? demoWordsRefusal(rows) : null;
+        if (words) return { data: null, error: words, count: null, status: 400, statusText: 'Bad Request' };
         // 265's notifications_answer_request_once: an answer's notice, once per admin and request.
         if (this.name === 'notifications' && rows.some((r) => r.data?.answer_request != null
           && t.some((x) => x.user_id === r.user_id && x.data?.answer_request === r.data.answer_request))) {
@@ -695,6 +699,8 @@ class DemoQuery implements PromiseLike<Result> {
         return this.shape(rows);
       }
       case 'upsert': {
+        const words = this.name === 'messages' ? demoWordsRefusal(Array.isArray(this.payload) ? this.payload : [this.payload!]) : null;
+        if (words) return { data: null, error: words, count: null, status: 400, statusText: 'Bad Request' };
         const keys = this.onConflict ?? UNIQUE_KEYS[this.name] ?? ['id'];
         const out: Row[] = [];
         for (const r of Array.isArray(this.payload) ? this.payload : [this.payload!]) {
@@ -1216,6 +1222,9 @@ function demoReadable(name: string, r: Row): boolean {
       return r.user_id === demoUid();
     case 'chats':
       return !(r.type === 'event' && demoQuoteHidden(r.event_id));
+    // 312: nothing from who I blocked.
+    case 'messages':
+      return !isDemoBlocked(table, demoUid(), r.sender_id);
     case 'notifications':
       // Hold notices go to members only; other notices about a quote, to admins only.
       if (isDateHoldType(r.type)) return !r.band_id || !isDemoAdmin(r.band_id);
@@ -1777,6 +1786,12 @@ const rpcOnline = (fn: string, args: Row = {}) => {
   const answer = demoQuoteAnswersRpc(fn, args, { table, uuid, persist, uid: demoUid(), isAdmin: (b) => isDemoAdmin(b) });
   if (answer.handled) {
     const res = { data: answer.data ?? null, error: answer.error ?? null, count: null, status: answer.error ? 400 : 200, statusText: answer.error ? 'Bad Request' : 'OK' };
+    return chainable(Promise.resolve(res));
+  }
+  // 312: report, block, unblock, who I blocked.
+  const moderation = demoModerationRpc(fn, args, { table, persist, uid: demoUid() });
+  if (moderation.handled) {
+    const res = { data: moderation.data ?? null, error: moderation.error ?? null, count: null, status: moderation.error ? 400 : 200, statusText: moderation.error ? 'Bad Request' : 'OK' };
     return chainable(Promise.resolve(res));
   }
   // The gig's stage, saved over the revision the screen loaded (300).

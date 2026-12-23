@@ -1,0 +1,171 @@
+import { test, expect, type App } from '../fixtures';
+import { openChatTab, openHubPage } from '../support/hub';
+import { cutText, largeText } from '../support/largeText';
+import { escapeRe } from '../support/flows';
+
+/**
+ * Report, block and the word filter in chat (App Store guideline 1.2,
+ * migration 312), on every device profile.
+ */
+
+const chatItem = (app: App, name: string) =>
+  app.page.getByRole('button', { name: new RegExp(`^${escapeRe(name)}(,|$)`) }).first();
+const composer = (app: App) => app.page.getByRole('textbox', { name: app.t('Message') });
+const THEIRS = '+1, then straight into September!';
+const bubble = (app: App, text: string) => app.page.locator('[data-message-id]').filter({ hasText: text });
+
+/** Hold with a finger, right-click with a mouse. */
+async function openMenu(app: App, text: string) {
+  const b = bubble(app, text).last();
+  await expect(b).toBeVisible();
+  const touch = await app.page.evaluate(() => matchMedia('(hover: none)').matches);
+  if (!touch) {
+    await b.getByText(text).click({ button: 'right' });
+    return;
+  }
+  const hold = b.locator('[data-hold-reply]');
+  const at = (await hold.boundingBox())!;
+  const p = { clientX: at.x + at.width / 2, clientY: at.y + at.height / 2, pointerType: 'touch', button: 0, isPrimary: true };
+  await hold.dispatchEvent('pointerdown', p);
+  await app.page.waitForTimeout(700);
+  await hold.dispatchEvent('pointerup', p);
+}
+const openBandChat = async (app: App) => {
+  await openChatTab(app);
+  await chatItem(app, 'Velvet Static').click();
+  await expect(composer(app)).toBeVisible();
+};
+const report = (app: App) => app.page.getByRole('dialog', { name: app.t('Report this message') });
+
+test('@smoke report a message and block its sender: thanks, and their messages are gone', async ({ app }) => {
+  await openBandChat(app);
+  await openMenu(app, THEIRS);
+  await app.page.getByRole('button', { name: app.t('Report'), exact: true }).click();
+  const sheet = report(app);
+  await expect(sheet).toBeVisible();
+  const send = sheet.getByRole('button', { name: app.t('Send report') });
+  await expect(send).toBeDisabled();
+  for (const label of ['Spam', 'Harassment or threats', 'Sexual or violent content', 'Something else']) {
+    const row = sheet.locator('label').filter({ hasText: app.t(label) });
+    expect((await row.boundingBox())!.height, label).toBeGreaterThanOrEqual(44);
+  }
+  await sheet.locator('label').filter({ hasText: app.t('Harassment or threats') }).click();
+  await sheet.getByRole('switch', { name: app.t('Also block {name}', { name: 'Marta C.' }) }).click();
+  await app.check('report sheet');
+  await expect(send).toBeInViewport({ ratio: 1 });
+  await send.click();
+  await expect(app.page.getByText(app.t('Thanks. We look at every report within 24 hours.'))).toBeVisible();
+  await app.check('report sent');
+  await app.page.getByRole('button', { name: app.t('Done'), exact: true }).filter({ visible: true }).click();
+
+  await expect(bubble(app, THEIRS)).toHaveCount(0);
+  await expect(bubble(app, 'Can we open with Superstition tonight?')).toBeVisible();
+  const db = await app.readDb();
+  expect(db.content_reports).toEqual([expect.objectContaining({ kind: 'message', reason: 'harassment', content_text: THEIRS })]);
+  expect(db.user_blocks).toHaveLength(1);
+});
+
+test('@smoke a message with a slur isn’t sent, says why and stays in the box', async ({ app }) => {
+  await openBandChat(app);
+  await composer(app).fill('shut up faggot');
+  await app.page.getByRole('button', { name: app.t('Send message'), exact: true }).click();
+  await expect(app.page.getByRole('alert').filter({ hasText: app.t('This message has a word that isn’t allowed on BandWith. Change it to send it.') })).toBeVisible();
+  await expect(composer(app)).toHaveValue('shut up faggot');
+  await expect(bubble(app, 'shut up faggot')).toHaveCount(0);
+  await app.check('word not allowed');
+  // Changed: it goes.
+  await composer(app).fill('The Fagott part is in the folder');
+  await app.page.getByRole('button', { name: app.t('Send message'), exact: true }).click();
+  await expect(bubble(app, 'The Fagott part is in the folder')).toBeVisible();
+});
+
+test('@smoke block from a person’s card, then unblock in Settings', async ({ app }) => {
+  await openHubPage(app, 'Members');
+  await app.page.getByRole('button', { name: /Marta C\./ }).filter({ visible: true }).first().click();
+  const block = app.page.getByRole('button', { name: app.t('Block {name}', { name: 'Marta C.' }), exact: true });
+  await block.scrollIntoViewIfNeeded();
+  await app.check('person card');
+  for (const b of [block, app.page.getByRole('button', { name: app.t('Report {name}', { name: 'Marta C.' }), exact: true })]) {
+    expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await block.click();
+  const ask = app.page.getByRole('alertdialog', { name: app.t('Block {name}?', { name: 'Marta C.' }) });
+  await expect(ask).toContainText(app.t('You won’t get their chat messages or their notifications. They aren’t told. Band work stays as it is: lineup, gigs and fees.'));
+  await app.check('block question');
+  await ask.getByRole('button', { name: app.t('Block'), exact: true }).click();
+  await expect(app.page.getByRole('button', { name: app.t('Unblock {name}', { name: 'Marta C.' }), exact: true })).toBeVisible();
+
+  // Their direct chat is not in the list; the band's is.
+  await app.open();
+  await openChatTab(app);
+  await expect(chatItem(app, 'Velvet Static')).toBeVisible();
+  await expect(chatItem(app, 'Marta C.')).toHaveCount(0);
+
+  await app.open();
+  await openHubPage(app, 'Privacy & account');
+  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Blocked people'))}`) }).click();
+  const list = app.page.getByRole('dialog', { name: app.t('Blocked people') });
+  await expect(list.getByText('Marta C.')).toBeVisible();
+  await app.check('blocked people');
+  await list.getByRole('button', { name: app.t('Unblock {name}', { name: 'Marta C.' }) }).click();
+  await expect(list.getByText(app.t('You haven’t blocked anyone. You can block a person from their card in the band, or when you report a message.'))).toBeVisible();
+  await app.open();
+  await openChatTab(app);
+  await expect(chatItem(app, 'Marta C.')).toBeVisible();
+});
+
+test('@smoke the direct chat of a blocked person only offers Unblock', async ({ app }) => {
+  await openChatTab(app);
+  await chatItem(app, 'Marta C.').click();
+  await expect(composer(app)).toBeVisible();
+  await app.page.getByRole('button', { name: app.t('Options') }).first().click();
+  await app.page.getByRole('button', { name: app.t('Block {name}', { name: 'Marta C.' }) }).click();
+  await app.page.getByRole('alertdialog').getByRole('button', { name: app.t('Block'), exact: true }).click();
+  await expect(app.page.getByText(app.t('You blocked {name}.', { name: 'Marta C.' })).first()).toBeVisible();
+  await expect(composer(app)).toHaveCount(0);
+  await expect(bubble(app, 'Do you have the click track for the new arrangement?')).toHaveCount(0);
+  await app.check('direct chat, blocked');
+  await app.page.getByRole('button', { name: app.t('Unblock'), exact: true }).filter({ visible: true }).click();
+  await expect(composer(app)).toBeVisible();
+  await expect(bubble(app, 'Do you have the click track for the new arrangement?')).toBeVisible();
+});
+
+test('@smoke offline: the report says so and keeps what was typed', async ({ app }) => {
+  await openBandChat(app);
+  await openMenu(app, THEIRS);
+  await app.page.getByRole('button', { name: app.t('Report'), exact: true }).click();
+  await report(app).locator('label').filter({ hasText: app.t('Spam') }).click();
+  await report(app).getByRole('textbox', { name: app.t('Add a note (optional)') }).fill('Every day');
+  await app.page.context().setOffline(true);
+  await report(app).getByRole('button', { name: app.t('Send report') }).click();
+  await expect(report(app).getByText(app.t('No connection. What you wrote is kept: send it when you’re back online.'))).toBeVisible();
+  await report(app).getByRole('button', { name: app.t('Close') }).click();
+  await expect(report(app)).toHaveCount(0);
+  await app.page.context().setOffline(false);
+  await openMenu(app, THEIRS);
+  await app.page.getByRole('button', { name: app.t('Report'), exact: true }).click();
+  await expect(report(app).getByRole('radio', { name: app.t('Spam') })).toBeChecked();
+  await expect(report(app).getByRole('textbox', { name: app.t('Add a note (optional)') })).toHaveValue('Every day');
+  await report(app).getByRole('button', { name: app.t('Send report') }).click();
+  await expect(app.page.getByText(app.t('Thanks. We look at every report within 24 hours.'))).toBeVisible();
+});
+
+for (const lang of ['en', 'de'] as const) {
+  test.describe(`text at 200%, ${lang}`, () => {
+    test.use({ lang });
+    test('@smoke every word of the report sheet and the block question is whole', async ({ app }) => {
+      await openBandChat(app);
+      await openMenu(app, THEIRS);
+      await app.page.getByRole('button', { name: app.t('Report'), exact: true }).click();
+      await expect(report(app)).toBeVisible();
+      await largeText(app);
+      expect(await cutText(report(app))).toEqual([]);
+      await report(app).locator('label').filter({ hasText: app.t('Something else') }).click();
+      await expect(report(app).getByRole('button', { name: app.t('Send report') })).toBeInViewport({ ratio: 1 });
+      await report(app).getByRole('button', { name: app.t('Send report') }).click();
+      const sent = app.page.getByRole('dialog', { name: app.t('Report sent') });
+      await expect(sent).toBeVisible();
+      expect(await cutText(sent)).toEqual([]);
+    });
+  });
+}

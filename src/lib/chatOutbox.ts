@@ -182,6 +182,8 @@ export function isRefusal(error: unknown): boolean {
 /** The server said this account may not write in the chat (a rule, or 42501). */
 export function isDenied(error: unknown): boolean {
   if (!error || isOfflineError(error)) return false;
+  // A word that can't be sent is about this message, not about the chat.
+  if ((error as { words?: boolean }).words) return false;
   return chatErrorMessage(error, '') !== '' || String((error as { code?: unknown }).code ?? '') === '42501';
 }
 

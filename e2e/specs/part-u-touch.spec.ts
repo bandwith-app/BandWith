@@ -49,7 +49,8 @@ test.describe('as member', () => {
     await expect(app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last()).toBeVisible();
   });
 
-  test('hold a message to reply', async ({ app }) => {
+  // Holding somebody else's message opens Reply and Report (312); a swipe still replies at once.
+  test('hold a message, then Reply', async ({ app }) => {
     test.skip(!(await app.page.evaluate(() => matchMedia('(hover: none)').matches)), 'touch screens only');
     await openChatTab(app);
     await app.page.getByRole('button', { name: /^Velvet Static(,|$)/ }).first().click();
@@ -61,6 +62,7 @@ test.describe('as member', () => {
     await bubble.dispatchEvent('pointerdown', { clientX: x, clientY: y, pointerType: 'touch', button: 0, isPrimary: true });
     await app.page.waitForTimeout(700);
     await bubble.dispatchEvent('pointerup', { clientX: x, clientY: y, pointerType: 'touch', button: 0, isPrimary: true });
+    await app.page.getByRole('button', { name: app.t('Reply'), exact: true }).filter({ visible: true }).click();
     await expect(app.page.getByText(new RegExp(app.t('Replying to {name}', { name: '' }).trim())).first()).toBeVisible();
     await expect(app.page.getByRole('button', { name: app.t('Cancel reply') })).toBeVisible();
   });

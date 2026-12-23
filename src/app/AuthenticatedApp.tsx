@@ -1,4 +1,5 @@
 import { inviteRehearsalSubs, loadRehearsalGigSeed, type InvitedSub, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
+import { ModerationHost } from '@/app/components/moderation/ModerationHost';
 import { closeRehearsalTell, openRehearsalTell, rehearsalWhen, restoreAndTell, tellSubsNotEmailed, useNoNoticeOverTell, useRehearsalTell, useRehearsalTellCount } from '@/lib/rehearsalTell';
 import { RehearsalSubsToTellSheet } from '@/app/components/rehearsal/RehearsalSubsToTellSheet';
 import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
@@ -6323,6 +6324,7 @@ export default function AuthenticatedApp() {
     <NavProvider value={nav}>
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-accent/50">
       <MapsChooserHost />
+      <ModerationHost userId={user?.id} />
       {/* Paid plans P3b: the limit prompt, for every screen. */}
       <PlanLimitSheet
         bandId={realBand?.id ? String(realBand.id) : null}

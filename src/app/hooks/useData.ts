@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { BLOCKS_CHANGED } from '@/lib/blockedPeople';
 import { onAppResume } from '@/lib/appResume';
 import { startCatchUp, startSafetyNetPoll } from '@/lib/safetyNetPoll';
 import { createChatSync, CHAT_LIST_FALLBACK_POLL_MS } from '@/lib/chatSync';
@@ -885,6 +886,13 @@ export const useNotifications = (options?: {
     fetchNotifications();
   }, [fetchNotifications]);
 
+  // Somebody blocked: the server took their chat notices away.
+  useEffect(() => {
+    const again = () => { void fetchNotifications(true); };
+    window.addEventListener(BLOCKS_CHANGED, again);
+    return () => window.removeEventListener(BLOCKS_CHANGED, again);
+  }, [fetchNotifications]);
+
   // Subscribe to realtime notifications (INSERT and UPDATE)
   useEffect(() => {
     if (!isAuthenticated) { setLoading(false); return; }
@@ -1704,6 +1712,13 @@ export const useChats = (bandId?: string) => {
 
   useEffect(() => {
     fetchChats();
+  }, [fetchChats]);
+
+  // Somebody blocked or unblocked: their direct chat leaves the list or comes back.
+  useEffect(() => {
+    const again = () => { void fetchChats(); };
+    window.addEventListener(BLOCKS_CHANGED, again);
+    return () => window.removeEventListener(BLOCKS_CHANGED, again);
   }, [fetchChats]);
 
   // Subscribe to new messages for real-time updates

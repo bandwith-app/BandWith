@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useBlockedIds } from '@/lib/blockedPeople';
+import { openBlock, openReport } from '@/lib/moderation';
+import { useBlockActions } from '@/app/components/moderation/ModerationHost';
 import { keyboardSafeTap } from '@/lib/keyboardSafeTap';
 import { usePlan } from '@/lib/usePlan';
 import { limitFor } from '@/lib/plans';
@@ -170,6 +173,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // (Only while the band list is still loading is the loader below right.)
   const bandsNotLoaded = bandFeatures && !selectedBand?.id && !bandsLoading && !bands?.length;
   const { profile: currentProfile, user: authUser } = useAuth();
+  const blockedIds = useBlockedIds(authUser?.id);
+  const { unblock } = useBlockActions(authUser?.id);
   const [detailId, setDetailId] = useState<string | null>(null);
   // Android Back and Escape close the member detail first, then Members;
   // a changed instrument or fee there asks first (Dec 20 feedback 213).
@@ -941,7 +946,14 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           if (!m || !selectedBand?.id) return null;
           const self = !!authUser?.id && m.user_id === authUser.id;
           // createChat lets a member write only to admins.
-          const canMessage = !self && (isAdmin || m.role === 'admin');
+          const blocked = blockedIds.has(m.user_id);
+          const canMessage = !self && !blocked && (isAdmin || m.role === 'admin');
+          const person = { id: m.user_id, name: m.stage_name || personName(m.profile, t('Member')) };
+          const unblockThem = async () => {
+            setMemberAlert(null);
+            const problem = await unblock(person);
+            if (problem) setMemberAlert({ memberId: m.id, message: problem, retry: () => void unblockThem() });
+          };
           const message = async () => {
             setMemberAlert(null);
             const { data, error } = await createChat({ type: 'direct', participant_ids: [m.user_id] });
@@ -970,6 +982,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               onClose={() => setDetailId(null)}
               actionError={memberAlert?.memberId === m.id ? { message: memberAlert.message, onRetry: memberAlert.retry } : null}
               onMessage={canMessage ? () => void message() : undefined}
+              onReport={self ? undefined : () => openReport({ kind: 'person', id: m.user_id, person })}
+              onBlock={self || blocked ? undefined : () => openBlock(person)}
+              onUnblock={!self && blocked ? () => void unblockThem() : undefined}
               onToggleRole={isAdmin && !self ? () => void handleToggleRole(m) : undefined}
               // The confirm opens over her page; a failure stays in the confirm (211).
               onRemove={isAdmin && !self ? () => handleRemoveMember(m) : undefined}
