@@ -46,6 +46,8 @@ async function opensOn(app: App, title: string, focus: { kind: string; id?: stri
   const el = spot(app, name);
   await expect(el, `${focus.kind} on ${title}`).toBeVisible({ timeout: 15_000 });
   await expect(el).toHaveAttribute('data-spotlight', /./, { timeout: 15_000 });
+  // The outline is there, not the tint alone (another rule may win over it).
+  expect(await el.evaluate((e) => (e.hasAttribute('data-spotlight') ? getComputedStyle(e).outlineStyle : 'solid')), `${focus.kind} on ${title}: outlined`).toBe('solid');
   // Taken while it is lit.
   if (process.env.SHOTS_DIR) await app.page.screenshot({ path: `${process.env.SHOTS_DIR}/${test.info().project.name}-${name.replace(/[^a-z]+.*/i, '')}-${title.slice(0, 6).trim()}.png` });
   await expect(el).toContainText(at);

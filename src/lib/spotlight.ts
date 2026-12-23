@@ -488,5 +488,18 @@ function giveFocus(el: HTMLElement) {
     target.setAttribute('tabindex', '-1');
     target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
   }
+  oneFrame(target);
   target.focus({ preventScroll: true });
+}
+
+/** The light is the frame: the one of the focus shows from the first key used, as always. */
+function oneFrame(target: HTMLElement) {
+  target.setAttribute('data-spot-quiet', '');
+  const own = () => {
+    target.removeAttribute('data-spot-quiet');
+    target.removeEventListener('blur', own);
+    window.removeEventListener('keydown', own, true);
+  };
+  target.addEventListener('blur', own);
+  window.addEventListener('keydown', own, true);
 }

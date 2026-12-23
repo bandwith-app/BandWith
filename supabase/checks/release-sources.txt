@@ -107,7 +107,7 @@
 285 #725 b3-editor 31ece690
 304 #765 b3-audit-fixes 7aea3749
 289 #734 b45/e2-answer b9e93a4a
-307 #0 train-1037 00000000
+307 #779 train-1037 38a1515b
 # == second half: release day (checklist, step 5)
 # Until this half is in, the new app doesn't find these and copes (scripts/release-dry-run.mjs
 # stops if anything else is missing half way, or anything at all at the end):
