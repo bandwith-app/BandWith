@@ -669,7 +669,7 @@ const people: AreaText = {
           title: "Qué ves",
           items: [
             "Dos pestañas: **Elementos** y **Kits** ([[gear-kits]]).",
-            "Un campo de búsqueda (**Buscar equipo, micros, cables…**) que encuentra un nombre, una categoría o un lugar, y etiquetas con su número: **Todo**, **Por revisar** cuando algo está en reparación o falta, y luego las categorías en las que la banda tiene equipo, incluidas las suyas.",
+            "Un campo de búsqueda (**Buscar equipo**) que encuentra un nombre, una categoría o un lugar, y etiquetas con su número: **Todo**, **Por revisar** cuando algo está en reparación o falta, y luego las categorías en las que la banda tiene equipo, incluidas las suyas.",
             "Cada elemento: nombre, cuántos hay y una línea con «Personal · {name}» para el equipo de alguien, la categoría y la ubicación. Solo lo dice lo que está **En uso**, **En reparación** o **Falta**.",
             "Los elementos que puedes cambiar tienen un menú **⋯** con **Editar** y **Eliminar artículo**. Los que no puedes cambiar muestran un candado: toca uno para leerlo (**Dónde**, **Notas**, cantidad, estado, de quién es). Una nota bajo la lista dice quién puede cambiarlos.",
           ],

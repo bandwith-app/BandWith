@@ -16,7 +16,7 @@ const longName = (app: App) =>
   });
 
 /** The gear pages: the list, and beside it what is open. */
-const hub = (app: App) => app.page.locator('.bw-pane-hub').filter({ visible: true }).last();
+const hub = (app: App) => app.page.locator('.bw-pane-hub, .bw-hub-shell').filter({ visible: true }).last();
 
 test('gear at 200% text: the list, an item, and adding @smoke', async ({ app }) => {
   await longName(app);

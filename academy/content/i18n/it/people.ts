@@ -674,7 +674,7 @@ const people: AreaText = {
           title: "Cosa vedi",
           items: [
             "Due schede: **Elementi** e **Kit** ([[gear-kits]]).",
-            "Un campo di ricerca (**Cerca attrezzatura, microfoni, cavi…**) che trova un nome, una categoria o un posto, e i chip con i conteggi: **Tutto**, **Da controllare** quando qualcosa è in riparazione o mancante, poi le categorie in cui la band ha attrezzatura, comprese le sue.",
+            "Un campo di ricerca (**Cerca attrezzatura**) che trova un nome, una categoria o un posto, e i chip con i conteggi: **Tutto**, **Da controllare** quando qualcosa è in riparazione o mancante, poi le categorie in cui la band ha attrezzatura, comprese le sue.",
             "Ogni oggetto: nome, quanti sono e una riga con “Personale · {name}” per l’attrezzatura di qualcuno, la categoria e la posizione. Solo ciò che è **In uso**, **In riparazione** o **Mancante** lo dice.",
             "Gli oggetti che puoi cambiare hanno un menu **⋯** con **Modifica** ed **Elimina oggetto**. Quelli che non puoi cambiare mostrano un lucchetto: toccane uno per leggerlo (**Dove**, **Note**, quantità, stato, di chi è). Una nota sotto l’elenco dice chi può modificarli.",
           ],

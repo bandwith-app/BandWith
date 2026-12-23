@@ -178,7 +178,7 @@ export const GearFields: React.FC<{
       <PillField
         tone={tone}
         label={t('Location / who has it')}
-        placeholder={t("Rehearsal room, Alex's van…")}
+        placeholder={t('Alex’s van')}
         value={form.location}
         onChange={(e) => set('location', e.target.value)}
       />

@@ -680,7 +680,7 @@ const people: AreaModule = {
           title: 'What you see',
           items: [
             'Two tabs: **Items** and **Kits** ([[gear-kits]]).',
-            'A search field (**Search equipment, mics, cables…**) that finds a name, a category or a place, and chips with counts: **All**, **Needs a look** when something is in repair or missing, then the categories the band has gear in, its own included.',
+            'A search field (**Search equipment**) that finds a name, a category or a place, and chips with counts: **All**, **Needs a look** when something is in repair or missing, then the categories the band has gear in, its own included.',
             'Each item: name, how many, and a line with “Personal · {name}” for someone’s own gear, the category and the location. Only what is **In use**, **In repair** or **Missing** says so.',
             'Items you may change have a **⋯** menu with **Edit** and **Delete item**. Items you can’t change show a lock: tap one to read it (**Where**, **Notes**, quantity, status, who it belongs to). A note under the list says who can change them.',
           ],

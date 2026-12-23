@@ -87,7 +87,7 @@ export const DetailsRow: React.FC<{
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="bw-label-md">{label}</span>
           {!open && summary && (
-            <span className={cn('bw-body-sm line-clamp-2 [overflow-wrap:anywhere]', sheet ? 'text-sheet-foreground/70' : 'text-muted-foreground')}>{summary}</span>
+            <span className={cn('bw-body-sm line-clamp-4 [overflow-wrap:anywhere]', sheet ? 'text-sheet-foreground/70' : 'text-muted-foreground')}>{summary}</span>
           )}
         </span>
         <ChevronDown className={cn('w-5 h-5 shrink-0 transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden />

@@ -674,7 +674,7 @@ const people: AreaText = {
           title: "Ce que tu vois",
           items: [
             "Deux onglets : **Éléments** et **Kits** ([[gear-kits]]).",
-            "Un champ de recherche (**Rechercher matériel, micros, câbles…**) qui trouve un nom, une catégorie ou un lieu, et des puces avec leur nombre : **Tout**, **À vérifier** quand quelque chose est en réparation ou manquant, puis les catégories où le groupe a du matériel, les siennes comprises.",
+            "Un champ de recherche (**Rechercher du matériel**) qui trouve un nom, une catégorie ou un lieu, et des puces avec leur nombre : **Tout**, **À vérifier** quand quelque chose est en réparation ou manquant, puis les catégories où le groupe a du matériel, les siennes comprises.",
             "Chaque élément : nom, combien il y en a, et une ligne avec « Perso · {name} » pour le matériel de quelqu’un, la catégorie et l’emplacement. Seul ce qui est **Utilisé**, **En réparation** ou **Manquant** le dit.",
             "Les éléments que tu peux changer ont un menu **⋯** avec **Modifier** et **Supprimer l’élément**. Ceux que tu ne peux pas changer affichent un cadenas : touche-en un pour le lire (**Où**, **Notes**, quantité, statut, à qui il appartient). Une note sous la liste dit qui peut les modifier.",
           ],
