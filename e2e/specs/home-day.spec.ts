@@ -466,12 +466,13 @@ test('@smoke @desktop a solo account: its own dates and pay, nobody else', async
   await app.editDb((db, { me }) => {
     db.events = [{
       id: 'e2e00000-0000-4000-8000-0000000d0099', band_id: null, created_by: me, title: 'Riverside solo set', event_type: 'gig', status: 'confirmed', event_date: '2026-11-18', date: '2026-11-18',
-      start_time: '19:00', end_time: '21:00', venue_name: 'Riverside Cafe', venue_address: '20 Dock St', venue_city: 'Brooklyn', fee: 150, currency: 'USD', attachments: [], is_recurring: false, created_at: '2026-11-10T12:00:00Z', updated_at: '2026-11-10T12:00:00Z',
+      start_time: '19:00', end_time: '21:00', venue_name: 'Riverside Cafe', venue_address: '20 Dock St', venue_city: 'Brooklyn', fee: 150, attachments: [], is_recurring: false, created_at: '2026-11-10T12:00:00Z', updated_at: '2026-11-10T12:00:00Z',
     }];
     // As createPersonalGig saves it: the account's own row, with its pay.
     db.event_members = [{ id: 'e2e00000-0000-4000-8000-0000000d0098', event_id: 'e2e00000-0000-4000-8000-0000000d0099', user_id: me, role: 'solo', fee: 150, status: 'confirmed' }];
   });
   await expect(own.getByTestId('next-up')).toContainText('Riverside solo set');
-  await expect(own.getByTestId('day-mine')).toContainText('$150');
+  // No band: the money of where the phone is, on every page (the tests' one is in Rome).
+  await expect(own.getByTestId('day-mine')).toContainText('€150');
   await shot(app, 'day-solo');
 });
