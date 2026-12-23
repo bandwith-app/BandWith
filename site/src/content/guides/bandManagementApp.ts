@@ -55,7 +55,7 @@ const QA: [string, string][] = [
   ['What’s the best app to manage a band?', 'The one that fixes your worst week. If that’s dates, clients and pay, look at a band management app like BandWith. If it’s MIDI and lights, look at BandHelper. If it’s only setlists, a songbook app is enough.'],
   ['Does everyone in the band need an account?', 'Members do, so each one sees their own gigs and their own fee. Subs and clients don’t: they answer from a link in the browser.'],
   ['Can I run more than one band?', 'Yes. One account holds all your bands, and each keeps its own songs, people and money. On the Free plan you can be the admin of two.'],
-  ['Does it work where there’s no signal?', 'The phone apps download the setlist and lyrics before the gig. In the browser, a gig you’ve already opened stays readable offline.'],
+  ['Does it work where there’s no signal?', 'In the phone apps, say yes once and the setlists of your next 7 days download by themselves, lyrics included. In the browser, a gig you’ve already opened stays readable offline.'],
 ];
 
 export const bandManagementApp = () => hero({

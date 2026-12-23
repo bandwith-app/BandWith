@@ -16,7 +16,7 @@
  *   {x}   any text, translated on its own if it is a key ("Ask {x}")
  *   {t}   a clock time, written the US way in English and on the 24-hour clock here ("6:42 PM" → "18:42")
  *   {d}   a day as the app writes it, formatted for the language ("Tue, Dec 8" → "mar 8 dic", i18n/dates.ts)
- * A bare amount ("$2,400", "$2,400.00") needs no key, nor does a bare time or time range ("3:00 PM", "7:00–10:00 PM")
+ * A bare amount ("$2,400", "$2,400.00", "$900–$1,200") needs no key, nor does a bare time or time range ("3:00 PM", "7:00–10:00 PM")
  * or a bare day ("Tue, Dec 8").
  */
 import type { Lang } from './langs';
@@ -96,8 +96,8 @@ function compilePatterns(dict: Dict): Pattern[] {
   return out.sort((a, b) => b.re.source.length - a.re.source.length);
 }
 
-/** An amount on its own, with a minus when it is taken away ("–$300"). */
-const BARE_USD = /^([–−-]?)\$(\d[\d,]*(?:\.\d+)?)$/;
+/** An amount on its own, with a minus when it is taken away ("–$300"), or a range of two ("$900–$1,200"). */
+const BARE_USD = /^([–−-]?)\$(\d[\d,]*(?:\.\d+)?)(?:–\$(\d[\d,]*(?:\.\d+)?))?$/;
 
 export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = []): Translator {
   const locale = INTL_LOCALE[lang];
@@ -152,7 +152,7 @@ export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = 
     const s = norm(s0);
     if (plain.has(s)) { hits.add(s); return plain.get(s)!; }
     const bare = BARE_USD.exec(s);
-    if (bare) return known(bare[1] + usd(bare[2]));
+    if (bare) return known(bare[1] + usd(bare[2]) + (bare[3] ? `–${usd(bare[3])}` : ''));
     const tm = time24(s);
     if (tm) return known(tm);
     // A day ("Tue, Dec 8"): formatted, so a day that moves needs no key (i18n/dates.ts).

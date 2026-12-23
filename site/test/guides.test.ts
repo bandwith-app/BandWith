@@ -14,7 +14,7 @@ import { makeTranslator } from '../src/i18n/translate';
 import { playing, songsIn, spares, split } from '../src/content/guides/math';
 import { APPS, CHECKED } from '../src/content/guides/compareData';
 import { FIGURES } from '../src/content/pricing';
-import { RESULTS, initCalculators } from '../src/ui/guideCalc';
+import { RESULTS, initCalculators, parseAmount } from '../src/ui/guideCalc';
 
 const GUIDES = ['band-management-app/index.html', 'compare/index.html', 'compare/bandhelper/index.html', 'guides/split-band-pay/index.html', 'guides/how-many-songs-in-a-setlist/index.html'];
 const page = (rel: string, lang: 'en' | 'it' | 'es' = 'en') => new JSDOM(finalizePage(englishPage(rel), rel, lang)).window.document;
@@ -85,6 +85,32 @@ describe('the calculators', () => {
     expect(input('breaks').value).toBe('8');
     input('song').parentElement!.querySelector<HTMLButtonElement>('[data-step="1"]')!.click();
     expect(input('song').value).toBe('4.25');
+  });
+  it('reads a number the way each language writes it', () => {
+    for (const [typed, n] of [['2400', 2400], ['2,400', 2400], ['2.400', 2400], ['2 400', 2400], ['$1,900', 1900], ['1.234,50', 1234.5], ['1,234.50', 1234.5], ['250.000', 250000], ['12,5', 12.5]] as const) expect(parseAmount(typed, 100000), typed).toBe(n);
+    for (const [typed, n] of [['0,5', 0.5], ['0.5', 0.5], [',5', 0.5], ['1.', 1], ['1,250', 1.25]] as const) expect(parseAmount(typed, 3), typed).toBe(n);
+    for (const typed of ['', 'abc', '-5', '.', '1e3']) expect(parseAmount(typed, 100000), typed).toBeNaN();
+  });
+  it('an Italian and a Spanish reader: 2.400 is two thousand four hundred, 0,5 is a half', () => {
+    for (const lang of ['it', 'es'] as const) {
+      const doc = page('guides/split-band-pay/index.html', lang);
+      initCalculators(doc);
+      const input = (n: string) => doc.querySelector<HTMLInputElement>(`input[name="${n}"]`)!;
+      const type = (n: string, v: string) => { input(n).value = v; for (const e of ['input', 'change']) input(n).dispatchEvent(new (doc.defaultView!.Event)(e, { bubbles: true })); };
+      expect(input('leader').value, lang).toBe('0,5');
+      const before = text(doc.querySelector('[data-out="player"]'));
+      type('fee', '2.400');
+      type('leader', '0,5');
+      expect([input('fee').value, input('leader').value], lang).toEqual(['2400', '0,5']);
+      expect(text(doc.querySelector('[data-out="player"]')), lang).toBe(before);
+      expect(doc.querySelector<HTMLElement>('[data-warn]')!.hidden, lang).toBe(true);
+    }
+  });
+  it('a duo with a leader and a gear share: the headline is what the two get, cents are kept', () => {
+    const duo = { fee: 2400, costs: 420, sub: 0, fund: 0, players: 2, leader: 0.5, gear: 0.5 };
+    expect(RESULTS.pay(duo)).toMatchObject({ player: '$990', leader: '$990', gear: '$990' });
+    expect(RESULTS.pay({ ...duo, leader: 1 }).player).toMatch(/^\$\d+–\$1,\d{3}$/);
+    expect(RESULTS.pay({ ...duo, fee: 100.5, costs: 0, leader: 0, gear: 0 })).toMatchObject({ player: '$50', over: '$0.50' });
   });
   it('band pay: rows that say nothing stay hidden', () => {
     const doc = page('guides/split-band-pay/index.html');
@@ -160,6 +186,7 @@ describe('what a look at the pages turned up', () => {
 describe('the translator, on words these pages brought', () => {
   it('an entry of its own wins over a pattern that looks like it; an amount taken away is re-formatted', () => {
     const t = makeTranslator('it', { '{x} by {n}': '{x} per {n}', 'Songs per 3': 'Brani ogni 3' });
+    expect(t.text('$1,062–$1,417')).toBe('1.062 $–1.417 $'); // the calculator's range
     expect(t.skip('Songs per 3')).toBe(false);
     expect(t.text('Songs per 3')).toBe('Brani ogni 3');
     expect(t.skip('–$1,300')).toBe(false);

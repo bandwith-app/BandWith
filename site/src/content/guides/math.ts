@@ -17,7 +17,7 @@ export type Shares = { pot: number; player: number; leader: number; gear: number
  * One gig's money: the fee, less the costs, less the sub's fixed fee, less the
  * band fund (a percentage of what is left), split in shares. Every member has
  * one share; the leader and the one who brings the PA may have more.
- * Everyone's amount is rounded down to the dollar; `over` is what stays.
+ * Everyone's amount is rounded down to the dollar; `over` is what stays, cents included.
  */
 export function split(s: Split): Shares {
   const left = Math.max(0, s.fee - s.costs - s.sub);
@@ -30,5 +30,5 @@ export function split(s: Split): Shares {
   const gear = Math.floor(one * (1 + s.gear) + 1e-9);
   // The leader and the owner of the PA are two people, when there are two.
   const both = n === 1 ? Math.floor(pot + 1e-9) : leader + gear + player * (n - 2);
-  return { pot, player: n === 1 ? both : player, leader: n === 1 ? both : leader, gear: n === 1 ? both : gear, fund, over: Math.round(pot - both) };
+  return { pot, player: n === 1 ? both : player, leader: n === 1 ? both : leader, gear: n === 1 ? both : gear, fund, over: Math.round((pot - both) * 100) / 100 };
 }
