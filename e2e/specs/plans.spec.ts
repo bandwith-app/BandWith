@@ -320,6 +320,51 @@ test.describe('Founding bands (L6, plan §0.4)', () => {
     await app.check('Plan of a founding band after subscribing');
   });
 
+  test('the two prices never run into each other: side by side when they fit, else one under the other', async ({ app }) => {
+    await app.editDb(
+      plansOn((db, band) => {
+        foundingBand(db, band, daysFromNow(80));
+        db.platform_switches = [...db.platform_switches.filter((r) => r.key !== 'plans_checkout'), { key: 'plans_checkout', enabled: true }];
+      }),
+    );
+    await openPlan(app);
+    const prices = app.page.getByTestId('plan-prices').filter({ visible: true }).first();
+    await expect(prices.getByRole('button')).toHaveCount(2);
+    // The room a 320, 360 and 400 px phone leaves; the demo has no prices, so the longest ones are written in.
+    const look = (words: [string, string] | null, size: number) =>
+      prices.evaluate(
+        (box, { words, size }) =>
+          [256, 296, 336].map((width) => {
+            box.style.width = `${width}px`;
+            const buttons = Array.from(box.querySelectorAll('button'));
+            buttons.forEach((b, i) => {
+              if (words) b.querySelector('span')!.textContent = words[i];
+              b.style.fontSize = `${size}px`;
+            });
+            const [a, b] = buttons.map((x) => x.getBoundingClientRect());
+            const right = box.getBoundingClientRect().right;
+            return {
+              side: Math.abs(a.top - b.top) < 1,
+              even: Math.abs(a.width - b.width) < 1,
+              apart: a.right <= b.left || a.bottom <= b.top,
+              inside: buttons.every((x) => {
+                const [q, w] = [x.getBoundingClientRect(), x.querySelector('span')!.getBoundingClientRect()];
+                return q.right <= right + 1 && w.left >= q.left - 1 && w.right <= q.right + 1 && w.top >= q.top - 1 && w.bottom <= q.bottom + 1;
+              }),
+            };
+          }),
+        { words, size },
+      );
+    for (const r of await look(null, 14)) expect(r).toEqual({ side: true, even: true, apart: true, inside: true });
+    for (const words of [
+      ['$19.99 a month', '$199.99 a year'],
+      ['199,99 € pro Monat', '199,99 € pro Jahr · 17 % gespart'],
+      ['R$ 109,90 por mês', 'R$ 1.099,90 por ano · economize 17%'],
+    ] as [string, string][]) {
+      for (const r of await look(words, 28)) expect(r, words.join(' / ')).toMatchObject({ side: false, apart: true, inside: true });
+    }
+  });
+
   test('an offer from BandWith that is not the founding months: nothing to buy', async ({ app }) => {
     await app.editDb(
       plansOn((db, band) => {

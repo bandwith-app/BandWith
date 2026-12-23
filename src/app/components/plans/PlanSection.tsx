@@ -31,6 +31,9 @@ import { useT } from '@/lib/i18n';
 /** Before the plans start the price shown is the standard one (the founding one is a promise, in words). */
 const AHEAD: readonly CheckoutOffer[] = (['pro', 'bandleader'] as const).map((plan) => ({ ok: false, reason: 'off', plan, offering: 'standard', sandbox: false }));
 const NONE: readonly CheckoutOffer[] = [];
+// Two halves side by side, or one under the other when the words don't fit (large text, long prices):
+// the words decide, so no side padding counts here, and the corners stay clear of a second line.
+const PRICE = 'h-auto min-h-14 w-auto grow basis-[calc(50%-0.5rem)] min-w-fit px-0 py-2 rounded-[28px] whitespace-normal text-center text-balance';
 
 /** Something did not load: said in one line, with the way to ask again. */
 const DidNotLoad: React.FC<{ text: string; onRetry: () => void; testId: string }> = ({ text, onRetry, testId }) => {
@@ -340,7 +343,7 @@ export const PlanSection: React.FC = () => {
                   {t('Your founding price isn’t in the store yet. Check again soon: there’s nothing you need to do.')}
                 </p>
               ) : (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="flex flex-wrap gap-2" data-testid="plan-prices">
                 {(['month', 'year'] as const).map((p) => {
                   const web = webPrices[o.plan];
                   const price = storePrices[o.plan]?.[p] ?? web?.[p];
@@ -356,6 +359,7 @@ export const PlanSection: React.FC = () => {
                   return (
                     <PillButton
                       key={p}
+                      className={PRICE}
                       onClick={() => void buy(o, p)}
                       loading={buying === `${o.plan}:${p}` || (waits && storeAsk.loading)}
                       disabled={waits || (!!buying && buying !== `${o.plan}:${p}`)}
