@@ -266,6 +266,92 @@ const rows: Record<string, Record<Locale, string>> = {
     pt: "Ajustes › Ajuda e suporte › Ver o tour outra vez: alguns passos que mostram os controles principais.",
   },
 
+  // December 2026: to-dos, gear, contracts, pause
+  'To-dos, made simple': {
+    it: 'Cose da fare, più semplici',
+    es: 'Tareas, más sencillas',
+    fr: 'Des tâches toutes simples',
+    de: 'Aufgaben, ganz einfach',
+    pt: 'Tarefas, mais simples',
+  },
+  'Each gig and rehearsal says what has to be done, who does it and by when. Everyone finds their own on Home.': {
+    it: 'Ogni gig e ogni prova dice cosa c’è da fare, chi lo fa ed entro quando. Le tue le trovi in Home.',
+    es: 'Cada concierto y cada ensayo dice qué hay que hacer, quién lo hace y para cuándo. Las tuyas están en Inicio.',
+    fr: 'Chaque concert et chaque répétition indique ce qu’il y a à faire, qui s’en charge et pour quand. Tu retrouves les tiennes sur l’accueil.',
+    de: 'Bei jedem Gig und jeder Probe steht, was zu tun ist, wer es macht und bis wann. Deine eigenen findest du auf Start.',
+    pt: 'Cada show e cada ensaio mostra o que precisa ser feito, quem faz e até quando. As suas ficam no Início.',
+  },
+  'Add gear in one go': {
+    it: 'Attrezzatura, tutta in una volta',
+    es: 'Añade el equipo de una vez',
+    fr: 'Ajoute ton matériel d’un coup',
+    de: 'Equipment auf einmal hinzufügen',
+    pt: 'Adicione o equipamento de uma vez',
+  },
+  'Paste or type your list and each line becomes an item. With a kit on the gig, tick what’s packed.': {
+    it: 'Incolla o scrivi la tua lista: ogni riga diventa un elemento. Con un kit sul gig, spunta ciò che è caricato.',
+    es: 'Pega o escribe tu lista y cada línea se convierte en un elemento. Con un kit en el concierto, marca lo que ya está cargado.',
+    fr: 'Colle ou écris ta liste : chaque ligne devient un élément. Avec un kit sur le concert, coche ce qui est chargé.',
+    de: 'Füge deine Liste ein oder tippe sie: Jede Zeile wird ein Teil. Mit einem Kit am Gig hakst du ab, was eingepackt ist.',
+    pt: 'Cole ou digite sua lista: cada linha vira um item. Com um kit no show, marque o que já foi carregado.',
+  },
+  'A contract in a few taps': {
+    it: 'Un contratto in pochi tocchi',
+    es: 'Un contrato en pocos toques',
+    fr: 'Un contrat en quelques touches',
+    de: 'Ein Vertrag mit wenigen Tipps',
+    pt: 'Um contrato em poucos toques',
+  },
+  'For admins: pick the gig and the contract is filled in, from the accepted quote if there is one. Read it, then send it.': {
+    it: 'Per gli admin: scegli il gig e il contratto è già compilato, dal preventivo accettato, se c’è. Leggilo, poi invialo.',
+    es: 'Para admins: elige el concierto y el contrato ya está relleno, a partir del presupuesto aceptado si lo hay. Léelo y envíalo.',
+    fr: 'Pour les admins : choisis le concert et le contrat est déjà rempli, à partir du devis accepté s’il y en a un. Relis, puis envoie.',
+    de: 'Für Admins: Wähle den Gig, und der Vertrag ist ausgefüllt, aus dem angenommenen Angebot, wenn es eins gibt. Lesen, dann senden.',
+    pt: 'Para admins: escolha o show e o contrato já vem preenchido, a partir do orçamento aceito, se houver. Leia e depois envie.',
+  },
+  'Only what a gig needs': {
+    it: 'Solo quello che serve al gig',
+    es: 'Solo lo que el concierto necesita',
+    fr: 'Seulement ce qu’il faut au concert',
+    de: 'Nur, was der Gig braucht',
+    pt: 'Só o que o show precisa',
+  },
+  'For admins: no rider or contract for this gig? Skip it on the gig’s page, and nothing asks for it again. You can bring it back later.': {
+    it: 'Per gli admin: questo gig va senza rider o contratto? Salta quella voce nella pagina del gig e nessuno la chiede più. Puoi rimetterla quando vuoi.',
+    es: 'Para admins: ¿este concierto va sin rider o sin contrato? Omítelo en la página del concierto y nada te lo vuelve a pedir. Puedes recuperarlo después.',
+    fr: 'Pour les admins : pas de fiche technique ou de contrat pour ce concert ? Passe cette ligne sur la page du concert et rien ne te la redemande. Tu peux la remettre plus tard.',
+    de: 'Für Admins: Kein Rider oder Vertrag für diesen Gig? Überspring den Punkt auf der Seite des Gigs, und nichts fragt mehr danach. Du kannst ihn später zurückholen.',
+    pt: 'Para admins: este show vai sem rider ou sem contrato? Pule esse item na página do show e nada pede de novo. Dá para trazer de volta depois.',
+  },
+  'Lyrics that follow the song': {
+    it: 'Testi che seguono il brano',
+    es: 'Letras que siguen la canción',
+    fr: 'Des paroles qui suivent le morceau',
+    de: 'Songtexte, die dem Song folgen',
+    pt: 'Letras que acompanham a música',
+  },
+  'For admins: a .lrc file brings in the lyrics with their times, and two voices can light up together.': {
+    it: 'Per gli admin: un file .lrc porta il testo con i suoi tempi, e due voci possono accendersi insieme.',
+    es: 'Para admins: un archivo .lrc trae la letra con sus tiempos, y dos voces pueden iluminarse a la vez.',
+    fr: 'Pour les admins : un fichier .lrc apporte les paroles déjà synchronisées, et deux voix peuvent s’allumer ensemble.',
+    de: 'Für Admins: Eine .lrc-Datei bringt den Songtext mit seinen Zeiten, und zwei Stimmen können zusammen aufleuchten.',
+    pt: 'Para admins: um arquivo .lrc traz a letra já com os tempos, e duas vozes podem acender juntas.',
+  },
+  'Pause, and pick up from there': {
+    it: 'Pausa, e riprendi da lì',
+    es: 'Pausa, y sigue desde ahí',
+    fr: 'Mets en pause, puis reprends là',
+    de: 'Pause, und von da weiter',
+    pt: 'Pause, e continue dali',
+  },
+  'In Practice and at a rehearsal, Pause keeps your place. Resume goes on from there.': {
+    it: 'Quando ti eserciti e alle prove, Pausa tiene il segno. Riprendi riparte da lì.',
+    es: 'Cuando practicas y en los ensayos, Pausa guarda tu sitio. Reanudar sigue desde ahí.',
+    fr: 'Quand tu travailles un morceau et en répétition, Pause garde ta place. Reprendre repart de là.',
+    de: 'Beim Üben und bei den Proben merkt sich Pause die Stelle. Mit Fortsetzen geht es von da weiter.',
+    pt: 'Quando você pratica e nos ensaios, Pausar guarda o ponto. Retomar continua dali.',
+  },
+
   // December 2026: no signal, one song editor, one-tap answers
   'Songs and setlists with no signal': {
     it: 'Brani e scalette anche senza rete',
@@ -344,12 +430,12 @@ const rows: Record<string, Record<Locale, string>> = {
     de: 'Der nächste Termin, neben Start',
     pt: 'A próxima data, ao lado do Início',
   },
-  'On a tablet, a computer or an open dual-screen phone, Home’s right side shows the next date, what is still missing and what changed.': {
-    it: 'Su tablet, computer o telefono a doppio schermo aperto, la parte destra della Home mostra la prossima data, cosa manca ancora e cosa è cambiato.',
-    es: 'En una tablet, un ordenador o un móvil de doble pantalla abierto, el lado derecho de Inicio muestra la próxima fecha, qué falta aún y qué ha cambiado.',
-    fr: 'Sur une tablette, un ordinateur ou un téléphone double écran ouvert, le côté droit de l’accueil montre la prochaine date, ce qu’il manque encore et ce qui a changé.',
-    de: 'Auf einem Tablet, einem Computer oder einem aufgeklappten Dual-Screen-Handy zeigt die rechte Seite von Start den nächsten Termin, was noch fehlt und was sich geändert hat.',
-    pt: 'Em um tablet, um computador ou um celular de duas telas aberto, o lado direito da tela Início mostra a próxima data, o que ainda falta e o que mudou.',
+  'On a computer, a tablet on its side or an open dual-screen phone, Home’s right side shows the next date in detail and what changed.': {
+    it: 'Su computer, tablet in orizzontale o telefono a doppio schermo aperto, la parte destra della Home mostra la prossima data in dettaglio e cosa è cambiato.',
+    es: 'En un ordenador, una tablet en horizontal o un móvil de doble pantalla abierto, el lado derecho de Inicio muestra la próxima fecha en detalle y qué ha cambiado.',
+    fr: 'Sur un ordinateur, une tablette à l’horizontale ou un téléphone double écran ouvert, le côté droit de l’accueil montre la prochaine date en détail et ce qui a changé.',
+    de: 'Auf einem Computer, einem Tablet im Querformat oder einem aufgeklappten Dual-Screen-Handy zeigt die rechte Seite von Start den nächsten Termin im Detail und was sich geändert hat.',
+    pt: 'Em um computador, um tablet na horizontal ou um celular de duas telas aberto, o lado direito da tela Início mostra a próxima data em detalhes e o que mudou.',
   },
   'Notifications open in front': {
     it: 'Le notifiche si aprono davanti',

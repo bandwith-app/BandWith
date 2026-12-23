@@ -73,12 +73,40 @@ test('@smoke an account from before the release sees What’s new once, card by 
     }
     await press(app, app.t('Next'));
   }
-  expect(titles).toHaveLength(6);
-  expect(titles[0]).toBe(app.t('Songs and setlists with no signal'));
-  expect(titles[5]).toBe(app.t('Notifications open in front'));
+  expect(titles).toEqual([
+    'To-dos, made simple',
+    'Add gear in one go',
+    'A contract in a few taps',
+    'Only what a gig needs',
+    'Lyrics that follow the song',
+    'Pause, and pick up from there',
+    'The next date, beside Home',
+  ].map((title) => app.t(title)));
   await expect(app.page.locator('[data-whats-new]')).toHaveCount(0);
 
   // Seen for this release: not again at the next launch.
+  await app.page.reload();
+  await app.settle();
+  await app.page.waitForTimeout(1500);
+  await expect(app.page.locator('[data-whats-new]')).toHaveCount(0);
+});
+
+test('@smoke who closed the cards of the release before sees the new ones, once', async ({ app }) => {
+  await turnOn(app);
+  await cardsUp(app);
+  await press(app, app.t('Skip'));
+  // This device as the release before left it: its cards closed.
+  const seen = await app.page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('bw:whats-new:'))!;
+    const now = localStorage.getItem(key);
+    localStorage.setItem(key, '2026-12-no-signal');
+    return now;
+  });
+  expect(seen).not.toBe('2026-12-no-signal');
+  await app.page.reload();
+  await cardsUp(app);
+  expect((await readCard(app))!.title).toBe(app.t('To-dos, made simple'));
+  await press(app, app.t('Skip'));
   await app.page.reload();
   await app.settle();
   await app.page.waitForTimeout(1500);
