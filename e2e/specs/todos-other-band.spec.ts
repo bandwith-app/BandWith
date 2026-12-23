@@ -52,8 +52,8 @@ for (const [from, tap] of [['the push', tapPush], ['the Inbox', tapInbox]] as co
   test(`@smoke to-dos of another band, from ${from}: asked first, then they are on Home`, async ({ app }) => {
     await app.editDb((db, { me }) => secondBand(db, me));
     await seedNotice(app, NOTICE);
-    // Not on Home: the tap brings it in front.
-    await app.tab('Calendar');
+    // Not on Home: the tap brings it in front. (The bell is on Home, and the Inbox opens over it.)
+    if (tap === tapPush) await app.tab('Calendar');
     await tap(app, NOTICE);
     await answer(app, app.t('Switch to {band}', { band: BAND }));
     await onItsHome(app);
