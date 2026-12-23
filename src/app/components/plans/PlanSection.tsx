@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Crown, ArrowUpRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -11,7 +11,8 @@ import { PlansAhead } from './PlansAhead';
 import { founderCheckoutNote, founderLines, foundingPromise, useFounderStatus } from '@/lib/founding';
 import { checkoutHere, checkoutOpen, offerFailed, openCheckout, portalUrl, sandboxNoteShown, useCheckoutOffer, useWebPrices, type CheckoutOffer, type PaidPlan, type Period } from '@/lib/checkout';
 import { openStoreManage } from '@/lib/storeManage';
-import { buyInStore, priceNeeded, pricesWhole, restoreInStore, storeFor, storeHasNone, storeHere, useStoreHasOne, useStorePrices, type StoreResult } from '@/lib/storePurchase';
+import { buyInStore, priceNeeded, pricesWhole, restoreInStore, storeFor, storeHasNone, storeHere, useStoreHasOne, useStorePrices, type Store, type StoreResult } from '@/lib/storePurchase';
+import { restoredOn } from '@/lib/restorePlan';
 import { LegalSheet, type LegalDoc } from '@/app/components/legal/LegalSheet';
 import { PillButton } from '@/app/components/bw';
 import { PLAN_SITE_URL, chooseFrom, noticeDate, planIncludes, planLine, planName, planStart, planUsageRows } from '@/lib/planText';
@@ -46,7 +47,9 @@ const DidNotLoad: React.FC<{ text: string; onRetry: () => void; testId: string }
 
 export const PlanSection: React.FC = () => {
   const t = useT();
-  const band = useOptionalBand()?.selectedBand ?? null;
+  const bandCtx = useOptionalBand();
+  const band = bandCtx?.selectedBand ?? null;
+  const bandNow = useRef<string | null>(null);
   const ent = usePlan(band?.id);
   const rows = planUsageRows(ent);
   // Until anyone can buy: the start date and what each plan includes, for every admin.
@@ -98,6 +101,8 @@ export const PlanSection: React.FC = () => {
   const [buyNote, setBuyNote] = useState<string | null>(null);
   // The store said "use Manage subscription": the row shows right under its message (TestFlight 12-07).
   const [needsManage, setNeedsManage] = useState(false);
+  // The store has a subscription and no band of ours showed it yet.
+  const [restoreOpen, setRestoreOpen] = useState(false);
   const [storeTick, setStoreTick] = useState(0);
   // iOS: an App Store account that already has one of our plans changes it only in Manage subscription.
   const storeHasOne = useStoreHasOne(store, `${band?.id ?? ''}:${ent?.plan ?? ''}:${storeTick}`);
@@ -114,6 +119,7 @@ export const PlanSection: React.FC = () => {
     setStoreTick((n) => n + 1);
   };
   const clearMessages = () => {
+    setRestoreOpen(false);
     setBuyError(null);
     setBuyNote(null);
     setNeedsManage(false);
@@ -135,8 +141,42 @@ export const PlanSection: React.FC = () => {
     const bandId = String(band.id);
     setBuying('restore');
     clearMessages();
-    shown(await restoreInStore(store, () => refresh(bandId)));
+    const res = await restoreInStore(store);
+    const mine = (bandCtx?.bands ?? []).map((b) => ({ id: String(b.id), name: b.name }));
+    const on = res.status === 'found' ? await restoredOn(store, bandId, mine.map((b) => b.id)) : null;
     setBuying(null);
+    setStoreTick((n) => n + 1);
+    if (res.status === 'found') refresh(on ?? bandId); // that band's plan here too, and a late webhook
+    if (bandNow.current !== bandId) return; // another band is open: this answer is not about it
+    if (res.status === 'error') setBuyError(res.error);
+    else if (res.status !== 'cancelled') {
+      setRestoreOpen(res.status === 'found' && !on);
+      setBuyNote(restoreNote(store, res.status, on === bandId, mine.find((b) => b.id === on)?.name));
+    }
+  };
+  // What was said is about the band it was said on.
+  const bandId = band?.id ? String(band.id) : null;
+  useEffect(() => {
+    bandNow.current = bandId;
+    setBuyError(null);
+    setBuyNote(null);
+    setNeedsManage(false);
+    setRestoreOpen(false);
+  }, [bandId]);
+  // The webhook came after the answer: the plan is on this band after all.
+  const arrived = restoreOpen && paying && !!ent?.isPayer && ent.source === store;
+  useEffect(() => {
+    if (!arrived) return;
+    setRestoreOpen(false);
+    setBuyNote(t('Your subscription is restored on this band.'));
+  }, [arrived, t]);
+  const restoreNote = (on: Store, status: 'found' | 'none' | 'elsewhere', here: boolean, other?: string) => {
+    const store = on === 'apple' ? 'App Store' : 'Google Play';
+    if (status === 'none') return t('No subscription to restore on this {store} account.', { store });
+    if (here) return t('Your subscription is restored on this band.');
+    return other
+      ? t('Your {store} account has a subscription. It is on {band}.', { store, band: other })
+      : t('Your {store} account has a subscription. It stays on the band it was bought for.', { store });
   };
   // The store of this phone or tablet app, with or without its key (a build without one buys nothing).
   // UX audit 12-15 E-3: the payer too, admin or not (a payer who was made a member must still be able to cancel).
@@ -204,8 +244,8 @@ export const PlanSection: React.FC = () => {
         <button type="button" className="underline underline-offset-2" onClick={() => setLegal('privacy')}>
           {t('Privacy Policy')}
         </button>
-        <button type="button" className="underline underline-offset-2 disabled:opacity-50" onClick={() => void restore()} disabled={!!buying}>
-          {t('Restore purchases')}
+        <button type="button" className="underline underline-offset-2 disabled:opacity-50" onClick={() => void restore()} disabled={!!buying} aria-busy={buying === 'restore' || undefined}>
+          {buying === 'restore' ? t('Restoring…') : t('Restore purchases')}
         </button>
       </span>
     </div>
@@ -355,7 +395,7 @@ export const PlanSection: React.FC = () => {
       )}
 
       {buyNote && (
-        <p role="status" className="bw-body-sm text-muted-foreground px-1">
+        <p role="status" className="bw-body-sm text-muted-foreground px-1 break-words">
           {buyNote}
         </p>
       )}

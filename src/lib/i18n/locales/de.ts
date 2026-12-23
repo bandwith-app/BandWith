@@ -7932,6 +7932,12 @@ const dict: Dictionary = {
   "You haven’t blocked anyone. You can block a person from their card in the band, or when you report a message.": "Du hast niemanden blockiert. Du kannst eine Person über ihre Karte in der Band blockieren oder wenn du eine Nachricht meldest.",
   "Prices didn’t load.": "Die Preise wurden nicht geladen.",
   "Plans didn’t load.": "Die Tarife wurden nicht geladen.",
+  "Restoring…": "Wird wiederhergestellt…",
+  "Could not restore your purchases. Try again.": "Deine Käufe konnten nicht wiederhergestellt werden. Versuch es noch einmal.",
+  "No subscription to restore on this {store} account.": "Kein Abo zum Wiederherstellen in diesem Konto bei {store}.",
+  "Your subscription is restored on this band.": "Dein Abo ist für diese Band wiederhergestellt.",
+  "Your {store} account has a subscription. It is on {band}.": "Dein Konto bei {store} hat ein Abo. Es läuft für {band}.",
+  "Your {store} account has a subscription. It stays on the band it was bought for.": "Dein Konto bei {store} hat ein Abo. Es bleibt bei der Band, für die es gekauft wurde.",
 };
 
 export default dict;

@@ -67,7 +67,7 @@ vi.mock('@/lib/checkout', () => ({
 vi.mock('@/lib/storePurchase', () => ({
   STORE_MANAGE_URL: { apple: 'https://apps.apple.com/account/subscriptions', google: 'https://play.google.com/store/account/subscriptions' },
   buyInStore: h.buyInStore,
-  restoreInStore: vi.fn(async () => ({ status: 'done' })),
+  restoreInStore: vi.fn(async () => ({ status: 'none' })),
   storeFor: (p: string) => (p === 'ios' ? 'apple' : p === 'android' ? 'google' : null),
   storeHere: () => h.store,
   storeManageUrl: h.storeManageUrl,

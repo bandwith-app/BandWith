@@ -16,6 +16,12 @@ const h = vi.hoisted(() => ({
   prices: {} as Record<string, { month?: string; year?: string } | null>,
   openExternal: vi.fn(),
   bought: vi.fn(async () => ({ error: null })),
+  restored: vi.fn(async (): Promise<Record<string, unknown>> => ({ status: 'none' })),
+  /** The band the server says the restored subscription pays for. */
+  askedOn: vi.fn(),
+  on: null as string | null,
+  onWait: null as Promise<void> | null,
+  band: 'b1',
   /** The Bandleader answer waits for this. */
   leaderWait: null as Promise<void> | null,
   founderWait: null as Promise<void> | null,
@@ -37,12 +43,14 @@ vi.mock('@/lib/supabase', () => ({
     functions: { invoke: async () => ({ data: null, error: new Error('off') }) },
   },
 }));
-vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: 'b1', name: 'Velvet Static' } }) }));
+vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: h.band, name: 'Velvet Static' }, bands: [{ id: 'b1', name: 'Velvet Static' }, { id: 'b2', name: 'Brooklyn Brass' }] }) }));
 vi.mock('@/lib/usePlan', () => ({ usePlan: () => h.ent, invalidatePlan: vi.fn(async () => {}) }));
+vi.mock('@/lib/restorePlan', () => ({ restoredOn: async (...a: unknown[]) => (h.askedOn(...a), await h.onWait, h.on) }));
 vi.mock('@/lib/trial', () => ({ useTrialOffer: () => null, startTrial: vi.fn() }));
 vi.mock('@/lib/storePurchase', async (orig) => ({
   ...(await orig<typeof import('@/lib/storePurchase')>()),
   buyInStore: h.bought,
+  restoreInStore: h.restored,
   storeHere: () => h.store,
   useStoreHasOne: () => false,
   useStorePrices: (store: string | null, offers: { plan: string; offering: string }[]) => ({
@@ -281,6 +289,107 @@ describe('Plan in the review window, after a purchase or a failed answer (Dec 23
       expect(screen.queryByTestId('plan-offers-failed')).toBeNull();
     },
   );
+});
+
+describe('Restore purchases always answers (Dec 23, from the iPad)', () => {
+  const link = () => within(screen.getByTestId('plan-store-terms')).getAllByRole('button')[2];
+  const press = async (res: Any, on: string | null = null) => {
+    h.restored.mockResolvedValue(res);
+    h.on = on;
+    render(<PlanSection />);
+    fireEvent.click(link());
+    await waitFor(() => expect(link()).toHaveTextContent('Restore purchases'));
+    await waitFor(() => expect(link()).toBeEnabled());
+  };
+  const said = () => screen.queryAllByRole('status').map((n) => n.textContent);
+  beforeEach(() => {
+    h.store = 'apple';
+    h.onWait = null;
+    h.band = 'b1';
+    h.ent = { ...OFF };
+  });
+
+  it('while it works the link says so, until the server has answered too', async () => {
+    let done = () => {};
+    h.onWait = new Promise((r) => (done = r));
+    h.restored.mockResolvedValue({ status: 'found' });
+    h.on = 'b1';
+    render(<PlanSection />);
+    fireEvent.click(link());
+    expect(link()).toHaveTextContent('Restoring…');
+    expect(link()).toBeDisabled();
+    expect(link()).toHaveAttribute('aria-busy', 'true');
+    expect(said()).toEqual([]);
+    done();
+    await waitFor(() => expect(link()).toHaveTextContent('Restore purchases'));
+    expect(said()).toEqual(['Your subscription is restored on this band.']);
+  });
+
+  it('nothing to restore, on the App Store and on Google Play', async () => {
+    await press({ status: 'none' });
+    expect(said()).toEqual(['No subscription to restore on this App Store account.']);
+    cleanup();
+    h.store = 'google';
+    await press({ status: 'none' });
+    expect(said()).toEqual(['No subscription to restore on this Google Play account.']);
+  });
+
+  it('on another band: its name, never "restored"', async () => {
+    await press({ status: 'found' }, 'b2');
+    expect(h.askedOn).toHaveBeenLastCalledWith('apple', 'b1', ['b1', 'b2']);
+    expect(said()).toEqual(['Your App Store account has a subscription. It is on Brooklyn Brass.']);
+  });
+
+  it.each(['found', 'elsewhere'])('the server gives it to no band of mine (%s): words that stay true', async (status) => {
+    await press({ status }, null);
+    expect(said()).toEqual(['Your App Store account has a subscription. It stays on the band it was bought for.']);
+  });
+
+  it('the sign-in closed: nothing; a failure: an error', async () => {
+    await press({ status: 'cancelled' });
+    expect(said()).toEqual([]);
+    expect(screen.queryByRole('alert')).toBeNull();
+    cleanup();
+    await press({ status: 'error', error: 'Could not restore your purchases. Try again.' });
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not restore your purchases. Try again.');
+    expect(said()).toEqual([]);
+  });
+
+  it('the webhook comes after the answer: the line follows the plan', async () => {
+    h.restored.mockResolvedValue({ status: 'found' });
+    h.on = null;
+    const { rerender } = render(<PlanSection />);
+    fireEvent.click(link());
+    await waitFor(() => expect(said()).toEqual(['Your App Store account has a subscription. It stays on the band it was bought for.']));
+    h.ent = { ...OFF, enforced: true, plan: 'pro', source: 'apple', isPayer: true };
+    rerender(<PlanSection />);
+    await waitFor(() => expect(said()).toEqual(['Your subscription is restored on this band.']));
+  });
+
+  it('another band opened after the answer: it goes', async () => {
+    h.restored.mockResolvedValue({ status: 'found' });
+    h.on = 'b1';
+    const { rerender } = render(<PlanSection />);
+    fireEvent.click(link());
+    await waitFor(() => expect(said()).toEqual(['Your subscription is restored on this band.']));
+    h.band = 'b2';
+    rerender(<PlanSection />);
+    await waitFor(() => expect(said()).toEqual([]));
+  });
+
+  it('another band opened meanwhile: the answer about the first one is not shown there', async () => {
+    let done = () => {};
+    h.onWait = new Promise((r) => (done = r));
+    h.restored.mockResolvedValue({ status: 'found' });
+    h.on = 'b1';
+    const { rerender } = render(<PlanSection />);
+    fireEvent.click(link());
+    h.band = 'b2';
+    rerender(<PlanSection />);
+    done();
+    await waitFor(() => expect(link()).toHaveTextContent('Restore purchases'));
+    expect(said()).toEqual([]);
+  });
 });
 
 describe('Plan once the plans are on', () => {
