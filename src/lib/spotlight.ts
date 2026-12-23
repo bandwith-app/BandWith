@@ -466,8 +466,10 @@ function bringIntoView(el: HTMLElement) {
     const { top, bottom } = room();
     const r = el.getBoundingClientRect();
     const [y1, y2] = [Math.max(r.top, 0) + 2, Math.min(r.bottom, window.innerHeight) - 2];
-    // The middle and both ends, at its top, its bottom and between them: a player in a corner covers only one of them.
-    const over = [y1, y2, (y1 + y2) / 2]
+    // The middle and both ends, at five heights: a player in a corner covers only one of them, and the
+    // Duo's bar fits between the middle of a row and its bottom.
+    const over = [0, 1, 0.5, 0.25, 0.75]
+      .map((part) => y1 + (y2 - y1) * part)
       .flatMap((y) => [0.5, 0.06, 0.94].map((x) => coverAt(el, r.left + r.width * x, y)))
       .filter((c) => c !== null);
     // A bar as tall as the row covers both: which side it is on is the bar's own place on screen.

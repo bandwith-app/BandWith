@@ -336,8 +336,8 @@ test('two columns: with the lyrics open, another setlist or song tapped in the l
   const inFront = async (name: string) => {
     await expect(reader(app)).toHaveCount(0);
     const page = app.page.locator('.bw-pane-detail').filter({ hasText: name, visible: true }).last();
-    await expect(page.getByRole('heading', { name, exact: true }).first()).toBeVisible();
-    await page.getByRole('button', { name: app.t('Options'), exact: true }).first().click({ trial: true });
+    // In front, not only there: a tap reaches it. (Its Options are in the rail on the Duo as a book.)
+    await page.getByRole('heading', { name, exact: true }).first().click({ trial: true });
     // The song plays on, in the small player.
     await expect(mini(app).getByRole('button', { name: app.t('Pause') })).toHaveCount(1);
   };

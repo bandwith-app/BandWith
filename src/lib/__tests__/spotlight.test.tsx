@@ -561,6 +561,39 @@ describe('spotlight', () => {
     }
   });
 
+  // CI, Dec 22 (Duo as a laptop): a payment with a line more was taller, the bar fell between its middle and its end.
+  it('a small bar between the middle and the bottom of a taller row: the row goes above it', async () => {
+    const H = window.innerHeight;
+    let y = 0;
+    const rect = (top: number, height: number, left = 0, width = 400) => ({ top, bottom: top + height, left, right: left + width, width, height }) as DOMRect;
+    render(
+      <>
+        <div id="scroller" style={{ overflowY: 'auto' }}><b id="item" {...spot('transaction', 'a')}>a</b></div>
+        <div id="bar" style={{ position: 'fixed' }} />
+      </>,
+    );
+    const item = document.getElementById('item')!;
+    const bar = document.getElementById('bar')!;
+    Object.defineProperties(document.getElementById('scroller')!, {
+      scrollHeight: { value: 4000 },
+      clientHeight: { value: H },
+      scrollTop: { get: () => y, set: (v: number) => { y = Math.max(0, v); } },
+    });
+    item.getBoundingClientRect = () => rect(H - 112 - y, 108);
+    bar.getBoundingClientRect = () => rect(H - 50, 40, 140, 120);
+    item.scrollIntoView = () => {};
+    const doc = document as { elementFromPoint?: unknown };
+    doc.elementFromPoint = (px: number, py: number) => (px >= 140 && px <= 260 && py >= H - 50 && py <= H - 10 ? bar : item);
+    try {
+      act(() => askSpot({ kind: 'transaction', id: 'a' }));
+      await wait(700);
+      expect(lit()).toEqual(['a']);
+      expect(item.getBoundingClientRect().bottom).toBeLessThan(H - 50);
+    } finally {
+      delete doc.elementFromPoint;
+    }
+  });
+
   it('Laptop pose: what is taller than the half that scrolls starts at its top, no first lines under the head', async () => {
     const H = window.innerHeight;
     const [from, room] = [H * 0.52, H * 0.34];
