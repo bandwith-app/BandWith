@@ -153,6 +153,13 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const [isUploading, setIsUploading] = useState(false);
   const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
   const [copiedSummary, setCopiedSummary] = useState(false);
+  /** Done a moment later, unless the sheet is gone by then. */
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const waiting = timers.current;
+    return () => waiting.forEach(clearTimeout);
+  }, []);
+  const later = (run: () => void, ms: number) => void timers.current.add(setTimeout(run, ms));
   const [shareFeedback, setShareFeedback] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
   const sentRef = useRef(false);
   // Language of the PDF and of the message the client receives.
@@ -232,7 +239,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       setAutoNote({ text, tone });
     }
     setShareFeedback({ text, tone });
-    setTimeout(() => setShareFeedback(null), tone === 'error' ? 5000 : 3000);
+    later(() => setShareFeedback(null), tone === 'error' ? 5000 : 3000);
   };
 
   const alive = useAlive();
@@ -653,7 +660,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         .then(async () => {
           if (!(await recorded)) return;
           setCopiedLink(true);
-          setTimeout(() => setCopiedLink(false), 2500);
+          later(() => setCopiedLink(false), 2500);
         })
         .catch(async () => {
           // Not published or not recorded: that step said why already.
@@ -697,7 +704,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     setAutoNote({ text, tone });
     if (tone !== 'busy') {
       setShareFeedback({ text, tone });
-      setTimeout(() => setShareFeedback(null), tone === 'error' ? 5000 : 3000);
+      later(() => setShareFeedback(null), tone === 'error' ? 5000 : 3000);
     }
   };
 
@@ -1036,7 +1043,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     const text = buildShareText();
     const done = () => {
       setCopiedSummary(true);
-      setTimeout(() => setCopiedSummary(false), 2500);
+      later(() => setCopiedSummary(false), 2500);
       void markSent();
     };
     try {
