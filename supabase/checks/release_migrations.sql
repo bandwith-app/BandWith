@@ -90,7 +90,7 @@
 -- line of the four billing functions of 280 and of 227's bw_band_entitlements, which keep theirs),
 -- 313 (Dec 23, Pro free for early accounts and the start date in Settings > Plan: its new helpers,
 -- closed to signed-in users, its trigger on new bands, the reason in band_plans' check, and a line
--- of 220's grant and status and of 311's bw_band_entitlements),
+-- of 220's grant and status, 216's ending notices and 311's bw_band_entitlements),
 -- 247 (ux-gigs 12-15: a gig's estimated guests and performance duration; no function: its two
 -- columns),
 -- 248 (owner L2 12-15: members mark busy days; the table, and a line of its final
@@ -569,6 +569,7 @@ marker(m, f, txt) AS (VALUES
   ('313', 'bw_band_entitlements', 'public.bw_plans_start_on() END'),
   ('313', 'bw_founding_grant', '''early_accounts'', public.bw_early_months_grant());'),
   ('313', 'bw_founder_status', 'public.bw_founding_upcoming(p_band_id)'),
+  ('313', 'bw_plan_ending_notices', '(p.grant_until AT TIME ZONE ''America/New_York'')::date'),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('305', 'bw_trg_event_stays_cancelled', 'IF current_user = ''authenticated'' THEN NEW.status := OLD.status; END IF;'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),

@@ -1,9 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 import type { Entitlements } from '../plans';
-import { planLine, planName, planUsageRows, planNotice, noticeDate, planStart, planWillInclude, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts, planIncludes, planUpgradeShown, firstOfMonthLabel } from '../planText';
+import { planLine, planName, planUsageRows, planNotice, noticeDate, planStart, planWillInclude, PLAN_SITE_URL, madeWithMark, bandWithFooter, storageAmounts, planIncludes, planUpgradeShown, firstOfMonthLabel, longDate, offerDate, chooseFrom } from '../planText';
+import { setLocalePref } from '@/lib/i18n';
 import { demoPlanLimits } from '../demo/planRows';
 
 const now = new Date('2026-12-01T12:00:00Z');
@@ -243,5 +244,46 @@ describe('firstOfMonthLabel: the 1st of next month, as each language writes it',
     expect(firstOfMonthLabel(dec1, 'de')).toBe('1. Dezember');
     expect(firstOfMonthLabel(dec1, 'es')).toBe('1 de diciembre');
     expect(firstOfMonthLabel(dec1, 'pt')).toBe('1 de dezembro');
+  });
+});
+
+describe('Dec 23: dates of what BandWith offers', () => {
+  // The last second of March 31 in New York (313): already April 1 in Rome.
+  const LAST = '2027-04-01T03:59:59+00:00';
+  const free = ent({ source: 'grant', status: 'active', plan: 'pro', grantUntil: LAST });
+  const feb = new Date('2027-02-01T12:00:00Z');
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    await setLocalePref('en');
+  });
+
+  it('one last day for everyone: March 31 in Rome and in Los Angeles too', () => {
+    for (const tz of ['America/New_York', 'Europe/Rome', 'America/Los_Angeles']) {
+      vi.stubEnv('TZ', tz);
+      expect(offerDate(LAST), tz).toBe('March 31, 2027');
+      expect(planLine(free, feb), tz).toBe('Offered by BandWith until March 31, 2027.');
+      expect(chooseFrom(free, false, feb), tz).toBe('You can choose a plan from April 1, 2027.');
+    }
+  });
+
+  it('from when a plan can be chosen: only on free months without the founding price, for admins', () => {
+    expect(chooseFrom(free, true, feb)).toBeNull(); // a founding band chooses now
+    expect(chooseFrom(free, undefined, feb)).toBeNull(); // not answered yet
+    expect(chooseFrom({ ...free, grantUntil: null }, false, feb)).toBeNull(); // a partner band: no end
+    expect(chooseFrom({ ...free, isAdmin: false }, false, feb)).toBeNull();
+    expect(chooseFrom({ ...free, enforced: false }, false, feb)).toBeNull();
+    expect(chooseFrom({ ...free, source: 'apple' }, false, feb)).toBeNull();
+    expect(chooseFrom(free, false, new Date('2027-04-01T04:00:00Z'))).toBeNull();
+  });
+
+  it('Italian and French write the first of the month as 1° and 1er', async () => {
+    await setLocalePref('it');
+    expect(longDate('2027-01-01')).toBe('1° gennaio 2027');
+    expect(longDate('2027-01-11')).toBe('11 gennaio 2027');
+    expect(longDate('2027-03-31')).toBe('31 marzo 2027');
+    await setLocalePref('fr');
+    expect(longDate('2027-01-01')).toBe('1er janvier 2027');
+    await setLocalePref('es');
+    expect(longDate('2027-01-01')).toBe('1 de enero de 2027');
   });
 });

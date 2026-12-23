@@ -153,4 +153,25 @@ describe('Plan once the plans are on', () => {
     render(<PlanSection />);
     expect(await screen.findByRole('button', { name: 'Monthly' })).toBeEnabled();
   });
+
+  it('free months without the founding price: from when a plan can be chosen, and nothing to press', async () => {
+    h.store = 'apple';
+    h.ent = { ...OFF, enforced: true, checkout: true, startsOn: null, plan: 'pro', source: 'grant', status: 'active', grantUntil: '2099-04-01T03:59:59Z' };
+    h.rpc['bw_checkout_offer:pro'] = offer('pro', { reason: 'granted' });
+    h.rpc.bw_founder_status = status();
+    render(<PlanSection />);
+    expect(await screen.findByTestId('plan-choose-from')).toHaveTextContent('You can choose a plan from April 1, 2099.');
+    expect(screen.getByText('Offered by BandWith until March 31, 2099.')).toBeInTheDocument();
+    expect(screen.queryByTestId('plan-checkout')).toBeNull();
+    await waitFor(() => expect(buttons()).toEqual([]));
+    cleanup();
+    // A founding band buys now, and is told nothing of the kind.
+    h.rpc['bw_checkout_offer:pro'] = offer('pro', { ok: true, reason: null, offering: 'founder' });
+    h.prices = { 'pro:founder': { month: '$1.00', year: '$10.00' } };
+    h.rpc.bw_founder_status = status({ founder: true, window_until: '2099-04-01T03:59:59Z' });
+    render(<PlanSection />);
+    expect(await screen.findByRole('button', { name: '$1.00 a month' })).toBeEnabled();
+    expect(await screen.findByTestId('plan-founding')).toHaveTextContent('Pro is free until March 31, 2099.');
+    expect(screen.queryByTestId('plan-choose-from')).toBeNull();
+  });
 });

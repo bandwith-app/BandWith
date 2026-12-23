@@ -9,12 +9,14 @@
 --    price. As with any offer from BandWith (244) nothing is sold on top of it: they choose
 --    a plan, at the standard price, when it ends.
 -- 2. The free months end with their last day in New York: "until March 31", not "April 1".
+--    The daily note to the admins (216) names that day too, wherever the band is.
 -- 3. bw_founder_status also says, before the launch, what the admin's band will get ('upcoming'),
 --    and bw_band_entitlements the day the plans start ('starts_on', the launch day of the
 --    rules), for Settings > Plan. The launch notice on Home keeps its own row (launch_notice).
 --
 -- Nothing runs by itself: the grant is run by hand on launch day (220). No row is written here.
--- Bodies: 220's (grant, status) and 311's (entitlements), with the lines marked 313.
+-- Bodies: 220's (grant, status), 216's (ending notices) and 311's (entitlements), with the lines
+-- marked 313.
 -- 311 → 313 (hard: the guard below), and so 280 → 313.
 -- Test: supabase/tests/early_accounts.pglite.mjs
 
@@ -255,6 +257,58 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION public.bw_founder_status(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_founder_status(uuid) TO authenticated;
+
+-- The daily note 7 days and 1 day before a trial or an offer ends.
+CREATE OR REPLACE FUNCTION public.bw_plan_ending_notices()
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_n integer := 0;
+  r record;
+  v_lang text;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.platform_switches s WHERE s.key = 'plans_enforced' AND s.enabled IS TRUE) THEN
+    RETURN 0;
+  END IF;
+  FOR r IN
+    SELECT p.band_id, b.name AS band_name, m.user_id, x.ends, x.kind, (x.ends - x.today) AS days
+      FROM public.band_plans p
+      JOIN public.bands b ON b.id = p.band_id
+      CROSS JOIN LATERAL (SELECT public.bw_band_time_zone(p.band_id) AS tz) z
+      CROSS JOIN LATERAL (
+        SELECT (now() AT TIME ZONE z.tz)::date AS today,
+               CASE WHEN p.source = 'trial' AND p.status = 'trialing' THEN (p.trial_ends_at AT TIME ZONE z.tz)::date
+                    WHEN p.source = 'grant' AND p.status = 'active' THEN (p.grant_until AT TIME ZONE 'America/New_York')::date -- 313: the day everyone reads
+               END AS ends,
+               CASE WHEN p.source = 'trial' THEN 'trial' ELSE 'grant' END AS kind
+      ) x
+      JOIN public.band_members m ON m.band_id = p.band_id AND m.role = 'admin' AND COALESCE(m.is_active, true)
+     WHERE x.ends IS NOT NULL AND (x.ends - x.today) IN (7, 1)
+  LOOP
+    IF EXISTS (
+      SELECT 1 FROM public.notifications n
+       WHERE n.user_id = r.user_id AND n.band_id = r.band_id AND n.type = 'system'
+         AND n.data ->> 'kind' = 'plan_ending' AND n.data ->> 'ends' = r.ends::text AND n.data ->> 'days' = r.days::text
+    ) THEN
+      CONTINUE;
+    END IF;
+    SELECT COALESCE(NULLIF(pr.preferred_language, ''), 'en') INTO v_lang FROM public.profiles pr WHERE pr.id = r.user_id;
+    INSERT INTO public.notifications (user_id, band_id, type, title, body, data)
+    VALUES (
+      r.user_id, r.band_id, 'system',
+      public.bw_plan_ending_text('title.' || r.days, COALESCE(v_lang, 'en'), r.band_name, r.ends),
+      public.bw_plan_ending_text('body.' || r.kind, COALESCE(v_lang, 'en'), r.band_name, r.ends),
+      jsonb_build_object('kind', 'plan_ending', 'source', r.kind, 'ends', r.ends::text, 'days', r.days)
+    );
+    v_n := v_n + 1;
+  END LOOP;
+  RETURN v_n;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_plan_ending_notices() FROM PUBLIC, anon, authenticated;
 
 -- What the app shows for a band.
 CREATE OR REPLACE FUNCTION public.bw_band_entitlements(p_band_id uuid)

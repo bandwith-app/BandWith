@@ -14,7 +14,7 @@ import { openStoreManage } from '@/lib/storeManage';
 import { buyInStore, restoreInStore, storeFor, storeHasNone, storeHere, useStoreHasOne, useStorePrices, type StoreResult } from '@/lib/storePurchase';
 import { LegalSheet, type LegalDoc } from '@/app/components/legal/LegalSheet';
 import { PillButton } from '@/app/components/bw';
-import { PLAN_SITE_URL, noticeDate, planIncludes, planLine, planName, planStart, planUsageRows } from '@/lib/planText';
+import { PLAN_SITE_URL, chooseFrom, noticeDate, planIncludes, planLine, planName, planStart, planUsageRows } from '@/lib/planText';
 import { SITE_URL } from '@/lib/appUrl';
 import { openExternal } from '@/lib/nativeFiles';
 import { isPlayBuild } from '@/lib/androidStore';
@@ -119,7 +119,9 @@ export const PlanSection: React.FC = () => {
   // Manage subscription (TestFlight 12-07: a build without the store key showed neither).
   const offersSettled = !store || (proOffer !== null && (!(buyHere && !!leader?.eligible) || leaderOffer !== null));
   const paidBand = ent?.source === 'paddle' || ent?.source === 'apple' || ent?.source === 'google';
-  const noWayToBuy = !!appStore && !!ent?.enforced && !paidBand && !canLinkOut && buyPlans.length === 0 && offersSettled;
+  // Free months without the founding price: nothing to buy, or to manage in the store, until they end.
+  const from = buyPlans.length === 0 ? chooseFrom(ent, founderStatus?.founder, new Date()) : null;
+  const noWayToBuy = !from && !!appStore && !!ent?.enforced && !paidBand && !canLinkOut && buyPlans.length === 0 && offersSettled;
   // The store's Manage subscription: for the band it pays, whenever the store account already has one of
   // our plans, and whenever there is nothing to buy here.
   const storeManage = !!appStore && ((!!ent?.isPayer && ent.source === appStore) || storeHasOne || needsManage || noWayToBuy);
@@ -168,6 +170,11 @@ export const PlanSection: React.FC = () => {
           <span className="bw-h3">{planName(ent)}</span>
         </span>
         <p className="bw-body-md text-sheet-foreground/85">{planLine(ent, new Date())}</p>
+        {from && (
+          <p className="bw-body-md text-sheet-foreground/85" data-testid="plan-choose-from">
+            {from}
+          </p>
+        )}
       </div>
 
       {founding && (

@@ -6477,7 +6477,7 @@ const dict: Dictionary = {
   "this band": "ce groupe",
   "Founding band": "Groupe fondateur",
   "Pro is free until {date}. Choose a plan by then and the founding price stays for as long as the plan is active.": "Pro est gratuit jusqu’au {date}. Choisissez une formule d’ici là et le prix fondateur reste tant que la formule est active.",
-  "Choose a plan by {date} and the founding price stays for as long as the plan is active.": "Choisissez une formule d’ici le {date} et le prix fondateur reste tant que la formule est active.",
+  "Choose a plan by {date} and the founding price stays for as long as the plan is active.": "Choisissez une formule au plus tard le {date} et le prix fondateur reste tant que la formule est active.",
   "Your plan keeps the founding price for as long as it stays active.": "Votre formule garde le prix fondateur tant qu’elle reste active.",
   "Choose Pro for this band": "Choisir Pro pour ce groupe",
   "Choose Bandleader": "Choisir Bandleader",
@@ -7873,6 +7873,7 @@ const dict: Dictionary = {
   "Pro is free for this band until {date}. Choose a plan by then and the founding price stays for as long as the plan is active.": "Pro est gratuit pour ce groupe jusqu’au {date}. Choisis une formule d’ici là et le prix fondateur reste tant que la formule est active.",
   "Pro is free for this band until {date}": "Pro est gratuit pour ce groupe jusqu’au {date}",
   "Create a rehearsal or gig before {date} to get the founding price too.": "Crée une répétition ou un concert avant le {date} pour avoir aussi le prix fondateur.",
+  "You can choose a plan from {date}.": "Tu pourras choisir une formule à partir du {date}.",
 };
 
 export default dict;

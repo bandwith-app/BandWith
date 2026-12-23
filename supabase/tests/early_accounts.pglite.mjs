@@ -63,6 +63,7 @@ async function fresh(rules) {
   h.plan = async (b) => (await h.q1(`SELECT public.bw_band_effective_plan('${b}', now()) AS p`)).p;
   h.founder = (b) => h.q1(`SELECT * FROM public.plan_founders WHERE band_id = '${b}'`);
   h.make = (u, b) => h.as(u, `INSERT INTO public.bands (id, name, created_by) VALUES ('${b}', 'new', '${u}') RETURNING id AS r`);
+  h.admins = async () => ({ ...(await h.q1('SELECT public.bw_plan_ending_notices() AS n')), ...(await h.q1('SELECT json_agg(data) AS sent FROM public.notifications')) });
   h.pay = async (sub, b, sku, status = 'active') => {
     const e = { event_id: `e_${++n}`, type: 'X', kind: 'subscription', occurred_at: new Date(Date.now() - 6e4 + n * 1000).toISOString(), status, subscription_id: sub, payer_user_id: OLD, band_id: b, sku, period_end: `${day(30)}T00:00:00Z` };
     const r = await h.q1(`SELECT public.bw_billing_apply('apple', '${JSON.stringify(e)}'::jsonb, false) AS r`);
@@ -156,6 +157,9 @@ const ALL = { free_months: 'all' };
   ok(a?.founding === true && q?.founding === false && [a, q].every((x) => x?.starts_on === day(9) && x?.free_until === last), `an admin reads what the band will get as it is now (got ${JSON.stringify([a, q])})`);
   await h.db.exec(`INSERT INTO public.events (band_id) VALUES ('${QUIET}')`);
   ok((await h.status(OLD, QUIET))?.upcoming?.founding === true, 'a rehearsal later it has the founding price');
+  await h.db.exec(`DELETE FROM public.events WHERE band_id IN ('${QUIET}', '${ACTIVE}')`);
+  ok((await h.status(OLD, QUIET))?.upcoming?.founding === false && (await h.status(OLD, ACTIVE))?.upcoming?.founding === false, 'its only rehearsal deleted before the start: no founding price, what to do again');
+  await h.db.exec(`INSERT INTO public.events (band_id) VALUES ('${ACTIVE}')`);
   ok((await h.status(OLD, ACTIVE))?.founder === false && (await h.offer(OLD, ACTIVE))?.offering === 'standard', 'until the launch the price offered is the standard one');
   ok(((await h.status(OLD, OUT))?.upcoming ?? null) === null && (await h.status(NEW, ACTIVE)) === null, 'nothing for an excluded band, nor for someone who is not an admin');
   const ent = (u, b, hd) => h.as(u, `SELECT public.bw_band_entitlements('${b}') AS r`, hd);
@@ -181,10 +185,27 @@ const ALL = { free_months: 'all' };
   ok((await h.status(OLD, ACTIVE))?.upcoming?.founding === true && ((await h.status(OLD, QUIET))?.upcoming ?? null) === null, 'without the new key: only the founding band is promised something');
 }
 
+// ------------------------------------------------- the note before it ends --
+{
+  // A band in Rome, where the last second of March 31 in New York is already April 1.
+  const h = await fresh({ launch_date: day(-2), ...ALL });
+  await h.db.exec(`CREATE TABLE public.notifications (user_id uuid, band_id uuid, type text, title text, body text, data jsonb);
+    ALTER TABLE public.profiles ADD COLUMN preferred_language text;
+    CREATE FUNCTION public.bw_band_time_zone(p uuid) RETURNS text LANGUAGE sql AS $$ SELECT 'Europe/Rome' $$;
+    CREATE FUNCTION public.bw_plan_ending_text(k text, l text, b text, d date) RETURNS text LANGUAGE sql AS $$ SELECT k $$;
+    INSERT INTO public.platform_switches VALUES ('plans_enforced', true)`);
+  if (!h.applied || MIG === '/dev/null') await h.db.exec(readFileSync(`${REPO}/supabase/migrations/216_plans_bandleader_band_tz.sql`, 'utf8').match(/CREATE OR REPLACE FUNCTION public\.bw_plan_ending_notices\(\)[\s\S]*?\n\$\$;/)[0]);
+  await h.db.exec(`INSERT INTO public.band_plans (band_id, plan, source, status, grant_reason, grant_until)
+    SELECT '${QUIET}', 'pro', 'grant', 'active', 'support', (d + time '23:59:59') AT TIME ZONE 'America/New_York' FROM (SELECT (now() AT TIME ZONE 'Europe/Rome')::date + 7 AS d) x`);
+  const s = await h.admins();
+  const seven = await h.q1(`SELECT to_char((now() AT TIME ZONE 'Europe/Rome')::date + 7, 'YYYY-MM-DD') AS d`);
+  ok(s.n === 1 && s.sent?.[0]?.ends === seven.d && String(s.sent?.[0]?.days) === '7', `7 days before, with the last day everyone reads (got ${JSON.stringify(s)})`);
+}
+
 // ------------------------------------------------------ who may call --
 {
   const h = await fresh(null);
-  for (const f of ['bw_founding_months_end()', 'bw_early_months_until()', 'bw_plans_start_on()', 'bw_founding_upcoming(uuid)', 'bw_early_months_grant()', 'bw_trg_early_months_new_band()', 'bw_founding_grant()']) {
+  for (const f of ['bw_founding_months_end()', 'bw_early_months_until()', 'bw_plans_start_on()', 'bw_founding_upcoming(uuid)', 'bw_early_months_grant()', 'bw_trg_early_months_new_band()', 'bw_founding_grant()', 'bw_plan_ending_notices()']) {
     const r = await h.q1(`SELECT has_function_privilege('anon', 'public.${f}', 'EXECUTE') OR has_function_privilege('authenticated', 'public.${f}', 'EXECUTE') AS any`);
     ok(r.any === false, `${f}: closed to the app (got ${JSON.stringify(r)})`);
   }

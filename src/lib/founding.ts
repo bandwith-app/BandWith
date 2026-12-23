@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
-import { longDate } from '@/lib/planText';
+import { longDate, offerDate } from '@/lib/planText';
 import type { Entitlements } from '@/lib/plans';
 
 export interface FounderStatus {
@@ -78,8 +78,8 @@ export function founderLines(status: FounderStatus | null | undefined, ent: Enti
       title: t('Founding band'),
       body:
         ent.source === 'grant'
-          ? t('Pro is free until {date}. Choose a plan by then and the founding price stays for as long as the plan is active.', { date: longDate(status.windowUntil!) })
-          : t('Choose a plan by {date} and the founding price stays for as long as the plan is active.', { date: longDate(status.windowUntil!) }),
+          ? t('Pro is free until {date}. Choose a plan by then and the founding price stays for as long as the plan is active.', { date: offerDate(status.windowUntil!) })
+          : t('Choose a plan by {date} and the founding price stays for as long as the plan is active.', { date: offerDate(status.windowUntil!) }),
     };
   }
   return { title: t('Founding band'), body: t('Your plan keeps the founding price for as long as it stays active.') };

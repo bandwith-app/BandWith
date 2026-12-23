@@ -38,6 +38,8 @@ const ATTACH_WAITING = /CREATE OR REPLACE FUNCTION public\.bw_billing_attach_wai
 // And (313) the free months of early accounts: with the grant above on launch day, by hand, and for a
 // band made after it, once the grant has been run. Service role and trigger only.
 const EARLY_GRANT = /CREATE OR REPLACE FUNCTION public\.bw_early_months_grant\(\)[\s\S]*?\$function\$;/;
+// The daily ending notices (216) again: notes to the admins, never a plan.
+const ENDING_NOTICES = /CREATE OR REPLACE FUNCTION public\.bw_plan_ending_notices\(\)[\s\S]*?\n\$\$;/;
 const EARLY_NEW_BAND = /CREATE OR REPLACE FUNCTION public\.bw_trg_early_months_new_band\(\)[\s\S]*?\$function\$;/;
 const withoutTrialStart = (path: string, body: string) =>
   path.endsWith('/164_plan_grants.sql')
@@ -68,7 +70,7 @@ const withoutTrialStart = (path: string, body: string) =>
                       ? body.replace(BILLING_APPLY, '').replace(BANDLEADER_SYNC, '')
                       // 313: the founding grant again, the early accounts' and its trigger, each the whole function only.
                       : path.endsWith('/313_early_accounts_free_months.sql')
-                        ? body.replace(FOUNDING_GRANT, '').replace(EARLY_GRANT, '').replace(EARLY_NEW_BAND, '')
+                        ? body.replace(FOUNDING_GRANT, '').replace(EARLY_GRANT, '').replace(EARLY_NEW_BAND, '').replace(ENDING_NOTICES, '')
       : body;
 
 describe('160 paid plans', () => {
@@ -88,7 +90,7 @@ describe('160 paid plans', () => {
 
   it('the free months of early accounts (313) are given by hand, never by a migration, apart from the founding price', () => {
     const body = noComments(ALL[Object.keys(ALL).find((k) => k.endsWith('/313_early_accounts_free_months.sql'))!]);
-    expect(body.replace(FOUNDING_GRANT, '').replace(EARLY_GRANT, '').replace(EARLY_NEW_BAND, '').replace('AFTER INSERT ON public.bands', '')).not.toMatch(/\b(INSERT|UPDATE|DELETE)\b/);
+    expect(body.replace(FOUNDING_GRANT, '').replace(EARLY_GRANT, '').replace(EARLY_NEW_BAND, '').replace(ENDING_NOTICES, '').replace('AFTER INSERT ON public.bands', '')).not.toMatch(/\b(INSERT|UPDATE|DELETE)\b/);
     for (const re of [EARLY_GRANT, EARLY_NEW_BAND]) expect(body.match(re)![0]).not.toMatch(/INTO plan_founders/);
     for (const f of ['bw_founding_months_end()', 'bw_early_months_until()', 'bw_plans_start_on()', 'bw_founding_upcoming(uuid)', 'bw_early_months_grant()', 'bw_trg_early_months_new_band()', 'bw_founding_grant()'])
       expect(body).toContain(`REVOKE ALL ON FUNCTION public.${f} FROM PUBLIC, anon, authenticated;`);

@@ -4,7 +4,7 @@
  * only; the app never writes a price (Paddle and the stores show it).
  */
 import { APP_URL } from '@/lib/appUrl';
-import { dateName, intlLocale, t, type Locale } from '@/lib/i18n';
+import { dateName, getLocale, intlLocale, t, type Locale } from '@/lib/i18n';
 import { limitFor, type Entitlements, type LimitKey } from '@/lib/plans';
 import { LIMITS } from '../../site/src/content/limits';
 
@@ -41,7 +41,29 @@ export function planUpgradeShown(ent: Entitlements | null | undefined): boolean 
 const DAY_MS = 86_400_000;
 /** A day alone ("2027-01-01") is that day everywhere: `new Date` reads it as midnight UTC, the evening before in New York. */
 const dayOrTime = (iso: string): Date => new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso);
-export const longDate = (iso: string): string => dateName(dayOrTime(iso), { day: 'numeric', month: 'long', year: 'numeric' });
+export const longDate = (iso: string): string => {
+  const d = dayOrTime(iso);
+  const s = dateName(d, { day: 'numeric', month: 'long', year: 'numeric' });
+  // "1° gennaio 2027", "1er janvier 2027": as firstOfMonthLabel.
+  const first = d.getDate() === 1 ? { it: '1°', fr: '1er' }[getLocale() as string] : undefined;
+  return first ? s.replace(/^1(?= )/, first) : s;
+};
+
+/** What BandWith offers ends on one day for everyone, the New York one (313): in Rome too it reads "until March 31". */
+const newYorkDay = (ms: number): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms);
+export const offerDate = (iso: string): string => longDate(newYorkDay(Date.parse(iso)));
+
+/**
+ * From January 1 a band on free months without the founding price (313) has nothing to
+ * buy until they end: this says from when. Null when it can choose now, or has no end.
+ */
+export function chooseFrom(ent: Entitlements | null | undefined, founder: boolean | undefined, now: Date): string | null {
+  if (!ent?.enforced || !ent.isAdmin || ent.source !== 'grant' || ent.status !== 'active' || !ent.grantUntil || founder !== false) return null;
+  const until = Date.parse(ent.grantUntil);
+  if (!(until > now.getTime())) return null;
+  return t('You can choose a plan from {date}.', { date: longDate(newYorkDay(until + 1000)) });
+}
 
 /** One line under the plan's name. */
 export function planLine(ent: Entitlements | null | undefined, now: Date): string {
@@ -59,7 +81,7 @@ export function planLine(ent: Entitlements | null | undefined, now: Date): strin
     return days === 1 ? t('Trial: 1 day left.') : t('Trial: {count} days left.', { count: days });
   }
   if (ent.source === 'grant') {
-    return ent.grantUntil ? t('Offered by BandWith until {date}.', { date: longDate(ent.grantUntil) }) : t('Offered by BandWith.');
+    return ent.grantUntil ? t('Offered by BandWith until {date}.', { date: offerDate(ent.grantUntil) }) : t('Offered by BandWith.');
   }
   if (ent.status === 'past_due') return t('The last payment didn’t go through. Update the card to keep {plan}.', { plan: planName(ent) });
   if (ent.plan === 'bandleader') return ent.isPayer ? t('Covered by your Bandleader plan.') : t('Covered by another admin’s Bandleader plan.');

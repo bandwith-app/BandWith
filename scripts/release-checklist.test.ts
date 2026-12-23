@@ -437,7 +437,7 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
       expect(markers.some((k) => k.m === '311' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/\('public\.bw_ios_review_payer\(uuid\)'\), \('public\.bw_billing_sandbox_bands\(uuid\)'\)\) AS h\(sig\)/);
     // 313 (Dec 23): Pro free for early accounts, a line of each function it re-creates; its trigger, reason and closed helpers.
-    for (const fn of ['bw_band_entitlements', 'bw_founding_grant', 'bw_founder_status'])
+    for (const fn of ['bw_band_entitlements', 'bw_founding_grant', 'bw_founder_status', 'bw_plan_ending_notices'])
       expect(markers.some((k) => k.m === '313' && k.fn === fn)).toBe(true);
     expect(checkSql).toMatch(/\('313', EXISTS \(SELECT 1 FROM pg_trigger t[^\n]*'bw_early_months_new_band'/);
     // 248 (owner L2): the busy days table, and a line of its final free slots.

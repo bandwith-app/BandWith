@@ -42,6 +42,7 @@ vi.mock('@/lib/trial', () => ({ useTrialOffer: () => null, startTrial: vi.fn() }
 vi.mock('@/lib/bandleader', () => ({ useBandleaderOffer: () => ({ eligible: true, cap: 5 }), bandleaderAdvice: () => null }));
 vi.mock('@/lib/founding', () => ({ useFounderStatus: () => null, founderLines: () => null, founderCheckoutNote: () => 'The price and any taxes show before you pay.' }));
 vi.mock('@/lib/planText', () => ({
+  chooseFrom: () => null,
   PLAN_SITE_URL: 'https://bandwith.fun/pricing',
   noticeDate: () => '',
   planLine: () => 'Free',

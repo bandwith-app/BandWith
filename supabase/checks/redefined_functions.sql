@@ -164,6 +164,8 @@ FROM (VALUES
   -- 313 (Pro free for early accounts; the start date in Settings > Plan) re-creates 311's
   -- entitlements (311 → 313, hard) and 220's founding grant and status, keeping their lines.
   ('bw_band_entitlements', '313', '160, 227, 311', 'public.bw_plans_start_on() END'),
+  -- and 216's daily ending notices: an offer's last day is the New York one.
+  ('bw_plan_ending_notices', '313', '164, 216', '(p.grant_until AT TIME ZONE ''America/New_York'')::date'),
   ('bw_billing_attach_waiting', '280', '244', 'WHERE pf.band_id = p_band_id AND public.bw_founding_window_open(p_band_id, now())'),
   ('bw_bandleader_sync', '311', '241, 280', 'v_listed := public.bw_billing_sandbox_bands(a.id);'),
   ('bw_bandleader_offer', '311', '222, 280', 'v_listed := public.bw_billing_sandbox_bands(v_acct.id);'),

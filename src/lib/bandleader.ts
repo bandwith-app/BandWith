@@ -11,7 +11,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
-import { longDate } from '@/lib/planText';
+import { longDate, offerDate } from '@/lib/planText';
 import { PLAN_IDS, type PlanId } from '@/lib/plans';
 
 export interface BandleaderBand {
@@ -115,9 +115,9 @@ export function bandleaderBandLine(b: BandleaderBand, _now: Date): string {
   }
   if (b.paidBy === 'me') return t('On Pro, paid by you. Bandleader covers it once that plan ends.');
   if (b.paidBy === 'bandwith' && b.foundingUntil) {
-    return t('Founding months until {date}. Bandleader covers it from the first payment, and they end then.', { date: longDate(b.foundingUntil) });
+    return t('Founding months until {date}. Bandleader covers it from the first payment, and they end then.', { date: offerDate(b.foundingUntil) });
   }
-  if (b.paidBy === 'bandwith') return b.grantUntil ? t('Offered by BandWith until {date}.', { date: longDate(b.grantUntil) }) : t('Offered by BandWith.');
+  if (b.paidBy === 'bandwith') return b.grantUntil ? t('Offered by BandWith until {date}.', { date: offerDate(b.grantUntil) }) : t('Offered by BandWith.');
   if (b.plan !== 'free') return t('On a Pro trial.');
   return b.needsPro ? t('On Free, at a Free limit.') : t('On Free.');
 }
