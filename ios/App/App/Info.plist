@@ -104,9 +104,13 @@
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>When Live is open, BandWith uses Bluetooth so the band leader's device keeps the other members' devices on the same song when there is no internet.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>BandWith uses the camera when you take a photo for your profile, band logo or signature.</string>
+	<string>BandWith uses the camera when you take a photo or a video for a chat, or a photo for a song, your band’s files, a signed contract, your profile, band logo or signature.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>BandWith uses the microphone when you record a video in the app, for example to send it in a chat. It doesn’t listen at any other time.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>BandWith uses your photos when you choose a picture for your profile, band logo or signature.</string>
+	<string>BandWith uses your photos when you choose a picture or a video for a chat, or a picture for a song, your band’s files, a signed contract, your profile, band logo or signature.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>BandWith adds a picture or a video to your photos when you choose to save it, for example one from a chat.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

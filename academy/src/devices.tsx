@@ -1,8 +1,9 @@
 import type { Device } from '../content/types';
+import { IN_IOS_APP } from './host';
 import { u } from './ui';
 
 export const DEVICE_LABEL: Record<Device, string> = {
-  phone: u('iPhone & Android phone'),
+  phone: IN_IOS_APP ? 'iPhone' : u('iPhone & Android phone'),
   phoneLand: u('Phone, landscape'),
   tablet: u('iPad & tablets'),
   duoClosed: u('Dual-screen, closed'),

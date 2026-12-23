@@ -230,6 +230,30 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
  * message field at y 418–488, inside the fold band).
  */
 test.describe('Duo Laptop pose: the field being typed in stays in sight', () => {
+  /** A new contract's text, with Details open under it. */
+  async function openContractText(app: App) {
+    await openEvent(app, SEED.gigToday);
+    const row = eventDetail(app).getByRole('button', { name: new RegExp(app.t('No contract yet')) });
+    await row.scrollIntoViewIfNeeded();
+    await row.click();
+    await app.settle();
+    await expect(app.page.getByRole('heading', { name: app.t('Read it, then send it'), exact: true })).toBeVisible();
+    await app.page.getByRole('button', { name: app.t('Edit the text'), exact: true }).click();
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Details')}`) }).filter({ visible: true }).last().click();
+    const fields = app.page.locator('.bw-fold-form input:visible, .bw-fold-form textarea:visible');
+    await expect(fields.first()).toBeVisible();
+    return fields;
+  }
+  /** A saved quote (the birthday, a draft) in the editor. */
+  async function openQuoteEditor(app: App) {
+    await app.page.evaluate(() => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: '10000384-0000-4000-8000-000000000900' } })));
+    await expect(app.button('Edit quote').first()).toBeVisible();
+    await app.settle();
+    await app.button('Edit quote').first().click();
+    await expect(app.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last()).toBeVisible();
+    await app.settle();
+  }
+
   async function typeOnDeck(app: App, field: Locator, fold: { top: number; bottom: number }, scrolledTo?: number, height?: number) {
     const kb = await showKeyboard(app, field, { scrolledTo, height });
     // On the Deck strip between the fold band and the keys; a field taller
@@ -269,16 +293,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
   });
 
   test('@laptop New contract: a field stays on the Deck while typing', async ({ app, duo }) => {
-    await openEvent(app, SEED.gigToday);
-    const row = eventDetail(app).getByRole('button', { name: new RegExp(app.t('No contract yet')) });
-    await row.scrollIntoViewIfNeeded();
-    await row.click();
-    await app.settle();
-    await expect(app.page.getByRole('heading', { name: app.t('Read it, then send it'), exact: true })).toBeVisible();
-    await app.page.getByRole('button', { name: app.t('Edit the text'), exact: true }).click();
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Details')}`) }).filter({ visible: true }).last().click();
-    const fields = app.page.locator('.bw-fold-form input:visible, .bw-fold-form textarea:visible');
-    await expect(fields.first()).toBeVisible();
+    const fields = await openContractText(app);
     // The text, on top, then the title in Details.
     await typeOnDeck(app, fields.first(), duo!.foldBand!);
     await typeOnDeck(app, app.page.getByLabel(app.t('Document title *')), duo!.foldBand!);
@@ -315,6 +330,23 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
       });
       expect(after.shows, `the field shows after the keyboard closes (${after.top}–${after.bottom})`).toBe(true);
     }
+    /** The half typed in has all the height above the keys: whole, under the clock, and back in sight afterwards. */
+    async function typeAnywhere(app: App, field: Locator) {
+      const kb = await showKeyboard(app, field, { height: DUO_KEYBOARD_DECK_H });
+      const clock = await app.page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bw-status-bottom')) || 0);
+      const rests = async () => {
+        const at = (await focusedField(app))!;
+        const where = `field at ${at.top}–${at.bottom}, clock to ${clock}, keyboard from ${at.viewH}`;
+        expect(at.top >= clock && at.bottom <= at.viewH && at.shows, where).toBe(true);
+      };
+      await rests();
+      await field.pressSequentially('See you there');
+      await expect(field).toHaveValue(/See you there/);
+      await rests();
+      await kb.hide();
+      await app.page.waitForTimeout(400);
+      await expect(field).toBeInViewport({ ratio: 1 });
+    }
     // A hub row further down: scrolled onto the Deck (under the pinned
     // header, above the Deck bar) and tapped there, as a person does.
     async function openLowerHubPage(app: App, source: string, deckTop: number) {
@@ -334,6 +366,22 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
       const note = app.page.getByPlaceholder(app.t('e.g. I can bring my own amp')).filter({ visible: true }).first();
       await typeOnDisplay(app, note, duo!.foldBand!);
       await app.check('Deputy gigs (in the app) after typing, keyboard over the Deck');
+    });
+
+    // A member: a band's only admin is asked to hand it over first, with no word to type.
+    test.describe('a member', () => {
+      test.use({ role: 'member' });
+      test('@laptop Delete account: the word to type is in sight', async ({ app }) => {
+        await openHub(app);
+        await hubRow(app, 'Settings & account').click();
+        await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Privacy & account'))) }).first().click();
+        await app.page.getByRole('button', { name: app.t('Delete account'), exact: true }).first().click();
+        const field = app.page.locator('#delete-account-confirm');
+        await expect(field).toBeVisible();
+        await typeAnywhere(app, field);
+        await app.page.getByRole('alertdialog').getByRole('button', { name: app.t('Cancel'), exact: true }).click();
+        await expect(field).toHaveCount(0);
+      });
     });
 
     test('@laptop Account hub: the band details rest on the Display', async ({ app, duo }) => {
@@ -385,6 +433,73 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
       // The words box too: the pinned Save above the keyboard must not cover it.
       await typeOnDisplay(app, sheet.locator('textarea:visible').first(), duo!.foldBand!);
       await app.check('Song editor after typing, keyboard over the Deck');
+    });
+
+    /**
+     * A page in two halves (FoldSplit), Dec 23 on the simulator: the summary
+     * kept the Display and the form had no height, so the venue was typed
+     * blind. The form takes the height left, and gives it back afterwards.
+     */
+    test('@laptop a quote: the form comes up over the summary while typing', async ({ app, duo }) => {
+      const fold = duo!.foldBand!;
+      await openQuoteEditor(app);
+      const split = app.page.locator('.bw-fold-split').last();
+      const summary = split.locator('.bw-fold-display');
+      await expect(summary).toBeVisible();
+      const section = async (name: string) => {
+        const head = split.getByRole('button', { name: new RegExp(escapeRe(app.t(name)), 'i') }).first();
+        if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+        await app.settle();
+      };
+      await section('Date & venue');
+      const venue = split.getByPlaceholder(app.t('Search venue or location…')).first();
+      await venue.evaluate((el) => void ((window as unknown as { __venue: Element }).__venue = el));
+      const kb = await showKeyboard(app, venue, { height: DUO_KEYBOARD_DECK_H });
+      const inSight = async (what: string) => {
+        const at = await focusedField(app);
+        const where = `${what} at ${at!.top}–${at!.bottom}, keyboard from ${at!.viewH}`;
+        expect(at!.top, where).toBeGreaterThanOrEqual(duo!.regions.status!.h);
+        expect(at!.bottom, where).toBeLessThanOrEqual(at!.viewH);
+        expect(at!.shows, `nothing covers it: ${where}`).toBe(true);
+      };
+      await app.page.screenshot({ path: test.info().outputPath('quote-typing.png') });
+      await inSight('the venue');
+      await expect(summary).toBeHidden();
+      await venue.fill('');
+      await venue.pressSequentially('Corner Room');
+      await inSight('the venue, typed');
+      await expect(venue).toHaveValue('Corner Room');
+      expect(await venue.evaluate((el) => el === (window as unknown as { __venue: Element }).__venue && document.activeElement === el), 'the same field, still typing').toBe(true);
+      // On to the next field without lowering the keyboard, up and down the form.
+      await app.page.keyboard.press('Escape');
+      const others = split.locator('.bw-fold-deck').locator('input[type="text"]:visible, input:not([type]):visible, input[inputmode]:visible, textarea:visible');
+      for (const i of [0, (await others.count()) - 1]) {
+        await others.nth(i).focus();
+        await app.page.waitForTimeout(450);
+        await inSight(`field ${i}`);
+      }
+      await kb.hide();
+      await app.page.waitForTimeout(400);
+      await expect(summary).toBeVisible();
+      const deck = (await split.locator('.bw-fold-deck').boundingBox())!;
+      expect(deck.y, 'the form is back on the Deck').toBeGreaterThanOrEqual(fold.bottom - 1);
+      await expect(venue).toHaveValue('Corner Room');
+      await app.check('quote after typing, keyboard over the Deck');
+    });
+
+    test('@laptop a to-do on a gig: the page comes up over its cover while typing', async ({ app, duo }) => {
+      await openEvent(app, SEED.gigToday);
+      const field = eventDetail(app).getByRole('textbox', { name: app.t('Add a to-do') }).first();
+      await typeAnywhere(app, field);
+      await expect(eventDetail(app).locator('.bw-ed-hero')).toBeVisible();
+      await app.check('to-do after typing, keyboard over the Deck');
+    });
+
+    test('@laptop New contract: the text and the title rest on the Display while typing', async ({ app, duo }) => {
+      await openContractText(app);
+      await typeOnDisplay(app, app.page.getByLabel(app.t('Document title *')), duo!.foldBand!);
+      await typeOnDisplay(app, app.page.getByLabel(app.t('Event name')), duo!.foldBand!);
+      await app.check('New contract after typing, keyboard over the Deck');
     });
 
     test('@laptop Members: the invite search rests on the Display', async ({ app, duo }) => {

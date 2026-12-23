@@ -15,6 +15,20 @@
   }
 }
 
+/* A chat message held by a finger (src/lib/holdSelection.ts): iOS never starts
+   its own selection, nor its Copy / Look Up bar, on the sheet that opens.
+   Text fields keep theirs. */
+html.bw-holding,
+html.bw-holding *:not(input, textarea, [contenteditable], [contenteditable] *) {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+/* Chromium: a field inherits it from the page. */
+html.bw-holding :is(input, textarea, [contenteditable]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* ── iPhone Duo: system status column ───────────────────────────────────────
    On iPhone Duo the clock, battery and Wi-Fi sit in a column at the top-right
    of the display. The native shell (ios/App/App/BandWithBridgeViewController)
@@ -239,6 +253,12 @@
   margin: 0 -24px -24px;
   padding: 12px 24px 24px;
   background: var(--color-sheet);
+}
+/* Typing in one (Delete account): the keyboard is on the Deck, so the card has
+   the height above it. */
+:root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-pane-dialog.flex {
+  padding-top: calc(max(var(--bw-status-bottom, 0px), var(--safe-top, 0px)) + 8px) !important;
+  padding-bottom: max(8px, var(--bw-display-bottom-inset, 0px)) !important;
 }
 /* The same for a dialog centred inside a detail pane ("Band required"): the
    pane already clears the bar, so only the card moves down onto the Deck. */
@@ -935,6 +955,34 @@
   top: var(--bw-deck-top);
   bottom: 0;
   padding-bottom: var(--safe-bottom, 0px);
+}
+/* Keyboard up and no room left on the half being typed in (the iPhone Duo's
+   keyboard covers the whole Deck): it takes all the height above the keys,
+   under the clock, and the other half steps aside until the keyboard goes down
+   (keyboardInsets.ts sets it). An attribute, not `:has(:focus)`: that slowed
+   every keystroke on the fold. */
+.bw-fold-split[data-typing="deck"] > .bw-fold-deck {
+  top: max(var(--bw-status-bottom, 0px), var(--safe-top, 0px));
+}
+.bw-fold-split[data-typing="display"] > .bw-fold-display {
+  height: auto;
+  bottom: 0;
+}
+.bw-fold-split[data-typing="deck"] > :is(.bw-fold-display, .bw-fold-band),
+.bw-fold-split[data-typing="display"] > :is(.bw-fold-deck, .bw-fold-band) {
+  visibility: hidden;
+}
+/* The gig page lays out its own two halves (a to-do, the notes). */
+:root[data-bw-posture="tabletop"] .bw-event-detail[data-typing="deck"] .bw-ed-sheet {
+  top: max(var(--bw-status-bottom, 0px), var(--safe-top, 0px));
+}
+:root[data-bw-posture="tabletop"] .bw-event-detail[data-typing="display"] .bw-ed-hero {
+  height: auto;
+  bottom: 0;
+}
+:root[data-bw-posture="tabletop"] .bw-event-detail[data-typing="deck"] :is(.bw-ed-hero, .bw-ed-topbar),
+:root[data-bw-posture="tabletop"] .bw-event-detail[data-typing="display"] .bw-ed-sheet {
+  visibility: hidden;
 }
 /* Laptop pose on iPhone Duo: the clock block sits in the Display's top corner,
    so nothing on the Deck has to step around it. Top bars and `.bw-status-clear`

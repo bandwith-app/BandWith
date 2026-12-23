@@ -8,7 +8,7 @@
  * 175's bw_delete_chat_history (a direct chat loses every message), so a
  * client that still called it would fail here.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterAll, beforeEach } from 'vitest';
 
 type Row = Record<string, any>;
 
@@ -17,6 +17,10 @@ const db = vi.hoisted(() => ({
   messages: [] as Row[],
   participants: [] as Row[],
   rpcCalls: [] as string[],
+  chats: [] as Row[],
+  /** What the server says to the upsert, and to reading the chat. */
+  refused: null as Row | null,
+  readError: null as Row | null,
 }));
 
 vi.mock('@/lib/supabase', () => {
@@ -25,8 +29,10 @@ vi.mock('@/lib/supabase', () => {
     let op: 'select' | 'update' | 'upsert' | 'delete' = 'select';
     let patch: Row = {};
     let single = false;
-    const rows = () => (name === 'messages' ? db.messages : name === 'chat_participants' ? db.participants : []);
+    const rows = () => (name === 'messages' ? db.messages : name === 'chat_participants' ? db.participants : name === 'chats' ? db.chats : []);
     const run = () => {
+      if (op === 'upsert' && db.refused) return { data: null, error: db.refused };
+      if (name === 'chats' && db.readError) return { data: null, error: db.readError };
       if (op === 'upsert') {
         const r = patch;
         const hit = db.participants.find((p) => p.chat_id === r.chat_id && p.user_id === r.user_id);
@@ -79,12 +85,16 @@ vi.mock('@/lib/supabase', () => {
 vi.mock('../notifications', () => ({ sendPushToUsers: vi.fn() }));
 
 import * as chats from '../chats';
+import { onChatsGone } from '@/lib/chatsGone';
 
 const removeFromList = (id: string) => chats.removeChatFromList(id);
 
 beforeEach(() => {
   db.user = 'me';
   db.rpcCalls = [];
+  db.chats = [{ id: 'dm' }];
+  db.refused = null;
+  db.readError = null;
   db.messages = [
     { id: 'm1', chat_id: 'dm', sender_id: 'admin', content: 'Load-in is 5 PM', created_at: '2026-12-10T17:00:00Z', deleted: false },
     { id: 'm2', chat_id: 'dm', sender_id: 'me', content: "I'll bring the PA", created_at: '2026-12-10T17:05:00Z', deleted: false },
@@ -112,6 +122,29 @@ describe('Remove from my list (B-2)', () => {
     const theirs = db.participants.find((p) => p.user_id === 'admin');
     expect(mine?.cleared_at).toEqual(expect.any(String));
     expect(theirs?.cleared_at).toBeNull();
+  });
+});
+
+// Owner, Dec 23: the event was deleted, its chat could not be removed.
+describe('Removing a chat the server no longer has', () => {
+  const gone: unknown[] = [];
+  const off = onChatsGone((g) => gone.push(g));
+  beforeEach(() => { gone.length = 0; db.refused = { code: '42501', message: 'new row violates row-level security policy' }; });
+  afterAll(off);
+
+  it('is done: no error, and it leaves the list', async () => {
+    db.chats = [];
+    expect((await removeFromList('dm')).error).toBeNull();
+    expect(gone).toEqual([{ chatIds: ['dm'] }]);
+  });
+
+  it('refused while the chat is there, or the network is down: still an error', async () => {
+    expect((await removeFromList('dm')).error).toBeTruthy();
+    db.chats = [];
+    db.refused = { code: '', message: 'TypeError: Failed to fetch' };
+    db.readError = db.refused;
+    expect((await removeFromList('dm')).error).toBeTruthy();
+    expect(gone).toEqual([]);
   });
 });
 

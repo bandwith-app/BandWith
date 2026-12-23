@@ -17,6 +17,7 @@ import { Capacitor } from '@capacitor/core';
 import { authErrorMessage, authErrorKind } from '@/lib/authErrors';
 import { leaveQuickSignInOffer } from '@/lib/quickSignInOffer';
 import { ConfirmEmailCode } from './ConfirmEmailCode';
+import { AcceptTerms } from './AcceptTerms';
 import { quickSignInDeclined } from '@/lib/quickSignInPrompt';
 import { BackButton, FormError, Kicker, OrDivider, PillButton, PillField } from '@/app/components/bw/Form';
 import type { BiometricStatus } from '@/lib/services/biometric';
@@ -295,6 +296,8 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
           >
             {t('Continue with Apple')}
           </PillButton>
+          {/* A first time with Google or Apple makes the account here too. */}
+          <AcceptTerms />
         </div>
         </motion.div>
       </div>

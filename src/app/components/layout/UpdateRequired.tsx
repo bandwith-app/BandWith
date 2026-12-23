@@ -10,7 +10,8 @@ import { useT } from '@/lib/i18n';
 import { inLiveMode } from '@/lib/liveMode';
 import { isApkFarewellBuild } from '@/lib/apkFarewell';
 
-const TESTFLIGHT_URL = 'itms-beta://';
+/** Where iPhone and iPad update, unless the server says another page (`app_versions.store_url`). */
+export const APP_STORE_URL = 'https://apps.apple.com/app/id6833975020';
 const reloadKey = (min: string) => `bw-min-reloaded:${min}`;
 /** "Later" on the soft update, remembered per platform and version. */
 export const softUpdateKey = (platform: Platform, latest: string) => `bw-soft-update-later:${platform}:${latest}`;
@@ -35,7 +36,7 @@ async function update(platform: Platform, storeUrl: string | null) {
     return;
   }
   if (platform === 'ios') {
-    await openExternal(storeUrl || TESTFLIGHT_URL);
+    await openExternal(storeUrl?.startsWith('https://') ? storeUrl : APP_STORE_URL);
     return;
   }
   window.location.reload();
@@ -91,7 +92,7 @@ export const UpdateRequired: React.FC = () => {
 
   if (!shown) return <SoftUpdate status={status} platform={platform} storeUrl={info?.storeUrl ?? null} latest={info?.latestVersion ?? null} />;
 
-  const button = platform === 'web' ? t('Reload') : platform === 'ios' && !info?.storeUrl?.startsWith('https://') ? t('Open TestFlight') : t('Update');
+  const button = platform === 'web' ? t('Reload') : t('Update');
 
   return createPortal(
     <div

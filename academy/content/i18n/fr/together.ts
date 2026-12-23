@@ -773,7 +773,7 @@ const together: AreaText = {
           type: "steps",
           title: "Répondre à un message",
           items: [
-            "Sur un téléphone ou une tablette, fais glisser le message vers la droite, ou maintiens sa bulle (maintenir ton propre message ouvre un menu : touche **Répondre**). À la souris, survole-le et clique sur **Répondre au message**.",
+            "Sur un téléphone ou une tablette, fais glisser le message vers la droite, ou maintiens sa bulle et touche **Répondre**. À la souris, survole-le et clique sur **Répondre au message**.",
             "La zone de saisie affiche **Réponse à …**. Écris et envoie. Touche **Annuler la réponse** pour arrêter.",
           ],
         },
@@ -792,6 +792,7 @@ const together: AreaText = {
             "Dans les discussions de groupe et d’événement, chaque message affiche le nom de l’expéditeur, avec « · Admin » pour les admins.",
             "La discussion charge les 50 derniers messages. Remonte et touche **Charger les messages précédents** pour en voir plus.",
             "Pas encore de réactions ni de modification. Pour supprimer un de tes messages pour tout le monde, maintiens-le (à la souris, survole-le et clique sur le bouton …), touche **Supprimer pour tout le monde** et confirme. Tout le monde voit alors **Message supprimé** à sa place.",
+            "Pour nous signaler un message ou un fichier d’une autre personne, maintiens-le (à la souris, clic droit) et touche **Signaler** : personne dans le groupe ne sait qui a signalé. Pour ne plus recevoir les messages d’une personne, ouvre sa fiche dans **Membres** et touche **Bloquer**. Pour annuler : Réglages › **Confidentialité et compte** › **Personnes bloquées**.",
             "Sans connexion, le message reste dans la discussion avec la mention **En attente de connexion** et part tout seul quand tu es de nouveau en ligne, même si tu fermes la discussion. Un message qui n’a pas pu partir indique **Non envoyé** : touche **Réessayer** ou **Supprimer**.",
             "La personne que tu mentionnes reçoit une notification « {name} t’a mentionné ».",
           ],

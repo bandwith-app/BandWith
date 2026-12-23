@@ -195,7 +195,7 @@ describe('round 5: committed before any file goes', () => {
   it('a prepare error after a committed begin answers committed', () => {
     expect(deletion.beginOutcome({ ok: true, committed: true, band_ids: [] }, null)).toEqual({ kind: 'ok', bandIds: [], committed: true });
     const flow = fn.slice(fn.indexOf('const caller = await requireCaller'));
-    expect(flow).toMatch(/if \(prepError && begin\.committed\) return notReady\("prepare", prepError, true\);/);
+    expect(flow).toMatch(/if \(prepError && !begin\.committed\) throw prepError;[\s\S]*if \(prepError\) return notReady\("prepare", prepError, true, apple\);\s+await cancelPaddle/);
   });
 
   // Round 6 (Codex B2): after prepare the pending row lists only the bands

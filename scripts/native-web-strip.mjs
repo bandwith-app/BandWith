@@ -9,7 +9,8 @@
  *
  * Runs as the `capacitor:copy:after` hook, so every `cap copy` / `cap sync`
  * (iOS, Android, any script) strips them from the platform's copy of dist,
- * even when the web build ran first in the same checkout.
+ * even when the web build ran first in the same checkout. The store badges
+ * (badges/) go too: only the web banner shows them.
  * Tests: scripts/native-web.test.ts.
  */
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
@@ -17,7 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const LANGS = ['en', 'it', 'es', 'fr', 'de', 'pt'];
-const FILES = ['robots.txt', 'llms.txt', 'academy/sitemap.xml', 'academy/llms.txt', 'academy/llms-full.txt'];
+const FILES = ['robots.txt', 'llms.txt', 'academy/sitemap.xml', 'academy/llms.txt', 'academy/llms-full.txt', 'badges'];
 
 /** The folder `cap copy` fills for a platform, or null (web, unknown). */
 export function nativePublicDir(root, platform) {

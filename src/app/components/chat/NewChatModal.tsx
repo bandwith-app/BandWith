@@ -173,12 +173,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
     return chatEventGroups(filteredEvents, today);
   }, [filteredEvents]);
 
-  const getInitials = (name?: string, fallback?: string) => {
-    if (name) {
-      return name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
-    }
-    return fallback?.slice(0, 2).toUpperCase() || '??';
-  };
+  const bandInitials = (name?: string) => (name ? name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase() : '??');
 
   const formatEventDate = (dateStr: string) => {
     // "2026-11-14" is a calendar day: read it in local time, not as UTC
@@ -453,7 +448,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                                         }}
                                       />
                                     ) : (
-                                      <span className={avatarInitialsClass}>{getInitials(member.full_name, member.email)}</span>
+                                      <span className={avatarInitialsClass}>{personInitials(member)}</span>
                                     )}
                                   </div>
                                   <div className="flex-1 min-w-0 flex flex-col gap-1">
@@ -514,7 +509,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                           className={rowClass(isSelected)}
                         >
                           <div className={avatarClass}>
-                            <span className={avatarInitialsClass}>{getInitials(band.name)}</span>
+                            <span className={avatarInitialsClass}>{bandInitials(band.name)}</span>
                           </div>
                           <div className="flex-1 min-w-0 flex flex-col gap-1">
                             <p className="bw-label-md text-foreground truncate">

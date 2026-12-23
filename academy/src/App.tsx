@@ -7,6 +7,7 @@ import { Blocks, RoleChip } from './blocks';
 import { Inline, brokenLinks, highlight, plain } from './inline';
 import { search, terms, type Hit } from './search';
 import { LANG, LANGS, pickLang, type Lang } from './lang';
+import { IN_IOS_APP } from './host';
 import { searchSuggestions, u } from './ui';
 import {
   ArrowLeft,
@@ -220,7 +221,9 @@ function HomePage() {
         <p className="eyebrow">BandWith Academy</p>
         <h1>{u('Everything your band can do, step by step.')}</h1>
         <p className="lede">
-          {u('{n} guides for admins, members and deputies, on phone, iPad, dual-screen, Android and the web.', { n: ARTICLES.length })}
+          {IN_IOS_APP
+            ? u('{n} guides for admins, members and deputies, on phone, iPad, dual-screen and the web.', { n: ARTICLES.length })
+            : u('{n} guides for admins, members and deputies, on phone, iPad, dual-screen, Android and the web.', { n: ARTICLES.length })}
         </p>
         <button className="heroSearch" onClick={() => window.dispatchEvent(new Event('academy:search'))}>
           <Search size={20} />

@@ -15,6 +15,7 @@ import { useRailHost, useRailSnapshot } from '@/lib/railActions';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { usePosture } from '@/lib/posture';
 import { KEYBOARD_EVENT, isKeyboardOpen } from '@/lib/keyboardInsets';
+import { personInitials } from '@/lib/personName';
 import { useT } from '@/lib/i18n';
 import { badgeText, unreadName, withVisibleText } from '@/lib/a11yNames';
 
@@ -228,7 +229,7 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
       const parts = name.split(/\s+/);
       return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.slice(0, 2)).toUpperCase();
     }
-    return (profile?.email?.slice(0, 2) || 'ME').toUpperCase();
+    return personInitials(profile, 'ME');
   })();
 
   // A newly active search opens its field when it asks to (e.g. "Search events");

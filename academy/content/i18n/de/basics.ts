@@ -1041,7 +1041,7 @@ const basics: AreaText = {
           ],
         },
         { type: "p", text: "Bevor sie nach `DELETE` fragt, prüft die App deine Bands. Bist du der einzige Admin einer Band mit weiteren Mitgliedern, sagt sie dir das und gibt dir einen Button mit dem Namen der Band, um sie zu übergeben: Wähle, wer Admin wird, und du wirst Mitglied ([[make-admin]]). Zahlst du Pro über den App Store oder Google Play, weist sie darauf hin, dass sich das Abo verlängert, bis du es dort kündigst, und bietet **Abo verwalten** an; ein im Web bezahltes Pro wird mit dem Konto gekündigt. In beiden Fällen geht die Band zurück zu Free. Bands, in denen du die einzige Person bist, werden aufgelistet: Sie werden mit deinem Konto gelöscht." },
-        { type: "p", text: "Beim Löschen wird auch die Anmeldung per Face ID / Fingerabdruck für dieses Konto vom Gerät entfernt." },
+        { type: "p", text: "Beim Löschen wird auch die Anmeldung per Face ID / Fingerabdruck für dieses Konto vom Gerät entfernt. Hast du dich mit Apple registriert, bittet dich die App, mit Apple zu bestätigen, und BandWith wird aus deinem Apple Account entfernt. Wo das nicht geht, sagt sie dir, wo du es selbst entfernst." },
       ],
     },
     {

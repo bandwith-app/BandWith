@@ -7,9 +7,11 @@ import { BwSheet, Card, ScreenHeader } from '@/app/components/bw/Screen';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
-import { FileText, Folder, Pencil, Trash2, Upload } from '@/app/components/icons';
+import { FileText, Flag, Folder, Pencil, Trash2, Upload } from '@/app/components/icons';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useT } from '@/lib/i18n';
+import { openReport, type Person } from '@/lib/moderation';
+import { personName } from '@/lib/personName';
 import { lastSyncedAt } from '@/lib/lastSynced';
 import { RefusedError, useSaveAction } from '@/lib/saveAction';
 import { useSystemBack } from '@/lib/backStack';
@@ -67,6 +69,12 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
   const bandName = band?.bands?.find((b) => b.id === bandId)?.name ?? band?.selectedBand?.name;
   const role = band?.bands?.find((b) => b.id === bandId)?.user_role ?? (band?.selectedBand?.id === bandId ? band?.selectedBand?.user_role : undefined);
   const isAdmin = role === 'admin';
+  // Who added a file, for "Also block" in its report; none once they left the band.
+  const people = band?.bands?.find((b) => b.id === bandId)?.members;
+  const addedBy = (f: BandFile): Person | null => {
+    const m = f.uploaded_by ? people?.find((x) => x.user_id === f.uploaded_by) : undefined;
+    return m ? { id: m.user_id, name: personName(m.profile, t('Member')) } : null;
+  };
   const online = useOnline();
   const [files, setFiles] = useState<BandFile[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -300,13 +308,13 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
         {files.length > 0 && (
           <ul className="flex flex-col gap-2">
             {files.map((f) => (
-              <li key={f.id} {...spot('files', null, f.id)} className="rounded-[20px] bg-card text-card-foreground p-3 flex items-center gap-3 min-w-0">
+              <li key={f.id} {...spot('files', null, f.id)} className="rounded-[20px] bg-card text-card-foreground p-3 flex flex-wrap items-center gap-x-3 min-w-0">
                 <button
                   type="button"
                   data-spot-focus
                   onClick={() => void open(f)}
                   disabled={!online}
-                  className="flex items-center gap-3 min-w-0 flex-1 min-h-11 text-left disabled:opacity-60"
+                  className="flex items-center gap-3 min-w-[min(100%,10rem)] flex-1 min-h-11 text-left disabled:opacity-60"
                   aria-label={t('Open {name}', { name: f.name })}
                 >
                   <FileText className="w-6 h-6 shrink-0 text-muted-foreground" aria-hidden />
@@ -315,8 +323,21 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
                     <span className="bw-label-sm text-muted-foreground">{[fileSizeLabel(f.size), day(f.created_at)].filter(Boolean).join(' · ')}</span>
                   </span>
                 </button>
-                {isAdmin && (
-                  <span className="flex items-center gap-1 shrink-0">
+                {(isAdmin || f.uploaded_by !== userId) && (
+                  <span className="flex items-center gap-1 shrink-0 ml-auto">
+                    {f.uploaded_by !== userId && (
+                      <button
+                        type="button"
+                        className="w-11 h-11 inline-flex items-center justify-center rounded-full"
+                        aria-label={t('Report {name}', { name: f.name })}
+                        aria-haspopup="dialog"
+                        onClick={() => openReport({ kind: 'band_file', id: f.id, person: addedBy(f) })}
+                      >
+                        <Flag className="w-5 h-5" aria-hidden />
+                      </button>
+                    )}
+                    {isAdmin && (
+                    <>
                     <button
                       type="button"
                       className="w-11 h-11 inline-flex items-center justify-center rounded-full disabled:opacity-40"
@@ -338,6 +359,8 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
                     >
                       <Trash2 className="w-5 h-5" aria-hidden />
                     </button>
+                    </>
+                    )}
                   </span>
                 )}
               </li>

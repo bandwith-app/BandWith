@@ -632,7 +632,7 @@ const together: AreaText = {
           type: "steps",
           title: "Responde a un mensaje",
           items: [
-            "En un móvil o una tablet, desliza el mensaje hacia la derecha, o mantén pulsada su burbuja (al mantener pulsado un mensaje tuyo se abre un menú: toca **Responder**). Con un ratón, pasa el puntero por encima y haz clic en **Responder al mensaje**.",
+            "En un móvil o una tablet, desliza el mensaje hacia la derecha, o mantén pulsada su burbuja y toca **Responder**. Con un ratón, pasa el puntero por encima y haz clic en **Responder al mensaje**.",
             "El cuadro de texto muestra **Respondiendo a …**. Escribe y envía. Toca **Cancelar respuesta** para dejarlo.",
           ],
         },
@@ -651,6 +651,7 @@ const together: AreaText = {
             "En los chats de banda y de evento, cada mensaje muestra el nombre de quien lo envía, con « · Admin» para los admins.",
             "El chat carga los últimos 50 mensajes. Desplázate hacia arriba y toca **Cargar mensajes anteriores** para ver más.",
             "Todavía no hay reacciones ni edición. Para borrar un mensaje tuyo para todos, mantenlo pulsado (con un ratón, pasa el puntero por encima y haz clic en el botón …), toca **Eliminar para todos** y confirma. Entonces todos ven **Mensaje eliminado** en su lugar.",
+            "Para denunciarnos un mensaje o un archivo de otra persona, mantenlo pulsado (con un ratón, clic derecho) y toca **Denunciar**: nadie de la banda sabe quién lo ha denunciado. Para dejar de recibir los mensajes de una persona, abre su ficha en **Miembros** y toca **Bloquear**. Para deshacerlo: Ajustes › **Privacidad y cuenta** › **Personas bloqueadas**.",
             "Sin conexión, el mensaje se queda en el chat marcado como **Esperando conexión** y se envía solo cuando vuelves a estar en línea, también si cierras el chat. Un mensaje que no se pudo enviar dice **No enviado**: toca **Reintentar** o **Eliminar**.",
             "La persona que mencionas recibe una notificación «{name} te ha mencionado».",
           ],

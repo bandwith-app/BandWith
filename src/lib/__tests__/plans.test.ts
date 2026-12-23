@@ -122,6 +122,7 @@ describe('plans: what the server sends (bw_band_entitlements)', () => {
       usage: { storage_mb: 12, bad: 'y' },
       checkout: false,
       notice: { date: '2027-01-01' },
+      starts_on: '2027-01-01',
     });
     expect(e).toEqual({
       enforced: true,
@@ -136,6 +137,7 @@ describe('plans: what the server sends (bw_band_entitlements)', () => {
       usage: { storage_mb: 12 },
       checkout: false,
       notice: { date: '2027-01-01' },
+      startsOn: '2027-01-01',
     });
   });
 

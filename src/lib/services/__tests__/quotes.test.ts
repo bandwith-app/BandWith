@@ -21,6 +21,7 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 // Import after mocking
+import { onChatsGone } from '@/lib/chatsGone';
 import { createQuote, deleteQuote, duplicateQuote, appQuoteToDbRecord, appMusiciansToDb, quoteUpdateRecord } from '../quotes';
 
 const BAND_ID = '11111111-1111-4111-8111-111111111111';
@@ -157,7 +158,7 @@ describe('Quote Service', () => {
 
   describe('deleteQuote', () => {
     /** quotes: select(link) and delete(); events: delete().eq().eq() recorded. */
-    const tables = (opts: { deleted: unknown[]; heldId?: string | null; eventError?: { message: string } | null }) => {
+    const tables = (opts: { deleted: unknown[]; heldId?: string | null; eventError?: { message: string } | null; eventsGone?: string[] }) => {
       const eventDeletes: Array<Array<[string, unknown]>> = [];
       const eventsTable = {
         delete: () => {
@@ -165,7 +166,8 @@ describe('Quote Service', () => {
           eventDeletes.push(filters);
           const chain: any = {
             eq: (col: string, val: unknown) => { filters.push([col, val]); return chain; },
-            then: (res: (v: unknown) => unknown) => Promise.resolve({ error: opts.eventError ?? null }).then(res),
+            select: () => chain,
+            then: (res: (v: unknown) => unknown) => Promise.resolve({ data: (opts.eventsGone ?? []).map((id) => ({ id })), error: opts.eventError ?? null }).then(res),
           };
           return chain;
         },
@@ -193,6 +195,18 @@ describe('Quote Service', () => {
       // Only tentative events: a gig confirmed from the quote stays.
       expect(eventDeletes).toContainEqual([['id', 'ev-1'], ['status', 'tentative']]);
       expect(eventDeletes).toContainEqual([['quote_id', QUOTE_ID], ['status', 'tentative']]);
+    });
+
+    it('the chat of a gig on hold goes with it; a gig confirmed from the quote stays, and its chat too', async () => {
+      const gone: unknown[] = [];
+      const off = onChatsGone((g) => gone.push(g));
+      tables({ deleted: [{ id: QUOTE_ID }], heldId: 'ev-1' });
+      await deleteQuote(QUOTE_ID);
+      expect(gone).toEqual([]);
+      tables({ deleted: [{ id: QUOTE_ID }], heldId: 'ev-1', eventsGone: ['ev-1'] });
+      await deleteQuote(QUOTE_ID);
+      expect(gone).toEqual([{ eventIds: ['ev-1', 'ev-1'] }]);
+      off();
     });
 
     it('says so when the quote went but its event could not be deleted', async () => {

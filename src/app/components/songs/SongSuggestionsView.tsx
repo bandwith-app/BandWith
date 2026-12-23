@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { FormError, PillButton, Selector, Tag } from '@/app/components/bw';
 import { BwSheet, Card, ListRow, ScreenHeader } from '@/app/components/bw/Screen';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { AlertTriangle, BookOpen, Check, ChevronRight, Edit3, FileText, Loader2, Mic, Music2, Play, RotateCcw, StickyNote, X } from '@/app/components/icons';
+import { AlertTriangle, BookOpen, Check, ChevronRight, Edit3, FileText, Flag, Loader2, Mic, Music2, Play, RotateCcw, StickyNote, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { SongInfoSheet } from '@/app/components/songs/SongSectionSheets';
 import { SongDetailsChange } from '@/app/components/songs/SongDetailsChange';
@@ -17,6 +17,7 @@ import { useBeneath, usePageInFront } from '@/app/nav/useBeneath';
 import { supabase } from '@/lib/supabase';
 import { intlLocale, useT } from '@/lib/i18n';
 import { personName } from '@/lib/personName';
+import { openReport } from '@/lib/moderation';
 import { authorName } from '@/lib/formerMember';
 import { userMessage } from '@/lib/userError';
 import { useAskBeforeUnload, useUnsavedGuard } from '@/lib/unsavedGuard';
@@ -734,6 +735,17 @@ export const SuggestionDetail: React.FC<{
             {isMine ? t('You suggested this · {date}', { date: shortDate(s.created_at) }) : t('{name} suggested this · {date}', { name: author, date: shortDate(s.created_at) })}
           </span>
           <StatusTag status={s.status} />
+          {!isMine && (
+            <button
+              type="button"
+              className="ml-auto inline-flex items-center gap-1.5 min-h-11 px-3 rounded-full border border-border bw-label-sm"
+              aria-label={t('Report this suggestion')}
+              aria-haspopup="dialog"
+              onClick={() => openReport({ kind: 'song_suggestion', id: s.id, person: s.created_by ? { id: s.created_by, name: author } : null })}
+            >
+              <Flag className="w-4 h-4" aria-hidden /> {t('Report')}
+            </button>
+          )}
         </div>
 
         {s.message && !details && (

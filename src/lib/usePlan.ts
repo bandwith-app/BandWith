@@ -15,7 +15,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { onAppResume } from '@/lib/appResume';
-import { parseEntitlements, type Entitlements } from '@/lib/plans';
+import { entitlementsRow, parseEntitlements, type Entitlements } from '@/lib/plans';
 
 const TTL_MS = 10 * 60_000;
 const PREFIX = 'bw-plan:';
@@ -82,21 +82,6 @@ export function forgetPlans(): void {
 export const knownPlan = (bandId: string | null | undefined): Entitlements | null =>
   !bandId ? null : cache.get(bandId)?.ent ?? readStored(bandId);
 
-const toServerShape = (e: Entitlements) => ({
-  enforced: e.enforced,
-  plan: e.plan,
-  source: e.source,
-  status: e.status,
-  trial_ends_at: e.trialEndsAt,
-  grant_until: e.grantUntil,
-  is_payer: e.isPayer,
-  is_admin: e.isAdmin,
-  limits: e.limits,
-  usage: e.usage,
-  checkout: e.checkout,
-  notice: e.notice,
-});
-
 export async function fetchBandPlan(bandId: string, force = false): Promise<Entitlements | null> {
   const hit = cache.get(bandId);
   if (!force && hit && Date.now() - hit.at < TTL_MS) return hit.ent;
@@ -113,7 +98,7 @@ export async function fetchBandPlan(bandId: string, force = false): Promise<Enti
       cache.set(bandId, { at: Date.now(), ent });
       const key = storeKey(bandId);
       try {
-        if (key) localStorage.setItem(key, JSON.stringify(toServerShape(ent)));
+        if (key) localStorage.setItem(key, JSON.stringify(entitlementsRow(ent)));
       } catch {
         /* storage blocked: memory only */
       }

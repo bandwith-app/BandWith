@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
  */
 const native = vi.hoisted(() => {
   const calls: string[] = [];
-  const state = { active: [] as string[], managementURL: null as string | null };
+  const state = { active: [] as string[], managementURL: null as string | null, restoreError: null as unknown };
   const offerings = {
     all: {
       default: {
@@ -27,7 +27,10 @@ const native = vi.hoisted(() => {
     getCustomerInfo: async () => ({ customerInfo: { activeSubscriptions: state.active, managementURL: state.managementURL } }),
     setAttributes: async () => undefined,
     purchasePackage: async () => ({ customerInfo: { activeSubscriptions: ['bw_pro_monthly'] } }),
-    restorePurchases: async () => ({ customerInfo: { activeSubscriptions: [] } }),
+    restorePurchases: async () => {
+      if (state.restoreError) throw state.restoreError;
+      return { customerInfo: { activeSubscriptions: state.active } };
+    },
   };
   // Like Capacitor's registerPlugin proxy: any name is a native method; unknown ones never answer.
   const Purchases = new Proxy(
@@ -51,7 +54,7 @@ vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) } },
 }));
 
-import { buyInStore, fetchStorePrices, restoreInStore, storeHasOne, storeManageUrl } from '../storePurchase';
+import { buyInStore, fetchStorePrices, restoreInStore, storeHasNone, storeHasOne, storeManageUrl } from '../storePurchase';
 import type { CheckoutOffer } from '../checkout';
 
 const offer: CheckoutOffer = { ok: true, reason: null, plan: 'pro', offering: 'standard', sandbox: false };
@@ -63,12 +66,21 @@ describe('store purchase: the RevenueCat plugin is never awaited as a value', ()
     vi.unstubAllEnvs();
     native.state.active = [];
     native.state.managementURL = null;
+    native.state.restoreError = null;
   });
 
   it('prices arrive from the store', async () => {
     vi.stubEnv('VITE_REVENUECAT_IOS_KEY', 'appl_test');
     await expect(within(fetchStorePrices('apple', offer))).resolves.toEqual({ month: '$14.99', year: '$149.99' });
     expect(native.calls).not.toContain('then');
+  });
+
+  it('Dec 23: the store that can’t be asked is not a store without the product', async () => {
+    vi.stubEnv('VITE_REVENUECAT_IOS_KEY', '');
+    await expect(within(fetchStorePrices('apple', offer))).resolves.toBeNull();
+    const founder: CheckoutOffer = { ...offer, offering: 'founder' };
+    expect([storeHasNone(founder, null), storeHasNone(founder, undefined), storeHasNone(founder, {}), storeHasNone(founder, { month: '$1.00' })]).toEqual([false, false, true, false]);
+    expect(storeHasNone(offer, {})).toBe(false);
   });
 
   it('a purchase reaches the store and finishes', async () => {
@@ -80,11 +92,27 @@ describe('store purchase: the RevenueCat plugin is never awaited as a value', ()
     expect(native.calls).not.toContain('then');
   });
 
-  it('restore reaches the store and finishes', async () => {
+  it('restore reaches the store and says what it found', async () => {
     vi.stubEnv('VITE_REVENUECAT_IOS_KEY', 'appl_test');
-    await expect(within(restoreInStore('apple', () => {}))).resolves.toEqual({ status: 'done' });
+    await expect(within(restoreInStore('apple'))).resolves.toEqual({ status: 'none' });
     expect(native.calls).toContain('restorePurchases');
     expect(native.calls).not.toContain('then');
+    native.state.active = ['someone_elses_product'];
+    await expect(within(restoreInStore('apple'))).resolves.toEqual({ status: 'none' });
+    native.state.active = ['bw_pro_monthly'];
+    await expect(within(restoreInStore('apple'))).resolves.toEqual({ status: 'found' });
+  });
+
+  it.each([
+    ['the person closes the sign-in', { code: '1' }, { status: 'cancelled' }],
+    ['no receipt to read, so nothing is known', { code: '9' }, { status: 'error', error: 'Could not restore your purchases. Try again.' }],
+    ['the subscription belongs to another BandWith account', { code: '7' }, { status: 'elsewhere' }],
+    ['…or its receipt does', { code: '13' }, { status: 'elsewhere' }],
+    ['the network fails', { code: '10' }, { status: 'error', error: 'Could not restore your purchases. Try again.' }],
+  ])('restore, %s', async (_n, error, res) => {
+    vi.stubEnv('VITE_REVENUECAT_IOS_KEY', 'appl_test');
+    native.state.restoreError = error;
+    await expect(within(restoreInStore('apple'))).resolves.toEqual(res);
   });
 
   it('Manage subscription opens the page the store gives for this account', async () => {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { EyeOff, Loader2, Trash2 } from '@/app/components/icons';
@@ -6,6 +6,7 @@ import { RailCover } from '@/lib/railActions';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
+import { useFocusTrap } from '@/lib/focusTrap';
 
 /**
  * Bottom-sheet confirmation for removing a chat from the list. Lives at the
@@ -35,6 +36,9 @@ export const DeleteChatSheet: React.FC<{
   const drag = useSheetDrag(onCancel);
   // Android Back and Escape cancel, not close the chat beneath.
   useSystemBack(open, onCancel);
+  // The keyboard and screen readers stay in the question, and go back to what asked it.
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(sheetRef, open);
 
   if (typeof document === 'undefined') return null;
   return createPortal(
@@ -52,6 +56,8 @@ export const DeleteChatSheet: React.FC<{
           />
           <motion.div
             key="delete-chat-sheet"
+            ref={sheetRef}
+            tabIndex={-1}
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-chat-title"
@@ -61,7 +67,7 @@ export const DeleteChatSheet: React.FC<{
             transition={{ type: 'spring', damping: 32, stiffness: 360 }}
             {...drag.sheet}
             onPointerDown={drag.handle.onPointerDown}
-            className="bw-rail-sheet bw-sheet-card touch-none fixed bottom-0 left-0 right-0 z-[201] bg-sheet text-sheet-foreground rounded-t-[32px] sm:rounded-[32px] px-5 pt-3 sm:max-w-lg sm:mx-auto sm:bottom-6 flex flex-col gap-4"
+            className="bw-rail-sheet bw-sheet-card touch-none outline-none fixed bottom-0 left-0 right-0 z-[201] bg-sheet text-sheet-foreground rounded-t-[32px] sm:rounded-[32px] px-5 pt-3 sm:max-w-lg sm:mx-auto sm:bottom-6 flex flex-col gap-4"
             style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}
           >
             <span className="bw-grabber mx-auto w-10 h-[5px] rounded-full bg-sheet-foreground/85" aria-hidden />

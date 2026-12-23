@@ -15,6 +15,13 @@ const { readFileSync } = (await import(/* @vite-ignore */ NODE_FS)) as { readFil
 const { process } = globalThis as unknown as { process: { cwd(): string } };
 const read = (path: string) => readFileSync(`${process.cwd()}/${path}`, 'utf8'); // vitest runs from the repo root
 
+// The iOS app opens these pages: nothing in them may lead to a place that sells plans (App Store 3.1.1).
+it.each(['terms', 'privacy', 'privacy-it', 'privacy-es', 'help', 'delete-account'])('%s.html has no link to the prices or to Paddle', (page) => {
+  const links = [...read(`public/legal/${page}.html`).matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+  expect(links.length).toBeGreaterThan(0);
+  expect(links.filter((l) => /pricing|prezzi|precios|paddle|checkout/i.test(l))).toEqual([]);
+});
+
 describe('Terms of Service: plans, billing and refunds', () => {
   const terms = read('public/legal/terms.html');
   const section = terms.slice(terms.indexOf('<h2 id="plans">'), terms.indexOf('<h2>7.'));
@@ -25,7 +32,7 @@ describe('Terms of Service: plans, billing and refunds', () => {
   });
 
   it('names the plans and who sells them', () => {
-    for (const s of ['Free', 'Pro', 'Bandleader', 'Paddle', 'Merchant of Record', 'App Store', 'Google Play']) expect(section).toContain(s);
+    for (const s of ['Free', 'Pro', 'Bandleader', 'Paddle', 'Merchant of Record', 'app store']) expect(section).toContain(s);
   });
 
   it('says how the trial, renewal and cancellation work', () => {
@@ -75,7 +82,7 @@ describe.each(Object.entries(editions))('Privacy Policy (%s): paid plans', (_lan
   it('names Paddle, RevenueCat and the app stores as providers', () => {
     expect(policy).toMatch(/<tr><td>Paddle\.com Market Ltd<\/td>/);
     expect(policy).toMatch(/<tr><td>RevenueCat, Inc\.<\/td>/);
-    expect(policy).toMatch(/<tr><td>Apple \(App Store\), Google \(Google Play\)<\/td>/);
+    expect(policy).toMatch(/<tr><td>Apple (and|e|y) Google, (for|per|por) [^<]*app[^<]*<\/td>/);
   });
 
   it('says which purchase data we keep, without card numbers', () => {

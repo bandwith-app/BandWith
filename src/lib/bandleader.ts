@@ -10,8 +10,9 @@
  */
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { answerWithin, askTwice } from '@/lib/askTwice';
 import { t } from '@/lib/i18n';
-import { longDate } from '@/lib/planText';
+import { longDate, offerDate } from '@/lib/planText';
 import { PLAN_IDS, type PlanId } from '@/lib/plans';
 
 export interface BandleaderBand {
@@ -42,6 +43,8 @@ export interface BandleaderOffer {
   /** The caller's live Bandleader plan, or null. */
   account: { status: string; currentPeriodEnd: string | null; cancelAt: string | null } | null;
   bands: BandleaderBand[];
+  /** The server could not answer, twice: nothing is known, and the screen offers to try again. */
+  failed?: true;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -75,6 +78,17 @@ export function parseBandleaderOffer(v: unknown): BandleaderOffer | null {
     account: acct ? { status: str(acct.status)!, currentPeriodEnd: str(acct.current_period_end), cancelAt: str(acct.cancel_at) } : null,
     bands,
   };
+}
+
+/**
+ * The reader's Bandleader takes the bands on free months when those end: true when it is
+ * still running then and has room for every one of them (which goes first is the server's).
+ */
+export function bandleaderTakesOver(offer: BandleaderOffer | null | undefined, grantUntil: string | null | undefined): boolean {
+  if (!offer?.account || !offer.cap || !grantUntil) return false;
+  if (offer.account.cancelAt && !(Date.parse(offer.account.cancelAt) > Date.parse(grantUntil))) return false;
+  const waiting = offer.bands.filter((b) => !b.covered && b.paidBy === 'bandwith' && b.grantUntil).length;
+  return offer.bands.filter((b) => b.covered).length + waiting <= offer.cap;
 }
 
 export type BandleaderAdvice = { kind: 'payer' | 'pro_cheaper' | 'bandleader' | 'none'; text: string };
@@ -115,36 +129,38 @@ export function bandleaderBandLine(b: BandleaderBand, _now: Date): string {
   }
   if (b.paidBy === 'me') return t('On Pro, paid by you. Bandleader covers it once that plan ends.');
   if (b.paidBy === 'bandwith' && b.foundingUntil) {
-    return t('Founding months until {date}. Bandleader covers it from the first payment, and they end then.', { date: longDate(b.foundingUntil) });
+    return t('Founding months until {date}. Bandleader covers it from the first payment, and they end then.', { date: offerDate(b.foundingUntil) });
   }
-  if (b.paidBy === 'bandwith') return b.grantUntil ? t('Offered by BandWith until {date}.', { date: longDate(b.grantUntil) }) : t('Offered by BandWith.');
+  if (b.paidBy === 'bandwith') return b.grantUntil ? t('Offered by BandWith until {date}.', { date: offerDate(b.grantUntil) }) : t('Offered by BandWith.');
   if (b.plan !== 'free') return t('On a Pro trial.');
   return b.needsPro ? t('On Free, at a Free limit.') : t('On Free.');
 }
 
 const planWord = (p: PlanId) => (p === 'bandleader' ? 'Bandleader' : p === 'pro' ? 'Pro' : 'Free');
 
-/** The caller's offer, or null (also on any error). */
+const FAILED: BandleaderOffer = { eligible: false, cap: null, account: null, bands: [], failed: true };
+
+/** The caller's offer, null when there is none, `failed` when the server could not answer. */
 export async function fetchBandleaderOffer(): Promise<BandleaderOffer | null> {
   try {
     const { data, error } = await supabase.rpc('bw_bandleader_offer');
-    return error ? null : parseBandleaderOffer(data);
+    return error ? FAILED : parseBandleaderOffer(data);
   } catch {
-    return null;
+    return FAILED;
   }
 }
 
-/** The offer, asked again when `key` changes (null while loading, off or none). */
-export function useBandleaderOffer(enabled: boolean, key: unknown = null): BandleaderOffer | null {
-  const [offer, setOffer] = useState<BandleaderOffer | null>(null);
+/** The offer, asked again when `key` changes: undefined until the server answers, null when off or none. */
+export function useBandleaderOffer(enabled: boolean, key: unknown = null): BandleaderOffer | null | undefined {
+  const [got, setGot] = useState<{ key: unknown; offer: BandleaderOffer | null } | null>(null);
   useEffect(() => {
     let alive = true;
-    setOffer(null);
     if (!enabled) return;
-    void fetchBandleaderOffer().then((o) => alive && setOffer(o));
+    void askTwice(() => answerWithin<BandleaderOffer | null>(fetchBandleaderOffer(), FAILED), (o) => !!o?.failed && alive).then((offer) => alive && setGot({ key, offer }));
     return () => {
       alive = false;
     };
   }, [enabled, key]);
-  return offer;
+  if (!enabled) return null;
+  return got && got.key === key ? got.offer : undefined;
 }
