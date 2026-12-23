@@ -47,6 +47,7 @@ import { showUpNext } from '@/lib/setlistAware';
 import { barForCell, barForLine, barForSection, posForLine, followContext, followFrame, leaderStartAt, type FollowContext, type FollowFrame, type FollowStatus } from '@/lib/followTempo';
 import type { SongChart } from '@/lib/ireal';
 import type { StageClickControls } from './StageClick';
+import { LineHoldFirst, usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { countInCover, useCountInRoom, useCountInStrip } from './countInRoom';
 import { useFlag } from '@/lib/appFlags';
 import { ANTICIPATION_BEATS, buildChordSync, chordFrame, chordSyncFrom, passingChords, sameChordFrame, simplifyChordSync, type Anticipation, type ChordFrame } from '@/lib/chordSync';
@@ -933,8 +934,13 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     if (press.current) window.clearTimeout(press.current.timer);
   };
 
+  // The song changed under the finger (a pedal, the setlist): the place held is another song's now.
+  useEffect(() => () => window.clearTimeout(press.current?.timer), [follow.songId]);
+
   const on = follow.active && !!frame;
-  const longPress = follow.v2 && follow.leader && on;
+  // Placing a note (Options, Add note): the line is for the note, held or tapped.
+  const noting = !!usePersonalScope()?.picking;
+  const longPress = follow.v2 && follow.leader && on && !noting;
   // Live v2, leader: the long-pressed place waits for "Sync the band here" (an accidental press moves nobody).
   const [pending, setPending] = useState<{ at: number; el: Element | null } | null>(null);
   useEffect(() => {
@@ -950,6 +956,22 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       pending.el?.removeAttribute('data-sync-pending');
     };
   }, [pending, longPress]);
+  /** Asks "Sync the band here?" for the place held; false when it can't move the band. */
+  const askAt = (target: EventTarget | null) => {
+    const at = longPress ? follow.syncPoint(target) : null;
+    if (at == null) return false;
+    if (press.current) {
+      window.clearTimeout(press.current.timer);
+      press.current.fired = true;
+    }
+    haptic.tap();
+    setPending({ at, el: target instanceof Element ? target.closest(SYNC_TARGETS) : null });
+    return true;
+  };
+  const askAtRef = useRef(askAt);
+  askAtRef.current = askAt;
+  // A line with My notes has a hold of its own, a moment shorter: it asks here first.
+  const takesHold = useCallback((target: EventTarget | null) => askAtRef.current(target), []);
 
   // "Simplified chords" (owner 12-16): the passing chords' tokens are marked, follow.css hides
   // them (a chord over a word keeps its word). Marked again whenever the song's content changes
@@ -1222,16 +1244,13 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
               endPress();
               const target = e.target;
               const p = { timer: 0, x: e.clientX, y: e.clientY, fired: false };
-              p.timer = window.setTimeout(() => {
-                const at = follow.syncPoint(target);
-                if (at == null) return;
-                p.fired = true;
-                haptic.tap();
-                setPending({ at, el: target instanceof Element ? target.closest(SYNC_TARGETS) : null });
-              }, SYNC_PRESS_MS);
+              p.timer = window.setTimeout(() => askAtRef.current(target), SYNC_PRESS_MS);
               press.current = p;
             }
-          : undefined
+          : () => {
+              // A new touch: a hold that ended without a click (the phone took it over) swallows nothing now.
+              press.current = null;
+            }
       }
       onPointerMove={
         longPress
@@ -1255,7 +1274,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
         if (follow.tap(e.target)) e.stopPropagation();
       }}
     >
-      {children}
+      <LineHoldFirst.Provider value={takesHold}>{children}</LineHoldFirst.Provider>
     </div>
     {/* Outside the song's div: its clicks never reach the long-press handlers. */}
     {pending &&
