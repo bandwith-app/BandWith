@@ -186,7 +186,7 @@ export const noticeDate = (n: PlanNotice): string => longDate(n.date);
  * on Home; that notice's date if only that one is written.
  */
 export function planStart(ent: Entitlements | null | undefined): PlanNotice | null {
-  if (!ent?.isAdmin || ent.checkout) return null;
+  if (!ent?.isAdmin || (ent.checkout && ent.source === 'grant')) return null;
   return ent.startsOn && !Number.isNaN(Date.parse(ent.startsOn)) ? { date: ent.startsOn } : planNotice(ent);
 }
 

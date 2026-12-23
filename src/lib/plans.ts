@@ -234,6 +234,6 @@ export function computeEntitlements(input: LocalPlanInput): Entitlements | null 
     usage: {},
     checkout: admin && sw('plans_checkout'),
     notice: admin && !enforced && isObj(notice) ? notice : null,
-    startsOn: admin && !enforced ? launchDay(setting('founding_rules'), input.now) : null,
+    startsOn: admin ? launchDay(setting('founding_rules'), input.now) : null,
   };
 }
