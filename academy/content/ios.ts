@@ -8,6 +8,8 @@
  *   search words that name another platform are left out.
  * - A sentence about more than one platform says the part that is true here:
  *   EDITS holds what to find in it and what to say instead, per language.
+ * - Nothing about buying or managing a plan outside the App Store (Guideline
+ *   3.1.1): PLAN_EDITS.
  *
  * src/lib/__tests__/academyIos.test.ts fails when a new text names another
  * platform, or when an edit no longer finds its sentence.
@@ -19,15 +21,18 @@ type Lang = 'en' | 'it' | 'es' | 'fr' | 'de' | 'pt';
 /** What must not be read in the iOS app, in any language. */
 export const OTHER_PLATFORMS = /android|google\s*play|play\s*store|\bapk\b|testflight|surface duo|samsung|galaxy|keystore/i;
 
+/** The button for a plan paid on the web, by its name in each language: the iOS app never shows it (PlanSection, checkoutHere). */
+export const WEB_BILLING = /manage billing|gestisci pagamento|gestionar el pago|gérer le paiement|zahlung verwalten|gerenciar pagamento/i;
+
 /** Articles about another platform. */
 export const DROP_ARTICLES = ['android-app'];
 
-/** List items and table rows about another platform: `<article>/<block>.<index>`. */
-export const DROP_ITEMS = ['back-behaviour/1.5', 'device-differences/1.7'];
+/** List items, table and device rows about another platform, or about paying on the web: `<article>/<block>.<index>`. */
+export const DROP_ITEMS = ['back-behaviour/1.5', 'device-differences/1.7', 'choose-a-plan/1.0'];
 
 type Edit = [find: string, say: string];
 
-/** Per sentence (`<article>/<block>`, plus `.<index>` inside a list or device rows). */
+/** Per sentence (`<article>/<block>`, plus `.<index>` inside a list, role or device rows; `<article>/summary`). */
 export const EDITS: Record<string, Record<Lang, Edit>> = {
   'app-lock/6': {
     en: [' (Recents on Android)', ''],
@@ -134,12 +139,12 @@ export const EDITS: Record<string, Record<Lang, Edit>> = {
     pt: ['sua conta da App Store ou do Google Play', 'sua conta da App Store'],
   },
   'bandleader-plan/3.0': {
-    en: ['on the web or in Google Play', 'on the web or in another store'],
-    it: ['sul web o su Google Play', 'sul web o in un altro store'],
-    es: ['en la web o en Google Play', 'en la web o en otra tienda'],
-    fr: ['sur le web ou sur Google Play', 'sur le web ou dans une autre boutique'],
-    de: ['im Web oder bei Google Play', 'im Web oder in einem anderen Store'],
-    pt: ['na web ou no Google Play', 'na web ou em outra loja'],
+    en: ['A Pro you pay on the web or in Google Play is cancelled first', 'Any other Pro you pay for is cancelled first'],
+    it: ['Un Pro pagato sul web o su Google Play va annullato prima', 'Ogni altro Pro che paghi va annullato prima'],
+    es: ['Un Pro que pagas en la web o en Google Play se cancela primero', 'Cualquier otro Pro que pagas se cancela primero'],
+    fr: ['Un Pro payé sur le web ou sur Google Play s’annule d’abord', 'Tout autre Pro que tu paies s’annule d’abord'],
+    de: ['Ein Pro, das du im Web oder bei Google Play bezahlst, kündigst du zuerst', 'Jedes andere Pro, das du bezahlst, kündigst du zuerst'],
+    pt: ['Um Pro pago na web ou no Google Play é cancelado antes', 'Qualquer outro Pro que você paga é cancelado antes'],
   },
   'stage-mode-on-devices/1': {
     en: ['Android Back and Escape leave Live first,', 'Escape leaves Live first,'],
@@ -151,14 +156,86 @@ export const EDITS: Record<string, Record<Lang, Edit>> = {
   },
 };
 
+/**
+ * Same idea, for what must not be read about money: buying or managing a plan
+ * outside the App Store (App Review Guideline 3.1.1). Said after EDITS.
+ */
+export const PLAN_EDITS: Record<string, Record<Lang, Edit>> = {
+  'delete-your-account/2': {
+    en: ['a Pro paid on the web is canceled with the account', 'any other Pro you pay for is canceled with the account'],
+    it: ['un Pro pagato sul web viene annullato insieme all’account', 'ogni altro Pro che paghi viene annullato insieme all’account'],
+    es: ['un Pro pagado en la web se cancela con la cuenta', 'cualquier otro Pro que pagues se cancela con la cuenta'],
+    fr: ['un Pro payé sur le web est annulé avec le compte', 'tout autre Pro que tu paies est annulé avec le compte'],
+    de: ['ein im Web bezahltes Pro wird mit dem Konto gekündigt', 'jedes andere Pro, das du bezahlst, wird mit dem Konto gekündigt'],
+    pt: ['um Pro pago na web é cancelado junto com a conta', 'qualquer outro Pro que você paga é cancelado junto com a conta'],
+  },
+  'plans-overview/0': {
+    en: ['The prices and the exact numbers are on bandwith.fun/pricing.', 'When a plan can be chosen, an admin sees the prices and the exact numbers in **Plan**.'],
+    it: ['I prezzi e i numeri esatti sono su bandwith.fun/pricing.', 'Quando si può scegliere un piano, un admin vede i prezzi e i numeri esatti in **Piano**.'],
+    es: ['Los precios y los números exactos están en bandwith.fun/pricing.', 'Cuando se puede elegir un plan, un admin ve los precios y los números exactos en **Plan**.'],
+    fr: ['Les prix et les chiffres exacts sont sur bandwith.fun/pricing.', 'Quand une formule peut être choisie, un admin voit les prix et les chiffres exacts dans **Formule**.'],
+    de: ['Die Preise und die genauen Zahlen stehen auf bandwith.fun/pricing.', 'Wenn ein Tarif gewählt werden kann, sieht ein Admin die Preise und die genauen Zahlen unter **Tarif**.'],
+    pt: ['Os preços e os números exatos estão em bandwith.fun/pricing.', 'Quando um plano pode ser escolhido, um admin vê os preços e os números exatos em **Plano**.'],
+  },
+  'plan-screen/2.6': {
+    en: ['For the admin who pays: **Manage billing** or **Manage subscription**.', 'For the admin who pays in the App Store: **Manage subscription**.'],
+    it: ['Per l’admin che paga: **Gestisci pagamento** o **Gestisci abbonamento**.', 'Per l’admin che paga nell’App Store: **Gestisci abbonamento**.'],
+    es: ['Para el admin que paga: **Gestionar el pago** o **Gestionar suscripción**.', 'Para el admin que paga en el App Store: **Gestionar suscripción**.'],
+    fr: ['Pour l’admin qui paie : **Gérer le paiement** ou **Gérer l’abonnement**.', 'Pour l’admin qui paie sur l’App Store : **Gérer l’abonnement**.'],
+    de: ['Für den Admin, der zahlt: **Zahlung verwalten** oder **Abo verwalten**.', 'Für den Admin, der im App Store zahlt: **Abo verwalten**.'],
+    pt: ['Para o admin que paga: **Gerenciar pagamento** ou **Gerenciar assinatura**.', 'Para o admin que paga na App Store: **Gerenciar assinatura**.'],
+  },
+  'plan-screen/3.1': {
+    en: ['A member who pays for the band reads', 'A member who pays for the band in the App Store reads'],
+    it: ['Un membro che paga per la band legge', 'Un membro che paga per la band nell’App Store legge'],
+    es: ['Un miembro que paga por la banda lee', 'Un miembro que paga por la banda en el App Store lee'],
+    fr: ['Un membre qui paie pour le groupe lit', 'Un membre qui paie pour le groupe sur l’App Store lit'],
+    de: ['Ein Mitglied, das für die Band zahlt, liest', 'Ein Mitglied, das für die Band im App Store zahlt, liest'],
+    pt: ['Um membro que paga pela banda lê', 'Um membro que paga pela banda na App Store lê'],
+  },
+  'choose-a-plan/summary': {
+    en: ['on the web or in the phone and tablet apps', 'in the app'],
+    it: ['sul web o nelle app per telefono e tablet', 'nell’app'],
+    es: ['en la web o en las apps para teléfono y tablet', 'en la app'],
+    fr: ['sur le web ou dans les apps pour téléphone et tablette', 'dans l’app'],
+    de: ['im Web oder in den Apps für Handy und Tablet', 'in der App'],
+    pt: ['na web ou nos apps para celular e tablet', 'no app'],
+  },
+  'choose-a-plan/0.1': {
+    en: ['; on the web the yearly one also says how much it saves.', '.'],
+    it: ['; sul web quello annuale dice anche quanto risparmi.', '.'],
+    es: ['; en la web el anual también dice cuánto ahorras.', '.'],
+    fr: [' ; sur le web, l’annuel indique aussi l’économie.', '.'],
+    de: ['; im Web sagt der Jahres-Button auch, wie viel du sparst.', '.'],
+    pt: ['; na web o anual também diz quanto você economiza.', '.'],
+  },
+  'choose-a-plan/2.0': {
+    en: ['The admin who pays sees **Manage billing** (plans paid on the web) or **Manage subscription** (plans paid in a store). Change the card, switch', 'The admin who pays in the App Store sees **Manage subscription**. Switch'],
+    it: ['L’admin che paga vede **Gestisci pagamento** (piani pagati sul web) o **Gestisci abbonamento** (piani pagati in uno store). Da lì cambi la carta, passi', 'L’admin che paga nell’App Store vede **Gestisci abbonamento**. Da lì passi'],
+    es: ['El admin que paga ve **Gestionar el pago** (planes pagados en la web) o **Gestionar suscripción** (planes pagados en una tienda). Ahí puedes cambiar la tarjeta, pasar', 'El admin que paga en el App Store ve **Gestionar suscripción**. Ahí puedes pasar'],
+    fr: ['L’admin qui paie voit **Gérer le paiement** (formules payées sur le web) ou **Gérer l’abonnement** (formules payées dans un store). C’est là que tu changes de carte, passes du mensuel à l’annuel ou l’inverse, ou résilies.', 'L’admin qui paie sur l’App Store voit **Gérer l’abonnement**. C’est là que tu passes du mensuel à l’annuel ou l’inverse, ou que tu résilies.'],
+    de: ['Der Admin, der zahlt, sieht **Zahlung verwalten** (im Web bezahlte Tarife) oder **Abo verwalten** (in einem Store bezahlte Tarife). Dort änderst du die Karte, wechselst zwischen monatlich und jährlich oder kündigst.', 'Der Admin, der im App Store zahlt, sieht **Abo verwalten**. Dort wechselst du zwischen monatlich und jährlich oder kündigst.'],
+    pt: ['O admin que paga vê **Gerenciar pagamento** (planos pagos na web) ou **Gerenciar assinatura** (planos pagos numa loja). Ali você troca o cartão, passa', 'O admin que paga na App Store vê **Gerenciar assinatura**. Ali você passa'],
+  },
+  'choose-a-plan/2.1': {
+    en: ['In a store, a move down', 'In the App Store, a move down'],
+    it: ['In uno store, un passaggio', 'Nell’App Store, un passaggio'],
+    es: ['En una tienda, una bajada', 'En el App Store, una bajada'],
+    fr: ['Dans un store, un passage', 'Sur l’App Store, un passage'],
+    de: ['In einem Store gilt', 'Im App Store gilt'],
+    pt: ['Numa loja, uma descida', 'Na App Store, uma descida'],
+  },
+};
+
 const onlyAndroid = (devices: string[]) => devices.every((d) => d === 'android');
 
 /** One area as the iOS app shows it. `lang`: the texts' language; what was left in English is edited as English. */
 export function forIos(m: AreaModule, lang: Lang): AreaModule {
   const say = (at: string, text: string): string => {
-    const e = EDITS[at];
-    if (!e) return text;
-    for (const [find, to] of [e[lang], e.en]) if (text.includes(find)) return text.replace(find, () => to);
+    for (const e of [EDITS[at], PLAN_EDITS[at]]) {
+      const edit = e && [e[lang], e.en].find(([find]) => text.includes(find));
+      if (edit) text = text.replace(edit[0], () => edit[1]);
+    }
     return text;
   };
   const keep = (at: string, i: number) => !DROP_ITEMS.includes(`${at}.${i}`);
@@ -175,12 +252,14 @@ export function forIos(m: AreaModule, lang: Lang): AreaModule {
           ...(b.title ? { title: say(at, b.title) } : {}),
           items: b.items.map((x, i) => say(`${at}.${i}`, x)).filter((_, i) => keep(at, i)),
         };
+      case 'roles':
+        return { ...b, rows: b.rows.map((r, i) => ({ ...r, text: say(`${at}.${i}`, r.text) })) };
       case 'table':
         return { ...b, rows: b.rows.filter((_, i) => keep(at, i)) };
       case 'devices': {
         const rows = b.rows
           .map((r, i) => ({ devices: r.devices.filter((d) => d !== 'android'), text: say(`${at}.${i}`, r.text), only: onlyAndroid(r.devices) }))
-          .filter((r) => !r.only)
+          .filter((r, i) => !r.only && keep(at, i))
           .map(({ devices, text }) => ({ devices, text }));
         return rows.length ? { ...b, rows } : null;
       }
@@ -191,8 +270,9 @@ export function forIos(m: AreaModule, lang: Lang): AreaModule {
 
   const article = (a: Article): Article => ({
     ...a,
+    summary: say(`${a.id}/summary`, a.summary),
     body: a.body.map((b, i) => block(b, `${a.id}/${i}`)).filter((b): b is Block => b !== null),
-    ...(a.keywords ? { keywords: a.keywords.filter((k) => !OTHER_PLATFORMS.test(k)) } : {}),
+    ...(a.keywords ? { keywords: a.keywords.filter((k) => !OTHER_PLATFORMS.test(k) && !WEB_BILLING.test(k)) } : {}),
     ...(a.related ? { related: a.related.filter((r) => !DROP_ARTICLES.includes(r)) } : {}),
   });
 
