@@ -1041,7 +1041,7 @@ const basics: AreaText = {
           ],
         },
         { type: "p", text: "Antes de pedir `DELETE`, o app verifica as suas bandas. Se você for o único admin de uma banda que tem outros membros, ele avisa e mostra um botão com o nome da banda para passá-la: escolha quem vira admin e você vira membro ([[make-admin]]). Se você paga o Pro na App Store ou no Google Play, ele avisa que a assinatura continua sendo renovada até você cancelá-la lá e oferece **Gerenciar assinatura**; um Pro pago na web é cancelado junto com a conta. Em qualquer caso, a banda volta para o Free. As bandas em que você é a única pessoa aparecem listadas: elas são excluídas junto com a sua conta." },
-        { type: "p", text: "A exclusão também remove deste dispositivo o login com Face ID / impressão digital da conta." },
+        { type: "p", text: "A exclusão também remove deste dispositivo o login com Face ID / impressão digital da conta. Se você se cadastrou com a Apple, o app pede que você confirme com a Apple, e o BandWith sai da sua Conta Apple. Onde isso não é possível, ele mostra onde você pode removê-lo." },
       ],
     },
     {

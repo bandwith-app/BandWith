@@ -1036,12 +1036,12 @@ const basics: AreaText = {
           items: [
             "Ouvre le menu, touche **Réglages et compte**, puis **Confidentialité et compte**.",
             "Dans la carte rouge **Supprimer le compte**, touche **Supprimer le compte**.",
-            "Sur **Supprimer le compte ?**, saisis `DELETE` dans **Tapez DELETE pour confirmer**.",
+            "Sur **Supprimer le compte ?**, saisis `DELETE` dans **Tape DELETE pour confirmer**.",
             "Touche **Supprimer**. L’app te déconnecte.",
           ],
         },
         { type: "p", text: "Avant de te demander `DELETE`, l’app vérifie tes groupes. Si tu es le seul admin d’un groupe qui a d’autres membres, elle te le dit et te donne un bouton au nom du groupe pour le confier : choisis qui devient admin et tu deviens membre ([[make-admin]]). Si tu paies Pro sur l’App Store ou Google Play, elle t’indique que l’abonnement continue de se renouveler jusqu’à ce que tu l’annules là-bas et te propose **Gérer l’abonnement** ; un Pro payé sur le web est annulé avec le compte. Dans les deux cas, le groupe repasse en Free. Les groupes dont tu es le seul membre sont listés : ils sont supprimés avec ton compte." },
-        { type: "p", text: "La suppression retire aussi de cet appareil la connexion par Face ID / empreinte pour ce compte." },
+        { type: "p", text: "La suppression retire aussi de cet appareil la connexion par Face ID / empreinte pour ce compte. Si tu t’es inscrit avec Apple, l’app te demande de confirmer avec Apple, et BandWith est retirée de ton compte Apple. Là où ce n’est pas possible, elle te dit où la retirer toi-même." },
       ],
     },
     {
