@@ -135,7 +135,11 @@ function useWhere(follow: FollowTempo, t: T) {
   const frame = useFollowFrame(follow);
   const tl = follow.ctx?.timeline;
   if (!follow.active || !frame || !tl) return null;
-  const here = placeText(tl, frame.bar, t);
+  // Paused: the same words as Resume. Otherwise as gigs have always read it.
+  const sec = frame.section != null && frame.section >= 0 ? tl.sections[frame.section] : undefined;
+  const name = sec?.label ? sectionLabel(sec.label, t) : frame.label ? sectionLabel(frame.label, t) : null;
+  const barIn = sec ? frame.bar - sec.start + 1 : frame.bar + 1;
+  const here = frame.status.kind === 'paused' ? placeText(tl, frame.bar, t) : name ? t('{section} · Bar {n}', { section: name, n: barIn }) : t('Bar {n}', { n: barIn });
   const left = tl.bars.length - frame.bar;
   const then = frame.status.kind === 'last' || frame.status.kind === 'end' ? (left === 1 ? t('Song ends in 1 bar') : t('Song ends in {n} bars', { n: left })) : statusText(frame.status, t);
   return { here, then };
