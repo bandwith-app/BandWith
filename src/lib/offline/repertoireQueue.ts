@@ -20,7 +20,9 @@ import {
   subscribeToSyncQueue,
   type OfflineMutation,
 } from './syncQueue';
-import { isOfflineError } from './networkErrors';
+import { isNoAnswer, isOfflineError } from './networkErrors';
+import { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
+import { requestSync } from './syncNow';
 import { readRepertoire, type KeptSetlist } from './repertoire';
 import { createSetlist, createSong, replaceSetlistSongs, type SavedSetlistRow, type Setlist, type SetlistState, type Song } from '@/lib/services/songs';
 import { LIVE_REFUSED_EVENT, readRefusedLiveOps, type RefusedRepertoireChange } from '@/lib/liveOutbox';
@@ -29,32 +31,15 @@ import { carryLineTiming } from '@/lib/lineTimingCarry';
 import { lrcPlacedAgain, type ClockRow } from '@/lib/lrc';
 import { tellSongAdded, type QueuedSetlist, type QueuedSetlistSong, type QueuedSong } from './repertoireReplay';
 
-export type { QueuedSetlistSong } from './repertoireReplay';
+import { MINE_KEPT, touchedFields, withSongEdit, type QueuedSongEdit } from './songEditReplay';
+import { DRAFT_FIELDS, draftOf, sameField, type SongDraft } from '@/lib/songDraft';
 
-/** How long a save waits for the server before it is kept on the phone. */
-export const SEND_CUTOFF_MS = 4000;
+export type { QueuedSetlistSong } from './repertoireReplay';
+export { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
 
 const offlineNow = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 /** No answer, a network error, or the server out of reach: kept on the phone, not an error. */
-const keepable = (err: unknown) => isOfflineError(err) || isTransientSyncError(err);
-
-/** `p`'s answer if it comes before `at` (ms since epoch); otherwise { done: false }. */
-export function beforeCutoff<T>(p: Promise<T>, at: number): Promise<{ done: true; value: T } | { done: false }> {
-  const wait = Math.max(0, at - Date.now());
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve({ done: false }), wait);
-    p.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve({ done: true, value });
-      },
-      (error) => {
-        clearTimeout(timer);
-        resolve({ done: true, value: { data: null, error } as unknown as T });
-      },
-    );
-  });
-}
+const keepable = (err: unknown) => isOfflineError(err) || isNoAnswer(err) || isTransientSyncError(err);
 
 const stamp = () => new Date().toISOString();
 const asSong = (row: QueuedSong['row']): Song => ({ created_at: stamp(), updated_at: stamp(), ...row }) as unknown as Song;
@@ -265,6 +250,84 @@ export async function saveSetlistOrQueue(opts: {
   return { saved: { previous: res.previous, ...(res.rows ? { rows: res.rows } : {}) } };
 }
 
+export type SongEditSent<R> =
+  /** Sent now: what `send` answered. */
+  | { sent: R }
+  /** Kept on the phone, to be sent; `timedOut`: the server didn't answer in time. */
+  | { queued: true; timedOut?: true };
+
+const isSongEdit = (songId: string) => (m: OfflineMutation) => m.type === 'edit_song' && m.payload?.songId === songId;
+
+/**
+ * Changes to a song of the band (its editor, its status): sent now with
+ * `send`, or kept on the phone (no signal, a network error, no answer in 4 s)
+ * and sent field by field when the signal is back (songEditReplay.ts). A change
+ * of the same song still waiting takes the new values: one change, sent once.
+ * Throws what `send` throws when it is a real refusal.
+ */
+export async function saveSongEditOrQueue<R>(opts: {
+  /** The song as it was opened (asEdited), and as wanted. No picked file: those need a connection. */
+  loaded: Song;
+  draft: SongDraft;
+  owner?: string | null;
+  chordsLabel?: string;
+  send: () => Promise<R>;
+  cutoffAt?: number;
+}): Promise<SongEditSent<R>> {
+  const { loaded, draft } = opts;
+  const cutoffAt = opts.cutoffAt ?? Date.now() + SEND_CUTOFF_MS;
+  const opened = draftOf(loaded);
+  // On top of one that waits: only what changed since it (its base stays, except for fields first changed now).
+  const merged = await changeQueuedMutation(
+    isSongEdit(loaded.id),
+    (m) => {
+      const p = m.payload as QueuedSongEdit;
+      const before = touchedFields(p);
+      const now = DRAFT_FIELDS.filter((k) => !sameField(k, opened, draft));
+      const base = { ...p.base } as SongDraft;
+      const next = { ...p.draft } as SongDraft;
+      for (const k of now) {
+        if (!before.includes(k)) (base as unknown as Record<string, unknown>)[k] = opened[k];
+        (next as unknown as Record<string, unknown>)[k] = draft[k];
+      }
+      // Fields first changed now are the same in every earlier version as when the song was opened.
+      const mine = [...(p.mine ?? []), p.draft]
+        .slice(-MINE_KEPT)
+        .map((v) => ({ ...v, ...Object.fromEntries(now.filter((k) => !before.includes(k)).map((k) => [k, opened[k]])) }) as SongDraft);
+      return { ...p, title: next.title, base, draft: next, mine, ...(now.includes('lineTimes') ? { timing: loaded.line_timing ?? null } : {}) };
+    },
+    opts.owner,
+  );
+  if (merged) {
+    if (!offlineNow()) requestSync(true);
+    return { queued: true };
+  }
+  const keep = async (timedOut: boolean): Promise<SongEditSent<R>> => {
+    const payload: QueuedSongEdit = {
+      songId: loaded.id,
+      bandId: loaded.band_id,
+      ...(opts.owner ? { owner: opts.owner } : {}),
+      title: draft.title,
+      base: opened,
+      draft,
+      ...(draft.lineTimes ? { timing: loaded.line_timing ?? null } : {}),
+      ...(opts.chordsLabel ? { chordsLabel: opts.chordsLabel } : {}),
+    };
+    await enqueueMutation('edit_song', payload, undefined, enqueueOpts(opts.owner));
+    return { queued: true, ...(timedOut ? { timedOut: true as const } : {}) };
+  };
+  if (offlineNow()) return keep(false);
+  // Late, it may still land: the queued copy then finds its own values there, and writes nothing.
+  const answer = await beforeCutoff(
+    opts.send().then((value) => ({ ok: true as const, value }), (error: unknown) => ({ ok: false as const, error })),
+    cutoffAt,
+  );
+  if (!answer.done) return keep(true);
+  if (answer.value.ok) return { sent: answer.value.value };
+  if (keepable(answer.value.error)) return keep(false);
+  throw answer.value.error;
+}
+
 /** Songs and setlists of a band that wait on this phone, or that the server refused. */
 export interface PendingRepertoire {
   /** New songs waiting to be sent, as the list shows them. */
@@ -273,6 +336,8 @@ export interface PendingRepertoire {
   setlists: KeptSetlist[];
   /** Existing setlists saved with no signal: their name and songs as saved here. */
   saves: Record<string, { name: string; songs: QueuedSetlistSong[] }>;
+  /** Changes to songs of the band made with no signal, as wanted (withSongEdit). */
+  edits: Record<string, QueuedSongEdit>;
   /** Ids shown as "Waiting to send". */
   waiting: Set<string>;
   /** Ids shown as "Not saved" (refused; in the not-saved list). */
@@ -283,7 +348,7 @@ export interface PendingRepertoire {
 }
 
 export const emptyPending = (): PendingRepertoire => ({
-  songs: [], setlists: [], saves: {}, waiting: new Set(), notSaved: new Set(), refusedSongs: [], refusedSetlists: [],
+  songs: [], setlists: [], saves: {}, edits: {}, waiting: new Set(), notSaved: new Set(), refusedSongs: [], refusedSetlists: [],
 });
 
 const asSetlist = (p: QueuedSetlist): KeptSetlist =>
@@ -316,6 +381,10 @@ export async function pendingRepertoire(bandId: string, userId?: string | null):
       const p = m.payload as QueuedSetlist;
       out.saves[p.setlistId] = { name: p.name, songs: p.songs };
       out.waiting.add(p.setlistId);
+    } else if (m.type === 'edit_song') {
+      const p = m.payload as QueuedSongEdit;
+      out.edits[p.songId] = p;
+      out.waiting.add(p.songId);
     }
   }
   for (const o of readRefusedLiveOps(userId)) {
@@ -326,6 +395,49 @@ export async function pendingRepertoire(bandId: string, userId?: string | null):
     if (r.what === 'newSetlist') out.refusedSetlists.push(asSetlist(r.mutation.payload as QueuedSetlist));
   }
   return out;
+}
+
+/**
+ * A refused song or setlist back in the queue, same ids. A change of a song
+ * (`over`: "Use mine", written over a bandmate's) goes under one made since:
+ * the newer values stay.
+ */
+export async function queueRefusedAgain(mutation: RefusedRepertoireChange['mutation'], owner: string, over = false): Promise<void> {
+  if (mutation.type === 'edit_song') {
+    const old = mutation.payload as QueuedSongEdit;
+    const merged = await changeQueuedMutation(
+      isSongEdit(old.songId),
+      (m) => {
+        const p = m.payload as QueuedSongEdit;
+        const newer = touchedFields(p);
+        const mineToo = touchedFields(old).filter((k) => !newer.includes(k));
+        const take = (on: SongDraft, from: SongDraft) => ({ ...on, ...Object.fromEntries(mineToo.map((k) => [k, from[k]])) }) as SongDraft;
+        return { ...p, base: take(p.base, old.base), draft: take(p.draft, old.draft), mine: (p.mine ?? []).map((v) => take(v, old.base)), ...(over ? { over: true } : {}) };
+      },
+      owner,
+    );
+    if (merged) return;
+  }
+  const payload = over ? { ...(mutation.payload as object), over: true } : mutation.payload;
+  await enqueueMutation(mutation.type, payload, undefined, { owner });
+}
+
+/** Said after a save that waits on the phone. */
+export const keptOnPhoneText = (t: (key: string) => string, timedOut: boolean): string =>
+  timedOut
+    ? t('No answer from the server. Saved on this phone, it will be sent when the signal is back.')
+    : t('Saved on this phone, sent when you’re back online.');
+
+/** The band's songs as this phone shows them: with the changes that wait to be sent. */
+export function songsWithEdits<S extends Song>(songs: S[], edits: PendingRepertoire['edits']): S[] {
+  if (!Object.keys(edits).length) return songs;
+  return songs.map((s) => (edits[s.id] ? withSongEdit(s, edits[s.id]) : s));
+}
+
+/** The change of one song that waits on this phone, whatever the band on screen. */
+export async function waitingSongEdit(songId: string): Promise<QueuedSongEdit | null> {
+  const queue = await getPendingMutations().catch(() => [] as OfflineMutation[]);
+  return (queue.find(isSongEdit(songId))?.payload as QueuedSongEdit | undefined) ?? null;
 }
 
 /** What waits for this band, kept up to date as the queue and the not-saved list change. */

@@ -6,6 +6,7 @@
  */
 import { t } from './i18n';
 import { deletionRefusalMessage } from './deletionRefusal';
+import { WRITE_TIMED_OUT } from './writeDeadline';
 
 /** An error whose message is already written (and translated) for people. */
 export class UserError extends Error {
@@ -60,6 +61,11 @@ export function userMessage(error: unknown, fallback: string): string {
   if (code === '57014' || code === '55P03' || status === 504 || /statement timeout|canceling statement|lock timeout/i.test(msg)) {
     report(error);
     return `${fallback} ${t('The server took too long to answer. Try again in a moment.')}`;
+  }
+  // A write given up on (writeDeadline.ts): it may have arrived all the same.
+  if (!answered && msg.includes(WRITE_TIMED_OUT)) {
+    report(error);
+    return `${fallback} ${t('No answer from the server. It may have been saved: check before you try again.')}`;
   }
   if (!answered && /failed to fetch|networkerror|network request failed|load failed|network connection was lost|timed? ?out|offline/i.test(msg)) {
     // Offline is no news; "no answer" while the device says it is online is worth a look.

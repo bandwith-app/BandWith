@@ -6,8 +6,7 @@ import { getSetlists, getSongs, type Setlist, type SetlistSong, type SetlistWith
  * The band's repertoire kept on this device: every song with its lyrics and
  * chords, and every setlist with its order, so Repertoire opens with no
  * signal (partner, 12-11: it said "Songs 0"). Kept each time Repertoire loads
- * and, with "Automatic download" on, once a day by itself
- * (useRepertoirePrefetch). One copy per account and band, under the `bw:`
+ * and by itself in the apps, every few hours (useRepertoirePrefetch). One copy per account and band, under the `bw:`
  * keys: a sign-out or a change of role wipes it.
  */
 export interface KeptSetlist extends Setlist {
@@ -44,10 +43,10 @@ export function keptSetlist(kept: KeptRepertoire | null, setlistId: string): Set
   return { ...setlist, songs: rows.map((r) => ({ ...r, song: songs.get(r.song_id) })) };
 }
 
-/** How old a kept repertoire may get before the daily refresh. */
-export const REPERTOIRE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+/** How old a kept repertoire may get before it is read again (when the app opens or comes back). */
+export const REPERTOIRE_MAX_AGE_MS = 3 * 60 * 60 * 1000;
 
-/** Reads the repertoire again when the kept one is a day old (or missing). True when it was brought up to date. */
+/** Reads the repertoire again when the kept one is 3 hours old (or missing). True when it was brought up to date. */
 export async function refreshKeptRepertoire(userId: string, bandId: string, now = Date.now()): Promise<boolean> {
   const kept = await readRepertoire(userId, bandId);
   if (kept && now - kept.savedAt < REPERTOIRE_MAX_AGE_MS) return false;

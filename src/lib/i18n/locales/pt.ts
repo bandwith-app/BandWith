@@ -7357,6 +7357,9 @@ const dict: Dictionary = {
   "To put this gig back, switch to {band} first.": "Para retomar este show, troque antes para {band}.",
   // 317: songs and setlists made with no signal.
   "Waiting to send": "Aguardando envio",
+  "No answer from the server. It may have been saved: check before you try again.": "Sem resposta do servidor. Pode ter sido salvo: confira antes de tentar de novo.",
+  "You’re offline. A new file needs a connection: nothing is lost, save again when you’re back online.": "Você está offline. Um arquivo novo precisa de conexão: nada se perde, salve de novo quando voltar a ficar online.",
+  "Song changes": "Alterações na música",
   "No answer from the server. Saved on this phone, it will be sent when the signal is back.": "Sem resposta do servidor. Salvo neste celular, será enviado quando o sinal voltar.",
   "Files need a connection. Add the song now and the file later.": "Arquivos precisam de conexão. Adicione a música agora e o arquivo depois.",
   "Add without the file": "Adicionar sem o arquivo",

@@ -172,13 +172,13 @@ export type RefusedEventChange = {
  */
 export type RefusedRepertoireChange = {
   kind: 'repertoire';
-  what: 'song' | 'newSetlist' | 'setlist';
+  what: 'song' | 'newSetlist' | 'setlist' | 'songEdit';
   bandId: string;
   /** The song's or setlist's id (made on the phone for a new one). */
   itemId: string;
   title: string;
   words: string;
-  mutation: { type: 'create_song' | 'create_setlist' | 'save_setlist'; payload: unknown };
+  mutation: { type: 'create_song' | 'create_setlist' | 'save_setlist' | 'edit_song'; payload: unknown };
 };
 /**
  * A refused change, with its own id in the list (`rid`). `why`: refused by
@@ -189,7 +189,7 @@ export type RefusedLiveOp = (LiveOp | RefusedGigSetlist | RefusedEventChange | R
   why?: 'refused' | 'stuck';
   /**
    * Refused because someone changed the same thing meanwhile: a Live order (case 244: Use my order /
-   * Keep theirs), a setlist (317), a gig's fees (282). cancelled: the gig was cancelled while it was edited.
+   * Keep theirs), a setlist (317), a song (Dec 23: Use mine / Keep theirs), a gig's fees (282). cancelled: the gig was cancelled while it was edited.
    */
   reason?: 'changed' | 'cancelled';
 };

@@ -18,7 +18,7 @@ import type { SongChart } from './ireal';
 import { asSongChart } from './ireal';
 import { formValuesOf, joinChordsLink, splitChordsLink } from './songEdit';
 import { songUpdatePayload, type SongFormValues } from './songPayload';
-import { chartSectionChords, parseLine, textSections } from './songFormat';
+import { chartSectionChords, editableLyrics, parseLine, textSections } from './songFormat';
 import { isChordToken } from './lyrics';
 import { isStoredSongFile, safeHttpsUrl } from './services/songFiles';
 import type { LineTimes } from './lrc';
@@ -113,7 +113,7 @@ const stable = (v: unknown): string =>
         : x,
   );
 
-const sameField = (k: DraftField, a: SongDraft, b: SongDraft): boolean => {
+export const sameField = (k: DraftField, a: SongDraft, b: SongDraft): boolean => {
   if (k === 'audio' || k === 'score') return slotValue(a[k]) === slotValue(b[k]) && (a[k].file === b[k].file || (!a[k].file && !b[k].file));
   if (k === 'bandNotes' || k === 'chordsUrl') return a[k].trim() === b[k].trim();
   if (k === 'genres') return a.genres.join(',').toLowerCase() === b.genres.join(',').toLowerCase();
@@ -124,6 +124,41 @@ export const DRAFT_FIELDS: readonly DraftField[] = [
   'title', 'artist', 'genres', 'status', 'lyrics', 'chart', 'key', 'bpm', 'timeSignature', 'countInBars', 'pickupBeats',
   'backingTrack', 'durationSeconds', 'audio', 'score', 'youtubeUrl', 'spotify', 'bandNotes', 'chordsUrl', 'lineTimes',
 ];
+
+/** A field in words ("changed meanwhile", a change not saved). */
+export const draftFieldLabel = (k: DraftField, t: (key: string) => string): string =>
+  ({
+    title: t('Title'),
+    artist: t('Artist'),
+    genres: t('Genre'),
+    status: t('Status'),
+    lyrics: t('Lyrics'),
+    chart: t('Chord chart'),
+    key: t('Key'),
+    bpm: 'BPM',
+    timeSignature: t('Time signature'),
+    countInBars: t('Count-in'),
+    pickupBeats: t('Count-in'),
+    backingTrack: t('Played with a backing track'),
+    durationSeconds: t('Length'),
+    audio: t('Recording'),
+    score: t('Score'),
+    youtubeUrl: t('YouTube video'),
+    spotify: t('Spotify'),
+    bandNotes: t('Band notes'),
+    chordsUrl: t('Chords link'),
+    lineTimes: t('Lyrics timing'),
+  })[k] ?? '';
+
+/**
+ * The song as the editor edits it: its lyrics as words with chords inline (JSON or the old chord-line
+ * format turned into that, like the chord editor), so a chord never lands on JSON (audit 09 #8) and
+ * opening the editor changes nothing by itself.
+ */
+export const asEdited = (s: Song): Song => {
+  const lyrics = editableLyrics(s.lyrics ?? null);
+  return lyrics === (s.lyrics || '') ? s : ({ ...s, lyrics } as Song);
+};
 
 /** The fields of the draft that differ from the song as stored. */
 export const changedFields = (song: Song, draft: SongDraft): DraftField[] => {

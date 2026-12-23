@@ -99,7 +99,8 @@ import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
 import { keepRepertoire, keptSetlist, readRepertoire, type KeptSetlist } from '@/lib/offline/repertoire';
-import { createSetlistOrQueue, saveSetlistOrQueue, usePendingRepertoire } from '@/lib/offline/repertoireQueue';
+import { beforeCutoff, createSetlistOrQueue, keptOnPhoneText, saveSetlistOrQueue, saveSongEditOrQueue, SEND_CUTOFF_MS, songsWithEdits, usePendingRepertoire } from '@/lib/offline/repertoireQueue';
+import { asEdited, draftOf } from '@/lib/songDraft';
 import { enqueueMutation, getPendingMutations, removeQueuedMutations, type OfflineMutation } from '@/lib/offline/syncQueue';
 import { WaitingChangesTag, OPEN_NOT_SAVED_EVENT } from '@/app/components/event/WaitingChangesTag';
 import { isOfflineError } from '@/lib/offline/networkErrors';
@@ -225,7 +226,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // Setlists are written by admins only (migration 074); members read them.
   const canEditSetlists = isAdmin;
   const [viewMode, setViewMode] = useState<ViewMode>('songs');
-  const [songs, setSongs] = useState<Song[]>([]);
+  /** The band's songs as the server gave them, with the changes saved here since. */
+  const [storedSongs, setSongs] = useState<Song[]>([]);
   const [setlists, setSetlists] = useState<KeptSetlist[]>([]);
   const [loading, setLoading] = useState(true);
   // The band whose songs were last loaded (also when it has none).
@@ -236,6 +238,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const pending = usePendingRepertoire(selectedBand?.id, user?.id);
   const pendingRef = useRef(pending);
   pendingRef.current = pending;
+  /** As this phone shows them: with the changes that still wait to be sent. */
+  const songs = useMemo(() => songsWithEdits(storedSongs, pending.edits), [storedSongs, pending.edits]);
   /** A waiting setlist deleted, during its Undo: hidden. */
   const [hiddenWaiting, setHiddenWaiting] = useState<Set<string>>(() => new Set());
   /** A waiting song opened: its sheet, to change it before it goes. */
@@ -494,20 +498,21 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
   fetchDataRef.current = fetchData;
 
-  // 317: something waiting was sent (it left the queue, not refused): the lists are read again.
+  // 317: something waiting left the queue (sent, or a change of a song refused): the lists are read again.
   const waitingBefore = useRef<Set<string>>(new Set());
   useEffect(() => {
     const before = waitingBefore.current;
     waitingBefore.current = pending.waiting;
-    if ([...before].some((id) => !pending.waiting.has(id) && !pending.notSaved.has(id))) void fetchData();
+    const isNew = (id: string) => pending.refusedSongs.some((x) => x.id === id) || pending.refusedSetlists.some((x) => x.id === id);
+    if ([...before].some((id) => !pending.waiting.has(id) && !isNew(id))) void fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on the queue's changes only
   }, [pending.waiting]);
 
   // What the server gave, with the changes made here since, kept for offline.
   useEffect(() => {
     if (!fresh || fresh.bandId !== selectedBand?.id || songsFor !== fresh.bandId) return;
-    void keepRepertoire(user?.id, fresh.bandId, { songs, setlists, savedAt: fresh.at });
-  }, [songs, setlists, fresh, songsFor, selectedBand?.id, user?.id]);
+    void keepRepertoire(user?.id, fresh.bandId, { songs: storedSongs, setlists, savedAt: fresh.at });
+  }, [storedSongs, setlists, fresh, songsFor, selectedBand?.id, user?.id]);
 
   const handleAddSetlist = async () => {
     if (!selectedBand?.id || !newSetlistName.trim() || addingSetlist) return;
@@ -562,17 +567,25 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     scheduleDelete({
       key: `song:${song.id}`,
       label: song.title,
-      run: () => deleteSong(song.id),
+      run: () => deleteSongHere(song.id),
       // Not in the list of a band chosen since.
       restore: () => bandIdRef.current === song.band_id && setSongs((prev) => putBack(prev, song, index)),
     });
   };
 
+  /** Deleted, with the change of it that may still wait on this phone (nothing left to write on). */
+  const deleteSongHere = async (id: string) => {
+    const res = await deleteSong(id);
+    if (!res.error) await removeQueuedMutations((m) => m.type === 'edit_song' && m.payload?.songId === id);
+    return res;
+  };
+
   /** After "Delete" in the confirm: deleted now. */
   const handleDeleteSong = async (songId: string) => {
-    const { error } = await deleteSong(songId);
+    const { error } = await deleteSongHere(songId);
     if (error) {
-      setNotice({ text: errorText(error, t('Could not delete the song')), error: true });
+      // The song's page may cover the list: said over it (Dec 23).
+      showAppToast(errorText(error, t('Could not delete the song')), 'error');
       return;
     }
     setSongs((prev) => prev.filter((s) => s.id !== songId));
@@ -610,29 +623,54 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
   }, [songs, songsFor, isAdmin, adoptFiles, selectedBand?.id]);
 
-  /** Admins move a suggested song to Learning / Ready (and back). */
-  /** Resolves false when the status wasn't written (Song info then hands back the song as it was). */
-  /** `quiet`: a failure is said by who asked (the editor, above its Save: case 42), not over the list too. */
-  const handleSetSongStatus = async (song: Song, status: Song['status'], how?: { quiet?: boolean }): Promise<boolean> => {
+  /**
+   * Admins move a suggested song to Learning / Ready (and back). With no
+   * signal, or no answer in 4 s, the change waits on this phone ('queued' /
+   * 'timedOut'). False when it wasn't written: said as a toast, since the
+   * song's page covers the list (Dec 23). `quiet`: said by who asked instead
+   * (the editor, above its Save: case 42).
+   */
+  const handleSetSongStatus = async (song: Song, status: Song['status'], how?: { quiet?: boolean }): Promise<boolean | 'queued' | 'timedOut'> => {
     const previous = song.status;
+    const offline = navigator.onLine === false;
     // Accepting a suggested song whose files don't fit in the band's storage:
     // it stays suggested (its move would fail; Codex review of #295).
-    if (previous === 'suggested' && status !== 'suggested'
-        && hasUnadoptedFiles({ status, audio_url: song.audio_url, chart_url: song.chart_url })
-        && !(await songFilesFit(selectedBand?.id, [song.audio_url, song.chart_url]))) {
-      setNotice({ text: storageFullError(selectedBand?.id).message, error: true });
-      return false;
+    if (!offline && previous === 'suggested' && status !== 'suggested'
+        && hasUnadoptedFiles({ status, audio_url: song.audio_url, chart_url: song.chart_url })) {
+      const fits = await beforeCutoff(songFilesFit(selectedBand?.id, [song.audio_url, song.chart_url]), Date.now() + SEND_CUTOFF_MS);
+      if (fits.done && fits.value === false) {
+        showAppToast(storageFullError(selectedBand?.id).message, 'error');
+        return false;
+      }
     }
     // Files move only once the new status is saved (not on the optimistic one).
     const adoptWaits = !adoptTried.current.has(song.id);
     adoptTried.current.add(song.id);
-    setSongs((prev) => prev.map((s) => (s.id === song.id ? { ...s, status } : s)));
-    const { error } = await updateSong(song.id, { status });
-    if (error) {
+    const show = (to: Song['status']) => setSongs((prev) => prev.map((s) => (s.id === song.id ? { ...s, status: to } : s)));
+    show(status);
+    const loaded = asEdited(song);
+    let result: Awaited<ReturnType<typeof saveSongEditOrQueue<void>>>;
+    try {
+      result = await saveSongEditOrQueue<void>({
+        loaded,
+        draft: { ...draftOf(loaded), status },
+        owner: user?.id,
+        send: async () => {
+          const { error } = await updateSong(song.id, { status });
+          if (error) throw error;
+        },
+      });
+    } catch (error) {
       if (adoptWaits) adoptTried.current.delete(song.id);
-      setSongs((prev) => prev.map((s) => (s.id === song.id ? { ...s, status: previous } : s)));
-      if (!how?.quiet) setNotice({ text: errorText(error, t('Could not update the song')), error: true });
+      show(previous);
+      if (!how?.quiet) showAppToast(errorText(error as Error, t('Could not update the song')), 'error');
       return false;
+    }
+    if ('queued' in result) {
+      // Its files are adopted once the list is read with the new status.
+      if (adoptWaits) adoptTried.current.delete(song.id);
+      if (!how?.quiet) showAppToast(keptOnPhoneText(t, !!result.timedOut), 'info');
+      return result.timedOut ? 'timedOut' : 'queued';
     }
     // An earlier failure is over.
     setNotice((n) => (n?.error ? null : n));
@@ -809,9 +847,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   // 317: a waiting song opens its sheet (to change it before it goes); a refused one, the not-saved list.
   const openSongRow = (song: Song, open: boolean) => {
-    const state = rowState(song.id);
-    if (state === 'waiting') setWaitingSong(song);
-    else if (state === 'notSaved') window.dispatchEvent(new Event(OPEN_NOT_SAVED_EVENT));
+    // (A song of the band with a change waiting, or refused, opens as always.)
+    if (pending.songs.some((x) => x.id === song.id)) setWaitingSong(song);
+    else if (!storedSongs.some((x) => x.id === song.id) && pending.refusedSongs.some((x) => x.id === song.id)) window.dispatchEvent(new Event(OPEN_NOT_SAVED_EVENT));
     // A setlist open beside the list gives its place to the song (1), asking first about unsaved changes.
     else if (editingSetlistId) guardEditor(() => {
       closeSetlistEditor();

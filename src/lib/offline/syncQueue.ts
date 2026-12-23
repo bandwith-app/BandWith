@@ -49,9 +49,10 @@ export interface OfflineMutation {
    * rsvp: the user's own answer to an event invite, made with no signal (C-14).
    * create_song / create_setlist / save_setlist: the repertoire made with no signal (317,
    * repertoireReplay.ts), with ids made on the phone.
+   * edit_song: changes to a song of the band made with no signal (songEditReplay.ts).
    * pack_gear: an item of a gig's gear ticked or unticked with no signal (310, useGigPacked.ts).
    */
-  type: 'create_event' | 'update_event' | 'delete_event' | 'rsvp' | 'create_song' | 'create_setlist' | 'save_setlist' | 'pack_gear';
+  type: 'create_event' | 'update_event' | 'delete_event' | 'rsvp' | 'create_song' | 'create_setlist' | 'save_setlist' | 'edit_song' | 'pack_gear';
   timestamp: number;
   payload: any;
   retryCount: number;
@@ -1464,7 +1465,7 @@ export const processSyncQueue = async (
     const songsWaiting = new Set<string>(work.filter((m) => m.type === 'create_song').map((m) => m.payload?.clientId).filter(Boolean));
     /** A refused song or setlist goes to the not-saved list; with no room there it waits, never dropped. */
     const fileRefused = (m: OfflineMutation, error: unknown): boolean => {
-      const changed = String((error as { code?: unknown } | null)?.code ?? '') === 'BW_SETLIST_CHANGED';
+      const changed = /^BW_(SETLIST|SONG)_CHANGED$/.test(String((error as { code?: unknown } | null)?.code ?? ''));
       return keepRefused(userId, refusedRepertoireChange(m.type as 'create_song', m.payload, t), 'refused', changed ? 'changed' : undefined);
     };
     const droppedCreates = new Set<string>();
