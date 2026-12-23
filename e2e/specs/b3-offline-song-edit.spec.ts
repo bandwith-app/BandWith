@@ -17,10 +17,10 @@ async function shot(app: App, state: string) {
   await app.page.screenshot({ path: path.join(info.project.outputDir, 'shots', `offline-edit-${state}-${info.project.name}.png`) });
 }
 const toast = (app: App, text: string) => app.page.locator('.bw-toast').getByText(app.t(text));
-/** A song of the list on screen that is Ready. */
+/** A song of the list on screen that is Ready (a phone shows the titles in capitals). */
 async function readySong(app: App) {
   const titles = await app.page.getByTestId('rep-song-row').filter({ visible: true }).allInnerTexts();
-  return ((await app.readDb()).songs ?? []).find((s) => s.status === 'ready' && titles.some((x) => x.includes(String(s.title))))!;
+  return ((await app.readDb()).songs ?? []).find((s) => s.status === 'ready' && titles.some((x) => x.toLowerCase().includes(String(s.title).toLowerCase())))!;
 }
 const stored = async (app: App, id: string) => ((await app.readDb()).songs ?? []).find((s) => s.id === id)!;
 
