@@ -6,7 +6,7 @@
  * song's iReal chart and key. Pure: no React, no network.
  */
 import { chordLabel, type ChartSection, type SongChart } from './ireal';
-import { chordRow, chordRowText, isChordToken, parseJsonLyrics, parseLyrics, withRowChords, type ChordRowPart, type LyricsSection } from './lyrics';
+import { chordRow, chordRowText, isChordToken, parseJsonLyrics, parseLyrics, sungVowels, withRowChords, type ChordRowPart, type LyricsSection } from './lyrics';
 import { foldSemitones, parseKey, pitchClass, transposeLyrics, prefersFlats } from './transpose';
 import { instrumentKeys } from './instruments';
 import { lyricHeading } from './lyricHeading';
@@ -172,7 +172,7 @@ const BRACKET = /\[([^\]\s]{1,16})\]/g;
 /** A line of bare chords, as in "chords over lyrics" sheets: "C   G/B   Am  F". */
 export function isBareChordLine(line: string): boolean {
   const tokens = line.trim().split(/\s+/).filter((x) => x && x !== '|' && x !== '||' && x !== '/' && !/^x\d+$/i.test(x));
-  if (tokens.length === 0) return false;
+  if (tokens.length === 0 || sungVowels(tokens)) return false;
   if (!tokens.every((x) => isChordToken(x.replace(/^\(|\)$/g, '')))) return false;
   // One capital letter alone ("A", "E") reads like a word unless it's spaced like a chord line.
   return tokens.length > 1 || tokens[0].length > 1 || /\s{2,}/.test(line) || /^\s/.test(line);
