@@ -54,7 +54,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Leads. The middle button is **Play** or **Stop**, and going to another song moves the whole band." },
+          { role: "admin", text: "Leads. The middle button is **Play** or **Stop** (in a rehearsal, **Pause**), and going to another song moves the whole band." },
           { role: "member", text: "Follows. The middle button is **Following**, and going to another song is a look that goes back to the leader's song by itself." },
         ],
       },
@@ -290,7 +290,7 @@ export const liveV2Articles: Article[] = [
         rows: [
           {
             role: "admin",
-            text: "Every step moves the whole band. After a swipe, **Undo: back to …** shows for 3 seconds: tap it to bring the band back to the song before. While the band plays a song, the pedal steps its sections instead (see [[live-v2-lead-a-song]]).",
+            text: "Every step moves the whole band. After a swipe, **Undo: back to …** shows for 3 seconds: tap it to bring the band back to the song before. While the band plays a song, or the song is paused, the pedal steps its sections instead (see [[live-v2-lead-a-song]]).",
           },
           { role: "member", text: "A step is a look at another song: your screen goes back to the leader's song by itself (see [[live-v2-follow-the-leader]])." },
         ],

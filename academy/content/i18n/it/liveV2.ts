@@ -49,7 +49,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Guida. Il pulsante al centro è **Play** o **Stop**, e passare a un altro brano sposta tutta la band." },
+          { role: "admin", text: "Guida. Il pulsante al centro è **Play** o **Stop** (in prova, **Pausa**), e passare a un altro brano sposta tutta la band." },
           { role: "member", text: "Segue. Il pulsante al centro è **Stai seguendo**, e passare a un altro brano è un’occhiata che torna da sola al brano del leader." },
         ],
       },
@@ -285,7 +285,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           {
             role: "admin",
-            text: "Ogni passo sposta tutta la band. Dopo uno scorrimento, **Annulla: torna a …** resta per 3 secondi: toccalo per riportare la band al brano di prima. Mentre la band suona un brano, il pedale passa invece da una sezione all’altra (vedi [[live-v2-lead-a-song]]).",
+            text: "Ogni passo sposta tutta la band. Dopo uno scorrimento, **Annulla: torna a …** resta per 3 secondi: toccalo per riportare la band al brano di prima. Mentre la band suona un brano, o il brano è in pausa, il pedale passa invece da una sezione all’altra (vedi [[live-v2-lead-a-song]]).",
           },
           { role: "member", text: "Un passo è un’occhiata a un altro brano: il tuo schermo torna da solo al brano del leader (vedi [[live-v2-follow-the-leader]])." },
         ],

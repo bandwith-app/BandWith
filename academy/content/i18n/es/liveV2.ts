@@ -49,7 +49,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Dirige. El botón del centro es **Play** o **Detener**, y pasar a otra canción mueve a toda la banda." },
+          { role: "admin", text: "Dirige. El botón del centro es **Play** o **Detener** (en un ensayo, **Pausa**), y pasar a otra canción mueve a toda la banda." },
           { role: "member", text: "Sigue. El botón del centro es **Siguiendo**, y pasar a otra canción es un vistazo que vuelve solo a la canción del líder." },
         ],
       },
@@ -285,7 +285,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           {
             role: "admin",
-            text: "Cada paso mueve a toda la banda. Tras deslizar, **Deshacer: volver a …** se muestra 3 segundos: tócalo para devolver a la banda a la canción de antes. Mientras la banda toca una canción, el pedal pasa en cambio de sección en sección (ver [[live-v2-lead-a-song]]).",
+            text: "Cada paso mueve a toda la banda. Tras deslizar, **Deshacer: volver a …** se muestra 3 segundos: tócalo para devolver a la banda a la canción de antes. Mientras la banda toca una canción, o la canción está en pausa, el pedal pasa en cambio de sección en sección (ver [[live-v2-lead-a-song]]).",
           },
           { role: "member", text: "Un paso es un vistazo a otra canción: tu pantalla vuelve sola a la canción del líder (ver [[live-v2-follow-the-leader]])." },
         ],

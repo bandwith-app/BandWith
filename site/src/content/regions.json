@@ -3,24 +3,24 @@
 "shot": "calendar-month",
 "device": "phone",
 "region": [
-0.6084,
-0.8685
+0.195,
+0.61
 ]
 },
 "calendar-gigs/1": {
-"shot": "gig-wizard-step1",
-"device": "phone",
-"region": [
-0.2227,
-0.6363
-]
-},
-"calendar-gigs/2": {
 "shot": "gig-workspace-admin",
 "device": "phone",
 "region": [
-0.2589,
-0.5059
+0.289,
+0.625
+]
+},
+"calendar-gigs/2": {
+"shot": "gig-workspace-member",
+"device": "phone",
+"region": [
+0.627,
+0.985
 ]
 },
 "calendar-gigs/3": {
@@ -51,8 +51,8 @@
 "shot": "gig-workspace-admin",
 "device": "phone",
 "region": [
-0.3812,
-0.5077
+0.522,
+0.625
 ]
 },
 "quotes-contracts/0": {
@@ -84,7 +84,7 @@
 "device": "phone",
 "region": [
 0.279,
-0.6259
+0.66
 ]
 },
 "quotes-contracts/f0": {
@@ -112,27 +112,27 @@
 ]
 },
 "money/0": {
-"shot": "gig-wizard-step1",
+"shot": "payouts-fee-sheet",
 "device": "phone",
 "region": [
-0.2227,
-0.6363
+0.466,
+0.862
 ]
 },
 "money/1": {
-"shot": "basics-home-admin",
+"shot": "payouts-fee-sheet",
 "device": "phone",
 "region": [
-0.1333,
-0.3664
+0.145,
+0.556
 ]
 },
 "money/2": {
 "shot": "money-overview",
 "device": "phone",
 "region": [
-0.1576,
-0.5758
+0.158,
+0.672
 ]
 },
 "money/3": {
@@ -147,8 +147,8 @@
 "shot": "analytics",
 "device": "phone",
 "region": [
-0.6129,
-0.8309
+0.204,
+0.508
 ]
 },
 "money/f1": {
@@ -160,11 +160,11 @@
 ]
 },
 "money/f2": {
-"shot": "gig-wizard-step1",
+"shot": "payouts-fee-sheet",
 "device": "phone",
 "region": [
-0.6413,
-0.8839
+0.226,
+0.556
 ]
 },
 "rehearsals-polls/0": {
@@ -184,11 +184,11 @@
 ]
 },
 "rehearsals-polls/2": {
-"shot": "calendar-month",
+"shot": "shot-poll-card",
 "device": "phone",
 "region": [
-0.229,
-0.5995
+0.14,
+0.7
 ]
 },
 "rehearsals-polls/3": {
@@ -211,8 +211,8 @@
 "shot": "home-to-practise",
 "device": "phone",
 "region": [
-0.1383,
-0.5625
+0.09,
+0.33
 ]
 },
 "rehearsals-polls/f2": {
@@ -267,16 +267,16 @@
 "shot": "people-deputy-gigs",
 "device": "phone",
 "region": [
-0.1256,
-0.4514
+0.66,
+1
 ]
 },
 "people/f2": {
-"shot": "people-band-members",
+"shot": "people-invite",
 "device": "phone",
 "region": [
-0.2124,
-0.7758
+0.54,
+1
 ]
 },
 "chat/0": {
@@ -347,8 +347,8 @@
 "shot": "music-suggestions",
 "device": "phone",
 "region": [
-0.2938,
-0.6887
+0.3535,
+0.699
 ]
 },
 "songs/2": {
@@ -387,24 +387,33 @@
 "shot": "voice-picker",
 "device": "phone",
 "region": [
-0.2844,
-0.5231
+0.62,
+0.95
 ]
 },
 "stage/0": {
 "shot": "live-v2-screen",
 "device": "phone",
-"region": [0, 0.4405]
+"region": [
+0,
+0.4405
+]
 },
 "stage/1": {
 "shot": "live-v2-screen",
 "device": "phone",
-"region": [0.56, 1]
+"region": [
+0.56,
+1
+]
 },
 "stage/2": {
 "shot": "stage-count-in",
 "device": "phone",
-"region": [0, 0.4103]
+"region": [
+0,
+0.4103
+]
 },
 "stage/3": {
 "shot": "live-offline-ready",
@@ -431,19 +440,19 @@
 ]
 },
 "stage-plot-rider/2": {
-"shot": "contracts-new-for-gig",
+"shot": "contracts-list",
 "device": "phone",
 "region": [
-0.1445,
-0.3768
+0.07,
+0.435
 ]
 },
 "stage-plot-rider/3": {
 "shot": "contracts-list",
 "device": "phone",
 "region": [
-0.6286,
-0.8347
+0.665,
+0.9
 ]
 },
 "stage-plot-rider/f1": {
@@ -516,8 +525,8 @@
 "shot": "basics-settings-privacy",
 "device": "phone",
 "region": [
-0.2841,
-0.5021
+0.44,
+1
 ]
 },
 "devices/0": {
@@ -547,12 +556,18 @@
 "devices/3": {
 "shot": "live-v2-screen",
 "device": "phone",
-"region": [0, 0.4405]
+"region": [
+0,
+0.4405
+]
 },
 "devices/f0": {
 "shot": "settings-offline-live",
 "device": "phone",
-"region": [0, 0.5675]
+"region": [
+0,
+0.5675
+]
 },
 "devices/f2": {
 "shot": "ipad-gig-composer",

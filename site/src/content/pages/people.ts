@@ -57,7 +57,7 @@ export const page: ChannelPage = {
         title: 'The gig changed?',
         tag: 'After a sub’s yes',
         body: 'Move the date, times or venue and the request is flagged. Send update shows them what changed and asks Still OK.',
-        ui: { shot: 'people-deputy-gigs', region: [0.66, 1], alt: 'Sub gigs: Yes, Not sure yet and No, I can’t, then a gig answered yes and marked Something changed' },
+        ui: { shot: 'people-deputy-gigs', region: [0.66, 1], alt: 'Sub gigs: Yes, Not sure yet and No, I can’t, then a gig already booked' },
       },
       {
         title: 'Invites that wait, then expire',

@@ -345,7 +345,7 @@ const RECIPES = {
   // Plan F4: the demo user's own year (one gig paid by Zelle, one due, three coming up).
   'payouts-fee-sheet': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Fee & payouts', 'wait:1500'],
   'payouts-fee-sheet@wide': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1500', 'top:Band fee|130', 'wait:500'],
-  'gig-setlist-preview': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1500', "js:(() => { const h = [...document.querySelectorAll('h2,h3')].find((e) => /^SETLIST ·/i.test(e.innerText.trim()) && e.getBoundingClientRect().width > 0); h.scrollIntoView({ block: 'start' }); let p = h.parentElement; while (p && p.scrollHeight <= p.clientHeight) p = p.parentElement; if (p) p.scrollTop -= 120; return true; })()", 'wait:600'],
+  'gig-setlist-preview': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1500', "js:(() => { const h = [...document.querySelectorAll('h2,h3')].find((e) => /^SETLIST\\b/i.test(e.innerText.trim()) && e.getBoundingClientRect().width > 0); h.scrollIntoView({ block: 'start' }); let p = h.parentElement; while (p && p.scrollHeight <= p.clientHeight) p = p.parentElement; if (p) p.scrollTop -= 120; return true; })()", 'wait:600'],
   'my-money': ['click:Members', 'wait:1000', 'click:Open Leo M.', 'wait:1200', 'click:My money', 'wait:1500'],
   // ── Wave 3: band rider, monitor mixes, the venue's answer, invoice, money overview, exports ──
   // Plan R6: Velvet Static's band rider, from Band settings › Travel & sound.
@@ -502,6 +502,9 @@ const devices = opt('--devices', 'phone,tablet,web').split(',');
 const explore = opt('--explore', null);
 // Another folder for the .webp files: look at a new capture beside the old one before replacing it.
 const shotsDir = path.resolve(opt('--out', SHOTS));
+// --day 2026-12-22 (or CAPTURE_DAY): the day the pictures are taken on, when only some of them are taken again and the others keep their dates.
+const day = opt('--day', process.env.CAPTURE_DAY || null);
+if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error(`--day wants YYYY-MM-DD, not "${day}"`);
 // --published: every picture the Academy has (and has a recipe for), on its own devices; --shard 2/6: the second sixth of them.
 const published = args.includes('--published');
 const shard = (opt('--shard', '1/1')).split('/').map(Number);
@@ -758,7 +761,7 @@ async function dismissAlert(send) {
 
 async function capture({ send, newTab }, device, shotId, steps) {
   const d = DEVICES[device];
-  const today = new Date();
+  const today = day ? new Date(`${day}T00:00:00`) : new Date();
   const clock = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 9, 41, 0).getTime() - Date.now();
   await emulate(send, d);
   await setClock(send, clock);

@@ -301,8 +301,8 @@ const gigs: AreaText = {
           type: "list",
           title: "Escolher quem toca",
           items: [
-            "**Formação padrão** escolhe as 1, 2 ou 3 primeiras pessoas do elenco, ou todo mundo em **Banda completa**. Uma formação padrão sempre inclui você.",
-            "O cartão do elenco diz **Elenco · {count} de {total}**. Marque ou desmarque cada músico. A sua própria linha diz **Você · {role}** e já vem marcada: desmarque se você não toca. Você continua gerenciando o show, sem cachê, convite ou resposta sua.",
+            "Em **Quem toca**, **Solo**, **Duo** e **Trio** escolhem as 1, 2 ou 3 primeiras pessoas do elenco, e **Banda completa** escolhe todo mundo. Você está sempre incluído.",
+            "O cartão diz **Músicos · {count} de {total}**. Toque em **Ajustar** para marcar ou desmarcar cada músico. A sua própria linha diz **Você · {role}** e já vem marcada: desmarque se você não toca. Você continua gerenciando o show, sem cachê, convite ou resposta sua.",
             "Cada linha mostra o instrumento do músico segundo o elenco da banda (ou **Admin** / **Membro** quando não há instrumento definido).",
             "Recolhido, o cartão mostra até cinco avatares, o número de músicos e **{amount} total estimado**.",
           ],
@@ -1301,7 +1301,7 @@ const gigs: AreaText = {
           title: "O que muda",
           items: [
             "O painel lista as despesas do show com o total, cada uma com o tipo e o valor; a quilometragem mostra a distância e o valor, como 120 mi × 0.76.",
-            "O cartão do cachê mostra as despesas, e o **Caixa da banda** diminui no total delas, até o centavo.",
+            "O cartão do cachê mostra as despesas, e o **Caixa da banda** diminui no total delas, até o centavo. O cachê de um músico que você também digitou como despesa não é descontado duas vezes, e a linha dele diz isso.",
             "Se os custos forem maiores do que o que sobra, a linha diz **Caixa da banda · prejuízo**.",
             "Para mudar uma, toque nela: **Editar despesa** abre.",
             "Para remover uma, toque no × ao lado dela e confirme **Excluir esta despesa?**.",
@@ -1404,7 +1404,7 @@ const gigs: AreaText = {
           title: "Pelos avisos",
           items: [
             "Abra o sino e toque no **Convite para show**.",
-            "Confira os **Detalhes do convite**: data, **Horários**, local e **Seu cachê**.",
+            "Confira os **Detalhes do evento**: data, **Horários**, local e **Seu cachê**.",
             "Confira **Conflito de agenda**, ou **Nenhum conflito no seu calendário**.",
             "Toque em **Vou**: um toque responde, e o convite continua aberto com sua resposta, **Adicionar uma nota** e **Mudar sua resposta**. Se no mesmo dia você tiver outro evento, abre-se a folha de resposta, para você conferir antes.",
             "Toque em **Não posso ir**: abre-se a folha de resposta com sua escolha já feita, para você adicionar uma nota antes de enviá-la. **Adicionar ao calendário** adiciona a data ao seu calendário.",
@@ -1701,7 +1701,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Com dois painéis, a tela Início abre o próximo evento (não um rascunho nem um orçamento) ao lado do painel, uma vez por visita. Se você fechá-lo, ele continua fechado até você sair da tela Início e voltar. Dobrar o aparelho ou trocar de app não o reabre." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "Com dois painéis, o lado direito da tela Início é sobre a próxima data: os horários, quem vai, o que ainda falta e o que mudou (veja [[home-screen]]). Um show abre ali quando você toca nele." },
           ],
         },
       ],

@@ -52,20 +52,20 @@ export const page: ChannelPage = {
       {
         title: 'One clock for the band',
         tag: 'Admin starts it',
-        body: 'Start rehearsal, Pause for the break, then End. The Rehearsal summary keeps the time played and every song you went through.',
+        body: 'Start rehearsal, Pause timer for the break, then End. The Rehearsal summary keeps the time played and every song you went through.',
         ui: { shot: 'music-rehearsal-live', region: [0, 0.3], alt: 'Live at a weekly rehearsal: Start rehearsal, then Mark and Notes' },
       },
       {
         title: 'Songs to practice',
         tag: 'When it ends',
         body: 'Each person gets one push with their songs. Home shows To practice, and the next rehearsal opens with FROM LAST TIME.',
-        ui: { shot: 'home-to-practise', region: [0.3, 0.68], alt: 'Home, To practice: Harbor Lights, from the rehearsal of Nov 15, tempo 96, with Practiced' },
+        ui: { shot: 'home-to-practise', region: [0.3, 0.68], alt: 'Your turn on Home: To practice, Paper Boats, one note from the rehearsal, with Open' },
       },
       {
         title: 'A vote-by time',
         tag: 'Admin sets it',
         body: 'Pick a day, up to the first date, and a time. Then the poll shows Voting closed, and an admin locks in a date.',
-        ui: { shot: 'shot-poll-card', region: [0.13, 0.47], alt: 'A rehearsal poll on Home: Extra rehearsal next week, 3 of 5 answered, three dates and Vote now' },
+        ui: { shot: 'shot-poll-card', region: [0.13, 0.47], alt: 'A rehearsal poll: Extra rehearsal next week, 3 of 5 answered, and three dates to pick from' },
       },
     ],
     groups: [
@@ -86,7 +86,7 @@ export const page: ChannelPage = {
       {
         label: 'In the room',
         items: [
-          { title: 'Songs and prep tasks', line: 'Pick focus songs from the repertoire or a setlist. Add tasks like Bring chord charts, ticked off on the page.' },
+          { title: 'Songs and to-dos', line: 'Pick focus songs from the repertoire or a setlist. Add to-dos like Bring chord charts, ticked off on the page.' },
           { title: 'Mark now, write later', line: 'Tap Mark when something needs work and keep playing. At the pause, To write lists the marks to finish.' },
         ],
       },
@@ -98,6 +98,6 @@ export const page: ChannelPage = {
     { id: 'lock-in-a-poll-date', title: 'Lock in a date', line: 'Pick the winner and create the rehearsal.' },
     { id: 'create-a-rehearsal', title: 'Create a rehearsal', line: 'Schedule it directly when you know the date.' },
     { id: 'stage-mode', title: 'Live at a rehearsal', line: 'The timer, the marks, the notes and what to practice.' },
-    { id: 'the-rehearsal-page', title: 'The rehearsal page', line: 'Attendance, focus songs, tasks and the room.' },
+    { id: 'the-rehearsal-page', title: 'The rehearsal page', line: 'Attendance, focus songs, to-dos and the room.' },
   ],
 };

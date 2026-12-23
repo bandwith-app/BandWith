@@ -856,7 +856,7 @@ const people: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "I kit sono per i gig della band: prove, preventivi e gig personali non hanno la sezione KIT ATTREZZATURA. Usare un kit non cambia lo stato degli oggetti." },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "La sezione KIT ATTREZZATURA si trova nella scheda rider del gig." }] },
+        { type: "devices", rows: [{ devices: ["tablet"], text: "La sezione KIT ATTREZZATURA si trova nella scheda rider del gig, oppure in PANORAMICA quando il rider non serve e la sua scheda non c’è." }] },
       ],
     },
 

@@ -4,7 +4,7 @@ export const page: ChannelPage = {
   slug: 'money',
   title: 'Fees & payouts',
   seoTitle: 'Band Fee & Payout Tracker | BandWith',
-  description: 'Every musician has a fee on every gig, or Fee TBD until it’s set. After the show, Home lists who is still owed. Members see only their own fee.',
+  description: 'Set each musician’s fee on the gig, or Fee TBD until it’s agreed. After the show, Home lists who is still owed. Members see only their own fee.',
   ogTitle: 'Fees & payouts · Everyone knows what they’re owed.',
   hero: {
     heading: { lines: ['Everyone knows', 'what they’re owed.'], em: 'owed.' },
@@ -19,10 +19,10 @@ export const page: ChannelPage = {
   flow: {
     heading: { lines: ['From the fee', 'to paid.'] },
     steps: [
-      { title: 'Set each fee', body: 'In the gig wizard every musician gets a fee, from their own default or the band’s rates. Type any amount, or tick Fee to be discussed (TBD): the date is confirmed now, the money later.', shot: 'gig-wizard-step1', region: [0.46, 0.89], badge: 'Roster · 5 of 5' },
+      { title: 'Set each fee', body: 'In the gig wizard each musician’s fee comes from their own default or the rates the band has saved; with neither, it stays empty. Type any amount, or tick Fee to be discussed (TBD): the date is confirmed now, the money later.', shot: 'gig-wizard-step1', region: [0.46, 0.89], badge: 'Musicians · 5 of 5' },
       { title: 'Pay after the show', body: 'Once the gig is over, Your turn on Home shows Payouts due. Pay opens Fee & payouts: tap Pay next to each musician. The payout reads Sent until the musician taps Received, then Paid. The shares stay locked until the client has paid in full.', shot: 'basics-home-admin', region: [0.64, 0.88], badge: '5 musicians due' },
       { title: 'Follow the money', body: 'BOOKED on Home adds up this year’s gig fees, paid or not. Tap it for Analytics, then open Money flow: money in, money out and what is left, by the day it moved.', shot: 'basics-home-admin', region: [0.14, 0.5], badge: 'Admins only' },
-      { title: 'See the year', body: 'Analytics, at the bottom of Home, opens Data insights: total revenue, the change on the previous period, the months, revenue by event type and each member’s year.', shot: 'analytics', region: [0.07, 0.49], badge: 'Data insights' },
+      { title: 'See the year', body: 'Analytics, at the bottom of Home, opens Data insights: the Money overview with Booked, Collected and Expected profit, the change on the previous period, the months, revenue by event type and each member’s year.', shot: 'analytics', region: [0.07, 0.49], badge: 'Data insights' },
     ],
   },
   demo: {
@@ -52,7 +52,7 @@ export const page: ChannelPage = {
         title: 'Booked is not money in',
         tag: 'On Home',
         body: 'BOOKED on Home adds up this year’s gig fees, paid or not; Money in is what has already arrived. The two are never mixed.',
-        ui: { shot: 'basics-home-admin', region: [0.15, 0.5], alt: 'Data insights for an admin: total events, confirmed and upcoming, and revenue against the previous period' },
+        ui: { shot: 'basics-home-admin', region: [0.15, 0.5], alt: 'The Money overview for an admin: Booked, Collected, To collect, Musicians, Expenses and Expected profit' },
       },
       {
         title: 'Members see their own',
@@ -64,7 +64,7 @@ export const page: ChannelPage = {
         title: 'The band fund',
         tag: 'Musicians plus band',
         body: 'The band fee is the musicians’ fees plus any extra band fee. What isn’t paid out stays with the band.',
-        ui: { shot: 'gig-wizard-step1', region: [0.566, 0.886], alt: 'The gig wizard’s roster: Leo M., Marta C., Jonah R. and Lena P., each with a fee' },
+        ui: { shot: 'gig-wizard-step1', region: [0.566, 0.886], alt: 'Fee & payouts on a gig: the band fee of $3,200, the payouts due and the musicians with their fees' },
       },
     ],
     groups: [

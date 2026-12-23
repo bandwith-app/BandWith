@@ -310,8 +310,8 @@ const gigs: AreaModule = {
           type: 'list',
           title: 'Choosing who plays',
           items: [
-            '**Lineup preset** picks the first 1, 2 or 3 people of the roster, or everyone for **Full band**. A preset always includes you.',
-            'The roster card reads **Roster · {count} of {total}**. Tick or untick each musician. Your own row says **You · {role}** and starts ticked: untick it when you don’t play. You still manage the gig, with no fee, invitation or RSVP of your own.',
+            'Under **Who’s playing**, **Solo**, **Duo** and **Trio** pick the first 1, 2 or 3 people of the roster, and **Full band** picks everyone. You are always included.',
+            'The card reads **Musicians · {count} of {total}**. Tap **Customize** to tick or untick each musician. Your own row says **You · {role}** and starts ticked: untick it when you don’t play. You still manage the gig, with no fee, invitation or RSVP of your own.',
             'Each row shows the musician’s instrument from the band roster (or **Admin** / **Member** when no instrument is set).',
             'Folded, the card shows up to five avatars, the musician count and **{amount} est. total**.',
           ],
@@ -1310,7 +1310,7 @@ const gigs: AreaModule = {
           title: 'What changes',
           items: [
             'The sheet lists the gig’s expenses with their total, each with its kind and amount; mileage shows the distance and the rate, such as 120 mi × 0.76.',
-            'The fee card shows the expenses, and the **Band fund** goes down by their total, to the cent.',
+            'The fee card shows the expenses, and the **Band fund** goes down by their total, to the cent. A musician’s pay you also typed as an expense isn’t taken off twice, and its row says so.',
             'If the costs are more than what is left, the line reads **Band fund · loss**.',
             'To change one, tap it: **Edit expense** opens.',
             'To remove one, tap the × next to it and confirm **Delete this expense?**.',
@@ -1413,7 +1413,7 @@ const gigs: AreaModule = {
           title: 'From the inbox',
           items: [
             'Open the bell and tap the **Gig invitation**.',
-            'Check **Invitation details**: date, **Timings**, venue and **Your fee**.',
+            'Check **Event specifications**: date, **Timings**, venue and **Your fee**.',
             'Check **Schedule conflict**, or **No schedule conflicts in your calendar**.',
             'Tap **Going**: one tap answers, and the invitation stays open with your answer, **Add a note** and **Change your answer**. If another event of yours is on the same day, the RSVP sheet opens instead, so you can check it first.',
             'Tap **Can\'t make it**: the RSVP sheet opens with your answer chosen, so you can add a note before you send it. **Add to calendar** adds the date to your calendar.',
@@ -1710,7 +1710,7 @@ const gigs: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet', 'duoBook', 'duoLand'], text: 'With two panes, Home opens the next upcoming event (not a draft or a quote) beside the dashboard, once per visit. If you close it, it stays closed until you leave Home and come back. Folding the device or switching apps does not reopen it.' },
+            { devices: ['tablet', 'duoBook', 'duoLand'], text: 'With two panes, the right side of Home is about the next date: its times, who is in, what is still missing and what changed (see [[home-screen]]). A gig opens there when you tap it.' },
           ],
         },
       ],

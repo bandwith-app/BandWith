@@ -51,7 +51,7 @@ export const page: ChannelPage = {
         title: 'A hold, not the quote',
         tag: 'What a member sees',
         body: 'While a gig is still a quote, members see only Possible gig – keep the date free, with the day, time and place.',
-        ui: { shot: 'quote-hold-card', region: [0.12, 0.48], alt: 'The card a member opens from Home: Possible gig – keep the date free, Mon, Dec 14, 10 PM–1 AM at The Blue Room, New York, with I’m free and I can’t' },
+        ui: { shot: 'quote-hold-card', region: [0.12, 0.48], alt: 'The card a member opens from Home: Possible gig – keep the date free, Tue, Jan 5, 2027, 10 PM–1 AM at The Blue Room, New York, with I’m free and I can’t' },
       },
       {
         title: 'Offline copies stay yours',

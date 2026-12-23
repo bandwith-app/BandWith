@@ -856,7 +856,7 @@ const people: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Les kits sont pour les concerts du groupe : les répétitions, les devis et les concerts perso n’ont pas de section KIT MATÉRIEL. Utiliser un kit ne change pas le statut des éléments." },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "La section KIT MATÉRIEL se trouve dans l’onglet fiche technique du concert." }] },
+        { type: "devices", rows: [{ devices: ["tablet"], text: "La section KIT MATÉRIEL se trouve dans l’onglet fiche technique du concert, ou dans APERÇU quand la fiche technique n’est pas nécessaire et que son onglet n’est pas là." }] },
       ],
     },
 

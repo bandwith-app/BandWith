@@ -301,8 +301,8 @@ const gigs: AreaText = {
           type: "list",
           title: "Festlegen, wer spielt",
           items: [
-            "**Besetzungsvorlage** wählt die ersten 1, 2 oder 3 Personen der Besetzung, bei **Ganze Band** alle. Eine Vorlage schließt dich immer ein.",
-            "Die Besetzungskarte zeigt **Besetzung · {count} von {total}**. Hak jeden Musiker an oder ab. Deine eigene Zeile zeigt **Du · {role}** und ist schon angehakt: Hak sie ab, wenn du nicht spielst. Du verwaltest den Gig weiter, ohne eigene Gage, Einladung oder Antwort.",
+            "Unter **Wer spielt** wählen **Solo**, **Duo** und **Trio** die ersten 1, 2 oder 3 Personen der Besetzung, **Ganze Band** wählt alle. Du bist immer dabei.",
+            "Die Karte zeigt **Musiker · {count} von {total}**. Tippe auf **Anpassen**, um jeden Musiker an- oder abzuhaken. Deine eigene Zeile zeigt **Du · {role}** und ist schon angehakt: Hak sie ab, wenn du nicht spielst. Du verwaltest den Gig weiter, ohne eigene Gage, Einladung oder Antwort.",
             "Jede Zeile zeigt das Instrument des Musikers aus der Bandbesetzung (oder **Admin** / **Mitglied**, wenn kein Instrument eingetragen ist).",
             "Zugeklappt zeigt die Karte bis zu fünf Avatare, die Zahl der Musiker und **{amount} geschätzt gesamt**.",
           ],
@@ -1298,7 +1298,7 @@ const gigs: AreaText = {
           title: "Was sich ändert",
           items: [
             "Das Fenster listet die Ausgaben des Gigs mit ihrer Summe, jede mit Art und Betrag; Fahrtkosten zeigen Strecke und Satz, etwa 120 mi × 0.76.",
-            "Die Gagenkarte zeigt die Ausgaben, und die **Bandkasse** sinkt um ihre Summe, auf den Cent genau.",
+            "Die Gagenkarte zeigt die Ausgaben, und die **Bandkasse** sinkt um ihre Summe, auf den Cent genau. Die Gage eines Musikers, die du auch als Ausgabe eingetragen hast, wird nicht zweimal abgezogen, und ihre Zeile sagt es.",
             "Sind die Kosten höher als das, was übrig ist, steht in der Zeile **Bandkasse · Verlust**.",
             "Um eine zu ändern, tippe sie an: **Ausgabe bearbeiten** öffnet sich.",
             "Um eine zu entfernen, tippe auf das × daneben und bestätige **Diese Ausgabe löschen?**.",
@@ -1399,7 +1399,7 @@ const gigs: AreaText = {
           title: "Im Posteingang",
           items: [
             "Öffne die Glocke und tippe auf die **Gig-Einladung**.",
-            "Prüfe die **Einladungsdetails**: Datum, **Zeiten**, Location und **Deine Gage**.",
+            "Prüfe die **Eventdetails**: Datum, **Zeiten**, Location und **Deine Gage**.",
             "Prüfe **Terminkonflikt** oder **Keine Terminkonflikte in deinem Kalender**.",
             "Tippe auf **Dabei**: ein Tippen antwortet, und die Einladung bleibt offen mit deiner Antwort, **Notiz hinzufügen** und **Antwort ändern**. Hast du am selben Tag ein anderes Event, öffnet sich stattdessen das Antwortblatt, damit du es zuerst prüfst.",
             "Tippe auf **Kann nicht**: Das Antwortblatt öffnet sich mit deiner Wahl, damit du vor dem Senden eine Notiz hinzufügen kannst. **Zum Kalender hinzufügen** trägt das Datum in deinen Kalender ein.",
@@ -1696,7 +1696,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Mit zwei Bereichen öffnet Start einmal pro Besuch den nächsten anstehenden Termin (keinen Entwurf und kein Angebot) neben dem Dashboard. Schließt du ihn, bleibt er zu, bis du Start verlässt und zurückkommst. Zuklappen des Geräts oder ein App-Wechsel öffnen ihn nicht wieder." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "Mit zwei Bereichen geht es auf der rechten Seite von Start um den nächsten Termin: die Zeiten, wer dabei ist, was noch fehlt und was sich geändert hat (siehe [[home-screen]]). Ein Gig öffnet sich dort, wenn du ihn antippst." },
           ],
         },
       ],

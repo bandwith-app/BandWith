@@ -437,7 +437,7 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "If the song is playing in the mini player, a play/pause button shows in the reader's header. Admins also see **Edit chords** there. The screen stays on while you read.",
+          text: "If the song is playing in the mini player, its player shows at the bottom of the reader. Admins also see **Edit chords** in the header. The screen stays on while you read.",
         },
         {
           type: "devices",
@@ -1806,7 +1806,7 @@ const music: AreaModule = {
             "With **2 bars** set on the song, the first bar counts in half time and the second in time.",
             "A song that starts before beat 1 (for example **First note on beat 4**) gets **GO** on its first note, not on 1.",
             "The band counts down (4 3 2 1, the default) or up (1 2 3 4). The leader picks it under **For the whole band** in the count-in options, and every phone in the band counts that way.",
-            "As the count ends, the song starts from bar 1 on every phone and the highlight moves with the band (see [[follow-the-tempo]]). If the beat light is running, it goes on in time. The count-in never starts the beat light by itself.",
+            "As the count ends, the song starts from bar 1 on every phone (after **Resume**, from the bar where it was paused) and the highlight moves with the band (see [[follow-the-tempo]]). If the beat light is running, it goes on in time. The count-in never starts the beat light by itself.",
           ],
         },
         {
@@ -1896,7 +1896,7 @@ const music: AreaModule = {
             "If the band plays a part longer or shorter, press and hold the bar, line or section where you are, then tap **Sync the band here**: everyone jumps there, on the nearest beat. A plain tap moves nobody, so a touch by mistake can't move the band.",
             "To repeat the current section (a vamp, a solo), tap **Options**, then **Hold** under **While the song plays**. Tap **Let go** to move on.",
             "At a fermata the song waits and the line says **Waiting for the leader**: tap **Go on**.",
-            "Tap **Stop** to end it. Moving to another song stops it too, and so does closing Live.",
+            "Tap **Stop** to end it; in a rehearsal, **Pause** stops it and keeps the place. Moving to another song stops it too, and so does closing Live.",
           ],
         },
         {

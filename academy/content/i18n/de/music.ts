@@ -433,7 +433,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Läuft der Song im Mini-Player, erscheint in der Kopfzeile des Readers ein Play/Pause-Button. Admins sehen dort außerdem **Akkorde bearbeiten**. Der Bildschirm bleibt beim Lesen an.",
+          text: "Läuft der Song im Mini-Player, erscheint sein Player unten im Reader. Admins sehen außerdem **Akkorde bearbeiten** in der Kopfzeile. Der Bildschirm bleibt beim Lesen an.",
         },
         {
           type: "devices",
@@ -1805,7 +1805,7 @@ const music: AreaText = {
             "Mit **2 Takte** im Song zählt der erste Takt im halben Tempo und der zweite im Tempo.",
             "Beginnt ein Song vor Schlag 1 (zum Beispiel **Erster Ton auf Schlag 4**), kommt **LOS** auf seiner ersten Note, nicht auf der 1.",
             "Die Band zählt rückwärts (4 3 2 1, die Voreinstellung) oder vorwärts (1 2 3 4). Der Leader wählt das unter **Für die ganze Band** in den Einzähl-Optionen, und jedes Handy der Band zählt so.",
-            "Wenn das Einzählen endet, startet der Song auf jedem Handy ab Takt 1, und die Markierung läuft mit der Band mit (siehe [[follow-the-tempo]]). Läuft das Taktlicht, läuft es im Takt weiter. Das Einzählen startet das Taktlicht nie von selbst.",
+            "Wenn das Einzählen endet, startet der Song auf jedem Handy ab Takt 1 (nach **Fortsetzen** ab dem Takt, in dem er pausiert wurde), und die Markierung läuft mit der Band mit (siehe [[follow-the-tempo]]). Läuft das Taktlicht, läuft es im Takt weiter. Das Einzählen startet das Taktlicht nie von selbst.",
           ],
         },
         {
@@ -1895,7 +1895,7 @@ const music: AreaText = {
             "Spielt die Band einen Teil länger oder kürzer, halte den Takt, die Zeile oder den Teil gedrückt, wo ihr seid, und tippe dann auf **Band hierher synchronisieren**: Alle springen dorthin, auf den nächstgelegenen Schlag. Ein einfaches Tippen bewegt niemanden, eine versehentliche Berührung kann die Band also nicht verschieben.",
             "Um den aktuellen Teil zu wiederholen (ein Vamp, ein Solo), tippe auf **Optionen** und dann unter **Während der Song läuft** auf **Wiederholen**. Tippe auf **Loslassen**, um weiterzugehen.",
             "An einer Fermate wartet der Song, und die Zeile sagt **Warte auf den Leader**: Tippe auf **Weiter**.",
-            "Tippe auf **Stoppen**, um es zu beenden. Ein Wechsel zu einem anderen Song stoppt es auch, ebenso das Schließen Live.",
+            "Tippe auf **Stopp**, um es zu beenden; in der Probe hält **Pause** den Song an und merkt sich die Stelle. Ein Wechsel zu einem anderen Song stoppt es auch, ebenso das Schließen Live.",
           ],
         },
         {

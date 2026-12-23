@@ -49,7 +49,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Mène. Le bouton du milieu est **Play** ou **Arrêter**, et passer à un autre morceau déplace tout le groupe." },
+          { role: "admin", text: "Mène. Le bouton du milieu est **Play** ou **Arrêter** (en répétition, **Pause**), et passer à un autre morceau déplace tout le groupe." },
           { role: "member", text: "Suit. Le bouton du milieu est **Tu suis**, et passer à un autre morceau est un coup d’œil qui revient tout seul au morceau du leader." },
         ],
       },
@@ -285,7 +285,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           {
             role: "admin",
-            text: "Chaque pas déplace tout le groupe. Après un balayage, **Annuler : revenir à …** s’affiche 3 secondes : touche-le pour ramener le groupe au morceau d’avant. Pendant que le groupe joue un morceau, la pédale passe plutôt d’une section à l’autre (voir [[live-v2-lead-a-song]]).",
+            text: "Chaque pas déplace tout le groupe. Après un balayage, **Annuler : revenir à …** s’affiche 3 secondes : touche-le pour ramener le groupe au morceau d’avant. Pendant que le groupe joue un morceau, ou que le morceau est en pause, la pédale passe plutôt d’une section à l’autre (voir [[live-v2-lead-a-song]]).",
           },
           { role: "member", text: "Un pas est un coup d’œil à un autre morceau : ton écran revient tout seul au morceau du leader (voir [[live-v2-follow-the-leader]])." },
         ],

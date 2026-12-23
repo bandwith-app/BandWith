@@ -862,7 +862,7 @@ const people: AreaModule = {
           ],
         },
         { type: 'note', tone: 'tip', text: 'Kits are for band gigs: rehearsals, quotes and personal gigs have no GEAR KIT section. Using a kit doesn’t change the items’ status.' },
-        { type: 'devices', rows: [{ devices: ['tablet'], text: 'The GEAR KIT section is in the gig’s rider tab.' }] },
+        { type: 'devices', rows: [{ devices: ['tablet'], text: 'The GEAR KIT section is in the gig’s rider tab, or in OVERVIEW when the rider is not needed and its tab isn’t there.' }] },
       ],
     },
 

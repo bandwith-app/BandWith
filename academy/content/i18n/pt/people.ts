@@ -856,7 +856,7 @@ const people: AreaText = {
           ],
         },
         { type: 'note', tone: 'tip', text: 'Os kits são para shows da banda: ensaios, orçamentos e shows pessoais não têm a seção KIT DE EQUIPAMENTO. Usar um kit não muda o status dos itens.' },
-        { type: 'devices', rows: [{ devices: ['tablet'], text: 'A seção KIT DE EQUIPAMENTO fica na aba do rider do show.' }] },
+        { type: 'devices', rows: [{ devices: ['tablet'], text: 'A seção KIT DE EQUIPAMENTO fica na aba do rider do show, ou em VISÃO GERAL quando o rider não é necessário e a aba dele não aparece.' }] },
       ],
     },
 

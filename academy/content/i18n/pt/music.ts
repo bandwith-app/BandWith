@@ -433,7 +433,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Se a música estiver tocando no mini player, aparece um botão de play/pausa no cabeçalho do leitor. Os admins também veem **Editar acordes** ali. A tela fica ligada enquanto você lê.",
+          text: "Se a música estiver tocando no mini player, o player dela aparece embaixo no leitor. Os admins também veem **Editar acordes** no cabeçalho. A tela fica ligada enquanto você lê.",
         },
         {
           type: "devices",
@@ -1805,7 +1805,7 @@ const music: AreaText = {
             "Com **2 compassos** definidos na música, o primeiro compasso conta em meio tempo e o segundo no tempo.",
             "Uma música que começa antes do tempo 1 (por exemplo **Primeira nota no tempo 4**) tem o **JÁ** na primeira nota, não no 1.",
             "A banda conta de trás para a frente (4 3 2 1, o padrão) ou para a frente (1 2 3 4). O líder escolhe em **Para toda a banda**, nas opções da contagem, e todos os celulares da banda contam assim.",
-            "Quando a contagem termina, a música começa no compasso 1 em todos os celulares e o destaque anda com a banda (veja [[follow-the-tempo]]). Se a luz do tempo estiver rodando, ela continua no tempo. A contagem nunca inicia a luz do tempo sozinha.",
+            "Quando a contagem termina, a música começa no compasso 1 em todos os celulares (depois de **Retomar**, no compasso em que foi pausada) e o destaque anda com a banda (veja [[follow-the-tempo]]). Se a luz do tempo estiver rodando, ela continua no tempo. A contagem nunca inicia a luz do tempo sozinha.",
           ],
         },
         {
@@ -1895,7 +1895,7 @@ const music: AreaText = {
             "Se a banda tocar uma parte mais longa ou mais curta, mantenha pressionado o compasso, a linha ou a seção onde vocês estão e toque em **Sincronizar a banda aqui**: todos pulam para lá, no tempo mais próximo. Um toque simples não move ninguém, então um toque por engano não move a banda.",
             "Para repetir a seção atual (um vamp, um solo), toque em **Opções** e depois em **Repetir**, em **Enquanto a música toca**. Toque em **Soltar** para seguir em frente.",
             "Numa fermata a música espera e a linha diz **Aguardando o líder**: toque em **Continuar**.",
-            "Toque em **Parar** para terminar. Passar para outra música também para, e fechar o Live também.",
+            "Toque em **Parar** para terminar; no ensaio, **Pausar** para a música e guarda o ponto. Passar para outra música também para, e fechar o Live também.",
           ],
         },
         {

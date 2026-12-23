@@ -433,7 +433,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Se il brano sta suonando nel mini player, nell’intestazione del lettore compare un pulsante play/pausa. Gli admin vedono lì anche **Modifica accordi**. Lo schermo resta acceso mentre leggi.",
+          text: "Se il brano sta suonando nel mini player, il suo player compare in basso nel lettore. Gli admin vedono anche **Modifica accordi** nell’intestazione. Lo schermo resta acceso mentre leggi.",
         },
         {
           type: "devices",
@@ -1809,7 +1809,7 @@ const music: AreaText = {
             "Con **2 battute** impostate sul brano, la prima battuta conta a metà tempo e la seconda a tempo.",
             "Un brano che parte prima del movimento 1 (per esempio **Prima nota sul tempo 4**) ha il **VIA** sulla sua prima nota, non sull’1.",
             "La band conta alla rovescia (4 3 2 1, il modo predefinito) o in avanti (1 2 3 4). Lo sceglie il leader sotto **Per tutta la band** nelle opzioni del conteggio, e ogni telefono della band conta così.",
-            "Quando finisce il conteggio, il brano parte dalla battuta 1 su ogni telefono e l’evidenziazione si muove con la band (vedi [[follow-the-tempo]]). Se la luce del tempo è in corso, continua a tempo. Il conteggio non avvia mai la luce del tempo da solo.",
+            "Quando finisce il conteggio, il brano parte dalla battuta 1 su ogni telefono (dopo **Riprendi**, dalla battuta in cui era in pausa) e l’evidenziazione si muove con la band (vedi [[follow-the-tempo]]). Se la luce del tempo è in corso, continua a tempo. Il conteggio non avvia mai la luce del tempo da solo.",
           ],
         },
         {
@@ -1899,7 +1899,7 @@ const music: AreaText = {
             "Se la band allunga o accorcia una parte, tieni premuta la battuta, la riga o la sezione dove siete, poi tocca **Sincronizza la band qui**: tutti saltano lì, sul movimento più vicino. Un tocco semplice non sposta nessuno, così un tocco per sbaglio non può spostare la band.",
             "Per ripetere la sezione corrente (un vamp, un assolo), tocca **Opzioni**, poi **Ripeti** sotto **Mentre suona il brano**. Tocca **Lascia** per andare avanti.",
             "Su una corona il brano aspetta e la riga dice **In attesa del leader**: tocca **Prosegui**.",
-            "Tocca **Stop** per finire. Anche passare a un altro brano lo ferma, e così chiudere Live.",
+            "Tocca **Stop** per finire; in prova, **Pausa** lo ferma e tiene il punto. Anche passare a un altro brano lo ferma, e così chiudere Live.",
           ],
         },
         {

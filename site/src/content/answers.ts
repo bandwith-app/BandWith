@@ -35,7 +35,7 @@ export const HOME_ANSWERS: QA[] = [
   },
   {
     q: 'How does a band share one calendar?',
-    a: 'In BandWith, gigs, rehearsals and quotes share one month calendar for the whole band. An admin books a gig in three steps, and every musician on the lineup gets the date, the venue, the call times and their own fee.',
+    a: 'In BandWith, gigs, rehearsals and quotes share one month calendar for the whole band. An admin books a gig in four steps, and every musician on the lineup gets the date, the venue, the call times and their own fee.',
   },
   {
     q: 'Can band members see each other’s fees?',
@@ -55,7 +55,7 @@ export const ANSWERS: Record<string, QA[]> = {
   'calendar-gigs': [
     {
       q: 'How do I book a gig for the whole band?',
-      a: 'In BandWith, tap Create, then New gig. Step 1 picks the lineup and each musician’s fee, step 2 the date and the venue, step 3 reviews it. Tap Create gig and every musician gets an invitation with the date, the call times and their own fee.',
+      a: 'In BandWith, tap Create, then New gig. Step 1 says what it is, step 2 the date and the venue, step 3 the lineup and each musician’s fee, step 4 reviews it. Tap Create gig and every musician gets an invitation with the date, the call times and their own fee.',
     },
     {
       q: 'How do I find a date when every member is free?',
@@ -87,7 +87,7 @@ export const ANSWERS: Record<string, QA[]> = {
   money: [
     {
       q: 'How do I keep track of what the band owes each musician?',
-      a: 'Every musician has a fee on every gig in BandWith, or Fee to be discussed until it’s set. After the show, once the client has paid in full, Home lists Payouts due: the admin taps Pay, the payout reads Sent, and it is Paid when the musician taps Received.',
+      a: 'In BandWith you set each musician’s fee on the gig, or Fee to be discussed until it’s agreed. After the show, once the client has paid in full, Home lists Payouts due: the admin taps Pay, the payout reads Sent, and it is Paid when the musician taps Received.',
     },
     {
       q: 'Can a gig be confirmed before the fee is agreed?',
@@ -163,7 +163,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'How does the band count in a song?',
-      a: 'In BandWith Live the leader taps Play and every phone shows the same countdown at the top, with the song readable under it, one or two bars in the song’s meter, then GO, and the song starts. Stop ends it on every phone. Each player can add vibration or a click in headphones. With no internet it reaches the phone and tablet apps over Bluetooth, if the gig was opened once online before; in a browser it needs the internet.',
+      a: 'In BandWith Live the leader taps Play and every phone shows the same countdown, with the song readable under it, one or two bars in the song’s meter, then GO. Stop ends it on every phone; in a rehearsal, Pause keeps the place. Each player can add vibration or a click in headphones. With no internet it reaches the phone and tablet apps over Bluetooth, if the gig was opened once online before; in a browser it needs the internet.',
     },
     {
       q: 'Can every phone follow the song bar by bar?',

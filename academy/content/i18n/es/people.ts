@@ -851,7 +851,7 @@ const people: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Los kits son para los conciertos de la banda: los ensayos, los presupuestos y los conciertos personales no tienen sección KIT DE EQUIPO. Usar un kit no cambia el estado de los elementos." },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "La sección KIT DE EQUIPO está en la pestaña del rider del concierto." }] },
+        { type: "devices", rows: [{ devices: ["tablet"], text: "La sección KIT DE EQUIPO está en la pestaña del rider del concierto, o en RESUMEN cuando el rider no hace falta y su pestaña no aparece." }] },
       ],
     },
     {

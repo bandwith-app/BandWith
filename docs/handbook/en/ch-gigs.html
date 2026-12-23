@@ -151,8 +151,8 @@
 
   <h3 id="art-gig-lineup-and-fees" data-roles="admin">Lineup and fees in the gig wizard</h3>
   <ul>
-    <li><b class="ui">Lineup preset</b> picks the first 1, 2 or 3 people of the roster, or everyone with <b class="ui">Full band</b>; a preset always includes the admin. Their row, <b class="ui">You · {role}</b>, starts ticked: untick it when the admin doesn’t play. They still manage the gig, with no fee, invitation or RSVP of their own.</li>
-    <li>The card reads <b class="ui">Roster · {count} of {total}</b>; each musician is ticked one by one, with the instrument from the band roster (or <b class="ui">Admin</b> / <b class="ui">Member</b> when none is set).</li>
+    <li>Under <b class="ui">Who’s playing</b>, <b class="ui">Solo</b>, <b class="ui">Duo</b> and <b class="ui">Trio</b> pick the first 1, 2 or 3 people of the roster, and <b class="ui">Full band</b> picks everyone; the admin is always included. Their row, <b class="ui">You · {role}</b>, starts ticked: untick it when the admin doesn’t play. They still manage the gig, with no fee, invitation or RSVP of their own.</li>
+    <li>The card reads <b class="ui">Musicians · {count} of {total}</b>; tap <b class="ui">Customize</b> to tick each musician one by one, with the instrument from the band roster (or <b class="ui">Admin</b> / <b class="ui">Member</b> when none is set).</li>
     <li>Folded, the card shows up to five avatars, the musician count and <b class="ui">{amount} est. total</b>.</li>
   </ul>
   <p class="steps-title">Each musician’s fee</p>
@@ -615,7 +615,7 @@
     <li>A <b class="ui">Note (optional)</b>, then the button with the amount, for example Add $91.20.</li>
   </ol>
   <ul>
-    <li>The sheet lists the expenses with their total; mileage shows distance and rate, such as 120 mi × 0.76. The fee card shows them too, and the <b class="ui">Band fund</b> goes down by their total, to the cent; when costs exceed what is left it reads <b class="ui">Band fund · loss</b>.</li>
+    <li>The sheet lists the expenses with their total; mileage shows distance and rate, such as 120 mi × 0.76. The fee card shows them too, and the <b class="ui">Band fund</b> goes down by their total, to the cent (a musician’s pay also typed as an expense is not taken off twice, and its row says so); when costs exceed what is left it reads <b class="ui">Band fund · loss</b>.</li>
     <li>The × next to an expense removes it after <b class="ui">Delete this expense?</b>.</li>
   </ul>
   <aside class="note tip">For a band in the US the rate per mile starts at the IRS business rate on the gig’s date: a helper, not tax advice. Elsewhere it starts empty.</aside>
@@ -657,7 +657,7 @@
   <p>Anyone added to a gig gets a <b class="ui">Gig invitation</b> notification and answers from the gig, the inbox or the RSVP sheet.</p>
   <ul>
     <li>From the gig (header <b class="ui">INVITE PENDING</b>): in the bar at the bottom of the screen, <b class="ui">Are you in?</b>, tap <b class="ui">ACCEPT</b> or <b class="ui">DECLINE</b>. After <b class="ui">ACCEPT</b> the gig stays open, with <b class="ui">Your answer · Going</b>, so you can read the details. If you answered maybe before, the card says <b class="ui">Your answer was Maybe. Choose GOING or CAN'T.</b>: pick one.</li>
-    <li>From the inbox (the bell → <b class="ui">Gig invitation</b>): <b class="ui">Invitation details</b> with the date, <b class="ui">Timings</b>, venue and <b class="ui">Your fee</b>; <b class="ui">Schedule conflict</b> or <b class="ui">No schedule conflicts in your calendar</b>. Tap <b class="ui">Going</b>: one tap answers, and the invitation stays open with your answer, <b class="ui">Add a note</b> and <b class="ui">Change your answer</b>. If another event of yours is on the same day, the RSVP sheet opens instead, so you can check it first.</li>
+    <li>From the inbox (the bell → <b class="ui">Gig invitation</b>): <b class="ui">Event specifications</b> with the date, <b class="ui">Timings</b>, venue and <b class="ui">Your fee</b>; <b class="ui">Schedule conflict</b> or <b class="ui">No schedule conflicts in your calendar</b>. Tap <b class="ui">Going</b>: one tap answers, and the invitation stays open with your answer, <b class="ui">Add a note</b> and <b class="ui">Change your answer</b>. If another event of yours is on the same day, the RSVP sheet opens instead, so you can check it first.</li>
     <li>Tap <b class="ui">Can't make it</b>: the RSVP sheet opens with your answer chosen, so you can add a note before you send it. <b class="ui">Add to calendar</b> adds the date to your calendar.</li>
     <li>Answered with no connection, the invitation sits under <b class="ui">Sending</b> with <b class="ui">Your answer: …</b> until it is sent, and its page says it <b class="ui">sends when you’re online</b>.</li>
     <li>From the RSVP sheet <b class="ui">Can you make it?</b>: date, time, <b class="ui">Timings</b>, venue, <b class="ui">Your fee</b> and <b class="ui">Lineup so far · {count} of {total} in</b> (who plays, with instrument and answer). Choose <b class="ui">GOING</b> or <b class="ui">CAN’T MAKE IT</b>, add a <b class="ui">Note for the band (optional)</b> if you like, and send with <b class="ui">Send RSVP</b>. Offline, your answer and your note are kept on the device and sent together when you are back online.</li>
@@ -773,7 +773,7 @@
     <li><b class="ui">Your turn</b> lists <b class="ui">Payouts due</b> for admins or <b class="ui">You're owed {amount}</b> for members (<a data-ref="fee-and-payouts-on-a-gig">payouts</a>).</li>
     <li><b class="ui">Drafts</b> (admins): unfinished gigs, rehearsals and quotes, with <b class="ui">Only you can see these.</b></li>
   </ul>
-  <div class="devnote" data-devices="tablet,duoBook,duoLand">With two panes, Home opens the next upcoming event (not a draft or a quote) beside the dashboard, once per visit. Closed, it stays closed until you leave Home and come back; folding the device or switching apps does not reopen it.</div>
+  <div class="devnote" data-devices="tablet,duoBook,duoLand">With two panes, the right side of Home is about the next date: its times, who is in, what is still missing and what changed (<a data-ref="home-screen">Home</a>). A gig opens there when you tap it.</div>
 
   <h2>Notifications, sync and devices</h2>
 

@@ -433,7 +433,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Si le morceau joue dans le mini-lecteur, un bouton lecture/pause apparaît dans l’en-tête du lecteur. Les admins y voient aussi **Modifier les accords**. L’écran reste allumé pendant la lecture.",
+          text: "Si le morceau joue dans le mini-lecteur, son lecteur audio apparaît en bas de l’écran. Les admins voient aussi **Modifier les accords** dans l’en-tête. L’écran reste allumé pendant la lecture.",
         },
         {
           type: "devices",
@@ -1805,7 +1805,7 @@ const music: AreaText = {
             "Avec **2 mesures** réglé sur le morceau, la première mesure compte à mi-tempo et la seconde à tempo.",
             "Un morceau qui commence avant le temps 1 (par exemple **Première note sur le temps 4**) a son **TOP** sur sa première note, pas sur 1.",
             "Le groupe compte à rebours (4 3 2 1, par défaut) ou à l’endroit (1 2 3 4). Le leader le choisit sous **Pour tout le groupe** dans les options du décompte, et chaque téléphone du groupe compte ainsi.",
-            "À la fin du décompte, le morceau démarre à la mesure 1 sur chaque téléphone et le surlignage avance avec le groupe (voir [[follow-the-tempo]]). Si la lumière du tempo tourne, elle continue en mesure. Le décompte ne lance jamais la lumière du tempo tout seul.",
+            "À la fin du décompte, le morceau démarre à la mesure 1 sur chaque téléphone (après **Reprendre**, à la mesure où il était en pause) et le surlignage avance avec le groupe (voir [[follow-the-tempo]]). Si la lumière du tempo tourne, elle continue en mesure. Le décompte ne lance jamais la lumière du tempo tout seul.",
           ],
         },
         {
@@ -1895,7 +1895,7 @@ const music: AreaText = {
             "Si le groupe joue une partie plus longue ou plus courte, maintiens le doigt sur la mesure, la ligne ou la section où vous êtes, puis touche **Synchroniser le groupe ici** : tout le monde y saute, sur le temps le plus proche. Un simple toucher ne déplace personne : un geste par erreur ne peut donc pas déplacer le groupe.",
             "Pour répéter la section en cours (un vamp, un solo), touche **Options**, puis **Répéter** sous **Pendant le morceau**. Touche **Relâcher** pour continuer.",
             "Sur un point d’orgue, le morceau attend et la ligne indique **En attente du leader** : touche **Continuer**.",
-            "Touche **Arrêter** pour finir. Passer à un autre morceau l’arrête aussi, tout comme fermer le Live.",
+            "Touche **Arrêter** pour finir ; en répétition, **Pause** l’arrête et garde l’endroit. Passer à un autre morceau l’arrête aussi, tout comme fermer le Live.",
           ],
         },
         {

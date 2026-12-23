@@ -301,8 +301,8 @@ const gigs: AreaText = {
           type: "list",
           title: "Choisir qui joue",
           items: [
-            "**Line-up type** prend les 1, 2 ou 3 premières personnes de l’effectif, ou tout le monde pour **Groupe complet**. Un line-up type t’inclut toujours.",
-            "La carte de l’effectif indique **Effectif · {count} sur {total}**. Coche ou décoche chaque musicien. Ta propre ligne indique **Toi · {role}** et est déjà cochée : décoche-la si tu ne joues pas. Tu gères toujours le concert, sans cachet, invitation ni réponse de ta part.",
+            "Sous **Qui joue**, **Solo**, **Duo** et **Trio** prennent les 1, 2 ou 3 premières personnes de l’effectif, et **Groupe complet** prend tout le monde. Tu es toujours inclus.",
+            "La carte indique **Musiciens · {count} sur {total}**. Touche **Modifier** pour cocher ou décocher chaque musicien. Ta propre ligne indique **Toi · {role}** et est déjà cochée : décoche-la si tu ne joues pas. Tu gères toujours le concert, sans cachet, invitation ni réponse de ta part.",
             "Chaque ligne montre l’instrument du musicien d’après l’effectif du groupe (ou **Admin** / **Membre** si aucun instrument n’est indiqué).",
             "Repliée, la carte montre jusqu’à cinq avatars, le nombre de musiciens et **{amount} total estimé**.",
           ],
@@ -1301,7 +1301,7 @@ const gigs: AreaText = {
           title: "Ce qui change",
           items: [
             "La feuille liste les dépenses du concert avec leur total, chacune avec son type et son montant ; le kilométrage indique la distance et le tarif, par exemple 120 mi × 0.76.",
-            "La carte du cachet montre les dépenses, et la **Caisse du groupe** baisse de leur total, au centime près.",
+            "La carte du cachet montre les dépenses, et la **Caisse du groupe** baisse de leur total, au centime près. Le cachet d’un musicien que tu as aussi saisi comme dépense n’est pas retiré deux fois, et sa ligne le dit.",
             "Si les coûts dépassent ce qui reste, la ligne indique **Caisse du groupe · perte**.",
             "Pour en modifier une, touche-la : **Modifier la dépense** s’ouvre.",
             "Pour en retirer une, touche le × à côté et confirme **Supprimer cette dépense ?**.",
@@ -1404,7 +1404,7 @@ const gigs: AreaText = {
           title: "Depuis les alertes",
           items: [
             "Ouvre la cloche et touche l’**Invitation concert**.",
-            "Vérifie les **Détails de l’invitation** : date, **Horaires**, salle et **Ton cachet**.",
+            "Vérifie les **Détails de l’événement** : date, **Horaires**, salle et **Ton cachet**.",
             "Vérifie **Conflit d’agenda**, ou **Aucun conflit dans ton calendrier**.",
             "Touche **Présent** : une seule touche répond, et l’invitation reste ouverte avec ta réponse, **Ajouter une note** et **Modifier ta réponse**. Si tu as un autre événement le même jour, la fiche de réponse s’ouvre à la place, pour que tu le vérifies d’abord.",
             "Touche **Je ne peux pas** : la fiche de réponse s’ouvre avec ton choix déjà fait, pour que tu ajoutes une note avant de l’envoyer. **Ajouter au calendrier** ajoute la date à ton calendrier.",
@@ -1701,7 +1701,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Avec deux volets, l’accueil ouvre le prochain événement à venir (pas un brouillon ni un devis) à côté du tableau de bord, une fois par visite. Si tu le fermes, il reste fermé jusqu’à ce que tu quittes l’accueil et que tu y reviennes. Plier l’appareil ou changer d’app ne le rouvre pas." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "Avec deux volets, le côté droit de l’accueil concerne la prochaine date : ses horaires, qui est là, ce qui manque encore et ce qui a changé (voir [[home-screen]]). Un concert s’y ouvre quand tu le touches." },
           ],
         },
       ],
