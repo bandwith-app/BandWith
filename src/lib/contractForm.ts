@@ -28,9 +28,25 @@ export interface GigLike {
   title: string;
   event_date: string | null;
   client_name: string | null;
+  /** The client's company, when it has one. */
+  client_company?: string | null;
   client_email: string | null;
   venue_name: string | null;
 }
+
+/** Who a contract is with: the client's company, else the person. The one rule of every way into a contract. */
+export const contractClient = (who: Pick<GigLike, 'client_name' | 'client_company'>): string => (who.client_company ?? '').trim() || (who.client_name ?? '').trim();
+
+/**
+ * The gig with its client in full. A gig held from a quote keeps only the person, and the company stays on
+ * the quote: taken from there while it is still the same person. The gig's own company always wins.
+ */
+export const gigWithClient = <G extends Pick<GigLike, 'client_name' | 'client_company'>>(gig: G, terms?: Pick<QuoteTerms, 'client'> | null): G => {
+  const quoted = terms?.client;
+  const own = (gig.client_name ?? '').trim();
+  if ((gig.client_company ?? '').trim() || !quoted?.client_company || (own && !same(own, quoted.client_name ?? ''))) return gig;
+  return { ...gig, client_company: quoted.client_company, client_name: own || quoted.client_name };
+};
 
 /**
  * The form fields a gig fills: its name, date, client (or venue), email and
@@ -42,7 +58,7 @@ export const gigFill = (ev: GigLike | null, kindLabel: string): GigFill =>
     ? {
         eventName: ev.title,
         eventDate: ev.event_date ? ev.event_date.slice(0, 10) : '',
-        clientName: ev.client_name || ev.venue_name || '',
+        clientName: contractClient(ev) || ev.venue_name || '',
         clientEmail: ev.client_email || '',
         title: `${kindLabel} · ${ev.title}`,
       }
@@ -75,6 +91,8 @@ export interface QuoteTerms {
   cancellation: string;
   /** The clause the text gets for it. Left out by a draft kept from before it was here. */
   cancelClause?: string;
+  /** Who the quote is for. */
+  client?: Pick<GigLike, 'client_name' | 'client_company'>;
   /** The contract's "Notes & terms": the quote's money and cancellation, then the standard clauses that don't touch them. */
   notes: string;
 }
@@ -174,7 +192,7 @@ export const quoteContractTerms = (q: Partial<Quote>, recordedDeposit?: number |
     cancel.clause,
     ...CLAUSES_BESIDE_QUOTE.map((line) => t(line)),
   ].filter(Boolean);
-  return { fee, deposit, whenWhere, cancellation: cancel.label, cancelClause: cancel.clause, notes: lines.join('\n\n') };
+  return { fee, deposit, whenWhere, cancellation: cancel.label, cancelClause: cancel.clause, client: { client_name: q.clientName ?? null, client_company: q.clientCompany ?? null }, notes: lines.join('\n\n') };
 };
 
 // ───────────────────────────── #168 changed after sending ─────────────────────────────

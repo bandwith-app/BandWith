@@ -324,12 +324,12 @@ export async function linkedGigDates(eventIds: string[]): Promise<Record<string,
 
 /** Upcoming band events a document can be linked to (gigs, no rehearsals, none cancelled). */
 /** Dec 22: the gig a contract is for, as it is now (admins only: its client is private). Null: not read, or gone. */
-export async function linkedGig(eventId: string): Promise<Pick<LinkableEvent, 'title' | 'event_date' | 'client_name' | 'client_email' | 'venue_name'> | null> {
+export async function linkedGig(eventId: string): Promise<Omit<LinkableEvent, 'id'> | null> {
   try {
     const { data, error } = await supabase.from('events').select('id, title, event_date, venue_name').eq('id', eventId).maybeSingle();
     if (error || !data) return null;
     const [row] = (await attachEventPrivate([data as any])) as any[];
-    return { title: row.title || t('Untitled event'), event_date: row.event_date ?? null, client_name: row.client_name ?? null, client_email: row.client_email ?? null, venue_name: row.venue_name ?? null };
+    return { title: row.title || t('Untitled event'), event_date: row.event_date ?? null, client_name: row.client_name ?? null, client_company: row.client_company ?? null, client_email: row.client_email ?? null, venue_name: row.venue_name ?? null };
   } catch {
     return null;
   }
@@ -340,6 +340,7 @@ export interface LinkableEvent {
   title: string;
   event_date: string | null;
   client_name: string | null;
+  client_company?: string | null;
   client_email: string | null;
   venue_name: string | null;
 }
@@ -367,6 +368,7 @@ export async function listLinkableEvents(bandId: string, fromDate = todayLocal()
       title: e.title || t('Untitled event'),
       event_date: e.event_date ?? null,
       client_name: e.client_name ?? null,
+      client_company: e.client_company ?? null,
       client_email: e.client_email ?? null,
       venue_name: e.venue_name ?? null,
     }));

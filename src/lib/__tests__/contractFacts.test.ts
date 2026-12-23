@@ -1,7 +1,8 @@
 /** Dec 22: what a contract's text says, and what changed on its gig since. */
 import { describe, it, expect } from 'vitest';
 import { PLACE_LINE } from '../contractPlace';
-import { factsOfDocument, gigChanges, placeNamed, sameMoney, sameVenue, saysAmount, saysDeposit, saysPlace, saysSomeAmount, termsAt, updateDraft } from '../contractFacts';
+import { contractClient, gigFill, gigWithClient } from '../contractForm';
+import { factsOfDocument, factsOfGig, gigChanges, placeNamed, sameMoney, sameVenue, saysAmount, saysDeposit, saysPlace, saysSomeAmount, termsAt, updateDraft } from '../contractFacts';
 import { contentInLanguage, standardTerms } from '../services/contracts';
 import { loadLocale } from '../i18n';
 
@@ -53,6 +54,43 @@ describe('contractFacts', () => {
     const here = { ...gig, client: 'Emma Parker (planner)', email: 'booker@example.com' };
     expect(gigChanges(gig, gig, here)).toEqual([]);
     expect(gigChanges(gig, { ...gig, email: 'olivia@example.com' }, here)).toEqual([{ what: 'email', was: 'booker@example.com', now: 'olivia@example.com' }]);
+  });
+  describe('a client with a company', () => {
+    const gig = { title: 'Year-end gala', event_date: '2026-12-13', venue_name: 'Pier 17', client_name: 'Dana Lee', client_company: 'Acme Corp', client_email: 'dana@example.com' };
+    const here = (client: string) => ({ date: '2026-12-13', venue: 'Pier 17', client, email: 'dana@example.com' });
+    const quoted = { client: { client_name: 'Dana Lee', client_company: 'Acme Corp' } };
+    const held = { ...gig, client_company: null };
+
+    it('the contract is with the company, else the person, else the venue', () => {
+      expect(contractClient(gig)).toBe('Acme Corp');
+      expect(contractClient({ client_name: ' Dana Lee ', client_company: ' ' })).toBe('Dana Lee');
+      expect(gigFill(gig, 'Agreement').clientName).toBe('Acme Corp');
+      expect(gigFill({ ...gig, client_name: null, client_company: null }, 'Agreement').clientName).toBe('Pier 17');
+    });
+    it('a gig held from its quote has only the person: the company is the quote’s, while it is the same person', () => {
+      expect(gigFill(gigWithClient(held, quoted), 'Agreement').clientName).toBe('Acme Corp');
+      expect(gigFill(gigWithClient({ ...held, client_name: 'Olivia Stone' }, quoted), 'Agreement').clientName).toBe('Olivia Stone');
+      expect(gigFill(gigWithClient({ ...gig, client_company: 'Acme Events' }, quoted), 'Agreement').clientName).toBe('Acme Events');
+      expect(gigFill(gigWithClient(held, null), 'Agreement').clientName).toBe('Dana Lee');
+    });
+    it('naming the company or the person is naming the client', () => {
+      for (const [g, terms] of [[gig, null], [held, quoted]] as const) {
+        const now = factsOfGig(g, terms);
+        for (const was of ['Acme Corp', 'Dana Lee']) for (const says of ['Acme Corp', 'dana lee']) expect(gigChanges({ client: was }, now, here(says)), `${was} / ${says}`).toEqual([]);
+      }
+    });
+    it('a client that really changed is said, with the name the contract takes', () => {
+      const now = factsOfGig({ ...gig, client_name: 'Olivia Stone', client_company: 'Hudson Events' }, null);
+      for (const says of ['Acme Corp', 'Dana Lee']) expect(gigChanges({ client: says }, now, here(says))).toEqual([{ what: 'client', was: says, now: 'Hudson Events' }]);
+      // The company stays, the person named in the document doesn't.
+      const other = factsOfGig({ ...gig, client_name: 'Olivia Stone' }, null);
+      expect(gigChanges({ client: 'Acme Corp', contact: 'Dana Lee' }, other, here('Dana Lee'))).toEqual([{ what: 'client', was: 'Dana Lee', now: 'Acme Corp' }]);
+      expect(gigChanges({ client: 'Acme Corp', contact: 'Dana Lee' }, other, here('Acme Corp'))).toEqual([]);
+    });
+    it('its quote not read: nothing is claimed about the client', () => {
+      expect(gigChanges({ client: 'Acme Corp' }, factsOfGig(held, undefined), here('Acme Corp'))).toEqual([]);
+      expect(factsOfGig(gig, undefined).client).toBe('Acme Corp');
+    });
   });
   it('a place is found as words of its own, and another room is another place', () => {
     const terms = standardTerms('contract');

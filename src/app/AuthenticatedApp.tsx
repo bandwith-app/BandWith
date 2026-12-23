@@ -7210,7 +7210,8 @@ export default function AuthenticatedApp() {
                 setContractPrefill(newForThisGig ? {
                   eventId: ev.eventId ?? null,
                   eventName: ev.title || '',
-                  clientName: ev.clientCompany || ev.clientName || '',
+                  clientName: ev.clientName || '',
+                  clientCompany: ev.clientCompany || '',
                   clientEmail: ev.clientEmail || '',
                   eventDate: ev.date || '',
                 } : null);
