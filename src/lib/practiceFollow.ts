@@ -16,7 +16,7 @@
  *
  * Pure: no React, no audio.
  */
-import { barStarts, buildTimeline, startPlayhead, type PlayheadState, type Timeline } from './playhead';
+import { barStarts, buildTimeline, playheadAt, sectionOf, startPlayhead, type PlayheadState, type Timeline } from './playhead';
 import type { SongChart } from './ireal';
 import { liveLines, lyricsHash, validLineTiming } from './lineTiming';
 import { parseLyrics } from './lyrics';
@@ -84,6 +84,27 @@ export function recordingPlayhead(prev: PlayheadState | null, clock: RecordingCl
   if (prev && prev.on && prev.bar === 0 && !prev.hold && prev.songId === clock.songId && prev.bpm === bpm && Math.abs(prev.startAt - startAt) <= driftMs) return prev;
   return startPlayhead({ from: PRACTICE_CLIENT, songId: clock.songId, bpm, startAt, prev });
 }
+
+/**
+ * Pause and Resume from there (owner, 12-22), at the song's BPM: the bar being played, which Resume starts
+ * again from its beginning. Null: nothing to resume (the first bar not begun yet, or the song over).
+ */
+export function pausedBar(timeline: Timeline, state: PlayheadState, now: number): number | null {
+  const at = playheadAt(timeline, state, now);
+  if (at.done) return null;
+  // Counting in to where it was paused before: there again. Counting in to bar 1: stopped, as before Play.
+  return at.before ? (state.bar > 0 ? state.bar : null) : at.bar;
+}
+
+/** Where a bar is, as Live says it: its section, and which bar of it (from 1). */
+export function barPlace(timeline: Timeline, bar: number): { label: string | null; bar: number } {
+  const sec = timeline.sections[sectionOf(timeline, bar)];
+  return { label: sec?.label ?? null, bar: bar - (sec?.start ?? 0) + 1 };
+}
+
+/** The playhead waiting on `bar`: its line stays lit, nothing moves. */
+export const waitingPlayhead = (songId: string, bpm: number, bar: number): PlayheadState =>
+  startPlayhead({ from: PRACTICE_CLIENT, songId, bpm, bar, startAt: Number.MAX_SAFE_INTEGER });
 
 /** When the song is over (the screen's clock): the end of its last bar, from where `state` started. */
 export function songEndsAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' | 'bar' | 'startAt'>): number {

@@ -5128,6 +5128,7 @@ const dict: Dictionary = {
   "No songs played in Live.": "Nessun brano suonato in Live.",
   "Not started": "Non iniziata",
   "Paused": "In pausa",
+  "From the top": "Dall’inizio",
   "REHEARSAL SESSION": "SESSIONE DI PROVA",
   "Rehearsal summary": "Riepilogo della prova",
   "Rehearsal timer": "Timer della prova",
