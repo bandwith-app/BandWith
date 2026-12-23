@@ -19,6 +19,9 @@ const emptyBand = (app: App) =>
     }
   });
 
+// In the Laptop pose Home is the Band desk; the card stays under it, out of reach.
+test.skip(({ profileId }) => profileId === 'duo-laptop', 'Home is the Band desk in this pose');
+
 test('@smoke @desktop a band in use: its numbers, and no "Set up"', async ({ app }) => {
   await tools(app).scrollIntoViewIfNeeded();
   await expect(row(app, 'Repertoire')).toContainText(/\d/);

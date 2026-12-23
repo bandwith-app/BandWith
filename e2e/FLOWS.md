@@ -154,6 +154,7 @@ check (`app.check`) on each screen it reaches.
 | Chat: list, band chat sends a message (admin and member) | `chat` | full |
 | A photo sent in the chat goes smaller (2048 px, upright, no camera data); what can’t be read, a clean sheet and a logo go as they are | `chat-photos` | all (camera photo, unreadable photo), full |
 | Chat: event strip opens the gig; Back to chat, then list | `chat` | full |
+| Home › Band tools: a band in use shows its numbers; with nothing yet, why, how much is done, and Set up opens the tool | `home-band-tools` | smoke |
 | Analytics › Clients who owe: a row opens the gig; with a quote, Ask for the balance (Set up payments with no bank details) | `money-owed-open-gig` | full |
 | Analytics: one total per currency (Booked in dollars, Booked in euros); a gig in euros reads its fee in euros | `money-one-total-per-currency` | all |
 | My money: every year with gigs; All bands or one band, a line per band | `my-money-years-bands` | all |
