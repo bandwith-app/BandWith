@@ -1035,7 +1035,7 @@ const basics: AreaModule = {
           ],
         },
         { type: "p", text: "Before it asks for `DELETE`, the app checks your bands. If you are the only admin of a band that has other members, it says so and gives you a button with the band's name to hand it over: pick who becomes the admin and you become a member ([[make-admin]]). If you pay for Pro in the App Store or Google Play, it says the subscription keeps renewing until you cancel it there and offers **Manage subscription**; a Pro paid on the web is canceled with the account. Either way the band goes back to Free. Bands where you are the only person are listed: they are deleted with your account." },
-        { type: "p", text: "Deleting also removes Face ID / fingerprint sign-in for the account from this device." },
+        { type: "p", text: "Deleting also removes Face ID / fingerprint sign-in for the account from this device. If you signed up with Apple, the app asks you to confirm with Apple, and BandWith is removed from your Apple Account. Where it can't do that, it tells you where to remove it yourself." },
       ],
     },
     {

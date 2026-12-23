@@ -51,15 +51,17 @@ import {
   removeChatFileLeftovers,
   retryOnDeadlock,
 } from "../_shared/account-deletion.ts";
+import { revokeAtDeletion } from "../_shared/apple-revoke.ts";
 import { cancelPaddleOnDeletion, paddleApiBase, paddleEnv, paddleSecretName } from "../_shared/billing.ts";
 
-const notReady = (what: string, detail?: unknown, committed = false) => {
+const notReady = (what: string, detail?: unknown, committed = false, extra: Record<string, unknown> = {}) => {
   console.warn(`delete-account: ${what} not ready`, detail);
   return json({
     success: false,
     code: "storage_not_ready",
     error: "Could not remove your files yet. Try again.",
     ...(committed ? { committed: true } : {}),
+    ...extra,
   }, 503);
 };
 
@@ -177,16 +179,25 @@ serve(async (req) => {
     if (prepError && begin.committed) return notReady("prepare", prepError, true);
     if (prepError) throw prepError;
 
+    // Sign in with Apple (guideline 5.1.1(v)): BandWith leaves the person's
+    // Apple Account too. Best effort, while the sign-in is still there to
+    // say whose it is; Apple never holds up a deletion. First of all, as
+    // Apple's code lives 5 minutes.
+    const apple = await revokeAtDeletion({
+      code: body?.appleCode,
+      env: (name) => Deno.env.get(name),
+      identities: async () => (await admin.auth.admin.getUserById(caller.id)).data?.user?.identities,
+    });
+    await cancelPaddleSubscriptions(admin, caller.id);
     // Files, the last step, Auth, the final scrub. Not ready is "not yet":
     // a retry or the job finishes it. The bands: what prepare noted as
     // deleted (round 6, Codex B2: begin's list was only a guess).
-    await cancelPaddleSubscriptions(admin, caller.id);
     const result = await finishCommitted(deletionServer(admin), caller.id);
-    if (result.kind === "not_ready") return notReady(result.what, result.detail, true);
+    if (result.kind === "not_ready") return notReady(result.what, result.detail, true, apple);
 
     // Their direct chats' files: those messages are gone, nobody can read them.
     inBackground(removeChatFileLeftovers(deletionServer(admin)));
-    return json({ success: true });
+    return json({ success: true, ...apple });
   } catch (error) {
     return errorResponse(error);
   }
