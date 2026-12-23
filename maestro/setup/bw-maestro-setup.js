@@ -334,6 +334,24 @@
   var STEP = 100; // ms between samples
   var REST = 1000; // ms without moving (and the keyboard up) = at rest
   var LIMIT = 8000; // ms to come to rest
+  // Measured right after a frame, never between two: a timer can read the
+  // page once the web view's size has changed but before the app's own
+  // correction of that same frame (keyboardInsets.ts, its ResizeObserver),
+  // a place nobody sees (12-23: the chat's box 515, then 549). And a rest is
+  // a second of drawn frames, not a second in which a busy device drew none.
+  var RESTED_FRAMES = 6; // samples, each from a frame of its own
+  var afterFrame = function (fn) {
+    requestAnimationFrame(function () {
+      setTimeout(fn, 0);
+    });
+  };
+  var next = function (f) {
+    f.timer = setTimeout(function () {
+      afterFrame(function () {
+        if (follow === f) tick();
+      });
+    }, STEP);
+  };
   var STRIP = 64; // px at most: a keyboard's suggestion strip, not a keyboard
   var follow = null;
   var verdict = function (f) {
@@ -395,22 +413,25 @@
     f.tops.push(top);
     f.samples.push(x);
     var now = performance.now();
-    if (Math.abs(top - last) > 1 || !keyboardUp()) f.still = now;
-    if (now - f.still >= REST) f.rested = true;
+    if (Math.abs(top - last) > 1 || !keyboardUp()) {
+      f.still = now;
+      f.quiet = 0;
+    } else f.quiet++;
+    if (now - f.still >= REST && f.quiet >= RESTED_FRAMES) f.rested = true;
     if (f.rested || now - f.start >= LIMIT) {
       follow = null;
       verdict(f);
       return;
     }
-    f.timer = setTimeout(tick, STEP);
+    next(f);
   };
   var start = function (el) {
     if (follow) clearTimeout(follow.timer);
     var now = performance.now();
     var first = sample(el);
-    follow = { el: el, tops: [first.top], samples: [first], start: now, still: now, rested: false };
+    follow = { el: el, tops: [first.top], samples: [first], start: now, still: now, quiet: 0, rested: false };
     say('bw-kb wait');
-    follow.timer = setTimeout(tick, STEP);
+    next(follow);
   };
   // Focus starts following; the keyboard showing (or the view resizing)
   // after a verdict follows the same field again.
