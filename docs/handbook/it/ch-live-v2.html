@@ -19,7 +19,7 @@
   <p class="steps-title">I pulsanti in basso</p>
   <ul>
     <li><b class="ui">Prev</b> e <b class="ui">Next</b> portano al brano precedente e al successivo. Su uno schermo stretto sono solo frecce.</li>
-    <li>Il pulsante al centro cambia secondo il momento. Per l'admin che guida è <b class="ui">Play</b>, <b class="ui">Stop</b>, oppure <b class="ui">Leading</b> su un brano senza BPM (vedi <a data-ref="live-v2-lead-a-song">Guidare un brano: Play, Sync here e tap tempo</a>).</li>
+    <li>Il pulsante al centro cambia secondo il momento. Per l'admin che guida è <b class="ui">Play</b>, <b class="ui">Stop</b> (in prova, <b class="ui">Pause</b>), oppure <b class="ui">Leading</b> su un brano senza BPM (vedi <a data-ref="live-v2-lead-a-song">Guidare un brano: Play, Sync here e tap tempo</a>).</li>
     <li>Per un membro è <b class="ui">Following</b>, <b class="ui">Back now</b> oppure <b class="ui">Follow</b> (vedi <a data-ref="live-v2-follow-the-leader">Seguire il leader, guardare avanti e tornare</a>).</li>
   </ul>
   <p class="steps-title">Sopra il brano</p>
@@ -67,7 +67,7 @@
     <li>L'admin va al brano con <b class="ui">Next</b>, <b class="ui">Prev</b> o dalla setlist.</li>
     <li>Tocca <b class="ui">Play</b>. Sotto si legge il tempo del count-in, per esempio “Count-in · 100 BPM”.</li>
     <li>Il count-in scorre su ogni telefono. Sull'ultimo movimento lo schermo mostra <b class="ui">First chord</b> con l'accordo su cui partire.</li>
-    <li>Il brano parte dalla battuta 1 per tutti. Il pulsante ora è <b class="ui">Stop</b>: toccandolo si ferma il count-in o il brano per tutta la band.</li>
+    <li>Il brano parte dalla battuta 1 per tutti. Il pulsante ora è <b class="ui">Stop</b>: toccandolo si ferma il count-in o il brano per tutta la band. In prova è <b class="ui">Pause</b>, poi <b class="ui">Resume</b> da quella battuta o <b class="ui">From the top</b>.</li>
   </ol>
   <ul>
     <li><b class="ui">Play</b> c'è su ogni brano con un BPM, anche con una base o mentre lo stage manager riproduce l'audio. Il file dello stage manager parte allineato alla battuta 1 della band, e sotto il pulsante si legge <b class="ui">Track + band</b> mentre quella traccia suona.</li>
@@ -254,7 +254,7 @@
   <p class="steps-title">Aprire Lyrics timing</p>
   <ol class="steps">
     <li>Nel Repertoire toccare il brano, poi <b class="ui">Editor</b>, quindi <b class="ui">Expert</b> e la scheda <b class="ui">Timing</b>.</li>
-    <li>Toccare <b class="ui">Lyrics timing</b>. La riga mostra cosa è salvato: <b class="ui">Estimated from the song’s length.</b> (stimate), <b class="ui">Synced: tapped along with the track</b> (segnate a tempo) oppure <b class="ui">Synced: bars per line</b> (battute per riga).</li>
+    <li>Toccare <b class="ui">Lyrics timing</b>. La riga mostra cosa è salvato: <b class="ui">Estimated from the song’s length.</b> (stimate), <b class="ui">Synced: tapped along with the track</b> (segnate a tempo), <b class="ui">Synced: bars per line</b> (battute per riga) oppure <b class="ui">Synced: times from a .lrc file</b> (tempi da un file .lrc, vedi <a data-ref="import-chords-and-lyrics">Importare accordi e testi in un brano</a>).</li>
   </ol>
   <p class="steps-title">Toccare a tempo sulla traccia</p>
   <ol class="steps">
@@ -265,10 +265,21 @@
     <li>Serve una pausa? Chiudendo (X, Indietro o un tocco fuori) compare la domanda, per esempio “Save 12 lines?”. <b class="ui">Save and finish later</b> conserva i tocchi su questo dispositivo, e riaprendo <b class="ui">Lyrics timing</b> si riparte dalla riga successiva. <b class="ui">Keep going</b> resta, <b class="ui">Discard</b> li scarta.</li>
   </ol>
   <figure class="shot" data-shot="live-v2-sync-lines" data-device="phone"><figcaption>Lyrics timing mentre suona la traccia: tre righe segnate, la successiva sul pulsante grande.</figcaption></figure>
+  <p class="steps-title">Spostare tutte le righe insieme</p>
+  <ol class="steps">
+    <li>Le righe si accendono tutte un po’ troppo presto o troppo tardi? Aprire <b class="ui">Lyrics timing</b> su un brano segnato sulla sua traccia: sotto i pulsanti c’è <b class="ui">Move all lines</b>.</li>
+    <li>Toccare <b class="ui">Play</b>, o una riga dell’elenco per partire da poco prima. <b class="ui">Lit in Live now</b> mostra la riga che Live accenderebbe in quel momento.</li>
+    <li>Toccare 0.1 s o 0.5 s sotto <b class="ui">Earlier</b> (prima) o <b class="ui">Later</b> (dopo) finché è giusto, poi <b class="ui">Save</b>.</li>
+  </ol>
   <p class="steps-title">Senza traccia: battute per riga</p>
   <ol class="steps">
     <li>Senza registrazione, con una che questo dispositivo non riesce a riprodurre, o in <b class="ui">Bars per line</b>, ogni riga ha − e + per dire quante battute dura, dalla battuta 1. Si parte dalla stima di Live.</li>
     <li>Toccare <b class="ui">Save</b>. <b class="ui">Use the estimate</b> toglie i tempi salvati.</li>
+  </ol>
+  <p class="steps-title">Due voci insieme</p>
+  <ol class="steps">
+    <li>Quando due cantanti si sovrappongono, in <b class="ui">Bars per line</b> attivare <b class="ui">Together</b> tra le loro due righe (c’è quando due righe vicine hanno voci diverse, segnate nel testo). Restano accese tutte e due finché inizia la riga dopo o un assolo, ognuna con i suoi accordi.</li>
+    <li>Toccare <b class="ui">Save</b>. L’inizio delle righe non cambia.</li>
   </ol>
   <aside class="note tip">I tempi del testo contano dalla battuta 1 e seguono i cambi di tempo: se la traccia ha un conteggio iniziale, impostare prima la battuta 1 in <b class="ui">Tempo changes</b>. Un cambio di tempo in seguito non li perde, e nemmeno una modifica del testo: salvandolo l'app dice “Saved. Timing kept”, oppure nomina le nuove righe da segnare di nuovo. Il passo ha bisogno del testo: senza dice <b class="ui">“Needs the lyrics: add them in Words.”</b></aside>
   <aside class="note tip">Una registrazione tagliata ad alcune sezioni (vedi <a data-ref="live-v2-track-sections">Segnare le parti del brano che suona una registrazione tagliata</a>) non si può segnare a tempo: usare <b class="ui">Bars per line</b>. Le righe segnate prima di segnarne le parti del brano vanno segnate di nuovo.</aside>

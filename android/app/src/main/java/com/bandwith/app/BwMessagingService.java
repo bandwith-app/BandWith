@@ -7,6 +7,8 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.os.Bundle;
+import android.service.notification.StatusBarNotification;
 
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
@@ -47,11 +49,29 @@ public class BwMessagingService extends MessagingService {
             default:
                 break;
         }
+        // Only here, once the account is checked: another one's notices are not touched.
+        if ("1".equals(data.get("silent")) && "icon_number".equals(data.get("kind"))) {
+            clearShade(data);
+            return;
+        }
         if ("1".equals(data.get("silent")) || inForeground()) {
             super.onMessageReceived(message);
             return;
         }
         show(message, data);
+    }
+
+    /** Read, deleted or withdrawn elsewhere: off this phone's shade too (PushShade). */
+    private void clearShade(Map<String, String> data) {
+        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null) return;
+        PushShade push = new PushShade(data.get("gone"), data.get("gone_messages"), data.get("gone_chats"), data.get("icon_number"), data.get("counted_at"));
+        for (StatusBarNotification shown : manager.getActiveNotifications()) {
+            Bundle about = shown.getNotification().extras;
+            if (push.goes(about.getString(PushShade.NOTICE), about.getString(PushShade.MESSAGE), about.getString(PushShade.CHAT), about.getLong(PushShade.SENT, shown.getPostTime()))) {
+                manager.cancel(shown.getTag(), shown.getId());
+            }
+        }
     }
 
     private boolean inForeground() {
@@ -93,6 +113,11 @@ public class BwMessagingService extends MessagingService {
             PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE
         );
 
+        Bundle about = new Bundle();
+        about.putString(PushShade.NOTICE, data.get("notification_id"));
+        about.putString(PushShade.CHAT, data.get("chat_id") != null ? data.get("chat_id") : data.get("chatId"));
+        about.putString(PushShade.MESSAGE, data.get("message_id"));
+        about.putLong(PushShade.SENT, message.getSentTime() > 0 ? message.getSentTime() : System.currentTimeMillis());
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, channelFor(manager, data.get("channel_id")))
             .setSmallIcon(R.drawable.ic_stat_notification)
             .setColor(0xFF050505)
@@ -100,6 +125,7 @@ public class BwMessagingService extends MessagingService {
             .setContentText(body)
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
+            .addExtras(about)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDefaults(NotificationCompat.DEFAULT_SOUND)
             .setContentIntent(tap);

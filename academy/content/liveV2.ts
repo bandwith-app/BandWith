@@ -38,7 +38,7 @@ export const liveV2Articles: Article[] = [
         title: "The buttons at the bottom",
         items: [
           "**Prev** and **Next** go to the previous and the next song. On a narrow screen they are arrows only.",
-          "The button in the middle changes with the moment. For the admin who leads it is **Play**, **Stop**, or **Leading** on a song with no BPM (see [[live-v2-lead-a-song]]).",
+          "The button in the middle changes with the moment. For the admin who leads it is **Play**, **Stop** (in a rehearsal, **Pause**), or **Leading** on a song with no BPM (see [[live-v2-lead-a-song]]).",
           "For a member it is **Following**, **Back now** or **Follow** (see [[live-v2-follow-the-leader]]).",
         ],
       },
@@ -136,7 +136,7 @@ export const liveV2Articles: Article[] = [
           "Go to the song with **Next**, **Prev** or the setlist.",
           "Tap **Play**. Under it you read the tempo of the count-in, for example “Count-in · 100 BPM”.",
           "Watch the count-in: it runs on every phone. On its last beat the screen shows **First chord** with the chord to start on.",
-          "Play: the song starts on bar 1 for everyone. The button is now **Stop**. Tap it to stop the count-in or the song for the whole band.",
+          "Play: the song starts on bar 1 for everyone. The button is now **Stop**. Tap it to stop the count-in or the song for the whole band. In a rehearsal it is **Pause**, then **Resume** from that bar or **From the top** (see [[stage-mode]]).",
         ],
       },
       {
@@ -520,7 +520,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "steps",
         title: "Open Lyrics timing",
-        items: ["In the Repertoire, tap the song, tap **Editor**, then **Expert** and the **Timing** tab.", "Tap **Lyrics timing**. The row shows what is saved: **Estimated from the song’s length.**, **Synced: tapped along with the track** or **Synced: bars per line**."],
+        items: ["In the Repertoire, tap the song, tap **Editor**, then **Expert** and the **Timing** tab.", "Tap **Lyrics timing**. The row shows what is saved: **Estimated from the song’s length.**, **Synced: tapped along with the track**, **Synced: bars per line** or **Synced: times from a .lrc file** (see [[import-chords-and-lyrics]])."],
       },
       {
         type: "steps",
@@ -530,8 +530,25 @@ export const liveV2Articles: Article[] = [
       { type: "shot", id: "live-v2-sync-lines", caption: "Lyrics timing while the track plays: three lines tapped, the next one on the big button." },
       {
         type: "steps",
+        title: "Move all the lines together",
+        items: [
+          "The lines light a touch too early or too late, all of them? Open **Lyrics timing** on a song timed on its track: under the buttons there is **Move all lines**.",
+          "Tap **Play**, or a line of the list to start just before it. **Lit in Live now** shows the line Live would light at that moment.",
+          "Tap 0.1 s or 0.5 s under **Earlier** or **Later** until it is right, then tap **Save**.",
+        ],
+      },
+      {
+        type: "steps",
         title: "No track: bars per line",
         items: ["Without a recording, with one this device can’t play, or in **Bars per line**, each line has − and + to say how many bars it lasts, from bar 1. It starts from Live's estimate.", "Tap **Save**. **Use the estimate** removes a saved timing."],
+      },
+      {
+        type: "steps",
+        title: "Two voices at once",
+        items: [
+          "When two singers overlap, in **Bars per line** turn on **Together** between their two lines (it's there when neighboring lines have different voices, marked in the lyrics). Both stay lit until the next line or a solo starts, each with its own chords.",
+          "Tap **Save**. Where the lines start doesn't change.",
+        ],
       },
       {
         type: "note",

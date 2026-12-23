@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import {
   ArrowUpRight,
@@ -31,11 +31,11 @@ import {
 import { springs } from '@/styles/motion';
 import { EventData } from './EventCard';
 import { WeatherWidget } from '@/app/components/ui/WeatherWidget';
-import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 import { isOwedPayout } from '@/lib/payoutsDue';
 import { supabase } from '@/lib/supabase';
 import { useBand } from '@/lib/BandContext';
 import { isStageManager, stageManagerChoices } from '@/lib/stageManager';
+import { startOf } from '@/lib/stageResume';
 import { setEventStageManager } from '@/lib/services/stageManager';
 import { StageManagerRow } from '@/app/components/event/StageManagerRow';
 import { personName } from '@/lib/personName';
@@ -61,6 +61,7 @@ import { payNote } from '@/lib/payLinks';
 import { StatementSheet } from '@/app/components/event/StatementSheet';
 import { payoutState, sharesLocked, type PayoutDetails } from '@/lib/payouts';
 import { distanceUnitFor, gigBandFund, moneyWithCents } from '@/lib/gigExpenses';
+import { onceOnGig } from '@/lib/moneyFlow';
 import { AddToCalendar } from '@/app/components/calendar/AddToCalendar';
 import { ShareGigSheet } from '@/app/components/event/ShareGigSheet';
 import { usePublicGig } from '@/app/components/event/usePublicGig';
@@ -129,11 +130,11 @@ import {
   findBandConflict,
 } from '@/app/components/event/PersonalGigParts';
 import { FeePayoutsContent } from '@/app/components/event/FeePayoutsContent';
-import { useEventTasks } from '@/lib/services/eventTasks';
-import { EventTaskList } from '@/app/components/event/EventTaskList';
+import { useGigTodos } from '@/lib/services/gigTodos';
+import { GigTodos } from '@/app/components/tasks/GigTodos';
 import { useGigRehearsals } from '@/lib/services/rehearsalSubs';
 import { RehearsalSubsSection } from '@/app/components/rehearsal/RehearsalSubsSection';
-import { bandTaskPeople } from '@/app/components/tasks/TaskAssignees';
+import { bandTaskPeople, mergeTaskPeople } from '@/app/components/tasks/people';
 import { isGigOver, isLiveDay, wallClockIn } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
 import { computeReadiness, hasLyricsOrChart, notNeededOf, riderReadinessInput } from '@/lib/readiness';
@@ -711,9 +712,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   }, [isAdmin, isPersonalGig, eventType, userResponse, onCloseProp]);
 
   // Event to-dos (from the create form or a task template).
-  const { tasks: eventTasks, loaded: tasksLoaded, toggle: toggleEventTask, error: eventTasksError, reload: reloadTasks } = useEventTasks(
-    isPersonalGig ? null : event.eventId,
-  );
+  const todos = useGigTodos(isPersonalGig ? null : event.eventId, { date: event.date, title: event.title, openedAs: editedAs(event) });
+  const { tasks: eventTasks, reload: reloadTasks } = todos;
+  // Read before, no signal now (or being read again): the list on screen is good, and the offline bar already says so.
+  const eventTasksError = todos.loaded && (!online || todos.loading) ? null : todos.error;
+  const todosUnread = useRef(false);
+  todosUnread.current = !!todos.error;
+  // Before the paint: the error is not on screen for a moment as the signal comes back.
+  useLayoutEffect(() => {
+    if (online && todosUnread.current) void reloadTasks();
+  }, [online, reloadTasks]);
+  /** "Add a to-do" asked for from elsewhere on the page: its field, in view. */
+  const [askTodo, setAskTodo] = useState(0);
   const tasksDone = eventTasks.filter((task) => task.is_completed).length;
 
   // Admins edit a band gig or a rehearsal right here, one card at a time
@@ -766,7 +776,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     },
     onToast,
     reloadMembers,
-    reloadTasks,
   });
   // The fee and lineup sheets start from this person's own fees still waiting to be sent (282).
   const feesWaiting = useWaitingFees(canEditOverview ? event.eventId : null, reloadMembers);
@@ -785,6 +794,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const openEdit = (card: EditCard) => {
     haptic.tap();
     setActiveSheet(null);
+    // To-dos have no sheet: they are written on the page.
+    if (card === 'tasks') return setAskTodo((n) => n + 1);
     if (editCard && editCard !== card) setSwitchTo(card);
     else setEditCard(card);
   };
@@ -808,6 +819,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // Waits for the role and, for lineup and fee, the lineup (no editor for who can't edit).
     if (!canEditOverview || ((askedEdit === 'lineup' || askedEdit === 'fee') && !lineupReady)) return;
     setAskedEdit(null);
+    if (askedEdit === 'tasks') return setAskTodo((n) => n + 1);
     // Another editor open: it asks about what was typed first.
     if (editCard && editCard !== askedEdit) setSwitchTo(askedEdit);
     else setEditCard(askedEdit);
@@ -1241,6 +1253,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const regiaBridge = useRef<StageRegiaBridge>({});
   // Follow the tempo and the count-in read the checked line timing and the length in seconds.
   const stageSongs = useMemo(() => setlistSongs.map(stageSongOf), [setlistSongs]);
+  // Live closed (or the app) and opened again tonight: on the song where it was. By date too: a
+  // weekly rehearsal's nights share the event.
+  const liveResume = useMemo(
+    () => (event.eventId ? { id: `${event.eventId}:${event.date}`, start: startOf(event.date, event.timeSet === false ? undefined : event.time) } : undefined),
+    [event.eventId, event.date, event.timeSet, event.time],
+  );
   const stageLive = useStageLive({
     eventId: isPersonalGig ? undefined : event.eventId,
     setlistId: event.setlistId,
@@ -1251,6 +1269,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     session: sessionBridge,
     regia: regiaBridge,
     v2: liveV2,
+    resume: liveResume,
   });
   // Stage manager mode: a device wired to the mixer (an admin's, or the
   // member's named for this event) plays the songs' audio; Play moves the
@@ -1260,7 +1279,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     return me?.name?.trim().split(/\s+/)[0] ?? null;
   }, [currentUserId, dbMembers]);
   // Live v2: the file starts where the shared playhead says (count-in, then bar 1 on the downbeat).
-  const regiaCue = useRegiaCue(liveV2, stageLive.playhead, stageLive.songs);
+  const regiaCue = useRegiaCue(liveV2, stageLive.playhead, stageLive.songs, stageLive.countIn?.state);
   const stageRegia = useStageRegia({
     cue: regiaCue,
     eventId: isPersonalGig ? undefined : event.eventId,
@@ -1322,10 +1341,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Names for the tasks' "who does it" (235): the band, then the lineup (subs too).
   const taskPeople = useMemo(() => {
     const roster = (bands ?? []).find((b) => b.id === event.band_id) ?? (selectedBand?.id === event.band_id ? selectedBand : undefined);
-    const names = new Map<string, string>();
-    for (const p of bandTaskPeople(roster?.members, t('Member'))) names.set(p.id, p.name);
-    for (const m of resolvedMembers) if (m.userId && !names.has(m.userId)) names.set(m.userId, m.name);
-    return names;
+    return mergeTaskPeople(
+      bandTaskPeople(roster?.members, t('Member')),
+      resolvedMembers.filter((m) => m.userId).map((m) => ({ id: m.userId as string, name: m.name })),
+    );
   }, [bands, selectedBand, event.band_id, resolvedMembers, t]);
   // Who is the stage manager: admins name a member (or keep it to themselves); the member named is told.
   const stageChoices = useMemo(() => {
@@ -1730,7 +1749,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const primaryBarRef = useToastClear();
 
   // A notification opens the page on one thing (EventSpots): not before what loads above it is there.
-  const pageSettled = !setlistLoading && !membersLoading && !riderStage.loading && (isPersonalGig || !!tasksLoaded);
+  const pageSettled = !setlistLoading && !membersLoading && !riderStage.loading && (isPersonalGig || todos.loaded || (!!todos.error && !todos.loading));
   const lineupFailed = (!!membersError || !!membersStale) && 'failed';
   const riderSays: SpotLoaded = riderStage.loading
     ? false
@@ -2058,10 +2077,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const payoutTotal = activeMembers.reduce((sum, m) => sum + (Number(m.fee) || 0), 0);
   // Plan F2: the band fund also pays the gig's expenses (admins only), and
   // can go below zero.
-  const expenseTotal = gigExpenses.expenses.reduce((n, e) => n + e.amount, 0);
+  // A musician's pay typed again as an expense is in the payouts already: left out, as Money flow and Analytics do.
+  const countedOnce = onceOnGig(
+    { id: event.eventId ?? '', title: event.title || '', date: occurrenceDate(event.date) || '', status: gigCancelled ? 'cancelled' : (event.status || 'confirmed').toLowerCase(), type: 'gig' },
+    activeMembers,
+    gigExpenses.expenses,
+  );
+  const spent = gigExpenses.expenses.filter((e) => !countedOnce[e.id]);
+  const expenseTotal = spent.reduce((n, e) => n + e.amount, 0);
   // Audit 12-15 D-15: a booked sub is paid out of the band fee too.
   const subsBooked = canSeeSubs ? bookedSubs(deputyRequests) : [];
-  const bandFund = gigBandFund(bandFeeNum, payoutTotal + subsBooked.reduce((n, s) => n + s.fee, 0), gigExpenses.expenses);
+  const bandFund = gigBandFund(bandFeeNum, payoutTotal + subsBooked.reduce((n, s) => n + s.fee, 0), spent);
   const bandFundPct = bandFeeNum > 0 && bandFund > 0 ? Math.round((bandFund / bandFeeNum) * 100) : null;
   const canAddExpense = isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id && !!event.eventId;
   const deleteExpense = async (id: string) => {
@@ -2080,6 +2106,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const expenseProps = canAddExpense
     ? {
         expenses: gigExpenses.expenses,
+        countedOnce,
         onAddExpense: () => setExpenseOpen(true),
         onDeleteExpense: deleteExpense,
         onEditExpense: (id: string) => {
@@ -2216,7 +2243,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // Not read (no signal): the check stays out rather than say "No rider yet".
     rider: showRiderStage && riderStage.riderRead ? riderReadinessInput(riderStage.rider, !!riderStage.changedAfterAgreed) : undefined,
     contract: isAdmin && hasRiderStage ? gigContract : undefined,
-    tasks: eventTasks,
+    // Not read (no signal): only their own may be here, never "all done".
+    tasks: todos.loaded ? eventTasks : [],
     // The deposit is the band's money: admins only.
     deposit: isAdmin ? { amount: depositAmount, paid: !!event.depositPaid } : undefined,
     notNeeded,
@@ -2381,6 +2409,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       : undefined;
   // Members of a rehearsal: one chat button (Drop out is in Options).
   const memberRehearsal = isRehearsal && !isAdmin && !isPersonalGig;
+  // Here for a to-do, not in the lineup: the event's chat is for the lineup, its admins and who created it (181, 193).
+  const outsideLineup =
+    !isAdmin && !isPersonalGig && canRespond === false && event.createdBy !== currentUserId && !!dbMembers && !membersError && !dbMembers.some((m) => m.userId === currentUserId);
+  const inChat = isAdmin || (userResponse === 'accepted' && !outsideLineup);
 
   // ─── Rehearsal studio cost ───
   const roomLabel = shortPlace(event.venueName || event.location) || '';
@@ -2814,11 +2846,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             read={spotsRead}
             failed={spotsFailed}
             shown={{ tab, sheet: activeSheet, rider: riderOpen }}
-            loaded={{ answer: canRespond !== false, lineup: lineupReady && !membersLoading ? true : lineupFailed, subs: subsRead, todos: !!tasksLoaded && (eventTasksError ? 'failed' : true), rider: riderSays, readiness: readinessLoaded || lineupFailed }}
+            loaded={{ answer: canRespond !== false, lineup: lineupReady && !membersLoading ? true : lineupFailed, subs: subsRead, todos: todos.error && !todos.loading ? 'failed' : todos.loaded, rider: riderSays, readiness: readinessLoaded || lineupFailed }}
             onGo={(place) => {
               if (place.tab) setGigTab(place.tab);
               setActiveSheet(place.sheet ?? null);
               setRiderOpen(!!place.rider);
+              if (place.findSub) setDeputyFor(resolvedMembers.find((m) => m.userId === place.findSub) ?? null);
             }}
           />
 
@@ -3196,7 +3229,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       )}
                       {expenseTotal > 0 && (
                         <KeyValueRow
-                          label={t('Expenses ({count})', { count: gigExpenses.expenses.length })}
+                          label={t('Expenses ({count})', { count: spent.length })}
                           value={`−${formatMoneyCents(expenseTotal)}`}
                         />
                       )}
@@ -3578,16 +3611,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </section>
               )}
 
-              {/* ─── TASKS (band events with saved to-dos) ─── */}
-              {inOverview && !isPersonalGig && (eventTasks.length > 0 || canEditOverview || !!eventTasksError) && (
-                <section className="flex flex-col gap-6" {...spot('todo')} data-spot-around>
+              {/* ─── TO-DOS (band events): written, given and ticked right here ─── */}
+              {inOverview && !isPersonalGig && !!event.eventId && !!event.band_id && (eventTasks.length > 0 || canEditOverview || !!eventTasksError) && (
+                <section {...spot('todo')} data-spot-around className="flex flex-col gap-6">
                   <div className="flex flex-col gap-1">
-                    <SectionTitle
-                      title={t('TASKS')}
-                      actionLabel={canEditOverview ? t('EDIT') : undefined}
-                      onAction={canEditOverview ? () => openEdit('tasks') : undefined}
-                    />
-                    {eventTasks.length > 0 && (
+                    <SectionTitle title={t('TO-DOS')} />
+                    {eventTasks.length > 0 && todos.loaded && (
                       <span className="bw-label-sm text-muted-foreground">
                         {t('{done} of {total} done', { done: tasksDone, total: eventTasks.length })}
                       </span>
@@ -3601,26 +3630,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       </PillButton>
                     </div>
                   )}
-                  {eventTasks.length === 0 ? (
-                    // A read that failed is not "no tasks" (Try again above).
-                    eventTasksError ? null : (
-                    <button
-                      type="button"
-                      onClick={() => openEdit('tasks')}
-                      className="bg-card rounded-[16px] p-4 text-left bw-body-sm text-muted-foreground cursor-pointer"
-                    >
-                      {t('No tasks assigned yet.')}
-                    </button>
-                    )
-                  ) : (
-                    <EventTaskList
-                      tasks={eventTasks}
-                      people={taskPeople}
-                      meId={currentUserId}
-                      activeColor={isRehearsal ? 'var(--accent-rehearsal)' : 'var(--fg)'}
-                      onToggle={(id) => { haptic.tap(); toggleEventTask(id); }}
-                    />
-                  )}
+                  <GigTodos
+                    key={event.eventId}
+                    todos={todos}
+                    people={taskPeople}
+                    event={{ eventId: event.eventId, bandId: event.band_id, date: event.date, title: event.title }}
+                    meId={currentUserId}
+                    canEdit={canEditOverview}
+                    askAdd={askTodo}
+                    repeats={isRehearsal && !!event.is_recurring}
+                    activeColor={isRehearsal ? 'var(--accent-rehearsal)' : 'var(--fg)'}
+                  />
                 </section>
               )}
 
@@ -3705,14 +3725,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <div
                     className={cn(
                       'grid gap-3 w-full',
-                      isAdmin || userResponse === 'accepted' ? 'grid-cols-2' : 'grid-cols-1'
+                      inChat ? 'grid-cols-2' : 'grid-cols-1'
                     )}
                   >
                     <PillButton variant="outline" size="lg" onClick={() => setActiveSheet('setlist')}>
                       <Music className="w-4 h-4" />
                       {t('VIEW SETLIST')}
                     </PillButton>
-                    {(isAdmin || userResponse === 'accepted') && (
+                    {inChat && (
                       <PillButton variant="dark" size="lg" onClick={onChat}>
                         <MessageSquare className="w-4 h-4" />
                         {chatLabel}
@@ -3738,7 +3758,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     {isConfirming ? '...' : t('CONFIRM AS GIG')}
                   </PillButton>
                 </section>
-              ) : memberRehearsal && !(userResponse === 'accepted' || userResponse === 'maybe') ? null : (
+              ) : outsideLineup || (memberRehearsal && !(userResponse === 'accepted' || userResponse === 'maybe')) ? null : (
                 <section className={cn('flex flex-col items-center', spanUnder)}>
                   <PillButton variant="dark" size="lg" onClick={onChat}>
                     <MessageSquare className="w-4 h-4" />
@@ -3748,7 +3768,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
             </div>
             {/* The page's end clears the mini player; the bars below stay under it (gate 3, N4). */}
-            <MiniPlayerEndSpacer watch={`${showAnswerBar}-${!!(primary && primaryText)}`} />
             {/* ─── ANSWER BAR (an answer still to give: fixed at the bottom) ─── */}
             {showAnswerBar && (
               <section
@@ -4542,6 +4561,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             onToggle: stageLive.setFollowing,
             canTakeLead: stageLive.canTakeLead,
             takeLead: stageLive.takeLead,
+            startOver: stageLive.resumed ? stageLive.startOver : undefined,
+            leaderElsewhere: stageLive.leaderElsewhere,
           }}
           // Stage mode's Exit: it asks first while the band's audio, beat light or Play run (case 241).
           onClose={() => (stageExitRef.current ? stageExitRef.current() : setIsStageOpen(false))}
@@ -4665,7 +4686,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           kind={sheetKind}
           api={editApi}
           lineup={sheetLineup}
-          tasks={eventTasks}
           allEvents={allEvents}
           currentUserId={currentUserId}
           agreed={agreed}

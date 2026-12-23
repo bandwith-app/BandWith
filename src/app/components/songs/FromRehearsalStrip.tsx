@@ -11,7 +11,8 @@ import { PractiseNoteRow, shortDay } from '@/app/components/dashboard/ToPractise
 import { noteHeadline } from '@/app/components/dashboard/RehearsalNotes';
 import { openSuggestChange } from '@/lib/services/songSuggestions';
 import { updateSong } from '@/lib/services/songs';
-import { SONG_SAVED } from '@/lib/songEdit';
+import { lrcTimesFor, SONG_SAVED } from '@/lib/songEdit';
+import type { LineTiming } from '@/lib/lineTiming';
 import { closeLyrics } from '@/lib/lyrics';
 import { openToPractise } from '@/lib/toPractisePage';
 import { ChevronRight } from '@/app/components/icons';
@@ -32,7 +33,7 @@ export const FromRehearsalStrip: React.FC<{
   lyrics?: string | null;
   className?: string;
   /** An admin set a value on the song: the open song shows it at once (case 64). */
-  onSaved?: (patch: { bpm?: number; key?: string }) => void;
+  onSaved?: (patch: { bpm?: number; key?: string; line_timing?: LineTiming }) => void;
 }> = ({ songId, bandId, title, lyrics, className, onSaved }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id;
@@ -52,10 +53,20 @@ export const FromRehearsalStrip: React.FC<{
       return;
     }
     setApplied((s) => ({ ...s, [n.id]: 'saving' }));
-    const patch = c.kind === 'tempo' ? { bpm: c.bpm } : { key: c.key };
-    void updateSong(songId, patch).then(({ data, error }) => {
-      // Written only when the row came back (a quiet refusal writes nothing).
-      const ok = !error && !!data;
+    void (async () => {
+      const value = c.kind === 'tempo' ? { bpm: c.bpm } : { key: c.key };
+      let patch: typeof value & { line_timing?: LineTiming } = value;
+      let ok = false;
+      try {
+        // Lines timed by a .lrc file keep their moment of the recording with the new tempo.
+        const lines = 'bpm' in value ? await lrcTimesFor(songId, value) : null;
+        if (lines) patch = { ...value, line_timing: lines };
+        const { data, error } = await updateSong(songId, patch);
+        // Written only when the row came back (a quiet refusal writes nothing).
+        ok = !error && !!data;
+      } catch {
+        /* the timing couldn't be read: nothing written, Try again */
+      }
       setApplied((s) => ({ ...s, [n.id]: ok ? 'done' : 'error' }));
       if (!ok) return;
       // The open song and every list show the new value now, so a later save there starts from it.
@@ -65,7 +76,7 @@ export const FromRehearsalStrip: React.FC<{
       } catch {
         /* no window */
       }
-    });
+    })();
   };
 
   return (

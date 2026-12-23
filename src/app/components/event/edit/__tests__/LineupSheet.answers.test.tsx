@@ -35,7 +35,7 @@ const api = () => ({ saveFields: vi.fn(async () => null), saveLineup: vi.fn(asyn
 describe('case 80: Edit lineup shows the answers', () => {
   it("who can't make it reads so, with Find a sub; the others show Going", () => {
     const findSub = vi.fn();
-    render(<OverviewEditSheets card="lineup" onClose={() => {}} event={gig} kind="gig" api={api() as any} tasks={[]} lineup={lineup} onFindSub={findSub} />);
+    render(<OverviewEditSheets card="lineup" onClose={() => {}} event={gig} kind="gig" api={api() as any} lineup={lineup} onFindSub={findSub} />);
     const jonah = screen.getByRole('checkbox', { name: 'Jonah R.' }).parentElement as HTMLElement;
     expect(jonah.textContent).toContain("Can't make it");
     const leo = screen.getByRole('checkbox', { name: 'Leo M.' }).parentElement as HTMLElement;

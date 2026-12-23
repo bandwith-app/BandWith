@@ -1,7 +1,8 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { openRepertoire, openSong, songPage } from '../support/songs';
-import { serveTrack, steadyClock } from '../support/practice';
+import { cutText, largeText } from '../support/largeText';
+import { caseShot, serveTrack, steadyClock } from '../support/practice';
 
 /**
  * Practice follows the song (owner 12-18, "ok"): in the reader Practice
@@ -132,7 +133,7 @@ test('@smoke Practice: the lyrics follow the recording, lit and in view, in ever
   await expect(app.page.locator('[data-follow-now]')).toHaveCount(0);
 });
 
-test('Practice with no recording: Play counts in, then the song follows its BPM; Stop ends it', async ({ app }) => {
+test('Practice with no recording: Play counts in, then the song follows its BPM', async ({ app }) => {
   // "Last Train to Bay Ridge": 108 BPM, no recording. With no length its lines take two bars each
   // (with its 3:42 they spread over the whole song, a line every ~20 s).
   await app.editDb((db) => {
@@ -147,9 +148,82 @@ test('Practice with no recording: Play counts in, then the song follows its BPM;
   await expect(litLine(r)).toHaveAttribute('data-line', /^0:/, { timeout: 10_000 });
   // It moves on with the song: the second line about 4.4 s later (two bars at 108).
   await expect(litLine(r)).toHaveAttribute('data-line', '0:1', { timeout: 10_000 });
-  await r.getByRole('button', { name: app.t('Stop'), exact: true }).click();
-  await expect(r.locator('[data-follow-now]')).toHaveCount(0);
-  await expect(r.getByRole('button', { name: app.t('Play at {bpm} BPM, after a count-in', { bpm: 108 }) })).toBeVisible();
+});
+
+test('Practice with no recording: Pause keeps the place, Resume goes on from there, From the top starts over @smoke', async ({ app }, info) => {
+  test.slow();
+  // A bar of 2 s, two bars a line: the place moves, and there is time to look at it.
+  await app.editDb((db) => {
+    const song = (db.songs as { title: string; bpm?: number; duration_seconds?: number | null }[]).find((s) => s.title === 'Last Train to Bay Ridge')!;
+    Object.assign(song, { duration_seconds: null, bpm: 120 });
+  });
+  const r = await practise(app, 'Last Train to Bay Ridge');
+  const button = r.locator('[data-practice-tempo]');
+  await r.getByRole('button', { name: app.t('Play at {bpm} BPM, after a count-in', { bpm: 120 }) }).click();
+  await expect(button).toHaveAttribute('data-practice-tempo', 'pause', { timeout: 15_000 });
+  await caseShot(app, info.project.name, 'pause-1-playing');
+  await expect(litLine(r)).toHaveAttribute('data-line', '0:1', { timeout: 15_000 });
+  // A line lights 0.3 s before its bar (LINE_LEAD_MS), and Pause keeps the bar being played: into that bar first.
+  await app.page.waitForTimeout(600);
+  await r.getByRole('button', { name: app.t('Pause'), exact: true }).click();
+  const paused = r.getByTestId('practice-paused');
+  await expect(paused).toContainText(app.t('Paused'));
+  await expect(paused).toContainText(/\d/);
+  await expect(button).toHaveAccessibleName(app.t('Resume'));
+  // The place stays lit and in view, and nothing moves while it waits.
+  // (Which line: a slow computer may bring the tap when the next one is already on.)
+  const place = (await litLine(r).getAttribute('data-line'))!;
+  const lines = await r.locator('[data-line]').evaluateAll((els) => els.map((e) => e.getAttribute('data-line')));
+  expect(lines.indexOf(place)).toBeGreaterThan(0);
+  await expect(litLine(r)).toBeInViewport();
+  await app.page.waitForTimeout(2500);
+  await expect(litLine(r)).toHaveAttribute('data-line', place);
+  // Both ways to go on are whole on the screen, one of each.
+  for (const b of [button, paused.getByRole('button', { name: app.t('From the top'), exact: true })]) {
+    await expect(b).toHaveCount(1);
+    await expect(b).toBeInViewport({ ratio: 1 });
+  }
+  await app.check('Practice, paused at the BPM');
+  await caseShot(app, info.project.name, 'pause-2-paused');
+
+  await button.click();
+  await expect(r.getByTestId('practice-countin')).toBeVisible();
+  await expect(paused).toHaveCount(0);
+  await expect(litLine(r)).toHaveAttribute('data-line', place);
+  await caseShot(app, info.project.name, 'pause-3-counting-in');
+  // On from there: the lines after it, not the first again.
+  await expect.poll(async () => lines.indexOf(await litLine(r).getAttribute('data-line')), { timeout: 15_000 }).toBeGreaterThan(lines.indexOf(place));
+
+  await r.getByRole('button', { name: app.t('Pause'), exact: true }).click();
+  await expect(paused).toBeVisible();
+  await app.page.waitForTimeout(500);
+  await paused.getByRole('button', { name: app.t('From the top'), exact: true }).click();
+  await expect(r.getByTestId('practice-countin')).toBeVisible();
+  // With the count-in off it starts at once; paused, the choice to switch it back on is there too.
+  await r.getByRole('button', { name: app.t('Count-in off'), exact: true }).click();
+  await expect(litLine(r)).toHaveAttribute('data-line', '0:0', { timeout: 15_000 });
+  await expect(button).toHaveAttribute('data-practice-tempo', 'pause', { timeout: 15_000 });
+  // The song starts 0.7 s after the tap (START_LEAD_MS): before that there is no place to keep.
+  await app.page.waitForTimeout(1500);
+  await button.click();
+  await expect(paused).toBeVisible();
+  await expect(r.getByTestId('practice-countin')).toBeVisible();
+  // Two strips, and still the lit line under them.
+  await expect(litLine(r)).toBeInViewport({ ratio: 1 });
+  await caseShot(app, info.project.name, 'pause-5-paused-count-in-off');
+
+  // The words at 200%: where it is paused, and both ways to go on, read whole.
+  await largeText(app);
+  expect(await cutText(paused)).toEqual([]);
+  // The count-in's choices wrap inside their box.
+  const out = await r.getByTestId('practice-countin').evaluate((box) => {
+    const side = box.getBoundingClientRect().right;
+    return Array.from(box.querySelectorAll('button')).filter((b) => b.getBoundingClientRect().right > side).map((b) => b.textContent);
+  });
+  expect(out).toEqual([]);
+  await expect(paused.getByRole('button', { name: app.t('From the top'), exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(button).toBeInViewport({ ratio: 1 });
+  await caseShot(app, info.project.name, 'pause-4-text-200');
 });
 
 test('Practice: synced lines are followed as they were tapped, not estimated', async ({ app }) => {

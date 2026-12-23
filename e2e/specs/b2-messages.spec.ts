@@ -2,6 +2,7 @@ import { test, expect, type App } from '../fixtures';
 import { actionError, expectNoRawServerText, setWriteFaults, shot, toast } from '../support/b2';
 import { escapeRe, eventDetail, openCreate, openEvent, pickGigDate, SEED } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
+import { itemForm, openDetails } from '../support/gear';
 
 /**
  * Dec 20 feedback, block 2 "Messages": a new thing opens from its toast; a
@@ -122,7 +123,8 @@ test.describe('a gig answer refused', () => {
 test('@smoke 316: a gear save refused says it in words, with no database text', async ({ app }) => {
   await openHubPage(app, 'Gear & inventory');
   await visible(app, app.t('Edit {name}', { name: 'Shure SM58' })).first().click();
-  const form = app.page.getByRole('dialog', { name: app.t('Edit equipment') }).last();
+  const form = itemForm(app, 'Shure SM58');
+  await openDetails(app, form);
   const where = form.getByLabel(app.t('Location / who has it'));
   await expect(where).toBeVisible();
   await app.settle();

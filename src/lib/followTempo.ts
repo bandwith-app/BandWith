@@ -78,6 +78,8 @@ export function followContext(timeline: Timeline, lyrics: string | null | undefi
 export type FollowStatus =
   | { kind: 'starting' }
   | { kind: 'waiting' }
+  /** `held`: the section goes on repeating after Resume. */
+  | { kind: 'paused'; held?: boolean; label: string | null }
   | { kind: 'end' }
   | { kind: 'holding'; label: string | null }
   | { kind: 'last'; label: string | null }
@@ -92,6 +94,8 @@ export interface FollowFrame {
   lyricSection: number | null;
   /** Lyric line being sung ("section:line"), null between lines' sections (a solo). */
   line: string | null;
+  /** The line still being sung beside it, by another voice (lineOverlap.ts). Absent: none. */
+  held?: string;
   /** The one line above the song. */
   status: FollowStatus;
   /** The section being played (its name), and for the floor wedge's countdown. */
@@ -125,16 +129,19 @@ function lineIndex(ctx: FollowContext, pos: PlayheadPosition): number {
   return i >= 0 ? i : ctx.ownLines[j][0];
 }
 
-export function followFrame(ctx: FollowContext, pos: PlayheadPosition, state: Pick<PlayheadState, 'hold'>): FollowFrame {
+export function followFrame(ctx: FollowContext, pos: PlayheadPosition, state: Pick<PlayheadState, 'hold' | 'paused'>): FollowFrame {
   const { timeline } = ctx;
   const bar = timeline.bars[pos.bar];
   const sec = timeline.sections[pos.section];
   const label = cleanLabel(sec?.label ?? null);
   const li = lineIndex(ctx, pos);
-  const line = li >= 0 && ctx.lines[li] ? `${ctx.lines[li].section}:${ctx.lines[li].line}` : null;
+  const keyOf = (i: number) => (i >= 0 && ctx.lines[i] ? `${ctx.lines[i].section}:${ctx.lines[i].line}` : null);
+  const line = keyOf(li);
+  const held = pos.held != null ? keyOf(pos.held) : null;
   const chart = timeline.source === 'chart';
   let status: FollowStatus;
-  if (pos.before) status = { kind: 'starting' };
+  if (state.paused) status = { kind: 'paused', ...(state.hold ? { held: true } : {}), label };
+  else if (pos.before) status = { kind: 'starting' };
   else if (pos.waiting) status = { kind: 'waiting' };
   else if (pos.done) status = { kind: 'end' };
   else if (state.hold) status = { kind: 'holding', label };
@@ -145,6 +152,7 @@ export function followFrame(ctx: FollowContext, pos: PlayheadPosition, state: Pi
     chartSection: chart && bar ? bar.section : null,
     lyricSection: ctx.lyricOf[pos.section] ?? null,
     line,
+    ...(held ? { held } : {}),
     status,
     label,
     bar: pos.bar,

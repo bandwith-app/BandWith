@@ -54,6 +54,33 @@ describe('useChats', () => {
     expect(result.current.error).toBeTruthy();
   });
 
+  it('a count that could not be read: the one shown stays, the list is not taken as read, asked once more', async () => {
+    vi.useFakeTimers();
+    try {
+      const bad = { data: [{ ...chat('c1'), unread_count: 0, unread_unknown: true }], error: null };
+      getChats.mockResolvedValueOnce({ data: [{ ...chat('c1'), unread_count: 3 }], error: null });
+      const { result } = renderHook(() => useChats());
+      await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+      const first = result.current.readAt();
+      expect(first).toBeGreaterThan(0);
+      getChats.mockResolvedValue(bad);
+      await act(async () => { await result.current.refetch(); });
+      expect(result.current.chats[0].unread_count).toBe(3);
+      expect(result.current.readAt()).toBe(first);
+      const asked = getChats.mock.calls.length;
+      await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+      expect(getChats).toHaveBeenCalledTimes(asked + 1);
+      // Back in front, and it fails again: once more this time too.
+      await act(async () => { document.dispatchEvent(new Event('visibilitychange')); await vi.advanceTimersByTimeAsync(2000); });
+      const back = getChats.mock.calls.length;
+      expect(back).toBeGreaterThan(asked + 1);
+      await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+      expect(getChats).toHaveBeenCalledTimes(back + 1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('shows the last list from this device while offline', async () => {
     store.set('bw:me:global:chats_list', [chat('c9')]);
     getChats.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });

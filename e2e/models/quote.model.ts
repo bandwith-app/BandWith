@@ -13,7 +13,7 @@ import { defineLifecycle } from './lifecycle.ts';
  *   (QuotesExpanded.tsx handleSetOutcome; 105 bw_quote_link_set_outcome.)
  * - QuoteClientLink.tsx: an accepted quote shows Next steps: the deposit
  *   first when it asks for one, "Create gig" on the gig row (with no deposit
- *   to wait for, "Create gig from quote"), and "Prepare contract" (ContractsView form "Create contract",
+ *   to wait for, "Create gig from quote"), and "Prepare contract" (ContractsView page "Read it, then send it",
  *   "Performance agreement · {event}").
  * - convertQuoteToEvent / gigFromAcceptedQuote (quotes.ts): the gig is
  *   created confirmed and the quote keeps converted_to_event_id.
@@ -54,7 +54,7 @@ export const quote = defineLifecycle({
       on: { CREATE_GIG: 'gig', PREPARE_CONTRACT: 'contractForm' },
     },
     contractForm: {
-      see: '"Create contract" with the title "Performance agreement · 40th birthday party".',
+      see: '"Read it, then send it" with the title "Performance agreement · 40th birthday party".',
       on: { CREATE_CONTRACT: 'contract' },
     },
     contract: {
@@ -98,7 +98,7 @@ export const quote = defineLifecycle({
     CLIENT_ACCEPTS: { do: 'The client says yes by phone: tap Accepted ("Quote accepted. Next: create the gig.", with Undo); the quote stays open.' },
     CREATE_GIG: { do: 'Tap Create gig on the gig row of Next steps.' },
     PREPARE_CONTRACT: { do: 'Tap Prepare contract.' },
-    CREATE_CONTRACT: { do: 'Tap Create contract.' },
+    CREATE_CONTRACT: { do: 'Tap Save for later.' },
     OPEN_RIDER: { do: 'Open Rider & stage from the gig.' },
     REVERT: { do: 'Options → Revert to quote.' },
     KEEP_GIG: { do: 'Tap Keep the gig.' },

@@ -258,7 +258,12 @@
 /* Toasts and alerts sit at the bottom of the Display, above the fold band. */
 [data-bw-posture="tabletop"] .bw-toast,
 [data-bw-posture="tabletop"] [data-sonner-toaster] {
-  bottom: calc(var(--bw-display-bottom-inset) + 12px) !important;
+  bottom: calc(var(--bw-display-bottom-inset) + 12px + var(--bw-toast-lift, 0px)) !important;
+}
+
+/* A delete's Undo is up too: the other message sits above it here as well. */
+[data-bw-posture="tabletop"] .bw-undo-toast ~ [data-bw-toast-live] .bw-toast {
+  bottom: calc(var(--bw-display-bottom-inset) + 84px + var(--bw-toast-lift, 0px)) !important;
 }
 
 /* Duo in Laptop pose: the rail lies along the Deck's bottom edge (DuoRail),
@@ -645,23 +650,9 @@
   flex-shrink: 0;
   height: max(var(--bw-nav-clear, 0px), var(--bw-mini-player-clear, 0px));
 }
-/* The app's own column (Home, Calendar, Chat…) too: its end scrolls clear of
-   the player (release gate 3, N4: Duo closed, the last Quick actions row,
-   To-do lists · Contracts · Analytics, and the Calendar's "Past events
-   archive" stayed under it). A tab ends on its own spacer, which can sit in
-   content that overflows its box (the Calendar's), so the spacer grows; a
-   column without one gets the room after its content. */
-:root[data-bw-mini-player] .bw-end-spacer {
-  height: max(var(--content-bottom-clearance, 136px), var(--bw-mini-player-clear, 0px)) !important;
-}
-:root[data-bw-mini-player] .bw-pane-main:not(:has(.bw-end-spacer))::after {
-  content: '';
-  display: block;
-  flex-shrink: 0;
-  height: var(--bw-mini-player-clear, 0px);
-}
+/* Not the app's own column (Home, Calendar, Chat) or a gig: the music stops there (musicPlace.ts). */
 
-/* A page that ends on bars pinned at its bottom (a gig's Next step / RSVP): its end
+/* A page that ends on bars pinned at its bottom (a setlist's Practice): its end
    rests above the player, less what the bars already take (MiniPlayerEndSpacer). */
 .bw-player-end-spacer {
   height: 0;
@@ -1099,9 +1090,15 @@
 
 /* Messages sit above the tab bar, and above a bar of answers when the page has one
    (hooks/useToastClear): an error stays until it is closed, and never covers Accept / Decline
-   (Dec 20 feedback 271). On .bw-toast, not :root: the clearance changes with the pose. */
+   (Dec 20 feedback 271). On .bw-toast, not :root: the clearance changes with the pose.
+   --bw-toast-lift: over the row a notification just lit, a message goes above it (lib/spotlight.ts). */
 .bw-toast {
-  --bw-toast-bottom: calc(max(var(--content-bottom-clearance), var(--bw-answer-bar-h, 0px)) + 8px);
+  --bw-toast-bottom: calc(max(var(--content-bottom-clearance), var(--bw-answer-bar-h, 0px)) + 8px + var(--bw-toast-lift, 0px));
+}
+
+/* A delete's Undo is up too: the other message sits above it, both can be tapped. */
+.bw-undo-toast ~ [data-bw-toast-live] .bw-toast {
+  --bw-toast-bottom: calc(max(var(--content-bottom-clearance), var(--bw-answer-bar-h, 0px)) + 80px + var(--bw-toast-lift, 0px));
 }
 
 /* Minimal toasts centre on the content area, whichever side the rail is on. */
@@ -1157,6 +1154,15 @@ html[data-keyboard="open"] .bw-nav-bar {
    suggestions of its Location field; it comes back with the keyboard down. */
 html[data-keyboard="open"] .bw-poll-cta {
   display: none !important;
+}
+
+/* A gig's page: Open Live (or the answer) took the room of two rows right above
+   the keys, one wrong tap away from the to-do being written. Gone with the
+   keyboard, back after it. On iOS only once the keyboard covers the view: a
+   keyboard of its own (Bluetooth, a case) sends the same first event. */
+:root[data-platform="android"][data-keyboard="open"] :is(.bw-ed-primary-bar, .bw-ed-answer-bar),
+:root[data-keyboard="open"][data-keyboard-covers] :is(.bw-ed-primary-bar, .bw-ed-answer-bar) {
+  display: none;
 }
 
 /* Edit gig / rehearsal on a phone in landscape (~440 px tall): the header and

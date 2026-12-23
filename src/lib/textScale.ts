@@ -1,0 +1,35 @@
+/**
+ * The phone's text size (Android's font size setting) enlarges the app's words,
+ * not its boxes, and no media query tells. A word of a known size, out of sight,
+ * is measured instead. From 130% on the body carries `bw-large-text` and
+ * `--bw-text-scale`; src/styles/large-text.css lays out from there.
+ * Below that nothing is set: the page is exactly as drawn.
+ */
+const PROBE_PX = 20;
+const LARGE = 1.25;
+
+export function installTextScale(): () => void {
+  if (typeof ResizeObserver === 'undefined') return () => {};
+  const probe = document.createElement('span');
+  probe.setAttribute('aria-hidden', 'true');
+  probe.textContent = 'M';
+  probe.style.cssText = `position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;font-size:${PROBE_PX}px;line-height:1`;
+  document.body.append(probe);
+  const tell = () => {
+    const scale = Math.round((probe.offsetHeight / PROBE_PX) * 100) / 100;
+    const large = scale >= LARGE;
+    if (large) document.body.style.setProperty('--bw-text-scale', String(scale));
+    else document.body.style.removeProperty('--bw-text-scale');
+    if (document.body.classList.contains('bw-large-text') !== large) document.body.classList.toggle('bw-large-text', large);
+  };
+  const seen = new ResizeObserver(tell);
+  seen.observe(probe);
+  tell();
+  return () => {
+    seen.disconnect();
+    probe.remove();
+  };
+}
+
+/** Letters of the longest word: large-text.css keeps it on one line. */
+export const longestWord = (text: string) => Math.max(1, ...text.split(/[\s-]+/).map((w) => [...w].length));

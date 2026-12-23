@@ -200,10 +200,11 @@ test('@smoke Contracts on the Duo in Laptop pose: summary and filters above the 
   await app.check('Contracts, Duo laptop');
 });
 
-test('@smoke Contracts with the mini player on: the last card and "Create document" scroll clear of it (gate 2)', async ({ app }) => {
+test('@smoke Contracts after a song: its player is gone, nothing of it over the last card (gate 2; owner 12-22)', async ({ app }) => {
   // Release gate 2: with a recording loaded, the mini player floated over the last card of
-  // Contracts & docs and nothing scrolled it clear. A Drive link keeps the player up (with its
-  // error, its tallest state) without any audio.
+  // Contracts & docs. Since 12-22 the music belongs to the page it was started from: here it is gone,
+  // and so is the room kept for it. A Drive link keeps the player up (with its error, its tallest
+  // state) without any audio.
   const { page } = app;
   await page.route('**://drive.usercontent.google.com/**', (r) => r.fulfill({ status: 403, contentType: 'text/html', body: '<html>403</html>' }));
   await page.goto('/');
@@ -223,7 +224,7 @@ test('@smoke Contracts with the mini player on: the last card and "Create docume
   const player = page.getByRole('region', { name: app.t('Now playing') });
   await expect(player.getByRole('alert')).toBeVisible({ timeout: 15_000 });
   // Back to the Account hub (the song and Repertoire are full-screen pages on phones, panes
-  // elsewhere), until its Contracts row is where a finger can reach it. The player stays.
+  // elsewhere), until its Contracts row is where a finger can reach it.
   const contracts = hubRow(app, 'Contracts & docs');
   const reachable = async (l: ReturnType<typeof page.locator>) =>
     (await l.isVisible()) &&
@@ -249,7 +250,8 @@ test('@smoke Contracts with the mini player on: the last card and "Create docume
     await contracts.click();
     await app.settle();
   }
-  await expect(player).toBeVisible();
+  await expect(player).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.hasAttribute('data-bw-mini-player'))).toBe(false);
   const list = page.getByRole('list', { name: new RegExp(`^${app.t('Documents ({count})', { count: 0 }).replace(/\s*\(0\)$/, '')}`) }).filter({ visible: true });
   await expect(list).toBeVisible();
   const last = list.locator('li').last();
@@ -260,17 +262,7 @@ test('@smoke Contracts with the mini player on: the last card and "Create docume
     if (s) s.scrollTop = s.scrollHeight;
   });
   await app.settle();
-  const p = (await player.boundingBox())!;
-  const overlaps = (b: { x: number; y: number; width: number; height: number }) =>
-    b.x < p.x + p.width && b.x + b.width > p.x && b.y < p.y + p.height && b.y + b.height > p.y;
-  const card = (await last.boundingBox())!;
-  expect(overlaps(card), `last card ${JSON.stringify(card)} under the player ${JSON.stringify(p)}`).toBe(false);
-  const create = page.getByRole('button', { name: app.t('Create document') }).filter({ visible: true });
-  if (await create.count()) {
-    const c = (await create.first().boundingBox())!;
-    expect(overlaps(c), `"Create document" ${JSON.stringify(c)} under the player ${JSON.stringify(p)}`).toBe(false);
-  }
-  await app.check('Contracts, mini player on, scrolled to the end');
+  await app.check('Contracts, after a song, scrolled to the end');
 });
 
 test('@smoke Contracts: a card\'s "…" menu never opens over its own button, nor under the bar (gate 2, Duo Laptop)', async ({ app }) => {
@@ -315,10 +307,10 @@ test('@smoke Contracts: a card\'s "…" menu never opens over its own button, no
   expect(covered, 'menu items over their own "…", or under something else').toEqual([]);
 });
 
-test('@smoke Home, Calendar, Chat and a gig’s detail with the mini player on (its error state too): their end scrolls clear of it (gate 3, N4)', async ({ app }) => {
+test('@smoke a song’s page with the mini player on (its error state): its end scrolls clear of it; Home, Calendar, Chat and a gig have no player over them (gate 3, N4; owner 12-22)', async ({ app }) => {
   // Release gate 3, 12-03: Duo closed, a recording playing, Home scrolled to the very end: the last
-  // Quick actions row (To-do lists, Contracts, Analytics) stayed under the mini player. #464 gave the
-  // hub pages its clearance; the app's own column (Home, Calendar, Chat…) had none.
+  // Quick actions row (To-do lists, Contracts, Analytics) stayed under the mini player. Since 12-22 the
+  // music stops when its page is left: the player rests over that page only, and no other.
   const { page } = app;
   await page.route('**://drive.usercontent.google.com/**', (r) => r.fulfill({ status: 403, contentType: 'text/html', body: '<html>403</html>' }));
   await page.goto('/');
@@ -362,6 +354,21 @@ test('@smoke Home, Calendar, Chat and a gig’s detail with the mini player on (
     }, p);
     for (const h of hidden) under.push(`${label}: ${h} within 12 px of the player ${Math.round(p.y)}–${Math.round(p.y + p.height)}`);
   };
+  await app.settle();
+  const song = page.locator('.bw-pane-detail').filter({ has: songPage(app) }).or(songPage(app)).filter({ visible: true }).first();
+  await song.evaluate((d) => {
+    let up: HTMLElement | null = d as HTMLElement;
+    const scrolls = (el: HTMLElement) => /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1;
+    const inside = [d as HTMLElement, ...Array.from(d.querySelectorAll<HTMLElement>('*'))].filter(scrolls).sort((x, y) => y.clientHeight - x.clientHeight)[0];
+    while (up && !scrolls(up)) up = up.parentElement;
+    (inside ?? up ?? (d as HTMLElement)).setAttribute('data-e2e-song', '');
+  });
+  const songScroll = page.locator('[data-e2e-song]');
+  await songScroll.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await app.settle();
+  await endsClear('The song', songScroll);
+  expect(under, 'the end of the song under the mini player').toEqual([]);
+
   for (const tab of ['Home', 'Calendar', 'Chat']) {
     // Back out of the song and Repertoire (full-screen pages on phones) until the tab can be tapped.
     // Chat's tab reads "Chat, 2 unread" with messages waiting.
@@ -387,107 +394,11 @@ test('@smoke Home, Calendar, Chat and a gig’s detail with the mini player on (
     }
     await go.click();
     await app.settle();
-    await expect(player).toBeVisible();
-    const main = page.locator('.bw-pane-main').filter({ visible: true }).first();
-    await main.evaluate((el) => (el.scrollTop = el.scrollHeight));
-    await app.settle();
-    await endsClear(tab, main);
+    await expect(player).toHaveCount(0);
   }
 
-  // A gig's detail (Rider & stage, the gate's page): its end clears the player too, the player
-  // resting on the pinned Next step bar ("Complete: setlist, rider +1"), which stays under it.
   await page.keyboard.press('Escape');
   await openEvent(app, SEED.corporateGig);
-  const detail = eventDetail(app);
-  const rider = detail.getByRole('tab', { name: new RegExp(`^${app.t('Rider & stage')}`, 'i') }).filter({ visible: true });
-  if (await rider.count()) await rider.first().click();
-  await app.settle();
-  await expect(detail.getByTestId('ed-primary-bar')).toBeVisible();
-  // The page scrolls, or in Laptop pose the sheet on the Deck does (the page stays put).
-  await detail.evaluate((d) => {
-    const box = Array.from(d.querySelectorAll<HTMLElement>('.bw-ed-scroll, .bw-ed-sheet')).find((el) => /(auto|scroll)/.test(getComputedStyle(el).overflowY));
-    box?.setAttribute('data-e2e-scroller', '');
-  });
-  const scroll = detail.locator('[data-e2e-scroller]');
-  await scroll.evaluate((el) => (el.scrollTop = el.scrollHeight));
-  await app.settle();
-  await endsClear('Gig detail', scroll);
-  expect(under, 'the end of a page under the mini player').toEqual([]);
-});
-
-test('@smoke Laptop pose, the mini player up (its error state too): nothing on the Deck stays under it, Home and Calendar (gate 3, N7)', async ({ app }) => {
-  // Final re-gate on f36b8f50c, Duo in Laptop pose: the Deck (the lower half) kept room for the tab bar
-  // only. Under the player sat Home's View analytics and Calendar's Past events archive; under the
-  // taller error player, Home's Create tiles (Gig, Rehearsal, Quote) and Calendar's Gig / Rehearsal too.
-  test.skip(test.info().project.name !== 'duo-laptop', 'the Laptop pose only');
-  const { page } = app;
-  await page.route('**://drive.usercontent.google.com/**', (r) => r.fulfill({ status: 403, contentType: 'text/html', body: '<html>403</html>' }));
-  await page.goto('/');
-  await expect(page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
-  await expect.poll(() => page.evaluate(() => !!localStorage.getItem('bw-demo-db-v7')), { timeout: 30_000 }).toBe(true);
-  await page.evaluate(() => {
-    const k = 'bw-demo-db-v7';
-    const db = JSON.parse(localStorage.getItem(k) || '{}');
-    db.songs.find((x: { title: string }) => x.title === 'Paper Boats').audio_url = 'https://drive.google.com/file/d/1abcdefghijklmnopqrstu/view';
-    localStorage.setItem(k, JSON.stringify(db));
-  });
-  await page.reload();
-  await app.settle();
-  const player = page.getByRole('region', { name: app.t('Now playing') });
-  const reachable = async (l: Locator) =>
-    (await l.count()) > 0 &&
-    (await l.isVisible()) &&
-    l.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
-    });
-  const goTo = async (tab: string) => {
-    const go = page.getByRole('button', { name: new RegExp(`^${app.t(tab)}(,|$)`) }).filter({ visible: true }).first();
-    for (let i = 0; i < 4 && !(await reachable(go)); i += 1) {
-      const backs = page.getByRole('button', { name: new RegExp(`^(${app.t('Back')}|${app.t('Go back')})$`) }).filter({ visible: true });
-      let went = false;
-      for (let j = (await backs.count()) - 1; j >= 0 && !went; j -= 1) {
-        if (await reachable(backs.nth(j))) {
-          await backs.nth(j).click();
-          went = true;
-        }
-      }
-      if (!went) await page.keyboard.press('Escape');
-      await app.settle();
-    }
-    await go.click();
-    await app.settle();
-  };
-  const under: string[] = [];
-  // Ferry Lights: the player's one-line state. Paper Boats (Drive says no): its taller error state.
-  for (const [song, state] of [['Ferry Lights', 'player'], ['Paper Boats', 'error player']] as const) {
-    await openRepertoire(app);
-    await openSong(app, song);
-    await playRecording(app);
-    await expect(player).toBeVisible({ timeout: 15_000 });
-    if (state === 'error player') await expect(player.getByRole('alert')).toBeVisible({ timeout: 15_000 });
-    for (const tab of ['Home', 'Calendar']) {
-      await goTo(tab);
-      await expect(player).toBeVisible();
-      const deck = page.locator('.bw-fold-deck').filter({ visible: true }).first();
-      // Scrolled to its end, nothing the Deck holds rests under the player or within 12 px of it.
-      await deck.evaluate((el) => (el.scrollTop = el.scrollHeight));
-      await app.settle();
-      const p = (await player.boundingBox())!;
-      const hidden = await deck.evaluate((d, pr) => {
-        const out: string[] = [];
-        for (const el of Array.from(d.querySelectorAll<HTMLElement>('button, a, [role="button"]'))) {
-          const r = el.getBoundingClientRect();
-          if (r.width === 0 || r.height === 0 || el.closest('[role="region"]')) continue;
-          if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
-          const across = r.left < pr.x + pr.width && r.right > pr.x;
-          const tooLow = r.bottom > pr.y - 12 + 0.5 && r.top < pr.y + pr.height;
-          if (across && tooLow) out.push(`${(el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 30)} ${Math.round(r.top)}–${Math.round(r.bottom)}`);
-        }
-        return out;
-      }, p);
-      for (const h of hidden) under.push(`${tab}, ${state} ${Math.round(p.y)}–${Math.round(p.y + p.height)}: ${h}`);
-    }
-  }
-  expect(under, 'a control on the Deck under the mini player').toEqual([]);
+  await expect(eventDetail(app).getByTestId('ed-primary-bar')).toBeVisible();
+  await expect(player).toHaveCount(0);
 });

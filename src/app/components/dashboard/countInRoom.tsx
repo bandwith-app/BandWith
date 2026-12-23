@@ -117,20 +117,26 @@ export interface CountInRoom {
   /** The first line and bar played ("section:line", "section:bar"), when known: an arrangement can start elsewhere. */
   firstLine?: string | null;
   firstCell?: string | null;
+  /** Resume (rehearsals): the song goes on from the middle. `firstLine`/`firstCell` say where; its first line is never lit or shown. */
+  resumed?: boolean;
 }
 
-export function useCountInRoom(ref: React.RefObject<HTMLElement | null>, { songId, running, light, firstLine, firstCell }: CountInRoom) {
+export function useCountInRoom(ref: React.RefObject<HTMLElement | null>, { songId, running, light, firstLine, firstCell, resumed }: CountInRoom) {
   const now = useCountInStrip();
   const mine = !!now && (now.songId == null || now.songId === (songId ?? null));
   const pad = useRef(0);
   const padSong = useRef<string | null | undefined>(undefined);
   const ran = useRef(false);
+  /** Resume: known a moment after the count-in (two messages), so the scroll waits for it. */
+  const startsAt = resumed ? `${firstLine}|${firstCell}` : '';
   /** The first line (or bar, or section) to play. */
   const first = (root: HTMLElement): Element | null =>
     (firstLine && root.querySelector(`[data-line="${firstLine}"]`)) ||
     (firstCell && root.querySelector(`[data-cell="${firstCell}"]`)) ||
-    Array.from(root.querySelectorAll('[data-line]')).find((l) => !l.hasAttribute('data-chord-row') && l.textContent?.trim()) ||
-    root.querySelector('[data-cell], [data-structure-section]');
+    (resumed
+      ? null
+      : Array.from(root.querySelectorAll('[data-line]')).find((l) => !l.hasAttribute('data-chord-row') && l.textContent?.trim()) ||
+        root.querySelector('[data-cell], [data-structure-section]'));
 
   // The room: before paint, in the same frame as the strip.
   useLayoutEffect(() => {
@@ -162,7 +168,7 @@ export function useCountInRoom(ref: React.RefObject<HTMLElement | null>, { songI
   // opens on a sung line (FollowArea); otherwise (an intro, follow off) it is lit here.
   useLayoutEffect(() => {
     const root = ref.current;
-    if (!root || !mine || !light) return;
+    if (!root || !mine || !light || resumed) return;
     if (root.querySelector(LIT)) return;
     const el = first(root);
     el?.setAttribute('data-count-first', '');
@@ -175,7 +181,7 @@ export function useCountInRoom(ref: React.RefObject<HTMLElement | null>, { songI
     if (!root || !mine || !now) return;
     const el = root.querySelector(`${LIT}, [data-count-first]`) ?? first(root);
     // A score: its first page.
-    if (!el) return void column(root)?.scrollTo?.({ top: 0 });
+    if (!el) return void (resumed || column(root)?.scrollTo?.({ top: 0 }));
     const box = column(el);
     if (!box) return;
     const r = el.getBoundingClientRect();
@@ -186,7 +192,7 @@ export function useCountInRoom(ref: React.RefObject<HTMLElement | null>, { songI
     const room = Math.max(0, bottom - top - r.height);
     box.scrollTop = Math.max(0, box.scrollTop + r.top - top - Math.max(GAP, room / 3));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `first` reads this render's first line
-  }, [ref, mine, now, songId]);
+  }, [ref, mine, now, songId, startsAt]);
 }
 
 /** The same, around a song that isn't in a FollowArea (the floor wedge). */

@@ -1,6 +1,8 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, escapeRe, SEED } from '../support/flows';
 import { EVENT_IDS } from '../support/event';
+import { shot } from '../support/b2';
+import { cutText, largeText } from '../support/largeText';
 
 /**
  * Case 185 (Dec 20 feedback): Calendar > Rooftop Session > Fee & payouts >
@@ -54,3 +56,38 @@ test('185: a gig expense is deleted from its sheet after a question', async ({ a
   await expect.poll(async () => await row(app)).toBeUndefined();
   await expect(sheet).toHaveCount(0);
 });
+
+/** Final review of 1.0.37: the gig's page took a pay typed again off the band fund a second time. */
+for (const lang of ['en', 'de'] as const) {
+  test.describe(`a pay typed again as an expense (${lang})`, () => {
+    test.use({ lang });
+    test('@smoke @desktop it is counted once in the band fund, and its row says so', async ({ app }) => {
+      const pay = 215;
+      await app.editDb((db, { me }) => {
+        const gig = db.events.find((e) => e.id === EVENT_IDS.rooftop)! as { band_id: string; event_date: string };
+        const day = String(gig.event_date).slice(0, 10);
+        const mine = db.event_members.filter((m) => m.event_id === EVENT_IDS.rooftop && m.user_id !== me && m.status === 'confirmed');
+        Object.assign(mine[0], { fee: pay, paid_at: `${day}T15:00:00.000Z`, paid_on: day, paid_method: 'cash', received_at: null });
+        db.transactions.push({
+          id: PARKING_ID, band_id: gig.band_id, event_id: EVENT_IDS.rooftop, title: 'Cash after the show', amount: pay, type: 'expense', category: 'OTHER', date: day,
+          created_by: me, description: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        });
+      });
+      await openEvent(app, SEED.gigToday);
+      await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('FEE & PAYOUTS'))) }).filter({ visible: true }).first().click();
+      const list = app.page.getByTestId('gig-expenses').filter({ visible: true }).last();
+      const note = list.getByTestId('expense-once');
+      await note.scrollIntoViewIfNeeded();
+      await expect(note).toContainText(SEED.gigToday);
+      await expect(list).toContainText('$0');
+      await app.settle();
+      await shot(app, `f1-once-${lang}`);
+      await app.check('an expense counted once');
+      await largeText(app);
+      await note.scrollIntoViewIfNeeded();
+      await app.settle();
+      await shot(app, `f2-once-200-${lang}`);
+      expect(await cutText(note)).toEqual([]);
+    });
+  });
+}

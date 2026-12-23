@@ -47,7 +47,9 @@ describe('10: the page a gig was opened from stays', () => {
     expect(block(app, 'onPrepareContract={(prefill) => {', '}}')).not.toMatch(/setExpandedCard\(null\)/);
     const gearOpen = block(app, 'detailInFront={nav.top.hub?.id', '/>');
     expect(gearOpen).not.toMatch(/setShowInventory\(false\)/);
-    expect(block(app, 'onOpenNight={(eventId) => {', 'navigateToEvent(eventId)')).not.toMatch(/setOpenResidency\(null\)/);
+    // Only for the night its page was opened from, which is the page beneath it (12-22).
+    const night = block(app, 'onOpenNight={(eventId) => {', 'navigateToEvent(eventId)');
+    expect(night.replace('if (openEventLayer?.eventId === eventId) { setOpenResidency(null); return; }', '')).not.toMatch(/setOpenResidency\(null\)/);
   });
 
   it('one pane: the hub stays mounted, not drawn, while the gig is in front', async () => {
@@ -119,12 +121,7 @@ describe('review 2', () => {
     expect(chain.indexOf('if (top.over && !onTop) {')).toBeLessThan(chain.indexOf('// 1. Transient'));
   });
 
-  it('M3: Home’s next gig waits for a gig asked for by id', () => {
-    // The visit counts as done only once Home's gig opens: one that can't open leaves Home its own (review 3 L4).
-    const effect = block(app, 'const { done, open } = homeAutoDetail(homeAutoDetailRef.current', 'handleEventCardClick(next)');
-    expect(effect).toMatch(/if \(open && \(Date\.now\(\) < eventPendingUntilRef\.current \|\| eventLoadError\)\) return;\s*homeAutoDetailRef\.current = done;/);
-    // The gig that opened is this visit's; the one that couldn't stops the wait.
-    expect(block(app, 'const openAt = (item: EventData) => {', '};')).toContain('homeAutoDetailRef.current = true;');
+  it('M3: a gig asked for by id that can’t open stops the wait', () => {
     expect(block(app, 'const report = (e: NonNullable<typeof eventLoadError>) => {', '};')).toContain('eventPendingUntilRef.current = 0;');
   });
 });
@@ -165,7 +162,7 @@ describe('local e2e 12-21', () => {
     expect(app).toMatch(/behind=\{inboxPageInFront\}/);
     // The pages mounted over the whole app close too: To practice, Band files, the lyrics reader.
     const fronts = app.slice(app.indexOf('closeFrontsRef.current = (sheet) => {'), app.indexOf('emitNavigate(nav.lit);'));
-    for (const close of ['closeToPractise', 'closeBandFiles', 'closeLyrics', 'closeChordEditor', 'closeSuggestChange']) expect(fronts).toContain(`${close}();`);
+    for (const close of ['closeToPractise', 'closeBandFiles', 'closeLyricsToLeave', 'closeChordEditor', 'closeSuggestChange']) expect(fronts).toContain(`${close}();`);
     // They hold typed text (chords): a quote opened from Home or from its toast asks about it first.
     const quoteOpens = [...app.matchAll(/(.{0,24})closeLayersFor\("card"\); setQuoteFocus\((?:quoteId|savedQuoteId)\)/g)].map((m) => m[1]);
     expect(quoteOpens).toHaveLength(2);

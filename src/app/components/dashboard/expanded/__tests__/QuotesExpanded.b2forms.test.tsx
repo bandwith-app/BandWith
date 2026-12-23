@@ -39,7 +39,7 @@ vi.mock('@/lib/services/quotes', async (orig) => ({
   gigFromAcceptedQuote: mocks.gigFromQuote,
 }));
 vi.mock('@/lib/services/quoteLinks', () => ({ republishClientQuote: vi.fn() }));
-vi.mock('@/lib/appToast', () => ({ showAppToast: mocks.toast, APP_TOAST_EVENT: 'bw:toast' }));
+vi.mock('@/lib/appToast', () => ({ dismissAppToast: () => {}, showAppToast: mocks.toast, APP_TOAST_EVENT: 'bw:toast' }));
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({ selectedBand: { id: BAND, name: 'Velvet Static' }, bands: [] }),
   useOptionalBand: () => null,

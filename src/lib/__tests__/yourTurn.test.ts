@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { yourTurn, type YourTurnInput } from '../yourTurn';
+import { possibleGigs, yourTurn, type YourTurnInput } from '../yourTurn';
 
 /**
  * Part U (U2.1): Home's "Your turn" merges what waits on the person into one
@@ -28,6 +28,42 @@ const gig = (id: string, date: string, extra: Record<string, unknown> = {}) => (
 describe('yourTurn', () => {
   it('is empty when nothing waits ("You\'re all caught up")', () => {
     expect(yourTurn(base())).toEqual([]);
+  });
+
+  it('an admin asked if free for a gig not confirmed yet: their own answer is their turn (hub N10)', () => {
+    const jazz = gig('e4', '2026-12-12', { title: 'Jazz Club Night', status: 'tentative' });
+    const waiting = { possible: [jazz, gig('e5', '2026-12-13', { status: 'tentative' })], lineups: {
+      e4: [{ name: 'Me', userId: ME, status: 'pending' }, { name: 'Marcus', userId: 'u2', status: 'pending' }],
+      e5: [{ name: 'Me', userId: ME, status: 'confirmed' }],
+    } };
+    expect(yourTurn(base(waiting))).toMatchObject([{ kind: 'rsvp', possible: true, event: { id: 'e4', title: 'Jazz Club Night', date: '2026-12-12' } }]);
+    // Over, or called off: nobody waits for it any more.
+    expect(yourTurn(base({ ...waiting, today: '2026-12-20' }))).toEqual([]);
+    expect(yourTurn(base({ ...waiting, possible: [{ ...jazz, status: 'cancelled' }] }))).toEqual([]);
+    // Asked as a possible gig already (a member): once.
+    expect(yourTurn(base({ ...waiting, holds: [{ eventId: 'e4', date: '2026-12-12', myAnswer: null }] })).map((i) => i.kind)).toEqual(['hold']);
+  });
+
+  it('a residency not confirmed yet asks once, by its first night', () => {
+    const night = (id: string, date: string) => gig(id, date, { status: 'tentative', series_id: 'r1' });
+    const me = [{ name: 'Me', userId: ME, status: 'pending' }];
+    const items = yourTurn(base({ possible: [night('n2', '2026-12-19'), night('n1', '2026-12-12')], lineups: { n1: me, n2: me } }));
+    expect(items.map((i) => i.id)).toEqual(['rsvp-n1']);
+  });
+
+  it('a gig whose quote was declined or has expired asks nobody any more, as for the members (178)', () => {
+    const TODAY = '2026-12-10';
+    const jazz = gig('e4', '2026-12-20', { status: 'tentative', quote_id: 'q1' });
+    const left = (quote: Record<string, unknown>) => possibleGigs([jazz], [{ id: 'q1', ...quote }], TODAY).length;
+    for (const status of ['draft', 'sent', 'viewed', 'negotiating', 'accepted']) expect(left({ status, valid_until: '2026-12-31' })).toBe(1);
+    for (const status of ['declined', 'rejected', 'expired', 'archived', 'cancelled', 'DECLINED']) expect(left({ status })).toBe(0);
+    // Its last day counts whole, and one more for another time zone.
+    expect(left({ status: 'sent', valid_until: '2026-12-09' })).toBe(1);
+    expect(left({ status: 'sent', valid_until: '2026-12-08' })).toBe(0);
+    expect(left({ status: 'draft', valid_until: '2026-12-01' })).toBe(1);
+    // Joined by the quote's own link to the gig too; another quote changes nothing.
+    expect(possibleGigs([{ ...jazz, quote_id: null }], [{ id: 'q9', status: 'declined', converted_to_event_id: 'e4' }], TODAY)).toEqual([]);
+    expect(possibleGigs([jazz], [{ id: 'q2', status: 'declined' }], TODAY)).toHaveLength(1);
   });
 
   it('orders kinds: RSVP, hold, payout, vote, proposal, line-up, quote, practise', () => {
@@ -203,5 +239,88 @@ describe('"None of these work" is an answer (Codex audit 12-17 #10)', () => {
   });
   it('a member who said none work has nothing left to do', () => {
     expect(yourTurn(base({ isAdmin: false, polls: [poll] }))).toEqual([]);
+  });
+});
+
+describe('to-dos given to me (owner, Dec 22)', () => {
+  const todo = (id: string, event_id: string, more: Record<string, unknown> = {}) => ({ id, event_id, title: `To do ${id}`, ...more });
+  const todoRows = (over: Partial<YourTurnInput>) => yourTurn(base(over)).filter((i) => i.kind === 'todo');
+
+  it('several on one gig are one row, with the Required one to light; the sooner gig first', () => {
+    const rows = todoRows({
+      events: [gig('late', '2026-12-20'), gig('soon', '2026-12-01')],
+      todos: [todo('1', 'late', { due_date: '2026-12-18' }), todo('2', 'soon'), todo('3', 'soon', { required: true }), todo('4', 'soon')],
+    });
+    expect(rows).toMatchObject([
+      { id: 'todo-soon', count: 3, first: { id: '3' }, event: { id: 'soon', title: 'Gig soon', type: 'gig' } },
+      { id: 'todo-late', count: 1, first: { id: '1', title: 'To do 1', due: '2026-12-18' } },
+    ]);
+  });
+
+  it('what is due first is on top: a late one before a sooner gig', () => {
+    const rows = todoRows({
+      events: [gig('soon', '2026-12-01'), gig('later', '2026-12-10')],
+      todos: [todo('1', 'soon', { due_date: '2026-12-03' }), todo('2', 'later'), todo('3', 'later', { due_date: '2026-11-20' })],
+    });
+    expect(rows.map((r) => r.id)).toEqual(['todo-later', 'todo-soon']);
+    expect(rows).toMatchObject([{ count: 2, late: '2026-11-20' }, { count: 1, late: null }]);
+  });
+
+  it('below every invitation and answer still due, above what an admin follows up', () => {
+    const items = yourTurn(base({
+      events: [gig('e1', '2026-12-05'), gig('e2', '2026-12-01')],
+      lineups: {
+        e1: [{ name: 'Me', userId: ME, status: 'pending' }],
+        e2: [{ name: 'Marcus', userId: 'u2', status: 'pending' }],
+      },
+      holds: [{ eventId: 'h1', date: '2026-12-20', myAnswer: null }],
+      polls: [{ id: 'p1', status: 'polling', options: [{ has_voted: false }] }, { id: 'p2', status: 'proposed', created_by: 'u3' }],
+      payouts: [{ eventId: 'p1', date: '2026-11-21', total: 100, payouts: [1] }],
+      practise: [{ songId: 's1', title: 'Valerie', notes: [1], lastDate: '2026-11-24' }],
+      todos: [todo('1', 'e2')],
+    }));
+    expect(items.map((i) => i.kind)).toEqual(['rsvp', 'hold', 'payout', 'vote', 'proposal', 'todo', 'lineup', 'practise']);
+  });
+
+  it('a repeating rehearsal is one row, for its next date', () => {
+    const dates = ['2026-12-01', '2026-12-08'].map((d) => ({ ...gig(`r-occ-${d}`, d), occurrence_of: 'r', event_type: 'rehearsal' }));
+    expect(todoRows({ events: dates, todos: [todo('1', 'r'), todo('2', 'r')] })).toMatchObject([{ id: 'todo-r', count: 2, event: { id: 'r', date: '2026-12-01', type: 'rehearsal' } }]);
+  });
+
+  it('not for a gig that is over, cancelled, not on this list, or that a member said no to', () => {
+    const events = [gig('past', '2026-11-01'), gig('off', '2026-12-01', { status: 'cancelled' }), gig('no', '2026-12-02'), gig('own', '2026-12-03', { band_id: null })];
+    const lineups = { no: [{ name: 'Me', userId: ME, status: 'declined' }] };
+    const todos = ['past', 'off', 'no', 'own', 'other-band'].map((e, i) => todo(String(i), e));
+    expect(todoRows({ isAdmin: false, events, lineups, todos })).toEqual([]);
+    // An admin still opens it.
+    expect(todoRows({ isAdmin: true, events, lineups, todos }).map((r) => r.id)).toEqual(['todo-no']);
+  });
+
+  it('once the gig is over, only what was for after it stays, until it is done, however late', () => {
+    const event = (date: string, more = {}) => ({ title: 'Sunday Brunch', date, type: 'gig', status: 'completed', ...more });
+    const late = todoRows({ isAdmin: false, todos: [
+      todo('invoice', 'over', { event: event('2026-09-06'), due_date: '2026-09-08' }),
+      todo('setlist', 'over', { event: event('2026-09-06'), due_date: '2026-09-05' }),
+      todo('no day', 'over', { event: event('2026-09-06') }),
+      todo('off', 'off', { event: event('2026-09-06', { status: 'cancelled' }), due_date: '2026-09-08' }),
+      // A series that ended: what was due on one of its dates is over too.
+      todo('weekly', 'weekly', { event: event('2026-03-01', { type: 'rehearsal', repeats: true, rule: { frequency: 'weekly', until: '2026-05-01' } }), due_date: '2026-04-01' }),
+    ] });
+    expect(late).toMatchObject([{ id: 'todo-over', count: 1, first: { id: 'invoice', due: '2026-09-08' }, event: { title: 'Sunday Brunch', date: '2026-09-06', type: 'gig' } }]);
+  });
+
+  it('one on a weekly rehearsal I am not in the lineup of (not in my list of coming ones) is there, for its next date', () => {
+    const event = { title: 'Tuesday rehearsal', date: '2026-09-01', type: 'rehearsal', status: 'confirmed', repeats: true, rule: { frequency: 'weekly' } };
+    const [r] = todoRows({ isAdmin: false, todos: [todo('1', 'weekly', { event })] });
+    expect(r).toMatchObject({ id: 'todo-weekly', event: { title: 'Tuesday rehearsal', type: 'rehearsal' } });
+    expect(r.kind === 'todo' && r.event.date! >= '2026-11').toBe(true);
+    // Its first date taken out: the one after it.
+    const cut = { ...event, date: '2026-12-29', rule: { frequency: 'weekly', skip_dates: ['2026-12-29'] } };
+    expect(todoRows({ isAdmin: false, todos: [todo('1', 'weekly', { event: cut })] })).toMatchObject([{ event: { date: '2027-01-05' } }]);
+  });
+
+  it('one on a gig still to be confirmed, which is not in the list of coming ones, is there too', () => {
+    expect(todoRows({ todos: [todo('1', 'maybe', { event: { title: 'Pier 17', date: '2026-12-30', type: 'gig', status: 'tentative' } })] }))
+      .toMatchObject([{ id: 'todo-maybe', event: { title: 'Pier 17', date: '2026-12-30' } }]);
   });
 });

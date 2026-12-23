@@ -3,7 +3,7 @@
  * day and to-do list it was started with belong to that quote only, never to a saved
  * draft opened from it ("Open it"). A draft restored or opened brings its own list back.
  */
-export type QuoteTemplateTask = { title: string; templateId?: string; dueOffset?: number };
+export type QuoteTemplateTask = { title: string; templateId?: string; dueOffset?: number; required?: boolean; who?: string[] };
 
 export interface NewQuoteHost<Q, O extends { openSavedDraft?: boolean }, T> {
   date: string | null;

@@ -554,3 +554,52 @@ it('…and only what was changed here goes on it: who it was given to, Required 
   await pass();
   expect(s.t.rehearsal_tasks).toMatchObject([{ title: 'Rent PA and lights', ...theirs }, { title: 'Book the big van', assignee_ids: ['leo'], assigned_to: 'leo', notes: 'By Friday' }]);
 });
+
+it('a to-do made on the gig’s page with no signal keeps the date that was on screen, the gig moved meanwhile or not', async () => {
+  s.t.events = [{ id: GIG, title: 'Loft', event_date: '2027-01-12', is_recurring: false }]; // was the 10th
+  await q.enqueueMutation('update_event', {
+    eventId: GIG, updates: {}, extrasOnly: true,
+    extras: { tasks: { drafts: [{ title: 'Rent PA', clientId: '55555555-5555-4555-8555-555555555551', dueOffset: null, dueDate: '2027-01-09' }], originalIds: [], eventDate: '2027-01-10' } },
+  });
+  await pass();
+  expect(s.t.rehearsal_tasks[0].due_date).toBe('2027-01-09');
+});
+
+// A to-do's day is a date, whatever happens to the gig while the change waits (review 12-22).
+const lent = { title: 'Rent PA', clientId: 'c1' };
+const shownDue = async (id = TEMP) => (await (await import('@/lib/services/eventTasks')).listEventTasks(id)).data.find((x) => x.title === 'Rent PA')?.due_date;
+it.each([
+  ['untouched, the gig moved', {}, '2027-01-22', '2027-01-30'],
+  ['a day picked', { dueOffset: null, dueDate: '2027-01-15' }, '2027-01-15', '2027-01-23'],
+  ['a day picked as an older version sent it', { dueOffset: undefined, dueDate: '2027-01-15' }, '2027-01-15', '2027-01-23'],
+  ['a day picked, the gig moved', { dueOffset: null, dueDate: '2027-01-15' }, '2027-01-15', '2027-01-30'],
+  ['no day any more', { dueOffset: null, dueDate: null }, null, '2027-01-23'],
+  ['the day before again, the gig moved', { dueOffset: -1, dueDate: null }, '2027-01-29', '2027-01-30'],
+])('a waiting gig, its to-do in Edit gig: %s', async (_name, day, want, eventDate) => {
+  await newGig({ tasks: { drafts: [{ ...lent, dueOffset: -1, dueDate: null }], originalIds: [], eventDate: '2027-01-23' } });
+  await edit({ event_date: eventDate }, { tasks: { drafts: [{ id: 'c1', title: 'Rent PA', ...day }], originalIds: ['c1'], eventDate } });
+  expect(await shownDue()).toBe(want);
+  await pass();
+  expect(s.t.rehearsal_tasks.map((x) => x.due_date)).toEqual([want]);
+});
+
+it('a waiting gig moved on its page, then another to-do added: the first one keeps its date', async () => {
+  await newGig({ tasks: { drafts: [{ ...lent, dueOffset: -1 }], originalIds: [], eventDate: '2027-01-23' } });
+  await edit({ event_date: '2027-01-30' });
+  await edit({}, { tasks: { drafts: [{ clientId: 'c2', title: 'Book van', dueOffset: null, dueDate: null }], originalIds: [], eventDate: '2027-01-30' } });
+  expect(await shownDue()).toBe('2027-01-22');
+  await pass();
+  expect(s.t.rehearsal_tasks.map((x) => [x.title, x.due_date])).toEqual([['Rent PA', '2027-01-22'], ['Book van', null]]);
+});
+
+it('Edit gig with no signal, the gig moved by someone else meanwhile: the date is the one that was on screen', async () => {
+  s.t.events = [{ id: GIG, title: 'Loft', event_date: '2027-01-30', start_time: '20:00', end_time: null, is_recurring: false }];
+  s.t.rehearsal_tasks = [{ id: 'pa', event_id: GIG, title: 'Rent PA', due_date: null }];
+  await q.enqueueMutation('update_event', {
+    eventId: GIG, updates: { title: 'Loft party' }, opened: { title: 'Loft', event_date: '2027-01-23', start_time: '20:00', end_time: null },
+    extras: { tasks: { drafts: [{ id: 'pa', title: 'Rent PA', dueOffset: -1, dueDate: null }], originalIds: ['pa'], eventDate: '2027-01-23' } },
+  });
+  await pass();
+  expect(gig()).toMatchObject({ title: 'Loft party', event_date: '2027-01-30' });
+  expect(s.t.rehearsal_tasks[0].due_date).toBe('2027-01-22');
+});

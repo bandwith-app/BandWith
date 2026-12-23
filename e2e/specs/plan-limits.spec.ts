@@ -2,6 +2,7 @@ import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
 import { escapeRe, openEvent, SEED } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 import { bandOf, planSection, switchPlansOn, type Db } from '../support/plans';
+import { openAddGear } from '../support/gear';
 
 /**
  * Paid plans, P3b (docs/plans/paid-plans.md §5.2): the limit prompt. The demo
@@ -60,10 +61,9 @@ test.describe('Limit prompt (admin)', () => {
   test('@smoke band gear has no limit (218): saved past an old limit row, no prompt', async ({ app }) => {
     await app.editDb(oldGearLimit);
     await openHubPage(app, 'Gear & inventory');
-    await app.page.getByRole('button', { name: app.t('Add equipment'), exact: true }).first().click();
-    const sheet = app.page.getByRole('dialog').filter({ has: app.page.getByPlaceholder(app.t('e.g. Vocal mic, drum kit, DI box')) });
-    await sheet.getByPlaceholder(app.t('e.g. Vocal mic, drum kit, DI box')).fill('Spare IEM pack');
-    await sheet.getByRole('button', { name: app.t('Save item'), exact: true }).click();
+    const { form, field } = await openAddGear(app);
+    await field.fill('Spare IEM pack');
+    await form.getByRole('button', { name: app.t('Add'), exact: true }).click();
     await expect.poll(async () => ((await app.readDb()).inventory ?? []).some((r) => r.name === 'Spare IEM pack')).toBe(true);
     await expect(app.page.getByTestId('plan-limit-sheet')).toHaveCount(0);
     await app.check('Gear past an old limit row');

@@ -198,7 +198,7 @@ The gate's tests: `scripts/emulator-gate.test.ts` (vitest, part of `pnpm test`).
 | `venue-one-tap` | Poll location: one tap on a suggestion picks it and closes the list | ✓ | ✓ | ✓ |
 | `keyboard-sheet-title`, `keyboard-sheet-venue` | Keyboard up in a gig's title / venue sheet: the field is in sight above the keyboard, not covered, got there in one move (keyboard probe) | ✓ | ✓ | ✓ |
 | `keyboard-sheet-cancel` (`android`) | Keyboard up in the venue sheet: Cancel takes the first tap ("Save your changes?"), not only closes the keyboard. iOS by hand: with the keyboard up iOS reports WebView positions off by the page's scroll, so Maestro's taps miss | | | ✓ |
-| `keyboard-contract`, `keyboard-contract-notes` | Keyboard probe on Create contract: the client email (where the keyboard comes up on phones), the notes box at the bottom | ✓ | ✓ | ✓ |
+| `keyboard-contract`, `keyboard-contract-notes` | Keyboard probe on a new contract: the client email in Details (where the keyboard comes up on phones), the document's text (Edit the text) | ✓ | ✓ | ✓ |
 | `keyboard-poll` | Keyboard probe on the poll location; phones: BACK / PUBLISH POLL steps aside and comes back | ✓ | ✓ | ✓ |
 | `keyboard-gig-wizard`, `keyboard-chat` | Keyboard probe on the gig wizard (client) and a chat's message box | ✓ | ✓ | ✓ |
 | `keyboard-sign-in`, `keyboard-create-account` | Keyboard probe on Sign in (email, password) and Create account (name, email, password), signed out | ✓ | ✓ | ✓ |

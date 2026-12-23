@@ -151,6 +151,8 @@ interface BarProps {
   onAddSong: () => void;
   /** Opens the stage manager's full screen (StageRegiaFull). */
   onFullScreen?: () => void;
+  /** Rehearsals, on the band's song: the big button pauses and resumes everyone with the file. */
+  band?: { paused?: boolean; press: () => void };
   accent: string;
   className?: string;
 }
@@ -251,7 +253,7 @@ export const RegiaPinned: React.FC<{
   );
 };
 
-export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAddSongs, onAddSong, onFullScreen, accent, className }) => {
+export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAddSongs, onAddSong, onFullScreen, accent, band, className }) => {
   const t = useT();
   const [asking, setAsking] = useState(false);
   const [showFailed, setShowFailed] = useState(false);
@@ -479,7 +481,8 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             onClick={() => {
               haptic.medium();
               if (loading) return;
-              if (playNext) {
+              if (band) band.press();
+              else if (playNext) {
                 const i = ended && next && regia.nextIndex != null ? regia.nextIndex : regia.nextPlayable!;
                 void regia.play(i);
               } else void regia.toggle();
@@ -490,7 +493,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
           >
             {loading ? (
               <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden />
-            ) : playing ? (
+            ) : (band ? !band.paused : playing) ? (
               <Pause className="w-6 h-6 shrink-0" />
             ) : (
               <Play className="w-6 h-6 shrink-0" />
@@ -498,7 +501,9 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             <span className="truncate">
               {loading
                 ? t('Loading…')
-                : playing
+                : band?.paused
+                  ? t('Resume')
+                : band || playing
                   ? t('Pause')
                   : ended && next
                     ? t('Next: {title}', { title: next.title })

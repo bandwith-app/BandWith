@@ -29,7 +29,8 @@ type NotificationScreen =
   // The account's requests as a deputy for other bands (migration 086).
   | { screen: 'deputyGigs'; requestId?: string }
   // A date on hold (178): its card on Home, where the member answers.
-  | { screen: 'home'; holdEventId?: string }
+  // To-dos given on several events at once (308): all of them are on Home.
+  | { screen: 'home'; holdEventId?: string; todos?: true }
   // New band files (b8 12-20 #292): the band's files page, for that band.
   | { screen: 'bandFiles' };
 
@@ -142,8 +143,8 @@ function notificationScreen(
   if (kind === 'event_update' && d.kind === 'lineup_removed') return null;
   // UX audit B-17: "Your fee changed" opens its gig.
   if (kind === 'fee_changed') return eventId ? { screen: 'event', eventId, gig: true } : null;
-  // "A task for you" (291): its gig or rehearsal, where it is ticked.
-  if (kind === 'task_assigned') return eventId ? { screen: 'event', eventId } : null;
+  // "A task for you" (291): its gig or rehearsal, where it is ticked; on several of them (308), Home.
+  if (kind === 'task_assigned') return eventId ? { screen: 'event', eventId } : { screen: 'home', todos: true };
   if (kind === 'chat_message' || kind === 'chat_mention') {
     return chatId ? { screen: 'chat', chatId } : null;
   }
@@ -228,7 +229,7 @@ export function notificationTargetLabel(target: NotificationTarget): string {
     case 'deputyGigs':
       return t('Open sub gigs');
     case 'home':
-      return t('Answer on Home');
+      return target.todos ? t('Go to Home') : t('Answer on Home');
     case 'bandFiles':
       return t('Open band files');
   }

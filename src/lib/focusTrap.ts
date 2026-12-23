@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
 /**
  * Keyboard focus for modal layers (BwSheet, the iPad composer): on open,
@@ -491,16 +491,24 @@ const remove = (layer: Layer) => {
  * `rail: false` leaves the Duo rail's actions out of its Tab cycle (a layer
  * that has its own Close, above a sheet whose Close is in the rail).
  */
-export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean, opts?: { rail?: boolean }): void {
+export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean, opts?: { rail?: boolean; stays?: RefObject<boolean> }): void {
   const noRail = opts?.rail === false;
+  // True when the trap turns off with its layer still open (unfolded, it is a page beside the list):
+  // the focus stays in it, and the keyboard up.
+  const stays = opts?.stays;
+  // ...and what opened it still gets the focus back when the trap turns on again (folded) and closes.
+  const openedBy = useRef<HTMLElement | null>(null);
   // Note when the layer's element appeared (every commit: a new element is
   // dated by the commit that mounted it, before any trap turns on).
   useLayoutEffect(() => {
     if (ref.current) seqFor(ref.current);
+    // Closed as a page beside the list: the next one has its own opener.
+    if (!active && !stays?.current) openedBy.current = null;
   });
   useEffect(() => {
     if (!active) return;
-    const opener = document.activeElement as HTMLElement | null;
+    const opener = openedBy.current ?? (document.activeElement as HTMLElement | null);
+    openedBy.current = null;
     // Registered at once (above the layer that opened it); focus moves on the
     // next frame, once the layer is on screen.
     let layer: Layer | null = ref.current ? push(ref.current, opener, noRail) : null;
@@ -518,9 +526,13 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
       const active = document.activeElement;
       const heldFocus = !active || active === document.body || !active.isConnected || layer.el.contains(active);
       remove(layer);
+      if (stays?.current && layer.el.isConnected && layer.el.contains(active)) {
+        openedBy.current = layer.opener;
+        return;
+      }
       if (wasTop || heldFocus) handBack(layer.opener, layer.el);
     };
-  }, [active, ref, noRail]);
+  }, [active, ref, noRail, stays]);
 }
 
 /** Input types that type no text (no on-screen keyboard). */

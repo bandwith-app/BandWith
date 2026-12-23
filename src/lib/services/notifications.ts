@@ -222,6 +222,29 @@ const CHAT_TYPES_FILTER = `(${CHAT_NOTIFICATION_TYPES.join(',')})`;
 export const isChatNotificationType = (type: string | null | undefined): boolean =>
   (CHAT_NOTIFICATION_TYPES as readonly string[]).includes(String(type || ''));
 
+/** An invite sent again shows once, with the ids of its copies. */
+export function foldInvites(rows: readonly Notification[]): Notification[] {
+  const out: Notification[] = [];
+  const seen = new Map<string, Notification>();
+  for (const notif of rows) {
+    const invite = inviteKey(notif);
+    const kept = invite ? seen.get(invite) : undefined;
+    if (kept) {
+      kept.duplicate_ids = [...(kept.duplicate_ids ?? []), notif.id];
+      Object.assign(kept, foldSeen(kept, notif));
+      continue;
+    }
+    if (!invite) {
+      out.push(notif);
+      continue;
+    }
+    const own = { ...notif };
+    seen.set(invite, own);
+    out.push(own);
+  }
+  return out;
+}
+
 export const getNotifications = async (options?: {
   unreadOnly?: boolean;
   limit?: number;
@@ -234,7 +257,7 @@ export const getNotifications = async (options?: {
    * the bell counts them all (audit 07 #10).
    */
   withOlderUnread?: number;
-}): Promise<{ data: Notification[] | null; error: Error | null }> => {
+}): Promise<{ data: Notification[] | null; error: Error | null; incomplete?: boolean }> => {
   try {
     const { data: { user } } = await getSafeUser();
     if (!user) throw new Error('Not authenticated');
@@ -274,6 +297,7 @@ export const getNotifications = async (options?: {
     if (error) throw error;
 
     let data = page || [];
+    let incomplete = false;
     const oldest = data[data.length - 1]?.created_at;
     if (options?.withOlderUnread && options.limit && !options.offset && !options.unreadOnly && data.length >= options.limit && oldest) {
       let older = supabase
@@ -287,7 +311,8 @@ export const getNotifications = async (options?: {
         .order('created_at', { ascending: false })
         .limit(options.withOlderUnread);
       if (options.excludeChat) older = older.not('type', 'in', CHAT_TYPES_FILTER);
-      const { data: unreadOlder } = await older;
+      const { data: unreadOlder, error: olderError } = await older;
+      incomplete = !!olderError;
       if (unreadOlder?.length) {
         const have = new Set(data.map((n: Notification) => n.id));
         data = [...data, ...unreadOlder.filter((n: Notification) => !have.has(n.id))];
@@ -302,27 +327,8 @@ export const getNotifications = async (options?: {
     // A hidden copy still counts in the badge: the one shown carries every
     // copy's id, is new while any copy is, and opening it opens them all
     // (Codex review #291 r3, r4).
-    const deduped: Notification[] = [];
-    const seenEventInvites = new Map<string, Notification>();
-
-    for (const notif of data || []) {
-      const invite = inviteKey(notif);
-      if (invite) {
-        const kept = seenEventInvites.get(invite);
-        if (kept) {
-          kept.duplicate_ids = [...(kept.duplicate_ids ?? []), notif.id];
-          Object.assign(kept, foldSeen(kept, notif));
-          continue;
-        }
-        const own = { ...notif };
-        seenEventInvites.set(invite, own);
-        deduped.push(own);
-        continue;
-      }
-      deduped.push(notif);
-    }
-
-    return { data: deduped, error: null };
+    // incomplete: the older unread ones could not be read, so there may be more new than these.
+    return { data: foldInvites(data || []), error: null, ...(incomplete ? { incomplete } : {}) };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -779,7 +785,7 @@ export const notifyTaskAssigned = async (
 ): Promise<{ error: Error | null }> => {
   return createNotification(userId, {
     type: 'task_assigned',
-    title: 'Task Assigned',
+    title: 'New to-do',
     body: `${assignedBy} assigned you: "${taskTitle}"`,
     band_id: bandId,
     data: { task_id: taskId, task_title: taskTitle, assigned_by: assignedBy },

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Capacitor } from '@capacitor/core';
-import { ArrowUpRight, FileMusic, FileText, Loader2 } from '@/app/components/icons';
-import { BwSheet, PillButton } from '@/app/components/bw';
+import { ArrowUpRight, FileMusic, FileText, Loader2, Pencil, Search } from '@/app/components/icons';
+import { BwSheet, PillButton, PillField } from '@/app/components/bw';
 import { chartSummary } from '@/app/components/ui/ChordChart';
 import { LyricsText } from '@/app/components/ui/LyricsViewer';
 import { cn } from '@/app/components/ui/utils';
@@ -9,11 +9,26 @@ import { chartBarCount, type SongChart } from '@/lib/ireal';
 import { IREAL_FORUM_URL } from '@/lib/irealForum';
 import { pastedLyrics, readSongFile, songFileTooLarge, SONG_FILE_ACCEPT, type ImportedSong, type SongFileError } from '@/lib/songImport';
 import { openExternal } from '@/lib/nativeFiles';
+import { useOnline } from '@/lib/offline/useOnline';
+import { LineTimesNotes, type TimesFor } from './LineTimesNotes';
+import { timesFitWords } from '@/lib/lrc';
+import { openLinkInApp } from '@/lib/openLink';
+import { lyricsSearchUrl } from '@/lib/lyricsSearch';
+import { readClipboardText } from '@/lib/clipboardText';
 import { takeReceivedChart, receivedChartName } from '@/lib/chartInbox';
 import { useT } from '@/lib/i18n';
 import { IrealForumImport } from './IrealForumImport';
 
 export type ImportTab = 'forum' | 'file' | 'lyrics';
+
+/** Opened by "Paste lyrics": what the clipboard had, or why it gave nothing. */
+export interface PasteStart {
+  text?: string;
+  problem?: 'empty' | 'blocked';
+}
+
+/** The lines left out of a paste, said in one line. */
+const LEFT_OUT_SHOWN = 3;
 
 /**
  * "Import chords and lyrics" for a song:
@@ -24,8 +39,11 @@ export type ImportTab = 'forum' | 'file' | 'lyrics';
  *   songs come in together.
  * - From file: MusicXML (chords, and lyrics when the score has them),
  *   ChordPro or plain text.
- * - Lyrics: paste from the clipboard.
- * Lyrics always show in a preview before they replace the song's own.
+ * - Lyrics: Find lyrics (a web search with the song in it), then paste from
+ *   the clipboard. "Paste lyrics" elsewhere (LyricsTools) opens here with
+ *   what it read (`start`), straight on the preview.
+ * Lyrics always show in a preview, to edit or accept, before they replace the
+ * song's own.
  * Nothing is looked up on a site: only what the musician brings in.
  */
 export const ChordImportSheet: React.FC<{
@@ -34,14 +52,20 @@ export const ChordImportSheet: React.FC<{
   onPick: (song: ImportedSong) => void;
   /** The song's title: the forum opens on its search; adding songs, a playlist's songs named like it come ticked. */
   title: string;
+  /** The song's artist, for Find lyrics and to know a page's own title above pasted words. */
+  artist?: string;
   /** Adding songs: tick one or more songs of a playlist and import them together (case 44). */
   onPickMany?: (charts: SongChart[]) => void;
   /** The song already has lyrics: the preview says they will be replaced. */
   hasLyrics?: boolean;
   initialTab?: ImportTab;
+  /** Lyrics only, from what Paste lyrics read. */
+  start?: PasteStart | null;
+  /** The song a .lrc's times would land on; without it only the words come in. */
+  timesFor?: TimesFor;
   /** Above the song form (z-100). */
   zIndex?: number;
-}> = ({ open, onClose, onPick, onPickMany, title, hasLyrics, initialTab = 'forum', zIndex = 120 }) => {
+}> = ({ open, onClose, onPick, onPickMany, title, artist, hasLyrics, initialTab = 'forum', start = null, timesFor, zIndex = 120 }) => {
   const t = useT();
   const [tab, setTab] = React.useState<ImportTab>(initialTab);
   const [error, setError] = React.useState<string | null>(null);
@@ -53,11 +77,20 @@ export const ChordImportSheet: React.FC<{
   const [received, setReceived] = React.useState<string | null>(null);
   const [pasted, setPasted] = React.useState('');
   const [preview, setPreview] = React.useState<ImportedSong | null>(null);
+  /** The preview's words, being corrected. */
+  const [editing, setEditing] = React.useState(false);
+  /** …and corrected: Back must not lose it. */
+  const [edited, setEdited] = React.useState(false);
+  const [noSignal, setNoSignal] = React.useState(false);
+  const online = useOnline();
+  /** Written here when the song has none: a .lrc's times need it. */
+  const [bpm, setBpm] = React.useState('');
   /** Closing with lyrics not used yet: the sheet asks first (partner, 12-11: they were dropped without a word). */
   const [leaving, setLeaving] = React.useState<ImportedSong | null>(null);
   const fileInput = React.useRef<HTMLInputElement>(null);
   const pasteBox = React.useRef<HTMLTextAreaElement>(null);
 
+  const song = { title: title.trim() || query, artist };
   const names = React.useMemo(() => ({ verse: t('Verse'), chorus: t('Chorus'), bridge: t('Bridge') }), [t]);
 
   // Reads still running when the sheet closes are dropped (see readFile).
@@ -66,19 +99,42 @@ export const ChordImportSheet: React.FC<{
     session.current += 1;
     if (!open) return;
     setPreview(null);
+    setEditing(false);
+    setEdited(false);
+    setNoSignal(false);
+    setBpm('');
     setLeaving(null);
+    if (start) {
+      setTab('lyrics');
+      setQuery(title);
+      setPasted(start.text ?? '');
+      const song = start.text ? pastedLyrics(start.text, names, { title, artist }) : null;
+      setError(
+        start.problem === 'empty'
+          ? t('The clipboard is empty: copy the lyrics first.')
+          : start.problem === 'blocked'
+            ? t('Could not read the clipboard: paste into the box below.')
+            : song?.lyrics
+              ? null
+              : t('There is no text to import.'),
+      );
+      if (song?.lyrics) setPreview(song);
+      return;
+    }
     const name = receivedChartName();
     setReceived(name);
     setTab(name && initialTab !== 'lyrics' ? 'file' : initialTab);
     setQuery(title);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the title as it is when the sheet opens
-  }, [open, initialTab]);
+  }, [open, initialTab, start]);
 
   const reset = () => {
     setError(null);
     setForumKey((k) => k + 1);
     setBusy(false);
     setPreview(null);
+    setEditing(false);
+    setEdited(false);
   };
 
   const close = () => {
@@ -90,14 +146,24 @@ export const ChordImportSheet: React.FC<{
 
   /** Close, the backdrop, a swipe, Back: lyrics pasted or read from a file aren't thrown away silently. */
   const requestClose = () => {
-    const unused = preview?.lyrics ? preview : pasted.trim() ? pastedLyrics(pasted, names) : null;
+    const unused = preview?.lyrics ? preview : pasted.trim() ? pastedLyrics(pasted, names, song) : null;
     if (unused?.lyrics && !leaving) setLeaving(unused);
     else if (leaving) setLeaving(null);
     else close();
   };
 
-  const pick = (song: ImportedSong) => {
-    onPick(song);
+  /**
+   * `use`: of a .lrc, the words with their times, the words only, or the times only (the song's own words stay).
+   * Not said: with the times, unless they would replace the song's.
+   */
+  const pick = ({ leftOut: _leftOut, timesLost: _timesLost, times, lyrics, ...rest }: ImportedSong, use: 'all' | 'words' | 'times' = times && timesFor && !timesFor.cut && !timesFor.timed && (timesFor.bpm.trim() || bpm) ? 'all' : 'words') => {
+    const song: ImportedSong = {
+      ...rest,
+      ...(use !== 'times' && lyrics ? { lyrics } : {}),
+      ...(use !== 'words' && times ? { times, ...(bpm ? { bpm: Number(bpm) } : {}) } : {}),
+    };
+    // Searched here under a title the form doesn't have yet: the song takes it.
+    onPick(song.lyrics && !song.title && !title.trim() && tab === 'lyrics' && query.trim() ? { ...song, title: query.trim() } : song);
     close();
   };
 
@@ -105,12 +171,14 @@ export const ChordImportSheet: React.FC<{
   const offer = (song: ImportedSong) => {
     if (song.lyrics) {
       setError(null);
+      setEditing(false);
+      setEdited(false);
       setPreview(song);
     } else pick(song);
   };
 
   const fileErrors: Record<SongFileError, string> = {
-    unsupported: t('Choose a MusicXML, ChordPro or text file.'),
+    unsupported: t('Choose a MusicXML, ChordPro, text or .lrc file.'),
     empty: t('This file has no lyrics.'),
     'not-musicxml': t('This file is not MusicXML.'),
     'no-chords': t('This file has no chords or lyrics.'),
@@ -143,15 +211,15 @@ export const ChordImportSheet: React.FC<{
   };
 
   const previewPasted = (value: string) => {
-    const song = pastedLyrics(value, names);
-    if (song.lyrics) offer(song);
+    const read = pastedLyrics(value, names, song);
+    if (read.lyrics) offer(read);
     else setError(t('There is no text to import.'));
   };
 
   const pasteFromClipboard = async () => {
     setError(null);
     try {
-      const value = await navigator.clipboard.readText();
+      const value = await readClipboardText();
       if (!value.trim()) {
         setError(t('The clipboard is empty: copy the lyrics first.'));
         return;
@@ -165,6 +233,22 @@ export const ChordImportSheet: React.FC<{
     }
   };
 
+  /** Back from the preview: words corrected here go in the box to paste into; a file has none (and the box keeps no times), so it asks. */
+  const backFromPreview = () => {
+    if (edited && preview?.lyrics?.trim()) {
+      if (tab !== 'lyrics' || preview.times) return setLeaving(preview);
+      setPasted(preview.lyrics);
+    }
+    setPreview(null);
+    setEditing(false);
+    setEdited(false);
+  };
+
+  const times = timesFor ? preview?.times : undefined;
+  const fits = !!times && !edited && !timesFor?.cut && timesFitWords(times, timesFor?.lyrics);
+  const canTime = !!times && !timesFor?.cut;
+  const noBpm = canTime && !timesFor?.bpm.trim() && !bpm;
+
   const tabs: { id: ImportTab; label: string }[] = [
     { id: 'forum', label: t('From the forum') },
     { id: 'file', label: t('From file') },
@@ -172,7 +256,7 @@ export const ChordImportSheet: React.FC<{
   ];
 
   return (
-    <BwSheet open={open} onClose={requestClose} overline={title.trim() || undefined} title={t('Import chords and lyrics')} zIndex={zIndex} portal>
+    <BwSheet open={open} onClose={requestClose} overline={title.trim() || undefined} title={start ? t('Paste lyrics') : t('Import chords and lyrics')} zIndex={zIndex} portal>
       <div className="flex flex-col gap-5 pb-2">
         {leaving ? (
           <div className="flex flex-col gap-4" role="group" aria-label={t('These lyrics are not in the song yet')}>
@@ -197,7 +281,7 @@ export const ChordImportSheet: React.FC<{
             <div className="flex flex-col gap-1">
               <span className="bw-label-md">{t('Preview')}</span>
               {(preview.title || preview.artist) && (
-                <span className="bw-body-sm text-sheet-foreground/75 truncate">{[preview.title, preview.artist].filter(Boolean).join(' · ')}</span>
+                <span className="bw-body-sm text-sheet-foreground/75 [overflow-wrap:anywhere]">{[preview.title, preview.artist].filter(Boolean).join(' · ')}</span>
               )}
               {preview.chart && (
                 <span className="bw-body-sm text-sheet-foreground/75">
@@ -205,22 +289,82 @@ export const ChordImportSheet: React.FC<{
                 </span>
               )}
             </div>
-            <div className="max-h-[min(44vh,420px)] overflow-y-auto overscroll-contain rounded-[16px] bg-sheet-foreground/[0.08] px-4 py-3">
-              <LyricsText lyrics={preview.lyrics} size={16} muted="text-sheet-foreground/65" className="flex flex-col gap-5" />
-            </div>
+            {times && timesFor && <LineTimesNotes times={times} song={timesFor} fits={fits} bpm={bpm} onBpm={setBpm} />}
+            {timesFor && preview.timesLost && <p className="bw-body-sm text-sheet-foreground/80">{t('This file’s times can’t be used: only the words come in.')}</p>}
+            {editing ? (
+              <textarea
+                value={preview.lyrics ?? ''}
+                onChange={(e) => {
+                  setPreview({ ...preview, lyrics: e.target.value });
+                  setEdited(true);
+                }}
+                aria-label={t('Lyrics')}
+                rows={12}
+                className="w-full rounded-[16px] bg-sheet-foreground/[0.08] px-4 py-3 outline-none focus:ring-2 focus:ring-sheet-foreground/60 text-sheet-foreground font-mono text-[16px] leading-snug min-h-[min(44vh,420px)] resize-y"
+              />
+            ) : (
+              <div className="max-h-[min(44vh,420px)] overflow-y-auto overscroll-contain rounded-[16px] bg-sheet-foreground/[0.08] px-4 py-3" data-lyrics-preview>
+                <LyricsText lyrics={preview.lyrics} size={16} muted="text-sheet-foreground/65" className="flex flex-col gap-5" />
+              </div>
+            )}
+            {!!preview.leftOut?.length && (
+              <p className="bw-body-sm text-sheet-foreground/80 [overflow-wrap:anywhere]" data-left-out>
+                {t('Left out, not part of the words: {lines}', {
+                  lines: [
+                    ...preview.leftOut.slice(0, LEFT_OUT_SHOWN),
+                    ...(preview.leftOut.length > LEFT_OUT_SHOWN ? [`+${preview.leftOut.length - LEFT_OUT_SHOWN}`] : []),
+                  ].join(' · '),
+                })}
+              </p>
+            )}
+            {/* First and alone: this one leaves the words as they are; the ones under the sentence don't. */}
+            {fits && (
+              <PillButton variant="white" size="md" fullWidth={false} className="self-start" disabled={noBpm} onClick={() => pick(preview, 'times')}>
+                {t('Add only the times')}
+              </PillButton>
+            )}
             {hasLyrics && <p className="bw-body-sm text-sheet-foreground/80">{t('These lyrics replace the ones the song has now.')}</p>}
             <div className="flex flex-wrap gap-2">
-              <PillButton variant="white" size="md" fullWidth={false} onClick={() => pick(preview)}>
-                {t('Use these lyrics')}
+              {canTime && (
+                <PillButton
+                  variant={fits ? 'outline' : 'white'}
+                  size="md"
+                  fullWidth={false}
+                  className={fits ? 'text-sheet-foreground border-sheet-foreground/40' : undefined}
+                  disabled={noBpm}
+                  onClick={() => pick(preview, 'all')}
+                >
+                  {t('Use lyrics and times')}
+                </PillButton>
+              )}
+              <PillButton
+                variant={canTime ? 'outline' : 'white'}
+                size="md"
+                fullWidth={false}
+                className={canTime ? 'text-sheet-foreground border-sheet-foreground/40' : undefined}
+                disabled={!preview.lyrics?.trim()}
+                onClick={() => pick(preview, 'words')}
+              >
+                {canTime ? t('Use only the words') : t('Use these lyrics')}
               </PillButton>
-              <PillButton variant="ghost" size="md" fullWidth={false} className="text-sheet-foreground" onClick={() => setPreview(null)}>
+              <PillButton
+                variant="ghost"
+                size="md"
+                fullWidth={false}
+                className="text-sheet-foreground"
+                icon={editing ? <FileText className="w-4 h-4" /> : <Pencil className="w-4 h-4" />}
+                onClick={() => setEditing((v) => !v)}
+              >
+                {editing ? t('Preview') : t('Edit the words')}
+              </PillButton>
+              <PillButton variant="ghost" size="md" fullWidth={false} className="text-sheet-foreground" onClick={backFromPreview}>
                 {t('Back')}
               </PillButton>
             </div>
           </div>
         ) : (
           <>
-            <div role="tablist" aria-label={t('Import chords and lyrics')} className="flex items-center gap-1 self-start max-w-full overflow-x-auto p-1 rounded-full bg-sheet-foreground/[0.08]">
+            {!start && <div role="tablist" aria-label={t('Import chords and lyrics')} className="flex items-center gap-1 self-start max-w-full overflow-x-auto p-1 rounded-full bg-sheet-foreground/[0.08]">
               {tabs.map((x) => (
                 <button
                   key={x.id}
@@ -239,7 +383,7 @@ export const ChordImportSheet: React.FC<{
                   {x.label}
                 </button>
               ))}
-            </div>
+            </div>}
 
             {tab === 'forum' && (
               <div role="tabpanel" className="flex flex-col gap-4">
@@ -264,7 +408,7 @@ export const ChordImportSheet: React.FC<{
             {tab === 'file' && (
               <div role="tabpanel" className="flex flex-col gap-4">
                 <p className="bw-body-md text-sheet-foreground/85">
-                  {t('Choose a MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro) or text (.txt) file. From iReal Pro: Share › Export › MusicXML, then save it to Files.')}
+                  {t('Choose a MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro), text (.txt) or timed lyrics (.lrc) file. From iReal Pro: Share › Export › MusicXML, then save it to Files.')}
                 </p>
                 {received && (
                   <button
@@ -307,7 +451,31 @@ export const ChordImportSheet: React.FC<{
             )}
 
             {tab === 'lyrics' && (
-              <div role="tabpanel" className="flex flex-col gap-4">
+              <div role={start ? undefined : 'tabpanel'} className="flex flex-col gap-4">
+                {!start && (
+                  <>
+                    {!title.trim() && <PillField label={t('Song title')} value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" />}
+                    <PillButton
+                      variant="outline"
+                      size="md"
+                      fullWidth={false}
+                      className="self-start text-sheet-foreground border-sheet-foreground/40"
+                      icon={<Search className="w-4 h-4" />}
+                      disabled={!song.title.trim()}
+                      onClick={() => {
+                        if (online) void openLinkInApp(lyricsSearchUrl(song.title, artist));
+                        else setNoSignal(true);
+                      }}
+                    >
+                      {t('Find lyrics')}
+                    </PillButton>
+                    {noSignal && !online && (
+                      <p role="status" className="bw-body-md text-sheet-foreground/85">
+                        {t('No signal: the search needs it. You can still paste lyrics you copied.')}
+                      </p>
+                    )}
+                  </>
+                )}
                 <p className="bw-body-md text-sheet-foreground/85">
                   {t('Copy the lyrics, then paste them here. Empty lines separate the sections; chords above the words or in [brackets] stay with them.')}
                 </p>

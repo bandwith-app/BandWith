@@ -111,7 +111,15 @@ export interface StageRegiaFullProps {
    * answers false when it can't (no tempo, not the leader): the file plays
    * alone, as before. `songId`: the song the playhead runs on (null: none).
    */
-  sync?: { play: (i: number) => boolean; stop: () => void; songId: string | null };
+  sync?: {
+    play: (i: number) => boolean;
+    stop: () => void;
+    songId: string | null;
+    /** Rehearsals, the song running: the big button pauses it for everyone, as Live's. */
+    pause?: () => void;
+    /** …and paused: Resume from `place`; From the top is `play`. */
+    paused?: { songId: string; place: string; resume: () => void };
+  };
 }
 
 export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
@@ -241,10 +249,16 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   // transport, the big button then stops it for everyone (a pause would leave
   // the band's lines and chords running over a silent file).
   const syncHere = !!sync?.songId && sync.songId === shown.id && !cued;
+  const syncPause = syncHere ? sync?.pause : undefined;
+  const syncPaused = !cued && sync?.paused && sync.paused.songId === shown.id ? sync.paused : undefined;
   const playLabel = loading
     ? t('Loading…')
+    : syncPaused
+      ? t('Resume')
     : syncHere
-      ? t('Stop')
+      ? syncPause
+        ? t('Pause')
+        : t('Stop')
       : pauseHere
       ? t('Pause')
       : resumeHere
@@ -252,6 +266,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         : t('Play in sync');
   const playHint = cued
     ? t('Everyone jumps to {n} · {title}', { n: pad2(shownIndex + 1), title: shown.title })
+    : syncPaused
+      ? syncPaused.place
     : pauseHere
       ? t('Playing in sync')
       : !shown.audio
@@ -260,8 +276,13 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const onPlay = () => {
     haptic.medium();
     if (loading) return;
+    if (syncPaused) {
+      syncPaused.resume();
+      return;
+    }
     if (syncHere) {
-      sync!.stop();
+      if (syncPause) syncPause();
+      else sync!.stop();
       return;
     }
     if (pauseHere || resumeHere) void regia.toggle();
@@ -563,32 +584,46 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           type="button"
           onClick={onPlay}
           // Counting in: this is the leader's Stop (StageCountIn, stopOnScreen). Not while it says "Loading…": it does nothing then.
-          data-count-stop={syncHere && !loading ? '' : undefined}
+          data-count-stop={syncHere && !syncPause && !loading ? '' : undefined}
           aria-busy={loading || undefined}
           aria-label={playHint && cued ? `${playLabel} · ${playHint}` : playLabel}
           className="flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 px-3 rounded-[20px] text-black"
           style={{ backgroundColor: accent }}
         >
-          {loading ? <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden /> : syncHere ? <Square className="w-6 h-6 shrink-0" aria-hidden /> : pauseHere ? <Pause className="w-6 h-6 shrink-0" aria-hidden /> : <Play className="w-6 h-6 shrink-0" aria-hidden />}
+          {loading ? <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden /> : syncHere && !syncPause ? <Square className="w-6 h-6 shrink-0" aria-hidden /> : syncPause || (pauseHere && !syncPaused) ? <Pause className="w-6 h-6 shrink-0" aria-hidden /> : <Play className="w-6 h-6 shrink-0" aria-hidden />}
           <span className="min-w-0 flex flex-col items-start leading-tight">
             <span className="bw-button-sm truncate max-w-full">{playLabel}</span>
-            {playHint && !compactDock && <span className="bw-body-sm text-black/70 truncate max-w-full">{playHint}</span>}
+            {playHint && (!compactDock || syncPaused) && <span className="bw-body-sm text-black/70 truncate max-w-full">{playHint}</span>}
           </span>
         </button>
-        <HoldButton
-          label={t('Stop')}
-          hint={t('Hold to stop')}
-          disabled={!stopOk}
-          onHold={() => {
-            // The band's playhead stops with the audio (Live v2).
-            if (sync?.songId) sync.stop();
-            void regia.stop();
-          }}
-          className={cn('min-h-14 rounded-[20px] bg-white/10 text-white bw-button-sm disabled:opacity-40 shrink-0', compactDock ? 'px-3' : 'px-4')}
-        >
-          <Square className="w-5 h-5 shrink-0" />
-          <span className={cn(compactDock && 'sr-only')}>{t('Stop')}</span>
-        </HoldButton>
+        {syncPaused ? (
+          // Nothing left to stop: From the top in its place.
+          <button
+            type="button"
+            onClick={() => {
+              haptic.medium();
+              sync?.play(shownIndex);
+            }}
+            className={cn('min-h-14 max-w-28 rounded-[20px] bg-white/10 text-white bw-label-xs text-center shrink-0', compactDock ? 'max-w-20 px-2' : 'px-4')}
+          >
+            {t('From the top')}
+          </button>
+        ) : (
+          <HoldButton
+            label={t('Stop')}
+            hint={t('Hold to stop')}
+            disabled={!stopOk}
+            onHold={() => {
+              // The band's playhead stops with the audio (Live v2).
+              if (sync?.songId) sync.stop();
+              void regia.stop();
+            }}
+            className={cn('min-h-14 rounded-[20px] bg-white/10 text-white bw-button-sm disabled:opacity-40 shrink-0', compactDock ? 'px-3' : 'px-4')}
+          >
+            <Square className="w-5 h-5 shrink-0" />
+            <span className={cn(compactDock && 'sr-only')}>{t('Stop')}</span>
+          </HoldButton>
+        )}
         <button
           type="button"
           onClick={() => step(1)}

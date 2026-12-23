@@ -1,15 +1,18 @@
 /**
  * Lyrics (and chords) the musician brings in for the band's private use:
  * pasted text, ChordPro files (.cho / .chordpro / .pro / .crd), plain text
- * (.txt) and MusicXML scores with lyrics (see musicxml.ts).
+ * (.txt), words with a time on each line (.lrc, see lrc.ts) and MusicXML scores with lyrics (see musicxml.ts).
  *
  * Everything becomes the text stored in `songs.lyrics` (src/lib/lyrics.ts):
  * `# Section` headers, blank lines between stanzas and ChordPro-style inline
  * chords (`[Am]words`). Nothing is ever looked up on a site or an API.
  */
 import { keyLabel, type SongChart } from './ireal';
-import { isChordToken } from './lyrics';
+import { isChordToken, sungVowels } from './lyrics';
+import { cleanPastedLyrics, nameSections, notEndless } from './lyricsClean';
+import { parseSectionName } from './songFormat';
 import { parseMusicXmlSong } from './musicxml';
+import { decodeText, looksLikeLrc, parseLrc, type LineTimes } from './lrc';
 
 export interface ImportedSong {
   /** Lyrics in the app's format, or undefined when the source has none. */
@@ -20,6 +23,12 @@ export interface ImportedSong {
   artist?: string;
   key?: string;
   bpm?: number;
+  /** Lines the page left around pasted lyrics, not brought in (lyricsClean.ts): the preview says them. */
+  leftOut?: string[];
+  /** When each line starts (.lrc): the lines Live lights, without anyone tapping them. */
+  times?: LineTimes;
+  /** A .lrc whose times can't be matched with its lines: only the words come in. */
+  timesLost?: true;
 }
 
 export type SongFileError = 'unsupported' | 'empty' | 'not-musicxml' | 'no-chords' | 'too-large';
@@ -51,7 +60,7 @@ const words = (line: string) => line.trim().split(/\s+/).filter(Boolean);
 /** "Am   G/B  C" or "| Am | G |": a line of chords only. */
 const isChordLine = (line: string) => {
   const w = words(line.replace(/[|]/g, ' '));
-  return w.length > 0 && w.every((x) => isChordToken(x));
+  return w.length > 0 && !sungVowels(w) && w.every((x) => isChordToken(x));
 };
 
 /**
@@ -82,7 +91,20 @@ const mergeChords = (chordLine: string, lyric: string) => {
   return (out + padded.slice(pos)).replace(/\s+$/, '');
 };
 
-const HEADER_RE = /^\s*\[?\s*((?:intro|verse|chorus|pre-?chorus|bridge|outro|solo|interlude|refrain|strofa|ritornello|coro|estribillo|couplet|refrain|strophe|vers|ponte)\b[^\]:]{0,24})\s*\]?\s*:?\s*$/i;
+const HEADER_WORD = /^((?:intro|verse|chorus|pre-?chorus|bridge|outro|solo|interlude|refrain|strofa|ritornello|coro|estribillo|couplet|refrain|strophe|vers|ponte)\b[^\]:]{0,24})$/i;
+
+/**
+ * "[Chorus]", "Chorus:", "Verse 2", "Ritornello x2" → the section's name. On a
+ * line of its own with nothing around it, only a name and its number or
+ * repeat: "Solo con te" and "Bridge over the bay" are sung.
+ */
+function headerName(line: string): string | null {
+  const s = line.trim();
+  if (s.length > 40) return null;
+  const marked = s.match(/^\[\s*([^\]]+?)\s*\]\s*:?$/) ?? s.match(/^([^:]+?)\s*:$/);
+  const name = (marked ? marked[1] : s).match(HEADER_WORD)?.[1].trim();
+  return name && (marked || parseSectionName(name).kind) ? name : null;
+}
 
 /** Plain text → the app's lyrics: chords-above-words lines become inline chords, "Chorus:" becomes a section. */
 export function textToLyrics(text: string): string {
@@ -90,15 +112,15 @@ export function textToLyrics(text: string): string {
   const out: string[] = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].replace(/\s+$/, '');
-    const header = line.match(HEADER_RE);
+    const header = headerName(line);
     if (header && !isChordLine(line)) {
       if (out.length && out[out.length - 1] !== '') out.push('');
-      out.push(`# ${header[1].trim()}`);
+      out.push(`# ${header}`);
       continue;
     }
     if (line && isChordLine(line)) {
       const next = (lines[i + 1] ?? '').replace(/\s+$/, '');
-      if (next.trim() && !isChordLine(next) && !HEADER_RE.test(next)) {
+      if (next.trim() && !isChordLine(next) && !headerName(next)) {
         out.push(mergeChords(line, next));
         i++;
       } else out.push(chordOnly(line));
@@ -216,7 +238,8 @@ const looksLikeChordPro = (text: string) => /^\s*\{\s*(title|t|soc|start_of_chor
 
 // ── Files ──
 
-export const SONG_FILE_ACCEPT = '.musicxml,.mxl,.xml,.cho,.chordpro,.chopro,.pro,.crd,.txt,text/plain,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml';
+/** Android knows no type for .lrc (nor for some ChordPro names) and would grey them out: octet-stream is what it calls them. */
+export const SONG_FILE_ACCEPT = '.lrc,application/octet-stream,.musicxml,.mxl,.xml,.cho,.chordpro,.chopro,.pro,.crd,.txt,text/plain,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml';
 
 const ext = (name: string) => (name.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase();
 
@@ -228,6 +251,9 @@ export function songFileTooLarge(fileName: string, size: number): boolean {
   const e = ext(fileName);
   return size > (['musicxml', 'mxl', 'xml'].includes(e) ? 20 : 1) * 1024 * 1024;
 }
+
+/** [ti:…], [ar:…]: a .lrc's own lines about the song. */
+const LRC_TAGS = /^\s*\[(?:ti|ar|al|au|by|re|ve|length|offset)\s*:[^\]]*\]\s*$/gim;
 
 /** A picked file → lyrics and/or a chord chart. Throws a SongFileError code. */
 export async function readSongFile(bytes: Uint8Array, fileName: string, names: SectionNames): Promise<ImportedSong> {
@@ -241,18 +267,35 @@ export async function readSongFile(bytes: Uint8Array, fileName: string, names: S
       ...(composer ? { artist: composer } : {}),
     };
   }
-  if (!['cho', 'chordpro', 'chopro', 'pro', 'crd', 'txt', 'text', ''].includes(e)) throw new Error('unsupported');
+  if (!['cho', 'chordpro', 'chopro', 'pro', 'crd', 'txt', 'text', 'lrc', ''].includes(e)) throw new Error('unsupported');
   if (bytes.length > 1024 * 1024) throw new Error('too-large');
-  const text = new TextDecoder().decode(bytes);
+  const text = decodeText(bytes);
   if (!text.trim()) throw new Error('empty');
+  if (e === 'lrc' || looksLikeLrc(text)) {
+    // A .lrc with no times in it is plain words.
+    const tag = (name: string) => text.match(new RegExp(`^\\s*\\[${name}\\s*:\\s*([^\\]]*?)\\s*\\]`, 'im'))?.[1] || undefined;
+    const song = parseLrc(text) ?? { title: tag('ti'), artist: tag('ar'), ...pastedLyrics(text.replace(LRC_TAGS, ''), names) };
+    if (!song.lyrics) throw new Error('empty');
+    return song;
+  }
   const song = e === 'txt' || e === 'text' ? (looksLikeChordPro(text) ? parseChordPro(text, names) : { lyrics: textToLyrics(text) }) : parseChordPro(text, names);
   if (!song.lyrics) throw new Error('empty');
   return song;
 }
 
-/** Pasted text: ChordPro when it looks like it, otherwise plain lyrics (chords above words become inline). */
-export function pastedLyrics(text: string, names: SectionNames): ImportedSong {
+/**
+ * Pasted text: ChordPro when it looks like it, otherwise plain lyrics: what the
+ * page left around them goes, chords above words become inline, and stanzas
+ * with no names become verses and choruses. `song`: its title and artist, to
+ * know the page's own title above the words.
+ */
+export function pastedLyrics(raw: string, names: SectionNames, song?: { title?: string | null; artist?: string | null }): ImportedSong {
+  const text = notEndless(raw);
   if (looksLikeChordPro(text)) return parseChordPro(text, names);
-  const lyrics = textToLyrics(text);
-  return lyrics ? { lyrics } : {};
+  // Words copied with their times.
+  const timed = parseLrc(text);
+  if (timed) return timed;
+  const cleaned = cleanPastedLyrics(text, song);
+  const lyrics = nameSections(textToLyrics(cleaned.text));
+  return lyrics ? { lyrics, ...(cleaned.removed.length ? { leftOut: cleaned.removed } : {}) } : {};
 }

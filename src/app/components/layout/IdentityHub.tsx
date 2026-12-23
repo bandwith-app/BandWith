@@ -421,7 +421,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           if (before && pricesWritten && isNeverSavedPricing(before)) {
             // It had no price list: take the one just written back (only if still unchanged),
             // never a list of defaults written as the undo.
-            await clearBandPricingIfUnchanged(activeBandDetails.id, pricesWritten).catch((undoErr) =>
+            await clearBandPricingIfUnchanged(activeBandDetails.id, pricesWritten, before.currency).catch((undoErr) =>
               console.error('Failed to put the quotes back:', undoErr),
             );
           } else if (before) {
@@ -1392,7 +1392,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             )}
             <PillButton
               variant="outline"
-              onClick={handleLogout}
+              // The profile can be half-typed in the column beside this one.
+              onClick={() => runGuarded(() => void handleLogout())}
               loading={signingOut}
               title={t('Sign out ({email})', { email: displayEmail })}
               icon={<LogOut aria-hidden className="w-5 h-5" />}

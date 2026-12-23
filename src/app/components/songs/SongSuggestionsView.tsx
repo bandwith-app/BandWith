@@ -35,6 +35,7 @@ import {
   type SuggestionStatus,
 } from '@/lib/songSuggestions';
 import {
+  openSongSuggestions,
   type SuggestionsScreen,
   closeSongSuggestions,
   countSongSuggestions,
@@ -49,6 +50,7 @@ import {
 import { hasVoiceMarkers, keepVoiceParts, stripVoiceMarkers } from '@/lib/voiceParts';
 import { useVoiceSafeText } from './VoiceSafeText';
 import { useToastClear } from '@/app/hooks/useToastClear';
+import { useMusicPage } from '@/lib/musicPlace';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 
 type SongRow = Pick<Song, 'id' | 'band_id' | 'title' | 'artist' | 'key' | 'bpm' | 'duration_seconds' | 'status' | 'lyrics' | 'notes' | 'audio_url' | 'chart_url' | 'youtube_url' | 'genre' | 'chord_chart' | 'created_at' | 'updated_at' | 'priority'>;
@@ -87,6 +89,8 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
   /** No list read has worked yet (cases 61, 304): said as such, never as "Nothing to review". */
   const [listFailed, setListFailed] = React.useState(false);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  // Its recording belongs to the suggestion it was heard from.
+  useMusicPage(shownNow && selectedId ? `suggestion:${selectedId}` : null, { again: () => openSongSuggestions({ suggestionId: selectedId ?? undefined }) });
 
   // Each tab asks the server for its own status, a page at a time (keyset:
   // older than the last one shown, so no row cap hides the oldest): an old

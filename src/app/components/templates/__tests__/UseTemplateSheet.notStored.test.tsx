@@ -19,9 +19,8 @@ it('the tasks can’t be stored with the draft: it says so and the sheet stays',
   render(
     <UseTemplateSheet open onClose={vi.fn()} template={{ id: 't1', name: 'Load-in', tasks: [{ title: 'Pack the van' }] } as any} events={[]} userId="u1" bandId="b1" onNew={vi.fn()} onAdded={onAdded} />,
   );
-  fireEvent.click(screen.getByText('An existing gig, rehearsal or quote'));
   vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
   fireEvent.click(screen.getByText('Wedding Gig'));
   expect(onAdded).not.toHaveBeenCalled();
-  expect(screen.getByRole('alert').textContent).toBe('Could not add the tasks. Try again.');
+  expect(screen.getByRole('alert').textContent).toBe('Could not add the to-dos. Try again.');
 });

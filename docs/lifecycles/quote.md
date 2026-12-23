@@ -42,7 +42,7 @@ stateDiagram-v2
 | `sent` | Sent, "Client answered by phone or in person?" with Declined and Accepted; saved as sent. |
 | `declined` | Declined, and no Accepted / Declined buttons any more; saved as declined. |
 | `accepted` | Next steps: "Mark deposit received" and, on the gig row, "Create gig"; "Prepare contract"; saved as accepted. |
-| `contractForm` | "Create contract" with the title "Performance agreement · 40th birthday party". |
+| `contractForm` | "Read it, then send it" with the title "Performance agreement · 40th birthday party". |
 | `contract` | Contracts & docs lists the new contract as a draft for 40th birthday party. |
 | `gig` | "Gig created from the quote"; the gig "40th birthday party" is open, confirmed, with Revert to quote (Options); the quote points to it. |
 | `rider` | Rider & stage of the new gig: CREATE RIDER. |
@@ -63,7 +63,7 @@ stateDiagram-v2
 | `CLIENT_ACCEPTS` | The client says yes by phone: tap Accepted ("Quote accepted. Next: create the gig.", with Undo); the quote stays open. |
 | `CREATE_GIG` | Tap Create gig on the gig row of Next steps. |
 | `PREPARE_CONTRACT` | Tap Prepare contract. |
-| `CREATE_CONTRACT` | Tap Create contract. |
+| `CREATE_CONTRACT` | Tap Save for later. |
 | `OPEN_RIDER` | Open Rider & stage from the gig. |
 | `REVERT` | Options → Revert to quote. |
 | `KEEP_GIG` | Tap Keep the gig. |

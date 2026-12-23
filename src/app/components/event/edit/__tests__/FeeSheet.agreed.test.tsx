@@ -28,7 +28,7 @@ const agreed = { total: 3600, currency: 'USD', ref: 'BW-2026-0042' };
 
 const setup = (event = gig) => {
   const api = { saveFields: vi.fn(async () => null), saveFees: vi.fn(async () => null), saveLineup: vi.fn(async () => null), saveTasks: vi.fn(), moveDateOnly: vi.fn() };
-  render(<OverviewEditSheets card="fee" onClose={() => {}} event={event} kind="gig" api={api as any} lineup={lineup} tasks={[]} agreed={agreed} />);
+  render(<OverviewEditSheets card="fee" onClose={() => {}} event={event} kind="gig" api={api as any} lineup={lineup} agreed={agreed} />);
   return api;
 };
 const save = () => screen.getAllByRole('button', { name: 'Save' }).slice(-1)[0] as HTMLButtonElement;

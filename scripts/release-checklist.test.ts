@@ -243,6 +243,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 305 (final audit A1): an older app's edit never puts a cancelled gig back on: its guard raises without 290.
     before('290', '305');
     expect(orderDoc).toMatch(/\*\*290 → 305\*\*, \*\*hard\*\*/);
+    // 308 (Dec 22): the to-dos given to someone are one notice: its guard raises without 291, 298 and 301.
+    for (const n of ['291', '298', '301']) before(n, '308');
+    expect(orderDoc).toMatch(/\*\*291 → 308\*\*, \*\*298 → 308\*\* and \*\*301 → 308\*\*, \*\*hard\*\*/);
     // 306 (final audit S1) re-creates 071's guard; S2 is a line of 298's extras.
     expect(read('supabase/checks/redefined_functions.sql')).toMatch(/\('bw_guard_rehearsal_task_update', '306', '071', /);
     expect(read('supabase/checks/redefined_functions.sql')).toMatch(/\('bw_deputy_request_extras', '298', '253', 'JOIN public\.songs s ON s\.id = ss\.song_id AND s\.band_id = v_row\.band_id'\)/);
@@ -420,6 +423,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 307 (owner, Dec 22): no function, its column on events with its check.
     expect(checkSql).toMatch(/\('307', EXISTS \(SELECT 1 FROM col WHERE t = 'events' AND c = 'not_needed'\)/);
     expect(checkSql).toMatch(/conname = 'events_not_needed_check'/);
+    // 310 (owner, Dec 22): the packed gear, its table and the function that writes it.
+    expect(checkSql).toMatch(/\('310', to_regprocedure\('public\.bw_gear_packed\(uuid\)'\) IS NOT NULL/);
+    expect(checkSql).toMatch(/to_regclass\('public\.event_gear_packed'\)/);
     // 248 (owner L2): the busy days table, and a line of its final free slots.
     expect(checkSql).toMatch(/\('248', EXISTS \(SELECT 1 FROM col WHERE t = 'member_busy_days'/);
     expect(markers.some((k) => k.m === '248' && k.fn === 'bw_band_free_slots')).toBe(true);
@@ -758,8 +764,9 @@ END $do$;`;
     // Loop r3: 230's invite sweep (live) re-created by 264.
     expect(final('bw_email_invite_sweep')).toBe('264');
     expect(final('bw_live_pack_window_events')).toBe('178');
-    // 301 (b8 12-20 #286 #287) re-creates 178's with the two poll notices pushed.
-    expect(final('bw_trg_dispatch_push')).toBe('301');
+    // 301 (b8 12-20 #286 #287) re-creates 178's with the two poll notices pushed; 308 301's with the to-dos.
+    expect(final('bw_trg_dispatch_push')).toBe('308');
+    expect(final('bw_trg_task_assignees_notify')).toBe('308');
     expect(final('bw_stage_key')).toBe('191');
     // 219 (the stage manager of one event) re-creates 191's and 190's.
     expect(final('bw_stage_topic_allowed')).toBe('219');

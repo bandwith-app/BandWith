@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getMoneyOverviewRows } from '@/lib/services/moneyOverview';
-import { bandCurrencyRows, cashByMonth, limitOverviewRows, moneyOverview, type MoneyOverview, type OverviewRows } from '@/lib/moneyOverview';
+import { limitOverviewRows, moneyOverview, OWING_YEARS_BACK, type MoneyOverview, type OverviewRows } from '@/lib/moneyOverview';
+import { MONEY_FLOW_CHANGED, moneyFlow, withoutTwice, type MoneyFlow } from '@/lib/moneyFlow';
 import { useCurrency } from '@/lib/currency';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { toLocalDateString } from '@/lib/dates';
 
 /** Months of the cash chart, oldest first, the current month last. */
 export const CASH_MONTHS = 6;
-/** Years before this one read for the clients who still owe (the chart's months are within them). */
-export const OWING_YEARS_BACK = 2;
 
 export interface MoneyOverviewState {
   /** loading: first load. missing: the database has no bw_money_overview yet (before 212). off: not an admin. */
   status: 'off' | 'loading' | 'ready' | 'missing' | 'error';
   overview: MoneyOverview | null;
   rows: OverviewRows | null;
+  /** What came in and went out this year: the same numbers as Money flow. */
+  flow: MoneyFlow | null;
   /** The last CASH_MONTHS months, cash basis (they may reach into last year). */
   cash: { month: string; in: number; out: number; approx: boolean }[];
   reload: () => void;
@@ -75,7 +76,7 @@ export function useMoneyOverview(bandId: string | null | undefined, windowStart:
       else setStatus('error');
     };
     setBusy(true);
-    void getMoneyOverviewRows(String(bandId), from, `${year}-12-31`).then((res) => {
+    void getMoneyOverviewRows(String(bandId), from, `${year}-12-31`, { typedIncome: true }).then((res) => {
       if (cancelled) return;
       setBusy(false);
       if (res.missing) setStatus('missing');
@@ -97,25 +98,31 @@ export function useMoneyOverview(bandId: string | null | undefined, windowStart:
     };
   }, [bandId, tick]);
 
-  // Payouts marked paid elsewhere on the screen (the payouts card) move the numbers.
+  // Payouts marked paid elsewhere on the screen (the payouts card) move the numbers, and so
+  // does an entry added or deleted in Money flow, which opens over this page.
   useEffect(() => {
     if (!bandId) return;
     window.addEventListener(PAYOUTS_CHANGED, reload);
-    return () => window.removeEventListener(PAYOUTS_CHANGED, reload);
+    window.addEventListener(MONEY_FLOW_CHANGED, reload);
+    return () => {
+      window.removeEventListener(PAYOUTS_CHANGED, reload);
+      window.removeEventListener(MONEY_FLOW_CHANGED, reload);
+    };
   }, [bandId, reload]);
 
   return useMemo(() => {
     const retrying = status === 'error' && busy;
-    if (!rows || status !== 'ready') return { status, overview: null, rows: null, cash: [], reload, retrying, stale: false, loadedAt: null };
+    if (!rows || status !== 'ready') return { status, overview: null, rows: null, flow: null, cash: [], reload, retrying, stale: false, loadedAt: null };
     const now = new Date();
     const shown = limitOverviewRows(rows, windowStart);
-    const byMonth = cashByMonth(bandCurrencyRows(shown, currency));
+    const flow = moneyFlow(rows, { year: now.getFullYear(), currency });
     const cash = Array.from({ length: CASH_MONTHS }, (_, i) => {
       const d = new Date(now.getFullYear(), now.getMonth() - (CASH_MONTHS - 1 - i), 1);
       const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      const m = byMonth.get(month);
+      // A month before the plan's window stays empty, as in the other chart.
+      const m = windowStart && month < windowStart.slice(0, 7) ? undefined : flow.months[month];
       return { month, in: m?.in ?? 0, out: m?.out ?? 0, approx: !!m?.approx };
     });
-    return { status, overview: moneyOverview(shown, { year: now.getFullYear(), today: toLocalDateString(now), currency }), rows: shown, cash, reload, retrying, stale, loadedAt };
+    return { status, overview: moneyOverview(withoutTwice(shown, flow), { year: now.getFullYear(), today: toLocalDateString(now), currency }), rows: shown, flow, cash, reload, retrying, stale, loadedAt };
   }, [rows, status, windowStart, reload, currency, busy, stale, loadedAt]);
 }

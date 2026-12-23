@@ -24,7 +24,10 @@ const titleOf = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
  */
 export function waitingItems(mutations: readonly OfflineMutation[], live: readonly LiveOp[], t: T): WaitingItem[] {
   const out: WaitingItem[] = [];
+  // Ticks on a gig's gear (310): one line, however many.
+  const ticks = mutations.filter((m) => m.type === 'pack_gear');
   for (const m of mutations) {
+    if (m.type === 'pack_gear') continue;
     const p = (m.payload ?? {}) as { eventData?: { title?: unknown }; updates?: { title?: unknown } };
     if (m.type === 'create_event') {
       const title = titleOf(p.eventData?.title);
@@ -35,6 +38,9 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
     } else {
       out.push({ key: m.id, group: 'event', text: t('A gig or rehearsal deleted') });
     }
+  }
+  if (ticks.length > 0) {
+    out.push({ key: ticks[0].id, group: 'event', text: ticks.length === 1 ? t('1 tick on a gig’s gear') : t('{count} ticks on a gig’s gear', { count: ticks.length }) });
   }
   live.forEach((op, i) => {
     const text =

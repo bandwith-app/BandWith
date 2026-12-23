@@ -54,7 +54,7 @@ vi.mock('@/lib/services/inventory', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/inventory')>()),
   listInventory: svc.list,
   updateInventoryItem: svc.update,
-  createInventoryItem: svc.create,
+  createInventoryItems: svc.create,
 }));
 vi.mock('@/lib/services/gearKits', () => ({
   listBandKits: vi.fn(async () => ({ data: svc.kits, error: null })),
@@ -90,10 +90,13 @@ const renderGear = () => render(<InventoryView onBack={() => {}} bandId="band-1"
 const openPa = async () => {
   renderGear();
   fireEvent.click(await screen.findByRole('button', { name: 'Edit PA speakers' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Details/ }));
+  expect(sheetOpen()).toBe(true);
   return screen.findByLabelText(/Location/);
 };
 const scrim = () => document.querySelector('.bw-rail-sheet.bg-black\\/60') as HTMLElement;
-const sheetOpen = () => screen.queryByRole('dialog', { name: 'Edit equipment' }) !== null;
+const SHEET = /^(Gear & inventory )?PA speakers$/;
+const sheetOpen = () => screen.queryByRole('dialog', { name: SHEET }) !== null;
 
 describe('gear item sheet: leaving (23)', () => {
   it('unchanged: a tap outside closes at once', async () => {
@@ -111,7 +114,7 @@ describe('gear item sheet: leaving (23)', () => {
     fireEvent.click(within(question).getByRole('button', { name: 'Keep editing' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save PA speakers?' })).toBeNull());
     expect((screen.getByLabelText(/Location/) as HTMLInputElement).value).toBe('Room 2');
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Edit equipment' })).getAllByRole('button', { name: 'Close' })[0]);
+    fireEvent.click(within(screen.getByRole('dialog', { name: SHEET })).getAllByRole('button', { name: 'Close' })[0]);
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save PA speakers?' })).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(sheetOpen()).toBe(false));
     expect(svc.update).not.toHaveBeenCalled();
@@ -162,6 +165,7 @@ describe('gear on a tablet: another row asks first (267)', () => {
     renderGear();
     fireEvent.click(await screen.findByRole('button', { name: 'Edit PA speakers' }));
     const pane = await screen.findByTestId('gear-item-detail');
+    fireEvent.click(within(pane).getByRole('button', { name: /^Details/ }));
     fireEvent.change(within(pane).getByLabelText(/Location/), { target: { value: 'Room 2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Edit Snare' }));
     let question = await screen.findByRole('dialog', { name: 'Save PA speakers?' });
@@ -191,35 +195,37 @@ describe('gear on a tablet: another row asks first (267)', () => {
     expect(await screen.findByTestId('gear-item-view')).toHaveTextContent('Snare');
   });
 
-  it('a new item saved: it stays open beside the list, not as changed, with "… added"', async () => {
+  it('a new item added: Add stays open for the next one, not as changed, and says "… added"', async () => {
     shell.hub = 'top';
-    svc.create.mockResolvedValue({ data: { ...snare, id: 'inv-9', name: 'XLR cable', category: 'Cables', private_loaded: true }, error: null });
+    svc.create.mockResolvedValue({ data: [{ ...snare, id: 'inv-9', name: 'XLR cable', category: 'Cables', private_loaded: true }], error: null });
     render(<InventoryView onBack={() => {}} bandId="band-1" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Add equipment' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add gear' }));
     const pane = await screen.findByTestId('gear-item-detail');
-    fireEvent.change(within(pane).getByPlaceholderText('e.g. Vocal mic, drum kit, DI box'), { target: { value: 'XLR cable' } });
-    fireEvent.click(within(pane).getByRole('button', { name: 'Save item' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('XLR cable added', 'success'));
-    expect(toast).toHaveBeenCalledTimes(1);
-    expect(await screen.findByDisplayValue('XLR cable')).toBeTruthy();
+    const field = within(pane).getByLabelText('What is it?');
+    fireEvent.change(field, { target: { value: 'XLR cable' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(await within(pane).findByText('XLR cable added. What’s next?')).toBeTruthy();
+    expect(field).toHaveValue('');
+    expect(await screen.findByRole('button', { name: 'Edit XLR cable' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Edit Snare' }));
     expect(await screen.findByDisplayValue('Snare')).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: /^Save / })).toBeNull();
   });
 
-  it('changes in the side form: Add equipment (over the list, 265) asks first too', async () => {
+  it('changes in the side form: Add gear (over the list, 265) asks first too', async () => {
     shell.hub = 'top';
     rail.on = true;
     renderGear();
     fireEvent.click(await screen.findByRole('button', { name: 'Edit PA speakers' }));
     const pane = await screen.findByTestId('gear-item-detail');
+    fireEvent.click(within(pane).getByRole('button', { name: /^Details/ }));
     fireEvent.change(within(pane).getByLabelText(/Location/), { target: { value: 'Room 2' } });
     expect(document.querySelector('[data-bw-hub-folded]')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Add equipment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add gear' }));
     const question = await screen.findByRole('dialog', { name: 'Save PA speakers?' });
     expect((within(screen.getByTestId('gear-item-detail')).getByLabelText(/Location/) as HTMLInputElement).value).toBe('Room 2');
     fireEvent.click(within(question).getByRole('button', { name: 'Discard' }));
-    await waitFor(() => expect((within(screen.getByTestId('gear-item-detail')).getByLabelText(/Item name/) as HTMLInputElement).value).toBe(''));
+    await waitFor(() => expect((screen.getByLabelText('What is it?') as HTMLInputElement).value).toBe(''));
   });
 
   it('no changes: another row opens at once', async () => {
@@ -244,10 +250,12 @@ describe('gear search with no match (269)', () => {
     expect(await screen.findByRole('button', { name: 'Edit Snare' })).toBeTruthy();
   });
 
-  it('no gear at all: the empty list as before', async () => {
+  it('no gear at all: a question and the one button', async () => {
     svc.list.mockResolvedValueOnce({ data: [], error: null });
     renderGear();
-    expect(await screen.findByText('No equipment found')).toBeTruthy();
+    expect(await screen.findByText('What do you take to a gig?')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add gear' })).toBeTruthy();
+    expect(screen.queryByLabelText('Search equipment')).toBeNull();
   });
 });
 
@@ -283,17 +291,36 @@ describe('review: saves that are already running', () => {
     expect(svc.update).toHaveBeenCalledTimes(1);
   });
 
-  it('a new kit whose items failed: Try again updates that kit, no second kit', async () => {
+  it('a new kit whose items failed: Try again goes on with that kit, no second one', async () => {
     const kit = { id: 'kit-1', band_id: 'band-1', name: 'Club kit', notes: '', created_at: '2026-11-01T10:00:00Z' };
     svc.createKit.mockResolvedValueOnce({ data: kit, error: new Error('Failed to fetch') });
-    svc.updateKit.mockResolvedValueOnce({ data: kit, error: null });
+    svc.createKit.mockResolvedValueOnce({ data: kit, error: null });
     renderGear();
     fireEvent.click((await screen.findAllByRole('tab', { name: /Kits/ }))[0]);
     fireEvent.click((await screen.findAllByRole('button', { name: 'New kit' }))[0]);
     fireEvent.change(await screen.findByLabelText(/Kit name/), { target: { value: 'Club kit' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create kit' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(svc.updateKit).toHaveBeenCalledTimes(1));
-    expect(svc.createKit).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(svc.createKit).toHaveBeenCalledTimes(2));
+    const [first, second] = svc.createKit.mock.calls.map((c) => c[4]);
+    expect(first).toBeTruthy();
+    expect(second).toBe(kit.id); // the one it was made with
+    expect(first).not.toBe(second);
+  });
+
+  it('a new kit with no answer, closed: the list is read again, it may be there', async () => {
+    svc.createKit.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    renderGear();
+    fireEvent.click((await screen.findAllByRole('tab', { name: /Kits/ }))[0]);
+    fireEvent.click((await screen.findAllByRole('button', { name: 'New kit' }))[0]);
+    fireEvent.change(await screen.findByLabelText(/Kit name/), { target: { value: 'Club kit' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create kit' }));
+    await screen.findByRole('button', { name: 'Try again' });
+    const kits = svc.kits;
+    svc.kits = { kits: [{ id: 'k9', band_id: 'band-1', name: 'Club kit', notes: '', created_at: '2026-11-01T10:00:00Z' }], links: [], uses: [] };
+    fireEvent.click(within(screen.getByRole('dialog', { name: /New kit/ })).getAllByRole('button', { name: 'Close' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
+    expect((await screen.findAllByText('Club kit')).length).toBeGreaterThan(0);
+    svc.kits = kits;
   });
 });

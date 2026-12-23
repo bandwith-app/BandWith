@@ -28,7 +28,7 @@ const gig = {
 
 const open = (event = gig, kind: 'gig' | 'rehearsal' = 'gig') => {
   const api = { saveFields: vi.fn(async () => null), saveLineup: vi.fn(), saveTasks: vi.fn() };
-  render(<OverviewEditSheets card="event" onClose={() => {}} event={event} kind={kind} api={api as any} lineup={[]} tasks={[]} />);
+  render(<OverviewEditSheets card="event" onClose={() => {}} event={event} kind={kind} api={api as any} lineup={[]} />);
   return api;
 };
 const note = () => screen.queryByText(/asked again/i);

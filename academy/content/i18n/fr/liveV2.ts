@@ -33,7 +33,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Les boutons en bas",
         items: [
           "**Précédent** et **Suivant** vont au morceau précédent et au suivant. Sur un écran étroit, ce sont seulement des flèches.",
-          "Le bouton du milieu change selon le moment. Pour l’admin qui mène, c’est **Play**, **Arrêter**, ou **Tu mènes** sur un morceau sans BPM (voir [[live-v2-lead-a-song]]).",
+          "Le bouton du milieu change selon le moment. Pour l’admin qui mène, c’est **Play**, **Arrêter** (en répétition, **Pause**), ou **Tu mènes** sur un morceau sans BPM (voir [[live-v2-lead-a-song]]).",
           "Pour un membre, c’est **Tu suis**, **Revenir** ou **Suivre** (voir [[live-v2-follow-the-leader]]).",
         ],
       },
@@ -131,7 +131,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Va au morceau avec **Suivant**, **Précédent** ou depuis la setlist.",
           "Touche **Play**. Dessous tu lis le tempo du décompte, par exemple « Décompte · 100 BPM ».",
           "Regarde le décompte : il défile sur tous les téléphones. Sur son dernier temps, l’écran affiche **Premier accord** avec l’accord sur lequel partir.",
-          "Joue : le morceau démarre à la mesure 1 pour tout le monde. Le bouton est maintenant **Arrêter**. Touche-le pour arrêter le décompte ou le morceau pour tout le groupe.",
+          "Joue : le morceau démarre à la mesure 1 pour tout le monde. Le bouton est maintenant **Arrêter**. Touche-le pour arrêter le décompte ou le morceau pour tout le groupe. En répétition, c’est **Pause**, puis **Reprendre** depuis cette mesure ou **Du début** (voir [[stage-mode]]).",
         ],
       },
       {
@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Ouvrir Synchro des paroles",
         items: [
           "Dans le Répertoire, touche le morceau, puis **Éditeur**, **Expert** et l’onglet **Minutage**.",
-          "Touche **Synchro des paroles**. La ligne montre ce qui est enregistré : **Estimées d’après la durée du morceau.**, **Synchronisées : tapées en écoutant la piste** ou **Synchronisées : mesures par ligne**.",
+          "Touche **Synchro des paroles**. La ligne montre ce qui est enregistré : **Estimées d’après la durée du morceau.**, **Synchronisées : tapées en écoutant la piste**, **Synchronisées : mesures par ligne** ou **Synchronisées : temps d’un fichier .lrc** (voir [[import-chords-and-lyrics]]).",
         ],
       },
       {
@@ -534,10 +534,27 @@ export const liveV2Texts: AreaText['articles'] = [
       { type: "shot", id: "live-v2-sync-lines", caption: "Synchro des paroles pendant que la piste joue : trois lignes tapées, la suivante sur le grand bouton." },
       {
         type: "steps",
+        title: "Déplacer toutes les lignes ensemble",
+        items: [
+          "Toutes les lignes s’allument un peu trop tôt ou trop tard ? Ouvre **Synchro des paroles** sur un morceau synchronisé avec sa piste : sous les boutons, il y a **Déplacer toutes les lignes**.",
+          "Touche **Lecture**, ou une ligne de la liste pour partir juste avant. **Allumée maintenant dans Live** montre la ligne que Live allumerait à ce moment.",
+          "Touche 0,1 s ou 0,5 s sous **Plus tôt** ou **Plus tard** jusqu’à ce que ce soit juste, puis touche **Enregistrer**.",
+        ],
+      },
+      {
+        type: "steps",
         title: "Sans piste : mesures par ligne",
         items: [
           "Sans enregistrement, avec un que cet appareil ne peut pas lire, ou dans **Mesures par ligne**, chaque ligne a − et + pour dire combien de mesures elle dure, depuis la mesure 1. On part de l’estimation de Live.",
           "Touche **Enregistrer**. **Utiliser l’estimation** retire une synchro enregistrée.",
+        ],
+      },
+      {
+        type: "steps",
+        title: "Deux voix en même temps",
+        items: [
+          "Quand deux chanteurs se chevauchent, dans **Mesures par ligne**, activez **Ensemble** entre leurs deux lignes (présent quand deux lignes voisines ont des voix différentes, indiquées dans les paroles). Les deux restent allumées jusqu’au début de la ligne suivante ou d’un solo, chacune avec ses accords.",
+          "Touchez **Enregistrer**. Le début des lignes ne change pas.",
         ],
       },
       {

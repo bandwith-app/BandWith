@@ -56,14 +56,16 @@ const stage = (controls: StageLiveControls) =>
   render(<StageMode title="Rooftop Session" venue="The Loft" city="Brooklyn" dateLabel="Fri 27 Nov" date="2026-11-27" steps={steps} songs={songs} live={controls} onClose={vi.fn()} />);
 
 describe('Live run of show by role, audit 12-15 W-8', () => {
-  it("a member's first time is their call (the soundcheck), not the band's load in", () => {
+  // Daily use trial, Dec 22 (N2): "Your call" was the soundcheck, 90 minutes after the load in.
+  it('a member sees the load in first, each time by its own name', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 10, 27, 12, 0));
     stage(live({ isLeader: false }));
     const run = screen.getByRole('list', { name: 'Run of show' });
-    expect(run.textContent).toContain('Next · Your call');
-    expect(run.textContent).not.toContain('Load in');
-    expect(run.querySelectorAll('li')).toHaveLength(3);
+    expect(run.textContent).toContain('Next · Load in');
+    expect(run.textContent).toContain('Soundcheck');
+    expect(run.textContent).not.toContain('Your call');
+    expect(run.querySelectorAll('li')).toHaveLength(4);
     vi.useRealTimers();
   });
 
@@ -77,13 +79,13 @@ describe('Live run of show by role, audit 12-15 W-8', () => {
     vi.useRealTimers();
   });
 
-  it('no soundcheck: the load in is the member\'s call', () => {
-    const out = stageStepsFor([{ ...steps[0] }, { ...steps[1], time: undefined }, steps[2], steps[3]], true, 'Your call');
-    expect(out.map((s) => s.label)).toEqual(['Your call', 'Show', 'End']);
+  it('a member: the one nobody set is left out', () => {
+    expect(stageStepsFor([steps[0], { ...steps[1], time: undefined }, steps[2], steps[3]], true).map((s) => s.label)).toEqual(['Load in', 'Show', 'End']);
+    expect(stageStepsFor([{ ...steps[0], time: undefined }, steps[1], steps[2], steps[3]], true).map((s) => s.label)).toEqual(['Soundcheck', 'Show', 'End']);
   });
 
   it('another admin following keeps the four times too', () => {
-    expect(stageStepsFor(steps, false, 'Your call')).toHaveLength(4);
+    expect(stageStepsFor(steps, false)).toHaveLength(4);
   });
 });
 

@@ -299,7 +299,7 @@ const people: AreaModule = {
       keywords: ['default fee', 'usual fee', 'rate', 'instrument', 'role', 'pay'],
       related: ['who-sees-what', 'deputies', 'gig-workspace'],
       body: [
-        { type: 'p', text: 'Each person in a band can have a default fee. When an admin adds them to a new gig or quote, their fee is pre-filled with it (rehearsals carry no fee); without one, the band’s member rate from **Pricing, fees & services** is used. The admin can change the fee on each gig.' },
+        { type: 'p', text: 'Each person in a band can have a default fee. When an admin adds them to a new gig or quote, their fee is pre-filled with it (rehearsals carry no fee); without one, the band’s member rate from **Pricing, fees & services** is used. If the band has not saved its rates, a new gig starts with no fee. The admin can change the fee on each gig.' },
         {
           type: 'steps',
           title: 'Admins: change a member’s instrument or default fee',
@@ -680,8 +680,8 @@ const people: AreaModule = {
           title: 'What you see',
           items: [
             'Two tabs: **Items** and **Kits** ([[gear-kits]]).',
-            'A search field (**Search equipment, mics, cables…**) and category chips with counts: **All**, **Instruments**, **Cables**, **Microphones**, **Speakers**, **Stands**, **Lighting**, **Cases**, the band’s own categories, then **Other**.',
-            'Each item: name, status dot, and a line with “Personal · {name}” for someone’s own gear, the category, “qty {count}” and the location.',
+            'A search field (**Search**) that finds a name, a category or a place, and chips with counts: **All**, **Needs a look** when something is in repair or missing, then the categories the band has gear in, its own included.',
+            'Each item: name, how many, and a line with “Personal · {name}” for someone’s own gear, the category and the location. Only what is **In use**, **In repair** or **Missing** says so.',
             'Items you may change have a **⋯** menu with **Edit** and **Delete item**. Items you can’t change show a lock: tap one to read it (**Where**, **Notes**, quantity, status, who it belongs to). A note under the list says who can change them.',
           ],
         },
@@ -697,7 +697,7 @@ const people: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'The screen is called **Gear & kits**. **Items** and **Kits** are tabs with their counts. In landscape a rail on the left holds them with the search, the category chips, the status counts and one button at its foot: **Add equipment** (**Add my gear** for members), or **New kit** on **Kits**. A kit, or the form to add or edit an item, opens beside the list; in portrait it slides over the list from the right.' },
+            { devices: ['tablet'], text: 'The screen is called **Gear & kits**. **Items** and **Kits** are tabs with their counts. In landscape a rail on the left holds them with the search, the category chips, the status counts and one button at its foot: **Add gear** (**Add my gear** for members), or **New kit** on **Kits**. A kit, or the form to add or edit an item, opens beside the list; in portrait it slides over the list from the right.' },
             { devices: ['duoBook', 'duoLand'], text: 'The gear list is the left page, with the search and the main button beside it, then the **Items** and **Kits** tabs. A kit, or the form to add or edit an item, opens on the right page.' },
           ],
         },
@@ -706,23 +706,23 @@ const people: AreaModule = {
     {
       id: 'add-gear',
       title: 'Add, edit or delete an item of gear',
-      summary: 'Add equipment as the band’s or as your own, and keep its details up to date.',
+      summary: 'Add gear as the band’s or as your own, and keep its details up to date.',
       roles: ['admin', 'member'],
       kind: 'task',
-      keywords: ['add equipment', 'add my gear', 'personal gear', 'edit item', 'delete item', 'serial number'],
+      keywords: ['add gear', 'add my gear', 'paste a list', 'personal gear', 'edit item', 'delete item', 'serial number'],
       related: ['gear-inventory', 'gear-status', 'who-sees-what'],
       body: [
         {
           type: 'steps',
           items: [
-            'On **Gear & inventory**, tap **Add equipment** (admins) or **Add my gear** (members).',
-            'Type the **Item name**, for example “Shure SM58”.',
-            'Admins: under **Belongs to**, pick **The band** or **Me (personal)**. Members’ items are always theirs.',
-            'Pick a **Category** and a **Status**, set the **Quantity**, and fill in **Location / who has it**.',
-            'No category fits? Tap **Custom** and type a **Category name** (up to 40 characters). It then shows as a chip for the whole band.',
-            'Optionally add **Serial number**, **Purchase date**, **Purchase price** and **Notes**.',
-            'Tap **Save item**.',
-            'With a category chip picked, the sheet starts on that category. If a chip or the search would hide the new item, the list goes back to **All** and shows it selected, with “{name} added”.',
+            'On **Gear & inventory**, tap **Add gear** (admins) or **Add my gear** (members).',
+            'Under **What is it?**, type the name and press Enter, or tap **Add**. The field is ready for the next item right away.',
+            'More than one? Write how many after the name, like “Shure SM58 x4”. A line under the field says how it was read, and **Keep as typed** puts it back.',
+            'Have a list already? Paste it, one item per line. Check the lines, leave out what you don’t want, then tap **Add {count} items**.',
+            '**Details** is already filled in: whose it is, the category taken from the name, how many. Open it to change them, or to add **Status**, **Location / who has it**, **Serial number**, **Purchase date**, **Purchase price** and **Notes**. Admins also choose **The band** or **Me (personal)** there. Members’ items are always theirs.',
+            'No category fits? In **Details**, tap **Custom** and type a **Category name** (up to 40 characters). It then shows as a chip for the whole band.',
+            'What you added is listed under the field, each with **Undo**. Tap **Done** when you have finished.',
+            'If a chip or the search would hide the new item, the list goes back to **All** and shows it selected. With no signal nothing is added, and what you typed stays there to try again.',
           ],
         },
         {
@@ -747,10 +747,10 @@ const people: AreaModule = {
     {
       id: 'gear-status',
       title: 'Gear status and location',
-      summary: 'What Available, In use, Maintenance and Lost mean, and how they feed the kit and hub counters.',
+      summary: 'What Available, In use, In repair and Missing mean, and how they feed the kit and hub counters.',
       roles: ['admin', 'member'],
       kind: 'reference',
-      keywords: ['status', 'in repair', 'maintenance', 'lost', 'missing', 'location', 'who has it'],
+      keywords: ['status', 'in repair', 'broken', 'lost', 'missing', 'location', 'who has it'],
       related: ['gear-inventory', 'gear-kits'],
       body: [
         {
@@ -759,11 +759,11 @@ const people: AreaModule = {
           rows: [
             ['**Available**', 'In its place, free to take', 'Yes'],
             ['**In use**', 'Out with someone', 'Yes'],
-            ['**Maintenance**', 'Being repaired', 'No: counted as “repair”'],
-            ['**Lost**', 'Missing', 'No: counted as “missing”'],
+            ['**In repair**', 'Being repaired', 'No: it needs a look'],
+            ['**Missing**', 'Nobody knows where it is', 'No: it needs a look'],
           ],
         },
-        { type: 'p', text: 'You pick **Available**, **In use**, **Maintenance** or **Lost** when you edit an item.' },
+        { type: 'p', text: 'You pick **Available**, **In use**, **In repair** or **Missing** when you edit an item.' },
         { type: 'p', text: '**Location / who has it** is free text: a room, a case, a van or a person’s name. Use it to find gear before a gig.' },
         { type: 'p', text: 'Kits count their ready items (“{ready}/{total} ready”) and warn about the rest (“{count} items need a look · check it before {gig}.”).' },
       ],
@@ -781,10 +781,10 @@ const people: AreaModule = {
           type: 'steps',
           items: [
             'On **Gear & inventory**, open the **Kits** tab and tap **New kit**.',
-            'Type the **Kit name** (up to 80 characters) and, if you like, **Notes** such as how it packs.',
-            'Under **Items from your inventory**, tick the items. Search when the list is long.',
+            'Type the **Kit name** (up to 80 characters).',
+            'Under **What goes in it**, type in **Find or add gear** and tick what the band already has. What it doesn’t have yet you add right there: it goes in the gear list and in the kit together.',
+            '**Details** has room for **Notes**, such as how it packs.',
             'Tap **Create kit**.',
-            'No gear yet? **New kit** says so, with **Add items**, which opens **Add equipment**.',
           ],
         },
         {
@@ -801,7 +801,7 @@ const people: AreaModule = {
           title: 'The kit page',
           items: [
             'Counters: **Items**, **Cases** and **Ready**.',
-            '**Next gig with this kit**, and a warning when items are in maintenance or lost.',
+            '**Next gig with this kit**, and a warning when items are in repair or missing.',
             'The list of items with their status.',
             '**Use for a gig** ([[kit-for-a-gig]]).',
           ],
@@ -821,7 +821,7 @@ const people: AreaModule = {
       summary: 'Attach a kit to a gig so the band knows what goes on the van.',
       roles: ['admin', 'member'],
       kind: 'task',
-      keywords: ['assign gear', 'gear for gig', 'kit for gig', 'pick a kit'],
+      keywords: ['pack', 'packed', 'load the van', 'assign gear', 'gear for gig', 'kit for gig', 'pick a kit'],
       related: ['gear-kits', 'gig-workspace', 'gear-status'],
       body: [
         {
@@ -831,7 +831,7 @@ const people: AreaModule = {
             'Open the gig. In the **GEAR KIT** section, tap **PICK A KIT** (or **CHANGE** if one is set).',
             'In **Kit for this gig**, tap **Add kit** next to each kit you need. Tap **Kit added** to take one off.',
             'Tap **Done**.',
-            'No kit in the band yet? The gig’s **GEAR KIT** says **No kit yet**: tap **Make a gear kit**, tick the items and tap **Create kit**. The new kit goes on this gig. With no gear in the band yet, it says to add gear in **Gear & inventory** first.',
+            'No kit in the band yet? The gig’s **GEAR KIT** says **No kit yet**: tap **Make a gear kit**, type or tick what you take and tap **Create kit**. The new kit goes on this gig.',
           ],
         },
         {
@@ -844,10 +844,21 @@ const people: AreaModule = {
         },
         { type: 'p', text: 'The gig then shows the kit with its items and “All ready” or how many need a look. The kit shows its next gig.' },
         {
+          type: 'steps',
+          title: 'Pack the van',
+          items: [
+            'Open the gig and find **GEAR KIT**. What is in repair or missing comes first.',
+            'Tap an item when it is loaded: it says **Packed**, who packed it and when. Tap it again to take the tick off.',
+            'Something in repair can go too: it then says **Packed anyway**.',
+            'The count at the top says how far you are, up to “All 13 packed”.',
+          ],
+        },
+        { type: 'p', text: 'The people on the gig’s lineup and the band’s admins tick the same list and see each other’s ticks. With no signal the ticks stay on your device, marked **Waiting for signal**, and go out when it is back.' },
+        {
           type: 'roles',
           rows: [
-            { role: 'admin', text: 'Picks and changes the kits on upcoming band gigs.' },
-            { role: 'member', text: 'Sees the gig’s kit and its readiness, without the PICK A KIT button.' },
+            { role: 'admin', text: 'Picks and changes the kits on upcoming band gigs, and ticks what is packed.' },
+            { role: 'member', text: 'Sees the gig’s kit, without the PICK A KIT button, and ticks what is packed on the gigs they play.' },
           ],
         },
         { type: 'note', tone: 'tip', text: 'Kits are for band gigs: rehearsals, quotes and personal gigs have no GEAR KIT section. Using a kit doesn’t change the items’ status.' },
@@ -933,7 +944,7 @@ const people: AreaModule = {
     { term: 'Who covers what', definition: 'The card on the subs list that shows, for each instrument, the members and subs who play it.', see: 'add-a-deputy' },
     { term: 'Personal gear', definition: 'Equipment a member adds as their own. The whole band sees it; only the owner and admins change it.', see: 'add-gear' },
     { term: 'Kit', definition: 'A named set of inventory items you take to a kind of gig, like a club PA.', see: 'gear-kits' },
-    { term: 'Ready', definition: 'A kit item that can go to a gig: available or in use, not in maintenance or lost.', see: 'gear-status' },
+    { term: 'Ready', definition: 'A kit item that can go to a gig: available or in use, not in repair or missing.', see: 'gear-status' },
   ],
 
   shots: [

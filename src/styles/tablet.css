@@ -291,3 +291,24 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
 :is([data-bw-wide], [data-bw-two-pane])[data-bw-mini-player] .bw-fold-reader .bw-reader-body {
   padding-bottom: max(4rem, var(--bw-mini-player-clear, 0px)) !important;
 }
+
+/* Two columns, and another page where the song's was: the player is over the list it plays from.
+   To practice beside Home: over To practice. Here, after `.bw-pane-float`'s own columns (duo-panes.css),
+   which would win over it. */
+[data-bw-two-pane] .bw-mini-player.bw-pane-float[data-side="trail"] {
+  left: calc(var(--bw-pane-trailing-x) + 12px) !important;
+  right: calc(100vw - var(--bw-pane-trailing-x) - var(--bw-pane-trailing-w) + 12px) !important;
+}
+[data-bw-two-pane] .bw-mini-player.bw-pane-float[data-side="lead"] {
+  left: calc(var(--bw-lead-x, 0px) + 12px) !important;
+  right: calc(100vw - var(--bw-pane-leading-w) + 12px) !important;
+}
+/* A hub on a wide tablet has columns of its own (tablet.css): its list, after its menu unless that folded away. */
+[data-bw-wide][data-bw-two-pane] body:has(.bw-hub-shell[data-bw-hub-shell="rail"]) .bw-mini-player.bw-pane-float[data-side="lead"] {
+  left: calc(var(--bw-nav-left) + var(--bw-hub-rail-w) + 12px) !important;
+  right: calc(100vw - var(--bw-nav-left) - var(--bw-hub-rail-w) - var(--bw-hub-list-w) + 12px) !important;
+}
+[data-bw-wide][data-bw-two-pane] body:has(.bw-hub-shell[data-bw-hub-shell="rail"][data-bw-hub-folded]) .bw-mini-player.bw-pane-float[data-side="lead"] {
+  left: calc(var(--bw-nav-left) + 12px) !important;
+  right: calc(100vw - var(--bw-nav-left) - var(--bw-hub-list-w) + 12px) !important;
+}

@@ -106,14 +106,14 @@ const together: AreaText = {
           type: "steps",
           title: "Tarefas de preparação",
           items: [
-            "No cartão **Preparação**, toque numa sugestão de **Adição rápida** como **Levar as cifras** ou **Gravar áudio**.",
-            "Ou digite uma tarefa sua em **Nova tarefa** e toque em **Adicionar**.",
-            "Remova uma tarefa com o X ao lado dela em **Tarefas da banda**.",
+            "No cartão **Tarefas de preparação**, escreva em **Adicionar uma tarefa** e toque em **+**, ou toque numa lista em **Ou use uma lista**. No celular há também sugestões de **Adição rápida**, como **Levar as cifras** ou **Gravar áudio**.",
+            "Abaixo da que você acabou de adicionar, escolha **Quem** faz e **Quando**. Os dois podem ficar vazios.",
+            "Toque na seta de uma tarefa para mudá-la ou removê-la.",
           ],
         },
         {
           type: "p",
-          text: "Num ensaio agendado, **EDITAR** ao lado de **TAREFAS** abre **Tarefas**, com **Adicionar** e, enquanto não houver nenhuma, **Carregar uma lista de tarefas**, que adiciona todas as tarefas de um modelo de lista de tarefas salvo. Veja [[todo-and-task-templates]].",
+          text: "Num ensaio agendado, as tarefas são escritas direto na página dele, em **TAREFAS**: ficam salvas à medida que você as adiciona. Veja [[event-tasks]].",
         },
         {
           type: "note",
@@ -135,7 +135,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Abra o ensaio pelo **Calendário** ou pela tela Início.",
-            "Toque no que você quer mudar: **Opções** (…) → **Editar título, data e horários** os quadros **INÍCIO**, **FIM** e **DURAÇÃO**, o lápis ao lado do local, ou **EDITAR** ao lado de **PRESENÇA**, **MÚSICAS EM FOCO**, **NOTAS PARA A BANDA**, **TAREFAS** ou **CUSTO DO ESTÚDIO**.",
+            "Toque no que você quer mudar: **Opções** (…) → **Editar título, data e horários** os quadros **INÍCIO**, **FIM** e **DURAÇÃO**, o lápis ao lado do local, ou **EDITAR** ao lado de **PRESENÇA**, **MÚSICAS EM FOCO**, **NOTAS PARA A BANDA** ou **CUSTO DO ESTÚDIO**. As tarefas são escritas direto na página, em **TAREFAS**.",
             "Abre um painel só com essa parte. **Título, data e horários** também tem **Recorrência**; **Elenco** tem **Selecionar todos**.",
             "Toque em **Salvar**. O botão fica desativado até algo mudar.",
           ],
@@ -275,7 +275,7 @@ const together: AreaText = {
             "**PRESENÇA**: quem foi convidado e o que respondeu.",
             "**MÚSICAS EM FOCO**: até oito músicas, com **+ {count} MAIS** e **SETLIST** para ver a lista completa.",
             "**NOTAS PARA A BANDA**: o objetivo ou a nota do ensaio, quando houver (as notas por música ficam em **NOTAS DO ENSAIO**).",
-            "**TAREFAS**: as tarefas de preparação e quantas estão feitas. Toque numa tarefa para marcá-la.",
+            "**TAREFAS**: o que preparar, quem faz e quantas estão feitas. Toque numa tarefa para marcá-la.",
             "**CUSTO DO ESTÚDIO**: a sala, as horas, o total e **Dividido entre {count} presentes**, com o valor **CADA**.",
             "No final: **CHAT DO ENSAIO** para os admins e para os membros que responderam que vão. Em **Opções** (…): **Adicionar ao calendário**, mais **Excluir este ensaio** para os admins (que mudam todo o resto com **EDITAR** em cada parte) ou **Desistir deste ensaio** para os membros.",
           ],

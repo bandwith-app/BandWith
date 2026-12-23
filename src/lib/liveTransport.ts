@@ -8,6 +8,10 @@ export type TransportState =
   | { kind: 'play' }
   /** Leader, the count-in or the song running: stop it for everyone. */
   | { kind: 'stop'; counting: boolean }
+  /** Leader in a rehearsal, the song running: pause it for everyone, there. */
+  | { kind: 'pause' }
+  /** …and paused: resume from there, or from the top. */
+  | { kind: 'paused' }
   /** Leader, a song that can't be counted (no BPM): nothing to start; the band follows the song. */
   | { kind: 'leading' }
   /** Member, following the leader. */
@@ -33,6 +37,12 @@ export interface TransportInput {
   playing: boolean;
   /** The leader can press Play here (a BPM, count-in on). */
   canPlay: boolean;
+  /** Rehearsals: the song can be paused and resumed from there (a gig: only stopped). */
+  canPause?: boolean;
+  /** The playhead is paused on this song. */
+  paused?: boolean;
+  /** The song played to its end: nothing left to pause. */
+  ended?: boolean;
   /** A leader is on the channel or linked over Bluetooth (useStageLive). Unknown: as if it were. */
   leaderHere?: boolean;
 }
@@ -40,7 +50,9 @@ export interface TransportInput {
 export function transportState(s: TransportInput): TransportState {
   if (!s.live) return { kind: 'none' };
   if (s.isLeader) {
+    if (s.playing && s.canPause && !s.counting && !s.ended) return { kind: 'pause' };
     if (s.counting || s.playing) return { kind: 'stop', counting: s.counting };
+    if (s.paused && s.canPause) return { kind: 'paused' };
     return s.canPlay ? { kind: 'play' } : { kind: 'leading' };
   }
   if (s.followMode === 'peeking' && s.peekUntil) return { kind: 'back', until: s.peekUntil };

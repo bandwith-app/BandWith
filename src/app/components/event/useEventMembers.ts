@@ -100,6 +100,9 @@ export function useEventMembers({
   const oldRef = useRef(old);
   oldRef.current = old;
 
+  /** Counts the payments and receipts sent from here: a read begun before one of them says how things were. */
+  const writes = useRef(0);
+
   // The lineup failed to load (sim gate 12-18: "TypeError: Failed to fetch" stayed until a refresh):
   // it loads again when the connection comes back, and, online already, after a short wait
   // (3 s, then longer, up to 30 s).
@@ -128,6 +131,8 @@ export function useEventMembers({
     }
     let cancelled = false;
     let read = false;
+    let again = false;
+    const writesBefore = writes.current;
     // Never the raw error ("TypeError: Failed to fetch"): what happened and what happens next.
     const failedText = () =>
       typeof navigator !== 'undefined' && !navigator.onLine
@@ -188,6 +193,12 @@ export function useEventMembers({
       // Names only (231: their profile is closed to the band once they left).
       const profileNames = missing.length > 0 ? await lineupNames(missing) : new Map<string, string>();
       if (cancelled) return;
+      if (writes.current !== writesBefore) {
+        // Paid or confirmed meanwhile: these answers may be from before it, and must not undo it on screen.
+        again = true;
+        void reload();
+        return;
+      }
 
       const resolved: ResolvedMember[] = rows.map((em) => {
         const info = roster.get(em.user_id);
@@ -249,12 +260,12 @@ export function useEventMembers({
       })
       // Read again meanwhile: the later one ends it.
       .then(() => {
-        if (!cancelled) ended(read);
+        if (!cancelled && !again) ended(read);
       });
     return () => {
       cancelled = true;
     };
-  }, [eventId, bandId, createdBy, currentUserId, disabled, bands, selectedBand, t, reloadKey, ended]);
+  }, [eventId, bandId, createdBy, currentUserId, disabled, bands, selectedBand, t, reloadKey, reload, ended]);
 
   // 221: a payout just sent waits for the member's "Received"; the payer's
   // own share is closed at once (nobody confirms to themselves).
@@ -275,7 +286,9 @@ export function useEventMembers({
     if (!eventId || !paidSupported || markingPaid || oldRef.current) return false;
     setMarkingPaid(true);
     setMarkError(null);
+    writes.current++;
     const { data, error: upErr } = await payEventMembers(eventId, details);
+    writes.current++;
     setMarkingPaid(false);
     if (upErr) {
       setMarkError(refusal(upErr));
@@ -322,7 +335,9 @@ export function useEventMembers({
         : { paidAt: null, paidMethod: null, paidOn: null, paidNote: null, ...received };
       setMembers((prev) => prev?.map((m) => (m.userId === userId ? { ...m, ...optimistic } : m)) ?? prev);
       // Paying goes through 221's function (locked until the client has paid in full); unmarking is 207's.
+      writes.current++;
       const { data, error: upErr } = paid ? await payMember(eventId, userId, details) : await setMemberPayout(eventId, userId, false);
+      writes.current++;
       setSettingPaid(null);
       if (upErr) {
         setMembers((prev) => prev?.map((m) => (m.userId === userId ? { ...m, ...was } : m)) ?? prev);
@@ -342,7 +357,9 @@ export function useEventMembers({
     if (!eventId || !currentUserId || confirming || oldRef.current) return false;
     setConfirming(true);
     setMarkError(null);
+    writes.current++;
     const { data, error: upErr } = await confirmPayoutReceived(eventId);
+    writes.current++;
     setConfirming(false);
     if (upErr) {
       setMarkError(t('Could not save. Check your connection and try again.'));
@@ -382,7 +399,9 @@ export function useEventMembers({
       if (!eventId || !receiptsRef.current || closing || oldRef.current) return false;
       setClosing(userId);
       setMarkError(null);
+      writes.current++;
       const { data, error: upErr } = await closeUnconfirmedPayout(eventId, userId);
+      writes.current++;
       setClosing(null);
       if (upErr || !data) {
         setMarkError(

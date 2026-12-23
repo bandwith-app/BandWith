@@ -20,7 +20,7 @@ vi.mock('@/lib/services/residency', () => ({
   markNightsPaid: (...a: unknown[]) => svc.markNightsPaid(...a),
   cancelNight: (...a: unknown[]) => svc.cancelNight(...a),
 }));
-const carry = vi.hoisted(() => vi.fn(async (_series: string, _nights: string[]) => true));
+const carry = vi.hoisted(() => vi.fn(async (_series: string, _nights: string[], _today: string) => true));
 vi.mock('@/lib/services/nightsNeeds', () => ({ carryNightsNeeds: carry }));
 vi.mock('@/app/components/ui/DatePicker', () => ({
   DatePicker: ({ id, value, onChange }: { id?: string; value?: string; onChange: (v: string) => void }) => (
@@ -402,7 +402,7 @@ describe('ResidencyScreen', () => {
     fireEvent.change(screen.getByLabelText('Number of nights'), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add 2 nights' }));
     await waitFor(() => expect(onNotify).toHaveBeenCalledWith(typeof says === 'string' ? says : expect.stringMatching(says)));
-    expect(carry).toHaveBeenLastCalledWith('s1', ['a', 'b']);
+    expect(carry).toHaveBeenLastCalledWith('s1', ['a', 'b'], expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
   });
 
   it('two weeks before the last night admins are asked to extend, with the same pattern', async () => {

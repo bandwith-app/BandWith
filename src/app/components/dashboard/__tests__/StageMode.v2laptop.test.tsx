@@ -110,6 +110,12 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     expect(deck()!.querySelector('[data-v2-now-next] [aria-label^="Now:"]')).toHaveAttribute('aria-label', `Now: ${lit}`);
   });
 
+  it('a song that ran to its end: the place reads as it did before pause in rehearsals', () => {
+    tabletop();
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(playing(30_000))} onClose={vi.fn()} />);
+    expect(deck()!).toHaveTextContent('Chorus · Bar 6');
+  });
+
   it('Options opens from the deck', () => {
     tabletop();
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(playing(2_500))} onClose={vi.fn()} />);

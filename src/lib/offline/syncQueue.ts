@@ -6,7 +6,7 @@ import {
   LEGACY_MUTATION_QUEUE_KEY,
 } from './storage';
 import { causeOf, isAnsweredLate, isNoAnswer, isOfflineError, isServerUnreachable } from './networkErrors';
-import { extrasOf, mergeExtras, remainingExtras, lineupDiff, replayEventExtras, sendPageMoney, SETLIST_WAITING, takeOutRemoved, type PageMoney, type QueuedEventExtras } from './eventExtras';
+import { extrasOf, mergeExtras, remainingExtras, lineupDiff, replayEventExtras, sendPageMoney, SETLIST_WAITING, takeOutRemoved, type PageMoney, type QueuedEventExtras, type QueuedTasks } from './eventExtras';
 import * as eventsService from '@/lib/services/events';
 import { afterGivenUp, FEE_COLUMNS, sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
 import { clashedEventChange, eventTitleOf, isEventMutation, refusedEventChange, refusedReason } from './droppedEventChange';
@@ -21,6 +21,7 @@ import { isStuck, keepRefused, LIVE_REFUSED_EVENT, readRefusedLiveOps, refusedId
 import { newOfflineId } from '@/lib/uuid';
 import { takePass } from './oneTabPass';
 import { requestSync } from './syncNow';
+import { packGear } from '@/lib/services/gearPacked';
 import {
   isRepertoireMutation,
   isRepertoireTransient,
@@ -48,8 +49,9 @@ export interface OfflineMutation {
    * rsvp: the user's own answer to an event invite, made with no signal (C-14).
    * create_song / create_setlist / save_setlist: the repertoire made with no signal (317,
    * repertoireReplay.ts), with ids made on the phone.
+   * pack_gear: an item of a gig's gear ticked or unticked with no signal (310, useGigPacked.ts).
    */
-  type: 'create_event' | 'update_event' | 'delete_event' | 'rsvp' | 'create_song' | 'create_setlist' | 'save_setlist';
+  type: 'create_event' | 'update_event' | 'delete_event' | 'rsvp' | 'create_song' | 'create_setlist' | 'save_setlist' | 'pack_gear';
   timestamp: number;
   payload: any;
   retryCount: number;
@@ -402,6 +404,14 @@ export const waitingFees = async (eventId: string): Promise<WaitingFees | null> 
   return out;
 };
 
+/** The to-dos of this event's changes still in this account's queue, oldest first. */
+export const waitingTaskChanges = async (eventId: string): Promise<QueuedTasks[]> => {
+  const ids = [realEventId(eventId), madeHere.get(eventId)];
+  return (await getPendingMutations())
+    .filter((m) => m.type === 'update_event' && ids.includes(withRealEventId(m).payload?.eventId))
+    .flatMap((m) => extrasOf(m.payload)?.tasks ?? []);
+};
+
 /** What a save writes: the event's own fields, its lineup, its to-dos, the fees. */
 export type EventPart = 'row' | 'lineup' | 'tasks' | 'fees';
 const touches: Record<EventPart, (payload: any) => boolean> = {
@@ -533,6 +543,8 @@ export const enqueueMutation = async (
         m.type === 'rsvp' && (opts.keepOthers ? !!payload?.requestId && m.payload?.requestId === payload.requestId : rsvpKey(m.payload) === rsvpKey(payload));
       current = current.filter((m) => !replaced(m));
     }
+    // An item ticked, then unticked: only how it is now is sent.
+    if (type === 'pack_gear') current = current.filter((m) => !(m.type === type && m.payload?.gigId === payload.gigId && m.payload?.itemId === payload.itemId));
     // A form opened on a gig made offline, sent since: kept with its real id (the map of the two is
     // lost when the app closes).
     const waiting = new Set(current.filter((m) => m.type === 'create_event').flatMap(tempIdsOf));
@@ -901,19 +913,16 @@ const sendRow = async (mutation: OfflineMutation, eventId: string, owner: string
   return { ok: false, error: new Error('The event keeps changing') };
 };
 
-/** New to-dos count their days from the event's date: the one someone else moved it to, when this edit left it alone. */
-const withDayOf = (extras: QueuedEventExtras | null, mutation: OfflineMutation, row: EventRow): QueuedEventExtras | null => {
-  const day = String(row.event_date ?? row.date ?? '').slice(0, 10);
-  const openedDay = String(mutation.payload.opened?.event_date ?? '').slice(0, 10);
-  if (!extras?.tasks || row.is_recurring || !day || day === openedDay || 'event_date' in mutation.payload.updates) return extras;
-  return { ...extras, tasks: { ...extras.tasks, eventDate: day } };
-};
-
 /** `made`: a band gig's create as it is stored, when edits made while it waited are folded into `mutation`. */
 const executeMutation = async (mutation: OfflineMutation, owner: string | null = null, clashed: DroppedMutation[] = [], made?: OfflineMutation): Promise<ExecOutcome> => {
   if (isRepertoireMutation(mutation.type)) {
     const out = await replayRepertoire(mutation.type, mutation.payload, owner);
     return out.ok ? { ok: true } : { ok: false, error: out.error, ...(out.refused ? { refused: true } : {}) };
+  }
+  if (mutation.type === 'pack_gear') {
+    // Refused: off the lineup since, or the gig or the item is gone.
+    const { error } = await packGear(mutation.payload);
+    return error ? { ok: false, error, refused: !isTransientSyncError(error) } : { ok: true };
   }
   if (mutation.type === 'rsvp') {
     const p = (mutation.payload || {}) as QueuedRsvp;
@@ -1173,7 +1182,6 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
       if (mutation.payload?.opened) {
         const sent = await sendRow(mutation, target.id, owner, clashed);
         if (!sent.ok) return sent;
-        extras = withDayOf(extras, mutation, sent.row);
       } else if (!feeSave || Object.keys(cleanUpdates).length > 0) {
         const { error } = await eventsService.updateEvent(target.id, cleanUpdates);
         if (error) return { ok: false, error };

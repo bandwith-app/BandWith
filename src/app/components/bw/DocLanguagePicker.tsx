@@ -22,7 +22,8 @@ export const DocLanguagePicker: React.FC<{
             key={l.id}
             size="md"
             selected={value === l.id}
-            ariaLabel={l.name}
+            // What is written on it comes first, so it can be said out loud to press it (WCAG 2.5.3).
+            ariaLabel={`${l.id.toUpperCase()} ${l.name}`}
             onClick={() => onChange(l.id)}
             className={tone === 'sheet' ? (value === l.id ? 'bg-white text-black' : 'border-white/30 text-white') : undefined}
           >

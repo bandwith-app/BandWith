@@ -43,7 +43,7 @@ const gigs: AreaText = {
             "Il colore e il tipo dell’evento (**GIG**, **PROVA**, **PREVENTIVO**, **BOZZA** o **PERSONALE**) e un’etichetta di stato come **CONFERMATO**, **SETTIMANALE**, **INVIATO** o **BOZZA · SOLO TU**.",
             "Il nome della band, se fai parte di più band.",
             "Data, orario di inizio, locale e indirizzo.",
-            "Due indicatori. A sinistra: **FORMAZIONE** (gig e preventivi) o **CI SONO** (prove). A destra: **COMPENSO** per gli admin, **IL TUO COMPENSO** per i membri, **PREVENTIVO** sui preventivi o **DURATA** sulle prove.",
+            "Due indicatori. A sinistra: **FORMAZIONE** (gig e preventivi) o **CI SONO** (prove: quanti hanno detto sì, su tutti gli invitati). A destra: **COMPENSO** per gli admin, **IL TUO COMPENSO** per i membri, **PREVENTIVO** sui preventivi o **DURATA** sulle prove.",
             "Un pulsante di avviso come **2 dati mancanti** quando manca il locale, la data o il compenso. Toccalo per vedere l’elenco sotto **Dati mancanti**. Gli admin toccano una riga per aprire l’evento con quel campo pronto da compilare (per esempio **Manca il locale** apre **Locale e indirizzo**); **Modifica** apre l’evento. Gli admin vedono anche suggerimenti come **Orario di inizio da definire**, **Nessun orario di fine**, **Nessun dato cliente** o **Nessun team assegnato**.",
             "**Sincr.**, con una freccia che gira, su un evento salvato offline che non ha ancora raggiunto il server. Vedi [[live-updates-and-offline]].",
           ],
@@ -260,7 +260,7 @@ const gigs: AreaText = {
           items: [
             "Qui è tutto facoltativo e richiuso. Apri **Scaletta e brani** per aggiungere brani. Tocca **Parti da una scaletta salvata**, oppure **Aggiungi brani** per sceglierli dalla tua libreria. **Nuovo set** aggiunge un altro set, con il suo **Aggiungi brani al Set …**. Vedi [[build-a-setlist]].",
             "Apri **Logistica, ospiti e ambiente**: **Ambiente** (**Interno** o **Esterno**), **Ospiti stimati** e **Durata dell’esibizione**.",
-            "Apri **Attività e note per la band**: carica una lista da **Carica una lista di attività**, scrivi le attività e tocca **Aggiungi**, e scrivi le **Note per la band** con indicazioni o dettagli.",
+            "Apri **Cose da fare e note per la band**: scrivi in **Aggiungi una cosa da fare** e tocca **+**, poi scegli chi la fa e quando, oppure tocca una checklist sotto **Oppure usa una checklist** (vedi [[event-tasks]]). Scrivi le **Note per la band** con indicazioni o dettagli.",
             "Per ultima viene la scheda di riepilogo, il gig così come verrà salvato: titolo, data e orari, locale e formazione. Tocca **Data e locale** per tornare indietro.",
             "Leggi la riga sotto la scheda di riepilogo: dice chi riceve una notifica e deve dire se c’è, e che ogni musicista vede solo il proprio compenso. Poi tocca **Crea gig**.",
           ],
@@ -312,7 +312,7 @@ const gigs: AreaText = {
           title: "Come si compila il compenso di ogni musicista",
           items: [
             "Il compenso predefinito del musicista nell’organico della band, se ne ha uno.",
-            "Altrimenti le impostazioni prezzi della band: la tariffa dei membri fissi per i primi membri fissi e la tariffa dei turnisti per gli altri. Vedi [[payouts-due]].",
+            "Altrimenti le impostazioni prezzi della band: la tariffa dei membri fissi per i primi membri fissi e la tariffa dei turnisti per gli altri. Vedi [[payouts-due]]. Se la band non ha salvato le sue tariffe, non viene inserito nessun compenso: il gig si salva senza, finché non lo scrivi.",
             "Puoi scrivere qualsiasi importo nel campo accanto al nome (**Compenso di {name}**).",
           ],
         },
@@ -397,7 +397,7 @@ const gigs: AreaText = {
             "Nella scheda **3 Locale**, cerca il locale.",
             "Nella scheda **4 Formazione**, scegli una formazione tipo o spunta i musicisti e controlla i loro compensi.",
             "Nella scheda **5 Compenso**, scegli **Fisso** o **Da def.**. La scheda mostra **Musicisti {amount}** e **Band {amount}**.",
-            "Aggiungi gli extra con i pulsanti sotto le schede: **Scaletta**, **Rider & palco**, **Logistica** (orari di ritrovo, ambiente, ospiti, durata) e **Attività**. Ognuno apre un foglio; tocca **Fatto** per chiuderlo.",
+            "Aggiungi gli extra con i pulsanti sotto le schede: **Scaletta**, **Rider & palco**, **Logistica** (orari di ritrovo, ambiente, ospiti, durata) e **Cose da fare**. Ognuno apre un foglio; tocca **Fatto** per chiuderlo.",
             "Controlla l’**Anteprima live** (**Come la vede la band**) e la checklist sotto.",
             "Tocca **Crea gig**, oppure **Salva bozza** per finire più tardi.",
           ],
@@ -451,7 +451,7 @@ const gigs: AreaText = {
     {
       id: "edit-a-gig",
       title: "Modifica un gig",
-      summary: "Cambia orari, locale, formazione, compensi, scaletta, attività o note direttamente nella pagina del gig, e cosa viene comunicato alla band.",
+      summary: "Cambia orari, locale, formazione, compensi, scaletta, cose da fare o note direttamente nella pagina del gig, e cosa viene comunicato alla band.",
       roles: ["admin"],
       kind: "task",
       keywords: ["modificare gig", "cambiare orario", "cambiare locale", "aggiungere musicista", "togliere musicista", "aggiornare gig"],
@@ -473,7 +473,7 @@ const gigs: AreaText = {
             "**Titolo, data e orari** (**Opzioni** › **Modifica titolo, data e orari**, o un riquadro degli orari): titolo, tipo di evento, data, orario di inizio e fine, carico e soundcheck.",
             "**Locale e indirizzo** (la matita accanto al locale, o il locale quando dice **Da def.**): nome del locale, indirizzo, città e **Ambiente**.",
             "**Formazione** (**MODIFICA** accanto a **FORMAZIONE**, o **AGGIUNGI MUSICISTA**): una **Formazione tipo** o chi suona, e i compensi. La matita sulla scheda del compenso (**Modifica compenso**): i compensi, **Compenso da definire** e l’extra band. Aggiungere o togliere un musicista lascia il compenso del gig com’è e cambia solo la quota della band; per cambiare quanto paga il cliente usa **Modifica compenso**.",
-            "**ATTIVITÀ** e **CLIENTE E NOTE**: **MODIFICA** per aggiungere, rinominare o eliminare le attività (o **Carica una lista di attività**), e per cambiare cliente, ospiti, durata, dress code, telefono ed email del cliente e le **Note per la band**.",
+            "**CLIENTE E NOTE**: **MODIFICA** per cambiare cliente, ospiti, durata, dress code, telefono ed email del cliente e le **Note per la band**. Le **COSE DA FARE** non hanno **MODIFICA**: scrivile direttamente lì (vedi [[event-tasks]]).",
           ],
         },
         {
@@ -628,7 +628,7 @@ const gigs: AreaText = {
             "**FORMAZIONE · {confirmed}/{total}**: chi suona e le loro risposte. Toccalo per l’elenco completo. I membri hanno **DETTAGLI** accanto al titolo; gli admin hanno **MODIFICA**, che apre la formazione per cambiarla.",
             "**RIDER & PALCO** con **APRI**. Vedi [[rider-and-stage]].",
             "**SCALETTA** con il numero di brani. Vedi [[gig-setlist]].",
-            "**ATTIVITÀ** con **{done} di {total} completate**: tocca un’attività per spuntarla.",
+            "**COSE DA FARE** con **{done} di {total} completate**: toccane una per spuntarla. I membri vedono questa sezione solo se ci sono cose da fare.",
             "**CLIENTE E NOTE** (admin) o **NOTE**: toccalo per **Logistica e note** (locale, copia indirizzo, contatti del cliente, dress code, ambiente, ospiti e note). I membri hanno **DETTAGLI** accanto al titolo; gli admin hanno **MODIFICA**, che cambia cliente, ospiti, durata, dress code, telefono ed email del cliente e note.",
             "Le azioni. In fondo: **CHAT EVENTO**. In **Opzioni** (…): gli admin hanno **Modifica titolo, data e orari**, **Aggiungi al calendario**, **Torna a preventivo** (non su un gig passato), **Annulla il gig** (su un gig annullato, **Rimetti il gig**) ed **Elimina questo gig**, e cambiano tutto il resto nella sua sezione ([[edit-a-gig]]); i membri hanno **Aggiungi al calendario** e **Ritirati da questo gig**. Vedi [[event-and-rehearsal-chats]].",
           ],
@@ -662,7 +662,7 @@ const gigs: AreaText = {
       keywords: ["preparazione", "checklist", "pronti", "da fare", "cosa manca"],
       related: ["gig-workspace", "gig-on-home", "venue-answers-the-rider"],
       body: [
-        { type: "p", text: "I gig della band in arrivo mostrano **PRONTI PER LO SHOW · {done}/{total}** con una riga per ogni controllo. Ogni riga dice cosa è fatto o cosa resta aperto, e ogni riga aperta è segnata **Da fare**. La Home mostra lo stesso conteggio sotto il prossimo gig, con la riga aperta più urgente: orario, locale, formazione, scaletta, contratto, acconto, rider, testi, poi attività." },
+        { type: "p", text: "I gig della band in arrivo mostrano **PRONTI PER LO SHOW · {done}/{total}** con una riga per ogni controllo. Ogni riga dice cosa è fatto o cosa resta aperto, e ogni riga aperta è segnata **Da fare**. La Home mostra lo stesso conteggio sotto il prossimo gig, con la riga aperta più urgente: orario, locale, formazione, scaletta, contratto, acconto, rider, testi, poi cose da fare." },
         {
           type: "table",
           head: ["Fatto / ancora aperto", "È fatto quando"],
@@ -675,16 +675,16 @@ const gigs: AreaText = {
             ["**Rider v{version} · per il locale va bene** / **Rider v{version} · cambiato dopo la conferma del locale** / **Rider v{version} · inviato al locale** / **Rider v{version} · il locale chiede modifiche** / **Rider v{version} · non ancora inviato** / **Ancora nessun rider**", "Il link o il PDF del rider è stato condiviso con il locale, oppure il locale ha detto che va bene sulla sua pagina. Quando il locale chiede modifiche, la voce torna aperta ([[venue-answers-the-rider]]). Dopo una modifica a uno stage che il locale aveva confermato, la voce torna aperta finché il locale non risponde."],
             ["**Contratto firmato** / **Contratto non ancora firmato** / **Ancora nessun contratto**", "Il contratto del gig è firmato (solo admin)."],
             ["**Acconto pagato** / **Acconto non ancora pagato**", "L’acconto è pagato, quando è previsto (solo admin)."],
-            ["**Cose da fare · {done} su {total} fatte**", "Ogni attività è spuntata. Compare solo se il gig ha delle attività."],
+            ["**Cose da fare · {done} su {total} fatte**", "Sono tutte spuntate. Compare solo se il gig ha cose da fare."],
           ],
         },
         { type: "p", text: "Un gig può fare a meno di qualcosa. Su **Ancora nessun rider**, **Ancora nessun contratto**, **Ancora nessuna scaletta** o sulla riga dei testi ancora aperta, gli admin toccano **Salta**: la riga resta lì con **Non serve per questo gig** e **Annulla**, e il conteggio non la considera più. Quando riapri il gig la trovi sotto **Non servono per questo gig · {count}**, dove **Rimetti** la fa tornare tra le cose da fare. Anche la Home e il pulsante principale del gig smettono di nominarla." },
-        { type: "p", text: "Si può saltare solo quello che non c’è ancora. Un rider o un contratto che esiste resta sempre nella lista, e così l’orario, il locale, la formazione, le attività e l’acconto." },
+        { type: "p", text: "Si può saltare solo quello che non c’è ancora. Un rider o un contratto che esiste resta sempre nella lista, e così l’orario, il locale, la formazione, le cose da fare e l’acconto." },
         { type: "p", text: "In una delle serate fisse, **Salta** e **Rimetti** chiedono dove: **Questa serata** o **Tutte le prossime serate**. Le serate già suonate restano come sono." },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Vede tutti i controlli, compresi il contratto e **Acconto pagato**. Toccando una riga si aprono la formazione, la scaletta (anche dalla riga dei testi), il rider o **Contratti & doc**. **Ancora nessun contratto** apre un nuovo contratto già compilato per questo gig: titolo, evento, cliente, email e data. Controllalo e tocca **Crea contratto**. Indietro, anche quello del telefono e della barra laterale del doppio schermo, torna al gig." },
+            { role: "admin", text: "Vede tutti i controlli, compresi il contratto e **Acconto pagato**. Toccando una riga si aprono la formazione, la scaletta (anche dalla riga dei testi), il rider o **Contratti & doc**. **Ancora nessun contratto** apre un nuovo contratto già compilato per questo gig: titolo, evento, cliente, email e data. Leggilo e tocca **Invia**. Indietro, anche quello del telefono e della barra laterale del doppio schermo, torna al gig." },
             { role: "member", text: "Vede gli stessi controlli senza contratto e acconto, che sono affari della band." },
           ],
         },
@@ -1601,7 +1601,7 @@ const gigs: AreaText = {
             ["Scaletta", "Modifica", "Lettura"],
             ["Rider, pianta del palco, input list, chi porta cosa", "Modifica", "Lettura"],
             ["Kit attrezzatura", "Sceglie e cambia", "Lettura"],
-            ["Attività", "Aggiunge, rinomina, elimina, spunta", "Spunta"],
+            ["Cose da fare", "Aggiunge, cambia, toglie, spunta", "Spunta"],
             ["Contratto e acconto nella preparazione", "Sì", "No"],
             ["Trova un sostituto, sostituti contattati", "Sì", "No"],
             ["Modifica, elimina, torna a preventivo", "Sì", "No"],
@@ -1672,7 +1672,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Incassato nel {year}** è quanto i clienti hanno pagato durante l’anno, nel giorno in cui è stato registrato: contano anche gli acconti dei gig ancora da suonare e l’acconto che hai tenuto da un gig annullato. Per una singola band è la stessa cifra di **Entrate {year}** nelle Statistiche. **Ancora da incassare** è il resto, compresi i gig non pagati degli anni precedenti. **Pagato dal cliente** e **Non pagato dal cliente** dicono se il cliente ha pagato la band." },
+            { role: "admin", text: "**Incassato nel {year}** è quanto i clienti hanno pagato durante l’anno, nel giorno in cui è stato registrato: contano anche gli acconti dei gig ancora da suonare e l’acconto che hai tenuto da un gig annullato. Per una singola band è la parte di **Entrate {year}** nelle Statistiche che viene dai gig: gli altri incassi scritti a mano sono solo lì. **Ancora da incassare** è il resto, compresi i gig non pagati degli anni precedenti. **Pagato dal cliente** e **Non pagato dal cliente** dicono se il cliente ha pagato la band." },
             { role: "member", text: "**Incassato nel {year}** somma i tuoi compensi sui gig della band quando il pagamento è arrivato e lo hai confermato con **Ricevuto** in I miei compensi; un pagamento inviato e non ancora confermato resta da incassare. **Ancora da incassare** è il resto, anni precedenti compresi. **Pagato a te** e **Non ancora pagato** dicono se il tuo compenso è stato inviato. I preventivi non compaiono mai." },
           ],
         },
@@ -1692,7 +1692,7 @@ const gigs: AreaText = {
         {
           type: "list",
           items: [
-            "La scheda **A seguire** mostra il prossimo gig o la prossima prova: data e orari, il luogo e il carico. Su un gig, gli admin vedono anche chi c’è e **Pronto {done}/{total}**; i membri vedono **Il tuo cachet {amount}** e **Convocazione {time}**. Uno show che va oltre la mezzanotte resta qui, con **Fino alle {time}**, finché non finisce.",
+            "La scheda **A seguire** mostra il prossimo gig o la prossima prova: data e orari, il luogo, il carico e il soundcheck. Su un gig, gli admin vedono anche chi c’è e **Pronto {done}/{total}**; i membri vedono **Il tuo cachet {amount}**. Uno show che va oltre la mezzanotte resta qui, con **Fino alle {time}**, finché non finisce.",
             "Il giorno del gig il pulsante grande della scheda è **Live**, che apre il gig direttamente in Live. Negli altri giorni, **Apri** apre il gig, come un tocco in qualsiasi altro punto della scheda.",
             "**Tocca a te** elenca **Pagamenti da fare** per gli admin o **Ti spettano {amount}** per i membri. Vedi [[fee-and-payouts-on-a-gig]].",
             "**Bozze** (admin): i tuoi gig, prove e preventivi non finiti. **Le vedi solo tu.**",
@@ -1738,6 +1738,7 @@ const gigs: AreaText = {
             ["Cambia il compenso di un musicista", "Solo quel musicista", "Il suo compenso è cambiato, con l’etichetta **Il tuo compenso**; **Apri il gig** apre il gig. Push."],
             ["La scaletta viene salvata con modifiche", "La formazione del gig", "Un unico riepilogo, per esempio “2 brani spostati, 1 aggiunto”."],
             ["Un preventivo viene confermato come gig", "La formazione e gli altri admin della band", "“Gig confermato”. Solo nell’app."],
+            ["Qualcuno ti dà una cosa da fare", "La persona a cui è stata data; su un preventivo, i membri solo quando è confermato", "“Una cosa da fare per te” con la cosa da fare e il gig, o “3 cose da fare per te” se ne arrivano diverse insieme. Push."],
             ["Il gig viene annullato, o viene eliminato un gig futuro", "Tutti quelli in formazione che non hanno rifiutato, gli altri admin della band e i sostituti contattati", "“Gig annullato”. Push. Un sostituto senza account riceve un’email."],
             ["Un gig annullato viene rimesso in programma", "Tutti quelli in formazione che non hanno rifiutato, gli altri admin della band e i sostituti contattati", "“Gig di nuovo in programma”. Push. Un sostituto senza account riceve un’email."],
             ["Il giorno prima del gig, dalle 10:00 nel fuso orario della band", "Chi in formazione non ha detto no e i sostituti che hanno detto sì", "“Domani: Rooftop Session” con carico, orario di inizio e luogo (The Roof, Brooklyn). Push. Un sostituto senza account lo riceve via email. Una volta per data; anche le prove ne ricevono uno ([[rehearsal-and-chat-notifications]])."],
@@ -1761,7 +1762,7 @@ const gigs: AreaText = {
           type: "list",
           title: "In tempo reale mentre è aperto",
           items: [
-            "Quando qualcuno cambia la formazione, le attività o la scaletta, il gig aperto ricarica subito quella parte.",
+            "Quando qualcuno cambia la formazione, le cose da fare o la scaletta, il gig aperto ricarica subito quella parte.",
             "Quando qualcuno salva il gig stesso, il gig aperto prende i nuovi valori. Le tue modifiche alla scaletta non ancora salvate restano.",
             "I pagamenti segnati come fatti aggiornano subito la Home.",
           ],
@@ -1770,7 +1771,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Offline",
           items: [
-            "Creare o modificare un gig offline lo salva sul dispositivo con **Salvato offline · Si sincronizza appena connesso**. La sua scheda mostra **Sincr.** finché non raggiunge il server, insieme a scaletta, attività, formazione e rider.",
+            "Creare o modificare un gig offline lo salva sul dispositivo con **Salvato offline · Si sincronizza appena connesso**. La sua scheda mostra **Sincr.** finché non raggiunge il server, insieme a scaletta, cose da fare, formazione e rider.",
             "Le bozze dei gig restano sul dispositivo e funzionano offline.",
             "La scaletta di un gig che hai già aperto resta sul telefono, così Live funziona in un locale senza segnale.",
             "Se nel frattempo qualcun altro ha cambiato i compensi, la scaletta o lo stesso campo del gig, la tua modifica offline non viene salvata sopra la sua. La ritrovi in **Impostazioni e account** › **Offline e live**, dove **Usa il mio** salva comunque la tua versione di un campo.",
@@ -1808,7 +1809,7 @@ const gigs: AreaText = {
     { q: "Perché un gig è sparito dal mio calendario?", a: "L’hai rifiutato o ti sei ritirato, un admin ti ha tolto dalla formazione, oppure il gig è stato eliminato. Anche un gig tornato a essere un preventivo sparisce dal calendario dei membri.", roles: ["member"] },
     { q: "Il mio show finisce alle 2 di notte. A mezzanotte risulterà passato?", a: "No. Un gig con l’orario di fine prima di quello di inizio va oltre la mezzanotte e resta in arrivo nella Home, nell’elenco del Calendario e nella sua pagina finché lo show non finisce. Solo l’archivio degli eventi passati va per data." },
     { q: "Come confermo la data prima di aver concordato il compenso?", a: "Attiva **Compenso da definire** nella procedura. Il gig è confermato e gli inviti dicono che il compenso è da definire. Imposta i compensi più tardi con la matita sulla scheda del compenso (**Modifica compenso**).", roles: ["admin"] },
-    { q: "Posso duplicare un gig?", a: "Per ora no. Crea un nuovo gig e carica la stessa scaletta da **Parti da una scaletta salvata** e le stesse attività da **Carica una lista di attività**.", roles: ["admin"] },
+    { q: "Posso duplicare un gig?", a: "Per ora no. Crea un nuovo gig e carica la stessa scaletta da **Parti da una scaletta salvata** e le stesse cose da fare da una checklist, sotto **Oppure usa una checklist**. Per tenere quelle del primo gig come checklist, tocca **Salva come checklist** nella sua pagina.", roles: ["admin"] },
     { q: "Come annullo un gig?", a: "Apri il gig, tocca **Opzioni**, poi **Annulla il gig**. La formazione viene avvisata e il gig tiene soldi e note; **Annulla** o **Rimetti il gig** lo rimettono in programma. Rimesso in una nuova data, a tutti viene chiesto di nuovo. **Elimina questo gig** invece lo toglie con tutto. Se torna in trattativa, usa **Torna a preventivo** (sempre in **Opzioni**).", roles: ["admin"] },
     { q: "La mia band vede i miei gig personali?", a: "No. Vede solo che quel giorno sei occupato, nei conteggi delle disponibilità." },
     { q: "Chi vede le bozze dei miei gig?", a: "Solo tu. Le bozze ti seguono sugli altri tuoi dispositivi, ma nessun altro le riceve finché non crei il gig.", roles: ["admin"] },

@@ -6,8 +6,9 @@
  */
 import { useMemo } from 'react';
 import { liveArrangement } from '@/lib/arrangement';
+import type { CountInState } from '@/lib/countIn';
 import { buildTimeline, type PlayheadState } from '@/lib/playhead';
-import { audioCue } from '@/lib/playSequence';
+import { audioCue, countedIn } from '@/lib/playSequence';
 import { normalizeLyrics } from '@/lib/songFormat';
 import { songTempo } from '@/lib/tempoMap';
 import type { SongChart } from '@/lib/ireal';
@@ -33,7 +34,7 @@ export interface CueSong {
   trackArrangement?: unknown;
 }
 
-export function regiaCueOf(state: PlayheadState | null | undefined, offset: number, songs: CueSong[]): RegiaCue | null {
+export function regiaCueOf(state: PlayheadState | null | undefined, offset: number, songs: CueSong[], countIn?: CountInState | null): RegiaCue | null {
   if (!state?.on) return null;
   const song = songs.find((s) => s.id && s.id === state.songId);
   if (!song) return null;
@@ -56,17 +57,17 @@ export function regiaCueOf(state: PlayheadState | null | undefined, offset: numb
   if (timeline?.arranged) return null;
   // Nothing to follow (no chart, no lyrics): bar 1 is where the playhead starts.
   const cue = timeline
-    ? audioCue(state, timeline, { firstDownbeatMs: song.firstDownbeatMs, offset })
+    ? audioCue(state, timeline, { firstDownbeatMs: song.firstDownbeatMs, offset, counted: countedIn(state, countIn) })
     : state.hold
       ? null
       : { songId: state.songId, zeroAt: state.startAt - offset - Math.max(0, song.firstDownbeatMs ?? 0) };
   if (!cue) return null;
-  return { songId: cue.songId, zeroAt: cue.zeroAt, leaderZeroAt: cue.zeroAt + offset, clock: state.from };
+  return { songId: cue.songId, zeroAt: cue.zeroAt, leaderZeroAt: cue.zeroAt + offset, clock: state.from, ...('startAt' in cue && cue.startAt != null ? { startAt: cue.startAt } : {}) };
 }
 
 /** The cue while live v2 is on (null otherwise: the Regia works as before). */
-export function useRegiaCue(v2: boolean, playhead: { state: PlayheadState | null; offset: number } | undefined, songs: CueSong[]): RegiaCue | null {
+export function useRegiaCue(v2: boolean, playhead: { state: PlayheadState | null; offset: number } | undefined, songs: CueSong[], countIn?: CountInState | null): RegiaCue | null {
   const state = playhead?.state ?? null;
   const offset = playhead?.offset ?? 0;
-  return useMemo(() => (v2 ? regiaCueOf(state, offset, songs) : null), [v2, state, offset, songs]);
+  return useMemo(() => (v2 ? regiaCueOf(state, offset, songs, countIn) : null), [v2, state, offset, songs, countIn]);
 }

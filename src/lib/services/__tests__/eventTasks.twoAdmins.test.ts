@@ -20,8 +20,12 @@ const db = vi.hoisted(() => ({
   /** Any other refusal, for every call. */
   refuse: null as null | { code: string; message: string },
   writes: [] as { op: string; arg: any }[],
+  /** Someone else, right after the next read. */
+  between: null as null | (() => void),
 }));
 
+// Nothing waits for signal here.
+vi.mock('@/lib/offline/syncQueue', () => ({ waitingTaskChanges: async () => [] }));
 vi.mock('@/lib/supabase', () => {
   const from = (table: string) => {
     let op = 'select';
@@ -40,7 +44,11 @@ vi.mock('@/lib/supabase', () => {
         if (missing) return { data: null, error: { code: 'PGRST204', message: `Could not find the '${missing}' column of 'rehearsal_tasks' in the schema cache` } };
       }
       const hit = db.rows.filter((r) => filters.every((f) => f(r)));
-      if (op === 'select') return { data: hit.map((r) => ({ ...r })), error: null };
+      if (op === 'select') {
+        const read = hit.map((r) => ({ ...r }));
+        db.between?.();
+        return { data: read, error: null };
+      }
       db.writes.push({ op, arg });
       if (op === 'upsert') {
         for (const r of arg) if (!db.rows.some((x) => x.id === r.id)) db.rows.push({ ...r });
@@ -56,7 +64,8 @@ vi.mock('@/lib/supabase', () => {
       upsert: (a: any) => ((op = 'upsert'), (arg = a), q),
       update: (a: any) => ((op = 'update'), (arg = a), q),
       delete: () => ((op = 'delete'), q),
-      eq: (c: string, v: unknown) => (filters.push((r) => r[c] === v), q),
+      // A uuid[] column is matched by its literal, as PostgREST does.
+      eq: (c: string, v: unknown) => (filters.push((r) => (Array.isArray(r[c]) ? `{${r[c]}}` === v : r[c] === v)), q),
       in: (c: string, v: unknown[]) => (filters.push((r) => v.includes(r[c])), q),
       order: () => q,
       limit: () => q,
@@ -68,7 +77,7 @@ vi.mock('@/lib/supabase', () => {
 });
 
 import { listEventTasks, setEventTaskDone, syncEventTasks } from '../eventTasks';
-import appSource from '@/app/AuthenticatedApp.tsx?raw';
+import { formTaskDrafts } from '@/lib/todos';
 
 const JONAH = 'u-jonah';
 const MARTA = 'u-marta';
@@ -84,6 +93,7 @@ beforeEach(() => {
   db.locked = [];
   db.without = [];
   db.refuse = null;
+  db.between = null;
   db.writes = [];
 });
 
@@ -123,30 +133,54 @@ describe('M3: two admins on the same to-dos', () => {
     expect(updates()).toHaveLength(1);
   });
 
+  // Review Dec 22 H1: the whole list of people was written over the other's pick.
+  it('both give it to someone: both have it, and one taken off is off', async () => {
+    Object.assign(db.rows[0], { assignee_ids: ['u-leo'], assigned_to: 'u-leo' });
+    await syncEventTasks('ev', [{ ...opened[0], assigneeIds: [MARTA] }], '2099-01-10', ['pa']);
+    expect(db.rows[0]).toMatchObject({ assignee_ids: ['u-leo', MARTA], assigned_to: 'u-leo' });
+    await syncEventTasks('ev', [{ id: 'pa', title: 'Rent PA', assigneeIds: [], was: { title: 'Rent PA', assigneeIds: [MARTA] } }], '2099-01-10', ['pa']);
+    expect(db.rows[0]).toMatchObject({ assignee_ids: ['u-leo'], assigned_to: 'u-leo' });
+  });
+
+  it('given while mine is on its way: read again, nobody lost', async () => {
+    db.between = () => {
+      db.between = null;
+      Object.assign(db.rows[0], { assignee_ids: ['u-leo'], assigned_to: 'u-leo' });
+    };
+    expect((await syncEventTasks('ev', [{ ...opened[0], assigneeIds: [MARTA] }], '2099-01-10', ['pa'])).error).toBeNull();
+    expect(db.rows[0].assignee_ids).toEqual(['u-leo', MARTA]);
+  });
+
+  it('already as I want it: nothing is written', async () => {
+    Object.assign(db.rows[0], { assignee_ids: [MARTA], assigned_to: MARTA });
+    expect((await syncEventTasks('ev', [{ ...opened[0], assigneeIds: [MARTA] }], '2099-01-10', ['pa'])).error).toBeNull();
+    expect(updates()).toEqual([]);
+  });
+
   it('still there but not theirs to change: said, not skipped', async () => {
     db.locked = ['van'];
     const { error } = await syncEventTasks('ev', [opened[0], { ...opened[1], title: 'Book the big van' }], '2099-01-10', ['pa', 'van']);
-    expect(error?.message).toMatch(/can't edit this event's tasks/);
+    expect(error?.message).toMatch(/can't edit this event's to-dos/);
   });
 
   it('the event itself no longer readable (out of the band): said, not taken for a deleted to-do', async () => {
     db.rows = [];
     db.events = [];
     const { error } = await syncEventTasks('ev', [opened[0], { ...opened[1], title: 'Book the big van' }], '2099-01-10', ['pa', 'van']);
-    expect(error?.message).toMatch(/can't edit this event's tasks/);
+    expect(error?.message).toMatch(/can't edit this event's to-dos/);
   });
 
   it('only a removal, by someone out of the band: said, not taken for saved', async () => {
     db.rows = [];
     db.events = [];
     const { error } = await syncEventTasks('ev', [opened[0]], '2099-01-10', ['pa', 'van']);
-    expect(error?.message).toMatch(/can't edit this event's tasks/);
+    expect(error?.message).toMatch(/can't edit this event's to-dos/);
   });
 
   it('only a removal, by someone who may no longer change the list: said too', async () => {
     db.locked = ['van'];
     const { error } = await syncEventTasks('ev', [opened[0]], '2099-01-10', ['pa', 'van']);
-    expect(error?.message).toMatch(/can't edit this event's tasks/);
+    expect(error?.message).toMatch(/can't edit this event's to-dos/);
   });
 
   it('a removal the other admin made first is saved', async () => {
@@ -155,8 +189,21 @@ describe('M3: two admins on the same to-dos', () => {
   });
 
   it('the Edit page sends what each to-do was when it opened', () => {
-    expect(appSource).toMatch(/was: t\.id && originalTaskIds\.includes\(t\.id\)/);
+    const was = { title: 'Rent PA', assigneeIds: [JONAH] };
+    const [saved, other] = formTaskDrafts([{ id: 'pa', title: 'Rent PA', was }, { id: 'not-read', title: 'New', was }], [JONAH], ['pa']);
+    expect(saved).toMatchObject({ id: 'pa', was });
+    expect(other).toMatchObject({ id: undefined, was: undefined });
   });
+});
+
+it('Edit gig moves the gig: a to-do left alone keeps its date, one given “the day before” gets the new day before', async () => {
+  Object.assign(db.rows[0], { due_date: '2099-01-09' });
+  const was = { title: 'Rent PA', assigneeIds: [], dueDate: '2099-01-09' };
+  const save = (over = {}) => syncEventTasks('ev', formTaskDrafts([{ id: 'pa', title: 'Rent PA', dueDate: '2099-01-09', was, ...over }], [], ['pa']), '2099-01-12', ['pa']);
+  await save();
+  expect(db.rows[0].due_date).toBe('2099-01-09');
+  await save({ dueOffset: -1, dueDate: null, dueTouched: true });
+  expect(db.rows[0].due_date).toBe('2099-01-11');
 });
 
 describe('A3: a build given out before 291', () => {

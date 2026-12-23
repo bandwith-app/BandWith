@@ -1,8 +1,8 @@
 import React from 'react';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { createPortal } from 'react-dom';
-import { Play, Square, Timer, X } from '@/app/components/icons';
-import { planPlay } from '@/lib/playSequence';
+import { Pause, Play, Square, Timer, X } from '@/app/components/icons';
+import { countedIn, planPlay, planResume } from '@/lib/playSequence';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -10,7 +10,7 @@ import { haptic } from '@/lib/haptics';
 import { useSystemBack } from '@/lib/backStack';
 import { songMeter } from '@/lib/meter';
 import { clickForSong } from '@/lib/stageClick';
-import { startPlayhead, stopPlayhead, type PlayheadState } from '@/lib/playhead';
+import { startPlayhead, stopPlayhead, type PlayheadState, type Timeline } from '@/lib/playhead';
 import { countInAt, countInPlan, countInSounds, GO_MS, startCountIn, stopCountIn, type CountInState, type CountInStyle } from '@/lib/countIn';
 import { countInAudible, setCountInPrefs, useCountInPrefs } from '@/lib/countInPrefs';
 import { startAudioScheduler, unlockAudio, wallNow } from '@/lib/liveAudio';
@@ -210,13 +210,33 @@ export function useCountInUi(opts: {
     if (clickOn) click!.setOn(true, { ...clickForSong(song.bpm, meter), startAt: next.startAt });
   };
   const start = () => startFor(song);
+  /** When the count-in that is a Resume starts (its seq may change as it is sent): from bar 1 too it goes back to paused. */
+  const resumed = React.useRef<number | null>(null);
+  /** Rehearsals: a paused song, counted in, from the start of the bar it was paused in (planResume). */
+  const resume = (timeline: Timeline) => {
+    const head = playhead?.state;
+    if (!available || !countIn || !playhead || !head || !song || head.songId !== (song.id ?? null)) return;
+    const plan = planResume({ from: playhead.clientId, state: head, timeline, countInBars: song.countInBars, style, now: wallNow(), prev: { countIn: state } });
+    if (!plan) return;
+    resumed.current = plan.countIn.startAt;
+    unlockAudio();
+    haptic.medium();
+    countIn.set(plan.countIn);
+    playhead.set(plan.playhead);
+    // A running click keeps going, in time with the count.
+    const clickOn = !!click?.state?.on && click.mine && (click.state.songId == null || click.state.songId === song.id);
+    if (clickOn) click!.setOn(true, { ...clickForSong(plan.countIn.bpm, timeline.bars[plan.playhead.bar].meter), startAt: plan.countIn.startAt });
+  };
   const stop = () => {
     if (!countIn || !state) return;
     haptic.tap();
     countIn.set(stopCountIn(state));
-    if (playhead?.state?.on) playhead.set(stopPlayhead(playhead.state));
+    const head = playhead?.state;
+    if (!head?.on) return;
+    // Counting a Resume in: back to paused, in the same place.
+    playhead!.set((head.bar > 0 || resumed.current === state.startAt) && countedIn(head, state) ? { ...stopPlayhead(head), hold: head.hold, paused: true } : stopPlayhead(head));
   };
-  return { state, counting, available, forceable, start, startFor, canStartFor, stop, mine: !!countIn?.mine };
+  return { state, counting, available, forceable, start, resume, startFor, canStartFor, stop, mine: !!countIn?.mine };
 }
 
 /** Where the sound comes out now (native apps; null in a browser). */
@@ -534,8 +554,28 @@ function usePane(over: string | undefined): { left: number; width: number } | nu
 }
 
 /** The leader's Count in, next to the click: starts it for the band, or stops it. Live v2: "Play" (count-in, then the song). */
-export const CountInButton: React.FC<{ counting: boolean; onPress: () => void; className?: string; play?: boolean }> = ({ counting, onPress, className, play }) => {
+export const CountInButton: React.FC<{
+  counting: boolean;
+  onPress: () => void;
+  className?: string;
+  play?: boolean;
+  /** Rehearsals: the band plays this song (Pause) or is paused in it (Resume, from `place`). */
+  band?: 'pause' | 'resume';
+  place?: string;
+}> = ({ counting, onPress, className, play, band, place }) => {
   const t = useT();
+  if (band)
+    return (
+      <button
+        type="button"
+        onClick={onPress}
+        aria-label={band === 'pause' ? t('Pause the song for everyone') : place ? t('Resume from {place}, counted in', { place }) : t('Resume')}
+        className={cn('min-h-14 min-w-16 px-3 rounded-[20px] flex flex-col items-center justify-center leading-none bg-white/10 text-white', className)}
+      >
+        {band === 'pause' ? <Pause className="w-5 h-5" aria-hidden /> : <Play className="w-5 h-5" aria-hidden />}
+        <span className="bw-label-xs mt-1">{band === 'pause' ? t('Pause') : t('Resume')}</span>
+      </button>
+    );
   const Icon = play && !counting ? Play : Timer;
   return (
     <button

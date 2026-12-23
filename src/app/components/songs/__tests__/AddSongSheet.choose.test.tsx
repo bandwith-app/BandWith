@@ -31,7 +31,11 @@ import { AddSongSheet } from '../QuickAddSong';
 import { scrambleMusic } from '@/lib/ireal';
 
 beforeEach(() => qa.quickAddSong.mockClear());
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // What was typed and not added is kept on the device: each test starts without it.
+  localStorage.clear();
+});
 
 const PLAIN = '{*AT44C^7 A-7 |D-7 G7 |N1E-7 A7 }|N2D-7 G7 |C6 |x Z';
 const songField = (title: string, key: string, bpm: string) => [title, 'Doe Jane', '', 'Ballad', key, '', scrambleMusic(PLAIN), 'Jazz-Ballad', bpm, '1'].join('=');

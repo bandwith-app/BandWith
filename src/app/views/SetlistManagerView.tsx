@@ -39,7 +39,7 @@ import {
 } from '@/lib/services/songSuggestions';
 import { ultimateGuitarSearchUrl } from '@/lib/ultimateGuitar';
 import { openLinkInApp } from '@/lib/openLink';
-import { closeLyrics, openLyrics } from '@/lib/lyrics';
+import { closeLyrics, currentLyricsDoc, openLyrics } from '@/lib/lyrics';
 import { asSongChart } from '@/lib/ireal';
 import { cn } from '@/app/components/ui/utils';
 import { useBand } from '@/lib/BandContext';
@@ -73,6 +73,12 @@ import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/
 import { adoptSuggestionFiles, hasUnadoptedFiles, isStorageFullError, isStoredSongFile, openSongResource, songFilesFit, storageFullError, sweepAdoptedFiles } from '@/lib/services/songFiles';
 import { formatHoursMinutes } from '@/lib/songGenres';
 import { playTrack, togglePlay, usePlayerStatus } from '@/lib/audioPlayer';
+import { closeLyricsByHand, playsFrom, stopMusicForGood, useMusicBack, useMusicList, useMusicPage } from '@/lib/musicPlace';
+import { useRailLayout } from '@/lib/deviceRegions';
+import { useToPractisePage } from '@/lib/toPractisePage';
+import { layerIn } from '@/app/nav/navModel';
+import { hubCovered, useNavOptional } from '@/app/nav/useNav';
+import { useBeneath } from '@/app/nav/useBeneath';
 import { t, useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
 import { useSystemBack } from '@/lib/backStack';
@@ -287,6 +293,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // This screen says itself when one is gone; until then it is waited for.
   useSpotLoaded('song', false, 'repertoire');
   useSpotLoaded('setlist', false, 'repertoire');
+  /** Resume brought this song or setlist back: gone meanwhile, it is said and the music stops. */
+  const [returned, setReturned] = useState<string | null>(null);
   const [songSpot, setSongSpot] = useState<{ ask: OwnAsk; bandId?: string; after: number; ready?: true } | null>(null);
   const [setlistSpot, setSetlistSpot] = useState<{ id: string; rows: string[]; at: number } | null>(null);
   /** Reads of the lists started, and the last one that ended. */
@@ -394,6 +402,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // members how many of theirs are still waiting.
   const [pendingSuggestions, setPendingSuggestions] = useState(0);
   const suggestionsScreen = useSongSuggestionsScreen();
+  const toPractisePage = useToPractisePage();
   useEffect(() => {
     const bandId = selectedBand?.id;
     if (!bandId) return;
@@ -631,10 +640,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     return true;
   };
 
-  const handlePlaySong = async (song: Song) => {
+  const handlePlaySong = async (song: Song, fromList = false) => {
     // A recording (uploaded file, Drive or any audio link) plays in the app's
     // mini player; only Spotify / YouTube open outside.
     if (song.audio_url) {
+      if (fromList) playsFrom('songs', 'repertoire');
       void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics }, song.audio_url);
       return;
     }
@@ -897,7 +907,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const namesRef = useRef(new Map<string, string>());
   namesRef.current = new Map(shownSetlists.map((x) => [x.id, x.name]));
   /** Opens a setlist in the editor; true once it has loaded and is still the one open. */
-  const openSetlistEditor = useCallback(async (setlistId: string, opts?: { keepDraftUntilLoaded?: boolean; edit?: boolean; name?: string; /** From a notification: what to light, or that it's gone. */ ask?: OwnAsk }): Promise<boolean> => {
+  const openSetlistEditor = useCallback(async (setlistId: string, opts?: { keepDraftUntilLoaded?: boolean; edit?: boolean; name?: string; /** From a notification: what to light, or that it's gone. */ ask?: OwnAsk; /** From Resume: gone, it is said too. */ back?: boolean }): Promise<boolean> => {
     const request = ++editorRequestRef.current;
     // "Load the latest version": the draft stays until the latest version
     // has arrived; if it can't be fetched, nothing the user typed is lost.
@@ -943,9 +953,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       applyLoadedSetlist(setlistId, data);
       retryAsk.current = null;
       if (opts?.ask) setSetlistSpot({ id: setlistId, rows: kept ? [] : newestRows(data.songs, opts.ask.added), at: opts.ask.at });
-    } else if (opts?.ask && (error as { code?: string } | null)?.code === 'PGRST116') {
+    } else if ((opts?.ask || opts?.back) && (error as { code?: string } | null)?.code === 'PGRST116') {
       // Deleted since: its list, with a line that says so.
       closeSetlistEditor();
+      if (opts.back) stopMusicForGood();
       sayGone('setlist');
       return false;
     } else {
@@ -1150,6 +1161,47 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     window.addEventListener(REPERTOIRE_LIST, showList);
     return () => window.removeEventListener(REPERTOIRE_LIST, showList);
   });
+  // The music belongs to the page it was started from (musicPlace.ts): a song's, a setlist's, or this list.
+  const rail = useRailLayout();
+  const nav = useNavOptional();
+  const covered = !!nav && (!layerIn(nav.top, 'repertoire') || hubCovered(nav, nav.top, 'repertoire'));
+  const pageOpen = editingSetlistId ? `setlist:${editingSetlistId}` : viewMode === 'songs' && openSongId ? `song:${openSongId}` : null;
+  const frontKey = nav?.top.detail && !nav.top.detail.own ? nav.top.detail.key : null;
+  // On two columns a gig or a chat opened since is where that page was.
+  const beneath = useBeneath(pageOpen, frontKey) || !!suggestionsScreen || !!toPractisePage;
+  const listAlone = !pageOpen && !beneath && !(rail.twoPane && frontKey);
+  useMusicPage(covered ? null : pageOpen ? (beneath ? null : pageOpen) : listAlone ? 'songs' : null, { hub: 'repertoire', ready: !!editingSetlistId || !openSongId || songs.some((s) => s.id === openSongId) });
+  useMusicList(rail.twoPane && !covered ? 'repertoire' : null);
+  // Two columns: another song or setlist tapped in the list with the lyrics open over this one. It would
+  // open under them, a tap that does nothing: they close, and the song plays on in the small player.
+  const pageWas = useRef(pageOpen);
+  useEffect(() => {
+    const was = pageWas.current;
+    pageWas.current = pageOpen;
+    if (pageOpen && pageOpen !== was && currentLyricsDoc()) closeLyricsByHand();
+  }, [pageOpen]);
+  useMusicBack((place) => {
+    const [kind, id] = place.split(':');
+    if (kind === 'setlist') {
+      setOpenSongId(null);
+      setViewMode('setlists');
+      if (editingSetlistId !== id) void openSetlistEditor(id, { back: true });
+      return;
+    }
+    if (editingSetlistId) closeSetlistEditor();
+    setViewMode('songs');
+    setOpenSongId(kind === 'song' ? id : null);
+    setReturned(kind === 'song' ? id : null);
+  });
+  useEffect(() => {
+    if (!returned || !lastRead?.songs || lastRead.bandId !== selectedBand?.id) return;
+    setReturned(null);
+    if (openSongId !== returned || shownSongs.some((s) => s.id === returned)) return;
+    setOpenSongId(null);
+    stopMusicForGood();
+    sayGone('song');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- looked at once, with the lists just read
+  }, [returned, lastRead]);
   // Android Back and Escape leave the editor for the library, not the library itself.
   useSystemBack(!!editingSetlistId, requestCloseSetlistEditor);
   // A song row's menu is the top layer: Back and Escape close just the menu.
@@ -1697,7 +1749,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               size="sm"
                               icon={<Play />}
                               disabled={!canPlay}
-                              onClick={() => handlePlaySong(song)}
+                              onClick={() => handlePlaySong(song, true)}
                             />
                             <button
                               type="button"

@@ -1753,13 +1753,14 @@ ok((await q(`SELECT to_regprocedure('public.bw_b8_event_past(uuid, date, boolean
   sam = await queue(e.samReq);
   ok(sam.length === 1 && one(sam)?.intro === `Velvet Static changed Monday Rehearsal: nothing on ${w1}.`, `the last date of a series skipped: one email, no "other dates" (${one(sam)?.intro})`);
   // A new time waiting when the last dates go: the email still goes, about the dates.
+  // Never about the series' own first day, Mon, Jan 6, 2020 (with its weekday: on Dec 23, d2 is a Jan 6 too).
   await db.query('DELETE FROM sub_email_outbox');
   await as(JONAH, `UPDATE events SET start_time = '18:00' WHERE id = $1`, [e.ev]);
   await db.query(`UPDATE sub_email_outbox SET reason = NULL, event_day = $1::date`, [d1]);
   await skips(e.ev, [d1, d2]);
   await q('UPDATE sub_email_outbox SET send_after = now()');
   sam = await queue(e.samReq);
-  ok(sam.length === 1 && one(sam)?.date === d2 && !/Jan 6|2020/.test(JSON.stringify(one(sam))) && (await q('SELECT 1 FROM bw_sub_email_claim($1)', [sam[0]?.id])).length === 1,
+  ok(sam.length === 1 && one(sam)?.date === d2 && !/Mon, Jan 6|2020/.test(JSON.stringify(one(sam))) && (await q('SELECT 1 FROM bw_sub_email_claim($1)', [sam[0]?.id])).length === 1,
      `a new time, then the last dates off: the email goes (${one(sam)?.date}: ${one(sam)?.intro})`);
   await db.exec(`CREATE OR REPLACE FUNCTION public.bw_calendar_next_occurrence(p_rule jsonb, p_start date, p_from date) RETURNS date LANGUAGE sql AS $f$
     SELECT CASE WHEN p_from <= p_start THEN p_start ELSE p_start + (((p_from - p_start) + 6) / 7) * 7 END $f$;`);

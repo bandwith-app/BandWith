@@ -33,7 +33,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Die Tasten unten",
         items: [
           "**Zurück** und **Weiter** gehen zum vorigen und zum nächsten Song. Auf einem schmalen Bildschirm sind es nur Pfeile.",
-          "Die Taste in der Mitte ändert sich mit dem Moment. Für den Admin, der leitet, ist sie **Play**, **Stopp** oder **Du leitest** bei einem Song ohne BPM (siehe [[live-v2-lead-a-song]]).",
+          "Die Taste in der Mitte ändert sich mit dem Moment. Für den Admin, der leitet, ist sie **Play**, **Stopp** (in der Probe **Pause**) oder **Du leitest** bei einem Song ohne BPM (siehe [[live-v2-lead-a-song]]).",
           "Für ein Mitglied ist sie **Du folgst**, **Jetzt zurück** oder **Folgen** (siehe [[live-v2-follow-the-leader]]).",
         ],
       },
@@ -131,7 +131,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Geh mit **Weiter**, **Zurück** oder über die Setlist zum Song.",
           "Tippe auf **Play**. Darunter liest du das Tempo des Einzählens, zum Beispiel „Einzählen · 100 BPM“.",
           "Achte auf das Einzählen: Es läuft auf jedem Handy. Auf dem letzten Schlag zeigt der Bildschirm **Erster Akkord** mit dem Akkord, auf dem es losgeht.",
-          "Spiel: Der Song beginnt für alle in Takt 1. Die Taste ist jetzt **Stopp**. Tippe darauf, um das Einzählen oder den Song für die ganze Band zu stoppen.",
+          "Spiel: Der Song beginnt für alle in Takt 1. Die Taste ist jetzt **Stopp**. Tippe darauf, um das Einzählen oder den Song für die ganze Band zu stoppen. In der Probe ist sie **Pause**, dann **Fortsetzen** ab diesem Takt oder **Von vorn** (siehe [[stage-mode]]).",
         ],
       },
       {
@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Text-Timing öffnen",
         items: [
           "Tippe im Repertoire auf den Song, dann auf **Editor**, **Profi** und den Tab **Timing**.",
-          "Tippe auf **Text-Timing**. Die Zeile zeigt, was gespeichert ist: **Aus der Länge des Songs geschätzt.**, **Synchronisiert: zur Aufnahme getippt** oder **Synchronisiert: Takte pro Zeile**.",
+          "Tippe auf **Text-Timing**. Die Zeile zeigt, was gespeichert ist: **Aus der Länge des Songs geschätzt.**, **Synchronisiert: zur Aufnahme getippt**, **Synchronisiert: Takte pro Zeile** oder **Synchronisiert: Zeiten aus einer .lrc-Datei** (siehe [[import-chords-and-lyrics]]).",
         ],
       },
       {
@@ -534,10 +534,27 @@ export const liveV2Texts: AreaText['articles'] = [
       { type: "shot", id: "live-v2-sync-lines", caption: "Text-Timing, während der Track läuft: drei Zeilen getippt, die nächste auf der großen Taste." },
       {
         type: "steps",
+        title: "Alle Zeilen zusammen verschieben",
+        items: [
+          "Leuchten alle Zeilen etwas zu früh oder zu spät? Öffne **Text-Timing** bei einem Song, der zu seinem Track getippt ist: Unter den Tasten steht **Alle Zeilen verschieben**.",
+          "Tippe auf **Abspielen** oder auf eine Zeile der Liste, um kurz davor zu starten. **Leuchtet jetzt in Live** zeigt die Zeile, die Live in diesem Moment beleuchten würde.",
+          "Tippe unter **Früher** oder **Später** auf 0,1 s oder 0,5 s, bis es stimmt, dann auf **Speichern**.",
+        ],
+      },
+      {
+        type: "steps",
         title: "Ohne Track: Takte pro Zeile",
         items: [
           "Ohne Aufnahme, mit einer, die dieses Gerät nicht abspielen kann, oder unter **Takte pro Zeile** hat jede Zeile − und +, um zu sagen, wie viele Takte sie dauert, ab Takt 1. Los geht es mit der Schätzung von Live.",
           "Tippe auf **Speichern**. **Schätzung verwenden** entfernt ein gespeichertes Timing.",
+        ],
+      },
+      {
+        type: "steps",
+        title: "Zwei Stimmen gleichzeitig",
+        items: [
+          "Wenn sich zwei Stimmen überlappen, schalte unter **Takte pro Zeile** zwischen ihren beiden Zeilen **Zusammen** ein (erscheint, wenn benachbarte Zeilen verschiedene Stimmen haben, im Text markiert). Beide bleiben hervorgehoben, bis die nächste Zeile oder ein Solo beginnt, jede mit ihren Akkorden.",
+          "Tippe auf **Speichern**. Der Beginn der Zeilen ändert sich nicht.",
         ],
       },
       {

@@ -14,7 +14,7 @@ vi.mock('../services/songFiles', () => ({
   googleDriveFileId: () => null,
 }));
 
-import { playTrack, playerClock, stopPlayer } from '../audioPlayer';
+import { playTrack, playerClock, playerState, stopPlayer } from '../audioPlayer';
 
 let paused = true;
 let readyState = 4;
@@ -97,5 +97,29 @@ describe('playerClock: stalled is the recording not moving', () => {
     await playTrack({ id: 's2', title: 'Harbor Lights' }, 'sb://song-files/harbor.wav');
     audio.dispatchEvent(new Event('playing'));
     expect(playerClock()?.stalled).toBe(false);
+  });
+});
+
+describe('playTrack at a second (Resume)', () => {
+  it('starts there, and says so before the recording has loaded', async () => {
+    const starting = playTrack({ id: 's2', title: 'Valerie' }, 'sb://song-files/valerie.wav', 42);
+    expect(playerState().position).toBe(42);
+    await starting;
+    expect(time).toBe(42);
+  });
+
+  it('a browser that starts the file over is moved there once it knows the length', async () => {
+    await playTrack({ id: 's2', title: 'Valerie' }, 'sb://song-files/valerie.wav', 42);
+    time = 0;
+    audio.dispatchEvent(new Event('loadedmetadata'));
+    expect(time).toBe(42);
+  });
+
+  it('another song by then keeps its own start', async () => {
+    await playTrack({ id: 's2', title: 'Valerie' }, 'sb://song-files/valerie.wav', 42);
+    await playTrack({ id: 's3', title: 'Hudson Line' }, 'sb://song-files/hudson.wav');
+    time = 0;
+    audio.dispatchEvent(new Event('loadedmetadata'));
+    expect(time).toBe(0);
   });
 });

@@ -51,6 +51,10 @@ export function bookedUserIds(members: readonly { userId: string; status?: strin
   return members.filter((m) => String(m.status || '').toLowerCase() !== 'declined').map((m) => m.userId);
 }
 
+/** Who said yes: the number a rehearsal's page and its card both show ("2/5"). */
+export const goingCount = (members: readonly { status?: string | null }[]): number =>
+  members.filter((m) => String(m.status || '').toLowerCase() === 'confirmed').length;
+
 const kindOf = (e: GridEvent): 'gig' | 'rehearsal' | null => {
   const status = String(e.status || '').toUpperCase();
   if (NOT_BOOKING.has(status)) return null;

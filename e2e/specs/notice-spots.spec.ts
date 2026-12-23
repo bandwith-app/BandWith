@@ -5,7 +5,7 @@ import { pushTarget } from '../../src/lib/notificationRouting';
 import { setReadFaults } from '../support/b2';
 import { escapeRe, eventDetail, openCreate, openEvent, SEED, systemBack } from '../support/flows';
 import { openLive } from '../support/live';
-import { practise, serveTrack } from '../support/practice';
+import { caseShot, practise, serveTrack } from '../support/practice';
 import { expectSpot, noticeRead, seedNotice, tapInbox, tapPush, type Notice } from '../support/spot';
 
 /**
@@ -260,6 +260,40 @@ test('a song playing: its small player never covers the spot', async ({ app }) =
     await expectSpot(app, spotOf(app, row), kind);
     await app.settle();
   }
+});
+
+/** The song stops when a notification leaves its page, and says so: over the last row of Money, once (Dec 22). */
+test('the message that Practice stopped is never over the spot, and Resume is there to tap @smoke', async ({ app }, info) => {
+  test.slow();
+  await seedSpots(app);
+  const i = await idsOf(app);
+  await serveTrack(app);
+  await practise(app, SONG);
+  const player = app.page.getByRole('region', { name: app.t('Practice player') }).filter({ visible: true }).first();
+  await expect(player).toBeVisible({ timeout: 20_000 });
+  const row = SPOTS.transaction[0];
+  await tapPush(app, withBand(row.notice(i), i));
+  const button = app.page.getByRole('button', { name: app.t('Resume'), exact: true });
+  const toast = app.page.locator('.bw-toast').filter({ has: button });
+  const resume = toast.getByRole('button');
+  await expectSpot(app, spotOf(app, row), 'transaction');
+  await expect(resume).toBeInViewport({ ratio: 1 });
+  // It has stopped moving, and a tap would reach it.
+  await resume.click({ trial: true });
+  // At rest too, not only at one good moment: the two don't touch.
+  const [message, spotBox] = await Promise.all([
+    toast.boundingBox(),
+    // The row itself: its light may be out by now, the message stays clear of it all the same.
+    app.page.locator('[data-spot="transaction"]').filter({ hasText: row.says, visible: true }).first().boundingBox(),
+  ]);
+  expect(message && spotBox && (message.y + message.height <= spotBox.y || message.y >= spotBox.y + spotBox.height || message.x >= spotBox.x + spotBox.width || message.x + message.width <= spotBox.x), JSON.stringify({ message, spotBox })).toBe(true);
+  await caseShot(app, info.project.name, 'spot-under-message');
+  // And it does bring the song back. The test ends there, not on Money: on the Duo as a laptop that list
+  // crosses the fold (40 px, its rows 8 px apart), so with the lit row in view another row is always on it.
+  // The lit row itself is off the fold: expectSpot.
+  await resume.click();
+  await expect(player).toBeVisible({ timeout: 20_000 });
+  await expect(toast).toHaveCount(0);
 });
 
 const todo = SPOTS.todo[0];

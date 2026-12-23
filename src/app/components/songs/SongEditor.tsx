@@ -43,9 +43,10 @@ import { retapLineNumbers } from '@/lib/lineTimingCarry';
 import { saveSongDraft, type DraftSaveConflict } from '@/lib/songDraftSave';
 import {
   changedFields,
+  DRAFT_FIELDS,
   draftOf,
   keepBothNotes,
-  slotOf,
+  slotValue,
   structureRows,
   wordsOf,
   type DraftField,
@@ -68,6 +69,14 @@ import { BpmField } from './BpmField';
 import { DurationField } from './DurationField';
 import { RecordingSources } from './RecordingSources';
 import type { RecordingSource } from '@/lib/recordingLinks';
+import { LyricsTools, LyricsUndo } from './LyricsTools';
+import type { TimesFor } from '@/app/components/rehearsal/LineTimesNotes';
+import { validLineTiming } from '@/lib/lineTiming';
+import { trackArrangementFor } from '@/lib/arrangement';
+import { cleanBpm } from '@/lib/songFields';
+import { useOptionalAuth } from '@/lib/AuthContext';
+import { useFormDraft } from '@/lib/formDraft';
+import { keptEditOf, readKeptEdit, songEditorDraftKey } from '@/lib/songEditorDraft';
 
 /*
  * The song editor (Dec 20 feedback, block 3: cases 34, 35, 36, 37, 41, 42,
@@ -85,6 +94,8 @@ import type { RecordingSource } from '@/lib/recordingLinks';
  * loaded (saveSongDraft): a bandmate's save meanwhile is kept, and a field
  * both changed is shown side by side ("Marta changed these notes"). A save
  * that fails says so right above Save, with Try again; the editor stays.
+ * Unsaved work is kept on the device too (songEditorDraft.ts): the trip to
+ * the browser for the lyrics never loses it, even if the phone closes the app.
  */
 
 export type EditorMode = 'easy' | 'expert';
@@ -165,7 +176,8 @@ const labelOf = (k: DraftField, t: ReturnType<typeof useT>): string =>
     spotify: t('Spotify'),
     bandNotes: t('Band notes'),
     chordsUrl: t('Chords link'),
-  })[k];
+    lineTimes: t('Lyrics timing'),
+  })[k] ?? '';
 
 /** The song as the editor edits it: its lyrics as words with chords inline (JSON or the old chord-line
  *  format turned into that, like the chord editor), so a chord never lands on JSON (audit 09 #8) and
@@ -179,8 +191,14 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
   const t = useT();
   const names = useMemberNames();
   /** The song as stored, the draft's base (moved on after a save or a bandmate's). */
-  const [loaded, setLoaded] = React.useState<Song>(() => asEdited(song));
-  const [draft, setDraft] = React.useState<SongDraft>(() => draftOf(asEdited(song)));
+  const keptKey = songEditorDraftKey(useOptionalAuth()?.user?.id, song.id);
+  const [atOpen] = React.useState(() => readKeptEdit(keptKey, asEdited(song)));
+  const [loaded, setLoaded] = React.useState<Song>(() => atOpen?.loaded ?? asEdited(song));
+  const [draft, setDraft] = React.useState<SongDraft>(() => atOpen?.draft ?? draftOf(asEdited(song)));
+  /** Work found on the device from last time: said, until it is saved or thrown away. */
+  const [keptBack, setKeptBack] = React.useState<{ fileLost: boolean } | null>(() => (atOpen ? { fileLost: atOpen.fileLost } : null));
+  /** What an import changed, to put back (gone once the words change again). */
+  const [beforeImport, setBeforeImport] = React.useState<{ from: Partial<SongDraft>; to: Partial<SongDraft>; lyrics: string; times?: 'too' | 'only' } | null>(null);
   const [mode, setModeState] = React.useState<EditorMode>(() => placeOfStep(step).mode ?? storedMode());
   const [tab, setTab] = React.useState<EditorTab>(() => placeOfStep(step).tab ?? 'words');
   const [liveFocus, setLiveFocus] = React.useState<LiveStep | null>(() => placeOfStep(step).live ?? null);
@@ -206,10 +224,16 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
   const bodyRef = React.useRef<HTMLDivElement>(null);
   const set = React.useCallback(<K extends keyof SongDraft>(k: K, v: SongDraft[K]) => setDraft((d) => ({ ...d, [k]: v })), []);
 
-  // Another song in the same page: start over from it.
+  // Another song in the same page: start over from it (or from what was left unsaved on it).
+  const songShown = React.useRef(song.id);
   React.useEffect(() => {
-    setLoaded(asEdited(song));
-    setDraft(draftOf(asEdited(song)));
+    if (songShown.current === song.id) return;
+    songShown.current = song.id;
+    const kept = readKeptEdit(keptKey, asEdited(song));
+    setLoaded(kept?.loaded ?? asEdited(song));
+    setDraft(kept?.draft ?? draftOf(asEdited(song)));
+    setKeptBack(kept ? { fileLost: kept.fileLost } : null);
+    setBeforeImport(null);
     setConflict(null);
     setMoved(0);
     setBeforeAnalysis(null);
@@ -258,6 +282,23 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
 
   const changed = changedFields(loaded, draft);
   const dirty = changed.length > 0;
+  const toKeep = React.useMemo(() => keptEditOf(loaded, draft, keptBack?.fileLost), [loaded, draft, keptBack]);
+  const kept = useFormDraft(keptKey, toKeep, dirty);
+  const { clear: clearKept } = kept;
+  // Only a picked file was lost: said this once, nothing else is left to keep.
+  React.useEffect(() => {
+    if (keptBack && !dirty) clearKept();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when it is brought back
+  }, [keptBack]);
+  // Changed back by hand to what the song has: nothing left to keep.
+  const wasDirty = React.useRef(dirty);
+  React.useEffect(() => {
+    if (wasDirty.current && !dirty) {
+      clearKept();
+      setKeptBack(null);
+    }
+    wasDirty.current = dirty;
+  }, [dirty, clearKept]);
 
   // The placer's Undo steps hold whole texts: once the words change another way (typed, transposed,
   // imported, discarded, a bandmate's taken), they are dropped, never put back over that change.
@@ -335,7 +376,12 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
           // The rest is saved; the status stays in the draft, for Try again (which still names the lines to tap).
           if (result.timing) retapOwed.current = result.timing.retap;
           setLoaded(saved);
-          setDraft((d) => ({ ...d, audio: slotOf(saved.audio_url), score: slotOf(saved.chart_url) }));
+          // Everything else as saved: a bandmate's change that came in with it is not mine to undo. What I typed meanwhile stays.
+          setDraft((d) => {
+            const now = draftOf(saved);
+            const typed = Object.fromEntries(DRAFT_FIELDS.filter((k) => d[k] !== draft[k]).map((k) => [k, d[k]]));
+            return { ...now, ...typed, status: d.status };
+          });
           onSaved(saved);
           throw new NotSavedError(t('Not saved. Nothing is lost.'));
         }
@@ -348,6 +394,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       saved: false,
       onSaved: (r) => {
         if (!r) return;
+        clearKept();
         setLoaded(r.saved);
         setDraft(draftOf(r.saved));
         onSaved(r.saved);
@@ -369,16 +416,23 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on a change of the draft
   }, [draft]);
 
+  const discard = () => {
+    clearKept();
+    // Work brought back may sit on the song as it was then: what is thrown away leaves the song as it is now.
+    const from = keptBack ? asEdited(song) : loaded;
+    setLoaded(from);
+    setDraft(draftOf(from));
+    setMoved(0);
+    setKeptBack(null);
+    setBeforeImport(null);
+  };
   const guard = useLeaveGuard({
     dirty,
     busy: persist.saving,
     // A bandmate's save to choose about is not "saved": the question waits under the choice.
     onSave: async () => (await persist.run()) && !conflictRef.current,
     saveError: persist.error,
-    onDiscard: () => {
-      setDraft(draftOf(loaded));
-      setMoved(0);
-    },
+    onDiscard: () => discard(),
   });
   const back = () => guard.leave(onDone);
   useSystemBack(true, () => {
@@ -426,6 +480,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     if (k === 'status') return v === 'ready' ? t('Ready') : v === 'learning' ? t('Learning') : t('Suggested');
     if (k === 'genres') return (v as string[]).join(', ');
     if (k === 'backingTrack') return v ? t('Yes') : t('No');
+    if (k === 'lineTimes') return v ? t('Times from a .lrc file') : t('Lines timed in the app');
     return String(v ?? '');
   };
 
@@ -467,13 +522,49 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
   };
   const canTranspose = !!parseKey(draft.key) || !!draft.chart || /\[[A-G][^\]\s]{0,15}\]/.test(draft.lyrics);
 
-  const handleImport = (imp: ImportedSong) =>
-    setDraft((d) => ({
-      ...d,
-      chart: imp.chart ?? d.chart,
-      lyrics: imp.lyrics ?? d.lyrics,
-      key: !d.key.trim() && (imp.key || imp.chart?.key) ? (imp.key ?? keyLabel(imp.chart?.key) ?? '').slice(0, 8) : d.key,
-    }));
+  const handleImport = (imp: ImportedSong) => {
+    const d = draft;
+    const to: Partial<SongDraft> = {
+      // What the song has stays; what it lacks is filled.
+      ...(!d.title.trim() && imp.title ? { title: imp.title } : {}),
+      ...(!d.artist.trim() && imp.artist ? { artist: imp.artist } : {}),
+      ...(!d.bpm.trim() && imp.bpm ? { bpm: cleanBpm(String(Math.round(imp.bpm))) } : {}),
+      ...(!d.key.trim() && (imp.key || imp.chart?.key) ? { key: (imp.key ?? keyLabel(imp.chart?.key) ?? '').slice(0, 8) } : {}),
+      ...(imp.chart ? { chart: imp.chart } : {}),
+      ...(imp.lyrics ? { lyrics: imp.lyrics } : {}),
+      // Other words without times: a file's times read before are not theirs.
+      ...(imp.times || imp.lyrics ? { lineTimes: imp.times ?? null } : {}),
+    };
+    const from = Object.fromEntries((Object.keys(to) as DraftField[]).map((k) => [k, d[k]])) as Partial<SongDraft>;
+    setBeforeImport(imp.lyrics || imp.times ? { from, to, lyrics: imp.lyrics ?? d.lyrics, ...(imp.times ? { times: imp.lyrics ? 'too' : 'only' } : {}) } : null);
+    setDraft((now) => ({ ...now, ...to }));
+  };
+  /** Back to before the import: what was typed since then in another field stays. */
+  const undoOf = (d: SongDraft, { from, to }: { from: Partial<SongDraft>; to: Partial<SongDraft> }): SongDraft => ({
+    ...d,
+    ...Object.fromEntries(Object.entries(from).filter(([k]) => JSON.stringify(d[k as DraftField]) === JSON.stringify(to[k as DraftField]))),
+  });
+  const undoImport =
+    beforeImport && draft.lyrics === beforeImport.lyrics ? (
+      <LyricsUndo
+        times={beforeImport.times}
+        onUndo={() => {
+          setDraft((d) => undoOf(d, beforeImport));
+          setBeforeImport(null);
+        }}
+      />
+    ) : null;
+  const timesFor: TimesFor = {
+    bpm: draft.bpm,
+    lyrics: draft.lyrics,
+    // The recording's length: none known while another file is picked.
+    durationSeconds: slotValue(draft.audio) && !draft.audio.file ? draft.durationSeconds : null,
+    recording: draft.audio.file ?? slotValue(draft.audio),
+    // Against the words as stored too: the old format counts its lines otherwise.
+    timed: !!draft.lineTimes || !!validLineTiming(loaded.line_timing, loaded.lyrics) || !!validLineTiming(song.line_timing, song.lyrics),
+    cut: !!trackArrangementFor((loaded as { track_arrangement?: unknown }).track_arrangement, loaded.audio_url),
+  };
+  const lyricsTools = <LyricsTools title={draft.title} artist={draft.artist} hasLyrics={!!draft.lyrics.trim()} onImport={handleImport} timesFor={timesFor} />;
   const handleChart = (c: SongChart | null) =>
     setDraft((d) => ({ ...d, chart: c, key: c?.key && !d.key.trim() ? keyLabel(c.key) || '' : d.key }));
 
@@ -564,6 +655,8 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
             </PillButton>
           )}
         </div>
+        {undoImport}
+        {lyricsTools}
         {!draft.lyrics.trim() || wordsText ? (
           <>
             {lyricsBox}
@@ -589,6 +682,10 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
   const words = (
     <div className="flex flex-col gap-5">
       {titleFields}
+      <div className="flex flex-col gap-3">
+        {undoImport}
+        {lyricsTools}
+      </div>
       {lyricsBox}
       {tooLongNote}
       {voiceHints.length > 0 && (
@@ -703,7 +800,9 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
         artist={draft.artist}
         lyrics={draft.lyrics}
         onRemoveLyrics={() => set('lyrics', '')}
+        timesFor={timesFor}
       />
+      {undoImport}
       {draft.chart?.source === 'audio-analysis' && beforeAnalysis && (
         <div className="flex flex-col gap-2 p-4 rounded-[24px] bg-card" role="status" data-analysis-preview>
           <p className="bw-body-md">{t('New chords from your recording. Save to keep them.')}</p>
@@ -798,6 +897,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
             setTab('words');
             window.setTimeout(() => (bodyRef.current?.querySelector('[data-editor-step="files"]') as HTMLElement | null)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }), 50);
           }}
+          pendingTimes={!!draft.lineTimes}
           onSaved={(s) => {
             // A step on the recording (tempo map, parts, lines) saves itself: the base follows it.
             setLoaded((l) => asEdited({ ...l, ...s, bpm: l.bpm, time_signature: l.time_signature } as Song));
@@ -886,6 +986,17 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       </div>
 
       <div ref={bodyRef} className="flex-1 px-4 pt-4 pb-6 w-full" role={mode === 'expert' ? 'tabpanel' : undefined} aria-label={mode === 'expert' ? tabLabel[tab] : t('Easy')}>
+        {keptBack && (
+          <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 mb-4 rounded-[20px] bg-card text-card-foreground" data-kept-edit>
+            <span className="bw-body-md flex-1 min-w-[16ch]">
+              {t('Your unsaved changes are back.')}
+              {keptBack.fileLost && ` ${t('Choose the file again: it wasn’t uploaded yet.')}`}
+            </span>
+            <PillButton size="sm" variant="outline" fullWidth={false} onClick={discard}>
+              {t('Discard')}
+            </PillButton>
+          </div>
+        )}
         {/* Locked while saving: nothing typed meanwhile is dropped when the editor closes. */}
         <fieldset disabled={persist.saving} className="contents">
           {mode === 'easy' ? easy : tab === 'words' ? words : tab === 'chords' ? chords : tab === 'structure' ? structure : tab === 'voices' ? voices : timing}

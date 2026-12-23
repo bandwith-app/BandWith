@@ -162,4 +162,28 @@ describe('useEventMembers reload', () => {
     expect(result.current.members?.[0]).toMatchObject({ fee: 250, paidAt: '2026-12-22T20:00:00Z', paidMethod: 'cash' });
     expect(result.current.members?.[0].feeUnknown).toBeFalsy();
   });
+
+  it('paid while a read was on its way: its older answer does not undo the payment, it is read again', async () => {
+    const money = (paid: boolean) => ({
+      data: [{ event_id: 'evt-1', user_id: 'u-2', fee: 250, paid_at: paid ? '2026-12-22T20:00:00Z' : null }],
+      error: null, detailsSupported: true, receiptsSupported: true,
+    });
+    pay.money.mockResolvedValueOnce(money(false));
+    const { result } = renderHook(() => useEventMembers(opts));
+    await waitFor(() => expect(result.current.members?.[0].fee).toBe(250));
+
+    let late = () => {};
+    pay.money.mockImplementationOnce(() => new Promise((ok) => (late = () => ok(money(false))))).mockResolvedValueOnce(money(true));
+    const ended = vi.fn();
+    act(() => void result.current.reload().then(ended));
+    await waitFor(() => expect(pay.money).toHaveBeenCalledTimes(2));
+    await act(async () => void expect(await result.current.setPaid('u-2', true)).toBe(true));
+    const seen: unknown[] = [];
+    await act(async () => late());
+    seen.push(result.current.members?.[0].paidAt);
+    await waitFor(() => expect(pay.money).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(ended).toHaveBeenCalledWith(true));
+    expect(ended).toHaveBeenCalledTimes(1);
+    expect([...seen, result.current.members?.[0].paidAt]).toEqual(['2026-12-22T20:00:00Z', '2026-12-22T20:00:00Z']);
+  });
 });

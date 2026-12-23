@@ -70,5 +70,16 @@ const asMember = await made('band_id, title', `'${NY}', 'By a member'`).catch((e
 await db.exec(`RESET ROLE;`);
 ok(asMember === 'USD', `it works for the API role that inserts (${asMember})`);
 
+// A new band (Dec 22): the app writes only its currency in pricing_settings; 077's trigger,
+// already live, puts it on the band as it is made, and its first gig has it.
+await db.exec(`ALTER TABLE public.bands ADD COLUMN pricing_settings jsonb;`);
+const m077 = readFileSync(`${REPO}/supabase/migrations/077_band_private_rpc.sql`, 'utf8');
+await db.exec(m077.slice(m077.indexOf('CREATE OR REPLACE FUNCTION public.bw_sync_band_currency()'), m077.indexOf('UPDATE public.bands')));
+const [NEW, OLD_APP] = [6, 7].map(id);
+const born = async (cols, values) => (await db.query(`INSERT INTO public.bands (${cols}) VALUES (${values}) RETURNING pricing_currency c`)).rows[0].c;
+ok((await born('id, name, pricing_settings', `'${NEW}', 'Nina Ortiz Live', '{"currency":"USD"}'`)) === 'USD', 'a band made in dollars is in dollars from its first moment');
+ok((await made('band_id, title', `'${NEW}', 'First gig'`)) === 'USD', 'and so is its first gig');
+ok((await born('id, name', `'${OLD_APP}', 'Made by an older app'`)) === 'EUR', "an older app that names no currency: the column's default, as before");
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

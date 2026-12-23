@@ -183,8 +183,8 @@ const element = (): HTMLAudioElement => {
   return audio;
 };
 
-/** Start playing a song's recording (a stored-file ref or an https link). */
-export async function playTrack(track: PlayerTrack, ref: string): Promise<void> {
+/** Start playing a song's recording (a stored-file ref or an https link), `at` this second (Resume). */
+export async function playTrack(track: PlayerTrack, ref: string, at = 0): Promise<void> {
   const a = element();
   const token = ++loadToken;
   a.pause();
@@ -197,7 +197,7 @@ export async function playTrack(track: PlayerTrack, ref: string): Promise<void> 
   waiting = null;
   fetching = true;
   held = false;
-  set({ track, ref, status: 'loading', position: 0, duration: 0, error: null, sourceUrl: null });
+  set({ track, ref, status: 'loading', position: at, duration: 0, error: null, sourceUrl: null });
   const saved = await savedAudioUrl(ref);
   if (token !== loadToken) {
     if (saved?.startsWith('blob:')) URL.revokeObjectURL(saved);
@@ -205,7 +205,7 @@ export async function playTrack(track: PlayerTrack, ref: string): Promise<void> 
   }
   if (saved) {
     if (saved.startsWith('blob:')) blobUrl = saved;
-    await start(a, saved, token);
+    await start(a, saved, token, at);
     return;
   }
   // The stored files' links are signed by the server: none offline.
@@ -229,11 +229,19 @@ export async function playTrack(track: PlayerTrack, ref: string): Promise<void> 
       return;
     }
   }
-  await start(a, url, token);
+  await start(a, url, token, at);
 }
 
-async function start(a: HTMLAudioElement, url: string, token: number): Promise<void> {
+async function start(a: HTMLAudioElement, url: string, token: number, at: number): Promise<void> {
   a.src = url;
+  if (at > 0) {
+    // Before its length is known this is where it starts; a browser that ignores it moves there once it is.
+    const there = () => {
+      if (token === loadToken && Math.abs(a.currentTime - at) > 1) a.currentTime = at;
+    };
+    a.addEventListener('loadedmetadata', there, { once: true });
+    a.currentTime = at;
+  }
   fetching = false;
   if (held) return;
   try {

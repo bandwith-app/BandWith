@@ -190,7 +190,7 @@ test.describe('navigation model', () => {
     await app.settle();
     const list = app.page.locator('.bw-hub-list');
     await expect(app.page.locator('.bw-hub-rail')).toHaveCount(0);
-    await expect(list.getByRole('button', { name: app.t('Add equipment'), exact: true })).toBeVisible();
+    await expect(list.getByRole('button', { name: app.t('Add gear'), exact: true })).toBeVisible();
     await expect(list.getByRole('textbox', { name: app.t('Search equipment') }).or(list.getByRole('searchbox', { name: app.t('Search equipment') }))).toBeVisible();
     // At their full height above a long list, not squeezed by it.
     const chips = list.getByRole('group', { name: app.t('Category') });
@@ -200,7 +200,7 @@ test.describe('navigation model', () => {
     await expect(list.getByText('Shure SM58')).toBeVisible();
     await expect(list.getByText('XR18 mixer')).toHaveCount(0);
     // The item stays open beside the filtered list.
-    await expect(app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Edit equipment')), 'i') }).filter({ visible: true })).toBeVisible();
+    await expect(app.page.getByRole('dialog', { name: /XR18 mixer/ }).filter({ visible: true })).toBeVisible();
   });
 
   test('14: another tab closes the person open beside the list @duo-book', async ({ app }) => {
@@ -365,7 +365,7 @@ test.describe('navigation model', () => {
       return out;
     }, root);
 
-  test('26: with a song playing, the last lines of a chat and of Suggestions rest above the player', async ({ app }) => {
+  test('26: a chat opened with a song playing has no player over it; a suggestion being heard rests above it', async ({ app }) => {
     await openHubPage(app, 'Repertoire');
     await app.page.getByTestId('rep-song-row').filter({ hasText: 'Ferry Lights', visible: true }).first().click();
     await app.settle();
@@ -377,12 +377,23 @@ test.describe('navigation model', () => {
     await push(app.page, { screen: 'chat', chatId: chat });
     await app.settle();
     await expect(app.page.locator('.bw-chat-detail').last()).toBeVisible();
-    // …the reader doesn't stay over the chat, and the player floats there, the music going on.
+    // …and the music stops with it (owner, 12-22). Beside the Repertoire (two columns) it goes on, its player over that list.
     await expect(app.page.getByRole('region', { name: app.t('Practice player') })).toHaveCount(0);
-    await expect(app.page.getByRole('region', { name: app.t('Now playing') })).toBeVisible();
-    expect(await coveredByPlayer(app.page, '.bw-chat-detail')).toEqual([]);
+    const beside = await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'));
+    await expect(app.page.getByRole('region', { name: app.t('Now playing') })).toHaveCount(beside ? 1 : 0);
+    if (beside) expect(await coveredByPlayer(app.page, '.bw-chat-detail')).toEqual([]);
     await systemBack(app);
-    await push(app.page, { screen: 'songSuggestions' });
+    // A recording Drive won't play keeps the player up, in its tallest state.
+    await app.page.route('**://drive.usercontent.google.com/**', (r) => r.fulfill({ status: 403, contentType: 'text/html', body: '<html>403</html>' }));
+    await app.editDb((db) => {
+      (db.songs as Array<{ title: string; audio_url?: string }>).find((x) => x.title === 'Lantern Street')!.audio_url = 'https://drive.google.com/file/d/1abcdefghijklmnopqrstu/view';
+    });
+    const id = ((await app.readDb()).song_suggestions as Array<{ id: string; kind: string }>).find((x) => x.kind === 'new_song')!.id;
+    await push(app.page, { screen: 'songSuggestions', suggestionId: id });
+    await app.settle();
+    const page = app.page.getByRole('dialog', { name: app.t('Suggestions'), exact: true });
+    await page.getByRole('button', { name: new RegExp(`${app.t('Play')}( |$)`) }).filter({ visible: true }).first().click();
+    await expect(app.page.getByRole('region', { name: app.t('Now playing') })).toBeVisible();
     await app.settle();
     expect(await coveredByPlayer(app.page, `[role="dialog"][aria-label="${app.t('Suggestions')}"]`)).toEqual([]);
   });
@@ -467,7 +478,7 @@ test.describe('navigation model', () => {
     await openHubPage(app, 'Gear');
     await app.page.getByRole('button', { name: /XR18 mixer/ }).filter({ visible: true }).first().click();
     // A pane beside the list, a sheet on a phone.
-    const item = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Edit equipment')), 'i') }).filter({ visible: true });
+    const item = app.page.getByRole('dialog', { name: /XR18 mixer/ }).filter({ visible: true });
     await expect(item).toBeVisible();
     await push(app.page, { screen: 'event', eventId: await eventId(app, 'Rooftop Session') });
     await app.settle();

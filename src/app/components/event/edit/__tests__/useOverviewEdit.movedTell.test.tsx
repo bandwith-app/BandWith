@@ -19,7 +19,7 @@ import { useOverviewEdit } from '../useOverviewEdit';
 const event = { eventId: 'reh-1', band_id: 'b1', title: 'Rehearsal', date: '2027-01-12' } as any;
 const run = async () => {
   const { result } = renderHook(() =>
-    useOverviewEdit({ event, kind: 'rehearsal' as any, openedAs: null, onPatched: vi.fn(), onToast: vi.fn(), reloadMembers: vi.fn(), reloadTasks: vi.fn() }),
+    useOverviewEdit({ event, kind: 'rehearsal' as any, openedAs: null, onPatched: vi.fn(), onToast: vi.fn(), reloadMembers: vi.fn() }),
   );
   await act(async () => {
     await result.current.moveDateOnly!({ date: '2027-01-14', patch: {}, opened: event });

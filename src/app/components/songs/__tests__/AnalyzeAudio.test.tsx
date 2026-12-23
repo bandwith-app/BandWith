@@ -40,7 +40,8 @@ const cells = Array.from({ length: 16 }, (_, i) => ({
 
 afterEach(() => {
   cleanup();
-  localStorage.removeItem(CHORD_ANALYZER_KEY);
+  // The flag, and the unsaved chart the editor keeps on the device: each test starts without them.
+  localStorage.clear();
   edit.save.mockReset();
   az.load.mockReset();
   az.run.mockReset();

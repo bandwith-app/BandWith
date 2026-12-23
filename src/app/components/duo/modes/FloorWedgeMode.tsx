@@ -108,6 +108,10 @@ export interface FloorWedgeModeProps {
      */
     canTakeLead?: boolean;
     takeLead?: () => void;
+    /** Live opened on the song where it was (Stage mode's line is under the wedge): back to the first song. */
+    startOver?: () => void;
+    /** …to the leader's song. */
+    leaderElsewhere?: boolean;
   };
   /** Visual metronome (useStageLive().click): the button on the Deck, the glow above the wedge. */
   click?: StageClickControls;
@@ -297,7 +301,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
       <div className={cn('flex items-baseline justify-between gap-4 bw-label-md uppercase text-white/60', songOnly && 'hidden')}>
         <span className="truncate">{[setLabel, title].filter(Boolean).join(' · ') || t('Live')}</span>
         <span className="shrink-0 tabular-nums" aria-label={session ? t('Rehearsed {time}', { time: elapsed }) : t('Elapsed {time}', { time: elapsed })}>
-          {session?.status === 'paused' ? `${t('Paused')} · ` : ''}
+          {session?.status === 'paused' ? `${t('Timer paused')} · ` : ''}
           {elapsed}
         </span>
       </div>
@@ -533,6 +537,18 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
               className="flex items-center min-h-11 px-4 rounded-full border border-white/40 text-white bw-label-md uppercase"
             >
               {follow.leaderHere ? t('Take the lead') : t('Nobody is leading · Take the lead')}
+            </button>
+          )}
+          {follow?.startOver && (
+            <button
+              type="button"
+              onClick={() => {
+                haptic.tap();
+                follow.startOver?.();
+              }}
+              className="flex items-center min-h-11 px-4 rounded-full border border-white/40 text-white bw-label-md uppercase"
+            >
+              {follow.leaderElsewhere ? t('Follow leader') : t('Start from the top')}
             </button>
           )}
           {countInOptions && <CountInSheetButton onPress={countInOptions} />}

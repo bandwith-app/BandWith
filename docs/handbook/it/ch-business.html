@@ -57,7 +57,7 @@
   <ol class="steps">
     <li>Al passo 3 aprire <b class="ui">Billing, discounts, VAT &amp; deposit</b>.</li>
     <li>In <b class="ui">Package discount</b> scegliere <b class="ui">None</b>, <b class="ui">% off</b> o <b class="ui">{currency} off</b> e inserire il <b class="ui">Discount value</b>.</li>
-    <li>Cambiare la <b class="ui">VAT rate</b> se il preventivo richiede un'aliquota diversa, oppure attivare <b class="ui">VAT exempt</b> (<b class="ui">Quote at 0% VAT</b>).</li>
+    <li>Cambiare la <b class="ui">VAT rate</b> se il preventivo richiede un'aliquota diversa, oppure attivare <b class="ui">VAT exempt</b> (<b class="ui">Quote at 0% VAT</b>). Allo 0% senza l'esenzione, il cliente non vede nessuna riga per l'IVA.</li>
     <li>Impostare la percentuale di <b class="ui">Deposit</b> (<b class="ui">Booking deposit</b>) oppure <b class="ui">None</b>.</li>
     <li>Scegliere la <b class="ui">Validity</b>: il preventivo vale quel numero di giorni da oggi, indicato come <b class="ui">Valid until {date}</b>. La validità della band è nell'elenco, segnata <b class="ui">· yours</b>, e un nuovo preventivo parte da quella.</li>
     <li>Lasciare attivo <b class="ui">Show bank details on PDF</b> per stampare il conto sul PDF. Se compare <b class="ui">Add your bank account in Branding &amp; payment</b>, aggiungerlo prima (<a data-ref="branding-and-payment">Logo, firma e dati bancari</a>).</li>
@@ -387,41 +387,44 @@
     <li><b class="ui">Search documents</b> per titolo, cliente o evento.</li>
     <li>Schede <b class="ui">All</b>, <b class="ui">Contracts</b> e <b class="ui">Riders</b>, ciascuna con il suo conteggio.</li>
     <li><b class="ui">Total docs</b>, <b class="ui">Signed</b> e <b class="ui">Pending</b> (bozza, inviato o visto).</li>
-    <li>Una scheda per documento con stato, cliente, data dell'evento e gig collegato. Toccandola si visualizza; <b class="ui">⋯</b> apre le azioni.</li>
-    <li><b class="ui">+</b> (<b class="ui">Create document</b>) in alto a destra.</li>
+    <li>Una scheda per documento dice a parole a che punto è, con cliente, data dell’evento e gig collegato. Aprendolo si vedono le date Sent, Viewed e Signed, cosa fare ora, il documento e un solo pulsante lime per quel passo; <b class="ui">⋯</b> apre le azioni.</li>
+    <li><b class="ui">New contract</b> in basso; nella scheda Riders diventa <b class="ui">New rider</b>.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Vede, crea, invia, segna come firmati ed elimina tutti i documenti della band.</div>
     <div data-role="member">Nessun accesso: i contratti contengono il cliente e il prezzo del gig, quindi la voce è nascosta e il database non restituisce nulla ai membri.</div>
     <div data-role="deputy">Nessun accesso.</div>
   </div>
-  <div class="devnote" data-devices="tablet">In orizzontale una colonna a sinistra contiene la ricerca, le schede <b class="ui">All</b>, <b class="ui">Contracts</b> e <b class="ui">Riders</b> con i loro conteggi, i tre totali e <b class="ui">Create document</b> in fondo. Il documento toccato si apre accanto all'elenco e la sua riga è evidenziata con un segno di spunta. In verticale le schede stanno in alto, i totali sopra l'elenco e il documento scorre sopra l'elenco da destra.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca e <b class="ui">Create document</b> accanto. Il documento toccato si apre sulla pagina destra.</div>
+  <div class="devnote" data-devices="tablet">In orizzontale una colonna a sinistra contiene la ricerca, le schede <b class="ui">All</b>, <b class="ui">Contracts</b> e <b class="ui">Riders</b> con i loro conteggi, i tre totali e <b class="ui">New contract</b> in fondo. Il documento toccato si apre accanto all'elenco e la sua riga è evidenziata con un segno di spunta. In verticale le schede stanno in alto, i totali sopra l'elenco e il documento scorre sopra l'elenco da destra.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca e <b class="ui">New contract</b> accanto. Il documento toccato si apre sulla pagina destra.</div>
   <div class="devnote" data-devices="duoLaptop">In postura laptop i tre totali stanno nella metà superiore.</div>
 
   <h3 id="art-create-a-contract" data-roles="admin">Creare o modificare un contratto</h3>
   <ol class="steps">
-    <li>In <b class="ui">Contracts &amp; docs</b> toccare <b class="ui">+</b> (<b class="ui">Create document</b>).</li>
-    <li>In <b class="ui">Document type</b> lasciare <b class="ui">Contract</b>.</li>
-    <li>In <b class="ui">For a band event</b> toccare uno dei gig futuri, oppure <b class="ui">None</b>. Un gig <b class="ui">Fills in the event, date and client from the gig.</b> Scegliendo un altro gig si sostituisce tutto ciò che il primo aveva compilato, email del cliente e titolo compresi (un gig senza email mostra <b class="ui">Not in the gig, add it</b>); ciò che si è scritto a mano resta.</li>
-    <li>Verificare <b class="ui">Document title *</b>, <b class="ui">Event name</b>, <b class="ui">Client / venue *</b> e <b class="ui">Client email</b>.</li>
-    <li>Impostare la <b class="ui">Event date</b> ed eventualmente <b class="ui">Valid until</b>.</li>
-    <li>Scrivere le <b class="ui">Notes &amp; terms</b>, oppure toccare <b class="ui">Use standard terms</b> per partire dalle clausole standard (esibizione, compenso e pagamento, cancellazione, locale, ospitalità, pause, registrazioni, forza maggiore) e modificarle.</li>
-    <li>Toccare <b class="ui">Create contract</b>. <b class="ui">Contract created</b>: il contratto nuovo si apre subito, in una scheda che lo mostra.</li>
+    <li>In <b class="ui">Contracts &amp; docs</b> toccare <b class="ui">New contract</b>, poi scegliere un gig in arrivo. Un documento scritto e lasciato a metà è segnato <b class="ui">Not finished</b>.</li>
+    <li>Un gig con l’etichetta <b class="ui">From the quote</b> riporta quanto accettato dal cliente. Con <b class="ui">Has a contract</b> si apre quel contratto, senza crearne un altro; per farne un secondo di proposito, vedere sotto.</li>
+    <li>Nessun gig da scegliere? Toccare <b class="ui">Without a gig</b>, oppure <b class="ui">Blank document</b> per scrivere da zero. Da nove gig in su c’è anche la ricerca.</li>
+    <li>In <b class="ui">Read it, then send it</b> compilare solo ciò che viene chiesto in alto, per esempio il cliente e la <b class="ui">Client email</b> (senza gig anche nome e data dell’evento; in un documento vuoto il titolo). Il resto è in <b class="ui">Details</b>, con <b class="ui">Valid until</b>.</li>
+    <li>Leggere il contratto come lo leggerà il cliente. Per cambiare il testo toccare <b class="ui">Edit the text</b>, poi <b class="ui">Done</b>.</li>
+    <li>Toccare <b class="ui">Send</b>: il contratto viene salvato e si apre subito <b class="ui">Send to {client}</b>. Se manca qualcosa, lo dice accanto al campo.</li>
+    <li>Non è il momento di inviarlo? Toccare <b class="ui">Save for later</b>: resta una bozza.</li>
   </ol>
-  <p>Da un preventivo accettato, <b class="ui">Prepare contract</b> apre questo modulo già compilato con gig, cliente, email e data, con il titolo <b class="ui">Performance agreement · {event}</b>. <b class="ui">From the quote</b> mostra <b class="ui">Fee</b>, <b class="ui">Deposit</b>, <b class="ui">When and where</b> e <b class="ui">Cancellation</b> accettati dal cliente, e le <b class="ui">Notes &amp; terms</b> partono da lì: acconto del preventivo (la cifra già registrata sul gig, se è stato segnato come ricevuto) e cancellazione del preventivo, mai quelli standard.</p>
-  <p>Da un gig, la riga di preparazione <b class="ui">No contract yet</b> apre lo stesso modulo compilato per quel gig (<a data-ref="show-readiness">preparazione dello spettacolo</a>); <b class="ui">Contract signed</b> o <b class="ui">Contract not signed yet</b> apre il contratto di quel gig. Indietro, dal modulo o da <b class="ui">Contracts &amp; docs</b>, riporta al gig.</p>
-  <figure class="shot" data-shot="contracts-new-for-gig" data-device="phone"><figcaption>Create contract aperto da «No contract yet» su un gig: titolo, evento, cliente, email e data già compilati.</figcaption></figure>
-  <p>Per modificare un documento: toccarlo e poi <b class="ui">Edit</b>, oppure <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>, e confermare con <b class="ui">Save changes</b>. Un contratto firmato non è più modificabile. Modificare un contratto che il cliente ha già (Sent) lo riporta in <b class="ui">Draft</b>: il contratto dice <b class="ui">Changed after sending: the client still has the version sent before.</b> e il pulsante diventa <b class="ui">Send again</b>.</p>
+  <p>Da un preventivo accettato, <b class="ui">Prepare contract</b> porta direttamente a quella pagina, compilata con gig, cliente, email e data, con il titolo <b class="ui">Performance agreement · {event}</b>. <b class="ui">What the client gets · From the quote</b> mostra <b class="ui">Fee</b>, <b class="ui">Deposit</b>, <b class="ui">Date</b>, <b class="ui">Venue</b> e <b class="ui">Cancellation</b> accettati dal cliente, e le <b class="ui">Notes &amp; terms</b> partono da lì: acconto del preventivo (la cifra già registrata sul gig, se è stato segnato come ricevuto) e cancellazione del preventivo, mai quelli standard. Senza un preventivo accettato usa le condizioni standard e avvisa che il compenso non c’è: va aggiunto prima di inviare.</p>
+  <p><b class="ui">What the client gets</b> resta in vista sopra il testo, anche con <b class="ui">Details</b> chiuso: compenso, data, locale ed email. Ciò che il testo non dice è segnalato, per esempio <b class="ui">Not in the text</b>. <b class="ui">Add the venue to the text</b> inserisce il locale.</p>
+  <p>Se data, locale, cliente o email del gig cambiano prima dell’invio, la bozza lo dice ed elenca cosa è cambiato. <b class="ui">Update the draft</b> cambia solo quello e lascia le parole della band. Se le condizioni del preventivo non sono nel testo, l’app chiede prima di metterle al suo posto. <b class="ui">Undo</b> rimette tutto com’era; <b class="ui">Keep it as it is</b> non tocca la bozza. Un contratto che il cliente ha già non viene mai riscritto: l’app dice solo cosa è cambiato.</p>
+  <p>Rifiutato, scaduto, o serve un secondo documento per lo stesso gig? Sul contratto del gig toccare <b class="ui">⋯</b> &gt; <b class="ui">Another contract for this gig</b>. Il primo resta com’è.</p>
+  <p>Da un gig, la riga di preparazione <b class="ui">No contract yet</b> porta direttamente alla stessa pagina per quel gig (<a data-ref="show-readiness">preparazione dello spettacolo</a>); <b class="ui">Contract signed</b> o <b class="ui">Contract not signed yet</b> apre il contratto di quel gig. Indietro, da quella pagina o da <b class="ui">Contracts &amp; docs</b>, riporta al gig. Se il gig ha già un contratto, la pagina lo dice, con un pulsante per aprirlo.</p>
+  <figure class="shot" data-shot="contracts-new-for-gig" data-device="phone"><figcaption>Il nuovo contratto aperto da «No contract yet» su un gig, già compilato: si legge e si invia.</figcaption></figure>
+  <p>Per modificare un documento salvato: toccarlo e poi <b class="ui">Edit</b>, oppure <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>, qui ci sono tutti i campi, anche il tipo di documento. Confermare con <b class="ui">Save changes</b>. Un contratto firmato non è più modificabile. Modificare un contratto che il cliente ha già (Sent) lo riporta in <b class="ui">Draft</b>: il contratto dice <b class="ui">Changed after sending: the client still has the version sent before.</b> e il pulsante diventa <b class="ui">Send again</b>.</p>
   <aside class="note tip">Le condizioni di pagamento vanno in <b class="ui">Notes &amp; terms</b>. Senza preventivo, il testo standard prevede che l'acconto confermi la prenotazione e il saldo sia dovuto alla data dell'evento: va adattato a quanto concordato.</aside>
   <p>Il PDF del contratto termina con due righe di firma, <b class="ui">For {band}</b> e <b class="ui">For {client}</b>, da firmare su carta o con lo strumento del cliente. BandWith non raccoglie firme: registra la data di firma quando si tocca <b class="ui">Mark as signed</b>.</p>
-  <div class="devnote" data-devices="tablet">Il modulo si apre nel pannello di dettaglio, accanto all'elenco in orizzontale, e <b class="ui">Create contract</b> sta sul suo bordo inferiore.</div>
-  <div class="devnote" data-devices="duoLaptop">In postura Laptop l'intestazione resta sulla metà superiore, i campi e <b class="ui">Create contract</b> sulla metà inferiore. Il campo in cui si scrive resta in vista, sopra la tastiera o appena sopra la piega.</div>
+  <div class="devnote" data-devices="tablet">Il nuovo contratto si apre nel pannello di dettaglio, accanto all'elenco in orizzontale, e <b class="ui">Send</b> sta sul suo bordo inferiore.</div>
+  <div class="devnote" data-devices="duoLaptop">In postura Laptop l'intestazione resta sulla metà superiore, i campi e <b class="ui">Send</b> sulla metà inferiore. Il campo in cui si scrive resta in vista, sopra la tastiera o appena sopra la piega.</div>
 
   <h3 id="art-send-a-contract" data-roles="admin">Inviare, esportare e segnare come firmato un contratto</h3>
   <p class="steps-title">Inviare al cliente</p>
   <ol class="steps">
-    <li>Toccare il contratto, poi <b class="ui">Send</b> (o <b class="ui">⋯</b> &gt; <b class="ui">Send to client</b>). <b class="ui">Send to {client}</b> si apre sui modi di invio: <b class="ui">Email</b>, <b class="ui">Copy link</b> e <b class="ui">WhatsApp</b>; <b class="ui">Preview the PDF</b> mostra cosa riceve il cliente.</li>
+    <li>Toccare il contratto, poi <b class="ui">Send</b> (o <b class="ui">⋯</b> &gt; <b class="ui">Send to client</b>). <b class="ui">Send to {client}</b> si apre sui modi di invio: <b class="ui">Email</b>, <b class="ui">Copy link</b> e <b class="ui">WhatsApp</b>. Sopra ci sono compenso, data e locale scritti nel contratto, e l’indirizzo a cui va l’email. <b class="ui">Preview the PDF</b> mostra il documento intero.</li>
     <li>Scegliere la <b class="ui">Client language</b>: la pagina del contratto, il suo PDF e il messaggio sono in quella lingua. Solo <b class="ui">Email</b> richiede la <b class="ui">Client email</b>.</li>
     <li><b class="ui">Email</b>: BandWith manda al cliente un'email con il link al contratto, da telefono, tablet e computer allo stesso modo. Niente da allegare: il cliente apre la pagina del contratto e scarica lì il PDF. La sua risposta arriva alla vostra email, così può rimandare la copia firmata (<b class="ui">Email sent to {email}</b>).</li>
     <li><b class="ui">Copy link</b> copia il messaggio con il link (<b class="ui">Link copied</b>); <b class="ui">WhatsApp</b> si apre con lo stesso messaggio. Il contratto risulta <b class="ui">Sent</b> appena parte (<b class="ui">Marked as sent</b>).</li>
@@ -434,7 +437,7 @@
   </ol>
   <p class="steps-title">Registrare la firma</p>
   <ol class="steps">
-    <li>Al ritorno della copia firmata, toccare il contratto e poi <b class="ui">Mark as signed</b>. Lo stato diventa <b class="ui">Signed</b> con la data del giorno, e modifica e invio vengono disattivati. <b class="ui">Marked as signed</b>: toccare <b class="ui">Undo</b> sul messaggio per tornare indietro.</li>
+    <li>Al ritorno della copia firmata, toccare il contratto e poi <b class="ui">Mark as signed</b>. Lo stato diventa <b class="ui">Marked as signed</b> con la data del giorno, e modifica e invio vengono disattivati. <b class="ui">Marked as signed</b>: toccare <b class="ui">Undo</b> sul messaggio per tornare indietro.</li>
     <li>Toccare <b class="ui">Attach the signed copy</b> e scegliere il PDF o una foto. Resta con il contratto (<b class="ui">Signed copy</b> &gt; <b class="ui">View</b>, o <b class="ui">Replace</b>), dove solo gli admin della band possono aprirla, e se ne va quando il contratto viene eliminato.</li>
   </ol>
   <p>Quando il gig si sposta a un altro giorno, il suo contratto dice <b class="ui">The gig moved to {date}.</b> Toccare <b class="ui">Update and send again</b>: il contratto prende la nuova data e torna in <b class="ui">Draft</b>, e si apre la schermata di invio; <b class="ui">Date updated</b> ha <b class="ui">Undo</b>. Un contratto firmato chiede prima (<b class="ui">Update the signed contract?</b>): va firmato di nuovo, e la sua <b class="ui">Signed copy of the earlier version</b> resta. Un rider diventa la versione successiva. Toccare <b class="ui">Keep this date</b> per lasciare il documento com'è: l'avviso sparisce finché il gig non si sposta di nuovo. Se la vecchia data non è nel testo, l'app dice <b class="ui">Check the date in Notes &amp; terms</b>.</p>
@@ -447,11 +450,11 @@
   <h3 id="art-contract-riders" data-roles="admin">I rider in Contracts &amp; docs</h3>
   <p>I rider tecnici si conservano insieme ai contratti, si condividono come link web e se ne inviano nuove versioni.</p>
   <ol class="steps">
-    <li>Toccare <b class="ui">+</b> (<b class="ui">Create document</b>) e scegliere <b class="ui">Rider</b> in <b class="ui">Document type</b>.</li>
-    <li>Collegarlo a un gig in <b class="ui">For a band event</b>, così riporta stage plot, lista input e chi porta cosa di quel gig.</li>
-    <li>Scrivere <b class="ui">Requirements &amp; notes</b>, oppure toccare <b class="ui">Use standard rider</b> (palco, corrente, audio, orari, backstage, ospitalità, parcheggio).</li>
-    <li>Toccare <b class="ui">Create rider</b>.</li>
-    <li>Per inviarlo, usare <b class="ui">Send</b> come per un contratto, oppure <b class="ui">Web link</b> (<b class="ui">⋯</b> &gt; <b class="ui">Share web link</b>) per condividere una pagina in sola lettura per il locale.</li>
+    <li>Toccare <b class="ui">New rider</b> nella scheda <b class="ui">Riders</b>, oppure <b class="ui">New contract</b> e poi <b class="ui">Rider</b>.</li>
+    <li>Scegliere il gig, così il rider riporta stage plot, lista input e chi porta cosa di quel gig, oppure toccare <b class="ui">Without a gig</b>.</li>
+    <li>Leggerlo: parte dal rider standard. Per cambiare il testo toccare <b class="ui">Edit the text</b>, poi <b class="ui">Done</b>.</li>
+    <li>Toccare <b class="ui">Send</b> per salvarlo e aprire la schermata di invio.</li>
+    <li>Non è pronto? Toccare <b class="ui">Save for later</b>. Su un rider salvato, <b class="ui">Web link</b> (<b class="ui">⋯</b> &gt; <b class="ui">Share web link</b>) condivide una pagina in sola lettura per il locale.</li>
   </ol>
   <p>Il <b class="ui">PDF</b> di un rider stampa il tech pack (vedi <a data-ref="tech-pack-and-day-of-show">Tech pack e giorno dello show</a>), lo stesso documento del PDF del rider dal gig: pianta del palco, input list e chi porta cosa del suo gig oppure, quando il gig non ne ha di salvati o il rider non ha un gig, del <b class="ui">Band rider</b>. Il formato segue la band: US Letter per una band degli Stati Uniti, A4 altrove.</p>
   <p>Una volta condiviso, il rider risulta <b class="ui">Sent</b>. Dopo una modifica, <b class="ui">⋯</b> &gt; <b class="ui">New version</b> riporta il rider a <b class="ui">Draft</b> come versione successiva, da condividere di nuovo perché il locale la veda.</p>
@@ -461,14 +464,14 @@
   <table class="grid">
     <thead><tr><th>Stato</th><th>Significato</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Draft</b></td><td>Creato, non ancora inviato.</td></tr>
-      <tr><td><b class="ui">Sent</b></td><td>Condiviso con il cliente.</td></tr>
-      <tr><td><b class="ui">Viewed</b></td><td>Il cliente ha aperto il link del contratto. Solo contratti: un rider resta <b class="ui">Sent</b>.</td></tr>
-      <tr><td><b class="ui">Signed</b></td><td>È stato toccato <b class="ui">Mark as signed</b>. Definitivo: si può visualizzare, scaricare o eliminare, non modificare.</td></tr>
-      <tr><td><b class="ui">Expired</b></td><td>Mostrato quando la data <b class="ui">Valid until</b> è passata, o quando è passata la data dell'evento senza firma. Il documento non viene modificato: cambia solo come è mostrato.</td></tr>
+      <tr><td><b class="ui">Draft</b></td><td>Salvato, non inviato. La scheda dice <b class="ui">Not sent yet</b>.</td></tr>
+      <tr><td><b class="ui">Sent</b></td><td>Condiviso con il cliente. La scheda dice, per esempio, <b class="ui">Sent Nov 10 · not opened yet</b>. Finché il cliente non lo apre, il pulsante principale è <b class="ui">Resend</b>; poi diventa <b class="ui">Mark as signed</b>.</td></tr>
+      <tr><td><b class="ui">Viewed</b></td><td>Il cliente ha aperto il link del contratto. Solo contratti: un rider resta <b class="ui">Sent</b>. La scheda dice <b class="ui">Viewed Nov 14 · not signed yet</b>.</td></tr>
+      <tr><td><b class="ui">Marked as signed</b></td><td>È stato toccato <b class="ui">Mark as signed</b>: è una nota della band, non una firma fatta dal cliente in BandWith. Definitivo: si può visualizzare, scaricare o eliminare, non modificare. La scheda dice <b class="ui">Marked as signed Nov 20 · no signed copy yet</b>, oppure <b class="ui">signed copy saved</b>.</td></tr>
+      <tr><td><b class="ui">Expired</b></td><td>Mostrato quando la data <b class="ui">Valid until</b> è passata, o quando è passata la data dell'evento senza firma. Il documento non viene modificato: cambia solo come è mostrato. La scheda dice <b class="ui">Expired · never signed</b>.</td></tr>
     </tbody>
   </table>
-  <p><b class="ui">Changed</b>: un contratto modificato dopo l'invio. Il cliente ha ancora la versione inviata prima: toccare <b class="ui">Send again</b>. Il PDF del cliente non mostra mai lo stato, solo la data in cui è stato creato.</p>
+  <p><b class="ui">Changed since you sent it</b>: un contratto modificato dopo l'invio. Il cliente ha ancora la versione inviata prima: toccare <b class="ui">Send again</b>. Il PDF del cliente non mostra mai lo stato, solo la data in cui è stato creato.</p>
   <p>Il pannello account conta i documenti ancora da firmare e le bozze.</p>
 
   <h2>Il denaro della band</h2>
@@ -477,20 +480,25 @@
   <table class="grid">
     <thead><tr><th>Su Home</th><th>Cosa conta</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">REVENUE</b> (admin)</td><td>I compensi dell'anno in corso dei gig confermati e completati. Toccandolo si apre <b class="ui">Money flow</b>.</td></tr>
+      <tr><td><b class="ui">BOOKED · {year}</b> (admin)</td><td>I compensi dell'anno in corso dei gig confermati e completati, pagati o no: lo stesso numero di <b class="ui">Booked</b> in Analytics. Toccandolo si apre <b class="ui">Analytics</b>.</td></tr>
       <tr><td><b class="ui">ACTIVE QUOTES</b> (admin)</td><td>I preventivi ancora aperti: le bozze e quelli mandati al cliente non scaduti, con la stessa regola di <b class="ui">Pipeline potential</b> in Quotes. Un preventivo con il giorno del gig già passato non conta. Toccandolo si apre Quotes.</td></tr>
       <tr><td><b class="ui">PAY COMING UP</b> (membri)</td><td>I propri compensi per i gig confermati in arrivo. Toccandola si apre <b class="ui">My money</b>.</td></tr>
       <tr><td><b class="ui">PLAYED · {year}</b> (membri)</td><td>I propri compensi per i gig della band suonati quest’anno, pagati o no. Toccandola si apre <b class="ui">My money</b>.</td></tr>
     </tbody>
   </table>
-  <p><b class="ui">Money flow</b> è il registro della band: <b class="ui">Net profit</b>, <b class="ui">Revenue</b> ed <b class="ui">Expenses</b> dell'anno, e <b class="ui">Recent activity</b>, cioè entrate e uscite registrate. <b class="ui">+</b> (<b class="ui">Add transaction</b>) ne aggiunge una (vedi <a data-ref="add-a-transaction">Registrare entrate e uscite</a>).</p>
-  <aside class="note tip">I due ricavi sono diversi: <b class="ui">REVENUE</b> su Home somma i compensi dei gig, <b class="ui">Revenue</b> in Money flow somma le entrate registrate. Un pagamento compare in Money flow solo se registrato come entrata.</aside>
+  <p><b class="ui">Money flow</b> dice cosa è successo ai soldi nell'anno: <b class="ui">Money in {year}</b> (entrate), <b class="ui">Money out {year}</b> (uscite) e <b class="ui">Left</b>, cioè quanto è rimasto. Sotto, <b class="ui">Recent activity</b> elenca le entrate e le spese scritte a mano. Per aprirlo, su Home toccare <b class="ui">BOOKED · {year}</b>, poi <b class="ui">Open Money flow</b>. <b class="ui">+</b> (<b class="ui">Add transaction</b>) aggiunge una voce (vedi <a data-ref="add-a-transaction">Registrare entrate e uscite</a>).</p>
+  <ul>
+    <li>Quello che è sui gig c'è già: i pagamenti dei clienti e quanto è stato inviato ai musicisti. Conta il giorno in cui i soldi si sono mossi, non la data del gig.</li>
+    <li>I soldi inviati a un musicista che non ha ancora confermato sono in <b class="ui">Money out</b>, e una riga dice quanti sono. Se il pagamento viene annullato, escono subito dal conto.</li>
+    <li>Un pagamento scritto a mano che è anche su un gig conta una volta sola, e la voce dice quale pagamento è. Quando l'app non può saperlo, somma la voce e la mette in <b class="ui">To check</b>.</li>
+  </ul>
+  <aside class="note tip"><b class="ui">BOOKED</b> e <b class="ui">Money in</b> sono due cose diverse: <b class="ui">BOOKED</b> è quanto valgono i gig dell'anno, pagati o no; <b class="ui">Money in</b> è quanto è già arrivato. Money flow e Analytics mostrano gli stessi Money in, Money out e Left.</aside>
   <p>In <b class="ui">Coming up</b> gli admin vedono il compenso della band per ogni gig; i membri vedono il proprio compenso (<b class="ui">Your fee</b>) o l'orario.</p>
-  <aside class="note privacy">Money flow, REVENUE e ACTIVE QUOTES sono riservati agli admin; il registro stesso è leggibile nel database solo dagli admin.</aside>
+  <aside class="note privacy">Money flow, BOOKED e ACTIVE QUOTES sono riservati agli admin; il registro stesso è leggibile nel database solo dagli admin.</aside>
 
   <h3 id="art-add-a-transaction" data-roles="admin">Registrare un'entrata o una spesa</h3>
   <ol class="steps">
-    <li>Su Home toccare <b class="ui">REVENUE</b> per aprire <b class="ui">Money flow</b>.</li>
+    <li>Su Home toccare <b class="ui">BOOKED · {year}</b>, poi <b class="ui">Open Money flow</b>.</li>
     <li>Toccare <b class="ui">+</b> (<b class="ui">Add transaction</b>) in alto a destra.</li>
     <li>Scegliere <b class="ui">Income</b> o <b class="ui">Expense</b>.</li>
     <li>Inserire <b class="ui">Description</b> (ad esempio <b class="ui">Jazz Night @ Blue Note</b>), <b class="ui">Amount</b> e <b class="ui">Date</b>.</li>
@@ -524,7 +532,7 @@
     <li>In <b class="ui">3. Tax, deposit &amp; validity</b> regolare la <b class="ui">Default VAT rate</b>; gli spettacoli dal vivo possono rientrare in un'aliquota ridotta.</li>
     <li>Toccare <b class="ui">Save changes</b>.</li>
   </ol>
-  <p>Tutte le etichette monetarie dell'app seguono la valuta della band; ogni preventivo mantiene la valuta con cui è stato creato.</p>
+  <p>Una nuova band parte con la valuta scelta alla creazione. Tutte le etichette monetarie dell'app seguono la valuta della band; ogni preventivo mantiene la valuta con cui è stato creato.</p>
   <aside class="note tip">Chilometri o miglia è un'impostazione personale, non della band: Settings &gt; <b class="ui">Distance</b>. Cambia solo come distanze e tariffe sono mostrate sul proprio dispositivo; preventivi salvati e prezzi restano invariati.</aside>
 
   <h3 id="art-what-members-see-of-money" data-roles="admin,member,deputy">Cosa vedono i membri del denaro</h3>
@@ -536,12 +544,12 @@
       <tr><td>Compenso del gig</td><td><b class="ui">Band fee</b>, compenso di ogni musicista, fondo band, acconto</td><td>Solo <b class="ui">Your fee</b></td></tr>
       <tr><td>Pagamenti</td><td>Tutti i musicisti da pagare, come e quando è stato pagato ognuno, l'estratto di ogni musicista</td><td>Il proprio pagamento, da confermare con <b class="ui">Received</b> quando i soldi arrivano; come si vuole essere pagati (<b class="ui">HOW I GET PAID</b>); e il proprio anno in <b class="ui">My money</b></td></tr>
       <tr><td>Richieste di saldo e ricevute</td><td>Ogni saldo finale, con il suo numero e il suo PDF</td><td>Niente</td></tr>
-      <tr><td>Panoramica dei soldi ed esportazioni</td><td>Prenotato, incassato, netto, clienti che devono pagare, i file CSV e i totali di fine anno</td><td>Niente</td></tr>
+      <tr><td>Panoramica dei soldi ed esportazioni</td><td>Confermato, incassato, utile previsto, clienti che devono pagare, i file CSV e i totali di fine anno</td><td>Niente</td></tr>
       <tr><td>Contratti e rider</td><td>Tutto</td><td>Nulla</td></tr>
       <tr><td>Money flow</td><td>Tutto</td><td>Nulla</td></tr>
-      <tr><td>Metriche su Home</td><td><b class="ui">REVENUE</b>, <b class="ui">ACTIVE QUOTES</b></td><td><b class="ui">PAY COMING UP</b>, <b class="ui">PLAYED · {year}</b> (propri)</td></tr>
+      <tr><td>Metriche su Home</td><td><b class="ui">BOOKED · {year}</b>, <b class="ui">ACTIVE QUOTES</b></td><td><b class="ui">PAY COMING UP</b>, <b class="ui">PLAYED · {year}</b> (propri)</td></tr>
       <tr><td>Analytics</td><td>Tutta la band</td><td>Nessun accesso</td></tr>
-      <tr><td>Liste di cose da fare</td><td>Creazione e modifica</td><td>Lettura; spunta delle attività sui propri eventi</td></tr>
+      <tr><td>Liste di cose da fare</td><td>Creazione e modifica</td><td>Lettura; spunta delle cose da fare sui propri eventi</td></tr>
     </tbody>
   </table>
   <p>I compensi li cambiano gli admin; un membro non può mai cambiare un compenso o un ruolo, nemmeno il proprio. Su un pagamento, un membro fa una sola cosa: confermarlo con <b class="ui">Received</b>.</p>
@@ -573,10 +581,10 @@
   <table class="grid">
     <thead><tr><th>Scheda</th><th>Cosa mostra</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Money overview</b></td><td>Sei riquadri per l'anno: <b class="ui">Booked</b> (lo stesso numero di <b class="ui">REVENUE</b> su Home), <b class="ui">Collected</b>, <b class="ui">To collect</b>, <b class="ui">Musicians</b>, <b class="ui">Expenses</b> e <b class="ui">Net</b> (vedi <a data-ref="money-overview">Panoramica dei soldi</a>).</td></tr>
+      <tr><td><b class="ui">Money overview</b></td><td>Sei riquadri per l'anno: <b class="ui">Booked</b> (lo stesso numero di <b class="ui">BOOKED · {year}</b> su Home), <b class="ui">Collected</b>, <b class="ui">To collect</b>, <b class="ui">Musicians</b>, <b class="ui">Expenses</b> e <b class="ui">Expected profit</b> (vedi <a data-ref="money-overview">Panoramica dei soldi</a>).</td></tr>
       <tr><td><b class="ui">Total events</b>, <b class="ui">Confirmed</b>, <b class="ui">Upcoming</b></td><td>Quanti eventi ha la band, quanti sono confermati e quanti devono ancora svolgersi.</td></tr>
       <tr><td><b class="ui">Revenue vs previous period</b></td><td>La variazione percentuale dei ricavi; <b class="ui">--</b> quando non c'è nulla da confrontare.</td></tr>
-      <tr><td><b class="ui">Money in and out</b></td><td>Gli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti, in uscita musicisti e spese, con i totali dell'anno sotto. Un tocco su un mese lo apre nel calendario.</td></tr>
+      <tr><td><b class="ui">Money in and out</b></td><td>Gli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti e gli altri incassi, in uscita musicisti e spese, con <b class="ui">Money in</b>, <b class="ui">Money out</b> e <b class="ui">Left</b> dell'anno sotto, gli stessi di Money flow; <b class="ui">Open Money flow</b> ci porta. Un tocco su un mese lo apre nel calendario.</td></tr>
       <tr><td><b class="ui">Clients who owe</b></td><td>Chi deve ancora soldi alla band, prima quelli in ritardo, con <b class="ui">Ask for the balance</b> o <b class="ui">Send a reminder</b>; un tocco sulla riga apre il foglio del saldo finale.</td></tr>
       <tr><td><b class="ui">Profit per gig</b></td><td>Il compenso di ogni gig meno i suoi musicisti e le sue spese.</td></tr>
       <tr><td><b class="ui">Revenue by event type</b></td><td>I gig prenotati dell'anno raggruppati per tipo (Wedding, Corporate, Private party, Festival, Club, Pub, Gig, Other), dal più alto, con numero di gig, importo e quota. Prove e gig personali sono esclusi.</td></tr>
@@ -591,25 +599,25 @@
   <div class="devnote" data-devices="duoBook,duoLand">Con il Duo aperto, <b class="ui">Profit per gig</b>, <b class="ui">Revenue by event type</b>, <b class="ui">Payouts due</b>, <b class="ui">Musicians · year totals</b> ed <b class="ui">Exports &amp; year-end</b> passano al secondo schermo, intitolato <b class="ui">Where it comes from</b>.</div>
   <div class="devnote" data-devices="duoLaptop">In postura laptop la panoramica dei soldi e i totali degli eventi stanno nella metà superiore.</div>
 
-  <h3 id="art-money-overview" data-roles="admin">Panoramica dei soldi: prenotato, incassato e netto</h3>
+  <h3 id="art-money-overview" data-roles="admin">Panoramica dei soldi: confermato, incassato e utile previsto</h3>
   <p><b class="ui">Analytics</b> si apre su <b class="ui">Money overview</b>, per l'anno in corso. È riservata agli admin, e ogni importo ha due decimali.</p>
   <table class="grid">
     <thead><tr><th>Riquadro</th><th>Cosa conta</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">Booked</b></td><td>I compensi dei gig confermati e completati di quest'anno.</td></tr>
       <tr><td><b class="ui">Collected</b></td><td>Quanto i clienti hanno pagato finora: gli acconti registrati e l'intero compenso di ogni gig segnato come pagato.</td></tr>
-      <tr><td><b class="ui">To collect</b></td><td>Prenotato meno incassato.</td></tr>
+      <tr><td><b class="ui">To collect</b></td><td>Confermato meno incassato.</td></tr>
       <tr><td><b class="ui">Musicians</b></td><td>I compensi di ogni musicista di quei gig che non ha rifiutato.</td></tr>
       <tr><td><b class="ui">Expenses</b></td><td>Le spese dei gig più le altre spese della band; la riga sotto i riquadri separa le due.</td></tr>
-      <tr><td><b class="ui">Net</b></td><td>Prenotato meno musicisti meno spese.</td></tr>
+      <tr><td><b class="ui">Expected profit</b></td><td>Confermato meno musicisti meno spese: quanto resta alla band quando tutti avranno pagato e saranno stati pagati.</td></tr>
     </tbody>
   </table>
   <ul>
-    <li><b class="ui">Money in and out</b> è un grafico degli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti, in uscita musicisti e spese, con le entrate e le uscite dell'anno sotto. Ogni importo sta nel giorno in cui è stato registrato, non nella data del gig: un gig di dicembre pagato a gennaio conta a gennaio.</li>
+    <li><b class="ui">Money in and out</b> è un grafico degli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti e gli altri incassi, in uscita musicisti e spese, con <b class="ui">Money in</b>, <b class="ui">Money out</b> e <b class="ui">Left</b> dell'anno sotto, gli stessi numeri di Money flow. Ogni importo sta nel giorno in cui è stato registrato, non nella data del gig: un gig di dicembre pagato a gennaio conta a gennaio.</li>
     <li>I pagamenti registrati prima che si tenesse il giorno di pagamento stanno nella data del gig, e la scheda lo dice. Un tocco su un mese lo apre nel calendario.</li>
     <li>Una caparra trattenuta da un gig annullato in seguito resta tra le entrate, nel giorno in cui è arrivata. Se è stata restituita, aprire il preventivo, toccare <b class="ui">Change</b> accanto a <b class="ui">Deposit</b>, poi <b class="ui">Mark as not received</b>: viene tolta.</li>
-    <li>I riquadri contano i gig con data nell'anno; solo il grafico va per data di pagamento, quindi i due possono essere diversi.</li>
-    <li><b class="ui">Profit per gig</b> è il compenso di ogni gig meno i suoi musicisti meno le sue spese: lo stesso numero della cassa della band nella scheda del compenso del gig. <b class="ui">Musicians · year totals</b> elenca i gig di ogni musicista, il totale, il pagato e quanto resta da pagare.</li>
+    <li>I riquadri contano i gig con data nell'anno, pagati o no; il grafico e i suoi totali vanno per il giorno in cui i soldi si sono mossi, quindi <b class="ui">Expected profit</b> e <b class="ui">Left</b> possono essere diversi.</li>
+    <li><b class="ui">Profit per gig</b> è il compenso di ogni gig meno i suoi musicisti meno le sue spese: lo stesso numero della cassa della band nella scheda del compenso del gig. <b class="ui">Musicians · year totals</b> elenca i gig di ogni musicista, il totale, il pagato, quanto è inviato ma non confermato e quanto resta da pagare.</li>
     <li><b class="ui">Clients who owe</b> elenca prima i clienti in ritardo, in rosso, con i giorni di ritardo, il numero della richiesta di saldo quando c'è e la scadenza. Su un gig nato da un preventivo accettato, <b class="ui">Ask for the balance</b> (o <b class="ui">Send a reminder</b> se già chiesto) apre il foglio del saldo finale. Niente parte mai da solo.</li>
   </ul>
   <div class="roles">
@@ -667,18 +675,18 @@
   <h2>Liste di cose da fare</h2>
 
   <h3 id="art-todo-and-task-templates" data-roles="admin,member">Le liste di cose da fare</h3>
-  <p>Una lista è un modello: un insieme di attività con nome, ciascuna con scadenza a un certo numero di giorni prima o dopo l'evento. Usarla su un gig, una prova o un preventivo copia le attività sull'evento con date di scadenza reali; da lì in poi le attività si spuntano sull'evento stesso. Servono come checklist riutilizzabili per gig, matrimoni, prove o festival.</p>
-  <p>Si apre <b class="ui">To-do lists</b> da Home &gt; <b class="ui">Band tools</b> &gt; <b class="ui">To-do lists</b>, o dal pannello account. L'intestazione riporta <b class="ui">Workflows &amp; checklists</b>.</p>
+  <p>Una lista è un insieme di cose da fare con un nome, scritto una volta e usato tante volte: che cosa fare, chi lo fa e quando, contando dal giorno dell'evento. Usarla su un gig, una prova o un preventivo copia le sue cose da fare sull'evento, con date reali. Da lì in poi sono dell'evento: cambiarle lì non cambia la lista.</p>
+  <p>Si apre <b class="ui">To-do lists</b> da Home &gt; <b class="ui">Band tools</b> &gt; <b class="ui">To-do lists</b>, o dal pannello account. Sopra il titolo c'è scritto <b class="ui">Ready for every gig</b>.</p>
   <ul>
-    <li><b class="ui">Search to-do lists</b> per nome o descrizione.</li>
-    <li>Una scheda per lista con l'etichetta di categoria (<b class="ui">Wedding</b>, <b class="ui">Corporate</b>, <b class="ui">Festival</b>, <b class="ui">Private party</b>, <b class="ui">Rehearsal</b>, <b class="ui">Other</b>), il numero di attività e la descrizione. Le liste iniziali portano <b class="ui">Default list</b>: non si possono eliminare, e un admin ne apre una e tocca <b class="ui">Edit a copy</b> per modificarne una copia.</li>
-    <li>Toccando una lista si vedono le <b class="ui">Tasks ({count})</b> con le scadenze relative e le etichette <b class="ui">Required</b>, e <b class="ui">Use this list</b>.</li>
-    <li><b class="ui">⋯</b> su una scheda: <b class="ui">Duplicate</b>, <b class="ui">Edit</b> e <b class="ui">Delete</b> (le liste iniziali non si possono eliminare).</li>
+    <li>Una scheda per lista, con il nome, quante cose da fare ha e le prime. Le liste iniziali cominciano con <b class="ui">Default list</b>.</li>
+    <li>Con più di 6 liste, <b class="ui">Search to-do lists</b> ne trova una dal nome, dalla descrizione o dalle cose da fare.</li>
+    <li>Un admin tocca una lista della band per cambiarla, vedi <a data-ref="create-a-todo-list">Creare o modificare una lista</a>. Una lista iniziale resta com'è: un tocco mostra le sue cose da fare, con <b class="ui">Use on a gig</b> e <b class="ui">Edit a copy</b>.</li>
+    <li><b class="ui">⋯</b> su una scheda: <b class="ui">Use on a gig</b>, <b class="ui">Edit</b>, <b class="ui">Duplicate</b> e <b class="ui">Delete</b>. Su una lista iniziale: <b class="ui">Use on a gig</b> e <b class="ui">Edit a copy</b>.</li>
     <li>Senza liste: <b class="ui">New to-do list</b> o <b class="ui">Add starter lists</b> (Wedding gig checklist, Corporate event, Festival set, Rehearsal session).</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Crea, modifica, duplica, elimina e usa le liste, e modifica le attività sugli eventi.</div>
-    <div data-role="member">Apre To-do lists dal pannello account e le legge, senza <b class="ui">+</b>, <b class="ui">⋯</b> o <b class="ui">Use this list</b>: una riga sotto la lista dice che sono gli admin ad aggiungere le liste ai gig. Sugli eventi può spuntare le attività, non aggiungerle, rinominarle o eliminarle.</div>
+    <div data-role="admin">Crea, cambia, duplica, elimina e usa le liste, e scrive le cose da fare sugli eventi.</div>
+    <div data-role="member">Apre To-do lists dal pannello account e le legge, senza <b class="ui">+</b> né <b class="ui">⋯</b>: una riga nella lista dice che sono gli admin ad aggiungere le liste ai gig. Sugli eventi spunta le cose da fare.</div>
     <div data-role="deputy">Nessuna lista di cose da fare.</div>
   </div>
   <aside class="note tip">Le liste iniziali sono scritte in inglese e mostrate nella lingua dell'app finché non vengono modificate.</aside>
@@ -686,43 +694,55 @@
   <h3 id="art-create-a-todo-list" data-roles="admin">Creare o modificare una lista</h3>
   <ol class="steps">
     <li>In <b class="ui">To-do lists</b> toccare <b class="ui">+</b> (<b class="ui">New to-do list</b>).</li>
-    <li>Inserire <b class="ui">List name</b> (ad esempio <b class="ui">Festival preparation</b>) e <b class="ui">Description</b>.</li>
-    <li>Scegliere una <b class="ui">Category</b>.</li>
-    <li>In <b class="ui">New task</b> scrivere un'attività (ad esempio <b class="ui">Charge in-ears</b>).</li>
-    <li>Scegliere la scadenza in <b class="ui">Due</b>: 14, 7, 3 o 1 giorno prima, <b class="ui">Day of event</b> o 1 giorno dopo.</li>
-    <li>Se serve, toccare <b class="ui">Required</b> per passare a <b class="ui">Optional</b>, poi <b class="ui">Add task</b>.</li>
-    <li>Ripetere per ogni attività; ✕ ne rimuove una.</li>
-    <li>Toccare <b class="ui">Create list ({count} tasks)</b>.</li>
+    <li>Inserire il nome in <b class="ui">List name</b> (ad esempio "Festival preparation").</li>
+    <li>In <b class="ui">To-dos</b> scrivere in <b class="ui">Add a to-do</b> (ad esempio "Charge in-ears") e premere Invio o toccare <b class="ui">+</b>. Incollando più righe, ogni riga diventa una cosa da fare.</li>
+    <li>Sotto quella appena aggiunta, scegliere in <b class="ui">Who</b> chi la fa ogni volta e in <b class="ui">When</b> quando: <b class="ui">2 weeks before</b>, <b class="ui">1 week before</b>, <b class="ui">3 days before</b>, <b class="ui">The day before</b>, <b class="ui">On the day</b> o <b class="ui">The day after</b>. Entrambi possono restare vuoti. Il campo è pronto per la prossima.</li>
+    <li>Aprire <b class="ui">Details</b> per aggiungere una <b class="ui">Description</b> o il <b class="ui">Kind of event</b> (<b class="ui">Wedding</b>, <b class="ui">Corporate</b>, <b class="ui">Festival</b>, <b class="ui">Private party</b>, <b class="ui">Rehearsal</b>, <b class="ui">Other</b>).</li>
+    <li>Toccare <b class="ui">Save list</b>.</li>
   </ol>
-  <p>Un'attività rimasta nel campo al momento del salvataggio viene salvata anch'essa. Per modificare una lista: <b class="ui">⋯</b> &gt; <b class="ui">Edit</b> (o aprirla e toccare <b class="ui">Edit</b>): toccare il testo di un'attività per correggerlo, tenerla premuta e trascinarla per cambiare l'ordine (o mettere a fuoco la maniglia e usare le frecce), poi <b class="ui">Save changes</b>. <b class="ui">⋯</b> &gt; <b class="ui">Duplicate</b> la copia.</p>
-  <aside class="note warning"><b class="ui">Delete</b> elimina la lista per tutta la band; <b class="ui">Events already created keep their tasks.</b></aside>
-  <p>Chiudere una lista con modifiche non salvate chiede prima conferma: <b class="ui">Save this list?</b> per una nuova, <b class="ui">Save your changes?</b> per una in modifica.</p>
+  <p>Viene salvata anche una cosa da fare scritta e non ancora aggiunta. Per cambiare una lista basta toccarla (o <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>). Toccare una cosa da fare per correggere le parole, le persone o il giorno, per segnarla <b class="ui">Required</b> o per toglierla con il cestino. Tenerla premuta e trascinarla cambia l'ordine (o mettere a fuoco la maniglia e usare le frecce). Poi <b class="ui">Save changes</b>. Se non è cambiato nulla, il pulsante è <b class="ui">Use on a gig</b>. <b class="ui">⋯</b> &gt; <b class="ui">Duplicate</b> copia la lista.</p>
+  <aside class="note warning"><b class="ui">Delete</b> elimina la lista per tutta la band, subito e senza domande. <b class="ui">Undo</b> la riporta indietro per dieci secondi. Gli eventi che l'hanno usata mantengono le loro cose da fare.</aside>
+  <p>Chiudere una lista con modifiche non salvate chiede prima conferma: <b class="ui">Save this list?</b> per una nuova, <b class="ui">Save your changes?</b> per una in modifica. Quello che si scrive resta anche sul dispositivo finché non viene salvato o scartato: se l'app si chiude, si ritrova riaprendo la lista.</p>
 
   <h3 id="art-use-a-todo-list" data-roles="admin">Usare una lista su un gig, una prova o un preventivo</h3>
   <p class="steps-title">Da To-do lists</p>
   <ol class="steps">
-    <li>Toccare una lista, poi <b class="ui">Use this list</b>.</li>
-    <li>In <b class="ui">Start new, with these tasks</b> toccare <b class="ui">New gig</b>, <b class="ui">New rehearsal</b> o <b class="ui">New quote</b>. I moduli di gig e prova si aprono con le attività già inserite; per un preventivo, le attività vengono aggiunte al salvataggio.</li>
-    <li>Oppure toccare <b class="ui">An existing gig, rehearsal or quote</b> e scegliere un evento futuro o una delle <b class="ui">Saved drafts</b>.</li>
+    <li>Su una lista, toccare <b class="ui">⋯</b> &gt; <b class="ui">Use on a gig</b> (o aprirla e toccare <b class="ui">Use on a gig</b>).</li>
+    <li><b class="ui">Add to…</b> mostra i prossimi gig, prove e preventivi della band, poi le proprie <b class="ui">Saved drafts</b>. Toccarne uno: le cose da fare vengono aggiunte subito. Su un evento, il messaggio ha <b class="ui">Undo</b>.</li>
+    <li>Oppure, in <b class="ui">Start new, with these to-dos</b>, toccare <b class="ui">New gig</b>, <b class="ui">New rehearsal</b> o <b class="ui">New quote</b>. I moduli di gig e prova si aprono con le cose da fare già inserite; per un preventivo, vengono aggiunte al salvataggio.</li>
   </ol>
-  <p class="steps-title">Dal modulo del gig</p>
+  <p class="steps-title">Dal gig o dalla prova</p>
   <ol class="steps">
-    <li>In un nuovo gig, aprire la sezione delle attività e toccare una lista in <b class="ui">Load a to-do list</b>; poi si possono aggiungere o eliminare attività.</li>
+    <li>Andare alle cose da fare nella sua pagina, o nel modulo di uno nuovo. Finché non ce ne sono, toccare una lista in <b class="ui">Or use a list</b>. Una band senza liste trova lì quelle già pronte.</li>
+    <li>Nella sua pagina, quando ce ne sono già, <b class="ui">Use a list</b> aggiunge un'altra lista e <b class="ui">Save as a list</b> tiene queste cose da fare come nuova lista, con chi le fa e quando.</li>
   </ol>
-  <p>Le scadenze si calcolano dalla data dell'evento: un'attività "7 giorni prima" di un gig del 20 giugno scade il 13 giugno. Le attività già presenti sull'evento (stesso titolo) vengono saltate: <b class="ui">"{title}" already has these tasks</b>.</p>
+  <p>I giorni si contano dal giorno dell'evento: una cosa da fare <b class="ui">1 week before</b> un gig del 20 giugno scade il 13 giugno. Le cose da fare già presenti sull'evento (stesse parole) vengono saltate: <b class="ui">"{title}" already has these to-dos</b>. Viene saltato anche chi nel frattempo ha lasciato la band.</p>
 
-  <h3 id="art-event-tasks" data-roles="admin,member">Spuntare le attività di un evento</h3>
+  <h3 id="art-event-tasks" data-roles="admin,member">Scrivere e spuntare le cose da fare</h3>
+  <p class="steps-title">Scriverle (admin)</p>
   <ol class="steps">
-    <li>Aprire il gig o la prova.</li>
-    <li>Scorrere fino a <b class="ui">TASKS</b>, che indica <b class="ui">{done} of {total} done</b> ed elenca ogni attività con chi la fa e <b class="ui">Due {date}</b>. Un'attività da una lista to-do segnata <b class="ui">Required</b> lo dice e resta in cima finché non è fatta.</li>
-    <li>Toccare un'attività per spuntarla; toccarla di nuovo per togliere la spunta.</li>
+    <li>Aprire il gig o la prova e scorrere fino a <b class="ui">TO-DOS</b>.</li>
+    <li>Scrivere in <b class="ui">Add a to-do</b> e premere Invio o toccare <b class="ui">+</b>. Viene salvata subito.</li>
+    <li>Lì sotto, scegliere <b class="ui">Who</b> (uno o più membri) e <b class="ui">When</b>: da <b class="ui">2 weeks before</b> a <b class="ui">The day after</b>, oppure <b class="ui">Pick a day</b>. Un giorno già passato non viene proposto. Entrambi possono restare vuoti.</li>
+    <li>Scrivere la prossima: il campo è pronto. Incollando più righe, ad esempio da una nota, ogni riga diventa una cosa da fare.</li>
   </ol>
-  <p>Tutti i partecipanti all'evento vedono la stessa lista e le spunte si aggiornano per tutti. Le attività aperte contano nella prontezza dello spettacolo del gig, e il pannello account conta le attività in scadenza questa settimana e quelle scadute.</p>
-  <p>Per aggiungere, rinominare o rimuovere attività, un admin modifica l'evento e ne cambia le attività (vedi <a data-ref="create-a-gig">Creare un gig</a>).</p>
-  <p>Ogni attività, di un gig o di una prova, si può assegnare a uno o più membri con <b class="ui">Who does it?</b> sotto l'attività, nel modulo del nuovo gig o della nuova prova oppure in <b class="ui">EDIT</b> su <b class="ui">TASKS</b>. Vengono avvisati e vedono il proprio nome sull'attività.</p>
+  <p class="steps-title">Cambiarne o toglierne una (admin)</p>
+  <ol class="steps">
+    <li>Toccare la freccia sulla sua riga.</li>
+    <li>Correggere le parole, le persone o il giorno, o toccare <b class="ui">Required</b>: una cosa da fare obbligatoria lo dice e resta in cima finché non è fatta.</li>
+    <li>Il cestino la toglie. <b class="ui">Undo</b> la riporta indietro per dieci secondi.</li>
+  </ol>
+  <p class="steps-title">Spuntarle (tutti)</p>
+  <ol class="steps">
+    <li>Toccare una cosa da fare per spuntarla; toccarla di nuovo per togliere la spunta.</li>
+    <li>In cima alla sezione c'è <b class="ui">{done} of {total} done</b>. Ogni riga mostra chi la fa e <b class="ui">Due {date}</b>, o <b class="ui">Was due {date}</b> quando il suo giorno è passato.</li>
+  </ol>
+  <p>Tutti i partecipanti all'evento vedono le stesse cose da fare e le spunte si aggiornano per tutti. Quelle aperte contano nella prontezza dello spettacolo del gig, e il pannello account conta quelle in scadenza questa settimana e quelle scadute.</p>
+  <p>Chi riceve una cosa da fare ha una notifica, e la trova nella Home in <b class="ui">Your turn</b> (<a data-ref="home-screen">La schermata Home</a>). Se ne riceve diverse in pochi minuti, arrivano in una sola: <b class="ui">3 to-dos for you</b>. Darne una a sé stessi non manda nulla. Su un preventivo, i membri vengono avvisati quando è confermato.</p>
+  <p>Senza segnale, una cosa da fare dice <b class="ui">Waiting for connection</b> e parte da sola quando il segnale torna. Se non è stato possibile salvarla, resta nella pagina con <b class="ui">Try again</b>.</p>
   <div class="roles">
-    <div data-role="admin">Aggiunge, rinomina, rimuove e spunta le attività.</div>
-    <div data-role="member">Spunta le attività dei propri eventi. Qualsiasi altra operazione viene rifiutata: <b class="ui">Only band admins can edit tasks; members can only mark them done</b>.</div>
+    <div data-role="admin">Aggiunge, cambia, toglie e spunta le cose da fare.</div>
+    <div data-role="member">Spunta le cose da fare. Il campo e le frecce ci sono solo per gli admin.</div>
   </div>
 
   <h2>Domande frequenti</h2>
@@ -739,8 +759,8 @@
     <dd>Sì: la sua pagina mostra la nuova versione con <b class="ui">Updated on</b>. <b class="ui">Send the update</b> sul preventivo lo avvisa.</dd>
     <dt>Si può inviare il preventivo in italiano con l'app in inglese?</dt>
     <dd>Sì: scegliere IT in <b class="ui">Client language</b> nella schermata di condivisione. La scelta viene ricordata per quel cliente sul dispositivo.</dd>
-    <dt>Perché REVENUE su Home è diverso da Revenue in Money flow?</dt>
-    <dd><b class="ui">REVENUE</b> su Home somma i compensi dei gig confermati dell'anno; Money flow somma le entrate registrate.</dd>
+    <dt>Perché BOOKED su Home è diverso da Money in?</dt>
+    <dd><b class="ui">BOOKED</b> somma i compensi dei gig confermati dell'anno, pagati o no; <b class="ui">Money in</b>, in Money flow e in Analytics, è quanto è già arrivato nell'anno.</dd>
     <dt>Come si paga un sostituto o un membro?</dt>
     <dd>Il pagamento avviene fuori dall'app; poi lo si segna come pagato nel pannello <b class="ui">Fee &amp; payouts</b> del gig o con <b class="ui">Mark all as sent</b>.</dd>
     <dt>Un membro può cambiare il proprio compenso?</dt>

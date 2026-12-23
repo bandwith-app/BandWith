@@ -1,13 +1,13 @@
 import React from 'react';
 import { askSpot, type SpotFocus } from '@/lib/spotlight';
-import { Calendar, FileText, Lock, Music, Poll, Repeat, Users, Wallet } from '@/app/components/icons';
+import { Calendar, FileText, ListChecks, Lock, Music, Poll, Repeat, Users, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 import { useT, dateName, intlLocale } from '@/lib/i18n';
 import { currencySymbol, money } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 
-import { parseLocalDate } from '@/lib/dates';
+import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { holdDay } from '@/lib/dateHolds';
 import type { TurnEvent, TurnItem } from '@/lib/yourTurn';
 import type { ContextTone } from '@/app/components/bw/Screen';
@@ -60,10 +60,11 @@ const TONE_DOT: Record<ContextTone, string> = {
 const eventTone = (type: TurnEvent['type']): ContextTone =>
   type === 'rehearsal' ? 'rehearsal' : type === 'personal' ? 'personal' : 'gig';
 
+/** "Nov 17", never broken between the two. */
 const shortDate = (raw?: string | null) => {
   if (!raw) return '';
   const d = parseLocalDate(raw);
-  return isNaN(d.getTime()) ? '' : `${dateName(d, { month: 'short' })} ${d.getDate()}`;
+  return isNaN(d.getTime()) ? '' : `${dateName(d, { month: 'short' })}\u00a0${d.getDate()}`;
 };
 const weekday = (raw?: string | null) => {
   if (!raw) return '';
@@ -81,10 +82,12 @@ interface RowView {
   icon: React.ReactNode;
   title: string;
   meta: string;
-  /** The line wraps to two lines instead of being cut (a confirmed date: band, day, time and place are all read). */
-  wrapMeta?: boolean;
+  /** The line wraps to two lines instead of being cut (a confirmed date: band, day, time and place are all read); 'whole': to as many as it takes. */
+  wrapMeta?: boolean | 'whole';
   tone: ContextTone;
   action: string;
+  /** What the button is about, for screen readers, when the title alone doesn't say. */
+  subject?: string;
   onAction: () => void;
 }
 
@@ -114,7 +117,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
     case 'rsvp':
       return {
         icon: <Users />,
-        title: item.event.seriesId ? t('Are you in for the residency?') : t('Are you in?'),
+        title: item.possible ? t('Possible gig') : item.event.seriesId ? t('Are you in for the residency?') : t('Are you in?'),
         meta: [item.event.title, shortDate(item.event.date)].filter(Boolean).join(' · '),
         tone: eventTone(item.event.type),
         action: t('Answer'),
@@ -218,6 +221,24 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         action: t('Build poll'),
         onAction: () => h.onBuildPoll(item.pollId),
       };
+    case 'todo': {
+      const title = item.count === 1 ? t('To-do: {title}', { title: item.first.title }) : t('{count} to-dos', { count: item.count });
+      // Of several, only what is late is told; the page has each one's day.
+      const by = item.count === 1 ? item.first.due : item.late;
+      const due = !by ? '' : t(by < todayLocal() ? 'Was due {date}' : 'Due {date}', { date: shortDate(by) });
+      return {
+        icon: <ListChecks />,
+        title,
+        meta: [item.event.title, due || shortDate(item.event.date)].filter(Boolean).join(' · '),
+        // Its end is when it's due: never cut.
+        wrapMeta: 'whole',
+        tone: eventTone(item.event.type),
+        action: t('Open', { context: 'verb' }),
+        // "3 to-dos" on two gigs would read the same.
+        subject: [title, item.event.title].filter(Boolean).join(', '),
+        onAction: () => openAt(item.event.id, { kind: 'todo', id: item.first.id }, () => h.onOpenEvent(item.event.id, item.event.date ?? undefined)),
+      };
+    }
     case 'seriesEnds':
       // Owner request Dec 15: two weeks before a series ends, admins extend it.
       return {
@@ -278,30 +299,34 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
   // A tap anywhere on the row does what its button says (owner, 11 Dec).
   const card = useCardOpen(row.onAction);
   return (
-    <li {...card} className="flex items-center gap-3 px-4 py-3 min-h-[72px]" data-turn={item.kind}>
-      <span
-        aria-hidden
-        className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5"
-      >
-        {row.icon}
-      </span>
-      <span className="flex-1 min-w-0 flex flex-col gap-1">
-        <span className={ROW_TITLE}>{row.title}</span>
-        {row.meta && (
-          <span className={cn('flex gap-2 bw-label-sm text-muted-foreground min-w-0', row.wrapMeta ? 'items-start' : 'items-center')}>
-            <span aria-hidden data-tone={row.tone} className={cn('w-2 h-2 rounded-full shrink-0', row.wrapMeta && 'mt-[0.3em]', TONE_DOT[row.tone])} />
-            <span className={row.wrapMeta ? 'line-clamp-2 break-words' : 'truncate'}>{row.meta}</span>
-          </span>
-        )}
+    <li {...card} className="flex flex-wrap items-center gap-3 px-4 py-3 min-h-[72px]" data-turn={item.kind}>
+      {/* As wide as the longest word at least: with large text the button goes under, instead of splitting it. */}
+      <span className="grow shrink basis-[min-content] min-w-0 max-w-full flex items-center gap-3">
+        <span
+          aria-hidden
+          className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5"
+        >
+          {row.icon}
+        </span>
+        <span className="flex-1 min-w-0 flex flex-col gap-1">
+          <span className={cn(ROW_TITLE, '[overflow-wrap:break-word]')}>{row.title}</span>
+          {row.meta && (
+            // A line that is cut short doesn't count for that width.
+            <span className={cn('flex gap-2 bw-label-sm text-muted-foreground min-w-0', row.wrapMeta ? 'items-start' : 'items-center contain-inline-size')}>
+              <span aria-hidden data-tone={row.tone} className={cn('w-2 h-2 rounded-full shrink-0', row.wrapMeta && 'mt-[0.3em]', TONE_DOT[row.tone])} />
+              <span className={row.wrapMeta === 'whole' ? 'min-w-0 break-words' : row.wrapMeta ? 'line-clamp-2 break-words' : 'truncate'}>{row.meta}</span>
+            </span>
+          )}
+        </span>
       </span>
       <button
         type="button"
         data-card-primary
         onClick={row.onAction}
         // The row's subject is in the name: "Pay: Payouts due".
-        aria-label={`${row.action}: ${row.title}`}
+        aria-label={`${row.action}: ${row.subject ?? row.title}`}
         className={cn(
-          'shrink-0 min-h-11 min-w-11 px-4 rounded-full bw-label-sm whitespace-nowrap',
+          'ml-auto shrink-0 min-h-11 min-w-11 px-4 rounded-full bw-label-sm whitespace-nowrap',
           'transition-transform active:scale-[var(--press-scale,0.97)]',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
           first ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border-[1.5px] border-foreground/40 text-foreground',

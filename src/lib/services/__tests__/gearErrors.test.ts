@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const db = vi.hoisted(() => ({ result: { data: null as unknown, error: null as unknown } }));
 vi.mock('@/lib/supabase', () => {
   const chain: Record<string, unknown> = {};
-  for (const m of ['select', 'insert', 'update', 'delete', 'eq', 'in', 'order', 'single']) chain[m] = () => chain;
+  for (const m of ['select', 'insert', 'update', 'delete', 'eq', 'in', 'order', 'single', 'maybeSingle']) chain[m] = () => chain;
   chain.then = (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) => Promise.resolve(db.result).then(resolve, reject);
   return {
     supabase: { from: () => chain, rpc: () => Promise.resolve({ data: [], error: null }) },
@@ -15,7 +15,7 @@ vi.mock('@/lib/supabase', () => {
   };
 });
 
-import { createInventoryItem, updateInventoryItem, listInventory, deleteInventoryItem } from '../inventory';
+import { createInventoryItems, updateInventoryItem, listInventory, deleteInventoryItem } from '../inventory';
 import { addKitToGig, createKit, listBandKits, loadGigKits } from '../gearKits';
 
 const RLS = { message: 'new row violates row-level security policy for table "inventory"', code: '42501' };
@@ -27,7 +27,7 @@ beforeEach(() => {
 
 describe('gear services: no server text', () => {
   it('a refused save says "Not saved" and why', async () => {
-    for (const res of [await createInventoryItem('b1', item), await updateInventoryItem('i1', item)]) {
+    for (const res of [await createInventoryItems('b1', [{ id: 'i1', ...item }]), await updateInventoryItem('i1', item)]) {
       expect(res.error?.message).toBe('Not saved. Only band admins can do this.');
     }
   });
@@ -38,7 +38,7 @@ describe('gear services: no server text', () => {
       (await deleteInventoryItem('i1')).error,
       (await listBandKits('b1')).error,
       (await loadGigKits('e1', 'b1')).error,
-      (await createKit('b1', 'Club kit', '', [])).error,
+      (await createKit('b1', 'Club kit', '', [], 'k1')).error,
       (await addKitToGig('k1', 'e1')).error,
     ];
     for (const e of errors) {
@@ -50,7 +50,7 @@ describe('gear services: no server text', () => {
 
   it('an unknown server error: the app’s words with Try again', async () => {
     db.result = { data: null, error: { message: 'duplicate key value violates unique constraint "x"', code: '23505' } };
-    const { error } = await createKit('b1', 'Club kit', '', []);
+    const { error } = await createKit('b1', 'Club kit', '', [], 'k1');
     expect(error?.message).toBe('Could not create the kit. Try again.');
   });
 });

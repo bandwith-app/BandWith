@@ -63,7 +63,7 @@ export const UnsavedPartsCard: React.FC<{
     lineup: t('Lineup'),
     invites: t('Invites'),
     subs: t('Subs'),
-    tasks: t('Tasks'),
+    tasks: t('To-dos'),
     setlist: t('Setlist'),
     stage: t('Rider & stage'),
   };

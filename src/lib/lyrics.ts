@@ -109,6 +109,8 @@ export function parseLyrics(raw: string | null | undefined): LyricsSection[] {
  */
 const CHORD_RE = /^(?:[A-G][b#♭♯]?)(?:maj|min|dim|aug|sus|add|alt|M|m|o|h|ø|°|\+|-|\^|\d|[b#♭♯]|\(|\)|,)*(?:\/[A-G][b#♭♯]?)?$/;
 export const isChordToken = (s: string) => s === 'N.C.' || CHORD_RE.test(s);
+/** "Ah ah", "Eh": also iReal's half-diminished A and E, but a line of nothing else is sung. */
+export const sungVowels = (tokens: string[]) => tokens.length > 0 && tokens.every((x) => /^\(?[AE]h[),]*$/.test(x));
 
 export type ChordSegment = { chord: string | null; text: string };
 

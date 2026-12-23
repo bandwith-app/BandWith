@@ -60,7 +60,7 @@ async function checkDetail(app: App, list: { x: number; width: number }, W: numb
 test('@smoke Contracts on a tablet: tabs with counts, the document beside the list', async ({ app }) => {
   test.skip(!(await isWide(app)), 'tablet windows only');
   await openHubPage(app, 'Contracts & docs');
-  const { W, H, landscape, list } = await checkShell(app, 'Create document', 'contract-stats');
+  const { W, H, landscape, list } = await checkShell(app, 'New contract', 'contract-stats');
 
   await expect(tab(app, 'All')).toHaveAttribute('aria-selected', 'true');
   const docs = shell(app).getByRole('list', { name: new RegExp(app.t('Documents ({count})', { count: '\\d+' }).replace(/[()]/g, '\\$&')) });
@@ -90,7 +90,7 @@ test('@smoke Contracts on a tablet: tabs with counts, the document beside the li
 test('@smoke Gear on a tablet: Items and Kits as tabs, the kit beside the list', async ({ app }) => {
   test.skip(!(await isWide(app)), 'tablet windows only');
   await openHubPage(app, 'Gear & inventory');
-  const { W, H, landscape, list } = await checkShell(app, 'Add equipment', 'gear-stats');
+  const { W, H, landscape, list } = await checkShell(app, 'Add gear', 'gear-stats');
 
   await expect(tab(app, 'Items')).toHaveAttribute('aria-selected', 'true');
   await expect(shell(app).getByRole('group', { name: app.t('Category') })).toBeVisible();
@@ -99,7 +99,7 @@ test('@smoke Gear on a tablet: Items and Kits as tabs, the kit beside the list',
   await tab(app, 'Kits').click();
   await expect(tab(app, 'Kits')).toHaveAttribute('aria-selected', 'true');
   await expect(shell(app).getByRole('button', { name: app.t('New kit'), exact: true })).toHaveCount(1);
-  await expect(shell(app).getByRole('button', { name: app.t('Add equipment'), exact: true })).toHaveCount(0);
+  await expect(shell(app).getByRole('button', { name: app.t('Add gear'), exact: true })).toHaveCount(0);
   const kit = shell(app).locator('.bw-hub-list li button').first();
   await kit.click();
   await app.settle();
@@ -111,15 +111,16 @@ test('@smoke Gear on a tablet: Items and Kits as tabs, the kit beside the list',
 test('@smoke Gear on a tablet: an item opens its edit beside the list, as a kit does', async ({ app }) => {
   test.skip(!(await isWide(app)), 'tablet windows only');
   await openHubPage(app, 'Gear & inventory');
-  const { W, H, landscape, list } = await checkShell(app, 'Add equipment', 'gear-stats');
+  const { W, H, landscape, list } = await checkShell(app, 'Add gear', 'gear-stats');
 
   const prefix = app.t('Edit {name}', { name: '' }).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const item = shell(app).locator('.bw-hub-list').getByRole('button', { name: new RegExp(`^${prefix}`) }).first();
+  const name = (await item.getAttribute('aria-label'))!.replace(new RegExp(`^${prefix}\\s*`), '');
   await item.click();
   await app.settle();
   // The edit is a light pane, not the dark sheet.
   await expect(app.page.getByTestId('gear-item-detail')).toHaveClass(/bw-pane-detail/);
-  await expect(detail(app).getByRole('heading', { name: app.t('Edit equipment') })).toBeVisible();
+  await expect(detail(app).getByRole('heading', { name, exact: true })).toBeVisible();
   await expect(detail(app).getByRole('button', { name: app.t('Save changes') })).toBeVisible();
   await expect(app.page.locator('.bw-rail-sheet').filter({ visible: true })).toHaveCount(0);
   if (landscape) await expect(item).toHaveAttribute('aria-current', 'true');

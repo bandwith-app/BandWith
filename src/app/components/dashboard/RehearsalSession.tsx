@@ -95,7 +95,8 @@ export const RehearsalSessionBar: React.FC<{
               {formatClock(seconds)}
             </span>
             <span className="bw-label-xs text-white/70 truncate" role="status">
-              {statusLabel(status, t)}
+              {/* The song has its own Pause (12-22): this one says it is the timer's. */}
+              {status === 'paused' ? t('Timer paused') : statusLabel(status, t)}
               {session.unsaved && canControl ? ` · ${t('Saved when back online')}` : ''}
             </span>
             {/* A Start here met a rehearsal that had already ended (Claude r8 B1b). Always there,
@@ -132,7 +133,7 @@ export const RehearsalSessionBar: React.FC<{
                   className={cn(pill, 'border border-white/40 text-white')}
                 >
                   {status === 'live' ? <Pause className="w-4 h-4" aria-hidden /> : <Play className="w-4 h-4" aria-hidden />}
-                  {status === 'live' ? t('Pause') : t('Resume')}
+                  {status === 'live' ? t('Pause timer') : t('Resume timer')}
                 </button>
                 <button type="button" onClick={tap(() => setConfirmEnd(true))} className={cn(pill, 'border border-white text-white')}>
                   {t('End', { context: 'session' })}
@@ -201,7 +202,7 @@ export const RehearsalDeckControls: React.FC<{
         <span className="flex items-center gap-2 ml-auto">
           <button type="button" onClick={tap(() => (status === 'live' ? session?.pause() : session?.resume()))} className={cn(pill, 'border border-white/40 text-white')}>
             {status === 'live' ? <Pause className="w-4 h-4" aria-hidden /> : <Play className="w-4 h-4" aria-hidden />}
-            {status === 'live' ? t('Pause') : t('Resume')}
+            {status === 'live' ? t('Pause timer') : t('Resume timer')}
           </button>
           <button type="button" onClick={tap(() => setConfirmEnd(true))} className={cn(pill, 'border border-white text-white')}>
             {t('End rehearsal')}

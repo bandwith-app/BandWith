@@ -100,6 +100,17 @@ describe('saveSongDraft', () => {
     expect(res.saved).toMatchObject({ bpm: 133, time_signature: '6/8', count_in_bars: 2 });
   });
 
+  it('only the status changed, and a bandmate set another one meanwhile: asked, not written over (review 12-22)', async () => {
+    const loaded = song({ status: 'suggested' });
+    db.row = { ...loaded, status: 'ready', updated_at: 't2' };
+    const res = await saveSongDraft(loaded, { ...draftOf(loaded), status: 'learning' });
+    expect(res.conflict?.conflicts).toMatchObject([{ field: 'status', mine: 'learning', theirs: 'ready' }]);
+    expect(db.updates).toHaveLength(0);
+    // Nobody else touched it: nothing to ask.
+    db.row = { ...loaded };
+    expect((await saveSongDraft(loaded, { ...draftOf(loaded), status: 'learning' })).saved?.id).toBe('s1');
+  });
+
   it('writes nothing when nothing changed', async () => {
     const loaded = song();
     db.row = { ...loaded };
@@ -287,5 +298,87 @@ describe('new words keep the line timing (case 40, from the editor)', () => {
     db.row = { ...s };
     await expect(saveSongDraft(s, { ...draftOf(s), lyrics: LYRICS.replace('horn', 'bell') })).rejects.toBeTruthy();
     expect(db.updates).toHaveLength(0);
+  });
+});
+
+describe('times from a .lrc file (owner, 12-22)', () => {
+  const WORDS = '# Verse\nLanterns on the water\nCounting every train\n\n# Chorus\nHold the light';
+  const times = { lyrics: 'Lanterns on the water\nCounting every train\nHold the light', ms: [12000, 14000, 16000] };
+  const written = () => db.updates[db.updates.length - 1].changes as { line_timing?: { at: number[]; from?: string; retap?: number[] }; lyrics?: string };
+  const stored = (over: Record<string, unknown> = {}) => {
+    const s = song({ lyrics: WORDS, bpm: 120, ...over } as Partial<Song>);
+    db.row = { ...s, first_downbeat_ms: 2000, ...over };
+    return s;
+  };
+
+  it('only the times: the words stay, the lines get their beats from bar 1', async () => {
+    const s = stored();
+    const res = await saveSongDraft(s, { ...draftOf(s), lineTimes: times });
+    expect(Object.keys(written())).toEqual(['line_timing']);
+    expect(written().line_timing).toMatchObject({ at: [20, 24, 28], from: 'lrc' });
+    expect(validLineTiming(res.saved!.line_timing, WORDS)).not.toBeNull();
+  });
+
+  it('the BPM and the words of the same save count; a line added since is named to tap again', async () => {
+    const s = stored();
+    const res = await saveSongDraft(s, { ...draftOf(s), bpm: '60', lyrics: `${WORDS}\nOne line more`, lineTimes: times });
+    expect(written().line_timing!.at.slice(0, 3)).toEqual([10, 12, 14]);
+    expect(res.timing).toEqual({ kept: true, retap: [3] });
+  });
+
+  it('two voices lit together: new times from a file leave them together (hub, 12-22)', async () => {
+    const VOICED = WORDS.split('\n').map((l, i) => (i === 1 ? `{v2}${l}{/v2}` : l)).join('\n');
+    const hand = { ...timingFromBars(VOICED, [2, 2, 2], 4), over: [[0, 3]] as [number, number][] };
+    const s = stored({ lyrics: VOICED, line_timing: hand });
+    await saveSongDraft(s, { ...draftOf(s), lineTimes: times });
+    expect(written().line_timing).toMatchObject({ at: [20, 24, 28], from: 'lrc', over: [[0, 3]] });
+  });
+
+  it('no BPM: nothing is written, and it says why', async () => {
+    const s = stored({ bpm: null });
+    const before = db.updates.length;
+    await expect(saveSongDraft(s, { ...draftOf(s), lineTimes: times })).rejects.toThrow('Write the BPM: the line times need it.');
+    expect(db.updates.length).toBe(before);
+  });
+
+  it('a bandmate timed the lines meanwhile: asked, never written over theirs', async () => {
+    const s = stored();
+    db.row = { ...db.row, updated_at: 'later', line_timing: timingFromBars(WORDS, [2, 2, 2], 4) };
+    const before = db.row;
+    const res = await saveSongDraft(s, { ...draftOf(s), lineTimes: times });
+    expect(res.conflict?.conflicts).toMatchObject([{ field: 'lineTimes', theirs: null }]);
+    expect(db.row).toBe(before);
+    // "Use mine": the song as it is now is the base, and the file's times go in.
+    const again = await saveSongDraft(res.conflict!.theirs, res.conflict!.draft);
+    expect(again.saved!.line_timing).toMatchObject({ from: 'lrc' });
+  });
+
+  // Second review, H1: beats count from bar 1 and in the song's meter; when those change, the moments of the file don't.
+  it('H1: the meter, the BPM or the recording change later: the lines stay at their moment of the recording', async () => {
+    const s = stored({ audio_url: 'songs/b1/a.mp3', first_downbeat_ms: null });
+    const added = (await saveSongDraft(s, { ...draftOf(s), lineTimes: times })).saved!;
+    expect(written().line_timing!.at).toEqual([24, 28, 32]);
+    const slower = (await saveSongDraft(added, { ...draftOf(added), bpm: '60' })).saved!;
+    expect(written().line_timing).toMatchObject({ at: [12, 14, 16], from: 'lrc' });
+    await saveSongDraft(slower, { ...draftOf(slower), timeSignature: '6/8' });
+    expect(written().line_timing!.at).toEqual([36, 42, 48]);
+  });
+
+  it('H1: with no recording the band’s own tempo leads, and lines tapped by hand are never moved', async () => {
+    const s = stored({ audio_url: null, first_downbeat_ms: null });
+    const added = (await saveSongDraft(s, { ...draftOf(s), lineTimes: times })).saved!;
+    await saveSongDraft(added, { ...draftOf(added), bpm: '100' });
+    expect(written()).not.toHaveProperty('line_timing');
+    const tapped = stored({ audio_url: 'songs/b1/a.mp3', line_timing: timingFromBars(WORDS, [2, 2, 2], 4) });
+    await saveSongDraft(tapped, { ...draftOf(tapped), bpm: '100' });
+    expect(written()).not.toHaveProperty('line_timing');
+  });
+
+  it('M4: only the times on lyrics stored the old way (chords on their own line): the words they fit are saved with them', async () => {
+    const old = WORDS.replace('Lanterns', 'C    G\nLanterns');
+    const s = stored();
+    db.row = { ...db.row, lyrics: old };
+    await saveSongDraft(s, { ...draftOf(s), lineTimes: times });
+    expect(validLineTiming(written().line_timing, (db.row as { lyrics: string }).lyrics)).not.toBeNull();
   });
 });

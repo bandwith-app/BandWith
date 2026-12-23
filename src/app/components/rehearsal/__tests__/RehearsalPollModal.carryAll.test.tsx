@@ -66,7 +66,7 @@ describe('New rehearsal → poll → back keeps everything (104, 301)', () => {
     expect(row.textContent).toContain('2 people');
     expect(row.textContent).toContain('2 songs');
     expect(row.textContent).toMatch(/[$€]40/);
-    expect(row.textContent).toContain('1 task');
+    expect(row.textContent).toContain('1 to-do');
     expect(screen.getByDisplayValue('40')).toBeTruthy();
     expect(screen.getAllByText('Golden Hour').length).toBeGreaterThan(0);
   });

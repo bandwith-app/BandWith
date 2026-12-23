@@ -20,6 +20,8 @@ export interface EventItem {
   currency?: string;
   members: string[];
   memberUserIds?: string[];
+  /** How many of them said yes. */
+  goingCount?: number;
 /** The lineup without those who declined: who the date books in "Who's free" (final audit #15). */
 bookedUserIds?: string[];
   color: string;

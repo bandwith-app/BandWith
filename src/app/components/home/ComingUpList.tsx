@@ -4,6 +4,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useT, dateName } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
 import type { EventKind } from '@/app/components/bw/EventMark';
+import { longestWord } from '@/lib/textScale';
 import { ROW_TITLE } from './HomeLabel';
 import { BandDot } from '@/app/components/bw/BandDot';
 import type { BandMark } from '@/lib/bandColor';
@@ -43,33 +44,33 @@ export const ComingUpList: React.FC<{ items: ComingUpItem[]; className?: string 
         const d = it.date ? parseLocalDate(it.date) : null;
         const ok = !!d && !isNaN(d.getTime());
         return (
-          <li key={it.key} data-date={it.date ? String(it.date).slice(0, 10) : undefined}>
+          <li key={it.key} data-coming-up-row data-date={it.date ? String(it.date).slice(0, 10) : undefined}>
             <button
               type="button"
               onClick={it.onOpen}
               className="w-full min-h-[72px] flex items-center gap-4 px-4 py-3 text-left transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground"
             >
-              <span className="w-10 shrink-0 flex flex-col items-center leading-none">
+              <span data-part="date" className="w-10 shrink-0 flex flex-col items-center leading-none">
                 <span className="bw-label-xs text-muted-foreground">{ok ? dateName(d!, { weekday: 'short' }) : t('TBD')}</span>
                 <span className="[font-family:var(--font-display)] font-bold text-[26px] leading-none tabular-nums">{ok ? String(d!.getDate()).padStart(2, '0') : '–'}</span>
               </span>
-              <span aria-hidden data-kind={it.kind} className={cn('w-1 self-stretch rounded-full shrink-0', BAR[it.kind] ?? BAR.gig)} />
-              <span className="flex-1 min-w-0 flex flex-col gap-1">
-                <span className={ROW_TITLE}>{it.title}</span>
+              <span aria-hidden data-part="bar" data-kind={it.kind} className={cn('w-1 self-stretch rounded-full shrink-0', BAR[it.kind] ?? BAR.gig)} />
+              <span data-part="words" className="flex-1 min-w-0 flex flex-col gap-1">
+                <span data-part="title" className={ROW_TITLE} style={{ '--longest': longestWord(it.title) } as React.CSSProperties}>{it.title}</span>
                 {(it.band || it.meta) && (
                   <span className="flex items-center gap-1.5 min-w-0 bw-label-sm">
                     {it.band && <BandDot color={it.band.color} size={8} />}
                     {it.repeat && <Repeat data-testid="coming-up-repeat" className="w-3 h-3 shrink-0 text-muted-foreground" aria-hidden />}
                     {/* Home lists the active band's events, named in the header: the dot is enough to see, the name is read. */}
-                    <span className="text-muted-foreground truncate">
+                    <span data-part="meta" className="text-muted-foreground truncate">
                       {it.band && <span className="sr-only">{it.band.name}{it.meta ? ' · ' : ''}</span>}
-                      {it.meta}
+                      {it.meta?.replace(/(\d) ([AP]M)\b/g, '$1\u00a0$2')}
                     </span>
                   </span>
                 )}
               </span>
-              {it.value && <span className="bw-label-sm shrink-0">{it.value}</span>}
-              <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
+              {it.value && <span data-part="value" className="bw-label-sm shrink-0">{it.value}</span>}
+              <ChevronRight data-part="arrow" className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
             </button>
           </li>
         );

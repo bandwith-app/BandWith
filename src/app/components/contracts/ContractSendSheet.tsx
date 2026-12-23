@@ -7,6 +7,7 @@ import { SendChannels, type SendChannel } from '@/app/components/bw/SendChannels
 import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
 import { useT, useLocaleReady, translate, loadLocale, type Locale } from '@/lib/i18n';
 import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
+import { ChangedCard } from './ContractGets';
 import { openExternal, openFile, shareFile } from '@/lib/nativeFiles';
 import { showAppToast } from '@/lib/appToast';
 import { showPlanLimit } from '@/lib/planLimit';
@@ -54,6 +55,11 @@ export interface ContractSendSheetProps {
   contractLink?: (contract: Contract, lang: Locale) => Promise<{ data: string | null; error: Error | null }>;
   /** Review M1: BandWith emails the client the link (the address saved on the contract first). */
   emailContract?: (contract: Contract, to: string, lang: Locale) => Promise<{ ok: boolean; code?: string; marked?: boolean }>;
+  /** Dec 22: fee, date and venue as the document says them, over the ways to send it. */
+  gets?: string;
+  /** What its gig says now and the document doesn't. */
+  changed?: string[];
+  onSeeChanges?: () => void;
   /** Review 2 M3: the email went out and the server marked the contract Sent: close, nothing more to record. */
   emailedAndMarked?: (contract: Contract) => void;
 }
@@ -88,7 +94,7 @@ const canShareFiles = (): boolean => {
   }
 };
 
-export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, bandName, onClose, makePdf, checkSend, markSent, onCopyRiderLink, contractLink, emailContract, emailedAndMarked }) => {
+export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, bandName, onClose, makePdf, checkSend, markSent, onCopyRiderLink, contractLink, emailContract, emailedAndMarked, gets, changed, onSeeChanges }) => {
   const t = useT();
   const [email, setEmail] = useState('');
   const [lang, setLang] = useState<Locale>('en');
@@ -448,6 +454,20 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
                     </PillButton>
                   )}
                 </section>
+              )}
+              {gets && (
+                <p className="bw-body-md text-sheet-foreground [overflow-wrap:anywhere]" data-testid="send-gets">
+                  <span className="sr-only">{`${t('What the client gets')}: `}</span>
+                  {gets}
+                  <span className="block bw-body-sm text-sheet-foreground/85">{isValidEmail(email) ? t('Email goes to {email}', { email: email.trim() }) : t('No email yet. A link works too.')}</span>
+                </p>
+              )}
+              {!!changed?.length && (
+                <ChangedCard light={false} title={t('This contract doesn’t match its gig.')} lines={changed}>
+                  <PillButton size="md" variant="outline" fullWidth={false} className="border-sheet-foreground text-sheet-foreground h-auto min-h-11 py-2 whitespace-normal" onClick={onSeeChanges} disabled={!!busy}>
+                    {t('See the contract')}
+                  </PillButton>
+                </ChangedCard>
               )}
               <SendChannels label={t('How to send it')} channels={channels} />
               <PillButton

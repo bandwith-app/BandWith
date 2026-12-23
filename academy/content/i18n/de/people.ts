@@ -293,7 +293,7 @@ const people: AreaText = {
       keywords: ["Standardgage", "übliche Gage", "Satz", "Instrument", "Rolle", "Bezahlung"],
       related: ["who-sees-what", "deputies", "gig-workspace"],
       body: [
-        { type: "p", text: "Jede Person in einer Band kann eine Standardgage haben. Fügt ein Admin sie zu einem neuen Gig oder Angebot hinzu, ist ihre Gage damit vorausgefüllt (Proben haben keine Gage); ohne Standardgage gilt der Mitgliedersatz der Band aus **Preise, Gagen & Leistungen**. Der Admin kann die Gage bei jedem Gig ändern." },
+        { type: "p", text: "Jede Person in einer Band kann eine Standardgage haben. Fügt ein Admin sie zu einem neuen Gig oder Angebot hinzu, ist ihre Gage damit vorausgefüllt (Proben haben keine Gage); ohne Standardgage gilt der Mitgliedersatz der Band aus **Preise, Gagen & Leistungen**. Hat die Band ihre Sätze nicht gespeichert, startet ein neuer Gig ohne Gage. Der Admin kann die Gage bei jedem Gig ändern." },
         {
           type: "steps",
           title: "Admins: Instrument oder Standardgage eines Mitglieds ändern",
@@ -674,8 +674,8 @@ const people: AreaText = {
           title: "Was du siehst",
           items: [
             "Zwei Tabs: **Teile** und **Kits** ([[gear-kits]]).",
-            "Ein Suchfeld (**Equipment, Mikros, Kabel suchen…**) und Kategorie-Chips mit Zahlen: **Alle**, **Instrumente**, **Kabel**, **Mikrofone**, **Lautsprecher**, **Ständer**, **Licht**, **Koffer**, die eigenen Kategorien der Band, dann **Sonstiges**.",
-            "Jedes Teil: Name, Statuspunkt und eine Zeile mit „Persönlich · {name}“ bei eigenem Equipment einer Person, der Kategorie, „Anz. {count}“ und dem Ort.",
+            "Ein Suchfeld (**Suchen**), das Namen, Kategorien und Orte findet, und Chips mit Zahlen: **Alle**, **Prüfen**, wenn etwas in Reparatur ist oder fehlt, dann die Kategorien, in denen die Band Equipment hat, auch ihre eigenen.",
+            "Jedes Teil: Name, Anzahl und eine Zeile mit „Persönlich · {name}“ bei eigenem Equipment einer Person, der Kategorie und dem Ort. Nur was **Im Einsatz** oder **In Reparatur** ist oder **Fehlt**, sagt es auch.",
             "Teile, die du ändern darfst, haben ein Menü **⋯** mit **Ändern** und **Teil löschen**. Teile, die du nicht ändern darfst, zeigen ein Schloss: Tippe auf eines, um es zu lesen (**Wo**, **Notizen**, Menge, Status, wem es gehört). Ein Hinweis unter der Liste sagt, wer sie ändern darf.",
           ],
         },
@@ -710,13 +710,13 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Tippe bei **Equipment** auf **Equipment hinzufügen** (Admins) oder **Meine Ausrüstung hinzufügen** (Mitglieder).",
-            "Gib den **Name des Postens** ein, zum Beispiel „Shure SM58“.",
-            "Admins: Wähle unter **Gehört** **Der Band** oder **Mir (persönlich)**. Teile von Mitgliedern gehören immer ihnen selbst.",
-            "Wähle eine **Kategorie** und einen **Status**, lege die **Menge** fest und fülle **Ort / wer es hat** aus.",
-            "Keine Kategorie passt? Tippe auf **Eigene** und gib einen **Name der Kategorie** ein (bis zu 40 Zeichen). Sie erscheint dann als Chip für die ganze Band.",
-            "Füge, wenn du magst, **Seriennummer**, **Kaufdatum**, **Kaufpreis** und **Notizen** hinzu.",
-            "Tippe auf **Teil speichern**.",
-            "Ist ein Kategorie-Chip gewählt, startet das Blatt mit dieser Kategorie. Würde ein Chip oder die Suche das neue Teil verbergen, springt die Liste auf **Alle** zurück und zeigt es ausgewählt, mit „{name} hinzugefügt“.",
+            "Gib unter **Was ist es?** den Namen ein und drücke Enter, oder tippe auf **Hinzufügen**. Das Feld ist sofort bereit für das nächste Teil.",
+            "Mehr als eins? Schreib die Anzahl hinter den Namen, zum Beispiel „Shure SM58 x4“. Eine Zeile unter dem Feld sagt, wie es gelesen wurde, und **So lassen** stellt es wieder her.",
+            "Du hast schon eine Liste? Füge sie ein, ein Teil pro Zeile. Prüfe die Zeilen, lass weg, was du nicht willst, und tippe dann auf **{count} Teile hinzufügen**.",
+            "**Details** ist schon ausgefüllt: wem es gehört, die Kategorie aus dem Namen, die Anzahl. Öffne es, um das zu ändern oder **Status**, **Ort / wer es hat**, **Seriennummer**, **Kaufdatum**, **Kaufpreis** und **Notizen** hinzuzufügen. Admins wählen dort auch **Der Band** oder **Mir (persönlich)**. Teile von Mitgliedern gehören immer ihnen selbst.",
+            "Keine Kategorie passt? Tippe in **Details** auf **Eigene** und gib einen **Name der Kategorie** ein (bis zu 40 Zeichen). Sie erscheint dann als Chip für die ganze Band.",
+            "Was du hinzugefügt hast, steht unter dem Feld, jeweils mit **Rückgängig**. Tippe auf **Fertig**, wenn du fertig bist.",
+            "Würde ein Chip oder die Suche das neue Teil verbergen, springt die Liste auf **Alle** zurück und zeigt es ausgewählt. Ohne Empfang wird nichts hinzugefügt, und was du getippt hast, bleibt für den nächsten Versuch stehen.",
           ],
         },
         {
@@ -741,7 +741,7 @@ const people: AreaText = {
     {
       id: "gear-status",
       title: "Status und Ort des Equipments",
-      summary: "Was Verfügbar, Im Einsatz, Wartung und Verloren bedeuten und wie sie in die Zähler von Kits und Profil und Konto einfließen.",
+      summary: "Was Verfügbar, Im Einsatz, In Reparatur und Fehlt bedeuten und wie sie in die Zähler von Kits und Profil und Konto einfließen.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["Status", "in Reparatur", "Wartung", "verloren", "fehlt", "Ort", "wer es hat"],
@@ -753,11 +753,11 @@ const people: AreaText = {
           rows: [
             ["**Verfügbar**", "An seinem Platz, frei zum Mitnehmen", "Ja"],
             ["**Im Einsatz**", "Bei jemandem unterwegs", "Ja"],
-            ["**Wartung**", "Wird repariert", "Nein: zählt als „in Reparatur“"],
-            ["**Verloren**", "Fehlt", "Nein: zählt als „verloren“"],
+            ["**In Reparatur**", "Wird repariert", "Nein: muss geprüft werden"],
+            ["**Fehlt**", "Niemand weiß, wo es ist", "Nein: muss geprüft werden"],
           ],
         },
-        { type: "p", text: "**Verfügbar**, **Im Einsatz**, **Wartung** oder **Verloren** wählst du, wenn du ein Teil bearbeitest." },
+        { type: "p", text: "**Verfügbar**, **Im Einsatz**, **In Reparatur** oder **Fehlt** wählst du, wenn du ein Teil bearbeitest." },
         { type: "p", text: "**Ort / wer es hat** ist freier Text: ein Raum, ein Koffer, ein Transporter oder der Name einer Person. So findest du Equipment vor einem Gig." },
         { type: "p", text: "Kits zählen ihre bereiten Teile („{ready}/{total} bereit“) und warnen vor dem Rest („{count} Teile prüfen · vor {gig} prüfen.“)." },
       ],
@@ -775,10 +775,10 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Öffne bei **Equipment** den Tab **Kits** und tippe auf **Neues Kit**.",
-            "Gib den **Kit-Name** ein (bis zu 80 Zeichen) und, wenn du magst, **Notizen**, etwa wie es gepackt wird.",
-            "Hake unter **Teile aus deinem Equipment** die Teile an. Nutze die Suche, wenn die Liste lang ist.",
+            "Gib den **Kit-Name** ein (bis zu 80 Zeichen).",
+            "Tippe unter **Was hineinkommt** in das Feld **Equipment suchen oder hinzufügen** und hake an, was die Band schon hat. Was sie noch nicht hat, fügst du gleich dort hinzu: Es kommt zusammen ins Equipment und ins Kit.",
+            "Unter **Details** ist Platz für **Notizen**, etwa wie es gepackt wird.",
             "Tippe auf **Kit erstellen**.",
-            "Noch kein Equipment? **Neues Kit** sagt es, mit **Teile hinzufügen**, das **Equipment hinzufügen** öffnet.",
           ],
         },
         {
@@ -795,7 +795,7 @@ const people: AreaText = {
           title: "Die Kit-Seite",
           items: [
             "Zähler: **Teile**, **Koffer** und **Bereit**.",
-            "**Nächster Gig mit diesem Kit** und eine Warnung, wenn Teile in Wartung oder verloren sind.",
+            "**Nächster Gig mit diesem Kit** und eine Warnung, wenn Teile in Reparatur sind oder fehlen.",
             "Die Liste der Teile mit ihrem Status.",
             "**Für einen Gig nutzen** ([[kit-for-a-gig]]).",
           ],
@@ -825,7 +825,7 @@ const people: AreaText = {
             "Öffne den Gig. Tippe im Bereich **EQUIPMENT-KIT** auf **KIT WÄHLEN** (oder **ÄNDERN**, wenn schon eins gesetzt ist).",
             "Tippe in **Kit für diesen Gig** neben jedem Kit, das du brauchst, auf **Kit hinzufügen**. Tippe auf **Kit hinzugefügt**, um eins wieder zu entfernen.",
             "Tippe auf **Fertig**.",
-            "Noch kein Kit in der Band? Das **EQUIPMENT-KIT** des Gigs zeigt **Noch kein Kit**: Tippe auf **Equipment-Kit erstellen**, hake die Teile an und tippe auf **Kit erstellen**. Das neue Kit kommt auf diesen Gig. Hat die Band noch kein Equipment, sagt es, das Equipment zuerst unter **Equipment** hinzuzufügen.",
+            "Noch kein Kit in der Band? Das **EQUIPMENT-KIT** des Gigs zeigt **Noch kein Kit**: Tippe auf **Equipment-Kit erstellen**, tippe ein oder hake an, was ihr mitnehmt, und tippe auf **Kit erstellen**. Das neue Kit kommt auf diesen Gig.",
           ],
         },
         {
@@ -838,10 +838,21 @@ const people: AreaText = {
         },
         { type: "p", text: "Der Gig zeigt dann das Kit mit seinen Teilen und „Alle bereit“ oder wie viele geprüft werden müssen. Das Kit zeigt seinen nächsten Gig." },
         {
+          type: "steps",
+          title: "Den Van beladen",
+          items: [
+            "Öffne den Gig und geh zu **EQUIPMENT-KIT**. Was in Reparatur ist oder fehlt, steht zuerst.",
+            "Tippe ein Teil an, wenn es verladen ist: Es zeigt **Eingepackt**, wer es eingepackt hat und wann. Tippe noch einmal, um den Haken zu entfernen.",
+            "Auch etwas in Reparatur kann mit: Dann steht dort **Trotzdem eingepackt**.",
+            "Die Zahl oben zeigt, wie weit ihr seid, bis zu „Alle 13 eingepackt“.",
+          ],
+        },
+        { type: "p", text: "Alle in der Besetzung des Gigs und die Admins der Band haken dieselbe Liste ab und sehen die Haken der anderen. Ohne Empfang bleiben die Haken auf deinem Gerät, mit **Wartet auf Empfang**, und gehen raus, sobald er zurück ist." },
+        {
           type: "roles",
           rows: [
-            { role: "admin", text: "Wählt und ändert die Kits bei kommenden Gigs der Band." },
-            { role: "member", text: "Sieht das Kit des Gigs und seine Bereitschaft, ohne den Button KIT WÄHLEN." },
+            { role: "admin", text: "Wählt und ändert die Kits bei kommenden Gigs der Band und hakt ab, was eingepackt ist." },
+            { role: "member", text: "Sieht das Kit des Gigs, ohne den Button KIT WÄHLEN, und hakt bei den eigenen Gigs ab, was eingepackt ist." },
           ],
         },
         { type: "note", tone: "tip", text: "Kits gibt es für Gigs der Band: Proben, Angebote und persönliche Gigs haben keinen Bereich EQUIPMENT-KIT. Ein Kit zu nutzen ändert den Status der Teile nicht." },
@@ -927,7 +938,7 @@ const people: AreaText = {
     { term: "Wer vertritt wen", definition: "Die Karte in der Liste der Vertretungen, die für jedes Instrument die Mitglieder und Vertretungen zeigt, die es spielen.", see: "add-a-deputy" },
     { term: "Persönliches Equipment", definition: "Equipment, das ein Mitglied als eigenes hinzufügt. Die ganze Band sieht es; ändern können es nur die Person selbst und die Admins.", see: "add-gear" },
     { term: "Kit", definition: "Eine benannte Zusammenstellung von Teilen aus dem Equipment, die du zu einer Art von Gig mitnimmst, etwa eine Club-PA.", see: "gear-kits" },
-    { term: "Bereit", definition: "Ein Kit-Teil, das zu einem Gig mitkann: verfügbar oder im Einsatz, nicht in Wartung oder verloren.", see: "gear-status" },
+    { term: "Bereit", definition: "Ein Kit-Teil, das zu einem Gig mitkann: verfügbar oder im Einsatz, nicht in Reparatur und nicht fehlend.", see: "gear-status" },
   ],
 };
 

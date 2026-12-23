@@ -100,8 +100,10 @@ check (`app.check`) on each screen it reaches.
 | Urgent pop-up waits while the gig editor or the quote wizard is open (no dialog role: `data-modal-open`), back when it closes | `urgent-yields` | all |
 | Urgent pop-up waits for Live: hidden while Live is open, back when it closes | `urgent-yields` | all but Book / laptop |
 | An urgent item that arrives while a sheet is already open never flashes over it, not even for a frame; it shows once the sheet closes | `urgent-yields` | all |
+| Two voices at once: in Lyrics timing one switch, “Together”, between two neighboring lines of different voices; on, saved, still on when opened again; where the lines start stays as it was; a song with no such pair has no switch | `live-two-voices` | all |
 | Rehearsal session: a running session shows its clock in Live and on the rehearsal page; members get no controls; before the start only the admin sees Start rehearsal (Duo Laptop: the floor wedge's clock and Pause) | `rehearsal-session` | all |
 | Rehearsal session: start, pause (clock stands), resume, two songs, End asks first, summary (songs played) saved and on the rehearsal page | `rehearsal-session` | full |
+| Rehearsal: the leader pauses the song and resumes it from the start of that bar (counted in), or from the top; a member reads Paused, also opening Live meanwhile; a gig keeps Stop and Play | `live-pause` | all |
 | Rehearsal session survives closing Live and restarting the app | `rehearsal-session` | full |
 | Rehearsal session between two devices: the admin's start, pause and end reach a member (summary without Resume) | `rehearsal-session` | full |
 | Rehearsal session lifecycle (start → pause → resume → end → summary → page; restart) | model `rehearsal-live` | phone-portrait |
@@ -109,6 +111,7 @@ check (`app.check`) on each screen it reaches.
 | Rehearsal notes: a member marks Practiced on a note for them, no OK, no Edit on others' notes | `rehearsal-notes` | full |
 | Rehearsal notes: an admin confirms OK and assigns a new note to a member | `rehearsal-notes` | full |
 | Rehearsal notes between two devices: a mark shows on the other phone's Live | `rehearsal-notes` | full |
+| Practice at the BPM (no recording): Pause keeps the bar and its line lit, Resume counts in and starts at that bar, From the top starts over | `practice-follow` | all |
 | Practice setlist: goes on with the lyrics closed, Previous / Next in the mini player and from the system's media controls, a song with no recording passed over, its page shows it running, closing the player ends it | `practice-setlist` | all + `desktop` |
 | To practice: Home's Your turn row by song → Open, Practiced on a note for me on the song page, the song page's "From rehearsals" (tempo / key → set on the song or suggested), Duo Laptop desk action items | `to-practise` | all |
 | Next rehearsal: "From last time" with OK for admins, Live badge opens a song's earlier notes | `to-practise` | full |
@@ -134,7 +137,7 @@ check (`app.check`) on each screen it reaches.
 | Duo Laptop: Settings & account (from Home, Calendar, Chat) sits over the page, its rows and Privacy & account off the fold; Help & support, Deputy gigs, Repertoire, Gear, Contracts, To-do lists, Members, Pricing opened from Home sit over the page | `hub-layers-laptop` | laptop |
 | Duo rail: every button on screen, clear of the camera block and on top, on Home, Calendar, Chat and a gig, in every Duo posture and closed with the camera top-left (landscape-primary) | `duo-rail` | Duo profiles |
 | Duo rail: Open profile shows the Account hub on top from the inbox, a notification and Calendar's Search events (they close), in every Duo posture | `rail-profile-on-top` | Duo profiles |
-| Duo Laptop, keyboard up: the field being typed in rests on the Deck strip (or whole on the Display), never on the fold or under a pinned header: Deputy gigs (home and in the app), Create contract, gig wizard, Sign in, Create account | `fold-layers` | laptop |
+| Duo Laptop, keyboard up: the field being typed in rests on the Deck strip (or whole on the Display), never on the fold or under a pinned header: Deputy gigs (home and in the app), new contract, gig wizard, Sign in, Create account | `fold-layers` | laptop |
 
 ## Settings, assets, chat
 
@@ -213,7 +216,7 @@ are a manual checklist the script prints.
 | Role change on the same device, cache kept (admin → member, member → admin + contract prefill) | `role-change-cache` | iPhone, iPad, Android |
 | Overview edit sheet: "Save your changes?", Keep editing / Discard | `unsaved-changes` | iPhone, iPad, Android |
 | Venue suggestion: one tap picks it and closes the list | `venue-one-tap` | iPhone, iPad, Android |
-| On-screen keyboard over the main input screens (gig overview sheets, Create contract, poll location, gig wizard, chat, Sign in, Create account): the focused field is in sight above the keyboard, not covered, and does not jump; phones hide the poll CTA bar; an edit sheet's Cancel still takes the tap | `keyboard-*` (one per screen) | iPhone, iPad, Android |
+| On-screen keyboard over the main input screens (gig overview sheets, new contract, poll location, gig wizard, chat, Sign in, Create account): the focused field is in sight above the keyboard, not covered, and does not jump; phones hide the poll CTA bar; an edit sheet's Cancel still takes the tap | `keyboard-*` (one per screen) | iPhone, iPad, Android |
 | A gig scrolled to the end keeps Back on screen | `pinned-topbar` | iPhone, Android |
 | System Back: calendar search (keyboard, then search), date picker, Contracts & docs → gig, inbox, Create menu | `android-back` | Android |
 

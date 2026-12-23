@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useEventTasks } from '@/lib/services/eventTasks';
 import { computeReadiness, hasLyricsOrChart, riderReadinessInput, stageChangedAfterAgreed, type Readiness, type ReadinessInput } from '@/lib/readiness';
 import { getEventRider, getEventStage } from '@/lib/services/eventStage';
 import { eventContractState } from '@/lib/services/contracts';
 import { listCoveredMembers } from '@/lib/services/deputies';
+import { startSafetyNetPoll } from '@/lib/safetyNetPoll';
+import { useEventLiveRefresh } from '@/app/components/event/useEventLiveRefresh';
 
 /** A gig row as Home has it (database columns). */
 export interface ReadinessGig {
@@ -21,19 +23,37 @@ export interface ReadinessGig {
   not_needed?: string[] | null;
 }
 
+export interface GigReadinessState {
+  /** Null until everything is loaded, so the count never jumps. */
+  readiness: Readiness | null;
+  /** A check could not be read (offline, server error): what is shown may not be all of it. */
+  failed: boolean;
+  /** Declined members a sub is free to replace. */
+  coveredIds: readonly string[];
+  reread: () => void;
+}
+
 /**
  * Show readiness of one gig for Home, from the same checks as the gig screen.
  * Loads the setlist size and the to-dos; the lineup comes from the caller.
- * Null until everything is loaded, so the count never jumps.
+ * `live` (Home's right side, always on screen): read again as the lineup, the
+ * setlist or the to-dos change, and now and then for the rest.
  */
-export function useGigReadiness(
+export function useGigReadinessState(
   gig: ReadinessGig | null,
   lineup: ReadinessInput['lineup'] | undefined,
   isAdmin: boolean,
-): Readiness | null {
+  live = false,
+): GigReadinessState {
   const eventId = gig?.eventId ?? null;
   const setlistId = gig?.setlist_id ?? null;
-  const { tasks, loading: tasksLoading } = useEventTasks(eventId);
+  const { tasks, loading: tasksLoading, error: tasksError, reload: rereadTasks } = useEventTasks(eventId);
+  // Read again: what is known stays on screen until the new answer.
+  const [docsTurn, setDocsTurn] = useState(0);
+  const [songsTurn, setSongsTurn] = useState(0);
+  const [coveredTurn, setCoveredTurn] = useState(0);
+  const [failed, setFailed] = useState({ docs: false, songs: false, covered: false });
+  const mark = useCallback((key: 'docs' | 'songs' | 'covered', v: boolean) => setFailed((f) => (f[key] === v ? f : { ...f, [key]: v })), []);
   const [songs, setSongs] = useState<{ setlistId: string | null; count: number; covered: number } | null>(null);
   const bandId = gig?.band_id ?? null;
   // Rider (members may read it) and, for admins, the contract.
@@ -42,7 +62,7 @@ export function useGigReadiness(
   useEffect(() => {
     if (!eventId) return;
     let cancelled = false;
-    setDocs(null);
+    setDocs((d) => (d?.eventId === eventId ? d : null));
     (async () => {
       const [r, c] = await Promise.all([
         bandId ? getEventRider(eventId) : Promise.resolve(null),
@@ -55,39 +75,54 @@ export function useGigReadiness(
       if (cancelled) return;
       const stage = s?.data;
       const changed = !!stage && stageChangedAfterAgreed({ saved: stage.saved, agreedResetAt: stage.agreedResetAt, venueAgreed: stage.data.venueAgreed }, r?.data ?? null);
-      setDocs({
+      const riderFailed = !!r?.error || !!s?.error;
+      mark('docs', riderFailed || !!c?.error);
+      // A second read that fails leaves what the first one said.
+      setDocs((d) => ({
         eventId,
-        rider: r && !r.error && !s?.error ? riderReadinessInput(r.data, changed) : undefined,
-        contract: c && !c.error ? c.data : undefined,
-      });
-    })().catch(() => !cancelled && setDocs({ eventId, rider: undefined, contract: undefined }));
+        rider: r && !riderFailed ? riderReadinessInput(r.data, changed) : r ? d?.rider : undefined,
+        contract: c && !c.error ? c.data : c ? d?.contract : undefined,
+      }));
+    })().catch(() => {
+      if (cancelled) return;
+      mark('docs', true);
+      setDocs((d) => d ?? { eventId, rider: undefined, contract: undefined });
+    });
     return () => {
       cancelled = true;
     };
-  }, [eventId, bandId, isAdmin]);
+  }, [eventId, bandId, isAdmin, docsTurn, mark]);
 
   // Admins: a declined member counts as an empty place unless a deputy is free.
   const someoneDeclined = isAdmin && !!lineup?.some((m) => (m.status || '').toLowerCase() === 'declined');
   const [covered, setCovered] = useState<{ eventId: string; ids: string[] } | null>(null);
   useEffect(() => {
-    if (!eventId || !someoneDeclined) return;
+    if (!eventId || !someoneDeclined) {
+      mark('covered', false);
+      return;
+    }
     let cancelled = false;
-    setCovered(null);
+    setCovered((c) => (c?.eventId === eventId ? c : null));
     void listCoveredMembers(eventId)
-      .catch(() => [] as string[])
-      .then((ids) => !cancelled && setCovered({ eventId, ids }));
+      .then((ids) => ({ ids }), () => ({ ids: null }))
+      .then(({ ids }) => {
+        if (cancelled) return;
+        mark('covered', !ids);
+        setCovered((c) => (ids ? { eventId, ids } : c ?? { eventId, ids: [] }));
+      });
     return () => {
       cancelled = true;
     };
-  }, [eventId, someoneDeclined]);
+  }, [eventId, someoneDeclined, coveredTurn, mark]);
 
   useEffect(() => {
     if (!setlistId) {
       setSongs({ setlistId: null, count: 0, covered: 0 });
+      mark('songs', false);
       return;
     }
     let cancelled = false;
-    setSongs(null);
+    setSongs((s) => (s?.setlistId === setlistId ? s : null));
     supabase
       .from('setlist_songs')
       .select('id, song:songs(lyrics, chord_chart)')
@@ -96,14 +131,32 @@ export function useGigReadiness(
         if (cancelled) return;
         // On an error the count stays unknown: no readiness rather than a wrong one.
         const rows = (data ?? []) as unknown as { song?: { lyrics?: string | null; chord_chart?: unknown } | null }[];
-        setSongs(error ? null : { setlistId, count: rows.length, covered: rows.filter((r) => hasLyricsOrChart(r.song?.lyrics, r.song?.chord_chart)).length });
+        mark('songs', !!error);
+        setSongs((s) => (error ? s : { setlistId, count: rows.length, covered: rows.filter((r) => hasLyricsOrChart(r.song?.lyrics, r.song?.chord_chart)).length }));
       });
     return () => {
       cancelled = true;
     };
-  }, [setlistId]);
+  }, [setlistId, songsTurn, mark]);
 
-  return useMemo(() => {
+  const reread = useCallback(() => {
+    setDocsTurn((n) => n + 1);
+    setSongsTurn((n) => n + 1);
+    setCoveredTurn((n) => n + 1);
+    void rereadTasks();
+  }, [rereadTasks]);
+  useEventLiveRefresh({
+    eventId: eventId ?? undefined,
+    setlistId: setlistId ?? undefined,
+    disabled: !live,
+    onMembers: () => setCoveredTurn((n) => n + 1),
+    onTasks: () => void rereadTasks(),
+    onSetlist: () => setSongsTurn((n) => n + 1),
+  });
+  // The rider, the contract and a sub's yes have no live channel here.
+  useEffect(() => (live && eventId ? startSafetyNetPoll(reread) : undefined), [live, eventId, reread]);
+
+  const readiness = useMemo(() => {
     if (!gig || !lineup || tasksLoading || !songs || songs.setlistId !== setlistId || !docs || docs.eventId !== gig.eventId) return null;
     if (someoneDeclined && covered?.eventId !== gig.eventId) return null;
     return computeReadiness({
@@ -120,4 +173,20 @@ export function useGigReadiness(
       notNeeded: gig.not_needed,
     });
   }, [gig, lineup, tasksLoading, songs, setlistId, tasks, isAdmin, docs, someoneDeclined, covered]);
+
+  // While something is read again, the last answer for this gig stays.
+  const last = useRef<{ eventId: string; readiness: Readiness } | null>(null);
+  if (readiness && eventId) last.current = { eventId, readiness };
+  return {
+    readiness: readiness ?? (live && eventId && lineup && last.current?.eventId === eventId ? last.current.readiness : null),
+    failed: failed.docs || failed.songs || failed.covered || !!tasksError,
+    coveredIds: covered && covered.eventId === eventId ? covered.ids : NOBODY,
+    reread,
+  };
 }
+
+const NOBODY: readonly string[] = [];
+
+/** The same, for a card that says it once. */
+export const useGigReadiness = (...args: [ReadinessGig | null, ReadinessInput['lineup'] | undefined, boolean]): Readiness | null =>
+  useGigReadinessState(...args).readiness;

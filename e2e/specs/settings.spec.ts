@@ -42,7 +42,8 @@ test.describe('Account hub as admin', () => {
     }
     await app.page.getByRole('button', { name: 'Open Marta C.' }).click();
     await app.settle();
-    await expect(app.page.getByText('Marta C.').first()).toBeVisible();
+    // On screen: Home's right side, hidden under Settings, names her in its lineup too.
+    await expect(app.page.getByText('Marta C.').filter({ visible: true }).first()).toBeVisible();
     await expect(app.page.locator('[role="dialog"] svg[data-instrument="drums"]').first()).toBeVisible();
     // Her bio, as she wrote it in her profile.
     await expect(app.page.getByText(MARTA_BIO)).toBeVisible();

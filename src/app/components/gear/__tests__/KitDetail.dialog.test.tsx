@@ -95,7 +95,7 @@ describe('kit page', () => {
       return (
         <>
           <KitDetail kit={kit} summary={summary} canEdit onBack={() => {}} onEdit={() => setEditing(true)} onUseForGig={() => {}} />
-          <KitEditorSheet open={editing} kit={kit} initialItemIds={[]} inventory={[]} saving={false} error={null} onClose={() => setEditing(false)} onSave={() => {}} />
+          <KitEditorSheet open={editing} kit={kit} initialItemIds={[]} inventory={[]} saving={false} error={null} onClose={() => setEditing(false)} onAddNew={async () => 'new'} onSave={() => {}} />
         </>
       );
     };

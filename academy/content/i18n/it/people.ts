@@ -293,7 +293,7 @@ const people: AreaText = {
       keywords: ["compenso abituale", "compenso di default", "tariffa", "strumento", "ruolo", "paga"],
       related: ["who-sees-what", "deputies", "gig-workspace"],
       body: [
-        { type: "p", text: "Ogni persona di una band può avere un compenso abituale. Quando un admin la aggiunge a un nuovo gig o preventivo, il suo compenso viene già compilato con quello (le prove non hanno compenso); se non c’è, si usa la tariffa del membro impostata in **Prezzi, compensi e servizi**. L’admin può cambiare il compenso su ogni gig." },
+        { type: "p", text: "Ogni persona di una band può avere un compenso abituale. Quando un admin la aggiunge a un nuovo gig o preventivo, il suo compenso viene già compilato con quello (le prove non hanno compenso); se non c’è, si usa la tariffa del membro impostata in **Prezzi, compensi e servizi**. Se la band non ha salvato le sue tariffe, un nuovo gig parte senza compenso. L’admin può cambiare il compenso su ogni gig." },
         {
           type: "steps",
           title: "Admin: cambiare lo strumento o il compenso abituale di un membro",
@@ -674,8 +674,8 @@ const people: AreaText = {
           title: "Cosa vedi",
           items: [
             "Due schede: **Elementi** e **Kit** ([[gear-kits]]).",
-            "Un campo di ricerca (**Cerca attrezzatura, microfoni, cavi…**) e i chip delle categorie con i conteggi: **Tutto**, **Strumenti**, **Cavi**, **Microfoni**, **Casse**, **Supporti**, **Luci**, **Custodie**, le categorie create dalla band, poi **Altro**.",
-            "Ogni oggetto: nome, pallino di stato e una riga con “Personale · {name}” per l’attrezzatura di qualcuno, la categoria, “qtà {count}” e la posizione.",
+            "Un campo di ricerca (**Cerca**) che trova un nome, una categoria o un posto, e i chip con i conteggi: **Tutto**, **Da controllare** quando qualcosa è in riparazione o mancante, poi le categorie in cui la band ha attrezzatura, comprese le sue.",
+            "Ogni oggetto: nome, quanti sono e una riga con “Personale · {name}” per l’attrezzatura di qualcuno, la categoria e la posizione. Solo ciò che è **In uso**, **In riparazione** o **Mancante** lo dice.",
             "Gli oggetti che puoi cambiare hanno un menu **⋯** con **Modifica** ed **Elimina oggetto**. Quelli che non puoi cambiare mostrano un lucchetto: toccane uno per leggerlo (**Dove**, **Note**, quantità, stato, di chi è). Una nota sotto l’elenco dice chi può modificarli.",
           ],
         },
@@ -710,13 +710,13 @@ const people: AreaText = {
           type: "steps",
           items: [
             "In **Strumentazione**, tocca **Aggiungi attrezzatura** (admin) o **Aggiungi la mia attrezzatura** (membri).",
-            "Scrivi il **Nome della voce**, per esempio “Shure SM58”.",
-            "Admin: sotto **Di chi è**, scegli **La band** o **Mia (personale)**. Gli oggetti dei membri sono sempre loro.",
-            "Scegli una **Categoria** e uno **Stato**, imposta la **Quantità** e compila **Posizione / chi ce l’ha**.",
-            "Nessuna categoria va bene? Tocca **Personalizzata** e scrivi un **Nome della categoria** (fino a 40 caratteri). Poi compare come chip per tutta la band.",
-            "Se vuoi, aggiungi **Numero di serie**, **Data di acquisto**, **Prezzo di acquisto** e **Note**.",
-            "Tocca **Salva oggetto**.",
-            "Con un chip di categoria scelto, il foglio parte da quella categoria. Se un chip o la ricerca nasconderebbero il nuovo oggetto, l’elenco torna a **Tutto** e lo mostra selezionato, con “{name} aggiunto”.",
+            "Sotto **Che cos’è?**, scrivi il nome e premi Invio, oppure tocca **Aggiungi**. Il campo è subito pronto per l’oggetto successivo.",
+            "Più di uno? Scrivi quanti sono dopo il nome, per esempio “Shure SM58 x4”. Una riga sotto il campo dice come è stato letto, e **Tieni come scritto** lo rimette com’era.",
+            "Hai già un elenco? Incollalo, un oggetto per riga. Controlla le righe, togli quello che non vuoi, poi tocca **Aggiungi {count} elementi**.",
+            "**Dettagli** è già compilato: di chi è, la categoria ricavata dal nome, quanti sono. Aprilo per cambiarli o per aggiungere **Stato**, **Posizione / chi ce l’ha**, **Numero di serie**, **Data di acquisto**, **Prezzo di acquisto** e **Note**. Lì gli admin scelgono anche **La band** o **Mia (personale)**. Gli oggetti dei membri sono sempre loro.",
+            "Nessuna categoria va bene? In **Dettagli**, tocca **Personalizzata** e scrivi un **Nome della categoria** (fino a 40 caratteri). Poi compare come chip per tutta la band.",
+            "Quello che hai aggiunto è elencato sotto il campo, ognuno con **Annulla**. Tocca **Fatto** quando hai finito.",
+            "Se un chip o la ricerca nasconderebbero il nuovo oggetto, l’elenco torna a **Tutto** e lo mostra selezionato. Senza segnale non si aggiunge nulla, e quello che hai scritto resta lì per riprovare.",
           ],
         },
         {
@@ -741,7 +741,7 @@ const people: AreaText = {
     {
       id: "gear-status",
       title: "Stato e posizione dell’attrezzatura",
-      summary: "Cosa significano Disponibile, In uso, Manutenzione e Perso, e come alimentano i contatori dei kit e del menu.",
+      summary: "Cosa significano Disponibile, In uso, In riparazione e Mancante, e come alimentano i contatori dei kit e del menu.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["stato", "in riparazione", "manutenzione", "perso", "smarrito", "posizione", "chi ce l’ha"],
@@ -753,11 +753,11 @@ const people: AreaText = {
           rows: [
             ["**Disponibile**", "Al suo posto, libero da prendere", "Sì"],
             ["**In uso**", "Fuori, con qualcuno", "Sì"],
-            ["**Manutenzione**", "In riparazione", "No: contato come “in riparazione”"],
-            ["**Perso**", "Smarrito", "No: contato come “smarrito”"],
+            ["**In riparazione**", "Lo stanno riparando", "No: è da controllare"],
+            ["**Mancante**", "Nessuno sa dov’è", "No: è da controllare"],
           ],
         },
-        { type: "p", text: "Scegli **Disponibile**, **In uso**, **Manutenzione** o **Perso** quando modifichi un oggetto." },
+        { type: "p", text: "Scegli **Disponibile**, **In uso**, **In riparazione** o **Mancante** quando modifichi un oggetto." },
         { type: "p", text: "**Posizione / chi ce l’ha** è testo libero: una sala, una custodia, un furgone o il nome di una persona. Usalo per trovare l’attrezzatura prima di un gig." },
         { type: "p", text: "I kit contano gli oggetti pronti (“{ready}/{total} pronti”) e avvisano per gli altri (“{count} elementi da controllare · controllalo prima di {gig}.”)." },
       ],
@@ -775,10 +775,10 @@ const people: AreaText = {
           type: "steps",
           items: [
             "In **Strumentazione**, apri la scheda **Kit** e tocca **Nuovo kit**.",
-            "Scrivi il **Nome del kit** (fino a 80 caratteri) e, se vuoi, delle **Note**, per esempio come si carica.",
-            "Sotto **Elementi dalla strumentazione**, spunta gli oggetti. Usa la ricerca se l’elenco è lungo.",
+            "Scrivi il **Nome del kit** (fino a 80 caratteri).",
+            "Sotto **Cosa contiene**, scrivi in **Cerca o aggiungi attrezzatura** e spunta quello che la band ha già. Quello che non ha ancora lo aggiungi lì: va insieme nell’attrezzatura e nel kit.",
+            "In **Dettagli** c’è posto per le **Note**, per esempio come si carica.",
             "Tocca **Crea kit**.",
-            "Ancora nessuna attrezzatura? **Nuovo kit** lo dice, con **Aggiungi oggetti**, che apre **Aggiungi attrezzatura**.",
           ],
         },
         {
@@ -795,7 +795,7 @@ const people: AreaText = {
           title: "La pagina del kit",
           items: [
             "Contatori: **Elementi**, **Custodie** e **Pronto**.",
-            "**Prossimo gig con questo kit**, e un avviso quando degli oggetti sono in manutenzione o persi.",
+            "**Prossimo gig con questo kit**, e un avviso quando degli oggetti sono in riparazione o mancanti.",
             "L’elenco degli oggetti con il loro stato.",
             "**Usa per un gig** ([[kit-for-a-gig]]).",
           ],
@@ -825,7 +825,7 @@ const people: AreaText = {
             "Apri il gig. Nella sezione **KIT ATTREZZATURA**, tocca **SCEGLI UN KIT** (o **CAMBIA** se ce n’è già uno).",
             "In **Kit per questo gig**, tocca **Aggiungi kit** accanto a ogni kit che ti serve. Tocca **Kit aggiunto** per toglierne uno.",
             "Tocca **Fatto**.",
-            "Ancora nessun kit nella band? Il **KIT ATTREZZATURA** del gig dice **Ancora nessun kit**: tocca **Crea un kit attrezzatura**, spunta gli oggetti e tocca **Crea kit**. Il nuovo kit va su questo gig. Se la band non ha ancora attrezzatura, dice di aggiungerla prima in **Strumentazione**.",
+            "Ancora nessun kit nella band? Il **KIT ATTREZZATURA** del gig dice **Ancora nessun kit**: tocca **Crea un kit attrezzatura**, scrivi o spunta quello che porti e tocca **Crea kit**. Il nuovo kit va su questo gig.",
           ],
         },
         {
@@ -838,10 +838,21 @@ const people: AreaText = {
         },
         { type: "p", text: "Il gig mostra poi il kit con i suoi oggetti e “Tutti pronti” oppure quanti sono da controllare. Il kit mostra il suo prossimo gig." },
         {
+          type: "steps",
+          title: "Caricare il furgone",
+          items: [
+            "Apri il gig e trova **KIT ATTREZZATURA**. Quello che è in riparazione o mancante viene per primo.",
+            "Tocca un oggetto quando è caricato: dice **Caricato**, chi l’ha caricato e quando. Toccalo di nuovo per togliere la spunta.",
+            "Può partire anche una cosa in riparazione: allora dice **Caricato lo stesso**.",
+            "Il conteggio in alto dice a che punto sei, fino a “Tutti e 13 caricati”.",
+          ],
+        },
+        { type: "p", text: "Chi è in formazione per il gig e gli admin della band spuntano lo stesso elenco e vedono le spunte degli altri. Senza segnale le spunte restano sul tuo dispositivo, con **In attesa di segnale**, e partono quando torna." },
+        {
           type: "roles",
           rows: [
-            { role: "admin", text: "Sceglie e cambia i kit sui gig della band in programma." },
-            { role: "member", text: "Vede il kit del gig e quanto è pronto, senza il pulsante SCEGLI UN KIT." },
+            { role: "admin", text: "Sceglie e cambia i kit sui gig della band in programma, e spunta quello che è caricato." },
+            { role: "member", text: "Vede il kit del gig, senza il pulsante SCEGLI UN KIT, e spunta quello che è caricato nei gig in cui suona." },
           ],
         },
         { type: "note", tone: "tip", text: "I kit sono per i gig della band: prove, preventivi e gig personali non hanno la sezione KIT ATTREZZATURA. Usare un kit non cambia lo stato degli oggetti." },
@@ -927,7 +938,7 @@ const people: AreaText = {
     { term: "Chi copre cosa", definition: "La scheda nell’elenco dei sostituti che mostra, per ogni strumento, i membri e i sostituti che lo suonano.", see: "add-a-deputy" },
     { term: "Attrezzatura personale", definition: "L’attrezzatura che un membro aggiunge come sua. Tutta la band la vede; la cambiano solo il proprietario e gli admin.", see: "add-gear" },
     { term: "Kit", definition: "Un insieme con un nome di oggetti della strumentazione da portare a un certo tipo di gig, come l’impianto per i club.", see: "gear-kits" },
-    { term: "Pronto", definition: "Un oggetto di un kit che può andare a un gig: disponibile o in uso, non in manutenzione né perso.", see: "gear-status" },
+    { term: "Pronto", definition: "Un oggetto di un kit che può andare a un gig: disponibile o in uso, non in riparazione né mancante.", see: "gear-status" },
   ],
 };
 

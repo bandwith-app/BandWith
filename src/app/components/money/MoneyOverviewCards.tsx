@@ -77,7 +77,7 @@ const Tile: React.FC<{ id: keyof OverviewTotals; label: string; value: number; t
   </div>
 );
 
-/** Booked · Collected · To collect · Musicians · Expenses · Net. */
+/** Booked · Collected · To collect · Musicians · Expenses · Expected profit. */
 export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: boolean }> = ({ overview, threeAcross }) => {
   const t = useT();
   const { totals } = overview;
@@ -85,18 +85,18 @@ export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: b
     <Card className="p-4 gap-3" data-testid="money-overview">
       <Head title={t('Money overview')} side={overview.year} />
       <dl className={cn('grid gap-2', threeAcross ? 'grid-cols-3' : 'grid-cols-2')}>
-        <Tile id="booked" label={t('Booked')} value={totals.booked} tone="accent" />
+        <Tile id="booked" label={t('Booked', { context: 'money' })} value={totals.booked} tone="accent" />
         <Tile id="collected" label={t('Collected')} value={totals.collected} />
         <Tile id="toCollect" label={t('To collect')} value={totals.toCollect} />
         <Tile id="musicians" label={t('Musicians')} value={totals.musicians} />
         <Tile id="expenses" label={t('Expenses')} value={totals.expenses} />
-        <Tile id="net" label={t('Net', { context: 'money' })} value={totals.net} tone={totals.net < 0 ? 'loss' : 'inverse'} />
+        <Tile id="net" label={t('Expected profit')} value={totals.net} tone={totals.net < 0 ? 'loss' : 'inverse'} />
       </dl>
       {overview.otherTotals.map((o) => (
         <OtherCurrencyTiles key={o.currency} totals={o} threeAcross={threeAcross} />
       ))}
       <p className="bw-body-sm text-muted-foreground">
-        {t('Gigs booked for {year}. Net = booked − musicians − expenses.', { year: overview.year })}
+        {t('Gigs dated in {year}, paid or not. Expected profit = booked − musicians − expenses, once everyone has paid and been paid.', { year: overview.year })}
         {totals.otherExpenses > 0
           ? ` ${t('Expenses: {gigs} on gigs, {other} for the band.', { gigs: overviewMoney(totals.gigExpenses), other: overviewMoney(totals.otherExpenses) })}`
           : ''}
@@ -113,12 +113,12 @@ const OtherCurrencyTiles: React.FC<{ totals: OtherCurrencyTotals; threeAcross?: 
     <section className="flex flex-col gap-2 min-w-0" data-testid={`money-other-${o.currency}`}>
       <h3 className="bw-label-sm text-muted-foreground">{t('Gigs in {currency}, not in the totals above', { currency: o.currency })}</h3>
       <dl className={cn('grid gap-2', threeAcross ? 'grid-cols-3' : 'grid-cols-2')}>
-        <Tile id="booked" label={t('Booked')} value={o.booked} {...tile} />
+        <Tile id="booked" label={t('Booked', { context: 'money' })} value={o.booked} {...tile} />
         <Tile id="collected" label={t('Collected')} value={o.collected} {...tile} />
         <Tile id="toCollect" label={t('To collect')} value={o.toCollect} {...tile} />
         <Tile id="musicians" label={t('Musicians')} value={o.musicians} {...tile} />
         <Tile id="expenses" label={t('Expenses')} value={o.expenses} {...tile} />
-        <Tile id="net" label={t('Net', { context: 'money' })} value={o.net} tone={o.net < 0 ? 'loss' : undefined} {...tile} />
+        <Tile id="net" label={t('Expected profit')} value={o.net} tone={o.net < 0 ? 'loss' : undefined} {...tile} />
       </dl>
     </section>
   );
@@ -380,7 +380,9 @@ export const MusicianTotalsCard: React.FC<{ musicians: MusicianYear[]; year: num
                 </div>
                 {!onlyOther && (
                   <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-                    {t('Paid {paid} · still to pay {due}', { paid: overviewMoney(m.paid), due: overviewMoney(m.due) })}
+                    {m.sent > 0
+                      ? t('Paid {paid} · sent, not confirmed {sent} · still to pay {due}', { paid: overviewMoney(m.paid), sent: overviewMoney(m.sent), due: overviewMoney(m.due) })
+                      : t('Paid {paid} · still to pay {due}', { paid: overviewMoney(m.paid), due: overviewMoney(m.due) })}
                   </p>
                 )}
                 {other && !onlyOther && (

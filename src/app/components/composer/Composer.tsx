@@ -14,6 +14,7 @@ import { IconButton, PillButton } from '@/app/components/bw';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useT } from '@/lib/i18n';
 import { useFocusTrap } from '@/lib/focusTrap';
+import { useToastClear } from '@/app/hooks/useToastClear';
 
 /** True when the wizard should open as a one-screen composer. */
 export function useComposerLayout(): { composer: boolean; landscape: boolean } {
@@ -168,7 +169,11 @@ export const ComposerPreview: React.FC<{
   className?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
-}> = ({ label, caption, className, children, footer }) => (
+}> = ({ label, caption, className, children, footer }) => {
+  // Held sideways its button rests at the bottom of the screen: the app's messages show above it.
+  const { landscape } = useComposerLayout();
+  const barRef = useToastClear();
+  return (
   <section
     className={cn('@container bg-card text-card-foreground rounded-[28px] p-5 flex flex-col gap-4 min-w-0', className)}
     aria-live="polite"
@@ -178,9 +183,10 @@ export const ComposerPreview: React.FC<{
       <span className="bw-label-xs text-muted-foreground truncate">{caption}</span>
     </div>
     {children}
-    {footer && <div className="mt-auto pt-2 flex flex-col gap-3">{footer}</div>}
+    {footer && <div ref={landscape ? barRef : undefined} className="mt-auto pt-2 flex flex-col gap-3">{footer}</div>}
   </section>
-);
+  );
+};
 
 /** ✓ Event & client — one line of the preview checklist. */
 export const ComposerCheck: React.FC<{ done: boolean; children: React.ReactNode }> = ({ done, children }) => (

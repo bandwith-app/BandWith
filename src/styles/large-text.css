@@ -1,0 +1,124 @@
+/* The phone's text at 130% or more (src/lib/textScale.ts sets the class and
+   --bw-text-scale). The sizes here are before the phone enlarges them: divided
+   by the scale, a size is what is seen. --longest: letters of the longest word.
+   An Android WebView with no container units (before 105) stays as it was. */
+@supports (width: 1cqi) {
+
+  /* ── Small words with no room to grow: up to 120-130%, as phones do in their tab bars ── */
+  .bw-large-text [data-held-size] {
+    font-size: calc(var(--held-size) * min(1, 1.2 / var(--bw-text-scale))) !important;
+  }
+  .bw-large-text [data-nav-tile] {
+    container-type: inline-size;
+  }
+  .bw-large-text [data-nav-tile] [data-nav-label] {
+    font-size: min(var(--held-size) * min(1, 1.3 / var(--bw-text-scale)), 100cqi / (var(--longest) * 0.61 * var(--bw-text-scale))) !important;
+  }
+  /* The phone's bar: each half shared by its two names by their length, the + in the middle. */
+  .bw-large-text [data-nav-half]:has([data-nav-tab]) {
+    container-type: inline-size;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+  }
+  .bw-large-text [data-nav-half] > [data-nav-tab] {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+  .bw-large-text [data-nav-tab] [data-nav-label] {
+    font-size: min(var(--held-size) * min(1, 1.3 / var(--bw-text-scale)), (100cqi - 12px) / (var(--side-letters) * 0.6 * var(--bw-text-scale))) !important;
+  }
+
+  /* ── Home's header: the band's name on up to two lines, the box as tall as its words ── */
+  .bw-large-text [data-home-head] {
+    container-type: inline-size;
+    height: auto !important;
+    min-height: 54px;
+  }
+  .bw-large-text [data-home-head] [data-head-part] {
+    height: auto !important;
+    transform: none !important;
+  }
+  .bw-large-text [data-home-head] [data-head-chevron] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  /* The arrow beside the name stays, as when the page is scrolled. The words are still in the button's name. */
+  .bw-large-text [data-home-head] [data-head-switch] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .bw-large-text [data-home-head] [data-head-name] {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2 !important;
+    overflow: hidden !important;
+    max-width: none;
+    overflow-wrap: break-word;
+    /* 38px seen, less for a long word, never under 16. */
+    font-size: calc(max(16px, min(38px, (100cqi - var(--head-room) - 24px) / (var(--longest) * 0.7))) / var(--bw-text-scale)) !important;
+  }
+
+  /* ── Home's "Coming up" ── */
+  .bw-large-text [data-coming-up-row] {
+    container-type: inline-size;
+  }
+  .bw-large-text [data-coming-up-row] [data-part="title"] {
+    overflow-wrap: break-word;
+    /* Less for a word longer than its line, never under the 19px of the normal text. */
+    font-size: max(19px / var(--bw-text-scale), min(19px, 100cqi / (var(--longest) * 0.66 * var(--bw-text-scale))));
+  }
+  .bw-large-text [data-coming-up-row] [data-part="words"] {
+    container-type: inline-size;
+  }
+  .bw-large-text [data-coming-up-row] [data-part="date"] {
+    width: auto;
+    min-width: 40px;
+  }
+  .bw-large-text [data-coming-up-row] [data-part="meta"] {
+    white-space: normal;
+    overflow: visible;
+  }
+  /* On a phone or in a column: the day over the title, the time or the fee under it. */
+  @container (max-width: 700px) {
+    .bw-large-text [data-coming-up-row] > button {
+      display: grid;
+      grid-template-columns: 4px minmax(0, 1fr);
+      gap: 6px 16px;
+    }
+    .bw-large-text [data-coming-up-row] [data-part="bar"] {
+      grid-area: 1 / 1 / span 3 / auto;
+    }
+    .bw-large-text [data-coming-up-row] [data-part="date"] {
+      grid-area: 1 / 2;
+      flex-direction: row;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .bw-large-text [data-coming-up-row] [data-part="words"] {
+      grid-area: 2 / 2;
+    }
+    .bw-large-text [data-coming-up-row] [data-part="value"] {
+      grid-area: 3 / 2;
+    }
+    .bw-large-text [data-coming-up-row] [data-part="arrow"] {
+      display: none;
+    }
+  }
+
+  /* ── Home's right side: the next date's title, 36px seen, less for a word longer than its line ── */
+  .bw-large-text [data-day-head] {
+    container-type: inline-size;
+  }
+  .bw-large-text [data-day-title] {
+    font-size: calc(min(36px, 100cqi / (var(--longest) * 0.7)) / var(--bw-text-scale)) !important;
+  }
+  /* Who is in and what is missing: one under the other. */
+  .bw-large-text [data-day-columns] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

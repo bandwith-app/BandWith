@@ -315,7 +315,8 @@ const safeJSON = (s: string) => {
   try {
     return JSON.parse(s);
   } catch {
-    return s;
+    // An array as Postgres writes it, "{a,b}".
+    return /^\{[^"]*\}$/.test(s) ? s.slice(1, -1).split(',').filter(Boolean) : s;
   }
 };
 
@@ -677,12 +678,13 @@ class DemoQuery implements PromiseLike<Result> {
           return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "notifications_answer_request_once"', details: null, hint: null }, count: null, status: 409, statusText: 'Conflict' };
         }
         // 317, 132: a song, setlist or rehearsal note sent twice (a reply lost) meets its own id, like the primary key.
-        if ((this.name === 'songs' || this.name === 'setlists' || this.name === 'rehearsal_notes') && rows.some((r) => t.some((x) => x.id === r.id))) {
+        if ((this.name === 'songs' || this.name === 'setlists' || this.name === 'rehearsal_notes' || this.name === 'inventory') && rows.some((r) => t.some((x) => x.id === r.id))) {
           return { data: null, error: { code: '23505', message: `duplicate key value violates unique constraint "${this.name}_pkey"`, details: null, hint: null }, count: null, status: 409, statusText: 'Conflict' };
         }
         if (this.name === 'song_suggestions') rows.forEach(fillSuggestion);
         if (this.name === 'rehearsal_notes') rows.forEach((r) => guardNote(r));
         rows.forEach((r) => demoPlanWrite(this.name, r));
+        if (this.name === 'bands') rows.forEach(demoBandCurrency);
         t.push(...rows);
         rows.forEach((r) => emitChange({ table: this.name, eventType: 'INSERT', new: clone(r), old: null }));
         // 108's trigger: a member's suggested song gets its suggestion row.
@@ -731,6 +733,7 @@ class DemoQuery implements PromiseLike<Result> {
           // so a 264 Undo taken before it sees the change.
           const stamp = Math.max(Date.now(), (Date.parse(String(before.updated_at ?? '')) || 0) + 1);
           Object.assign(r, this.payload, { updated_at: new Date(stamp).toISOString() });
+          if (this.name === 'bands' && this.payload && 'pricing_settings' in this.payload) demoBandCurrency(r);
           // 242 (F16): a contract keeps its first send date; a rider's new version clears it.
           if (this.name === 'contracts' && before.type !== 'rider' && before.sent_at) r.sent_at = before.sent_at;
           // 300: a rider's new version takes "changed after the venue agreed" off its gig's stage.
@@ -1678,6 +1681,12 @@ function demoNewBandGuard() {
   if (used + 1 > row.value) throw new DemoPlanLimit('bands_as_admin', used, row.value);
 }
 
+/** 077's trigger: the band's currency, which every member reads, follows its pricing settings. */
+function demoBandCurrency(row: Row) {
+  const code = (row.pricing_settings as { currency?: unknown } | null | undefined)?.currency;
+  if (typeof code === 'string' && code) row.pricing_currency = code;
+}
+
 /** 161's triggers as 217/218 left them, for the demo's writes. */
 function demoPlanWrite(name: string, row: Row, before?: Row) {
   if (name === 'bands' && !before) demoNewBandGuard();
@@ -2495,6 +2504,28 @@ const rpcOnline = (fn: string, args: Row = {}) => {
               purchase_date: i.purchase_date ?? null,
               purchase_price: i.purchase_price ?? null,
             }));
+      break;
+    }
+    // What is packed for a gig (310): the lineup and the admins tick, the latest tap wins.
+    case 'bw_gear_packed':
+    case 'bw_pack_gear': {
+      const ev = table('events').find((e) => e.id === args.p_event_id);
+      const may = !!ev?.band_id && (isDemoAdmin(ev.band_id) || table('event_members').some((m) => m.event_id === ev.id && m.user_id === demoUid() && !['declined', 'dropped_out', 'removed'].includes(m.status)));
+      const shown = ({ event_id: _gig, ...r }: Row) => ({ ...r, by_name: table('profiles').find((p) => p.id === r.changed_by)?.full_name ?? null });
+      const rows = table('event_gear_packed');
+      if (fn === 'bw_gear_packed') {
+        data = { may, rows: may ? rows.filter((r) => r.event_id === args.p_event_id).map(shown) : [] };
+        break;
+      }
+      if (!may) { error = { code: '42501', message: 'Only the lineup and the admins can pack for this gig' }; break; }
+      const at = new Date(Date.now() - Math.max(0, Number(args.p_ago_ms) || 0)).toISOString();
+      let row = rows.find((r) => r.event_id === args.p_event_id && r.inventory_id === args.p_inventory_id);
+      const next = { packed: !!args.p_packed, changed_by: demoUid(), changed_at: at, tap: Number(args.p_tap) || 0 };
+      if (!row) rows.push((row = { event_id: args.p_event_id, inventory_id: args.p_inventory_id, ...next }));
+      else if (row.changed_by === next.changed_by && row.tap && next.tap ? row.tap < next.tap : row.packed !== next.packed && row.changed_at <= at)
+        Object.assign(row, next, row.packed === next.packed ? { changed_at: row.changed_at } : {});
+      data = shown(row);
+      persist();
       break;
     }
     case 'bw_save_event_lineup': {
@@ -3707,6 +3738,11 @@ export const createDemoClient = () => {
   // e2e: another admin's change while a sheet is open, without a reload (a
   // reload closes it). The demo's own data, on this device only.
   (globalThis as { __bwDemoDb?: () => DemoDB }).__bwDemoDb = getDB;
+  // e2e: a bandmate's change arriving live, in a table the demo doesn't share between tabs.
+  (globalThis as { __bwDemoLive?: (c: DbChange) => void }).__bwDemoLive = (c) => {
+    applyRemote(c);
+    dbListeners.forEach((l) => l(c));
+  };
   return {
     from: (name: string) => new DemoQuery(name),
     rpc,

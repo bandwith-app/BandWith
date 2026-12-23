@@ -3,17 +3,20 @@
  * on the signed-in person, merged from data Home already has: their RSVPs,
  * possible gigs (date holds) to answer, payouts, rehearsal polls to vote on
  * (and proposals for admins), line-ups still waiting (admins), quotes with no
- * reply (admins) and songs to practise. Each item carries one action.
+ * reply (admins), to-dos given to them (one row per event, below every answer
+ * someone waits for) and songs to practise. Each item carries one action.
  * A quote accepted (246) comes first: admins "create the gig", members
  * "Date confirmed" (Got it).
  * Pure: no React, no fetching, no strings (the row formats them).
  */
+import { isQuoteExpired } from './quoteExpiry';
+import { occurrenceOn } from './recurrenceSkips';
 import { seriesEndingSoon } from './seriesEnds';
 
-export type TurnKind = 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
+export type TurnKind = 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
 
 /** Order of the kinds: answers others wait on first, then money, then the rest. */
-export const TURN_ORDER: TurnKind[] = ['accepted', 'confirmed', 'rsvp', 'hold', 'received', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
+export const TURN_ORDER: TurnKind[] = ['accepted', 'confirmed', 'rsvp', 'hold', 'received', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
 
 export interface TurnEvent {
   id: string;
@@ -29,7 +32,8 @@ export type TurnItem =
   | { kind: 'accepted'; id: string; quoteId: string; client: string; title: string; date: string | null; sortKey: string }
   // 246, members: the date of an accepted quote (day, time, place; no money), until Got it.
   | { kind: 'confirmed'; id: string; quoteId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
-  | { kind: 'rsvp'; id: string; event: TurnEvent; sortKey: string }
+  // possible: a gig not confirmed yet, an admin asked if they're free (members have a hold).
+  | { kind: 'rsvp'; id: string; event: TurnEvent; possible?: boolean; sortKey: string }
   | { kind: 'hold'; id: string; eventId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
   // currency: the gig's own (final total audit #4); absent: the band's.
   | { kind: 'payout'; id: string; eventId: string; title: string; date: string | null; total: number; people: number; locked?: boolean; sortKey: string; currency?: string }
@@ -47,9 +51,16 @@ export type TurnItem =
   // 250, admins: a residency's last night is two weeks away or less: extend?
   | { kind: 'residency_end'; id: string; seriesId: string; title: string; last: string; days: number; sortKey: string }
   | { kind: 'quote'; id: string; quoteId: string; title: string; client: string; days: number; sortKey: string }
+  // The to-dos given to me on one event: `first` is the one its page lights.
+  | { kind: 'todo'; id: string; event: TurnEvent; count: number; first: { id: string; title: string; due: string | null }; /** The first due day that has passed. */ late: string | null; sortKey: string }
   | { kind: 'practise'; id: string; songId: string; title: string; notes: number; lastDate: string; sortKey: string };
 
 export interface YourTurnInput {
+  /** The open to-dos given to this person in this band (useMyTodos), each with its event. */
+  todos?: Array<{
+    id: string; event_id: string; title: string; required?: boolean; due_date?: string | null;
+    event?: { title: string; date: string | null; type: string | null; status: string | null; repeats?: boolean; rule?: unknown };
+  }>;
   today: string; // YYYY-MM-DD
   now?: Date;
   userId?: string | null;
@@ -75,6 +86,8 @@ export interface YourTurnInput {
     venueName?: string | null;
   }>;
   lineups?: Record<string, { name: string; userId?: string; status?: string }[]>;
+  /** Gigs not confirmed yet, which `events` leaves out: only the person's own answer is taken from them. */
+  possible?: YourTurnInput['events'];
   holds?: Array<{ eventId: string; date: string; myAnswer: string | null; bandName?: string; place?: string; time?: string }>;
   payouts?: Array<{ eventId: string; title?: string | null; date?: string | null; total: number; payouts: unknown[]; locked?: boolean; currency?: string }>;
   /** Payouts sent and not confirmed (payoutsAwaiting): a member's own; for an admin, the musicians'. */
@@ -125,6 +138,20 @@ const addDays = (iso: string, n: number) => {
 const seriesOf = (e: YourTurnInput['events'][number]): string | undefined => e.series_id || e.seriesId || undefined;
 const daysBetween = (fromIso: string, to: Date) => Math.floor((to.getTime() - new Date(fromIso).getTime()) / 86_400_000);
 
+const OVER = new Set(['declined', 'rejected', 'expired', 'archived', 'cancelled']);
+/**
+ * The gigs not confirmed yet that still wait for answers: one whose quote was declined, or has expired,
+ * keeps its place in the calendar and asks nobody (the members' rule, `bw_date_hold_live`, 178).
+ */
+export function possibleGigs<E extends { id?: string | null; quote_id?: string | null }>(
+  events: E[],
+  quotes: Array<{ id?: string; status?: string | null; valid_until?: string | null; converted_to_event_id?: string | null }>,
+  today: string,
+): E[] {
+  const over = quotes.filter((q) => OVER.has(String(q.status || '').toLowerCase()) || isQuoteExpired(q.status, q.valid_until, today));
+  return events.filter((e) => !over.some((q) => (!!e.quote_id && q.id === e.quote_id) || (!!e.id && q.converted_to_event_id === e.id)));
+}
+
 export function yourTurn(input: YourTurnInput): TurnItem[] {
   const { today, userId, isAdmin } = input;
   const now = input.now ?? new Date(`${today}T12:00:00`);
@@ -162,6 +189,53 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
         sortKey: eventDay(e) || '9999',
       });
     }
+  }
+
+  // Asked if I'm free for a gig not confirmed yet: Notifications has it under "Needs your answer", so it is here too.
+  // A residency asks once here too.
+  const askedNights = new Set<string>();
+  for (const e of [...(input.possible ?? [])].sort((a, b) => eventDay(a).localeCompare(eventDay(b)))) {
+    const id = String(e.eventId || e.id || '');
+    const d = eventDay(e);
+    if (!userId || !id || seen.has(id) || (d && d < today) || ['cancelled', 'canceled'].includes(String(e.status || '').toLowerCase())) continue;
+    if (input.lineups?.[id]?.find((m) => m.userId === userId)?.status !== 'pending' || input.holds?.some((h) => h.eventId === id)) continue;
+    seen.add(id);
+    const sid = seriesOf(e);
+    if (sid && askedNights.has(sid)) continue;
+    if (sid) askedNights.add(sid);
+    items.push({ kind: 'rsvp', id: `rsvp-${id}`, event: { id, title: e.title || '', date: d || null, type: typeOf(e), ...(sid ? { seriesId: sid } : {}) }, possible: true, sortKey: d || '9999' });
+  }
+
+  // To-dos given to me: one row per event, its Required ones first (as on its page).
+  const todosOf = new Map<string, NonNullable<YourTurnInput['todos']>>();
+  for (const x of input.todos ?? []) todosOf.set(x.event_id, [...(todosOf.get(x.event_id) ?? []), x]);
+  for (const [id, all] of todosOf) {
+    const e = upcoming.find((u) => u.id === id)?.e;
+    // A personal gig's page has no to-dos; one a member said no to doesn't open.
+    if (e && typeOf(e) === 'personal') continue;
+    if (!isAdmin && input.lineups?.[id]?.some((m) => m.userId === userId && m.status === 'declined')) continue;
+    const of = all[0].event;
+    // Not in this list: not confirmed yet, I'm not in its lineup, or over. Then only what was for
+    // after it ("Send the invoice") stays, until it is done.
+    if (!e && (!of || ['cancelled', 'canceled'].includes(String(of.status || '').toLowerCase()))) continue;
+    const date = e ? eventDay(e) || null : occurrenceOn({ date: of!.date, is_recurring: of!.repeats, recurrence_rule: of!.rule }, null, today)?.date ?? of!.date;
+    const ahead = !!e || !date || date >= today;
+    const list = ahead ? all : all.filter((x) => {
+      const due = day(x.due_date);
+      return !!due && (due >= today || (!of!.repeats && due > of!.date!));
+    });
+    if (!list.length) continue;
+    const first = list.find((x) => x.required) ?? list[0];
+    items.push({
+      kind: 'todo',
+      id: `todo-${id}`,
+      event: { id, title: (e ? e.title : of!.title) || '', date, type: e ? typeOf(e) : of!.type === 'rehearsal' ? 'rehearsal' : 'gig' },
+      count: list.length,
+      first: { id: first.id, title: first.title, due: day(first.due_date) || null },
+      late: list.map((x) => day(x.due_date)).filter((d): d is string => !!d && d < today).sort()[0] ?? null,
+      // What is due first, first: a late one is on top.
+      sortKey: list.map((x) => day(x.due_date) || date || '9999').sort()[0],
+    });
   }
 
   // A quote accepted (246): the admins make the gig, the members take note.

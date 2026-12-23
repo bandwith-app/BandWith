@@ -18,6 +18,8 @@ export interface TemplateTask {
   /** Days before (<0) / after (>0) the event. Older rows may not have it. */
   dueOffset?: number;
   required?: boolean;
+  /** Who does it each time (user ids). Whoever has left the band by then is skipped. */
+  who?: string[];
 }
 
 export interface TaskTemplate {
@@ -65,6 +67,7 @@ export const normalizeTemplate = (row: any): TaskTemplate => ({
     title: builtinText(task?.title ?? ''),
     dueOffset: task?.dueOffset ?? task?.due_offset ?? undefined,
     required: task?.required ?? false,
+    ...(Array.isArray(task?.who) && task.who.length > 0 ? { who: task.who.filter((id: unknown) => typeof id === 'string') } : {}),
   })),
 });
 
@@ -77,6 +80,7 @@ const toRow = (input: TemplateInput) => ({
     title: task.title,
     ...(task.dueOffset != null ? { dueOffset: task.dueOffset } : {}),
     required: !!task.required,
+    ...(task.who?.length ? { who: task.who } : {}),
   })),
 });
 
@@ -102,13 +106,76 @@ export async function createTemplate(bandId: string, input: TemplateInput, isDef
   return { data: normalizeTemplate(data), error: null };
 }
 
-export async function updateTemplate(id: string, input: TemplateInput): Promise<Result<TaskTemplate>> {
-  if (!input.name.trim()) return { data: null, error: new UserError(t('Give the template a name.')) };
-  const { data, error } = await supabase.from('task_templates').update(toRow(input)).eq('id', id).select();
-  if (error) return { data: null, error: asError(error, t('Could not save the template.')) };
-  const row = Array.isArray(data) ? data[0] : data;
-  if (!row) return { data: null, error: new RefusedError(noRowsMessage()) };
-  return { data: normalizeTemplate(row), error: null };
+const taskKey = (task: TemplateTask) => JSON.stringify([task.title.trim(), task.dueOffset ?? null, !!task.required, task.who ?? []]);
+
+/**
+ * My changes on the list as the band has it now. `base`: the list my form began from. What I left
+ * alone keeps the others' version, what they added stays, what one of us took out is out (unless
+ * the other changed it meanwhile).
+ */
+export function mergeList(base: TemplateInput, mine: TemplateInput, theirs: TemplateInput): TemplateInput {
+  const pick = <T,>(b: T, m: T, o: T): T => (JSON.stringify(m) === JSON.stringify(b) ? o : m);
+  const was = new Map(base.tasks.map((task) => [task.id, task]));
+  const now = new Map(theirs.tasks.map((task) => [task.id, task]));
+  const kept = mine.tasks.flatMap((task): TemplateTask[] => {
+    const b = was.get(task.id);
+    const o = now.get(task.id);
+    if (!b) return [task];
+    if (!o) return taskKey(task) === taskKey(b) ? [] : [task];
+    return [{
+      id: task.id,
+      title: pick(b.title.trim(), task.title.trim(), o.title.trim()),
+      dueOffset: pick(b.dueOffset ?? null, task.dueOffset ?? null, o.dueOffset ?? null) ?? undefined,
+      required: pick(!!b.required, !!task.required, !!o.required),
+      who: pick(b.who ?? [], task.who ?? [], o.who ?? []),
+    }];
+  });
+  const have = new Set(kept.map((task) => task.id));
+  const added = theirs.tasks.filter((task) => {
+    const b = was.get(task.id);
+    return !have.has(task.id) && (!b || taskKey(task) !== taskKey(b));
+  });
+  // My order when I moved something, theirs otherwise.
+  const order = (list: TemplateTask[]) => list.filter((task) => was.has(task.id)).map((task) => task.id).join();
+  const all = [...kept, ...added];
+  const moved = order(mine.tasks) !== base.tasks.filter((task) => mine.tasks.some((x) => x.id === task.id)).map((task) => task.id).join();
+  if (!moved) {
+    const at = new Map(theirs.tasks.map((task, i) => [task.id, i]));
+    all.sort((a, b) => (at.get(a.id) ?? theirs.tasks.length) - (at.get(b.id) ?? theirs.tasks.length));
+  }
+  return {
+    name: pick(base.name.trim(), mine.name.trim(), theirs.name.trim()),
+    description: pick((base.description ?? '').trim(), (mine.description ?? '').trim(), (theirs.description ?? '').trim()),
+    category: pick(base.category, mine.category, theirs.category),
+    tasks: all,
+  };
+}
+
+/** `base`: the list the form began from; another admin's changes since are kept (mergeList). */
+export async function updateTemplate(id: string, mine: TemplateInput, base?: TemplateInput): Promise<Result<TaskTemplate>> {
+  if (!mine.name.trim()) return { data: null, error: new UserError(t('Give the template a name.')) };
+  let seen: string | null | undefined;
+  for (let tries = 0; ; tries += 1) {
+    let input = mine;
+    let at: string | null = null;
+    if (base) {
+      const now = await supabase.from('task_templates').select('*').eq('id', id);
+      if (now.error) return { data: null, error: asError(now.error, t('Could not save the template.')) };
+      const row = now.data?.[0];
+      if (row) input = mergeList(base, mine, normalizeTemplate(row));
+      at = row?.updated_at ?? null;
+    }
+    // Only over the list just read; the last try goes whatever happened.
+    const guarded = !!at && at !== seen && tries < 4;
+    const write = supabase.from('task_templates').update(toRow(input)).eq('id', id);
+    const { data, error } = await (guarded ? write.eq('updated_at', at!) : write).select();
+    if (error) return { data: null, error: asError(error, t('Could not save the template.')) };
+    const row = Array.isArray(data) ? data[0] : data;
+    if (row) return { data: normalizeTemplate(row), error: null };
+    // Saved by someone else since: again on theirs. The same list, and still no: not mine to change.
+    if (!guarded) return { data: null, error: new RefusedError(noRowsMessage()) };
+    seen = at;
+  }
 }
 
 /** Inserts a copy named "… (Copy)"; copies are never defaults. */
@@ -126,6 +193,27 @@ export async function deleteTemplate(id: string): Promise<{ error: Error | null 
   if (!data || (Array.isArray(data) && data.length === 0)) return { error: new RefusedError(noRowsMessage()) };
   return { error: null };
 }
+
+/** A list's to-dos for one gig: given to whoever of theirs is among `people`. */
+export const listTodos = (list: Pick<TaskTemplate, 'tasks'>, people: { id: string }[]): { title: string; dueOffset?: number; required: boolean; assigneeIds: string[] }[] => {
+  const here = new Set(people.map((p) => p.id));
+  return list.tasks
+    .filter((task) => task.title?.trim())
+    .map((task) => ({ title: task.title.trim(), dueOffset: task.dueOffset, required: !!task.required, assigneeIds: (task.who ?? []).filter((id) => here.has(id)) }));
+};
+
+/** The other way: a gig's to-dos as a list, their days counted from the gig's. */
+export const listFromTodos = (
+  tasks: { title: string; due_date: string | null; required: boolean; assignee_ids: string[] }[],
+  eventDate: string | null,
+): TemplateTask[] =>
+  tasks.map((task) => ({
+    id: crypto.randomUUID(),
+    title: task.title,
+    required: task.required,
+    ...(task.due_date && eventDate ? { dueOffset: Math.round((Date.parse(task.due_date) - Date.parse(eventDate)) / 86_400_000) } : {}),
+    ...(task.assignee_ids.length > 0 ? { who: task.assignee_ids } : {}),
+  }));
 
 /** Starter set offered to bands with no templates. Inserted for real, tagged Default. */
 export const STARTER_TEMPLATES: TemplateInput[] = [
@@ -178,6 +266,10 @@ export const STARTER_TEMPLATES: TemplateInput[] = [
     ],
   },
 ];
+
+/** The starter set as lists to use at once, for a band that has none (nothing is saved). */
+export const starterLists = (bandId: string): TaskTemplate[] =>
+  STARTER_TEMPLATES.map((tpl, i) => normalizeTemplate({ ...tpl, id: `starter-${i}`, band_id: bandId, is_default: true }));
 
 export async function insertStarterTemplates(bandId: string): Promise<Result<TaskTemplate[]>> {
   const { data, error } = await supabase

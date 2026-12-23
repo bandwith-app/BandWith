@@ -39,10 +39,9 @@ import { useMoveAfterSave, type WaitingMove } from '@/app/hooks/useMoveAfterSave
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 
-import { TaskAssignees } from '@/app/components/tasks/TaskAssignees';
-import { RehearsalAddTaskModal } from './RehearsalAddTaskModal';
+import { FormTodos, useFormUndo } from '@/app/components/tasks/FormTodos';
+import type { FormTodo } from '@/lib/todos';
 import { RehearsalSetlistEditorModal } from './RehearsalSetlistEditorModal';
-import { RehearsalTaskDetailModal } from './RehearsalTaskDetailModal';
 import { RehearsalReviewSetlistModal } from './RehearsalReviewSetlistModal';
 import { RehearsalSubsCard } from './RehearsalSubsCard';
 import { SavedSetlistPicker } from './SavedSetlistPicker';
@@ -51,6 +50,7 @@ import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { personName, personInitials } from '@/lib/personName';
 import { parseGenres } from '@/lib/songGenres';
 import { t, useT, intlLocale, getLocale } from '@/lib/i18n';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { builtinText } from '@/lib/i18n/builtins';
 import { ComposerCard, ComposerCheck, ComposerPreview, ComposerShell, Segmented as ComposerSegmented, useComposerLayout } from '@/app/components/composer/Composer';
 import { useBandFreeDays, useBandFreeSlots } from '@/lib/bandAvailability';
@@ -71,13 +71,6 @@ import { SeriesEndsField } from '@/app/components/series/SeriesEndsField';
 import { recentRehearsalPlaces, type PlaceSourceEvent } from '@/lib/rehearsalPlaces';
 import { FitText, FIT } from '@/app/components/bw/FitText';
 import { listGigSubsForRehearsal } from '@/lib/services/rehearsalSubs';
-
-interface TaskTemplateDB {
-  id: string;
-  name: string;
-  category: string;
-  tasks: { id: string; title: string; dueOffset: number; required: boolean }[];
-}
 
 /** The gig's booked subs, when the picker had not read them yet; none if they can't be read now. */
 const bookedSubIds = async (gigId: string): Promise<string[]> => {
@@ -170,7 +163,7 @@ interface Props {
   /** Reopen an unfinished "New rehearsal" saved as a draft (lib/wizardDrafts). */
   draft?: EventDraft | null;
   /** To-dos to start with (a to-do list template). */
-  initialTasks?: { title: string; templateId?: string; dueOffset?: number; required?: boolean }[];
+  initialTasks?: { title: string; templateId?: string; dueOffset?: number; required?: boolean; who?: string[] }[];
   /** The day picked in Calendar ("Add rehearsal" on an empty date), YYYY-MM-DD (audit 05 #12). */
   initialDate?: string;
   /** "Add a rehearsal" on a gig (190): the gig, its lineup and songs to start from. */
@@ -378,6 +371,8 @@ const RehearsalAccordionCard: React.FC<{
 
 export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate, forGig }) => {
   const t = useT();
+  // A message ("Practice stopped · Resume") shows above its buttons.
+  const barRef = useToastClear();
   const pickerEvents = useMemo(
     () => toDatePickerEvents(existingEvents, editingEvent?.eventId),
     [existingEvents, editingEvent?.eventId]
@@ -422,11 +417,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   }, [currentUserId, realMembers]);
 
   // Modal state
-  const [isAddTaskModalOpen, setIsAddTaskModalOpen] = useState(false);
   const [isSetlistEditorOpen, setIsSetlistEditorOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<SetlistTemplate | null>(null);
-  const [isTaskDetailOpen, setIsTaskDetailOpen] = useState(false);
-  const [editingTask, setEditingTask] = useState<RehearsalTask | null>(null);
   const [isReviewSetlistOpen, setIsReviewSetlistOpen] = useState(false);
   const [isSetlistConfirmed, setIsSetlistConfirmed] = useState(false);
 
@@ -452,22 +444,15 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     };
   }, [editSetlistId]);
   const songsInSetlistSheet = !!editSetlistId && !savedSetlistEmpty;
-  const [taskTemplatesDB, setTaskTemplatesDB] = useState<TaskTemplateDB[]>([]);
 
   useEffect(() => {
     if (!selectedBand?.id) return;
     let live = true;
     const fetchSongData = async () => {
-      const [lib, taskTplRes] = await Promise.all([
-        loadRehearsalLibrary(selectedBand.id),
-        supabase.from('task_templates').select('*').eq('band_id', selectedBand.id).order('created_at', { ascending: false }),
-      ]);
+      const lib = await loadRehearsalLibrary(selectedBand.id);
       if (!live) return;
       setLibrary(lib.songs.map(dbSongToRehearsalSong));
       setTemplates(lib.setlists.map(({ setlist, songIds }) => dbSetlistToTemplate(setlist, songIds)));
-      if (taskTplRes.data) {
-        setTaskTemplatesDB(taskTplRes.data);
-      }
     };
     fetchSongData();
     return () => {
@@ -482,7 +467,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const [isRosterExpanded, setIsRosterExpanded] = useState(false);
   const [isSetlistExpanded, setIsSetlistExpanded] = useState(false);
   const [isTasksExpanded, setIsTasksExpanded] = useState(false);
-  const [newTaskText, setNewTaskText] = useState('');
+  const [newTaskText, setNewTaskText] = useState<string>(() => (typeof ds?.newTaskText === 'string' ? ds.newTaskText : ''));
 
   // "Every 2 weeks" is weekly with interval 2: read as such, or a new date saved it as weekly.
   const initialRecurrence: RecurrenceType = recurrenceOf((editingEvent as any)?.is_recurring, (editingEvent as any)?.recurrence_rule);
@@ -500,7 +485,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             id: `task-tpl-${stamp}-${i}`,
             text: t.title.trim(),
             completed: false,
-            assignedTo: ['all'],
+            assignedTo: t.who?.length ? t.who : ['all'],
             type: 'prepare' as const,
             dueOffset: t.dueOffset,
             required: !!t.required,
@@ -728,7 +713,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
 
   // ── Drafts ──────────────────────────────────────────────────
   // What the user typed (the roster and the duration fill in by themselves).
-  const typedSnapshot = JSON.stringify({ ...data, members: undefined, duration: undefined, endTime });
+  const typedSnapshot = JSON.stringify({ ...data, members: undefined, duration: undefined, endTime, newTaskText: newTaskText.trim() });
   const baselineRef = useRef<string | null>(null);
   if (baselineRef.current === null) baselineRef.current = typedSnapshot;
   const initialDateRef = useRef(data.date);
@@ -782,7 +767,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       date: dated ? data.date : undefined,
       venue: data.location || undefined,
       eventType: 'rehearsal',
-      state: { step, wizard: CREATE_WIZARD_LAYOUT, data, endTime, dated },
+      state: { step, wizard: CREATE_WIZARD_LAYOUT, data, endTime, dated, newTaskText },
     }) !== null;
   };
 
@@ -1126,22 +1111,6 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   };
 
   // Task logic
-  const openTaskEdit = (task: RehearsalTask) => {
-    setEditingTask(task);
-    setIsTaskDetailOpen(true);
-  };
-
-  const handleSaveTask = (updatedTask: RehearsalTask) => {
-    setData(prev => ({
-      ...prev,
-      tasks: prev.tasks.map(t => t.id === updatedTask.id ? updatedTask : t)
-    }));
-  };
-
-  const handleDeleteTask = (taskId: string) => {
-    setData(prev => ({ ...prev, tasks: prev.tasks.filter(t => t.id !== taskId) }));
-  };
-
   const makeTask = (text: string): RehearsalTask => ({
     id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     text,
@@ -1149,54 +1118,44 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     assignedTo: ['all'],
     type: 'prepare'
   });
-  const handleAddQuickTask = (text: string) => {
-    const newTask = makeTask(text);
-    setData(prev => ({ ...prev, tasks: [...prev.tasks, newTask] }));
-  };
-
-  const handleAddNewTask = () => {
-    if (!newTaskText.trim()) return;
-    handleAddQuickTask(newTaskText.trim());
-    setNewTaskText('');
-  };
-
-  // "Who does it?" on each task (235): the band's members ('all' = nobody in particular).
+  // Added as the to-do's words, so it is saved in the language it is shown in.
+  const suggestions = [t('Bring chord charts'), t('Set up PA early'), t('Record audio'), t('Review bridge vocal harmonies'), t('Bring spare cables')]
+    .filter(words => !data.tasks.some(task => task.text === words));
+  const tasksText = (n: number) => (n === 1 ? t('{count} to-do', { count: n }) : t('{count} to-dos', { count: n }));
   const taskPeople = useMemo(() => data.members.filter(m => m.id).map(m => ({ id: m.id, name: m.name })), [data.members]);
-  const setTaskPeople = (taskId: string, ids: string[]) =>
-    setData(prev => ({ ...prev, tasks: prev.tasks.map(x => (x.id === taskId ? { ...x, assignedTo: ids.length ? ids : ['all'] } : x)) }));
-  const renderTaskRows = () => (
-    <ul className="flex flex-col gap-2">
-      {data.tasks.map(task => (
-        <li key={task.id} className="flex flex-col gap-2 pl-4 pr-1 py-2 rounded-[16px] bg-background">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="flex-1 min-w-0 bw-body-md truncate">{task.text}</span>
-            {task.required && <Tag variant="accent">{t('Required')}</Tag>}
-            <IconButton label={t('Delete task {task}', { task: task.text })} icon={<X />} variant="ghost" size="sm" onClick={() => handleDeleteTask(task.id)} />
-          </div>
-          <TaskAssignees
-            task={task.text}
-            people={taskPeople}
-            value={task.assignedTo.filter(id => id !== 'all')}
-            onChange={(ids) => setTaskPeople(task.id, ids)}
-            className="pb-1"
-          />
-        </li>
-      ))}
-    </ul>
+  const taskRow = (task: RehearsalTask): FormTodo => ({
+    key: task.id, title: task.text, who: task.assignedTo.filter(id => id !== 'all'), offset: task.dueOffset ?? null, due: task.dueDate ?? null, required: !!task.required,
+  });
+  /** The same to-do block as on the rehearsal's page; saved with the form. */
+  const todoUndo = useFormUndo();
+  const renderTodos = (bare = true, quick?: string[]) => (
+    <FormTodos
+      undo={todoUndo}
+      todos={data.tasks.map(taskRow)}
+      onTodos={(change) =>
+        setData(prev => {
+          const was = new Map(prev.tasks.map(task => [task.id, task]));
+          return {
+            ...prev,
+            tasks: change(prev.tasks.map(taskRow)).map(({ key, title, who, offset, due, required }) => ({
+              ...(was.get(key) ?? { completed: false, type: 'prepare' as const }),
+              id: key, text: title, assignedTo: who.length ? who : ['all'], dueOffset: offset ?? undefined, dueDate: due ?? null, required: !!required,
+            })),
+          };
+        })
+      }
+      people={taskPeople}
+      meId={currentUserId}
+      eventDate={data.date || null}
+      bandId={selectedBand?.id}
+      text={newTaskText}
+      onText={setNewTaskText}
+      hint={isEditing ? t('Add new ones here. Those already written are on the rehearsal’s page.') : undefined}
+      bare={bare}
+      activeColor={activeAccentColor}
+      quick={quick}
+    />
   );
-
-  const loadTaskTemplate = (tpl: TaskTemplateDB) => {
-    const loaded: RehearsalTask[] = tpl.tasks.map((t, i) => ({
-      id: `task-${Date.now()}-${i}`,
-      text: t.title,
-      completed: false,
-      assignedTo: ['all'],
-      type: t.required ? 'prepare' as const : 'other' as const,
-      dueOffset: t.dueOffset,
-      required: !!t.required,
-    }));
-    setData(prev => ({ ...prev, tasks: [...prev.tasks, ...loaded] }));
-  };
 
   // ── Shared field groups ───────────────────────────────────
 
@@ -1242,13 +1201,6 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     location: t('location'),
     date: t('date'),
     title: t('title'),
-  };
-  const taskTypeText: Record<string, string> = {
-    study: t('study'),
-    bring: t('bring'),
-    fix: t('fix'),
-    prepare: t('prepare'),
-    other: t('other'),
   };
 
   // Who comes: everyone (no picks), the people picked, or nobody yet (106).
@@ -1706,62 +1658,11 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           isOpen={isTasksExpanded}
           onToggle={() => setIsTasksExpanded(!isTasksExpanded)}
           icon={<CheckSquare />}
-          title={t('Prep tasks')}
+          title={t('Prep to-dos')}
           optional
-          summary={
-            data.tasks.length === 0
-              ? t('No tasks yet')
-              : data.tasks.length === 1
-                ? t('{count} task assigned', { count: data.tasks.length })
-                : t('{count} tasks assigned', { count: data.tasks.length })
-          }
+          summary={data.tasks.length === 0 ? t('None yet') : tasksText(data.tasks.length)}
         >
-          <div className="flex flex-col gap-2">
-            <span className="bw-label-sm text-muted-foreground">{t('Quick add')}</span>
-            <div className="flex flex-wrap gap-2">
-              {/* The suggestion is added as the task text, so it is saved in the language it is shown in. */}
-              {[
-                t('Bring chord charts'),
-                t('Set up PA early'),
-                t('Record audio'),
-                t('Review bridge vocal harmonies'),
-                t('Bring spare cables'),
-              ].map(suggestion => (
-                <Selector key={suggestion} selected={false} onClick={() => handleAddQuickTask(suggestion)}>
-                  + {suggestion}
-                </Selector>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <PillField
-              label={t('New task')}
-              hideLabel
-              className="flex-1"
-              value={newTaskText}
-              onChange={e => setNewTaskText(e.target.value)}
-              onKeyDown={e => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAddNewTask();
-                }
-              }}
-              placeholder={t('Add a preparation task…')}
-            />
-            <PillButton variant="dark" size="md" fullWidth={false} onClick={handleAddNewTask} disabled={!newTaskText.trim()}>
-              {t('Add')}
-            </PillButton>
-          </div>
-
-          {data.tasks.length > 0 ? (
-            <div className="flex flex-col gap-2">
-              <span className="bw-label-sm text-muted-foreground">{t('Band tasks')} · {data.tasks.length}</span>
-              {renderTaskRows()}
-            </div>
-          ) : (
-            <p className="bw-body-sm text-muted-foreground">{t('Add action items for the band to prepare ahead of time.')}</p>
-          )}
+          {renderTodos(true, suggestions)}
         </RehearsalAccordionCard>
 
         {/* Summary, last (96): the rehearsal as it will be saved, right above Create. */}
@@ -2082,8 +1983,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           isOpen={!!expandedEditSections.prep_tasks}
           onToggle={() => toggleEditSection('prep_tasks')}
           stepNumber="05"
-          title={t('Gear & tasks')}
-          summary={`${data.tasks.length === 1 ? t('{count} task', { count: data.tasks.length }) : t('{count} tasks', { count: data.tasks.length })} · ${t('{checked} of {total} gear checked', { checked: checklistChecked.size, total: data.defaultChecklist.length })}`}
+          title={t('Gear & to-dos')}
+          summary={`${tasksText(data.tasks.length)} · ${t('{checked} of {total} gear checked', { checked: checklistChecked.size, total: data.defaultChecklist.length })}`}
         >
           <div className="flex flex-col gap-2">
             <span className="bw-label-sm text-muted-foreground">{t('My gear checklist')}</span>
@@ -2114,44 +2015,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           </div>
 
           <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-3">
-              <span className="bw-label-sm text-muted-foreground">{t('Tasks')} · {data.tasks.length}</span>
-              <PillButton variant="ghost" size="sm" fullWidth={false} className="-mr-3" icon={<Plus className="w-4 h-4" />} onClick={() => setIsAddTaskModalOpen(true)}>
-                {t('Add task')}
-              </PillButton>
-            </div>
-
-            {taskTemplatesDB.length > 0 && data.tasks.length === 0 && (
-              <div className="flex flex-col gap-2">
-                <span className="bw-label-sm text-muted-foreground">{t('Load template')}</span>
-                <div className="flex flex-wrap gap-2">
-                  {taskTemplatesDB.map(tpl => (
-                    <Selector key={tpl.id} selected={false} onClick={() => loadTaskTemplate(tpl)}>
-                      {tpl.name}
-                    </Selector>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <ul className="flex flex-col gap-2">
-              {data.tasks.map(task => (
-                <li key={task.id}>
-                  <button
-                    type="button"
-                    onClick={() => openTaskEdit(task)}
-                    className="w-full flex items-center gap-3 p-4 rounded-[16px] bg-background text-left cursor-pointer"
-                  >
-                    <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                      <span className="bw-body-md truncate">{task.text}</span>
-                      <span className="bw-label-xs text-muted-foreground">{taskTypeText[task.type] ?? task.type}</span>
-                    </span>
-                    <DotCheck checked={task.completed} className={task.completed ? 'text-foreground' : 'text-muted-foreground'} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {data.tasks.length === 0 && <p className="bw-body-sm text-muted-foreground">{t('No tasks assigned yet.')}</p>}
+            <span className="bw-label-sm text-muted-foreground">{t('To-dos')}</span>
+            {renderTodos()}
           </div>
         </RehearsalAccordionCard>
       </div>
@@ -2180,13 +2045,6 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       >
         <p className="bw-body text-muted-foreground">{t('Only this date leaves the series as a one-off; the other dates stay as they are.')}</p>
       </BwSheet>
-      <RehearsalAddTaskModal
-        isOpen={isAddTaskModalOpen}
-        onClose={() => setIsAddTaskModalOpen(false)}
-        members={data.members}
-        songs={data.setlist}
-        onAdd={(task) => setData(prev => ({ ...prev, tasks: [...prev.tasks, task] }))}
-      />
       <RehearsalSetlistEditorModal
         isOpen={isSetlistEditorOpen}
         onClose={() => setIsSetlistEditorOpen(false)}
@@ -2201,14 +2059,6 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             setLibrary(prev => [song, ...prev]);
           }
         }}
-      />
-      <RehearsalTaskDetailModal
-        isOpen={isTaskDetailOpen}
-        onClose={() => setIsTaskDetailOpen(false)}
-        task={editingTask}
-        members={data.members}
-        onSave={handleSaveTask}
-        onDelete={handleDeleteTask}
       />
       <RehearsalReviewSetlistModal
         isOpen={isReviewSetlistOpen}
@@ -2516,7 +2366,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     const focusCard = (
       <ComposerCard
         n={4}
-        title={t('Focus, note & tasks')}
+        title={t('Focus, note & to-dos')}
         done={data.setlist.length > 0 || data.tasks.length > 0 || !!data.notes?.trim()}
       >
         <div className="flex flex-col gap-2">
@@ -2555,26 +2405,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             className="w-full rounded-[24px] bg-field border border-border px-4 py-3 bw-body-md text-foreground placeholder:text-muted-foreground/60 outline-none resize-none focus:border-2 focus:border-foreground"
           />
         </div>
-        <div className="flex items-center gap-2">
-          <PillField
-            label={t('New task')}
-            hideLabel
-            className="flex-1"
-            value={newTaskText}
-            onChange={e => setNewTaskText(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                handleAddNewTask();
-              }
-            }}
-            placeholder={t('Add a preparation task…')}
-          />
-          <PillButton variant="dark" size="md" fullWidth={false} onClick={handleAddNewTask} disabled={!newTaskText.trim()}>
-            {t('Add')}
-          </PillButton>
+        <div className="flex flex-col gap-2">
+          <span className="bw-label-xs text-muted-foreground">{t('To-dos')}</span>
+          {renderTodos()}
         </div>
-        {data.tasks.length > 0 && renderTaskRows()}
       </ComposerCard>
     );
 
@@ -2780,7 +2614,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           </PeekingScrollContainer>
 
           {/* CTA bar */}
-          <div className="bw-edit-cta shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          <div ref={barRef} className="bw-edit-cta shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
             {accountErrorLine}
             <div className="grid grid-cols-[2fr_3fr] gap-3">
               <PillButton variant="outline" onClick={requestEditClose}>
@@ -2850,7 +2684,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         </PeekingScrollContainer>
 
         {/* CTA bar */}
-        <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           {step === STEPS.length - 1 && (
             <p className="bw-body-sm text-muted-foreground pb-3">{whoIsToldLine}</p>
           )}

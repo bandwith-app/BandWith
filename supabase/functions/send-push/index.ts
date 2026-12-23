@@ -3,7 +3,7 @@ import { accountTagged, clientPushData, fcmAccountGates, gatedFcmMessage } from 
 import { adminClient, chatRecipients, HttpError, requireCaller } from '../_shared/auth.ts';
 import { callerDeletionRefusal, pushActorBeingDeleted } from '../_shared/deletion-gate.ts';
 import { apnsExpiration, localizePushLabel, pushCollapseId, pushLanguage, pushThreadId, withBandName } from '../_shared/push-labels.ts';
-import { isSilentRequest, silentApns, silentFcmMessage } from '../_shared/push-silent.ts';
+import { iconNumbersTaken, iconNumberTokens, isSilentRequest, silentApns, silentFcmMessage, type IconCount } from '../_shared/push-silent.ts';
 import {
   CHAT_PUSH_CHANNEL,
   CHAT_PUSH_WINDOW_MS,
@@ -193,7 +193,7 @@ async function sendToAPNs(
   data = clientPushData(data);
   try {
     let jwt = await generateAPNsJWT();
-    const quiet = silent ? silentApns(data ?? {}) : null;
+    const quiet = silent ? silentApns(data ?? {}, badge) : null;
     const alert: Record<string, string> = { title, body };
     if (subtitle) {
       alert.subtitle = subtitle;
@@ -974,7 +974,7 @@ Deno.serve(async (req: Request) => {
       tokens.splice(0, tokens.length);
     }
 
-    // Per recipient: the icon badge is their own unread count (a band message
+    // Per recipient: the icon badge is their own number (a band message
     // used to set everyone's to 1), and the subtitle label is in their language.
     const tokenUserIds: string[] = [...new Set(tokens.map((tk: any) => String(tk.user_id)))];
     // Android tokens that check the signed-in account on the phone (184) get
@@ -982,17 +982,27 @@ Deno.serve(async (req: Request) => {
     const fcmGates = fcmAccountGates(tokens);
     const sendToFCM = (deviceToken: string, ...rest: FcmRest) => sendFcmMessage(fcmGates.get(deviceToken), deviceToken, ...rest);
     const badgeByUser = new Map<string, number>();
+    // What goes on each icon, written down once Apple took it (309).
+    const counts = new Map<string, IconCount>();
+    // The icon's number going down: counted again now, a push may have raised it since the job looked.
+    const iconOnly = silent && data?.kind === 'icon_number';
+    if (iconOnly) {
+      const { data: due, error: dueError } = await supabase.rpc('bw_icon_number_due', { p_user: ringIds[0] });
+      if (dueError) console.error('[send-push] icon number due:', dueError.message);
+      const rows = (due ?? []) as IconCount[];
+      rows.forEach((row) => counts.set(String(row.token_id), row));
+      tokens.splice(0, tokens.length, ...iconNumberTokens(tokens as any[], rows, data));
+    }
     if (badge === undefined && !silent) {
-      await Promise.all(tokenUserIds.map(async (uid) => {
-        const { count, error } = await supabase
-          .from('notifications')
-          .select('id', { count: 'exact', head: true })
-          .eq('user_id', uid)
-          .eq('read', false)
-          // Opened, its answer still missing: not in the number (the app's getUnreadCount).
-          .is('read_at', null);
-        if (!error) badgeByUser.set(uid, Math.max(1, count ?? 1));
-      }));
+      // The bell plus the unread messages, as the app counts them (309); 0 too:
+      // a push about something already read puts nothing on the icon.
+      const { data: numbers, error: numbersError } = await supabase.rpc('bw_icon_numbers', { p_users: tokenUserIds });
+      // Not known: the icon is left as it is (sendToAPNs).
+      if (numbersError) console.error('[send-push] icon number:', numbersError.message);
+      for (const row of (numbers ?? []) as IconCount[]) {
+        badgeByUser.set(String(row.user_id), row.n);
+        counts.set(String(row.user_id), row);
+      }
     }
     const collapseId = pushCollapseId(notificationType, data);
     // A push that is not a chat names its band (someone in two bands must see
@@ -1009,7 +1019,7 @@ Deno.serve(async (req: Request) => {
         const platform = tokenRecord.platform;
         const deviceToken = tokenRecord.token;
         const uid = String(tokenRecord.user_id);
-        const userBadge = badge ?? badgeByUser.get(uid);
+        const userBadge = iconOnly ? counts.get(String(tokenRecord.id))?.n : badge ?? badgeByUser.get(uid);
         const userSubtitle = withBandName(localizePushLabel(effectiveSubtitle, pushLanguage(prefLangByUser.get(uid) ?? null)), pushBandName);
         // The foreground banner (iOS) reads data.subtitle: the same line.
         const deliverData = pushBandName && userSubtitle
@@ -1032,6 +1042,16 @@ Deno.serve(async (req: Request) => {
         return { token_id: tokenRecord.id, platform, success: false, error: 'Unknown platform' };
       })
     );
+
+    const onIcons = iconNumbersTaken(
+      tokens as any[],
+      results.map((r: any) => r.status === 'fulfilled' && !!r.value.success),
+      (token) => counts.get(iconOnly ? String(token.id) : String(token.user_id)),
+    );
+    if (onIcons.length) {
+      const { error: putError } = await supabase.rpc('bw_icon_number_put', { p_rows: onIcons });
+      if (putError) console.error('[send-push] icon number put:', putError.message);
+    }
 
     // Pushed = a device took it, or nothing could ever take it (dead
     // tokens, no device). All devices failing for now (503, timeout): not

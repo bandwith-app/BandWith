@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { PillButton, Selector } from '@/app/components/bw';
 import { Card, ScreenHeader } from '@/app/components/bw/Screen';
 import { ChevronRight, Eye, EyeOff, StickyNote } from '@/app/components/icons';
@@ -13,11 +13,12 @@ import { useOptionalBand } from '@/lib/BandContext';
 import { markPlaceSeen } from '@/lib/whatsNew';
 import { useBandFlag } from '@/lib/flags';
 import { splitHidden, toPractise, type PractiseGroup } from '@/lib/toPractise';
-import { closeToPractise, useToPractisePage, type PractiseFilter } from '@/lib/toPractisePage';
+import { closeToPractise, openToPractise, showToPractise, useToPractisePage, type PractiseFilter } from '@/lib/toPractisePage';
 import { openPracticeSong } from '@/lib/practiceOpen';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { PractiseNoteRow, notesCount, shortDay } from './ToPractiseCard';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
+import { useMusicPage } from '@/lib/musicPlace';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 
 /** A song's card: a tap anywhere on it opens the song (Practiced and Hide keep theirs). */
@@ -45,13 +46,15 @@ export const ToPractisePage: React.FC = () => {
     closeToPractise();
     return true;
   });
+  // A song practiced from this list plays on while the list is here.
+  useMusicPage(page ? 'practise' : null, { again: () => openToPractise(page?.filter, page?.bandId) });
   return createPortal(
-    <AnimatePresence>{page && <PractiseScreen key="to-practise" initial={page.filter} bandId={page.bandId} />}</AnimatePresence>,
+    <AnimatePresence>{page && <PractiseScreen key="to-practise" filter={page.filter} bandId={page.bandId} />}</AnimatePresence>,
     document.body,
   );
 };
 
-const PractiseScreen: React.FC<{ initial: PractiseFilter; bandId?: string | null }> = ({ initial, bandId: forBand }) => {
+const PractiseScreen: React.FC<{ filter: PractiseFilter; bandId?: string | null }> = ({ filter, bandId: forBand }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id;
   const band = useOptionalBand();
@@ -59,7 +62,6 @@ const PractiseScreen: React.FC<{ initial: PractiseFilter; bandId?: string | null
   const bandName = band?.bands?.find((b) => b.id === bandId)?.name ?? (band?.selectedBand?.id === bandId ? band?.selectedBand?.name : undefined);
   const on = useBandFlag(bandId, 'rehearsal_notes');
   const { notes, hidden, practised, hide, loaded } = useBandNotes(bandId, userId, on);
-  const [filter, setFilter] = useState<PractiseFilter>(initial);
   // What's new (Part N): the page is opened, its "New" badges go (Home, Repertoire).
   useEffect(() => {
     if (userId) markPlaceSeen(userId, 'to-practise');
@@ -75,7 +77,9 @@ const PractiseScreen: React.FC<{ initial: PractiseFilter; bandId?: string | null
   // On the open Duo and iPad, Home opens the first event in the trailing pane
   // once it has loaded: a page opened in that moment would end up under it.
   const probe = useRef<HTMLSpanElement>(null);
-  useEffect(() => raiseAsPanesArrive(probe.current), []);
+  // Reopened while it still slides away (Back to it), it is the same page: over them again.
+  const present = useIsPresent();
+  useEffect(() => (present ? raiseAsPanesArrive(probe.current) : undefined), [present]);
   const openSong = (g: PractiseGroup) => {
     if (!bandId) return;
     // The song opens over this list at once (loading, then the song; offline, the copy on this
@@ -98,10 +102,10 @@ const PractiseScreen: React.FC<{ initial: PractiseFilter; bandId?: string | null
     >
       <ScreenHeader pane onBack={closeToPractise} overline={bandName} title={t('To practice')} titleSize="h1">
         <div className="flex flex-wrap gap-2 pb-1" role="group" aria-label={t('Show')}>
-          <Selector size="md" selected={filter === 'home'} onClick={() => setFilter('home')} count={lists.home.length}>
+          <Selector size="md" selected={filter === 'home'} onClick={() => showToPractise('home')} count={lists.home.length}>
             {t('On Home')}
           </Selector>
-          <Selector size="md" selected={filter === 'hidden'} onClick={() => setFilter('hidden')} count={lists.hidden.length}>
+          <Selector size="md" selected={filter === 'hidden'} onClick={() => showToPractise('hidden')} count={lists.hidden.length}>
             {t('Hidden')}
           </Selector>
         </div>

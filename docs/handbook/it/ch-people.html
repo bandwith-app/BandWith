@@ -150,7 +150,7 @@
   <div class="devnote" data-devices="tablet">In orizzontale si apre accanto all'elenco; in verticale scorre sopra l'elenco da destra.</div>
 
   <h3 id="art-default-fees-and-instruments" data-roles="admin,member">Compensi predefiniti e strumenti</h3>
-  <p>Ogni persona può avere un compenso predefinito nella band. Quando un admin la aggiunge a un nuovo gig o preventivo, il compenso viene precompilato con quel valore (le prove non hanno compenso); in sua assenza si usa la tariffa per musicista impostata in <b class="ui">Pricing, fees &amp; services</b>. L'admin può comunque modificare il compenso su ogni gig.</p>
+  <p>Ogni persona può avere un compenso predefinito nella band. Quando un admin la aggiunge a un nuovo gig o preventivo, il compenso viene precompilato con quel valore (le prove non hanno compenso); in sua assenza si usa la tariffa per musicista impostata in <b class="ui">Pricing, fees &amp; services</b>. Se la band non ha salvato le sue tariffe, un nuovo gig parte senza compenso. L'admin può comunque modificare il compenso su ogni gig.</p>
   <p class="steps-title">Admin: cambiare strumento o compenso predefinito di un membro</p>
   <ol class="steps">
     <li>In <b class="ui">Band members</b> si tocca la riga della persona.</li>
@@ -371,8 +371,8 @@
   <p class="steps-title">Cosa contiene</p>
   <ul>
     <li>Due schede: <b class="ui">Items</b> e <b class="ui">Kits</b> (<a data-ref="gear-kits">i kit</a>).</li>
-    <li>Un campo di ricerca (<b class="ui">Search equipment, mics, cables…</b>) e filtri per categoria con il conteggio: <b class="ui">All</b>, <b class="ui">Instruments</b>, <b class="ui">Cables</b>, <b class="ui">Microphones</b>, <b class="ui">Speakers</b>, <b class="ui">Stands</b>, <b class="ui">Lighting</b>, <b class="ui">Cases</b>, le categorie create dalla band, poi <b class="ui">Other</b>.</li>
-    <li>Ogni oggetto: nome, pallino di stato e una riga con <b class="ui">Personal · {name}</b> per l'attrezzatura personale di qualcuno, la categoria, <b class="ui">qty {count}</b> e la posizione.</li>
+    <li>Un campo di ricerca (<b class="ui">Search</b>) che trova un nome, una categoria o un posto, e i filtri con i conteggi: <b class="ui">All</b>, <b class="ui">Needs a look</b> quando qualcosa è in riparazione o mancante, poi le categorie in cui la band ha attrezzatura, comprese le sue.</li>
+    <li>Per ogni oggetto: nome, quantità e una riga con “Personal · {name}” per l'attrezzatura personale, la categoria e la posizione. Solo ciò che è <b class="ui">In use</b>, <b class="ui">In repair</b> o <b class="ui">Missing</b> lo indica.</li>
     <li>Gli oggetti modificabili hanno un menu <b class="ui">⋯</b> con <b class="ui">Edit</b> e <b class="ui">Delete item</b>. Quelli non modificabili mostrano un lucchetto: toccarne uno per leggerlo (<b class="ui">Where</b>, <b class="ui">Notes</b>, quantità, stato, a chi appartiene). Una nota sotto l'elenco spiega chi può modificarli.</li>
   </ul>
   <div class="roles">
@@ -381,20 +381,20 @@
   </div>
   <p>Il riquadro nell'Account Hub mostra il numero di oggetti e una riga di stato: <b class="ui">{count} in repair</b>, <b class="ui">{count} missing</b> o <b class="ui">All in order</b>.</p>
   <figure class="shot" data-shot="people-gear" data-device="phone"><figcaption>L'elenco dell'attrezzatura della band, con i kit e gli oggetti.</figcaption></figure>
-  <div class="devnote" data-devices="tablet">La schermata si chiama <b class="ui">Gear &amp; kits</b>. <b class="ui">Items</b> e <b class="ui">Kits</b> sono schede con i loro conteggi. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, ai conteggi per stato e a un solo pulsante in fondo: <b class="ui">Add equipment</b> (<b class="ui">Add my gear</b> per i membri), oppure <b class="ui">New kit</b> in <b class="ui">Kits</b>. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre accanto all'elenco; in verticale scorre sopra l'elenco da destra.</div>
+  <div class="devnote" data-devices="tablet">La schermata si chiama <b class="ui">Gear &amp; kits</b>. <b class="ui">Items</b> e <b class="ui">Kits</b> sono schede con i loro conteggi. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, ai conteggi per stato e a un solo pulsante in fondo: <b class="ui">Add gear</b> (<b class="ui">Add my gear</b> per i membri), oppure <b class="ui">New kit</b> in <b class="ui">Kits</b>. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre accanto all'elenco; in verticale scorre sopra l'elenco da destra.</div>
   <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca e il pulsante principale accanto, poi le schede <b class="ui">Items</b> e <b class="ui">Kits</b>. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre sulla pagina destra.</div>
 
   <h3 id="art-add-gear" data-roles="admin,member">Aggiungere, modificare o eliminare un oggetto</h3>
   <ol class="steps">
-    <li>In <b class="ui">Gear &amp; inventory</b> si tocca <b class="ui">Add equipment</b> (admin) o <b class="ui">Add my gear</b> (member).</li>
-    <li>Si digita l'<b class="ui">Item name</b>, per esempio <b class="ui">Shure SM58</b>.</li>
-    <li>Solo admin: in <b class="ui">Belongs to</b> si sceglie <b class="ui">The band</b> o <b class="ui">Me (personal)</b>. Gli oggetti aggiunti da un member sono sempre suoi.</li>
-    <li>Si scelgono <b class="ui">Category</b> e <b class="ui">Status</b>, si imposta <b class="ui">Quantity</b> e si compila <b class="ui">Location / who has it</b>.</li>
-    <li>Nessuna categoria adatta? Si tocca <b class="ui">Custom</b> e si scrive un <b class="ui">Category name</b> (fino a 40 caratteri), che compare poi come filtro per tutta la band.</li>
-    <li>Facoltativi: <b class="ui">Serial number</b>, <b class="ui">Purchase date</b>, <b class="ui">Purchase price</b> e <b class="ui">Notes</b>.</li>
-    <li>Si tocca <b class="ui">Save item</b>.</li>
+    <li>In <b class="ui">Gear &amp; inventory</b> si tocca <b class="ui">Add gear</b> (admin) o <b class="ui">Add my gear</b> (member).</li>
+    <li>In <b class="ui">What is it?</b> si scrive il nome e si preme Invio, oppure si tocca <b class="ui">Add</b>. Il campo è subito pronto per l'oggetto successivo.</li>
+    <li>Più di uno? Si scrive la quantità dopo il nome, per esempio “Shure SM58 x4”. Una riga sotto il campo dice come è stato letto, e <b class="ui">Keep as typed</b> lo rimette com'era.</li>
+    <li>C'è già un elenco? Si incolla, un oggetto per riga. Si controllano le righe, si toglie ciò che non serve e si tocca <b class="ui">Add {count} items</b>.</li>
+    <li><b class="ui">Details</b> è già compilato: a chi appartiene l'oggetto, la categoria ricavata dal nome, la quantità. Si apre per cambiarli o per aggiungere <b class="ui">Status</b>, <b class="ui">Location / who has it</b>, <b class="ui">Serial number</b>, <b class="ui">Purchase date</b>, <b class="ui">Purchase price</b> e <b class="ui">Notes</b>. Lì gli admin scelgono anche <b class="ui">The band</b> o <b class="ui">Me (personal)</b>. Gli oggetti aggiunti da un member sono sempre suoi.</li>
+    <li>Nessuna categoria adatta? In <b class="ui">Details</b> si tocca <b class="ui">Custom</b> e si scrive un <b class="ui">Category name</b> (fino a 40 caratteri), che compare poi come filtro per tutta la band.</li>
+    <li>Gli oggetti aggiunti sono elencati sotto il campo, ognuno con <b class="ui">Undo</b>. Alla fine si tocca <b class="ui">Done</b>.</li>
+    <li>Se un filtro o la ricerca nasconderebbero il nuovo oggetto, l'elenco torna su <b class="ui">All</b> e lo mostra selezionato. Senza segnale non si aggiunge nulla, e il testo scritto resta lì per riprovare.</li>
   </ol>
-  <p>Con un filtro di categoria selezionato, il pannello parte da quella categoria. Se un filtro o la ricerca nasconderebbero il nuovo oggetto, l'elenco torna su <b class="ui">All</b> e lo mostra selezionato, con <b class="ui">{name} added</b>.</p>
   <p class="steps-title">Modifica o eliminazione</p>
   <ol class="steps">
     <li>Si tocca l'oggetto (<b class="ui">Edit {name}</b>), lo si modifica e si tocca <b class="ui">Save changes</b>.</li>
@@ -408,14 +408,14 @@
   <aside class="note privacy">Tutti i membri della band vedono ogni oggetto, il suo stato e dove si trova. <b class="ui">Serial number</b>, <b class="ui">Purchase date</b> e <b class="ui">Purchase price</b> sono visibili solo agli admin e, per l'attrezzatura personale, al proprietario.</aside>
 
   <h3 id="art-gear-status" data-roles="admin,member">Stato e posizione dell'attrezzatura</h3>
-  <p>Lo stato si sceglie modificando l'oggetto, tra <b class="ui">Available</b>, <b class="ui">In use</b>, <b class="ui">Maintenance</b> e <b class="ui">Lost</b>, e alimenta i contatori dei kit e dell'Account Hub.</p>
+  <p>Lo stato si sceglie modificando l'oggetto, tra <b class="ui">Available</b>, <b class="ui">In use</b>, <b class="ui">In repair</b> e <b class="ui">Missing</b>, e alimenta i contatori dei kit e dell'Account Hub.</p>
   <table class="grid">
     <thead><tr><th>Stato</th><th>Significato</th><th>Pronto per un gig?</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">Available</b></td><td>Al suo posto, libero da prendere</td><td>Sì</td></tr>
       <tr><td><b class="ui">In use</b></td><td>In uso presso qualcuno</td><td>Sì</td></tr>
-      <tr><td><b class="ui">Maintenance</b></td><td>In riparazione</td><td>No: conteggiato come <b class="ui">repair</b></td></tr>
-      <tr><td><b class="ui">Lost</b></td><td>Mancante</td><td>No: conteggiato come <b class="ui">missing</b></td></tr>
+      <tr><td><b class="ui">In repair</b></td><td>In riparazione</td><td>No: è da controllare</td></tr>
+      <tr><td><b class="ui">Missing</b></td><td>Nessuno sa dov'è</td><td>No: è da controllare</td></tr>
     </tbody>
   </table>
   <p><b class="ui">Location / who has it</b> è un testo libero: una stanza, un case, un furgone o il nome di una persona. Serve a ritrovare l'attrezzatura prima di un gig.</p>
@@ -425,10 +425,10 @@
   <p>Un kit raggruppa l'attrezzatura da portare a un certo tipo di gig, per esempio l'impianto per i club o il set per il duo acustico.</p>
   <ol class="steps">
     <li>In <b class="ui">Gear &amp; inventory</b> l'admin apre la scheda <b class="ui">Kits</b> e tocca <b class="ui">New kit</b>.</li>
-    <li>Digita il <b class="ui">Kit name</b> (fino a 80 caratteri) ed eventualmente <b class="ui">Notes</b>, per esempio come si imballa.</li>
-    <li>In <b class="ui">Items from your inventory</b> spunta gli oggetti, usando la ricerca se l'elenco è lungo.</li>
+    <li>Digita il <b class="ui">Kit name</b> (fino a 80 caratteri).</li>
+    <li>In <b class="ui">What goes in it</b> scrive nel campo <b class="ui">Find or add gear</b> e spunta ciò che la band ha già. Ciò che manca si aggiunge lì: entra insieme nell'attrezzatura e nel kit.</li>
+    <li>In <b class="ui">Details</b> c'è posto per le <b class="ui">Notes</b>, per esempio come si imballa.</li>
     <li>Tocca <b class="ui">Create kit</b>.</li>
-    <li>Ancora nessun oggetto? <b class="ui">New kit</b> lo dice, con <b class="ui">Add items</b>, che apre <b class="ui">Add equipment</b>.</li>
   </ol>
   <p class="steps-title">Modifica o eliminazione</p>
   <ol class="steps">
@@ -439,7 +439,7 @@
   <p class="steps-title">La pagina del kit</p>
   <ul>
     <li>Contatori <b class="ui">Items</b>, <b class="ui">Cases</b> e <b class="ui">Ready</b>.</li>
-    <li><b class="ui">Next gig with this kit</b> e un avviso quando ci sono oggetti in manutenzione o persi.</li>
+    <li><b class="ui">Next gig with this kit</b> e un avviso quando ci sono oggetti in riparazione o mancanti.</li>
     <li>L'elenco degli oggetti con il loro stato.</li>
     <li><b class="ui">Use for a gig</b> (<a data-ref="kit-for-a-gig">usare un kit per un gig</a>).</li>
   </ul>
@@ -455,7 +455,7 @@
     <li>Si apre il gig e, nella sezione <b class="ui">GEAR KIT</b>, si tocca <b class="ui">PICK A KIT</b> (o <b class="ui">CHANGE</b> se ce n'è già uno).</li>
     <li>In <b class="ui">Kit for this gig</b> si tocca <b class="ui">Add kit</b> accanto a ogni kit necessario; <b class="ui">Kit added</b> lo toglie.</li>
     <li>Si tocca <b class="ui">Done</b>.</li>
-    <li>Ancora nessun kit nella band? La sezione <b class="ui">GEAR KIT</b> del gig dice <b class="ui">No kit yet</b>: toccare <b class="ui">Make a gear kit</b>, spuntare gli oggetti e toccare <b class="ui">Create kit</b>. Il nuovo kit va su questo gig. Se la band non ha ancora attrezzatura, indica di aggiungerla prima in <b class="ui">Gear &amp; inventory</b>.</li>
+    <li>Ancora nessun kit nella band? La sezione <b class="ui">GEAR KIT</b> del gig dice <b class="ui">No kit yet</b>: toccare <b class="ui">Make a gear kit</b>, scrivere o spuntare ciò che si porta e toccare <b class="ui">Create kit</b>. Il nuovo kit va su questo gig.</li>
   </ol>
   <p class="steps-title">Dal kit</p>
   <ol class="steps">
@@ -463,9 +463,17 @@
     <li>Si tocca <b class="ui">Add kit</b> accanto a ogni gig in programma, poi <b class="ui">Done</b>.</li>
   </ol>
   <p>Il gig mostra quindi il kit con i suoi oggetti e <b class="ui">All ready</b> oppure quanti richiedono un controllo; il kit mostra il suo prossimo gig.</p>
+  <p class="steps-title">Caricare il furgone</p>
+  <ol class="steps">
+    <li>Si apre il gig e si va a <b class="ui">GEAR KIT</b>. Gli oggetti in riparazione o mancanti sono i primi.</li>
+    <li>Si tocca un oggetto quando è caricato: compare <b class="ui">Packed</b>, con chi l'ha caricato e quando. Un altro tocco toglie la spunta.</li>
+    <li>Può partire anche un oggetto in riparazione: compare allora <b class="ui">Packed anyway</b>.</li>
+    <li>Il conteggio in alto dice a che punto si è, fino a “All 13 packed”.</li>
+  </ol>
+  <p>Chi è in formazione per il gig e gli admin della band spuntano lo stesso elenco e vedono le spunte degli altri. Senza segnale le spunte restano sul dispositivo, con <b class="ui">Waiting for signal</b>, e partono quando torna.</p>
   <div class="roles">
-    <div data-role="admin">Sceglie e cambia i kit dei gig della band in programma.</div>
-    <div data-role="member">Vede il kit del gig e la sua prontezza, senza il pulsante <b class="ui">PICK A KIT</b>.</div>
+    <div data-role="admin">Sceglie e cambia i kit dei gig della band in programma, e spunta ciò che è caricato.</div>
+    <div data-role="member">Vede il kit del gig, senza il pulsante <b class="ui">PICK A KIT</b>, e spunta ciò che è caricato nei gig in cui suona.</div>
   </div>
   <aside class="note tip">I kit valgono solo per i gig della band: prove, preventivi e gig personali non hanno la sezione <b class="ui">GEAR KIT</b>. Usare un kit non cambia lo stato degli oggetti.</aside>
   <div class="devnote" data-devices="tablet">La sezione <b class="ui">GEAR KIT</b> si trova nella scheda rider del gig.</div>

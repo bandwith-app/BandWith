@@ -324,3 +324,20 @@ describe('navigation model: the cases', () => {
     expect(backOf(s)).toBeNull();
   });
 });
+
+describe('restore (Resume, after the music stopped)', () => {
+  for (const { name, s: was } of startingPlaces()) {
+    it(`${name}: back on screen as it was, with its own Back`, () => {
+      const away = run(was, { type: 'go', section: 'Events' }, { type: 'openDetail', id: 'event', arg: 'other' });
+      const again = run(away, { type: 'restore', to: was });
+      expect(topOf(again)).toEqual(topOf(was));
+      expect(placeName(backPlace(again) ?? topOf(again))).toEqual(placeName(backPlace(was) ?? topOf(was)));
+      // A key given after this one is new: no page takes another's place on screen.
+      expect(again.seq).toBeGreaterThan(Math.max(away.seq, was.seq));
+    });
+  }
+  it('still there: nothing changes', () => {
+    const s = initialNav('Chat');
+    expect(navReducer(s, { type: 'restore', to: s })).toBe(s);
+  });
+});

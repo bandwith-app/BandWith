@@ -31,7 +31,7 @@ describe('TaskTemplatesView permissions', () => {
     expect(await screen.findByText('Confirm timings')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /new to-do list/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /actions for wedding prep/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /use this list/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /use on a gig/i })).toBeNull();
   });
 
   it('an admin keeps every action', async () => {
@@ -39,6 +39,6 @@ describe('TaskTemplatesView permissions', () => {
     fireEvent.click(await screen.findByText('Wedding prep'));
     expect(screen.getByRole('button', { name: /new to-do list/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /actions for wedding prep/i })).toBeTruthy();
-    expect(await screen.findByRole('button', { name: /use this list/i })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /use on a gig/i })).toBeTruthy();
   });
 });

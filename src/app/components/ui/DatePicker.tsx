@@ -93,6 +93,8 @@ export interface DatePickerProps {
    * events overlapping that window count.
    */
   availability?: DatePickerAvailability | null;
+  /** Opens it instead of the field with the date (a chip among chips). */
+  trigger?: React.ReactElement;
 }
 
 export interface DatePickerAvailability {
@@ -298,6 +300,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   accentColor,
   events,
   availability,
+  trigger: ownTrigger,
 }) => {
   const t = useT();
   const placeholder = placeholderProp ?? t('Select event date...');
@@ -491,7 +494,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     { label: t('Weekend'), date: getNextWeekendStr() },
   ];
 
-  const trigger = (
+  const trigger = ownTrigger ?? (
     <button
       type="button"
       id={id}

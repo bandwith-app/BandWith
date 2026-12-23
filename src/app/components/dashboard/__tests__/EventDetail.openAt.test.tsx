@@ -52,7 +52,7 @@ vi.mock('@/app/components/event/useEventMembers', () => ({
 }));
 vi.mock('@/lib/services/eventTasks', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/eventTasks')>()),
-  useEventTasks: () => ({ tasks: mocks.tasks, loaded: mocks.loaded, loading: !mocks.loaded, toggle: mocks.toggle, error: mocks.tasksError, reload: mocks.reloadTasks }),
+  useEventTasks: () => ({ tasks: mocks.tasks, loaded: mocks.loaded, loading: !mocks.loaded && !mocks.tasksError, toggle: mocks.toggle, error: mocks.tasksError, reload: mocks.reloadTasks }),
 }));
 vi.mock('@/app/components/event/rider/useEventStage', async (orig) => {
   const real = await orig<typeof import('@/app/components/event/rider/useEventStage')>();
@@ -102,7 +102,7 @@ beforeEach(() => {
   mocks.subs = [];
   mocks.reloadStage.mockReset();
   mocks.reloadMembers.mockReset();
-  mocks.reloadTasks.mockReset();
+  mocks.reloadTasks.mockReset().mockResolvedValue(true);
 });
 afterEach(() => {
   cleanup();
@@ -121,14 +121,38 @@ const pause = async (ms: number) => {
 };
 
 describe('EventDetail opened from a notification', () => {
-  it('a to-do: its tick box is lit and ticks', async () => {
+  it('a to-do: its row is lit, its tick box has the focus and ticks', async () => {
     ask({ kind: 'todo', id: 't-2' });
     render(page());
     const row = await lit();
-    expect(row).toBe(screen.getByRole('checkbox', { name: /Print the setlists/ }));
-    fireEvent.click(row);
-    expect(mocks.toggle).toHaveBeenCalledWith('t-2');
+    const box = within(row).getByRole('checkbox', { name: /Print the setlists/ });
+    expect(document.activeElement).toBe(box);
+    fireEvent.click(box);
+    await waitFor(() => expect(within(row).getByRole('checkbox', { name: /Print the setlists/ })).toBeChecked());
     expect(gone).not.toHaveBeenCalled();
+  });
+
+  it('for someone outside the lineup: the to-do, without the chat they have no part in', async () => {
+    const mine = (over = {}) => page({ isAdmin: false, canRespond: true, onChat: vi.fn(), ...over });
+    const { rerender } = render(mine());
+    expect(await screen.findByRole('button', { name: /EVENT CHAT/i })).toBeInTheDocument();
+    // Their own answer still loading, the lineup has them: as before.
+    rerender(mine({ canRespond: false }));
+    expect(screen.getByRole('button', { name: /EVENT CHAT/i })).toBeInTheDocument();
+    ask({ kind: 'todo', id: 't-2' });
+    rerender(mine({ canRespond: false, currentUserId: 'u-9' }));
+    expect(await lit()).toHaveTextContent('Print the setlists');
+    expect(screen.queryByRole('button', { name: /EVENT CHAT/i })).toBeNull();
+    rerender(mine({ isAdmin: true, canRespond: false, currentUserId: 'u-9' }));
+    expect(screen.getByRole('button', { name: /EVENT CHAT/i })).toBeInTheDocument();
+    // Who created it is in its chat, whatever they are now.
+    const made = mine({ canRespond: false, currentUserId: 'u-9' });
+    rerender(React.cloneElement(made, { event: { ...made.props.event, createdBy: 'u-9' } }));
+    expect(screen.getByRole('button', { name: /EVENT CHAT/i })).toBeInTheDocument();
+    // Nobody in the lineup yet: no chat for them either.
+    mocks.members = [];
+    rerender(mine({ canRespond: false, currentUserId: 'u-9' }));
+    expect(screen.queryByRole('button', { name: /EVENT CHAT/i })).toBeNull();
   });
 
   it('waits for what is still loading, and says nothing meanwhile', async () => {
@@ -152,7 +176,7 @@ describe('EventDetail opened from a notification', () => {
     rerender(page());
     await pause(300);
     expect(gone).toHaveBeenCalledTimes(1);
-    expect(gone.mock.calls[0][0]).toBe('This task is no longer there.');
+    expect(gone.mock.calls[0][0]).toBe('This to-do is no longer there.');
     expect(screen.getByRole('checkbox', { name: /Bring the DI box/ })).toBeInTheDocument();
   });
 
@@ -197,7 +221,8 @@ describe('EventDetail opened from a notification', () => {
     await screen.findByRole('button', { name: 'Mark as sent' });
     mocks.members = [person(1), person(2, { paidAt: '2026-12-22', paidMethod: 'cash' })];
     rerender(settled());
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark as sent' })).toBeNull());
+    // The sheet takes about 0.75 s to slide away, more on a busy machine.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark as sent' })).toBeNull(), { timeout: 5000 });
     mocks.members = [person(1), person(2)];
     rerender(settled());
     await pause(400);
@@ -411,6 +436,16 @@ describe('EventDetail opened from a notification', () => {
     await waitFor(() => expect(document.querySelector('[data-spotlight]')).toHaveAttribute('data-spot', 'todo'), { timeout: 5000 });
     expect(gone).not.toHaveBeenCalled();
     signal.mockRestore();
+  }, 20_000);
+
+  it('the first read of the to-dos fails: their section, with what went wrong, is lit soon', async () => {
+    Object.assign(mocks, { tasks: [], loaded: false, tasksError: 'Could not load the to-dos.' });
+    mocks.reloadTasks.mockResolvedValue(false);
+    ask({ kind: 'todo', id: 't-1' });
+    render(page());
+    await waitFor(() => expect(document.querySelector('[data-spotlight]')).toHaveAttribute('data-spot', 'todo'), { timeout: 8000 });
+    expect(document.querySelector('[data-spotlight]')).toHaveTextContent('Could not load the to-dos.');
+    expect(gone).not.toHaveBeenCalled();
   }, 20_000);
 
   it('the page was open already and its new read fails: the section is lit, nothing is called gone', async () => {

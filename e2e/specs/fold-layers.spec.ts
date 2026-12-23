@@ -268,18 +268,21 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     await app.check('Deputy gigs (in the app) after typing');
   });
 
-  test('@laptop Create contract: a field stays on the Deck while typing', async ({ app, duo }) => {
+  test('@laptop New contract: a field stays on the Deck while typing', async ({ app, duo }) => {
     await openEvent(app, SEED.gigToday);
     const row = eventDetail(app).getByRole('button', { name: new RegExp(app.t('No contract yet')) });
     await row.scrollIntoViewIfNeeded();
     await row.click();
     await app.settle();
-    await expect(app.page.getByRole('heading', { name: app.t('Create contract'), exact: true })).toBeVisible();
+    await expect(app.page.getByRole('heading', { name: app.t('Read it, then send it'), exact: true })).toBeVisible();
+    await app.page.getByRole('button', { name: app.t('Edit the text'), exact: true }).click();
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Details')}`) }).filter({ visible: true }).last().click();
     const fields = app.page.locator('.bw-fold-form input:visible, .bw-fold-form textarea:visible');
     await expect(fields.first()).toBeVisible();
+    // The text, on top, then the title in Details.
     await typeOnDeck(app, fields.first(), duo!.foldBand!);
-    await typeOnDeck(app, fields.last(), duo!.foldBand!);
-    await app.check('Create contract after typing');
+    await typeOnDeck(app, app.page.getByLabel(app.t('Document title *')), duo!.foldBand!);
+    await app.check('New contract after typing');
   });
 
   test('@laptop the gig wizard: a field stays on the Deck while typing', async ({ app, duo }) => {
@@ -345,8 +348,8 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
 
     // On the Duo a hub's search lives in the rail (Duo/Rail Search Field).
     for (const [page, label, placeholder] of [
-      ['Gear & inventory', 'Search equipment', 'Search equipment, mics, cables…'],
-      ['Contracts & docs', 'Search documents', 'Search by title, client or event…'],
+      ['Gear & inventory', 'Search equipment', 'Search'],
+      ['Contracts & docs', 'Search documents', 'Search'],
     ] as const) {
       test(`@laptop ${page}: the search field rests on the Display`, async ({ app, duo }) => {
         await openLowerHubPage(app, page, duo!.foldBand!.bottom);
@@ -358,13 +361,13 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
       });
     }
 
-    test('@laptop Gear & inventory: Add equipment rests on the Display', async ({ app, duo }) => {
+    test('@laptop Gear & inventory: Add gear rests on the Display', async ({ app, duo }) => {
       await openLowerHubPage(app, 'Gear & inventory', duo!.foldBand!.bottom);
-      await app.page.getByRole('button', { name: app.t('Add equipment'), exact: true }).filter({ visible: true }).first().click();
-      const name = app.page.getByPlaceholder(app.t('e.g. Vocal mic, drum kit, DI box')).filter({ visible: true }).first();
+      await app.page.getByRole('button', { name: app.t('Add gear'), exact: true }).filter({ visible: true }).first().click();
+      const name = app.page.getByLabel(app.t('What is it?')).filter({ visible: true }).first();
       await expect(name).toBeVisible();
       await typeOnDisplay(app, name, duo!.foldBand!);
-      await app.check('Add equipment after typing, keyboard over the Deck');
+      await app.check('Add gear after typing, keyboard over the Deck');
     });
 
     // The song form was a full-screen form (fields on the Deck); its successor,

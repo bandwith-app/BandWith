@@ -1,9 +1,9 @@
-# On-screen keyboard (#180, #186), Create contract (notes). A field is focused and typed in;
+# On-screen keyboard (#180, #186), new contract (notes). A field is focused and typed in;
 # the keyboard probe (setup/bw-maestro-setup.js, subflows/type-and-check.yaml)
 # checks the keyboard came up, the field is in sight above it, not covered,
 # and got there in one move (no jump).
-# The notes box at the bottom of the form (its own flow: with the keyboard
-# already up, iOS reports positions off by the page's scroll).
+# The document's text, opened with "Edit the text" (its own flow: with the
+# keyboard already up, iOS reports positions off by the page's scroll).
 appId: ${APP_ID}
 # Android: read the WebView through Chrome DevTools (the accessibility tree
 # lags behind layers that open); needs the debug build (CAP_DEBUG).
@@ -23,18 +23,17 @@ tags: [ios, android, keyboard]
     centerElement: true
     timeout: 40000
 - tapOn: "No contract yet.*"
-- assertVisible: "(?i)create contract"
-# The form scrolls inside its sheet; iOS reports the notes box as visible
-# before it is on screen, so scroll first.
-- scroll
-- scroll
+- assertVisible: "(?i)read it, then send it"
 - scrollUntilVisible:
-    element: "Technical specifications.*|Notes (&|&amp;) terms"
+    element: "(?i)edit the text"
+    centerElement: true
     timeout: 40000
+- tapOn: "(?i)edit the text"
 - runFlow:
     file: ../subflows/type-and-check.yaml
     env:
-      FIELD: "Technical specifications.*"
+      FIELD: "Performance: the band performs live.*"
       FIELD_ID: "contract-notes"
+      FOCUSED: "yes"
       TEXT: "Load-in at 18"
       SHOT: keyboard-contract-notes-01

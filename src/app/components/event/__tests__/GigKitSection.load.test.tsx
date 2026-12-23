@@ -15,6 +15,11 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 const svc = vi.hoisted(() => ({ load: vi.fn(), add: vi.fn(), remove: vi.fn() }));
+vi.mock('@/lib/services/gearPacked', () => ({
+  NOBODY_PACKS: { may: false, rows: [] },
+  loadGigPacked: vi.fn(async () => ({ data: { may: false, rows: [] }, error: null })),
+  packGear: vi.fn(),
+}));
 vi.mock('@/lib/services/gearKits', () => ({
   loadGigKits: svc.load,
   addKitToGig: svc.add,

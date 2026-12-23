@@ -4,6 +4,7 @@ import { openCreate, escapeRe, isWide, pickGigDate, systemBack } from '../suppor
 import { openChatTab, openHub, openHubPage } from '../support/hub';
 import { isLaptop } from '../support/live';
 import { pressItself } from '../support/tabs';
+import { itemForm, openDetails } from '../support/gear';
 
 /**
  * Dec 20 feedback, block 2 "Leaving a form": with something typed, every way
@@ -171,8 +172,9 @@ test.describe('leaving a form asks', () => {
 
   test('@smoke 164: new contract, Back asks "Save as a draft?" and Save draft is restored on reopening', async ({ app }) => {
     await openHubPage(app, 'Contracts & docs');
-    const create = () => app.page.getByRole('button', { name: app.t('Create document'), exact: true }).filter({ visible: true }).first();
-    await create().click();
+    await app.page.getByRole('button', { name: app.t('New contract'), exact: true }).filter({ visible: true }).first().click();
+    const blank = () => app.page.getByRole('button', { name: app.t('Blank document'), exact: true }).filter({ visible: true }).last();
+    await blank().click();
     const title = app.page.getByLabel(app.t('Document title *'));
     const client = app.page.getByLabel(app.t('Client / venue *'));
     await title.fill('Performance agreement');
@@ -185,7 +187,8 @@ test.describe('leaving a form asks', () => {
     await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
     await (await expectQuestion(app, 'Save as a draft?', 'Save draft')).getByRole('button', { name: app.t('Save draft'), exact: true }).click();
     await expect(title).toHaveCount(0);
-    await create().click();
+    // Back on the gigs, where what was left waits by name.
+    await app.page.getByRole('region', { name: app.t('Not finished') }).getByRole('button', { name: /Performance agreement/ }).click();
     await expect(title).toHaveValue('Performance agreement');
     await expect(client).toHaveValue('Emma Parker');
   });
@@ -234,8 +237,9 @@ test.describe('leaving a form asks', () => {
     await add.click();
     const name = app.page.getByLabel(app.t('List name'));
     await name.fill('Festival load-in');
-    await app.page.getByLabel(app.t('New task')).fill('Pack the truck');
-    await app.page.getByRole('button', { name: app.t('Add task'), exact: true }).click();
+    const todo = app.page.getByRole('textbox', { name: app.t('Add a to-do') }).filter({ visible: true });
+    await todo.fill('Pack the truck');
+    await todo.press('Enter');
     await systemBack(app);
     const q = await expectQuestion(app, 'Save this list?', 'Save');
     await shot(app, '237-todo-question');
@@ -251,7 +255,8 @@ test.describe('leaving a form asks', () => {
   test('@smoke 267: gear item form, leaving with a change asks "Save <item>?"', async ({ app }) => {
     await openHubPage(app, 'Gear & inventory');
     await app.page.getByRole('button', { name: app.t('Edit {name}', { name: 'Shure SM58' }) }).filter({ visible: true }).first().click();
-    const form = app.page.getByRole('dialog', { name: app.t('Edit equipment') }).last();
+    const form = itemForm(app, 'Shure SM58');
+    await openDetails(app, form);
     const where = form.getByLabel(app.t('Location / who has it'));
     await expect(where).toBeVisible();
     await app.settle();

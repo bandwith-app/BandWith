@@ -36,6 +36,19 @@ export interface LineTiming {
    * (lineTimingCarry.ts, case 40): tap them again. Gone once synced again.
    */
   retap?: number[];
+  /** The times came from a .lrc file (lrc.ts), not from tapping along: said so where the timing is shown. */
+  from?: 'lrc';
+  /**
+   * With `from`: the moment of the file's recording each line starts at, ms (as many as `at`). The
+   * beats are counted from it again when the BPM, bar 1 or the recording changes (lrc.lrcPlacedAgain).
+   */
+  ms?: number[];
+  /**
+   * Two voices at once: [line, ticks], how long a line stays lit after the line under it (another
+   * voice's) starts (lineOverlap.ts). Counted from that start, so it follows a new sync. An app
+   * that doesn't know it lights one line at a time, as before.
+   */
+  over?: [number, number][];
 }
 
 /** Voice part markers (plan §5.3): {bv}…{/bv}, {v2}, {all}, {sp}. */
@@ -79,6 +92,18 @@ export function lyricsHash(lyrics: string | null | undefined): string {
  */
 export const MIN_LINE_TICK = -60;
 
+/** The overlaps that make sense for `lines` lines, one a line, in order (a bad one is dropped, not the timing). */
+export function asOver(v: unknown, lines: number): [number, number][] {
+  const out = new Map<number, number>();
+  for (const e of Array.isArray(v) ? v : []) {
+    if (!Array.isArray(e) || e.length !== 2) continue;
+    const [line, ticks] = e as unknown[];
+    if (!Number.isInteger(line) || (line as number) < 0 || (line as number) >= lines || out.has(line as number)) continue;
+    if (typeof ticks === 'number' && Number.isFinite(ticks) && ticks > 0) out.set(line as number, ticks);
+  }
+  return [...out].sort((a, b) => a[0] - b[0]);
+}
+
 /** A stored value, if it is a line timing (anything else: null). */
 export function asLineTiming(v: unknown): LineTiming | null {
   if (!v || typeof v !== 'object') return null;
@@ -90,6 +115,7 @@ export function asLineTiming(v: unknown): LineTiming | null {
   const raw = Array.isArray(o.bars) ? o.bars : [];
   const bars = raw.length === at.length && raw.every((x) => typeof x === 'number' && Number.isFinite(x) && x >= 0) ? (raw as number[]) : undefined;
   const retap = Array.isArray(o.retap) ? o.retap.filter((x): x is number => Number.isInteger(x) && x >= 0 && x < at.length) : [];
+  const over = asOver(o.over, at.length);
   return {
     v: 1,
     hash: o.hash,
@@ -97,6 +123,9 @@ export function asLineTiming(v: unknown): LineTiming | null {
     mode: o.mode === 'bars' ? 'bars' : 'tap',
     ...(bars?.some((b) => b > 0) ? { bars } : {}),
     ...(retap.length ? { retap: [...new Set(retap)].sort((a, b) => a - b) } : {}),
+    ...(o.from === 'lrc' ? { from: 'lrc' as const } : {}),
+    ...(o.from === 'lrc' && Array.isArray(o.ms) && o.ms.length === at.length && o.ms.every((x) => typeof x === 'number' && Number.isFinite(x)) ? { ms: o.ms as number[] } : {}),
+    ...(over.length ? { over } : {}),
   };
 }
 

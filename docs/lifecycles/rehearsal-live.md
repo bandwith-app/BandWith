@@ -30,11 +30,11 @@ stateDiagram-v2
 | --- | --- |
 | `start` | Nothing open yet: the first event seeds "Weekly rehearsal" with three focus songs and opens it. |
 | `idle` | Live on "Weekly rehearsal" with "Start rehearsal" and no clock; nothing saved yet. *(RehearsalSession.tsx RehearsalSessionBar (status idle, admin))* |
-| `live` | The clock runs, "Rehearsing", Pause and End; the session is saved with no end. *(RehearsalSessionBar (live); useRehearsalSession commit → saveRehearsalSession)* |
-| `paused` | "Paused", the clock stands still, Resume; the saved session has a pause start. *(rehearsalSession.ts pauseSession / elapsedSeconds)* |
+| `live` | The clock runs, "Rehearsing", Pause timer and End; the session is saved with no end. *(RehearsalSessionBar (live); useRehearsalSession commit → saveRehearsalSession)* |
+| `paused` | "Timer paused", the clock stands still, Resume timer; the saved session has a pause start. *(rehearsalSession.ts pauseSession / elapsedSeconds)* |
 | `confirming` | "End rehearsal?" with Keep going and End now; nothing ended yet. *(RehearsalSessionBar confirmEnd)* |
 | `summary` | The rehearsal summary: "N of 3 songs played" with the songs played, Resume rehearsal and Done; the saved session has an end and its songs. *(RehearsalSummaryDialog; rehearsalSession.ts buildSummary)* |
-| `ended` | The bar says "Ended" with Summary; no Pause or End. *(RehearsalSessionBar (ended))* |
+| `ended` | The bar says "Ended" with Summary; no Pause timer or End. *(RehearsalSessionBar (ended))* |
 | `page` | Back on the rehearsal: the REHEARSAL SESSION card says "Ended" and how many songs were played. *(EventDetail.tsx REHEARSAL SESSION; RehearsalSessionCard)* |
 
 ## Events
@@ -43,8 +43,8 @@ stateDiagram-v2
 | --- | --- |
 | `OPEN_LIVE` | Open "Weekly rehearsal" and tap Open Live. |
 | `START` | Tap Start rehearsal. |
-| `PAUSE` | Tap Pause. |
-| `RESUME` | Tap Resume. |
+| `PAUSE` | Tap Pause timer. |
+| `RESUME` | Tap Resume timer. |
 | `END` | Tap End. |
 | `KEEP_GOING` | Tap Keep going. |
 | `END_NOW` | Tap End now (after moving on to the second song). |
@@ -69,4 +69,4 @@ stateDiagram-v2
 
 - The member's side (the same clock, no controls, the summary at the end) runs in e2e/specs/rehearsal-session.spec.ts with two devices in one browser.
 - Offline in the rehearsal room: the admin's changes are kept on the device and saved when back online (vitest useRehearsalSession); Bluetooth carries song changes but not the session.
-- Duo Laptop: the floor wedge shows the session clock and Pause / Resume (rehearsal-session.spec @smoke); starting and ending are done unfolded.
+- Duo Laptop: the floor wedge shows the session clock and Pause timer / Resume timer (rehearsal-session.spec @smoke); starting and ending are done unfolded.

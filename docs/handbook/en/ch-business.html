@@ -57,7 +57,7 @@
   <ol class="steps">
     <li>In step 3, open <b class="ui">Billing, discounts, sales tax &amp; deposit</b>. Outside the US the app says <b class="ui">VAT</b> instead of sales tax, here and in the fields below.</li>
     <li>Under <b class="ui">Package discount</b> choose <b class="ui">None</b>, <b class="ui">% off</b> or <b class="ui">{currency} off</b>, then type the <b class="ui">Discount value</b>.</li>
-    <li>Change the <b class="ui">Sales tax rate</b> if this quote needs a different one, or turn on <b class="ui">Sales tax exempt</b> (<b class="ui">Quote at 0% sales tax</b>).</li>
+    <li>Change the <b class="ui">Sales tax rate</b> if this quote needs a different one, or turn on <b class="ui">Sales tax exempt</b> (<b class="ui">Quote at 0% sales tax</b>). At 0% without the exemption, the client sees no tax line.</li>
     <li>Set the <b class="ui">Deposit</b> (<b class="ui">Booking deposit</b>) percentage, or <b class="ui">None</b>.</li>
     <li>Pick the <b class="ui">Validity</b>: the quote is valid for that many days from today, shown as <b class="ui">Valid until {date}</b>. Your band’s own validity is in the list, marked <b class="ui">· yours</b>, and a new quote starts on it.</li>
     <li>Leave <b class="ui">Show bank details on PDF</b> on to print your bank account on the PDF. If it says <b class="ui">Add your bank account in Branding &amp; payment</b>, add it first (<a data-ref="branding-and-payment">Add your logo, signature and bank details to quotes</a>).</li>
@@ -387,41 +387,44 @@
     <li><b class="ui">Search documents</b> by title, client or event.</li>
     <li>Tabs <b class="ui">All</b>, <b class="ui">Contracts</b> and <b class="ui">Riders</b>, each with its count.</li>
     <li><b class="ui">Total docs</b>, <b class="ui">Signed</b> and <b class="ui">Pending</b> (draft, sent or viewed).</li>
-    <li>One card per document with its status, client, event date and the gig it is linked to. Tap it to view it; <b class="ui">⋯</b> opens its actions.</li>
-    <li><b class="ui">+</b> (<b class="ui">Create document</b>) at the top right.</li>
+    <li>One card per document says where it stands in words, with the client, event date and linked gig. Open it for the Sent, Viewed and Signed dates, what to do next, the document and one lime button for that step; <b class="ui">⋯</b> has its actions.</li>
+    <li><b class="ui">New contract</b> at the bottom; on the Riders tab it reads <b class="ui">New rider</b>.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Sees, creates, sends, signs off and deletes every document of the band.</div>
     <div data-role="member">No access: contracts hold the client and the gig price, so the entry is hidden and the database returns nothing to members.</div>
     <div data-role="deputy">No access.</div>
   </div>
-  <div class="devnote" data-devices="tablet">In landscape a rail on the left holds the search, the tabs <b class="ui">All</b>, <b class="ui">Contracts</b> and <b class="ui">Riders</b> with their counts, the three totals and <b class="ui">Create document</b> at its foot. The document you tap opens beside the list and its row is highlighted with a check. In portrait the tabs run across the top, the totals sit above the list and the document slides over the list from the right.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">The list is the left page, with the search and <b class="ui">Create document</b> beside it. The document you tap opens on the right page.</div>
+  <div class="devnote" data-devices="tablet">In landscape a rail on the left holds the search, the tabs <b class="ui">All</b>, <b class="ui">Contracts</b> and <b class="ui">Riders</b> with their counts, the three totals and <b class="ui">New contract</b> at its foot. The document you tap opens beside the list and its row is highlighted with a check. In portrait the tabs run across the top, the totals sit above the list and the document slides over the list from the right.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">The list is the left page, with the search and <b class="ui">New contract</b> beside it. The document you tap opens on the right page.</div>
   <div class="devnote" data-devices="duoLaptop">In laptop posture the three totals sit on the top half.</div>
 
   <h3 id="art-create-a-contract" data-roles="admin">Create or edit a contract</h3>
   <ol class="steps">
-    <li>In <b class="ui">Contracts &amp; docs</b>, tap <b class="ui">+</b> (<b class="ui">Create document</b>).</li>
-    <li>Under <b class="ui">Document type</b>, keep <b class="ui">Contract</b>.</li>
-    <li>Under <b class="ui">For a band event</b>, tap one of your upcoming gigs, or <b class="ui">None</b>. A gig <b class="ui">Fills in the event, date and client from the gig.</b> Picking another gig replaces what the first one filled, its client's email and the title included (a gig with no email says <b class="ui">Not in the gig, add it</b>); what you typed yourself stays.</li>
-    <li>Check the <b class="ui">Document title *</b>, <b class="ui">Event name</b>, <b class="ui">Client / venue *</b> and <b class="ui">Client email</b>.</li>
-    <li>Set the <b class="ui">Event date</b> and, if you want, <b class="ui">Valid until</b>.</li>
-    <li>Write the <b class="ui">Notes &amp; terms</b>, or tap <b class="ui">Use standard terms</b> to start from the standard clauses (performance, fee and payment, cancellation, venue, hospitality, breaks, recordings, force majeure) and edit them.</li>
-    <li>Tap <b class="ui">Create contract</b>. <b class="ui">Contract created</b>: the new contract opens at once, under a tab that shows it.</li>
+    <li>In <b class="ui">Contracts &amp; docs</b>, tap <b class="ui">New contract</b>, then pick an upcoming gig. A document you typed and left is marked <b class="ui">Not finished</b>.</li>
+    <li>A gig tagged <b class="ui">From the quote</b> puts in what the client accepted. One tagged <b class="ui">Has a contract</b> opens that contract instead of making another; for a second one on purpose, see below.</li>
+    <li>No gig to pick? Tap <b class="ui">Without a gig</b>, or <b class="ui">Blank document</b> to write your own. From nine gigs on, a search helps you find one.</li>
+    <li>On <b class="ui">Read it, then send it</b>, fill in only what is asked on top, such as the client and <b class="ui">Client email</b> (with no gig, the event name and date too; on a blank document, the title). The rest is in <b class="ui">Details</b>, with <b class="ui">Valid until</b>.</li>
+    <li>Read the contract as the client will. To change the text, tap <b class="ui">Edit the text</b>, then <b class="ui">Done</b>.</li>
+    <li>Tap <b class="ui">Send</b>: the contract is saved and <b class="ui">Send to {client}</b> opens at once. If something is missing, it says so by the field.</li>
+    <li>Not ready to send? Tap <b class="ui">Save for later</b>: it stays a draft.</li>
   </ol>
-  <p>From an accepted quote, <b class="ui">Prepare contract</b> opens this form already filled in with the gig, client, email and date, titled <b class="ui">Performance agreement · {event}</b>. <b class="ui">From the quote</b> shows the <b class="ui">Fee</b>, <b class="ui">Deposit</b>, <b class="ui">When and where</b> and <b class="ui">Cancellation</b> the client accepted, and <b class="ui">Notes &amp; terms</b> start from them: the quote's own deposit (the amount already recorded on the gig, if you marked it received) and cancellation, never the standard ones.</p>
-  <p>From a gig, the readiness line <b class="ui">No contract yet</b> opens the same form filled in for that gig (<a data-ref="show-readiness">show readiness</a>); <b class="ui">Contract signed</b> or <b class="ui">Contract not signed yet</b> opens that gig's contract. Back, from the form or from <b class="ui">Contracts &amp; docs</b>, returns to the gig.</p>
-  <figure class="shot" data-shot="contracts-new-for-gig" data-device="phone"><figcaption>Create contract opened from “No contract yet” on a gig: title, event, client, email and date already filled in.</figcaption></figure>
-  <p>To change a document, tap it and then <b class="ui">Edit</b>, or <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>, and tap <b class="ui">Save changes</b>. A signed contract can no longer be edited. Changing a contract the client already has (Sent) puts it back to <b class="ui">Draft</b>: the contract says <b class="ui">Changed after sending: the client still has the version sent before.</b> and its button becomes <b class="ui">Send again</b>.</p>
+  <p>From an accepted quote, <b class="ui">Prepare contract</b> goes straight to that page, filled with the gig, client, email and date, titled <b class="ui">Performance agreement · {event}</b>. <b class="ui">What the client gets · From the quote</b> shows the <b class="ui">Fee</b>, <b class="ui">Deposit</b>, <b class="ui">Date</b>, <b class="ui">Venue</b> and <b class="ui">Cancellation</b> the client accepted, and <b class="ui">Notes &amp; terms</b> start from them: the quote's own deposit (the amount already recorded on the gig, if you marked it received) and cancellation, never the standard ones. With no accepted quote it uses the standard terms and says they don’t state your fee: add it before you send.</p>
+  <p><b class="ui">What the client gets</b> stays in view above the text, even with <b class="ui">Details</b> closed: fee, date, venue and email. Whatever the text doesn’t say is marked, for example <b class="ui">Not in the text</b>. <b class="ui">Add the venue to the text</b> puts the venue in.</p>
+  <p>If the gig’s date, venue, client or email changes before the contract is sent, the draft says so and lists what changed. <b class="ui">Update the draft</b> changes only that and leaves the band’s own words. If the quote’s terms aren’t in the text, the app asks before they take its place. <b class="ui">Undo</b> puts everything back; <b class="ui">Keep it as it is</b> leaves the draft alone. A contract the client already has is never rewritten: the app only says what changed.</p>
+  <p>Turned down, expired, or a second document for the same gig? On the contract the gig has, tap <b class="ui">⋯</b> &gt; <b class="ui">Another contract for this gig</b>. The first one stays as it is.</p>
+  <p>From a gig, the readiness line <b class="ui">No contract yet</b> goes straight to the same page for that gig (<a data-ref="show-readiness">show readiness</a>); <b class="ui">Contract signed</b> or <b class="ui">Contract not signed yet</b> opens that gig's contract. Back, from that page or from <b class="ui">Contracts &amp; docs</b>, returns to the gig. If the gig already has a contract, the page says so, with a button to open it.</p>
+  <figure class="shot" data-shot="contracts-new-for-gig" data-device="phone"><figcaption>The new contract opened from “No contract yet” on a gig, already filled in: read it, then send it.</figcaption></figure>
+  <p>To change a saved document, tap it and then <b class="ui">Edit</b>, or <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>: all the fields are there, the document type too. Tap <b class="ui">Save changes</b>. A signed contract can no longer be edited. Changing a contract the client already has (Sent) puts it back to <b class="ui">Draft</b>: the contract says <b class="ui">Changed after sending: the client still has the version sent before.</b> and its button becomes <b class="ui">Send again</b>.</p>
   <aside class="note tip">Payment terms go in <b class="ui">Notes &amp; terms</b>. Without a quote, the standard text says the deposit confirms the booking and the balance is due on the event date: change it to match what you agreed.</aside>
   <p>The contract PDF ends with two signature lines, <b class="ui">For {band}</b> and <b class="ui">For {client}</b>, to sign on paper or in the client's own tool. BandWith does not collect signatures: it records the signature date when you tap <b class="ui">Mark as signed</b>.</p>
-  <div class="devnote" data-devices="tablet">The form opens in the detail pane, beside the list in landscape, and <b class="ui">Create contract</b> sits at its bottom edge.</div>
-  <div class="devnote" data-devices="duoLaptop">In Laptop pose the header stays on the top half, the fields and <b class="ui">Create contract</b> on the bottom half. The field you type in stays in sight, above the keyboard or just above the fold.</div>
+  <div class="devnote" data-devices="tablet">The new contract opens in the detail pane, beside the list in landscape, and <b class="ui">Send</b> sits at its bottom edge.</div>
+  <div class="devnote" data-devices="duoLaptop">In Laptop pose the header stays on the top half, the fields and <b class="ui">Send</b> on the bottom half. The field you type in stays in sight, above the keyboard or just above the fold.</div>
 
   <h3 id="art-send-a-contract" data-roles="admin">Send, export and sign off a contract</h3>
   <p class="steps-title">Send to the client</p>
   <ol class="steps">
-    <li>Tap the contract, then <b class="ui">Send</b> (or <b class="ui">⋯</b> &gt; <b class="ui">Send to client</b>). <b class="ui">Send to {client}</b> opens on the ways to send it: <b class="ui">Email</b>, <b class="ui">Copy link</b> and <b class="ui">WhatsApp</b>; <b class="ui">Preview the PDF</b> shows what the client gets.</li>
+    <li>Tap the contract, then <b class="ui">Send</b> (or <b class="ui">⋯</b> &gt; <b class="ui">Send to client</b>). <b class="ui">Send to {client}</b> opens on the ways to send it: <b class="ui">Email</b>, <b class="ui">Copy link</b> and <b class="ui">WhatsApp</b>. Over them: the fee, date and venue in the contract, and the address the email goes to. <b class="ui">Preview the PDF</b> shows the whole document.</li>
     <li>Pick the <b class="ui">Client language</b>: the contract's page, its PDF and the message are in that language. Only <b class="ui">Email</b> needs the <b class="ui">Client email</b>.</li>
     <li><b class="ui">Email</b>: BandWith emails the client a link to the contract, on phone, tablet and computer alike. Nothing to attach: the client opens the contract's page and downloads the PDF there. Their reply comes to your email, so they can send the signed copy back that way (<b class="ui">Email sent to {email}</b>).</li>
     <li><b class="ui">Copy link</b> puts the message with the link on the clipboard (<b class="ui">Link copied</b>); <b class="ui">WhatsApp</b> opens with the same message. The contract is marked <b class="ui">Sent</b> as it goes out (<b class="ui">Marked as sent</b>).</li>
@@ -434,7 +437,7 @@
   </ol>
   <p class="steps-title">Record the signature</p>
   <ol class="steps">
-    <li>When the signed copy comes back, tap the contract, then <b class="ui">Mark as signed</b>. The status becomes <b class="ui">Signed</b> with today's date, and editing and sending are switched off. <b class="ui">Marked as signed</b>: tap <b class="ui">Undo</b> on the message to take it back.</li>
+    <li>When the signed copy comes back, tap the contract, then <b class="ui">Mark as signed</b>. The status becomes <b class="ui">Marked as signed</b> with today's date, and editing and sending are switched off. <b class="ui">Marked as signed</b>: tap <b class="ui">Undo</b> on the message to take it back.</li>
     <li>Tap <b class="ui">Attach the signed copy</b> and pick the PDF or a photo of it. It is kept with the contract (<b class="ui">Signed copy</b> &gt; <b class="ui">View</b>, or <b class="ui">Replace</b>), where only the band's admins can open it, and it goes when the contract is deleted.</li>
   </ol>
   <p>When the gig moves to another day, its contract says <b class="ui">The gig moved to {date}.</b> Tap <b class="ui">Update and send again</b>: the contract takes the new date and goes back to <b class="ui">Draft</b>, and the send screen opens; <b class="ui">Date updated</b> has <b class="ui">Undo</b>. A signed contract asks first (<b class="ui">Update the signed contract?</b>): it needs signing again, and its <b class="ui">Signed copy of the earlier version</b> stays. A rider becomes its next version. Tap <b class="ui">Keep this date</b> to leave the document as it is: the warning goes until the gig moves again. If the old date isn't in the text, the app says <b class="ui">Check the date in Notes &amp; terms</b>.</p>
@@ -447,11 +450,11 @@
   <h3 id="art-contract-riders" data-roles="admin">Riders in Contracts &amp; docs</h3>
   <p>Keep technical riders with your contracts, share them as a web link and send new versions.</p>
   <ol class="steps">
-    <li>Tap <b class="ui">+</b> (<b class="ui">Create document</b>) and pick <b class="ui">Rider</b> under <b class="ui">Document type</b>.</li>
-    <li>Link it to a gig under <b class="ui">For a band event</b>, so it carries that gig's stage plot, input list and who brings what.</li>
-    <li>Write the <b class="ui">Requirements &amp; notes</b>, or tap <b class="ui">Use standard rider</b> (stage, power, sound, times, backstage, hospitality, parking).</li>
-    <li>Tap <b class="ui">Create rider</b>.</li>
-    <li>To send it, use <b class="ui">Send</b> as for a contract, or <b class="ui">Web link</b> (<b class="ui">⋯</b> &gt; <b class="ui">Share web link</b>) to share a read-only page for the venue.</li>
+    <li>Tap <b class="ui">New rider</b> on the <b class="ui">Riders</b> tab, or <b class="ui">New contract</b> and then <b class="ui">Rider</b>.</li>
+    <li>Pick the gig, so the rider carries that gig’s stage plot, input list and who brings what, or tap <b class="ui">Without a gig</b>.</li>
+    <li>Read it: it starts as the standard rider. To change the text, tap <b class="ui">Edit the text</b>, then <b class="ui">Done</b>.</li>
+    <li>Tap <b class="ui">Send</b> to save it and open the send screen.</li>
+    <li>Not ready? Tap <b class="ui">Save for later</b>. On a saved rider, <b class="ui">Web link</b> (<b class="ui">⋯</b> &gt; <b class="ui">Share web link</b>) shares a read-only page for the venue.</li>
   </ol>
   <p>A rider's <b class="ui">PDF</b> prints the tech pack (see <a data-ref="tech-pack-and-day-of-show">Tech pack and day of show</a>), the same document as the rider PDF from the gig: the stage plot, input list and who brings what of its gig or, when the gig has none saved or the rider has no gig, of the <b class="ui">Band rider</b>. The paper follows the band: US Letter for a US band, A4 everywhere else.</p>
   <p>Once shared, the rider shows <b class="ui">Sent</b>. After a change, <b class="ui">⋯</b> &gt; <b class="ui">New version</b> takes the rider back to <b class="ui">Draft</b> as the next version, which you share again so the venue sees it.</p>
@@ -461,14 +464,14 @@
   <table class="grid">
     <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Draft</b></td><td>Created, not sent yet.</td></tr>
-      <tr><td><b class="ui">Sent</b></td><td>Shared with the client.</td></tr>
-      <tr><td><b class="ui">Viewed</b></td><td>The client opened the contract’s link. Contracts only: a rider stays on <b class="ui">Sent</b>.</td></tr>
-      <tr><td><b class="ui">Signed</b></td><td>You tapped <b class="ui">Mark as signed</b>. Final: it can be viewed, downloaded or deleted, not edited.</td></tr>
-      <tr><td><b class="ui">Expired</b></td><td>Shown when the <b class="ui">Valid until</b> date has passed, or the event date has passed while it was still unsigned. Nothing in the document changes; only the way it is shown.</td></tr>
+      <tr><td><b class="ui">Draft</b></td><td>Saved, not sent. The card says “Not sent yet”.</td></tr>
+      <tr><td><b class="ui">Sent</b></td><td>Shared with the client. The card says, for example, “Sent Nov 10 · not opened yet”. Until the client opens it, the main button is <b class="ui">Resend</b>; after that, <b class="ui">Mark as signed</b>.</td></tr>
+      <tr><td><b class="ui">Viewed</b></td><td>The client opened the contract’s link. Contracts only: a rider stays on <b class="ui">Sent</b>. The card says “Viewed Nov 14 · not signed yet”.</td></tr>
+      <tr><td><b class="ui">Marked as signed</b></td><td>You tapped <b class="ui">Mark as signed</b>: it is the band’s own note, not a signature the client made in BandWith. Final: it can be viewed, downloaded or deleted, not edited. The card says “Marked as signed Nov 20 · no signed copy yet”, or “signed copy saved”.</td></tr>
+      <tr><td><b class="ui">Expired</b></td><td>Shown when the <b class="ui">Valid until</b> date has passed, or the event date has passed while it was still unsigned. Nothing in the document changes; only the way it is shown. The card says “Expired · never signed”.</td></tr>
     </tbody>
   </table>
-  <p><b class="ui">Changed</b>: a contract you edited after sending it. The client still has the version sent before: tap <b class="ui">Send again</b>. The client's PDF never shows the status, only the date it was made.</p>
+  <p><b class="ui">Changed since you sent it</b>: a contract you edited after sending it. The client still has the version sent before: tap <b class="ui">Send again</b>. The client's PDF never shows the status, only the date it was made.</p>
   <p>Your account hub counts the documents still to sign and the drafts.</p>
 
   <h2>The band's money</h2>
@@ -477,20 +480,25 @@
   <table class="grid">
     <thead><tr><th>On Home</th><th>What it counts</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">REVENUE</b> (admins)</td><td>This year's fees of confirmed and completed gigs. Tap it to open <b class="ui">Money flow</b>.</td></tr>
+      <tr><td><b class="ui">BOOKED · {year}</b> (admins)</td><td>This year's fees of confirmed and completed gigs, paid or not: the same number as <b class="ui">Booked</b> in Analytics. Tap it to open <b class="ui">Analytics</b>.</td></tr>
       <tr><td><b class="ui">ACTIVE QUOTES</b> (admins)</td><td>The quotes still open: drafts, and quotes out with the client that have not expired, by the same rule as <b class="ui">Pipeline potential</b> in Quotes. A quote whose gig day has passed is not counted. Tap it to open Quotes.</td></tr>
       <tr><td><b class="ui">PAY COMING UP</b> (members)</td><td>Your own fees for confirmed gigs coming up. Tap it to open <b class="ui">My money</b>.</td></tr>
       <tr><td><b class="ui">PLAYED · {year}</b> (members)</td><td>Your own fees for the band’s gigs played this year, paid or not. Tap it to open <b class="ui">My money</b>.</td></tr>
     </tbody>
   </table>
-  <p><b class="ui">Money flow</b> is the band ledger: <b class="ui">Net profit</b>, <b class="ui">Revenue</b> and <b class="ui">Expenses</b> for this year, and <b class="ui">Recent activity</b>, the income and expenses you recorded. <b class="ui">+</b> (<b class="ui">Add transaction</b>) adds one (see <a data-ref="add-a-transaction">Record income or an expense</a>).</p>
-  <aside class="note tip">The two revenues differ: <b class="ui">REVENUE</b> on Home adds up gig fees, while <b class="ui">Revenue</b> in Money flow adds up the income you recorded. A payment shows in Money flow only once it is recorded as income.</aside>
+  <p><b class="ui">Money flow</b> says what happened to the money this year: <b class="ui">Money in {year}</b>, <b class="ui">Money out {year}</b> and what is <b class="ui">Left</b>. Under them, <b class="ui">Recent activity</b> lists the income and expenses typed by hand. To open it, tap <b class="ui">BOOKED · {year}</b> on Home, then <b class="ui">Open Money flow</b>. <b class="ui">+</b> (<b class="ui">Add transaction</b>) adds an entry (see <a data-ref="add-a-transaction">Record income or an expense</a>).</p>
+  <ul>
+    <li>What is on the gigs is already in: client payments, and what you sent to musicians. It goes by the day the money moved, not by the gig’s date.</li>
+    <li>Money sent to a musician who hasn’t confirmed it yet is in <b class="ui">Money out</b>, and a line says how much. If the payout is undone, it comes out at once.</li>
+    <li>A payment typed by hand that is also on a gig counts once, and the entry says which payment it is. When the app can’t tell, it adds the entry and lists it under <b class="ui">To check</b>.</li>
+  </ul>
+  <aside class="note tip"><b class="ui">BOOKED</b> and <b class="ui">Money in</b> are two different things: <b class="ui">BOOKED</b> is what this year’s gigs are worth, paid or not; <b class="ui">Money in</b> is what has already arrived. Money flow and Analytics show the same Money in, Money out and Left.</aside>
   <p>In <b class="ui">Coming up</b>, admins see each gig's band fee; members see their own fee (<b class="ui">Your fee</b>) or the time.</p>
-  <aside class="note privacy">Money flow, REVENUE and ACTIVE QUOTES are for admins only; the ledger itself is readable only by admins in the database.</aside>
+  <aside class="note privacy">Money flow, BOOKED and ACTIVE QUOTES are for admins only; the ledger itself is readable only by admins in the database.</aside>
 
   <h3 id="art-add-a-transaction" data-roles="admin">Record income or an expense</h3>
   <ol class="steps">
-    <li>On Home, tap <b class="ui">REVENUE</b> to open <b class="ui">Money flow</b>.</li>
+    <li>On Home, tap <b class="ui">BOOKED · {year}</b>, then <b class="ui">Open Money flow</b>.</li>
     <li>Tap <b class="ui">+</b> (<b class="ui">Add transaction</b>) at the top right.</li>
     <li>Pick <b class="ui">Income</b> or <b class="ui">Expense</b>.</li>
     <li>Type a <b class="ui">Description</b> (for example <b class="ui">Jazz Night @ Blue Note</b>), the <b class="ui">Amount</b> and the <b class="ui">Date</b>.</li>
@@ -524,7 +532,7 @@
     <li>Under <b class="ui">3. Tax, deposit &amp; validity</b>, adjust the <b class="ui">Default VAT rate</b>; live shows can qualify for a reduced rate.</li>
     <li>Tap <b class="ui">Save changes</b>.</li>
   </ol>
-  <p>Every money label in the app follows the band currency; each quote keeps the currency it was created with.</p>
+  <p>A new band starts with the currency picked when it was created. Every money label in the app follows the band currency; each quote keeps the currency it was created with.</p>
   <aside class="note tip">Kilometres or miles is a personal setting, not a band one: Settings &gt; <b class="ui">Distance</b>. It only changes how distances and rates are shown on your device; saved quotes and prices stay the same.</aside>
 
   <h3 id="art-what-members-see-of-money" data-roles="admin,member,deputy">What members see of money</h3>
@@ -536,12 +544,12 @@
       <tr><td>Gig fee</td><td><b class="ui">Band fee</b>, every musician's fee, band fund, deposit</td><td><b class="ui">Your fee</b> only</td></tr>
       <tr><td>Payouts</td><td>Everyone owed, how and when each one was paid, every musician’s statement</td><td>Their own payout, which they confirm with <b class="ui">Received</b> when the money arrives; how they want to be paid (<b class="ui">HOW I GET PAID</b>); and their own year in <b class="ui">My money</b></td></tr>
       <tr><td>Invoices and receipts</td><td>Every final balance, with its number and its PDF</td><td>Nothing</td></tr>
-      <tr><td>Money overview and exports</td><td>Booked, collected, net, clients who owe, the CSV files and the year-end totals</td><td>Nothing</td></tr>
+      <tr><td>Money overview and exports</td><td>Booked, collected, expected profit, clients who owe, the CSV files and the year-end totals</td><td>Nothing</td></tr>
       <tr><td>Contracts and riders</td><td>Everything</td><td>Nothing</td></tr>
       <tr><td>Money flow</td><td>Everything</td><td>Nothing</td></tr>
-      <tr><td>Home metrics</td><td><b class="ui">REVENUE</b>, <b class="ui">ACTIVE QUOTES</b></td><td><b class="ui">PAY COMING UP</b>, <b class="ui">PLAYED · {year}</b> (their own)</td></tr>
+      <tr><td>Home metrics</td><td><b class="ui">BOOKED · {year}</b>, <b class="ui">ACTIVE QUOTES</b></td><td><b class="ui">PAY COMING UP</b>, <b class="ui">PLAYED · {year}</b> (their own)</td></tr>
       <tr><td>Analytics</td><td>The whole band</td><td>No entry point</td></tr>
-      <tr><td>To-do lists</td><td>Create and edit</td><td>Read; tick off tasks on their events</td></tr>
+      <tr><td>To-do lists</td><td>Create and edit</td><td>Read; tick off to-dos on their events</td></tr>
     </tbody>
   </table>
   <p>Admins change fees; a member can never change a fee or a role, even their own. On a payout, a member does one thing: confirm it with <b class="ui">Received</b>.</p>
@@ -573,10 +581,10 @@
   <table class="grid">
     <thead><tr><th>Card</th><th>What it shows</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Money overview</b></td><td>Six tiles for the year: <b class="ui">Booked</b> (the same number as <b class="ui">REVENUE</b> on Home), <b class="ui">Collected</b>, <b class="ui">To collect</b>, <b class="ui">Musicians</b>, <b class="ui">Expenses</b> and <b class="ui">Net</b> (see <a data-ref="money-overview">Money overview</a>).</td></tr>
+      <tr><td><b class="ui">Money overview</b></td><td>Six tiles for the year: <b class="ui">Booked</b> (the same number as <b class="ui">BOOKED · {year}</b> on Home), <b class="ui">Collected</b>, <b class="ui">To collect</b>, <b class="ui">Musicians</b>, <b class="ui">Expenses</b> and <b class="ui">Expected profit</b> (see <a data-ref="money-overview">Money overview</a>).</td></tr>
       <tr><td><b class="ui">Total events</b>, <b class="ui">Confirmed</b>, <b class="ui">Upcoming</b></td><td>How many events the band has, how many are confirmed and how many are still to come.</td></tr>
       <tr><td><b class="ui">Revenue vs previous period</b></td><td>The percentage change in revenue; <b class="ui">--</b> when there is nothing to compare.</td></tr>
-      <tr><td><b class="ui">Money in and out</b></td><td>The last six months by payment date: client payments in, musicians and expenses out, with the year’s totals below. A tap on a month opens it in the calendar.</td></tr>
+      <tr><td><b class="ui">Money in and out</b></td><td>The last six months by payment date: client payments and other income in, musicians and expenses out, with the year’s <b class="ui">Money in</b>, <b class="ui">Money out</b> and <b class="ui">Left</b> below, the same as in Money flow; <b class="ui">Open Money flow</b> goes there. A tap on a month opens it in the calendar.</td></tr>
       <tr><td><b class="ui">Clients who owe</b></td><td>Who still owes the band, late ones first, with <b class="ui">Ask for the balance</b> or <b class="ui">Send a reminder</b>; a tap on the row opens the final balance sheet.</td></tr>
       <tr><td><b class="ui">Profit per gig</b></td><td>Each gig’s fee minus its musicians and its expenses.</td></tr>
       <tr><td><b class="ui">Revenue by event type</b></td><td>This year's booked gigs grouped by type (Wedding, Corporate, Private party, Festival, Club, Pub, Gig, Other), highest first, with the number of gigs, the amount and its share. Rehearsals and personal gigs are left out.</td></tr>
@@ -591,7 +599,7 @@
   <div class="devnote" data-devices="duoBook,duoLand">With the Duo open, <b class="ui">Profit per gig</b>, <b class="ui">Revenue by event type</b>, <b class="ui">Payouts due</b>, <b class="ui">Musicians · year totals</b> and <b class="ui">Exports &amp; year-end</b> move to the second screen, titled <b class="ui">Where it comes from</b>.</div>
   <div class="devnote" data-devices="duoLaptop">In laptop posture the money overview and the event totals sit on the top half.</div>
 
-  <h3 id="art-money-overview" data-roles="admin">Money overview: booked, collected and net</h3>
+  <h3 id="art-money-overview" data-roles="admin">Money overview: booked, collected and expected profit</h3>
   <p><b class="ui">Analytics</b> opens on <b class="ui">Money overview</b>, for the current year. It is for admins only, and every amount has two decimals.</p>
   <table class="grid">
     <thead><tr><th>Tile</th><th>What it counts</th></tr></thead>
@@ -601,15 +609,15 @@
       <tr><td><b class="ui">To collect</b></td><td>Booked minus collected.</td></tr>
       <tr><td><b class="ui">Musicians</b></td><td>The fees of every musician on those gigs who has not declined.</td></tr>
       <tr><td><b class="ui">Expenses</b></td><td>The gigs’ expenses plus the band’s other expenses; the line under the tiles splits the two.</td></tr>
-      <tr><td><b class="ui">Net</b></td><td>Booked minus musicians minus expenses.</td></tr>
+      <tr><td><b class="ui">Expected profit</b></td><td>Booked minus musicians minus expenses: what stays with the band once everyone has paid and been paid.</td></tr>
     </tbody>
   </table>
   <ul>
-    <li><b class="ui">Money in and out</b> is a chart of the last six months by payment date: client payments in, musicians and expenses out, with the year’s money in and money out below. Each amount sits on the day it was recorded, not on the gig’s date: a December gig paid in January counts in January.</li>
+    <li><b class="ui">Money in and out</b> is a chart of the last six months by payment date: client payments and other income in, musicians and expenses out, with the year’s <b class="ui">Money in</b>, <b class="ui">Money out</b> and <b class="ui">Left</b> below, the same numbers as in Money flow. Each amount sits on the day it was recorded, not on the gig’s date: a December gig paid in January counts in January.</li>
     <li>Payments recorded before payment days were kept sit on the gig’s date, and the card says so. A tap on a month opens it in the calendar.</li>
     <li>A deposit you kept from a gig cancelled later stays in, on the day it came in. If you gave it back, open the quote, tap <b class="ui">Change</b> next to <b class="ui">Deposit</b>, then <b class="ui">Mark as not received</b>: it comes out.</li>
-    <li>The tiles count the gigs dated in the year; only the chart goes by payment date, so the two can differ.</li>
-    <li><b class="ui">Profit per gig</b> is each gig’s fee minus its musicians minus its expenses: the same number as the band fund on the gig’s fee card. <b class="ui">Musicians · year totals</b> lists each musician’s gigs, total, paid and still to pay.</li>
+    <li>The tiles count the gigs dated in the year, paid or not; the chart and its totals go by the day the money moved, so <b class="ui">Expected profit</b> and <b class="ui">Left</b> can differ.</li>
+    <li><b class="ui">Profit per gig</b> is each gig’s fee minus its musicians minus its expenses: the same number as the band fund on the gig’s fee card. <b class="ui">Musicians · year totals</b> lists each musician’s gigs, total, paid, sent and not confirmed, and still to pay.</li>
     <li><b class="ui">Clients who owe</b> lists late clients first, in red, with the days late, the invoice number when there is one and the due date. On a gig made from an accepted quote, <b class="ui">Ask for the balance</b> (or <b class="ui">Send a reminder</b> once asked) opens the final balance sheet. Nothing is ever sent by itself.</li>
   </ul>
   <div class="roles">
@@ -667,18 +675,18 @@
   <h2>To-do lists</h2>
 
   <h3 id="art-todo-and-task-templates" data-roles="admin,member">To-do lists</h3>
-  <p>A to-do list is a template: a named set of tasks, each due a number of days before or after the event. Using a list on a gig, rehearsal or quote copies its tasks onto that event, with real due dates; from then on the tasks are ticked off on the event itself. They work as reusable checklists for gigs, weddings, rehearsals or festivals.</p>
-  <p>Open <b class="ui">To-do lists</b> from Home &gt; <b class="ui">Band tools</b> &gt; <b class="ui">To-do lists</b>, or from your account hub. The header reads <b class="ui">Workflows &amp; checklists</b>.</p>
+  <p>A to-do list is a set of to-dos with a name, written once and used many times: what to do, who does it and when, counted from the event’s day. Using a list on a gig, a rehearsal or a quote copies its to-dos onto that event, with real dates. From then on they belong to the event: changing them there doesn’t change the list.</p>
+  <p>Open <b class="ui">To-do lists</b> from Home &gt; <b class="ui">Band tools</b> &gt; <b class="ui">To-do lists</b>, or from your account hub. Above the title it says <b class="ui">Ready for every gig</b>.</p>
   <ul>
-    <li><b class="ui">Search to-do lists</b> by name or description.</li>
-    <li>One card per list with its category tag (<b class="ui">Wedding</b>, <b class="ui">Corporate</b>, <b class="ui">Festival</b>, <b class="ui">Private party</b>, <b class="ui">Rehearsal</b>, <b class="ui">Other</b>), the number of tasks and the description. Starter lists carry <b class="ui">Default list</b>: they can't be deleted, and an admin opens one and taps <b class="ui">Edit a copy</b> to change a copy of it.</li>
-    <li>Tap a list to see its <b class="ui">Tasks ({count})</b> with due offsets and <b class="ui">Required</b> tags, and <b class="ui">Use this list</b>.</li>
-    <li><b class="ui">⋯</b> on a card: <b class="ui">Duplicate</b>, <b class="ui">Edit</b> and <b class="ui">Delete</b> (starter lists can't be deleted).</li>
+    <li>One card per list, with its name, how many to-dos it has and the first ones. Starter lists begin with <b class="ui">Default list</b>.</li>
+    <li>With more than 6 lists, <b class="ui">Search to-do lists</b> finds one by its name, its description or its to-dos.</li>
+    <li>Admins tap one of the band’s lists to change it, see <a data-ref="create-a-todo-list">Create or edit a to-do list</a>. A default list stays as it is: a tap shows its to-dos, with <b class="ui">Use on a gig</b> and <b class="ui">Edit a copy</b>.</li>
+    <li><b class="ui">⋯</b> on a card: <b class="ui">Use on a gig</b>, <b class="ui">Edit</b>, <b class="ui">Duplicate</b> and <b class="ui">Delete</b>. On a default list: <b class="ui">Use on a gig</b> and <b class="ui">Edit a copy</b>.</li>
     <li>With no lists yet: <b class="ui">New to-do list</b> or <b class="ui">Add starter lists</b> (Wedding gig checklist, Corporate event, Festival set, Rehearsal session).</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Creates, edits, duplicates, deletes and uses lists, and edits the tasks on events.</div>
-    <div data-role="member">Opens To-do lists from the account hub and reads them, without <b class="ui">+</b>, <b class="ui">⋯</b> or <b class="ui">Use this list</b>: a line under a list says admins add lists to gigs. On events they can tick tasks off, not add, rename or delete them.</div>
+    <div data-role="admin">Creates, changes, duplicates, deletes and uses lists, and writes the to-dos on events.</div>
+    <div data-role="member">Opens To-do lists from the account hub and reads them, without <b class="ui">+</b> or <b class="ui">⋯</b>: a line in the list says admins add lists to gigs. On events they tick to-dos off.</div>
     <div data-role="deputy">No to-do lists.</div>
   </div>
   <aside class="note tip">Starter lists are written in English and shown in your app language until you edit them.</aside>
@@ -686,43 +694,55 @@
   <h3 id="art-create-a-todo-list" data-roles="admin">Create or edit a to-do list</h3>
   <ol class="steps">
     <li>In <b class="ui">To-do lists</b>, tap <b class="ui">+</b> (<b class="ui">New to-do list</b>).</li>
-    <li>Type the <b class="ui">List name</b> (for example <b class="ui">Festival preparation</b>) and a <b class="ui">Description</b>.</li>
-    <li>Pick a <b class="ui">Category</b>.</li>
-    <li>Under <b class="ui">New task</b>, type a task (for example <b class="ui">Charge in-ears</b>).</li>
-    <li>Pick when it is <b class="ui">Due</b>: 14, 7, 3 or 1 day before, <b class="ui">Day of event</b>, or 1 day after.</li>
-    <li>If needed, tap <b class="ui">Required</b> to switch it to <b class="ui">Optional</b>, then <b class="ui">Add task</b>.</li>
-    <li>Repeat for each task; ✕ removes one.</li>
-    <li>Tap <b class="ui">Create list ({count} tasks)</b>.</li>
+    <li>Type the <b class="ui">List name</b> (for example "Festival preparation").</li>
+    <li>Under <b class="ui">To-dos</b>, type in <b class="ui">Add a to-do</b> (for example "Charge in-ears") and press Enter or tap <b class="ui">+</b>. Pasting several lines adds one to-do per line.</li>
+    <li>Under the one you just added, pick <b class="ui">Who</b> does it each time and <b class="ui">When</b>: <b class="ui">2 weeks before</b>, <b class="ui">1 week before</b>, <b class="ui">3 days before</b>, <b class="ui">The day before</b>, <b class="ui">On the day</b> or <b class="ui">The day after</b>. Both can stay empty. The field is ready for the next one.</li>
+    <li>Open <b class="ui">Details</b> to add a <b class="ui">Description</b> or the <b class="ui">Kind of event</b> (<b class="ui">Wedding</b>, <b class="ui">Corporate</b>, <b class="ui">Festival</b>, <b class="ui">Private party</b>, <b class="ui">Rehearsal</b>, <b class="ui">Other</b>).</li>
+    <li>Tap <b class="ui">Save list</b>.</li>
   </ol>
-  <p>A task still in the field when you save is saved too. To change a list, tap <b class="ui">⋯</b> &gt; <b class="ui">Edit</b> (or open it and tap <b class="ui">Edit</b>): tap a task's text to correct it, long-press a task and drag it to change the order (or focus its grip and use the arrow keys), then <b class="ui">Save changes</b>. <b class="ui">⋯</b> &gt; <b class="ui">Duplicate</b> copies it.</p>
-  <aside class="note warning"><b class="ui">Delete</b> removes the list for the whole band; <b class="ui">Events already created keep their tasks.</b></aside>
-  <p>Closing a list with changes not saved asks first: <b class="ui">Save this list?</b> for a new one, <b class="ui">Save your changes?</b> for one you are editing.</p>
+  <p>A to-do typed and not added is saved too. To change a list, tap it (or <b class="ui">⋯</b> &gt; <b class="ui">Edit</b>). Tap a to-do to correct its words, its people or its day, to mark it <b class="ui">Required</b>, or to remove it with the trash can. Long-press a to-do and drag it to change the order (or focus its grip and use the arrow keys). Then tap <b class="ui">Save changes</b>. When nothing has changed, the button is <b class="ui">Use on a gig</b>. <b class="ui">⋯</b> &gt; <b class="ui">Duplicate</b> copies the list.</p>
+  <aside class="note warning"><b class="ui">Delete</b> removes the list for the whole band, at once and with no question. <b class="ui">Undo</b> brings it back for ten seconds. Events that used it keep their to-dos.</aside>
+  <p>Closing a list with changes not saved asks first: <b class="ui">Save this list?</b> for a new one, <b class="ui">Save your changes?</b> for one you are editing. What you type also stays on this device until you save or discard it: if the app closes, it is there when you open the list again.</p>
 
   <h3 id="art-use-a-todo-list" data-roles="admin">Use a to-do list on a gig, rehearsal or quote</h3>
   <p class="steps-title">From To-do lists</p>
   <ol class="steps">
-    <li>Tap a list, then <b class="ui">Use this list</b>.</li>
-    <li>Under <b class="ui">Start new, with these tasks</b>, tap <b class="ui">New gig</b>, <b class="ui">New rehearsal</b> or <b class="ui">New quote</b>. The gig and rehearsal forms open with the tasks filled in; for a quote, the tasks are added when the quote is saved.</li>
-    <li>Or tap <b class="ui">An existing gig, rehearsal or quote</b> and pick an upcoming event or one of your <b class="ui">Saved drafts</b>.</li>
+    <li>On a list, tap <b class="ui">⋯</b> &gt; <b class="ui">Use on a gig</b> (or open it and tap <b class="ui">Use on a gig</b>).</li>
+    <li><b class="ui">Add to…</b> shows the band’s next gigs, rehearsals and quotes, then your <b class="ui">Saved drafts</b>. Tap one: the to-dos are added right away. On an event, the message has <b class="ui">Undo</b>.</li>
+    <li>Or, under <b class="ui">Start new, with these to-dos</b>, tap <b class="ui">New gig</b>, <b class="ui">New rehearsal</b> or <b class="ui">New quote</b>. The gig and rehearsal forms open with the to-dos filled in; for a quote, they are added when the quote is saved.</li>
   </ol>
-  <p class="steps-title">From the gig form</p>
+  <p class="steps-title">From the gig or rehearsal</p>
   <ol class="steps">
-    <li>In a new gig, open the tasks section and tap a list under <b class="ui">Load a to-do list</b>; you can then add or delete tasks.</li>
+    <li>Go to the to-dos on its page, or in the form of a new one. While there are none, tap a list under <b class="ui">Or use a list</b>. A band with no lists finds the ready-made ones there.</li>
+    <li>On its page, with to-dos already there, tap <b class="ui">Use a list</b> to add another list, or <b class="ui">Save as a list</b> to keep these to-dos as a new list, with who does them and when.</li>
   </ol>
-  <p>Due dates are worked out from the event date: a task due "7 days before" a gig on June 20 is due on June 13. Tasks the event already has (same title) are skipped: <b class="ui">"{title}" already has these tasks</b>.</p>
+  <p>Days are counted from the event’s day: a to-do set to <b class="ui">1 week before</b> a gig on June 20 is due on June 13. To-dos the event already has (same words) are skipped: <b class="ui">"{title}" already has these to-dos</b>. Whoever has left the band by then is skipped too.</p>
 
-  <h3 id="art-event-tasks" data-roles="admin,member">Tick off an event's tasks</h3>
+  <h3 id="art-event-tasks" data-roles="admin,member">Write and tick off to-dos</h3>
+  <p class="steps-title">Write them (admins)</p>
   <ol class="steps">
-    <li>Open the gig or rehearsal.</li>
-    <li>Scroll to <b class="ui">TASKS</b>: it says <b class="ui">{done} of {total} done</b> and lists each task with who does it and <b class="ui">Due {date}</b>. A task from a to-do list marked <b class="ui">Required</b> says so and stays at the top until it is done.</li>
-    <li>Tap a task to tick it off; tap it again to untick it.</li>
+    <li>Open the gig or rehearsal and scroll to <b class="ui">TO-DOS</b>.</li>
+    <li>Type in <b class="ui">Add a to-do</b> and press Enter or tap <b class="ui">+</b>. It is saved at once.</li>
+    <li>Under it, pick <b class="ui">Who</b> (one or more members) and <b class="ui">When</b>: from <b class="ui">2 weeks before</b> to <b class="ui">The day after</b>, or <b class="ui">Pick a day</b>. A day already gone isn’t offered. Both can stay empty.</li>
+    <li>Type the next one: the field is ready. Pasting several lines, for example from a note, adds one to-do per line.</li>
   </ol>
-  <p>Everyone on the event sees the same list and the ticks update for everyone. Open tasks count in the gig's show readiness, and the account hub counts the tasks due this week and those overdue.</p>
-  <p>To add, rename or remove tasks, an admin edits the event and changes its tasks there (see <a data-ref="create-a-gig">Create a gig</a>).</p>
-  <p>Any task, on a gig or a rehearsal, can be given to one or more members with <b class="ui">Who does it?</b> under the task, in the new gig or rehearsal form or in <b class="ui">EDIT</b> on <b class="ui">TASKS</b>. They are told and see their name on the task.</p>
+  <p class="steps-title">Change or remove one (admins)</p>
+  <ol class="steps">
+    <li>Tap the arrow on its row.</li>
+    <li>Correct the words, the people or the day, or tap <b class="ui">Required</b>: a required to-do says so and stays at the top until it is done.</li>
+    <li>The trash can removes it. <b class="ui">Undo</b> brings it back for ten seconds.</li>
+  </ol>
+  <p class="steps-title">Tick them off (everyone)</p>
+  <ol class="steps">
+    <li>Tap a to-do to tick it off; tap again to untick it.</li>
+    <li>The top of the section says <b class="ui">{done} of {total} done</b>. Each row shows who does it and <b class="ui">Due {date}</b>, or <b class="ui">Was due {date}</b> when its day has passed.</li>
+  </ol>
+  <p>Everyone on the event sees the same to-dos, and the ticks update for everyone. Open to-dos count in the gig’s show readiness, and the account hub counts the ones due this week and overdue.</p>
+  <p>Whoever is given a to-do gets a notification, and finds it on Home under <b class="ui">Your turn</b> (<a data-ref="home-screen">The Home screen</a>). Several given within a few minutes arrive as one: "3 to-dos for you". Giving one to yourself sends nothing. On a quote, members are told once it is confirmed.</p>
+  <p>With no signal, a to-do says <b class="ui">Waiting for connection</b> and is sent by itself when the signal is back. One that could not be saved stays on the page, with <b class="ui">Try again</b>.</p>
   <div class="roles">
-    <div data-role="admin">Adds, renames, removes and ticks tasks.</div>
-    <div data-role="member">Ticks tasks on their own events. Anything else is refused: <b class="ui">Only band admins can edit tasks; members can only mark them done</b>.</div>
+    <div data-role="admin">Adds, changes, removes and ticks to-dos.</div>
+    <div data-role="member">Ticks to-dos. The field and the arrows are only there for admins.</div>
   </div>
 
   <h2>FAQ</h2>
@@ -739,8 +759,8 @@
     <dd>Yes: their page shows the new version with <b class="ui">Updated on</b>. Tap <b class="ui">Send the update</b> on the quote to let them know.</dd>
     <dt>Can I send the quote in Italian while my app is in English?</dt>
     <dd>Yes. Pick IT under <b class="ui">Client language</b> on the share screen. It is remembered for that client on this device.</dd>
-    <dt>Why does REVENUE on Home differ from Revenue in Money flow?</dt>
-    <dd><b class="ui">REVENUE</b> on Home adds up this year's confirmed gig fees; Money flow adds up the income transactions you recorded.</dd>
+    <dt>Why does BOOKED on Home differ from Money in?</dt>
+    <dd><b class="ui">BOOKED</b> adds up the fees of this year's confirmed gigs, paid or not; <b class="ui">Money in</b>, in Money flow and in Analytics, is what has already arrived this year.</dd>
     <dt>How do I pay a sub or a member?</dt>
     <dd>Pay them outside the app, then mark them paid on the gig's <b class="ui">Fee &amp; payouts</b> sheet or with <b class="ui">Mark all as sent</b>.</dd>
     <dt>Can a member change their own fee?</dt>

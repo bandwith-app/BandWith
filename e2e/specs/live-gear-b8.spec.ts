@@ -4,6 +4,7 @@ import { test, expect, type App } from '../fixtures';
 import { openEvent, eventDetail, systemBack, SEED } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 import { openHubPage, chip } from '../support/hub';
+import { openAddGear } from '../support/gear';
 import { openWithFocusSongs, openLive as openRehearsalLive, isLaptop, WEEKLY } from '../support/live';
 
 /**
@@ -177,7 +178,7 @@ test.describe('264 · a gig with no gear kit', () => {
     await shot(app, '264-new-kit-from-gig');
   });
 
-  test('@smoke an empty gear list: New kit offers Add items', async ({ app }) => {
+  test('@smoke an empty gear list: the first item is typed in the new kit', async ({ app }) => {
     await openWith(app, (db) => {
       db.inventory = [];
       db.gear_kits = [];
@@ -188,26 +189,31 @@ test.describe('264 · a gig with no gear kit', () => {
     await visible(app.button('Kits')).click();
     await visible(app.button('New kit', { exact: true })).click();
     const sheet = app.page.getByRole('dialog', { name: new RegExp(app.t('New kit')) });
-    await expect(sheet.getByRole('button', { name: app.t('Add items'), exact: true })).toBeVisible();
+    await sheet.getByLabel(app.t('Kit name')).fill('Acoustic duo');
     await shot(app, '264-empty-gear-new-kit');
-    await sheet.getByRole('button', { name: app.t('Add items'), exact: true }).click();
-    await expect(app.page.getByRole('dialog', { name: new RegExp(app.t('Add equipment')) })).toBeVisible();
+    const find = sheet.getByLabel(app.t('Find or add gear'));
+    await find.fill('Shure SM58 x4');
+    await find.press('Enter');
+    await expect(sheet.getByRole('checkbox', { name: /Shure SM58/ })).toBeChecked();
+    await expect(find).toHaveValue('');
+    await expect(sheet.getByLabel(app.t('Kit name'))).toHaveValue('Acoustic duo');
+    await shot(app, '264-first-item-in-the-kit');
   });
 });
 
 async function addCableUnderFilter(app: App) {
   await openHubPage(app, 'Gear & inventory');
   await visible(chip(app, app.t('Microphones'))).click();
-  await visible(app.button('Add equipment', { exact: true })).click();
-  const sheet = app.page.getByRole('dialog', { name: new RegExp(app.t('Add equipment')) });
-  await expect(sheet).toBeVisible();
-  // 265: the sheet starts on the filter's category.
-  await expect(sheet.getByRole('button', { name: app.t('Microphones'), exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const { form, field } = await openAddGear(app);
+  // 265: what the name doesn't tell goes in the filter's category; what it tells wins.
+  await field.fill('Blue Yeti');
+  await expect(form.getByRole('button', { name: new RegExp(`^${app.t('Details')}`) })).toContainText(app.t('Microphones'));
   await shot(app, '265-add-on-the-filter');
-  await sheet.getByPlaceholder(app.t('e.g. Vocal mic, drum kit, DI box')).fill('XLR cable 25 ft');
-  await sheet.getByRole('button', { name: app.t('Cables'), exact: true }).click();
-  await sheet.getByRole('button', { name: app.t('Save item'), exact: true }).click();
-  await expect(visible(app.page.getByText(app.t('{name} added', { name: 'XLR cable 25 ft' })))).toBeVisible();
+  await field.fill('XLR cable 25 ft');
+  await form.getByRole('button', { name: app.t('Add'), exact: true }).click();
+  await expect(form.getByRole('status').filter({ hasText: app.t('{name} added. What’s next?', { name: 'XLR cable 25 ft' }) })).toBeVisible();
+  await form.getByRole('button', { name: app.t('Done'), exact: true }).click();
+  await expect(form).toHaveCount(0);
   await expect(visible(chip(app, app.t('All')))).toHaveAttribute('aria-pressed', 'true');
   await expect(visible(app.page.locator('li[data-just-added="true"]'))).toContainText('XLR cable 25 ft');
   await shot(app, '265-added-and-selected');

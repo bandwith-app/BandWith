@@ -126,7 +126,7 @@ test.describe('a member is made admin: same device, cache kept', () => {
   test.use({ role: 'member' });
   // The emulator pass (11-16): the member-shaped rows the device cached (no
   // client, no price) hid the client from the new admin until the cache was
-  // cleared by hand, and Create contract came up with an empty client.
+  // cleared by hand, and the new contract came up with an empty client.
   test('@smoke the new admin sees the client, and a new contract is filled in', async ({ app }) => {
     await openEvent(app, SEED.gigToday);
     await expectNever(app, ['Aurora Events'], "member's gig", 500);
@@ -138,9 +138,8 @@ test.describe('a member is made admin: same device, cache kept', () => {
     await row.scrollIntoViewIfNeeded();
     await row.click();
     await app.settle();
-    await expect(app.page.getByRole('heading', { name: app.t('Create contract'), exact: true })).toBeVisible();
-    const values = () => app.page.locator('input').evaluateAll((xs) => xs.map((x) => (x as HTMLInputElement).value));
-    await expect.poll(values).toContain(SEED.clients[0]);
+    await expect(app.page.getByRole('heading', { name: app.t('Read it, then send it'), exact: true })).toBeVisible();
+    await expect(app.page.getByTestId('contract-paper')).toContainText(SEED.clients[0]);
     await app.check('new admin: new contract for the gig');
   });
 });

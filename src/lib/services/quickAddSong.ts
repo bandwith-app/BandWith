@@ -22,6 +22,8 @@ import { joinGenres } from '@/lib/songGenres';
 import { UserError } from '@/lib/userError';
 import { t } from '@/lib/i18n';
 import type { SongChart } from '@/lib/ireal';
+import { timingFromLineTimes, type LineTimes } from '@/lib/lrc';
+import { songMeter } from '@/lib/meter';
 
 /** A link sorted into the song's columns: Spotify, YouTube, or a recording link. */
 export function linkFields(input: string): Pick<Partial<Song>, 'spotify_id' | 'youtube_url' | 'audio_url'> {
@@ -89,6 +91,8 @@ export interface QuickAddInput {
   status?: 'ready' | 'learning';
   lyrics?: string;
   chordChart?: SongChart | null;
+  /** Times read from a .lrc file: the song starts with its lines timed (it needs the BPM). */
+  lineTimes?: LineTimes | null;
   /** A recording to upload. */
   recording?: File | null;
   /** A chart / sheet music file to upload (picked with the recording). */
@@ -174,6 +178,11 @@ async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
     const bpm = parseInt(input.bpm || '', 10);
     const suggested = !input.isAdmin;
     const fromCatalog = !!input.catalog && input.catalog.title === title && input.catalog.artist === artist;
+    // No bar 1 set yet on a new song: the times count from the start of the track, as tapped lines do.
+    const timing =
+      input.isAdmin && input.lineTimes && lyrics && bpm > 0
+        ? timingFromLineTimes(input.lineTimes, lyrics, { bpm, meter: songMeter({ chart: input.chordChart }), firstDownbeatMs: null, tempo: null })?.timing
+        : null;
     const row: Partial<Song> = {
       band_id: input.bandId,
       title,
@@ -184,6 +193,7 @@ async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
       ...(input.genre ? { genre: joinGenres([input.genre]) ?? undefined } : {}),
       ...(lyrics ? { lyrics: lyrics.replace(/\s+$/, '') } : {}),
       ...(input.chordChart ? { chord_chart: input.chordChart as unknown as Song['chord_chart'] } : {}),
+      ...(timing ? { line_timing: timing } : {}),
       ...link,
       ...(audio ? { audio_url: audio } : {}),
       ...(chartRef ? { chart_url: chartRef } : {}),

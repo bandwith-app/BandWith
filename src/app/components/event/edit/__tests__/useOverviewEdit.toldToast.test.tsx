@@ -23,7 +23,7 @@ const event = { eventId: 'e1', band_id: 'b1', title: 'Rooftop Session', date: '2
 const setup = (onFieldsSaved: (p: Record<string, unknown>) => boolean | void) => {
   const onToast = vi.fn();
   const { result } = renderHook(() =>
-    useOverviewEdit({ event, kind: 'gig' as any, openedAs: null, onPatched: vi.fn(), onFieldsSaved, onToast, reloadMembers: vi.fn(), reloadTasks: vi.fn() }),
+    useOverviewEdit({ event, kind: 'gig' as any, openedAs: null, onPatched: vi.fn(), onFieldsSaved, onToast, reloadMembers: vi.fn() }),
   );
   return { result, onToast };
 };

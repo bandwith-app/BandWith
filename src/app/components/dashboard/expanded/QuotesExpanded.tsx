@@ -1108,7 +1108,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     onPrepareContract?.({
       eventId: quote.convertedToEventId || null,
       eventName: quote.eventName || quote.eventTitle || '',
-      clientName: quote.clientCompany || quote.clientName || '',
+      clientName: quote.clientName || '',
+      clientCompany: quote.clientCompany || '',
       clientEmail: quote.clientEmail || '',
       eventDate: quote.eventDate || '',
       // 12-20 #165: the fee, deposit, place and cancellation the client accepted.

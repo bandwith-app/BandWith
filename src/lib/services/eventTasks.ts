@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { supabase } from '../supabase';
+import { dueDateFor, todosChanged } from '@/lib/todos';
 import { t } from '@/lib/i18n';
 import { serverErrorText } from '@/lib/deletionRefusal';
 import { UserError } from '@/lib/userError';
@@ -23,14 +25,23 @@ export interface EventTask {
   /** From a to-do list task marked Required (291): stays on top until done. */
   required: boolean;
   notes: string | null;
+  /** Kept on this device, its last change not sent yet. */
+  waiting?: boolean;
 }
+
+/** The parts of a task a person can change. */
+export type TaskPart = 'title' | 'people' | 'required' | 'notes' | 'due' | 'done';
 
 /** A task as the create/edit forms hold it. `id` = already saved. */
 export interface EventTaskDraft {
   id?: string;
   title: string;
-  /** Days before (<0) / after (>0) the event, from a template. */
-  dueOffset?: number;
+  /** Days before (<0) / after (>0) the event. It wins over `dueDate`: the gig may change day before this is sent. */
+  dueOffset?: number | null;
+  /** The day it is due (YYYY-MM-DD), null for none. Undefined = a saved task keeps its day. */
+  dueDate?: string | null;
+  /** Ticked. Undefined = a saved task keeps its tick. */
+  done?: boolean;
   assignedTo?: string | null;
   /**
    * Who does it (user ids, several allowed). Undefined = the form does not
@@ -46,7 +57,7 @@ export interface EventTaskDraft {
    * is written, so another admin's rename is not undone. Absent (a queue item
    * of an older build): everything the form knows is written.
    */
-  was?: { title: string; assigneeIds?: string[] };
+  was?: { title: string; assigneeIds?: string[]; dueDate?: string | null; required?: boolean; done?: boolean };
   /**
    * A new task's id, chosen the first time it is sent and kept with the
    * draft (also in the offline queue), so a retry after a lost answer does
@@ -57,7 +68,7 @@ export interface EventTaskDraft {
    * What was changed while its gig waited to be sent: written also on the row an earlier try made,
    * and only that (someone else may have changed the rest since).
    */
-  edited?: ('title' | 'people' | 'required' | 'notes')[];
+  edited?: TaskPart[];
 }
 
 const newId = (): string =>
@@ -95,18 +106,10 @@ const asError = (err: unknown, fallback: string) => {
   return new UserError(serverErrorText(err, fallback), { cause: err });
 };
 
-const notAllowed = () => new Error(t("This change wasn't saved: you can't edit this event's tasks."));
+const notAllowed = () => new Error(t("This change wasn't saved: you can't edit this event's to-dos."));
 
-/** Event date (YYYY-MM-DD) shifted by `offset` days; null when unknown. */
-export const dueDateFor = (eventDate: string | null | undefined, offset: number | undefined): string | null => {
-  if (!eventDate || offset == null || !Number.isFinite(offset)) return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(eventDate);
-  if (!m) return null;
-  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + Math.round(offset)));
-  return d.toISOString().slice(0, 10);
-};
 
-const normalize = (row: any): EventTask => ({
+export const normalizeTask = (row: any): EventTask => ({
   id: row.id,
   event_id: row.event_id,
   title: row.title ?? '',
@@ -121,44 +124,84 @@ const normalize = (row: any): EventTask => ({
 
 const samePeople = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 
+/**
+ * Who does it once this change is on it: whom I added and took off, on the people it has now.
+ * Someone else's pick stays, also when mine comes hours later (no signal).
+ */
+export const peopleAfter = (now: string[], was: string[], mine: string[]): string[] => [
+  ...now.filter((id) => mine.includes(id) || !was.includes(id)),
+  ...mine.filter((id) => !was.includes(id) && !now.includes(id)),
+];
+
 /** The people of a draft, or undefined when the form does not know them. */
 const draftAssignees = (t: EventTaskDraft): string[] | undefined =>
   Array.isArray(t.assigneeIds) ? [...new Set(t.assigneeIds.filter(Boolean))] : t.assignedTo ? [t.assignedTo] : undefined;
 
-/**
- * Shown order: required tasks not done yet first (239), then the others in
- * the order they were added.
- */
-export function orderTasks<T extends Pick<EventTask, 'required' | 'is_completed'>>(tasks: T[]): T[] {
-  const urgent = (t: T) => t.required && !t.is_completed;
-  return [...tasks.filter(urgent), ...tasks.filter((t) => !urgent(t))];
-}
+/** The day of a new task: counted from the gig's day, or the one picked. */
+const draftDue = (t: EventTaskDraft, eventDate: string | null | undefined): string | null =>
+  t.dueOffset != null ? dueDateFor(eventDate, t.dueOffset) : t.dueDate ?? null;
 
 /** The to-dos of a gig made offline that still waits: the server doesn't know them yet (final audit H4). */
 const waitingTasks = (left: QueuedTasks | undefined, eventId: string): EventTask[] =>
   withTaskClientIds(left?.drafts ?? [])
     .filter((d) => d.title.trim())
     .map((d) =>
-      normalize({
-        id: d.clientId, event_id: eventId, title: d.title.trim(), due_date: dueDateFor(left?.eventDate, d.dueOffset),
+      normalizeTask({
+        id: d.clientId, event_id: eventId, title: d.title.trim(), due_date: draftDue(d, left?.eventDate), is_completed: d.done,
         assignee_ids: draftAssignees(d) ?? [], assigned_to: draftAssignees(d)?.[0], required: d.required, notes: d.notes,
       }),
-    );
+    )
+    .map((task) => ({ ...task, waiting: true }));
 
-export async function listEventTasks(id: string): Promise<{ data: EventTask[]; error: Error | null }> {
+/** A saved list with this person's own changes that still wait to be sent (oldest first). */
+export function withWaitingTasks(saved: EventTask[], waiting: QueuedTasks[], eventId: string): EventTask[] {
+  let list = saved;
+  for (const change of waiting) {
+    const kept = new Set(change.drafts.map((d) => d.id ?? d.clientId));
+    const out = new Set(change.originalIds.filter((id) => !kept.has(id)));
+    list = list.filter((task) => !out.has(task.id));
+    for (const d of change.drafts) {
+      const at = list.findIndex((task) => task.id === (d.id ?? d.clientId));
+      if (at < 0) {
+        // Changed here, taken out by someone else meanwhile: nothing to show.
+        if (!d.id) list = [...list, ...waitingTasks({ ...change, drafts: [d] }, eventId)];
+        continue;
+      }
+      const mine = draftAssignees(d);
+      const people = mine && d.was?.assigneeIds ? peopleAfter(list[at].assignee_ids, d.was.assigneeIds, mine) : mine;
+      const now: EventTask = {
+        ...list[at],
+        ...(d.title.trim() ? { title: d.title.trim() } : {}),
+        ...(people ? { assignee_ids: people, assigned_to: people[0] ?? null } : {}),
+        ...(typeof d.required === 'boolean' ? { required: d.required } : {}),
+        ...(d.dueOffset != null || d.dueDate !== undefined ? { due_date: draftDue(d, change.eventDate) } : {}),
+        ...(typeof d.done === 'boolean' ? { is_completed: d.done } : {}),
+        waiting: true,
+      };
+      list = list.map((task, i) => (i === at ? now : task));
+    }
+  }
+  return list;
+}
+
+/** `waiting`: with a read that failed, this person's own changes still to be sent. */
+export async function listEventTasks(id: string): Promise<{ data: EventTask[]; error: Error | null; waiting?: QueuedTasks[] }> {
   let eventId = id;
+  // Loaded here: the queue uses this file.
+  const queue = () => import('@/lib/offline/syncQueue');
   if (id.startsWith('offline_')) {
-    // Loaded here: the queue uses this file.
-    const { realId, extras } = await (await import('@/lib/offline/syncQueue')).waitingGigExtras(id);
+    const { realId, extras } = await (await queue()).waitingGigExtras(id);
     if (!realId) return { data: waitingTasks(extras?.tasks, id), error: null };
     eventId = realId;
   }
   const read = (columns: string) =>
     supabase.from('rehearsal_tasks').select(columns).eq('event_id', eventId).order('created_at', { ascending: true });
+  // The queue first: a change sent between the two reads is in the list, never in neither.
+  const waiting = await queue().then((q) => q.waitingTaskChanges(eventId)).catch(() => []);
   let { data, error } = await read(COLUMNS);
   if (before291(error)) ({ data, error } = await read(OLD_COLUMNS));
-  if (error) return { data: [], error: asError(error, t('Could not load the tasks.')) };
-  return { data: (data || []).map(normalize), error: null };
+  if (error) return { data: withWaitingTasks([], waiting, eventId), error: asError(error, t('Could not load the to-dos.')), waiting };
+  return { data: withWaitingTasks((data || []).map(normalizeTask), waiting, eventId), error: null };
 }
 
 /**
@@ -185,11 +228,11 @@ export async function syncEventTasks(
 
   if (removed.length > 0) {
     const { data, error } = await supabase.from('rehearsal_tasks').delete().in('id', removed).select('id');
-    if (error) return { error: asError(error, t('Could not remove the tasks.')) };
+    if (error) return { error: asError(error, t('Could not remove the to-dos.')) };
     if ((data?.length ?? 0) < removed.length) {
       // Not all removed: still there = refused; not there = someone else did it first.
       const left = await supabase.from('rehearsal_tasks').select('id').in('id', removed);
-      if (left.error) return { error: asError(left.error, t('Could not remove the tasks.')) };
+      if (left.error) return { error: asError(left.error, t('Could not remove the to-dos.')) };
       if (left.data && left.data.length > 0) return { error: notAllowed() };
       gone = true;
     }
@@ -199,66 +242,103 @@ export async function syncEventTasks(
     const patch: Record<string, unknown> = {};
     if (task.title !== task.was?.title.trim()) patch.title = task.title;
     const people = draftAssignees(task);
-    if (people && !(task.was?.assigneeIds && samePeople(people, task.was.assigneeIds))) {
-      patch.assignee_ids = people;
-      patch.assigned_to = people[0] ?? null;
+    const given = people && !(task.was?.assigneeIds && samePeople(people, task.was.assigneeIds)) ? people : undefined;
+    const givenOn = given && task.was?.assigneeIds;
+    if (given && !givenOn) {
+      patch.assignee_ids = given;
+      patch.assigned_to = given[0] ?? null;
     }
-    if (typeof task.required === 'boolean') patch.required = task.required;
-    if (Object.keys(patch).length === 0) continue;
-    const write = (row: Record<string, unknown>) => supabase.from('rehearsal_tasks').update(row).eq('id', id).select('id');
-    let { data, error } = await write(patch);
+    if (typeof task.required === 'boolean' && task.required !== task.was?.required) patch.required = task.required;
+    const due = task.dueOffset != null ? draftDue(task, eventDate) : task.dueDate;
+    if (due !== undefined && due !== task.was?.dueDate) patch.due_date = due;
+    if (typeof task.done === 'boolean' && task.done !== task.was?.done) patch.is_completed = task.done;
+    let data: { id: string }[] | null = null;
+    let error: DbError = null;
+    /** `on`: only while it still has these people. */
+    const write = (row: Record<string, unknown>, on?: string[]) => {
+      const to = supabase.from('rehearsal_tasks').update(row).eq('id', id);
+      return (on ? to.eq('assignee_ids', `{${on.join(',')}}`) : to).select('id');
+    };
+    if (given && givenOn) {
+      // On the people it has now, and only if nobody changes them meanwhile: read again then.
+      for (let tries = 0; tries < 4; tries += 1) {
+        const now = await supabase.from('rehearsal_tasks').select('assignee_ids, assigned_to').eq('id', id);
+        if (now.error && !before291(now.error)) return { error: asError(now.error, t('Could not update the to-dos.')) };
+        const row0 = now.error ? undefined : now.data?.[0];
+        const stored: string[] | undefined = row0 ? row0.assignee_ids ?? [] : undefined;
+        // Given before 291: only `assigned_to`.
+        const has = row0 && normalizeTask(row0).assignee_ids;
+        const next = has ? peopleAfter(has, givenOn, given) : given;
+        const people = has && samePeople(next, has) ? {} : { assignee_ids: next, assigned_to: next[0] ?? null };
+        const row = { ...patch, ...people };
+        if (Object.keys(row).length === 0) {
+          data = [{ id }];
+          break;
+        }
+        ({ data, error } = await write(row, has && 'assignee_ids' in people ? stored : undefined));
+        if (before291(error)) Object.assign(patch, people);
+        if (error || !has || (data && data.length > 0)) break;
+      }
+    } else {
+      if (Object.keys(patch).length === 0) continue;
+      ({ data, error } = await write(patch));
+    }
     if (before291(error)) {
       const old = withoutPeople(patch);
       if (Object.keys(old).length === 0) continue;
       ({ data, error } = await write(old));
     }
-    if (error) return { error: asError(error, t('Could not update the tasks.')) };
+    if (error) return { error: asError(error, t('Could not update the to-dos.')) };
     if (data && data.length > 0) continue;
     // 0 rows: still there = refused, not saved; not there = deleted by someone else.
     const left = await supabase.from('rehearsal_tasks').select('id').eq('id', id);
-    if (left.error) return { error: asError(left.error, t('Could not update the tasks.')) };
+    if (left.error) return { error: asError(left.error, t('Could not update the to-dos.')) };
     if (left.data && left.data.length > 0) return { error: notAllowed() };
     gone = true;
   }
   if (gone) {
     // Out of the band every task reads as gone: only a list this person still reads can miss one.
     const event = await supabase.from('events').select('id').eq('id', eventId);
-    if (event.error) return { error: asError(event.error, t('Could not update the tasks.')) };
+    if (event.error) return { error: asError(event.error, t('Could not update the to-dos.')) };
     if (!event.data || event.data.length === 0) return { error: notAllowed() };
   }
   const added = clean.filter((t) => !t.id);
   if (added.length > 0) {
     // Rows already saved by a try whose answer was lost are left as they are.
-    const rows = added.map((t) => {
+    // Several at once (a list): each its own instant, or a tick would change their order.
+    const now = Date.now();
+    const rows = added.map((t, i) => {
       const people = draftAssignees(t) ?? [];
       return {
         id: t.clientId,
         event_id: eventId,
         title: t.title,
-        is_completed: false,
-        due_date: dueDateFor(eventDate, t.dueOffset),
+        is_completed: !!t.done,
+        due_date: draftDue(t, eventDate),
         // The server tells everyone newly given a task (291).
         assignee_ids: people,
         assigned_to: people[0] ?? null,
         required: !!t.required,
         notes: t.notes?.trim() || null,
+        ...(added.length > 1 ? { created_at: new Date(now + i).toISOString() } : {}),
       };
     });
     const write = (list: Record<string, unknown>[]) =>
       supabase.from('rehearsal_tasks').upsert(list, { onConflict: 'id', ignoreDuplicates: true });
     let { error } = await write(rows);
     if (before291(error)) ({ error } = await write(rows.map(withoutPeople)));
-    if (error) return { error: asError(error, t('Could not save the tasks.')) };
-    for (const [i, { id, title, assignee_ids, assigned_to, required, notes }] of rows.entries()) {
+    if (error) return { error: asError(error, t('Could not save the to-dos.')) };
+    for (const [i, { id, title, assignee_ids, assigned_to, required, notes, due_date, is_completed }] of rows.entries()) {
       const edited = added[i].edited ?? [];
-      const patch = Object.assign({}, ...edited.map((k) => ({ title: { title }, people: { assignee_ids, assigned_to }, required: { required }, notes: { notes } })[k]));
+      const patch = Object.assign({}, ...edited.map((k) => ({ title: { title }, people: { assignee_ids, assigned_to }, required: { required }, notes: { notes }, due: { due_date }, done: { is_completed } })[k]));
       const put = async (r: Record<string, unknown>) =>
         Object.keys(r).length > 0 ? await supabase.from('rehearsal_tasks').update(r).eq('id', id) : { error: null };
       let { error: editError } = await put(patch);
       if (before291(editError)) ({ error: editError } = await put(withoutPeople(patch)));
-      if (editError) return { error: asError(editError, t('Could not save the tasks.')) };
+      if (editError) return { error: asError(editError, t('Could not save the to-dos.')) };
     }
   }
+  todosChanged();
   return { error: null };
 }
 
@@ -268,36 +348,57 @@ export async function setEventTaskDone(id: string, done: boolean): Promise<{ err
     .update({ is_completed: done })
     .eq('id', id)
     .select('id');
-  if (error) return { error: asError(error, t('Could not update the task.')) };
+  if (error) return { error: asError(error, t('Could not update the to-do.')) };
   if (!data || (Array.isArray(data) && data.length === 0)) {
-    return { error: new UserError(t("This change wasn't saved: you can't edit this event's tasks.")) };
+    return { error: new UserError(t("This change wasn't saved: you can't edit this event's to-dos.")) };
   }
+  todosChanged();
   return { error: null };
 }
 
-/** Tasks of one event, with an optimistic done/undone toggle. */
-export function useEventTasks(eventId: string | null | undefined) {
+/**
+ * Tasks of one event, with an optimistic done/undone toggle. `ownUnread`: while the list was never
+ * read (no signal), the to-dos Home keeps on this device for this person are there to tick; `loaded`
+ * stays false, so nobody takes them for the whole list.
+ */
+export function useEventTasks(eventId: string | null | undefined, ownUnread = false) {
   const [tasks, setTasks] = useState<EventTask[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** The event the list on screen was read for: until then an empty list says nothing. */
-  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  /** The event whose list was read, whatever happened after. */
+  const [readFor, setReadFor] = useState<string | null>(null);
+  const known = useRef<string | null>(null);
+  /** The event asked for last: the rows on screen are its. */
+  const of = useRef<string | null>(null);
 
-  /** Whether it was read. */
+  const show = useCallback(async (id: string, res: Awaited<ReturnType<typeof listEventTasks>>, still: () => boolean): Promise<boolean> => {
+    const waiting = res.waiting ?? [];
+    const own = res.error && ownUnread && known.current !== id ? await import('./myTodos').then((m) => m.myTodosOf(id, waiting)).catch(() => []) : [];
+    if (!still()) return false;
+    if (!res.error) known.current = id;
+    // Drawn before the caller hears of it: it then lets go of its own copy, and a row in neither
+    // would leave the page for a moment, with the focus and what is typed in it (gigTodos).
+    flushSync(() => {
+      // A read that failed leaves what is on screen (with what waits to be sent).
+      setTasks((prev) => (res.error ? withWaitingTasks([...own.filter((x) => !prev.some((p) => p.id === x.id)), ...prev], waiting, id) : res.data));
+      setError(res.error ? res.error.message : null);
+      if (!res.error) setReadFor(id);
+      setLoading(false);
+    });
+    return !res.error;
+  }, [ownUnread]);
+
+  // Of several reads on their way, the last one asked for is the one shown.
+  const turn = useRef(0);
   const reload = useCallback(async (): Promise<boolean> => {
     if (!eventId) {
       setTasks([]);
-      return false;
+      return true;
     }
     setLoading(true);
-    const res = await listEventTasks(eventId);
-    // Not read: the list on screen stays.
-    if (!res.error) setTasks(res.data);
-    setLoadedFor(eventId);
-    setError(res.error ? res.error.message : null);
-    setLoading(false);
-    return !res.error;
-  }, [eventId]);
+    const mine = ++turn.current;
+    return show(eventId, await listEventTasks(eventId), () => mine === turn.current);
+  }, [eventId, show]);
 
   useEffect(() => {
     let cancelled = false;
@@ -306,24 +407,26 @@ export function useEventTasks(eventId: string | null | undefined) {
       return;
     }
     setLoading(true);
-    listEventTasks(eventId).then((res) => {
-      if (cancelled) return;
-      setTasks(res.data);
-      setLoadedFor(eventId);
-      setError(res.error ? res.error.message : null);
-      setLoading(false);
-    });
+    const mine = ++turn.current;
+    // Another event's are no part of this one.
+    if (of.current !== eventId) {
+      if (of.current) setTasks([]);
+      known.current = null;
+      setReadFor(null);
+    }
+    of.current = eventId;
+    void listEventTasks(eventId).then((res) => show(eventId, res, () => !cancelled && mine === turn.current));
     return () => {
       cancelled = true;
     };
-  }, [eventId]);
+  }, [eventId, show]);
 
   const toggle = useCallback(async (id: string) => {
     const current = tasks.find((t) => t.id === id);
     if (!current) return;
     // Its gig still waits to be sent: there is no row to tick yet.
     if (eventId?.startsWith('offline_')) {
-      setError(t('Could not update the task.'));
+      setError(t('Could not update the to-do.'));
       return;
     }
     const next = !current.is_completed;
@@ -337,5 +440,5 @@ export function useEventTasks(eventId: string | null | undefined) {
     }
   }, [tasks, eventId]);
 
-  return { tasks, loading, loaded: !!eventId && loadedFor === eventId, error, toggle, reload };
+  return { tasks, loading, error, loaded: !!eventId && readFor === eventId, toggle, reload };
 }

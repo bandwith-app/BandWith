@@ -985,7 +985,7 @@
     "Duo Laptop pose: the field being typed in stays in sight › keyboard over the whole Deck › @laptop Account hub: the band details rest on the Display": 14.7,
     "Duo Laptop pose: the field being typed in stays in sight › keyboard over the whole Deck › @laptop Contracts & docs: the search field rests on the Display": 12.6,
     "Duo Laptop pose: the field being typed in stays in sight › keyboard over the whole Deck › @laptop Deputy gigs over the app: the message rests on the Display": 11.7,
-    "Duo Laptop pose: the field being typed in stays in sight › keyboard over the whole Deck › @laptop Gear & inventory: Add equipment rests on the Display": 13.2,
+    "Duo Laptop pose: the field being typed in stays in sight › keyboard over the whole Deck › @laptop Gear & inventory: Add gear rests on the Display": 13.2,
     "Duo Laptop pose: the field being typed in stays in sight › keyboard over the whole Deck › @laptop Gear & inventory: the search field rests on the Display": 12.2,
     "Duo Laptop pose: the field being typed in stays in sight › keyboard over the whole Deck › @laptop Members: the invite search rests on the Display": 12.2,
     "Duo Laptop pose: the field being typed in stays in sight › keyboard over the whole Deck › @laptop the Song info sheet: its fields rest on the Display": 19.5,
@@ -2716,7 +2716,7 @@
     "@smoke Band members: one Invite member": 5.2,
     "@smoke Chat: no bin in the header; Remove from my list is in Options": 5.7,
     "@smoke Contracts: one Create document": 5.1,
-    "@smoke Gear: one Add equipment; delete is in the row Options": 5.5,
+    "@smoke Gear: one Add gear; delete is in the row Options": 5.5,
     "@smoke Repertoire: one Add song; import is in Options": 6,
     "@smoke Setlist editor: export and delete are in Options": 6.8
    },
@@ -2724,7 +2724,7 @@
     "@smoke Band members: one Invite member": 9.8,
     "@smoke Chat: no bin in the header; Remove from my list is in Options": 10.8,
     "@smoke Contracts: one Create document": 10.3,
-    "@smoke Gear: one Add equipment; delete is in the row Options": 10.7,
+    "@smoke Gear: one Add gear; delete is in the row Options": 10.7,
     "@smoke Repertoire: one Add song; import is in Options": 10.6,
     "@smoke Setlist editor: export and delete are in Options": 12.7
    },
@@ -2732,7 +2732,7 @@
     "@smoke Band members: one Invite member": 7.3,
     "@smoke Chat: no bin in the header; Remove from my list is in Options": 7.4,
     "@smoke Contracts: one Create document": 7.3,
-    "@smoke Gear: one Add equipment; delete is in the row Options": 8.8,
+    "@smoke Gear: one Add gear; delete is in the row Options": 8.8,
     "@smoke Repertoire: one Add song; import is in Options": 7.9,
     "@smoke Setlist editor: export and delete are in Options": 9.5
    },
@@ -2740,7 +2740,7 @@
     "@smoke Band members: one Invite member": 7,
     "@smoke Chat: no bin in the header; Remove from my list is in Options": 8.2,
     "@smoke Contracts: one Create document": 7.1,
-    "@smoke Gear: one Add equipment; delete is in the row Options": 8.5,
+    "@smoke Gear: one Add gear; delete is in the row Options": 8.5,
     "@smoke Repertoire: one Add song; import is in Options": 7.8,
     "@smoke Setlist editor: export and delete are in Options": 9.2
    },
@@ -2748,7 +2748,7 @@
     "@smoke Band members: one Invite member": 9.3,
     "@smoke Chat: no bin in the header; Remove from my list is in Options": 10.9,
     "@smoke Contracts: one Create document": 9.1,
-    "@smoke Gear: one Add equipment; delete is in the row Options": 10.4,
+    "@smoke Gear: one Add gear; delete is in the row Options": 10.4,
     "@smoke Repertoire: one Add song; import is in Options": 10,
     "@smoke Setlist editor: export and delete are in Options": 12.3
    },
@@ -2756,7 +2756,7 @@
     "@smoke Band members: one Invite member": 13.2,
     "@smoke Chat: no bin in the header; Remove from my list is in Options": 11.8,
     "@smoke Contracts: one Create document": 9.3,
-    "@smoke Gear: one Add equipment; delete is in the row Options": 14.3,
+    "@smoke Gear: one Add gear; delete is in the row Options": 14.3,
     "@smoke Repertoire: one Add song; import is in Options": 14.4,
     "@smoke Setlist editor: export and delete are in Options": 12.9
    },
@@ -2764,7 +2764,7 @@
     "@smoke Band members: one Invite member": 10.7,
     "@smoke Chat: no bin in the header; Remove from my list is in Options": 10,
     "@smoke Contracts: one Create document": 11.1,
-    "@smoke Gear: one Add equipment; delete is in the row Options": 11.3,
+    "@smoke Gear: one Add gear; delete is in the row Options": 11.3,
     "@smoke Repertoire: one Add song; import is in Options": 11.9,
     "@smoke Setlist editor: export and delete are in Options": 13.7
    },
@@ -2772,7 +2772,7 @@
     "@smoke Band members: one Invite member": 10.5,
     "@smoke Chat: no bin in the header; Remove from my list is in Options": 9.7,
     "@smoke Contracts: one Create document": 9.4,
-    "@smoke Gear: one Add equipment; delete is in the row Options": 10.1,
+    "@smoke Gear: one Add gear; delete is in the row Options": 10.1,
     "@smoke Repertoire: one Add song; import is in Options": 10,
     "@smoke Setlist editor: export and delete are in Options": 12.1
    },
@@ -2780,7 +2780,7 @@
     "@smoke Band members: one Invite member": 7.9,
     "@smoke Chat: no bin in the header; Remove from my list is in Options": 8.8,
     "@smoke Contracts: one Create document": 7.8,
-    "@smoke Gear: one Add equipment; delete is in the row Options": 8.4,
+    "@smoke Gear: one Add gear; delete is in the row Options": 8.4,
     "@smoke Repertoire: one Add song; import is in Options": 9.6,
     "@smoke Setlist editor: export and delete are in Options": 10.6
    },
@@ -2788,7 +2788,7 @@
     "@smoke Band members: one Invite member": 8.4,
     "@smoke Chat: no bin in the header; Remove from my list is in Options": 8.9,
     "@smoke Contracts: one Create document": 8.5,
-    "@smoke Gear: one Add equipment; delete is in the row Options": 9.2,
+    "@smoke Gear: one Add gear; delete is in the row Options": 9.2,
     "@smoke Repertoire: one Add song; import is in Options": 9,
     "@smoke Setlist editor: export and delete are in Options": 11
    }

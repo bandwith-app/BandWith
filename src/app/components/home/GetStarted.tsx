@@ -100,15 +100,27 @@ const StepRow: React.FC<{
   );
 };
 
-export const GetStarted: React.FC<{ steps: GetStartedStep[] }> = ({ steps }) => {
-  const t = useT();
-  const done = steps.filter((s) => s.done).length;
-  const firstOpen = steps.find((s) => !s.done)?.key;
+/** What a step says, on the list and on Home's right side alike. */
+export function stepCopy(s: GetStartedStep, t: ReturnType<typeof useT>): { title: string; hint: string; action: string } {
   const copy: Record<GetStartedStep['key'], { title: string; hint: string; action: string }> = {
     songs: { title: t('Add your songs'), hint: t('Import a list or start with 5 songs'), action: t('Add songs') },
     band: { title: t('Invite the band'), hint: t('Send the band code or an email'), action: t('Invite') },
     date: { title: t('Add your first date'), hint: t('A gig or a rehearsal'), action: t('New gig') },
   };
+  // A-6: invites already out: say so, and "Invite more" is the quiet button.
+  return s.key === 'band' && !s.done && (s.waiting ?? 0) > 0
+    ? {
+        ...copy.band,
+        hint: s.waiting === 1 ? t('1 invite sent · waiting for them to join') : t('{count} invites sent · waiting for them to join', { count: s.waiting ?? 0 }),
+        action: t('Invite more'),
+      }
+    : copy[s.key];
+}
+
+export const GetStarted: React.FC<{ steps: GetStartedStep[] }> = ({ steps }) => {
+  const t = useT();
+  const done = steps.filter((s) => s.done).length;
+  const firstOpen = steps.find((s) => !s.done)?.key;
   return (
     <section className="flex flex-col gap-3" aria-label={t('Get started')} data-testid="get-started">
       <HomeLabel turn>
@@ -116,15 +128,7 @@ export const GetStarted: React.FC<{ steps: GetStartedStep[] }> = ({ steps }) => 
       </HomeLabel>
       <ol className="rounded-[24px] bg-card overflow-hidden divide-y divide-border">
         {steps.map((s, i) => {
-          // A-6: invites already out: say so, and "Invite more" is the quiet button.
-          const c =
-            s.key === 'band' && !s.done && (s.waiting ?? 0) > 0
-              ? {
-                  ...copy.band,
-                  hint: s.waiting === 1 ? t('1 invite sent · waiting for them to join') : t('{count} invites sent · waiting for them to join', { count: s.waiting ?? 0 }),
-                  action: t('Invite more'),
-                }
-              : copy[s.key];
+          const c = stepCopy(s, t);
           const lime = s.key === firstOpen && !(s.key === 'band' && (s.waiting ?? 0) > 0);
           return <StepRow key={s.key} step={s} index={i} lime={lime} copy={c} />;
         })}

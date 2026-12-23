@@ -24,6 +24,19 @@ export function sectionAction(app: App, action: string, section: string): Locato
 /** The EDIT next to a section title of the overview. */
 export const sectionEdit = (app: App, section: string) => sectionAction(app, 'EDIT', section);
 
+/** The to-dos of a gig or rehearsal, on its page: the block with the field that adds one. */
+export const todosOf = (app: App): Locator => eventDetail(app).locator('[data-todos]').filter({ visible: true }).first();
+/** One of them, by its words: the row is a checkbox. */
+export const todoRow = (app: App, title: string): Locator => todosOf(app).getByRole('checkbox', { name: new RegExp(escapeRe(title)) });
+/** Types a to-do and presses Enter: saved at once, who and when open under it. */
+export async function addTodo(app: App, title: string, host: Locator = todosOf(app)) {
+  const field = host.getByRole('textbox', { name: app.t('Add a to-do') });
+  await field.scrollIntoViewIfNeeded();
+  await field.fill(title);
+  await field.press('Enter');
+  await expect(field).toHaveValue('');
+}
+
 /** An overview edit sheet by its title (e.g. "Venue & location"). */
 export function editSheet(app: App, title: string): Locator {
   return app.page.getByRole('dialog').filter({ has: app.page.getByText(app.t(title), { exact: true }) }).last();

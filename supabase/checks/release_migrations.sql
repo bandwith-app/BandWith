@@ -85,6 +85,7 @@
 -- 246 (quote list 12-15, point 2: a quote accepted tells the members too and leaves a card
 -- on Home; a line of its trigger function and of its RPC, and the reminders table),
 -- 307 (owner, Dec 22: what a gig doesn't need; no function: its column, check and grant),
+-- 310 (owner, Dec 22: what is packed for a gig; the table and its two functions, new),
 -- 247 (ux-gigs 12-15: a gig's estimated guests and performance duration; no function: its two
 -- columns),
 -- 248 (owner L2 12-15: members mark busy days; the table, and a line of its final
@@ -158,6 +159,8 @@
 -- re-creates; the move, the leaver's trigger and the sub email gate with its cron job are its own),
 -- 306 (final audit S1: a task is brought into an event only by who runs that event; a line of 071's guard, last here;
 -- and S7: 009's send_push_notification is only the server's),
+-- 308 (Dec 22: the to-dos given to someone are one notice and one push; a line of 291's trigger function and of
+-- 301's dispatch it re-creates, and of its job; its two tables, closed to everyone, and its cron job),
 -- 302 (follow-up of 12-20 #118: a deposit given back after the gig was cancelled can be marked as not
 -- received; a line of 183's deposit function it re-creates),
 -- 290 (Dec 20 feedback #74, #75: a past gig removed from the archive tells nobody, a cancelled gig
@@ -540,7 +543,16 @@ marker(m, f, txt) AS (VALUES
   ('290', 'bw_trg_deputy_gig_changed', 'IF coalesce(OLD.status, '''') = ''cancelled'' OR (NEW.status IS DISTINCT FROM OLD.status AND public.bw_back_on_was_off(NEW.id)) THEN'),
   ('290', 'bw_trg_event_back_on', 'AND NOT (coalesce(n.data ->> ''residency'', '''') = ''true'' OR n.data ? ''event_ids'')'),
   ('290', 'bw_trg_event_back_on', 'INSERT INTO event_off_dates (event_id, was) VALUES (NEW.id, v_was || jsonb_build_object(''rule'', OLD.recurrence_rule))'),
+  ('309', 'bw_icon_unread', 'AND m.created_at > mine.since'),
+  ('309', 'bw_icon_number_flush', 'INSERT INTO public.icon_number_changes (user_id, attempt) VALUES (g.user_id, g.attempt + 1);'),
   ('306', 'bw_guard_rehearsal_task_update', 'AND NOT coalesce(public.bw_can_manage_event(NEW.event_id), false) THEN'),
+  ('308', 'bw_trg_task_assignees_notify', 'ON CONFLICT (task_id, user_id) DO UPDATE SET queued_at = now();'),
+  ('308', 'bw_task_notice_flush', 'FOR UPDATE SKIP LOCKED'),
+  ('308', 'bw_task_notice_waits', 'AND public.bw_event_quote_private(e.id, e.status::text, e.event_type::text, e.quote_id)'),
+  ('308', 'bw_trg_task_removed_known', 'INSERT INTO public.task_notice_known (task_id, user_id, event_id)'),
+  ('308', 'bw_trg_dispatch_push', '''type'', ''event_task_assigned'','),
+  ('310', 'bw_pack_gear', 'ELSE g.packed <> excluded.packed AND g.changed_at <= excluded.changed_at END;'),
+  ('310', 'bw_can_pack_gear', 'NOT IN (''declined'', ''dropped_out'', ''removed'')'),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('305', 'bw_trg_event_stays_cancelled', 'IF current_user = ''authenticated'' THEN NEW.status := OLD.status; END IF;'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
@@ -679,7 +691,10 @@ source(m, pr) AS (VALUES
   ('302', '#762'),
   ('305', '#770'),
   ('306', '#770'),
-  ('307', '#779')
+  ('307', '#779'),
+  ('308', '#781'),
+  ('309', '#781'),
+  ('310', '#781')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1282,12 +1297,45 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.send_push_notification(uuid, text, text, jsonb)'), 'EXECUTE'), false),
           'bw_guard_rehearsal_task_update: a task is moved into an event only by who runs it; its trigger on rehearsal_tasks; send_push_notification, if there, not callable by anon or signed-in users'),
   -- 307 (owner, Dec 22): what a gig doesn't need; no function, its column, its check and its SELECT.
+  ('309', to_regclass('public.icon_numbers') IS NOT NULL AND to_regclass('public.icon_number_changes') IS NOT NULL
+          AND to_regprocedure('public.bw_icon_number(uuid)') IS NOT NULL
+          AND to_regprocedure('public.bw_icon_numbers(uuid[])') IS NOT NULL
+          AND to_regprocedure('public.bw_icon_number_put(jsonb)') IS NOT NULL
+          AND to_regprocedure('public.bw_my_icon_number(text, integer, integer)') IS NOT NULL
+          AND to_regprocedure('public.bw_icon_number_due(uuid)') IS NOT NULL
+          AND to_regprocedure('public.bw_icon_number_flush()') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_icon_gone' AND tg.tgrelid = to_regclass('public.notifications'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_chat_participants_icon_gone' AND tg.tgrelid = to_regclass('public.chat_participants'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_messages_icon_gone' AND tg.tgrelid = to_regclass('public.messages'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_icon_seen' AND tg.tgrelid = to_regclass('public.notifications'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_chat_participants_icon_seen' AND tg.tgrelid = to_regclass('public.chat_participants')),
+          'tables icon_numbers and icon_number_changes; bw_icon_number, bw_icon_numbers, bw_icon_number_put, bw_my_icon_number, bw_icon_number_due, bw_icon_number_flush; triggers on notifications, chat_participants and messages'),
   ('307', EXISTS (SELECT 1 FROM col WHERE t = 'events' AND c = 'not_needed')
           AND EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conname = 'events_not_needed_check' AND c.conrelid = to_regclass('public.events'))
           AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.events') AND a.attname = 'not_needed'
                       AND has_column_privilege('authenticated', a.attrelid, a.attnum, 'SELECT')
                       AND NOT has_column_privilege('anon', a.attrelid, a.attnum, 'SELECT')),
           'column events.not_needed, its check, readable by signed-in users only'),
+  -- 308 (Dec 22): one notice for the to-dos given to someone (the proof is its lines, markers above, and its table and trigger).
+  ('308', EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.task_notice_queue') AND c.relrowsecurity)
+          AND NOT coalesce(has_table_privilege('anon', to_regclass('public.task_notice_queue'), 'SELECT, INSERT, UPDATE, DELETE'), false)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.task_notice_queue'), 'SELECT, INSERT, UPDATE, DELETE'), false)
+          AND EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.task_notice_known') AND c.relrowsecurity)
+          AND NOT coalesce(has_table_privilege('anon', to_regclass('public.task_notice_known'), 'SELECT, INSERT, UPDATE, DELETE'), false)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.task_notice_known'), 'SELECT, INSERT, UPDATE, DELETE'), false)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_tasks_removed_known' AND tg.tgrelid = to_regclass('public.rehearsal_tasks'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_rehearsal_tasks_assignees_notify' AND tg.tgrelid = to_regclass('public.rehearsal_tasks')
+                      AND strpos(pg_get_triggerdef(tg.oid), 'assigned_to') > 0),
+          'tables task_notice_queue and task_notice_known, RLS on and closed to anon and signed-in users; trigger bw_rehearsal_tasks_removed_known; trigger bw_rehearsal_tasks_assignees_notify follows assigned_to too'),
+  -- 310 (owner, Dec 22): what is packed for a gig; read by its lineup and the admins, written by its function only.
+  ('310', to_regprocedure('public.bw_gear_packed(uuid)') IS NOT NULL
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_pack_gear(uuid,uuid,boolean,bigint,bigint)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_pack_gear(uuid,uuid,boolean,bigint,bigint)'), 'EXECUTE'), false)
+          AND EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.event_gear_packed') AND c.relrowsecurity)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.event_gear_packed'), 'INSERT, UPDATE, DELETE'), false)
+          AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.gear_kits') AND a.attname = 'id'
+                      AND has_column_privilege('authenticated', a.attrelid, a.attnum, 'INSERT')),
+          'table event_gear_packed with RLS, no direct writes; bw_gear_packed and bw_pack_gear, signed-in users only; a new gear kit may bring its id'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

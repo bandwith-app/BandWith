@@ -18,6 +18,7 @@ import { playTrack, usePlayer } from '@/lib/audioPlayer';
 import { PracticeEmbed, PracticeNextRow, PracticePlayerBar, PracticeQueueBar, PracticeStartBar } from './PracticePlayer';
 import { practiceStep } from '@/lib/practiceSession';
 import { useSystemBack } from '@/lib/backStack';
+import { closeLyricsByHand, useMusicPage } from '@/lib/musicPlace';
 import { useT } from '@/lib/i18n';
 import { availableViews, hasInlineChords, normalizeLyrics, resolveView, sectionLabel } from '@/lib/songFormat';
 import { SongBody, SongViewTabs, songViewLabel, useSongViewPreference } from './SongViews';
@@ -336,12 +337,13 @@ export const LyricsViewer: React.FC = () => {
   const tr = useT();
   const { size, step, min, max } = useLyricsSize();
   useSystemBack(!!doc, () => {
-    closeLyrics();
+    closeLyricsByHand();
     return true;
   });
-  // A notification or a menu item opens its page in front, never behind the reader. The music
-  // goes on, in the mini player.
+  // A notification or a menu item opens its page in front, never behind the reader.
   useCloseOnNavigate(!!doc, closeLyrics);
+  // Opened with no page that plays under it (from Home), the song is the reader's own.
+  useMusicPage(doc?.songId ? `reader:${doc.songId}` : null);
 
   const isThisTrack = !!doc?.songId && player.track?.id === doc.songId;
   // Admins fix the chords from the reader (the band song, the same for everyone).
@@ -433,7 +435,8 @@ export const LyricsViewer: React.FC = () => {
   };
   const hasMore = availableViews(song).length > 1 || hasChords || !!mine || practice.showSwitch;
   // Counting in (case 48): the first line to sing is already lit, so the eye is there on 1.
-  const counting = practice.counting;
+  // Counting in again after a pause, the line it comes back on is lit instead.
+  const counting = practice.counting && !practice.resuming;
   React.useEffect(() => {
     const root = bodyRef.current;
     if (!counting || !root) return;
@@ -496,7 +499,7 @@ export const LyricsViewer: React.FC = () => {
                 {collapsed && hasMore && (
                   <IconButton label={tr('Show controls')} size="sm" icon={<ChevronDown />} onClick={showControls} />
                 )}
-                <IconButton label={showChords ? tr('Close') : tr('Close lyrics')} size="sm" icon={<X />} onClick={closeLyrics} />
+                <IconButton label={showChords ? tr('Close') : tr('Close lyrics')} size="sm" icon={<X />} onClick={closeLyricsByHand} />
               </div>
               {/* Views, key and My notes fold away while reading (grid rows animate the height). */}
               <div

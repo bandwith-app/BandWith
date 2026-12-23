@@ -31,7 +31,11 @@ import { runGuarded } from '@/lib/unsavedGuard';
 beforeEach(() => {
   qa.quickAddSong.mockClear();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // What was typed and not added is kept on the device: each test starts without it.
+  localStorage.clear();
+});
 
 const title = () => screen.getByLabelText(/song title/i) as HTMLInputElement;
 // Admins first choose how to start (Dec 20 feedback, case 43): More options is the whole form.

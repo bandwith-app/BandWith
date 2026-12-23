@@ -49,7 +49,7 @@ export interface HubLayoutProps {
   backLabel?: string;
   /** Header controls (help, Options). */
   actions?: React.ReactNode;
-  search?: { value: string; onChange: (value: string) => void; placeholder: string };
+  search?: { value: string; onChange: (value: string) => void; placeholder: string; /** What it searches, when the placeholder says less. */ label?: string };
   tabs?: HubTab[];
   tab?: string;
   onTab?: (key: string) => void;
@@ -182,7 +182,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   const searchField = search && (
     // On the Duo book the search stays on the page beside the primary
     // (a/19, a/23), not in DuoRail.
-    <SearchField value={search.value} onChange={search.onChange} placeholder={search.placeholder} label={search.placeholder} inline={book} />
+    <SearchField value={search.value} onChange={search.onChange} placeholder={search.placeholder} label={search.label ?? search.placeholder} inline={book} />
   );
   // The rail is ~210 px on an iPad and the Duo's pages are narrow too: the
   // title steps down until its longest word fits ("REPERTOIR / E", 11-29).

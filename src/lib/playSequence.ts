@@ -18,6 +18,7 @@
 import { countInPlan, startCountIn, type CountInState, type CountInStyle } from './countIn';
 import type { Meter } from './meter';
 import { barStarts, startPlayhead, type PlayheadState, type Timeline } from './playhead';
+import { nextSeq } from './stageLive';
 
 export interface PlaySong {
   /** setlist_songs row id. */
@@ -75,19 +76,80 @@ export function planPlay(opts: {
 }
 
 /**
+ * Resume a paused song: counted in like Play, then from the start of the bar
+ * it was paused in, in that bar's meter and at the tempo of that point (the
+ * band's, with its taps and rehearsal speed, times the bar's own). The song's
+ * pickup leads into bar 1 only: none here. A Hold goes on. Null: not paused.
+ */
+export function planResume(opts: {
+  from: string;
+  state: PlayheadState;
+  timeline: Timeline;
+  countInBars?: number | null;
+  style: CountInStyle;
+  now: number;
+  prev?: { countIn?: { seq: number } | null };
+}): { countIn: CountInState; playhead: PlayheadState; startAt: number } | null {
+  const { state, timeline } = opts;
+  if (!state.paused || !timeline.bars.length) return null;
+  const at = Math.min(Math.max(0, state.bar), timeline.bars.length - 1);
+  const bar = timeline.bars[at];
+  const countIn = startCountIn({
+    from: opts.from,
+    songId: state.songId,
+    bpm: state.bpm * (bar.tempo ?? 1),
+    meter: bar.meter,
+    bars: opts.countInBars,
+    pickup: 0,
+    style: opts.style,
+    now: opts.now,
+    prev: opts.prev?.countIn ?? null,
+  });
+  const startAt = countIn.startAt + countInPlan(countIn).endAt;
+  const { paused: _paused, ...rest } = state;
+  return { countIn, playhead: { ...rest, seq: nextSeq(state.seq), from: opts.from, on: true, bar: at, startAt }, startAt };
+}
+
+/**
  * Where the audio file is on the shared playhead: when its position 0 plays,
  * in this phone's clock (`offset`: the playhead sender's clock minus mine).
  * barStarts reads each bar's tempo (the tempo map, plan part T).
  * Stopped or holding a section: no cue (a recording can't loop a section).
+ * `counted`: this start is counted in. From the middle of the song (Resume) the
+ * file is then silent until its bar, `startAt` (from the top, what is before
+ * bar 1 plays, as ever).
  */
-export function audioCue(state: PlayheadState, timeline: Timeline, opts: { firstDownbeatMs?: number | null; offset: number }): { songId: string | null; zeroAt: number } | null {
+export function audioCue(state: PlayheadState, timeline: Timeline, opts: { firstDownbeatMs?: number | null; offset: number; counted?: boolean }): { songId: string | null; zeroAt: number; startAt?: number } | null {
   if (!state.on || state.hold) return null;
   const bar = Math.min(Math.max(0, state.bar), timeline.bars.length);
   const intoSong = barStarts(timeline, state.bpm)[bar] ?? 0;
-  return { songId: state.songId, zeroAt: state.startAt - opts.offset - intoSong - downbeatOf(opts.firstDownbeatMs) };
+  const startAt = state.startAt - opts.offset;
+  return { songId: state.songId, zeroAt: startAt - intoSong - downbeatOf(opts.firstDownbeatMs), ...(opts.counted && bar > 0 ? { startAt } : {}) };
 }
 
-/** From a cue: how long to wait before Play, and where in the file to start (late: now, from where the song is). */
-export function audioStart(zeroAt: number, now: number): { waitMs: number; seekMs: number } {
-  return zeroAt >= now ? { waitMs: zeroAt - now, seekMs: 0 } : { waitMs: 0, seekMs: now - zeroAt };
+/** Paused: where in the audio file the band comes back in. Undefined: no file plays along (on Hold, arranged). */
+export const pausedFileMs = (state: PlayheadState, timeline: Timeline, firstDownbeatMs?: number | null): number | undefined => {
+  if (!state.paused || timeline.arranged) return undefined;
+  const cue = audioCue({ ...state, on: true }, timeline, { firstDownbeatMs, offset: 0 });
+  return cue ? state.startAt - cue.zeroAt : undefined;
+};
+
+/** This start is counted in (Play, Resume): the count-in ends where the playhead begins. */
+export const countedIn = (state: PlayheadState, countIn: CountInState | null | undefined): boolean =>
+  !!countIn?.on && countIn.songId === state.songId && Math.abs(countIn.startAt + countInPlan(countIn).endAt - state.startAt) < 1;
+
+/**
+ * The bar a count-in leads to: 0 from the top; Resume's own (rehearsals). Null: the song is still
+ * paused here, the playhead that says which of the two comes right after the count-in.
+ */
+export const countStartBar = (state: PlayheadState | null | undefined, countIn: CountInState | null | undefined): number | null => {
+  if (!state || !countIn?.on || countIn.songId !== state.songId) return 0;
+  if (state.paused) return null;
+  return state.on && countedIn(state, countIn) ? state.bar : 0;
+};
+
+/** From a cue: how long to wait before Play (not before `startAt`), and where in the file to start (late: now, from where the song is). */
+export function audioStart(zeroAt: number, now: number, startAt = zeroAt): { waitMs: number; seekMs: number } {
+  const at = Math.max(zeroAt, startAt, now);
+  return { waitMs: at - now, seekMs: at - zeroAt };
 }

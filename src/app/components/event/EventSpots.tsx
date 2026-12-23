@@ -7,6 +7,9 @@ const KINDS = ['answer', 'todo', 'lineup', 'sub', 'details', 'notes', 'sessionNo
 /** The lineup card on the page shows this many people; its sheet shows them all. */
 export const LINEUP_ON_PAGE = 6;
 
+/** In a lineup ask's parts: straight to "Find a sub" for that person (Home's day). */
+export const FIND_SUB = 'find-sub';
+
 export interface EventSpotState {
   me?: string | null;
   isAdmin: boolean;
@@ -25,10 +28,12 @@ export interface EventSpotPlace {
   sheet?: 'fee' | 'lineup';
   /** Phones: the Rider & stage page. */
   rider?: boolean;
+  /** "Find a sub" for this person, over the page. */
+  findSub?: string;
 }
 
 /** null: not known yet, the lineup is still loading. */
-export function eventSpotPlace(ask: Pick<SpotAsk, 'kind' | 'id'>, s: EventSpotState): EventSpotPlace | null {
+export function eventSpotPlace(ask: Pick<SpotAsk, 'kind' | 'id' | 'parts'>, s: EventSpotState): EventSpotPlace | null {
   const overview: EventSpotPlace = s.tabs ? { tab: 'overview' } : {};
   const payouts: EventSpotPlace = s.tabs && s.isAdmin ? { tab: 'money' } : { sheet: 'fee' };
   switch (ask.kind) {
@@ -46,6 +51,7 @@ export function eventSpotPlace(ask: Pick<SpotAsk, 'kind' | 'id'>, s: EventSpotSt
       if (!ask.id) return overview;
       if (!s.members) return null;
       const at = s.members.findIndex((m) => m.userId === ask.id);
+      if (ask.parts?.includes(FIND_SUB) && s.canFindSub && s.members[at]?.status === 'declined') return { ...overview, findSub: ask.id };
       // Not in the card on the page, or their row there has no "Find a sub".
       return at >= LINEUP_ON_PAGE || (s.canFindSub && s.members[at]?.status === 'declined') ? { ...overview, sheet: 'lineup' } : overview;
     }
@@ -221,6 +227,8 @@ export function EventSpots({ eventId, ready, read, failed, state, loaded, shown,
       return;
     }
     go.current(place);
+    // Its own sheet is what was asked for: nothing to light under it.
+    if (place.findSub) clearSpot();
     // The place is new on every render: the tap and whether it is known decide.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, known, read]);

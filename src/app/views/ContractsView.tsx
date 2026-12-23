@@ -24,6 +24,7 @@ import {
   Check,
   Paperclip,
   AlertTriangle,
+  ChevronRight,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { todayLocal } from '@/lib/dates';
@@ -33,14 +34,28 @@ import { openSongResource } from '@/lib/services/songFiles';
 import {
   changedAfterSending,
   contractOfGig,
+  contractClient,
   gigFill,
+  gigWithClient,
   gigMovedTo,
   moveDateInTextChecked,
   relinkGig,
+  riderOfGig,
   type GigFill,
   type QuoteTerms,
 } from '@/lib/contractForm';
 import { ContractSendSheet, type SendCheck } from '@/app/components/contracts/ContractSendSheet';
+import { ContractGigPicker, type UnfinishedDraft } from '@/app/components/contracts/ContractGigPicker';
+import { ChangedCard, GetsCard, changeWords, getsLine, moneyWords, whatClientGets } from '@/app/components/contracts/ContractGets';
+import { useGigNow } from '@/app/components/contracts/useGigNow';
+import { placeIn } from '@/lib/contractPlace';
+import { dropOver, keepOver, readOver } from '@/lib/contractOver';
+import { factsOfDocument, factsOfGig, gigChanges, olderDateIn, otherFeeIn, placeLine, placeNamed, relinkOver, saysAmount, saysDeposit, saysPlace, sameMoney, termsAt, updateDraft, withPlace, type WrittenOver } from '@/lib/contractFacts';
+import { ContractPaper, ContractProgress, factsOf, nextStep, statusWords } from '@/app/components/contracts/ContractDocument';
+import { quoteTermsByGig } from '@/lib/services/contractStart';
+import { useFocusTrap } from '@/lib/focusTrap';
+import { usePaneFocus } from '@/lib/paneFocus';
+import { useRailLayout } from '@/lib/deviceRegions';
 import { getEventStage, getEventTimes, riderShareLink } from '@/lib/services/eventStage';
 import { getBandStage } from '@/lib/services/bandStage';
 import { riderDocumentStage } from '@/lib/bandRider';
@@ -57,6 +72,7 @@ import {
   formatContractDate,
   isRider,
   isValidEmail,
+  linkedGig,
   linkedGigDates,
   listContracts,
   listLinkableEvents,
@@ -85,6 +101,7 @@ import { DotText } from '@/app/components/bw';
 import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { useT, intlLocale, getLocale, dateName, type Locale } from '@/lib/i18n';
+import { newUuid } from '@/lib/uuid';
 import { docLanguageFor } from '@/lib/i18n/docLanguage';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
@@ -96,13 +113,15 @@ import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { isRefusal, useSaveAction } from '@/lib/saveAction';
-import { clearFormDraft, formDraftKey, keepFormDraft, moveFormDraft, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
+import { clearFormDraft, formDraftKey, keepFormDraft, listFormDraftKeys, moveFormDraft, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
 
 /** Opens the new-contract form filled from an accepted quote (migration 099). */
 export interface ContractPrefill {
   eventId: string | null;
   eventName: string;
+  /** The person, and their company when there is one: the contract is with it (contractClient). */
   clientName: string;
+  clientCompany?: string;
   clientEmail: string;
   eventDate: string;
   notes?: string;
@@ -150,27 +169,27 @@ const useStatusLabel = (rider = false) => {
   );
 };
 
-const StatusDot: React.FC<{ status: ContractStatus; rider?: boolean; changed?: boolean }> = ({ status, rider, changed }) => {
-  const t = useT();
-  const statusLabel = useStatusLabel(rider);
-  return (
-    <span className="flex items-center gap-1.5 shrink-0">
-      <span className={cn('w-2 h-2 rounded-full', changed ? 'bg-warning' : STATUS_DOT[rider && status === 'viewed' ? 'sent' : status] ?? 'bg-muted-foreground')} aria-hidden />
-      {/* 12-20 #168: edited after it went out: the client has the old version. */}
-      <span className="bw-label-xs">{changed ? t('Changed') : statusLabel(status)}</span>
-    </span>
-  );
-};
+/** Dec 22: where it stands in words ("Viewed Nov 14 · not signed yet"), the dot beside them. 12-20 #168: edited after it went out, it says so. */
+const StatusLine: React.FC<{ contract: Contract; status: ContractStatus; words: string }> = ({ contract, status, words }) => (
+  <p className="flex items-start gap-2 bw-body-sm font-medium" data-testid="doc-status">
+    <span
+      className={cn('w-2 h-2 mt-1.5 rounded-full shrink-0', changedAfterSending(contract) ? 'bg-warning' : STATUS_DOT[isRider(contract) && status === 'viewed' ? 'sent' : status] ?? 'bg-muted-foreground')}
+      aria-hidden
+    />
+    <span className="min-w-0 [overflow-wrap:anywhere]">{words}</span>
+  </p>
+);
 
 /** Small stat card (Figma: label + 24pt dot value). */
 const StatCard: React.FC<{ label: string; value: number; inverse?: boolean }> = ({ label, value, inverse }) => (
   <div
     className={cn(
-      'flex-1 min-w-0 flex flex-col gap-1 px-4 py-3 rounded-[24px]',
+      // Large text: a tile keeps its word whole and the row takes a second line.
+      'flex-1 min-w-fit flex flex-col gap-1 px-4 py-3 rounded-[24px]',
       inverse ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground',
     )}
   >
-    <span className="bw-label-sm truncate">{label}</span>
+    <span className="bw-label-sm">{label}</span>
     <DotText text={value} size={24} label={`${label}: ${value}`} />
   </div>
 );
@@ -218,14 +237,26 @@ const EMPTY_FORM: DocForm = {
   notes: '',
   eventId: null,
 };
+/** Where the draft of a gig's new document is kept. "Prepare contract" on its quote is the same document. */
+const slotOfGig = (type: DocForm['type'], eventId: string) => `${type === 'rider' ? 'rider' : 'quote'}-${eventId}`;
+const textId = 'contract-notes';
+/** The end of that place for another contract of a gig that has one. */
+const AGAIN = '-again';
+/** A new document's draft, not an existing document's. */
+const NEW_SLOT = /^(new|nogig|rider|other|quote-.+|rider-.+)$/;
 const FORM_KEYS = Object.keys(EMPTY_FORM) as Array<keyof DocForm>;
 const sameForm = (a: DocForm, b: DocForm) => FORM_KEYS.every((k) => (a[k] ?? null) === (b[k] ?? null));
 /** The draft on the device, with the form it was typed over: a document that changed since is never replaced by it unasked (audit of #754, M5). */
-type DocDraft = DocForm & { base?: DocForm; behind?: OfferedDraft };
+/** `terms`: what the accepted quote agreed, when the document starts from one. */
+type DocDraft = DocForm & { base?: DocForm; behind?: OfferedDraft; terms?: QuoteTerms | null; /** The text was written without `terms`. */ apart?: boolean; /** What the gig said when it was written. */ over?: WrittenOver | null; /** A new document's own id, the same at every try. */ rowId?: string };
 type OfferedDraft = { value: DocDraft; savedAt: string };
 /** `front` with the draft that waited before it kept behind it: a new one never takes an older one away. */
 const inFront = (front: DocDraft, older: OfferedDraft | null | undefined): DocDraft =>
   older && !sameForm(front, older.value) ? { ...front, behind: older } : { ...front, behind: older?.value.behind };
+/** What the gig said, from a draft kept before the app wrote it down: what the form opened with. */
+const baseFacts = (base: DocForm): WrittenOver => ({ date: base.eventDate, client: base.clientName, email: base.clientEmail, ...(placeNamed(base.notes) ? { venue: placeNamed(base.notes) } : {}) });
+/** Never gone to the client: the only documents the app offers to rewrite. */
+const neverSent = (c: Contract): boolean => !isRider(c) && c.status === 'draft' && !c.sent_at;
 const formOf = (c: Contract): DocForm => ({
   type: isRider(c) ? 'rider' : 'contract',
   title: c.title,
@@ -256,7 +287,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const docStatusLabel = useStatusLabel();
   const riderStatusLabel = useStatusLabel(true);
   const statusLabel = (status: ContractStatus, c?: Contract | null) =>
-    c && changedAfterSending(c) ? t('Changed after sending') : c && isRider(c) ? riderStatusLabel(status) : docStatusLabel(status);
+    c && changedAfterSending(c) ? t('Changed since you sent it') : c && isRider(c) ? riderStatusLabel(status) : c && status === 'signed' ? t('Marked as signed') : docStatusLabel(status);
   const tabLabel = (tab: typeof TABS[number]) => (tab === 'All' ? t('All') : tab === 'Contracts' ? t('Contracts') : t('Riders'));
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [loading, setLoading] = useState(true);
@@ -276,6 +307,23 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   // A row's menu is the top layer: Back and Escape close just the menu.
   useSystemBack(!!menuOpenId, () => setMenuOpenId(null));
   const [showCreateModal, setShowCreateModal] = useState(false);
+  /** Dec 22: a new document starts from its gig. Open under the form too: Back from the form returns here. */
+  const [picking, setPicking] = useState<'contract' | 'rider' | null>(null);
+  /** What opened the form from the picker (a gig's id, a draft's slot): the focus goes back to it. */
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  /** Opened for a gig whose accepted quote is still being read. */
+  const [preparing, setPreparing] = useState(false);
+  const stopPreparing = React.useRef<() => void>(() => {});
+  useSystemBack(preparing, () => stopPreparing.current());
+  /** The new document: its closed "Details", its text being written, and what is missing once Send was tapped. */
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const [missingShown, setMissingShown] = useState(false);
+  /** Opened from a gig whose quotes could not be read: said, with Try again (the gig's id). */
+  const [quoteUnread, setQuoteUnread] = useState<string | null>(null);
+  const [rereading, setRereading] = useState(false);
+  /** The text was written without the quote's terms as they are now: said by them. */
+  const [termsApart, setTermsApart] = useState(false);
   const [viewingId, setViewingId] = useState<string | null>(null);
 
   // Create form state
@@ -304,6 +352,9 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   // Dec 20 feedback 172: the gigs not loaded is said, with Try again, not a vanished choice.
   const [eventsFailed, setEventsFailed] = useState(false);
   const [eventsAttempt, setEventsAttempt] = useState(0);
+  const [eventsLoaded, setEventsLoaded] = useState(false);
+  /** Each gig's accepted quote, as contract terms. */
+  const [gigTerms, setGigTerms] = useState<Record<string, QuoteTerms>>({});
   const [pendingDelete, setPendingDelete] = useState<Contract | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -313,6 +364,16 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const [gigFilled, setGigFilled] = useState<GigFill | null>(null);
   /** 12-20 #165: the accepted quote's terms the new contract starts from. */
   const [quoteTerms, setQuoteTerms] = useState<QuoteTerms | null>(null);
+  /** What the gig said when the form's text was written: what changed since is told from it. */
+  const [writtenOver, setWrittenOver] = useState<WrittenOver | null>(null);
+  /** Asked before a rewrite takes the place of words the person typed. */
+  const [confirmRewrite, setConfirmRewrite] = useState(false);
+  /** Send was tapped with nothing to read: said by the text. */
+  const [textMissing, setTextMissing] = useState(false);
+  /** Made here, so a second save after a lost answer finds the first instead of making another document. */
+  const rowId = React.useRef(newUuid());
+  /** "Keep it as it is" is on the device, not in the state: this shows it. */
+  const [, setKeptTick] = useState(0);
   /** 12-20 #170: the linked gigs' dates (gig id → date). */
   const [gigDates, setGigDates] = useState<Record<string, string | null>>({});
   /** 12-20 #166: the signed copy being attached (contract id). */
@@ -328,6 +389,23 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const today = todayLocal();
   const viewingContract = contracts.find((c) => c.id === viewingId) ?? null;
   const sendingContract = contracts.find((c) => c.id === sendingId) ?? null;
+
+  /** The gig of the document in front, as it is now. */
+  const inFrontOf = sendingContract ?? (showCreateModal ? null : viewingContract);
+  const gigNow = useGigNow(
+    bandId,
+    sendingContract || !showCreateModal ? (inFrontOf && !isRider(inFrontOf) && inFrontOf.status !== 'signed' ? inFrontOf.event_id ?? null : null) : formType === 'contract' ? formEventId : null,
+    sendingContract ? `send:${sendingContract.id}` : showCreateModal ? `form:${editingId ?? draftSlot ?? ''}` : viewingContract ? `view:${viewingContract.id}` : null,
+  );
+  const listedGig = linkableEvents.find((e) => e.id === formEventId) ?? null;
+  const formGig = (gigNow && gigNow.id === formEventId ? gigNow.gig : null) ?? listedGig;
+  /** "Keep this date" was chosen on this document for the day its gig has now: that isn't asked again, nor put in. Another date or gig picked here ends it, as saving does. */
+  const keptDate = (() => {
+    const row = editingId ? editingRow.current : null;
+    const own = row?.event_date?.slice(0, 10);
+    return !!own && row!.event_id === formEventId && formEventDate === own && !!row!.gig_date_kept && row!.gig_date_kept.slice(0, 10) === formGig?.event_date?.slice(0, 10) ? own : null;
+  })();
+  const liveFacts = formGig ? { ...factsOfGig(formGig, gigNow && gigNow.id === formEventId ? gigNow.terms : undefined), ...(keptDate ? { date: keptDate } : {}) } : null;
 
   const setForm = (f: DocForm) => {
     setFormType(f.type === 'rider' ? 'rider' : 'contract');
@@ -350,6 +428,15 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     setOfferedDraft(null);
     setGigFilled(null);
     setQuoteTerms(null);
+    setDetailsOpen(false);
+    setWriting(false);
+    setMissingShown(false);
+    setQuoteUnread(null);
+    setTermsApart(false);
+    setWrittenOver(null);
+    setConfirmRewrite(false);
+    setTextMissing(false);
+    rowId.current = newUuid();
   };
 
   // Dec 20 feedback 164: a long form keeps a draft on this device (Back, a
@@ -358,6 +445,20 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const draftKeyFor = (slot: string | null) => formDraftKey('contract', userId, bandId, slot);
   /** Where a draft from before the document changed waits, until it is opened or discarded. */
   const olderDraftKeyFor = (slot: string | null) => formDraftKey('contract', userId, bandId, slot, 'older');
+  /** What the gig said when a saved contract was written, kept on this device. */
+  const overOf = (c: Contract) => readOver(userId, bandId, c);
+  /** Without it, only what the document itself says: its date, and the place its text names. */
+  const overOrText = (c: Contract): WrittenOver => overOf(c) ?? { gig: c.event_id, date: c.event_date?.slice(0, 10) ?? '', ...(placeNamed(c.content ?? '') ? { venue: placeNamed(c.content ?? '') } : {}) };
+  /** #170, but a date the band already chose to keep, or wrote over this one of the gig, isn't said again. */
+  const movedTo = (c: Contract): string | null => {
+    const moved = gigMovedTo(c, gigDates);
+    return moved && neverSent(c) && overOf(c)?.date === moved ? null : moved;
+  };
+  const otherDateWords = (date: string) => t('The text still says {date}, not the gig’s date. Change it before you send.', { date: formatContractDate(date, intlLocale()) });
+  const changesTitle = (over: WrittenOver | null) =>
+    over?.client !== undefined && !over.relinked ? t('The gig changed since this text was written.') : t('This contract doesn’t match its gig.');
+  /** New, or never gone to the client. A sent one is the client's, as it went. */
+  const canRewrite = () => !editingRow.current || neverSent(editingRow.current);
   /** Opens the form on `loaded`, or on its draft when one was kept of this same version. */
   const openForm = (slot: string, loaded: DocForm) => {
     setFormBase(loaded);
@@ -368,6 +469,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     // A draft from an earlier version of the app doesn't say what it was typed over.
     const sameVersion = !!draft && (slot === 'new' || (!!draft.value.base && sameForm(draft.value.base, loaded)));
     setForm(draft && sameVersion ? { ...EMPTY_FORM, ...draft.value } : loaded);
+    // Said again each time the text comes back, not only the first.
+    setTermsApart(sameVersion && !!draft?.value.apart);
+    if (draft && sameVersion && draft.value.over) setWrittenOver(draft.value.over);
+    if (draft && sameVersion && draft.value.rowId) rowId.current = draft.value.rowId;
     // Kept apart, so what is typed in this version never takes its place on the device.
     if (key && olderKey && draft && !sameVersion) {
       if (sameForm({ ...EMPTY_FORM, ...draft.value }, loaded)) clearFormDraft(key);
@@ -386,20 +491,128 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     setShowCreateModal(true);
   };
 
-  const openCreate = () => {
-    resetForm();
+  const startPicking = () => {
     // An open document sheet would cover the new document's screen.
     setViewingId(null);
     setMenuOpenId(null);
-    openForm('new', EMPTY_FORM);
+    setPickedId(null);
+    setPicking(selectedTab === 'Riders' ? 'rider' : 'contract');
+  };
+  /** Two pages side by side: the list can be tapped with a document still being written, which asks first. */
+  const leaveForm = (then: () => void) => {
+    if (preparing) stopPreparing.current();
+    if (!showCreateModal) then();
+    else
+      formGuard.leave(() => {
+        closeForm();
+        then();
+      });
+  };
+  const openCreate = () => leaveForm(startPicking);
+
+  const kindTitle = (type: DocForm['type']) => (type === 'rider' ? t('Technical rider') : t('Performance agreement'));
+  /** The page for a new document, filled with what the app knows: the gig, then its quote's terms or the standard ones. */
+  const startNew = (slot: string, type: DocForm['type'], eventId: string | null, fill: GigFill, terms: QuoteTerms | null, text?: string, venue?: string | null) => {
+    resetForm();
+    // The quote keeps the date and place it was accepted with; the contract is for the gig as it is now.
+    const at = terms ? termsAt(terms, { date: fill.eventDate, venue: venue ?? '' }) : null;
+    if (at) setQuoteTerms(at);
+    setGigFilled(fill);
+    const notes = text ?? at?.notes ?? standardTerms(type, getLocale(), stageUnits);
+    setWriting(!notes);
+    if (eventId && type === 'contract') {
+      const place = venue === undefined ? placeNamed(notes) || undefined : venue ?? '';
+      setWrittenOver({ date: fill.eventDate, client: fill.clientName, email: fill.clientEmail, ...(place === undefined ? {} : { venue: place }), ...(at ? { fee: at.fee, deposit: at.deposit } : {}) });
+    }
+    openForm(slot, { ...EMPTY_FORM, type, eventId, ...fill, notes });
+  };
+  const pickGig = (gig: LinkableEvent) => {
+    const type = picking ?? 'contract';
+    const own = type === 'rider' ? riderOfGig(contracts, gig.id) : contractOfGig(contracts, gig.id);
+    if (own) {
+      setPicking(null);
+      handleView(own);
+      return;
+    }
+    setPickedId(gig.id);
+    startNew(slotOfGig(type, gig.id), type, gig.id, gigFill(gig, kindTitle(type)), type === 'contract' ? gigTerms[gig.id] ?? null : null, undefined, gig.venue_name);
+  };
+  /** On purpose, from the contract the gig has: that one was turned down, ran out, or the gig needs a second. */
+  const startAnother = (contract: Contract) => {
+    setMenuOpenId(null);
+    const gigId = contract.event_id;
+    if (!gigId) return;
+    leaveForm(() => {
+      setViewingId(null);
+      setPicking(null);
+      setActionError(null);
+      let alive = true;
+      setPreparing(true);
+      stopPreparing.current = () => {
+        alive = false;
+        setPreparing(false);
+      };
+      void Promise.all([linkedGig(gigId), quoteTermsByGig(bandId).then((all) => all[gigId] ?? null, () => undefined)]).then(([gig, terms]) => {
+        if (!alive) return;
+        setPreparing(false);
+        const fill = gigFill(
+          gig ? gigWithClient(gig, terms) : { title: contract.event_name ?? '', event_date: contract.event_date ?? null, client_name: contract.client_name ?? null, client_email: contract.client_email ?? null, venue_name: null },
+          t('Performance agreement'),
+        );
+        const nth = latest.current.filter((c) => c.event_id === gigId && !isRider(c)).length + 1;
+        startNew(`${slotOfGig('contract', gigId)}${AGAIN}`, 'contract', gigId, { ...fill, title: `${fill.title} · ${nth}` }, terms ?? null, terms === undefined ? '' : undefined, gig ? gig.venue_name : undefined);
+        if (terms === undefined) setQuoteUnread(gigId);
+      });
+    });
+  };
+  const pickNoGig = () => {
+    const type = picking ?? 'contract';
+    const slot = type === 'rider' ? 'rider' : 'nogig';
+    setPickedId(slot);
+    startNew(slot, type, null, gigFill(null, kindTitle(type)), null);
+  };
+  const pickBlank = () => {
+    setPickedId('other');
+    startNew('other', 'contract', null, { ...gigFill(null, ''), title: '' }, null, '');
+  };
+  /** A document typed and left: it opens as it was, over what it was typed on. */
+  const pickDraft = (slot: string) => {
+    const key = draftKeyFor(slot);
+    const olderKey = olderDraftKeyFor(slot);
+    let draft = readFormDraft<DocDraft>(key);
+    if (!draft) {
+      // Only one put aside is left: it takes its place back, and the one behind it waits there instead.
+      const older = readFormDraft<DocDraft>(olderKey);
+      if (!older || !key) return;
+      const { behind = null, ...value } = older.value;
+      clearFormDraft(olderKey);
+      writeFormDraft(key, value, older.savedAt);
+      if (behind) writeFormDraft(olderKey, behind.value, behind.savedAt);
+      draft = { value, savedAt: older.savedAt };
+    }
+    setPickedId(slot);
+    resetForm();
+    setQuoteTerms(draft.value.terms ?? null);
+    const base = { ...EMPTY_FORM, ...(draft.value.base ?? {}) };
+    setGigFilled({ eventName: base.eventName, eventDate: base.eventDate, clientName: base.clientName, clientEmail: base.clientEmail, title: base.title });
+    setWriting(!draft.value.notes?.trim());
+    if (base.eventId && base.type === 'contract') setWrittenOver(baseFacts(base));
+    openForm(slot, base);
   };
 
-  const openEdit = (contract: Contract) => {
+  const openEdit = (contract: Contract, forText = false) => {
     setMenuOpenId(null);
-    setViewingId(null);
-    resetForm();
-    editDocument(contract);
-    openForm(contract.id, formOf(contract));
+    leaveForm(() => {
+      setPicking(null);
+      setViewingId(null);
+      resetForm();
+      editDocument(contract);
+      // Editing is what was asked for: everything open.
+      setDetailsOpen(true);
+      setWriting(true);
+      openForm(contract.id, formOf(contract));
+      if (forText) askForText();
+    });
   };
 
   /** The form edits `contract`, as it is in this row. */
@@ -410,30 +623,87 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     // A linked gig's fields: picking another gig replaces them (#162).
     const { eventName, eventDate, clientName, clientEmail, title } = formOf(contract);
     setGigFilled(contract.event_id ? { eventName, eventDate, clientName, clientEmail, title } : null);
+    // Never sent: what its gig changed since can be put in. A sent one is the client's, as it went.
+    setWrittenOver(neverSent(contract) && contract.event_id ? overOrText(contract) : null);
   };
 
-  // From an accepted quote: the form opens filled with its gig and client.
+  // From a gig, or from its accepted quote: straight to the document, filled with its gig and client.
   useEffect(() => {
     if (!prefill) return;
-    resetForm();
+    let alive = true;
+    setPicking(null);
+    const open = (terms: QuoteTerms | null, text?: string) => {
+      const title = prefill.eventName ? `${t('Performance agreement')} · ${prefill.eventName}` : t('Performance agreement');
+      const fill: GigFill = { eventName: prefill.eventName, eventDate: prefill.eventDate.slice(0, 10), clientName: contractClient(gigWithClient({ client_name: prefill.clientName, client_company: prefill.clientCompany }, terms)), clientEmail: prefill.clientEmail, title };
+      const at = terms ? termsAt(terms, { date: fill.eventDate }) : null;
+      const own = [at?.notes, prefill.notes].filter(Boolean).join('\n\n');
+      startNew(slotOfGig('contract', prefill.eventId ?? 'none'), 'contract', prefill.eventId, fill, terms, own || text);
+    };
     // #165: from a quote, its fee, deposit, place and cancellation are the terms.
-    const terms = prefill.fromQuote ?? null;
-    const title = prefill.eventName ? `${t('Performance agreement')} · ${prefill.eventName}` : t('Performance agreement');
-    if (terms) setQuoteTerms(terms);
-    setGigFilled({ eventName: prefill.eventName, eventDate: prefill.eventDate.slice(0, 10), clientName: prefill.clientName, clientEmail: prefill.clientEmail, title });
-    openForm(`quote-${prefill.eventId ?? 'none'}`, {
-      ...EMPTY_FORM,
-      type: 'contract',
-      eventId: prefill.eventId,
-      eventName: prefill.eventName,
-      clientName: prefill.clientName,
-      clientEmail: prefill.clientEmail,
-      eventDate: prefill.eventDate.slice(0, 10),
-      notes: [terms?.notes, prefill.notes].filter(Boolean).join('\n\n'),
-      title,
-    });
+    if (prefill.fromQuote || !prefill.eventId) {
+      open(prefill.fromQuote ?? null);
+      return;
+    }
+    // From the gig: its quote, when it has one, says the fee.
+    setPreparing(true);
+    stopPreparing.current = () => {
+      alive = false;
+      setPreparing(false);
+    };
+    void quoteTermsByGig(bandId)
+      .then(
+        (terms) => () => open(terms[prefill.eventId!] ?? null),
+        // Not read: no terms are written for it, the text starts empty ("Use standard terms" is there).
+        () => () => {
+          open(null, '');
+          setQuoteUnread(prefill.eventId);
+        },
+      )
+      .then((go) => {
+        if (!alive) return;
+        setPreparing(false);
+        go();
+      });
+    return () => {
+      alive = false;
+      setPreparing(false);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefill]);
+
+  /** The quote's terms, asked again: they go in the text only while nothing is written there. */
+  const written = React.useRef('');
+  written.current = formNotes;
+  const unreadNow = React.useRef<string | null>(null);
+  unreadNow.current = quoteUnread;
+  const rereadQuote = () => {
+    const gig = quoteUnread;
+    if (!gig || rereading) return;
+    setRereading(true);
+    quoteTermsByGig(bandId)
+      .then((all) => {
+        // Another document meanwhile: not its quote.
+        if (unreadNow.current !== gig) return;
+        const terms = all[gig] ? termsAt(all[gig], liveFacts ?? { date: formEventDate }) : null;
+        setQuoteUnread(null);
+        setQuoteTerms(terms);
+        // The standard terms put in meanwhile are nobody's words: the quote's take their place.
+        const standard = standardTerms('contract', getLocale(), stageUnits);
+        if (written.current.trim() && written.current !== standard) {
+          setTermsApart(!!terms);
+          return;
+        }
+        const notes = terms?.notes ?? standard;
+        if (terms) setWrittenOver((o) => o && { ...o, fee: terms.fee, deposit: terms.deposit });
+        setFormNotes(notes);
+        setFormBase((b) => ({ ...b, notes }));
+        setWriting(false);
+      })
+      .catch(() => {
+        /* still said, with Try again */
+      })
+      .finally(() => setRereading(false));
+  };
 
   /**
    * Picking a band event fills what the document needs from it. 12-20 #162:
@@ -441,8 +711,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
    * gig has none (its email, its title); what the band typed stays.
    */
   const linkEvent = (ev: LinkableEvent | null) => {
-    const kind = formType === 'rider' ? t('Technical rider') : t('Performance agreement');
-    const next = gigFill(ev, kind);
+    const next = gigFill(ev && gigWithClient(ev, gigTerms[ev.id]), kindTitle(formType));
     const form = relinkGig(
       { eventName: formEventName, eventDate: formEventDate, clientName: formClientName, clientEmail: formClientEmail, title: formTitle },
       gigFilled,
@@ -455,16 +724,35 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     setFormClientEmail(form.clientEmail);
     setFormTitle(form.title);
     setGigFilled(next);
+    // The text was written for the gig before: its date, its place and its money are still in it.
+    setWrittenOver(
+      relinkOver(
+        // Nothing is offered for a sent one, but what its text still says of the other gig is said there too.
+        writtenOver ?? (editingRow.current && overOrText(editingRow.current)),
+        { gig: formEventId, date: formEventDate, text: formNotes, fee: quoteTerms?.fee ?? readTerms?.fee },
+        { gig: ev?.id ?? null, date: form.eventDate, client: next.clientName, email: next.clientEmail },
+      ),
+    );
+    setQuoteTerms(null);
+    setTermsApart(false);
+    setQuoteUnread(null);
   };
 
-  // Upcoming gigs to link, loaded when the form opens.
+  // The gigs to choose from, with the picker or the form. The picker reads their accepted quotes too, and shows
+  // none until both are in: a contract never says "standard terms" for a gig whose quote wasn't read.
+  // 'picker' starts a read of its own: the form shows its gigs even when their quotes weren't read (only the client's company needs them there).
+  const gigsFor = picking ? 'picker' : showCreateModal ? 'form' : null;
   useEffect(() => {
-    if (!showCreateModal) return;
+    if (!gigsFor) return;
     let alive = true;
     setEventsFailed(false);
-    listLinkableEvents(bandId).then(
-      (rows) => {
-        if (alive) setLinkableEvents(rows);
+    setEventsLoaded(false);
+    Promise.all([listLinkableEvents(bandId), gigsFor === 'picker' ? quoteTermsByGig(bandId) : quoteTermsByGig(bandId).catch((): Record<string, QuoteTerms> => ({}))]).then(
+      ([rows, terms]) => {
+        if (!alive) return;
+        setLinkableEvents(rows);
+        setGigTerms(terms);
+        setEventsLoaded(true);
       },
       () => {
         if (alive) setEventsFailed(true);
@@ -473,7 +761,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     return () => {
       alive = false;
     };
-  }, [showCreateModal, bandId, eventsAttempt]);
+  }, [gigsFor, bandId, eventsAttempt]);
 
   useEffect(() => {
     if (!notice) return;
@@ -505,12 +793,89 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     notes: formNotes,
     eventId: formEventId,
   };
+  /** What the app doesn't know goes on top of a new document; the rest is in Details. */
+  const asked = {
+    title: !editingId && !formBase.title,
+    client: !editingId && !gigFilled?.clientName,
+    email: !editingId && !gigFilled?.clientEmail,
+    event: !editingId && !formEventId && !gigFilled?.eventName && draftSlot !== 'other',
+  };
   // 219: refused for good (no longer an admin, or the document is gone).
   const [refused, setRefused] = useState(false);
   const formDirty = showCreateModal && !refused && !sameForm(formValue, formBase);
   const draftKey = showCreateModal ? draftKeyFor(draftSlot) : null;
-  const draftValue: DocDraft = { ...formValue, base: formBase };
+  const draftValue: DocDraft = { ...formValue, base: formBase, terms: quoteTerms, apart: termsApart, over: writtenOver, rowId: editingId ? undefined : rowId.current };
   const formDraft = useFormDraft(draftKey, draftValue, formDirty);
+
+  const unsentForm = showCreateModal && formType === 'contract' && (!editingId || (canRewrite() && !!writtenOver));
+  const formFacts = factsOfDocument({ date: formEventDate, client: formClientName, email: formClientEmail, text: formNotes }, writtenOver);
+  const otherFee = otherFeeIn(formNotes, writtenOver, formEventId, quoteTerms);
+  /** What the gig says now and the text doesn't. */
+  const formChanges = unsentForm && formEventId ? gigChanges(writtenOver, liveFacts, formFacts) : [];
+  /** Said on its own when it isn't among the changes (a sent contract, or the gig not read). */
+  const olderDate = formChanges.some((c) => c.what === 'date') ? undefined : olderDateIn(formNotes, writtenOver);
+  const apartNow = termsApart && !!quoteTerms && !!formNotes.trim() && formNotes !== quoteTerms.notes;
+  const formGets = whatClientGets(t, { text: formNotes, date: formEventDate, venue: liveFacts?.venue ?? '', terms: quoteTerms });
+  // The quote read again with the document in front: another fee, or the first one it has.
+  const readTerms = gigNow && gigNow.id === formEventId && showCreateModal ? gigNow.terms : undefined;
+  useEffect(() => {
+    if (!readTerms || !unsentForm || quoteUnread) return;
+    if (quoteTerms && sameMoney(quoteTerms, readTerms)) return;
+    setQuoteTerms(termsAt(readTerms, liveFacts));
+    // Another amount than the quote's, chosen by the band when the quote said the same as now: the card shows it, no more.
+    const known = !!writtenOver?.fee && sameMoney({ fee: writtenOver.fee, deposit: writtenOver.deposit ?? '' }, readTerms);
+    setTermsApart(!!formNotes.trim() && !known && !(saysAmount(formNotes, readTerms.fee) && saysDeposit(formNotes, readTerms.deposit)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each time it is read
+  }, [readTerms]);
+  const canAddPlace = !editingId && !!liveFacts?.venue && !!formNotes.trim() && !formChanges.length && !apartNow && placeIn(formNotes) === null && !saysPlace(formNotes, liveFacts.venue);
+  const addPlace = () => setFormNotes(withPlace(formNotes, placeLine(formEventDate, '', liveFacts?.venue ?? '')));
+
+  /** What changed goes in; words the person wrote stay, unless the quote's terms take the text's place (asked first). */
+  const rewriteDraft = () => {
+    setConfirmRewrite(false);
+    // Sent meanwhile: the client's, as it went.
+    if (!canRewrite()) return;
+    const before = { form: formValue, over: writtenOver, apart: termsApart, filled: gigFilled, terms: quoteTerms };
+    const next = updateDraft({ fill: { eventName: formEventName, eventDate: formEventDate, clientName: formClientName, clientEmail: formClientEmail, title: formTitle }, notes: formNotes }, formChanges);
+    const terms = quoteTerms && termsAt(quoteTerms, liveFacts);
+    setQuoteTerms(terms);
+    setForm({ ...formValue, ...next.fill, notes: apartNow && terms ? terms.notes : next.notes });
+    setGigFilled(gigFilled && { ...gigFilled, ...Object.fromEntries(formChanges.filter((c) => c.what !== 'venue').map((c) => [{ date: 'eventDate', client: 'clientName', email: 'clientEmail', venue: '' }[c.what], c.now])) });
+    setWrittenOver({ ...writtenOver, ...liveFacts, relinked: undefined, textDate: undefined, ...(terms ? { fee: terms.fee, deposit: terms.deposit } : {}) });
+    setTermsApart(false);
+    const after = { ...formValue, ...next.fill, notes: apartNow && terms ? terms.notes : next.notes };
+    showAppToast(t('Draft updated'), 'success', {
+      label: t('Undo'),
+      onClick: () => {
+        if (openForm_.current?.key !== draftKey) return;
+        // Typed since: Undo would take those words away.
+        if (!sameForm(openForm_.current.form, after)) {
+          showAppToast(t('You changed the text since, so it stays as it is.'), 'info');
+          return;
+        }
+        setForm(before.form);
+        setWrittenOver(before.over);
+        setTermsApart(before.apart);
+        setGigFilled(before.filled);
+        setQuoteTerms(before.terms);
+      },
+    });
+  };
+  /** The form an Undo tapped later is for. */
+  const openForm_ = React.useRef<{ key: string | null; form: DocForm } | null>(null);
+  openForm_.current = showCreateModal ? { key: draftKey, form: formValue } : null;
+  const askRewrite = () => (apartNow ? setConfirmRewrite(true) : rewriteDraft());
+  const keepDraftAsIs = () => {
+    const over = { ...writtenOver, ...liveFacts, relinked: undefined, textDate: undefined };
+    // For the document as it is saved; another gig picked here is only the form's until it is saved.
+    if (editingId && editingRow.current?.event_id === formEventId) keepOver(userId, bandId, editingId, { ...over, gig: formEventId });
+    setWrittenOver(over);
+  };
+  const rewriteButton = (
+    <PillButton size="md" variant="outline" fullWidth={false} className={cn(WRAP_MD, 'self-start')} icon={<RefreshCw className="w-4 h-4 shrink-0" />} onClick={askRewrite}>
+      {t('Update the draft')}
+    </PillButton>
+  );
 
   const writeDocument = async () => {
     const fields = {
@@ -525,10 +890,14 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       eventId: formEventId,
     };
     const before = editingId ? editingRow.current : null;
-    const { data, error } = editingId ? await saveContractEdits(editingId, fields, before) : await createContract({ bandId, ...fields });
+    const { data, error } = editingId ? await saveContractEdits(editingId, fields, before) : await createContract({ id: rowId.current, bandId, ...fields });
     if (takeFresh(error)) setConflict((error as ContractChangedError).fresh);
     if (error) throw error;
     if (!data) throw new Error('Not saved');
+    // What it was written over, for the next time it is opened.
+    if (writtenOver) {
+      keepOver(userId, bandId, data.id, { ...writtenOver, gig: data.event_id ?? null, ...(quoteTerms && !apartNow ? { fee: quoteTerms.fee, deposit: quoteTerms.deposit } : {}) });
+    }
     return { data, before, edited: !!editingId };
   };
   // The form closes on save: what was saved as the app toast (below), a failure stays by the button.
@@ -542,14 +911,20 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         if (changedAfterSending(data) && !(before && changedAfterSending(before))) setNotice(t('Changes saved. The client still has the version sent before.'));
         else showAppToast(t('Changes saved'), 'success');
       } else {
-        setContracts((prev) => [data, ...prev]);
+        // Found at a second try, it may be in the list already.
+        setContracts((prev) => [data, ...prev.filter((c) => c.id !== data.id)]);
         // #171: the new document opens at once, in a tab and a search that show it.
         const tabShowsIt = selectedTab === 'All' || (selectedTab === 'Riders') === isRider(data);
         if (!tabShowsIt) setSelectedTab(isRider(data) ? 'Riders' : 'Contracts');
         setSearchQuery('');
-        showAppToast(isRider(data) ? t('Rider created') : t('Contract created'), 'success');
+        // The send screen opening right after says it, and a notice would cover it.
+        if (!sendAfter.current) showAppToast(isRider(data) ? t('Rider created') : t('Contract created'), 'success');
       }
       setViewingId(data.id);
+      setPicking(null);
+      // Saved, now the ways to send it, over the document.
+      if (sendAfter.current && !edited) openSend(data);
+      sendAfter.current = false;
       // Saved for real: the draft on the device goes.
       formDraft.clear();
       resetForm();
@@ -557,8 +932,42 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     },
   });
   const saving = persist.saving;
-  const handleSaveContract = () => {
-    if (!formTitle.trim() || !formClientName.trim() || emailError || saving) return;
+  /** Send on a new document: it is saved first, then the send screen opens. */
+  const sendAfter = React.useRef(false);
+  const titleRef = React.useRef<HTMLInputElement>(null);
+  const clientRef = React.useRef<HTMLInputElement>(null);
+  const emailRef = React.useRef<HTMLInputElement>(null);
+  /** The field to bring to the person, once it is on the screen. */
+  const [goTo, setGoTo] = useState<{ field: 'title' | 'client' | 'email' | 'text' } | null>(null);
+  useEffect(() => {
+    if (!goTo) return;
+    const el = goTo.field === 'text' ? document.getElementById(textId) : { title: titleRef, client: clientRef, email: emailRef }[goTo.field].current;
+    el?.focus();
+    el?.scrollIntoView?.({ block: 'center' });
+  }, [goTo]);
+  const titleError = missingShown && !formTitle.trim() ? t('Add a title.') : null;
+  const clientError = missingShown && !formClientName.trim() ? t('Add the client’s name.') : null;
+  /** A contract with nothing to read isn't sent: its text is asked for, where it goes. */
+  const askForText = () => {
+    setTextMissing(true);
+    setWriting(true);
+    setGoTo({ field: 'text' });
+  };
+  const handleSaveContract = (thenSend = false) => {
+    if (saving) return;
+    const field = !formTitle.trim() ? 'title' : !formClientName.trim() ? 'client' : emailError ? 'email' : thenSend && formType === 'contract' && !formNotes.trim() ? 'text' : null;
+    if (field === 'text') {
+      askForText();
+      return;
+    }
+    if (field) {
+      // Said by the field, which opens and takes the focus.
+      setMissingShown(true);
+      if (!asked[field]) setDetailsOpen(true);
+      setGoTo({ field });
+      return;
+    }
+    sendAfter.current = thenSend;
     void persist.run();
   };
   // ...then the saved document shows again, read-only (a new one keeps what was typed, to read).
@@ -613,8 +1022,15 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     const { behind = null, ...value } = offeredDraft.value;
     const opened = { ...EMPTY_FORM, ...value };
     setForm(opened);
+    // Written over another version of the quote (or none): its text may state another fee.
+    const apart = !!quoteTerms && (!!value.apart || value.terms?.notes !== quoteTerms.notes);
+    setTermsApart(apart);
+    // Each draft is a document of its own.
+    if (!editingId) rowId.current = value.rowId ?? newUuid();
+    const over = value.over ?? (value.base && value.eventId && !editingId ? baseFacts(value.base) : writtenOver);
+    setWrittenOver(over);
     // On the device before it leaves its place there.
-    if (draftKey) writeFormDraft(draftKey, { ...opened, base: formBase });
+    if (draftKey) writeFormDraft(draftKey, { ...opened, base: formBase, terms: quoteTerms, apart, over, rowId: editingId ? undefined : rowId.current });
     offerDraft(formDirty ? { value: inFront(draftValue, behind), savedAt: new Date().toISOString() } : behind);
   };
   // A new value: an old "not saved" no longer applies to it.
@@ -641,6 +1057,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   // The new / edit document form is a layer too: the system Back (Android,
   // Escape, the Duo rail) leaves the form like its own Back, not the screen,
   // and asks first when something was typed.
+  useSystemBack(!!picking && !showCreateModal, () => setPicking(null));
   useSystemBack(showCreateModal, () => formGuard.leave(closeForm));
 
   const loadContracts = useCallback(async () => {
@@ -727,14 +1144,18 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       setActionError(t('Couldn\'t delete "{title}". {message}', { title: contract.title, message: takeFresh(error) || isRefusal(error) ? error.message : t('Check your connection and try again.') }));
       return;
     }
+    dropOver(userId, bandId, contract.id);
     setContracts((prev) => prev.filter((c) => c.id !== contract.id));
     if (viewingId === contract.id) setViewingId(null);
   };
 
   const handleView = (contract: Contract) => {
-    setActionError(null);
-    setViewingId(contract.id);
     setMenuOpenId(null);
+    leaveForm(() => {
+      setActionError(null);
+      setPicking(null);
+      setViewingId(contract.id);
+    });
   };
 
   /**
@@ -1021,6 +1442,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
   const openSend = (contract: Contract) => {
     setMenuOpenId(null);
+    if (!isRider(contract) && contract.status === 'draft' && !contract.content?.trim()) {
+      openEdit(contract, true);
+      return;
+    }
     // The send screen opens over the document (b2-nav: nothing beneath is
     // closed first); closing it returns to the document.
     setSendingId(contract.id);
@@ -1115,12 +1540,22 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const isBusy = (id: string, kind?: BusyKind) => !!busy && busy.id === id && (!kind || busy.kind === kind);
 
   const laptop = useLaptopPose();
+  // One page: the new document is a modal page (focus in, and back to what opened it). Two: it sits beside the list.
+  const { twoPane } = useRailLayout();
+  const formRef = React.useRef<HTMLDivElement | null>(null);
+  const editTextRef = React.useRef<HTMLButtonElement | null>(null);
+  const docRef = React.useRef<HTMLDivElement | null>(null);
+  const formStays = React.useRef(false);
+  formStays.current = showCreateModal && twoPane;
+  useFocusTrap(formRef, showCreateModal && !twoPane, { stays: formStays });
+  usePaneFocus(formRef, showCreateModal, twoPane, editingId ?? draftSlot);
   // Part U · U1.5 (c): on a tablet the hub shell, the open document beside the list.
   const hubShell = useHubShell();
   useSystemBack(!!hubShell && !!viewingId, () => setViewingId(null));
+  usePaneFocus(docRef, !!hubShell && !!viewingContract, true, viewingId);
   const showCreateCta = !loading && !loadError && contracts.length > 0;
   const overview = contracts.length > 0 ? (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex gap-2" aria-label={t('{signed} of {total} signed', { signed: stats.signed, total: stats.total })}>
+    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap gap-2" aria-label={t('{signed} of {total} signed', { signed: stats.signed, total: stats.total })}>
       <StatCard label={t('Total docs')} value={stats.total} inverse />
       <StatCard label={t('Signed')} value={stats.signed} />
       <StatCard label={t('Pending')} value={stats.pending} />
@@ -1129,6 +1564,51 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
   /* The open document: its facts and its actions. On the dark sheet (phones,
      the Duo) or light in the tablet hub's detail column. */
+  /** What a saved contract's gig or quote says now and it doesn't, in words; its date alone has its own card (#170). */
+  const docChanges = (c: Contract): string[] => {
+    if (isRider(c) || c.status === 'signed' || !gigNow || gigNow.id !== c.event_id) return [];
+    const now = gigNow.gig ? factsOfGig(gigNow.gig, gigNow.terms) : null;
+    const text = c.content ?? '';
+    const known = overOf(c);
+    const was = overOrText(c);
+    const here = factsOfDocument({ date: c.event_date?.slice(0, 10) ?? '', client: c.client_name ?? '', email: c.client_email ?? '', text }, was);
+    const all = gigChanges(was, now, here).filter((x) => !(x.what === 'date' && (c.gig_date_kept?.slice(0, 10) === x.now || !neverSent(c))));
+    // The quote's money: another one than when it was written; not known, only said before it goes out.
+    const terms = text.trim() ? gigNow.terms : null;
+    const moved = !!terms && (known?.fee ? !sameMoney({ fee: known.fee, deposit: known.deposit ?? '' }, terms) : neverSent(c));
+    const money = !terms || !moved ? [] : !saysAmount(text, terms.fee) ? [moneyWords('fee', terms.fee, t)] : !saysDeposit(text, terms.deposit) ? [moneyWords('deposit', terms.deposit, t)] : [];
+    const older = olderDateIn(text, known);
+    if (older && !all.some((x) => x.what === 'date')) money.push(otherDateWords(older));
+    const other = otherFeeIn(text, known, c.event_id ?? null, gigNow.terms);
+    if (other) money.push(t('The text still has the fee of the other gig, {fee}. Change it before you send.', { fee: other }));
+    return !money.length && !older && all.every((x) => x.what === 'date') ? [] : [...all.map((x) => changeWords(x, t)), ...money];
+  };
+  const changesCard = (c: Contract, light: boolean) => {
+    const lines = docChanges(c);
+    if (!lines.length) return null;
+    const title = changesTitle(overOf(c));
+    if (!neverSent(c)) return <ChangedCard light={light} title={title} lines={lines} note={t('The client still has it as you sent it. To change it, tap Edit, then send it again.')} />;
+    return (
+      <ChangedCard light={light} title={title} lines={lines}>
+        <PillButton size="md" variant="outline" fullWidth={false} className={cn(WRAP_MD, light ? undefined : SHEET_OUTLINE)} icon={<RefreshCw className="w-4 h-4 shrink-0" />} disabled={!!busy} onClick={() => openEdit(c)}>
+          {t('Review and update')}
+        </PillButton>
+        <PillButton
+          size="md"
+          variant="ghost"
+          fullWidth={false}
+          className={cn(WRAP_MD, light ? undefined : 'text-sheet-foreground')}
+          onClick={() => {
+            keepOver(userId, bandId, c.id, { ...overOrText(c), relinked: undefined, textDate: undefined, otherFee: undefined, ...(gigNow?.gig ? factsOfGig(gigNow.gig, gigNow.terms) : {}), ...(gigNow?.terms ? { fee: gigNow.terms.fee, deposit: gigNow.terms.deposit } : {}) });
+            setKeptTick((n) => n + 1);
+          }}
+        >
+          {t('Keep it as it is')}
+        </PillButton>
+      </ChangedCard>
+    );
+  };
+
   const docInfo = (c: Contract, light: boolean) => (
           <div className="flex flex-col gap-2">
             {actionError && <FormError>{actionError}</FormError>}
@@ -1138,10 +1618,13 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               </PillButton>
             )}
             {notice && <p role="status" className="bw-body-sm text-success">{notice}</p>}
+            <ContractProgress contract={c} today={today} light={light} />
+            {changesCard(c, light)}
             {/* 12-20 #170: the gig moved away from the document's date. */}
             {(() => {
-              const moved = gigMovedTo(c, gigDates);
-              if (!moved) return null;
+              const moved = movedTo(c);
+              // Told with the rest, on a draft.
+              if (!moved || (neverSent(c) && docChanges(c).length)) return null;
               const resend = !!c.sent_at || c.status === 'signed';
               return (
                 <div
@@ -1204,89 +1687,76 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                 </SheetInfo>
               ) : null
             )}
-            {c.event_name && <SheetInfo light={light} label={t('Event')}>{c.event_name}</SheetInfo>}
-            <div className="grid grid-cols-2 gap-2">
-              <SheetInfo light={light} label={t('Client')} className="[&>div:last-child]:truncate">{c.client_name || '—'}</SheetInfo>
-              <SheetInfo light={light} label={t('Event date')}>{formatContractDate(c.event_date, intlLocale()) || '—'}</SheetInfo>
-            </div>
-            {c.client_email && <SheetInfo light={light} label={t('Client email')}>{c.client_email}</SheetInfo>}
-            <SheetInfo light={light} label={t('Document type')}>{isRider(c) ? t('Rider') : t('Contract')}</SheetInfo>
-            {c.expires_at && <SheetInfo light={light} label={t('Valid until')}>{formatContractDate(c.expires_at, intlLocale())}</SheetInfo>}
-            {isRider(c) && <SheetInfo light={light} label={t('Version')}>{`v${c.version ?? 1}`}</SheetInfo>}
-            {c.sent_at && <SheetInfo light={light} label={t('Sent')}>{formatContractDate(c.sent_at, intlLocale())}</SheetInfo>}
-            {c.signed_at && <SheetInfo light={light} label={t('Signed')}>{formatContractDate(c.signed_at, intlLocale())}</SheetInfo>}
-            {c.content && (
-              <SheetInfo light={light} label={isRider(c) ? t('Requirements & notes') : t('Notes & terms')}>
-                <p className="whitespace-pre-wrap bw-body-md">{c.content}</p>
-              </SheetInfo>
+            {docActions(c, light, 'more')}
+            {/* The document as the client reads it. */}
+            <ContractPaper
+              band={bandName}
+              title={c.title}
+              headingLevel="p"
+              facts={factsOf(t, { client: c.client_name, email: c.client_email, event: c.event_name, date: c.event_date?.slice(0, 10), until: c.expires_at?.slice(0, 10), version: isRider(c) ? c.version ?? 1 : null })}
+              text={c.content ?? ''}
+              empty={<p className="bw-body-md text-muted-foreground">{c.status === 'signed' ? t('This document has no text.') : t('No text yet. Tap Edit to write it.')}</p>}
+            />
+            {!isRider(c) && c.event_id && (
+              <PillButton size="md" variant="ghost" className={cn(WRAP_MD, light ? undefined : 'text-sheet-foreground')} icon={<Plus className="w-4 h-4 shrink-0" />} disabled={!!busy} onClick={() => startAnother(c)}>
+                {t('Another contract for this gig')}
+              </PillButton>
             )}
           </div>
   );
-  // Review H2: two pills share a row on a 320 px phone; their labels wrap
-  // (de "UNTERSCHRIEBENE KOPIE ANHÄNGEN") instead of running out of it.
-  const docActions = (c: Contract, light: boolean) => (
-            <div className="flex flex-col gap-2" data-testid="doc-actions">
-              <div className="flex gap-2 min-w-0">
-                <PillButton
-                  variant={light ? 'outline' : 'white'}
-                  className={WRAP}
-                  icon={<Download className="w-[18px] h-[18px] shrink-0" />}
-                  loading={isBusy(c.id, 'download')}
-                  disabled={!!busy}
-                  onClick={() => handleDownloadPdf(c)}
-                >
-                  PDF
-                </PillButton>
-                {c.status !== 'signed' && (
-                  <PillButton className={WRAP} icon={<Send className="w-[18px] h-[18px] shrink-0" />} disabled={!!busy} onClick={() => openSend(c)}>
-                    {changedAfterSending(c) ? t('Send again') : c.sent_at ? t('Resend') : t('Send')}
-                  </PillButton>
-                )}
-              </div>
-              {/* On a row of its own: the longest label of the screen. */}
-              {c.status === 'signed' && !isRider(c) && !c.file_url && (
-                <PillButton className={WRAP} icon={<Paperclip className="w-[18px] h-[18px] shrink-0" />} loading={attachingId === c.id} disabled={!!busy || !!attachingId} onClick={() => pickSignedCopy(c)}>
-                  {t('Attach the signed copy')}
-                </PillButton>
-              )}
-              {c.status !== 'signed' && (
-                <div className="flex gap-2 min-w-0">
-                  <PillButton
-                    variant="outline"
-                    className={cn(WRAP, light ? undefined : SHEET_OUTLINE)}
-                    icon={<Pencil className="w-[18px] h-[18px] shrink-0" />}
-                    disabled={!!busy}
-                    onClick={() => openEdit(c)}
-                  >
-                    {t('Edit')}
-                  </PillButton>
-                  {isRider(c) ? (
-                    <PillButton
-                      variant="outline"
-                      className={cn(WRAP, light ? undefined : SHEET_OUTLINE)}
-                      icon={<Link className="w-[18px] h-[18px] shrink-0" />}
-                      loading={isBusy(c.id, 'link')}
-                      disabled={!!busy}
-                      onClick={() => handleShareRiderLink(c)}
-                    >
-                      {t('Web link')}
-                    </PillButton>
-                  ) : (
-                    <PillButton
-                      variant="outline"
-                      className={cn(WRAP, light ? undefined : SHEET_OUTLINE)}
-                      icon={<FileSignature className="w-[18px] h-[18px] shrink-0" />}
-                      loading={isBusy(c.id, 'sign')}
-                      disabled={!!busy}
-                      onClick={() => handleMarkSigned(c)}
-                    >
-                      {t('Mark as signed')}
-                    </PillButton>
-                  )}
-                </div>
-              )}
-            </div>
-  );
+  // Dec 22: one lime button, the next thing to do with it; the rest under it, smaller. Review H2: labels wrap
+  // (de "UNTERSCHRIEBENE KOPIE ANHÄNGEN") instead of running out of a 320 px phone.
+  /** The next step in the thumb's reach (`next`), or the other actions, in the page under where it stands (`more`). */
+  const docActions = (c: Contract, light: boolean, part: 'next' | 'more') => {
+    const next = nextStep(c, today);
+    const big = { className: WRAP };
+    const small = { size: 'md' as const, variant: 'outline' as const, fullWidth: false, className: cn(WRAP_MD, 'flex-1 basis-auto', light ? undefined : SHEET_OUTLINE) };
+    const icon = (Icon: typeof Send, isNext: boolean) => <Icon className={cn('shrink-0', isNext ? 'w-[18px] h-[18px]' : 'w-4 h-4')} />;
+    const open = c.status !== 'signed';
+    const send = (isNext: boolean) => (
+      <PillButton key="send" {...(isNext ? big : small)} icon={icon(Send, isNext)} disabled={!!busy} onClick={() => openSend(c)}>
+        {changedAfterSending(c) ? t('Send again') : c.sent_at ? t('Resend') : t('Send')}
+      </PillButton>
+    );
+    const sign = (isNext: boolean) => (
+      <PillButton key="sign" {...(isNext ? big : small)} icon={icon(FileSignature, isNext)} loading={isBusy(c.id, 'sign')} disabled={!!busy} onClick={() => handleMarkSigned(c)}>
+        {t('Mark as signed')}
+      </PillButton>
+    );
+    const edit = (isNext: boolean) => (
+      <PillButton key="edit" {...(isNext ? big : small)} icon={icon(Pencil, isNext)} disabled={!!busy} onClick={() => openEdit(c)}>
+        {t('Edit')}
+      </PillButton>
+    );
+    if (part === 'next')
+      return next && (
+      <div data-testid="doc-next">
+        {next === 'send' && send(true)}
+        {next === 'sign' && sign(true)}
+        {next === 'edit' && edit(true)}
+        {next === 'attach' && (
+          <PillButton className={WRAP} icon={icon(Paperclip, true)} loading={attachingId === c.id} disabled={!!busy || !!attachingId} onClick={() => pickSignedCopy(c)}>
+            {t('Attach the signed copy')}
+          </PillButton>
+        )}
+      </div>
+      );
+    return (
+        <div className="flex flex-wrap gap-2 min-w-0 pb-2" data-testid="doc-actions">
+          {open && next !== 'send' && send(false)}
+          {open && next !== 'edit' && edit(false)}
+          {open && !isRider(c) && next !== 'sign' && sign(false)}
+          {open && isRider(c) && (
+            <PillButton {...small} icon={icon(Link, false)} loading={isBusy(c.id, 'link')} disabled={!!busy} onClick={() => handleShareRiderLink(c)}>
+              {t('Web link')}
+            </PillButton>
+          )}
+          <PillButton {...small} icon={icon(Download, false)} loading={isBusy(c.id, 'download')} disabled={!!busy} onClick={() => handleDownloadPdf(c)}>
+            PDF
+          </PillButton>
+        </div>
+    );
+  };
   const docList = (
     <>
         {actionError && !viewingContract && <FormError>{actionError}</FormError>}
@@ -1301,8 +1771,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
         {/* Documents */}
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+          <div role="status" aria-label={t('Loading…')} className="flex items-center justify-center py-20">
+            <Loader2 className="w-8 h-8 animate-spin motion-reduce:animate-none text-muted-foreground" aria-hidden />
           </div>
         ) : loadError ? (
           <Card className="items-center text-center py-10 gap-4" role="alert">
@@ -1321,7 +1791,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             <div className="flex flex-col gap-1">
               <h2 className="bw-h3">{t('No documents yet')}</h2>
               <p className="bw-body-sm text-muted-foreground max-w-xs">
-                {t('Keep your band performance agreements and technical riders organised in one place.')}
+                {t('Pick a gig and the contract fills itself in. You read it and send it.')}
               </p>
             </div>
             <PillButton
@@ -1330,7 +1800,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               icon={<Plus className="w-4 h-4" />}
               onClick={openCreate}
             >
-              {t('Create first document')}
+              {t('New contract')}
             </PillButton>
           </Card>
         ) : filteredContracts.length === 0 ? (
@@ -1339,7 +1809,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             <p className="bw-body-sm text-muted-foreground">{t('No documents match your search or filter.')}</p>
           </Card>
         ) : (
-          // isolate: the cards' raised parts (chip, "…" button, menu) stack inside the list, so they scroll under the pinned "Create document".
+          // isolate: the cards' raised parts (chip, "…" button, menu) stack inside the list, so they scroll under the pinned new-document button.
           <ul className="isolate flex flex-col gap-4" aria-label={t('Documents ({count})', { count: filteredContracts.length })}>
             {filteredContracts.map((contract, index) => {
               const rider = isRider(contract);
@@ -1355,7 +1825,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               ]
                 .filter(Boolean)
                 .join(' · ');
-              const moved = gigMovedTo(contract, gigDates);
+              const moved = movedTo(contract);
               const rowBusy = isBusy(contract.id);
               const open = !!hubShell && viewingId === contract.id;
               return (
@@ -1368,9 +1838,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                 >
                   <Card className={cn('relative gap-2', open && 'bg-surface-inverse text-surface-inverse-foreground')}>
                     <div className="flex items-center gap-3">
-                      <TypeIcon className="w-[22px] h-[22px] shrink-0" aria-label={rider ? t('Rider') : t('Contract')} />
-                      <div className="flex-1" />
-                      <StatusDot status={status} rider={rider} changed={changedAfterSending(contract)} />
+                      <TypeIcon className="w-[22px] h-[22px] shrink-0" aria-hidden />
+                      <span className="flex-1 min-w-0 bw-label-xs">{rider ? t('Rider') : t('Contract')}</span>
                       {open && <Check className="w-4 h-4 shrink-0" aria-hidden />}
                       <button
                         type="button"
@@ -1383,7 +1852,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                         aria-haspopup="menu"
                         aria-controls={menuOpenId === contract.id ? menuId : undefined}
                         disabled={rowBusy}
-                        className={cn('relative z-10 -m-3 p-3', !open && 'text-foreground')}
+                        className={cn('relative z-10 -m-[13px] p-[13px]', !open && 'text-foreground')}
                       >
                         {rowBusy ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <MoreHorizontal className="w-[18px] h-[18px]" />}
                       </button>
@@ -1396,6 +1865,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                     >
                       <h3 className={cn('bw-h3 [overflow-wrap:anywhere]', !open && 'text-foreground')}>{contract.title}</h3>
                       {meta && <p className={cn('bw-body-sm line-clamp-2', open ? 'opacity-70' : 'text-muted-foreground')}>{meta}</p>}
+                      <StatusLine contract={contract} status={status} words={statusWords(contract, today, t)} />
                       {moved && (
                         <p className="flex items-center gap-1.5 bw-body-sm font-medium">
                           <AlertTriangle className="w-4 h-4 shrink-0 text-warning" aria-hidden />
@@ -1404,7 +1874,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                       )}
                     </button>
                     {rider && contract.event_id && (
-                      <span className="relative z-10 pointer-events-none self-start max-w-full block h-7 leading-7 px-3 rounded-full bg-accent text-accent-foreground bw-label-xs truncate">
+                      <span className="relative z-10 pointer-events-none self-start max-w-full block min-h-7 px-3 py-1.5 rounded-[14px] bg-accent text-accent-foreground bw-label-xs [overflow-wrap:anywhere]">
                         {[
                           t('Linked to {event}', { event: contract.event_name || t('a gig') }),
                           `v${contract.version ?? 1}`,
@@ -1448,6 +1918,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                             : !rider
                               ? [{ label: contract.file_url ? t('Replace the signed copy') : t('Attach the signed copy'), icon: <Paperclip className="w-4 h-4" />, run: () => pickSignedCopy(contract) }]
                               : []),
+                          ...(!rider && contract.event_id ? [{ label: t('Another contract for this gig'), icon: <Plus className="w-4 h-4 shrink-0" />, run: () => startAnother(contract) }] : []),
                           {
                             label: t('Delete'),
                             icon: <Trash2 className="w-4 h-4" />,
@@ -1462,9 +1933,13 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                             key={item.label}
                             type="button"
                             role="menuitem"
-                            onClick={item.run}
+                            onClick={() => {
+                              // The item goes with its menu: what opens from it gives the focus back to the card.
+                              menuAnchor?.focus({ preventScroll: true });
+                              item.run();
+                            }}
                             className={cn(
-                              'w-full h-11 px-3 flex items-center gap-3 rounded-[12px] bw-body-sm font-medium text-left hover:bg-foreground/[0.06]',
+                              'w-full min-h-11 px-3 py-2 flex items-center gap-3 rounded-[12px] bw-body-sm font-medium text-left hover:bg-foreground/[0.06]',
                               'danger' in item && item.danger ? 'text-destructive' : 'text-foreground',
                             )}
                           >
@@ -1481,8 +1956,252 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         )}
     </>
   );
+  /** Whether something typed for this new document waits on the device. */
+  const draftWaits = (slot: string) => !!readFormDraft(draftKeyFor(slot)) || !!readFormDraft(olderDraftKeyFor(slot));
+  const pickerOpen = !!picking && !showCreateModal;
+  const pickable = useMemo(
+    () =>
+      pickerOpen
+        ? linkableEvents.map((e) => ({
+            // As it is said in the list, so it goes in the document.
+            ...gigWithClient(e, gigTerms[e.id]),
+            has: !!(picking === 'rider' ? riderOfGig(contracts, e.id) : contractOfGig(contracts, e.id)),
+            quoted: !!gigTerms[e.id],
+            unfinished: draftWaits(slotOfGig(picking ?? 'contract', e.id)),
+          }))
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the drafts are read again each time the picker opens
+    [pickerOpen, picking, linkableEvents, contracts, gigTerms],
+  );
+  /** The drafts no gig in the list opens (no gig, a blank document, a gig that has passed or got its document since). */
+  const unfinished = useMemo<UnfinishedDraft[]>(() => {
+    const prefix = draftKeyFor('-')?.slice(0, -1);
+    if (!pickerOpen || !prefix) return [];
+    const listed = new Set(pickable.filter((g) => !g.has).map((g) => slotOfGig(picking ?? 'contract', g.id)));
+    const slots = new Set(
+      listFormDraftKeys('contract')
+        .filter((k) => k.startsWith(prefix))
+        .map((k) => k.slice(prefix.length).split(':')[0])
+        .filter((slot) => NEW_SLOT.test(slot) && !listed.has(slot)),
+    );
+    return [...slots]
+      .map((slot) => ({ slot, draft: readFormDraft<DocDraft>(draftKeyFor(slot)) ?? readFormDraft<DocDraft>(olderDraftKeyFor(slot)) }))
+      .filter((x): x is { slot: string; draft: OfferedDraft } => !!x.draft && (x.draft.value.type === 'rider') === (picking === 'rider'))
+      .sort((a, b) => b.draft.savedAt.localeCompare(a.draft.savedAt))
+      .map(({ slot, draft }) => ({ slot, title: draft.value.title?.trim() || draft.value.eventName?.trim() || '', savedAt: draft.savedAt }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as above
+  }, [pickerOpen, picking, pickable]);
+  /** The gig has its contract already: said, not a second one by mistake. */
+  const already = showCreateModal && !editingId && formType === 'contract' && formEventId ? contractOfGig(contracts, formEventId) : null;
+  /** Started on purpose, next to the one the gig has. */
+  const another = !!draftSlot?.endsWith(AGAIN);
+  const formHeading = editingId ? (formType === 'contract' ? t('Edit contract') : t('Edit rider')) : t('Read it, then send it');
+  const facts = factsOf(t, { client: formClientName, email: formClientEmail, event: formEventName, date: formEventDate, until: formValidUntil });
+  const titleField = (
+    <PillField ref={titleRef} label={t('Document title *')} value={formTitle} onChange={(e) => setFormTitle(e.target.value)} placeholder={t('Performance agreement 2026')} error={titleError} />
+  );
+  const clientField = (
+    <PillField ref={clientRef} label={t('Client / venue *')} value={formClientName} onChange={(e) => setFormClientName(e.target.value)} placeholder="Hotel Arts & Club" autoComplete="off" error={clientError} />
+  );
+  const emailField = (
+    <PillField
+      ref={emailRef}
+      label={t('Client email')}
+      type="email"
+      inputMode="email"
+      autoCapitalize="none"
+      autoCorrect="off"
+      value={formClientEmail}
+      onChange={(e) => setFormClientEmail(e.target.value)}
+      placeholder="events@venue.com"
+      error={emailError}
+      // #162: the gig picked has no email: say so instead of keeping the previous client's.
+      hint={asked.email ? t('Only to send it by email.') : formEventId && gigFilled && !gigFilled.clientEmail && !formClientEmail.trim() ? t('Not in the gig, add it') : undefined}
+    />
+  );
+  const eventField = <PillField label={t('Event name')} value={formEventName} onChange={(e) => setFormEventName(e.target.value)} placeholder={t('Annual gala night')} />;
+  const dateField = <PillField label={t('Event date')} type="date" value={formEventDate} onChange={(e) => setFormEventDate(e.target.value)} />;
+  const untilField = <PillField label={t('Valid until')} type="date" value={formValidUntil} onChange={(e) => setFormValidUntil(e.target.value)} />;
+  const detailsLine = [asked.client ? '' : formClientName, asked.event ? '' : formatContractDate(formEventDate || null, intlLocale()), formValidUntil ? t('Valid until {date}', { date: formatContractDate(formValidUntil, intlLocale()) }) : t('No end date')].filter(Boolean).join(' · ');
+  const standard = formType === 'contract' && !quoteTerms && formNotes === standardTerms('contract', getLocale(), stageUnits);
+  const textError = textMissing && !formNotes.trim();
+  const editText = () => {
+    setWriting(true);
+    window.requestAnimationFrame(() => document.getElementById(textId)?.focus());
+  };
+  const textDone = () => {
+    setWriting(false);
+    window.requestAnimationFrame(() => editTextRef.current?.focus());
+  };
+  /** The document's text: as the client reads it, or being written. */
+  const docText = writing ? (
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor={textId} className="bw-label-sm text-muted-foreground">
+            {formType === 'rider' ? t('Requirements & notes') : t('Notes & terms')}
+          </label>
+          {formNotes.trim() ? (
+            !editingId && (
+              <button type="button" onClick={textDone} className="inline-flex items-center gap-1.5 min-h-11 px-1 bw-button-sm text-foreground">
+                <Check className="w-4 h-4" aria-hidden />
+                {t('Done')}
+              </button>
+            )
+          ) : (
+            <button
+              type="button"
+              // #165: from a quote, its own fee, deposit and cancellation, never the standard ones.
+              onClick={() => {
+                setFormNotes(quoteTerms && formType === 'contract' ? quoteTerms.notes : standardTerms(formType, getLocale(), stageUnits));
+                setTermsApart(false);
+              }}
+              className="inline-flex items-center gap-1.5 min-h-11 px-1 bw-button-sm text-foreground"
+            >
+              <Sparkles className="w-4 h-4" aria-hidden />
+              {formType === 'rider' ? t('Use standard rider') : t('Use standard terms')}
+            </button>
+          )}
+        </div>
+        <textarea
+          id={textId}
+          value={formNotes}
+          onChange={(e) => setFormNotes(e.target.value)}
+          placeholder={t('Technical specifications, load-in requirements, hospitality…')}
+          rows={formNotes.length > 200 ? 12 : 5}
+          aria-invalid={textError || undefined}
+          aria-describedby={textError ? `${textId}-error` : undefined}
+          className="w-full px-4 py-3.5 rounded-[24px] bg-field border border-border bw-body-lg text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-2 focus:border-foreground resize-none"
+        />
+        {textError && (
+          <div id={`${textId}-error`}>
+            <FormError>{t('Write the text first: it is what the client gets.')}</FormError>
+          </div>
+        )}
+      </div>
+    ) : (
+      <ContractPaper
+        band={bandName}
+        title={formTitle}
+        facts={facts}
+        text={formNotes}
+        action={
+          <button
+            ref={editTextRef}
+            type="button"
+            onClick={editText}
+            className="self-start inline-flex items-center gap-2 min-h-11 px-4 rounded-full border border-foreground bw-button-sm outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2"
+          >
+            <Pencil className="w-4 h-4" aria-hidden />
+            {t('Edit the text')}
+          </button>
+        }
+      />
+    );
+  /** What the app filled in by itself: closed, there to check or change. */
+  const detailsRow = (
+    <section className="rounded-[24px] bg-card text-card-foreground">
+      <button
+        type="button"
+        aria-expanded={detailsOpen}
+        aria-controls="contract-details"
+        onClick={() => setDetailsOpen((v) => !v)}
+        className="w-full min-h-14 px-4 py-3 flex items-center gap-3 rounded-[24px] text-left outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+      >
+        <span className="flex-1 min-w-0 flex flex-col gap-1">
+          <span className="bw-label-md">{t('Details')}</span>
+          {!detailsOpen && <span className="bw-body-sm text-muted-foreground line-clamp-2 [overflow-wrap:anywhere]">{detailsLine}</span>}
+        </span>
+        <ChevronRight className={cn('w-5 h-5 shrink-0 transition-transform motion-reduce:transition-none', detailsOpen && 'rotate-90')} aria-hidden />
+      </button>
+      <div id="contract-details" hidden={!detailsOpen} className={cn('px-4 pt-2 pb-5 flex-col gap-6', detailsOpen && 'flex')}>
+        {detailsOpen && (
+          <>
+            {editingId && (
+              <fieldset className="flex flex-col gap-2">
+                <legend className="bw-label-sm text-muted-foreground mb-2">{t('Document type')}</legend>
+                <div className="flex flex-wrap gap-2">
+                  <Selector size="md" selected={formType === 'contract'} onClick={() => setFormType('contract')} icon={<FileText className="w-4 h-4" />}>
+                    {t('Contract')}
+                  </Selector>
+                  <Selector size="md" selected={formType === 'rider'} onClick={() => setFormType('rider')} icon={<ScrollText className="w-4 h-4" />}>
+                    {t('Rider')}
+                  </Selector>
+                </div>
+              </fieldset>
+            )}
+            {(!!editingId || draftSlot === 'other' || draftSlot === 'new') && (linkableEvents.length > 0 || formEventId || eventsFailed) && (
+              <fieldset className="flex flex-col gap-2">
+                <legend className="bw-label-sm text-muted-foreground mb-2">{t('For a band event')}</legend>
+                {eventsFailed && (
+                  <LoadFailed compact message={t('Couldn’t load your gigs')} onRetry={() => setEventsAttempt((n) => n + 1)} />
+                )}
+                {(!eventsFailed || formEventId) && (
+                <div className="flex gap-2 overflow-x-auto -mx-4 px-4 py-1 [scrollbar-width:none]">
+                  <Selector size="md" selected={!formEventId} onClick={() => linkEvent(null)} className="shrink-0">
+                    {t('None')}
+                  </Selector>
+                  {formEventId && !linkableEvents.some((e) => e.id === formEventId) && (
+                    <Selector size="md" selected className="shrink-0">
+                      {formEventName || t('Linked event')}
+                    </Selector>
+                  )}
+                  {linkableEvents.map((ev) => (
+                    <Selector key={ev.id} size="md" selected={formEventId === ev.id} onClick={() => linkEvent(ev)} className="shrink-0 max-w-[260px]">
+                      {ev.title}
+                      {/* " · " between the gig and its date: the chip's label is one line of text. */}
+                      {ev.event_date && <span className="opacity-60">{` · ${formatContractDate(ev.event_date, intlLocale())}`}</span>}
+                    </Selector>
+                  ))}
+                </div>
+                )}
+                {!eventsFailed && <p className="bw-body-sm text-muted-foreground">{t('Fills in the event, date and client from the gig.')}</p>}
+              </fieldset>
+            )}
+            {!asked.title && titleField}
+            {!asked.event && eventField}
+            {!asked.client && clientField}
+            {!asked.email && emailField}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-3">
+              {!asked.event && dateField}
+              {untilField}
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
   const docOverlays = (
     <>
+      {createPortal(
+        <>
+          {pickerOpen && (
+            <ContractGigPicker
+              kind={picking ?? 'contract'}
+              gigs={pickable}
+              loading={!eventsLoaded}
+              failed={eventsFailed}
+              onRetry={() => setEventsAttempt((n) => n + 1)}
+              drafts={unfinished}
+              onDraft={pickDraft}
+              onPick={pickGig}
+              onNoGig={pickNoGig}
+              onRider={() => setPicking('rider')}
+              onBlank={pickBlank}
+              onBack={() => setPicking(null)}
+              returnTo={pickedId}
+            />
+          )}
+          {preparing && (
+            <div className="bw-pane-detail bw-fold-form fixed inset-0 z-[100] flex flex-col bg-background text-foreground" data-bw-composer="">
+              <ScreenHeader pane onBack={() => stopPreparing.current()} overline={t('New document')} title={t('New contract')} titleSize="h1" />
+              <div role="status" aria-label={t('Loading…')} className="flex-1 flex items-center justify-center">
+                <Loader2 className="w-8 h-8 animate-spin motion-reduce:animate-none text-muted-foreground" aria-hidden />
+              </div>
+            </div>
+          )}
+        </>,
+        document.body,
+      )}
       {/* Create document — full screen */}
       {/* On <body>, not inside the list-column hub, which clips fixed layers. */}
       {createPortal(
@@ -1497,17 +2216,23 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             // pane with its action at the bottom (tablet.css); in Duo Laptop
             // pose the header holds the Display, fields and action the Deck.
             data-bw-composer=""
-            className="bw-pane-detail bw-fold-form fixed inset-0 z-[100] flex flex-col bg-background text-foreground"
+            ref={formRef}
+            tabIndex={-1}
+            role={twoPane ? 'region' : 'dialog'}
+            aria-modal={twoPane ? undefined : 'true'}
+            aria-label={formHeading}
+            data-testid="contract-form"
+            className="bw-pane-detail bw-fold-form fixed inset-0 z-[100] flex flex-col bg-background text-foreground outline-none"
           >
             <ScreenHeader
                 pane
               onBack={() => formGuard.leave(closeForm)}
-              overline={editingId ? t('Edit document') : t('New document')}
-              title={editingId ? (formType === 'contract' ? t('Edit contract') : t('Edit rider')) : formType === 'contract' ? t('Create contract') : t('Create rider')}
+              overline={editingId ? t('Edit document') : formType === 'rider' ? t('New rider') : draftSlot === 'other' ? t('New document') : t('New contract')}
+              title={formHeading}
               titleSize="h1"
             />
 
-            <div className="flex-1 overflow-y-auto px-4 pt-6 pb-8 max-w-xl mx-auto w-full flex flex-col gap-6">
+            <div className="flex-1 overflow-y-auto px-4 pt-6 pb-8 max-w-xl w-full flex flex-col gap-6">
               {offeredDraft && !refused && (
                 <div role="status" data-testid="contract-draft-offered" className="rounded-2xl border border-border bg-muted/40 p-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0 max-w-full">
@@ -1525,136 +2250,88 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                 </div>
               )}
               <fieldset disabled={refused} className="contents">
-              <fieldset className="flex flex-col gap-2">
-                <legend className="bw-label-sm text-muted-foreground mb-2">{t('Document type')}</legend>
-                <div className="flex flex-wrap gap-2">
-                  <Selector size="md" selected={formType === 'contract'} onClick={() => setFormType('contract')} icon={<FileText className="w-4 h-4" />}>
-                    {t('Contract')}
-                  </Selector>
-                  <Selector size="md" selected={formType === 'rider'} onClick={() => setFormType('rider')} icon={<ScrollText className="w-4 h-4" />}>
-                    {t('Rider')}
-                  </Selector>
+              {already && another && (
+                <p role="status" data-testid="another-contract" className="bw-body-md">{t('Another contract for this gig. The one it has stays as it is.')}</p>
+              )}
+              {already && !another && (
+                <div role="status" data-testid="already-has-contract" className="rounded-[20px] bg-card p-4 flex flex-wrap items-center justify-between gap-3">
+                  <p className="bw-body-md min-w-0">{t('This gig already has a contract.')}</p>
+                  <PillButton
+                    size="md"
+                    variant="outline"
+                    fullWidth={false}
+                    onClick={() =>
+                      formGuard.leave(() => {
+                        closeForm();
+                        setPicking(null);
+                        setViewingId(already.id);
+                      })
+                    }
+                  >
+                    {t('Open it')}
+                  </PillButton>
                 </div>
-              </fieldset>
-
-              {(linkableEvents.length > 0 || formEventId || eventsFailed) && (
-                <fieldset className="flex flex-col gap-2">
-                  <legend className="bw-label-sm text-muted-foreground mb-2">{t('For a band event')}</legend>
-                  {eventsFailed && (
-                    <LoadFailed compact message={t('Couldn’t load your gigs')} onRetry={() => setEventsAttempt((n) => n + 1)} />
-                  )}
-                  {(!eventsFailed || formEventId) && (
-                  <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 [scrollbar-width:none]">
-                    <Selector size="md" selected={!formEventId} onClick={() => linkEvent(null)} className="shrink-0">
-                      {t('None')}
-                    </Selector>
-                    {formEventId && !linkableEvents.some((e) => e.id === formEventId) && (
-                      <Selector size="md" selected className="shrink-0">
-                        {formEventName || t('Linked event')}
-                      </Selector>
-                    )}
-                    {linkableEvents.map((ev) => (
-                      <Selector key={ev.id} size="md" selected={formEventId === ev.id} onClick={() => linkEvent(ev)} className="shrink-0 max-w-[260px]">
-                        {ev.title}
-                        {/* " · " between the gig and its date: the chip's label is one line of text. */}
-                        {ev.event_date && <span className="opacity-60">{` · ${formatContractDate(ev.event_date, intlLocale())}`}</span>}
-                      </Selector>
-                    ))}
-                  </div>
-                  )}
-                  {!eventsFailed && <p className="bw-body-sm text-muted-foreground">{t('Fills in the event, date and client from the gig.')}</p>}
-                </fieldset>
               )}
 
-              <PillField
-                label={t('Document title *')}
-                value={formTitle}
-                onChange={(e) => setFormTitle(e.target.value)}
-                placeholder={t('Performance agreement 2026')}
-              />
-              <PillField
-                label={t('Event name')}
-                value={formEventName}
-                onChange={(e) => setFormEventName(e.target.value)}
-                placeholder={t('Annual gala night')}
-              />
-              <PillField
-                label={t('Client / venue *')}
-                value={formClientName}
-                onChange={(e) => setFormClientName(e.target.value)}
-                placeholder="Hotel Arts & Club"
-              />
-              <PillField
-                label={t('Client email')}
-                type="email"
-                inputMode="email"
-                autoCapitalize="none"
-                autoCorrect="off"
-                value={formClientEmail}
-                onChange={(e) => setFormClientEmail(e.target.value)}
-                placeholder="events@venue.com"
-                error={emailError}
-                // #162: the gig picked has no email: say so instead of keeping the previous client's.
-                hint={formEventId && gigFilled && !gigFilled.clientEmail && !formClientEmail.trim() ? t('Not in the gig, add it') : undefined}
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <PillField label={t('Event date')} type="date" value={formEventDate} onChange={(e) => setFormEventDate(e.target.value)} />
-                <PillField label={t('Valid until')} type="date" value={formValidUntil} onChange={(e) => setFormValidUntil(e.target.value)} />
-              </div>
-
-              {/* 12-20 #165: what the accepted quote agreed, already in the terms below. */}
-              {quoteTerms && formType === 'contract' && (
-                <section aria-label={t('From the quote')} data-testid="from-quote" className="flex flex-col gap-2 p-4 rounded-[24px] bg-card text-card-foreground">
-                  <p className="bw-label-sm text-muted-foreground">{t('From the quote')}</p>
-                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
-                    {[
-                      [t('Fee'), quoteTerms.fee],
-                      [t('Deposit'), quoteTerms.deposit],
-                      [t('When and where'), quoteTerms.whenWhere],
-                      [t('Cancellation'), quoteTerms.cancellation],
-                    ]
-                      .filter(([, v]) => !!v)
-                      .map(([label, value]) => (
-                        <React.Fragment key={label}>
-                          <dt className="bw-body-sm text-muted-foreground">{label}</dt>
-                          <dd className="bw-body-md [overflow-wrap:anywhere]">{value}</dd>
-                        </React.Fragment>
-                      ))}
-                  </dl>
-                </section>
+              {formChanges.length > 0 && (
+                <ChangedCard
+                  light
+                  title={changesTitle(writtenOver)}
+                  lines={formChanges.map((c) => changeWords(c, t))}
+                >
+                  {rewriteButton}
+                  <PillButton size="md" variant="ghost" fullWidth={false} className={WRAP_MD} onClick={keepDraftAsIs}>
+                    {t('Keep it as it is')}
+                  </PillButton>
+                </ChangedCard>
               )}
 
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-3">
-                  <label htmlFor="contract-notes" className="bw-label-sm text-muted-foreground">
-                    {formType === 'rider' ? t('Requirements & notes') : t('Notes & terms')}
-                  </label>
-                  {!formNotes.trim() && (
-                    <button
-                      type="button"
-                      // #165: from a quote, its own fee, deposit and cancellation, never the standard ones.
-                      onClick={() => setFormNotes(quoteTerms && formType === 'contract' ? quoteTerms.notes : standardTerms(formType, getLocale(), stageUnits))}
-                      className="inline-flex items-center gap-1.5 h-9 bw-button-sm text-foreground"
-                    >
-                      <Sparkles className="w-4 h-4" aria-hidden />
-                      {formType === 'rider' ? t('Use standard rider') : t('Use standard terms')}
-                    </button>
+              {/* What the app doesn't know: the only fields to fill in. */}
+              {asked.title && titleField}
+              {asked.client && clientField}
+              {asked.email && emailField}
+              {asked.event && (
+                <>
+                  {eventField}
+                  {dateField}
+                </>
+              )}
+
+              {/* 12-20 #165, Dec 22: what the client gets, always in view: Details closed hides none of it. */}
+              {formType === 'contract' && draftSlot !== 'other' && (
+                <GetsCard gets={formGets} email={formClientEmail} terms={quoteTerms} onAddPlace={canAddPlace ? addPlace : undefined}>
+                  {apartNow && (
+                    <p role="status" data-testid="terms-apart" className="flex items-start gap-2 bw-body-md">
+                      <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
+                      <span className="min-w-0">{t('The text below was written without these terms. Check it before you send.')}</span>
+                    </p>
                   )}
-                </div>
-                <textarea
-                  id="contract-notes"
-                  value={formNotes}
-                  onChange={(e) => setFormNotes(e.target.value)}
-                  placeholder={t('Technical specifications, load-in requirements, hospitality…')}
-                  rows={formNotes.length > 200 ? 12 : 5}
-                  className="w-full px-4 py-3.5 rounded-[24px] bg-field border border-border bw-body-lg text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-2 focus:border-foreground resize-none"
-                />
-              </div>
+                  {apartNow && !formChanges.length && canRewrite() && rewriteButton}
+                  {olderDate && (
+                    <p role="status" data-testid="other-date" className="flex items-start gap-2 bw-body-md">
+                      <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
+                      <span className="min-w-0">{otherDateWords(olderDate)}</span>
+                    </p>
+                  )}
+                  {otherFee && (
+                    <p role="status" data-testid="other-fee" className="flex items-start gap-2 bw-body-md">
+                      <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
+                      <span className="min-w-0">{t('The text still has the fee of the other gig, {fee}. Change it before you send.', { fee: otherFee })}</span>
+                    </p>
+                  )}
+                </GetsCard>
+              )}
+
+              {standard && !editingId && <p className="bw-body-md" data-testid="standard-terms">{t('These are the standard terms: they don’t say your fee. Add it before you send.')}</p>}
+
+              {quoteUnread && <LoadFailed compact message={t('Couldn’t load the quote')} onRetry={rereadQuote} retrying={rereading} />}
+              {editingId ? detailsRow : docText}
+              {editingId ? docText : detailsRow}
               </fieldset>
             </div>
 
             <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-              <div className="max-w-xl mx-auto w-full flex flex-col gap-2">
+              <div className="max-w-[544px] w-full flex flex-col gap-2">
                 {conflict ? (
                   <div className="flex flex-col gap-3" data-testid="contract-changed">
                     <p role="alert" className="bw-body-md flex gap-3 items-start">
@@ -1683,14 +2360,21 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                   <>
                     <SaveStatus save={persist} />
                     {!refused && (
-                      <PillButton
-                        onClick={handleSaveContract}
-                        loading={saving}
-                        disabled={!formTitle.trim() || !formClientName.trim() || !!emailError}
-                        icon={<FileText className="w-[18px] h-[18px]" />}
-                      >
-                        {editingId ? t('Save changes') : formType === 'contract' ? t('Create contract') : t('Create rider')}
-                      </PillButton>
+                      editingId ? (
+                        <PillButton className={WRAP} onClick={() => handleSaveContract()} loading={saving} icon={<FileText className="w-[18px] h-[18px]" />}>
+                          {t('Save changes')}
+                        </PillButton>
+                      ) : (
+                        // Side by side where there is room: on a low screen the document keeps the height.
+                        <div className="flex flex-wrap items-center gap-2">
+                          <PillButton fullWidth={false} className={cn(WRAP, 'flex-[2_1_240px]')} onClick={() => handleSaveContract(true)} loading={saving && sendAfter.current} disabled={saving} icon={<Send className="w-[18px] h-[18px]" />}>
+                            {t('Send')}
+                          </PillButton>
+                          <PillButton size="md" variant="ghost" fullWidth={false} className={cn(WRAP_MD, 'flex-[1_1_160px]')} onClick={() => handleSaveContract()} loading={saving && !sendAfter.current} disabled={saving}>
+                            {t('Save for later')}
+                          </PillButton>
+                        </div>
+                      )
                     )}
                   </>
                 )}
@@ -1714,7 +2398,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         zIndex={110}
         footer={
           viewingContract && (
-            docActions(viewingContract, false)
+            docActions(viewingContract, false, 'next')
           )
         }
       >
@@ -1736,6 +2420,12 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         contractLink={(c, lang) => contractShareLink(c.id, lang)}
         emailContract={emailContract}
         emailedAndMarked={emailedAndMarked}
+        gets={sendingContract && !isRider(sendingContract) ? getsLine(t, whatClientGets(t, { text: sendingContract.content ?? '', date: sendingContract.event_date?.slice(0, 10) ?? '', venue: gigNow?.id === sendingContract.event_id && gigNow?.gig ? factsOfGig(gigNow.gig, gigNow.terms).venue : '', terms: gigNow?.id === sendingContract.event_id ? gigNow?.terms : null })) : undefined}
+        changed={sendingContract ? docChanges(sendingContract) : undefined}
+        onSeeChanges={() => {
+          setViewingId(sendingId);
+          setSendingId(null);
+        }}
       />
 
       {/* 12-20 #166: the signed copy, kept with the contract (admins only). */}
@@ -1749,6 +2439,16 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         onChange={(e) => void attachSignedCopy(e.target.files?.[0])}
       />
 
+      <DeleteChatSheet
+        open={confirmRewrite}
+        tone="neutral"
+        title={t('Replace the text?')}
+        body={t('The quote’s terms take the place of the text, with anything you wrote in it. You can undo it.')}
+        confirmLabel={t('Replace it')}
+        confirmIcon={<RefreshCw className="w-[18px] h-[18px]" />}
+        onCancel={() => setConfirmRewrite(false)}
+        onConfirm={rewriteDraft}
+      />
       {/* Review H1: the client signed this version; updating it asks first. */}
       <DeleteChatSheet
         open={!!confirmFollow}
@@ -1783,8 +2483,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-            className="bw-pane-detail bw-doc-detail fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+            className="bw-pane-detail bw-doc-detail fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden outline-none"
             style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
+            ref={docRef}
+            tabIndex={-1}
             role="dialog"
             aria-label={viewingContract.title}
             data-testid="doc-detail"
@@ -1797,9 +2499,11 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               titleSize="h1"
             />
             <div className="flex-1 px-4 pt-2 pb-4 w-full">{docInfo(viewingContract, true)}</div>
-            <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-              {docActions(viewingContract, true)}
-            </div>
+            {nextStep(viewingContract, today) && (
+              <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+                {docActions(viewingContract, true, 'next')}
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>,
@@ -1816,7 +2520,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
           onBack={onBack}
           backLabel={t('Go back')}
           actions={<AcademyHelpButton article="contracts-and-docs" />}
-          search={contracts.length > 0 ? { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search by title, client or event…') } : undefined}
+          search={contracts.length > 0 ? { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search') } : undefined}
           tabs={TABS.map((x) => ({ key: x, label: tabLabel(x), count: getTabCount(x) }))}
           tab={selectedTab}
           onTab={(k) => setSelectedTab(k as (typeof TABS)[number])}
@@ -1843,7 +2547,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
           primary={
             showCreateCta ? (
               <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openCreate}>
-                {t('Create document')}
+                {selectedTab === 'Riders' ? t('New rider') : t('New contract')}
               </PillButton>
             ) : undefined
           }
@@ -1876,6 +2580,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      data-testid="contracts-hub"
       className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
       style={{
         overscrollBehaviorX: 'none',
@@ -1891,7 +2596,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         actions={
           <>
             <AcademyHelpButton article="contracts-and-docs" />
-            {/* Part U · U1.1: no "+" here; "Create document" at the bottom is the one primary. */}
+            {/* Part U · U1.1: no "+" here; the new-document button at the bottom is the one primary. */}
           </>
         }
       >
@@ -1907,7 +2612,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       </ScreenHeader>
 
       <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: showCreateCta ? 24 : 'calc(var(--safe-bottom) + 40px)' }}>
-        <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search documents')} placeholder={t('Search by title, client or event…')} />
+        <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search documents')} placeholder={t('Search')} />
 
         {!laptop && filters}
 
@@ -1922,7 +2627,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="max-w-2xl mx-auto w-full">
             <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openCreate}>
-              {t('Create document')}
+              {selectedTab === 'Riders' ? t('New rider') : t('New contract')}
             </PillButton>
           </div>
         </div>

@@ -64,7 +64,7 @@ it('its to-dos and songs are in the form, and the save says which ones it showed
   }, 'offline_ev_1');
   const onCreate = vi.fn(async (_data: any) => true);
   render(<CreateEventModal onClose={() => {}} onCreate={onCreate} editingEvent={gig as any} />);
-  fireEvent.click(screen.getByText('Setlist, tasks & notes'));
+  fireEvent.click(screen.getByText('Setlist, to-dos & notes'));
   await waitFor(() => expect(screen.getAllByText('Autumn Leaves').length).toBeGreaterThan(0));
   await act(async () => {});
   fireEvent.click(screen.getByText('Save changes'));
@@ -79,6 +79,6 @@ it('its to-dos and songs are in the form, and the save says which ones it showed
 it('a waiting gig with no songs: the setlist can be edited at once', async () => {
   await enqueueMutation('create_event', { eventData: { id: 'offline_ev_1', title: 'Rooftop Session' }, memberIds: [] }, 'offline_ev_1');
   render(<CreateEventModal onClose={() => {}} onCreate={vi.fn()} editingEvent={gig as any} />);
-  fireEvent.click(screen.getByText('Setlist, tasks & notes'));
+  fireEvent.click(screen.getByText('Setlist, to-dos & notes'));
   expect(await screen.findByRole('button', { name: 'Add songs' })).toBeTruthy();
 });

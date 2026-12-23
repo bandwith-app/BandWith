@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
-import { installStaleBuildReload, STALE_RELOAD_KEY } from '@/lib/staleBuildReload';
+import { installStaleBuildReload, LEAVING_WAIT_MS, STALE_RELOAD_KEY } from '@/lib/staleBuildReload';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { lazyLayer, lazyScreen } from '../lazyLayer';
 
@@ -62,9 +62,15 @@ const show = async (Part: React.ComponentType) => {
   });
 };
 
+/** The reload comes a moment later: a page being left cancels its files the same way. */
+const untilReload = () => act(async () => { await new Promise((r) => setTimeout(r, LEAVING_WAIT_MS + 50)); });
+
 describe('a screen whose file fails while the page reloads onto the new build', () => {
   it('lazyScreen keeps its loading state: no error thrown, one reload', async () => {
     await show(lazyScreen<typeof Page>(cancelled));
+    expect(uncaught).toEqual([]);
+    expect(screen.getByText('loading')).toBeInTheDocument();
+    await untilReload();
     expect(reloads).toBe(1);
     expect(uncaught).toEqual([]);
     expect(screen.getByText('loading')).toBeInTheDocument();
@@ -73,6 +79,8 @@ describe('a screen whose file fails while the page reloads onto the new build', 
   it('lazyLayer does the same, also when the screen is picked out of its file', async () => {
     const Layer = lazyLayer<typeof Page>(() => cancelled().then((m) => ({ default: m.Page })));
     await show(Layer);
+    expect(screen.queryByText('failed')).toBeNull();
+    await untilReload();
     expect(reloads).toBe(1);
     expect(uncaught).toEqual([]);
     expect(screen.queryByText('failed')).toBeNull();

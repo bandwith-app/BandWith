@@ -8,6 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { clientPayments, moneyOverview, parseOverviewRows, receivedInYear } from '@/lib/moneyOverview';
+import { moneyFlow } from '@/lib/moneyFlow';
 import { incomeCsv, payoutsCsv, yearEndPack, type ExportLabels } from '@/lib/moneyExports';
 import { pastYearMoney } from '@/lib/pastPayment';
 
@@ -44,13 +45,14 @@ const labels = new Proxy({ methods: {} } as Record<string, unknown>, { get: (o, 
 
 describe('money of a cancelled gig', () => {
   const o = moneyOverview(rows, { year: 2026, today: '2026-12-21', currency: 'USD' });
-  const month = (m: string) => o.months.find((x) => x.month === m)!;
+  const flow = moneyFlow(rows, { year: 2026, currency: 'USD' });
+  const month = (m: string) => flow.months[m];
 
   it('Analytics: the deposit kept is money in on its day, and the payout already made money out', () => {
     expect(month('2026-05')).toMatchObject({ in: 650, out: 120 });
     expect(month('2026-06').in).toBe(300);
     // 2000 + 650 + 300 + 400; the euros, last year's deposit, the quote and the hold are not in it.
-    expect(o.cash.in).toBe(3350);
+    expect(flow.in).toBe(3350);
   });
 
   it('a cancelled gig is still not booked, and nobody owes it anything', () => {

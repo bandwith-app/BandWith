@@ -64,6 +64,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/views/EventsView.tsx': 'dialog',
   '/src/app/components/event/GigSetlistEditor.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   '/src/app/views/SetlistManagerView.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
+  // Home on two panes: the band's day is part of the page, drawn in the right one.
+  '/src/app/views/HomeView.tsx': { not: 'page content beside Home, out of reach (inert) under what opens on it' },
   // Not above a sheet or the composer.
   '/src/app/components/ui/SortableSongList.tsx': { not: 'the drag preview of a song: no controls' },
   // Gate 12-03 (D2): a row's "…" menu on <body>; its button points at it (aria-controls), so it is part of the button's layer.
@@ -100,6 +102,7 @@ const PORTALS: Record<string, Kind> = {
  */
 type InPlace = 'modal' | { nonModal: string } | { inline: string } | { pane: string };
 const IN_PLACE: Record<string, InPlace> = {
+  '/src/app/components/contracts/ContractGigPicker.tsx': { pane: 'the gigs a new contract starts from' },
   '/src/app/components/composer/Composer.tsx': 'modal',
   '/src/app/components/ui/LyricsViewer.tsx': 'modal',
   '/src/app/components/chat/NewChatModal.tsx': 'modal',

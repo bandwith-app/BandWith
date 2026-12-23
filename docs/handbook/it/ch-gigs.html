@@ -20,7 +20,7 @@
   <ul>
     <li>Colore e tipo (<b class="ui">GIG</b>, <b class="ui">REHEARSAL</b>, <b class="ui">QUOTE</b>, <b class="ui">DRAFT</b>, <b class="ui">PERSONAL</b>) e chip di stato, per esempio <b class="ui">CONFIRMED</b>, <b class="ui">WEEKLY</b>, <b class="ui">SENT</b>, <b class="ui">DRAFT · ONLY YOU</b>.</li>
     <li>Nome della band (se si è in più band); data, ora di inizio, locale e indirizzo.</li>
-    <li>Due indicatori: a sinistra <b class="ui">LINEUP</b> (gig e preventivi) o <b class="ui">GOING</b> (prove); a destra <b class="ui">FEE</b> (admin), <b class="ui">YOUR FEE</b> (membri), <b class="ui">QUOTE</b> (preventivi) o <b class="ui">LENGTH</b> (prove).</li>
+    <li>Due indicatori: a sinistra <b class="ui">LINEUP</b> (gig e preventivi) o <b class="ui">GOING</b> (prove: quanti hanno detto sì, su tutti quelli invitati); a destra <b class="ui">FEE</b> (admin), <b class="ui">YOUR FEE</b> (membri), <b class="ui">QUOTE</b> (preventivi) o <b class="ui">LENGTH</b> (prove).</li>
     <li>Un pulsante di avviso come <b class="ui">2 details missing</b> se mancano locale, data o compenso. Toccarlo mostra l'elenco <b class="ui">Missing info</b>. Gli admin toccano una riga e l'evento si apre con quel campo pronto da compilare (per esempio <b class="ui">Missing venue</b> apre <b class="ui">Venue &amp; location</b>); <b class="ui">Edit</b> apre l'evento. Gli admin vedono anche avvisi come <b class="ui">No start time yet</b>, <b class="ui">No end time</b>, <b class="ui">No client info</b> o <b class="ui">No team assigned</b>.</li>
     <li><b class="ui">Sync</b> con freccia rotante: evento salvato offline non ancora sul server (<a data-ref="live-updates-and-offline">offline</a>).</li>
   </ul>
@@ -132,7 +132,7 @@
   <ol class="steps">
     <li><b class="ui">Setlist &amp; songs</b> (facoltativo): una scaletta salvata con <b class="ui">Start from a saved setlist</b>, brani dalla libreria con <b class="ui">Add songs</b>, altri set con <b class="ui">New set</b> (<a data-ref="build-a-setlist">creare una scaletta</a>).</li>
     <li><b class="ui">Logistics, guests &amp; setting</b> (facoltativo): <b class="ui">Setting</b> (<b class="ui">Indoor</b>/<b class="ui">Outdoor</b>), <b class="ui">Estimated guests</b>, <b class="ui">Performance duration</b>.</li>
-    <li><b class="ui">Tasks &amp; band notes</b> (facoltativo): elenco da <b class="ui">Load a to-do list</b>, attività scritte e aggiunte con <b class="ui">Add</b>, <b class="ui">Band notes</b> con indicazioni. <b class="ui">Who does it?</b> sotto un'attività la assegna a uno o più membri.</li>
+    <li><b class="ui">To-dos &amp; band notes</b> (facoltativo): cose da fare scritte in <b class="ui">Add a to-do</b> e aggiunte con <b class="ui">+</b>, ognuna con chi la fa e quando, oppure una lista da <b class="ui">Or use a list</b> (vedi <a data-ref="event-tasks">Scrivere e spuntare le cose da fare</a>); <b class="ui">Band notes</b> con indicazioni.</li>
     <li>La scheda di riepilogo (titolo, data e orari, luogo, formazione); <b class="ui">Edit date &amp; venue</b> torna indietro.</li>
     <li>La riga sotto il riepilogo dice chi riceve una notifica e la richiesta di conferma, e che ogni musicista vede solo il proprio compenso. <b class="ui">Create gig</b>.</li>
   </ol>
@@ -157,7 +157,7 @@
   </ul>
   <p class="steps-title">Compenso di ogni musicista</p>
   <ul>
-    <li>Il suo compenso predefinito nell'elenco della band, se esiste; altrimenti le impostazioni prezzi della band: tariffa da membro fisso per i primi membri fissi, da turnista per gli altri (<a data-ref="payouts-due">pagamenti e incassi</a>).</li>
+    <li>Il suo compenso predefinito nell'elenco della band, se esiste; altrimenti le impostazioni prezzi della band: tariffa da membro fisso per i primi membri fissi, da turnista per gli altri (<a data-ref="payouts-due">pagamenti e incassi</a>). Se la band non ha salvato le sue tariffe, non viene inserito nessun compenso e il gig si salva senza finché non viene scritto.</li>
     <li>Nel campo <b class="ui">Fee for {name}</b> si può scrivere qualsiasi importo.</li>
   </ul>
   <p class="steps-title">Soldi della band</p>
@@ -199,7 +199,7 @@
     <li><b class="ui">3 Venue</b>: ricerca del locale.</li>
     <li><b class="ui">4 Lineup</b>: formazione predefinita o spunta dei musicisti, con verifica dei compensi.</li>
     <li><b class="ui">5 Fee</b>: <b class="ui">Fixed</b> o <b class="ui">TBD</b>; mostra <b class="ui">Musicians {amount}</b> e <b class="ui">Band {amount}</b>.</li>
-    <li>Extra dai pulsanti sotto le schede: <b class="ui">Setlist</b>, <b class="ui">Rider &amp; stage</b>, <b class="ui">Logistics</b> (convocazioni, setting, ospiti, durata), <b class="ui">Tasks</b>; ognuno apre un pannello che si chiude con <b class="ui">Done</b>.</li>
+    <li>Extra dai pulsanti sotto le schede: <b class="ui">Setlist</b>, <b class="ui">Rider &amp; stage</b>, <b class="ui">Logistics</b> (convocazioni, setting, ospiti, durata), <b class="ui">To-dos</b>; ognuno apre un pannello che si chiude con <b class="ui">Done</b>.</li>
     <li>Controllare la <b class="ui">Live preview</b> (<b class="ui">As the band sees it</b>) e la checklist sotto.</li>
     <li><b class="ui">Create gig</b>, oppure <b class="ui">Save draft</b> per finire dopo.</li>
   </ol>
@@ -253,7 +253,7 @@
     <li><b class="ui">Title, date &amp; times</b> (<b class="ui">Options</b> → <b class="ui">Edit title, date &amp; times</b> o un riquadro orario): titolo, tipo di evento, data, inizio e fine, load-in e soundcheck.</li>
     <li><b class="ui">Venue &amp; location</b> (la matita accanto al locale, o il locale quando è <b class="ui">TBD</b>): nome del locale, indirizzo, città e <b class="ui">Setting</b>.</li>
     <li><b class="ui">Lineup</b> (<b class="ui">EDIT</b> accanto a <b class="ui">LINEUP</b>, o <b class="ui">ADD MUSICIAN</b>): un <b class="ui">Lineup preset</b> o chi suona, con i compensi. La matita sulla scheda del compenso (<b class="ui">Edit fee</b>): i compensi, <b class="ui">Fee to be discussed (TBD)</b> e l'extra della band. Aggiungendo o togliendo un musicista il compenso del gig resta uguale e cambia solo la quota della band; per cambiare quanto paga il cliente, usare <b class="ui">Edit fee</b>.</li>
-    <li><b class="ui">TASKS</b> e <b class="ui">CLIENT &amp; NOTES</b>: <b class="ui">EDIT</b> per aggiungere, rinominare o eliminare attività (o <b class="ui">Load a to-do list</b>) e per cambiare cliente, ospiti, durata, dress code, telefono ed email del cliente e le <b class="ui">Notes for the band</b>. <b class="ui">Who does it?</b> sotto un'attività la assegna a uno o più membri.</li>
+    <li><b class="ui">CLIENT &amp; NOTES</b>: <b class="ui">EDIT</b> per cambiare cliente, ospiti, durata, dress code, telefono ed email del cliente e le <b class="ui">Notes for the band</b>. Le <b class="ui">TO-DOS</b> non hanno <b class="ui">EDIT</b>: si scrivono direttamente lì (vedi <a data-ref="event-tasks">Scrivere e spuntare le cose da fare</a>).</li>
   </ul>
   <p class="steps-title">Cosa sa la band</p>
   <ul>
@@ -329,7 +329,7 @@
     <li>Compenso: <b class="ui">Band fee</b> con <b class="ui">FEE &amp; PAYOUTS</b> (admin), <b class="ui">Your fee</b> con <b class="ui">PAYOUT DETAILS</b> (membri) (<a data-ref="fee-and-payouts-on-a-gig">compenso e pagamenti</a>).</li>
     <li><b class="ui">LINEUP · {confirmed}/{total}</b>: chi suona e le risposte. Un tocco apre l'elenco completo. I membri hanno <b class="ui">DETAILS</b> accanto al titolo; gli admin hanno <b class="ui">EDIT</b>, che apre la formazione per modificarla.</li>
     <li><b class="ui">RIDER &amp; STAGE</b> con <b class="ui">OPEN</b> (<a data-ref="rider-and-stage">rider</a>); <b class="ui">SETLIST · {count} songs</b>: anteprima in sola lettura, con <b class="ui">EDIT</b> per l'admin (<a data-ref="gig-setlist">scaletta</a>).</li>
-    <li><b class="ui">TASKS</b> con <b class="ui">{done} of {total} done</b>: un tocco spunta l'attività. Ogni attività indica chi la fa e la scadenza; una attività da lista segnata <b class="ui">Required</b> lo dice e resta in cima finché non è fatta.</li>
+    <li><b class="ui">TO-DOS</b> con <b class="ui">{done} of {total} done</b>: ogni cosa da fare indica chi la fa e la scadenza; una segnata <b class="ui">Required</b> lo dice e resta in cima finché non è fatta. Un tocco la spunta. I membri vedono questa sezione solo se ci sono cose da fare.</li>
     <li><b class="ui">CLIENT &amp; NOTES</b> (admin) o <b class="ui">NOTES</b>: un tocco apre <b class="ui">Logistics &amp; notes</b> (locale, copia indirizzo, contatti cliente, dress code, setting, ospiti, note). I membri hanno <b class="ui">DETAILS</b> accanto al titolo; gli admin hanno <b class="ui">EDIT</b>, che cambia cliente, ospiti, durata, dress code, telefono ed email del cliente e note.</li>
     <li>Azioni. In fondo: <b class="ui">EVENT CHAT</b> (<a data-ref="event-and-rehearsal-chats">chat</a>). In <b class="ui">Options</b> (…): gli admin hanno <b class="ui">Edit title, date &amp; times</b>, <b class="ui">Add to calendar</b>, <b class="ui">Share this gig</b> (quando la condivisione è consentita), <b class="ui">Revert to quote</b> (non su un gig passato), <b class="ui">Cancel gig</b> (su un gig annullato, <b class="ui">Put the gig back</b>) e <b class="ui">Delete this gig</b>, e tutto il resto si modifica nella propria sezione (<a data-ref="edit-a-gig">modificare un gig</a>); i membri hanno <b class="ui">Add to calendar</b>, <b class="ui">Share this gig</b> (quando la condivisione è consentita) e <b class="ui">Drop out of this gig</b>.</li>
   </ul>
@@ -340,9 +340,9 @@
   <div class="devnote" data-devices="duoLaptop">Titolo e riquadri orari nella metà superiore, il resto in quella inferiore; Live diventa una spia da palco (floor wedge).</div>
 
   <h3 id="art-show-readiness" data-roles="admin,member">Preparazione dello spettacolo</h3>
-  <p>I gig di band in arrivo mostrano <b class="ui">SHOW READINESS · {done}/{total}</b>, una riga per controllo, formulata per ciò che è fatto o ancora da fare. Ogni voce ancora aperta porta l'etichetta <b class="ui">To do</b>; le voci seguono l'ordine di urgenza: orario, locale, formazione, scaletta, contratto, acconto, rider, testi, attività. La Home riporta lo stesso conteggio sotto il prossimo gig, con la voce aperta più urgente.</p>
+  <p>I gig di band in arrivo mostrano <b class="ui">SHOW READINESS · {done}/{total}</b>, una riga per controllo, formulata per ciò che è fatto o ancora da fare. Ogni voce ancora aperta porta l'etichetta <b class="ui">To do</b>; le voci seguono l'ordine di urgenza: orario, locale, formazione, scaletta, contratto, acconto, rider, testi, cose da fare. La Home riporta lo stesso conteggio sotto il prossimo gig, con la voce aperta più urgente.</p>
   <p>Un gig può fare a meno di qualcosa. Su <b class="ui">No rider yet</b>, <b class="ui">No contract yet</b>, <b class="ui">No setlist yet</b> o sulla riga dei testi ancora aperta, gli admin toccano <b class="ui">Skip</b>: la riga resta lì con <b class="ui">Not needed for this gig</b> e <b class="ui">Undo</b>, e il conteggio non la considera più. Quando si riapre il gig è sotto <b class="ui">Not needed for this gig · {count}</b>, dove <b class="ui">Bring back</b> la fa tornare tra le cose da fare. Anche la Home e il pulsante principale del gig smettono di nominarla.</p>
-  <p>Si può saltare solo quello che non c’è ancora. Un rider o un contratto che esiste resta sempre nella lista, e così l’orario, il locale, la formazione, le attività e l’acconto.</p>
+  <p>Si può saltare solo quello che non c’è ancora. Un rider o un contratto che esiste resta sempre nella lista, e così l’orario, il locale, la formazione, le cose da fare e l’acconto.</p>
   <p>In una delle serate fisse, <b class="ui">Skip</b> e <b class="ui">Bring back</b> chiedono dove: <b class="ui">This night</b> o <b class="ui">All upcoming nights</b>. Le serate già suonate restano come sono.</p>
   <table class="grid">
     <thead><tr><th>Fatto</th><th>Ancora da fare</th><th>Completato quando</th></tr></thead>
@@ -355,11 +355,11 @@
       <tr><td><b class="ui">Rider v{version} · the venue says it looks good</b> o <b class="ui">Rider v{version} · sent to the venue</b></td><td><b class="ui">Rider v{version} · changed after the venue agreed</b>, <b class="ui">Rider v{version} · the venue asks for changes</b>, <b class="ui">Rider v{version} · not sent yet</b> o <b class="ui">No rider yet</b></td><td>Il link o il PDF del rider è stato condiviso con il locale, oppure il locale ha detto che va bene sulla sua pagina. Quando il locale chiede modifiche, la voce torna aperta (<a data-ref="venue-answers-the-rider">il locale risponde al rider</a>). Dopo una modifica a un palco che il locale aveva approvato, la voce resta aperta finché il locale non risponde.</td></tr>
       <tr><td><b class="ui">Contract signed</b></td><td><b class="ui">Contract not signed yet</b> o <b class="ui">No contract yet</b></td><td>Il contratto del gig è firmato (solo admin).</td></tr>
       <tr><td><b class="ui">Deposit paid</b></td><td><b class="ui">Deposit not paid yet</b></td><td>Acconto pagato, se previsto (solo admin).</td></tr>
-      <tr><td><b class="ui">To-dos · {done} of {total} done</b></td><td>La stessa riga, con meno attività spuntate</td><td>Tutte le attività spuntate. Solo se il gig ha attività.</td></tr>
+      <tr><td><b class="ui">To-dos · {done} of {total} done</b></td><td>La stessa riga, con meno cose da fare spuntate</td><td>Tutte le cose da fare spuntate. Solo se il gig ne ha.</td></tr>
     </tbody>
   </table>
   <div class="roles">
-    <div data-role="admin">Tutti i controlli, compresi contratto e acconto. Toccando una riga si apre la formazione, la scaletta (anche dalla riga dei testi), il rider o <b class="ui">Contracts &amp; docs</b>. <b class="ui">No contract yet</b> apre un nuovo contratto già compilato per questo gig (titolo, evento, cliente, email e data): lo si controlla e si tocca <b class="ui">Create contract</b>. Indietro, anche quello di sistema e quello del rail del telefono a doppio schermo, riporta al gig.</div>
+    <div data-role="admin">Tutti i controlli, compresi contratto e acconto. Toccando una riga si apre la formazione, la scaletta (anche dalla riga dei testi), il rider o <b class="ui">Contracts &amp; docs</b>. <b class="ui">No contract yet</b> apre un nuovo contratto già compilato per questo gig (titolo, evento, cliente, email e data): lo si legge e si tocca <b class="ui">Send</b>. Indietro, anche quello di sistema e quello del rail del telefono a doppio schermo, riporta al gig.</div>
     <div data-role="member">Gli stessi, senza contratto e acconto, che riguardano la gestione della band.</div>
   </div>
   <p>La sezione appare solo dopo il caricamento di formazione e scaletta, così non segnala mai per errore una scaletta mancante.</p>
@@ -722,7 +722,7 @@
       <tr><td>Scaletta</td><td>Modifica</td><td>Lettura</td></tr>
       <tr><td>Rider, stage plot, input list, chi porta cosa</td><td>Modifica</td><td>Lettura</td></tr>
       <tr><td>Kit di attrezzatura</td><td>Sceglie e cambia</td><td>Lettura</td></tr>
-      <tr><td>Attività</td><td>Aggiunge, rinomina, elimina, spunta</td><td>Spunta</td></tr>
+      <tr><td>Cose da fare</td><td>Aggiunge, cambia, toglie, spunta</td><td>Spunta</td></tr>
       <tr><td>Contratto e acconto nella preparazione</td><td>Sì</td><td>No</td></tr>
       <tr><td>Trovare un sostituto, sostituti contattati</td><td>Sì</td><td>No</td></tr>
       <tr><td>Modificare, eliminare, riportare a preventivo</td><td>Sì</td><td>No</td></tr>
@@ -760,7 +760,7 @@
   </ol>
   <p>Eventi per mese, dal più recente; ogni riga ha data, titolo, luogo e stato: per i gig <b class="ui">Client paid</b> / <b class="ui">Client unpaid</b> (admin) o <b class="ui">Paid to you</b> / <b class="ui">Not paid yet</b> (membri); <b class="ui">Rehearsal</b>, <b class="ui">Quote</b> o <b class="ui">Draft</b> per il resto. I filtri usano le stesse diciture.</p>
   <div class="roles">
-    <div data-role="admin"><b class="ui">Received in {year}</b> è quanto i clienti hanno pagato nell'anno, nel giorno in cui è stato registrato: contano anche le caparre dei gig ancora da suonare e una caparra trattenuta da un gig annullato. Per una band, è la stessa cifra di <b class="ui">Money in {year}</b> in Analytics. <b class="ui">Still to collect</b> è il resto, compresi i gig non pagati degli anni precedenti. <b class="ui">Client paid</b> e <b class="ui">Client unpaid</b> dicono se il cliente ha pagato la band.</div>
+    <div data-role="admin"><b class="ui">Received in {year}</b> è quanto i clienti hanno pagato nell'anno, nel giorno in cui è stato registrato: contano anche le caparre dei gig ancora da suonare e una caparra trattenuta da un gig annullato. Per una band, è la parte di <b class="ui">Money in {year}</b> in Analytics che viene dai gig: gli altri incassi scritti a mano sono solo lì. <b class="ui">Still to collect</b> è il resto, compresi i gig non pagati degli anni precedenti. <b class="ui">Client paid</b> e <b class="ui">Client unpaid</b> dicono se il cliente ha pagato la band.</div>
     <div data-role="member"><b class="ui">Received in {year}</b> somma i propri compensi quando il pagamento è arrivato ed è confermato con <b class="ui">Received</b>; un pagamento inviato e non confermato resta da incassare, come i compensi non pagati degli anni prima; <b class="ui">Paid to you</b> / <b class="ui">Not paid yet</b> dicono se il proprio compenso è stato inviato. I preventivi non compaiono.</div>
   </div>
   <p>Un gig salvato in un'altra valuta rispetto a quella della band non viene mai sommato: una riga sotto le cifre mostra a parte ogni altra valuta.</p>
@@ -768,7 +768,7 @@
 
   <h3 id="art-gig-on-home" data-roles="admin,member">I gig nella Home</h3>
   <ul>
-    <li>La scheda <b class="ui">Next up</b> mostra il prossimo gig o la prossima prova: data e orari, il luogo e il load-in. Su un gig, gli admin vedono anche chi ha confermato e <b class="ui">Ready {done}/{total}</b>; i membri vedono <b class="ui">Your fee {amount}</b> e <b class="ui">Call time {time}</b>. Uno spettacolo che supera la mezzanotte resta qui, segnato <b class="ui">Until {time}</b>, fino alla fine.</li>
+    <li>La scheda <b class="ui">Next up</b> mostra il prossimo gig o la prossima prova: data e orari, il luogo, il load-in e il soundcheck. Su un gig, gli admin vedono anche chi ha confermato e <b class="ui">Ready {done}/{total}</b>; i membri vedono <b class="ui">Your fee {amount}</b>. Uno spettacolo che supera la mezzanotte resta qui, segnato <b class="ui">Until {time}</b>, fino alla fine.</li>
     <li>Il giorno del gig il pulsante grande della scheda è <b class="ui">Live</b>, che apre il gig direttamente in Live. Negli altri giorni, <b class="ui">Open</b> apre il gig, come un tocco in qualsiasi altro punto della scheda.</li>
     <li><b class="ui">Your turn</b> elenca <b class="ui">Payouts due</b> per gli admin o <b class="ui">You're owed {amount}</b> per i membri (<a data-ref="fee-and-payouts-on-a-gig">pagamenti</a>).</li>
     <li><b class="ui">Drafts</b> (admin): gig, prove e preventivi non finiti, con <b class="ui">Only you can see these.</b></li>
@@ -800,6 +800,7 @@
       <tr><td>Cambia il compenso di un musicista</td><td>Solo quel musicista</td><td>Compenso cambiato, con la dicitura <b class="ui">Your fee</b>; <b class="ui">Open gig</b> apre il gig. Push.</td></tr>
       <tr><td>Scaletta salvata con modifiche</td><td>La formazione</td><td>Un riepilogo, es. "2 songs moved, 1 added".</td></tr>
       <tr><td>Preventivo confermato come gig</td><td>La formazione e gli altri admin della band</td><td><b class="ui">Gig confirmed</b>. Inbox.</td></tr>
+      <tr><td>Qualcuno dà una cosa da fare</td><td>La persona a cui è stata data; su un preventivo, i membri solo quando è confermato</td><td><b class="ui">A to-do for you</b> con la cosa da fare e il gig, o <b class="ui">3 to-dos for you</b> se ne arrivano diverse insieme. Push.</td></tr>
       <tr><td>Il gig viene annullato, o un gig futuro viene eliminato</td><td>Chi in formazione non ha rifiutato, gli altri admin della band e i sostituti contattati</td><td><b class="ui">Gig cancelled</b>. Push. Un sostituto senza account riceve un'email.</td></tr>
       <tr><td>Un gig annullato viene rimesso</td><td>Chi in formazione non ha rifiutato, gli altri admin della band e i sostituti contattati</td><td><b class="ui">Gig back on</b>. Push. Un sostituto senza account riceve un'email.</td></tr>
       <tr><td>Il giorno prima del gig, dalle 10 del mattino nel fuso orario della band</td><td>La formazione che non ha detto no e i sostituti che hanno detto sì</td><td><b class="ui">Tomorrow: Rooftop Session</b> con load-in, orario di inizio e luogo (The Roof, Brooklyn). Push. Un sostituto senza account lo riceve via email. Una volta per data; anche le prove ne hanno uno (<a data-ref="rehearsal-and-chat-notifications">notifiche di prove e chat</a>).</td></tr>
@@ -811,9 +812,9 @@
 
   <h3 id="art-live-updates-and-offline" data-roles="admin,member">Aggiornamenti in tempo reale e offline</h3>
   <ul>
-    <li>Se qualcuno cambia formazione, attività o scaletta, il gig aperto ricarica subito quella parte; se qualcuno salva il gig, quello aperto prende i nuovi valori, conservando le modifiche alla scaletta non ancora salvate dall'utente.</li>
+    <li>Se qualcuno cambia formazione, cose da fare o scaletta, il gig aperto ricarica subito quella parte; se qualcuno salva il gig, quello aperto prende i nuovi valori, conservando le modifiche alla scaletta non ancora salvate dall'utente.</li>
     <li>I pagamenti segnati come effettuati aggiornano subito la Home.</li>
-    <li>Un gig creato o modificato offline è salvato sul dispositivo con <b class="ui">Saved offline • Will sync when connected</b>; la scheda mostra <b class="ui">Sync</b> finché gig, scaletta, attività, formazione e rider non raggiungono il server.</li>
+    <li>Un gig creato o modificato offline è salvato sul dispositivo con <b class="ui">Saved offline • Will sync when connected</b>; la scheda mostra <b class="ui">Sync</b> finché gig, scaletta, cose da fare, formazione e rider non raggiungono il server.</li>
     <li>Le bozze stanno sul dispositivo e funzionano offline.</li>
     <li>La scaletta di un gig già aperto resta sul telefono: Live funziona anche senza segnale.</li>
     <li>Se nel frattempo qualcun altro ha cambiato compensi, scaletta o lo stesso campo del gig, la modifica fatta offline non viene salvata sopra la sua. La si ritrova in <b class="ui">Settings &amp; account</b> › <b class="ui">Offline &amp; live</b>, dove <b class="ui">Use mine</b> salva comunque la propria versione di un campo.</li>
@@ -838,7 +839,7 @@
     <dt>Come si conferma la data prima di concordare il compenso?</dt>
     <dd>Con <b class="ui">Fee to be discussed (TBD)</b>: il gig è confermato e gli inviti indicano il compenso come da definire; i compensi si impostano poi con la matita sulla scheda del compenso (<b class="ui">Edit fee</b>).</dd>
     <dt>Si può duplicare un gig?</dt>
-    <dd>Non c'è una funzione di duplicazione: si crea un nuovo gig e si caricano la stessa scaletta da <b class="ui">Start from a saved setlist</b> e le stesse attività da <b class="ui">Load a to-do list</b>.</dd>
+    <dd>Non c'è una funzione di duplicazione: si crea un nuovo gig e si caricano la stessa scaletta da <b class="ui">Start from a saved setlist</b> e le stesse cose da fare da una lista, in <b class="ui">Or use a list</b>. Per tenere quelle del primo gig come lista, toccare <b class="ui">Save as a list</b> nella sua pagina.</dd>
     <dt>I gig della band si possono aggiungere al calendario del telefono?</dt>
     <dd>Aprire il gig, toccare <b class="ui">Options</b> e <b class="ui">Add to calendar</b>. Anche da un invito si può toccare <b class="ui">Add to calendar</b>. I sostituti possono anche usare <b class="ui">Subscribe to my gigs</b> per un feed sempre aggiornato. Ogni membro può abbonarsi a tutti i propri eventi in <b class="ui">Settings › Calendar sync</b> (<a data-ref="calendar-sync">Sincronizzare gli eventi con il calendario</a>).</dd>
     <dt>Lo stage plot si modifica dal telefono?</dt>

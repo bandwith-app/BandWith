@@ -61,7 +61,7 @@ export const RehearsalExpanded: React.FC<RehearsalExpandedProps> = ({
     index: t('Rehearsals'),
     overview: t('Rehearsal'),
     setlist: t('Setlist'),
-    tasks: t('Tasks'),
+    tasks: t('To-dos'),
   };
   // Shown names of the event status (the value stays as it is).
   const statusLabel: Record<string, string> = {
@@ -304,10 +304,10 @@ export const RehearsalExpanded: React.FC<RehearsalExpandedProps> = ({
                   className="rounded-[24px] p-4 flex flex-col gap-2 bg-card text-card-foreground text-left active:scale-[0.98] transition-transform"
                 >
                   <span className="flex items-center justify-between gap-2">
-                    <span className="bw-label-md">{t('Pending tasks')}</span>
+                    <span className="bw-label-md">{t('Pending to-dos')}</span>
                     <ArrowUpRight className="w-4 h-4 shrink-0" />
                   </span>
-                  <DotText text={pendingTasks} size={24} label={t('{count} pending tasks', { count: pendingTasks })} />
+                  <DotText text={pendingTasks} size={24} label={t('{count} pending to-dos', { count: pendingTasks })} />
                 </button>
               </div>
             </motion.div>
@@ -368,7 +368,7 @@ export const RehearsalExpanded: React.FC<RehearsalExpandedProps> = ({
               {tasksError && <p role="alert" className="bw-body-sm text-destructive">{tasksError}</p>}
               {tasks.length === 0 ? (
                 <Card className="items-center text-center py-8">
-                  <h3 className="bw-h3">{t('No tasks')}</h3>
+                  <h3 className="bw-h3">{t('No to-dos')}</h3>
                   <p className="bw-body-sm text-muted-foreground">{t('Add them when you create or edit the rehearsal.')}</p>
                 </Card>
               ) : (

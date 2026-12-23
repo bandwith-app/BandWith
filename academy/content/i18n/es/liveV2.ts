@@ -33,7 +33,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Los botones de abajo",
         items: [
           "**Anterior** y **Siguiente** van a la canción anterior y a la siguiente. En una pantalla estrecha son solo flechas.",
-          "El botón del centro cambia según el momento. Para el admin que dirige es **Play**, **Detener**, o **Diriges tú** en una canción sin BPM (ver [[live-v2-lead-a-song]]).",
+          "El botón del centro cambia según el momento. Para el admin que dirige es **Play**, **Detener** (en un ensayo, **Pausa**), o **Diriges tú** en una canción sin BPM (ver [[live-v2-lead-a-song]]).",
           "Para un miembro es **Siguiendo**, **Volver ya** o **Seguir** (ver [[live-v2-follow-the-leader]]).",
         ],
       },
@@ -131,7 +131,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Ve a la canción con **Siguiente**, **Anterior** o desde la setlist.",
           "Toca **Play**. Debajo lees el tempo de la cuenta, por ejemplo “Cuenta · 100 BPM”.",
           "Mira la cuenta: corre en todos los teléfonos. En su último tiempo la pantalla muestra **Primer acorde** con el acorde con el que empezar.",
-          "Toca: la canción empieza en el compás 1 para todos. El botón ahora es **Detener**. Tócalo para parar la cuenta o la canción para toda la banda.",
+          "Toca: la canción empieza en el compás 1 para todos. El botón ahora es **Detener**. Tócalo para parar la cuenta o la canción para toda la banda. En un ensayo es **Pausa**, luego **Reanudar** desde ese compás o **Desde el principio** (ver [[stage-mode]]).",
         ],
       },
       {
@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Abre Tiempos de la letra",
         items: [
           "En el Repertorio, toca la canción, luego **Editor**, **Experto** y la pestaña **Tiempos**.",
-          "Toca **Tiempos de la letra**. La fila muestra lo que hay guardado: **Estimadas a partir de la duración de la canción.**, **Sincronizadas: marcadas al ritmo de la pista** o **Sincronizadas: compases por línea**.",
+          "Toca **Tiempos de la letra**. La fila muestra lo que hay guardado: **Estimadas a partir de la duración de la canción.**, **Sincronizadas: marcadas al ritmo de la pista**, **Sincronizadas: compases por línea** o **Sincronizadas: tiempos de un archivo .lrc** (consulta [[import-chords-and-lyrics]]).",
         ],
       },
       {
@@ -534,10 +534,27 @@ export const liveV2Texts: AreaText['articles'] = [
       { type: "shot", id: "live-v2-sync-lines", caption: "Tiempos de la letra mientras suena la pista: tres líneas marcadas, la siguiente en el botón grande." },
       {
         type: "steps",
+        title: "Mover todas las líneas juntas",
+        items: [
+          "¿Todas las líneas se iluminan un poco antes o después? Abre **Tiempos de la letra** en una canción marcada sobre su pista: debajo de los botones está **Mover todas las líneas**.",
+          "Toca **Reproducir**, o una línea de la lista para empezar justo antes. **Iluminada ahora en Live** muestra la línea que Live iluminaría en ese momento.",
+          "Toca 0,1 s o 0,5 s en **Antes** o **Más tarde** hasta que esté bien y luego toca **Guardar**.",
+        ],
+      },
+      {
+        type: "steps",
         title: "Sin pista: compases por línea",
         items: [
           "Sin grabación, con una que este dispositivo no puede reproducir, o en **Compases por línea**, cada línea tiene − y + para decir cuántos compases dura, desde el compás 1. Empieza con la estimación de Live.",
           "Toca **Guardar**. **Usar la estimación** quita los tiempos guardados.",
+        ],
+      },
+      {
+        type: "steps",
+        title: "Dos voces a la vez",
+        items: [
+          "Cuando dos cantantes se solapan, en **Compases por línea** activa **Juntas** entre sus dos líneas (aparece cuando dos líneas seguidas tienen voces distintas, marcadas en la letra). Las dos siguen encendidas hasta que empieza la línea siguiente o un solo, cada una con sus acordes.",
+          "Toca **Guardar**. El inicio de las líneas no cambia.",
         ],
       },
       {

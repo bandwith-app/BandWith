@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   setActiveCurrency,
   getActiveSymbol,
@@ -6,6 +6,7 @@ import {
   moneyShort,
   currencySymbol,
   deviceCurrency,
+  placeCurrency,
   getActiveCurrency,
   findCountryPreset,
   countryName,
@@ -45,6 +46,36 @@ describe('currency', () => {
     expect(findCountryPreset('GB')).toMatchObject({ currency: 'GBP', vatRate: 20 });
     expect(findCountryPreset('US')).toMatchObject({ currency: 'USD', vatRate: 0 });
     expect(findCountryPreset('ZZ')).toBeUndefined();
+  });
+});
+
+// Dec 22: every new band started in euros. Its currency is the one of where the device is.
+describe('placeCurrency: the currency of where the device is', () => {
+  it.each([
+    ['America/New_York', 'USD'],
+    ['America/Los_Angeles', 'USD'],
+    ['Europe/London', 'GBP'],
+    ['Europe/Zurich', 'CHF'],
+    ['Europe/Rome', 'EUR'],
+    ['Europe/Busingen', 'EUR'],
+    ['Atlantic/Canary', 'EUR'],
+    ['America/Martinique', 'EUR'],
+    // Money the app doesn't have: US dollars.
+    ['Pacific/Auckland', 'USD'],
+    ['America/Sao_Paulo', 'USD'],
+    ['Europe/Stockholm', 'USD'],
+  ])('%s: %s', (zone, code) => expect(placeCurrency(zone, ['en-US'])).toBe(code));
+
+  it('the place wins over the phone’s language', () => {
+    expect(placeCurrency('America/New_York', ['it-IT'])).toBe('USD');
+    expect(placeCurrency('Europe/Rome', ['en-US'])).toBe('EUR');
+  });
+
+  it('a clock that names no place: the device’s region, then US dollars', () => {
+    for (const zone of [null, '', 'UTC', 'Etc/GMT+5', 'GMT']) {
+      expect(placeCurrency(zone, ['en-GB'])).toBe('GBP');
+      expect(placeCurrency(zone, [])).toBe('USD');
+    }
   });
 });
 
@@ -106,5 +137,36 @@ describe('currencySymbol: any currency a quote can carry', () => {
       delete (navigator as unknown as Record<string, unknown>).languages;
       if (langs) Object.defineProperty(Navigator.prototype, 'languages', langs);
     }
+  });
+});
+
+// Dec 22, before 1.0.37: with the place in its stead, a New Yorker's $150 read €150 while in Rome.
+describe('no band: the currency stays the phone\'s, wherever it travels', () => {
+  const phone = (language: string, timeZone: string) => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue([language]);
+    const real = Intl.DateTimeFormat.prototype.resolvedOptions;
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (this: Intl.DateTimeFormat) {
+      return { ...real.call(this), timeZone };
+    });
+  };
+  beforeEach(() => setActiveCurrency('GBP', 'band-a', true));
+  afterEach(() => vi.restoreAllMocks());
+
+  it('a US phone in Rome: dollars', () => {
+    phone('en-US', 'Europe/Rome');
+    setActiveCurrency(undefined, null, true);
+    expect(money(150)).toBe('$150');
+  });
+  it('an Italian phone in New York: euros', () => {
+    phone('it-IT', 'America/New_York');
+    setActiveCurrency(undefined, null, true);
+    expect(getActiveCurrency()).toBe('EUR');
+  });
+  it('a new band still starts with the currency of the place', () => {
+    phone('en-US', 'Europe/Rome');
+    expect(placeCurrency()).toBe('EUR');
+    vi.restoreAllMocks();
+    phone('it-IT', 'America/New_York');
+    expect(placeCurrency()).toBe('USD');
   });
 });

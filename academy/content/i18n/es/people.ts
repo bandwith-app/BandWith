@@ -292,7 +292,7 @@ const people: AreaText = {
       keywords: ["caché habitual", "caché de siempre", "tarifa", "instrumento", "rol", "pago"],
       related: ["who-sees-what", "deputies", "gig-workspace"],
       body: [
-        { type: "p", text: "Cada persona de una banda puede tener un caché habitual. Cuando un admin la añade a un concierto o presupuesto nuevo, su caché se rellena con él (los ensayos no llevan caché); sin él, se usa la tarifa de miembro de la banda de **Precios, cachés y servicios**. El admin puede cambiar el caché en cada concierto." },
+        { type: "p", text: "Cada persona de una banda puede tener un caché habitual. Cuando un admin la añade a un concierto o presupuesto nuevo, su caché se rellena con él (los ensayos no llevan caché); sin él, se usa la tarifa de miembro de la banda de **Precios, cachés y servicios**. Si la banda no ha guardado sus tarifas, un concierto nuevo empieza sin caché. El admin puede cambiar el caché en cada concierto." },
         {
           type: "steps",
           title: "Admins: cambia el instrumento o el caché habitual de un miembro",
@@ -669,8 +669,8 @@ const people: AreaText = {
           title: "Qué ves",
           items: [
             "Dos pestañas: **Elementos** y **Kits** ([[gear-kits]]).",
-            "Un campo de búsqueda (**Buscar equipo, micros, cables…**) y etiquetas de categoría con su número: **Todo**, **Instrumentos**, **Cables**, **Micrófonos**, **Altavoces**, **Soportes**, **Iluminación**, **Estuches**, las categorías propias de la banda y luego **Otro**.",
-            "Cada elemento: nombre, punto de estado y una línea con «Personal · {name}» para el equipo propio de alguien, la categoría, «cant. {count}» y la ubicación.",
+            "Un campo de búsqueda (**Buscar**) que encuentra un nombre, una categoría o un lugar, y etiquetas con su número: **Todo**, **Por revisar** cuando algo está en reparación o falta, y luego las categorías en las que la banda tiene equipo, incluidas las suyas.",
+            "Cada elemento: nombre, cuántos hay y una línea con «Personal · {name}» para el equipo de alguien, la categoría y la ubicación. Solo lo dice lo que está **En uso**, **En reparación** o **Falta**.",
             "Los elementos que puedes cambiar tienen un menú **⋯** con **Editar** y **Eliminar artículo**. Los que no puedes cambiar muestran un candado: toca uno para leerlo (**Dónde**, **Notas**, cantidad, estado, de quién es). Una nota bajo la lista dice quién puede cambiarlos.",
           ],
         },
@@ -705,13 +705,13 @@ const people: AreaText = {
           type: "steps",
           items: [
             "En **Equipo e inventario**, toca **Añadir equipo** (admins) o **Añadir mi equipo** (miembros).",
-            "Escribe el **Nombre del concepto**, por ejemplo «Shure SM58».",
-            "Admins: en **De quién es**, elige **La banda** o **Mío (personal)**. Los elementos de los miembros siempre son suyos.",
-            "Elige una **Categoría** y un **Estado**, fija la **Cantidad** y rellena **Ubicación / quién lo tiene**.",
-            "¿Ninguna categoría encaja? Toca **Personalizada** y escribe un **Nombre de la categoría** (hasta 40 caracteres). Luego aparece como etiqueta para toda la banda.",
-            "Si quieres, añade el **Número de serie**, la **Fecha de compra**, el **Precio de compra** y las **Notas**.",
-            "Toca **Guardar artículo**.",
-            "Con un chip de categoría elegido, la hoja empieza en esa categoría. Si un chip o la búsqueda ocultarían el nuevo elemento, la lista vuelve a **Todo** y lo muestra seleccionado, con «{name} añadido».",
+            "En **¿Qué es?**, escribe el nombre y pulsa Intro, o toca **Añadir**. El campo queda listo enseguida para el siguiente.",
+            "¿Más de uno? Escribe cuántos después del nombre, por ejemplo «Shure SM58 x4». Una línea debajo del campo dice cómo se ha leído, y **Dejar como está** lo deja como estaba.",
+            "¿Ya tienes una lista? Pégala, un elemento por línea. Revisa las líneas, quita lo que no quieras y toca **Añadir {count} elementos**.",
+            "**Detalles** ya está relleno: de quién es, la categoría sacada del nombre y cuántos hay. Ábrelo para cambiarlo o para añadir **Estado**, **Ubicación / quién lo tiene**, **Número de serie**, **Fecha de compra**, **Precio de compra** y **Notas**. Los admins eligen ahí también **La banda** o **Mío (personal)**. Los elementos de los miembros son siempre suyos.",
+            "¿Ninguna categoría encaja? En **Detalles**, toca **Personalizada** y escribe un **Nombre de la categoría** (hasta 40 caracteres). Después aparece como etiqueta para toda la banda.",
+            "Lo que has añadido aparece debajo del campo, cada uno con **Deshacer**. Toca **Listo** cuando termines.",
+            "Si una etiqueta o la búsqueda ocultaran el elemento nuevo, la lista vuelve a **Todo** y lo muestra seleccionado. Sin señal no se añade nada, y lo que escribiste se queda ahí para intentarlo de nuevo.",
           ],
         },
         {
@@ -736,7 +736,7 @@ const people: AreaText = {
     {
       id: "gear-status",
       title: "Estado y ubicación del equipo",
-      summary: "Qué significan Disponible, En uso, Mantenimiento y Perdido, y cómo alimentan los contadores de los kits y de tu perfil.",
+      summary: "Qué significan Disponible, En uso, En reparación y Falta, y cómo alimentan los contadores de los kits y del menú.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["estado", "en reparación", "mantenimiento", "perdido", "falta", "ubicación", "quién lo tiene"],
@@ -748,11 +748,11 @@ const people: AreaText = {
           rows: [
             ["**Disponible**", "En su sitio, libre para llevárselo", "Sí"],
             ["**En uso**", "Lo tiene alguien", "Sí"],
-            ["**Mantenimiento**", "En reparación", "No: cuenta como «en reparación»"],
-            ["**Perdido**", "No se encuentra", "No: cuenta como «perdido»"],
+            ["**En reparación**", "Lo están reparando", "No: hay que revisarlo"],
+            ["**Falta**", "Nadie sabe dónde está", "No: hay que revisarlo"],
           ],
         },
-        { type: "p", text: "Eliges **Disponible**, **En uso**, **Mantenimiento** o **Perdido** cuando editas un elemento." },
+        { type: "p", text: "Eliges **Disponible**, **En uso**, **En reparación** o **Falta** al editar un elemento." },
         { type: "p", text: "**Ubicación / quién lo tiene** es texto libre: una sala, un estuche, una furgoneta o el nombre de una persona. Úsalo para encontrar el equipo antes de un concierto." },
         { type: "p", text: "Los kits cuentan sus elementos listos («{ready}/{total} listos») y avisan del resto («{count} elementos por revisar · revísalo antes de {gig}.»)." },
       ],
@@ -770,10 +770,10 @@ const people: AreaText = {
           type: "steps",
           items: [
             "En **Equipo e inventario**, abre la pestaña **Kits** y toca **Nuevo kit**.",
-            "Escribe el **Nombre del kit** (hasta 80 caracteres) y, si quieres, unas **Notas**, por ejemplo cómo se embala.",
-            "En **Elementos de tu inventario**, marca los elementos. Busca cuando la lista es larga.",
+            "Escribe el **Nombre del kit** (hasta 80 caracteres).",
+            "En **Qué lleva**, escribe en **Busca o añade equipo** y marca lo que la banda ya tiene. Lo que aún no tiene lo añades ahí mismo: va a la vez al equipo y al kit.",
+            "En **Detalles** hay sitio para **Notas**, por ejemplo cómo se carga.",
             "Toca **Crear kit**.",
-            "¿Aún no hay equipo? **Nuevo kit** lo dice, con **Añadir artículos**, que abre **Añadir equipo**.",
           ],
         },
         {
@@ -790,7 +790,7 @@ const people: AreaText = {
           title: "La página del kit",
           items: [
             "Contadores: **Elementos**, **Estuches** y **Lista**.",
-            "**Próximo concierto con este kit**, y un aviso cuando hay elementos en mantenimiento o perdidos.",
+            "**Próximo concierto con este kit**, y un aviso cuando hay elementos en reparación o que faltan.",
             "La lista de elementos con su estado.",
             "**Usar en un concierto** ([[kit-for-a-gig]]).",
           ],
@@ -820,7 +820,7 @@ const people: AreaText = {
             "Abre el concierto. En la sección **KIT DE EQUIPO**, toca **ELEGIR UN KIT** (o **CAMBIAR** si ya hay uno).",
             "En **Kit para este concierto**, toca **Añadir kit** junto a cada kit que necesites. Toca **Kit añadido** para quitar uno.",
             "Toca **Listo**.",
-            "¿Aún no hay kit en la banda? El **KIT DE EQUIPO** del concierto dice **Aún no hay kit**: toca **Crear un kit de equipo**, marca los elementos y toca **Crear kit**. El nuevo kit va a este concierto. Si la banda aún no tiene equipo, dice que primero lo añadas en **Equipo e inventario**.",
+            "¿Aún no hay kit en la banda? El **KIT DE EQUIPO** del concierto dice **Aún no hay kit**: toca **Crear un kit de equipo**, escribe o marca lo que lleváis y toca **Crear kit**. El kit nuevo va a este concierto.",
           ],
         },
         {
@@ -833,10 +833,21 @@ const people: AreaText = {
         },
         { type: "p", text: "El concierto muestra entonces el kit con sus elementos y «Todas listas» o cuántos hay por revisar. El kit muestra su próximo concierto." },
         {
+          type: "steps",
+          title: "Cargar la furgoneta",
+          items: [
+            "Abre el concierto y busca **KIT DE EQUIPO**. Lo que está en reparación o falta va primero.",
+            "Toca un elemento cuando esté cargado: dice **Cargado**, quién lo cargó y cuándo. Tócalo otra vez para quitar la marca.",
+            "Algo en reparación también puede ir: entonces dice **Cargado de todos modos**.",
+            "El recuento de arriba dice por dónde vas, hasta «Los 13 cargados».",
+          ],
+        },
+        { type: "p", text: "Quienes tocan en el concierto y los admins de la banda marcan la misma lista y ven las marcas de los demás. Sin señal, las marcas se quedan en tu dispositivo, con **Esperando señal**, y salen cuando vuelve." },
+        {
           type: "roles",
           rows: [
-            { role: "admin", text: "Elige y cambia los kits de los próximos conciertos de la banda." },
-            { role: "member", text: "Ve el kit del concierto y si está listo, sin el botón ELEGIR UN KIT." },
+            { role: "admin", text: "Elige y cambia los kits de los próximos conciertos de la banda, y marca lo que está cargado." },
+            { role: "member", text: "Ve el kit del concierto, sin el botón ELEGIR UN KIT, y marca lo que está cargado en los conciertos que toca." },
           ],
         },
         { type: "note", tone: "tip", text: "Los kits son para los conciertos de la banda: los ensayos, los presupuestos y los conciertos personales no tienen sección KIT DE EQUIPO. Usar un kit no cambia el estado de los elementos." },
@@ -920,7 +931,7 @@ const people: AreaText = {
     { term: "Quién cubre qué", definition: "La tarjeta de la lista de sustitutos que muestra, para cada instrumento, los miembros y los sustitutos que lo tocan.", see: "add-a-deputy" },
     { term: "Equipo personal", definition: "El equipo que un miembro añade como suyo. Toda la banda lo ve; solo el dueño y los admins lo cambian.", see: "add-gear" },
     { term: "Kit", definition: "Un conjunto con nombre de elementos del inventario que llevas a un tipo de concierto, como la PA de un club.", see: "gear-kits" },
-    { term: "Listo", definition: "Un elemento de un kit que puede ir a un concierto: disponible o en uso, no en mantenimiento ni perdido.", see: "gear-status" },
+    { term: "Listo", definition: "Un elemento de un kit que puede ir a un concierto: disponible o en uso, ni en reparación ni perdido.", see: "gear-status" },
   ],
 };
 

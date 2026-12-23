@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { StageSetEnd, StageUpNext, type CrewMember } from './StageSetlist';
 import { StageV2LaptopDeck, StageV2Rail, StageV2TitleRow, StageV2TopDeck, useLiveLayout } from './StageV2Wide';
 import { lyricColumns } from '@/lib/liveLayout';
@@ -21,10 +21,12 @@ import { BwSheet, HeaderAction, IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { useLiveAsk } from '@/lib/liveAsk';
+import { stopMusicForGood } from '@/lib/musicPlace';
 import { RailCover, useRailTone } from '@/lib/railActions';
 import { setStatusBarTone } from '@/lib/systemBars';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { exitBrowserFullScreen, requestBrowserFullScreen, setStageSongOnly, useBrowserFullScreenExit, useLiveOwnsScreen, useStageBarHidden, useStageFullScreen, useStageSongOnly } from '@/lib/stageChrome';
+import { StageResumeLine } from './StageResumeLine';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { StageSongOnly } from './StageSongOnly';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
@@ -39,7 +41,7 @@ import { accidentals, chordLabel, keyLabel } from '@/lib/ireal';
 import { firstChordOf, resolveStartCue } from '@/lib/setlistAware';
 import { transposeChord } from '@/lib/transpose';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from './StageClick';
-import { FollowArea, FollowChordReadout, FollowStrip, FollowTempoSwitch, useFollowTempo, type StageFollowPlayhead } from './StageFollow';
+import { FollowArea, FollowChordReadout, FollowStrip, FollowTempoSwitch, placeText, useFollowTempo, type StageFollowPlayhead } from './StageFollow';
 import { CountInButton, CountInSheet, CountInSheetButton, StageCountInOverlay, useBandCountInStyle, useCountInUi, type StageCountInControls } from './StageCountIn';
 import { countInAgain } from './countInRoom';
 import { useKeepAwake } from '@/lib/posture';
@@ -64,7 +66,8 @@ import type { LiveSongExtras } from '@/lib/livePack';
 import type { LiveSongFields } from '@/lib/stageSongs';
 import { arrangementOrder, arrangementWords, resolveArrangement, trackArrangementFor } from '@/lib/arrangement';
 import { firstBarBpm } from '@/lib/tempoMap';
-import { buildTimeline } from '@/lib/playhead';
+import { buildTimeline, stopPlayhead } from '@/lib/playhead';
+import { countStartBar, pausedFileMs } from '@/lib/playSequence';
 import { saveArrangement } from '@/lib/services/arrangements';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { ArrangementSheet } from './ArrangementSheet';
@@ -106,23 +109,15 @@ export type StageStepKind = 'loadIn' | 'soundcheck' | 'show' | 'end';
 const GIG_STEP_ORDER: StageStepKind[] = ['loadIn', 'soundcheck', 'show', 'end'];
 
 /**
- * The run of show as this person needs it (audit 12-15 W-8). Admins and the
- * leader: the band's four times. A member: their call (the soundcheck, else
- * the load in: the time their Home card gives), then the show and the end;
- * the band's load in isn't theirs.
+ * The run of show: load in, soundcheck, show, end, each by its own name (a
+ * member's "Your call" was the soundcheck, 90 minutes after the load in). A
+ * member doesn't get a load in or a soundcheck nobody set, unless none is.
  */
-export function stageStepsFor(steps: StageStep[], member: boolean, yourCall: string): (StageStep & { kind?: StageStepKind })[] {
-  const kinds = steps.map((s, i) => s.kind ?? (steps.length === GIG_STEP_ORDER.length ? GIG_STEP_ORDER[i] : undefined));
-  const withKind = steps.map((s, i) => ({ ...s, kind: kinds[i] }));
-  if (!member) return withKind;
-  const load = withKind.find((s) => s.kind === 'loadIn');
-  const check = withKind.find((s) => s.kind === 'soundcheck');
-  const call = check?.time ? check : load?.time ? load : null;
-  if (!call) return withKind;
-  return withKind.flatMap((s) => {
-    if (s.kind !== 'loadIn' && s.kind !== 'soundcheck') return [s];
-    return s === call ? [{ ...s, label: yourCall }] : [];
-  });
+export function stageStepsFor(steps: StageStep[], member: boolean): (StageStep & { kind?: StageStepKind })[] {
+  const withKind = steps.map((s, i) => ({ ...s, kind: s.kind ?? (steps.length === GIG_STEP_ORDER.length ? GIG_STEP_ORDER[i] : undefined) }));
+  const before = (s: StageStep) => s.kind === 'loadIn' || s.kind === 'soundcheck';
+  if (!member || !withKind.some((s) => before(s) && s.time)) return withKind;
+  return withKind.filter((s) => !before(s) || s.time);
 }
 
 /**
@@ -165,6 +160,11 @@ export interface StageLiveControls {
   go: (delta: number) => void;
   following: boolean;
   setFollowing: (on: boolean) => void;
+  /** Live opened on the song where it was tonight, not moved yet; `startOver` goes to the first song. */
+  resumed?: boolean;
+  startOver?: () => void;
+  /** …a member, and the leader is on another song: `startOver` goes there. */
+  leaderElsewhere?: boolean;
   /** Live v2 (band flag live_v2): follow with peek, chord-level sync. */
   v2?: boolean;
   /** Live v2 (followPeek.ts): following / peeking / on your own. Absent: following is a plain switch. */
@@ -277,6 +277,9 @@ interface StageModeProps {
 // Tailwind mono utility class, so the mono face is set inline.
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
 
+
+/** The big button of a rehearsal: a second tap within this does nothing (Pause and Resume are the same button). */
+const DOUBLE_TAP_MS = 600;
 
 /**
  * Stage mode: an OLED-black, glanceable view for gig day. Big times, the next
@@ -477,7 +480,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     const order = resolved ? arrangementOrder(resolved, written) : null;
     return { written, order, track: !!track, words: arrangementWords(order ?? written.map((_, i) => i), written) };
   }, [live?.v2, live?.canReorder, followSong]);
-  const follow = useFollowTempo({ playhead: live?.playhead, song: followSong, isLeader: !!live?.isLeader, click, chords: !!live?.v2 });
+  const follow = useFollowTempo({ playhead: live?.playhead, song: followSong, isLeader: !!live?.isLeader, click, chords: !!live?.v2, countIn: live?.countIn?.state });
   // Live v2 (part T): the click ticks on the playhead's bars, so it follows a track whose tempo changes.
   const clickFollow = useMemo(
     () => (live?.v2 && follow.ctx ? { timeline: follow.ctx.timeline, playhead: live.playhead?.state, offset: live.playhead?.offset ?? 0 } : null),
@@ -572,6 +575,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   // band's click, count-in or Play runs.
   const audioToMixer = !!regia?.on && regia.status === 'playing';
   const [audioAsk, setAudioAsk] = useState(false);
+  // Live opens: a song that was playing in the app stops, with nothing to resume.
+  useEffect(() => stopMusicForGood(), []);
   // The move held by the question (a tab, a notification), or null: only closing Live.
   const navLeave = useRef<{ proceed: () => void; cancel: () => void } | null>(null);
   const askLeave = (nav: { proceed: () => void; cancel: () => void } | null) => {
@@ -659,11 +664,9 @@ export const StageMode: React.FC<StageModeProps> = ({
   useSystemBack(summaryOpen, closeSummary);
 
   // Steps in order on the gig day; an end after midnight lands on the next day.
-  // A member's run of show starts at their call (W-8): not the band's load in.
   const member = !!live && !live.isLeader && !live.canTakeLead;
   const appOffline = useAppOffline();
-  const yourCall = t('Your call');
-  const shownSteps = useMemo(() => stageStepsFor(steps, member, yourCall), [steps, member, yourCall]);
+  const shownSteps = useMemo(() => stageStepsFor(steps, member), [steps, member]);
   const stepDates = useMemo(() => timelineDates(date, shownSteps.map((s) => s.time)), [date, shownSteps]);
 
   const nextIndex = useMemo(
@@ -711,6 +714,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   const songOnly = songOnlyOn && showLyrics && !!lyricsSong && !live?.v2;
   // Live v2 (plan part D): with a song open, the strip, the transport and one Options sheet.
   const v2Song = !!live?.v2 && showLyrics && !!lyricsSong;
+  // The Duo folded like a laptop: the song is on the upright half, over the page.
+  const laptopSong = v2Song && laptop && !regiaFull && !summaryOpen;
   // Live v2 owns the screen: no rail, pill or nav over it (src/lib/stageChrome.ts).
   useLiveOwnsScreen(!!live?.v2);
   // Live v2: this song's backing track is playing (on this phone as the Regia, or on the Regia's device).
@@ -729,7 +734,10 @@ export const StageMode: React.FC<StageModeProps> = ({
           : t('Offline');
   // Live v2: the first chord on the count-in's last beat (the start cue's, else the song's; transposed for me).
   const countSong = live?.countIn?.state?.on ? songs.find((s) => !!s.id && s.id === live.countIn!.state!.songId) : undefined;
-  const countFirstRaw = live?.v2 && countSong ? (resolveStartCue(countSong.startCue, countSong.setlistStartCue)?.first ?? (countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline) : undefined)) : undefined;
+  // Resume (rehearsals): the chord of the bar it comes back on.
+  const headNow = live?.playhead?.state;
+  const resumeBar = countStartBar(headNow, live?.countIn?.state);
+  const countFirstRaw = live?.v2 && countSong && resumeBar !== 0 ? (resumeBar && countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline, resumeBar) : undefined) : live?.v2 && countSong ? (resolveStartCue(countSong.startCue, countSong.setlistStartCue)?.first ?? (countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline) : undefined)) : undefined;
   const countFirst = countFirstRaw ? chordLabel(countSong === lyricsSong ? transposeChord(countFirstRaw, semitones) : countFirstRaw) : null;
   // The count starts while the setlist is up here: the song opens, its first line lit, there is
   // about a bar to find it (owner 12-22). Once per count: back to the setlist by hand stays. Not for
@@ -745,15 +753,63 @@ export const StageMode: React.FC<StageModeProps> = ({
     if (songOpen === undefined) setOwnView('song');
     else songOpenChange.current?.(true);
   }, [opensSong, countState, view, songOpen]);
+  const playheadHere = !!live?.playhead?.state?.on && live.playhead.state.songId === currentSong?.id;
+  // Rehearsals (owner, 12-22): Pause, then Resume from the start of that bar. A gig only stops.
+  const canPause = rehearsal && !!live?.v2 && live.isLeader && countUi.available && follow.available && !!follow.ctx;
+  const songEnded = useSyncExternalStore(follow.store.subscribe, () => follow.store.get()?.status.kind === 'end', () => false);
+  const pausedAt = follow.paused && follow.ctx && live?.playhead?.state ? placeText(follow.ctx.timeline, live.playhead.state.bar, t) : undefined;
+  const pausedHead = follow.paused ? live?.playhead?.state : null;
+  // Paused: the stage manager's time stays where the file comes back in, wherever it is shown, whoever leads.
+  const pausedFile = pausedHead && follow.ctx ? pausedFileMs(pausedHead, follow.ctx.timeline, songs.find((s) => s.id === pausedHead.songId)?.firstDownbeatMs) : undefined;
+  const regiaTimed = regia && pausedFile != null && regia.loadedId === pausedHead?.songId && regia.status !== 'playing' ? { ...regia, positionMs: pausedFile } : regia;
+  // …and on the other phones, where it reads what the stage manager's device last sent.
+  const file = regia?.nowPlaying;
+  const fileTimed = file && pausedFile != null && !file.state.playing && file.state.songId === pausedHead?.songId ? { ...file, state: { ...file.state, positionMs: pausedFile } } : file;
+  // One button under the thumb: the second of two quick taps does nothing.
+  const flippedAt = useRef(-Infinity);
+  const tooQuick = () => {
+    const now = performance.now();
+    if (canPause && now - flippedAt.current < DOUBLE_TAP_MS) return true;
+    flippedAt.current = now;
+    return false;
+  };
+  const flip = (fn: () => void) => () => {
+    if (!tooQuick()) fn();
+  };
+  const pauseSong = flip(follow.pause);
+  const resumeSong = flip(() => follow.ctx && countUi.resume(follow.ctx.timeline));
+  const playSong = flip(countUi.start);
+  // In Resume's count-in: back to paused, in the same place (countUi.stop).
+  const stopSong = flip(() => {
+    if (countUi.counting) countUi.stop();
+    if (!countUi.counting || !canPause) follow.stop();
+  });
+  // The setlist on a phone has the same Pause and Resume (Play there would start from bar 1).
+  const bandButton =
+    canPause && !countUi.counting && (follow.paused || (playheadHere && !songEnded)) ? (
+      <CountInButton counting={false} band={follow.paused ? 'resume' : 'pause'} place={pausedAt} onPress={follow.paused ? resumeSong : pauseSong} />
+    ) : null;
+  // The rehearsal is over: so is the pause.
+  const sessionOver = session?.status === 'ended';
+  const forgetPause = useRef(() => {});
+  forgetPause.current = () => {
+    const head = live?.playhead?.state;
+    if (live?.isLeader && head?.paused) live.playhead!.set(stopPlayhead(head));
+  };
+  useEffect(() => {
+    if (sessionOver) forgetPause.current();
+  }, [sessionOver]);
   const regiaBar =
     regia && live && songs.length > 0 ? (
       <RegiaBar
-        regia={regia}
+        regia={regiaTimed ?? regia}
         songs={songs}
         currentIndex={Math.max(0, current)}
         canAddSongs={live.canReorder && !!bandId}
         onAddSong={() => setExtraOpen(true)}
         onFullScreen={regia.on ? () => setRegiaFullPref(true) : undefined}
+        // Rehearsals: the file and the band pause and resume together, never the file alone.
+        band={canPause && follow.paused ? { paused: true, press: resumeSong } : canPause && playheadHere && !countUi.counting && !songEnded ? { press: pauseSong } : undefined}
         accent={accentColor}
         // A phone or the closed Duo on its side: the column scrolls, so the card keeps its whole
         // height above the song instead of shrinking to a strip (release gate 2, D7).
@@ -771,7 +827,6 @@ export const StageMode: React.FC<StageModeProps> = ({
     if (regiaFull) setOptionsOpen(false);
   }, [regiaFull]);
   const [bigChords, setBigChords] = useBigChords();
-  const playheadHere = !!live?.playhead?.state?.on && live.playhead.state.songId === currentSong?.id;
   const transport = transportState({
     live: !!live,
     isLeader: !!live?.isLeader,
@@ -781,6 +836,9 @@ export const StageMode: React.FC<StageModeProps> = ({
     counting: countUi.counting,
     playing: playheadHere,
     canPlay: countUi.available,
+    canPause,
+    paused: follow.paused,
+    ended: songEnded,
     leaderHere: live?.leaderHere,
   });
   // No leader on the channel or linked: the strip says "On your own", not "Following" (12-14).
@@ -1010,6 +1068,13 @@ export const StageMode: React.FC<StageModeProps> = ({
       </TransposeProvider>
     );
   };
+  const startOver = () => {
+    // The whole band moves: with Undo, like any song change of the leader's.
+    leaderTo(songs.findIndex((s) => !!s.id && !live?.skipped?.has(s.id)));
+    live?.startOver?.();
+  };
+  const resumeLine =
+    live?.resumed && live.startOver && currentSong ? <StageResumeLine title={currentSong.title} toLeader={live.leaderElsewhere} onStartOver={startOver} className="pb-2" /> : null;
   const v2Me = crew?.find((m) => !!currentUserId && m.userId === currentUserId);
   const showSide = showLyrics && songs.length > 1 && (!!split || !inNarrowPane) && !v2Layout;
   const sideRef = useRef<HTMLElement | null>(null);
@@ -1027,15 +1092,15 @@ export const StageMode: React.FC<StageModeProps> = ({
         canNext={current < songs.length - 1}
         onPrev={() => live.go(-1)}
         onNext={() => live.go(1)}
-        onPlay={countUi.start}
-        onStop={() => {
-          if (countUi.counting) countUi.stop();
-          follow.stop();
-        }}
+        onPlay={playSong}
+        onStop={stopSong}
+        onPause={pauseSong}
+        onResume={resumeSong}
+        place={pausedAt}
         onFollow={() => live.setFollowing(true)}
         onStayOwn={() => (live.stayHere ? live.stayHere() : live.setFollowing(false))}
         playHint={currentSong?.bpm ? t('Count-in · {bpm} BPM', { bpm: Math.round(firstBarBpm(countInSong ?? currentSong, { marks: true }) ?? currentSong.bpm) }) : undefined}
-        hint={trackOn ? t('Track + band') : undefined}
+        hint={follow.paused && !live.isLeader ? t('Paused') : trackOn ? t('Track + band') : undefined}
         onOptions={p.onOptions}
         style={p.style}
         accent={accentColor}
@@ -1222,7 +1287,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         <ol
           className={cn(
             'grid gap-3 shrink-0 [@media(max-height:760px)]:@min-[330px]:gap-2',
-            // A member's three (their call, show, end) stay in one row.
+            // Three (a member's, one time not set) stay in one row.
             shownSteps.length === 3
               ? 'grid-cols-3'
               : 'grid-cols-2 [@media(max-height:760px)]:@min-[330px]:grid-cols-[repeat(4,minmax(min-content,1fr))]',
@@ -1336,7 +1401,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           )}
           {regiaPinnable && regiaCardOut && regia && (
             <RegiaPinned
-              regia={regia}
+              regia={regiaTimed ?? regia}
               title={songs.find((s) => !!s.id && s.id === regia.loadedId)?.title ?? null}
               onShowCard={() => sectionRef.current?.querySelector('[data-regia-card]')?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
               onFullScreen={() => setRegiaFullPref(true)}
@@ -1346,7 +1411,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           {regiaBar && !regiaInOptions && !regiaInDeck && regiaBar}
           {regia?.nowPlaying && live && (
             <NowPlayingStrip
-              nowPlaying={regia.nowPlaying}
+              nowPlaying={fileTimed ?? regia.nowPlaying}
               inView={regia.nowPlaying.state.songId === songs[Math.max(0, current)]?.id}
               onGo={!live.isLeader ? () => live.setFollowing(true) : undefined}
               accent={accentColor}
@@ -1474,6 +1539,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               accentColor={accentColor}
             />
           )}
+          {resumeLine}
           {showLyrics && lyricsSong ? (
             <div className={cn('flex flex-col flex-1 min-h-0', !split && '[@media(max-height:520px)_and_(min-width:600px)]:flex-none')} role="tabpanel" aria-label={showChords ? t('Chords · {title}', { title: lyricsSong.title }) : t('Lyrics · {title}', { title: lyricsSong.title })}>
               {!v2Song && (
@@ -1555,7 +1621,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                     : undefined
                 }
               >
-              {mine && <MyNotesBar className="shrink-0 pb-2" parts={v2Song ? 'content' : 'all'} />}
+              {mine && !laptopSong && <MyNotesBar className="shrink-0 pb-2" parts={v2Song ? 'content' : 'all'} />}
               {/* Inside the scope: My notes' buttons live in Options (the sheet portals to body). */}
               {v2Song && (
                 <StageV2Options
@@ -1664,6 +1730,50 @@ export const StageMode: React.FC<StageModeProps> = ({
                 </VoiceAssignmentScope>
               </div>
               </TransposeProvider>
+              {/* Live v2, Duo in Laptop pose (part D): the song on the upright half, B's deck on the flat half.
+                  Drawn over the page (a portal), but inside the notes' scope: a line held up there opens the note too. */}
+              {laptopSong && live && (
+                <FoldSplit
+                  variant="stage"
+                  // Explicit, as FloorWedgeMode: over Stage mode (120), and kept when a hub pane is open
+                  // (index.css hides splits without their own z-index while a hub fills the screen).
+                  zIndex={125}
+                  displayLabel={t('Song')}
+                  deckLabel={t('Controls')}
+                  display={
+                    <div className="bw-fold-pad flex flex-col gap-3 px-4 pt-3 pb-6 text-white">
+                      {/* Pinned: the display half scrolls to the lit line, the title stays in sight. */}
+                      <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
+                      {mine && <MyNotesBar className="shrink-0" parts="content" />}
+                      <TransposeProvider semitones={semitones} songKey={lyricsKey}>
+                        <FollowArea follow={follow} accent={accentColor}>
+                          <div data-v2-laptop-song>
+                            <SongBody
+                              song={lyricsContent}
+                              view={songView}
+                              songId={lyricsSong?.songId}
+                              title={lyricsSong?.title}
+                              size={lyricsSize.size}
+                              muted="text-white/60"
+                              line="border-white/25"
+                              className="w-full flex flex-col gap-6 pt-1 text-white"
+                              chartClassName="w-full flex flex-col gap-5 pt-1 text-white"
+                            />
+                          </div>
+                        </FollowArea>
+                      </TransposeProvider>
+                    </div>
+                  }
+                  deck={
+                    <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource} regia={regiaInDeck ? regiaBar : null}>
+                      {resumeLine}
+                      {/* The rehearsal's Pause, End and Summary (case 245): Live's timer bar is under the fold split. */}
+                      {session && <RehearsalDeckControls session={session} onShowSummary={() => setSummaryAsked(true)} />}
+                      {renderV2Transport({ onOptions: () => setOptionsOpen(true) })}
+                    </StageV2LaptopDeck>
+                  }
+                />
+              )}
               </PersonalLayerScope>
             </div>
           ) : (
@@ -1877,7 +1987,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 accent={accentColor}
               />
             )}
-            {countButton}
+            {bandButton ?? countButton}
             <button
               type="button"
               disabled={current >= songs.length - 1}
@@ -1939,47 +2049,6 @@ export const StageMode: React.FC<StageModeProps> = ({
           }
         />
         </VoiceAssignmentScope>
-      )}
-      {/* Live v2, Duo in Laptop pose (part D): the song on the upright half, B's deck on the flat half. */}
-      {v2Song && laptop && live && !regiaFull && !summaryOpen && (
-        <FoldSplit
-          variant="stage"
-          // Explicit, as FloorWedgeMode: over Stage mode (120), and kept when a hub pane is open
-          // (index.css hides splits without their own z-index while a hub fills the screen).
-          zIndex={125}
-          displayLabel={t('Song')}
-          deckLabel={t('Controls')}
-          display={
-            <div className="bw-fold-pad flex flex-col gap-3 px-4 pt-3 pb-6 text-white">
-              {/* Pinned: the display half scrolls to the lit line, the title stays in sight. */}
-              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
-              <TransposeProvider semitones={semitones} songKey={lyricsKey}>
-                <FollowArea follow={follow} accent={accentColor}>
-                  <div data-v2-laptop-song>
-                    <SongBody
-                      song={lyricsContent}
-                      view={songView}
-                      songId={lyricsSong?.songId}
-                      title={lyricsSong?.title}
-                      size={lyricsSize.size}
-                      muted="text-white/60"
-                      line="border-white/25"
-                      className="w-full flex flex-col gap-6 pt-1 text-white"
-                      chartClassName="w-full flex flex-col gap-5 pt-1 text-white"
-                    />
-                  </div>
-                </FollowArea>
-              </TransposeProvider>
-            </div>
-          }
-          deck={
-            <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource} regia={regiaInDeck ? regiaBar : null}>
-              {/* The rehearsal's Pause, End and Summary (case 245): Live's timer bar is under the fold split. */}
-              {session && <RehearsalDeckControls session={session} onShowSummary={() => setSummaryAsked(true)} />}
-              {renderV2Transport({ onOptions: () => setOptionsOpen(true) })}
-            </StageV2LaptopDeck>
-          }
-        />
       )}
       {live?.countIn?.state?.on && (
         <StageCountInOverlay
@@ -2080,7 +2149,7 @@ export const StageMode: React.FC<StageModeProps> = ({
       />
       {regiaFull && live && (
         <StageRegiaFull
-          regia={regia!}
+          regia={regiaTimed!}
           songs={songs}
           current={Math.max(0, current)}
           skipped={live.skipped}
@@ -2105,14 +2174,15 @@ export const StageMode: React.FC<StageModeProps> = ({
                   play: (i) => {
                     const song = songs[i];
                     if (!song?.id || !countUi.canStartFor(song)) return false;
+                    if (tooQuick()) return true;
                     if (i !== current) live.select(i);
                     countUi.startFor(song);
                     return true;
                   },
-                  stop: () => {
-                    if (countUi.counting) countUi.stop();
-                    follow.stop();
-                  },
+                  stop: stopSong,
+                  // Rehearsals: Pause and Resume, as in Live.
+                  pause: canPause && !countUi.counting && !songEnded ? pauseSong : undefined,
+                  paused: canPause && follow.paused && live.playhead?.state?.songId ? { songId: live.playhead.state.songId, place: pausedAt ?? '', resume: resumeSong } : undefined,
                   songId: live.playhead?.state?.on ? live.playhead.state.songId ?? null : null,
                 }
               : undefined

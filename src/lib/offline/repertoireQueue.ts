@@ -25,6 +25,8 @@ import { readRepertoire, type KeptSetlist } from './repertoire';
 import { createSetlist, createSong, replaceSetlistSongs, type SavedSetlistRow, type Setlist, type SetlistState, type Song } from '@/lib/services/songs';
 import { LIVE_REFUSED_EVENT, readRefusedLiveOps, type RefusedRepertoireChange } from '@/lib/liveOutbox';
 import { songIdentity } from '@/lib/songPayload';
+import { carryLineTiming } from '@/lib/lineTimingCarry';
+import { lrcPlacedAgain, type ClockRow } from '@/lib/lrc';
 import { tellSongAdded, type QueuedSetlist, type QueuedSetlistSong, type QueuedSong } from './repertoireReplay';
 
 export type { QueuedSetlistSong } from './repertoireReplay';
@@ -134,6 +136,13 @@ export function editQueuedSong(id: string, edit: Partial<Song> & { title: string
       // Fields the sheet doesn't show (a link, its files, where it came from) stay as they were;
       // the ones it shows are as saved now (one left empty is cleared).
       const kept = Object.fromEntries(Object.entries(before).filter(([k]) => !SHEET_FIELDS.has(k)));
+      // The line times of a .lrc follow the words and the BPM changed here, as they do on a song already sent.
+      if (before.line_timing && !row.line_timing) {
+        const next = { ...before, ...row } as Partial<Song>;
+        const lines = carryLineTiming(before.lyrics as string, 'lyrics' in row ? row.lyrics : null, before.line_timing)?.timing;
+        if (lines) kept.line_timing = lrcPlacedAgain(lines, before as ClockRow, next as ClockRow) ?? lines;
+        else delete kept.line_timing;
+      }
       // The fields this person emptied (they had a value here and now have none): only these are cleared on the server.
       const had = Object.keys(before).filter((k) => !blank(before[k]));
       const was = new Set([...had, ...((m.payload as QueuedSong).cleared ?? [])]);

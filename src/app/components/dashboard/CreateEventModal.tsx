@@ -3,7 +3,6 @@ import { currencySymbol as symbolFor } from '@/lib/currency';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import {
   X,
-  Plus,
   Minus,
   ChevronDown,
   ArrowLeft,
@@ -44,7 +43,9 @@ import { DatePicker, toDatePickerEvents } from '@/app/components/ui/DatePicker';
 import type { EventData } from '@/app/components/dashboard/EventCard';
 import { RehearsalCreationWizard } from '@/app/components/rehearsal/RehearsalCreationWizard';
 import { useBand } from '@/lib/BandContext';
-import { TaskAssignees, bandTaskPeople } from '@/app/components/tasks/TaskAssignees';
+import { bandTaskPeople } from '@/app/components/tasks/people';
+import { FormTodos, useFormUndo } from '@/app/components/tasks/FormTodos';
+import { type FormTodo } from '@/lib/todos';
 import { stageUnitsFor } from '@/lib/stageUnits';
 import { showAppToast } from '@/lib/appToast';
 import { FORM_NEEDS, knownNotNeeded, lastNotNeeded, rememberNotNeeded } from '@/lib/gigNeeds';
@@ -59,9 +60,8 @@ import { SavedSetlistSheet } from '@/app/components/ui/SavedSetlistSheet';
 import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
-import { supabase } from '@/lib/supabase';
 import { listEventTasks } from '@/lib/services/eventTasks';
-import { getBandPricing, DEFAULT_BAND_PRICING, type BandPricingSettings } from '@/lib/services/pricing';
+import { getBandPricing, hasBandRates, ratesNeverSet, unreadPricing, type BandPricingSettings } from '@/lib/services/pricing';
 import { todayLocal } from '../../../lib/dates';
 import { userMessage } from '@/lib/userError';
 import { deleteEventDraft, newDraftId, saveEventDraft, type EventDraft } from '@/lib/wizardDrafts';
@@ -74,6 +74,7 @@ import { LeaveWizardSheet } from '@/app/components/bw/LeaveWizardSheet';
 import { useLaptopPose, useLeadingCompanion } from '@/app/components/duo';
 import { LiveGigPreview } from '@/app/components/duo/previews/LiveGigPreview';
 import { useT, intlLocale, getLocale } from '@/lib/i18n';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { ComposerCard, ComposerCheck, ComposerPreview, ComposerShell, Segmented, useComposerLayout } from '@/app/components/composer/Composer';
 import { InlineMonthCalendar } from '@/app/components/ui/DatePicker';
 import { useBandFreeDays } from '@/lib/bandAvailability';
@@ -105,13 +106,6 @@ export interface BandMember {
   initials: string;
   /** "Guitar / Backing vocals" (band_members.instrument), for the stage plot. */
   instrument?: string | null;
-}
-
-interface TaskTemplate {
-  id: string;
-  name: string;
-  category: string;
-  tasks: { id: string; title: string; dueOffset: number; required: boolean }[];
 }
 
 // 'pub' splits the legacy "Club / pub" chip (Figma). events.event_type is a
@@ -168,7 +162,7 @@ interface CreateEventModalProps {
   /** Band calendar, so the date picker can mark busy days and suggest a free one. */
   existingEvents?: EventData[];
   /** Tasks preloaded from a task template ("Use this template"). */
-  initialTasks?: { title: string; templateId?: string; dueOffset?: number; required?: boolean }[];
+  initialTasks?: { title: string; templateId?: string; dueOffset?: number; required?: boolean; who?: string[] }[];
   editingEvent?: {
     id: number;
     eventId?: string;
@@ -438,6 +432,9 @@ function useGigForecast(date?: string, city?: string): GigForecast | null {
   return forecast;
 }
 
+/** The same people, in any order. */
+const sameMembers = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
+
 export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   onClose,
   onDismiss,
@@ -456,6 +453,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   draft,
 }) => {
   const t = useT();
+  // A message ("Practice stopped · Resume") shows above its buttons.
+  const barRef = useToastClear();
   const isEditing = !!editingEvent;
   // A gig saved with no start time may stay without one (#73).
   const startTimeOptional = !!editingEvent && editingEvent.timeSet === false;
@@ -528,31 +527,16 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   };
 
   const [savedSetlists, setSavedSetlists] = useState<Setlist[]>([]);
-  const [taskTemplates, setTaskTemplates] = useState<TaskTemplate[]>([]);
   const [libraryError, setLibraryError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!selectedBand?.id) return;
     let live = true;
     const fetchLibrary = async () => {
-      const [setlistsRes, taskTplRes] = await Promise.all([
-        getSetlists(selectedBand.id),
-        supabase
-          .from('task_templates')
-          .select('*')
-          .eq('band_id', selectedBand.id)
-          .order('created_at', { ascending: false }),
-      ]);
+      const setlistsRes = await getSetlists(selectedBand.id);
       if (!live) return;
       if (setlistsRes.data) setSavedSetlists(setlistsRes.data);
-      if (taskTplRes.data) setTaskTemplates(taskTplRes.data);
-      setLibraryError(
-        setlistsRes.error
-          ? userMessage(setlistsRes.error, t('Could not load your songs and setlists'))
-          : taskTplRes.error
-            ? userMessage(taskTplRes.error, t('Could not load templates.'))
-            : null,
-      );
+      setLibraryError(setlistsRes.error ? userMessage(setlistsRes.error, t('Could not load your songs and setlists')) : null);
     };
     fetchLibrary();
     return () => {
@@ -612,7 +596,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   }, [isAdmin, modalCategory]);
 
   // --- Pricing Settings ---
-  const [pricingSettings, setPricingSettings] = useState<BandPricingSettings>(DEFAULT_BAND_PRICING);
+  const [pricingSettings, setPricingSettings] = useState<BandPricingSettings>(() => unreadPricing(selectedBand?.id));
 
   const currencySymbol = symbolFor(pricingSettings.currency);
 
@@ -627,14 +611,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       if (member?.fee && parseFloat(member.fee) > 0) {
         return member.fee;
       }
+      // Rates nobody set are no fee (Dec 22). Back on a gig being edited: the fee it had for them.
+      if (!hasBandRates(settings)) return editingEvent?.memberFeeMap?.[member?.user_id || memberId] || '';
       const idx = currentSelected.includes(memberId)
         ? currentSelected.indexOf(memberId)
         : currentSelected.length;
       const isCore = idx < (settings.core_members_count ?? 1);
-      const rate = isCore ? settings.core_member_rate : settings.session_musician_rate;
-      return String(rate || (isCore ? 300 : 250));
+      return String((isCore ? settings.core_member_rate : settings.session_musician_rate) || 0);
     },
-    [MEMBERS, pricingSettings]
+    [MEMBERS, pricingSettings, editingEvent]
   );
 
   // --- Form State ---
@@ -707,7 +692,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     n === 1 ? t('{count} musician', { count: n }) : t('{count} musicians', { count: n });
   const setsText = (n: number) => (n === 1 ? t('{count} set', { count: n }) : t('{count} sets', { count: n }));
   const songsText = (n: number) => (n === 1 ? t('{count} song', { count: n }) : t('{count} songs', { count: n }));
-  const tasksText = (n: number) => (n === 1 ? t('{count} task', { count: n }) : t('{count} tasks', { count: n }));
+  const tasksText = (n: number) => (n === 1 ? t('{count} to-do', { count: n }) : t('{count} to-dos', { count: n }));
   const guestsText = (n: number) => (n === 1 ? t('{count} guest', { count: n }) : t('{count} guests', { count: n }));
   const stepsShown = STEPS.map((st, i) => ({
     ...st,
@@ -805,10 +790,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     // The band's usual lineup: the last gig's here; the core lineup once the price list loads.
     return defaultGigLineup({ memberIds: MEMBERS.map(m => m.id), currentUserMemberId, lastUsed: lastGigLineup(selectedBand?.id) });
   });
-  // Leave-sheet baseline (see typedSnapshot): declared early, the price-list effect moves it.
+  // The lineup the form gave by itself (the usual one comes with the price list): not a change of the user's.
+  // Set together with it, so no draw in between takes the one for the other.
+  const [givenMembers, setGivenMembers] = useState(selectedMembers);
+  // Leave-sheet baseline (see typedSnapshot).
   const baselineRef = useRef<string | null>(null);
-  const lastSnapshotRef = useRef<string | null>(null);
-  const rebaseDirtyRef = useRef(false);
   // The core lineup is applied once, when the price list arrives (no last gig here).
   const usualLineupAppliedRef = useRef(isEditing || Array.isArray(ds?.selectedMembers) || !!lastGigLineup(selectedBand?.id));
 
@@ -824,6 +810,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     new Set(ds?.memberFees && typeof ds.memberFees === 'object' ? Object.keys(ds.memberFees) : []),
   );
   const feePricedRef = useRef<Set<string>>(new Set());
+  // Added to a gig being edited before the band's rates came: they take them as soon as they do.
+  const awaitingRatesRef = useRef<Set<string>>(new Set());
   // Codex final F1: the amount typed for each, kept while a preset takes them off the lineup.
   const handFeesRef = useRef<Record<string, string>>(
     ds?.memberFees && typeof ds.memberFees === 'object' ? { ...(ds.memberFees as Record<string, string>) } : {},
@@ -847,9 +835,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     // Only who is on the starting lineup gets a fee (final audit #2: the last gig's lineup may leave you out).
     if (currentUserMemberId && selectedMembers.includes(currentUserMemberId)) {
       const m = MEMBERS.find(mem => mem.id === currentUserMemberId || mem.user_id === currentUserMemberId);
-      const defaultRate =
-        m?.fee && parseFloat(m.fee) > 0 ? m.fee : String(DEFAULT_BAND_PRICING.core_member_rate);
-      return { [currentUserMemberId]: defaultRate };
+      // Their own fee; the band's rates come once its price list has loaded.
+      return { [currentUserMemberId]: m?.fee && parseFloat(m.fee) > 0 ? m.fee : '' };
     }
     return {};
   });
@@ -862,6 +849,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       if (isCancelled) return;
       setPricingSettings(settings);
       pricingLoadedRef.current = true;
+      const awaiting = [...awaitingRatesRef.current].filter((id) => !feeByHandRef.current.has(id));
+      awaitingRatesRef.current.clear();
+      if (isEditing && awaiting.length > 0 && hasBandRates(settings)) {
+        setMemberFees((prev) => {
+          const next = { ...prev };
+          for (const id of awaiting) if (selectedMembers.includes(id) && !next[id]) next[id] = getAutoFeeForMember(id, selectedMembers, settings);
+          return next;
+        });
+      }
       if (!isEditing) {
         // A new gig starts from the band's core lineup (owner, Dec 15), you
         // among them, until the lineup is changed by hand.
@@ -870,10 +866,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           usualLineupAppliedRef.current = true;
           lineup = defaultGigLineup({ memberIds: MEMBERS.map(m => m.id), currentUserMemberId, coreCount: settings.core_members_count });
           // Not a change of the user's: an untouched form stays untouched (closing it doesn't ask to save a draft).
-          rebaseDirtyRef.current = baselineRef.current === lastSnapshotRef.current;
+          setGivenMembers(lineup);
           setSelectedMembers(lineup);
         } else if (selectedMembers.length === 0 && currentUserMemberId && !lineupTouchedRef.current) {
           lineup = [currentUserMemberId];
+          setGivenMembers(lineup);
           setSelectedMembers(lineup);
         }
         {
@@ -889,9 +886,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 const rate =
                   m?.fee && parseFloat(m.fee) > 0
                     ? m.fee
-                    : String(isCore ? settings.core_member_rate : settings.session_musician_rate);
+                    : hasBandRates(settings)
+                      ? String(isCore ? settings.core_member_rate : settings.session_musician_rate)
+                      : '';
                 feePricedRef.current.add(id);
-                if (updated[id] !== rate) {
+                if ((updated[id] ?? '') !== rate) {
                   updated[id] = rate;
                   changed = true;
                 }
@@ -990,12 +989,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       uid: newRowKey('t-init'),
       title: t.title,
       completed: false,
-      templateId: t.templateId,
       dueOffset: t.dueOffset,
       required: !!t.required,
+      assignedTo: t.who ?? [],
     })),
   );
   const [newTaskText, setNewTaskText] = useState<string>(() => ds?.newTaskText ?? '');
+  const todoUndo = useFormUndo();
+  /** Every to-do of the form as it was, taken-out ones too: Undo puts back the saved one, not a copy of it. */
+  const todosSeen = useRef(new Map<string, any>());
   // Editing: show the tasks already saved on the event, so they can be
   // renamed or removed (ids kept to sync on save).
   const [originalTaskIds, setOriginalTaskIds] = useState<string[]>([]);
@@ -1008,7 +1010,12 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       setOriginalTaskIds(data.map(t => t.id));
       rebaseEdit();
       setTasks(prev => [
-        ...data.map(t => ({ uid: `t-saved-${t.id}`, id: t.id, title: t.title, completed: t.is_completed, was: { title: t.title } })),
+        ...data.map(t => ({
+          uid: `t-saved-${t.id}`, id: t.id, title: t.title, completed: t.is_completed, assignedTo: t.assignee_ids, required: t.required,
+          // Its date, not a count of days from the gig: it stays if the gig moves.
+          dueDate: t.due_date,
+          was: { title: t.title, assigneeIds: t.assignee_ids, dueDate: t.due_date, required: t.required, done: t.is_completed },
+        })),
         ...prev.filter(t => !t.id),
       ]);
     });
@@ -1187,6 +1194,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       setSelectedMembers(nextSelected);
       const autoFee = getAutoFeeForMember(memberId, selectedMembers, pricingSettings);
       if (pricingLoadedRef.current) feePricedRef.current.add(memberId);
+      else awaitingRatesRef.current.add(memberId);
       setMemberFees(prev => ({ ...prev, [memberId]: autoFee }));
     }
   };
@@ -1211,6 +1219,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       } else {
         newFees[id] = getAutoFeeForMember(id, newSelected.slice(0, idx), pricingSettings);
         if (pricingLoadedRef.current) feePricedRef.current.add(id);
+        else awaitingRatesRef.current.add(id);
       }
     });
     setMemberFees(newFees);
@@ -1359,7 +1368,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       _setlistExpected: isEditing ? (editingSetlistId ? savedSetlistRef.current : savedSetlistRef.current ?? { id: null, songs: [] }) : null,
       // A task typed but not yet added with the button still counts.
       tasks: newTaskText.trim()
-        ? [...tasks, { uid: `t-${Date.now()}`, title: newTaskText.trim(), completed: false }]
+        ? [...tasks, { uid: newRowKey('t'), title: newTaskText.trim(), completed: false }]
         : tasks,
       _originalTaskIds: originalTaskIds,
       notes,
@@ -1368,8 +1377,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       status: modalCategory === 'quote' ? 'tentative' : 'confirmed',
       ...(needsShown ? { notNeeded } : {}),
       // Rider & stage turned off: what was typed in it stays in the form, not on the gig.
+      // A solo gig still gets its own setup over the band rider's copy (208).
       ...(riderOff
-        ? {}
+        ? draftStage.soloSetup
+          ? { _stage: draftStage.soloSetup, _createRider: false }
+          : {}
         : riderAllowed && composerLayout.composer && (draftStage.pending || draftStage.riderWanted)
           ? { _stage: draftStage.pending, _createRider: draftStage.riderWanted }
           : riderAllowed && draftStage.pending
@@ -1442,9 +1454,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     performanceType,
     setting,
     details: { ...details, duration: durationManual ? details.duration : undefined },
-    members: [...selectedMembers].sort(),
+    // Null: as the form gave it.
+    members: sameMembers(selectedMembers, givenMembers) ? null : [...selectedMembers].sort(),
     setlist: setlist.map((s: any) => [s.title, (s.songs || []).map((sg: any) => sg.songId || sg.title)]),
-    tasks: tasks.map((t: any) => t.title),
+    tasks: tasks.map((t: any) => [t.title, t.assignedTo ?? [], t.dueOffset ?? null, t.dueDate ?? null, !!t.required]),
     newTaskText: newTaskText.trim(),
     notes: notes.trim(),
     extraBandFee,
@@ -1455,12 +1468,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     residency: residencyValue,
   });
   if (baselineRef.current === null) baselineRef.current = typedSnapshot;
-  // The band's usual lineup arrived on an untouched form: it is the new starting point.
-  if (rebaseDirtyRef.current) {
-    rebaseDirtyRef.current = false;
-    baselineRef.current = typedSnapshot;
-  }
-  lastSnapshotRef.current = typedSnapshot;
   const isDirty = typedSnapshot !== baselineRef.current;
   if (editBaselineRef.current === null) editBaselineRef.current = typedSnapshot;
   const editDirty = isEditing && typedSnapshot !== editBaselineRef.current;
@@ -1533,7 +1540,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       date: details.date || undefined,
       venue: details.venue || undefined,
       eventType,
-      state: draftState,
+      // A fee left empty because the band has no rates isn't one emptied by hand: back on the
+      // draft with the rates set, it takes them (review, Dec 22).
+      state: { ...draftState, memberFees: Object.fromEntries(Object.entries(memberFees).filter(([id, fee]) => fee !== '' || feeByHandRef.current.has(id))) },
     }) !== null;
   };
 
@@ -1778,19 +1787,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       <p className="bw-label-xs text-muted-foreground">{t('Long-press a song and drag to reorder')}</p>
     ) : null;
 
-  const handleAddNewTask = () => {
-    if (!newTaskText.trim()) return;
-    setTasks(prev => [
-      ...prev,
-      {
-        uid: `t-${Date.now()}`,
-        title: newTaskText.trim(),
-        completed: false,
-      },
-    ]);
-    setNewTaskText('');
-  };
-
   const warnField = (field: string) => {
     if (!isEditing) return false;
     if (!editingWarnings.includes(field)) return false;
@@ -1946,7 +1942,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                   aria-label={t('Fee for {name}', { name: member.name })}
                   value={memberFees[member.id] || ''}
                   onChange={e => updateFee(member.id, e.target.value)}
-                  placeholder={getAutoFeeForMember(member.id, selectedMembers, pricingSettings)}
+                  placeholder={getAutoFeeForMember(member.id, selectedMembers, pricingSettings) || '0'}
                   className="w-14 bg-transparent text-right bw-label-md text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
                 />
               </label>
@@ -1954,6 +1950,12 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           </div>
         );
       })}
+      {/* Nobody set this band's rates: said where the fees go, until one is typed. */}
+      {isAdmin && !feeTbd && ratesNeverSet(pricingSettings) && selectedMembers.length > 0 && totalPayout === 0 && (
+        <p className="bw-body-sm text-muted-foreground pt-1" data-testid="no-fees-yet">
+          {t('No fees yet. Type them here, or set your usual rates in Settings.')}
+        </p>
+      )}
     </div>
   );
 
@@ -2144,7 +2146,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     </div>
   );
 
-  // Call times: shown on the event and the member's Home card.
+  // Load-in and soundcheck: shown on the event, the Home card and in Live.
   const renderCallTimes = () => (
     <div className="grid grid-cols-2 gap-3">
       <div className="flex flex-col gap-2 min-w-0">
@@ -2253,26 +2255,32 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     );
   };
 
-  const renderTaskInput = () => (
-    <div className="flex items-center gap-2">
-      <PillField
-        label={t('New task')}
-        hideLabel
-        className="flex-1"
-        value={newTaskText}
-        onChange={e => setNewTaskText(e.target.value)}
-        onKeyDown={e => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            handleAddNewTask();
-          }
-        }}
-        placeholder={t('Add a preparation task...')}
-      />
-      <PillButton variant="primary" size="md" fullWidth={false} onClick={handleAddNewTask} disabled={!newTaskText.trim()}>
-        {t('Add')}
-      </PillButton>
-    </div>
+  // The same to-do block as on the gig's page; saved with the form.
+  const taskRow = (task: any): FormTodo => ({
+    key: task.uid, title: task.title, who: task.assignedTo ?? [], offset: task.dueOffset ?? null, due: task.dueDate ?? null,
+    required: !!task.required, done: !!task.completed, dueTouched: task.dueTouched,
+  });
+  const renderTodos = () => (
+    <FormTodos
+      undo={todoUndo}
+      todos={tasks.map(taskRow)}
+      onTodos={(change) =>
+        setTasks((prev) => {
+          const was = todosSeen.current;
+          prev.forEach((task: any) => was.set(task.uid, task));
+          return change(prev.map(taskRow)).map(({ key, title, who, offset, due, required, done, dueTouched }) => ({
+            ...was.get(key), uid: key, title, assignedTo: who, dueOffset: offset ?? undefined, dueDate: due, required, completed: !!done, dueTouched,
+          }));
+        })
+      }
+      people={taskPeople}
+      meId={currentUserId}
+      eventDate={details.date || null}
+      bandId={selectedBand?.id}
+      text={newTaskText}
+      onText={setNewTaskText}
+      bare
+    />
   );
 
   const renderNotesField = (label: string, placeholder: string) => (
@@ -2500,68 +2508,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const taskPeople = bandTaskPeople(selectedBand?.members, t('Member'));
   const renderTasksEditor = () => (
     <>
-      {taskTemplates.length > 0 && tasks.length === 0 && (
-        <div className="flex flex-col gap-2">
-          <FieldLabel>{t('Load a to-do list')}</FieldLabel>
-          <div className="flex flex-wrap gap-2">
-            {taskTemplates.map(tpl => (
-              <Selector
-                key={tpl.id}
-                size="sm"
-                selected={false}
-                onClick={() => {
-                  const loaded = tpl.tasks.map((tk: any) => ({
-                    uid: newRowKey('t'),
-                    title: tk.title,
-                    completed: false,
-                    templateId: tpl.id,
-                    dueOffset: tk.dueOffset ?? tk.due_offset,
-                    required: !!tk.required,
-                  }));
-                  setTasks(loaded);
-                }}
-                icon={<Folder className="w-3.5 h-3.5" />}
-              >
-                {tpl.name}
-                <span className="opacity-60">({tpl.tasks.length})</span>
-              </Selector>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {renderTaskInput()}
-
-      {tasks.length > 0 && (
-        <div className="flex flex-col gap-2">
-          {tasks.map((task, idx) => (
-            <div
-              key={task.uid || idx}
-              className="flex flex-col gap-2 rounded-[16px] bg-foreground/[0.08] pl-4 pr-1 py-1"
-            >
-              <div className="flex items-center gap-3 min-h-11 min-w-0">
-                <span className="bw-body-md text-foreground truncate flex-1 min-w-0">{task.title}</span>
-                {task.required && <span className="bw-label-xs text-foreground shrink-0">{t('Required')}</span>}
-                <IconButton
-                  label={t('Delete task')}
-                  variant="ghost"
-                  size="sm"
-                  icon={<X />}
-                  onClick={() => setTasks(tasks.filter((_, i) => i !== idx))}
-                />
-              </div>
-              {/* Who does it (235). */}
-              <TaskAssignees
-                task={task.title}
-                people={taskPeople}
-                value={Array.isArray(task.assignedTo) ? task.assignedTo : []}
-                onChange={(ids) => setTasks((prev) => prev.map((x, i) => (i === idx ? { ...x, assignedTo: ids } : x)))}
-                className="pb-2"
-              />
-            </div>
-          ))}
-        </div>
-      )}
+      {renderTodos()}
 
       {renderNotesField(t('Band notes'), t('Any details, directions, or notes for the band...'))}
     </>
@@ -2716,7 +2663,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       <EditAccordionCard
         isOpen={isReviewTasksExpanded}
         onToggle={() => setIsReviewTasksExpanded(!isReviewTasksExpanded)}
-        title={t('Tasks & band notes')}
+        title={t('To-dos & band notes')}
         summary={tasksSummary}
       >
         {renderTasksEditor()}
@@ -2803,7 +2750,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         isOpen={!!expandedSections.setlist_tasks}
         onToggle={() => toggleEditSection('setlist_tasks')}
         stepNumber="04"
-        title={t('Setlist, tasks & notes')}
+        title={t('Setlist, to-dos & notes')}
         summary={[
           // The song count only once the gig's setlist is in: "0 songs" while it loads would be wrong.
           setlistEditable ? songsText(totalSongCount) : setlistLoad === 'loading' ? t('Loading setlist…') : null,
@@ -2845,31 +2792,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         )}
 
         <div className="flex flex-col gap-2">
-          <FieldLabel>{t('Tasks')}</FieldLabel>
-          {renderTaskInput()}
-          {tasks.map((task, i) => (
-            <div key={task.uid || i} className="flex items-center gap-2">
-              <input
-                type="text"
-                aria-label={t('Task {number}', { number: i + 1 })}
-                value={task.title}
-                onChange={e => {
-                  const newTasks = [...tasks];
-                  newTasks[i] = { ...newTasks[i], title: e.target.value };
-                  setTasks(newTasks);
-                }}
-                placeholder={t('Task description...')}
-                className="flex-1 min-w-0 h-11 px-4 rounded-full bg-field border border-border bw-body-md text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-foreground"
-              />
-              <IconButton
-                label={t('Delete task')}
-                variant="ghost"
-                size="sm"
-                icon={<X />}
-                onClick={() => setTasks(tasks.filter((_, idx) => idx !== i))}
-              />
-            </div>
-          ))}
+          <FieldLabel>{t('To-dos')}</FieldLabel>
+          {renderTodos()}
         </div>
 
         {renderNotesField(t('Notes for the band'), t('Any details or notes for the band...'))}
@@ -2953,7 +2877,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           </PeekingScrollContainer>
 
           {/* CTA bar */}
-          <div className="bw-edit-cta shrink-0 px-4 pt-3 bg-background" style={ctaPadBottom}>
+          <div ref={barRef} className="bw-edit-cta shrink-0 px-4 pt-3 bg-background" style={ctaPadBottom}>
             {saveError && (
               <p role="alert" className="bw-body-sm text-destructive mb-2 [overflow-wrap:anywhere]">
                 {saveError}
@@ -3208,7 +3132,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           }]
         : []),
       { key: 'logistics', label: t('Logistics'), icon: <Truck className="w-4 h-4" /> },
-      { key: 'tasks', label: t('Tasks'), icon: <ListChecks className="w-4 h-4" />, count: tasks.length },
+      { key: 'tasks', label: t('To-dos'), icon: <ListChecks className="w-4 h-4" />, count: tasks.length },
     ];
     const extraButtons = (
       <div className={cn('gap-3', landscape ? 'flex flex-wrap' : extras.length > 3 ? 'grid grid-cols-4' : 'grid grid-cols-3')}>
@@ -3328,7 +3252,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         : composerSheet === 'rider'
           ? t('Rider & stage')
           : composerSheet === 'tasks'
-            ? t('Tasks & band notes')
+            ? t('To-dos & band notes')
             : t('Logistics, guests & setting');
 
     return (
@@ -3520,7 +3444,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         </PeekingScrollContainer>
 
         {/* CTA bar */}
-        <div className="shrink-0 px-4 pt-3 bg-background" style={ctaPadBottom}>
+        <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={ctaPadBottom}>
           {step === 1 && dateNudge && !details.date && (
             <p role="alert" data-testid="gig-date-needed" className="bw-body-sm text-foreground mb-3 flex items-center gap-2">
               <Calendar className="w-4 h-4 shrink-0 text-warning" aria-hidden />

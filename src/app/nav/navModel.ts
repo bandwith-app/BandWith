@@ -205,6 +205,8 @@ export type NavAction =
   | { type: 'close'; id: LayerId }
   /** One step back (Android Back, Escape, the ← button). */
   | { type: 'back' }
+  /** Back to a place left (Resume, after the music stopped): on screen again as it was, with its own Back. */
+  | { type: 'restore'; to: NavState }
   /** New data for an open layer (the gig reloaded), wherever it is in the stack. */
   | { type: 'update'; id: LayerId; arg: unknown | ((prev: unknown) => unknown) };
 
@@ -278,6 +280,9 @@ export function navReducer(s: NavState, a: NavAction): NavState {
       const next = backOf(s);
       return next ?? s;
     }
+    case 'restore':
+      if (a.to.stack === s.stack) return s;
+      return { seq: Math.max(s.seq, a.to.seq) + 1, stack: a.to.stack };
     case 'update': {
       const layer = layerIn(top, a.id);
       if (!layer) return s;

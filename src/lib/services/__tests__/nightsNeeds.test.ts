@@ -1,7 +1,7 @@
 /** 307: what a residency's nights go without, on many nights at once: nothing another admin did is lost, and a night not saved is named. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Row = { id: string; series_id: string; band_id: string; event_date: string; not_needed: string[] | null };
+type Row = { id: string; series_id: string; band_id: string; event_date: string; not_needed: string[] | null; status?: string };
 let rows: Row[] = [];
 let beforeWrite: (() => void) | null = null;
 let refuse: (id: string) => boolean = () => false;
@@ -116,16 +116,44 @@ describe('new nights', () => {
     expect(now().a).toEqual([]);
   });
 
-  it('nights added later go without what the last one did', async () => {
-    rows.push(night('d', '2099-01-22'), night('e', '2099-01-29'));
-    expect(await carryNightsNeeds('s', ['d', 'e'])).toBe(true);
-    expect([now().d, now().e]).toEqual([['rider'], ['rider']]);
+  const TODAY = '2098-12-01';
+  const added = async (...before: Row[]) => {
+    rows = [...before, night('d', '2099-02-05'), night('e', '2099-02-12')];
+    expect(await carryNightsNeeds('s', ['d', 'e'], TODAY)).toBe(true);
+    expect(now().e).toEqual(now().d);
+    return now().d;
+  };
+
+  it('nights added later go without what the coming nights all go without', async () => {
+    expect(await added(night('a', '2099-01-01', ['rider']), night('b', '2099-01-08', ['contract', 'rider']), night('c', '2099-01-15', ['rider']))).toEqual(['rider']);
   });
 
-  it('the last night had everything asked: nothing is written', async () => {
-    rows[2].not_needed = null;
-    rows.push(night('d', '2099-01-22'));
-    expect(await carryNightsNeeds('s', ['d'])).toBe(true);
+  it('what was left out for the last night only stays on that night', async () => {
+    expect(await added(night('a', '2099-01-01', ['rider']), night('b', '2099-01-08', ['rider']), night('c', '2099-01-15', ['rider', 'setlist']))).toEqual(['rider']);
+    expect(await added(night('a', '2099-01-01'), night('b', '2099-01-08'), night('c', '2099-01-15', ['rider']))).toBeNull();
+  });
+
+  it('a cancelled night says nothing about the new ones', async () => {
+    expect(await added(night('a', '2099-01-01', ['rider']), night('b', '2099-01-08', ['rider']), { ...night('c', '2099-01-15', []), status: 'cancelled' })).toEqual(['rider']);
+    expect(await added(night('a', '2099-01-01'), { ...night('c', '2099-01-15', ['rider']), status: 'cancelled' })).toBeNull();
+  });
+
+  it('chosen for "All upcoming nights" halfway: the nights already played don’t count', async () => {
+    expect(await added(night('a', '2098-01-01'), night('b', '2099-01-08', ['rider']), night('c', '2099-01-15', ['rider']))).toEqual(['rider']);
+  });
+
+  it('only the last night is left: its own choice is not taken for everyone’s', async () => {
+    expect(await added(night('a', '2098-01-01', ['rider']), night('b', '2098-01-08', ['rider']), night('c', '2099-01-15', ['rider', 'setlist']))).toEqual(['rider']);
+  });
+
+  it('chosen for "All upcoming nights" halfway, and added near the end: still taken', async () => {
+    const played = [night('a', '2098-01-01'), night('b', '2098-01-08'), night('c', '2098-01-15', ['rider'])];
+    expect(await added(...played, night('f', '2099-01-15', ['rider']))).toEqual(['rider']);
+    expect(await added(...played, night('f', '2098-01-22', ['rider']))).toEqual(['rider']);
+  });
+
+  it('nothing in common: nothing is written', async () => {
+    await added(night('a', '2099-01-01'), night('b', '2099-01-08', ['rider']));
     expect(writes).toBe(0);
   });
 });

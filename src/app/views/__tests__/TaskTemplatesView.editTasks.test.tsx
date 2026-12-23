@@ -9,7 +9,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, waitFor, act } from '@testing-library/react';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/haptics', () => ({
@@ -46,12 +46,16 @@ vi.mock('@/lib/services/taskTemplates', async (orig) => ({
   duplicateTemplate: svc.duplicateTemplate,
 }));
 
+const toasts = vi.hoisted(() => ({ last: null as null | { onClick: () => void } }));
+vi.mock('@/lib/appToast', () => ({ dismissAppToast: () => {}, showAppToast: (_m: string, _t: string, action?: { onClick: () => void }) => { toasts.last = action ?? null; return ''; } }));
+
 globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+import { undoDelete } from '@/lib/deferredDelete';
 import { TaskTemplatesView } from '../TaskTemplatesView';
 
 // Whole screens render here: slow on a busy machine.
@@ -70,7 +74,8 @@ describe('238: a task is corrected and moved', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Wedding' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
 
-    const first = (await screen.findByDisplayValue('Pack teh truck')) as HTMLInputElement;
+    fireEvent.click(await screen.findByRole('button', { name: 'Who and when: Pack teh truck' }));
+    const first = screen.getByRole('textbox', { name: 'To-do' }) as HTMLInputElement;
     fireEvent.change(first, { target: { value: 'Pack the truck' } });
     fireEvent.keyDown(screen.getByRole('button', { name: 'Reorder Soundcheck' }), { key: 'ArrowUp' });
 
@@ -85,7 +90,7 @@ describe('238: a task is corrected and moved', () => {
 describe('240: default lists explain themselves', () => {
   it('the card and the open list say “Default list”; the line explains; admins can Edit a copy', async () => {
     render(<TaskTemplatesView onBack={() => {}} bandId="band-1" />);
-    expect((await screen.findAllByText('Default list')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/Default list/)).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByText('Club gig'));
     expect(await screen.findByText(LINE)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Edit a copy' }));
@@ -95,11 +100,17 @@ describe('240: default lists explain themselves', () => {
     expect(await screen.findByDisplayValue('Club gig (Copy)')).toBeTruthy();
   });
 
-  it('an admin’s own list opens with Edit', async () => {
+  it('an admin’s own list opens to be changed or used, at once', async () => {
     render(<TaskTemplatesView onBack={() => {}} bandId="band-1" />);
     fireEvent.click(await screen.findByRole('heading', { name: 'Wedding' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
-    expect(await screen.findByDisplayValue('Pack teh truck')).toBeTruthy();
+    expect(await screen.findByDisplayValue('Wedding')).toBeTruthy();
+    expect(screen.getByText('Pack teh truck')).toBeTruthy();
+  });
+
+  it('its menu never changes the original', async () => {
+    render(<TaskTemplatesView onBack={() => {}} bandId="band-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for Club gig' }));
+    expect(screen.getAllByRole('menuitem').map((x) => x.textContent)).toEqual(['Use on a gig', 'Edit a copy']);
   });
 
   it('a member reads the explanation instead of nothing', async () => {
@@ -107,6 +118,57 @@ describe('240: default lists explain themselves', () => {
     fireEvent.click(await screen.findByText('Club gig'));
     expect(await screen.findByText(LINE)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Edit a copy' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /use this list/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /use on a gig/i })).toBeNull();
+  });
+});
+
+describe('a list is used and changed from one page', () => {
+  const people = [{ id: 'jonah', name: 'Jonah R.' }];
+  const openWedding = async () => {
+    render(<TaskTemplatesView onBack={() => {}} bandId="band-1" people={people} events={[{ id: 'g1', title: 'Hudson Valley Wedding', date: '2099-06-06', kind: 'gig' }]} />);
+    fireEvent.click(await screen.findByRole('heading', { name: 'Wedding' }));
+  };
+
+  it('nothing changed: its button puts it on a gig, the next gigs right there', async () => {
+    await openWedding();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Use on a gig' }));
+    expect(await screen.findByRole('button', { name: /Hudson Valley Wedding/ })).toBeTruthy();
+  });
+
+  it('who does it each time and when are kept in the list; new ones are not Required, with no day', async () => {
+    await openWedding();
+    const field = await screen.findByRole('textbox', { name: 'Add a to-do' });
+    fireEvent.change(field, { target: { value: 'Bring the PA' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: 'Jonah R.' }));
+    fireEvent.click(screen.getByRole('button', { name: '1 week before' }));
+    fireEvent.change(field, { target: { value: 'Call the couple' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(svc.updateTemplate).toHaveBeenCalledTimes(1));
+    const tasks = (svc.updateTemplate.mock.calls[0] as unknown as [string, { tasks: any[] }])[1].tasks;
+    expect(tasks[2]).toMatchObject({ title: 'Bring the PA', who: ['jonah'], dueOffset: -7, required: false });
+    expect(tasks[3]).toMatchObject({ title: 'Call the couple', required: false });
+    expect(tasks[3].dueOffset).toBeUndefined();
+  });
+
+  it('a to-do taken out comes back where it was', async () => {
+    await openWedding();
+    fireEvent.click(await screen.findByRole('button', { name: 'Who and when: Pack teh truck' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Pack teh truck' }));
+    expect(screen.queryByText('Pack teh truck')).toBeNull();
+    act(() => toasts.last!.onClick());
+    expect(screen.getAllByRole('button', { name: /^Reorder/ }).map((x) => x.getAttribute('aria-label'))).toEqual(['Reorder Pack teh truck', 'Reorder Soundcheck']);
+  });
+});
+
+describe('a list deleted', () => {
+  it('goes at once, with Undo; nothing is deleted until its time is over', async () => {
+    render(<TaskTemplatesView onBack={() => {}} bandId="band-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for Wedding' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    expect(screen.queryByRole('heading', { name: 'Wedding' })).toBeNull();
+    act(() => void undoDelete('todo-list:tt-wed'));
+    expect(screen.getAllByRole('heading', { level: 3 }).map((x) => x.textContent)).toEqual(['Club gig', 'Wedding']);
   });
 });

@@ -17,6 +17,7 @@ import { resyncBackdropAfterSplash } from "./lib/androidBackdrop";
 import { installDuoLayout } from "./lib/deviceRegions";
 import { installKeyboardInsets } from "./lib/keyboardInsets";
 import { installSelectOnFocus } from "./lib/selectOnFocus";
+import { installTextScale } from "./lib/textScale";
 import { initAppAnalytics } from "./lib/appAnalytics";
 import { installCrashReports } from "./lib/crashReports";
 import { installStaleBuildReload } from "./lib/staleBuildReload";
@@ -55,6 +56,8 @@ installSelectOnFocus();
 // Layout attributes (Duo rail, two panes, tablet width) on every platform, so
 // the iPad layout also runs in Safari and on desktop browsers.
 installDuoLayout();
+// The phone's larger text: Home, its header and the bottom bar make room (src/lib/textScale.ts).
+installTextScale();
 
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
@@ -65,6 +68,8 @@ import "@fontsource/inter/900.css";
 import "./styles/index.css";
 import "./styles/duo-panes.css";
 import "./styles/tablet.css";
+import "./styles/home-day.css";
+import "./styles/large-text.css";
 import "./styles/store-banner.css";
 
 // The first screen renders once the app language's dictionary is in (only that

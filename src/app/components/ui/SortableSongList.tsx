@@ -61,6 +61,8 @@ interface SortableSongListProps<S extends SortableSong> {
   rowLabel?: (song: S, index: number) => string;
   /** A control at the end of a row (before the grip), e.g. Stage mode's strike-off. */
   rowAction?: (song: S, index: number) => React.ReactNode;
+  /** Under a row, as wide as it: what an open row shows. Touching it never starts a drag. */
+  rowExtra?: (song: S, index: number) => React.ReactNode;
   /** The row playing now (aria-current). */
   isCurrent?: (song: S, index: number) => boolean;
   /** Extra classes for every row. */
@@ -128,8 +130,10 @@ function SortableRow({
   rowClassName,
   stage,
   action,
+  extra,
 }: {
   action?: React.ReactNode;
+  extra?: React.ReactNode;
   song: SortableSong;
   title: string;
   view: RowView;
@@ -161,6 +165,7 @@ function SortableRow({
             'select-none [-webkit-touch-callout:none] cursor-grab transition-colors duration-300',
             stage ? 'active:bg-white/[0.06]' : 'active:bg-foreground/[0.06]'
           ),
+        extra && 'flex-wrap cursor-default',
         rowClassName,
         isDragging && 'opacity-30'
       )}
@@ -203,6 +208,11 @@ function SortableRow({
           <GripVertical className="w-4 h-4" />
         </button>
       )}
+      {extra && (
+        <div className="basis-full min-w-0 select-text" onMouseDown={stop} onTouchStart={stop} onPointerDown={stop}>
+          {extra}
+        </div>
+      )}
     </li>
   );
 }
@@ -220,6 +230,7 @@ export function SortableSongList<S extends SortableSong>({
   onRowClick,
   rowLabel,
   rowAction,
+  rowExtra,
   isCurrent,
   rowClassName,
   tone = 'default',
@@ -363,7 +374,7 @@ export function SortableSongList<S extends SortableSong>({
     return (
       <ol aria-label={label} className={cn('flex flex-col', className)}>
         {songs.map((song, i) => (
-          <li key={song.uid} className={cn(ROW, rowClassName)}>
+          <li key={song.uid} className={cn(ROW, rowExtra?.(song, i) && 'flex-wrap', rowClassName)}>
             <RowContent view={viewOf(song, i, playNumber(startNumber + i))} />
             {rowAction && <span className="shrink-0 flex">{rowAction(song, i)}</span>}
             {onRemove && (
@@ -376,6 +387,7 @@ export function SortableSongList<S extends SortableSong>({
                 onClick={() => onRemove(song.uid)}
               />
             )}
+            {rowExtra?.(song, i) && <div className="basis-full min-w-0">{rowExtra(song, i)}</div>}
           </li>
         ))}
       </ol>
@@ -407,6 +419,7 @@ export function SortableSongList<S extends SortableSong>({
               rowClassName={rowClassName}
               stage={stage}
               action={rowAction?.(song, i)}
+              extra={rowExtra?.(song, i)}
               canReorder
               describedBy={instructionsId}
               onRemove={onRemove ? () => onRemove(song.uid) : undefined}

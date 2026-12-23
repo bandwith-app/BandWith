@@ -9,8 +9,7 @@ import {
   saveSheet,
   savedSetlistButton,
   sectionEdit,
-  showGigSetlist,
-} from '../support/event';
+  showGigSetlist, addTodo, todoRow, todosOf } from '../support/event';
 
 /**
  * #178: an admin edits a band gig or rehearsal card by card, right in its
@@ -233,20 +232,15 @@ test.describe('admin edits a gig from its overview', () => {
     await expect(savedSetlistButton(app, gigSetlistSheet(app))).toBeVisible();
   });
 
-  test('to-dos: load a to-do list, then add one by hand', async ({ app }) => {
-    let sheet = await openEditor(app, sectionEdit(app, 'TASKS'), 'Tasks');
-    await app.check('tasks sheet');
-    await sheet.getByRole('button', { name: /Wedding day checklist/i }).click();
-    await expect(sheet.getByLabel(app.t('Task {number}', { number: 6 }))).toHaveValue('Send final invoice');
-    await saveSheet(app, sheet);
-    await expect(eventDetail(app).getByText('Contract signed')).toBeVisible();
+  test('to-dos: use a to-do list, then add one by hand', async ({ app }) => {
+    const todos = todosOf(app);
+    await todos.scrollIntoViewIfNeeded();
+    await app.check('to-dos, none yet');
+    await todos.getByRole('button', { name: /Wedding day checklist/i }).click();
+    await expect(todoRow(app, 'Contract signed')).toBeVisible();
     await expect(eventDetail(app).getByText(app.t('{done} of {total} done', { done: 0, total: 6 }), { exact: false }).first()).toBeVisible();
-
-    sheet = await openEditor(app, sectionEdit(app, 'TASKS'), 'Tasks');
-    await sheet.getByPlaceholder(app.t('Add a preparation task...')).fill('Print the setlist');
-    await sheet.getByRole('button', { name: app.t('Add'), exact: true }).click();
-    await saveSheet(app, sheet);
-    await expect(eventDetail(app).getByText('Print the setlist')).toBeVisible();
+    await addTodo(app, 'Print the setlist');
+    await expect(todoRow(app, 'Print the setlist')).toBeVisible();
   });
 
   test('client & notes: new client and notes show at once', async ({ app }) => {
@@ -313,13 +307,25 @@ test.describe('admin edits a rehearsal from its overview', () => {
     await expect(eventDetail(app).getByRole('button', { name: 'Superstition', exact: true })).toBeVisible();
   });
 
-  test('to-dos: rename one and delete another', async ({ app }) => {
-    const sheet = await openEditor(app, sectionEdit(app, 'TASKS'), 'Tasks');
-    await sheet.getByLabel(app.t('Task {number}', { number: 1 })).fill('Learn horn lines for "Superstition"');
-    await sheet.getByRole('button', { name: app.t('Delete task') }).nth(1).click();
-    await saveSheet(app, sheet);
-    await expect(eventDetail(app).getByText('Learn horn lines for "Superstition"')).toBeVisible();
-    await expect(eventDetail(app).getByText('Bring the new in-ear mixer')).toHaveCount(0);
+  test('to-dos: rename one and remove another, with Undo', async ({ app }) => {
+    const first = 'Learn horn lines for "I Wish"';
+    await todosOf(app).getByRole('button', { name: app.t('Who and when: {title}', { title: first }) }).click();
+    const words = todosOf(app).getByRole('textbox', { name: app.t('To-do'), exact: true });
+    await words.fill('Learn horn lines for "Superstition"');
+    await words.press('Enter');
+    await expect(todoRow(app, 'Learn horn lines for "Superstition"')).toBeVisible();
+
+    const other = 'Bring the new in-ear mixer';
+    const takeOut = async () => {
+      await todosOf(app).getByRole('button', { name: app.t('Who and when: {title}', { title: other }) }).click();
+      await todosOf(app).getByRole('button', { name: app.t('Remove {title}', { title: other }) }).click();
+      await expect(todoRow(app, other)).toHaveCount(0);
+    };
+    await takeOut();
+    await app.page.getByRole('button', { name: app.t('Undo') }).filter({ visible: true }).last().click();
+    await expect(todoRow(app, other)).toBeVisible();
+    await takeOut();
+    await app.settle();
   });
 
   test('notes: rehearsal notes are editable and show at once', async ({ app }) => {
@@ -348,10 +354,10 @@ test.describe('Show readiness (admin)', () => {
     await row.click();
     await app.settle();
     // The new-contract form, filled in for this gig.
-    await expect(app.page.getByRole('heading', { name: app.t('Create contract'), exact: true })).toBeVisible();
-    const values = () => app.page.locator('input').evaluateAll((xs) => xs.map((x) => (x as HTMLInputElement).value));
-    await expect.poll(values).toContain(`${app.t('Performance agreement')} · ${SEED.gigToday}`);
-    await expect.poll(values).toContain(SEED.clients[0]);
+    await expect(app.page.getByRole('heading', { name: app.t('Read it, then send it'), exact: true })).toBeVisible();
+    const paper = app.page.getByTestId('contract-paper');
+    await expect(paper).toContainText(`${app.t('Performance agreement')} · ${SEED.gigToday}`);
+    await expect(paper).toContainText(SEED.clients[0]);
     await app.check('new contract for the gig');
   });
 
@@ -365,8 +371,9 @@ test.describe('Show readiness (admin)', () => {
     await row.scrollIntoViewIfNeeded();
     await row.click();
     await app.settle();
-    await expect(app.page.getByRole('heading', { name: app.t('Create contract'), exact: true })).toBeVisible();
-    const create = app.page.getByRole('button', { name: app.t('Create contract'), exact: true });
+    await expect(app.page.getByRole('heading', { name: app.t('Read it, then send it'), exact: true })).toBeVisible();
+    // The last button of the action bar.
+    const create = app.page.getByRole('button', { name: app.t('Save for later'), exact: true });
     const layout = await create.evaluate((button) => {
       const pane = button.closest('.bw-pane-detail') as HTMLElement;
       const scroller = [...pane.querySelectorAll('div')].find((d) => getComputedStyle(d).overflowY === 'auto') as HTMLElement;
@@ -375,14 +382,15 @@ test.describe('Show readiness (admin)', () => {
       return {
         pane: pane.getBoundingClientRect().toJSON(),
         button: button.getBoundingClientRect().toJSON(),
+        sendTop: button.parentElement!.firstElementChild!.getBoundingClientRect().top,
         scrollerBottom: scroller.getBoundingClientRect().bottom,
         navOverPane: !!navBox && navBox.height > 0 && navBox.right > pane.getBoundingClientRect().left && navBox.top < innerHeight,
       };
     });
     // The action sits at the bottom of the pane (safe area + 16), not above an empty band.
-    expect(layout.pane.bottom - layout.button.bottom, 'gap under CREATE CONTRACT').toBeLessThan(48);
+    expect(layout.pane.bottom - layout.button.bottom, 'gap under the actions').toBeLessThan(48);
     // The fields scroll down to the action bar.
-    expect(layout.button.top - layout.scrollerBottom, 'gap between the fields and the action').toBeLessThan(24);
+    expect(layout.sendTop - layout.scrollerBottom, 'gap between the document and the action').toBeLessThan(24);
     expect(layout.navOverPane, 'tab bar over the form').toBe(false);
     await app.check('new contract form');
   });
@@ -397,7 +405,7 @@ test.describe('Show readiness (admin)', () => {
       await row.scrollIntoViewIfNeeded();
       await row.click();
       await app.settle();
-      const form = app.page.getByRole('heading', { name: app.t('Create contract'), exact: true });
+      const form = app.page.getByRole('heading', { name: app.t('Read it, then send it'), exact: true });
       await expect(form).toBeVisible();
       await app.check('new contract from the gig');
       const hub = app.page.getByRole('heading', { name: app.t('Contracts & docs'), exact: true });
@@ -446,7 +454,7 @@ test.describe('Show readiness (admin)', () => {
     await row.scrollIntoViewIfNeeded();
     await row.click();
     await app.settle();
-    await expect(app.page.getByRole('heading', { name: app.t('Create contract'), exact: true })).toBeVisible();
+    await expect(app.page.getByRole('heading', { name: app.t('Read it, then send it'), exact: true })).toBeVisible();
     await app.button('Back', { exact: true }).last().click();
     await app.settle();
     const hub = app.page.getByRole('heading', { name: app.t('Contracts & docs'), exact: true });

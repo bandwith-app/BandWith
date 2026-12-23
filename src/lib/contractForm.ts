@@ -28,9 +28,29 @@ export interface GigLike {
   title: string;
   event_date: string | null;
   client_name: string | null;
+  /** The client's company, when it has one. */
+  client_company?: string | null;
   client_email: string | null;
   venue_name: string | null;
 }
+
+/** Who a contract is with: the client's company, else the person. The one rule of every way into a contract. */
+export const contractClient = (who: Pick<GigLike, 'client_name' | 'client_company'>): string => (who.client_company ?? '').trim() || (who.client_name ?? '').trim();
+
+/**
+ * The gig with its client in full. A gig held from a quote keeps only the person, and the company stays on
+ * the quote: taken from there while it is still the same person. A gig made from a quote has a copy of it, which
+ * stays behind when another person is typed on the gig: not theirs. Any other company of the gig wins.
+ */
+export const gigWithClient = <G extends Pick<GigLike, 'client_name' | 'client_company'>>(gig: G, terms?: Pick<QuoteTerms, 'client'> | null): G => {
+  const quoted = terms?.client;
+  const own = (gig.client_name ?? '').trim();
+  const company = (gig.client_company ?? '').trim();
+  if (!quoted?.client_company) return gig;
+  if (own && !same(own, quoted.client_name ?? '')) return company && same(company, quoted.client_company) ? { ...gig, client_company: null } : gig;
+  if (company) return gig;
+  return { ...gig, client_company: quoted.client_company, client_name: own || quoted.client_name };
+};
 
 /**
  * The form fields a gig fills: its name, date, client (or venue), email and
@@ -42,7 +62,7 @@ export const gigFill = (ev: GigLike | null, kindLabel: string): GigFill =>
     ? {
         eventName: ev.title,
         eventDate: ev.event_date ? ev.event_date.slice(0, 10) : '',
-        clientName: ev.client_name || ev.venue_name || '',
+        clientName: contractClient(ev) || ev.venue_name || '',
         clientEmail: ev.client_email || '',
         title: `${kindLabel} · ${ev.title}`,
       }
@@ -73,6 +93,10 @@ export interface QuoteTerms {
   deposit: string;
   whenWhere: string;
   cancellation: string;
+  /** The clause the text gets for it. Left out by a draft kept from before it was here. */
+  cancelClause?: string;
+  /** Who the quote is for. */
+  client?: Pick<GigLike, 'client_name' | 'client_company'>;
   /** The contract's "Notes & terms": the quote's money and cancellation, then the standard clauses that don't touch them. */
   notes: string;
 }
@@ -87,10 +111,11 @@ const CLAUSES_BESIDE_QUOTE = [
   'Force majeure: neither party is liable for cancellations caused by events beyond their control.',
 ];
 
-const shortDate = (value?: string | null): string => {
+/** Dec 22: a contract says its dates in full, with the year. New texts only: a saved one is never rewritten for it. */
+export const fullDate = (value?: string | null): string => {
   if (!value) return '';
   const d = parseLocalDate(value.slice(0, 10));
-  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(intlLocale(), { year: 'numeric', month: 'short', day: 'numeric' });
 };
 
 const cancellationClause = (q: Pick<Quote, 'cancellationPolicy' | 'cancellationTerms'>): { label: string; clause: string } => {
@@ -143,11 +168,11 @@ export const quoteContractTerms = (q: Partial<Quote>, recordedDeposit?: number |
   const fee = money(total);
   const deposit = dp > 0 ? `${dp}% · ${money(depositAmount)}` : t('No deposit');
   const venue = q.venueName || q.venueCity || '';
-  const date = shortDate(q.eventDate);
+  const date = fullDate(q.eventDate);
   const time = clockRange(q.eventTimeStart, q.eventTimeEnd);
   const whenWhere = [date, time, venue].filter(Boolean).join(' · ');
   const cancel = cancellationClause({ cancellationPolicy: q.cancellationPolicy ?? 'moderate', cancellationTerms: q.cancellationTerms });
-  const balanceDue = shortDate(q.balanceDueDate);
+  const balanceDue = fullDate(q.balanceDueDate);
   const payment =
     dp > 0
       ? balanceDue
@@ -171,7 +196,7 @@ export const quoteContractTerms = (q: Partial<Quote>, recordedDeposit?: number |
     cancel.clause,
     ...CLAUSES_BESIDE_QUOTE.map((line) => t(line)),
   ].filter(Boolean);
-  return { fee, deposit, whenWhere, cancellation: cancel.label, notes: lines.join('\n\n') };
+  return { fee, deposit, whenWhere, cancellation: cancel.label, cancelClause: cancel.clause, client: { client_name: q.clientName ?? null, client_company: q.clientCompany ?? null }, notes: lines.join('\n\n') };
 };
 
 // ───────────────────────────── #168 changed after sending ─────────────────────────────
@@ -192,6 +217,10 @@ export const contractOfGig = <C extends Pick<Contract, 'id' | 'event_id' | 'type
   if (!own.length) return null;
   return own.find((c) => c.status === 'signed') ?? [...own].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0];
 };
+
+/** The gig's newest rider: a second one is a new version of it, not another document. */
+export const riderOfGig = <C extends Pick<Contract, 'event_id' | 'type' | 'created_at'>>(list: C[], eventId: string): C | null =>
+  list.filter((c) => c.event_id === eventId && isRider(c)).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0] ?? null;
 
 // ───────────────────────────── #170 the gig moved ─────────────────────────────
 

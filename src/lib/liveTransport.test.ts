@@ -35,6 +35,16 @@ describe('live v2 transport: the state button (plan part D)', () => {
     expect(transportState({ ...base, isLeader: true, leaderHere: false, canPlay: true })).toEqual({ kind: 'play' });
   });
 
+  it('leader in a rehearsal: Pause while playing, paused after; a count-in and a gig as before', () => {
+    const lead = { ...base, isLeader: true, canPlay: true, canPause: true };
+    expect(transportState({ ...lead, playing: true })).toEqual({ kind: 'pause' });
+    expect(transportState({ ...lead, paused: true })).toEqual({ kind: 'paused' });
+    expect(transportState({ ...lead, playing: true, counting: true })).toEqual({ kind: 'stop', counting: true });
+    expect(transportState({ ...lead, playing: true, ended: true })).toEqual({ kind: 'stop', counting: false });
+    expect(transportState({ ...lead, canPause: false, playing: true })).toEqual({ kind: 'stop', counting: false });
+    expect(transportState({ ...lead, isLeader: false, playing: true, paused: true }).kind).toBe('following');
+  });
+
   it('no live link: no state button', () => {
     expect(transportState({ ...base, live: false })).toEqual({ kind: 'none' });
   });

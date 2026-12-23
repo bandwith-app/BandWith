@@ -1,6 +1,6 @@
 // The tax line of a quote (app screens, client page, PDF, summary), in the
-// reader's language. A US band bills sales tax, not VAT: "Sales tax (exempt)",
-// "Sales tax 8.875%". Every other country keeps the VAT wording (IVA, TVA…
+// reader's language. A US band bills sales tax, not VAT: "Sales tax 8.875%", or
+// "Sales tax (exempt)" when the quote is marked exempt. Every other country keeps the VAT wording (IVA, TVA…
 // come from the translations). An empty string means: no tax line.
 import { translate, type Locale } from '@/lib/i18n';
 
@@ -23,7 +23,10 @@ export function quoteTaxText(tr: Tr, q: TaxQuote, country?: string | null): stri
   const rate = Number(q.vatRate) || 0;
   // The band's country, else the quote's currency (client page, PDF and app screens alike).
   if (quoteTaxCountry(country, q.currency) === 'US') {
-    return q.vatExempt || q.reverseCharge || rate <= 0 ? tr('Sales tax (exempt)') : tr('Sales tax {rate}%', { rate });
+    // "(exempt)" only when the band said so: at 0% with nothing said, a line would promise the
+    // client that no tax is due (hub, Dec 22). No line then, as for VAT below.
+    if (q.vatExempt || q.reverseCharge) return tr('Sales tax (exempt)');
+    return rate > 0 ? tr('Sales tax {rate}%', { rate }) : '';
   }
   // No tax, no exemption, no reverse charge: nothing to tell the client, no line
   // (a "VAT 0%" row is noise). Callers skip the row when this is empty.

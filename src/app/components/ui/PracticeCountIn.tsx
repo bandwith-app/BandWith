@@ -103,7 +103,7 @@ export const PracticeCountInStrip: React.FC<{
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label={t('Count-in')} className="flex items-center gap-1">
+        <div role="group" aria-label={t('Count-in')} className="flex flex-wrap items-center gap-1">
           <Chip on={bars === 0} onPress={() => onBars(0)}>
             {t('Count-in off')}
           </Chip>
@@ -114,7 +114,7 @@ export const PracticeCountInStrip: React.FC<{
             {t('2 bars')}
           </Chip>
         </div>
-        <div role="group" aria-label={t('On this device')} className="flex items-center gap-1">
+        <div role="group" aria-label={t('On this device')} className="flex flex-wrap items-center gap-1">
           <Chip
             on={prefs.sound}
             onPress={() => {

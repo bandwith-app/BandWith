@@ -150,7 +150,7 @@
   <div class="devnote" data-devices="tablet">Opens beside the list in landscape; in portrait it slides over the list from the right.</div>
 
   <h3 id="art-default-fees-and-instruments" data-roles="admin,member">Default fees and instruments</h3>
-  <p>Each person in a band can have a default fee. When an admin adds them to a new gig or quote, their fee is pre-filled with it (rehearsals carry no fee); without one, the band's member rate from <b class="ui">Pricing, fees &amp; services</b> is used. The admin can still change the fee on each gig.</p>
+  <p>Each person in a band can have a default fee. When an admin adds them to a new gig or quote, their fee is pre-filled with it (rehearsals carry no fee); without one, the band's member rate from <b class="ui">Pricing, fees &amp; services</b> is used. If the band has not saved its rates, a new gig starts with no fee. The admin can still change the fee on each gig.</p>
   <p class="steps-title">Admins: change a member's instrument or default fee</p>
   <ol class="steps">
     <li>On <b class="ui">Band members</b>, tap the person's row.</li>
@@ -371,8 +371,8 @@
   <p class="steps-title">What you see</p>
   <ul>
     <li>Two tabs: <b class="ui">Items</b> and <b class="ui">Kits</b> (<a data-ref="gear-kits">kits</a>).</li>
-    <li>A search field (<b class="ui">Search equipment, mics, cables…</b>) and category chips with counts: <b class="ui">All</b>, <b class="ui">Instruments</b>, <b class="ui">Cables</b>, <b class="ui">Microphones</b>, <b class="ui">Speakers</b>, <b class="ui">Stands</b>, <b class="ui">Lighting</b>, <b class="ui">Cases</b>, the band's own categories, then <b class="ui">Other</b>.</li>
-    <li>Each item: name, status dot, and a line with <b class="ui">Personal · {name}</b> for someone's own gear, the category, <b class="ui">qty {count}</b> and the location.</li>
+    <li>A search field (<b class="ui">Search</b>) that finds a name, a category or a place, and chips with counts: <b class="ui">All</b>, <b class="ui">Needs a look</b> when something is in repair or missing, then the categories the band has gear in, its own included.</li>
+    <li>Each item: name, how many, and a line with “Personal · {name}” for someone's own gear, the category and the location. Only what is <b class="ui">In use</b>, <b class="ui">In repair</b> or <b class="ui">Missing</b> says so.</li>
     <li>Items you may change have a <b class="ui">⋯</b> menu with <b class="ui">Edit</b> and <b class="ui">Delete item</b>. Items you can’t change show a lock: tap one to read it (<b class="ui">Where</b>, <b class="ui">Notes</b>, quantity, status, who it belongs to). A note under the list says who can change them.</li>
   </ul>
   <div class="roles">
@@ -381,20 +381,20 @@
   </div>
   <p>The Account Hub tile shows the item count and a status line: <b class="ui">{count} in repair</b>, <b class="ui">{count} missing</b> or <b class="ui">All in order</b>.</p>
   <figure class="shot" data-shot="people-gear" data-device="phone"><figcaption>The band's gear list, with kits and items.</figcaption></figure>
-  <div class="devnote" data-devices="tablet">The screen is called <b class="ui">Gear &amp; kits</b>. <b class="ui">Items</b> and <b class="ui">Kits</b> are tabs with their counts. In landscape a rail on the left holds them with the search, the category chips, the status counts and one button at its foot: <b class="ui">Add equipment</b> (<b class="ui">Add my gear</b> for members), or <b class="ui">New kit</b> on <b class="ui">Kits</b>. A kit, or the form to add or edit an item, opens beside the list; in portrait it slides over the list from the right.</div>
+  <div class="devnote" data-devices="tablet">The screen is called <b class="ui">Gear &amp; kits</b>. <b class="ui">Items</b> and <b class="ui">Kits</b> are tabs with their counts. In landscape a rail on the left holds them with the search, the category chips, the status counts and one button at its foot: <b class="ui">Add gear</b> (<b class="ui">Add my gear</b> for members), or <b class="ui">New kit</b> on <b class="ui">Kits</b>. A kit, or the form to add or edit an item, opens beside the list; in portrait it slides over the list from the right.</div>
   <div class="devnote" data-devices="duoBook,duoLand">The gear list is the left page, with the search and the main button beside it, then the <b class="ui">Items</b> and <b class="ui">Kits</b> tabs. A kit, or the form to add or edit an item, opens on the right page.</div>
 
   <h3 id="art-add-gear" data-roles="admin,member">Add, edit or delete an item of gear</h3>
   <ol class="steps">
-    <li>On <b class="ui">Gear &amp; inventory</b>, tap <b class="ui">Add equipment</b> (admins) or <b class="ui">Add my gear</b> (members).</li>
-    <li>Type the <b class="ui">Item name</b>, for example <b class="ui">Shure SM58</b>.</li>
-    <li>Admins only: under <b class="ui">Belongs to</b>, pick <b class="ui">The band</b> or <b class="ui">Me (personal)</b>. Items a member adds are always theirs.</li>
-    <li>Pick a <b class="ui">Category</b> and a <b class="ui">Status</b>, set the <b class="ui">Quantity</b> and fill in <b class="ui">Location / who has it</b>.</li>
-    <li>No category fits? Tap <b class="ui">Custom</b> and type a <b class="ui">Category name</b> (up to 40 characters), which then shows as a chip for the whole band.</li>
-    <li>Optional: <b class="ui">Serial number</b>, <b class="ui">Purchase date</b>, <b class="ui">Purchase price</b> and <b class="ui">Notes</b>.</li>
-    <li>Tap <b class="ui">Save item</b>.</li>
+    <li>On <b class="ui">Gear &amp; inventory</b>, tap <b class="ui">Add gear</b> (admins) or <b class="ui">Add my gear</b> (members).</li>
+    <li>Under <b class="ui">What is it?</b>, type the name and press Enter, or tap <b class="ui">Add</b>. The field is ready for the next item right away.</li>
+    <li>More than one? Write how many after the name, like “Shure SM58 x4”. A line under the field says how it was read, and <b class="ui">Keep as typed</b> puts it back.</li>
+    <li>Have a list already? Paste it, one item per line. Check the lines, leave out what you don't want, then tap <b class="ui">Add {count} items</b>.</li>
+    <li><b class="ui">Details</b> is already filled in: whose it is, the category taken from the name, how many. Open it to change them, or to add <b class="ui">Status</b>, <b class="ui">Location / who has it</b>, <b class="ui">Serial number</b>, <b class="ui">Purchase date</b>, <b class="ui">Purchase price</b> and <b class="ui">Notes</b>. Admins also choose <b class="ui">The band</b> or <b class="ui">Me (personal)</b> there. Members' items are always theirs.</li>
+    <li>No category fits? In <b class="ui">Details</b>, tap <b class="ui">Custom</b> and type a <b class="ui">Category name</b> (up to 40 characters). It then shows as a chip for the whole band.</li>
+    <li>What you added is listed under the field, each with <b class="ui">Undo</b>. Tap <b class="ui">Done</b> when you have finished.</li>
+    <li>If a chip or the search would hide the new item, the list goes back to <b class="ui">All</b> and shows it selected. With no signal nothing is added, and what you typed stays there to try again.</li>
   </ol>
-  <p>With a category chip picked, the sheet starts on that category. If a chip or the search would hide the new item, the list goes back to <b class="ui">All</b> and shows it selected, with <b class="ui">{name} added</b>.</p>
   <p class="steps-title">Edit or delete</p>
   <ol class="steps">
     <li>Tap the item (<b class="ui">Edit {name}</b>), change it and tap <b class="ui">Save changes</b>.</li>
@@ -408,14 +408,14 @@
   <aside class="note privacy">Everyone in the band sees every item, its status and where it is. <b class="ui">Serial number</b>, <b class="ui">Purchase date</b> and <b class="ui">Purchase price</b> are shown only to admins and, for personal gear, to its owner.</aside>
 
   <h3 id="art-gear-status" data-roles="admin,member">Gear status and location</h3>
-  <p>The status is picked when you edit an item, from <b class="ui">Available</b>, <b class="ui">In use</b>, <b class="ui">Maintenance</b> and <b class="ui">Lost</b>, and it feeds the kit and Account Hub counters.</p>
+  <p>The status is picked when you edit an item, from <b class="ui">Available</b>, <b class="ui">In use</b>, <b class="ui">In repair</b> and <b class="ui">Missing</b>, and it feeds the kit and Account Hub counters.</p>
   <table class="grid">
     <thead><tr><th>Status</th><th>Meaning</th><th>Ready for a gig?</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">Available</b></td><td>In its place, free to take</td><td>Yes</td></tr>
       <tr><td><b class="ui">In use</b></td><td>Out with someone</td><td>Yes</td></tr>
-      <tr><td><b class="ui">Maintenance</b></td><td>Being repaired</td><td>No: counted as <b class="ui">repair</b></td></tr>
-      <tr><td><b class="ui">Lost</b></td><td>Missing</td><td>No: counted as <b class="ui">missing</b></td></tr>
+      <tr><td><b class="ui">In repair</b></td><td>Being repaired</td><td>No: it needs a look</td></tr>
+      <tr><td><b class="ui">Missing</b></td><td>Nobody knows where it is</td><td>No: it needs a look</td></tr>
     </tbody>
   </table>
   <p><b class="ui">Location / who has it</b> is free text: a room, a case, a van or a person's name. Use it to find gear before a gig.</p>
@@ -424,11 +424,11 @@
   <h3 id="art-gear-kits" data-roles="admin">Create and edit a gear kit</h3>
   <p>A kit bundles the gear you take to one kind of gig, for example the club PA or the acoustic duo set.</p>
   <ol class="steps">
-    <li>On <b class="ui">Gear &amp; inventory</b>, the admin opens the <b class="ui">Kits</b> tab and taps <b class="ui">New kit</b>.</li>
-    <li>Type the <b class="ui">Kit name</b> (up to 80 characters) and, if you like, <b class="ui">Notes</b>, such as how it packs.</li>
-    <li>Under <b class="ui">Items from your inventory</b>, tick the items, searching when the list is long.</li>
+    <li>On <b class="ui">Gear &amp; inventory</b>, open the <b class="ui">Kits</b> tab and tap <b class="ui">New kit</b>.</li>
+    <li>Type the <b class="ui">Kit name</b> (up to 80 characters).</li>
+    <li>Under <b class="ui">What goes in it</b>, type in <b class="ui">Find or add gear</b> and tick what the band already has. What it doesn't have yet you add right there: it goes in the gear list and in the kit together.</li>
+    <li><b class="ui">Details</b> has room for <b class="ui">Notes</b>, such as how it packs.</li>
     <li>Tap <b class="ui">Create kit</b>.</li>
-    <li>No gear yet? <b class="ui">New kit</b> says so, with <b class="ui">Add items</b>, which opens <b class="ui">Add equipment</b>.</li>
   </ol>
   <p class="steps-title">Edit or delete</p>
   <ol class="steps">
@@ -439,7 +439,7 @@
   <p class="steps-title">The kit page</p>
   <ul>
     <li>Counters: <b class="ui">Items</b>, <b class="ui">Cases</b> and <b class="ui">Ready</b>.</li>
-    <li><b class="ui">Next gig with this kit</b>, and a warning when items are in maintenance or lost.</li>
+    <li><b class="ui">Next gig with this kit</b>, and a warning when items are in repair or missing.</li>
     <li>The list of items with their status.</li>
     <li><b class="ui">Use for a gig</b> (<a data-ref="kit-for-a-gig">use a kit for a gig</a>).</li>
   </ul>
@@ -455,7 +455,7 @@
     <li>Open the gig and, in the <b class="ui">GEAR KIT</b> section, tap <b class="ui">PICK A KIT</b> (or <b class="ui">CHANGE</b> if one is set).</li>
     <li>In <b class="ui">Kit for this gig</b>, tap <b class="ui">Add kit</b> next to each kit you need; <b class="ui">Kit added</b> takes one off.</li>
     <li>Tap <b class="ui">Done</b>.</li>
-    <li>No kit in the band yet? The gig’s <b class="ui">GEAR KIT</b> says <b class="ui">No kit yet</b>: tap <b class="ui">Make a gear kit</b>, tick the items and tap <b class="ui">Create kit</b>. The new kit goes on this gig. With no gear in the band yet, it says to add gear in <b class="ui">Gear &amp; inventory</b> first.</li>
+    <li>No kit in the band yet? The gig's <b class="ui">GEAR KIT</b> says <b class="ui">No kit yet</b>: tap <b class="ui">Make a gear kit</b>, type or tick what you take and tap <b class="ui">Create kit</b>. The new kit goes on this gig.</li>
   </ol>
   <p class="steps-title">From the kit</p>
   <ol class="steps">
@@ -463,9 +463,17 @@
     <li>Tap <b class="ui">Add kit</b> next to each upcoming gig, then <b class="ui">Done</b>.</li>
   </ol>
   <p>The gig then shows the kit with its items and <b class="ui">All ready</b> or how many need a look; the kit shows its next gig.</p>
+  <p class="steps-title">Pack the van</p>
+  <ol class="steps">
+    <li>Open the gig and find <b class="ui">GEAR KIT</b>. What is in repair or missing comes first.</li>
+    <li>Tap an item when it is loaded: it says <b class="ui">Packed</b>, who packed it and when. Tap it again to take the tick off.</li>
+    <li>Something in repair can go too: it then says <b class="ui">Packed anyway</b>.</li>
+    <li>The count at the top says how far you are, up to “All 13 packed”.</li>
+  </ol>
+  <p>The people on the gig's lineup and the band's admins tick the same list and see each other's ticks. With no signal the ticks stay on your device, marked <b class="ui">Waiting for signal</b>, and go out when it is back.</p>
   <div class="roles">
-    <div data-role="admin">Picks and changes the kits on upcoming band gigs.</div>
-    <div data-role="member">Sees the gig's kit and its readiness, without the <b class="ui">PICK A KIT</b> button.</div>
+    <div data-role="admin">Picks and changes the kits on upcoming band gigs, and ticks what is packed.</div>
+    <div data-role="member">Sees the gig's kit, without the <b class="ui">PICK A KIT</b> button, and ticks what is packed on the gigs they play.</div>
   </div>
   <aside class="note tip">Kits are for band gigs only: rehearsals, quotes and personal gigs have no <b class="ui">GEAR KIT</b> section. Using a kit doesn't change the items' status.</aside>
   <div class="devnote" data-devices="tablet">The <b class="ui">GEAR KIT</b> section is in the gig's rider tab.</div>

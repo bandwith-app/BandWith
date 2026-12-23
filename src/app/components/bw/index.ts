@@ -11,4 +11,5 @@ export { HeaderAction, IconButton, NavBackButton, Tag, ScreenHeader, SearchField
 export { ContextLine, SectionBack, type ContextTone } from './Screen';
 export { ActionSheet, OptionsSheet, OptionsButton, FormSheet, ConfirmSheet, FullScreenSheet, useConfirm, type SheetAction } from './Sheets';
 export { WizardHeader, WizardFooter } from './Wizard';
+export { QuickAddField, DetailsRow } from './QuickAdd';
 export { SegmentedTabs, type SegmentedTab } from './SegmentedTabs';

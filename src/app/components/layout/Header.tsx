@@ -17,6 +17,7 @@ import { FIT, FitText } from '@/app/components/bw/FitText';
 import { primeKeyboard } from '@/lib/keyboardSafeTap';
 import { useT } from '@/lib/i18n';
 import { badgeText, unreadName, withVisibleText } from '@/lib/a11yNames';
+import { longestWord } from '@/lib/textScale';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 
 
@@ -118,6 +119,8 @@ export const Header: React.FC<HeaderProps> = ({
 
   const expandedContentHeight = (activeTab === 'Chat' || activeTab === 'Events') ? 72 : 92;
   const collapsedContentHeight = 54;
+  /** What the title leaves to the header's buttons. */
+  const headRoom = railOwnsChrome ? 104 : headerButtonsRoom(activeTab === 'Home' ? 3 : 2);
 
   return (
     <motion.header 
@@ -146,6 +149,8 @@ export const Header: React.FC<HeaderProps> = ({
           height: isScrolled ? collapsedContentHeight : expandedContentHeight,
         }}
         transition={HEADER_SPRING}
+        // The phone's larger text (src/styles/large-text.css): as tall as its words.
+        data-home-head={activeTab === 'Chat' || activeTab === 'Events' ? undefined : ''}
         style={{ willChange: 'height' }}
         className="relative w-full overflow-hidden"
       >
@@ -218,9 +223,10 @@ export const Header: React.FC<HeaderProps> = ({
           ) : (
             // The title fits in what the header's buttons leave it (44 px each, 8 apart, 8 of air):
             // Home has three with its "?" (simulator gate 12-18: the band name ran under it at 412 px).
-            <div className="flex flex-col min-w-0" style={{ paddingRight: railOwnsChrome ? 104 : headerButtonsRoom(activeTab === 'Home' ? 3 : 2) }}>
+            <div className="flex flex-col min-w-0" style={{ paddingRight: headRoom, '--head-room': `${headRoom}px` } as React.CSSProperties}>
               {/* Role Kicker */}
               <motion.div
+                data-head-part
                 initial={false}
                 animate={{
                   y: isScrolled ? 4 : 0,
@@ -247,6 +253,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className="text-left outline-none group cursor-pointer flex flex-col"
                 >
                   <motion.div
+                    data-head-part
                     initial={false}
                     animate={{
                       scale: isScrolled ? 0.52 : 1,
@@ -261,9 +268,12 @@ export const Header: React.FC<HeaderProps> = ({
                       text={selectedBand.name}
                       sizes={FIT.header}
                       maxLines={1}
+                      data-head-name=""
+                      style={{ '--longest': longestWord(selectedBand.name) } as React.CSSProperties}
                       className="bw-display text-foreground max-w-[260px] group-hover:text-foreground/75 transition-colors"
                     />
                     <motion.div
+                      data-head-chevron
                       initial={false}
                       animate={{
                         opacity: isScrolled ? 1 : 0,
@@ -278,6 +288,7 @@ export const Header: React.FC<HeaderProps> = ({
                   </motion.div>
 
                   <motion.div
+                    data-head-switch
                     initial={false}
                     animate={{
                       y: isScrolled ? -14 : 11,
@@ -296,6 +307,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </button>
               ) : (
                 <motion.div
+                  data-head-part
                   initial={false}
                   animate={{
                     scale: isScrolled ? 0.52 : 1,
@@ -310,6 +322,8 @@ export const Header: React.FC<HeaderProps> = ({
                     text={selectedBand.name}
                     sizes={FIT.header}
                     maxLines={1}
+                    data-head-name=""
+                    style={{ '--longest': longestWord(selectedBand.name) } as React.CSSProperties}
                     className="bw-display text-foreground max-w-[260px]"
                   />
                 </motion.div>
@@ -387,6 +401,8 @@ export const Header: React.FC<HeaderProps> = ({
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
                     exit={{ scale: 0 }}
+                    data-held-size
+                    style={{ '--held-size': '11px' } as React.CSSProperties}
                     className="absolute -top-0.5 left-[26px] min-w-[20px] h-5 px-1 rounded-full bg-destructive-solid text-white text-[11px] font-bold leading-none flex items-center justify-center border-2 border-background z-30"
                   >
                     {badgeText(unreadCount)}
@@ -406,6 +422,8 @@ export const Header: React.FC<HeaderProps> = ({
               // The initials show on its face (a second on Home, and on hover): they
               // are part of its name.
               aria-label={withVisibleText(initials, t('Open Identity and Account Hub'))}
+              data-held-size
+              style={{ '--held-size': '18px' } as React.CSSProperties}
               className="relative shrink-0 w-11 h-11 rounded-full bg-white border-[1.5px] border-border text-black flex items-center justify-center bw-h3 transition-colors focus:outline-none overflow-hidden cursor-pointer"
             >
               {profile?.avatar_url ? (
@@ -421,8 +439,9 @@ export const Header: React.FC<HeaderProps> = ({
                   >
                     {/* Front Face: Initials */}
                     <div 
+                      data-held-size
                       className="absolute inset-0 flex items-center justify-center bw-h3 select-none"
-                      style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
+                      style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', '--held-size': '18px' } as React.CSSProperties}
                     >
                       {initials}
                     </div>

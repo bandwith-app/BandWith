@@ -117,8 +117,8 @@ export function lockedInMessage(unsaved: { songs: number; link: boolean; tasks?:
   if (unsaved?.tasks) {
     return {
       text: unsaved.songs > 0
-        ? t('Rehearsal confirmed, but its songs and tasks weren’t saved. Open it to try again.')
-        : t('Rehearsal confirmed, but its tasks weren’t saved. Open it to try again.'),
+        ? t('Rehearsal confirmed, but its songs and to-dos weren’t saved. Open it to try again.')
+        : t('Rehearsal confirmed, but its to-dos weren’t saved. Open it to try again.'),
       type: 'error',
     };
   }

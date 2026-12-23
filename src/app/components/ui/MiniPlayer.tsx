@@ -6,6 +6,7 @@ import { openLyrics, useLyricsDoc } from '@/lib/lyrics';
 import { IconButton } from '@/app/components/bw/Screen';
 import { openSongResource } from '@/lib/services/songFiles';
 import { rewindPlayer, seekTo, stopPlayer, togglePlay, usePlayer } from '@/lib/audioPlayer';
+import { usePlayerSide } from '@/lib/musicPlace';
 import { startMediaControls } from '@/lib/mediaControls';
 import { endPractice, openPracticeReader, practiceSides, practiceStep, readerOnSession, usePracticeSession } from '@/lib/practiceSession';
 import { haptic } from '@/lib/haptics';
@@ -27,6 +28,8 @@ const clock = (s: number) => {
  * set"), Previous and Next, on a row of their own so the title keeps its room on a phone. It
  * stays up on a song with no recording too: the way on to the next one.
  *
+ * It belongs to the page the song was started from: left, the music stops and it goes (musicPlace.ts).
+ *
  * The system's own media controls follow it (mediaControls.ts); `bandName` is what they show
  * for a song played on its own.
  */
@@ -44,11 +47,19 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
   // (`--bw-mini-player-clear`, with `data-bw-mini-player` on <html>): hub pages end their
   // list and lift their bottom action above it (release gate 2: it covered the last
   // Contracts card and, on the iPad, "Create document"). styles/index.css.
-  const box = React.useRef<HTMLDivElement | null>(null);
+  // The element put on screen last, not a ref: back just as it had finished leaving, the player is a
+  // new element, and the one gone measured as the whole screen (the page under it went blank).
+  // One that goes doesn't take the place of the new one.
+  const [el, setEl] = React.useState<HTMLDivElement | null>(null);
+  const box = React.useCallback((node: HTMLDivElement | null) => {
+    if (node) setEl(node);
+  }, []);
   // The reader open on this song has the player in it (Practice, case 47): one player on screen.
   const reader = useLyricsDoc();
   const inReader = !!p.track && !!reader?.songId && reader.songId === p.track.id;
   const session = usePracticeSession();
+  // Two columns: over the one it plays from, never over a gig or Home beside it.
+  const side = usePlayerSide();
   const setlist = session?.name ? session : null;
   // The setlist is on a song with no recording: nothing in the player.
   const silent = setlist && !p.track && !readerOnSession(setlist, reader) ? (setlist.songs[setlist.index] ?? null) : null;
@@ -61,9 +72,10 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
       root.removeAttribute('data-bw-mini-player');
       root.style.removeProperty('--bw-mini-player-clear');
     };
-    const el = box.current;
     if (!shown || !el) return clear();
     const measure = () => {
+      // Off the page its offsetTop is 0, as if it took the whole screen.
+      if (!el.isConnected) return;
       // offsetTop: where it rests, not where its entrance animation has it right now.
       const space = Math.max(0, Math.round(window.innerHeight - el.offsetTop + 12));
       root.style.setProperty('--bw-mini-player-clear', `${space}px`);
@@ -94,7 +106,7 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
       window.removeEventListener('resize', onResize);
       clear();
     };
-  }, [shown]);
+  }, [shown, el]);
 
   if (typeof document === 'undefined') return null;
   const step = (delta: 1 | -1) => {
@@ -133,6 +145,7 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
           style={{ bottom: 'calc(var(--safe-bottom) + 92px)' }}
           data-keep-keyboard=""
           data-setlist={setlist ? '' : undefined}
+          data-side={side ?? undefined}
         >
           {/* A setlist's two rows are one on a low screen held sideways (index.css). */}
           <div className="bw-mini-rows flex flex-col gap-2">

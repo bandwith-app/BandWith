@@ -100,7 +100,7 @@ const Cell: React.FC<{
     <span className="relative w-6 h-6 flex items-center justify-center [&_svg]:w-6 [&_svg]:h-6">
       {children}
       {badgeCount !== undefined && badgeCount > 0 && (
-        <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-destructive-solid text-white text-[9px] font-bold flex items-center justify-center leading-none pointer-events-none">
+        <span data-held-size style={{ '--held-size': '9px' } as React.CSSProperties} className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-destructive-solid text-white text-[9px] font-bold flex items-center justify-center leading-none pointer-events-none">
           {badgeText(badgeCount)}
         </span>
       )}
@@ -469,6 +469,8 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
               aria-expanded={isProfileOpen}
               // The profile is the Duo's Settings item: lit while Settings is open (3).
               aria-current={isProfileOpen || profileLit ? 'page' : undefined}
+              data-held-size
+              style={{ '--held-size': '18px' } as React.CSSProperties}
               className={cn(
                 'w-10 h-10 shrink-0 rounded-full overflow-hidden bg-white border-[1.5px] border-border text-black bw-h3 flex items-center justify-center cursor-pointer',
                 'disabled:opacity-40 disabled:cursor-default transition-opacity',

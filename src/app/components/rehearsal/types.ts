@@ -80,8 +80,10 @@ export interface RehearsalTask {
   notes?: string;
   isRecurring?: boolean;
   completed: boolean;
-  /** Days before the event it is due (from a to-do list template). */
+  /** Days from the event it is due: they follow its date. */
   dueOffset?: number;
+  /** Due on this very day, picked by hand. */
+  dueDate?: string | null;
   /** A to-do list task marked Required (239): saved with it. */
   required?: boolean;
 }

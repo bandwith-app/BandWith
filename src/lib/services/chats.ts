@@ -72,6 +72,8 @@ export interface ChatWithDetails extends Chat {
   participants: ChatParticipant[];
   last_message?: Message;
   unread_count: number;
+  /** The count could not be read (weak signal): 0 here is not "nothing unread". */
+  unread_unknown?: boolean;
   /** Event chats: the event's type, status and dates (its colour in the list, P6). */
   event?: ChatEventInfo;
 }
@@ -439,7 +441,7 @@ export const getChats = async (
           unreadQuery = unreadQuery.gt('created_at', clearedAt);
         }
 
-        const { count } = await unreadQuery;
+        const { count, error: unreadError } = await unreadQuery;
         const unreadCount = count || 0;
 
         const bandInfo = chat.band_id ? bandMap.get(chat.band_id) : null;
@@ -453,6 +455,7 @@ export const getChats = async (
           participants: chatParticipants,
           last_message: lastMessage || undefined,
           unread_count: unreadCount,
+          ...(unreadError ? { unread_unknown: true } : {}),
           event: chat.type === 'event' && chat.event_id ? eventMap.get(chat.event_id) : undefined,
         } as ChatWithDetails;
       })

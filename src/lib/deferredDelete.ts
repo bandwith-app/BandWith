@@ -150,6 +150,9 @@ function subscribe(fn: () => void) {
   };
 }
 
+/** Outside React: a delete started waiting, ran or was undone. */
+export const onDeletesChange = subscribe;
+
 /** The pending deletes and the last failure, for the toast. */
 export function useDeferredDeletes() {
   return useSyncExternalStore(subscribe, () => snapshot, () => snapshot);

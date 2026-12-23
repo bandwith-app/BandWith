@@ -49,8 +49,9 @@ tags: [android]
     centerElement: true
     timeout: 40000
 - tapOn: "No contract yet.*"
-- assertVisible: "(?i)create contract"
+- assertVisible: "(?i)read it, then send it"
 - pressKey: back
+- assertNotVisible: "(?i)read it, then send it"
 - assertVisible: "(?i)contracts & docs"
 - pressKey: back
 - assertVisible: "(?i)show readiness.*"

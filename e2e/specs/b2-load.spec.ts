@@ -67,17 +67,18 @@ test.describe('a read fails from the first load', () => {
 });
 
 test.describe('a read fails when the page opens', () => {
-  test('@smoke 172: a new contract says the gigs couldn’t load, without "For a band event"', async ({ app }) => {
+  test('@smoke 172: a new contract says the gigs couldn’t load, with no gig to pick', async ({ app }) => {
     await openHub(app);
     await setReadFaults(app, { events: 'fail' });
     await app.page.locator('.bw-pane-hub').getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Contracts & docs'))}`, 'i') }).first().click();
     await app.settle();
-    await app.page.getByRole('button', { name: app.t('Create document'), exact: true }).filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: app.t('New contract'), exact: true }).filter({ visible: true }).first().click();
     const box = loadFailed(app, 'Couldn’t load your gigs');
     await expect(box).toBeVisible();
     await tryAgain(app, box);
-    // The "For a band event" label stays; its gig picks are replaced by the error.
-    await expect(app.page.getByRole('button', { name: app.t('None'), exact: true }).filter({ visible: true })).toHaveCount(0);
+    // No gig to pick; a contract with no gig can still be written.
+    await expect(app.page.getByTestId('contract-gig-picker').getByRole('listitem')).toHaveCount(0);
+    await expect(app.page.getByRole('button', { name: app.t('Without a gig'), exact: true }).filter({ visible: true })).toBeVisible();
     await shot(app, '172-contract-gigs-load-failed');
   });
 

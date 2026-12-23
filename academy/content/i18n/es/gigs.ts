@@ -42,7 +42,7 @@ const gigs: AreaText = {
             "El color y el tipo del evento (**CONCIERTO**, **ENSAYO**, **PRESUPUESTO**, **BORRADOR** o **PERSONAL**) y una etiqueta de estado como **CONFIRMADO**, **SEMANAL**, **ENVIADO** o **BORRADOR · SOLO TÚ**.",
             "El nombre de la banda, si estás en más de una.",
             "La fecha, la hora de inicio, el lugar y la dirección.",
-            "Dos indicadores. A la izquierda: **FORMACIÓN** (conciertos y presupuestos) o **VOY** (ensayos). A la derecha: **CACHÉ** para los admins, **TU CACHÉ** para los miembros, **PRESUPUESTO** en los presupuestos o **DURACIÓN** en los ensayos.",
+            "Dos indicadores. A la izquierda: **FORMACIÓN** (conciertos y presupuestos) o **VOY** (ensayos: cuántos han dicho que sí, de todos los convocados). A la derecha: **CACHÉ** para los admins, **TU CACHÉ** para los miembros, **PRESUPUESTO** en los presupuestos o **DURACIÓN** en los ensayos.",
             "Un botón de aviso como **Faltan 2 datos** cuando falta el lugar, la fecha o el caché. Tócalo para ver la lista en **Faltan datos**. Los admins tocan una línea para abrir el evento con ese campo listo para rellenar (por ejemplo **Falta la sala** abre **Sala y ubicación**); **Editar** abre el evento. Los admins también ven avisos como **Aún sin hora de inicio**, **Sin hora de fin**, **Sin datos del cliente** o **Sin equipo asignado**.",
             "**Sinc.**, con una flecha que gira, en un evento guardado sin conexión que aún no ha llegado al servidor. Consulta [[live-updates-and-offline]].",
           ],
@@ -257,7 +257,7 @@ const gigs: AreaText = {
           items: [
             "Aquí todo es opcional y está plegado. Abre **Setlist y canciones** para añadir canciones. Toca **Empezar con un setlist guardado**, o **Añadir canciones** para elegirlas de tu biblioteca. **Nuevo set** añade otro set, con su propio **Añadir canciones al Set …**. Consulta [[build-a-setlist]].",
             "Abre **Logística, invitados y espacio**: **Espacio** (**Interior** o **Exterior**), **Invitados estimados** y **Duración de la actuación**.",
-            "Abre **Tareas y notas para la banda**: carga una lista en **Cargar una lista de tareas**, escribe tareas y toca **Añadir**, y escribe **Notas para la banda** con indicaciones o detalles.",
+            "Abre **Tareas y notas para la banda**: escribe en **Añadir una tarea** y toca **+**, y luego elige quién la hace y cuándo, o toca una lista en **O usa una lista** (consulta [[event-tasks]]). Escribe **Notas para la banda** con indicaciones o detalles.",
             "Al final va la tarjeta de resumen, el concierto tal como se guardará: título, fecha y horarios, lugar y formación. Toca **Editar fecha y sala** para volver.",
             "Lee la línea bajo la tarjeta de resumen: dice quién recibe una notificación y debe decir si se apunta, y que cada músico ve solo su propio caché. Luego toca **Crear concierto**.",
           ],
@@ -309,7 +309,7 @@ const gigs: AreaText = {
           title: "Cómo se rellena el caché de cada músico",
           items: [
             "El caché por defecto del propio músico en la plantilla de la banda, si lo tiene.",
-            "Si no, los precios de la banda: la tarifa de miembro fijo para los primeros miembros fijos y la de músico de sesión para los demás. Consulta [[payouts-due]].",
+            "Si no, los precios de la banda: la tarifa de miembro fijo para los primeros miembros fijos y la de músico de sesión para los demás. Consulta [[payouts-due]]. Si la banda no ha guardado sus tarifas, no se rellena ningún caché: el concierto se guarda sin él hasta que lo escribas.",
             "Puedes escribir cualquier importe en el campo junto al nombre (**Caché de {name}**).",
           ],
         },
@@ -470,7 +470,7 @@ const gigs: AreaText = {
             "**Título, fecha y horarios** (**Opciones** › **Editar título, fecha y horarios**, o un recuadro de horarios): título, tipo de evento, fecha, hora de inicio y fin, montaje y prueba de sonido.",
             "**Sala y ubicación** (el lápiz junto al lugar, o el lugar cuando dice **A def.**): nombre de la sala, dirección, ciudad y **Espacio**.",
             "**Formación** (**EDITAR** junto a **FORMACIÓN**, o **AÑADIR MÚSICO**): una **Formación tipo** o quién toca, y sus cachés. El lápiz de la tarjeta del caché (**Editar caché**): los cachés, **Caché por definir** y el extra de la banda. Añadir o quitar a un músico mantiene el caché del concierto y solo cambia la parte de la banda; para cambiar lo que paga el cliente, usa **Editar caché**.",
-            "**TAREAS** y **CLIENTE Y NOTAS**: **EDITAR** para añadir, renombrar o eliminar tareas (o **Cargar una lista de tareas**), y para cambiar el cliente, los invitados, la duración, el código de vestimenta, el teléfono y el email del cliente y las **Notas para la banda**.",
+            "**CLIENTE Y NOTAS**: **EDITAR** para cambiar el cliente, los invitados, la duración, el código de vestimenta, el teléfono y el email del cliente y las **Notas para la banda**. Las **TAREAS** no tienen **EDITAR**: escríbelas directamente ahí (consulta [[event-tasks]]).",
           ],
         },
         {
@@ -623,7 +623,7 @@ const gigs: AreaText = {
             "**FORMACIÓN · {confirmed}/{total}**: quién toca y sus respuestas. Tócalo para ver la lista completa. Los miembros tienen **DETALLES** junto al título; los admins tienen **EDITAR**, que abre la formación para cambiarla.",
             "**RIDER Y ESCENARIO** con **ABRIR**. Consulta [[rider-and-stage]].",
             "**SETLIST** con el número de canciones. Consulta [[gig-setlist]].",
-            "**TAREAS** con **{done} de {total} hechas**: toca una tarea para marcarla.",
+            "**TAREAS** con **{done} de {total} hechas**: toca una tarea para marcarla. Los miembros ven esta sección solo si hay tareas.",
             "**CLIENTE Y NOTAS** (admins) o **NOTAS**: tócalo para ver **Logística y notas** (lugar, copiar dirección, contactos del cliente, código de vestimenta, espacio, invitados y notas). Los miembros tienen **DETALLES** junto al título; los admins tienen **EDITAR**, que cambia el cliente, los invitados, la duración, el código de vestimenta, el teléfono y el email del cliente y las notas.",
             "Las acciones. Abajo: **CHAT DEL EVENTO**. En **Opciones** (…): los admins tienen **Editar título, fecha y horarios**, **Añadir al calendario**, **Volver a presupuesto** (no en un concierto pasado), **Cancelar concierto** (en un concierto cancelado, **Recuperar el concierto**) y **Eliminar este concierto**, y cambian todo lo demás en su propia sección ([[edit-a-gig]]); los miembros tienen **Añadir al calendario** y **Retirarme de este concierto**. Consulta [[event-and-rehearsal-chats]].",
           ],
@@ -679,7 +679,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Ve todas las comprobaciones, también el contrato y **Anticipo pagado**. Al tocar una línea se abre la formación, la setlist (también desde la línea de letras), el rider o **Contratos y docs**. **Aún no hay contrato** abre un contrato nuevo ya rellenado para este concierto: título, evento, cliente, email y fecha. Revísalo y toca **Crear contrato**. Atrás, también el del móvil y el de la barra lateral del doble pantalla, vuelve al concierto." },
+            { role: "admin", text: "Ve todas las comprobaciones, también el contrato y **Anticipo pagado**. Al tocar una línea se abre la formación, la setlist (también desde la línea de letras), el rider o **Contratos y docs**. **Aún no hay contrato** abre un contrato nuevo ya rellenado para este concierto: título, evento, cliente, email y fecha. Léelo y toca **Enviar**. Atrás, también el del móvil y el de la barra lateral del doble pantalla, vuelve al concierto." },
             { role: "member", text: "Ve las mismas comprobaciones sin el contrato ni el anticipo, que son cosa de la banda." },
           ],
         },
@@ -1593,7 +1593,7 @@ const gigs: AreaText = {
             ["Setlist", "Edita", "Lee"],
             ["Rider, plano de escenario, lista de canales, quién trae qué", "Edita", "Lee"],
             ["Kit de equipo", "Elige y cambia", "Lee"],
-            ["Tareas", "Añade, renombra, elimina, marca", "Marca"],
+            ["Tareas", "Añade, cambia, quita, marca", "Marca"],
             ["Contrato y anticipo en la preparación", "Sí", "No"],
             ["Buscar sustituto, sustitutos contactados", "Sí", "No"],
             ["Editar, eliminar, volver a presupuesto", "Sí", "No"],
@@ -1664,7 +1664,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Cobrado en {year}** es lo que los clientes han pagado durante el año, en el día en que se registró: también cuentan los anticipos de conciertos que aún no has tocado y el que te quedaste de un concierto cancelado. Para una sola banda, es la misma cifra que **Entradas {year}** en Estadísticas. **Por cobrar** es el resto, incluidos los conciertos sin pagar de años anteriores. **Pagado por el cliente** y **Sin pagar por el cliente** indican si el cliente ha pagado a la banda." },
+            { role: "admin", text: "**Cobrado en {year}** es lo que los clientes han pagado durante el año, en el día en que se registró: también cuentan los anticipos de conciertos que aún no has tocado y el que te quedaste de un concierto cancelado. Para una sola banda, es la parte de **Entradas {year}** en Estadísticas que viene de los conciertos: los demás ingresos escritos a mano solo están allí. **Por cobrar** es el resto, incluidos los conciertos sin pagar de años anteriores. **Pagado por el cliente** y **Sin pagar por el cliente** indican si el cliente ha pagado a la banda." },
             { role: "member", text: "**Cobrado en {year}** suma tus propios cachés en los conciertos de la banda cuando el pago ha llegado y lo has confirmado con **Recibido** en Mi dinero; un pago enviado y aún sin confirmar sigue por cobrar. **Por cobrar** es el resto, años anteriores incluidos. **Te han pagado** y **Aún sin pagar** indican si se ha enviado tu propio caché. Los presupuestos nunca aparecen." },
           ],
         },
@@ -1684,7 +1684,7 @@ const gigs: AreaText = {
         {
           type: "list",
           items: [
-            "La tarjeta **Siguiente** muestra el próximo concierto o ensayo: su fecha y sus horas, el lugar y el montaje. En un concierto, los admins ven también quién se apunta y **Listo {done}/{total}**; los miembros ven **Tu caché {amount}** y **Citación {time}**. Un show que pasa de medianoche sigue aquí, con **Hasta las {time}**, hasta que termina.",
+            "La tarjeta **Siguiente** muestra el próximo concierto o ensayo: su fecha y sus horas, el lugar, el montaje y la prueba de sonido. En un concierto, los admins ven también quién se apunta y **Listo {done}/{total}**; los miembros ven **Tu caché {amount}**. Un show que pasa de medianoche sigue aquí, con **Hasta las {time}**, hasta que termina.",
             "El día del concierto el botón grande de la tarjeta es **Live**, que abre el concierto directamente en el Live. Los demás días, **Abrir** abre el concierto, igual que un toque en cualquier otra parte de la tarjeta.",
             "**Te toca** muestra **Pagos pendientes** a los admins o **Te deben {amount}** a los miembros. Consulta [[fee-and-payouts-on-a-gig]].",
             "**Borradores** (admins): tus conciertos, ensayos y presupuestos sin terminar. **Solo tú los ves.**",
@@ -1730,6 +1730,7 @@ const gigs: AreaText = {
             ["Cambia el caché de un músico", "Solo ese músico", "Su caché ha cambiado, con la etiqueta **Tu caché**; **Abrir el concierto** abre el concierto. Push."],
             ["Se guarda la setlist con cambios", "La formación del concierto", "Un resumen, como «2 canciones movidas, 1 añadida»."],
             ["Un presupuesto se confirma como concierto", "La formación y los demás admins de la banda", "«Concierto confirmado». Buzón."],
+            ["Alguien te da una tarea", "La persona que la recibe; en un presupuesto, los miembros solo cuando se confirma", "«Una tarea para ti» con la tarea y el concierto, o «3 tareas para ti» cuando llegan varias juntas. Push."],
             ["Se cancela el concierto, o se elimina un concierto próximo", "Todos los de la formación que no han rechazado, los demás admins de la banda y los sustitutos contactados", "«Concierto cancelado». Push. Un sustituto sin cuenta recibe un email."],
             ["Se recupera un concierto cancelado", "Todos los de la formación que no han rechazado, los demás admins de la banda y los sustitutos contactados", "«Concierto de nuevo en pie». Push. Un sustituto sin cuenta recibe un email."],
             ["El día antes del concierto, desde las 10:00 en la zona horaria de la banda", "Quien en la formación no dijo que no y los sustitutos que dijeron que sí", "«Mañana: Rooftop Session» con la carga, la hora de inicio y el lugar (The Roof, Brooklyn). Push. Un sustituto sin cuenta lo recibe por email. Una vez por fecha; los ensayos también reciben uno ([[rehearsal-and-chat-notifications]])."],
@@ -1800,7 +1801,7 @@ const gigs: AreaText = {
     { q: "¿Por qué ha desaparecido un concierto de mi calendario?", a: "Lo rechazaste o te retiraste, un admin te quitó de la formación o el concierto se eliminó. Un concierto que vuelve a ser presupuesto también sale de los calendarios de los miembros.", roles: ["member"] },
     { q: "Mi show acaba a las 2:00. ¿Aparecerá como pasado a medianoche?", a: "No. Un concierto cuya hora de fin es anterior a la de inicio pasa de medianoche y sigue entre los próximos en Inicio, en la lista del Calendario y en su propia página hasta que termina el show. Solo el archivo de eventos pasados se guía por la fecha." },
     { q: "¿Cómo confirmo la fecha antes de cerrar el caché?", a: "Activa **Caché por definir** en el asistente. El concierto queda confirmado y las invitaciones dicen que el caché está por hablar. Fija los cachés más tarde con el lápiz de la tarjeta del caché (**Editar caché**).", roles: ["admin"] },
-    { q: "¿Puedo duplicar un concierto?", a: "De momento no. Crea un concierto nuevo y carga la misma setlist desde **Empezar con un setlist guardado** y las mismas tareas desde **Cargar una lista de tareas**.", roles: ["admin"] },
+    { q: "¿Puedo duplicar un concierto?", a: "De momento no. Crea un concierto nuevo y carga la misma setlist desde **Empezar con un setlist guardado** y las mismas tareas desde una lista, en **O usa una lista**. Para conservar las tareas del primer concierto como lista, toca **Guardar como lista** en su página.", roles: ["admin"] },
     { q: "¿Cómo cancelo un concierto?", a: "Abre el concierto, toca **Opciones** y luego **Cancelar concierto**. Se avisa a la formación y el concierto conserva su dinero y sus notas; **Deshacer** o **Recuperar el concierto** lo vuelve a poner en pie. Si vuelve con otra fecha, se pregunta de nuevo a todos. **Eliminar este concierto**, en cambio, lo quita con todo. Si vuelve a estar en negociación, usa **Volver a presupuesto** (también en **Opciones**).", roles: ["admin"] },
     { q: "¿Mi banda ve mis conciertos personales?", a: "No. Solo ven que estás ocupado ese día en los números de disponibilidad." },
     { q: "¿Quién ve mis borradores de concierto?", a: "Solo tú. Los borradores te siguen a tus otros dispositivos, pero nadie más los recibe hasta que creas el concierto.", roles: ["admin"] },

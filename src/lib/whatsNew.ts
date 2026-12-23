@@ -121,6 +121,62 @@ export const MAX_LINES = 6;
  */
 export const RELEASES: WhatsNewRelease[] = [
   {
+    id: '2026-12-todos-gear',
+    shippedAt: null,
+    items: [
+      {
+        id: 'todos',
+        title: 'To-dos, made simple',
+        body: 'Each gig and rehearsal says what has to be done, who does it and by when. Everyone finds their own on Home.',
+        article: 'event-tasks',
+        bandOnly: true,
+      },
+      {
+        id: 'gear-list',
+        title: 'Add gear in one go',
+        body: 'Paste or type your list and each line becomes an item. With a kit on the gig, tick what’s packed.',
+        article: 'add-gear',
+        bandOnly: true,
+      },
+      {
+        id: 'contract-ready',
+        title: 'A contract in a few taps',
+        body: 'For admins: pick the gig and the contract is filled in, from the accepted quote if there is one. Read it, then send it.',
+        article: 'create-a-contract',
+        bandOnly: true,
+      },
+      {
+        id: 'not-needed',
+        title: 'Only what a gig needs',
+        body: 'For admins: no rider or contract for this gig? Skip it on the gig’s page, and nothing asks for it again. You can bring it back later.',
+        article: 'show-readiness',
+        bandOnly: true,
+      },
+      {
+        id: 'timed-lyrics',
+        title: 'Lyrics that follow the song',
+        body: 'For admins: a .lrc file brings in the lyrics with their times, and two voices can light up together.',
+        article: 'import-chords-and-lyrics',
+        place: 'add-song',
+        bandOnly: true,
+      },
+      {
+        id: 'pause',
+        title: 'Pause, and pick up from there',
+        body: 'In Practice and at a rehearsal, Pause keeps your place. Resume goes on from there.',
+        article: 'read-a-song',
+        bandOnly: true,
+      },
+      {
+        id: 'home-wide',
+        title: 'The next date, beside Home',
+        body: 'On a computer, a tablet on its side or an open dual-screen phone, Home’s right side shows the next date in detail and what changed.',
+        article: 'home-screen',
+        bandOnly: true,
+      },
+    ],
+  },
+  {
     id: '2026-12-no-signal',
     shippedAt: null,
     items: [
