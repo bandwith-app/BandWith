@@ -23,6 +23,7 @@
  */
 import { distanceUnitFor, irsMileageRate } from '@/lib/gigExpenses';
 import { payoutDay, type PayoutMethod } from '@/lib/payouts';
+import { moneyFlow } from '@/lib/moneyFlow';
 import { clientPayments, countsAsMusician, countsInCash, gigOtherCurrency, isBookedGig, isPaidOut, isSentUnconfirmed, type OverviewRows } from '@/lib/moneyOverview';
 
 // ------------------------------------------------------------------ CSV
@@ -143,13 +144,19 @@ export function incomeCsv(rows: OverviewRows, year: number, l: ExportLabels, cur
 /**
  * The expenses dated in `year`, an expense of a gig in that gig's currency, a band expense in the
  * band's. `us`: also the IRS mileage rate of that date (the dated table of gigExpenses). `currency`: the band's.
+ *
+ * A musician's pay typed again as an expense is left out only when that pay is in the same year's payouts file
+ * (confirmed, paid in `year`): the two files together count it once. Sent only, or paid in another year, it stays.
+ * `rows` a few weeks wider than the year tell the same payment as Money flow does, around New Year too.
  */
 export function expensesCsv(rows: OverviewRows, year: number, l: ExportLabels, opts: { us: boolean; currency?: string | null }): string {
   const band = bandCode(rows, opts.currency);
   const curOf = gigCurrencies(rows, band);
   const titleOf = new Map(rows.gigs.map((g) => [g.id, g.title || l.untitled]));
+  const { once } = moneyFlow(rows, { year, currency: band });
+  const inPayouts = (id: string) => !!once[id] && !once[id].sent && inYear(once[id].date, year);
   const list = rows.expenses
-    .filter((e) => inYear(e.date, year))
+    .filter((e) => inYear(e.date, year) && !inPayouts(e.id))
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
     .map((e) => ({ ...e, currency: curOf(e.eventId) }));
   const head: CsvCell[] = [l.date, l.category, l.title, l.gig, l.amount, l.currency, l.distance, l.unit, l.rate];

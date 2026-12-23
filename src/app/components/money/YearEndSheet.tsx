@@ -85,14 +85,15 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     };
   }, [open, bandId, currency]);
 
-  // The year's rows.
+  // The year's rows, and a month more on each side: a pay typed again as an expense around New Year is found
+  // (expensesCsv). Every file and total keeps to the year by itself.
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     setRows(null);
     setLoadError(null);
     setError(null);
-    void getMoneyOverviewRows(bandId, `${year}-01-01`, `${year}-12-31`).then((res) => {
+    void getMoneyOverviewRows(bandId, `${year - 1}-12-01`, `${year + 1}-01-31`).then((res) => {
       if (cancelled) return;
       if (res.missing) setLoadError(t('Exports arrive with the next update.'));
       else if (res.error || !res.data) setLoadError(t('The numbers could not be loaded. Check your connection and try again.'));

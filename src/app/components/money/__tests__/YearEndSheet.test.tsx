@@ -67,7 +67,7 @@ describe('YearEndSheet (plan F7)', () => {
   it('asks for the chosen year and lists the totals per musician and deputy, with two decimals', async () => {
     open();
     await screen.findAllByTestId('year-end-row');
-    expect(mocks.rows).toHaveBeenCalledWith('band-1', '2026-01-01', '2026-12-31');
+    expect(mocks.rows).toHaveBeenCalledWith('band-1', '2025-12-01', '2027-01-31');
     expect(row('member:leo').textContent).toContain('$2,000.00');
     expect(row('member:marta').textContent).toContain('$250.50');
     expect(row('member:marta').textContent).toContain('still to pay $250.00');
@@ -75,7 +75,7 @@ describe('YearEndSheet (plan F7)', () => {
     expect(row('deputy:d-dana').textContent).toContain('Subs are not marked paid');
     expect(screen.getByTestId('year-end-paid').textContent).toBe('$2,250.50');
     fireEvent.click(screen.getByRole('button', { name: '2025' }));
-    await waitFor(() => expect(mocks.rows).toHaveBeenCalledWith('band-1', '2025-01-01', '2025-12-31'));
+    await waitFor(() => expect(mocks.rows).toHaveBeenCalledWith('band-1', '2024-12-01', '2026-01-31'));
   });
 
   it('US band: the W-9 tick per musician, who reaches the 1099-NEC threshold, and "not tax advice"', async () => {
@@ -170,6 +170,39 @@ describe('YearEndSheet (plan F7)', () => {
     expect(pack).toContain('Marta C.,Musician,2,250.50,250.00,,USD,Yes,No');
     expect(pack).toContain('1099-NEC threshold for payments made in 2026: $2,000.00');
     expect(pack).toContain('not tax advice');
+  });
+
+  it('the month before and after the year are read to compare, and are in no file and no total', async () => {
+    const wide = parseOverviewRows({
+      gigs: [
+        { id: 'before', title: 'Holiday party', event_date: '2025-12-20', status: 'completed', event_type: 'corporate', currency: 'USD', fee: 900, payment_status: 'paid', paid_on: '2025-12-21' },
+        { id: 'after', title: 'Winter wedding', event_date: '2027-01-16', status: 'confirmed', event_type: 'wedding', currency: 'USD', fee: 800, payment_status: 'pending' },
+      ],
+      payouts: [
+        { event_id: 'before', user_id: 'leo', name: 'Leo M.', status: 'confirmed', fee: 300, paid_at: '2025-12-22T10:00:00Z', paid_on: '2025-12-22' },
+        { event_id: 'after', user_id: 'leo', name: 'Leo M.', status: 'confirmed', fee: 310, paid_at: null },
+      ],
+      deputies: [{ event_id: 'after', deputy_id: 'd-dana', name: 'Dana Ruiz', fee: 220 }],
+      expenses: [{ id: 'x1', event_id: null, date: '2025-12-23', title: 'Strings', category: 'EQUIPMENT', amount: 40 }],
+    });
+    const both = { gigs: [...rows.gigs, ...wide.gigs], payouts: [...rows.payouts, ...wide.payouts], deputies: [...rows.deputies, ...wide.deputies], expenses: [...rows.expenses, ...wide.expenses] };
+    const files = async (data: typeof rows) => {
+      mocks.share.mockClear();
+      mocks.rows.mockResolvedValue({ data, missing: false, error: null });
+      open();
+      await screen.findByTestId('year-end-us-note');
+      const seen = screen.getByTestId('year-end-sheet').textContent;
+      const out: string[] = [];
+      for (const button of [screen.getByTestId('export-income'), screen.getByTestId('export-expenses'), screen.getByTestId('export-payouts'), screen.getByRole('button', { name: 'Year-end totals (CSV)' })]) {
+        fireEvent.click(button);
+        await waitFor(() => expect(mocks.share).toHaveBeenCalledTimes(out.length + 1));
+        await waitFor(() => expect(button).not.toBeDisabled());
+        out.push(await textOf(mocks.share.mock.calls[out.length][0]));
+      }
+      cleanup();
+      return [seen, ...out];
+    };
+    expect(await files(both)).toEqual(await files(rows));
   });
 
   // Block 7 review H1 (180): a gig saved in euros in a dollar band was added into the dollars.
