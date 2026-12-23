@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
-import { clearSpot, lightSpot, useSpotAsk, useSpotLoaded, type SpotAsk, type SpotKind } from '@/lib/spotlight';
+import { clearSpot, lightSpot, useSpotAsk, useSpotLoaded, usesKeys, type SpotAsk, type SpotKind, type SpotLoaded } from '@/lib/spotlight';
 
 /** The spots of a gig's or rehearsal's page (src/lib/spotlight.ts). */
 const KINDS = ['answer', 'todo', 'lineup', 'sub', 'details', 'notes', 'sessionNotes', 'rider', 'stage', 'readiness', 'setlist', 'fee', 'payout'] as const satisfies readonly SpotKind[];
@@ -80,7 +80,7 @@ const ownFrame = (e: SyntheticEvent<HTMLElement>) => e.currentTarget.removeAttri
  */
 export const oneFrame = {
   onFocus: ({ currentTarget: list }: SyntheticEvent<HTMLElement>) =>
-    queueMicrotask(() => list.toggleAttribute('data-spot-quiet', !!list.querySelector('[data-spotlight]'))),
+    queueMicrotask(() => list.toggleAttribute('data-spot-quiet', !usesKeys() && !!list.querySelector('[data-spotlight]'))),
   onKeyDown: ownFrame,
   onKeyUp: ownFrame,
   onBlur: ownFrame,
@@ -98,7 +98,7 @@ const ON_EVENT: readonly SpotKind[] = ['answer', 'details', 'notes', 'stage'];
  * section lit while it says "Loading" would be dark again when its content comes), and
  * on a page that was already open, what the notification is about was read again.
  */
-export function useEventSpotsReady(eventId: string | null | undefined, settled: boolean, read: (ask: SpotAsk) => unknown): { ready: boolean; read: boolean } {
+export function useEventSpotsReady(eventId: string | null | undefined, settled: boolean, read: (ask: SpotAsk) => unknown): { ready: boolean; read: boolean; failed: boolean } {
   const [late, setLate] = useState(false);
   useEffect(() => {
     setLate(false);
@@ -111,6 +111,8 @@ export function useEventSpotsReady(eventId: string | null | undefined, settled: 
   const [fresh, setFresh] = useState(0);
   /** The ask whose read landed: only then what isn't there is gone. */
   const [landed, setLanded] = useState(0);
+  /** The ask whose read failed. */
+  const [failed, setFailed] = useState(0);
   /** The event whose page was all there once: it is an open page from then on, also while something on it is read again. */
   const opened = useRef<string | null>(null);
   if (settled && eventId) opened.current = eventId;
@@ -130,16 +132,17 @@ export function useEventSpotsReady(eventId: string | null | undefined, settled: 
     }
     // Slow: what is here may be lit meanwhile.
     const timer = window.setTimeout(done, SETTLE_MS);
-    Promise.resolve(again(asked)).then((ok) => {
-      if (live && ok !== false) setLanded(at);
+    const end = (ok: unknown) => {
+      if (live) (ok === false ? setFailed : setLanded)(at);
       done();
-    }, done);
+    };
+    Promise.resolve(again(asked)).then(end, () => end(false));
     return () => {
       live = false;
       window.clearTimeout(timer);
     };
   }, [at]);
-  return { ready: (settled || late) && (!at || fresh === at), read: landed === at };
+  return { ready: (settled || late) && (!at || fresh === at), read: landed === at, failed: !!at && failed === at };
 }
 
 /**
@@ -147,36 +150,40 @@ export function useEventSpotsReady(eventId: string | null | undefined, settled: 
  * Finding and lighting it is spotlight.ts. A component of its own, since EventDetail
  * returns early above, where no hook may follow.
  */
-export function EventSpots({ eventId, ready, read, state, loaded, shown, onGo }: {
+export function EventSpots({ eventId, ready, read, failed, state, loaded, shown, onGo }: {
   eventId?: string | null;
   /** useEventSpotsReady: nothing is opened, or called gone, before. */
   ready: boolean;
   /** useEventSpotsReady: what was asked for was read, so what isn't there is gone. */
   read: boolean;
+  /** useEventSpotsReady: it could not be read. What is here is all there is. */
+  failed: boolean;
   state: EventSpotState;
-  /** Read from the server: what is asked for and isn't there is gone. */
-  loaded: { answer: boolean; lineup: boolean; subs: boolean; todos: boolean; rider: boolean; readiness: boolean };
+  /** Read from the server: what is asked for and isn't there is gone. 'failed': it could not be read. */
+  loaded: { answer: boolean; lineup: SpotLoaded; subs: SpotLoaded; todos: SpotLoaded; rider: SpotLoaded; readiness: SpotLoaded };
   /** What is open now. */
   shown: { tab: string | null; sheet: string | null; rider: boolean };
   onGo: (place: EventSpotPlace) => void;
 }): null {
   const ask = useSpotAsk(KINDS, eventId);
   const sure = ready && read;
-  useSpotLoaded('lineup', sure && loaded.lineup, eventId);
-  useSpotLoaded('payout', sure && loaded.lineup, eventId);
-  useSpotLoaded('fee', sure && loaded.lineup, eventId);
+  /** What this page says of a list: nothing before its own read ended. */
+  const says = (list: SpotLoaded): SpotLoaded => (sure ? list : ready && failed && 'failed');
+  useSpotLoaded('lineup', says(loaded.lineup), eventId);
+  useSpotLoaded('payout', says(loaded.lineup), eventId);
+  useSpotLoaded('fee', says(loaded.lineup), eventId);
   // Their rows are only where a sub can still be asked.
-  useSpotLoaded('sub', sure && loaded.subs && state.canFindSub, eventId);
-  useSpotLoaded('todo', sure && loaded.todos, eventId);
+  useSpotLoaded('sub', state.canFindSub && says(loaded.subs), eventId);
+  useSpotLoaded('todo', says(loaded.todos), eventId);
   // Never gone: a night I said yes to, a gig that is over or cancelled has nothing to answer (its date is lit).
   useSpotLoaded('answer', false, eventId);
-  useSpotLoaded('details', sure, eventId);
-  useSpotLoaded('notes', sure, eventId);
-  useSpotLoaded('sessionNotes', sure, eventId);
-  useSpotLoaded('rider', sure && loaded.rider, eventId);
-  useSpotLoaded('stage', sure, eventId);
-  useSpotLoaded('setlist', sure, eventId);
-  useSpotLoaded('readiness', sure && loaded.readiness, eventId);
+  useSpotLoaded('details', says(true), eventId);
+  useSpotLoaded('notes', says(true), eventId);
+  useSpotLoaded('sessionNotes', says(true), eventId);
+  useSpotLoaded('rider', says(loaded.rider), eventId);
+  useSpotLoaded('stage', says(true), eventId);
+  useSpotLoaded('setlist', says(true), eventId);
+  useSpotLoaded('readiness', says(loaded.readiness), eventId);
 
   const go = useRef(onGo);
   go.current = onGo;
@@ -237,15 +244,18 @@ export function EventSpots({ eventId, ready, read, state, loaded, shown, onGo }:
         ? `[data-spot="payout"][data-spot-id="${state.me}"]`
         : ask.kind === 'sub' && !state.canFindSub
           ? `[data-spot-scope="${eventId}"] [data-spot="lineup"]:not([data-spot-id])`
-          : ask.kind === 'answer' && sure && loaded.answer
-            ? `[data-spot-scope="${eventId}"]:not(:has([data-spot="answer"])) [data-spot="details"][data-spot-part="date"]`
+          : ask.kind === 'answer' && (sure || (ready && failed)) && loaded.answer
+            ? `[data-spot-scope="${eventId}"] [data-spot="details"][data-spot-part="date"]`
             : null;
+  const toAnswer = ask?.kind === 'answer';
   useEffect(() => {
     if (!at || !direct) return;
     let top: number | null = null;
     const look = window.setInterval(() => {
       // A pop-up is over the page: not before it is closed (as spotlight.ts).
       if (popupUp()) return;
+      // Something to answer after all: that is what is lit. (Not in the selector: older phones have no :has.)
+      if (toAnswer && document.querySelector(`[data-spot-scope="${eventId}"] [data-spot="answer"]`)) return;
       const el = [...document.querySelectorAll<HTMLElement>(direct)].find((e) => typeof e.checkVisibility !== 'function' || e.checkVisibility());
       if (!el) return;
       // Once its page or sheet has slid in.
@@ -254,6 +264,6 @@ export function EventSpots({ eventId, ready, read, state, loaded, shown, onGo }:
       top = now;
     }, 100);
     return () => window.clearInterval(look);
-  }, [at, direct]);
+  }, [at, direct, toAnswer, eventId]);
   return null;
 }
