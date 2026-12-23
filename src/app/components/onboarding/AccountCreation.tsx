@@ -18,7 +18,7 @@ import { useOnboarding } from '@/lib/OnboardingContext';
 import { FormError, Kicker, OrDivider, PillButton, PillField } from '@/app/components/bw/Form';
 import { WizardTop, wizardStep } from './OnboardingChrome';
 import { ConfirmEmailCode } from './ConfirmEmailCode';
-import { LegalSheet, legalUrl, type LegalDoc } from '@/app/components/legal/LegalSheet';
+import { AcceptTerms } from './AcceptTerms';
 import { useT } from '@/lib/i18n';
 
 interface AccountCreationProps {
@@ -52,7 +52,6 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -333,19 +332,7 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
           >
             {t('Continue')}
           </PillButton>
-          <p className="bw-body-sm text-muted-foreground">
-            {/* The two links sit inside the sentence: split it around their placeholders. */}
-            {t('By continuing you accept the {terms} and {privacy}.').split(/(\{terms\}|\{privacy\})/).map((part, i) =>
-              part === '{terms}' ? (
-                <a key={i} href={legalUrl('terms')} onClick={(e) => { e.preventDefault(); setLegalDoc('terms'); }} className="text-foreground underline underline-offset-4">{t('Terms')}</a>
-              ) : part === '{privacy}' ? (
-                <a key={i} href={legalUrl('privacy')} onClick={(e) => { e.preventDefault(); setLegalDoc('privacy'); }} className="text-foreground underline underline-offset-4">{t('Privacy Policy')}</a>
-              ) : (
-                <React.Fragment key={i}>{part}</React.Fragment>
-              ),
-            )}
-            <LegalSheet doc={legalDoc} onClose={() => setLegalDoc(null)} />
-          </p>
+          <AcceptTerms />
       </div>
     </div>
   );

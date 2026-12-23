@@ -1,3 +1,4 @@
+import { chatsGone } from '@/lib/chatsGone';
 import { supabase, getSafeUser } from '../supabase';
 import type {
   Quote as AppQuote,
@@ -652,11 +653,14 @@ export const deleteQuote = async (quoteId: string): Promise<{ error: Error | nul
     // A gig on hold made for it whose reply was lost: nothing points at it, only its id kept here.
     await sweepHoldsBriefly();
     const byId = heldId
-      ? await supabase.from('events').delete().eq('id', heldId).eq('status', 'tentative')
-      : { error: null };
+      ? await supabase.from('events').delete().eq('id', heldId).eq('status', 'tentative').select('id')
+      : { data: null, error: null };
     if (byId.error) eventError = new Error(byId.error.message);
-    const byQuote = await supabase.from('events').delete().eq('quote_id', quoteId).eq('status', 'tentative');
+    const byQuote = await supabase.from('events').delete().eq('quote_id', quoteId).eq('status', 'tentative').select('id');
     if (byQuote.error && !eventError) eventError = new Error(byQuote.error.message);
+    // The chat of a gig on hold went with it; a confirmed gig stays, and its chat too.
+    const wentToo = [byId.data, byQuote.data].flatMap((rows) => (Array.isArray(rows) ? rows : [])).map((e) => (e as { id: string }).id);
+    if (wentToo.length) chatsGone({ eventIds: wentToo });
     if (eventError) console.warn('[quotes] quote deleted, but its tentative event was not:', eventError);
 
     return { error: null, eventError };

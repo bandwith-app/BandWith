@@ -34,6 +34,8 @@ export interface ChatItem {
   /** Event chats: the event's day (a repeating rehearsal's next one), YYYY-MM-DD. */
   eventDate?: string;
   eventType?: ChatEventKind;
+  /** Event chats: the event itself (deleted, its chat goes with it). */
+  eventId?: string;
   /** Event chats: the event is over (its tile is desaturated). Today never is. */
   eventPast?: boolean;
   lastMessageAt?: Date;

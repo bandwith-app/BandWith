@@ -86,6 +86,9 @@
 -- on Home; a line of its trigger function and of its RPC, and the reminders table),
 -- 307 (owner, Dec 22: what a gig doesn't need; no function: its column, check and grant),
 -- 310 (owner, Dec 22: what is packed for a gig; the table and its two functions, new),
+-- 314 (Dec 23, App Store guideline 1.2: report, block and the words a chat refuses; its two
+-- tables, its functions and triggers, new, and a line of its bw_icon_unread, after 309's,
+-- and of its bw_chat_files_orphans, after 299's),
 -- 247 (ux-gigs 12-15: a gig's estimated guests and performance duration; no function: its two
 -- columns),
 -- 248 (owner L2 12-15: members mark busy days; the table, and a line of its final
@@ -553,6 +556,12 @@ marker(m, f, txt) AS (VALUES
   ('308', 'bw_trg_dispatch_push', '''type'', ''event_task_assigned'','),
   ('310', 'bw_pack_gear', 'ELSE g.packed <> excluded.packed AND g.changed_at <= excluded.changed_at END;'),
   ('310', 'bw_can_pack_gear', 'NOT IN (''declined'', ''dropped_out'', ''removed'')'),
+  ('314', 'bw_block_user', 'PERFORM public.bw_block_tell(auth.uid(), p_user, p_from, p_band_id, p_chat_id);'),
+  ('314', 'bw_block_tell', 'WHERE c.reporter_id = p_blocker AND c.reported_id = p_blocked AND (c.reason = ''block'' OR c.also_blocked)'),
+  ('314', 'bw_chat_file_unsent', 'SELECT NOT public.bw_chat_file_used(p_name, false)'),
+  ('314', 'bw_chat_files_orphans', 'WHERE r.kind = ''message'' AND r.file_ref = o.name AND r.handled_at IS NULL)'),
+  ('314', 'bw_trg_message_words', 'RAISE EXCEPTION ''message_words'' USING ERRCODE = ''23514'', HINT = ''bw_message_words'';'),
+  ('314', 'bw_icon_unread', 'AND NOT EXISTS (SELECT 1 FROM public.user_blocks b WHERE b.blocker_id = p_user AND b.blocked_id = m.sender_id)) u'),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('305', 'bw_trg_event_stays_cancelled', 'IF current_user = ''authenticated'' THEN NEW.status := OLD.status; END IF;'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
@@ -694,7 +703,8 @@ source(m, pr) AS (VALUES
   ('307', '#779'),
   ('308', '#781'),
   ('309', '#781'),
-  ('310', '#781')
+  ('310', '#781'),
+  ('314', '#787')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1336,6 +1346,21 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.gear_kits') AND a.attname = 'id'
                       AND has_column_privilege('authenticated', a.attrelid, a.attnum, 'INSERT')),
           'table event_gear_packed with RLS, no direct writes; bw_gear_packed and bw_pack_gear, signed-in users only; a new gear kit may bring its id'),
+  -- 314 (Dec 23): report, block and the words a chat refuses. Reports and blocks are closed to
+  -- signed-in users (RPCs only), a blocked person's messages are held back by the policy.
+  ('314', to_regprocedure('public.bw_my_blocks()') IS NOT NULL
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_report_content(uuid,text,uuid,text,text,boolean)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_report_content(uuid,text,uuid,text,text,boolean)'), 'EXECUTE'), true)
+          AND EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.content_reports') AND c.relrowsecurity)
+          AND EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.user_blocks') AND c.relrowsecurity)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.content_reports'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.user_blocks'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polname = 'messages_not_from_blocked' AND p.polrelid = to_regclass('public.messages') AND NOT p.polpermissive)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_message_words' AND tg.tgrelid = to_regclass('public.messages'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_00_blocked' AND tg.tgrelid = to_regclass('public.notifications'))
+          AND (SELECT count(*) FROM pg_policies p WHERE p.schemaname = 'storage' AND p.tablename = 'objects'
+                 AND p.policyname IN ('bw_chat_files_select', 'bw_chat_files_delete') AND strpos(p.qual, 'bw_chat_file_unsent') > 0) = 2,
+          'tables user_blocks and content_reports, RLS on and closed to signed-in users; policy messages_not_from_blocked; triggers bw_message_words and bw_notifications_00_blocked; the select and delete policies on chat-files with bw_chat_file_unsent; report and block RPCs, signed-in users only'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

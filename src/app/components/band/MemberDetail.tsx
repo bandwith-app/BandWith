@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import { Copy, Check, Crown, InstrumentIcon, LogOut, Mail, MessageCircle, Phone, Trash2, UserCog, Wallet } from '@/app/components/icons';
+import { Ban, Copy, Check, Crown, Flag, InstrumentIcon, LogOut, Mail, MessageCircle, Phone, Trash2, UserCog, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { DotText, PillButton, PillField } from '@/app/components/bw';
 import { ScreenHeader } from '@/app/components/bw/Screen';
@@ -63,12 +63,16 @@ export const MemberDetail: React.FC<{
   /** Admins: save the band instrument and default fee; throws when it was not saved. */
   onSaveBandDetails?: (details: { instrument: string | null; default_fee: number | null }) => Promise<void>;
   canBeAdmin: boolean;
+  /** Not on the viewer's own page: report this person, block or unblock them. */
+  onReport?: () => void;
+  onBlock?: () => void;
+  onUnblock?: () => void;
   /**
    * Make admin / Message / a rule that said no, on this member (Dec 20
    * feedback 211): shown here, next to the buttons, until the user acts.
    */
   actionError?: { message: string; onRetry?: () => void } | null;
-}> = ({ member, bandId, bandName, viewerId, viewerIsAdmin, initials, onClose, onMessage, onToggleRole, onRemove, onLeave, leaveDeletesBand, onHandOver, onSaveBandDetails, canBeAdmin, actionError }) => {
+}> = ({ member, bandId, bandName, viewerId, viewerIsAdmin, initials, onClose, onMessage, onToggleRole, onRemove, onLeave, leaveDeletesBand, onHandOver, onSaveBandDetails, canBeAdmin, onReport, onBlock, onUnblock, actionError }) => {
   const t = useT();
   const isSelf = !!viewerId && member.user_id === viewerId;
   const canSeeMoney = viewerIsAdmin || isSelf;
@@ -412,6 +416,28 @@ export const MemberDetail: React.FC<{
           <PillButton variant="danger" size="sm" icon={<Trash2 className="w-4 h-4" />} onClick={onRemove}>
             {t('Remove from band')}
           </PillButton>
+        )}
+        {onUnblock && <p className="bw-body-sm text-muted-foreground">{t('You blocked {name}. Their chat messages don’t reach you.', { name })}</p>}
+        {(onReport || onBlock || onUnblock) && (
+          <div className="grid grid-cols-2 gap-2">
+            {onReport && (
+              <PillButton variant="outline" size="sm" className="min-h-11" icon={<Flag className="w-4 h-4" />} aria-label={t('Report {name}', { name })} onClick={onReport}>
+                {t('Report')}
+              </PillButton>
+            )}
+            {(onBlock || onUnblock) && (
+              <PillButton
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                icon={<Ban className="w-4 h-4" />}
+                aria-label={onUnblock ? t('Unblock {name}', { name }) : t('Block {name}', { name })}
+                onClick={onUnblock ?? onBlock}
+              >
+                {onUnblock ? t('Unblock') : t('Block')}
+              </PillButton>
+            )}
+          </div>
         )}
         {onLeave && (
           <PillButton variant="danger" size="sm" icon={leaveDeletesBand ? <Trash2 className="w-4 h-4" /> : <LogOut className="w-4 h-4" />} onClick={onLeave}>

@@ -41,7 +41,7 @@ test('@smoke a band chat shows its people, keeps line breaks, tells who read my 
   await shot(app, 'b7-line-breaks');
 
   // B-6: my message's info.
-  const more = app.page.getByRole('button', { name: new RegExp(`^${app.t('Message options: {text}', { text: 'Load-in' })}`) });
+  const more = app.page.getByRole('button', { name: new RegExp(`^${app.t('Message options: {text}', { text: 'Load-in 5 PM' })}`) });
   await expect(more).toHaveCount(1, { timeout: 15_000 });
   await bubble.hover().catch(() => {});
   await more.click({ force: true });

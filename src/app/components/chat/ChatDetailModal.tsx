@@ -17,6 +17,8 @@ import {
   Lock,
   MoreHorizontal,
   EyeOff,
+  Ban,
+  Flag,
   CheckCheck,
   BellOff,
   Bell,
@@ -32,7 +34,8 @@ import { eventTileStyle, type ChatEventKind } from '@/lib/chatEventLook';
 import { supabase } from '@/lib/supabase';
 import { createChatSync } from '@/lib/chatSync';
 import { onAppResume } from '@/lib/appResume';
-import { getMessages, sendMessage, markChatAsRead, subscribeToChat, subscribeToReceipts, getChatParticipants, removeChatFromList, deleteMessageForEveryone, getChat, receiptFor, readersOf, setChatMuted, chatErrorMessage, isOffTheGig, ACTIVE_MEMBER, ChatSenderChangedError } from '@/lib/services/chats';
+import { chatsGone, onChatsGone } from '@/lib/chatsGone';
+import { getMessages, sendMessage, markChatAsRead, subscribeToChat, subscribeToReceipts, getChatParticipants, removeChatFromList, deleteMessageForEveryone, getChat, receiptFor, readersOf, setChatMuted, chatErrorMessage, isOffTheGig, ACTIVE_MEMBER, ChatSenderChangedError, wordsNotAllowed } from '@/lib/services/chats';
 import type { Message, ChatParticipant, ReceiptStatus } from '@/lib/services/chats';
 import { ReceiptTicks } from '@/app/components/chat/ReceiptTicks';
 import { ChatPeopleSheet, ReadBySheet, type ChatPerson } from '@/app/components/chat/ChatPeopleSheet';
@@ -63,6 +66,10 @@ import { prepareChatPhoto } from '@/lib/chatPhoto';
 import { removeChatFile, uploadChatFile } from '@/lib/services/chatFileStorage';
 import { ChatFileViewer, type ChatFileRef } from '@/app/components/chat/ChatFileViewer';
 import { openLinkInApp } from '@/lib/openLink';
+import { hasBlockedWord } from '@/lib/chatWords';
+import { BLOCKS_CHANGED, useBlockedIds } from '@/lib/blockedPeople';
+import { openBlock, openReport } from '@/lib/moderation';
+import { useBlockActions } from '@/app/components/moderation/ModerationHost';
 
 /**
  * Chat keyboard: it stays up while you read and tap around the chat. It
@@ -113,8 +120,12 @@ interface ChatDetailModalProps {
     eventPast?: boolean;
     /** Band of a direct or event chat, shown when the user is in several. */
     bandLabel?: string;
+    /** Event chats opened from the list: its event. */
+    eventId?: string;
   };
   onClose: () => void;
+  /** The chat is no longer there: it closes, said in words. `deleted`: its event is known to be deleted. */
+  onGone?: (deleted: boolean) => void;
   /** Opens the chat's event (the pinned strip of an event chat). */
   onOpenEvent?: (eventId: string) => void;
   /**
@@ -189,7 +200,7 @@ const renderMessageContent = (content: string, isMe: boolean, names: string[]) =
   );
 };
 
-export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose, onOpenEvent, focusMessage }) => {
+export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose, onGone, onOpenEvent, focusMessage }) => {
   const { user } = useAuth();
   const t = useT();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -398,6 +409,30 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       setDeleteError(t('Could not remove the chat. Try again.'));
     }
   };
+
+  // The event of this chat was deleted, here or by somebody else: the chat went
+  // with it, so this screen closes instead of an empty thread.
+  const openEventIdRef = useRef<string | undefined>(undefined);
+  openEventIdRef.current = eventContext?.id ?? chat.eventId;
+  const closeGoneRef = useRef<(deleted: boolean) => void>(onClose);
+  closeGoneRef.current = onGone ?? onClose;
+  useEffect(() => onChatsGone((gone) => {
+    if (openEventIdRef.current && gone.eventIds?.includes(openEventIdRef.current)) closeGoneRef.current(true);
+  }), []);
+
+  // Who I blocked: nothing of theirs shows, and a direct chat with them only offers Unblock.
+  const blockedIds = useBlockedIds(user?.id);
+  const { unblock } = useBlockActions(user?.id);
+  const [unblocking, setUnblocking] = useState(false);
+  useEffect(() => {
+    // Blocked: their quote in the composer goes. Unblocked: their messages come back.
+    const onChange = () => {
+      setReplyingTo(null);
+      void loadMessagesRef.current();
+    };
+    window.addEventListener(BLOCKS_CHANGED, onChange);
+    return () => window.removeEventListener(BLOCKS_CHANGED, onChange);
+  }, []);
 
   /** Your own saved message: one more thing to do than reply (B-2). */
   const canErase = (m: Message) => m.sender_id === user?.id && canReplyTo(m);
@@ -682,11 +717,23 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     // The channel joined again (reconnect, app back from the background):
     // ask again, a band or gig may have dropped this account meanwhile
     // (Claude #291 r5).
+    const notFound = async () => {
+      // Off the list either way. Its event isn't there for me either: nothing to
+      // show, so it closes. The answer is the same for an event deleted and one
+      // I can't see any more (left the band, a private quote again): the words
+      // say neither.
+      const eventId = openEventIdRef.current;
+      const ev = eventId ? await supabase.from('events').select('id').eq('id', eventId).maybeSingle() : null;
+      if (!live()) return;
+      chatsGone({ chatIds: [id] });
+      if (ev && !ev.error && !ev.data) closeGoneRef.current(false);
+      else answered({ permitted: false, reason: 'You no longer have access to this chat.' });
+    };
     const recheck = async () => {
       const { data: again, error: againError } = await getChat(id);
       if (!live()) return;
       if (!again && (againError as { code?: string } | null)?.code === 'PGRST116') {
-        answered({ permitted: false, reason: 'You no longer have access to this chat.' });
+        await notFound();
         return;
       }
       if (again) await checkPermission(again);
@@ -699,7 +746,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       // Not found for this user (left the band, dropped from the gig, another
       // account's push): say so instead of a composer that can't send.
       if (!fullChat && (chatError as { code?: string } | null)?.code === 'PGRST116') {
-        answered({ permitted: false, reason: 'You no longer have access to this chat.' });
+        await notFound();
         return;
       }
       if (!fullChat) {
@@ -979,6 +1026,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     if (focusPendingRef.current) void jumpToFocus(id, data ?? []);
   };
 
+  const loadMessagesRef = useRef(loadMessages);
+  loadMessagesRef.current = loadMessages;
+
   // A search result (feedback 12-20 #227): the chat opens AT that message,
   // older pages loaded as needed (up to 40 pages back), highlighted; never at
   // the end. A message no longer there (deleted, cleared): the end, as before.
@@ -1175,7 +1225,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         // r7 B7). A hiccup with the composer on screen and empty: back there.
         // Never once the chat was closed (Codex 11-22): there is no composer,
         // so it is kept as "Not sent" below, not dropped.
-        if (mountedRef.current && !isRefusal(error) && canTextRef.current && !draftRef.current.trim() && !replyingToRef.current) {
+        if (mountedRef.current && (!isRefusal(error) || (error as { words?: boolean }).words) && canTextRef.current && !draftRef.current.trim() && !replyingToRef.current) {
           // Nothing new typed: the text goes back into the composer.
           setMessages(prev => prev.filter(m => m.id !== pending.id));
           setNewMessage(pending.content);
@@ -1269,6 +1319,12 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     if (!chat.id || chat.id === 'undefined' || chat.id === 'null') return;
 
     const messageText = newMessage.trim();
+    // Said before anything is sent; the text stays in the box to change.
+    if (hasBlockedWord(messageText)) {
+      setSendError(wordsNotAllowed('text'));
+      inputRef.current?.focus();
+      return;
+    }
     const replyToMessage = replyingTo;
     setLinkMode(false);
     setNewMessage('');
@@ -1375,6 +1431,11 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     let uploaded = again?.uploaded ?? false;
     const retry = (): FileRetry => ({ file, clientId, path, uploaded });
     const name = chatFileName(file.name);
+    if (hasBlockedWord(name)) {
+      if (onScreen()) setFileError({ text: wordsNotAllowed('file') });
+      else showAppToast(t('Couldn’t send {name}.', { name }), 'error');
+      return;
+    }
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       if (onScreen()) setFileError({ text: t('No connection. Try again when you’re back online.'), retry: retry() });
       else showAppToast(t('Couldn’t send {name}.', { name }), 'error');
@@ -1509,7 +1570,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     return groups;
   };
 
-  const messageGroups = groupMessagesByDate(messages);
+  const messageGroups = groupMessagesByDate(blockedIds.size ? messages.filter((m) => !m.sender_id || !blockedIds.has(m.sender_id)) : messages);
   const chatTypeLabel = chatType === 'direct' ? t('DM') : chatType === 'band' ? t('BAND') : t('EVENT');
   // Group chats: "N members · N online". Online comes from realtime presence and is
   // only shown once presence has synced (our own id is tracked) and participants are loaded.
@@ -1550,6 +1611,24 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const EventIcon = EVENT_ICON[eventKind];
   const eventTile = eventTileStyle({ kind: eventKind, past: !!chat.eventPast });
   const displayTitle = toTitleCase(chatName || (chat.name && chat.name !== 'New Chat' ? chat.name : '') || (chatType === 'direct' ? t('Member') : chatType === 'band' ? t('Band Chat') : t('Event Chat')));
+
+  // A direct chat's other person: Block here too, and Unblock when they are blocked.
+  const directId = chatType === 'direct' ? otherParticipants[0]?.user_id : undefined;
+  const directWith = directId ? { id: directId, name: displayTitle } : null;
+  const directBlocked = !!directId && blockedIds.has(directId);
+  const unblockDirect = async () => {
+    if (!directWith || unblocking) return;
+    setUnblocking(true);
+    const problem = await unblock(directWith);
+    setUnblocking(false);
+    if (problem) showAppToast(problem, 'error');
+  };
+  const reportMessage = (m: Message) =>
+    openReport({
+      kind: 'message',
+      id: m.id,
+      person: m.sender_id ? { id: m.sender_id, name: authorName(m.sender_id, m.sender, t('Member'), t('Former member')) } : null,
+    });
 
   return (
     <motion.div
@@ -1688,6 +1767,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           muted
             ? { key: 'unmute', label: t('Unmute this chat'), icon: <Bell />, onSelect: () => void toggleMuted(false) }
             : { key: 'mute', label: t('Mute this chat'), hint: t('No sound for its messages. Mentions still notify you.'), icon: <BellOff />, onSelect: () => void toggleMuted(true) },
+          ...(directWith ? [directBlocked
+            ? { key: 'unblock', label: t('Unblock {name}', { name: directWith.name }), icon: <Ban />, onSelect: () => void unblockDirect() }
+            : { key: 'block', label: t('Block {name}', { name: directWith.name }), icon: <Ban />, onSelect: () => openBlock(directWith, { from: 'chat', chatId: chat.id }) }] : []),
           { key: 'remove', label: t('Remove from my list'), hint: t('Others keep every message'), icon: <EyeOff />, onSelect: () => setShowDeleteConfirm(true) },
         ]}
       />
@@ -1719,8 +1801,10 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         zIndex={101}
         actions={messageMenu ? [
           { key: 'reply', label: t('Reply'), icon: <Reply />, onSelect: () => handleReply(messageMenu) },
+          ...(messageMenu.sender_id !== user?.id ? [{ key: 'report', label: t('Report'), icon: <Flag />, onSelect: () => reportMessage(messageMenu) }] : [
           ...(isGroup && !messageMenu.id.startsWith('temp-') ? [{ key: 'info', label: t('Message info'), hint: t('Read by {count} of {total}', { ...readCount(messageMenu) }), icon: <CheckCheck />, onSelect: () => setReadByTarget(messageMenu) }] : []),
           { key: 'erase', label: t('Delete for everyone'), icon: <Trash2 />, danger: true, onSelect: () => setEraseTarget(messageMenu) },
+          ]),
         ] : []}
       />
 
@@ -1823,8 +1907,22 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
                 {group.messages.map((message) => {
                   const isMe = message.sender_id === user?.id;
-                  const replyTo = message.reply_to;
+                  // What a blocked person wrote isn't quoted either.
+                  const replyTo = message.reply_to?.sender_id && blockedIds.has(message.reply_to.sender_id) ? undefined : message.reply_to;
 
+                  // Mouse, keyboard and VoiceOver: what holding the bubble opens. Your own: Reply, Delete
+                  // for everyone (B-2); somebody else's: Reply, Report.
+                  const moreButton = canReplyTo(message) && (
+                    <button
+                      type="button"
+                      onClick={() => setMessageMenu(message)}
+                      aria-label={t('Message options: {text}', { text: firstWords(message.content) })}
+                      aria-haspopup="dialog"
+                      className="relative after:absolute after:-inset-1.5 after:content-[''] opacity-0 group-hover:opacity-100 focus:opacity-100 w-8 h-8 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground flex items-center justify-center transition-opacity active:scale-90 self-center shrink-0 cursor-pointer"
+                    >
+                      <MoreHorizontal className="w-3.5 h-3.5" />
+                    </button>
+                  );
                   const replyButton = canReplyTo(message) && (
                     <button
                       type="button"
@@ -1861,17 +1959,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                       )}
                     >
                       {/* Mouse and keyboard: your own message's More (Reply / Delete for everyone, B-2). */}
-                      {isMe && canErase(message) && (
-                        <button
-                          type="button"
-                          onClick={() => setMessageMenu(message)}
-                          aria-label={t('Message options: {text}', { text: firstWords(message.content) })}
-                          aria-haspopup="dialog"
-                          className="relative after:absolute after:-inset-1.5 after:content-[''] opacity-0 group-hover:opacity-100 focus:opacity-100 w-8 h-8 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground flex items-center justify-center transition-opacity active:scale-90 self-center shrink-0 cursor-pointer"
-                        >
-                          <MoreHorizontal className="w-3.5 h-3.5" />
-                        </button>
-                      )}
+                      {isMe && moreButton}
                       {/* Reply button for sent messages */}
                       {isMe && replyButton}
 
@@ -1886,13 +1974,12 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                           </p>
                         )}
 
-                        <HoldToReply
-                          enabled={touchReply && canReplyTo(message)}
-                          onReply={() => {
+                        <HoldForMenu
+                          enabled={canReplyTo(message)}
+                          touch={touchReply}
+                          onHold={() => {
                             haptic.tap();
-                            // Your own message: Reply or Delete for everyone (B-2).
-                            if (canErase(message)) setMessageMenu(message);
-                            else handleReply(message);
+                            setMessageMenu(message);
                           }}
                           className={cn(
                           "flex flex-col gap-2 px-4 py-3 rounded-[20px] max-w-full",
@@ -1920,7 +2007,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                               {renderMessageContent(message.content, isMe, mentionNames)}
                             </p>
                           )}
-                        </HoldToReply>
+                        </HoldForMenu>
 
                         {/* Not sent: Try again / Delete are 44 px touch targets (Claude review #291 r4). */}
                         {message.failed ? (
@@ -1957,8 +2044,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                         )}
                       </div>
 
-                      {/* Reply button for received messages */}
-                      {!isMe && replyButton}
+                      {/* Received messages: Reply (on touch it is in the menu, and a swipe away) and More. */}
+                      {!isMe && !touchReply && replyButton}
+                      {!isMe && moreButton}
                     </motion.div>
                   );
                 })}
@@ -1979,7 +2067,14 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         className="bg-background flex-shrink-0"
         style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
       >
-        {!canText ? (
+        {directBlocked && directWith ? (
+          <div className="px-4 pt-3 flex flex-wrap items-center justify-center gap-3">
+            <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{t('You blocked {name}.', { name: directWith.name })}</span>
+            <PillButton variant="outline" size="sm" fullWidth={false} className="min-h-11" loading={unblocking} onClick={() => void unblockDirect()}>
+              {t('Unblock')}
+            </PillButton>
+          </div>
+        ) : !canText ? (
           <div className="px-4 pt-3 flex items-center justify-center">
             <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-card text-muted-foreground">
               <Lock className="w-3.5 h-3.5 shrink-0" />
@@ -2293,18 +2388,30 @@ const ChatEventStrip: React.FC<{ context: ChatEventContext; onOpen?: () => void 
 };
 
 /**
- * A message bubble you can hold to reply (Part U · U1.6, touch screens; the
- * swipe stays). Holding never opens the system's text menu on the bubble.
+ * A message bubble you can hold (touch) or right-click (mouse) for what can
+ * be done with it: Reply, Report or Delete for everyone. A swipe still replies
+ * at once. Holding never opens the system's text menu on the bubble; with a
+ * mouse, text that is selected keeps the browser's own menu (Copy).
  */
-const HoldToReply: React.FC<{ enabled: boolean; onReply: () => void; className?: string; children: React.ReactNode }> = ({
+const HoldForMenu: React.FC<{ enabled: boolean; touch: boolean; onHold: () => void; className?: string; children: React.ReactNode }> = ({
   enabled,
-  onReply,
+  touch,
+  onHold,
   className,
   children,
 }) => {
-  const press = useLongPress(onReply, { enabled });
+  const press = useLongPress(onHold, { enabled: enabled && touch });
+  const mouse = enabled && !touch
+    ? {
+        onContextMenu: (e: React.MouseEvent) => {
+          if (window.getSelection()?.toString()) return;
+          e.preventDefault();
+          onHold();
+        },
+      }
+    : {};
   return (
-    <div {...press} data-hold-reply={enabled ? '' : undefined} className={cn(className, enabled && '[-webkit-touch-callout:none]')}>
+    <div {...press} {...mouse} data-hold-reply={enabled && touch ? '' : undefined} className={cn(className, enabled && touch && '[-webkit-touch-callout:none]')}>
       {children}
     </div>
   );
