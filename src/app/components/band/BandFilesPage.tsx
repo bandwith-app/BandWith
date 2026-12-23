@@ -10,7 +10,8 @@ import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { FileText, Flag, Folder, Pencil, Trash2, Upload } from '@/app/components/icons';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useT } from '@/lib/i18n';
-import { openReport } from '@/lib/moderation';
+import { openReport, type Person } from '@/lib/moderation';
+import { personName } from '@/lib/personName';
 import { lastSyncedAt } from '@/lib/lastSynced';
 import { RefusedError, useSaveAction } from '@/lib/saveAction';
 import { useSystemBack } from '@/lib/backStack';
@@ -68,6 +69,12 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
   const bandName = band?.bands?.find((b) => b.id === bandId)?.name ?? band?.selectedBand?.name;
   const role = band?.bands?.find((b) => b.id === bandId)?.user_role ?? (band?.selectedBand?.id === bandId ? band?.selectedBand?.user_role : undefined);
   const isAdmin = role === 'admin';
+  // Who added a file, for "Also block" in its report; none once they left the band.
+  const people = band?.bands?.find((b) => b.id === bandId)?.members;
+  const addedBy = (f: BandFile): Person | null => {
+    const m = f.uploaded_by ? people?.find((x) => x.user_id === f.uploaded_by) : undefined;
+    return m ? { id: m.user_id, name: personName(m.profile, t('Member')) } : null;
+  };
   const online = useOnline();
   const [files, setFiles] = useState<BandFile[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -324,7 +331,7 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
                         className="w-11 h-11 inline-flex items-center justify-center rounded-full"
                         aria-label={t('Report {name}', { name: f.name })}
                         aria-haspopup="dialog"
-                        onClick={() => openReport({ kind: 'band_file', id: f.id })}
+                        onClick={() => openReport({ kind: 'band_file', id: f.id, person: addedBy(f) })}
                       >
                         <Flag className="w-5 h-5" aria-hidden />
                       </button>

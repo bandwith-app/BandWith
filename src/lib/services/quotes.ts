@@ -1,3 +1,4 @@
+import { chatsGone } from '@/lib/chatsGone';
 import { supabase, getSafeUser } from '../supabase';
 import type {
   Quote as AppQuote,
@@ -657,6 +658,8 @@ export const deleteQuote = async (quoteId: string): Promise<{ error: Error | nul
     if (byId.error) eventError = new Error(byId.error.message);
     const byQuote = await supabase.from('events').delete().eq('quote_id', quoteId).eq('status', 'tentative');
     if (byQuote.error && !eventError) eventError = new Error(byQuote.error.message);
+    // The gig on hold went with it, and its chat with the gig.
+    chatsGone(heldId ? { eventIds: [heldId] } : {});
     if (eventError) console.warn('[quotes] quote deleted, but its tentative event was not:', eventError);
 
     return { error: null, eventError };

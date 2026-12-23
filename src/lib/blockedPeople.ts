@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { onDeviceAccountChange } from '@/lib/deviceAccount';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -30,6 +31,15 @@ const set = (uid: string, next: ReadonlySet<string>) => {
   listeners.forEach((l) => l());
 };
 
+// Another account on this phone starts from nobody.
+onDeviceAccountChange((next) => {
+  if (next === owner) return;
+  turn++;
+  owner = null;
+  ids = NONE;
+  listeners.forEach((l) => l());
+});
+
 /** The list, newest first; throws when it can't be read. */
 export async function getBlockedPeople(): Promise<BlockedPerson[]> {
   const { data, error } = await supabase.rpc('bw_my_blocks');
@@ -43,11 +53,15 @@ export async function getBlockedPeople(): Promise<BlockedPerson[]> {
 
 /** Read again for the chat list. No answer: what was known for this account. Never throws. */
 export async function fetchBlockedIds(uid: string): Promise<ReadonlySet<string>> {
-  if (owner !== uid) set(uid, NONE);
-  const mine = ++turn;
+  if (owner !== uid) {
+    turn++;
+    set(uid, NONE);
+  }
+  const mine = turn;
   try {
     const next = new Set((await getBlockedPeople()).map((p) => p.id));
-    // A block made, or another account in, while this was asked: the newer wins.
+    // A block made, or another account in, while this was asked: that wins. Two
+    // reads at once are both an answer (the older one never says "nobody").
     if (mine === turn && owner === uid) set(uid, next);
   } catch {
     /* offline, or a database from before 314 */
@@ -74,6 +88,27 @@ export async function unblockPerson(uid: string, person: string): Promise<void> 
   const { error } = await supabase.rpc('bw_unblock_user', { p_user: person });
   if (error) throw error;
   change(uid, person, false);
+}
+
+/** Who I blocked, as known now (no request). */
+export const knownBlockedIds = (uid: string | null | undefined): ReadonlySet<string> => (uid && owner === uid ? ids : NONE);
+
+/**
+ * The chat list without who I blocked, for the copy already on the phone:
+ * their direct chat goes, and so do their last message and the number it
+ * brought. The server's own list says the rest (314 keeps their messages out
+ * of its counts).
+ */
+export function withoutBlocked<C extends {
+  type: string;
+  unread_count: number;
+  last_message?: { sender_id?: string | null } | null;
+  participants?: ReadonlyArray<{ user_id: string }>;
+}>(chats: C[], uid: string | null | undefined, blocked: ReadonlySet<string> = knownBlockedIds(uid)): C[] {
+  if (blocked.size === 0) return chats;
+  return chats
+    .filter((c) => c.type !== 'direct' || !(c.participants ?? []).some((p) => p.user_id !== uid && blocked.has(p.user_id)))
+    .map((c) => (c.last_message?.sender_id && blocked.has(c.last_message.sender_id) ? { ...c, last_message: undefined, unread_count: 0 } : c));
 }
 
 /** Blocked together with a report: the server did it, the app follows. */

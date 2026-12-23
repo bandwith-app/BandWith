@@ -22,6 +22,7 @@ import { eventKindOf, type EventKind } from '@/app/components/bw';
 import { ChatItem, ChatFilterType, toTitleCase } from '@/app/data/chats';
 import { eventTileStyle, type ChatEventKind } from '@/lib/chatEventLook';
 import { searchChatsAndMessages, SearchResult } from '@/lib/services/chats';
+import { useBlockedIds } from '@/lib/blockedPeople';
 import { useRailSearch } from '@/lib/railActions';
 import { SwipeRow } from '@/app/components/bw/SwipeRow';
 import { useT, intlLocale } from '@/lib/i18n';
@@ -172,7 +173,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
     }
   };
 
-  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [foundResults, setSearchResults] = useState<SearchResult[]>([]);
+  // Blocked after the search: what they wrote leaves the results too.
+  const blockedIds = useBlockedIds(userId);
+  const searchResults = blockedIds.size ? foundResults.filter((r) => !r.message_sender_id || !blockedIds.has(r.message_sender_id)) : foundResults;
   const [isSearching, setIsSearching] = useState(false);
   const [showSearchResults, setShowSearchResults] = useState(false);
 

@@ -1,3 +1,4 @@
+import { chatsGone } from '@/lib/chatsGone';
 import { supabase, getSafeUser } from '../supabase';
 import { CHAT_FILES_BUCKET } from '@/lib/chatFiles';
 import { sendPushToUsers } from './notifications';
@@ -1529,6 +1530,12 @@ export const setChatMuted = async (chatId: string, muted: boolean): Promise<{ er
  * with what was written after. Nothing is erased: erasing for everyone is
  * one message at a time, my own only (deleteMessageForEveryone).
  */
+/** The server answered, and this chat isn't there (or is no longer mine to read). A failed read is not that. */
+const isChatGone = async (chatId: string): Promise<boolean> => {
+  const { data, error } = await supabase.from('chats').select('id').eq('id', chatId).maybeSingle();
+  return !error && !data;
+};
+
 export const removeChatFromList = async (
   chatId: string
 ): Promise<{ error: Error | null }> => {
@@ -1546,7 +1553,11 @@ export const removeChatFromList = async (
         },
         { onConflict: 'chat_id,user_id' }
       );
-    if (partError) throw partError;
+    if (partError) {
+      // Deleted meanwhile (its event was): nothing left to remove but the row here.
+      if (!(await isChatGone(chatId))) throw partError;
+      chatsGone({ chatIds: [chatId] });
+    }
 
     return { error: null };
   } catch (error: any) {
@@ -1736,6 +1747,7 @@ export interface SearchResult {
   message_id?: string;
   message_content?: string;
   message_sender?: string;
+  message_sender_id?: string | null;
   message_date?: string;
   participant_name?: string;
   match_text: string;
@@ -1832,6 +1844,7 @@ export const searchChatsAndMessages = async (
           message_id: msg.id,
           message_content: msg.content,
           message_sender: msg.sender_id === user.id ? t('You') : !msg.sender_id ? t('Former member') : senders.get(msg.sender_id) || t('Unknown'),
+          message_sender_id: msg.sender_id,
           message_date: msg.created_at,
           match_text: msg.content,
         });

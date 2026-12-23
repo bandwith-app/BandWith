@@ -10,7 +10,9 @@ const load = async () => {
 };
 const list = (...ids: string[]) => ({ data: ids.map((id) => ({ user_id: id, full_name: 'Jonah P.', avatar_url: null })), error: null });
 
-beforeEach(() => rpc.mockReset());
+beforeEach(() => {
+  rpc.mockReset();
+});
 
 describe('who I blocked', () => {
   it('a failed read keeps what was known, and never breaks the chat list', async () => {
@@ -38,6 +40,18 @@ describe('who I blocked', () => {
     await m.blockPerson('me', 'u2');
     answer(list());
     expect([...(await reading)]).toEqual(['u2']);
+  });
+
+  it('two reads at once: the older one never answers "nobody"', async () => {
+    const m = await load();
+    const answers: Array<(v: unknown) => void> = [];
+    rpc.mockImplementation(() => new Promise((r) => { answers.push(r); }));
+    const first = m.fetchBlockedIds('me');
+    const second = m.fetchBlockedIds('me');
+    answers[0](list('u1'));
+    expect([...(await first)]).toEqual(['u1']);
+    answers[1](list('u1'));
+    expect([...(await second)]).toEqual(['u1']);
   });
 
   it('screens follow a block and an unblock, and the lists are told', async () => {

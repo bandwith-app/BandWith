@@ -372,13 +372,25 @@ DECLARE
   v_ref text;
   v_at timestamptz;
   v_block boolean := coalesce(p_block, false);
+  v_old content_reports;
 BEGIN
   IF v_me IS NULL THEN
     RAISE EXCEPTION 'Not authenticated' USING ERRCODE = '28000';
   END IF;
-  -- Sent again after a lost answer: the same report. Somebody else's id is no answer.
-  IF EXISTS (SELECT 1 FROM content_reports c WHERE c.id = p_id AND c.reporter_id = v_me) THEN
-    RETURN (SELECT jsonb_build_object('id', c.id, 'blocked', c.also_blocked) FROM content_reports c WHERE c.id = p_id);
+  -- Sent again after a lost answer: the same report, with what was changed
+  -- meanwhile ("Also block" too). Somebody else's id is no answer.
+  SELECT * INTO v_old FROM content_reports c WHERE c.id = p_id AND c.reporter_id = v_me FOR UPDATE;
+  IF FOUND THEN
+    v_block := v_block AND v_old.reported_id IS NOT NULL;
+    IF v_block THEN
+      PERFORM public.bw_block_apply(v_me, v_old.reported_id);
+    END IF;
+    UPDATE content_reports c
+       SET reason = coalesce(p_reason, c.reason),
+           note = coalesce(nullif(left(btrim(coalesce(p_note, '')), 1000), ''), c.note),
+           also_blocked = c.also_blocked OR v_block
+     WHERE c.id = p_id;
+    RETURN jsonb_build_object('id', p_id, 'blocked', v_old.also_blocked OR v_block);
   END IF;
   IF p_id IS NULL OR p_content_id IS NULL OR p_kind IS NULL OR p_reason IS NULL THEN
     RAISE EXCEPTION 'report_incomplete' USING ERRCODE = '22004';
@@ -395,7 +407,9 @@ BEGIN
       FROM messages m JOIN chats c ON c.id = m.chat_id
      WHERE m.id = p_content_id
        AND m.chat_id = ANY (public.bw_my_chat_ids())
-       AND NOT (m.chat_id = ANY (public.bw_hidden_quote_chat_ids()));
+       AND NOT (m.chat_id = ANY (public.bw_hidden_quote_chat_ids()))
+       -- What was written while the gig was a private quote (178's rule).
+       AND NOT coalesce(m.created_at <@ ((public.bw_quote_chat_cutoffs() ->> m.chat_id::text)::tstzmultirange), false);
   ELSIF p_kind = 'band_file' THEN
     SELECT true, f.uploaded_by, f.band_id, f.name, f.ref, f.created_at
       INTO v_found, v_who, v_band, v_file, v_ref, v_at
@@ -440,6 +454,58 @@ $$;
 REVOKE ALL ON FUNCTION public.bw_report_content(uuid, text, uuid, text, text, boolean) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_report_content(uuid, text, uuid, text, text, boolean) TO authenticated;
 
+-- A reported photo, recording or file stays until the report is dealt with
+-- (handled_at), also when its sender deletes the message, the chat goes or the
+-- account does: 299's two functions with one more condition each. The sender
+-- reads "in use", as for any file a message carries: it says nothing of a report.
+CREATE OR REPLACE FUNCTION public.bw_chat_file_used(p_name text, p_live_only boolean)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  SELECT split_part(coalesce(p_name, ''), '/', 2) IS DISTINCT FROM auth.uid()::text
+      OR EXISTS (
+        SELECT 1 FROM public.messages m
+         WHERE m.file_path = p_name
+           AND (NOT p_live_only OR NOT coalesce(m.deleted, false))
+      )
+      -- 314: or a report nobody has dealt with yet names it.
+      OR (p_live_only AND EXISTS (SELECT 1 FROM public.content_reports r WHERE r.kind = 'message' AND r.file_ref = p_name AND r.handled_at IS NULL))
+$$;
+REVOKE ALL ON FUNCTION public.bw_chat_file_used(text, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_chat_file_used(text, boolean) TO authenticated;
+CREATE OR REPLACE FUNCTION public.bw_chat_files_orphans(p_limit integer DEFAULT 1000, p_after text DEFAULT NULL)
+RETURNS SETOF text
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+BEGIN
+  RETURN QUERY EXECUTE
+    $q$SELECT o.name::text
+         FROM storage.objects o
+        WHERE o.bucket_id = 'chat-files'
+          AND NOT EXISTS (SELECT 1 FROM public.messages m
+                           WHERE m.file_path = o.name AND NOT coalesce(m.deleted, false))
+          AND NOT EXISTS (SELECT 1 FROM public.content_reports r
+                           WHERE r.kind = 'message' AND r.file_ref = o.name AND r.handled_at IS NULL)
+          AND (o.created_at < now() - interval '1 day'
+               OR EXISTS (SELECT 1 FROM public.messages m WHERE m.file_path = o.name)
+               OR NOT EXISTS (SELECT 1 FROM public.chats c WHERE c.id::text = split_part(o.name, '/', 1))
+               OR NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id::text = split_part(o.name, '/', 2)))$q$
+      || public.bw_storage_live_filter()
+      || $q$ AND ($2 IS NULL OR o.name > $2)
+        ORDER BY o.name
+        LIMIT least(greatest(coalesce($1, 1000), 1), 1000)$q$
+    USING p_limit, p_after;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_chat_files_orphans(integer, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.bw_chat_files_orphans(integer, text) TO service_role;
+
 DO $c$
 BEGIN
   IF to_regclass('cron.job') IS NULL THEN
@@ -471,24 +537,24 @@ AS $$
     'porch monkeys',
     -- Italian
     'frocio', 'froci', 'ricchione', 'culattone', 'culattoni', 'sporco negro',
-    'sporca negra', 'sporchi negri', 'negro di merda', 'negra di merda', 'negri di merda', 'muso giallo',
-    'musi gialli', 'ebreo di merda', 'ebrei di merda', 'zingaro di merda', 'zingari di merda', 'terrone di merda',
+    'sporca negra', 'sporchi negri', 'negro di merda', 'negra di merda', 'negri di merda',
+    'ebreo di merda', 'ebrei di merda', 'zingaro di merda', 'zingari di merda', 'terrone di merda',
     'terroni di merda',
     -- Spanish
-    'maricon', 'maricones', 'sudaca', 'sudacas', 'negrata', 'negratas',
-    'negro de mierda', 'negra de mierda', 'negros de mierda', 'moro de mierda', 'moros de mierda', 'judio de mierda',
+    'maricones', 'puto maricon', 'maricon de mierda', 'sudaca', 'sudacas', 'negrata', 'negratas',
+    'moro de mierda', 'moros de mierda', 'judio de mierda',
     'judios de mierda', 'gitano de mierda', 'gitanos de mierda',
     -- French
     'bougnoule', 'bougnoules', 'youpins', 'youpine', 'youpines', 'tarlouze',
     'tarlouzes', 'tafiole', 'tafioles', 'gouine', 'gouines', 'chinetoque',
-    'chinetoques', 'niakoue', 'niakoues', 'sale arabe', 'sales arabes', 'sale juif',
+    'chinetoques', 'niakoue', 'niakoues', 'sales arabes', 'sale juif',
     'sale juive', 'sales juifs', 'sale negre', 'sales negres', 'sale pede', 'sales pedes',
     -- German
-    'kanake', 'kanaken', 'schwuchtel', 'schwuchteln', 'judensau', 'drecksjude',
+    'schwuchtel', 'schwuchteln', 'judensau', 'drecksjude',
     'drecksjuden', 'drecksneger', 'schlitzauge', 'schlitzaugen', 'untermensch', 'untermenschen',
     -- Portuguese
-    'viados', 'paneleiro', 'paneleiros', 'boiolas', 'travecos', 'preto de merda',
-    'preta de merda', 'pretos de merda', 'macaco de merda', 'macacos de merda', 'judeu de merda', 'judeus de merda',
+    'viados', 'boiolas', 'travecos',
+    'judeu de merda', 'judeus de merda',
     'cigano de merda', 'ciganos de merda'
   ]::text[];
 $$;

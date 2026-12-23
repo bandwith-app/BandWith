@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { openChatTab, openHubPage } from '../support/hub';
 import { cutText, largeText } from '../support/largeText';
-import { escapeRe } from '../support/flows';
+import { escapeRe, eventOption, openEvent, SEED } from '../support/flows';
 
 /**
  * Report, block and the word filter in chat (App Store guideline 1.2,
@@ -90,7 +90,7 @@ test('@smoke block from a person’s card, then unblock in Settings', async ({ a
   }
   await block.click();
   const ask = app.page.getByRole('alertdialog', { name: app.t('Block {name}?', { name: 'Marta C.' }) });
-  await expect(ask).toContainText(app.t('You won’t get their chat messages or their notifications. They aren’t told. Band work stays as it is: lineup, gigs and fees.'));
+  await expect(ask).toContainText(app.t('You won’t see {name}’s messages, in band chats too. They aren’t told. Gigs, lineups and fees stay as they are.', { name: 'Marta C.' }));
   await app.check('block question');
   await ask.getByRole('button', { name: app.t('Block'), exact: true }).click();
   await expect(app.page.getByRole('button', { name: app.t('Unblock {name}', { name: 'Marta C.' }), exact: true })).toBeVisible();
@@ -121,7 +121,8 @@ test('@smoke the direct chat of a blocked person only offers Unblock', async ({ 
   await app.page.getByRole('button', { name: app.t('Options') }).first().click();
   await app.page.getByRole('button', { name: app.t('Block {name}', { name: 'Marta C.' }) }).click();
   await app.page.getByRole('alertdialog').getByRole('button', { name: app.t('Block'), exact: true }).click();
-  await expect(app.page.getByText(app.t('You blocked {name}.', { name: 'Marta C.' })).first()).toBeVisible();
+  // The app never writes two periods in a row ("Marta C..").
+  await expect(app.page.getByText(app.t('You blocked {name}.', { name: 'Marta C' })).first()).toBeVisible();
   await expect(composer(app)).toHaveCount(0);
   await expect(bubble(app, 'Do you have the click track for the new arrangement?')).toHaveCount(0);
   await app.check('direct chat, blocked');
@@ -148,6 +149,26 @@ test('@smoke offline: the report says so and keeps what was typed', async ({ app
   await expect(report(app).getByRole('textbox', { name: app.t('Add a note (optional)') })).toHaveValue('Every day');
   await report(app).getByRole('button', { name: app.t('Send report') }).click();
   await expect(app.page.getByText(app.t('Thanks. We look at every report within 24 hours.'))).toBeVisible();
+});
+
+// Owner, Dec 23 (1.0.36): the event's chat went on the server and stayed in the
+// list, opened onto "No messages yet" and could not be removed.
+test("@smoke a deleted event's chat leaves the list with it", async ({ app }) => {
+  await openChatTab(app);
+  await expect(chatItem(app, SEED.gigToday)).toBeVisible();
+  await openEvent(app, SEED.gigToday);
+  await eventOption(app, 'Delete this gig');
+  const name = app.t('Delete {name}?', { name: SEED.gigToday });
+  await app.page
+    .getByRole('alertdialog', { name })
+    .or(app.page.getByRole('dialog', { name }))
+    .getByRole('button', { name: new RegExp(`^(${escapeRe(app.t('Confirm delete'))}|${escapeRe(app.t('Delete'))})$`) })
+    .click();
+  await expect.poll(async () => (await app.readDb()).events.some((e) => e.title === SEED.gigToday)).toBe(false);
+  await app.settle();
+  await openChatTab(app);
+  await expect(chatItem(app, 'Velvet Static')).toBeVisible();
+  await expect(chatItem(app, SEED.gigToday)).toHaveCount(0);
 });
 
 for (const lang of ['en', 'de'] as const) {

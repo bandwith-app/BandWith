@@ -805,6 +805,15 @@ class DemoQuery implements PromiseLike<Result> {
             if (ids.has(r.deputy_id)) r.deputy_id = null;
           }
         }
+        // An event's chat goes with it (on delete cascade), with its people and messages.
+        if (this.name === 'events') {
+          const ids = new Set(rows.map((r) => r.id));
+          const chats = new Set(table('chats').filter((c) => c.event_id && ids.has(c.event_id)).map((c) => c.id));
+          if (chats.size) {
+            getDB().chats = table('chats').filter((c) => !chats.has(c.id));
+            for (const child of ['chat_participants', 'messages']) getDB()[child] = table(child).filter((r) => !chats.has(r.chat_id));
+          }
+        }
         // A poll's dates, votes and "none work" go with it (038, 102: on delete cascade).
         if (this.name === 'rehearsal_polls') {
           const ids = new Set(rows.map((r) => r.id));

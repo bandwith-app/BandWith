@@ -34,6 +34,7 @@ import { eventTileStyle, type ChatEventKind } from '@/lib/chatEventLook';
 import { supabase } from '@/lib/supabase';
 import { createChatSync } from '@/lib/chatSync';
 import { onAppResume } from '@/lib/appResume';
+import { chatsGone, onChatsGone } from '@/lib/chatsGone';
 import { getMessages, sendMessage, markChatAsRead, subscribeToChat, subscribeToReceipts, getChatParticipants, removeChatFromList, deleteMessageForEveryone, getChat, receiptFor, readersOf, setChatMuted, chatErrorMessage, isOffTheGig, ACTIVE_MEMBER, ChatSenderChangedError, wordsNotAllowed } from '@/lib/services/chats';
 import type { Message, ChatParticipant, ReceiptStatus } from '@/lib/services/chats';
 import { ReceiptTicks } from '@/app/components/chat/ReceiptTicks';
@@ -119,8 +120,12 @@ interface ChatDetailModalProps {
     eventPast?: boolean;
     /** Band of a direct or event chat, shown when the user is in several. */
     bandLabel?: string;
+    /** Event chats opened from the list: its event. */
+    eventId?: string;
   };
   onClose: () => void;
+  /** The chat is no longer there (its event was deleted): it closes, said in words. */
+  onGone?: () => void;
   /** Opens the chat's event (the pinned strip of an event chat). */
   onOpenEvent?: (eventId: string) => void;
   /**
@@ -195,7 +200,7 @@ const renderMessageContent = (content: string, isMe: boolean, names: string[]) =
   );
 };
 
-export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose, onOpenEvent, focusMessage }) => {
+export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose, onGone, onOpenEvent, focusMessage }) => {
   const { user } = useAuth();
   const t = useT();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -404,6 +409,16 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       setDeleteError(t('Could not remove the chat. Try again.'));
     }
   };
+
+  // The event of this chat was deleted, here or by somebody else: the chat went
+  // with it, so this screen closes instead of an empty thread.
+  const openEventIdRef = useRef<string | undefined>(undefined);
+  openEventIdRef.current = eventContext?.id ?? chat.eventId;
+  const closeGoneRef = useRef(onClose);
+  closeGoneRef.current = onGone ?? onClose;
+  useEffect(() => onChatsGone((gone) => {
+    if (openEventIdRef.current && gone.eventIds?.includes(openEventIdRef.current)) closeGoneRef.current();
+  }), []);
 
   // Who I blocked: nothing of theirs shows, and a direct chat with them only offers Unblock.
   const blockedIds = useBlockedIds(user?.id);
@@ -702,11 +717,20 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     // The channel joined again (reconnect, app back from the background):
     // ask again, a band or gig may have dropped this account meanwhile
     // (Claude #291 r5).
+    const notFound = async () => {
+      // Off the list either way. Its event deleted: nothing to show, so it closes.
+      const eventId = openEventIdRef.current;
+      const ev = eventId ? await supabase.from('events').select('id').eq('id', eventId).maybeSingle() : null;
+      if (!live()) return;
+      const deleted = !!eventId && !!ev && !ev.error && !ev.data;
+      chatsGone(deleted ? { chatIds: [id], eventIds: [eventId] } : { chatIds: [id] });
+      if (!deleted) answered({ permitted: false, reason: 'You no longer have access to this chat.' });
+    };
     const recheck = async () => {
       const { data: again, error: againError } = await getChat(id);
       if (!live()) return;
       if (!again && (againError as { code?: string } | null)?.code === 'PGRST116') {
-        answered({ permitted: false, reason: 'You no longer have access to this chat.' });
+        await notFound();
         return;
       }
       if (again) await checkPermission(again);
@@ -719,7 +743,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       // Not found for this user (left the band, dropped from the gig, another
       // account's push): say so instead of a composer that can't send.
       if (!fullChat && (chatError as { code?: string } | null)?.code === 'PGRST116') {
-        answered({ permitted: false, reason: 'You no longer have access to this chat.' });
+        await notFound();
         return;
       }
       if (!fullChat) {
@@ -2043,7 +2067,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         {directBlocked && directWith ? (
           <div className="px-4 pt-3 flex flex-wrap items-center justify-center gap-3">
             <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{t('You blocked {name}.', { name: directWith.name })}</span>
-            <PillButton variant="outline" size="sm" fullWidth={false} loading={unblocking} onClick={() => void unblockDirect()}>
+            <PillButton variant="outline" size="sm" fullWidth={false} className="min-h-11" loading={unblocking} onClick={() => void unblockDirect()}>
               {t('Unblock')}
             </PillButton>
           </div>

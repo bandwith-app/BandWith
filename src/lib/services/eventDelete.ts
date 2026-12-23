@@ -9,6 +9,7 @@
  * offer Try again / Open the quote instead of "Event deleted".
  */
 import { supabase } from '@/lib/supabase';
+import { chatsGone } from '@/lib/chatsGone';
 import { t } from '@/lib/i18n';
 import { UserError } from '@/lib/userError';
 import { deleteSetlist } from './songs';
@@ -77,6 +78,7 @@ export async function deleteBandEvent(ev: DeletableEvent): Promise<DeleteEventRe
   const { data: deleted, error } = await supabase.from('events').delete().eq('id', ev.eventId).select('id');
   if (error) throw error;
   if (!(deleted as unknown[] | null)?.length) throw new EventNotDeleted();
+  chatsGone({ eventIds: [ev.eventId] });
 
   let quoteLeft: string | null = null;
   if (isQuote) {

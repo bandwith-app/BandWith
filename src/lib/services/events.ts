@@ -1,3 +1,4 @@
+import { chatsGone } from '@/lib/chatsGone';
 import { supabase, getSafeUser } from '../supabase';
 import type { SeriesSeen } from '@/lib/inviteWhen';
 import { bandCurrencyIfActive } from '@/lib/currency';
@@ -470,6 +471,7 @@ export const deleteEvent = async (eventId: string): Promise<{ error: Error | nul
       .eq('id', eventId);
 
     if (error) throw error;
+    chatsGone({ eventIds: [eventId] });
 
     return { error: null };
   } catch (error: any) {
@@ -654,6 +656,7 @@ export const deletePersonalGig = async (
     if (userId) eventQuery = eventQuery.eq('created_by', userId);
     const { error } = await eventQuery;
     if (error) throw error;
+    chatsGone({ eventIds: [eventId] });
 
     return { error: null };
   } catch (error: any) {

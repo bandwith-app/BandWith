@@ -421,7 +421,7 @@ export const MemberDetail: React.FC<{
         {(onReport || onBlock || onUnblock) && (
           <div className="grid grid-cols-2 gap-2">
             {onReport && (
-              <PillButton variant="outline" size="sm" icon={<Flag className="w-4 h-4" />} aria-label={t('Report {name}', { name })} onClick={onReport}>
+              <PillButton variant="outline" size="sm" className="min-h-11" icon={<Flag className="w-4 h-4" />} aria-label={t('Report {name}', { name })} onClick={onReport}>
                 {t('Report')}
               </PillButton>
             )}
@@ -429,6 +429,7 @@ export const MemberDetail: React.FC<{
               <PillButton
                 variant="outline"
                 size="sm"
+                className="min-h-11"
                 icon={<Ban className="w-4 h-4" />}
                 aria-label={onUnblock ? t('Unblock {name}', { name }) : t('Block {name}', { name })}
                 onClick={onUnblock ?? onBlock}

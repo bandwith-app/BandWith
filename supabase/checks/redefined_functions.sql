@@ -266,6 +266,9 @@ FROM (VALUES
   -- 180 → 197: the same body on the 11-22 heads (197 starts from 180's); the
   -- marker tells it from main's 108.
   -- 314 (report and block) re-creates 309's count with one line: nothing from who they blocked.
+  -- 314 also keeps a reported file: 299's two functions with one condition each.
+  ('bw_chat_file_used', '314', '299', 'OR (p_live_only AND EXISTS (SELECT 1 FROM public.content_reports r WHERE r.kind = ''message'' AND r.file_ref = p_name AND r.handled_at IS NULL))'),
+  ('bw_chat_files_orphans', '314', '299', 'WHERE r.kind = ''message'' AND r.file_ref = o.name AND r.handled_at IS NULL)'),
   ('bw_icon_unread', '314', '309', 'AND NOT EXISTS (SELECT 1 FROM public.user_blocks b WHERE b.blocker_id = p_user AND b.blocked_id = m.sender_id)) u'),
   ('bw_withdraw_song_suggestion', '197', '108', 'EXECUTE ''SELECT public.bw_song_files_left_unused($1)'' INTO v_files')
 ) AS v(fn, final, replaces, mark)

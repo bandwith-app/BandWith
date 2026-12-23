@@ -197,3 +197,42 @@ describe('useChats', () => {
     });
   });
 });
+
+// Owner, Dec 23: an event deleted, its chat stayed on the phone, opened empty
+// and could not be removed. And who I blocked must leave no number behind.
+describe('A chat that is gone, a person that is blocked', () => {
+  const offline = () => getChats.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
+  const kept = () => store.get('bw:me:global:chats_list') as Array<{ id: string; unread_count: number; last_message?: unknown }>;
+
+  it('an event deleted: its chat, its number and the offline copy go, and the list is read again', async () => {
+    const { chatsGone } = await import('@/lib/chatsGone');
+    getChats.mockResolvedValueOnce({ data: [{ ...chat('gig'), type: 'event', event_id: 'e1', unread_count: 2 }, { ...chat('c1'), unread_count: 1 }], error: null });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats).toHaveLength(2));
+    offline();
+    const asked = getChats.mock.calls.length;
+    await act(async () => { chatsGone({ eventIds: ['e1'] }); });
+    await waitFor(() => expect(getChats.mock.calls.length).toBeGreaterThan(asked));
+    expect(result.current.chats.map((c) => c.id)).toEqual(['c1']);
+    expect(kept().map((c) => c.id)).toEqual(['c1']);
+  });
+
+  it('blocked, even if the list can’t be read again: no direct chat, no preview of theirs, no number', async () => {
+    const { blockPerson, unblockPerson } = await import('@/lib/blockedPeople');
+    const { supabase } = await import('@/lib/supabase');
+    const rpc = vi.spyOn(supabase, 'rpc').mockResolvedValue({ data: null, error: null } as never);
+    getChats.mockResolvedValueOnce({ data: [
+      { ...chat('dm'), participants: [{ user_id: 'me' }, { user_id: 'rude' }], unread_count: 1 },
+      { ...chat('band'), type: 'band', participants: [{ user_id: 'me' }, { user_id: 'rude' }], unread_count: 3, last_message: { sender_id: 'rude', content: 'x' } },
+      { ...chat('other'), type: 'band', unread_count: 4, last_message: { sender_id: 'sam', content: 'y' } },
+    ], error: null });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats).toHaveLength(3));
+    offline();
+    await act(() => blockPerson('me', 'rude'));
+    await waitFor(() => expect(kept().map((c) => [c.id, c.unread_count, !!c.last_message])).toEqual([['band', 0, false], ['other', 4, true]]));
+    expect(result.current.chats.map((c) => [c.id, c.unread_count, !!c.last_message])).toEqual([['band', 0, false], ['other', 4, true]]);
+    await act(() => unblockPerson('me', 'rude'));
+    rpc.mockRestore();
+  });
+});

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { BLOCKS_CHANGED } from '@/lib/blockedPeople';
+import { BLOCKS_CHANGED, withoutBlocked } from '@/lib/blockedPeople';
+import { chatsGone, isGone, onChatsGone } from '@/lib/chatsGone';
 import { onAppResume } from '@/lib/appResume';
 import { startCatchUp, startSafetyNetPoll } from '@/lib/safetyNetPoll';
 import { createChatSync, CHAT_LIST_FALLBACK_POLL_MS } from '@/lib/chatSync';
@@ -392,7 +393,10 @@ export const useEvents = (
           table: 'events',
           filter: Array.isArray(bandId) ? undefined : (bandId ? `band_id=eq.${bandId}` : undefined),
         },
-        () => {
+        (change) => {
+          // Deleted, also by somebody else: its chat went with it.
+          const deleted = change?.eventType === 'DELETE' ? (change.old as { id?: string } | null)?.id : undefined;
+          if (deleted) chatsGone({ eventIds: [deleted] });
           // Refetch events on any insert/update/delete (silent background)
           fetchEvents(true);
         }
@@ -1668,12 +1672,12 @@ export const useChats = (bandId?: string) => {
     let isMounted = true;
     getOfflineItem<chatsService.ChatWithDetails[]>(cacheKey).then((cached) => {
       if (isMounted && freshKey.current !== cacheKey && cached?.length) {
-        setChats((prev) => (prev.length ? prev : cached));
+        setChats((prev) => (prev.length ? prev : withoutBlocked(cached, user?.id)));
         setLoading(false);
       }
     }).catch(() => {});
     return () => { isMounted = false; };
-  }, [cacheKey]);
+  }, [cacheKey, user?.id]);
 
   const fetchChats = useCallback(async () => {
     if (!isAuthenticated) { setLoading(false); return; }
@@ -1714,12 +1718,25 @@ export const useChats = (bandId?: string) => {
     fetchChats();
   }, [fetchChats]);
 
+  // Off the list at once, here and in the copy kept on the phone (also when the
+  // read that follows fails): no number that opens onto nothing.
+  const drop = useCallback((left: (list: chatsService.ChatWithDetails[]) => chatsService.ChatWithDetails[]) => {
+    setChats((prev) => left(prev));
+    getOfflineItem<chatsService.ChatWithDetails[]>(cacheKey)
+      .then((kept) => (kept?.length ? setOfflineItem(cacheKey, left(kept)) : undefined))
+      .catch(() => {})
+      .then(() => fetchChats());
+  }, [cacheKey, fetchChats]);
+
   // Somebody blocked or unblocked: their direct chat leaves the list or comes back.
   useEffect(() => {
-    const again = () => { void fetchChats(); };
+    const again = () => drop((list) => withoutBlocked(list, user?.id));
     window.addEventListener(BLOCKS_CHANGED, again);
     return () => window.removeEventListener(BLOCKS_CHANGED, again);
-  }, [fetchChats]);
+  }, [drop, user?.id]);
+
+  // An event deleted takes its chat with it (src/lib/chatsGone.ts).
+  useEffect(() => onChatsGone((gone) => drop((list) => (list.some((c) => isGone(c, gone)) ? list.filter((c) => !isGone(c, gone)) : list))), [drop]);
 
   // Subscribe to new messages for real-time updates
   useEffect(() => {

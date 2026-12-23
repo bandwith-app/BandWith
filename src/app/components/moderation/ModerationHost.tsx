@@ -90,7 +90,7 @@ export const ModerationHost: React.FC<{ userId?: string | null }> = ({ userId })
       <DeleteChatSheet
         open={!!person?.open}
         title={t('Block {name}?', { name: person?.who.name ?? '' })}
-        body={t('You won’t get their chat messages or their notifications. They aren’t told. Band work stays as it is: lineup, gigs and fees.')}
+        body={t('You won’t see {name}’s messages, in band chats too. They aren’t told. Gigs, lineups and fees stay as they are.', { name: person?.who.name ?? '' })}
         confirmLabel={t('Block')}
         confirmIcon={<Ban className="w-4 h-4" aria-hidden />}
         deleting={busy}

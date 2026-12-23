@@ -86,7 +86,7 @@ describe('Block', () => {
     render(<ModerationHost userId="me" />);
     act(() => openBlock({ id: 'u3', name: 'Sam R.' }));
     const ask = await screen.findByRole('alertdialog', { name: 'Block Sam R.?' });
-    expect(ask.textContent).toContain('They aren’t told. Band work stays as it is: lineup, gigs and fees.');
+    expect(ask.textContent).toContain('messages, in band chats too. They aren’t told. Gigs, lineups and fees stay as they are.');
     fireEvent.click(within(ask).getByRole('button', { name: 'Block' }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith('bw_block_user', { p_user: 'u3' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());

@@ -10,7 +10,10 @@
  * Pakis), places and shops (Terroni), instruments and music (bamboula,
  * fagott, crioulo, Zigeunerlieder), French "retard" and "pédale", "negro" (a
  * color in Spanish and Portuguese), "finocchio", "tapette", "chink", "spic",
- * "fag", rap titles.
+ * "fag", rap titles; "maricon" alone (Maricon is a first name), "paneleiro" (a
+ * kitchen cabinet in Brazil), "muso giallo" (the nose of a yellow van), "negro de
+ * mierda" and "preto de merda" (a color), "macaco de merda" (a car jack), "sale
+ * arabe" (rooms, in Italian), "Kanake" (also a people).
  */
 export const BLOCKED_WORDS: readonly string[] = [
   // English
@@ -20,24 +23,24 @@ export const BLOCKED_WORDS: readonly string[] = [
   'porch monkeys',
   // Italian
   'frocio', 'froci', 'ricchione', 'culattone', 'culattoni', 'sporco negro',
-  'sporca negra', 'sporchi negri', 'negro di merda', 'negra di merda', 'negri di merda', 'muso giallo',
-  'musi gialli', 'ebreo di merda', 'ebrei di merda', 'zingaro di merda', 'zingari di merda', 'terrone di merda',
+  'sporca negra', 'sporchi negri', 'negro di merda', 'negra di merda', 'negri di merda',
+  'ebreo di merda', 'ebrei di merda', 'zingaro di merda', 'zingari di merda', 'terrone di merda',
   'terroni di merda',
   // Spanish
-  'maricon', 'maricones', 'sudaca', 'sudacas', 'negrata', 'negratas',
-  'negro de mierda', 'negra de mierda', 'negros de mierda', 'moro de mierda', 'moros de mierda', 'judio de mierda',
+  'maricones', 'puto maricon', 'maricon de mierda', 'sudaca', 'sudacas', 'negrata', 'negratas',
+  'moro de mierda', 'moros de mierda', 'judio de mierda',
   'judios de mierda', 'gitano de mierda', 'gitanos de mierda',
   // French
   'bougnoule', 'bougnoules', 'youpins', 'youpine', 'youpines', 'tarlouze',
   'tarlouzes', 'tafiole', 'tafioles', 'gouine', 'gouines', 'chinetoque',
-  'chinetoques', 'niakoue', 'niakoues', 'sale arabe', 'sales arabes', 'sale juif',
+  'chinetoques', 'niakoue', 'niakoues', 'sales arabes', 'sale juif',
   'sale juive', 'sales juifs', 'sale negre', 'sales negres', 'sale pede', 'sales pedes',
   // German
-  'kanake', 'kanaken', 'schwuchtel', 'schwuchteln', 'judensau', 'drecksjude',
+  'schwuchtel', 'schwuchteln', 'judensau', 'drecksjude',
   'drecksjuden', 'drecksneger', 'schlitzauge', 'schlitzaugen', 'untermensch', 'untermenschen',
   // Portuguese
-  'viados', 'paneleiro', 'paneleiros', 'boiolas', 'travecos', 'preto de merda',
-  'preta de merda', 'pretos de merda', 'macaco de merda', 'macacos de merda', 'judeu de merda', 'judeus de merda',
+  'viados', 'boiolas', 'travecos',
+  'judeu de merda', 'judeus de merda',
   'cigano de merda', 'ciganos de merda',
 ];
 
