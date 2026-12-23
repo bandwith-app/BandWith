@@ -117,8 +117,8 @@ export interface StageRegiaFullProps {
     songId: string | null;
     /** Rehearsals, the song running: the big button pauses it for everyone, as Live's. */
     pause?: () => void;
-    /** …and paused: Resume from `place`; From the top is `play`. */
-    paused?: { songId: string; place: string; resume: () => void };
+    /** …and paused: Resume from `place` (`fileMs` in the audio file); From the top is `play`. */
+    paused?: { songId: string; place: string; fileMs?: number; resume: () => void };
   };
 }
 
@@ -293,7 +293,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     }
   };
   const stopOk = ['playing', 'paused', 'ended'].includes(regia.status) || !!sync?.songId;
-  const posMs = isShownLoaded ? regia.positionMs : 0;
+  const posMs = isShownLoaded ? syncPaused?.fileMs ?? regia.positionMs : 0;
   const durMs = isShownLoaded ? regia.durationMs : null;
   const pct = durMs ? Math.min(100, (posMs / durMs) * 100) : 0;
 

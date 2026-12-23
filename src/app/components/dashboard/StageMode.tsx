@@ -67,7 +67,7 @@ import type { LiveSongFields } from '@/lib/stageSongs';
 import { arrangementOrder, arrangementWords, resolveArrangement, trackArrangementFor } from '@/lib/arrangement';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { buildTimeline, stopPlayhead } from '@/lib/playhead';
-import { countStartBar } from '@/lib/playSequence';
+import { countStartBar, pausedFileMs } from '@/lib/playSequence';
 import { saveArrangement } from '@/lib/services/arrangements';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { ArrangementSheet } from './ArrangementSheet';
@@ -758,6 +758,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   const canPause = rehearsal && !!live?.v2 && live.isLeader && countUi.available && follow.available && !!follow.ctx;
   const songEnded = useSyncExternalStore(follow.store.subscribe, () => follow.store.get()?.status.kind === 'end', () => false);
   const pausedAt = follow.paused && follow.ctx && live?.playhead?.state ? placeText(follow.ctx.timeline, live.playhead.state.bar, t) : undefined;
+  const pausedHead = follow.paused ? live?.playhead?.state : null;
+  const pausedFile = pausedHead && follow.ctx ? pausedFileMs(pausedHead, follow.ctx.timeline, songs.find((s) => s.id === pausedHead.songId)?.firstDownbeatMs) : undefined;
   // One button under the thumb: the second of two quick taps does nothing.
   const flippedAt = useRef(-Infinity);
   const tooQuick = () => {
@@ -2175,7 +2177,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   stop: stopSong,
                   // Rehearsals: Pause and Resume, as in Live.
                   pause: canPause && !countUi.counting && !songEnded ? pauseSong : undefined,
-                  paused: canPause && follow.paused && live.playhead?.state?.songId ? { songId: live.playhead.state.songId, place: pausedAt ?? '', resume: resumeSong } : undefined,
+                  paused: canPause && follow.paused && live.playhead?.state?.songId ? { songId: live.playhead.state.songId, place: pausedAt ?? '', fileMs: pausedFile, resume: resumeSong } : undefined,
                   songId: live.playhead?.state?.on ? live.playhead.state.songId ?? null : null,
                 }
               : undefined

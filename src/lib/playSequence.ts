@@ -127,6 +127,13 @@ export function audioCue(state: PlayheadState, timeline: Timeline, opts: { first
   return { songId: state.songId, zeroAt: startAt - intoSong - downbeatOf(opts.firstDownbeatMs), ...(opts.counted && bar > 0 ? { startAt } : {}) };
 }
 
+/** Paused: where in the audio file the band comes back in. Undefined: no file plays along (on Hold, arranged). */
+export const pausedFileMs = (state: PlayheadState, timeline: Timeline, firstDownbeatMs?: number | null): number | undefined => {
+  if (!state.paused || timeline.arranged) return undefined;
+  const cue = audioCue({ ...state, on: true }, timeline, { firstDownbeatMs, offset: 0 });
+  return cue ? state.startAt - cue.zeroAt : undefined;
+};
+
 /** This start is counted in (Play, Resume): the count-in ends where the playhead begins. */
 export const countedIn = (state: PlayheadState, countIn: CountInState | null | undefined): boolean =>
   !!countIn?.on && countIn.songId === state.songId && Math.abs(countIn.startAt + countInPlan(countIn).endAt - state.startAt) < 1;

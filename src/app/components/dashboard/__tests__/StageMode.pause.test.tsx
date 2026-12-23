@@ -394,6 +394,14 @@ describe('the stage manager’s full screen in a rehearsal', () => {
     expect(last()).toMatchObject({ on: true, bar: 5 });
     expect(r.play).not.toHaveBeenCalled();
   });
+  it('paused: the time stays where the file comes back in', () => {
+    render(<Live start={playing(IN_CHORUS_2)} regia={regia({ positionMs: 0, durationMs: 90_000 })} />);
+    fireEvent.click(layer().getByRole('button', { name: 'Pause' }));
+    wait(700);
+    expect(layer().queryByText('0:00')).toBeNull();
+    expect(layer().getByText('0:10')).toBeInTheDocument();
+  });
+
   it('Stop in the count-in stops it', () => {
     render(<Live start={null} regia={regia({ status: 'idle', loadedId: null })} />);
     fireEvent.click(layer().getByRole('button', { name: /^Play in sync/ }));
