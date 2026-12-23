@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { PillButton } from '@/app/components/bw';
 import { FormError, PillField } from '@/app/components/bw/Form';
 import { BwSheet, Card, ScreenHeader } from '@/app/components/bw/Screen';
@@ -147,7 +147,9 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
   // Above an event already open in the trailing pane (open Duo, iPad), and the profile
   // editor that is back there a moment later, with Settings (a notification's Back).
   const probe = useRef<HTMLSpanElement>(null);
-  useEffect(() => raiseAsPanesArrive(probe.current), []);
+  // Reopened while it still slides away (Back to it), it is the same page: over them again.
+  const present = useIsPresent();
+  useEffect(() => (present ? raiseAsPanesArrive(probe.current) : undefined), [present]);
 
   const pick = async (list: FileList | null) => {
     // Adding waits for the first list read: its failing answer would

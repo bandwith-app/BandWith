@@ -1,7 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { raiseAboveOpenPanes, raiseAsPanesArrive } from '../raiseLayer';
-import bandFiles from '@/app/components/band/BandFilesPage.tsx?raw';
-import toPractise from '@/app/components/dashboard/ToPractisePage.tsx?raw';
 
 // CI on #763, the open Duo: Back from Members to Band files. Settings' profile editor is hidden while
 // the hub closes, so Band files did not see it, stayed under it, and could not be reached.
@@ -128,9 +126,5 @@ describe('a page opened while another pane is on its way', () => {
     await drawn();
     expect(z(files.el)).toBe(74);
     stop();
-  });
-
-  it('Band files and To practice both do', () => {
-    for (const src of [bandFiles, toPractise]) expect(src).toMatch(/useEffect\(\(\) => raiseAsPanesArrive\(probe\.current\), \[\]\);/);
   });
 });

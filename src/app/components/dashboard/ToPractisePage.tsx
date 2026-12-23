@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { PillButton, Selector } from '@/app/components/bw';
 import { Card, ScreenHeader } from '@/app/components/bw/Screen';
 import { ChevronRight, Eye, EyeOff, StickyNote } from '@/app/components/icons';
@@ -77,7 +77,9 @@ const PractiseScreen: React.FC<{ filter: PractiseFilter; bandId?: string | null 
   // On the open Duo and iPad, Home opens the first event in the trailing pane
   // once it has loaded: a page opened in that moment would end up under it.
   const probe = useRef<HTMLSpanElement>(null);
-  useEffect(() => raiseAsPanesArrive(probe.current), []);
+  // Reopened while it still slides away (Back to it), it is the same page: over them again.
+  const present = useIsPresent();
+  useEffect(() => (present ? raiseAsPanesArrive(probe.current) : undefined), [present]);
   const openSong = (g: PractiseGroup) => {
     if (!bandId) return;
     // The song opens over this list at once (loading, then the song; offline, the copy on this
