@@ -484,8 +484,13 @@ function bringIntoView(el: HTMLElement) {
     } else if (!whole()) return;
     // What the person does next (the reply under the client's message) is off the fold too, when the
     // page can move a little more with the item still whole. The shorter way of the two.
-    const across = () =>
-      [...scroller.querySelectorAll<HTMLElement>(CONTROLS)].map((c) => c.getBoundingClientRect()).filter((c) => c.width > 0 && c.bottom > fold && c.top < end && c.bottom - c.top < fold);
+    // What the keyboard hides doesn't count.
+    const across = () => {
+      const { bottom } = room();
+      return [...scroller.querySelectorAll<HTMLElement>(CONTROLS)]
+        .map((c) => c.getBoundingClientRect())
+        .filter((c) => c.width > 1 && c.height > 1 && c.bottom > fold && c.top < Math.min(end, bottom) && c.height < fold);
+    };
     const from = scroller.scrollTop;
     const ways = [
       (over: DOMRect[]) => Math.max(...over.map((c) => c.bottom)) - (fold - GAP / 2),
