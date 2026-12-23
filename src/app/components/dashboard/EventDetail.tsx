@@ -4553,6 +4553,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             canTakeLead: stageLive.canTakeLead,
             takeLead: stageLive.takeLead,
             startOver: stageLive.resumed ? stageLive.startOver : undefined,
+            leaderElsewhere: stageLive.leaderElsewhere,
           }}
           // Stage mode's Exit: it asks first while the band's audio, beat light or Play run (case 241).
           onClose={() => (stageExitRef.current ? stageExitRef.current() : setIsStageOpen(false))}

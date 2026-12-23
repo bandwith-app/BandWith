@@ -213,5 +213,8 @@ describe('Laptop pose: Live opened where it was', () => {
     expect(startOver).toHaveBeenCalledTimes(1);
     rerender(wedge({}));
     expect(screen.queryByRole('button', { name: 'Start from the top' })).toBeNull();
+    rerender(wedge({ startOver, leaderElsewhere: true }));
+    expect(screen.queryByRole('button', { name: 'Start from the top' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Follow leader' })).toBeTruthy();
   });
 });

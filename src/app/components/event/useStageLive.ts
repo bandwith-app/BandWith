@@ -1135,14 +1135,15 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         if (p?.event_id !== eventId || typeof window === 'undefined') return;
         window.dispatchEvent(new CustomEvent(STAGE_KEY_EVENT, { detail: eventId }));
       })
-      .on('presence', { event: 'join' }, (msg: { key?: string; newPresences?: Array<{ lead?: unknown; name?: unknown }> }) => {
+      .on('presence', { event: 'join' }, (msg: { key?: string; newPresences?: Array<{ lead?: unknown; name?: unknown }>; currentPresences?: unknown[] }) => {
         if (msg?.key === clientId) return;
         msg?.newPresences?.forEach((p) => rememberName(msg.key, p?.name));
         if (msg?.key) present.add(msg.key);
         const joined = msg?.key;
         if (joined) presenceGoneRef.current.delete(joined);
         const leading = !!msg?.newPresences?.some((p) => p?.lead === true);
-        if (joined && leading && !settled) aheadRef.current.add(joined);
+        // (One known already, back after a blip of the signal, was not here first.)
+        if (joined && leading && !settled && !msg?.currentPresences?.length) aheadRef.current.add(joined);
         if (joined && !leading && msg?.newPresences?.length) notAhead(joined);
         if (joined && leading) setRtLeaders((s) => (s.has(joined) ? s : new Set(s).add(joined)));
         // It says it no longer leads (went to standby, its lead taken): not a leader here.
@@ -1651,18 +1652,24 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
 
   /**
    * "Start from the top" after Live opened where it was: the leader takes the
-   * band to the first song; anyone else, with no leader here, only this phone.
+   * band to the first song; anyone else only this phone, to the leader's song
+   * when it is known ("Follow leader").
    */
   const startOver = useCallback(() => {
     if (leads) {
       select(Math.max(0, ordered.findIndex((s) => !!s.id && !skippedSet.has(s.id))));
       return;
     }
+    setResumedId(null);
+    const remote = remoteRef.current;
+    if (leaderHereRef.current && remote?.songId && ordered.some((s) => s.id === remote.songId)) {
+      applyRemote(remote);
+      return;
+    }
     if (resumeRef.current) writePlace(resumeRef.current, null);
     placeRef.current = null;
-    setResumedId(null);
     setSongId(null);
-  }, [leads, select, ordered, skippedSet]);
+  }, [leads, select, ordered, skippedSet, applyRemote]);
 
   /** Leader: strike song `i` off tonight's set (or bring it back). Not saved to the setlist. */
   const toggleSkip = useCallback(
@@ -1856,6 +1863,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   const leaderOnline = connected && (rtLeaders.size > 0 || leadFresh);
   const leaderHere = !leads && (leaderOnline || bleLinked);
   leaderHereRef.current = leaderHere;
+  /** A member back at their own song while the leader here is on another: never moved, told. */
+  const leaderElsewhere = !leads && leaderHere && !!resumedId && !!bandSong && bandSong !== resumedId && ordered.some((s) => s.id === bandSong);
   // The leader's phone in Bluetooth reach, its songs followed or not: a phone with an older
   // setlist ('outdated') is linked too, and the leader's click, playhead and count-in reach it.
   const bleNear = !leads && bleInReach(ble.status);
@@ -1947,7 +1956,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     select,
     go,
     /** Live opened on the song where it was, not moved yet: say so, with the way back to the top. */
-    resumed: !!resumedId && index > 0 && ordered[index]?.id === resumedId && (leads || !leaderHere || !bandSong),
+    resumed: !!resumedId && index > 0 && ordered[index]?.id === resumedId && (leads || !leaderHere || !bandSong || leaderElsewhere),
+    leaderElsewhere,
     startOver,
     following,
     setFollowing,

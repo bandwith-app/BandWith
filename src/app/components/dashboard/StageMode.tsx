@@ -161,6 +161,8 @@ export interface StageLiveControls {
   /** Live opened on the song where it was tonight, not moved yet; `startOver` goes to the first song. */
   resumed?: boolean;
   startOver?: () => void;
+  /** …a member, and the leader is on another song: `startOver` goes there. */
+  leaderElsewhere?: boolean;
   /** Live v2 (band flag live_v2): follow with peek, chord-level sync. */
   v2?: boolean;
   /** Live v2 (followPeek.ts): following / peeking / on your own. Absent: following is a plain switch. */
@@ -1010,7 +1012,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     live?.startOver?.();
   };
   const resumeLine =
-    live?.resumed && live.startOver && currentSong ? <StageResumeLine title={currentSong.title} onStartOver={startOver} className="pb-2" /> : null;
+    live?.resumed && live.startOver && currentSong ? <StageResumeLine title={currentSong.title} toLeader={live.leaderElsewhere} onStartOver={startOver} className="pb-2" /> : null;
   const v2Me = crew?.find((m) => !!currentUserId && m.userId === currentUserId);
   const showSide = showLyrics && songs.length > 1 && (!!split || !inNarrowPane) && !v2Layout;
   const sideRef = useRef<HTMLElement | null>(null);

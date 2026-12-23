@@ -294,8 +294,15 @@ describe('Live opens on the song where it was', () => {
     wait(6_000);
     expect(sent).toContain(RESUME_EVENT);
     expect(back.result.current.index).toBe(1);
-    // Never "Leader hasn't started yet": the band is on.
+    // Never "Leader hasn't started yet": the band is on, on another song, one tap away.
     expect(back.result.current.leaderSeen).toBe(true);
+    expect(back.result.current.resumed).toBe(true);
+    expect(back.result.current.leaderElsewhere).toBe(true);
+    act(() => back.result.current.startOver());
+    expect(back.result.current.index).toBe(3);
+    expect(back.result.current.resumed).toBe(false);
+    expect(back.result.current.leaderElsewhere).toBe(false);
+    expect(back.result.current.following).toBe(true);
   });
 
   it('two admins reopen: only the one leading tells its place', () => {

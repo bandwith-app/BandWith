@@ -66,6 +66,14 @@ describe('Live opened where it was', () => {
     expect(screen.getByRole('button', { name: /Moved the band to Canal Street · Undo/ })).toBeTruthy();
   });
 
+  it('a member whose leader is on another song: the way to it, not to the top', () => {
+    const startOver = vi.fn();
+    stage(live({ index: 1, resumed: true, leaderElsewhere: true, startOver }));
+    expect(screen.queryByRole('button', { name: 'Start from the top' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Follow leader' }));
+    expect(startOver).toHaveBeenCalledTimes(1);
+  });
+
   it('not there on a first opening, or once the band moved', () => {
     stage(live({ isLeader: true, index: 1, resumed: false, startOver: vi.fn() }));
     expect(screen.queryByText(/^Back at/)).toBeNull();
