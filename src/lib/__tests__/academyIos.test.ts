@@ -9,6 +9,7 @@ import { ALL_AREAS, SOURCE, SWITCHED } from '../../../academy/content/source';
 import { applySwitches, DOCS_SWITCHES, type DocsSwitches } from '../../../academy/content/switches';
 import { localize } from '../../../academy/content/localize';
 import { DROP_ARTICLES, DROP_ITEMS, EDITS, OTHER_PLATFORMS, PLAN_EDITS, WEB_BILLING, forIos } from '../../../academy/content/ios';
+import { plansArticles } from '../../../academy/content/plans';
 import type { AreaModule, AreaText, Article } from '../../../academy/content/types';
 import { plansTexts as itPlans } from '../../../academy/content/i18n/it/plans';
 import { plansTexts as esPlans } from '../../../academy/content/i18n/es/plans';
@@ -57,7 +58,7 @@ const readable = (m: AreaModule) =>
   ].map(([at, s]) => [at, s.replace(/\[\[[^\]|]+/g, '[[')] as [string, string]);
 
 /** A place to pay that isn't the App Store: the web, a browser, our site, a computer, another store. */
-const ELSEWHERE = /\bweb\b|web ?sites?\b|\bwebs(e|ei)ite\b|\bsito\b|\bsitio web\b|nuestro sitio|\b(le|notre|no|nosso) site\b|\bonline\b|en ligne|en línea|\binternet\b|computer|ordenador|ordinateur|computador|browser|navegador|navigateur|bandwith\.fun|paddle|(another|other|altro|otra|autre|anderen|outra) (app )?(store|tienda|boutique|loja)/i;
+const ELSEWHERE = /\bweb\b|web ?sites?\b|\bwebs(e|ei)ite\b|\bsito\b|\bsitio web\b|nuestro sitio|\b(our|this) site\b|\bpelo site\b|\b(le|notre|no|nosso) site\b|\bonline\b|en ligne|en línea|\binternet\b|computer|ordenador|ordinateur|computador|browser|navegador|navigateur|bandwith\.fun|paddle|(another|other|altro|otra|autre|anderen|outra) (app )?(store|tienda|boutique|loja)/i;
 /** Paying for BandWith: a plan, a subscription, a price, and what one does with them. */
 const PLAN = new RegExp(
   [
@@ -74,7 +75,11 @@ const PRO = /(?<!iReal )\bPro\b/;
 const NOT_OUR_PLANS = ['business.faq.12'];
 /** One sentence that says both, or the name of the button for a plan paid on the web. */
 const paysElsewhere = (text: string) => WEB_BILLING.test(text) || text.split(/(?<=[.!?])\s+/).some((x) => ELSEWHERE.test(x) && (PLAN.test(x) || PRO.test(x)));
-const outsideTheAppStore = (ms: AreaModule[]) => ms.flatMap(readable).filter(([at, s]) => !NOT_OUR_PLANS.some((id) => at.startsWith(`${id}.`)) && paysElsewhere(s));
+/** The articles about our plans: there no such place is named at all, whatever the sentence says ("Cancel it on the web"). */
+const PLAN_ARTICLES = [...plansArticles.map((a) => a.id), 'delete-your-account'];
+const aboutPlans = (at: string) => PLAN_ARTICLES.includes(at.split('.')[0]);
+const outsideTheAppStore = (ms: AreaModule[]) =>
+  ms.flatMap(readable).filter(([at, s]) => (aboutPlans(at) ? ELSEWHERE.test(s) || WEB_BILLING.test(s) : !NOT_OUR_PLANS.some((id) => at.startsWith(`${id}.`)) && paysElsewhere(s)));
 
 const sentence = (a: Article | undefined, path: string): string | undefined => {
   if (path.endsWith('/summary')) return a?.summary;
@@ -124,6 +129,12 @@ describe.each(LANGS)('the guide in the iOS app (%s)', (l) => {
     // The check works: it finds them in the whole guide.
     expect(outsideTheAppStore(full).length).toBeGreaterThanOrEqual(8);
     expect(outsideTheAppStore(ios)).toEqual([]);
+  });
+
+  it('in the articles about plans it is enough to name the place', () => {
+    const add = (text: string) => ios.map((m) => ({ ...m, articles: m.articles.map((a) => (a.id === 'choose-a-plan' ? { ...a, summary: text } : a)) }));
+    for (const text of ['Cancel it on the web.', 'Change your card on our site.', 'Sul web costa meno.', 'Puedes suscribirte en la web.', 'Kündige im Web.', 'Compre pelo site.']) expect(outsideTheAppStore(add(text)), text).toHaveLength(1);
+    expect(PLAN_ARTICLES.filter((id) => !articles.has(id))).toEqual([]);
   });
 
   it('the texts left out of that check are about the client', () => {
