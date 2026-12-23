@@ -17,7 +17,7 @@
  *   - more than one it could be, or that one already taken: added, and listed in `check`.
  * One recorded payment never cancels two typed entries. An entry whose category says what it was
  * for (a van, merchandise) is never taken for a musician's pay or a client's payment. The category
- * Money flow puts on an expense by itself says nothing: such an entry is added, and in `check` when
+ * the form puts on an expense by itself says nothing: such an entry is added, and in `check` when
  * it could be a pay.
  */
 import { payoutDay } from '@/lib/payouts';
@@ -69,8 +69,9 @@ const OTHER_THINGS = new Set([
   'EQUIPMENT', 'TRAVEL', 'STUDIO', 'MARKETING', 'RENTAL', 'COMMISSION', 'PARKING', 'FOOD',
 ]);
 
-/** The category an expense starts with in Money flow (FinanceExpanded). On a gig it is picked. */
+/** The category an expense starts with in Money flow (FinanceExpanded), and on a gig (GigExpenseSheet). */
 export const FIRST_EXPENSE_CATEGORY = 'EQUIPMENT';
+export const FIRST_GIG_EXPENSE_CATEGORY = 'TRAVEL';
 
 interface Moved {
   type: 'income' | 'expense';
@@ -168,8 +169,8 @@ export function moneyFlow(rows: OverviewRows, opts: { year: number; currency?: s
 
   // Left on the category an expense starts with: nobody said what it was for.
   for (const t of typed) {
-    if (t.eventId || t.type !== 'expense' || category(t) !== FIRST_EXPENSE_CATEGORY || cents(t.amount) <= 0) continue;
-    if (moved.some((m) => same(t, m) && apart(t, m) <= SAME_PAYMENT_DAYS)) unsure.add(t.id);
+    if (t.type !== 'expense' || cents(t.amount) <= 0 || category(t) !== (t.eventId ? FIRST_GIG_EXPENSE_CATEGORY : FIRST_EXPENSE_CATEGORY)) continue;
+    if (moved.some((m) => same(t, m) && (t.eventId ? m.eventId === t.eventId : apart(t, m) <= SAME_PAYMENT_DAYS))) unsure.add(t.id);
   }
 
   // The sums, in cents: per month in the band's currency, per currency for the year.
