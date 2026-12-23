@@ -333,7 +333,7 @@ describe('a pay typed again as an expense: once in the year’s files', () => {
       },
       2026, L, { us: true, currency: 'USD' },
     );
-    return titles.filter((title) => text.includes(`,${title},`));
+    return titles.filter((title) => text.includes(title.includes(',') ? `,"${title}",` : `,${title},`));
   };
   it('another expense of the same amount as a pay: it stays', () => {
     expect(left(['Sound engineer'])).toEqual(['Sound engineer']);
@@ -378,6 +378,13 @@ describe('a pay typed again as an expense: once in the year’s files', () => {
   it('two people named: not one’s pay', () => {
     const both = [{ name: 'Marta C.' }, { name: 'Leo M.' }];
     expect(left(['Marta and Leo', 'Marta C. + Leo'], both)).toEqual(['Marta and Leo', 'Marta C. + Leo']);
+    for (const title of ['Marta + Leo', 'Marta & Leo', 'Marta, Leo', 'Marta/Leo']) expect(left([title], both), title).toEqual([title]);
+    // A short name, or one that is also a word, is someone else too: a musician's or a sub's.
+    const cash = [{ name: 'Marta C.' }];
+    expect(left(['Marta and Jo'], [...cash, { name: 'Jo Smith' }])).toEqual(['Marta and Jo']);
+    expect(left(['Marta and Jo'], cash, ['Jo Smith'])).toEqual(['Marta and Jo']);
+    expect(left(['Marta and Bill'], cash, ['Bill Evans'])).toEqual(['Marta and Bill']);
+    for (const title of ['Marta', 'Cash for Marta C.', 'MARTA pay']) expect(left([title], both, ['Jo Smith']), title).toEqual([]);
     expect(left(['Marta C. and Marta R.'], [{ name: 'Marta C.' }, { name: 'Marta R.' }])).toEqual(['Marta C. and Marta R.']);
   });
   it('a gig in euros: in its own currency', () => {

@@ -194,17 +194,19 @@ function paysTypedAgain(rows: OverviewRows, year: number): Set<string> {
     if (!e.eventId || !inYear(e.date, year) || toCents(e.amount) <= 0 || OTHER_THINGS.has(String(e.category ?? '').trim().toUpperCase())) return [];
     const title = wordsOf(e.title);
     const nameOf = (name: string | null) => wordsOf(name).map((w) => w.toLowerCase());
-    const people = [
+    const onGig = [
       ...rows.payouts.filter((p) => p.eventId === e.eventId).map((p) => ({ name: nameOf(p.name), userId: p.userId as string | null })),
       // A sub is never in the payouts file.
       ...rows.deputies.filter((d) => d.eventId === e.eventId).map((d) => ({ name: nameOf(d.name), userId: null })),
-    ]
-      .map((p) => ({ ...p, sure: namedIn(title, p.name) }))
-      .filter((p) => p.sure > 0);
+    ];
+    const people = onGig.map((p) => ({ ...p, sure: namedIn(title, p.name) })).filter((p) => p.sure > 0);
     // "Marta C." names Marta C., not Marta R. too.
     const named = people.filter((p) => !people.some((q) => q.name[0] === p.name[0] && q.sure > p.sure));
     // Nobody, or two people: "Marta and Leo", "Marta C. and Marta R.".
     if (named.length === 0 || (named.length > 1 && named[0].sure === 2) || named.some((p) => p.name[0] !== named[0].name[0])) return [];
+    // The first name of anyone else on the gig, however short, is someone else: "Marta + Leo", "Marta and Jo".
+    const words = title.map((w) => w.toLowerCase());
+    if (onGig.some((p) => p.name[0] && p.name[0] !== named[0].name[0] && words.includes(p.name[0]))) return [];
     const theirs = named.map((p) => pays.find((x) => x.eventId === e.eventId && x.userId === p.userId && toCents(x.fee) === toCents(e.amount)));
     return theirs.every((x): x is PaidPayout => !!x) ? [{ e, theirs, sure: named[0].sure }] : [];
   });
