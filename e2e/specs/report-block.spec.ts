@@ -14,6 +14,13 @@ const composer = (app: App) => app.page.getByRole('textbox', { name: app.t('Mess
 const THEIRS = '+1, then straight into September!';
 const bubble = (app: App, text: string) => app.page.locator('[data-message-id]').filter({ hasText: text });
 
+const shot = async (app: App, name: string) => {
+  const dir = process.env.BW_SHOTS_DIR;
+  if (!dir) return;
+  await app.page.waitForTimeout(600);
+  await app.page.screenshot({ path: `${dir}/${test.info().project.name}-${name}.png` });
+};
+
 /** Hold with a finger, right-click with a mouse. */
 async function openMenu(app: App, text: string) {
   const b = bubble(app, text).last();
@@ -52,10 +59,12 @@ test('@smoke report a message and block its sender: thanks, and their messages a
   await sheet.locator('label').filter({ hasText: app.t('Harassment or threats') }).click();
   await sheet.getByRole('switch', { name: app.t('Also block {name}', { name: 'Marta C.' }) }).click();
   await app.check('report sheet');
+  await shot(app, 'report-1-sheet');
   await expect(send).toBeInViewport({ ratio: 1 });
   await send.click();
   await expect(app.page.getByText(app.t('Thanks. We look at every report within 24 hours.'))).toBeVisible();
   await app.check('report sent');
+  await shot(app, 'report-2-sent');
   await app.page.getByRole('button', { name: app.t('Done'), exact: true }).filter({ visible: true }).click();
 
   await expect(bubble(app, THEIRS)).toHaveCount(0);
@@ -73,6 +82,7 @@ test('@smoke a message with a slur isn’t sent, says why and stays in the box',
   await expect(composer(app)).toHaveValue('shut up faggot');
   await expect(bubble(app, 'shut up faggot')).toHaveCount(0);
   await app.check('word not allowed');
+  await shot(app, 'report-3-word');
   // Changed: it goes.
   await composer(app).fill('The Fagott part is in the folder');
   await app.page.getByRole('button', { name: app.t('Send message'), exact: true }).click();
@@ -85,6 +95,7 @@ test('@smoke block from a person’s card, then unblock in Settings', async ({ a
   const block = app.page.getByRole('button', { name: app.t('Block {name}', { name: 'Marta C.' }), exact: true });
   await block.scrollIntoViewIfNeeded();
   await app.check('person card');
+  await shot(app, 'report-4-card');
   for (const b of [block, app.page.getByRole('button', { name: app.t('Report {name}', { name: 'Marta C.' }), exact: true })]) {
     expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
@@ -92,6 +103,7 @@ test('@smoke block from a person’s card, then unblock in Settings', async ({ a
   const ask = app.page.getByRole('alertdialog', { name: app.t('Block {name}?', { name: 'Marta C.' }) });
   await expect(ask).toContainText(app.t('You won’t see {name}’s messages, in band chats too. They aren’t told. Gigs, lineups and fees stay as they are.', { name: 'Marta C.' }));
   await app.check('block question');
+  await shot(app, 'report-5-block');
   await ask.getByRole('button', { name: app.t('Block'), exact: true }).click();
   await expect(app.page.getByRole('button', { name: app.t('Unblock {name}', { name: 'Marta C.' }), exact: true })).toBeVisible();
 
@@ -107,6 +119,7 @@ test('@smoke block from a person’s card, then unblock in Settings', async ({ a
   const list = app.page.getByRole('dialog', { name: app.t('Blocked people') });
   await expect(list.getByText('Marta C.')).toBeVisible();
   await app.check('blocked people');
+  await shot(app, 'report-6-blocked-people');
   await list.getByRole('button', { name: app.t('Unblock {name}', { name: 'Marta C.' }) }).click();
   await expect(list.getByText(app.t('You haven’t blocked anyone. You can block a person from their card in the band, or when you report a message.'))).toBeVisible();
   await app.open();
@@ -126,6 +139,7 @@ test('@smoke the direct chat of a blocked person only offers Unblock', async ({ 
   await expect(composer(app)).toHaveCount(0);
   await expect(bubble(app, 'Do you have the click track for the new arrangement?')).toHaveCount(0);
   await app.check('direct chat, blocked');
+  await shot(app, 'report-7-direct');
   await app.page.getByRole('button', { name: app.t('Unblock'), exact: true }).filter({ visible: true }).click();
   await expect(composer(app)).toBeVisible();
   await expect(bubble(app, 'Do you have the click track for the new arrangement?')).toBeVisible();
