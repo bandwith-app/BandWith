@@ -197,6 +197,24 @@ describe('Plan once the plans are on', () => {
     expect(screen.queryByTestId('plan-choose-from')).toBeNull();
   });
 
+  it('the free months over, in a build that sells nothing: Manage subscription is there again', async () => {
+    h.store = 'apple';
+    h.rpc['bw_checkout_offer:pro'] = offer('pro');
+    h.rpc.bw_founder_status = status();
+    const free = { ...OFF, enforced: true, startsOn: null, source: 'grant', status: 'active', grantUntil: '2027-04-01T03:59:59Z' };
+    vi.setSystemTime(new Date('2027-03-20T12:00:00Z'));
+    h.ent = { ...free, plan: 'pro' };
+    render(<PlanSection />);
+    expect(await screen.findByTestId('plan-choose-from')).toBeInTheDocument();
+    expect(screen.queryByTestId('plan-manage')).toBeNull();
+    cleanup();
+    vi.setSystemTime(new Date('2027-04-10T12:00:00Z'));
+    h.ent = { ...free, plan: 'free' };
+    render(<PlanSection />);
+    expect(await screen.findByTestId('plan-manage')).toBeInTheDocument();
+    expect(screen.queryByTestId('plan-choose-from')).toBeNull();
+  });
+
   describe('an admin of a founding band and of one on free months, on the second', () => {
     const UNTIL = '2027-04-01T03:59:59Z';
     const bands = (founding: Any) => [

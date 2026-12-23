@@ -126,7 +126,8 @@ export const PlanSection: React.FC = () => {
       ? null
       : chooseFrom(ent, founderStatus?.founder, new Date(), bandleaderTakesOver(leader, ent?.grantUntil) ? 'bandleader' : buyPlans.length > 0 ? 'pro' : 'plan');
   // Nor is there anything to manage in the store: only a founding band has something to buy then.
-  const offered = ent?.source === 'grant' && !!ent.grantUntil && founderStatus?.founder !== true;
+  // Until they end: the row keeps the offer after its last day (the band is on Free).
+  const offered = ent?.source === 'grant' && !!ent.grantUntil && Date.parse(ent.grantUntil) > Date.now() && founderStatus?.founder !== true;
   const noWayToBuy = !offered && !!appStore && !!ent?.enforced && !paidBand && !canLinkOut && buyPlans.length === 0 && offersSettled;
   // The store's Manage subscription: for the band it pays, whenever the store account already has one of
   // our plans, and whenever there is nothing to buy here.
