@@ -352,10 +352,10 @@ export function useGigTodos(eventId: string | null | undefined, event: { date?: 
       return l ? { ...withMine(task, l), waiting: l.state === 'saving' ? false : task.waiting, ...(l.state === 'failed' ? { failed: l.error, discardable: !!l.saved } : {}) } : task;
     });
     const there = new Set(saved.map((task) => task.id));
-    for (const [id, l] of k.local) if (!there.has(id) && !l.saved) shown.push({ ...l.now, ...(l.state === 'failed' ? { failed: l.error } : {}) });
-    // Just saved, the list not read yet.
+    // Not in the list yet: being saved, refused, or just saved and the list not read since. In the order they were written.
     for (const [id, l] of k.local) {
-      if (!there.has(id) && l.saved && (l.state !== 'failed' || l.ahead)) shown.push({ ...l.now, ...(l.state === 'failed' ? { failed: l.error, discardable: true } : {}) });
+      if (there.has(id) || (l.saved && l.state === 'failed' && !l.ahead)) continue;
+      shown.push({ ...l.now, ...(l.state === 'failed' ? { failed: l.error, ...(l.saved ? { discardable: true } : {}) } : {}) });
     }
     return shown.filter((task) => !k.hidden.has(task.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `mark`: the store changed

@@ -105,6 +105,13 @@ describe('added', () => {
       await pause();
       expect(srv.rows[0].is_completed).toBe(true);
       expect([...new Set(drawn)]).toEqual(['Rent PA ✓, Print setlists']);
+      // Two written one right after the other: never the second above the first.
+      drawn.length = 0;
+      r.result.current.add([{ title: 'Pack cables' }]);
+      r.result.current.add([{ title: 'Load the van' }]);
+      await pause();
+      expect(srv.rows).toHaveLength(4);
+      expect([...new Set(drawn)]).toEqual(['Rent PA ✓, Print setlists, Pack cables, Load the van']);
     } finally {
       env.IS_REACT_ACT_ENVIRONMENT = was;
     }
