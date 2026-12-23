@@ -1,4 +1,5 @@
 import { getPosture } from './posture';
+import { setStatusBarTone, toneForForeground } from './systemBars';
 
 /** Window event fired as the keyboard shows or hides: detail `{ open: boolean }`. */
 export const KEYBOARD_EVENT = 'bwkeyboard';
@@ -69,6 +70,10 @@ export function laptopRevealDelta(
 const FIELD = 'input, textarea, select';
 /** Less than this off the view's height is not a keyboard (an accessory bar, rounding). */
 const KEYBOARD_MIN = 80;
+/** A strip of the Deck lower than this has no room for a field: one line and the space around it. */
+const FIELD_MIN = 80;
+/** A page in a frame needs at least this much of the Deck to be typed in. */
+const FRAME_MIN = 160;
 
 /**
  * The box the person sees as the field: an input often sits in a styled
@@ -323,14 +328,67 @@ export function installKeyboardInsets(): void {
     const down = Math.min(clip.top + GAP - r.top, Math.max(clip.top + GAP, foot - GAP) - r.bottom);
     if (down > 0) scroller.scrollTop -= down;
   };
+  // Two halves (FoldSplit, and the gig page, which lays out its own), and no
+  // room left on the one being typed in: it takes all the height above the
+  // keyboard and the other steps aside (index.css, [data-typing]) until the
+  // keyboard goes down. Only an attribute changes, so the field keeps its focus
+  // and its text. The clock is then read on that half (the gig's lime cover is gone).
+  let takenSplit: HTMLElement | null = null;
+  let giveToneBack: (() => void) | null = null;
+  const takeHalf = (el: HTMLElement, bands: { deckTop: number }, needs = FIELD_MIN): boolean => {
+    if (window.innerHeight >= bands.deckTop + needs) return false;
+    const split = el.closest<HTMLElement>('.bw-fold-split, .bw-event-detail');
+    const onDeck = el.closest<HTMLElement>('.bw-fold-deck, .bw-ed-sheet');
+    const typedIn = onDeck ?? el.closest<HTMLElement>('.bw-fold-display, .bw-ed-hero');
+    const half = onDeck ? 'deck' : 'display';
+    if (!split || !typedIn || split.getAttribute('data-typing') === half) return false;
+    giveHalfBack();
+    split.setAttribute('data-typing', half);
+    takenSplit = split;
+    giveToneBack = setStatusBarTone(toneForForeground(getComputedStyle(typedIn).color));
+    return true;
+  };
+  const giveHalfBack = () => {
+    takenSplit?.removeAttribute('data-typing');
+    takenSplit = null;
+    giveToneBack?.();
+    giveToneBack = null;
+  };
+  /** The two halves of Laptop pose, null in any other. */
+  const laptopBands = () => {
+    const p = getPosture();
+    return p.posture === 'tabletop' && p.fold?.orientation === 'horizontal' ? p.bands : null;
+  };
+  // The half is itself again, lower on the screen: once the web view has its
+  // height back, the field that was typed in comes back into sight.
+  const backOnItsHalf = (el: HTMLElement) =>
+    setTimeout(() => {
+      if (!el.isConnected || root.getAttribute('data-keyboard') === 'open') return;
+      const r = fieldBox(el).getBoundingClientRect();
+      const clip = clipOf(scrollerOf(el), el);
+      if (r.top < clip.top || r.bottom > clip.bottom) el.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+    }, 320);
+  // Typing in a page inside a frame (the guide's search): its field can't be
+  // read from here and never opens the flag, so the half that holds the frame
+  // gets the room. Asked again when the web view shrinks, after keyboardDidShow.
+  let keyboardShown = false;
+  const giveFrameRoom = () => {
+    const el = document.activeElement;
+    const bands = laptopBands();
+    if (keyboardShown && el instanceof HTMLIFrameElement && bands) takeHalf(el, bands, FRAME_MIN);
+  };
   const close = () => {
+    keyboardShown = false;
     webViewWait?.stop();
     const shown = shownField();
+    const half = takenSplit;
     root.removeAttribute('data-keyboard');
     root.removeAttribute('data-keyboard-covers');
     unpad();
     repin();
-    if (shown) clearOfHead(shown);
+    giveHalfBack();
+    if (shown && half?.contains(shown)) backOnItsHalf(shown);
+    else if (shown) clearOfHead(shown);
     tell(false);
   };
   // Laptop pose: the field rests on the strip of the Deck above the keyboard
@@ -340,7 +398,8 @@ export function installKeyboardInsets(): void {
   // ends at the fold) a hub's header, pinned over the Display, covers all of
   // the web view and leaves the field no place: that header lets go of the
   // top while the keyboard is up and scrolls away, and the field rests on
-  // the Display just above the fold.
+  // the Display just above the fold. A page in two halves gives that room to
+  // the half being typed in (takeHalf).
   const revealInLaptopPose = (el: HTMLElement, bands: { displayH: number; deckTop: number }) => {
     const scroller = scrollerOf(el);
     const where = () => {
@@ -349,10 +408,13 @@ export function installKeyboardInsets(): void {
       return { clip, delta: laptopRevealDelta({ top: r.top, bottom: r.bottom }, clip, bands, window.innerHeight, scroller.scrollTop) };
     };
     let { clip, delta } = where();
+    if (delta === null && takeHalf(el, bands)) ({ clip, delta } = where());
     if (delta === null && clip.heads.length) {
       clip.heads.forEach((head) => unpin(head, scroller));
       ({ delta } = where());
     }
+    // Taller than all the room there is (a long text): as much of it as fits.
+    if (delta === null && takenSplit?.contains(el)) el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     if (!delta) return;
     const short = Math.ceil(scroller.scrollTop + delta - (scroller.scrollHeight - scroller.clientHeight));
     // The page itself gets its room on <body>.
@@ -375,9 +437,9 @@ export function installKeyboardInsets(): void {
       return;
     }
     staleFrames = 0;
-    const p = getPosture();
-    if (p.posture === 'tabletop' && p.fold?.orientation === 'horizontal' && p.bands) {
-      revealInLaptopPose(el, p.bands);
+    const bands = laptopBands();
+    if (bands) {
+      revealInLaptopPose(el, bands);
       return;
     }
     const r = el.getBoundingClientRect();
@@ -453,7 +515,11 @@ export function installKeyboardInsets(): void {
     settle = setTimeout(() => reveal(), 320);
   };
   window.addEventListener('keyboardWillShow', open);
-  window.addEventListener('keyboardDidShow', revealSoon);
+  window.addEventListener('keyboardDidShow', () => {
+    keyboardShown = true;
+    giveFrameRoom();
+    revealSoon();
+  });
   window.addEventListener(REVEAL_FIELD_EVENT, () => {
     if (isKeyboardOpen()) revealSoon();
   });
@@ -471,6 +537,7 @@ export function installKeyboardInsets(): void {
       // The view's size with the keyboard down (rotation, Split View…).
       freeW = window.innerWidth;
       freeH = window.innerHeight;
+      giveFrameRoom();
       return;
     }
     markCovered();

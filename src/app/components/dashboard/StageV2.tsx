@@ -357,7 +357,7 @@ export const StageV2Transport: React.FC<{
         </span>
         <ChevronRight className="w-6 h-6 shrink-0" />
       </button>
-      {onOptions && <OptionsButton onPress={onOptions} className="w-16 h-16 @max-[560px]:w-14" />}
+      {onOptions && <OptionsButton onPress={onOptions} className="self-end w-16 h-16 @max-[560px]:w-14" />}
       </div>
     </div>
   );
@@ -391,10 +391,10 @@ const StateButton: React.FC<{
   const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 @max-[560px]:gap-2 px-3 @max-[300px]:px-2 text-left';
   // `wrap`: the main words wrap between words instead of being cut ("WAITIN…" on the closed Duo on
   // its side, "Waiting for lead…" in the book pose); under 300 px the second line goes (the strip
-  // above says it already). `subWhole`: where Resume goes on from, never cut.
+  // above says it already). `subWhole`: Resume, and where it goes on from, never cut.
   const words = (main: string, sub?: string, color?: string, wrap = false, subWhole = false) => (
     <span className="flex flex-col min-w-0">
-      <span className={cn('bw-button-sm', wrap ? 'whitespace-normal' : 'truncate')} style={{ ...MONO, color }}>
+      <span className={cn('bw-button-sm', wrap || subWhole ? 'whitespace-normal' : 'truncate')} style={{ ...MONO, color }}>
         {main}
       </span>
       {sub && (
@@ -433,21 +433,24 @@ const StateButton: React.FC<{
       );
     case 'paused':
       return (
-        // Under 300 px (the closed Duo on its side) the two don't fit side by side: From the top
-        // has its own row under the others.
-        <div className="flex items-stretch gap-2 min-w-0 @max-[300px]:contents">
+        // Side by side where Resume's longest word fits whole (its min-content width, also at 200%
+        // text); else From the top goes over it (the book pose, where Options takes room too:
+        // "RES…"): Resume stays where Pause was, so a second tap never starts the song again.
+        // Under 300 px (the closed Duo on its side) it has its own row over them all, and a word
+        // too long for the room (200% text) breaks with a hyphen.
+        <div className="flex flex-wrap-reverse items-stretch gap-2 min-w-0 @max-[300px]:contents">
           <button
             type="button"
             data-state="paused"
             onClick={press(() => onResume?.())}
             aria-label={place ? t('Resume from {place}, counted in', { place }) : t('Resume')}
-            className={cn(base, 'flex-1 py-2 text-black break-words')}
+            className={cn(base, 'flex-[999_1_0%] min-w-auto max-w-full py-2 text-black break-words @max-[300px]:hyphens-auto')}
             style={{ backgroundColor: accent }}
           >
             <Play className="w-6 h-6 shrink-0 @max-[560px]:hidden" />
             {words(t('Resume'), place, undefined, false, true)}
           </button>
-          <button type="button" data-from-top onClick={press(onPlay)} className="shrink-0 min-h-16 max-w-28 @max-[560px]:max-w-20 @max-[300px]:max-w-none @max-[300px]:min-h-12 @max-[300px]:order-last @max-[300px]:col-span-full px-3 @max-[560px]:px-2 rounded-[28px] border border-white/40 text-white bw-label-xs text-center" style={MONO}>
+          <button type="button" data-from-top onClick={press(onPlay)} className="flex-[1_1_7rem] @max-[560px]:flex-[1_1_5rem] max-w-full min-h-12 @max-[300px]:order-first @max-[300px]:col-span-full px-3 @max-[560px]:px-2 rounded-[28px] border border-white/40 text-white bw-label-xs text-center" style={MONO}>
             {t('From the top')}
           </button>
         </div>
