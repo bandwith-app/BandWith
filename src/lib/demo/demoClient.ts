@@ -678,7 +678,7 @@ class DemoQuery implements PromiseLike<Result> {
           return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "notifications_answer_request_once"', details: null, hint: null }, count: null, status: 409, statusText: 'Conflict' };
         }
         // 317, 132: a song, setlist or rehearsal note sent twice (a reply lost) meets its own id, like the primary key.
-        if ((this.name === 'songs' || this.name === 'setlists' || this.name === 'rehearsal_notes') && rows.some((r) => t.some((x) => x.id === r.id))) {
+        if ((this.name === 'songs' || this.name === 'setlists' || this.name === 'rehearsal_notes' || this.name === 'inventory') && rows.some((r) => t.some((x) => x.id === r.id))) {
           return { data: null, error: { code: '23505', message: `duplicate key value violates unique constraint "${this.name}_pkey"`, details: null, hint: null }, count: null, status: 409, statusText: 'Conflict' };
         }
         if (this.name === 'song_suggestions') rows.forEach(fillSuggestion);
@@ -2496,6 +2496,28 @@ const rpcOnline = (fn: string, args: Row = {}) => {
               purchase_date: i.purchase_date ?? null,
               purchase_price: i.purchase_price ?? null,
             }));
+      break;
+    }
+    // What is packed for a gig (310): the lineup and the admins tick, the latest tap wins.
+    case 'bw_gear_packed':
+    case 'bw_pack_gear': {
+      const ev = table('events').find((e) => e.id === args.p_event_id);
+      const may = !!ev?.band_id && (isDemoAdmin(ev.band_id) || table('event_members').some((m) => m.event_id === ev.id && m.user_id === demoUid() && !['declined', 'dropped_out', 'removed'].includes(m.status)));
+      const shown = ({ event_id: _gig, ...r }: Row) => ({ ...r, by_name: table('profiles').find((p) => p.id === r.changed_by)?.full_name ?? null });
+      const rows = table('event_gear_packed');
+      if (fn === 'bw_gear_packed') {
+        data = { may, rows: may ? rows.filter((r) => r.event_id === args.p_event_id).map(shown) : [] };
+        break;
+      }
+      if (!may) { error = { code: '42501', message: 'Only the lineup and the admins can pack for this gig' }; break; }
+      const at = new Date(Date.now() - Math.max(0, Number(args.p_ago_ms) || 0)).toISOString();
+      let row = rows.find((r) => r.event_id === args.p_event_id && r.inventory_id === args.p_inventory_id);
+      const next = { packed: !!args.p_packed, changed_by: demoUid(), changed_at: at, tap: Number(args.p_tap) || 0 };
+      if (!row) rows.push((row = { event_id: args.p_event_id, inventory_id: args.p_inventory_id, ...next }));
+      else if (row.changed_by === next.changed_by && row.tap && next.tap ? row.tap < next.tap : row.packed !== next.packed && row.changed_at <= at)
+        Object.assign(row, next, row.packed === next.packed ? { changed_at: row.changed_at } : {});
+      data = shown(row);
+      persist();
       break;
     }
     case 'bw_save_event_lineup': {

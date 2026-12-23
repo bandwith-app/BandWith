@@ -4,6 +4,7 @@ import { openCreate, escapeRe, isWide, pickGigDate, systemBack } from '../suppor
 import { openChatTab, openHub, openHubPage } from '../support/hub';
 import { isLaptop } from '../support/live';
 import { pressItself } from '../support/tabs';
+import { itemForm, openDetails } from '../support/gear';
 
 /**
  * Dec 20 feedback, block 2 "Leaving a form": with something typed, every way
@@ -254,7 +255,8 @@ test.describe('leaving a form asks', () => {
   test('@smoke 267: gear item form, leaving with a change asks "Save <item>?"', async ({ app }) => {
     await openHubPage(app, 'Gear & inventory');
     await app.page.getByRole('button', { name: app.t('Edit {name}', { name: 'Shure SM58' }) }).filter({ visible: true }).first().click();
-    const form = app.page.getByRole('dialog', { name: app.t('Edit equipment') }).last();
+    const form = itemForm(app, 'Shure SM58');
+    await openDetails(app, form);
     const where = form.getByLabel(app.t('Location / who has it'));
     await expect(where).toBeVisible();
     await app.settle();

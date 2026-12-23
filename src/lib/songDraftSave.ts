@@ -63,8 +63,16 @@ export async function saveSongDraft(
   let base = loaded;
   let mine = draft;
   for (let attempt = 0; attempt < 4; attempt++) {
-    const { status: _status, ...changes } = draftChanges(base, mine, chordsLabel);
-    if (Object.keys(changes).length === 0) return { saved: base };
+    const { status, ...changes } = draftChanges(base, mine, chordsLabel);
+    if (Object.keys(changes).length === 0) {
+      // Only the status, which is written after this without looking: another one set meanwhile is asked about.
+      const now = status === undefined ? null : await readSongNow(base.id).catch(() => null);
+      if (!now || (now.updated_at || null) === (base.updated_at || null)) return { saved: base };
+      const theirs = edited(now);
+      const merged = mergeWithTheirs(base, mine, theirs, chordsLabel);
+      if (merged.conflicts.length) return { conflict: { theirs, draft: merged.draft, conflicts: merged.conflicts, by: now.updated_by ?? null } };
+      return { saved: theirs };
+    }
     const marker = await bar1KeptWithOldFile(base, changes);
     if (marker) (changes as Record<string, unknown>).tempo_map = marker;
     const carried = 'lyrics' in changes ? await timingForNewWords(base, changes.lyrics, { must: true }) : null;

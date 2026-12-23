@@ -43,6 +43,8 @@ interface Options {
  */
 const paidFields = (r: PayoutStamp) => ({ paidAt: r.paid_at, paidMethod: r.paid_method, paidOn: r.paid_on, paidNote: r.paid_note });
 
+const NOTHING_SHOWN = { rows: null, lineupOld: false, payoutsOld: false };
+
 export function useEventMembers({
   eventId,
   bandId,
@@ -53,7 +55,17 @@ export function useEventMembers({
   selectedBand,
 }: Options) {
   const t = useT();
-  const [members, setMembers] = useState<ResolvedMember[] | null>(null);
+  /**
+   * The rows on screen, with what is known about them. In one value on purpose: only new rows
+   * can say "current" again, so nothing pays from old ones however many reads there are.
+   */
+  const [shown, setShown] = useState<{ rows: ResolvedMember[] | null; lineupOld: boolean; payoutsOld: boolean }>(NOTHING_SHOWN);
+  const members = shown.rows;
+  /** What was just saved from here, on the rows as they are. */
+  const setMembers = useCallback(
+    (change: (rows: ResolvedMember[] | null) => ResolvedMember[] | null) => setShown((v) => ({ ...v, rows: change(v.rows) })),
+    [],
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paidSupported, setPaidSupported] = useState(false);
@@ -66,8 +78,8 @@ export function useEventMembers({
   const { key: reloadKey, reload, ended } = useReload();
   const shownForRef = useRef<string | undefined>(undefined);
   /** The lineup on screen is an old one: reading it again failed, and no read has landed since. */
-  const [stale, setStale] = useState(false);
-  /** How many times in a row the fees failed to load. */
+  const stale = shown.lineupOld;
+  /** How many times in a row the fees failed to load: only when to try again, never whether to pay. */
   const [moneyFailed, setMoneyFailed] = useState(0);
   // Again once the device is back online and, online already, after a short wait (as the lineup below).
   useEffect(() => {
@@ -84,7 +96,7 @@ export function useEventMembers({
    * Who was paid may have changed since: nothing is paid, confirmed or undone from these rows
    * until they are read again. A ref too: a question asked before the read failed is answered after.
    */
-  const old = stale || moneyFailed > 0;
+  const old = shown.lineupOld || shown.payoutsOld;
   const oldRef = useRef(old);
   oldRef.current = old;
 
@@ -110,10 +122,9 @@ export function useEventMembers({
 
   useEffect(() => {
     if (!eventId || disabled) {
-      setMembers(null);
+      setShown(NOTHING_SHOWN);
       shownForRef.current = undefined;
       setError(null);
-      setStale(false);
       setMoneyFailed(0);
       ended(false);
       return;
@@ -142,9 +153,9 @@ export function useEventMembers({
       if (cancelled) return;
       if (res.error) {
         setError(failedText());
-        setStale(true);
         // Read again and failed: the lineup of this event stays on screen.
-        if (shownForRef.current !== eventId) setMembers(null);
+        const keep = shownForRef.current === eventId;
+        setShown((v) => ({ ...v, rows: keep ? v.rows : null, lineupOld: true }));
         setLoading(false);
         return;
       }
@@ -153,7 +164,11 @@ export function useEventMembers({
       // 05 #5: no fees loaded is not "every fee is 0": the edit sheets stay
       // off until the real fees are in (reloaded when the connection is back).
       const feesUnknown = !!money.error;
-      if (feesUnknown) setMoneyFailed((n) => n + 1);
+      if (feesUnknown) {
+        // Said at once, the names can take a while.
+        setMoneyFailed((n) => n + 1);
+        setShown((v) => ({ ...v, payoutsOld: true }));
+      }
       const moneyOf = new Map(money.data.map((m) => [m.user_id, m]));
       const rows = (res.data || []).map((r: any) => {
         const m = moneyOf.get(r.user_id);
@@ -208,7 +223,7 @@ export function useEventMembers({
           // Before 221 there are no receipts: left out, paid reads as closed.
           ...(money.receiptsSupported ? { receivedAt: em.paid_at ? em.received_at : null } : {}),
           ...(em.paid_at && em.received_at && em.closed_by_admin ? { closedByAdmin: true } : {}),
-          ...(feesUnknown ? { feeUnknown: true } : {}),
+          ...(feesUnknown ? { feeUnknown: true, feeNotRead: true } : {}),
           // L7 (review of #736): said no because they left the band (292), not "declined".
           ...(status === 'declined' && !info && roster.size > 0 ? { leftBand: true } : {}),
         };
@@ -222,18 +237,16 @@ export function useEventMembers({
         setReceiptsSupported(!!money.receiptsSupported);
         receiptsRef.current = !!money.receiptsSupported;
       }
-      setMembers((prev) => {
-        if (!keepMoney || !prev) return resolved;
-        const was = new Map(prev.map((m) => [m.userId, m]));
-        return resolved.map((m) => {
+      setShown((v) => {
+        const was = new Map(keepMoney ? v.rows?.map((m) => [m.userId, m]) : []);
+        const rows = resolved.map((m) => {
           const before = was.get(m.userId);
           return before ? { ...before, name: m.name, initials: m.initials, role: m.role, status: m.status, leftBand: m.leftBand, feeUnknown: true } : m;
         });
+        return { rows, lineupOld: false, payoutsOld: feesUnknown };
       });
-      // Together with the rows it is about, never before: payments must not come back over the old ones.
       if (!feesUnknown) setMoneyFailed(0);
       retries.current = 0;
-      setStale(false);
       read = true;
       shownForRef.current = eventId;
       setLoading(false);
@@ -242,7 +255,7 @@ export function useEventMembers({
       .catch(() => {
         if (cancelled) return;
         setError(failedText());
-        setStale(true);
+        setShown((v) => ({ ...v, lineupOld: true }));
         setLoading(false);
       })
       // Read again meanwhile: the later one ends it.

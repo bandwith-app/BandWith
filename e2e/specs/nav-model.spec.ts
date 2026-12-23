@@ -190,7 +190,7 @@ test.describe('navigation model', () => {
     await app.settle();
     const list = app.page.locator('.bw-hub-list');
     await expect(app.page.locator('.bw-hub-rail')).toHaveCount(0);
-    await expect(list.getByRole('button', { name: app.t('Add equipment'), exact: true })).toBeVisible();
+    await expect(list.getByRole('button', { name: app.t('Add gear'), exact: true })).toBeVisible();
     await expect(list.getByRole('textbox', { name: app.t('Search equipment') }).or(list.getByRole('searchbox', { name: app.t('Search equipment') }))).toBeVisible();
     // At their full height above a long list, not squeezed by it.
     const chips = list.getByRole('group', { name: app.t('Category') });
@@ -200,7 +200,7 @@ test.describe('navigation model', () => {
     await expect(list.getByText('Shure SM58')).toBeVisible();
     await expect(list.getByText('XR18 mixer')).toHaveCount(0);
     // The item stays open beside the filtered list.
-    await expect(app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Edit equipment')), 'i') }).filter({ visible: true })).toBeVisible();
+    await expect(app.page.getByRole('dialog', { name: /XR18 mixer/ }).filter({ visible: true })).toBeVisible();
   });
 
   test('14: another tab closes the person open beside the list @duo-book', async ({ app }) => {
@@ -478,7 +478,7 @@ test.describe('navigation model', () => {
     await openHubPage(app, 'Gear');
     await app.page.getByRole('button', { name: /XR18 mixer/ }).filter({ visible: true }).first().click();
     // A pane beside the list, a sheet on a phone.
-    const item = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Edit equipment')), 'i') }).filter({ visible: true });
+    const item = app.page.getByRole('dialog', { name: /XR18 mixer/ }).filter({ visible: true });
     await expect(item).toBeVisible();
     await push(app.page, { screen: 'event', eventId: await eventId(app, 'Rooftop Session') });
     await app.settle();

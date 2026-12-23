@@ -107,23 +107,15 @@ export type StageStepKind = 'loadIn' | 'soundcheck' | 'show' | 'end';
 const GIG_STEP_ORDER: StageStepKind[] = ['loadIn', 'soundcheck', 'show', 'end'];
 
 /**
- * The run of show as this person needs it (audit 12-15 W-8). Admins and the
- * leader: the band's four times. A member: their call (the soundcheck, else
- * the load in: the time their Home card gives), then the show and the end;
- * the band's load in isn't theirs.
+ * The run of show: load in, soundcheck, show, end, each by its own name (a
+ * member's "Your call" was the soundcheck, 90 minutes after the load in). A
+ * member doesn't get a load in or a soundcheck nobody set, unless none is.
  */
-export function stageStepsFor(steps: StageStep[], member: boolean, yourCall: string): (StageStep & { kind?: StageStepKind })[] {
-  const kinds = steps.map((s, i) => s.kind ?? (steps.length === GIG_STEP_ORDER.length ? GIG_STEP_ORDER[i] : undefined));
-  const withKind = steps.map((s, i) => ({ ...s, kind: kinds[i] }));
-  if (!member) return withKind;
-  const load = withKind.find((s) => s.kind === 'loadIn');
-  const check = withKind.find((s) => s.kind === 'soundcheck');
-  const call = check?.time ? check : load?.time ? load : null;
-  if (!call) return withKind;
-  return withKind.flatMap((s) => {
-    if (s.kind !== 'loadIn' && s.kind !== 'soundcheck') return [s];
-    return s === call ? [{ ...s, label: yourCall }] : [];
-  });
+export function stageStepsFor(steps: StageStep[], member: boolean): (StageStep & { kind?: StageStepKind })[] {
+  const withKind = steps.map((s, i) => ({ ...s, kind: s.kind ?? (steps.length === GIG_STEP_ORDER.length ? GIG_STEP_ORDER[i] : undefined) }));
+  const before = (s: StageStep) => s.kind === 'loadIn' || s.kind === 'soundcheck';
+  if (!member || !withKind.some((s) => before(s) && s.time)) return withKind;
+  return withKind.filter((s) => !before(s) || s.time);
 }
 
 /**
@@ -662,11 +654,9 @@ export const StageMode: React.FC<StageModeProps> = ({
   useSystemBack(summaryOpen, closeSummary);
 
   // Steps in order on the gig day; an end after midnight lands on the next day.
-  // A member's run of show starts at their call (W-8): not the band's load in.
   const member = !!live && !live.isLeader && !live.canTakeLead;
   const appOffline = useAppOffline();
-  const yourCall = t('Your call');
-  const shownSteps = useMemo(() => stageStepsFor(steps, member, yourCall), [steps, member, yourCall]);
+  const shownSteps = useMemo(() => stageStepsFor(steps, member), [steps, member]);
   const stepDates = useMemo(() => timelineDates(date, shownSteps.map((s) => s.time)), [date, shownSteps]);
 
   const nextIndex = useMemo(
@@ -1225,7 +1215,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         <ol
           className={cn(
             'grid gap-3 shrink-0 [@media(max-height:760px)]:@min-[330px]:gap-2',
-            // A member's three (their call, show, end) stay in one row.
+            // Three (a member's, one time not set) stay in one row.
             shownSteps.length === 3
               ? 'grid-cols-3'
               : 'grid-cols-2 [@media(max-height:760px)]:@min-[330px]:grid-cols-[repeat(4,minmax(min-content,1fr))]',

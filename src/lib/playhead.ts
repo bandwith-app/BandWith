@@ -531,6 +531,11 @@ export interface PlayheadState {
   startAt: number;
   /** Bars looped while Hold is on: [first, last]. */
   hold: [number, number] | null;
+  /**
+   * Stopped in place: Resume counts in and goes on from the start of `bar`.
+   * Only with `on: false`, so an older app reads a stop.
+   */
+  paused?: true;
 }
 
 const num = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
@@ -558,6 +563,7 @@ export function parsePlayheadState(payload: unknown): PlayheadState | null {
     bar: Math.round(p.bar as number),
     startAt: p.startAt as number,
     hold,
+    ...(!p.on && p.paused === true ? { paused: true as const } : {}),
   };
 }
 
@@ -796,7 +802,36 @@ export function setPlayheadSpeed(state: PlayheadState, songBpm: number, speed: n
 }
 
 export function stopPlayhead(state: PlayheadState): PlayheadState {
-  return { ...state, seq: nextSeq(state.seq), on: false, hold: null };
+  const { paused: _paused, ...rest } = state;
+  return { ...rest, seq: nextSeq(state.seq), on: false, hold: null };
+}
+
+// ── Pause and resume from there (rehearsals, Practice) ─────────────────────
+
+/** Playing, or paused in place: the song keeps its lit line. */
+export const inPlace = (state: PlayheadState | null | undefined): boolean => !!state && (state.on || !!state.paused);
+
+/**
+ * Pause: Resume goes on from the start of the bar being played (a Hold ends).
+ * During Resume's own count-in: back to the same place. During the first
+ * count-in, or past the end: a plain stop, there is no place to keep.
+ */
+export function pausePlayhead(state: PlayheadState, now: number, timeline: Timeline): PlayheadState {
+  const pos = playheadAt(timeline, state, now, 0);
+  const off = stopPlayhead(state);
+  if (pos.done || (pos.before && state.bar === 0)) return off;
+  return { ...off, bar: pos.bar, paused: true };
+}
+
+/** While paused, another place to resume from: the bar `at` (a bar position) is in. */
+export function movePause(state: PlayheadState, at: number, timeline: Timeline): PlayheadState {
+  if (!state.paused) return state;
+  return { ...state, seq: nextSeq(state.seq), bar: Math.min(Math.max(0, Math.floor(at + 1e-9)), timeline.bars.length - 1) };
+}
+
+/** Where a paused song is: the start of its bar, whatever the clocks say. */
+export function pausedPosition(timeline: Timeline, state: PlayheadState): PlayheadPosition {
+  return playheadAt(timeline, { bpm: state.bpm, bar: Math.min(state.bar, timeline.bars.length - 1), startAt: 0, hold: null }, 0);
 }
 
 /** The song can follow the tempo: a BPM and something to follow (a chart, or lyrics). */

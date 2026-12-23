@@ -527,7 +527,7 @@ const basics: AreaText = {
           head: ["Sezione", "Admin", "Membro"],
           rows: [
             ["**Tocca a te**", "Quello che aspetta te: le tue risposte a gig e prove, i possibili gig, i pagamenti da fare dopo uno show, sondaggi e proposte di prova, i musicisti che non hanno risposto, i preventivi senza risposta, le cose da fare per te e i brani da studiare", "Le tue risposte a gig e prove, i possibili gig, quanto ti spetta, i sondaggi sulle prove da votare, le cose da fare per te e i brani da studiare"],
-            ["**A seguire**", "Il prossimo gig o la prossima prova: data, orari, luogo e carico. Per un gig, anche chi c’è e quanto è pronto lo show", "Il prossimo gig o la prossima prova: data, orari, luogo e carico, con il tuo compenso e la tua convocazione"],
+            ["**A seguire**", "Il prossimo gig o la prossima prova: data, orari, luogo, carico e soundcheck. Per un gig, anche chi c’è e quanto è pronto lo show", "Il prossimo gig o la prossima prova: data, orari, luogo, carico e soundcheck, con il tuo compenso"],
             ["**In arrivo**", "Fino a 3 eventi successivi; i gig mostrano il compenso della band", "Fino a 3 eventi successivi; i gig mostrano il tuo compenso"],
             ["**Bozze**", "I tuoi gig, prove e preventivi non finiti ([[drafts]])", "Non visibile"],
             ["Schede con i numeri (2 × 2)", "**GIG CONFERMATI**, **PROSSIME PROVE**, **PREVENTIVI ATTIVI**, **INCASSI**", "**GIG CONFERMATI**, **PROSSIME PROVE**, **PAGA IN ARRIVO**, **SUONATO · {year}** (solo i tuoi compensi; entrambi aprono **I miei compensi**)"],

@@ -223,18 +223,24 @@ export async function listInventory(bandId: string): Promise<Result<InventoryIte
   return { data: items, error: null };
 }
 
-export async function createInventoryItem(bandId: string, input: InventoryInput): Promise<Result<InventoryItem>> {
-  const { row, error: invalid } = toInventoryRow(input);
-  if (!row) return { data: null, error: new UserError(invalid || t('Check the item details.')) };
-  const { data, error } = await supabase
-    .from('inventory')
-    .insert({ band_id: bandId, ...row })
-    .select(INVENTORY_COLUMNS)
-    .single();
+/**
+ * New items, all of them or none. Each has its id from the phone: sent again after an answer that
+ * got lost, they are found there instead of made twice.
+ */
+export async function createInventoryItems(bandId: string, inputs: (InventoryInput & { id: string })[]): Promise<Result<InventoryItem[]>> {
+  const rows: (Record<string, unknown> & { id: string })[] = [];
+  for (const input of inputs) {
+    const { row, error } = toInventoryRow(input);
+    if (!row) return { data: null, error: new UserError(error || t('Check the item details.')) };
+    rows.push({ id: input.id, band_id: bandId, ...row });
+  }
+  let { data, error } = await supabase.from('inventory').insert(rows).select(INVENTORY_COLUMNS);
+  if (error?.code === '23505') ({ data, error } = await supabase.from('inventory').select(INVENTORY_COLUMNS).in('id', rows.map((r) => r.id)));
   if (error) return { data: null, error: asError(error, t('Not saved')) };
-  if (!data) return { data: null, error: new RefusedError(noRowsMessage()) };
+  const made = new Map(((data || []) as InventoryItem[]).map((i) => [i.id, i]));
+  if (rows.some((r) => !made.has(r.id))) return { data: null, error: new RefusedError(noRowsMessage()) };
   // Whoever adds an item may read its purchase data (admin, or its owner).
-  return { data: { ...(data as InventoryItem), ...privateOf(row), private_loaded: true }, error: null };
+  return { data: rows.map((r) => ({ ...made.get(r.id)!, ...privateOf(r), private_loaded: true })), error: null };
 }
 
 /**
@@ -254,6 +260,12 @@ export async function updateInventoryItem(id: string, input: InventoryInput, inc
       : { ...(updated as InventoryItem), private_loaded: false },
     error: null,
   };
+}
+
+/** Takes away those that are there: for items whose save got no answer, so nobody knows. */
+export async function deleteInventoryItems(ids: string[]): Promise<{ error: Error | null }> {
+  const { error } = await supabase.from('inventory').delete().in('id', ids);
+  return { error: error ? asError(error, t('Could not delete the item.')) : null };
 }
 
 export async function deleteInventoryItem(id: string): Promise<{ error: Error | null }> {

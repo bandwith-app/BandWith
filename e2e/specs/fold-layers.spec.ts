@@ -348,7 +348,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
 
     // On the Duo a hub's search lives in the rail (Duo/Rail Search Field).
     for (const [page, label, placeholder] of [
-      ['Gear & inventory', 'Search equipment', 'Search equipment, mics, cables…'],
+      ['Gear & inventory', 'Search equipment', 'Search'],
       ['Contracts & docs', 'Search documents', 'Search'],
     ] as const) {
       test(`@laptop ${page}: the search field rests on the Display`, async ({ app, duo }) => {
@@ -361,13 +361,13 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
       });
     }
 
-    test('@laptop Gear & inventory: Add equipment rests on the Display', async ({ app, duo }) => {
+    test('@laptop Gear & inventory: Add gear rests on the Display', async ({ app, duo }) => {
       await openLowerHubPage(app, 'Gear & inventory', duo!.foldBand!.bottom);
-      await app.page.getByRole('button', { name: app.t('Add equipment'), exact: true }).filter({ visible: true }).first().click();
-      const name = app.page.getByPlaceholder(app.t('e.g. Vocal mic, drum kit, DI box')).filter({ visible: true }).first();
+      await app.page.getByRole('button', { name: app.t('Add gear'), exact: true }).filter({ visible: true }).first().click();
+      const name = app.page.getByLabel(app.t('What is it?')).filter({ visible: true }).first();
       await expect(name).toBeVisible();
       await typeOnDisplay(app, name, duo!.foldBand!);
-      await app.check('Add equipment after typing, keyboard over the Deck');
+      await app.check('Add gear after typing, keyboard over the Deck');
     });
 
     // The song form was a full-screen form (fields on the Deck); its successor,

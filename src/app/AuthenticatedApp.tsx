@@ -75,7 +75,7 @@ import { pollPrompt, settledPollNoticeIds } from "@/lib/pollAsks";
 import { noteSeen } from "@/lib/inboxSeen";
 import { respondToOwnInvite, respondToOwnResidencyInvite, InviteResponseError, invitePrompt } from "@/lib/services/inviteResponse";
 import { residencyInviteAnswer, residencyOfflineRefusal } from "@/lib/residency";
-import { bookedUserIds } from "@/lib/whoIsFree";
+import { bookedUserIds, goingCount } from "@/lib/whoIsFree";
 import { countSongs, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
@@ -279,6 +279,7 @@ import { personName, personFirstName, personInitials } from "@/lib/personName";
 import { directChatName } from "@/lib/formerMember";
 import { t, useLocale, dateName, intlLocale, clockTime } from "@/lib/i18n";
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from "@/lib/services/eventTasks";
+import { findTodoOn, haveTodoOn } from "@/lib/services/myTodos";
 import { listTodoDrafts, formTaskDrafts } from '@/lib/todos';
 import { bandTaskPeople } from '@/app/components/tasks/people';
 import { getEventMemberMoney, moneyLookup, saveEventLineup, type LineupRow } from "@/lib/services/eventMemberMoney";
@@ -825,6 +826,11 @@ export default function AuthenticatedApp() {
       refetchEvents();
       return;
     }
+    // Gear ticked with no signal (310): off the lineup since, or the gig or the item is gone.
+    if (dropped.every((d) => d.mutation.type === 'pack_gear')) {
+      setSaveToast({ message: t('Your gear ticks weren’t saved: the gig or its gear changed meanwhile.'), type: 'error', duration: 8000 });
+      return;
+    }
     // The server kept rejecting these offline changes: they're kept in the "Not saved" list (Settings ›
     // Offline & live, and the gig's tag), named by gig and fields, not thrown away (audit 12-15 C-17).
     // Only gig and rehearsal changes go there (other queued kinds, like an invite answer, say their own words).
@@ -1326,6 +1332,7 @@ export default function AuthenticatedApp() {
           });
           item.memberUserIds = members.map(m => m.userId);
           item.bookedUserIds = bookedUserIds(members);
+          item.goingCount = goingCount(members);
         }
         item.band_id = e.band_id || undefined;
         item.band_name = e.band_id && bandLookup[e.band_id] ? bandLookup[e.band_id] : (!e.band_id ? 'Personal' : realBand?.name || undefined);
@@ -1732,8 +1739,8 @@ export default function AuthenticatedApp() {
       return;
     }
     // Taken off its lineup (12-20 case 31): the notice about it says so
-    // instead of opening nothing.
-    if (!admin && row.band_id && userId && !mine) {
+    // instead of opening nothing. With a to-do of theirs still open on it, it opens.
+    if (!admin && row.band_id && userId && !mine && !(await findTodoOn(userId, String(row.id)))) {
       const { data: me, error: meErr } = await supabase
         .from('event_members')
         .select('status')
@@ -1827,6 +1834,12 @@ export default function AuthenticatedApp() {
     // (Home stays Home, 4): closing it returns there (src/app/nav).
     setEventLoadError(null);
     setTimeout(async () => {
+      // Outside its lineup, a to-do of theirs is what opens it (openEventCard): known before it does.
+      // An admin's opens either way: nothing to wait for.
+      const lineup = eventMembersMapRef.current[eventDbId];
+      const outside = !!lineup?.length && !lineup.some((m) => m.userId === userIdRef.current);
+      const theirs = eventsRef.current.find((e) => e.eventId === eventDbId);
+      if (userIdRef.current && outside && !(theirs && missingCtxRef.current.isAdminOfBand(theirs.band_id))) await findTodoOn(userIdRef.current, eventDbId);
       const ev = eventsRef.current.find(e => e.eventId === eventDbId);
       if (ev) {
         // Just saved: shown as saved, not as the list still has it (111).
@@ -1935,6 +1948,16 @@ export default function AuthenticatedApp() {
   realBandRef.current = realBand;
   const realBandsRef = useRef(realBands);
   realBandsRef.current = realBands;
+  const openGigBandRef = useRef<string | null>(null);
+  openGigBandRef.current = openEventLayer?.band_id ?? null;
+  /**
+   * To another band: asks first only when it closes the gig beside Home (see `prevShownBandRef`).
+   * That band's own gig stays open, and so does a personal gig being typed: nothing to ask.
+   */
+  const toBand = useCallback((bandId: string, go: () => void, stay?: () => void) => {
+    if (openGigBandRef.current && openGigBandRef.current !== bandId) runGuarded(go, stay);
+    else go();
+  }, []);
   const [bandSwitchRequest, setBandSwitchRequest] = useState<BandSwitchRequest | null>(null);
   const bandSwitchResolveRef = useRef<((choice: BandSwitchChoice) => void) | null>(null);
   const chooseBandSwitch = useCallback((choice: BandSwitchChoice) => {
@@ -1956,13 +1979,12 @@ export default function AuthenticatedApp() {
       return new Promise((resolve) => {
         bandSwitchResolveRef.current = (choice) => {
           if (choice !== 'switch') return resolve(choice);
-          // Changing band closes the gig beside Home: with something typed in it, that asks first.
-          runGuarded(() => { selectBand(band.id); resolve(choice); }, () => resolve('cancel'));
+          toBand(band.id, () => { selectBand(band.id); resolve(choice); }, () => resolve('cancel'));
         };
         setBandSwitchRequest({ bandName: band.name, activeBandName: realBandRef.current?.name, action, allowStay });
       });
     },
-    [selectBand],
+    [selectBand, toBand],
   );
   /** Runs `run` in the item's band, switching first if the user agrees. */
   const inItemBand = useCallback(
@@ -4595,7 +4617,9 @@ export default function AuthenticatedApp() {
     if (!isAdminOfBand(event.band_id) && user?.id && event.eventId) {
       const cached = eventMembersMap[event.eventId] || [];
       const isMember = cached.some(m => m.userId === user.id && m.status !== 'declined');
-      if (cached.length > 0 && !isMember) {
+      // Not in its lineup, but asked to do something for it: it opens. Someone who said no stays out.
+      const asked = !cached.some(m => m.userId === user.id) && haveTodoOn(user.id, event.eventId);
+      if (cached.length > 0 && !isMember && !asked) {
         return; // Member is not added to this event
       }
     }
@@ -6701,7 +6725,7 @@ export default function AuthenticatedApp() {
             onAnswer={appLockAsk.answer}
             onDismiss={appLockAsk.dismiss}
           />
-          {showCreateBand && <CreateBandModal key="create-band" isOpen={showCreateBand} onClose={() => setShowCreateBand(false)} onBandCreated={(id) => runGuarded(() => { selectBand(id); })} />}
+          {showCreateBand && <CreateBandModal key="create-band" isOpen={showCreateBand} onClose={() => setShowCreateBand(false)} onBandCreated={(id) => toBand(id, () => { selectBand(id); })} />}
           <PendingInvitesPrompt
             key="pending-invites"
             userId={user?.id}
@@ -6713,7 +6737,7 @@ export default function AuthenticatedApp() {
             onJoined={(bandId) => {
               refreshBands()
                 // Joined either way. The new band opens, unless a gig is being changed beside Home: that asks first.
-                .then(() => runGuarded(() => { void selectBand(bandId); }))
+                .then(() => toBand(bandId, () => { void selectBand(bandId); }))
                 .catch((e) => console.error('Error refreshing bands after joining:', e));
             }}
           />

@@ -16,6 +16,7 @@ const builder = (table: string) => {
     delete: () => ((call.op = 'delete'), b),
     eq: (c: string, v: any) => (call.filters.push([c, v]), b),
     neq: () => b,
+    in: () => b,
     order: () => b,
     single: () => b,
     maybeSingle: () => b,
@@ -56,7 +57,7 @@ import {
 } from '../taskTemplates';
 import {
   canonicalCategory,
-  createInventoryItem,
+  createInventoryItems,
   customCategories,
   deleteInventoryItem,
   INVENTORY_CATEGORIES,
@@ -348,19 +349,27 @@ describe('inventory', () => {
 
   it('explains a category the database does not accept yet (before 127)', async () => {
     handler = () => ({ data: null, error: { code: '23514', message: 'new row for relation "inventory" violates check constraint "inventory_category_check"' } });
-    const { error } = await createInventoryItem('b1', { name: 'Sub', category: 'Speakers', quantity: 1, status: 'available' });
+    const { error } = await createInventoryItems('b1', [{ id: 'i1', name: 'Sub', category: 'Speakers', quantity: 1, status: 'available' }]);
     expect(error?.message).toMatch(/can't be saved yet/);
   });
 
   it('writes status and the optional fields (no unknown columns)', async () => {
-    handler = (c) => ({ data: { id: 'i1', ...c.payload } });
-    await createInventoryItem('b1', {
-      name: ' SM58 ', category: 'Microphones', quantity: 4, status: 'in_use', purchasePrice: '99,5', location: ' ', serialNumber: 'X1',
-    });
-    expect(calls[0].payload).toEqual({
-      band_id: 'b1', name: 'SM58', category: 'Microphones', quantity: 4, status: 'in_use', location: null, notes: null,
+    handler = (c) => ({ data: c.payload });
+    const { data } = await createInventoryItems('b1', [{
+      id: 'i1', name: ' SM58 ', category: 'Microphones', quantity: 4, status: 'in_use', purchasePrice: '99,5', location: ' ', serialNumber: 'X1',
+    }]);
+    expect(data?.map((i) => i.id)).toEqual(['i1']);
+    expect(calls[0].payload).toEqual([{
+      id: 'i1', band_id: 'b1', name: 'SM58', category: 'Microphones', quantity: 4, status: 'in_use', location: null, notes: null,
       serial_number: 'X1', purchase_date: null, purchase_price: 99.5,
-    });
+    }]);
+  });
+
+  it('sent again after an answer that got lost: the items already there come back, none is made twice', async () => {
+    handler = (c) => (c.op === 'insert' ? { data: null, error: { code: '23505', message: 'duplicate key' } } : { data: [{ id: 'i1', name: 'SM58' }] });
+    const { data, error } = await createInventoryItems('b1', [{ id: 'i1', name: 'SM58', category: 'Microphones', quantity: 1, status: 'available' }]);
+    expect(error).toBeNull();
+    expect(data?.map((i) => i.name)).toEqual(['SM58']);
   });
 
   it('validates before writing', () => {

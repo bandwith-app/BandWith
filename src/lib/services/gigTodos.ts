@@ -253,7 +253,7 @@ export interface GigTodos {
   /** Everything on the page, taken-out ones aside. */
   tasks: GigTodo[];
   loading: boolean;
-  /** Read at least once: what is there is known. */
+  /** Read at least once: what is there is known. Until then (no signal) only this person's own may be here. */
   loaded: boolean;
   /** The list could not be read. */
   error: string | null;
@@ -272,7 +272,7 @@ export interface GigTodos {
 }
 
 export function useGigTodos(eventId: string | null | undefined, event: { date?: string | null; title: string; openedAs?: EditedAs | null }): GigTodos {
-  const { tasks: saved, loading, error, loaded, reload: read } = useEventTasks(eventId);
+  const { tasks: saved, loading, error, loaded, reload: read } = useEventTasks(eventId, true);
   const reload = useCallback(async () => (eventId ? readAgain(kept(eventId)) : true), [eventId]);
   useSyncExternalStore(
     (l) => {
