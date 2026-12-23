@@ -269,7 +269,8 @@ test('the message that Practice stopped is never over the spot, and Resume is th
   const i = await idsOf(app);
   await serveTrack(app);
   await practise(app, SONG);
-  await expect(app.page.getByRole('region', { name: app.t('Practice player') }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
+  const player = app.page.getByRole('region', { name: app.t('Practice player') }).filter({ visible: true }).first();
+  await expect(player).toBeVisible({ timeout: 20_000 });
   const row = SPOTS.transaction[0];
   await tapPush(app, withBand(row.notice(i), i));
   const button = app.page.getByRole('button', { name: app.t('Resume'), exact: true });
@@ -287,6 +288,12 @@ test('the message that Practice stopped is never over the spot, and Resume is th
   ]);
   expect(message && spotBox && (message.y + message.height <= spotBox.y || message.y >= spotBox.y + spotBox.height || message.x >= spotBox.x + spotBox.width || message.x + message.width <= spotBox.x), JSON.stringify({ message, spotBox })).toBe(true);
   await caseShot(app, info.project.name, 'spot-under-message');
+  // And it does bring the song back. The test ends there, not on Money: on the Duo as a laptop that list
+  // crosses the fold (40 px, its rows 8 px apart), so with the lit row in view another row is always on it.
+  // The lit row itself is off the fold: expectSpot.
+  await resume.click();
+  await expect(player).toBeVisible({ timeout: 20_000 });
+  await expect(toast).toHaveCount(0);
 });
 
 const todo = SPOTS.todo[0];
