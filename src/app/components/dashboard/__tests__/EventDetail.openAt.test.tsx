@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   loaded: true,
   membersError: null as string | null,
   membersStale: false,
+  tasksError: null as string | null,
   toggle: vi.fn(),
   reloadMembers: vi.fn(),
   reloadTasks: vi.fn(),
@@ -50,7 +51,7 @@ vi.mock('@/app/components/event/useEventMembers', () => ({
 }));
 vi.mock('@/lib/services/eventTasks', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/eventTasks')>()),
-  useEventTasks: () => ({ tasks: mocks.tasks, loaded: mocks.loaded, loading: !mocks.loaded, toggle: mocks.toggle, error: null, reload: mocks.reloadTasks }),
+  useEventTasks: () => ({ tasks: mocks.tasks, loaded: mocks.loaded, loading: !mocks.loaded, toggle: mocks.toggle, error: mocks.tasksError, reload: mocks.reloadTasks }),
 }));
 vi.mock('@/app/components/event/rider/useEventStage', async (orig) => {
   const real = await orig<typeof import('@/app/components/event/rider/useEventStage')>();
@@ -93,6 +94,7 @@ beforeEach(() => {
   mocks.members = [person(1), person(2), person(3, { status: 'declined' })];
   mocks.tasks = [task('t-1', 'Bring the DI box'), task('t-2', 'Print the setlists')];
   mocks.loaded = true;
+  mocks.tasksError = null;
   Object.assign(mocks, { membersError: null, membersStale: false });
   mocks.stageLoading = false;
   mocks.rider = null;
@@ -354,6 +356,26 @@ describe('EventDetail opened from a notification', () => {
     expect(await lit()).toHaveTextContent('Jo Rivera');
   });
 
+  it('no signal, and the tasks can\'t be read: their section is lit soon, nothing is called gone', async () => {
+    const signal = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    mocks.tasks = [];
+    mocks.tasksError = 'Could not load the tasks.';
+    ask({ kind: 'todo', id: 't-1' });
+    render(page());
+    await waitFor(() => expect(document.querySelector('[data-spotlight]')).toHaveAttribute('data-spot', 'todo'), { timeout: 5000 });
+    expect(gone).not.toHaveBeenCalled();
+    signal.mockRestore();
+  }, 20_000);
+
+  it('the page was open already and its new read fails: the section is lit, nothing is called gone', async () => {
+    mocks.reloadTasks.mockResolvedValue(false);
+    render(page());
+    await pause(100);
+    ask({ kind: 'todo', id: 't-9' });
+    await waitFor(() => expect(document.querySelector('[data-spotlight]')).toHaveAttribute('data-spot', 'todo'), { timeout: 8000 });
+    expect(gone).not.toHaveBeenCalled();
+  }, 20_000);
+
   it('a slow or failed read is never called gone: rider, readiness', async () => {
     mocks.stageLoading = true;
     ask({ kind: 'rider' });
@@ -538,6 +560,7 @@ describe('EventDetail opened from a notification', () => {
 
   it.each(['wedding', 'quote'])('one musician lit in the lineup (%s): the list around them, which has the focus, draws no frame of its own', async (eventType) => {
     const base = page();
+    fireEvent.pointerDown(document.body);
     ask({ kind: 'lineup', id: 'u-2' });
     render(React.cloneElement(base, { event: { ...base.props.event, eventType, status: eventType === 'quote' ? 'QUOTE' : 'CONFIRMED' } }));
     const list = (await lit()).closest('button')!;
@@ -546,11 +569,9 @@ describe('EventDetail opened from a notification', () => {
     // From the first key on, the frame shows where the keyboard is.
     fireEvent.keyDown(list, { key: 'Shift' });
     expect(list).not.toHaveAttribute('data-spot-quiet');
-    // Back on it by keyboard while the light is still on: the key let go brings the frame back.
+    // Back on it by keyboard while the light is still on: its frame shows at once.
     act(() => list.blur());
     await act(async () => list.focus());
-    expect(list).toHaveAttribute('data-spot-quiet');
-    fireEvent.keyUp(list, { key: 'Tab' });
     expect(list).not.toHaveAttribute('data-spot-quiet');
     // No light on it: its frame is its own.
     act(() => list.blur());
