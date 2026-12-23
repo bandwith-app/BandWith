@@ -7885,6 +7885,7 @@ const dict: Dictionary = {
   "This chat is no longer available.": "Questa chat non è più disponibile.",
   "We are told too, and look at it within 24 hours.": "Anche noi riceviamo un avviso, e lo guardiamo entro 24 ore.",
   "Not sent: this event was deleted, and its chat with it.": "Non inviato: questo evento è stato eliminato, e con lui la sua chat.",
+  "Not sent: this event was deleted or you can’t see it anymore, and its chat went with it.": "Non inviato: questo evento è stato eliminato o non puoi più vederlo, e con lui la sua chat.",
   "Copy the text if you need it. “{done}” removes it from this device.": "Copia il testo se ti serve. “{done}” lo toglie da questo dispositivo.",
   "Copy the message: {text}": "Copia il messaggio: {text}",
   "Report this message": "Segnala questo messaggio",

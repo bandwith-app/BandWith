@@ -1676,7 +1676,8 @@ export const useChats = (bandId?: string) => {
   const shownAskRef = useRef(0);
   // Every chat a list had, also once it is gone: whose event it was (src/lib/unsentText.ts).
   const knownRef = useRef(new Map<string, KnownChat>());
-  const know = (list: readonly KnownChat[]) => list.forEach((c) => knownRef.current.set(c.id, { id: c.id, event_id: c.event_id, band_id: c.band_id }));
+  const heardRef = useRef(new Set<string>());
+  const know = (list: readonly KnownChat[]) => list.forEach((c) => knownRef.current.set(c.id, { id: c.id, event_id: c.event_id }));
 
   useEffect(() => {
     let isMounted = true;
@@ -1732,7 +1733,7 @@ export const useChats = (bandId?: string) => {
     // to copy, only after a complete list (CR6 M3: every chat of the account,
     // whatever band is shown).
     if (data) know(data);
-    if (data && allChatIds && user?.id) void tellUnsentText(user.id, allChatIds, data, knownRef.current).catch(() => {});
+    if (data && allChatIds && user?.id) void tellUnsentText(user.id, allChatIds, knownRef.current, heardRef.current).catch(() => {});
     setError(error);
     setLoading(false);
   }, [isAuthenticated, bandId, cacheKey, user?.id]);
@@ -1777,6 +1778,7 @@ export const useChats = (bandId?: string) => {
       // With all that went before: two at once never write each other's chat back.
       const all = [...goneRef.current, now];
       goneRef.current = all;
+      now.eventIds?.forEach((id) => heardRef.current.add(id));
       const left = (c: chatsService.ChatWithDetails) => all.some((g) => isGone(c, g));
       const stay = (list: chatsService.ChatWithDetails[]) => (list.some(left) ? list.filter((c) => !left(c)) : list);
       // No list read yet: the one on its way may still have it.

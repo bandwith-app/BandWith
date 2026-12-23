@@ -6,8 +6,8 @@ import { listChatOutbox, putChatOutbox } from '@/lib/chatOutbox';
 import { UnsentTextSheet } from '../UnsentTextSheet';
 
 const item = { chatId: 'gig', clientId: 'r1', body: 'I can bring the amp', createdAt: '2026-12-22T10:00:00.000Z', refused: '' };
-const tell = (deleted = true) =>
-  act(() => { window.dispatchEvent(new CustomEvent('bw:unsent-text', { detail: { userId: 'me', items: [{ clientId: 'r1', body: item.body, deleted }] } })); });
+const tell = (why = 'deleted') =>
+  act(() => { window.dispatchEvent(new CustomEvent('bw:unsent-text', { detail: { userId: 'me', items: [{ clientId: 'r1', body: item.body, why }] } })); });
 const writeText = vi.fn();
 
 beforeEach(async () => {
@@ -38,9 +38,9 @@ it('says why, copies the text, and Done takes it off the phone', async () => {
 
 it('closed without Done: not shown again now, still on the phone', async () => {
   render(<UnsentTextSheet userId="me" />);
-  tell(false);
+  tell('event');
   const sheet = await screen.findByRole('dialog');
-  expect(sheet.textContent).toContain('Not sent: this chat is no longer available.');
+  expect(sheet.textContent).toContain('Not sent: this event was deleted or you can’t see it anymore, and its chat went with it.');
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   tell();

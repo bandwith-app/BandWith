@@ -11,8 +11,12 @@ import { eventsNotThere } from '@/lib/services/chats';
 export interface UnsentText {
   clientId: string;
   body: string;
-  /** The chat was an event's, and the event is no longer there. */
-  deleted: boolean;
+  /**
+   * 'deleted': the deletion of its event was heard. 'event': the event can't be
+   * read (deleted, or no longer mine to see: from here they look the same).
+   * 'chat': only the chat is known to be gone.
+   */
+  why: 'deleted' | 'event' | 'chat';
 }
 export interface UnsentTexts {
   userId: string;
@@ -21,9 +25,7 @@ export interface UnsentTexts {
 /** What a list said about a chat, for when it is gone. */
 export interface KnownChat {
   id: string;
-  type?: string;
   event_id?: string | null;
-  band_id?: string | null;
 }
 
 const NAME = 'bw:unsent-text';
@@ -35,23 +37,19 @@ export function onUnsentText(run: (t: UnsentTexts) => void): () => void {
 }
 
 /**
- * The whole chat list was read (`now`, every chat of the account in `ids`):
- * "Not sent" messages of chats outside it are said. An event's chat says the
- * event was deleted only when the event can't be read and its band is still
- * mine (another of its chats is in the list): having left the band looks the
- * same from here, and then the words don't say why.
+ * The whole chat list was read (every chat of the account is in `ids`): "Not
+ * sent" messages of chats outside it are said. `known`: what earlier lists said
+ * of each chat; `heard`: the events whose deletion this phone was told of.
  */
-export async function tellUnsentText(userId: string, ids: readonly string[], now: readonly KnownChat[], known: ReadonlyMap<string, KnownChat>): Promise<void> {
+export async function tellUnsentText(userId: string, ids: readonly string[], known: ReadonlyMap<string, KnownChat>, heard: ReadonlySet<string>): Promise<void> {
   const lost = await refusedOutsideChats(userId, ids);
   if (!lost.length) return;
-  const eventOf = (chatId: string) => {
-    const c = known.get(chatId);
-    return c?.event_id && c.band_id && now.some((n) => n.band_id === c.band_id) ? c.event_id : null;
-  };
-  const asked = [...new Set(lost.map((x) => eventOf(x.chatId)).filter((x): x is string => !!x))];
+  const eventOf = (chatId: string) => known.get(chatId)?.event_id ?? '';
+  const asked = [...new Set(lost.map((x) => eventOf(x.chatId)).filter((id) => id && !heard.has(id)))];
   const gone = asked.length ? await eventsNotThere(asked) : new Set<string>();
   if (!isDeviceAccount(userId)) return;
-  const items = lost.map((x) => ({ clientId: x.clientId, body: x.body, deleted: gone.has(eventOf(x.chatId) ?? '') }));
+  const why = (event: string): UnsentText['why'] => (heard.has(event) ? 'deleted' : gone.has(event) ? 'event' : 'chat');
+  const items = lost.map((x) => ({ clientId: x.clientId, body: x.body, why: why(eventOf(x.chatId)) }));
   window.dispatchEvent(new CustomEvent<UnsentTexts>(NAME, { detail: { userId, items } }));
 }
 

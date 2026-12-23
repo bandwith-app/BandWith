@@ -130,7 +130,7 @@ describe('useChats', () => {
       store.set('bw:me:global:chats_list', [of('gig', 'e1'), of('band', null)]);
       getChats.mockResolvedValue({ data: [of('band', null)], error: null, allChatIds: ['band'] });
       renderHook(() => useChats());
-      await waitFor(() => expect(told).toEqual([{ userId: 'me', items: [{ clientId: 'r1', body: 'Text r1', deleted: true }] }]));
+      await waitFor(() => expect(told).toEqual([{ userId: 'me', items: [{ clientId: 'r1', body: 'Text r1', why: 'event' }] }]));
       expect(eventsNotThere).toHaveBeenCalledWith(['e1']);
       expect((await listChatOutbox('me')).map((x) => x.clientId)).toEqual(['r1', 'w1']);
     });
@@ -144,18 +144,23 @@ describe('useChats', () => {
       await putChatOutbox('me', inChat('gig', 'r1', ''));
       getChats.mockResolvedValue({ data: [of('band', null)], error: null, allChatIds: ['band'] });
       act(() => chatsGone({ chatIds: ['gig'] })); // what the open chat says
-      await waitFor(() => expect(told).toEqual([{ userId: 'me', items: [{ clientId: 'r1', body: 'Text r1', deleted: true }] }]));
+      await waitFor(() => expect(told).toEqual([{ userId: 'me', items: [{ clientId: 'r1', body: 'Text r1', why: 'event' }] }]));
     });
 
-    it('no longer in that band, or an event that is still there: the words don’t say it was deleted', async () => {
+    it('its deletion heard here: the words say deleted; a gig I was only taken off: they speak of the chat', async () => {
       const { putChatOutbox } = await import('@/lib/chatOutbox');
+      const { chatsGone } = await import('@/lib/chatsGone');
+      getChats.mockResolvedValue({ data: [of('gig', 'e1'), of('gig2', 'e2')], error: null, allChatIds: ['gig', 'gig2'] });
+      const { result } = renderHook(() => useChats());
+      await waitFor(() => expect(result.current.chats).toHaveLength(2));
       await putChatOutbox('me', inChat('gig', 'r1', ''));
       await putChatOutbox('me', inChat('gig2', 'r2', ''));
-      store.set('bw:me:global:chats_list', [of('gig', 'e1', 'left'), of('gig2', 'e2'), of('band', null)]);
-      getChats.mockResolvedValue({ data: [of('band', null)], error: null, allChatIds: ['band'] });
-      renderHook(() => useChats());
+      eventsNotThere.mockResolvedValue(new Set());
+      getChats.mockResolvedValue({ data: [], error: null, allChatIds: [] });
+      act(() => chatsGone({ eventIds: ['e1'] }));
       await waitFor(() => expect(told).toHaveLength(1));
-      expect((told[0] as { items: { deleted: boolean }[] }).items.map((x) => x.deleted)).toEqual([false, false]);
+      expect((told[0] as { items: { why: string }[] }).items.map((x) => x.why)).toEqual(['deleted', 'chat']);
+      expect(eventsNotThere).toHaveBeenCalledWith(['e2']);
     });
 
     it('refused after the list was read, the chat closed: the list is read again', async () => {
@@ -166,7 +171,7 @@ describe('useChats', () => {
       getChats.mockResolvedValue({ data: [of('band', null)], error: null, allChatIds: ['band'] });
       await putChatOutbox('me', inChat('gig', 'r1', ''));
       act(() => { window.dispatchEvent(new CustomEvent(CHAT_OUTBOX_EVENT, { detail: { userId: 'me', sent: [], refused: [{ chatId: 'gig', clientId: 'r1', reason: '', denied: true }] } })); });
-      await waitFor(() => expect(told).toEqual([{ userId: 'me', items: [{ clientId: 'r1', body: 'Text r1', deleted: true }] }]));
+      await waitFor(() => expect(told).toEqual([{ userId: 'me', items: [{ clientId: 'r1', body: 'Text r1', why: 'event' }] }]));
     });
   });
 

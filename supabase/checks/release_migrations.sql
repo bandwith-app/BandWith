@@ -557,7 +557,7 @@ marker(m, f, txt) AS (VALUES
   ('310', 'bw_pack_gear', 'ELSE g.packed <> excluded.packed AND g.changed_at <= excluded.changed_at END;'),
   ('310', 'bw_can_pack_gear', 'NOT IN (''declined'', ''dropped_out'', ''removed'')'),
   ('314', 'bw_block_user', 'PERFORM public.bw_block_tell(auth.uid(), p_user, p_from, p_band_id, p_chat_id);'),
-  ('314', 'bw_block_tell', 'AND (c.reason = ''block'' OR c.also_blocked)'),
+  ('314', 'bw_block_tell', 'WHERE c.reporter_id = p_blocker AND c.reported_id = p_blocked AND (c.reason = ''block'' OR c.also_blocked)'),
   ('314', 'bw_chat_file_unsent', 'SELECT NOT public.bw_chat_file_used(p_name, false)'),
   ('314', 'bw_chat_files_orphans', 'WHERE r.kind = ''message'' AND r.file_ref = o.name AND r.handled_at IS NULL)'),
   ('314', 'bw_trg_message_words', 'RAISE EXCEPTION ''message_words'' USING ERRCODE = ''23514'', HINT = ''bw_message_words'';'),

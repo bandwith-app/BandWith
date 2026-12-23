@@ -87,12 +87,18 @@ export const UnsentTextSheet: React.FC<{ userId?: string | null }> = ({ userId }
         <ul className="flex flex-col gap-3">
           {items.map((x) => (
             <li key={x.clientId} className="flex flex-col gap-3 p-4 rounded-[20px] bg-card text-card-foreground min-w-0">
-              <p className="bw-label-md">{x.deleted ? t('Not sent: this event was deleted, and its chat with it.') : t('Not sent: this chat is no longer available.')}</p>
+              <p className="bw-label-md">
+                {x.why === 'deleted'
+                  ? t('Not sent: this event was deleted, and its chat with it.')
+                  : x.why === 'event'
+                    ? t('Not sent: this event was deleted or you can’t see it anymore, and its chat went with it.')
+                    : t('Not sent: this chat is no longer available.')}
+              </p>
               <p className="bw-body-lg whitespace-pre-wrap [overflow-wrap:anywhere] select-text">{x.body}</p>
               <PillButton variant="outline" icon={copied === x.clientId ? <Check className="w-[18px] h-[18px]" /> : <Copy className="w-[18px] h-[18px]" />} aria-label={copied === x.clientId ? undefined : t('Copy the message: {text}', { text: x.body.length > 60 ? `${x.body.slice(0, 59)}…` : x.body })} onClick={() => void copy(x)}>
                 {copied === x.clientId ? t('Copied') : t('Copy')}
               </PillButton>
-              <span className="bw-body-sm text-destructive empty:hidden" aria-live="polite">
+              <span className="bw-body-sm text-destructive" aria-live="polite">
                 {failed === x.clientId ? t('Couldn’t copy. Select the text and copy it yourself.') : null}
               </span>
             </li>
