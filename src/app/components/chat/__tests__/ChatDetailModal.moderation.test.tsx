@@ -84,7 +84,7 @@ describe('A blocked person', () => {
     await screen.findByText('See you at five');
     fireEvent.click(screen.getByRole('button', { name: 'Options' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Block Leo M.' }));
-    expect(asked).toEqual([{ block: { id: 'u1', name: 'Leo M.' } }]);
+    expect(asked).toEqual([{ block: { id: 'u1', name: 'Leo M.' }, where: { from: 'chat', chatId: 'c1' } }]);
 
     await act(() => blockPerson('me', 'u1'));
     await waitFor(() => expect(screen.queryByText('See you at five')).toBeNull());
