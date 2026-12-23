@@ -557,8 +557,9 @@ export function useStageRegia({
       cueRef.current = next;
       // Resume, its count-in heard after it (this device just opened Live): silent until its bar.
       if (next.startAt != null && next.startAt > clockNow()) {
+        const file = { id: song.id, title: song.title, audio: song.audio };
         void player!.stop(0).then(() => {
-          if (cueRef.current === next) void start({ id: song.id, title: song.title, audio: song.audio }, next.zeroAt, next.startAt);
+          if (cueRef.current === next) void start(file, next.zeroAt, next.startAt);
         });
         return;
       }
