@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { markup } from '../src/content/demos/calendar-gigs';
-import { initCalendarGigsDemo } from '../src/ui/demos/calendar-gigs';
+import { esc, initCalendarGigsDemo } from '../src/ui/demos/calendar-gigs';
 import { PAGES } from '../src/content/pages';
 import { bySlug } from '../src/content/features';
 
@@ -53,6 +53,20 @@ describe('the site’s gig wizard demo', () => {
     expect(text()).toContain('Not needed: Contract');
     click('[data-act="create"]');
     expect(document.querySelectorAll('.cgm.is-in')).toHaveLength(2);
+  });
+
+  it('writes its words as text: every &, <, > and quote is escaped, not only the first', () => {
+    expect(esc('Rider & stage & lights')).toBe('Rider &amp; stage &amp; lights');
+    expect(esc('<b title="x">1 < 2 & 3 > 2</b>')).toBe('&lt;b title=&quot;x&quot;&gt;1 &lt; 2 &amp; 3 &gt; 2&lt;/b&gt;');
+    const need = () => phone().querySelector<HTMLElement>('[data-act="need"][data-i="0"]')!;
+    expect(need().textContent).toBe('Rider & stage');
+    expect(need().innerHTML).toBe('Rider &amp; stage');
+    need().click();
+    next().click();
+    click('button.cgd[data-day="28"]');
+    next().click();
+    next().click();
+    expect(text()).toContain('Not needed: Rider & stage');
   });
 
   it('the page says as many steps as there are', () => {

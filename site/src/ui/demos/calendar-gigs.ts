@@ -59,6 +59,8 @@ export function conflict(d: number) {
 type Answer = 'pending' | 'in' | 'out';
 interface S { step: 1 | 2 | 3 | 4; reached: number; needs: string[]; picked: string[]; fees: Record<string, number>; tbd: boolean; day: number | null; created: boolean; answers: Record<string, Answer> }
 /** What this gig needs (step 1): both on to start with, as in the app. */
+/** Plain text into markup: every character that means something in HTML. */
+export const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const NEEDS = ['Rider & stage', 'Contract'];
 const initial = (): S => ({ step: 1, reached: 1, needs: [...NEEDS], picked: presetIds(ROSTER.length), fees: Object.fromEntries(ROSTER.map((m) => [m.id, m.fee])), tbd: false, day: null, created: false, answers: {} });
 
@@ -104,7 +106,7 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
     `<p class="cgp__lbl">Event title</p><p class="cgp__type">${TITLE}</p>` +
     `<p class="cgp__lbl">Client / promoter</p><p class="cgp__type"><span data-i18n-skip>Emma Parker</span></p>` +
     `<p class="cgp__lbl">Event type</p><p class="cgp__type"><b>Wedding</b></p>` +
-    `<p class="cgp__lbl">What does this gig need?</p><div class="cgp__pre" role="group" aria-label="What does this gig need?">${NEEDS.map((n, i) => `<button type="button" data-k="n-${i}" data-act="need" data-i="${i}" aria-pressed="${s.needs.includes(n)}">${n.replace('&', '&amp;')}</button>`).join('')}</div>` +
+    `<p class="cgp__lbl">What does this gig need?</p><div class="cgp__pre" role="group" aria-label="What does this gig need?">${NEEDS.map((n, i) => `<button type="button" data-k="n-${i}" data-act="need" data-i="${i}" aria-pressed="${s.needs.includes(n)}">${esc(n)}</button>`).join('')}</div>` +
     `<p class="cgp__hint">Turn off what you don’t use. You can add it later.</p>`;
 
   const dayCell = (d: number) => {
@@ -156,7 +158,7 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
     return `<div class="cgp__sum"><p class="cgp__kick"><span class="cgp__dot"></span>Gig · ${s.tbd ? 'To be discussed' : 'Wedding'}</p><p class="cgp__title">${TITLE}</p>` +
       `<p class="cgp__meta">${dateLong(d)} · 8:30 PM–12:30 AM</p><p class="cgp__meta">Load-in 3:00 PM · Soundcheck 4:30 PM</p><p class="cgp__meta">Glenwood Manor · 14 Orchard Rd, Rhinebeck, NY</p>` +
       `<ul class="cgp__fees">${rows}${s.tbd ? '' : `<li><span>Extra band fee / services</span><b>${usd(EXTRA)}</b></li>`}</ul><p class="cgp__band"><span>Band fee</span><b>${s.tbd ? 'To be discussed' : usd(bandFee())}</b></p></div>` +
-      (left.length ? `<p class="cgp__hint">Not needed: ${left.join(', ')}</p>` : '') +
+      (left.length ? `<p class="cgp__hint">Not needed: ${esc(left.join(', '))}</p>` : '') +
       `<p class="cgp__edits"><button type="button" data-k="ed" data-act="seg" data-i="2">Edit date &amp; venue</button></p>`;
   };
 
