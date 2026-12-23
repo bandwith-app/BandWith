@@ -1468,8 +1468,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   useEffect(() => {
     if (resumedId && !ordered.some((s) => s.id === resumedId)) openAt(keptRef.current);
   }, [resumedId, ordered, openAt]);
-  // Live open when the show starts: the song on screen counts from then (a place kept before the
-  // start never comes back after it).
+  // Live open when the show starts: the song on screen counts from then (a place kept at the
+  // soundcheck never comes back after the start).
   const [begun, setBegun] = useState(0);
   const start = resume?.start ?? null;
   useEffect(() => {

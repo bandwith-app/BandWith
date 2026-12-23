@@ -398,22 +398,22 @@ describe('Live opens on the song where it was', () => {
   });
 
   it('Live open when the show starts: the song on screen counts from then', () => {
-    const start = Date.now() + 2 * 60_000;
+    const start = Date.now() + 20 * 60_000;
     const over = { resume: { ...night, start } };
     const maya = phone('Maya Chen', true, over);
     act(() => maya.result.current.select(2));
-    wait(4 * 60_000);
+    wait(22 * 60_000);
     maya.unmount();
     expect(phone('Maya Chen', true, over).result.current.index).toBe(2);
   });
 
   it('closed before the start, opened after it: the first song', () => {
-    const start = Date.now() + 2 * 60_000;
+    const start = Date.now() + 20 * 60_000;
     const over = { resume: { ...night, start } };
     const maya = phone('Maya Chen', true, over);
     act(() => maya.result.current.select(2));
     maya.unmount();
-    wait(4 * 60_000);
+    wait(22 * 60_000);
     expect(phone('Maya Chen', true, over).result.current.index).toBe(0);
   });
 

@@ -27,12 +27,32 @@ describe('the place kept', () => {
     writePlace(ref, place({ at: SHOW - EARLY_RESUME_MS }), NOW);
     expect(readPlace({ ...ref, start: SHOW }, 'list', NOW)).toBeNull();
     // Its hour would end after the show has begun: not then either.
-    writePlace(ref, place({ at: SHOW - 5 * 60_000 }), SHOW - 60_000);
-    expect(readPlace({ ...ref, start: SHOW }, 'list', SHOW - 60_000)?.row).toBe('r3');
+    const soundcheck = SHOW - 15 * 60_000 - 1;
+    writePlace(ref, place({ at: soundcheck }), SHOW - 60_000);
+    expect(readPlace({ ...ref, start: SHOW }, 'list', SHOW - 1)?.row).toBe('r3');
     expect(readPlace({ ...ref, start: SHOW }, 'list', SHOW)).toBeNull();
     // Kept since the show began: the 6 hours.
     writePlace(ref, place({ at: SHOW }), SHOW);
     expect(readPlace({ ...ref, start: SHOW }, 'list', SHOW + RESUME_MS - 1)?.row).toBe('r3');
+  });
+
+  it('the show began early: the last 15 minutes before the start are the show', () => {
+    const early = SHOW - 15 * 60_000;
+    writePlace(ref, place({ at: early }), SHOW);
+    expect(readPlace({ ...ref, start: SHOW }, 'list', SHOW)?.row).toBe('r3');
+    expect(readPlace({ ...ref, start: SHOW }, 'list', early + RESUME_MS - 1)?.row).toBe('r3');
+    expect(readPlace({ ...ref, start: SHOW }, 'list', early + RESUME_MS)).toBeNull();
+  });
+
+  it('a gig that crosses midnight: the same night', () => {
+    const late = { ...ref, start: startOf('2026-12-22', '23:00') };
+    const song = new Date(2026, 11, 23, 0, 40).getTime();
+    writePlace(late, place({ at: song }), song);
+    expect(readPlace(late, 'list', song + 20 * 60_000)?.row).toBe('r3');
+    // Begun at 11:50 PM for a midnight start: the show too.
+    const midnight = { id: 'gig:2026-12-23', start: startOf('2026-12-23', '00:00') };
+    writePlace(midnight, place({ at: new Date(2026, 11, 22, 23, 50).getTime() }), song);
+    expect(readPlace(midnight, 'list', song)?.row).toBe('r3');
   });
 
   it('no start time: the 6 hours', () => {
