@@ -25,7 +25,7 @@ import type { BandMark } from '@/lib/bandColor';
  * white, a quote beige, a personal gig pink. The filled action is the
  * card's ink ("Open", or "Live" on the day), "Directions" a ghost; the date
  * as dot numerals. Admins see the line-up and how ready the show is; members
- * their own fee and call time. A tap anywhere on the card opens the event.
+ * their own fee. Load-in and soundcheck are each called by name. A tap anywhere on the card opens the event.
  */
 
 /** The event kinds Next up can show (never past: it is today or later). */
@@ -96,12 +96,12 @@ export const NextUpCard: React.FC<{
     .join(' · ');
   const place = event.venue_city || event.venue_name || '';
   const loadIn = clockLabel(event.load_in_time);
-  const where = [place, loadIn ? t('Load-in {time}', { time: loadIn }) : ''].filter(Boolean).join(' · ');
+  const soundcheck = clockLabel(event.soundcheck_time);
+  const where = [place, loadIn ? t('Load-in {time}', { time: loadIn }) : '', soundcheck ? t('Soundcheck {time}', { time: soundcheck }) : ''].filter(Boolean).join(' · ');
   const mapQuery = [event.venue_address, event.venue_name, event.venue_city].filter(Boolean).join(', ');
   const going = (lineup ?? []).filter((m) => m.status !== 'declined');
   // The same count as the readiness line: a place left empty by a "no" is in it.
   const places = readiness?.items.find((i) => i.key === 'lineup')?.count ?? lineupPlaces(lineup ?? []);
-  const callTime = clockLabel(event.soundcheck_time || event.load_in_time);
   const statusLabel = (event.status || '').toLowerCase() === 'confirmed' ? t('Confirmed') : null;
   const liveFirst = isToday && !!onLive;
 
@@ -187,10 +187,9 @@ export const NextUpCard: React.FC<{
         </div>
       )}
 
-      {!isAdmin && (myFee || callTime) && (
+      {!isAdmin && !!myFee && (
         <div className="flex flex-wrap gap-2">
-          {myFee ? <Tag>{t('Your fee {amount}', { amount: money(myFee, 'auto') })}</Tag> : null}
-          {callTime ? <Tag>{t('Call time {time}', { time: callTime })}</Tag> : null}
+          <Tag>{t('Your fee {amount}', { amount: money(myFee, 'auto') })}</Tag>
         </div>
       )}
 

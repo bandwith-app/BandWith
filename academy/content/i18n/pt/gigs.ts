@@ -43,7 +43,7 @@ const gigs: AreaText = {
             "A cor e o tipo do evento (**SHOW**, **ENSAIO**, **ORÇAMENTO**, **RASCUNHO** ou **PESSOAL**) e uma etiqueta de status como **CONFIRMADO**, **SEMANAL**, **ENVIADO** ou **RASCUNHO · SÓ VOCÊ**.",
             "O nome da banda, quando você está em mais de uma banda.",
             "Data, horário de início, local e endereço.",
-            "Dois indicadores. À esquerda: **FORMAÇÃO** (shows e orçamentos) ou **VOU** (ensaios). À direita: **CACHÊ** para admins, **SEU CACHÊ** para membros, **ORÇAMENTO** nos orçamentos ou **DURAÇÃO** nos ensaios.",
+            "Dois indicadores. À esquerda: **FORMAÇÃO** (shows e orçamentos) ou **VOU** (ensaios: quantos disseram sim, de todos os convidados). À direita: **CACHÊ** para admins, **SEU CACHÊ** para membros, **ORÇAMENTO** nos orçamentos ou **DURAÇÃO** nos ensaios.",
             "Um botão de alerta como **2 dados faltando** quando falta o local, a data ou o cachê. Toque nele para ver a lista em **Dados faltando**. Os admins tocam numa linha para abrir o evento com esse campo pronto para preencher (por exemplo **Falta o local** abre **Local e endereço**); **Editar** abre o evento. Os admins também veem dicas como **Ainda sem horário de início**, **Sem horário de término**, **Sem dados do cliente** ou **Nenhuma equipe atribuída**.",
             "**Sinc.**, com uma seta girando, num evento salvo offline que ainda não chegou ao servidor. Veja [[live-updates-and-offline]].",
           ],
@@ -1692,7 +1692,7 @@ const gigs: AreaText = {
         {
           type: "list",
           items: [
-            "O cartão **A seguir** mostra o próximo show ou ensaio: a data e os horários, o local e a montagem. Em um show, os admins veem também quem confirmou e **Pronto {done}/{total}**; os membros veem **Seu cachê {amount}** e **Chamada {time}**. Um show que passa da meia-noite continua aqui, com **Até {time}**, até terminar.",
+            "O cartão **A seguir** mostra o próximo show ou ensaio: a data e os horários, o local, a montagem e a passagem de som. Em um show, os admins veem também quem confirmou e **Pronto {done}/{total}**; os membros veem **Seu cachê {amount}**. Um show que passa da meia-noite continua aqui, com **Até {time}**, até terminar.",
             "No dia do show o botão grande do cartão é **Live**, que abre o show direto no Live. Nos outros dias, **Abrir** abre o show, assim como um toque em qualquer outro ponto do cartão.",
             "**Sua vez** lista **Pagamentos pendentes** para os admins ou **Você tem {amount} a receber** para os membros. Veja [[fee-and-payouts-on-a-gig]].",
             "**Rascunhos** (admins): seus shows, ensaios e orçamentos inacabados. **Só você vê.**",

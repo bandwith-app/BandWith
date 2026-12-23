@@ -2120,7 +2120,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     </div>
   );
 
-  // Call times: shown on the event and the member's Home card.
+  // Load-in and soundcheck: shown on the event, the Home card and in Live.
   const renderCallTimes = () => (
     <div className="grid grid-cols-2 gap-3">
       <div className="flex flex-col gap-2 min-w-0">

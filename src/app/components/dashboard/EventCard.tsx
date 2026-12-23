@@ -24,6 +24,8 @@ export interface EventData {
   /** events.currency: the currency the fee was stored in (final total audit #1). */
   currency?: string;
   members: string[];
+  /** How many of them said yes. */
+  goingCount?: number;
   color: string;
   notes?: string;
   createdBy?: string;

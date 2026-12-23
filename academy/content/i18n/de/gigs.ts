@@ -43,7 +43,7 @@ const gigs: AreaText = {
             "Farbe und Art des Termins (**GIG**, **PROBE**, **ANGEBOT**, **ENTWURF** oder **PRIVAT**) und einen Status wie **BESTÄTIGT**, **WÖCHENTLICH**, **GESENDET** oder **ENTWURF · NUR DU**.",
             "Den Bandnamen, wenn du in mehr als einer Band bist.",
             "Datum, Beginn, Location und Adresse.",
-            "Zwei Anzeigen. Links: **BESETZUNG** (Gigs und Angebote) oder **DABEI** (Proben). Rechts: **GAGE** für Admins, **DEINE GAGE** für Mitglieder, **ANGEBOT** bei Angeboten oder **DAUER** bei Proben.",
+            "Zwei Anzeigen. Links: **BESETZUNG** (Gigs und Angebote) oder **DABEI** (Proben: wie viele zugesagt haben, von allen Gefragten). Rechts: **GAGE** für Admins, **DEINE GAGE** für Mitglieder, **ANGEBOT** bei Angeboten oder **DAUER** bei Proben.",
             "Einen Warnbutton wie **2 Angaben fehlen**, wenn Location, Datum oder Gage fehlen. Tippe darauf, um die Liste unter **Fehlende Angaben** zu sehen. Admins tippen auf eine Zeile, um den Termin mit diesem Feld zum Ausfüllen zu öffnen (zum Beispiel öffnet **Location fehlt** **Location & Adresse**); **Ändern** öffnet den Termin. Admins sehen außerdem Hinweise wie **Noch keine Startzeit**, **Keine Endzeit**, **Keine Kundendaten** oder **Kein Team zugewiesen**.",
             "**Sync** mit einem drehenden Pfeil bei einem offline gespeicherten Termin, der den Server noch nicht erreicht hat. Siehe [[live-updates-and-offline]].",
           ],
@@ -1687,7 +1687,7 @@ const gigs: AreaText = {
         {
           type: "list",
           items: [
-            "Die Karte **Als Nächstes** zeigt den nächsten Gig oder die nächste Probe: Datum und Zeiten, den Ort und den Load-in. Bei einem Gig sehen Admins auch, wer dabei ist, und **Bereit {done}/{total}**; Mitglieder sehen **Deine Gage {amount}** und **Treffpunkt {time}**. Eine Show über Mitternacht bleibt hier, mit **Bis {time}**, bis sie endet.",
+            "Die Karte **Als Nächstes** zeigt den nächsten Gig oder die nächste Probe: Datum und Zeiten, den Ort, den Load-in und den Soundcheck. Bei einem Gig sehen Admins auch, wer dabei ist, und **Bereit {done}/{total}**; Mitglieder sehen **Deine Gage {amount}**. Eine Show über Mitternacht bleibt hier, mit **Bis {time}**, bis sie endet.",
             "Am Tag des Gigs ist der große Button der Karte **Live**, der den Gig direkt in Live öffnet. An anderen Tagen öffnet **Öffnen** den Gig, ebenso ein Tipp irgendwo sonst auf die Karte.",
             "**Du bist dran** listet **Offene Auszahlungen** für Admins oder **Dir stehen {amount} zu** für Mitglieder auf. Siehe [[fee-and-payouts-on-a-gig]].",
             "**Entwürfe** (Admins): deine unfertigen Gigs, Proben und Angebote. **Nur du siehst sie.**",
