@@ -127,3 +127,14 @@ describe('Block', () => {
     expect(await within(ask).findByText('No connection. Try again when you’re back online.')).toBeTruthy();
   });
 });
+
+it('the block question takes the focus, and Tab stays in it', async () => {
+  render(<><button>Behind</button><ModerationHost userId="me" /></>);
+  screen.getByText('Behind').focus();
+  act(() => openBlock(jonah));
+  const ask = await screen.findByRole('alertdialog');
+  await waitFor(() => expect(ask.contains(document.activeElement)).toBe(true));
+  within(ask).getByRole('button', { name: 'Block' }).focus();
+  fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
+  expect(ask.contains(document.activeElement)).toBe(true);
+});

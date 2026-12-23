@@ -112,6 +112,14 @@ test('@smoke block from a person’s card, then unblock in Settings', async ({ a
   await expect(ask).toContainText(app.t('You won’t see {name}’s messages, in band chats too. They aren’t told. Gigs, lineups and fees stay as they are.', { name: 'Marta C.' }));
   await app.check('block question');
   await shot(app, 'report-5-block');
+  // Above the person's card, with the focus; Escape (Android's Back) closes the question, not the card.
+  await expect.poll(() => ask.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await app.page.keyboard.press('Tab');
+  expect(await ask.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await app.page.keyboard.press('Escape');
+  await expect(ask).toHaveCount(0);
+  await expect(block).toBeVisible();
+  await block.click();
   if (isTablet()) {
     await tapNav(app);
     await expect(ask).toHaveCount(0);

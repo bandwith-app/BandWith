@@ -85,6 +85,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/views/ContractsView.tsx': { not: 'document form, opened from its hub page' },
   '/src/app/views/InventoryView.tsx': { not: 'kit detail, opened from the gear hub page' },
   '/src/app/components/bw/HubLayout.tsx': { not: 'the scrim behind a tablet hub detail: a close button, no other controls' },
+  // Report and block (#787): just under the sheet's own shade, where that one leaves the docked nav bare.
+  '/src/app/components/moderation/BarGuard.tsx': { not: 'aria-hidden, under the shade of the open sheet: a tap closes that sheet, no controls' },
   '/src/app/components/quotes/QuoteCreationWizard.tsx': {
     not: 'the "price list hasn\'t loaded" notice of a new quote: role="alert", no controls (it goes by itself or on a tap)',
   },
