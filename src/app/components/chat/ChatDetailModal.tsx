@@ -61,7 +61,7 @@ import { useLongPress } from '@/app/hooks/useLongPress';
 import { CHAT_PAGE_SIZE, mergeLatestPage, restartFromLatest, prependOlder, appendIncoming, normalizeChatType, isReplySwipe, catchUpPage, markSendFailed, canReplyTo, markMessageErased, firstWords, newClientId, type ChatKind } from '@/lib/chatMessages';
 import { isNoAnswer, isOfflineError } from '@/lib/offline/networkErrors';
 import { offlinePermission, readChatPermission, saveChatPermission, type ChatPermission } from '@/lib/chatPermission';
-import { CHAT_OUTBOX_EVENT, beginChatSend, chatFileAgain, isChatFileNameTaken, dropChatOutbox, flushChatOutbox, holdUnsavedChatMessage, isDenied, isRefusal, isSignedInAs, listChatOutbox, putChatFileOutbox, putChatOutbox, type ChatOutboxItem, type ChatOutboxResult } from '@/lib/chatOutbox';
+import { CHAT_OUTBOX_EVENT, beginChatFileSend, beginChatSend, isUploadRefused, chatFileAgain, isChatFileNameTaken, dropChatOutbox, flushChatOutbox, holdUnsavedChatMessage, isDenied, isRefusal, isSignedInAs, listChatOutbox, putChatFileOutbox, putChatOutbox, type ChatOutboxItem, type ChatOutboxResult } from '@/lib/chatOutbox';
 import { showAppToast } from '@/lib/appToast';
 import { haptic } from '@/lib/haptics';
 import { clearFormDraft, formDraftKey, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
@@ -1488,7 +1488,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     if (onScreen()) setMessages(prev => [...prev, pending]);
     markUploading(chatId, true);
     // On this device before it goes up: with no signal, or the app closed half way, it still goes later.
-    const sendEnds = beginChatSend();
+    const sendEnds = beginChatFileSend(clientId);
     const kept = await putChatFileOutbox(uid, { chatId, clientId, body: content, createdAt: pending.created_at, file: { path, name, size: file.size, mime: check.mime } }, file);
     /** No signal: it waits here, and goes by itself. */
     const waits = () => {
@@ -1511,6 +1511,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     // where it can be tapped.
     const fail = (text: string, withRetry: boolean, error?: unknown) => {
       if (kept && withRetry && (isOfflineError(error) || isNoAnswer(error))) return waits();
+      // The chat is closed, with no Try again to tap: only a real refusal takes the file off this device.
+      if (kept && withRetry && !onScreen() && !isRefusal(error) && !isUploadRefused(error)) return waits();
       // Said here, with Try again: not sent by itself too.
       if (kept) void dropChatOutbox(uid, clientId);
       if (!onScreen()) {

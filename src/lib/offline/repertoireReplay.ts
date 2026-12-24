@@ -56,6 +56,8 @@ export interface QueuedSetlist {
   name: string;
   /** save_setlist from a gig's page: only the songs are saved, the setlist's own name stays (`name` is for the lists of what waits). */
   keepName?: true;
+  /** The gig whose page it was saved from: its lineup is told, not the whole band. */
+  eventId?: string;
   songs: QueuedSetlistSong[];
   /** save_setlist: the setlist as it was loaded; it is saved only over that (188). */
   expected?: SetlistState;
@@ -197,6 +199,7 @@ export async function replayRepertoire(type: RepertoireMutationType, payload: un
   const renamed = !!p.previousName && p.previousName !== p.name;
   void notifySetlistSaved({
     setlistId: p.setlistId,
+    ...(p.eventId ? { eventId: p.eventId } : {}),
     change: diffSetlist(entriesFromRows(res.previous ?? []), songs.map((s) => ({ songId: s.song_id, setNumber: s.set_number }))),
     renamed,
   });

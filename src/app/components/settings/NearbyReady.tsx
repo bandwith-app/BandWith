@@ -7,7 +7,7 @@ import { dateName, useT } from '@/lib/i18n';
 import { localToday } from '@/lib/audioPrefetch';
 import { parseLocalDate } from '@/lib/dates';
 import { LIVE_PACK_CHANGED } from '@/lib/livePackStore';
-import { downloadDate, readinessOf, type NearbyDate, type Readiness } from '@/lib/offline/nearbyReady';
+import { downloadDate, nothingMissing, readinessOf, type NearbyDate, type Readiness } from '@/lib/offline/nearbyReady';
 import { SAVED_AUDIO_CHANGED } from '@/lib/savedAudioEvent';
 import { useAlive } from '@/lib/useAlive';
 
@@ -25,6 +25,8 @@ const stateText = (r: Readiness, t: T): string => {
   switch (r.state) {
     case 'ready':
       return t('Ready with no signal');
+    case 'ready_songs':
+      return t('Songs ready. Files and charts open only online here');
     case 'songs':
       return t('Songs not downloaded yet');
     case 'files':
@@ -33,6 +35,8 @@ const stateText = (r: Readiness, t: T): string => {
       return r.missing.length === 1 ? t('1 recording missing') : t('{n} recordings missing', { n: r.missing.length });
     case 'no_setlist':
       return t('No setlist yet');
+    case 'empty':
+      return t('No songs in the setlist yet');
   }
 };
 
@@ -66,7 +70,7 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
   }, [look, key]);
 
   if (dates.length === 0) return null;
-  const missing = dates.filter((d) => states[d.eventId] && !['ready', 'no_setlist'].includes(states[d.eventId].state));
+  const missing = dates.filter((d) => states[d.eventId] && !nothingMissing(states[d.eventId]));
 
   const download = async () => {
     if (!userId || busy) return;
@@ -90,7 +94,7 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
       <ul className="flex flex-col gap-4">
         {dates.map((d) => {
           const r = states[d.eventId];
-          const ready = r?.state === 'ready';
+          const ready = r?.state === 'ready' || r?.state === 'ready_songs';
           return (
             <li key={d.eventId} className="flex items-start gap-3">
               {ready ? (

@@ -10,7 +10,7 @@ import { extrasOf, mergeExtras, remainingExtras, lineupDiff, replayEventExtras, 
 import * as eventsService from '@/lib/services/events';
 import { afterGivenUp, FEE_COLUMNS, sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
 import { clashedEventChange, eventTitleOf, isEventMutation, refusedEventChange, refusedReason } from './droppedEventChange';
-import { actionKey, CHANGED_SINCE, isKeptAction, refusedAction, replayDelete, replayKeptAction, type KeptActionType, type KeptOutcome } from './keptActionReplay';
+import { actionKey, CHANGED_SINCE, isKeptAction, refusedAction, replayDelete, replayKeptAction, sendsSettled, trackSend, type KeptActionType, type KeptOutcome } from './keptActionReplay';
 import { sameUnit, settleClash, type EventRow, type RowEdit } from '@/lib/eventRowChange';
 import { saveEventRow } from '@/lib/services/eventRowSave';
 import { EVENT_CANCELLED, isCancelledNow } from '@/lib/services/cancelledMeanwhile';
@@ -925,6 +925,9 @@ const sendRow = async (mutation: OfflineMutation, eventId: string, owner: string
   return { ok: false, error: new Error('The event keeps changing') };
 };
 
+/** The longest a first send is waited for: a write is given up 15 s after it began (writeDeadline.ts), 4 of them gone already. */
+const FIRST_SEND_MS = 12_000;
+
 /** Sent with keptActionReplay: with no answer it waits; anything else the server says is its answer. */
 const sendKept = async (send: () => Promise<KeptOutcome>): Promise<ExecOutcome> => {
   let error: unknown;
@@ -1347,6 +1350,16 @@ const keepAsSent = (create: OfflineMutation, edits: OfflineMutation[], key: stri
     return setOfflineItem(key, next);
   });
 
+/** A kept action is about to be sent: written on it first, so an Undo knows. False: taken back or changed since; it is looked at again. */
+const markSent = (action: OfflineMutation, key: string): Promise<boolean> =>
+  withQueueLock(async () => {
+    const stored = await readQueue(key);
+    const at = stored?.findIndex((m) => m.id === action.id && (m.rev ?? 0) === (action.rev ?? 0)) ?? -1;
+    if (!stored || at < 0) return false;
+    if (stored[at].payload?.sent) return true;
+    return setOfflineItem(key, stored.map((m, i) => (i === at ? { ...m, payload: { ...m.payload, sent: true } } : m)));
+  });
+
 /** The gigs made offline that still wait, by the id they have here, each with its edits so far in it. */
 export const waitingGigs = async (): Promise<Map<string, OfflineMutation>> => {
   const out = new Map<string, OfflineMutation>();
@@ -1483,6 +1496,11 @@ export const processSyncQueue = async (
         foldedInto.delete(create.id);
         processed.add(create.id);
         processed.add(m.id);
+        // Its stage, an expense, "cancelled": they go with it.
+        const ids = tempIdsOf(create);
+        for (let i = work.length - 1; i >= 0; i--) {
+          if (isKeptAction(work[i].type) && ids.includes(work[i].payload?.eventId)) processed.add(work.splice(i, 1)[0].id);
+        }
         continue;
       }
       if (m.type === 'create_event') {
@@ -1586,6 +1604,9 @@ export const processSyncQueue = async (
       // A rehearsal for a gig that still waits goes after it: sent first, it would have no gig.
       const itsGig = forGigOf(mutation);
       if (isTempId(itsGig) && !tempIdMap.has(itsGig) && ordered.some((m) => m.type === 'create_event' && !processed.has(m.id) && tempIdsOf(m).includes(itsGig))) continue;
+      // What was done on a gig that still waits goes after it too.
+      const onGig = isAction(mutation) ? mutation.payload?.eventId : undefined;
+      if (isTempId(onGig) && !tempIdMap.has(onGig) && ordered.some((m) => m.type === 'create_event' && !processed.has(m.id) && tempIdsOf(m).includes(onGig))) continue;
       if (mutation.type === 'create_setlist' || mutation.type === 'save_setlist') {
         const gone = refusedSongIds(userId);
         const needs = ((mutation.payload as QueuedSetlist)?.songs ?? []).some((x) => songsWaiting.has(x.song_id) && !gone.has(x.song_id));
@@ -1633,9 +1654,16 @@ export const processSyncQueue = async (
         if (!(await keepAsSent(mutation, foldedInto.get(mutation.id)?.edits ?? [], key).catch(() => false))) continue;
         if (currentUserId !== userId) break;
       }
+      const kept = isAction(mutation) ? actionKey(mutation.type, mutation.payload) : null;
+      if (kept) {
+        // Its first send may still be on its way: its answer first, or the two would cross.
+        await sendsSettled(kept, FIRST_SEND_MS);
+        if (currentUserId !== userId || pass.lost()) break;
+        if (!(await markSent(mutation, key).catch(() => false))) continue;
+      }
       let outcome: ExecOutcome;
       try {
-        outcome = await executeMutation(mutation, userId, result.droppedMutations, made);
+        outcome = await trackSend(kept, executeMutation(mutation, userId, result.droppedMutations, made));
       } catch (err) {
         console.warn(`[SyncQueue] Error executing mutation ${mutation.id}:`, err);
         outcome = { ok: false, error: err };

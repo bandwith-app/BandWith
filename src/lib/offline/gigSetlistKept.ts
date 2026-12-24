@@ -33,7 +33,7 @@ export async function keepNewGigSetlist(
   if (changed) return;
   await enqueueMutation(
     'update_event',
-    { eventId, updates: {}, extrasOnly: true, extras: { setlist: { bandId: setlist.bandId, name: setlist.name, clientId: setlist.clientId, songs, names, loaded: { id: null, songs: [] }, ...(setlist.made ? { earlier: [setlist.made.map((s, position) => ({ ...s, position }))] } : {}) } } },
+    { eventId, updates: {}, extrasOnly: true, extras: { setlist: { tell: true, bandId: setlist.bandId, name: setlist.name, clientId: setlist.clientId, songs, names, loaded: { id: null, songs: [] }, ...(setlist.made ? { earlier: [setlist.made.map((s, position) => ({ ...s, position }))] } : {}) } } },
     undefined,
     owner !== undefined ? { owner } : {},
   );

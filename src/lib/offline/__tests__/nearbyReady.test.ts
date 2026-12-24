@@ -1,8 +1,10 @@
 /** Case 4 (offline, Dec 24): Offline & live says, for each near date, ready or what is missing. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ pack: null as unknown, have: new Set<string>(), refresh: vi.fn(), audio: vi.fn() }));
-vi.mock('@/lib/livePackStore', () => ({ readPack: async () => m.pack, refreshPack: m.refresh }));
+const m = vi.hoisted(() => ({ pack: null as unknown, have: new Set<string>(), refresh: vi.fn(), audio: vi.fn(), reset: vi.fn(), native: true, rows: null as unknown[] | null }));
+vi.mock('@/lib/livePackFiles', () => ({ packFilesAvailable: () => m.native }));
+vi.mock('@/lib/livePackStore', () => ({ readPack: async () => m.pack, refreshPack: m.refresh, resetFileRetries: m.reset, fetchSetlistRows: async () => ({ rows: m.rows, error: null }) }));
+vi.mock('@/lib/offline/repertoire', () => ({ readRepertoire: async () => null, keptSetlist: () => null }));
 vi.mock('@/lib/regiaAudio', () => ({ cachedAudio: async (refs: string[]) => new Set(refs.filter((r) => m.have.has(r))), downloadAudio: m.audio }));
 vi.mock('@/lib/livePackStatus', () => ({ saveProfileChoice: vi.fn(async () => undefined) }));
 import { downloadDate, nearbyDates, readinessOf, type NearbyItem } from '../nearbyReady';
@@ -16,6 +18,8 @@ const date = (admin = true, o: Partial<NearbyItem> = {}) => nearbyDates([gig(o)]
 beforeEach(() => {
   localStorage.clear();
   m.pack = null;
+  m.native = true;
+  m.rows = null;
   m.have = new Set();
   m.refresh.mockReset().mockImplementation(async () => (m.pack = pack));
   m.audio.mockReset().mockImplementation(async (r: string) => (m.have.add(r), { ok: true }));
@@ -65,6 +69,30 @@ describe('ready, or what is missing', () => {
     expect(m.refresh).toHaveBeenCalledWith(expect.objectContaining({ withFiles: true, occurrenceDate: '2026-12-24' }));
     expect(m.audio.mock.calls.map((c) => c[0])).toEqual(['b.mp3']);
     expect(packAllowed(readChoice('me'), 'g1')).toBe(true);
+  });
+  it('a setlist with no songs: nothing is missing, and it says so', async () => {
+    m.refresh.mockResolvedValue(null);
+    m.rows = [];
+    const empty = date(true, { setlistId: 'sl-empty' });
+    expect(await downloadDate(empty, 'me', 'Unknown Song')).toBe(true);
+    expect((await readinessOf(empty, 'me')).state).toBe('empty');
+  });
+  it('the songs could not be read: not taken for an empty setlist', async () => {
+    m.refresh.mockResolvedValue(null);
+    const d = date(true, { setlistId: 'sl-unread' });
+    expect(await downloadDate(d, 'me', 'Unknown Song')).toBe(false);
+    expect((await readinessOf(d, 'me')).state).toBe('songs');
+  });
+  it('in a browser, with a chart: the songs are ready, the chart isn’t said to be', async () => {
+    m.native = false;
+    m.pack = { ...pack, bandCharts: { s1: { id: 'c1', song_id: 's1', name: 'chart.pdf', kind: 'chart', ref: 'r' } } };
+    expect((await readinessOf(date(false), 'me')).state).toBe('ready_songs');
+    m.native = true;
+    expect((await readinessOf(date(false), 'me')).state).toBe('ready');
+  });
+  it('asked by hand: a file that just failed is tried again at once', async () => {
+    await downloadDate(date(), 'me', 'Unknown Song');
+    expect(m.reset).toHaveBeenCalled();
   });
   it('something didn’t come down: said', async () => {
     m.audio.mockResolvedValue({ ok: false, reason: 'offline' });

@@ -185,6 +185,8 @@ export interface Quote {
   /** A new quote's id, picked before it is sent; `saveAgain`: a save with it was tried before (lib/quoteSaveAgain). */
   saveId?: string;
   saveAgain?: boolean;
+  /** A new quote: this device could not keep it as a draft (its storage is full). */
+  notKept?: boolean;
   status: QuoteStatus;
 
   // Step 1: Client Info

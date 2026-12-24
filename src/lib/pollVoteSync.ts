@@ -49,6 +49,11 @@ const EMPTY: VoteOverlay = { votes: {} };
 export const isOverlayEmpty = (o: VoteOverlay): boolean =>
   o.declined === undefined && Object.keys(o.votes).length === 0;
 
+const sameOverlay = (a: VoteOverlay, b: VoteOverlay): boolean => {
+  const ids = new Set([...Object.keys(a.votes), ...Object.keys(b.votes)]);
+  return a.declined === b.declined && [...ids].every((id) => a.votes[id] === b.votes[id]);
+};
+
 /** The fetched poll already shows every tapped answer. */
 export const overlayMatches = (poll: PollLike, o: VoteOverlay): boolean => {
   for (const [id, want] of Object.entries(o.votes)) {
@@ -117,7 +122,9 @@ export class PollVoteSync {
 
   /** Answers kept earlier (the app was closed since): shown again until they are sent. */
   restore(overlay: VoteOverlay) {
-    if (this.running || this.keptAs || !isOverlayEmpty(this.desired)) return;
+    if (this.running) return;
+    // Changed from another screen of the same poll (the card, the sheet) while it waits: that is the newer one.
+    if (this.keptAs ? this.keptAs !== this.desired || sameOverlay(this.keptAs, overlay) : !isOverlayEmpty(this.desired)) return;
     this.desired = overlay;
     this.keptAs = overlay;
     this.settled = false;

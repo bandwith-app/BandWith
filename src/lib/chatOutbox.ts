@@ -157,6 +157,9 @@ const rawOf = (error: unknown) => String((error as { message?: string } | null)?
 export const isChatFileNameTaken = (error: unknown): boolean =>
   /already exists|duplicate|\b409\b|row-level security/i.test(rawOf(error));
 
+/** Not allowed there any more, or a kind or size the server doesn't take: no retry can change it. */
+export const isUploadRefused = (error: unknown): boolean => /not allowed|mime type|maximum allowed size|unauthorized/i.test(rawOf(error));
+
 /** Its file up (a name taken: an earlier try landed), then its message. */
 async function sendKeptFile(uid: string, item: ChatOutboxItem & { file: NonNullable<ChatOutboxItem['file']> }): Promise<{ data: Message | null; error: unknown; refused?: string }> {
   const bytes = await readChatFile(uid, item.clientId);
@@ -166,9 +169,7 @@ async function sendKeptFile(uid: string, item: ChatOutboxItem & { file: NonNulla
     const up = await uploadChatFile(file.path, new Blob([bytes], { type: file.mime }), file.mime);
     const landed = isChatFileNameTaken(up.error);
     if (up.error && !landed) {
-      // Not allowed there any more, or a kind or size the server doesn't take: no retry can change it.
-      const no = /not allowed|mime type|maximum allowed size|unauthorized/i.test(up.error.message);
-      return { data: null, error: up.error, ...(no ? { refused: '' } : {}) };
+      return { data: null, error: up.error, ...(isUploadRefused(up.error) ? { refused: '' } : {}) };
     }
     const { data, error } = await sendMessage(item.chatId, item.body, 'file', undefined, item.clientId, uid, { file });
     if (!error && data) return { data, error: null };
@@ -298,6 +299,18 @@ const sendsDone = (): Promise<void> => {
   });
 };
 
+/**
+ * Files going up from the chat on screen, by client id: a big one on a weak signal takes minutes, and
+ * a flush neither sends it a second time nor makes the other messages wait. Given up after 15 minutes.
+ */
+const filesGoing = new Map<string, number>();
+const FILE_SEND_MAX_MS = 15 * 60_000;
+export function beginChatFileSend(clientId: string): () => void {
+  filesGoing.set(clientId, Date.now());
+  return () => void filesGoing.delete(clientId);
+}
+const fileGoing = (clientId: string): boolean => Date.now() - (filesGoing.get(clientId) ?? -FILE_SEND_MAX_MS) < FILE_SEND_MAX_MS;
+
 /** Tries per message in one flush before it waits for the next one (CR6 M4). */
 export const CHAT_FLUSH_TRIES = 3;
 /** Waits between those tries. */
@@ -341,7 +354,7 @@ export function flushChatOutbox(
         // Still waiting, as it reads now? (Try again or Delete may have
         // handled it meanwhile: Codex r-old B3.)
         const now = (await listChatOutbox(uid)).find((x) => x.clientId === item.clientId);
-        if (!now || now.refused !== undefined) break;
+        if (!now || now.refused !== undefined || fileGoing(item.clientId)) break;
         // The writer is passed on too: sendMessage refuses to send as anyone else.
         const { data, error, refused } = now.file
           ? await sendKeptFile(uid, { ...now, file: now.file })

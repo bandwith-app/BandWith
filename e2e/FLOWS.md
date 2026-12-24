@@ -95,6 +95,10 @@ check (`app.check`) on each screen it reaches.
 | Settings › Offline & live: automatic on/off, Wi-Fi only, space used, Delete all with a confirm | `live-pack-consent` | all |
 | No signal: a personal note written in Stage is kept on the phone ("Note saved on this phone…", "1 change waiting for signal") and sent by itself when the signal is back: nothing left "waiting" (for signal or to send) and nothing under "wasn’t saved" (member) | `live-outbox` | all (laptop skipped: Stage controls on the Deck) |
 | No signal: a "Note for the band" from Stage says "Saved on this phone. It goes to the admin…" and reaches the admin when back online | `live-outbox` | all but Book / laptop |
+| No signal: a new expense on a gig shows as waiting, then is there once when the network is back (admin) | `offline-waiting` | smoke |
+| No signal: a gig cancelled shows as cancelled on this device, and is cancelled when the network is back (admin) | `offline-waiting` | smoke |
+| Settings › Offline & live: the next 7 days, each ready or what is missing, and one tap downloads the rest (admin) | `offline-waiting` | smoke |
+| Undo of a gig cancelled or deleted whose first send is still on its way, or landed with its answer lost: never told as undone; an expense deleted meanwhile goes from the server too | vitest `keptActions`, `useGigExpenses` | unit |
 | Urgent pop-up waits for an open sheet: hidden while the sheet is open, back when it closes | `urgent-yields` | all |
 | System Back with the urgent pop-up waiting closes the open sheet (New chat), not the hidden pop-up; the pop-up comes back | `urgent-yields` | all |
 | Urgent pop-up waits while the gig editor or the quote wizard is open (no dialog role: `data-modal-open`), back when it closes | `urgent-yields` | all |

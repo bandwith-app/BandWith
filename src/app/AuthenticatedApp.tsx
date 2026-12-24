@@ -153,14 +153,14 @@ import { DeputyGigsScreen } from "@/app/components/deputy/DeputyGigsScreen";
 import { focusFirstRequest } from "@/app/components/deputy/focusFirstRequest";
 import { useDeputyClaim } from "@/lib/deputyClaim";
 import { emailActionScreen, takePendingEmailAction } from "@/lib/emailAction";
-import { listMyDeputyGigs } from "@/lib/services/deputies";
+import { listDeputyRequests, listMyDeputyGigs } from "@/lib/services/deputies";
 import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
 import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/offline/useNetworkStatus";
 import { isNoAnswer } from "@/lib/offline/networkErrors";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { isAnswerSending, enqueueMutation, eventChangeWaiting, OFFLINE_SAVE_FAILED, rereadSyncQueue, waitingFees, waitingGigs, type QueuedRsvp } from "@/lib/offline/syncQueue";
 import { requestSync } from "@/lib/offline/syncNow";
-import { dropAction, openedForOff, sendOrKeep, waitingAction } from "@/lib/offline/keptActions";
+import { openedForOff, sendOrKeep, undoGigOff, waitingAction } from "@/lib/offline/keptActions";
 import { setGigOffTeller } from "@/lib/offline/keptActionReplay";
 import { madeOnWaiting } from "@/lib/services/eventFees";
 import { editedAs, isCancelledNow } from "@/lib/services/cancelledMeanwhile";
@@ -816,6 +816,11 @@ export default function AuthenticatedApp() {
       return async () => {
         if ((await tell()) === 'unread') setSaveToast({ message: t('Couldn’t check the booked subs: tell them about the change yourself.'), type: 'info', duration: 8000 });
       };
+    }, (ctx: DeputyRequestContext, deleted: boolean) => {
+      const ask = () => setSaveToast({ message: t('Couldn’t check the booked subs: tell them about the change yourself.'), type: 'info', duration: 8000 });
+      // A deleted gig came with its subs only when it had some; a cancelled one still has their requests.
+      if (deleted) ask();
+      else void listDeputyRequests(ctx.eventId).then((r) => { if (r.error || r.data.length > 0) ask(); });
     });
     return () => setGigOffTeller(null);
   }, []);
@@ -4126,7 +4131,11 @@ export default function AuthenticatedApp() {
       if (createdEventId === QUOTE_NEEDS_CONNECTION || !stillOnline) {
         // Nothing saved: the wizard stays open with the quote as typed.
         // An event saved just before the connection dropped goes too (below: now, or once it is back).
-        setSaveToast({ message: t('You’re offline. This quote stays on this device as a draft: save it when you’re back online to get its number.'), type: 'info' });
+        setSaveToast(
+          q.notKept
+            ? { message: t('This device couldn’t keep the draft: it may be out of space. Keep this open, or copy your text.'), type: 'error' }
+            : { message: t('You’re offline. This quote stays on this device as a draft: save it when you’re back online to get its number.'), type: 'info' },
+        );
       } else {
         const made = before.quote || before.error
           ? { data: before.quote, error: before.error }
@@ -4455,6 +4464,7 @@ export default function AuthenticatedApp() {
             if (error) throw error;
           },
           user?.id,
+          () => void fireTellAfterDelete(deletedId),
         );
         if ('kept' in out) {
           setSaveToast({
@@ -4464,9 +4474,12 @@ export default function AuthenticatedApp() {
             action: {
               label: t('Undo'),
               onClick: async () => {
-                const waits = await waitingAction('delete_event', { eventId: deletedId });
-                if (waits) await dropAction('delete_event', { eventId: deletedId });
-                setSaveToast(waits ? { message: t('Not deleted. It’s back in your calendar.'), type: 'success' } : { message: t('Too late: it was already deleted.'), type: 'error' });
+                const undone = await undoGigOff('delete_event', deletedId);
+                setSaveToast(
+                  undone === 'back' ? { message: t('Not deleted. It’s back in your calendar.'), type: 'success' }
+                  : undone === 'off' ? { message: t('Too late: it was already deleted.'), type: 'error' }
+                  : { message: t('No answer from the server: it may be deleted already. Check your calendar when you’re back online.'), type: 'info', duration: 8000 },
+                );
                 refetchEvents();
               },
             },
@@ -4540,10 +4553,18 @@ export default function AuthenticatedApp() {
   const handleGigRestore = async (eventId: string, ctx?: DeputyRequestContext) => {
     // Cancelled with no signal and not sent yet: nobody was told, it is simply not cancelled.
     if (await waitingAction('cancel_gig', { eventId })) {
-      await dropAction('cancel_gig', { eventId });
-      showGigAs(eventId, false);
-      setSaveToast({ message: t('Gig back on. Nobody was told it was off.'), type: 'success' });
-      return;
+      const undone = await undoGigOff('cancel_gig', eventId);
+      if (undone === 'back') {
+        showGigAs(eventId, false);
+        setSaveToast({ message: t('Gig back on. Nobody was told it was off.'), type: 'success' });
+        return;
+      }
+      if (!undone) {
+        refetchEvents();
+        setSaveToast({ message: t('No answer from the server: it may be cancelled already. Check the gig when you’re back online.'), type: 'info', duration: 8000 });
+        return;
+      }
+      // It had gone off already: put back on as any other, and whoever was told hears it.
     }
     const tellSubs = await (ctx ? readSubsBeforeBackOn(ctx) : readSubsBeforeBackOnById(eventId, (id) => realBands?.find((b) => b.id === id)?.name));
     try {
@@ -4578,6 +4599,7 @@ export default function AuthenticatedApp() {
           await setGigStatus(eventId, 'cancelled');
         },
         user?.id,
+        () => void tellSubs?.(),
       );
       if ('kept' in out) {
         haptic.confirm();

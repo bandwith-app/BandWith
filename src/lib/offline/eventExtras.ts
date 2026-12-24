@@ -13,6 +13,8 @@ import type { StageUnits } from '../stageUnits';
 import { createSetlist } from '@/lib/services/songs';
 import { saveExistingGigSetlist, SetlistConflictError, type LoadedGigSetlist } from '@/lib/services/gigSetlistSave';
 import { keepRefused, LIVE_REFUSED_EVENT } from '@/lib/liveOutbox';
+import { notifySetlistSaved } from '@/lib/services/setlistNotify';
+import { diffSetlist } from '@/lib/setlistChanges';
 import { sessionUserId } from '@/lib/sessionUser';
 import { syncEventTasks, type EventTaskDraft } from '@/lib/services/eventTasks';
 import { getEventMemberMoney, saveEventLineup, type LineupRow } from '@/lib/services/eventMemberMoney';
@@ -41,6 +43,8 @@ export interface QueuedSetlist {
   names?: Record<string, { title: string; artist?: string }>;
   /** Changed while the gig waited: the songs it had before, each version (one may be on the server already). */
   earlier?: QueuedSetlist['songs'][];
+  /** Saved from the gig's page, not with the gig's form: the lineup is told once it is there. */
+  tell?: true;
 }
 
 export interface QueuedTasks { drafts: EventTaskDraft[]; originalIds: string[]; eventDate: string | null }
@@ -313,6 +317,11 @@ const saveOverOwn = async (id: string, songs: { song_id: string; set_number: num
   }
 };
 
+/** A gig's first setlist, saved from its page: its lineup hears of it, as when it is saved with a signal. */
+const tellSetlist = (eventId: string, setlistId: string, { tell, songs }: QueuedSetlist): void => {
+  if (tell) void notifySetlistSaved({ setlistId, eventId, change: diffSetlist([], songs.map((s) => ({ songId: s.song_id, setNumber: s.set_number }))) });
+};
+
 const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: string | null): Promise<void> => {
   const { data: ev, error: readErr } = await supabase.from('events').select('setlist_id').eq('id', eventId).maybeSingle();
   if (readErr) throw readErr;
@@ -324,7 +333,7 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
     // review, item 7). The link comes only once its songs are in (B9). The same for a gig opened with
     // no setlist (final audit M2: it was refused as someone else's).
     const own = !setlist.loaded?.id && !!setlist.clientId && existingId === setlist.clientId;
-    if (own && !setlist.earlier) return;
+    if (own && !setlist.earlier) return tellSetlist(eventId, existingId, setlist);
     // Songs and count in one transaction (188); the setlist keeps its name.
     const songs = setlist.songs.map(({ song_id, set_number }) => ({ song_id, set_number }));
     try {
@@ -351,6 +360,7 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
       }
       throw err;
     }
+    if (own) tellSetlist(eventId, existingId, setlist);
     return;
   }
   if (setlist.songs.length === 0) return;
@@ -371,6 +381,7 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
   }
   const { error: linkErr } = await supabase.from('events').update({ setlist_id: setlistId }).eq('id', eventId);
   if (linkErr) throw linkErr;
+  tellSetlist(eventId, setlistId, setlist);
 };
 
 const saveLineup = async (eventId: string, { lineup = [], lineupBase: base, lineupOnlyNew: onlyNew, lineupSheet: sheet }: QueuedEventExtras, owner?: string | null): Promise<void> => {

@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { sameUnit, type EventRow } from '@/lib/eventRowChange';
 import { eventStartTime } from '@/lib/inviteWhen';
-import { deleteBandEvent } from '@/lib/services/eventDelete';
+import { deleteBandEvent, EventNotDeleted } from '@/lib/services/eventDelete';
 import { deletePersonalGig } from '@/lib/services/events';
 import { changeGigStatus } from '@/lib/services/gigStatus';
 import { clearPollUnavailable, markPollUnavailable, setPollVote } from '@/lib/services/rehearsalPolls';
@@ -18,6 +18,7 @@ import { asKept, mineFields, sameSection, STAGE_FIELDS } from '@/lib/stageMerge'
 import type { StageData } from '@/lib/stagePlot';
 import type { VoteOverlay } from '@/lib/pollVoteSync';
 import type { RefusedAction } from '@/lib/liveOutbox';
+import { beforeCutoff } from './cutoff';
 
 export const KEPT_ACTIONS = ['poll_vote', 'add_expense', 'cancel_gig', 'save_stage'] as const;
 export type KeptActionType = (typeof KEPT_ACTIONS)[number];
@@ -40,6 +41,8 @@ export interface KeptGigOff {
   opened?: EventRow;
   /** For the subs our email doesn't reach (TellAfterDelete's context). */
   subs?: unknown;
+  /** Sent once already, with no answer: it may be done. */
+  sent?: true;
 }
 export interface KeptDelete extends KeptGigOff {
   /** A personal gig's owner. */
@@ -70,6 +73,29 @@ export const actionKey = (type: string, payload: unknown): string | null => {
   return null;
 };
 
+/** Sends still on their way, by action: one whose answer is late may land any moment. */
+const onTheirWay = new Map<string, Set<Promise<unknown>>>();
+export function trackSend<T>(key: string | null, send: Promise<T>): Promise<T> {
+  if (!key) return send;
+  const all = onTheirWay.get(key) ?? new Set();
+  onTheirWay.set(key, all.add(send));
+  const over = () => {
+    all.delete(send);
+    if (all.size === 0 && onTheirWay.get(key) === all) onTheirWay.delete(key);
+  };
+  send.then(over, over);
+  return send;
+}
+/** Every send of it has ended, one way or the other. False: one hasn't, `ms` later. */
+export async function sendsSettled(key: string | null, ms: number): Promise<boolean> {
+  const until = Date.now() + ms;
+  for (;;) {
+    const all = key ? [...(onTheirWay.get(key) ?? [])] : [];
+    if (all.length === 0) return true;
+    if (!(await beforeCutoff(Promise.allSettled(all), until)).done) return false;
+  }
+}
+
 /** Changed by someone else since: asked again, never done over it. */
 export const CHANGED_SINCE = 'BW_CHANGED_SINCE';
 const coded = (code: string) => Object.assign(new Error(code), { code });
@@ -78,11 +104,25 @@ export type KeptOutcome = { ok: true } | { ok: false; error: unknown; refused?: 
 
 type TellSubs = (ctx: never) => Promise<() => Promise<unknown>>;
 let tellSubs: TellSubs | null = null;
-/** The app's check on the booked subs our email doesn't reach: read before the gig goes off, asked after. */
-export const setGigOffTeller = (fn: TellSubs | null): void => { tellSubs = fn; };
+let tellLate: ((ctx: never, deleted: boolean) => void) | null = null;
+/**
+ * The app's check on the booked subs our email doesn't reach: read before the gig goes off, asked after.
+ * `late`: it went off with a send whose answer never came, and nobody was asked for.
+ */
+export const setGigOffTeller = (fn: TellSubs | null, late: typeof tellLate = null): void => { tellSubs = fn; tellLate = late; };
 
 const WHEN_AND_WHERE = ['event_date', 'start_time', 'venue_name', 'venue_address'];
 const ROW = 'id, status, title, event_date, date, start_time, time, end_time, load_in_time, soundcheck_time, venue_name, venue_address, venue_city, notes';
+
+/** Where the gig stands on the server; null: it can't be asked. */
+export async function gigStanding(eventId: string): Promise<'on' | 'cancelled' | 'gone' | null> {
+  try {
+    const row = await gigNow({ eventId }, []);
+    return !row ? 'gone' : String(row.status ?? '').toLowerCase() === 'cancelled' ? 'cancelled' : 'on';
+  } catch {
+    return null;
+  }
+}
 
 /** The gig as it is now; null: gone. Refused when what was decided on has changed since. */
 async function gigNow(p: KeptGigOff, columns: readonly string[]): Promise<EventRow | null> {
@@ -105,18 +145,31 @@ async function withSubsTold(ctx: unknown, off: () => Promise<void>): Promise<voi
 export async function replayDelete(p: KeptDelete): Promise<KeptOutcome> {
   // Gone already (an earlier send, or another admin): done.
   const row = await gigNow(p, ['title', ...WHEN_AND_WHERE, 'end_time', 'load_in_time', 'soundcheck_time', 'notes']);
-  if (!row) return { ok: true };
+  if (!row) {
+    if (p.sent && p.subs) tellLate?.(p.subs as never, true);
+    return { ok: true };
+  }
   if (p.personalOf) {
     const { error } = await deletePersonalGig(p.eventId, p.personalOf);
     return error ? { ok: false, error } : { ok: true };
   }
-  await withSubsTold(p.subs, async () => { await deleteBandEvent({ eventId: p.eventId, status: p.status, setlistId: p.setlistId }); });
+  await withSubsTold(p.subs, async () => {
+    try {
+      await deleteBandEvent({ eventId: p.eventId, status: p.status, setlistId: p.setlistId });
+    } catch (e) {
+      // Nothing deleted because it went meanwhile (another admin): done, not refused.
+      if (!(e instanceof EventNotDeleted) || (await gigNow({ eventId: p.eventId }, []))) throw e;
+    }
+  });
   return { ok: true };
 }
 
 async function replayCancel(p: KeptGigOff): Promise<KeptOutcome> {
   const row = await gigNow(p, WHEN_AND_WHERE);
-  if (!row || String(row.status ?? '').toLowerCase() === 'cancelled') return { ok: true };
+  if (!row || String(row.status ?? '').toLowerCase() === 'cancelled') {
+    if (row && p.sent && p.subs) tellLate?.(p.subs as never, false);
+    return { ok: true };
+  }
   await withSubsTold(p.subs, async () => {
     const out = await changeGigStatus(p.eventId, 'cancelled');
     if (out === 'changed') throw Object.assign(coded(CHANGED_SINCE), { refused: true });
@@ -150,6 +203,13 @@ const sameStage = (a: StageData, b: StageData): boolean => {
   return STAGE_FIELDS.every((f) => sameSection(f, x[f], y[f]));
 };
 
+/** Something I had changed and then put back, still as I had changed it on the server (its answer was lost). */
+const putBackLeft = (p: KeptStage, theirs: StageData): boolean => {
+  const [next, now, from] = [asKept(p.next), asKept(theirs), asKept(p.from ?? p.next)];
+  return (p.mine ?? []).map(asKept).some((v) =>
+    STAGE_FIELDS.some((f) => !sameSection(f, v[f], from[f]) && sameSection(f, v[f], now[f]) && !sameSection(f, next[f], now[f])));
+};
+
 async function replayStage(p: KeptStage): Promise<KeptOutcome> {
   const agreedTouched = !p.from || p.from.venueAgreed !== p.next.venueAgreed;
   let expected = p.expected;
@@ -157,10 +217,12 @@ async function replayStage(p: KeptStage): Promise<KeptOutcome> {
     const res = await saveEventStageChecked(p.eventId, p.bandId, p.next, expected, agreedTouched);
     if (res.status === 'saved') return { ok: true };
     if (res.status === 'failed') return { ok: false, error: res.error };
+    if (sameStage(p.next, res.theirs)) return { ok: true };
+    const earlier = (p.mine ?? []).some((v) => sameStage(v, res.theirs));
     // Nothing of mine is missing there: it went in, and its answer was lost.
-    if (sameStage(p.next, res.theirs) || (p.from && mineFields(asKept(p.from), asKept(p.next), asKept(res.theirs))?.length === 0)) return { ok: true };
+    if (!earlier && p.from && !putBackLeft(p, res.theirs) && mineFields(asKept(p.from), asKept(p.next), asKept(res.theirs))?.length === 0) return { ok: true };
     // An earlier version of mine: this one goes over it.
-    if (tries > 0 || !(p.mine ?? []).some((v) => sameStage(v, res.theirs))) return { ok: false, error: coded(CHANGED_SINCE), refused: true };
+    if (tries > 0 || !earlier) return { ok: false, error: coded(CHANGED_SINCE), refused: true };
     expected = res.revision;
   }
 }

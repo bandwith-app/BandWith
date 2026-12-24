@@ -142,9 +142,9 @@ export const FORM_DRAFTS_CHANGED = CHANGED;
  * the pending write and the write on close until the value changes again).
  * `moveTo(key)` writes what is typed now, moves the draft to that key and stops writing the
  * same way; false: nothing moved, the draft goes on where it was.
- * `store()` writes what is typed now; false: the device can't store it.
+ * `store()` writes what is typed now (`evenUntouched`: also a form saved as it opened); false: the device can't store it.
  */
-export function useFormDraft<T>(key: string | null | undefined, value: T, dirty: boolean, delayMs = 500): { clear: () => void; moveTo: (key: string) => boolean; store: () => boolean } {
+export function useFormDraft<T>(key: string | null | undefined, value: T, dirty: boolean, delayMs = 500): { clear: () => void; moveTo: (key: string) => boolean; store: (evenUntouched?: boolean) => boolean } {
   const latest = useRef({ key, value, dirty });
   latest.current = { key, value, dirty };
   // The value as it was when the draft was cleared: no write until it changes.
@@ -168,9 +168,9 @@ export function useFormDraft<T>(key: string | null | undefined, value: T, dirty:
     clearedAt.current = { value: JSON.stringify(latest.current.value) };
     clearFormDraft(latest.current.key);
   });
-  const storeRef = useRef((): boolean => {
+  const storeRef = useRef((evenUntouched = false): boolean => {
     const { key: k, value: v, dirty: d } = latest.current;
-    return !d || !writable() || writeFormDraft(k, v);
+    return (!d && !evenUntouched) || !writable() || writeFormDraft(k, v);
   });
   const moveRef = useRef((to: string): boolean => {
     const { key: from, value: v } = latest.current;

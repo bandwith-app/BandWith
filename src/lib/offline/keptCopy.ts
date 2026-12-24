@@ -33,9 +33,9 @@ const keyOf = (name: string, bandId: string | null | undefined): string | null =
   return me ? getCacheKey(me, bandId, `kept:${name}`) : null;
 };
 
-export const keepCopy = async <T>(name: string, bandId: string | null | undefined, value: T): Promise<void> => {
+export const keepCopy = async <T>(name: string, bandId: string | null | undefined, value: T, /** Not read now: a change made here on the copy, as old as it was. */ at = Date.now()): Promise<void> => {
   const key = keyOf(name, bandId);
-  if (key) await setOfflineItem<Copy<T>>(key, { v: value, at: Date.now() }).catch(() => false);
+  if (key) await setOfflineItem<Copy<T>>(key, { v: value, at }).catch(() => false);
 };
 
 export const readCopy = async <T>(name: string, bandId: string | null | undefined): Promise<{ value: T; savedAt: number } | null> => {

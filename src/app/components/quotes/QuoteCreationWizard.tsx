@@ -626,7 +626,7 @@ const QuoteWizardForm: React.FC<
     if (restored) onDraftTasks?.(restored.templateTasks);
   }, []);
   // The device draft's clear(), set once useFormDraft below has run (a save clears it).
-  const deviceDraftRef = useRef<{ clear: () => void; moveTo: (key: string) => boolean; store: () => boolean } | null>(null);
+  const deviceDraftRef = useRef<{ clear: () => void; moveTo: (key: string) => boolean; store: (evenUntouched?: boolean) => boolean } | null>(null);
   if (discardRef) discardRef.current = () => deviceDraftRef.current?.clear();
   useEffect(
     () => () => {
@@ -2501,7 +2501,7 @@ const QuoteWizardForm: React.FC<
       // A draft brought back may have been sent just before the app was closed.
       quoteData.saveAgain = !!saveAs.tried || !!restored?.saveAs;
       saveAs.tried = true;
-      deviceDraftRef.current?.store();
+      quoteData.notKept = deviceDraftRef.current?.store(true) === false;
     }
     const w = leaveSaveRef.current;
     if (w) w.inFlight = true;

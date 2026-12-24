@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ScreenHeader, IconButton, Card } from '@/app/components/bw/Screen';
 import { FormError, PillButton } from '@/app/components/bw';
+import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { AlertTriangle, Check, CheckCircle2, Copy, Music2, Plus, RotateCcw, Sparkles } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -23,7 +24,7 @@ import { showAppToast } from '@/lib/appToast';
 import { deviceAccount } from '@/lib/deviceAccount';
 import { isKeepable } from '@/lib/offline/keptActions';
 import { keptOnPhoneText, saveSongEditOrQueue } from '@/lib/offline/repertoireQueue';
-import { keptSong, withWaitingEdit } from '@/lib/offline/songEditKept';
+import { keptSongCopy, withWaitingEdit } from '@/lib/offline/songEditKept';
 import { asEdited, draftOf } from '@/lib/songDraft';
 import {
   applyKeyFix,
@@ -708,6 +709,8 @@ export const ChordEditor: React.FC = () => {
   const [song, setSong] = React.useState<EditedSong | null>(null);
   const [text, setText] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
+  /** The song is the copy kept on this device, from then (no signal). */
+  const [savedAt, setSavedAt] = React.useState<number | null>(null);
   const [saving, setSaving] = React.useState(false);
   /** "Chords saved": shown next to Save until the next change (case 37). */
   const [savedNote, setSavedNote] = React.useState(false);
@@ -770,7 +773,8 @@ export const ChordEditor: React.FC = () => {
     void (async () => {
       const { data, error: e } = await supabase.from('songs').select('*').eq('id', id).single();
       // No answer: the song this device kept, edited here and sent later.
-      const found = (data as Song | null) ?? (e && isKeepable(e) ? await keptSong(id, openBand) : null);
+      const kept = !data && e && isKeepable(e) ? await keptSongCopy(id, openBand) : null;
+      const found = (data as Song | null) ?? kept?.song ?? null;
       const row = found && (await withWaitingEdit(found));
       if (!alive) return;
       if (!row) {
@@ -778,6 +782,7 @@ export const ChordEditor: React.FC = () => {
         return;
       }
       const lyrics = editableLyrics(row.lyrics ?? null);
+      setSavedAt(kept?.savedAt ?? null);
       setSong({ id: row.id, band_id: row.band_id, title: row.title, key: row.key ?? null, lyrics, stored: row.lyrics ?? null, chart: asSongChart(row.chord_chart), row });
       setText(lyrics);
     })();
@@ -955,6 +960,7 @@ export const ChordEditor: React.FC = () => {
                   </div>
                 ) : (
                   <>
+                    <SavedCopyLine savedAt={savedAt} />
                     {/* The reason sits right above Save, with Try again (case 42). */}
                     {error && !leaveOpen && (
                       <div role="alert" className="flex flex-col gap-2 p-3 rounded-[16px] border-2 border-destructive text-destructive">

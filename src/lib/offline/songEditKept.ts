@@ -46,10 +46,11 @@ export async function saveSongEditKept(song: Song, patch: SongEditPatch): Promis
 }
 
 /** The song as this device kept it (with what waits to be sent): to edit its chords with no signal. */
-export async function keptSong(songId: string, bandId: string | null | undefined): Promise<Song | null> {
+export async function keptSongCopy(songId: string, bandId: string | null | undefined): Promise<{ song: Song; savedAt: number } | null> {
   const me = deviceAccount();
-  if (!me || !bandId) return null;
-  return (await readRepertoire(me, bandId))?.songs.find((s) => s.id === songId) ?? null;
+  const kept = me && bandId ? await readRepertoire(me, bandId) : null;
+  const song = kept?.songs.find((s) => s.id === songId);
+  return kept && song ? { song, savedAt: kept.savedAt } : null;
 }
 
 export async function withWaitingEdit(song: Song): Promise<Song> {

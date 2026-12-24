@@ -7,6 +7,17 @@ import { keptSetlist, readRepertoire } from './repertoire';
  * pack, when there is one, comes first (it has my notes, my files and the band's too). Null when the
  * setlist wasn't kept with its songs; empty when it has none.
  */
+/** Songs added with no signal: with their lyrics and chords, as the repertoire kept on this device has them. */
+export async function withKeptSongs(songs: LiveSong[], userId: string | null | undefined, bandId: string | null | undefined): Promise<LiveSong[]> {
+  const bare = (s: LiveSong) => !s.id && !!s.songId;
+  if (!bandId || !songs.some(bare)) return songs;
+  const byId = new Map((await readRepertoire(userId, bandId))?.songs.map((x) => [x.id, x]));
+  return songs.map((s) => {
+    const song = bare(s) ? byId.get(s.songId!) : undefined;
+    return song ? songFromRow({ song_id: s.songId, set_number: s.setNumber, song }, s.title) : s;
+  });
+}
+
 export async function keptLiveSetlist(
   userId: string | null | undefined,
   bandId: string,

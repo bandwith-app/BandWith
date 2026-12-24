@@ -29,7 +29,7 @@ vi.mock('@/lib/offline/storage', async () => {
   };
 });
 
-import { chatFileAgain, dropChatOutbox, flushChatOutbox, listChatOutbox, putChatFileOutbox } from '../chatOutbox';
+import { beginChatFileSend, chatFileAgain, dropChatOutbox, flushChatOutbox, listChatOutbox, putChatFileOutbox, putChatOutbox } from '../chatOutbox';
 import { chatFileKey } from '@/lib/offline/storage';
 
 const file = { path: 'c-1/u-1/a-stage.jpg', name: 'stage.jpg', size: 3, mime: 'image/jpeg' };
@@ -80,6 +80,17 @@ describe('a photo that waits for the signal', () => {
     expect((await flush()).sent).toHaveLength(0);
     expect(await chatFileAgain('u-1', 'm-1')).toBe(true);
     expect((await flush()).sent).toHaveLength(1);
+  });
+  it('still going up from the chat: never sent a second time, and other messages don’t wait for it', async () => {
+    await keep();
+    await putChatOutbox('u-1', { chatId: 'c-2', clientId: 'm-2', body: 'Load in at 5', createdAt: '2026-12-24T20:01:00Z' });
+    const ends = beginChatFileSend('m-1');
+    await flush();
+    expect(srv.upload).not.toHaveBeenCalled();
+    expect(srv.send).toHaveBeenCalledTimes(1);
+    ends();
+    await flush();
+    expect(srv.upload).toHaveBeenCalledTimes(1);
   });
   it('no room on the device: said, nothing half kept', async () => {
     keptStore.set('full', true);

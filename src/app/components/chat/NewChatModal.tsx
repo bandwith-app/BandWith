@@ -1,6 +1,7 @@
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { keptRead } from '@/lib/offline/keptCopy';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
+import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -68,6 +69,8 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
 
   /** Something could not be read, now or before: an empty list is not "nobody". */
   const [notRead, setNotRead] = useState(false);
+  /** The oldest copy kept on this device among what is shown (no signal). */
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -79,10 +82,12 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
       setIsLoading(true);
       setError(null);
       let missing = false;
+      let oldest: number | null = null;
       // With no signal, what this device read last: a chat with somebody can still be picked.
       const read = async <T,>(name: string, bandId: string | null, ask: () => Promise<{ data: T | null; error: unknown }>): Promise<T | null> => {
         const res = await keptRead(name, bandId, ask);
         if (res.error || !res.data) missing = true;
+        if (res.savedAt) oldest = Math.min(oldest ?? res.savedAt, res.savedAt);
         return res.data;
       };
 
@@ -154,13 +159,14 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
       }
       if (!alive.current) return;
       setNotRead(missing);
+      setSavedAt(oldest);
       setIsLoading(false);
     };
   useEffect(() => {
     void loadAllData();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, and again below
   }, []);
-  useBackOnline(loadAllData, notRead);
+  useBackOnline(loadAllData, notRead || savedAt !== null);
 
   const filteredMembers = useMemo(() => {
     if (!searchQuery) return allMembers;
@@ -354,6 +360,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
         </div>
 
         <div className="flex flex-col gap-3 px-5 pt-4 min-h-0 flex-1">
+          <SavedCopyLine savedAt={savedAt} className="shrink-0" />
           {/* Type selector */}
           <div className="flex gap-2 shrink-0" role="tablist" aria-label={t('Chat type')}>
             {[

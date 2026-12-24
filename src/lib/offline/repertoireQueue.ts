@@ -201,6 +201,8 @@ export async function saveSetlistOrQueue(opts: {
   name: string;
   /** From a gig's page: the setlist's own name isn't touched (`name` says which gig, while it waits). */
   keepName?: true;
+  /** The gig whose page it is: its lineup is told. */
+  eventId?: string;
   songs: QueuedSetlistSong[];
   /** The setlist as loaded: saved only over it (188). */
   expected?: SetlistState;
@@ -215,7 +217,7 @@ export async function saveSetlistOrQueue(opts: {
   const withThis = (m: OfflineMutation) => {
     const p = m.payload as QueuedSetlist;
     const before = { name: p.name, songs: p.songs.map(({ song_id, set_number }) => ({ song_id, set_number })) };
-    const { keepName: _keep, ...rest } = p;
+    const { keepName: _keep, eventId: _gig, ...rest } = p;
     // Its name as set in Songs & setlists stays, whoever changes the songs after.
     return { ...(opts.keepName ? p : { ...rest, name }), songs, mine: [...(p.mine ?? []), before] };
   };
@@ -228,7 +230,7 @@ export async function saveSetlistOrQueue(opts: {
     bandId: opts.bandId,
     ...(opts.owner ? { owner: opts.owner } : {}),
     name,
-    ...(opts.keepName ? { keepName: opts.keepName } : {}),
+    ...(opts.keepName ? { keepName: opts.keepName, ...(opts.eventId ? { eventId: opts.eventId } : {}) } : {}),
     songs,
     ...(opts.expected ? { expected: opts.expected } : {}),
     ...(opts.previousName !== undefined ? { previousName: opts.previousName } : {}),

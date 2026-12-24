@@ -49,6 +49,8 @@ vi.mock('@/lib/services/songs', () => ({
 vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => mocks.session, newLocalId: () => 'id-1' }));
 vi.mock('@/lib/services/eventTasks', () => ({ syncEventTasks: mocks.syncEventTasks }));
 vi.mock('@/lib/services/eventMemberMoney', () => ({ saveEventLineup: mocks.saveEventLineup }));
+const told = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: told }));
 vi.mock('@/lib/services/composerStage', () => ({ persistComposerStage: mocks.persistComposerStage }));
 
 import { extrasOf, lineupDiff, mergeExtras, replayEventExtras } from '../eventExtras';
@@ -303,5 +305,15 @@ describe('offline event extras', () => {
       setlist,
       tasks: { drafts: [], originalIds: ['t1'], eventDate: null },
     });
+  });
+});
+
+describe('a gig’s first setlist saved from its page with no signal', () => {
+  it('once it is there, the gig’s lineup is told; one from the gig’s form is not', async () => {
+    told.mockClear();
+    await replayEventExtras('e1', { setlist: { ...setlist, clientId: 'sl-fixed' } });
+    expect(told).not.toHaveBeenCalled();
+    await replayEventExtras('e1', { setlist: { ...setlist, clientId: 'sl-fixed', tell: true } });
+    expect(told).toHaveBeenCalledWith(expect.objectContaining({ eventId: 'e1', change: expect.objectContaining({ added: 1 }) }));
   });
 });

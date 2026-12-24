@@ -259,6 +259,7 @@ export function useGigSetlistDraft(opts: {
           bandId: bandId ?? '',
           name,
           keepName: true,
+          eventId: eventId || undefined,
           songs: titled.map(({ artist: _artist, ...r }) => r),
           expected: { songs: expected } as SetlistState,
           owner: deviceAccount() ?? undefined,

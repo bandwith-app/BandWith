@@ -64,7 +64,7 @@ export function useMyDeputyGigs(enabled = true) {
   const update = React.useCallback((g: DeputyGig) => {
     setData((d) => (d ? { ...d, gigs: d.gigs.map((x) => (x.id === g.id ? g : x)) } : d));
     // The answer is in the copy too: opened again with no signal, the gig isn't asked about once more.
-    void readCopy<MyDeputyGigs>('sub-gigs', null).then((c) => c && keepCopy('sub-gigs', null, { ...c.value, gigs: c.value.gigs.map((x) => (x.id === g.id ? g : x)) }));
+    void readCopy<MyDeputyGigs>('sub-gigs', null).then((c) => c && keepCopy('sub-gigs', null, { ...c.value, gigs: c.value.gigs.map((x) => (x.id === g.id ? g : x)) }, c.savedAt));
   }, []);
   return { data, error, savedAt, reload: load, update };
 }

@@ -29,7 +29,7 @@ vi.mock('@/lib/supabase', () => ({
     }),
   },
 }));
-vi.mock('@/lib/services/eventDelete', () => ({ deleteBandEvent: async (p: unknown) => { srv.deleted(p); srv.gig = null; } }));
+vi.mock('@/lib/services/eventDelete', () => ({ EventNotDeleted: class extends Error {}, deleteBandEvent: async (p: unknown) => { srv.deleted(p); srv.gig = null; } }));
 vi.mock('@/lib/services/gigStatus', () => ({
   changeGigStatus: async () => {
     srv.cancelled();
@@ -57,9 +57,9 @@ vi.mock('@/lib/services/eventStage', () => ({
   },
 }));
 
-import { replayDelete, replayKeptAction, refusedAction, actionKey, CHANGED_SINCE } from '../keptActionReplay';
-import { dropAction, sendOrKeep, waitingAction, openedForOff } from '../keptActions';
-import { enqueueMutation, getPendingMutations, setOfflineQueueUser } from '../syncQueue';
+import { replayDelete, replayKeptAction, refusedAction, setGigOffTeller, actionKey, CHANGED_SINCE } from '../keptActionReplay';
+import { dropAction, sendOrKeep, takeBack, undoGigOff, waitingAction, openedForOff } from '../keptActions';
+import { enqueueMutation, getPendingMutations, setOfflineQueueUser, processSyncQueue } from '../syncQueue';
 import { reportNetworkStatus } from '../networkState';
 import { EMPTY_STAGE } from '@/lib/stagePlot';
 
@@ -183,6 +183,15 @@ describe('sent later', () => {
       expect(await replayKeptAction('save_stage', p)).toMatchObject({ ok: false, refused: true, error: { code: CHANGED_SINCE } });
       expect(srv.stage.data).toMatchObject({ mixer: 'X32' });
     });
+    it('my change landed, then put back before its answer: the put-back one goes in', async () => {
+      srv.stage = { data: mine, revision: 1 };
+      expect(await replayKeptAction('save_stage', { ...p, next: base, mine: [mine] })).toEqual({ ok: true });
+      expect(srv.stage.data).toMatchObject({ mixer: base.mixer });
+    });
+    it('the same, with somebody else’s change on top: asked, never taken as done', async () => {
+      srv.stage = { data: { ...mine, bandBrings: ['PA'] }, revision: 2 };
+      expect(await replayKeptAction('save_stage', { ...p, next: base, mine: [mine] })).toMatchObject({ ok: false, refused: true });
+    });
     it('over an earlier version of mine that did land: the newer one goes in', async () => {
       srv.stage = { data: mine, revision: 1 };
       expect(await replayKeptAction('save_stage', { ...p, next: { ...base, mixer: 'X32' }, mine: [mine] })).toEqual({ ok: true });
@@ -192,5 +201,67 @@ describe('sent later', () => {
   it('not sent, it is named in "Not saved" with its gig', () => {
     expect(refusedAction({ id: 'm1', type: 'delete_event', payload: { eventId: 'g1' } }, () => 'Rooftop, Hoboken')).toMatchObject({ kind: 'action', what: 'delete', title: 'Rooftop, Hoboken' });
     expect(refusedAction({ id: 'm2', type: 'poll_vote', payload: {} }, () => undefined)).toBeNull();
+  });
+});
+
+/** The review of part 3: a first send still on its way, or done with its answer lost. */
+describe('a send with no answer yet', () => {
+  const cancel = { eventId: 'g1', opened };
+  /** Kept after 4 s, its first request still going; `land` answers it. */
+  async function slow(late?: () => void) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    let land!: () => void;
+    const out = sendOrKeep('cancel_gig', cancel, () => new Promise<void>((r) => { land = () => { srv.gig = { ...srv.gig, status: 'cancelled' }; r(); }; }), 'u-1', late);
+    await vi.advanceTimersByTimeAsync(4100);
+    vi.useRealTimers();
+    expect(await out).toEqual({ kept: true });
+    return land;
+  }
+  it('Undo waits for it: it landed, so it is never told as undone', async () => {
+    const land = await slow();
+    const undone = undoGigOff('cancel_gig', 'g1');
+    setTimeout(land, 30);
+    expect(await undone).toBe('off');
+  });
+  it('never sent: Undo is only here, the server isn’t asked', async () => {
+    reportNetworkStatus(false);
+    await sendOrKeep('cancel_gig', cancel, vi.fn());
+    srv.readError = lost;
+    expect(await undoGigOff('cancel_gig', 'g1')).toBe('back');
+    expect(await getPendingMutations()).toEqual([]);
+  });
+  it('sent once, the server out of reach now: it can’t be told, and says so', async () => {
+    await sendOrKeep('cancel_gig', cancel, async () => { throw lost; });
+    srv.readError = lost;
+    expect(await undoGigOff('cancel_gig', 'g1')).toBeNull();
+  });
+  it('answered late: what waited is done, and what goes with it is asked once', async () => {
+    const late = vi.fn();
+    const land = await slow(late);
+    land();
+    await vi.waitFor(async () => expect(await getPendingMutations()).toEqual([]));
+    expect(late).toHaveBeenCalledTimes(1);
+  });
+  it('the queue waits for it, and doesn’t send a second one across it', async () => {
+    const land = await slow();
+    const pass = processSyncQueue(undefined, { force: true });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(srv.cancelled).not.toHaveBeenCalled();
+    land();
+    await pass;
+    expect(srv.cancelled).not.toHaveBeenCalled();
+    expect(await getPendingMutations()).toEqual([]);
+  });
+  it('its answer lost for good: found done, the booked subs are still asked about', async () => {
+    const late = vi.fn();
+    setGigOffTeller(null, late);
+    srv.gig = { ...GIG, status: 'cancelled' };
+    await replayKeptAction('cancel_gig', { ...cancel, subs: { eventId: 'g1' }, sent: true });
+    expect(late).toHaveBeenCalledWith({ eventId: 'g1' }, false);
+    setGigOffTeller(null);
+  });
+  it('taken back: what it was is given', async () => {
+    await enqueueMutation('add_expense', { eventId: 'g1', row: { id: 'x9' }, words: '', sent: true }, undefined, { owner: 'u-1' });
+    expect(await takeBack('add_expense', { row: { id: 'x9' } } as never)).toMatchObject({ was: 'sent', payload: { row: { id: 'x9' } } });
   });
 });

@@ -1,11 +1,12 @@
 /** Sent now, or kept on this device until the signal is back: what keptActionReplay.ts sends. */
 import { CHECKED_COLUMNS, type EventRow } from '@/lib/eventRowChange';
 import { refusedId, removeRefusedLiveOp, type RefusedLiveOp } from '@/lib/liveOutbox';
+import { deviceAccount } from '@/lib/deviceAccount';
 import { isNoAnswer, isOfflineError } from './networkErrors';
 import { getIsNetworkOnline } from './networkState';
 import { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
 import { requestSync } from './syncNow';
-import { actionKey, type KeptActionType, type KeptDelete, type KeptExpense, type KeptGigOff, type KeptPollVote, type KeptStage } from './keptActionReplay';
+import { actionKey, gigStanding, sendsSettled, trackSend, type KeptActionType, type KeptDelete, type KeptExpense, type KeptGigOff, type KeptPollVote, type KeptStage } from './keptActionReplay';
 import { enqueueMutation, getPendingMutations, isOfflineEventId, isTransientSyncError, removeQueuedMutations, type OfflineMutation } from './syncQueue';
 
 interface Payloads {
@@ -37,16 +38,49 @@ export const dropAction = <K extends Type>(type: K, like: Partial<Payloads[K]>):
   return removeQueuedMutations((m) => actionKey(m.type, m.payload) === key);
 };
 
+/** How long an Undo waits for a send still on its way. */
+const UNDO_WAIT_MS = 6000;
+
+/**
+ * Taken back. 'dropped': never sent, nothing happened. 'sent': it was, or may have been: only the server
+ * knows (null: a send is still on its way). What was sent at once can land after this phone gave up on it.
+ */
+export async function takeBack<K extends Type>(type: K, like: Partial<Payloads[K]>): Promise<{ was: 'dropped' | 'sent' | null; payload: Payloads[K] | null }> {
+  const key = actionKey(type, like);
+  let taken = null as (Payloads[K] & { sent?: true }) | null;
+  // Read as it is taken out: a pass sending it marks it first, under the same lock.
+  await removeQueuedMutations((m) => {
+    if (actionKey(m.type, m.payload) !== key) return false;
+    taken = m.payload as Payloads[K];
+    return true;
+  });
+  const payload = taken as (Payloads[K] & { sent?: true }) | null;
+  if (payload && !payload.sent) return { was: 'dropped', payload };
+  return { was: (await sendsSettled(key, UNDO_WAIT_MS)) ? 'sent' : null, payload };
+}
+
+/** Undo of a gig cancelled or deleted here. 'back': it stands, nobody was told. 'off': it had gone already. Null: it can't be told now. */
+export async function undoGigOff(type: 'cancel_gig' | 'delete_event', eventId: string): Promise<'back' | 'off' | null> {
+  const { was } = await takeBack(type, { eventId });
+  if (was === 'dropped') return 'back';
+  const now = was && (await gigStanding(eventId));
+  return now ? (now === 'on' || (type === 'delete_event' && now === 'cancelled') ? 'back' : 'off') : null;
+}
+
 export type Sent<R> = { sent: R } | { kept: true };
 
 /**
  * Sends it (`send` throws what goes wrong), or keeps it: no signal, no answer in 4 s, or the same
  * thing already waits (the newer one takes its place, never sent around it). Throws a real refusal,
- * and when it could not be kept.
+ * and when it could not be kept. `late`: kept, then the first send was answered after all: done.
  */
-export async function sendOrKeep<K extends Type, R>(type: K, payload: Payloads[K], send: () => Promise<R>, owner?: string | null): Promise<Sent<R>> {
-  const keep = async (): Promise<{ kept: true }> => {
-    await enqueueMutation(type, payload, undefined, owner !== undefined ? { owner } : {});
+export async function sendOrKeep<K extends Type, R>(type: K, payload: Payloads[K], send: () => Promise<R>, owner: string | null | undefined = deviceAccount() ?? undefined, late?: (value: R) => void): Promise<Sent<R>> {
+  const key = actionKey(type, payload);
+  let mine: unknown = null;
+  const keep = async (sent = false): Promise<{ kept: true }> => {
+    const before = (await waitingAction(type, payload)) as { sent?: true } | null;
+    mine = sent || before?.sent ? { ...payload, sent: true } : payload;
+    await enqueueMutation(type, mine, undefined, owner !== undefined ? { owner } : {});
     if (getIsNetworkOnline()) requestSync();
     return { kept: true };
   };
@@ -54,14 +88,24 @@ export async function sendOrKeep<K extends Type, R>(type: K, payload: Payloads[K
   const madeHere = isOfflineEventId((payload as { eventId?: string }).eventId);
   if (madeHere || !getIsNetworkOnline() || (await waitingAction(type, payload))) return keep();
   // Late, it may still land: sent again, it counts once.
-  const answer = await beforeCutoff(
-    Promise.resolve().then(send).then((value) => ({ ok: true as const, value }), (error: unknown) => ({ ok: false as const, error })),
-    Date.now() + SEND_CUTOFF_MS,
-  );
-  if (!answer.done) return keep();
+  const going = Promise.resolve().then(send).then((value) => ({ ok: true as const, value }), (error: unknown) => ({ ok: false as const, error }));
+  let kept: Promise<{ kept: true }> | null = null;
+  const settled = going.then(async (out) => {
+    if (!kept || !out.ok || !(await kept.catch(() => null))) return;
+    // Answered after all: what waits is done, unless it was changed or taken back since.
+    let done = false;
+    await removeQueuedMutations((m) => {
+      if (actionKey(m.type, m.payload) !== key || JSON.stringify({ ...m.payload, sent: true }) !== JSON.stringify({ ...(mine as object), sent: true })) return false;
+      return (done = true);
+    });
+    if (done) late?.(out.value);
+  });
+  void trackSend(key, settled);
+  const answer = await beforeCutoff(going, Date.now() + SEND_CUTOFF_MS);
+  if (!answer.done) return (kept = keep(true));
   if (answer.value.ok) return { sent: answer.value.value };
   if (!isKeepable(answer.value.error)) throw answer.value.error;
-  return keep();
+  return keep(true);
 }
 
 /** The gig as it is seen here, without what waits to be changed on it: that goes first, and is not somebody else's change. */

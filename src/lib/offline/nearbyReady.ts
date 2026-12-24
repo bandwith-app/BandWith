@@ -3,9 +3,11 @@
  * their Live opens with no signal on this device: the songs with my notes and files, and, for who
  * leads the stage, the recordings to play.
  */
-import { isPackReady, LIVE_PACK_WINDOW_DAYS, packAutoFor, packRowFromItem, upcomingOccurrences, type LivePackItem } from '@/lib/livePack';
+import { isPackReady, packFileList, LIVE_PACK_WINDOW_DAYS, packAutoFor, packRowFromItem, upcomingOccurrences, type LivePackItem } from '@/lib/livePack';
 import { chooseThisEvent, packAllowed, readChoice } from '@/lib/livePackConsent';
-import { readPack, refreshPack } from '@/lib/livePackStore';
+import { packFilesAvailable } from '@/lib/livePackFiles';
+import { fetchSetlistRows, readPack, refreshPack, resetFileRetries } from '@/lib/livePackStore';
+import { keptSetlist, readRepertoire } from './repertoire';
 import { inPrefetchWindow, localToday } from '@/lib/audioPrefetch';
 import { cachedAudio, downloadAudio } from '@/lib/regiaAudio';
 
@@ -28,7 +30,7 @@ export interface NearbyDate {
   row: Record<string, unknown>;
 }
 export interface Readiness {
-  state: 'ready' | 'songs' | 'files' | 'recordings' | 'no_setlist';
+  state: 'ready' | 'ready_songs' | 'songs' | 'files' | 'recordings' | 'no_setlist' | 'empty';
   /** The recordings not on this device. */
   missing: string[];
 }
@@ -56,27 +58,41 @@ export function nearbyDates(events: readonly NearbyItem[], userId: string, isAdm
   return [...out.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/** Nothing to download: ready, or no songs to have ready. `ready_songs`: files stay online in a browser. */
+export const nothingMissing = (r: Readiness): boolean => ['ready', 'ready_songs', 'no_setlist', 'empty'].includes(r.state);
+
+/** Setlists the server said have no songs, while the app is open. */
+const knownEmpty = new Set<string>();
+const isEmptySetlist = async (d: NearbyDate, userId: string): Promise<boolean> =>
+  knownEmpty.has(d.setlistId!) || keptSetlist(await readRepertoire(userId, d.bandId), d.setlistId!)?.songs?.length === 0;
+
 export async function readinessOf(d: NearbyDate, userId: string): Promise<Readiness> {
   if (!d.setlistId) return { state: 'no_setlist', missing: [] };
   const pack = await readPack(userId, d.bandId, d.eventId).catch(() => null);
-  if (!pack || pack.setlistId !== d.setlistId || pack.songs.length === 0) return { state: 'songs', missing: [] };
+  if (!pack || pack.setlistId !== d.setlistId || pack.songs.length === 0) return { state: (await isEmptySetlist(d, userId)) ? 'empty' : 'songs', missing: [] };
   const refs = d.plays ? [...new Set(pack.songs.map((s) => s.audio).filter((r): r is string => !!r))] : [];
   const have = refs.length > 0 ? await cachedAudio(refs) : new Set<string>();
   const missing = refs.filter((r) => !have.has(r));
   if (!isPackReady(pack)) return { state: 'files', missing };
-  return missing.length > 0 ? { state: 'recordings', missing } : { state: 'ready', missing };
+  return missing.length > 0 ? { state: 'recordings', missing } : { state: !packFilesAvailable() && packFileList(pack).length > 0 ? 'ready_songs' : 'ready', missing };
 }
 
 /** Downloads what one date misses. False: something didn't come down. */
 export async function downloadDate(d: NearbyDate, userId: string, unknownTitle: string): Promise<boolean> {
   let now = await readinessOf(d, userId);
+  // Asked by hand: a file that just failed is tried again at once.
+  resetFileRetries();
   if (now.state === 'songs' || now.state === 'files') {
     // The tap is this person's yes for this date.
     if (!packAllowed(readChoice(userId), d.eventId)) chooseThisEvent(userId, d.eventId);
     await refreshPack({ userId, event: d.row, occurrenceDate: d.date, unknownTitle, withFiles: true }).catch(() => null);
     now = await readinessOf(d, userId);
+    if (now.state === 'songs' && d.setlistId) {
+      const { rows } = await fetchSetlistRows(d.setlistId).catch(() => ({ rows: null }));
+      if (rows?.length === 0) knownEmpty.add(d.setlistId);
+    }
   }
   // One at a time, as the phone does by itself.
   for (const ref of now.missing) await downloadAudio(ref).catch(() => null);
-  return ['ready', 'no_setlist'].includes((await readinessOf(d, userId)).state);
+  return nothingMissing(await readinessOf(d, userId));
 }

@@ -590,3 +590,23 @@ describe('setlist, to-dos and lineup saved offline (B5)', () => {
     expect(stored()[0].payload.extras.setlist.clientId).toBe(id);
   });
 });
+
+describe('done on a gig made with no signal (review of the offline work)', () => {
+  const expense = (eventId: string) => q.enqueueMutation('add_expense', { eventId, row: { id: 'x1', amount: 40 }, words: 'Parking: $40' });
+  it('the gig not sent yet (tried again later): what was done on it waits too, never "Not saved"', async () => {
+    await enqueueOfflineCreate('offline_ev_1');
+    await expense('offline_ev_1');
+    mocks.createEvent.mockResolvedValue({ data: null, error: pgError('XX000', 'internal') });
+    for (let i = 0; i < 2; i++) await q.processSyncQueue();
+    expect(stored().map((m: any) => m.type)).toEqual(['create_event', 'add_expense']);
+    expect(localStorage.getItem(`bw:live_refused:${USER}`)).toBeNull();
+  });
+  it('the gig deleted before it was sent: what was done on it goes with it', async () => {
+    await enqueueOfflineCreate('offline_ev_1');
+    await expense('offline_ev_1');
+    await q.enqueueMutation('delete_event', { eventId: 'offline_ev_1' });
+    await q.processSyncQueue();
+    expect(await q.getPendingMutations()).toEqual([]);
+    expect(localStorage.getItem(`bw:live_refused:${USER}`)).toBeNull();
+  });
+});

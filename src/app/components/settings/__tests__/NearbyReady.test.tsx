@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const m = vi.hoisted(() => ({ states: {} as Record<string, { state: string; missing: string[] }>, download: vi.fn(), online: true }));
-vi.mock('@/lib/offline/nearbyReady', () => ({ readinessOf: async (d: { eventId: string }) => m.states[d.eventId], downloadDate: m.download }));
+vi.mock('@/lib/offline/nearbyReady', async (original) => ({ ...(await original<typeof import('@/lib/offline/nearbyReady')>()), readinessOf: async (d: { eventId: string }) => m.states[d.eventId], downloadDate: m.download }));
 vi.mock('@/lib/offline/useOnline', () => ({ useOnline: () => m.online }));
 vi.mock('@/lib/livePackStore', () => ({ LIVE_PACK_CHANGED: 'bw:live-pack-changed' }));
 import { NearbyReady } from '../NearbyReady';

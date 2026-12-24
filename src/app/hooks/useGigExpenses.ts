@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { deleteTransaction, getGigExpenses, type GigExpense } from '@/lib/services/transactions';
 import { t } from '@/lib/i18n';
 import { keptRead } from '@/lib/offline/keptCopy';
-import { dropAction, waitingAction, waitingActions } from '@/lib/offline/keptActions';
-import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
+import { takeBack, waitingAction, waitingActions } from '@/lib/offline/keptActions';
+import type { KeptExpense } from '@/lib/offline/keptActionReplay';
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
+import { enqueueMutation, subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { useBackOnline } from './useBackOnline';
 
 /**
@@ -82,8 +84,25 @@ export function useGigExpenses(eventId: string | undefined, enabled: boolean) {
   const remove = useCallback(async (id: string) => {
     setDeleting(id);
     setDeleteError(null);
-    if (await waitingAction('add_expense', { row: { id } })) {
-      await dropAction('add_expense', { row: { id } });
+    const like = { row: { id } };
+    const noAnswer = () => {
+      setDeleting(null);
+      setDeleteError({ id, message: t('The expense was not deleted. Check your connection and try again.') });
+      return false;
+    };
+    const waits = (await waitingAction('add_expense', like)) as (KeptExpense & { sent?: true }) | null;
+    // Sent once with no answer: it may be on the server, so it is deleted there too, not only here.
+    if (waits?.sent && !getIsNetworkOnline()) return noAnswer();
+    if (waits) {
+      const { was } = await takeBack('add_expense', like);
+      if (was !== 'dropped') {
+        const { error: err } = was ? await deleteTransaction(id) : { error: { refused: false } };
+        if (err && !err.refused) {
+          await enqueueMutation('add_expense', waits);
+          return noAnswer();
+        }
+        setReloadKey((k) => k + 1);
+      }
       setDeleting(null);
       return true;
     }

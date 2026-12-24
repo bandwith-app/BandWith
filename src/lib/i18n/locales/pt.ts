@@ -8059,6 +8059,10 @@ const dict: Dictionary = {
   "Connect to the internet to download what’s missing.": "Conecte-se à internet para baixar o que falta.",
   "Sending needs internet: you’re offline. The document stays here, ready to send.": "Para enviar é preciso internet: você está offline. O documento fica aqui, pronto para enviar.",
   "You’re offline. This quote stays on this device as a draft: save it when you’re back online to get its number.": "Você está offline. O orçamento fica neste dispositivo como rascunho: salve quando voltar a ficar online para ter o número.",
+  "No answer from the server: it may be deleted already. Check your calendar when you’re back online.": "O servidor não respondeu: talvez já tenha sido excluído. Confira seu calendário quando voltar a ficar online.",
+  "No answer from the server: it may be cancelled already. Check the gig when you’re back online.": "O servidor não respondeu: talvez já tenha sido cancelado. Confira o show quando voltar a ficar online.",
+  "No songs in the setlist yet": "Ainda não há músicas no setlist",
+  "Songs ready. Files and charts open only online here": "Músicas prontas. Aqui, arquivos e partituras só abrem online",
 };
 
 export default dict;

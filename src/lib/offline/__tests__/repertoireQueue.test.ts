@@ -422,3 +422,14 @@ describe('317: setlists with no signal', () => {
     });
   });
 });
+
+describe('a gig’s setlist changed on its page', () => {
+  it('sent later, it tells that gig’s lineup, not the whole band', async () => {
+    setOnline(false);
+    await r.saveSetlistOrQueue({ setlistId: 'sl-1', bandId: 'band-1', name: 'Rooftop setlist', keepName: true, eventId: 'g1', songs: [{ song_id: 'song-a', set_number: 1 }], owner: USER });
+    setOnline(true);
+    mocks.replaceSetlistSongs.mockResolvedValue({ previous: [], rows: [] });
+    await q.processSyncQueue();
+    expect(mocks.notifySetlistSaved).toHaveBeenCalledWith(expect.objectContaining({ setlistId: 'sl-1', eventId: 'g1' }));
+  });
+});

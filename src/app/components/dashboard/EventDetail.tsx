@@ -112,7 +112,7 @@ import { prefetchStageKey } from '@/lib/stageBleNative';
 import { isPackReady, packRowFromItem, songFromRow, type LiveSong } from '@/lib/livePack';
 import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist } from '@/lib/livePackStore';
 import { packAllowed, readChoice } from '@/lib/livePackConsent';
-import { keptLiveSetlist } from '@/lib/offline/keptLiveSetlist';
+import { keptLiveSetlist, withKeptSongs } from '@/lib/offline/keptLiveSetlist';
 import { useLivePack, useOnline } from '@/app/components/event/useLivePack';
 import { OfflineReadyRow } from '@/app/components/event/OfflineReadyRow';
 import { RsvpWaitingLine } from '@/app/components/event/RsvpWaitingLine';
@@ -890,7 +890,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // Fetch setlist songs
   useEffect(() => {
-    const waiting = async (songs: LiveSong[]) => withWaitingSongs(songs, await waitingGigSetlist(event.eventId, event.setlistId));
+    const waiting = async (songs: LiveSong[]) =>
+      withKeptSongs(withWaitingSongs(songs, await waitingGigSetlist(event.eventId, event.setlistId)), currentUserId, event.band_id);
     let cancelled = false;
     if (!event.setlistId || isPersonalGig) {
       setSetlistSongs([]);

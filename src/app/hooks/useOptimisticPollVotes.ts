@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import { applyVoteOverlay, PollVoteSync, type PollLike, type VoteStep } from '@/lib/pollVoteSync';
 import { beforeCutoff, SEND_CUTOFF_MS } from '@/lib/offline/cutoff';
 import { isKeepable, waitingAction } from '@/lib/offline/keptActions';
+import { actionKey, trackSend } from '@/lib/offline/keptActionReplay';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { requestSync } from '@/lib/offline/syncNow';
 import { enqueueMutation, subscribeToSyncQueue } from '@/lib/offline/syncQueue';
@@ -39,11 +40,12 @@ export function useOptimisticPollVotes<P extends PollLike | null>(
           if (!pollId) return { error: null };
           if (!getIsNetworkOnline()) return { error: NO_ANSWER };
           const answer = await beforeCutoff<{ error: unknown }>(
-            step.kind === 'vote'
+            // Known to be on its way: what is kept after it never crosses it.
+            trackSend<{ error: unknown }>(actionKey('poll_vote', { pollId }), step.kind === 'vote'
               ? setPollVote(pollId, step.optionId, userId, step.voted)
               : step.kind === 'none'
                 ? markPollUnavailable(pollId, userId)
-                : clearPollUnavailable(pollId, userId),
+                : clearPollUnavailable(pollId, userId)),
             Date.now() + SEND_CUTOFF_MS,
           );
           return answer.done ? answer.value : { error: NO_ANSWER };

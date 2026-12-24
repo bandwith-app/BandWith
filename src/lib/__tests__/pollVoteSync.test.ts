@@ -211,3 +211,29 @@ describe('PollVoteSync', () => {
     expect(sync.overlay).toEqual({ votes: {} });
   });
 });
+
+describe('one poll on two screens, with no signal', () => {
+  const offline = () => ({ write: vi.fn(async () => ({ error: new Error('no signal') })), keep: vi.fn(async () => true) });
+  it('what was tapped on the other screen since is taken in, and goes with the next tap', async () => {
+    const { write, keep } = offline();
+    const card = new PollVoteSync(write, {}, keep);
+    card.toggle(makePoll(), 'a');
+    await flush();
+    // The sheet kept both answers meanwhile.
+    card.restore({ votes: { a: true, b: true }, declined: false });
+    expect(card.overlay.votes).toEqual({ a: true, b: true });
+    card.toggle(makePoll(), 'c');
+    await flush();
+    expect(keep).toHaveBeenLastCalledWith(expect.objectContaining({ votes: { a: true, b: true, c: true } }), null);
+  });
+  it('its own answers read back change nothing', async () => {
+    const { write, keep } = offline();
+    const change = vi.fn();
+    const card = new PollVoteSync(write, { change }, keep);
+    card.toggle(makePoll(), 'a');
+    await flush();
+    change.mockClear();
+    card.restore(structuredClone(card.overlay));
+    expect(change).not.toHaveBeenCalled();
+  });
+});
